@@ -101,6 +101,7 @@
     "query.close",
     "query.reply",
     "reconciliations.bankline",
+    "reconciliations.banklinedeposit",
     "reconciliations.banklinepay",
     "reconciliations.banklinesplit",
     "reconciliations.bankrules",

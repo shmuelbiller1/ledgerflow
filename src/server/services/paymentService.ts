@@ -22,7 +22,7 @@ import { advanceAccount } from '../../lib/advancePayments';
 import type { DocumentData, Firestore, Transaction } from '../db/firestore';
 import { BOOK_CURRENCY_MISSING, bookCurrencyFrom } from '../../lib/bookCurrency';
 import { allocationLedgerReady, assertApplicationDate, recordAllocation, splitAllocations, type AllocationSide } from './allocationLedger';
-import { assertPaymentAllocation, buildOffsetLines, hasLabels, payeeLabels, paymentFxAccount, PaymentApplyError } from './paymentOffsetLines';
+import { assertPaymentAllocation, buildOffsetLines, hasLabels, payeeLabels, paymentFxAccount, PaymentApplyError, PaymentRefusedError } from './paymentOffsetLines';
 import { documentOpen, takeFrom } from './openAmounts';
 import { baseOf, partsToKeep, withTotal, type OpenPart } from '../../lib/openParts';
 
@@ -79,6 +79,22 @@ interface PaymentAuthorization {
   payoutTransferMetadataVersion?: 1;
   /** Where the bank transfer of a vendor payout stands, saved with the payment (`payoutTransferService.ts`). */
   payoutTransfer?: PayoutTransfer;
+  /** The account the money goes to, when the same transaction opens it: it cannot be read yet. */
+  newCashAccount?: { id: string; workspaceId: string };
+}
+
+/** The answer a refused payment gets: its sentence is for the person who pays to read. */
+export const paymentRefusalStatus = (message: string): number => (/FORBIDDEN|Forbidden|Unauthorized|Security Violation/i.test(message) ? 403
+  : /NOT_FOUND|not found/i.test(message) ? 404 : 400);
+
+/** Runs a payment for a caller that only passes on errors with a status. A closed period has its own answer, and a fault of the program or the database stays a fault. */
+export async function withPaymentRefusals<R>(work: () => Promise<R>): Promise<R> {
+  try {
+    return await work();
+  } catch (error) {
+    if (!(error instanceof PaymentRefusedError)) throw error;
+    throw Object.assign(new Error(error.message), { status: paymentRefusalStatus(error.message) });
+  }
 }
 
 export async function createPaymentAtomic(rawDb: unknown, payload: CreatePaymentPayload, authorization?: PaymentAuthorization) {
@@ -144,6 +160,16 @@ export async function createPaymentIdempotent(db: Firestore, payload: CreatePaym
  * caller can add its own writes, e.g. marking the bank line it came from as matched.
  */
 export async function createPaymentInTransaction(rawDb: unknown, rawTx: unknown, payload: CreatePaymentPayload, authorization?: PaymentAuthorization) {
+  const planned = await planPaymentInTransaction(rawDb, rawTx, payload, authorization);
+  // the number is taken last, just before the writes (taking it writes the series, and every read must come first)
+  return planned.save(await allocateInTransaction(rawDb as Firestore, rawTx as Transaction, payload.workspaceId, 'payment'));
+}
+
+/**
+ * A payment checked and worked out, with nothing written yet, so several payments can be saved in one transaction:
+ * plan each one, take their numbers together (`allocateSeveralInTransaction`), then `save` each with its number.
+ */
+export async function planPaymentInTransaction(rawDb: unknown, rawTx: unknown, payload: CreatePaymentPayload, authorization?: PaymentAuthorization) {
   const db = rawDb as Firestore;
   const tx = rawTx as Transaction;
   const {
@@ -168,7 +194,7 @@ export async function createPaymentInTransaction(rawDb: unknown, rawTx: unknown,
     // 1. Fetch workspace for lockDate and default mappings
     const wsRef = db.collection('workspaces').doc(workspaceId);
     const wsSnap = await tx.get(wsRef);
-    if (!wsSnap.exists) throw new Error('NOT_FOUND');
+    if (!wsSnap.exists) throw new PaymentRefusedError('NOT_FOUND');
     const wsData = wsSnap.data() || {};
 
     // audit F5: the shared payment boundary refuses a date that is not a real calendar day, before any write
@@ -191,14 +217,10 @@ export async function createPaymentInTransaction(rawDb: unknown, rawTx: unknown,
     }
 
     // 2. Validate cash account exists and belongs to workspace
-    const cashAccRef = db.collection('chartAccounts').doc(cashAccountId);
-    const cashAccSnap = await tx.get(cashAccRef);
-    if (!cashAccSnap.exists) {
-      throw new Error(`Invalid cash account ID: ${cashAccountId}`);
-    }
-    const cashAccData = cashAccSnap.data() || {};
-    if (cashAccData.workspaceId !== workspaceId) {
-      throw new Error(`Invalid cash account ID: ${cashAccountId}`);
+    const opened = authorization?.newCashAccount?.id === cashAccountId ? authorization.newCashAccount : undefined;
+    const cashAccData = opened ?? (await tx.get(db.collection('chartAccounts').doc(cashAccountId))).data();
+    if (cashAccData?.workspaceId !== workspaceId) {
+      throw new PaymentRefusedError(`Invalid cash account ID: ${cashAccountId}`);
     }
 
     let resolvedOffsetAccountId = offsetAccountId;
@@ -206,11 +228,11 @@ export async function createPaymentInTransaction(rawDb: unknown, rawTx: unknown,
       const offsetAccRef = db.collection('chartAccounts').doc(resolvedOffsetAccountId);
       const offsetAccSnap = await tx.get(offsetAccRef);
       if (!offsetAccSnap.exists) {
-        throw new Error(`Invalid offset account ID: ${resolvedOffsetAccountId}`);
+        throw new PaymentRefusedError(`Invalid offset account ID: ${resolvedOffsetAccountId}`);
       }
       const offsetAccData = offsetAccSnap.data() || {};
       if (offsetAccData.workspaceId !== workspaceId) {
-        throw new Error(`Invalid offset account ID: ${resolvedOffsetAccountId}`);
+        throw new PaymentRefusedError(`Invalid offset account ID: ${resolvedOffsetAccountId}`);
       }
     }
 
@@ -218,17 +240,17 @@ export async function createPaymentInTransaction(rawDb: unknown, rawTx: unknown,
     // a deposit for an estimate (BE-05): the customer's own estimate, still open, and nothing applied yet
     if (estimateId) {
       const estimate = (await tx.get(db.collection('estimates').doc(estimateId))).data();
-      if (!estimate || estimate.workspaceId !== workspaceId) throw new Error('Estimate not found');
-      if (!customerId || estimate.customerId !== customerId) throw new Error('The deposit must come from the estimate\'s customer');
-      if (['declined', 'converted', 'expired'].includes(String(estimate.status))) throw new Error(`The estimate is ${estimate.status}; a deposit is taken before it becomes an invoice`);
-      if (allocations.length) throw new Error('A deposit is not applied to invoices when it is received');
+      if (!estimate || estimate.workspaceId !== workspaceId) throw new PaymentRefusedError('Estimate not found');
+      if (!customerId || estimate.customerId !== customerId) throw new PaymentRefusedError('The deposit must come from the estimate\'s customer');
+      if (['declined', 'converted', 'expired'].includes(String(estimate.status))) throw new PaymentRefusedError(`The estimate is ${estimate.status}; a deposit is taken before it becomes an invoice`);
+      if (allocations.length) throw new PaymentRefusedError('A deposit is not applied to invoices when it is received');
       quoteCurrency = String(estimate.currency || '');
     }
 
     // 3. Read & validate target invoices / bills
     const allocationKeys = allocations.map(a => `${a.documentType}:${a.documentId}`);
     if (new Set(allocationKeys).size !== allocationKeys.length) {
-      throw new Error('Each invoice or bill may appear only once in a payment');
+      throw new PaymentRefusedError('Each invoice or bill may appear only once in a payment');
     }
 
     const docUpdates: Array<{ ref: unknown; updates: Record<string, unknown> }> = [];
@@ -271,27 +293,27 @@ export async function createPaymentInTransaction(rawDb: unknown, rawTx: unknown,
       const docSnap = await tx.get(docRef);
 
       if (!docSnap.exists) {
-        throw new Error(`Document ${alloc.documentId} not found`);
+        throw new PaymentRefusedError(`Document ${alloc.documentId} not found`);
       }
 
       const docData = docSnap.data() || {};
       if (docData.workspaceId !== workspaceId) {
-        throw new Error(`Document ${alloc.documentId} not found`);
+        throw new PaymentRefusedError(`Document ${alloc.documentId} not found`);
       }
 
-      if (docData.status === 'void' || docData.status === 'draft' || docData.status === 'cancelled' || docData.status === 'rejected') throw new Error(`Cannot record a payment against a ${docData.status} document`);
+      if (docData.status === 'void' || docData.status === 'draft' || docData.status === 'cancelled' || docData.status === 'rejected') throw new PaymentRefusedError(`Cannot record a payment against a ${docData.status} document`);
       if (!seenDocumentType) seenDocumentType = alloc.documentType;
       assertPaymentAllocation({ seenDocumentType, customerId, vendorId, documentType: alloc.documentType, docCustomerId: docData.customerId as string, docVendorId: docData.vendorId as string });
       // G-19 (#893): a bill over the approval limit is approved before it is paid, whichever path pays it
       if (alloc.documentType === 'bill' && billAwaitsApproval(docData, wsData)) {
-        throw new Error(BILL_PAID_BEFORE_APPROVAL);
+        throw new PaymentRefusedError(BILL_PAID_BEFORE_APPROVAL);
       }
       // the company as the document says it, also where its entry carries no label for it (an older form of label)
       assertPostingOpen(paymentDate, wsData, uid, worldValuesOfEntry(docData as never, wsData as never));
       const docCurrency = String(docData.currency || baseCurrency);
       const docRate = typeof docData.exchangeRate === 'number' && docData.exchangeRate > 0 ? docData.exchangeRate : 1;
       if (paymentCurrency !== null && (docCurrency !== paymentCurrency || docRate !== paymentRate)) {
-        throw new Error('One payment can only pay documents in the same currency (and exchange rate); record separate payments');
+        throw new PaymentRefusedError('One payment can only pay documents in the same currency (and exchange rate); record separate payments');
       }
       paymentCurrency = docCurrency;
       paymentRate = docCurrency === baseCurrency ? 1 : docRate;
@@ -306,7 +328,7 @@ export async function createPaymentInTransaction(rawDb: unknown, rawTx: unknown,
 
       if (alloc.amountCents > remainingBalance) {
         const [number, left, asked] = [docData.number || alloc.documentType, formatCurrency(remainingBalance, docCurrency), formatCurrency(alloc.amountCents, docCurrency)];
-        throw new Error(`Overpayment not allowed: ${number} has only ${left} left to pay, not ${asked}`);
+        throw new PaymentRefusedError(`Overpayment not allowed: ${number} has only ${left} left to pay, not ${asked}`);
       }
 
       const newPaid = currentPaid + alloc.amountCents;
@@ -347,36 +369,34 @@ export async function createPaymentInTransaction(rawDb: unknown, rawTx: unknown,
 
     if (totalAllocatedCents > amountCents) {
       const [allocated, paid] = [totalAllocatedCents, amountCents].map(cents => formatCurrency(cents, paymentCurrency || baseCurrency));
-      throw new Error(`Total allocated amount (${allocated}) exceeds payment amount (${paid})`);
+      throw new PaymentRefusedError(`Total allocated amount (${allocated}) exceeds payment amount (${paid})`);
     }
 
     if (!resolvedOffsetAccountId) {
-      throw new Error('Offset account ID (A/R or A/P) could not be resolved or is invalid');
+      throw new PaymentRefusedError('Offset account ID (A/R or A/P) could not be resolved or is invalid');
     }
 
     // Validate resolved offset account
     const offsetAccRef = db.collection('chartAccounts').doc(resolvedOffsetAccountId);
     const offsetAccSnap = await tx.get(offsetAccRef);
     if (!offsetAccSnap.exists) {
-      throw new Error(`Invalid offset account ID: ${resolvedOffsetAccountId}`);
+      throw new PaymentRefusedError(`Invalid offset account ID: ${resolvedOffsetAccountId}`);
     }
     const offsetAccData = offsetAccSnap.data() || {};
     if (offsetAccData.workspaceId !== workspaceId) {
-      throw new Error(`Invalid offset account ID: ${resolvedOffsetAccountId}`);
+      throw new PaymentRefusedError(`Invalid offset account ID: ${resolvedOffsetAccountId}`);
     }
 
     // 4. Build Payment Document
     const paymentRef = db.collection('payments').doc();
     const paymentId = paymentRef.id;
     // the next number of the payment series (Settings → Document numbering); it was PMT-<random 4 digits>, which repeated (L-189)
-    // the number is taken after the last read (taking it writes the series), and names the entry and its lines
-    let paymentNumber = '';
     const isReceiptPayment = allocations.some(a => a.documentType === 'invoice') || Boolean(customerId);
     const paymentData = {
       id: paymentId,
       workspaceId,
       uid,
-      number: paymentNumber,
+      number: '',
       // The fields screens and reports read (types.ts Payment)
       direction: isReceiptPayment ? 'received' : 'made',
       contactId: customerId || vendorId || null,
@@ -430,7 +450,7 @@ export async function createPaymentInTransaction(rawDb: unknown, rawTx: unknown,
     let cashBaseCents = toCashBase(amountCents);
     let realizedFxCents = cashBaseCents - baseAmountCents;
     const paidIn = paymentCurrency ?? baseCurrency;
-    if (!cashBaseCents && !baseAmountCents) throw new Error(`This amount of ${paidIn} is worth less than the smallest amount of ${baseCurrency}, so there is nothing to pay. Pay it together with a larger amount.`);
+    if (!cashBaseCents && !baseAmountCents) throw new PaymentRefusedError(`This amount of ${paidIn} is worth less than the smallest amount of ${baseCurrency}, so there is nothing to pay. Pay it together with a larger amount.`);
     // the unmatched part goes to the deposits/prepayments account when there is one (BE-12)
     const advanceBaseCents = advance ? unmatchedBaseCents : 0;
     const offsetBaseCents = baseAmountCents - advanceBaseCents;
@@ -448,11 +468,11 @@ export async function createPaymentInTransaction(rawDb: unknown, rawTx: unknown,
     const withheld = Math.round(Number(payload.withheldCents || 0));
     let withholdingAccount: { id: string } | undefined;
     if (withheld !== 0) {
-      if (isReceipt) throw new Error('Tax is withheld at source only on payments to vendors');
-      if (!Number.isFinite(withheld) || withheld < 0 || withheld >= amountCents) throw new Error('The tax withheld is more than nothing and less than the payment');
-      if (paymentRate !== 1 || realizedFxCents !== 0) throw new Error('Tax withheld at source is in the home currency only for now');
+      if (isReceipt) throw new PaymentRefusedError('Tax is withheld at source only on payments to vendors');
+      if (!Number.isFinite(withheld) || withheld < 0 || withheld >= amountCents) throw new PaymentRefusedError('The tax withheld is more than nothing and less than the payment');
+      if (paymentRate !== 1 || realizedFxCents !== 0) throw new PaymentRefusedError('Tax withheld at source is in the home currency only for now');
       withholdingAccount = (await chartAccounts()).find((a: ChartAccount) => isWithholdingAccount(a));
-      if (!withholdingAccount) throw new Error('Add a liability account for tax withheld at source (for example "Tax withheld at source") first');
+      if (!withholdingAccount) throw new PaymentRefusedError('Add a liability account for tax withheld at source (for example "Tax withheld at source") first');
     }
 
     // BM-06: the two rates a foreign payment's entry uses: the document's on what it clears, the payment day's on the cash
@@ -462,59 +482,60 @@ export async function createPaymentInTransaction(rawDb: unknown, rawTx: unknown,
       : bookedRate;
     const rateOn = (r: RateUsed | null) => (r ? { rateUsedId: rateUsedId(r) } : {});
 
-    paymentNumber = await allocateInTransaction(db, tx, workspaceId, 'payment');
-    paymentData.number = paymentNumber;
+    // the number names the entry and its lines, and is taken after the last read: until then the entry stands without it
+    const entryNamed = (paymentNumber: string) => {
+      // each document is cleared under its own labels; the part held as an advance belongs to none yet
+      const offsetLines = buildOffsetLines({ isReceipt, paymentNumber, offsetAccountId: resolvedOffsetAccountId, offsetBaseCents, hasAdvance: !!advance, cleared, rateOn, bookedRate });
+      const advanceLines = advance && advanceBaseCents > 0 ? [{
+        accountId: advance.id,
+        amountCents: isReceipt ? -advanceBaseCents : advanceBaseCents,
+        description: `${isReceipt ? 'Customer deposit' : 'Vendor prepayment'} held for Payment ${paymentNumber}`
+      }] : [];
 
-    // each document is cleared under its own labels; the part held as an advance belongs to none yet
-    const offsetLines = buildOffsetLines({ isReceipt, paymentNumber, offsetAccountId: resolvedOffsetAccountId, offsetBaseCents, hasAdvance: !!advance, cleared, rateOn, bookedRate });
-    const advanceLines = advance && advanceBaseCents > 0 ? [{
-      accountId: advance.id,
-      amountCents: isReceipt ? -advanceBaseCents : advanceBaseCents,
-      description: `${isReceipt ? 'Customer deposit' : 'Vendor prepayment'} held for Payment ${paymentNumber}`
-    }] : [];
-
-    const ledgerTxData = withTotal({
-      id: ledgerTxRef.id,
-      uid,
-      workspaceId,
-      date: paymentDate,
-      description: `Payment ${paymentNumber} (${paymentMethod.replace(/_/g, ' ')}) - ${entityName || memo || 'Payment'}`,
-      currency: baseCurrency,
-      exchangeRate: 1,
-      status: 'completed',
-      type: 'actual',
-      createdAt: new Date().toISOString(),
-      metadata: {
-        paymentId,
-        type: 'payment-posting',
-        ...(paymentRate !== 1 ? { documentCurrency: paymentCurrency, documentAmountCents: amountCents, documentExchangeRate: paymentRate } : {}),
-        ...(realizedFxCents !== 0 ? { paymentExchangeRate: settlementRate, realizedFxCents, ...(settlementRate === paymentRate ? { roundingDifferenceCents: realizedFxCents } : {}) } : {}),
-        ...(bookedRate ? { ratesUsed: cashRate && cashRate !== bookedRate ? [bookedRate, cashRate] : [bookedRate] } : {}),
-      },
-      lines: payeeLabels(cleared.flatMap(c => c.parts), amountCents, [
-        {
-          accountId: cashAccountId,
-          amountCents: isReceipt ? cashBaseCents : -(cashBaseCents - withheld),
-          description: `Cash ${isReceipt ? 'Debit' : 'Credit'} for Payment ${paymentNumber}`,
-          ...rateOn(cashRate),
+      return withTotal({
+        id: ledgerTxRef.id,
+        uid,
+        workspaceId,
+        date: paymentDate,
+        description: `Payment ${paymentNumber} (${paymentMethod.replace(/_/g, ' ')}) - ${entityName || memo || 'Payment'}`,
+        currency: baseCurrency,
+        exchangeRate: 1,
+        status: 'completed',
+        type: 'actual',
+        createdAt: new Date().toISOString(),
+        metadata: {
+          paymentId,
+          type: 'payment-posting',
+          ...(paymentRate !== 1 ? { documentCurrency: paymentCurrency, documentAmountCents: amountCents, documentExchangeRate: paymentRate } : {}),
+          ...(realizedFxCents !== 0 ? { paymentExchangeRate: settlementRate, realizedFxCents, ...(settlementRate === paymentRate ? { roundingDifferenceCents: realizedFxCents } : {}) } : {}),
+          ...(bookedRate ? { ratesUsed: cashRate && cashRate !== bookedRate ? [bookedRate, cashRate] : [bookedRate] } : {}),
         },
-        ...(withholdingAccount ? [{
-          accountId: withholdingAccount.id,
-          amountCents: -withheld,
-          description: `Tax withheld at source for Payment ${paymentNumber}`
-        }] : []),
-        ...offsetLines,
-        ...advanceLines,
-        // more home currency received than booked is a gain (credit); more paid out is a loss (debit)
-        ...(fxAccount ? [{
-          accountId: fxAccount.id,
-          amountCents: isReceipt ? -realizedFxCents : realizedFxCents,
-          description: `${settlementRate === paymentRate ? 'Currency rounding difference' : 'Realized exchange ' + ((isReceipt ? realizedFxCents > 0 : realizedFxCents < 0) ? 'gain' : 'loss')} for Payment ${paymentNumber}`
-        }] : [])
-      ], hasLabels(cleared.map(c => c.parts)) ? [...offsetLines, ...advanceLines] : [])
-    });
+        lines: payeeLabels(cleared.flatMap(c => c.parts), amountCents, [
+          {
+            accountId: cashAccountId,
+            amountCents: isReceipt ? cashBaseCents : -(cashBaseCents - withheld),
+            description: `Cash ${isReceipt ? 'Debit' : 'Credit'} for Payment ${paymentNumber}`,
+            ...rateOn(cashRate),
+          },
+          ...(withholdingAccount ? [{
+            accountId: withholdingAccount.id,
+            amountCents: -withheld,
+            description: `Tax withheld at source for Payment ${paymentNumber}`
+          }] : []),
+          ...offsetLines,
+          ...advanceLines,
+          // more home currency received than booked is a gain (credit); more paid out is a loss (debit)
+          ...(fxAccount ? [{
+            accountId: fxAccount.id,
+            amountCents: isReceipt ? -realizedFxCents : realizedFxCents,
+            description: `${settlementRate === paymentRate ? 'Currency rounding difference' : 'Realized exchange ' + ((isReceipt ? realizedFxCents > 0 : realizedFxCents < 0) ? 'gain' : 'loss')} for Payment ${paymentNumber}`
+          }] : [])
+        ], hasLabels(cleared.map(c => c.parts)) ? [...offsetLines, ...advanceLines] : [])
+      });
+    };
+    const planned = entryNamed('');
     // A payment may carry a world through the documents it pays (their labels are copied to its lines).
-    assertPostingOpen(paymentDate, wsData, uid, worldValuesOfEntry(ledgerTxData as never, wsData as never));
+    assertPostingOpen(paymentDate, wsData, uid, worldValuesOfEntry(planned as never, wsData as never));
 
     Object.assign(paymentData, { unappliedBaseCents: unmatchedBaseCents });
     if (hasDayRate || realizedFxCents !== 0) Object.assign(paymentData, { paymentExchangeRate: settlementRate });
@@ -524,45 +545,50 @@ export async function createPaymentInTransaction(rawDb: unknown, rawTx: unknown,
       ...(payload.withholdingRatePercent !== undefined ? { withholdingRatePercent: payload.withholdingRatePercent } : {}),
       ...(payload.withholdingCertificate ? { withholdingCertificate: payload.withholdingCertificate } : {}),
     });
+    const save = async (paymentNumber: string) => {
+      paymentData.number = paymentNumber;
+      const ledgerTxData = entryNamed(paymentNumber);
 
-    // 6. Stage writes
-    for (const update of docUpdates) {
-      tx.update(update.ref as Parameters<Transaction['update']>[0], update.updates);
-    }
-    tx.set(paymentRef, paymentData);
-    await ledgerWrite(tx, ledgerTxRef, ledgerTxData);
-    if (ledgerReady) {
-      // EG-2: one payment-ledger row per allocation; the settled base is the applied part of the gross
-      // (cash + withholding) less the unapplied part at the settlement rate, split by largest remainder
-      const currency = paymentCurrency || baseCurrency;
-      const side: AllocationSide = isReceipt ? 'receivable' : 'payable';
-      const settledBaseCents = cashBaseCents - unmatchedBaseCents;
-      const split = splitAllocations({ allocations, side, currency, baseCurrency, documentRate: paymentRate, settlementRate, settledBaseCents, clearedBaseCents: cleared.map(c => baseOf(c.parts)) });
-      const fxLineIndex = fxAccount ? ledgerTxData.lines.findIndex((l: { accountId: string }) => l.accountId === fxAccount!.id) : -1;
-      allocations.forEach((alloc, i) => recordAllocation(db, tx, {
-        workspaceId, side, partyId: customerId || vendorId || allocDocs[i].partyId, documentType: alloc.documentType, documentId: alloc.documentId,
-        kind: 'payment', sourceType: 'payment', sourceId: paymentId, operationId: paymentId, date: paymentDate,
-        amountCents: alloc.amountCents, currency, documentRate: paymentRate, settlementRate, ...split[i],
-        transactionId: ledgerTxRef.id, fxLineIndex: fxLineIndex >= 0 ? fxLineIndex : null, createdBy: uid, clearedLabels: partsToKeep(cleared[i].parts),
-      }, { dueCents: allocDocs[i].dueCents }));
-    }
+      // 6. Stage writes
+      for (const update of docUpdates) {
+        tx.update(update.ref as Parameters<Transaction['update']>[0], update.updates);
+      }
+      tx.set(paymentRef, paymentData);
+      await ledgerWrite(tx, ledgerTxRef, ledgerTxData);
+      if (ledgerReady) {
+        // EG-2: one payment-ledger row per allocation; the settled base is the applied part of the gross
+        // (cash + withholding) less the unapplied part at the settlement rate, split by largest remainder
+        const currency = paymentCurrency || baseCurrency;
+        const side: AllocationSide = isReceipt ? 'receivable' : 'payable';
+        const settledBaseCents = cashBaseCents - unmatchedBaseCents;
+        const split = splitAllocations({ allocations, side, currency, baseCurrency, documentRate: paymentRate, settlementRate, settledBaseCents, clearedBaseCents: cleared.map(c => baseOf(c.parts)) });
+        const fxLineIndex = fxAccount ? ledgerTxData.lines.findIndex((l: { accountId: string }) => l.accountId === fxAccount!.id) : -1;
+        allocations.forEach((alloc, i) => recordAllocation(db, tx, {
+          workspaceId, side, partyId: customerId || vendorId || allocDocs[i].partyId, documentType: alloc.documentType, documentId: alloc.documentId,
+          kind: 'payment', sourceType: 'payment', sourceId: paymentId, operationId: paymentId, date: paymentDate,
+          amountCents: alloc.amountCents, currency, documentRate: paymentRate, settlementRate, ...split[i],
+          transactionId: ledgerTxRef.id, fxLineIndex: fxLineIndex >= 0 ? fxLineIndex : null, createdBy: uid, clearedLabels: partsToKeep(cleared[i].parts),
+        }, { dueCents: allocDocs[i].dueCents }));
+      }
 
-    if (authorization?.writeAudit !== false) {
-      await writeServerAuditLog({
-        workspaceId,
-        uid,
-        action: 'PAYMENT_RECORDED',
-        entityType: 'payment',
-        entityId: paymentId,
-        details: {
-          description: `Payment ${paymentNumber} of ${formatCurrency(amountCents, paymentCurrency || baseCurrency)} recorded for ${entityName || 'contact'}.`,
-          paymentNumber,
-          amountCents,
-          paymentMethod
-        }
-      }, { db, tx });
-    }
+      if (authorization?.writeAudit !== false) {
+        await writeServerAuditLog({
+          workspaceId,
+          uid,
+          action: 'PAYMENT_RECORDED',
+          entityType: 'payment',
+          entityId: paymentId,
+          details: {
+            description: `Payment ${paymentNumber} of ${formatCurrency(amountCents, paymentCurrency || baseCurrency)} recorded for ${entityName || 'contact'}.`,
+            paymentNumber,
+            amountCents,
+            paymentMethod
+          }
+        }, { db, tx });
+      }
 
-    return { paymentId, transactionId: ledgerTxRef.id, payment: paymentData as DocumentData, ledgerTransaction: ledgerTxData as DocumentData };
+      return { paymentId, transactionId: ledgerTxRef.id, payment: paymentData as DocumentData, ledgerTransaction: ledgerTxData as DocumentData };
+    };
+    return { paymentId, ledgerTransaction: planned as DocumentData, save };
   }
 }

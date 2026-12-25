@@ -122,6 +122,8 @@ function setValueAsTyped(input: HTMLInputElement, value: string): void {
   input.dispatchEvent(new EventCtor('change', { bubbles: true }));
 }
 
+const SUGGESTED: Readonly<Record<string, string>> = { he: 'מוצע', es: 'sugerido' };
+
 let installed = 0;
 
 /** Starts the suggestion list for the whole page. Returns a function that stops it (tests). */
@@ -198,7 +200,8 @@ export function installKeyboardSuggest(doc: Document = document): () => void {
         li.style.fontWeight = '600';
       }
       li.textContent = m.label;
-      if (m.label !== m.value) {
+      // the value beside its label, unless the label already says it ("Mug · $7.00")
+      if (!m.label.includes(m.value)) {
         const extra = doc.createElement('span');
         extra.textContent = ` · ${m.value}`;
         extra.style.opacity = '0.65';
@@ -206,7 +209,7 @@ export function installKeyboardSuggest(doc: Document = document): () => void {
       }
       if (m.suggested) {
         const tag = doc.createElement('span');
-        tag.textContent = ` · ${/^he\b/i.test(doc.documentElement.lang || '') ? 'מוצע' : 'suggested'}`;
+        tag.textContent = ` · ${SUGGESTED[(doc.documentElement.lang || '').slice(0, 2).toLowerCase()] ?? 'suggested'}`;
         tag.style.opacity = '0.65';
         tag.style.fontStyle = 'italic';
         li.appendChild(tag);

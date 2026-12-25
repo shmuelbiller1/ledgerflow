@@ -168,6 +168,7 @@ export const REGISTERED_COMMAND_NAMES: readonly string[] = [
   'query.close',
   'query.reply',
   'reconciliations.bankline',
+  'reconciliations.banklinedeposit',
   'reconciliations.banklinepay',
   'reconciliations.banklinesplit',
   'reconciliations.bankrules',

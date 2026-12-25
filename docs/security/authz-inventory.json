@@ -6859,6 +6859,34 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
+      "id": "assistant-proposal-tool:src/server/services/agentOperations.ts:propose_reconciliations_banklinedeposit#1",
+      "kind": "assistant-proposal-tool",
+      "operation": "propose_reconciliations_banklinedeposit",
+      "source": "src/server/services/agentOperations.ts",
+      "fingerprint": "aca110c12c3f1106dc0522c12cebd28188d072e1e696a36e30217a06b22847ab",
+      "policy": "assistant-proposal",
+      "details": {
+        "command": "reconciliations.banklinedeposit",
+        "roles": [
+          "owner",
+          "accountant",
+          "bookkeeper"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:transactions",
+        "peopleOnly": false,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
       "id": "assistant-proposal-tool:src/server/services/agentOperations.ts:propose_reconciliations_banklinepay#1",
       "kind": "assistant-proposal-tool",
       "operation": "propose_reconciliations_banklinepay",
@@ -14627,7 +14655,7 @@
       "kind": "command",
       "operation": "payment.apply",
       "source": "src/server/commands/payments.ts",
-      "fingerprint": "ce4d40355b0f698eb40b3ae4517d7586b1ab7580f488ee43aba660ce1ff643ba",
+      "fingerprint": "a5203e74a410e98b9e500e189f198f5ee22f512bd5e9bdc5c5ac7d3fc236f270",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14654,7 +14682,7 @@
       "kind": "command",
       "operation": "payment.creditapply",
       "source": "src/server/commands/payments.ts",
-      "fingerprint": "ce4d40355b0f698eb40b3ae4517d7586b1ab7580f488ee43aba660ce1ff643ba",
+      "fingerprint": "a5203e74a410e98b9e500e189f198f5ee22f512bd5e9bdc5c5ac7d3fc236f270",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14681,7 +14709,7 @@
       "kind": "command",
       "operation": "payment.creditrefund",
       "source": "src/server/commands/payments.ts",
-      "fingerprint": "ce4d40355b0f698eb40b3ae4517d7586b1ab7580f488ee43aba660ce1ff643ba",
+      "fingerprint": "a5203e74a410e98b9e500e189f198f5ee22f512bd5e9bdc5c5ac7d3fc236f270",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14708,7 +14736,7 @@
       "kind": "command",
       "operation": "payment.creditsautoapply",
       "source": "src/server/commands/payments.ts",
-      "fingerprint": "ce4d40355b0f698eb40b3ae4517d7586b1ab7580f488ee43aba660ce1ff643ba",
+      "fingerprint": "a5203e74a410e98b9e500e189f198f5ee22f512bd5e9bdc5c5ac7d3fc236f270",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14735,7 +14763,7 @@
       "kind": "command",
       "operation": "payment.deposit",
       "source": "src/server/commands/payments.ts",
-      "fingerprint": "ce4d40355b0f698eb40b3ae4517d7586b1ab7580f488ee43aba660ce1ff643ba",
+      "fingerprint": "a5203e74a410e98b9e500e189f198f5ee22f512bd5e9bdc5c5ac7d3fc236f270",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14762,7 +14790,7 @@
       "kind": "command",
       "operation": "payment.receive",
       "source": "src/server/commands/payments.ts",
-      "fingerprint": "ce4d40355b0f698eb40b3ae4517d7586b1ab7580f488ee43aba660ce1ff643ba",
+      "fingerprint": "a5203e74a410e98b9e500e189f198f5ee22f512bd5e9bdc5c5ac7d3fc236f270",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14789,7 +14817,7 @@
       "kind": "command",
       "operation": "payment.void",
       "source": "src/server/commands/payments.ts",
-      "fingerprint": "ce4d40355b0f698eb40b3ae4517d7586b1ab7580f488ee43aba660ce1ff643ba",
+      "fingerprint": "a5203e74a410e98b9e500e189f198f5ee22f512bd5e9bdc5c5ac7d3fc236f270",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -15473,7 +15501,7 @@
       "kind": "command",
       "operation": "reconciliations.bankline",
       "source": "src/server/commands/reconciliations.ts",
-      "fingerprint": "99d7cb409fe2e1e73d560ec48db80895c6ac22f98abf3fd86774d7e12cc4cf49",
+      "fingerprint": "45077a84c131401dbbed356fa7b4df7f373079f5692c93a2ff116bb716a93cdc",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -15496,11 +15524,38 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
+      "id": "command:src/server/commands/reconciliations.ts:reconciliations.banklinedeposit#1",
+      "kind": "command",
+      "operation": "reconciliations.banklinedeposit",
+      "source": "src/server/commands/reconciliations.ts",
+      "fingerprint": "45077a84c131401dbbed356fa7b4df7f373079f5692c93a2ff116bb716a93cdc",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner",
+          "accountant",
+          "bookkeeper"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:transactions",
+        "peopleOnly": false,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
       "id": "command:src/server/commands/reconciliations.ts:reconciliations.banklinepay#1",
       "kind": "command",
       "operation": "reconciliations.banklinepay",
       "source": "src/server/commands/reconciliations.ts",
-      "fingerprint": "99d7cb409fe2e1e73d560ec48db80895c6ac22f98abf3fd86774d7e12cc4cf49",
+      "fingerprint": "45077a84c131401dbbed356fa7b4df7f373079f5692c93a2ff116bb716a93cdc",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -15527,7 +15582,7 @@
       "kind": "command",
       "operation": "reconciliations.banklinesplit",
       "source": "src/server/commands/reconciliations.ts",
-      "fingerprint": "99d7cb409fe2e1e73d560ec48db80895c6ac22f98abf3fd86774d7e12cc4cf49",
+      "fingerprint": "45077a84c131401dbbed356fa7b4df7f373079f5692c93a2ff116bb716a93cdc",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -15554,7 +15609,7 @@
       "kind": "command",
       "operation": "reconciliations.bankrules",
       "source": "src/server/commands/reconciliations.ts",
-      "fingerprint": "99d7cb409fe2e1e73d560ec48db80895c6ac22f98abf3fd86774d7e12cc4cf49",
+      "fingerprint": "45077a84c131401dbbed356fa7b4df7f373079f5692c93a2ff116bb716a93cdc",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -15580,7 +15635,7 @@
       "kind": "command",
       "operation": "reconciliations.clear",
       "source": "src/server/commands/reconciliations.ts",
-      "fingerprint": "99d7cb409fe2e1e73d560ec48db80895c6ac22f98abf3fd86774d7e12cc4cf49",
+      "fingerprint": "45077a84c131401dbbed356fa7b4df7f373079f5692c93a2ff116bb716a93cdc",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -15607,7 +15662,7 @@
       "kind": "command",
       "operation": "reconciliations.complete",
       "source": "src/server/commands/reconciliations.ts",
-      "fingerprint": "99d7cb409fe2e1e73d560ec48db80895c6ac22f98abf3fd86774d7e12cc4cf49",
+      "fingerprint": "45077a84c131401dbbed356fa7b4df7f373079f5692c93a2ff116bb716a93cdc",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -15634,7 +15689,7 @@
       "kind": "command",
       "operation": "reconciliations.reconcile",
       "source": "src/server/commands/reconciliations.ts",
-      "fingerprint": "99d7cb409fe2e1e73d560ec48db80895c6ac22f98abf3fd86774d7e12cc4cf49",
+      "fingerprint": "45077a84c131401dbbed356fa7b4df7f373079f5692c93a2ff116bb716a93cdc",
       "policy": "command-workspace",
       "details": {
         "roles": [
