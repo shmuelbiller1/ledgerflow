@@ -15,7 +15,7 @@ import { useEntityOperations } from '../../hooks/useEntityOperations';
 import { formatCurrency, formatDate, getLocalDateISO } from '../../lib/utils';
 import { calculateDueDate } from '../../lib/paymentTerms';
 import { DEFAULT_WORKSPACE_DIMENSIONS } from '../../lib/dimensionUtils';
-import { entryValueCents, formatDuration, invoiceLinesFromTime, MAX_DESCRIPTION, parseDuration, projectLabelOf, STATUS_LABEL, timeProblem, type TimeEntry, type TimeRates } from '../../lib/timeEntries';
+import { entryValueCents, formatDuration, invoiceLinesFromTime, MAX_DESCRIPTION, MAX_TIME_PER_INVOICE, parseDuration, projectLabelOf, STATUS_LABEL, timeProblem, type TimeEntry, type TimeRates } from '../../lib/timeEntries';
 import { useHandOvers } from './useHandOvers';
 import TimeRatesPanel from './TimeRatesPanel';
 import { EmptyState } from '../ui/EmptyState';
@@ -71,13 +71,23 @@ function rememberPendingTimeInvoice(workspaceId: string, hours: string, invoice:
 function forgetPendingTimeInvoice(workspaceId: string, hours: string): void {
   const all = pendingStore(); delete all[`${workspaceId}|${hours}`]; writePending(all);
 }
-/** An invoice made for these hours that has lost one of their lines since is not theirs any more: they are billed anew. */
+/** An invoice made for these hours that has lost one of their lines since, or bills one for longer or shorter than it is now, is not theirs any more: they are billed anew. */
 const billsHours = (invoice: Invoice, entries: TimeEntry[]) => {
-  const billed = new Set((invoice.items || []).map(line => (line as { metadata?: { timeEntryId?: string } }).metadata?.timeEntryId));
-  return !(invoice.items || []).length || entries.every(e => billed.has(e.id));
+  const billed = new Map((invoice.items || []).map(line => {
+    const made = (line as { metadata?: { timeEntryId?: string; minutes?: number } }).metadata;
+    return [made?.timeEntryId, made?.minutes ?? entries.find(e => e.id === made?.timeEntryId)?.minutes] as const;
+  }));
+  return !(invoice.items || []).length || entries.every(e => billed.has(e.id) && billed.get(e.id) === e.minutes);
 };
 /** The stable key for a set of billable entries: their ids sorted, so the note matches regardless of list order. */
 const hoursKey = (entries: TimeEntry[]) => entries.map(e => e.id).sort((a, b) => a.localeCompare(b)).join(',');
+
+/** The same with how long each one is: a kept draft fits only the time it was made for. */
+const hoursNow = (entries: TimeEntry[]) => hoursKey(entries.map(e => ({ ...e, id: `${e.id}=${e.minutes}` })));
+/** What the next invoice of a customer takes: their approved time not billed yet, the oldest first. */
+const nextToBill = (entries: TimeEntry[], customerId: string) => entries
+  .filter(e => e.billable && e.status === 'approved' && !e.invoiceId && e.customerId === customerId)
+  .sort((a, b) => a.date.localeCompare(b.date) || a.createdAt.localeCompare(b.createdAt)).slice(0, MAX_TIME_PER_INVOICE);
 
 export default function TimeView() {
   const t = useArea(collaborationWords);
@@ -108,7 +118,7 @@ export default function TimeView() {
   // AUP-08: a draft kept after a refusal about the time itself. Once the reload arrives, if these hours are no
   // longer the same set, the draft's lines no longer match and its note (keyed by the old hours) would never be
   // found again: forget it and say so, instead of leaving a silent orphan. Same hours: kept, the next press re-links.
-  const staleDraft = useRef<{ hours: string; customerId: string; number: string } | null>(null);
+  const staleDraft = useRef<{ hours: string; now: string; customerId: string; number: string } | null>(null);
 
   useEffect(() => {
     if (!workspaceId) return;
@@ -121,8 +131,7 @@ export default function TimeView() {
         const stale = staleDraft.current;
         if (!stale) return;
         staleDraft.current = null;
-        const now = hoursKey(fresh.filter(e => e.billable && e.status === 'approved' && !e.invoiceId && e.customerId === stale.customerId));
-        if (now !== stale.hours) {
+        if (hoursNow(nextToBill(fresh, stale.customerId)) !== stale.now) {
           forgetPendingTimeInvoice(workspaceId, stale.hours);
           toast.warning(collaborationWords.t('timeView.draftInvoiceNoLongerMatches', { number: stale.number }));
         }
@@ -168,7 +177,8 @@ export default function TimeView() {
   const timeCaption = t(canApprove ? 'timeView.everyonesTime' : 'timeView.yourTime', { hours: formatDuration(all.reduce((sum, entry) => sum + entry.minutes, 0)) });
   const mineOpen = all.filter(e => e.person === uid && e.status === 'open');
   const waiting = all.filter(e => e.status === 'submitted');
-  const billable = all.filter(e => e.billable && e.status === 'approved' && !e.invoiceId && (!billFor || e.customerId === billFor));
+  const billable = nextToBill(all, billFor);
+  const billLater = all.filter(e => e.billable && e.status === 'approved' && !e.invoiceId && e.customerId === billFor).length - billable.length;
   const billCustomers = [...new Set(all.filter(e => e.billable && e.status === 'approved' && !e.invoiceId).map(e => e.customerId || ''))].filter(Boolean);
   const lines = invoiceLinesFromTime(billable, rates, projectLabelOf(projects || [], workspace?.dimensions || DEFAULT_WORKSPACE_DIMENSIONS, dimensionNodes || []));
   const billTotal = lines.reduce((s, l) => s + l.amountCents, 0);
@@ -183,7 +193,7 @@ export default function TimeView() {
     // browser's note and from the invoice itself (it names the time it was made from), so no second one is made
     // a noted invoice the loaded list shows as voided since is dropped, so a fresh one is made for these hours;
     // one not in the list (just made, or not loaded) is trusted, and a deleted one is dropped when linking says so
-    const voided = (id: string) => (invoices || []).some(inv => inv.id === id && inv.status === 'void');
+    const voided = (id: string) => (invoices || []).some(inv => inv.id === id && (inv.status === 'void' || !billsHours(inv, billable)));
     const noted = readPendingTimeInvoice(workspaceId, hours);
     if (noted && voided(noted.id)) forgetPendingTimeInvoice(workspaceId, hours);
     const pending = (noted && !voided(noted.id) ? noted : undefined)
@@ -201,7 +211,7 @@ export default function TimeView() {
           }
           // some of the time changed (removed, sent back, linked elsewhere): keep the invoice and reload the time
           if (err instanceof ServerCommandError && (err.status === 404 || err.status === 409)) {
-            staleDraft.current = { hours, customerId: billFor, number: pending.number };
+            staleDraft.current = { hours, now: hoursNow(billable), customerId: billFor, number: pending.number };
             setLoadCount(n => n + 1);
             throw new Error(t('timeView.someTimeChangedSinceList', { commandErrorMessage: commandErrorMessage(err, uiLanguageNow()), number: pending.number }), { cause: err });
           }
@@ -389,6 +399,7 @@ export default function TimeView() {
               </select>
             </label>
             {billFor && <p className="text-[var(--text)]">{t(lines.length === 1 ? rates && lines.some(l => l.rateCents === 0) ? 'timeView.1EntrySomeHaveNo' : 'timeView.1Entry' : rates && lines.some(l => l.rateCents === 0) ? 'timeView.entriesSomeHaveNoRate' : 'timeView.entries', { count: lines.length, amount: formatCurrency(billTotal, currency) })}</p>}
+            {billLater > 0 && <p className="text-[var(--muted)]">{t('timeView.restOnNextInvoice', { count: billLater })}</p>}
             <button type="button" disabled={!billFor || lines.length === 0 || busy} onClick={() => void makeInvoice()} className="rounded-lg bg-[var(--pos)] px-3 py-1.5 font-semibold text-[var(--on-pos)] disabled:opacity-50">{t('timeView.makeDraftInvoice')}</button>
           </section>
         )}
