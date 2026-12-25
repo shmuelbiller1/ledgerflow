@@ -14394,7 +14394,7 @@
       "kind": "command",
       "operation": "journal.reverse",
       "source": "src/server/commands/journalReverse.ts",
-      "fingerprint": "5a9b9ccd4cf1890d7a75da2c4bd92cc2d37f70bb56015f8a246819c1f9813e38",
+      "fingerprint": "cf3e93fceddcc0d0b3571f5a034d64875ce1054182533fdfa13d5b24a785f595",
       "policy": "command-workspace",
       "details": {
         "roles": [

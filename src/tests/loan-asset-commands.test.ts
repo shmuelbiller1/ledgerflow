@@ -53,6 +53,19 @@ test('recording the same instalment twice is refused, so a retried save does not
   assert.equal((db.read('loans/loan_1')!.payments as unknown[]).length, 1);
 });
 
+test('a payment whose entry was reversed can be recorded again, in its own place', async () => {
+  const db = new MemoryDb();
+  seedLoan(db, [{ installment: 1, date: '2026-10-01', transactionId: 'tx_1' }, { installment: 2, date: '2026-11-01', transactionId: 'tx_2' }]);
+  db.seed('transactions/tx_1', { id: 'tx_1', workspaceId, date: '2026-10-01', status: 'completed', reversalEventId: 'tx_back' });
+  db.seed('transactions/tx_2', { id: 'tx_2', workspaceId, date: '2026-11-01', status: 'completed' });
+  assert.equal((await runLoan({ loanId: 'loan_1', installment: 2, date: '2026-11-02', transactionId: 'tx_9' }, db)).ok, false, 'one whose entry stands is not');
+  assert.equal((await runLoan({ loanId: 'loan_1', installment: 1, date: '2026-10-05', transactionId: 'tx_3' }, db)).ok, true);
+  assert.deepEqual(db.read('loans/loan_1')!.payments, [
+    { installment: 2, date: '2026-11-01', transactionId: 'tx_2' },
+    { installment: 1, date: '2026-10-05', transactionId: 'tx_3' },
+  ]);
+});
+
 test('a loan in another workspace is not found, and its list is untouched', async () => {
   const db = new MemoryDb();
   seedWorkspace(db);

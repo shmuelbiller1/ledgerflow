@@ -123,6 +123,20 @@ describe('Loans screen', () => {
     assert.ok(screen.queryByRole('button', { name: /arriving/ }) === null, 'money that is already in the books is not posted twice');
   });
 
+  test('a payment that was taken back is offered again, and is owed again', async () => {
+    const back = { ...postedTransaction([{ accountId: 'loan', amountCents: 39_603 }, { accountId: 'interest', amountCents: 1_200 }, { accountId: 'bank', amountCents: -40_803 }]), id: 'tx-paid', reversalEventId: 'tx-back', metadata: { loanInstallment: 1, loanId: loan.id } };
+    useLedgerStore.setState({
+      loans: [{ ...loan, payments: [{ installment: 1, date: '2026-02-28', transactionId: 'tx-paid' }] }],
+      transactions: [postedTransaction([{ accountId: 'bank', amountCents: 120_000 }, { accountId: 'loan', amountCents: -120_000 }]), back],
+    });
+    const calls = stubFetchWithBodies(200, { status: 'ok' });
+    render(<LoansView />);
+    assert.ok(screen.getByText(new RegExp(String.raw`The ledger agrees: ${moneyPattern(120000)}`, 'i')));
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Record payment' })); });
+    await waitFor(() => assert.ok(calls.some(c => c.url === '/api/v1/transactions' && c.method === 'POST')));
+    assert.equal((posted(calls) as unknown as { id: string }).id, 'tx_loan-1_1_1', 'the next entry of payment 1, with the same id for everybody');
+  });
+
   test('a viewer reads the schedule and is offered no posting at all', () => {
     cleanup();
     setComponentWorkspace('viewer');
