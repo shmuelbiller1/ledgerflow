@@ -197,3 +197,11 @@ The author re-checked the reviewed associations of `agentRoutes.ts`: one new rou
 neighbours and a permission of its own (`support.report`), which connections made before do not have. It writes one support ticket and its first
 message in the books and name of the person who connected the app, at most ten a day. No other route changed. This is the author's re-check, not
 an independent security review.
+
+## A connected app finds a lost answer by its own key, and sees the shape of the books first
+
+The author re-checked the reviewed associations of `agentRoutes.ts` and `sandboxReview.ts`: `GET /status/by-key` looks only among the work of the
+same connection (its ids are made from books, connection and key), with the same grant check and permission as `GET /status/:id`. `GET /capabilities`
+names companies and labels only with `books.read`, after the shared read has decided that these books may be read, and only the one company the
+owner limits assistants to. An accepted step keeps a mark that a person changed it. This is the author's re-check, not an independent security
+review.

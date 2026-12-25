@@ -3006,5 +3006,6 @@
   "agentSupportReports.dayLimit": "Esta conexión ha enviado hoy {partnerReportsPerDay} avisos. Cuéntale a la persona lo que queda y envíalo mañana",
   "agentSupportReports.audit": "La app conectada {app} avisó de algo a soporte",
   "agentSupportReports.sent": "Soporte lo ha recibido. La persona ve el aviso y la respuesta en Soporte",
-  "agentSupportReports.already": "Soporte ya tiene este aviso"
+  "agentSupportReports.already": "Soporte ya tiene este aviso",
+  "agentOverview.nothingWithKey": "No llegó nada con esta clave. Envía el trabajo otra vez con la misma clave"
 }

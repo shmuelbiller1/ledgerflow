@@ -12,13 +12,13 @@ import { consentAgentGrant, exchangeAgentGrantCode } from '../server/auth/agentG
 import { setAgentRecording } from '../server/services/partnerRecording';
 import { reviewSandbox } from '../server/commands/sandboxReview';
 import { stepsOf } from '../server/db/pg/sandboxReviewStore';
-import { PARTNER_OPERATION_NAMES } from '../lib/agentPartnerContract';
+import { PARTNER_OPERATION_NAMES, type PartnerBooksShape, type PartnerLeft } from '../lib/agentPartnerContract';
 import { withJournalFields } from '../lib/sandboxReviewContract';
 
 const hasDb = Boolean(process.env.LF_TEST_DATABASE_URL);
-interface Step { title?: string; stepId: string; action: string; status: string }
+interface Step { title?: string; stepId: string; action: string; status: string; changedByPerson?: true }
 interface Answer {
-  code?: string; kind?: string; draftId: string; sandboxId: string; reviewUrl: string; created: boolean; recorded: boolean; steps: Step[];
+  code?: string; kind?: string; id?: string; decision?: string; next: string; left: PartnerLeft; books: PartnerBooksShape; draftId: string; sandboxId: string; reviewUrl: string; created: boolean; recorded: boolean; steps: Step[];
   details: { step?: number; field?: string }; result: { booksCurrency?: string };
   actions: Array<{ action: string; description: string; inputSchema: { properties: Record<string, unknown> } }>;
 }
@@ -446,6 +446,62 @@ describe('Outside assistant: read the books and prepare work (PostgreSQL)', { sk
     // connecting the app again does not start the day's count over
     const renewed = await connect('reporter-app', ['support.report']);
     if (renewed.id === reporterId) assert.equal((await post('/support-reports', { ...report, title: 'After connecting again' }, renewed.token)).status, 429);
+  });
+
+  test('OR-6, OR-10: the first answer says what is left today and how these books are cut', async () => {
+    const ask = async (use: string) => (await (await fetch(`${base}/api/v1/agent/v1/capabilities`, { headers: { Authorization: `Bearer ${use}` } })).json()) as Answer;
+    const node = (id: string, dimensionId: string, description: string, more: object = {}) => db.collection('dimensionNodes').doc(`${ws}_${dimensionId}_${id}`).set({ id, dimensionId, description, workspaceId: ws, ...more });
+    await node('W1', 'world', 'North Studio LLC', { defaultCurrency: 'CAD' });
+    await node('W2', 'world', 'South Studio LLC');
+    await node('L1', 'location', 'Harbor desk 4455667788');
+    await node('L2', 'location', 'Closed desk', { status: 'archived' });
+    const { token: fresh } = await connect('shape-app', ['books.read', 'reports.read', 'support.report']);
+    const first = await ask(fresh);
+    const second = await ask(fresh);
+    assert.equal(second.left.requests, first.left.requests - 1, 'the question itself counts');
+    assert.deepEqual([first.left.supportReports, first.left.recordAlone, first.left.recordThroughApp], [10, null, null]);
+    assert.ok(Date.parse(first.left.startsAgainAt) > Date.now());
+    const labels = Object.fromEntries(first.books.labels.map(label => [label.id, label]));
+    assert.deepEqual(labels.world, { id: 'world', name: 'Company', isCompany: true, values: [{ id: 'W1', name: 'North Studio LLC', currency: 'CAD' }, { id: 'W2', name: 'South Studio LLC' }] });
+    assert.deepEqual(labels.location.values, [{ id: 'L1', name: 'Harbor desk …7788' }], 'long numbers are cut, closed values are left out');
+    assert.deepEqual(first.books.currencies, ['USD', 'CAD']);
+    assert.equal(first.books.postedEntriesIn, 'transactions');
+    assert.ok(first.books.reportsByLabel.includes('profit-and-loss') && !first.books.reportsByLabel.includes('tax-summary'));
+    // the ids it is given are the ids the report takes
+    const cut = await post('/books/report', { report: 'profit-and-loss', params: { startDate: '2026-01-01', endDate: '2026-12-31', labels: 'world=W1' } }, fresh);
+    assert.equal(cut.status, 200, cut.text);
+    assert.equal('books' in await ask(readerless), false, 'an app that may not read the books is not told their labels');
+    await db.collection('workspaces').doc(ws).update({ assistantWorldScope: 'W1' });
+    try {
+      const only = await ask(fresh);
+      assert.equal(only.books.onlyCompany, 'W1');
+      assert.doesNotMatch(JSON.stringify(only.books), /South Studio|Harbor desk/);
+    } finally { await db.collection('workspaces').doc(ws).update({ assistantWorldScope: null }); }
+  });
+
+  test('OR-5, OR-8: a lost answer is found by its key, and says in one word what the person decided', async () => {
+    const byKey = async (key: string, use = token) => {
+      const answer = await fetch(`${base}/api/v1/agent/v1/status/by-key`, { headers: { Authorization: `Bearer ${use}`, 'Idempotency-Key': key } });
+      return { status: answer.status, json: await answer.json() as Answer };
+    };
+    const { token: own } = await connect('lost-app', ['books.read', 'drafts.prepare', 'status.read']);
+    assert.equal((await byKey('lost-answer-1', own)).status, 404);
+    const made = await prepare([entry(1100, 'Lost one'), entry(1200, 'Lost two')], 'lost-answer-1', own);
+    assert.equal(made.status, 201, made.text);
+    const found = await byKey('lost-answer-1', own);
+    assert.deepEqual([found.status, found.json.id, found.json.decision], [200, made.json.draftId, 'waiting']);
+    assert.equal((await byKey('lost-answer-1')).status, 404, 'another connection does not find it');
+    const person = { user: { uid: owner, email: `owner_${tag}@outsidebooks.test`, admin: false }, headers: {} } as unknown as Parameters<typeof reviewSandbox>[0];
+    const place = { workspaceId: ws, sandboxId: made.json.sandboxId };
+    const [one, two] = made.json.steps.map(step => step.stepId);
+    let review = await reviewSandbox(person, place, { kind: 'review' }, db);
+    const input = (review.steps.find(step => step.id === one) as { input: { transaction: object } }).input;
+    review = await reviewSandbox(person, place, { kind: 'edit', stepId: one, input: { ...input, transaction: { ...input.transaction, description: 'Said better' } }, revision: review.revision }, db);
+    review = await reviewSandbox(person, place, { kind: 'accept', stepIds: [one], confirmRechecked: [one], revision: review.revision }, db);
+    await reviewSandbox(person, place, { kind: 'reject', stepIds: [two], revision: review.revision }, db);
+    const decided = (await byKey('lost-answer-1', own)).json;
+    assert.deepEqual([decided.decision, decided.steps[0].changedByPerson, decided.steps[1].status], ['partly_accepted', true, 'rejected']);
+    assert.match(decided.next, /ask the person/);
   });
 
   test('losing the role or the connection stops reading and preparing at once', async () => {

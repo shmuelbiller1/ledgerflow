@@ -149,6 +149,7 @@ const stepView = (step: StoredStep): PartnerDraftStep => ({
   stepId: step.id, action: step.command, title: cutLongNumbers(step.preview.title), lines: (step.preview.lines ?? []).map(cutLongNumbers),
   status: isUnresolved(step) ? (step.state === 'pending' ? 'awaiting_person_review' : step.state === 'needs-recheck' ? 'needs_recheck' : step.preview.closedMonth ? 'closed_month' : 'failed') : step.state,
   ...(step.failureReason ? { reason: cutLongNumbers(step.failureReason) } : {}),
+  ...(step.preview.beforePerson || step.preview.changedByPerson ? { changedByPerson: true as const } : {}),
 });
 
 /** A link that works outside the app and opens exactly this work: the person may read it in their assistant. */

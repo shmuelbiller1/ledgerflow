@@ -25,11 +25,12 @@ import {
 } from '../auth/agentGrant';
 import { agentRecordingSchema, setAgentRecording } from '../services/partnerRecording';
 import {
-  partnerCapabilities, parsePartnerReportQuery,
+  parsePartnerReportQuery,
   partnerReadReport, partnerReportDefinition, partnerReportParamsFor, proposePartnerBill, runPartnerOperation, submitPartnerEvidence,
 } from '../services/agentPartner';
 import { partnerReadBooks } from '../services/agentBooks';
 import { partnerFindAction, partnerPrepareDrafts, partnerRecordDraft } from '../services/agentPrepare';
+import { partnerOverview, partnerStatusByKey } from '../services/agentOverview';
 import { partnerReportToSupport } from '../services/agentSupportReports';
 import { answerQuestions, partnerAskQuestions, waitingQuestions } from '../services/agentQuestions';
 import {
@@ -262,7 +263,7 @@ export function registerAgentRoutes(app: express.Express, _ctx?: ServerContext):
 
   surface.get('/capabilities', async (req, res) => {
     const context = agentGrantContext(req);
-    const body = await runPartnerOperation(db, context, 'capabilities.read', async () => partnerCapabilities(context));
+    const body = await runPartnerOperation(db, context, 'capabilities.read', () => partnerOverview(db, context));
     res.json({
       status: 'success', ...body, correlationId: correlationFor(req),
     });
@@ -367,6 +368,13 @@ export function registerAgentRoutes(app: express.Express, _ctx?: ServerContext):
     if (!parsed.success) throw new AgentGrantRefused('Invalid status query', 400, 'INVALID_INPUT', parsed.error.issues);
     const result = await runPartnerOperation(db, context, 'status.read', async () => partnerListStatus(db, context, parsed.data));
     res.json({ status: 'success', items: result.items, nextCursor: result.nextCursor, correlationId: correlationFor(req) });
+  });
+
+  // After a lost answer: the work is found again by the Idempotency-Key it was sent with.
+  surface.get('/status/by-key', async (req, res) => {
+    const context = agentGrantContext(req);
+    const view = await runPartnerOperation(db, context, 'status.read', () => partnerStatusByKey(db, context, req.headers['idempotency-key']));
+    res.json({ ok: true, ...view, correlationId: correlationFor(req) });
   });
 
   surface.get('/status/:id', async (req, res) => {

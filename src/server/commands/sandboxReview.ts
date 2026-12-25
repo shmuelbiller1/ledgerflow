@@ -375,7 +375,7 @@ async function applySelection(batch: SandboxBatch, db: Firestore, actor: ReviewA
         return replay;
       });
       await saveStep(batch.runner, id, { ...step, ...value, state: 'accepted',
-        preview: { ...value.preview, allocatedIds: step.preview.allocatedIds, ...(step.preview.submittedApp ? { submittedApp: step.preview.submittedApp, ...(step.preview.submittedAppId ? { submittedAppId: step.preview.submittedAppId } : {}) } : {}), ...(step.preview.submittedDraft ? { submittedDraft: step.preview.submittedDraft } : {}) } });
+        preview: { ...value.preview, allocatedIds: step.preview.allocatedIds, ...(step.preview.beforePerson ? { changedByPerson: true as const } : {}), ...(step.preview.submittedApp ? { submittedApp: step.preview.submittedApp, ...(step.preview.submittedAppId ? { submittedAppId: step.preview.submittedAppId } : {}) } : {}), ...(step.preview.submittedDraft ? { submittedDraft: step.preview.submittedDraft } : {}) } });
     } catch (err) {
       throw stepFailure(err, step);
     }

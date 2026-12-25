@@ -3010,5 +3010,6 @@
   "agentSupportReports.dayLimit": "החיבור הזה שלח היום {partnerReportsPerDay} דיווחים. ספר לאדם מה נשאר, ושלח מחר",
   "agentSupportReports.audit": "האפליקציה המחוברת {app} דיווחה משהו לתמיכה",
   "agentSupportReports.sent": "הדיווח הגיע לתמיכה. האדם רואה את הדיווח ואת התשובה תחת תמיכה",
-  "agentSupportReports.already": "הדיווח הזה כבר נמצא בתמיכה"
+  "agentSupportReports.already": "הדיווח הזה כבר נמצא בתמיכה",
+  "agentOverview.nothingWithKey": "שום דבר לא הגיע עם המפתח הזה. שלח את העבודה שוב עם אותו מפתח"
 }
