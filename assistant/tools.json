@@ -11212,6 +11212,7 @@
               "description": {},
               "customerId": {},
               "projectId": {},
+              "activityId": {},
               "billable": {},
               "rateCents": {},
               "person": {}
@@ -11287,6 +11288,7 @@
               "description": {},
               "customerId": {},
               "projectId": {},
+              "activityId": {},
               "billable": {},
               "rateCents": {},
               "person": {}
