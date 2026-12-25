@@ -394,6 +394,9 @@ function DraftReview() {
   };
 
   const shownBooks = books && books.revision === revision ? books : null;
+  /** The server sends an account by its id; one that is itself still a draft is known only to the books with the draft applied. */
+  const accountName = (line: { accountId: string; accountName?: string }) => line.accountName
+    || [...allAccounts, ...(shownBooks?.data?.accounts ?? [])].find(account => account.id === line.accountId)?.name || line.accountId;
   const current = open?.find(s => s.id === sandboxId);
   const toggle = (id: string, on: boolean) => setSelected(prev => { const next = new Set(prev); if (on) next.add(id); else next.delete(id); return next; });
   const categories = plan?.categories ?? {
@@ -428,7 +431,7 @@ function DraftReview() {
   const searchText = (id: string) => {
     const step = byId.get(id);
     if (!step) return '';
-    return [`${step.position}.`, step.preview.title, ...step.preview.lines, ...(step.preview.accounts ?? []).map(line => line.accountName || line.accountId),
+    return [`${step.position}.`, step.preview.title, ...step.preview.lines, ...(step.preview.accounts ?? []).map(accountName),
       step.command, sourceReferenceOf(step), propertyOf(step, projects), step.failureReason, statusOf(step)].filter(Boolean).join(' ');
   };
   const filter = useStepFilter(categories, searchText, sandboxId);
@@ -479,7 +482,7 @@ function DraftReview() {
           {plan && isActive && <p className="text-xs text-[var(--muted)]">{t('Before: no record in the books')} · {t('After: {title}', { title: step.preview.title })}</p>}
           {step.preview.accounts && step.preview.accounts.length > 0 && (
             <ul className="text-xs text-[var(--muted)] grid sm:grid-cols-2 gap-x-4">
-              {step.preview.accounts.map(line => <li key={`${line.accountId}:${line.amountCents}:${line.description ?? ''}`} className="flex justify-between gap-2"><bdi>{line.accountName || line.accountId}</bdi><span className="tabular-nums"><bdi>{formatCurrency(line.amountCents, currency)}</bdi></span></li>)}
+              {step.preview.accounts.map(line => <li key={`${line.accountId}:${line.amountCents}:${line.description ?? ''}`} className="flex justify-between gap-2"><bdi>{accountName(line)}</bdi><span className="tabular-nums"><bdi>{formatCurrency(line.amountCents, currency)}</bdi></span></li>)}
             </ul>
           )}
           {step.failureReason && <p className="text-xs text-[var(--neg)]"><AlertTriangle className="inline w-3.5 h-3.5 me-1" aria-hidden="true" />{step.failureReason}</p>}
@@ -640,9 +643,6 @@ function DraftReview() {
                   <section className="space-y-2 rounded-lg border border-[var(--warn-line)] bg-[var(--surface)] p-3" aria-labelledby="sandbox-conflicts-title">
                     <h4 id="sandbox-conflicts-title" className="text-sm font-semibold text-[var(--warn)]">{t('Changed since review')}</h4>
                     <p className="text-xs text-[var(--muted)]">{t("The books moved under these steps, or the step could not be rebuilt on today's books. Each was re-run on the current books; accept it only after reading it again.")}</p>
-                    <ul className="text-sm space-y-1">
-                      {conflicts.map(step => <li key={`conflict-${step.id}`}><span className="font-medium text-[var(--text)]">{step.position}. {step.preview.title}</span>{step.failureReason ? <span className="text-[var(--muted)]"> — {step.failureReason}</span> : <span className="text-[var(--muted)]"> — {t('rebuilt; the figures above are the current ones')}</span>}</li>)}
-                    </ul>
                     <ol className="divide-y divide-[var(--line)]">{conflicts.map(renderStep)}</ol>
                     {rechecks.length > 1 && <button type="button" className={button} disabled={approvalBlocked} onClick={() => void accept(rechecks)}>{t('I read them: accept these {count}', { count: rechecks.length })}</button>}
                   </section>
@@ -757,7 +757,7 @@ function DraftReview() {
         </>
       )}
 
-      {previewing && !confirming && <StepPreviewDialog step={previewing} stateLabel={STATE_LABEL[previewing.state]} currency={currency} language={language} onClose={closeDialog} />}
+      {previewing && !confirming && <StepPreviewDialog step={previewing} accountName={accountName} stateLabel={STATE_LABEL[previewing.state]} currency={currency} language={language} onClose={closeDialog} />}
       {confirming && <HighRiskDialog preview={confirming.preview} busy={busy} onKeep={closeDialog} onApply={() => void accept([confirming.stepId], confirming.stepId)} />}
     </section>
   );

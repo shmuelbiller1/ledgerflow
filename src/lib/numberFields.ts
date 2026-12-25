@@ -5,7 +5,7 @@
  * One guard at the page's root covers every number box there is.
  */
 
-const NUMBER = /^-?\d*\.?\d+$/;
+const NUMBER = /^-?(\d+(\.\d+)?|\.\d+)$/;
 
 /**
  * An amount as a statement or a spreadsheet writes it, as plain digits: "$1,250.00", "1.250,00", "1 250,5", "(12.00)".

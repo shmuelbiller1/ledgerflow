@@ -25,7 +25,7 @@ const S3 = '44444444-4444-4444-8444-444444444444';
 
 const step = (id: string, position: number, command: string, title: string, state = 'pending', extra: Record<string, unknown> = {}) => ({
   id, position, command, input: {}, recordIds: [], dependencies: [], state, failureReason: null, inverse: null,
-  preview: { title, lines: [`${title} line`], effects: [], allocatedIds: {}, accounts: [{ accountId: 'ar', accountName: 'Accounts receivable', amountCents: 12000 }] }, ...extra,
+  preview: { title, lines: [`${title} line`], effects: [], allocatedIds: {}, accounts: [{ accountId: 'ar', amountCents: 12000 }] }, ...extra,
 });
 const review = (steps: unknown[], outcome = 'review', revision = 'rev-1') => ({ id: SANDBOX, revision, steps, accepted: [], skipped: [], outcome });
 const trialBalance = { accounts: [{ id: 'ar', name: 'Accounts receivable', code: '1200', type: 'asset', debit: 12000, credit: 0, netSigned: 12000 }], totalDebit: 12000, totalCredit: 12000, isBalanced: true };
@@ -109,6 +109,10 @@ describe('Assistant drafts (SBX-1 review screen)', () => {
     assert.equal(screen.queryByRole('button', { name: 'Remove selected' }), null);
     assert.equal(screen.queryByRole('button', { name: 'Freeze ready steps' }), null, 'approving in groups is for long drafts');
     assert.doesNotMatch(document.body.textContent || '', /Duplicates: 0/);
+    const changed = document.querySelector('[aria-labelledby="sandbox-conflicts-title"]')!;
+    await waitFor(() => assert.match(changed.textContent || '', /Accounts receivable/, 'an account is named, never shown by its id'));
+    assert.equal(changed.querySelectorAll('[data-testid="sandbox-step"]').length, 2);
+    assert.doesNotMatch(changed.textContent || '', /the figures above/, 'each changed step stands there once');
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'I read them: accept these 2' })); });
     assert.deepEqual(calls.find(c => c.url.endsWith('/accept'))?.body, { revision: 'rev-1', stepIds: [S2, S3], confirmRechecked: [S2, S3] });
   });

@@ -16,7 +16,7 @@ import { PARTNER_OPERATION_NAMES } from '../lib/agentPartnerContract';
 import { withJournalFields } from '../lib/sandboxReviewContract';
 
 const hasDb = Boolean(process.env.LF_TEST_DATABASE_URL);
-interface Step { stepId: string; action: string; status: string }
+interface Step { title?: string; stepId: string; action: string; status: string }
 interface Answer {
   code?: string; kind?: string; draftId: string; sandboxId: string; reviewUrl: string; created: boolean; recorded: boolean; steps: Step[];
   details: { step?: number; field?: string }; result: { booksCurrency?: string };
@@ -281,6 +281,7 @@ describe('Outside assistant: read the books and prepare work (PostgreSQL)', { sk
       settle(30001, '2026-03-10'), settle(59999, '2026-04-10')], 'chain-whole', chain);
     assert.equal(whole.status, 201, whole.text);
     assert.deepEqual(whole.json.steps.map(step => step.status), ['accepted', 'accepted', 'accepted', 'accepted'], whole.text);
+    assert.match(String(whole.json.steps[1].title), /^Spread \$900\.00 of .*INV-1002.* over 3 months from 2026-03$/);
     const { rows: [settled] } = await db.pool.query(`select data->>'status' as status from public."invoices" where id = $1`, [plan.id]);
     assert.equal(settled.status, 'paid');
   });

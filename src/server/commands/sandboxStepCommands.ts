@@ -270,6 +270,13 @@ async function checkExplicitLinks(command: string, input: unknown, db: Firestore
   }
 }
 
+/** What a step does, for the commands that write their audit line themselves: a person never has to accept a bare command name. */
+function ownWords(command: string, input: unknown, saved: Record<string, unknown> | undefined): string | undefined {
+  if ((command === 'bill.spread' || command === 'invoice.spread') && typeof saved?.description === 'string') return saved.description;
+  const changes = command === 'journal.recategorize' ? object(input)?.changes : undefined;
+  return Array.isArray(changes) ? `Move ${changes.length} ${changes.length === 1 ? 'entry' : 'entries'} to another account` : undefined;
+}
+
 function describeStep(command: string, input: unknown, result: unknown, beforeQuery: unknown, beforeSettings: unknown, costingAccount: unknown, summary: CommandAuditSummary | null,
   effects: EffectIntent[], date: string | undefined, draft: boolean, payroll?: PayrollView): Omit<StepPreview, 'allocatedIds'> {
   const saved = object(result);
@@ -475,7 +482,7 @@ function describeStep(command: string, input: unknown, result: unknown, beforeQu
     // status and every total are part of the fingerprint, so a changed salary needs a fresh review
     : payroll ? requestPayloadHash({ lines: payLines, awaiting: payroll.run.awaitingApproval === true, withdrawn: payroll.run.withdrawn === true }) : undefined;
   return {
-    title: summary?.description || command,
+    title: summary?.description || ownWords(command, input, saved) || command,
     lines: provisionalNumber ? [`Provisional number ${provisionalNumber}; the real series assigns the number when accepted.`] : [...mapLines, ...restoreLines, ...budgetLines, ...stageLines, ...settingsLines, ...nodeLines, ...axesLines, ...batchNodeLines, ...queryLines, ...sendQueryLines, ...templateLines, ...rateLines, ...brandingLines, ...openingLines, ...costingLines, ...payLines],
     effects,
     ...(summary?.entityId ? { entityId: summary.entityId } : {}),

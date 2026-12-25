@@ -128,7 +128,7 @@ export function sourceLineAccounts(accounts: ChartAccount[], choices: AccountCho
     const picked = byId.get(choices[sourceLineKey(line)] ?? '');
     const byItsCode = line.code ? byCode.get(norm(line.code)) : undefined;
     // QuickBooks names its own two accounts "Accounts receivable (A/R)" and "Accounts payable (A/P)"
-    const byItsName = byName.get(norm(line.account)) || byName.get(norm(line.account.replace(/\s*\(A\/[RP]\)$/i, '')));
+    const byItsName = byName.get(norm(line.account)) || byName.get(norm(line.account.replace(/\(A\/[RP]\)$/i, '').trim()));
     return { account: picked || byItsCode || byItsName, picked, byItsCode, byItsName };
   };
 }

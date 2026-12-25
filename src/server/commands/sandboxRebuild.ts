@@ -7,7 +7,7 @@ import { isRetryable } from '../db/pg/sql';
 import { CommandRefusal, errorOutcome } from '../utils/commandExecutor';
 import { requestPayloadHash } from '../utils/idempotency';
 import { closedMonthFacts, closedMonthPreview } from './closedMonthStep';
-import { prepareDraftStep, stepCommand } from './sandboxStepCommands';
+import { prepareDraftStep, stepCommand, stepRisk } from './sandboxStepCommands';
 
 export interface ReviewActor { user: RequestUser; workspaceId: string; sandboxId: string; workspace: Record<string, unknown> }
 export type StepIntent = Pick<StoredStep, 'id' | 'position' | 'command' | 'input'>;
@@ -76,23 +76,23 @@ export async function saveDraftStepOrQuestion(phase: DraftPhase, actor: ReviewAc
 
 /** Records nearly every step reads, and that change all the time for reasons of their own. */
 const SHARED_RECORDS = new Set(['workspaces', 'chartAccounts']);
-/** What later work builds on: a document, and who and what it names. Lists that many steps share, and accounts, are not here. */
-const BUILT_ON = new Set(['customers', 'vendors', 'items', 'projects', 'invoices', 'bills', 'creditNotes', 'vendorCredits', 'estimates']);
 
 /**
  * What a person looked at: the change itself, its posting, and the records it touches. The settings of the books and the
  * accounts may move on without a new question while the outcome is exactly the same (docs/PLAN.md §22), also when an
- * account was still a draft and is now in the books. So may a document (or whom it names) that the accepted step of this same draft just wrote, in
- * this same saving: the invoice a payment settles is the very one the person looked at. Every other record it reads or
- * writes may not: somebody changed the customer of an invoice, so a person looks again.
+ * account was still a draft and is now in the books. So may a record that the accepted steps of this same draft just wrote, in
+ * this same saving: the invoice a payment settles is the very one the person looked at. A step of high risk (removing an
+ * account) asks also then. Every other record it reads or writes may not: somebody changed the customer of an invoice, so a person looks again.
  */
-const basisWith = (justMade: ReadonlySet<string>) => (step: StoredStep) => requestPayloadHash([step.input,
-  step.dependencies.map(ref => {
-    if (BUILT_ON.has(ref.collectionId) && justMade.has(refKey(ref))) return { ...ref, fromOverlay: false, baseVersion: 'accepted' };
+const basisWith = (justMade: ReadonlySet<string>) => (step: StoredStep) => {
+  const builds = justMade.size > 0 && stepRisk(step.command) !== 'high';
+  return requestPayloadHash([step.input, step.dependencies.map(ref => {
+    if (builds && justMade.has(refKey(ref))) return { ...ref, fromOverlay: false, baseVersion: 'accepted' };
     if (ref.written) return ref;
     if (SHARED_RECORDS.has(ref.collectionId) && (ref.fromOverlay || ref.baseVersion !== null)) return { ...ref, fromOverlay: false, baseVersion: 'shared' };
     return ref;
   }), step.preview]);
+};
 
 async function retryDraftStep(phase: DraftPhase, actor: ReviewActor, step: StoredStep, strict: boolean, blocked: boolean): Promise<StoredStep> {
   if (blocked) return { ...step, state: 'failed', failureReason: 'An earlier required step could not be rebuilt' };
