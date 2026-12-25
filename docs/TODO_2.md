@@ -18,7 +18,7 @@ IDs: `P2-<n>`. Tier 1 before tier 2 before tier 3, unless an item blocks real us
 - [x] P2-2 Month-end close journey in one place: reconcile every bank, review uncategorised, accruals, close the month, the pack of reports — a checklist screen that links each step. *(done — MonthEndCloseView.tsx + closeChecklist.ts; W9 Yes/Yes/Yes; checked 17 Nov, #766)*
 - [x] P2-3 Israeli business month: invoice with allocation number → VAT report → PCN874 file → close (screens exist piecemeal; make it one path). *(done — W7-GOLD; docs/verification/ai3-a152-israeli-month.md; checked 17 Nov, #766)*
 - [x] P2-4 US business quarter: sales tax per state → return screen → 1099 year-end → close. *(done — w8-gold.test.tsx (#727); W8 Verified Yes; checked 17 Nov, #766)*
-- [ ] P2-5 Payroll journey: employee → pay run → payslips → posting → tax forms, with "not for filing" until the accountant check.
+- [ ] P2-5 Payroll journey: employee → pay run → payslips → posting → tax forms, with "not for filing" until the accountant check. *(LATER — running payroll is stage C, PLAN §15; importing a provider's results, PAY-1, is what counts now)*
 - [ ] P2-6 Migration journey: QuickBooks/Xero/CSV import → the source-vs-LedgerFlow totals proof (AU-4) → "you are ready".
 - [ ] P2-7 Accountant journey: invite an accountant → they see a queue of what needs them (questions, approvals, adjustments) → they sign off a period.
 - [x] P2-8 Report picker (D-44) and one consistent report frame: header (entity, period, basis), filters, export, drill-down — the same on every report. *(done — ReportPicker.tsx (D-44 done in the archive); checked 17 Nov, #766)*
@@ -47,7 +47,7 @@ IDs: `P2-<n>`. Tier 1 before tier 2 before tier 3, unless an item blocks real us
 - [x] P2-32 Printed documents: one template system for invoice, bill, statement, delivery note, payslip. *(done — data-print-root + e2e/print-styles.spec.ts (A-271/A-277); checked 17 Nov, #766)*
 - [ ] P2-33 Emails: one template style for every email the app sends, EN/HE.
 - [x] P2-34 Banners: at most one at a time on phones (D-46). *(done — D-46 merged in #164; checked 17 Nov, #766)*
-- [ ] P2-36 Product journey from purchase to final use (issue #132): where an item came from, its full cost, where it was stored and which project/customer received its cost — on the existing stock moves, no second ledger.
+- [x] P2-36 Product journey from purchase to final use (issue #132): where an item came from, its full cost, where it was stored and which project/customer received its cost — on the existing stock moves, no second ledger. *(done — `src/lib/stockTrail.ts`, `src/lib/stockSourcesUses.ts` and their screens; #132 closed 8 Dec with the evidence per phase; checked 25 Dec)*
 - [x] P2-35 Screen help: every screen has a "?" with three lines of plain help. *(done — src/config/screenHelp.ts (153 screens) + help-pages-coverage.test.ts; checked 17 Nov, #766)*
 
 ## Tier 3 — small polish (good first tasks; batch them 10 at a time)
