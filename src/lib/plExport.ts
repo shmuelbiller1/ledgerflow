@@ -50,15 +50,20 @@ export async function exportPlToExcel(input: PLSheetInput) {
   });
 }
 
+/**
+ * A section's accounts beside another period or a budget: an account with an amount in the other one alone is a line too,
+ * at nothing in this one, so the lines add up to the section's total in both columns (page and spreadsheet alike).
+ */
+export function comparedAccounts(now: Record<string, PLAccount> = {}, before: Record<string, PLAccount> = {}): Record<string, PLAccount> {
+  const onlyBefore = Object.entries(before).filter(([id, account]) => !Object.hasOwn(now, id) && account.balance);
+  return { ...now, ...Object.fromEntries(onlyBefore.map(([id, account]) => [id, { ...account, balance: 0 }])) };
+}
+
 /** The lines of the sheet, the amounts as numbers of the books' currency: the accounts of a section add up to its total, in both columns. */
 export function plSheetRows({ data, prevData, isComparative: isComp, labels }: Pick<PLSheetInput, 'data' | 'prevData' | 'isComparative' | 'labels'>, currency: string): PLSheetRow[] {
   if (!data) return [];
   const toMajor = (cents: number | undefined | null) => minorToMajor(cents || 0, currency);
-  // an account with entries in the other period alone is a line too, at nothing in this one
-  const accountsOf = (key: Section): Array<[string, PLAccount]> => {
-    const now = data[key]?.accounts || {}, before = isComp ? prevData?.[key]?.accounts || {} : {};
-    return [...Object.entries(now), ...Object.entries(before).filter(([id, acc]) => !(id in now) && acc.balance).map(([id, acc]): [string, PLAccount] => [id, { ...acc, balance: 0 }])];
-  };
+  const accountsOf = (key: Section) => Object.entries(comparedAccounts(data[key]?.accounts, isComp ? prevData?.[key]?.accounts : undefined));
 
   const rows: PLSheetRow[] = [];
 

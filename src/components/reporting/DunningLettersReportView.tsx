@@ -12,7 +12,7 @@ import { useCurrentRole } from '../../hooks/useCurrentRole';
 import { formatCurrency, getLocalDateISO } from '../../lib/utils';
 import { downloadCsv } from '../../lib/csvExport';
 import { isOpenInvoice } from '../../lib/txFilters';
-import { calculateAmountDue } from '../../lib/documentMath';
+import { askableCents, openDueDay } from '../../areas/sales/domain/heldBack';
 import { runCommand } from '../../lib/runCommand';
 import ReportTableScroll from './ReportTableScroll';
 import {
@@ -107,10 +107,10 @@ export default function DunningLettersReportView() {
     const byId = new Map((customers || []).map(c => [c.id, c.name] as const));
     return (invoices || [])
       .filter(inv => !workspaceId || inv.workspaceId === workspaceId)
-      .filter(inv => isOpenInvoice(inv) && inv.dueDate && inv.dueDate < today)
+      .filter(inv => isOpenInvoice(inv) && inv.dueDate && openDueDay(inv) && openDueDay(inv) < today)
       .map(inv => {
-        const outstandingCents = calculateAmountDue(inv);
-        const daysOverdue = wholeDays(inv.dueDate, today);
+        const outstandingCents = askableCents(inv, today);
+        const daysOverdue = wholeDays(openDueDay(inv), today);
         const sentLog = invoiceDunningLog(inv);
         const stepDue = nextDunningStep(sentLog, inv.id, daysOverdue, schedule.schedule) || 0;
         return {

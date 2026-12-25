@@ -8,6 +8,7 @@ import type { BankStatementLine, Bill, ChartAccount, Customer, DimensionDefiniti
 import { isPostable, lineAmount } from './txFilters';
 import type { PurchaseTaxBooks } from './tax/purchaseTax';
 import { calculateAmountDue, cashPostedWithDocumentCents, depositAppliedCents } from './documentMath';
+import { askableCents, openDueDay } from '../areas/sales/domain/heldBack';
 import { convertMinorUnits } from './currencyMinorUnits';
 import { BILL_IS_ISSUED, INVOICE_IS_ISSUED } from '../server/reports/computeReports';
 import { findTaxDifferences } from './taxRecompute';
@@ -272,11 +273,11 @@ export const DATA_CHECKS: DataCheck[] = [
     id: 'stale-receivable',
     get label() { return booksShared.t('dataChecks.invoicesUnpaidMoreThan180'); },
     get remedy() { return booksShared.t('dataChecks.chaseCustomerWriteInvoiceOff'); },
-    run: ({ invoices, today }) => invoices.filter(i => ISSUED.has(i.status) && i.dueDate && calculateAmountDue(i) > 0 && i.dueDate.slice(0, 10) < shiftDays(today, -180))
+    run: ({ invoices, today }) => invoices.filter(i => ISSUED.has(i.status) && i.dueDate && calculateAmountDue(i) > 0 && openDueDay(i) && openDueDay(i) < shiftDays(today, -180))
       .map(i => ({
         id: `stale-${i.id}`, checkId: 'stale-receivable', severity: 'low' as const,
         title: booksShared.t('dataChecks.invoiceMoreThan180Days', { label: label(i) }),
-        description: booksShared.t('dataChecks.dueStillDue', { dueDate: i.dueDate.slice(0, 10), amount: formatCurrency(calculateAmountDue(i), i.currency) }),
+        description: booksShared.t('dataChecks.dueStillDue', { dueDate: openDueDay(i), amount: formatCurrency(askableCents(i, today), i.currency) }),
         record: { type: 'invoice' as const, id: i.id },
       })),
   },

@@ -122,6 +122,8 @@ export const SCREEN_HELP_DOCS: readonly ScreenHelpDoc[] = [
     'stock-aging',
     'slow-moving-stock',
     'profitability-by',
+    'work-in-progress',
+    'held-back',
     'commissions',
     'backorders',
     'form-856',

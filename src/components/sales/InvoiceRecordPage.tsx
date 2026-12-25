@@ -6,9 +6,10 @@ import type { Customer, Invoice, Payment, Transaction } from '../../types';
 import { canDraftCreditNoteFromInvoice } from '../../lib/draftCreditNoteFromInvoice';
 import { useDraftCreditNoteFromInvoice } from '../../hooks/useDraftCreditNoteFromInvoice';
 import { calculateAmountDue } from '../../lib/documentMath';
+import { daysOverdue } from '../../lib/aging';
+import { askableCents, HELD_BACK_DAY, heldBackCents, heldBackDay } from '../../areas/sales/domain/heldBack';
 import { calculateDueDate, isFixedTerm } from '../../lib/paymentTerms';
-import { formatCurrency, formatDate, getLocalDateISO, parseLocalDate, safeConfirm } from '../../lib/utils';
-import { differenceInDays } from 'date-fns/differenceInDays';
+import { formatCurrency, formatDate, getLocalDateISO, safeConfirm } from '../../lib/utils';
 import { approvalDetail, approvalStatus, holdsSending } from '../../lib/invoiceApproval';
 import { isPostable } from '../../lib/txFilters';
 import { useAuthStore } from '../../stores/useAuthStore';
@@ -192,11 +193,12 @@ export default function InvoiceRecordPage({
   const invLabel = invoice.number ? words('invoiceModal.invoice2', { number: invoice.number }) : words('invoiceRecordPage.invoice2', { id: invoice.id });
   const currency = invoice.currency || homeCurrency;
   const amountDue = calculateAmountDue(invoice);
+  const held = heldBackCents(invoice);
   const isSettled = invoice.status === 'paid' || amountDue <= 0;
   const isDraft = invoice.status === 'draft';
   const isClosed = invoice.status === 'void' || invoice.status === 'cancelled' || (invoice.writtenOffCents || 0) > 0;
   const isSentOrOpen = !isDraft && !isClosed;
-  const isOverdue = isSentOrOpen && !isSettled && (invoice.status === 'overdue' || differenceInDays(parseLocalDate(getLocalDateISO()), parseLocalDate(invoice.dueDate)) > 0);
+  const isOverdue = isSentOrOpen && !isSettled && (daysOverdue(invoice, getLocalDateISO()) > 0 || (invoice.status === 'overdue' && askableCents(invoice, getLocalDateISO()) > 0));
   const apprState = approvalStatus(invoice, approvalSettings, homeCurrency);
   const blockedFromSending = holdsSending(invoice, approvalSettings, homeCurrency);
 
@@ -400,6 +402,19 @@ export default function InvoiceRecordPage({
                 className="font-semibold text-[var(--text)]"
               />
             </div>
+            {held > 0 && <div>
+              <p className="text-xs text-[var(--muted)] mb-1">{words('heldBack.onInvoice', { amount: formatCurrency(held, currency) })}</p>
+              <InlineEdit
+                kind="date"
+                value={heldBackDay(invoice)}
+                display={heldBackDay(invoice) ? words('heldBack.dueOn', { date: formatDate(heldBackDay(invoice)) }) : words('heldBack.setDay')}
+                label={words('heldBack.dayOf', { invLabel })}
+                canEdit={canEditDue}
+                validate={v => (invoice.date && v && String(v) < invoice.date.slice(0, 10) ? words('invoiceRecordPage.dueDateBeforeInvoiceDate') : null)}
+                onSave={v => updateEntity('invoices', invoice.id, { metadata: { ...invoice.metadata, [HELD_BACK_DAY]: String(v) } }, words('heldBack.daySaved'))}
+                className="font-semibold text-[var(--text)]"
+              />
+            </div>}
             <div>
               <p className="text-xs text-[var(--muted)] mb-1">{words('invoiceRecordPage.milestoneReference')}</p>
               <InlineEdit

@@ -5,6 +5,7 @@ import { z } from '../../lib/validation';
 import { getDb } from '../db/firestore';
 import { getTrustedAppUrl } from '../utils/urlHelper';
 import { calculateAmountDue, depositAppliedCents } from '../../lib/documentMath';
+import { heldBackCents, heldBackDay } from '../../areas/sales/domain/heldBack';
 import { computePlatformFeeQuote } from '../../lib/paymentVolumeFee';
 import { checkoutIdempotencyKey, checkoutParamsFingerprint, getStripe, isIdempotencyInFlight } from '../services/stripeService';
 import { publicPortalRouter } from './customerPortalRoutes';
@@ -100,6 +101,8 @@ publicInvoiceRouter.get('/:token', async (req, res) => {
         amountPaidCents: amountPaid,
         depositCents: depositAppliedCents(invoice),
         remainingBalanceCents: remainingBalance,
+        // BI-07: the part the customer keeps back until the work is done, and its own day
+        ...(heldBackCents(invoice) > 0 ? { heldBackCents: heldBackCents(invoice), heldBackDay: heldBackDay(invoice) } : {}),
         currency,
         customerName: invoice.customerName,
         paymentToken: token,

@@ -7,7 +7,7 @@ import { motion } from 'motion/react';
 import { cn, getLocalDateISO, monthBoundsISO, formatCurrency as booksMoney } from '../../lib/utils';
 import { useReportMoney } from '../../hooks/useReportMoney';
 import { toast } from 'sonner';
-import { exportPlToExcel } from '../../lib/plExport';
+import { comparedAccounts, exportPlToExcel } from '../../lib/plExport';
 import { isPostable, lineAmount, calculateNetIncome, isTransactionInDateRange } from '../../lib/txFilters';
 import { isCostOfGoods } from '../../lib/costOfGoods';
 import { budgetPL } from '../../lib/budgetStatement';
@@ -401,9 +401,11 @@ const ProfitAndLossView: React.FC<ProfitAndLossViewProps> = ({ startDate, endDat
       grouped: hasAccountGroups(members),
     };
   };
-  const incomeGroups = groupedSection(data?.income?.accounts, 'income');
-  const cogsGroups = groupedSection(data?.cogs?.accounts, 'cost_of_goods');
-  const expenseGroups = groupedSection(data?.expense?.accounts, 'expense');
+  const listed = (key: 'income' | 'cogs' | 'expense') => comparedAccounts(data?.[key]?.accounts, isComparative ? prevData?.[key]?.accounts : undefined);
+  const cogsAccounts = listed('cogs');
+  const incomeGroups = groupedSection(listed('income'), 'income');
+  const cogsGroups = groupedSection(cogsAccounts, 'cost_of_goods');
+  const expenseGroups = groupedSection(listed('expense'), 'expense');
 
   // RCC-1: the file names the label filter its figures carry
   const labelScopeWords = useServer ? serverData?.labelScope?.description : labelFilter ? labelFilterWords(labelFilter, labelKinds) : undefined;
@@ -486,7 +488,7 @@ const ProfitAndLossView: React.FC<ProfitAndLossViewProps> = ({ startDate, endDat
         </div>
       </div>
 
-      {incomeGroups.rows.length === 0 && expenseGroups.rows.length === 0 && Object.keys(data.cogs?.accounts || {}).length === 0 && (
+      {incomeGroups.rows.length === 0 && expenseGroups.rows.length === 0 && cogsGroups.rows.length === 0 && (
         <ReportEmptyState title={reportText('r.no-report-rows-in-this-period', 'No report rows in this period')} description={reportText('r.add-an-entry-clear-any-label-filter-or-choose-an', 'Add an entry, clear any label filter, or choose another period.')} />
       )}
 
@@ -684,7 +686,7 @@ const ProfitAndLossView: React.FC<ProfitAndLossViewProps> = ({ startDate, endDat
             ['income', labels.revenueStreams, incomeGroups, 'up', -1],
             ['cogs', reportText('r.section-cogs', 'Cost of goods sold'), cogsGroups, 'down', 1],
             ['expense', labels.expenseClusters, expenseGroups, 'down', 1],
-          ] as const).filter(([key]) => key !== 'cogs' || data.cogs?.total || Object.values(data.cogs?.accounts || {}).some(account => account.balance)).map(([key, title, groups, greenWhen, drillSign]) => (
+          ] as const).filter(([key]) => key !== 'cogs' || data.cogs?.total || Object.entries(cogsAccounts).some(([id, account]) => account.balance || (isComparative && prevData.cogs?.accounts?.[id]?.balance))).map(([key, title, groups, greenWhen, drillSign]) => (
             <ProfitAndLossSection key={key} title={title} totalCents={data[key]?.total || 0} priorTotalCents={prevData[key]?.total || 0}
               twoColumns={!groups.grouped} rows={groups.rows} subtotals={groups.subtotals}
               priorAccounts={prevData[key]?.accounts} isComparative={isComparative} greenWhen={greenWhen} drillSign={drillSign}

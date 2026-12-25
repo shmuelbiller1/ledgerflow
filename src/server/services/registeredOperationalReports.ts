@@ -5,7 +5,7 @@
 import { registeredReportsRows } from '../../locales/both/registered-reports';
 import { z, trimmedNonempty } from '../../lib/validation';
 import { allocations } from '../../accounting';
-import { outstandingAsOfCents, overdueDaysOf } from '../../lib/aging';
+import { agingParts, outstandingAsOfCents } from '../../lib/aging';
 import { getDateInTimezoneISO } from '../../lib/calendarDate';
 import type { Bill, CreditNote, Customer, Invoice, Vendor, VendorCredit } from '../../types';
 import { loadAgingSettlements, loadCreditOpenSettlements } from '../reports/agingSettlements';
@@ -105,10 +105,12 @@ function buildAgingReportDefinition(side: 'ar' | 'ap') {
           };
           byParty.set(pid, entry);
         }
-        const k = BUCKET_COLS[agingBucket(overdueDaysOf(norm, out, asOfIso))];
-        entry[k] += out;
+        for (const part of agingParts(norm, out, asOfIso, baseCurrency)) {
+          const k = BUCKET_COLS[agingBucket(part.days)];
+          entry[k] += part.cents;
+          summary[k] += part.cents;
+        }
         entry.totalCents += out;
-        summary[k] += out;
         summary.totalCents += out;
       }
 
