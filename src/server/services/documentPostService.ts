@@ -230,6 +230,8 @@ function assertDocumentMutationAllowed(
   action: DocumentPostInput['action'],
   existing: Record<string, unknown> | undefined,
   incoming: Record<string, unknown>,
+  /** what the document's amounts are in */
+  currency: string,
 ): void {
   const isCredit = collection === 'creditNotes' || collection === 'vendorCredits';
   if (action === 'delete') {
@@ -293,7 +295,7 @@ function assertDocumentMutationAllowed(
         const applied = oldAmount - oldRemaining;
         const newAmount = incomingAmount !== undefined ? incomingAmount : oldAmount;
         if (applied > 0 && newAmount !== oldAmount) {
-          throw new BulkRefusal(409, { error: `Cannot change the total of this ${NAMES[collection]}: ${applied} of it is already applied.` });
+          throw new BulkRefusal(409, { error: `Cannot change the total of this ${NAMES[collection]}: ${formatMoney(applied, currency)} of it is already applied.` });
         }
         if (incomingRemaining === undefined) {
           if (newAmount !== oldAmount) incoming.remainingCents = newAmount - applied;
@@ -324,11 +326,11 @@ function assertDocumentMutationAllowed(
         throw new BulkRefusal(409, { error: `Cannot change a settled or written-off ${NAMES[collection]} to ${incoming.status}.` });
       }
       if (typeof incoming.amountPaidCents === 'number' && incoming.amountPaidCents < settled) {
-        throw new BulkRefusal(409, { error: `amountPaidCents (${incoming.amountPaidCents}) cannot be reduced below recorded settlements (${settled}).` });
+        throw new BulkRefusal(409, { error: `The amount paid, ${formatMoney(incoming.amountPaidCents, currency)}, cannot be less than the ${formatMoney(settled, currency)} already recorded.` });
       }
       // A write-off is already counted in settledByRecordsCents (badDebtService), so it is not added again.
       if (typeof incoming.amountCents === 'number' && incoming.amountCents < settled) {
-        throw new BulkRefusal(409, { error: `Document total cannot be reduced below recorded settlements and write-offs (${settled}).` });
+        throw new BulkRefusal(409, { error: `The total cannot be less than the ${formatMoney(settled, currency)} already paid, credited or written off.` });
       }
     }
   }
@@ -371,7 +373,7 @@ export async function prepareDocumentPost(db: Firestore, user: RequestUser, inpu
   // destructive edits or deletions of settled, written-off, refunded, or scheduled documents.
   const sanitizedData = action === 'delete' ? {} : stripServerManagedFields(input.data);
   assertPaymentStateMutationAllowed(collection, guardAction, existing, sanitizedData);
-  assertDocumentMutationAllowed(collection, guardAction, existing, sanitizedData);
+  assertDocumentMutationAllowed(collection, guardAction, existing, sanitizedData, documentCurrency(existing ?? sanitizedData, workspace));
   assertClaimDecision(collection, guardAction, existing, sanitizedData, workspace, user.uid);
 
   // as /transactions/bulk: the save merges into what is saved (an update of a document not saved yet makes it); a
@@ -416,8 +418,11 @@ export async function prepareDocumentPost(db: Firestore, user: RequestUser, inpu
   // audit F8: a sent invoice or bill whose total is less than its items allow is refused, not posted at that total
   // (draft, rejected, void and cancelled only reverse, as the posting services treat them; a bill's lines are its splits)
   if (action !== 'delete' && (collection === 'invoices' || collection === 'bills') && !['draft', 'rejected', 'void', 'cancelled'].includes(String(document.status))) {
-    const contradiction = itemsExceedTotal(collection === 'bills' ? { ...document, items: document.splits } : document);
-    if (contradiction) throw new BulkRefusal(400, { error: contradiction });
+    const off = itemsExceedTotal(collection === 'bills' ? { ...document, items: document.splits } : document);
+    if (off) {
+      const money = documentCurrency(document as never, wsRecord as never);
+      throw new BulkRefusal(400, { error: `The total ${formatMoney(off.totalCents, money)} is less than its lines allow: ${formatMoney(off.itemsCents, money)}, less ${formatMoney(off.discountCents, money)} discount and ${formatMoney(off.retainageCents, money)} retainage. Work out the total again and save.` });
+    }
   }
 
   // a document in the books' own currency has no rate: one that carried 3.65 was counted 3.65 times over by every
@@ -551,7 +556,7 @@ export async function prepareDocumentPost(db: Firestore, user: RequestUser, inpu
       throw new BulkRefusal(409, { error: `This ${NAMES[collection]} was changed or posted elsewhere (another tab or an earlier save). Reload it and save again.` });
     }
     assertPaymentStateMutationAllowed(collection, guardAction, state.existingEntity, sanitizedData);
-    assertDocumentMutationAllowed(collection, guardAction, state.existingEntity, sanitizedData);
+    assertDocumentMutationAllowed(collection, guardAction, state.existingEntity, sanitizedData, documentCurrency(state.existingEntity ?? sanitizedData, workspace));
     assertClaimDecision(collection, guardAction, state.existingEntity, sanitizedData, state.workspace, user.uid);
     await checkConsignmentSettlement(t, state.existingEntity);
     const wasIssued = Boolean(state.existingEntity) && !UNPOSTED_DOCUMENT_STATUSES.has(String(state.existingEntity?.status));
