@@ -3111,5 +3111,11 @@
   "returnedPayment.lineOnAnotherAccount": "This bank line is on another bank account than the payment",
   "paymentVoidService.lineAmountNotPayment": "The amount of this bank line is not the amount of the payment",
   "chartAccounts.cannotBeThatKind": "\"{name}\" cannot be of that kind: the kind belongs to another type of account",
-  "chartAccounts.systemAccountKindFixed": "\"{id}\" is a system account: what it is for is fixed"
+  "chartAccounts.systemAccountKindFixed": "\"{id}\" is a system account: what it is for is fixed",
+  "rolloutControls.onlySignedInOwner": "Only a signed-in owner can change rollout controls",
+  "rolloutControls.couldNotSave": "Could not save the rollout control",
+  "rolloutControls.chooseOne": "Choose one rollout control",
+  "rolloutControls.sendOn": "Send whether the control is on (true or false)",
+  "rolloutControls.onlyOwner": "Only an owner can change rollout controls",
+  "rolloutControls.chooseAndSend": "Choose one rollout control and send true or false"
 }

@@ -268,5 +268,9 @@ export const REFUSAL_CODES: Readonly<Record<string, RefusalEntry>> = {
     en: { title: refusalsRows['refusalCodeWords.ASSISTANT_WORLD_SCOPE.title'].en, remedy: refusalsRows['refusalCodeWords.ASSISTANT_WORLD_SCOPE.remedy'].en },
     he: { title: refusalsRows['refusalCodeWords.ASSISTANT_WORLD_SCOPE.title'].he, remedy: refusalsRows['refusalCodeWords.ASSISTANT_WORLD_SCOPE.remedy'].he },
     es: { title: refusalsRows['refusalCodeWords.ASSISTANT_WORLD_SCOPE.title'].es, remedy: refusalsRows['refusalCodeWords.ASSISTANT_WORLD_SCOPE.remedy'].es } },
+  INGESTION_OFF: {
+    en: { title: refusalsRows['refusalCodeWords.INGESTION_OFF.title'].en, remedy: refusalsRows['refusalCodeWords.INGESTION_OFF.remedy'].en },
+    he: { title: refusalsRows['refusalCodeWords.INGESTION_OFF.title'].he, remedy: refusalsRows['refusalCodeWords.INGESTION_OFF.remedy'].he },
+    es: { title: refusalsRows['refusalCodeWords.INGESTION_OFF.title'].es, remedy: refusalsRows['refusalCodeWords.INGESTION_OFF.remedy'].es } },
 };
 

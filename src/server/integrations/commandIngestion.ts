@@ -3,6 +3,7 @@ import type { Request } from 'express';
 import type { RequestUser } from '../auth/requestUser';
 import type { CommandRegistry } from '../commands/registry';
 import type { Firestore } from '../db/firestore';
+import { rolloutOffMessage, rolloutOn } from '../../lib/rolloutControls';
 import { runRegisteredCommand, type CommandRunnerDependencies } from '../utils/commandExecutor';
 import type { IntegrationProvider } from './connectionVault';
 import {
@@ -214,6 +215,10 @@ async function serializeEntity<T>(
 
 export async function ingestExternalRecordViaCommand(params: IngestExternalRecordInput): Promise<IngestExternalRecordOutcome> {
   if (params.db.sandboxId) throw new Error('ingestExternalRecordViaCommand requires the live database');
+  const ingestionWorkspace = (await params.db.collection('workspaces').doc(params.workspaceId).get()).data();
+  if (!rolloutOn(ingestionWorkspace, 'ingestion')) {
+    throw Object.assign(new Error(rolloutOffMessage('ingestion')), { status: 409, code: 'INGESTION_OFF' });
+  }
   const registry = params.registry ?? (await import('../commands/defaultRegistry')).commandRegistry;
   const nowFn = params.now ?? (() => new Date());
   const entityKey = {

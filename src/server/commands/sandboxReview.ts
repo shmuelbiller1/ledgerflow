@@ -25,6 +25,7 @@ import type { CommandRisk } from './types';
 import type { Runner } from '../db/pg/sql';
 import type { EntryOrigin } from '../../lib/entryOrigin';
 import { recordingRuleOf } from '../../lib/recordingRules';
+import { rolloutOffMessage, rolloutOn } from '../../lib/rolloutControls';
 import { correctionOwnWorkProblem, correctionReadWithRunner } from '../services/recordingCorrections';
 
 export interface SandboxReviewOptions {
@@ -546,6 +547,9 @@ export async function reviewSandbox(req: Request, scope: Scope, intent: SandboxR
     rememberPlanAccounts(workspace, await planAccountsOf(db, binding.workspaceId, batch.runner));
     const actor = { user, workspace, workspaceId: binding.workspaceId, sandboxId: id };
     if (!await lockBinding(batch.runner, binding)) throw new CommandRefusal('No open sandbox belongs to you in this workspace', 404, 'SANDBOX_NOT_FOUND');
+    if ((intent.kind === 'edit' || intent.kind === 'edit-many' || intent.kind === 'reorder') && !rolloutOn(workspace, 'review')) {
+      throw new CommandRefusal(rolloutOffMessage('review'), 409, 'REVIEW_OFF');
+    }
     // Inside this transaction: a switch turned off, a limit lowered or a grant revoked meanwhile stops the record.
     if (options?.guard) await options.guard(batch.runner);
     if (execution) {

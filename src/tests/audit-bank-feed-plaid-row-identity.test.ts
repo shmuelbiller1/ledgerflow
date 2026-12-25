@@ -41,7 +41,7 @@ for (const [label, bad] of [['an impossible date', { date: '2026-02-30' }], ['no
     const bankId = `${ws}_bank`;
     let fixed = false;
     try {
-      await db.collection('workspaces').doc(ws).set({ uid: 'owner-audit', name: 'Synthetic only', currency: 'USD', members: ['owner-audit'] });
+      await db.collection('workspaces').doc(ws).set({ uid: 'owner-audit', name: 'Synthetic only', currency: 'USD', members: ['owner-audit'], rolloutControls: { review: { enabled: true }, ingestion: { enabled: true }, jobs: { enabled: true }, externalClient: { enabled: true }, bulkApproval: { enabled: true } } });
       await db.collection('banks').doc(bankId).set({ workspaceId: ws, uid: 'owner-audit', institutionName: 'Fake Bank', status: 'active', accountId: 'acc-checking', plaidAccountId: 'plaid-chk', access_token: SecurityService.encryptSensitiveField('fake-token'), syncCursor: 'before' });
       setPlaidClientForTests({
         linkTokenCreate: (async () => ({ data: { link_token: 'fake' } })) as never,

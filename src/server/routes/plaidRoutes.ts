@@ -35,12 +35,22 @@ function sendError(res: express.Response, message: string, status = 500) {
 
 const ledgerWriters = requireWorkspaceRole(['owner', 'accountant', 'bookkeeper']);
 
+/** H04 (#1470): when ingestion is off, new bank connections and syncs are refused with a clear message. */
+async function refuseIngestionOff(res: express.Response, db: ReturnType<typeof getDb>, workspaceId: string): Promise<boolean> {
+  const { rolloutBlock } = await import('../services/rolloutControls');
+  const blocked = await rolloutBlock(db, workspaceId, 'ingestion');
+  if (!blocked) return false;
+  res.status(blocked.status).json({ status: 'error', code: blocked.code, message: blocked.message });
+  return true;
+}
+
 const linkTokenSchema = z.object({ workspaceId: nonempty, bankId: optionalNonempty });
 
 /** A Link token: a new connection, or with bankId the update-mode token to reconnect it. */
 plaidRouter.post("/create_link_token", ledgerWriters, async (req, res) => {
   try {
     const { workspaceId, bankId } = linkTokenSchema.parse(req.body);
+    if (await refuseIngestionOff(res, getDb(), workspaceId)) return;
     const user = (req as AuthedRequest).user;
     let accessToken: string | undefined;
     if (bankId) {
@@ -76,6 +86,7 @@ const exchangeSchema = z.object({
 plaidRouter.post("/exchange_public_token", ledgerWriters, async (req, res) => {
   try {
     const { workspaceId, public_token, accountId, institutionName } = exchangeSchema.parse(req.body);
+    if (await refuseIngestionOff(res, getDb(), workspaceId)) return;
     const user = (req as AuthedRequest).user;
     const response = await getPlaidClient().itemPublicTokenExchange({ public_token });
     const { access_token, item_id } = response.data;
@@ -130,6 +141,7 @@ plaidRouter.post("/exchange_public_token", ledgerWriters, async (req, res) => {
 
 /** After the user logged in again (update mode): the connection works again. */
 plaidRouter.post("/reconnected", ledgerWriters, async (req, res) => {
+  if (typeof req.body?.workspaceId === 'string' && req.body.workspaceId && await refuseIngestionOff(res, getDb(), req.body.workspaceId)) return;
   await executeCommand(req, res, {
     definition: bankReconnectCommand,
     workspaceId: req.body?.workspaceId,
@@ -260,8 +272,11 @@ export async function syncOneBank(
   doc: { id: string; ref: { id: string; update: (data: Record<string, unknown>) => Promise<unknown> }; data: () => DocumentData | undefined },
   ctx: { workspaceId: string; uid: string; workspaceCurrency: string; workspaceTimezone?: string },
 ): Promise<BankSyncResult> {
-  const plaidClient = getPlaidClient();
   guardEffect({ kind: 'bank', action: 'sync', target: doc.id }, db);
+  const { rolloutBlock } = await import('../services/rolloutControls');
+  const blocked = await rolloutBlock(db, ctx.workspaceId, 'ingestion');
+  if (blocked) throw Object.assign(new Error(blocked.message), { status: blocked.status, code: blocked.code });
+  const plaidClient = getPlaidClient();
   const bank = doc.data() || {};
   const institutionName = String(bank.institutionName || '');
   const leaseId = await claimPlaidSyncLease(db, doc.ref);
@@ -390,6 +405,7 @@ plaidRouter.post("/sync", ledgerWriters, async (req, res) => {
   try {
     const db = getDb();
     await validateWorkspaceMember(db, body.workspaceId, (req as AuthedRequest).user);
+    if (await refuseIngestionOff(res, db, body.workspaceId)) return;
     let query = db.collection("banks").where("workspaceId", "==", body.workspaceId);
     if (body.accountId) query = query.where("accountId", "==", body.accountId);
     const found = await query.get();

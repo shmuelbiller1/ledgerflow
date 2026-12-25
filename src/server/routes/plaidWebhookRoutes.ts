@@ -6,6 +6,7 @@ import { decodeProtectedHeader, importJWK, jwtVerify, type JWK } from "jose";
 import { getDb } from "../db/firestore.ts";
 import { getPlaidClient, syncOneBank } from "./plaidRoutes.ts";
 import { plaidWebhookLimiter } from "../middleware/rateLimiters.ts";
+import { rolloutOffMessage, rolloutOn } from "../../lib/rolloutControls";
 
 /**
  * AU-1: Plaid's transactions webhook. When Plaid says a connection has new changes
@@ -93,6 +94,8 @@ export async function handlePlaidWebhook(req: express.Request, res: express.Resp
     const workspaceId = typeof bank.workspaceId === 'string' ? bank.workspaceId : '';
     if (!workspaceId) continue;
     const ws = (await db.collection('workspaces').doc(workspaceId).get()).data();
+    // H04 (#1470): ingestion off stops new provider syncs with a clear refusal.
+    if (!rolloutOn(ws, 'ingestion')) { res.status(409).json({ status: 'error', code: 'INGESTION_OFF', message: rolloutOffMessage('ingestion') }); return; }
     // no currency, no sync: asking Plaid to retry cannot help, and the cursor stays for the next sync
     const workspaceCurrency = bookCurrencyFrom(ws);
     if (!workspaceCurrency) { console.warn('[Plaid webhook] skipped: the books have no currency', workspaceId); continue; }

@@ -3111,5 +3111,11 @@
   "returnedPayment.lineOnAnotherAccount": "Esta línea del banco está en otra cuenta bancaria que el pago",
   "paymentVoidService.lineAmountNotPayment": "El importe de esta línea del banco no es el del pago",
   "chartAccounts.cannotBeThatKind": "«{name}» no puede ser de esa clase: corresponde a otro tipo de cuenta",
-  "chartAccounts.systemAccountKindFixed": "«{id}» es una cuenta del sistema: su función es fija"
+  "chartAccounts.systemAccountKindFixed": "«{id}» es una cuenta del sistema: su función es fija",
+  "rolloutControls.onlySignedInOwner": "Solo un propietario con sesión iniciada puede cambiar los controles de despliegue",
+  "rolloutControls.couldNotSave": "No se pudo guardar el control de despliegue",
+  "rolloutControls.chooseOne": "Elige un control de despliegue",
+  "rolloutControls.sendOn": "Envía si el control está activado (verdadero o falso)",
+  "rolloutControls.onlyOwner": "Solo un propietario puede cambiar los controles de despliegue",
+  "rolloutControls.chooseAndSend": "Elige un control de despliegue y envía verdadero o falso"
 }

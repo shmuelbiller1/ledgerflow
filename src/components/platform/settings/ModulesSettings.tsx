@@ -8,6 +8,7 @@ import { runCommand, commandErrorMessage } from '../../../lib/runCommand';
 import { isModuleOn, MODULES } from '../../../lib/modules';
 import { settingsWords } from '../../../locales/areas/settings';
 import { useArea } from '../../../locales/useArea';
+import RolloutSettings from './RolloutSettings';
 
 /**
  * Settings → Modules (BB-07): which sets of screens this workspace uses. A module turned off leaves
@@ -59,6 +60,7 @@ export default function ModulesSettings() {
   const enabledCount = MODULES.filter(m => isModuleOn(workspace.modules, m.id)).length;
 
   return (
+    <div className="space-y-8">
     <section aria-labelledby="modules-title" className="space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
@@ -90,5 +92,7 @@ export default function ModulesSettings() {
         })}
       </ul>
     </section>
+    <RolloutSettings />
+    </div>
   );
 }
