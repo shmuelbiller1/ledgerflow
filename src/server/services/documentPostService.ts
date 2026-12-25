@@ -192,8 +192,18 @@ function assertClaimDecision(
   // A receipt draft may be submitted by the person who created it, but never approved at creation.
   if (existingClaim.state !== 'submitted') {
     const next = incomingClaim;
+    // A claim nobody approved stays out of the books, whatever else is changed on it: an ordinary edit is not a decision.
+    const undecided = existingClaim.state === 'draft' || existingClaim.state === 'rejected';
+    if (undecided && action !== 'delete' && incoming.status !== undefined && ![existing.status, existingClaim.state, 'void'].includes(incoming.status)) {
+      throw new BulkRefusal(409, { error: existingClaim.state === 'rejected'
+        ? 'This expense claim was rejected, so it stays out of the books. Submit a new claim for it.'
+        : 'This expense claim is not submitted yet. Say who paid and submit it; an owner or accountant then decides.' });
+    }
     if (existingClaim.state === 'draft' && next?.state === 'submitted' && next.submittedBy === uid && incoming.status === 'draft' &&
-        !next.decidedBy && !next.decidedAt && !next.reason) return;
+        !next.decidedBy && !next.decidedAt && !next.reason) {
+      if (!(incoming.vendorId ?? existing.vendorId)) throw new BulkRefusal(400, { error: 'Say who paid before you submit this expense claim.' });
+      return;
+    }
     if (next && next.state !== existingClaim.state) throw new BulkRefusal(409, { error: 'Expense claim decisions must be made through the approval workflow.' });
     if (next && (next.decidedBy !== existingClaim.decidedBy || next.decidedAt !== existingClaim.decidedAt)) {
       throw new BulkRefusal(409, { error: 'The expense claim decision record is server-managed.' });

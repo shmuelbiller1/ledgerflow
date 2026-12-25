@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-25T12:36:59.148Z",
+  "generatedAt": "2026-12-25T14:58:25.684Z",
   "issues": [
     {
       "number": 150,
@@ -3666,7 +3666,7 @@
         },
         {
           "id": "SF-16",
-          "checked": false,
+          "checked": true,
           "text": "SF-16 [P2] Invoicing a milestone makes the invoice first and marks the milestone in a second request. When only the second one fails, the milestone stays open, the dialog stays open without a word, and pressing Create again can make a second invoice for the same milestone. Let `estimate.convert` take the milestone and mark it in the same step (and refuse one that is already invoiced). Where: `src/components/sales/OrderInvoiceDialog.tsx`, `src/server/commands/estimates.ts`. Older than the pull re"
         },
         {
@@ -3681,13 +3681,18 @@
         },
         {
           "id": "SF-19",
-          "checked": false,
-          "text": "SF-19 [P3] The same screen has two names on the way there: \"Record a payment\" opens \"Receive Customer Payment\"; \"Recurring Items\" opens \"Recurring Transactions\"; \"Edit Transaction Details\" opens \"Edit Ledger Entry details\". Where: `src/components/sales/ReceivePaymentModal.tsx`, `src/components/ledger/RecurringTransactionsView.tsx`, `src/components/transactions/TransactionRow.tsx`, `src/components/transactions/TransactionEditModalView.tsx`. From: #1747."
+          "checked": true,
+          "text": "SF-19 [P3] The same screen has two names on the way there: \"Record a payment\" opens \"Receive Customer Payment\"; \"Recurring Items\" opens \"Recurring Transactions\"; \"Edit Transaction Details\" opens \"Edit Ledger Entry details\". Where: `src/components/sales/ReceivePaymentModal.tsx`, `src/components/ledger/RecurringTransactionsView.tsx`, `src/components/transactions/TransactionRow.tsx`, `src/components/transactions/TransactionEditModalView.tsx`. From: #1747. — fixed in #1779 (11000068f)"
         },
         {
           "id": "SF-21",
           "checked": false,
           "text": "SF-21 [P3] A document in another currency that was paid in several parts can show one smallest unit (a cent) more or less per extra part on the overview and in the packs than in the books, because a document does not say how each part was rounded. Where: `openBaseCents` in `src/server/reports/partyReports.ts`. From: #1778."
+        },
+        {
+          "id": "SF-22",
+          "checked": false,
+          "text": "SF-22 [P3] On a phone, the message \"Open a signed-in workspace to manage its team.\" that comes up when Settings opens covers the \"Pin this page\" button; the browser test `design-system-interactions` \"phone dark\" times out on it now and then. Where: `useTeamRequests` (`actions.json` `useTeamRequests.openSignedWorkspaceManageIts`). From: #1778 (not caused by it)."
         }
       ]
     },
@@ -4205,6 +4210,10 @@
     "1685": {
       "type": "pr",
       "state": "merged"
+    },
+    "1780": {
+      "type": "pr",
+      "state": "open"
     }
   },
   "stale": []

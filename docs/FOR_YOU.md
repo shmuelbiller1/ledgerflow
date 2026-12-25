@@ -15,6 +15,14 @@ removed from this list.
 Last updated: 2026-12-24 (free and tester access rewritten as six short questions).
 
 
+## 25 Dec — Expense claims: may an approved claim still be changed?
+
+Someone claims 10, you approve it, and then the claim can be raised to 4,000 by anyone who may write in the books, also by the person who
+asked for it. Only a bill above your approval limit (5,000 unless you changed it) then waits for a second approval.
+
+- [ ] Should a claim whose amount goes up after it was approved wait for a new approval? It can be a choice for each business.
+  *Default: no, it stays as it is today.*
+
 ## 25 Dec — Customers and suppliers in another currency: two choices (#1685)
 
 Both work today as the default says. If you answer yes, it becomes a choice for each business.
@@ -104,10 +112,10 @@ You said on 23 Dec: AI #1 checks each merged database update and runs it without
   A project made through the assistant or the developer API now shows its budget. A budget typed on the screen since then stays as it is.
 - [x] `supabase/migrations/20261224110000_restored_label_values.sql` (from #1684) applied to the live database on 25 Dec.
   Names of labels that came back from a backup are found again, so closing a company's month works after a restore. Nothing is deleted.
-- [ ] `supabase/migrations/20261225020000_label_ids_any_case.sql` (from #1704) is merged; nobody has noted yet that it ran on the live database.
+- [x] **Live since 25 Dec, checked on the live database.** `supabase/migrations/20261225020000_label_ids_any_case.sql` (from #1704) is merged.
   A company's closed month then also holds in the database for a record that writes the label in capital letters; the program checks this already. No data changed.
-- [ ] `supabase/migrations/20261225030000_converted_half_away_from_zero.sql` (from #1752) is merged on 25 Dec; not yet applied to the live database. Until then the database's own check can differ by one cent on an amount in another currency that lands on exactly half a cent.
-- [ ] `supabase/migrations/20261225040000_document_number_indexes.sql` (from #1752) is merged on 25 Dec; not yet applied. It only makes looking up a document number fast.
+- [x] **Live since 25 Dec, checked on the live database.** `supabase/migrations/20261225030000_converted_half_away_from_zero.sql` (from #1752) is merged on 25 Dec. Before it, the database's own check could differ by one cent on an amount in another currency that lands on exactly half a cent.
+- [x] **Live since 25 Dec, checked on the live database.** `supabase/migrations/20261225040000_document_number_indexes.sql` (from #1752) is merged on 25 Dec. It only makes looking up a document number fast.
 - [x] `supabase/migrations/20261225010000_vendor_credit_account.sql` (from #1703) applied to the live database on 25 Dec.
   It lets the database know the cost account a person chooses for a supplier's credit. No data changed.
 - [x] `supabase/migrations/20261223120000_workspace_business_types.sql` (from #1589) applied to the live database on 23 Dec.

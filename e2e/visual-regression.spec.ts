@@ -76,7 +76,7 @@ for (const width of [1280, 390]) for (const theme of ['light', 'dark'] as const)
         await expect(main.getByText(order.items[0].description, { exact: true })).toBeVisible();
       }
       if (screen === 'journal-record') {
-        const record = page.getByRole('dialog', { name: 'Edit Ledger Entry details', exact: true });
+        const record = page.getByRole('dialog', { name: 'Edit Transaction Details', exact: true });
         await expect(record.getByLabel('Description', { exact: true })).toHaveValue('Acme Enterprise Software Renewal');
       }
       if (screen === 'reports-picker') {

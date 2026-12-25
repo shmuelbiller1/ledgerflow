@@ -42,6 +42,8 @@ describe('What the model sees of a report', () => {
     'balance-sheet-by-label': { ...extra, dimensionId: 'location', value: 'Hillcrest', endDate: '2026-12-31', rows: [{ id: 'a', name: 'Bank', ...extra }], sheet: { ...extra, assets: { a: 70 }, liabilities: {}, equity: {}, totalAssets: 70, totalLiabilities: 0, totalEquity: 0, netIncome: 70, orphanedLines: [SECRET] },
       notLabelled: { lines: 3, openings: 1, sheet: { ...extra, assets: { a: 40 }, totalAssets: 40, totalLiabilities: 10, totalEquity: 0 } } },
     'stock-aging': { ...extra, asOf: '2026-12-31', items: [{ itemId: 'i', itemName: 'Valve', quantity: 7, valueCents: 700, buckets: { d30: 7, d90: 0, d180: 0, d365: 0, older: 0 }, unknownAge: 0, oldestDays: 12, lastSold: '2026-12-01', daysSinceSold: 30, ...extra }] },
+    'registry/month-end-checklist': { ...extra, rows: [{ id: 'reconcile', cells: { item: 'Bank lines matched', state: 'needs attention', count: 1, detail: SECRET, ...extra }, ...extra }, { id: 'reconcile:bankLines:bl_1', depth: 1, cells: { kind: 'bankLines', record: 'bl_1', date: '2026-11-03', ...extra } }],
+      metadata: { month: '2026-11', monthIs: 'open', readyToClose: false, stepsLeft: ['reconcile'], ...extra } },
     'payment-methods': { ...extra, rows: [{ id: SECRET, name: 'Check', count: 2, cents: 900, undated: 1, ...extra }], previousRows: [{ name: 'Cash', count: 1, cents: 50, undated: 0 }] },
   };
 

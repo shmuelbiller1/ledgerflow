@@ -89,7 +89,7 @@ test('every version a turn records is present and carries no prompt or answer te
   assert.equal(versions.gitCommit, 'abcdef1234567');
   assert.match(versions.promptVersion, /^flo-prompt-[0-9a-f]{12}$/);
   assert.equal(versions.promptTemplateHash.length, 64);
-  assert.match(versions.toolSchemaVersion, /^flo-tools-30:[0-9a-f]{8}$/);
+  assert.match(versions.toolSchemaVersion, /^flo-tools-32:[0-9a-f]{8}$/);
   assert.match(versions.routingVersion, /^flo-routing-3:[0-9a-f]{8}$/);
   assert.equal(versions.verifierVersion, 'flo-verifier-2');
   assert.equal(versions.policyVersion, 'flo-policy-1');
