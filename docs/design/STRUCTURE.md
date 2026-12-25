@@ -55,8 +55,8 @@ src/areas/<area>/
 | `routes.ts` | auth middleware, command definitions, `reads/` | business maths, direct DB writes |
 
 **Until the shared parts have moved** (steps 4 to 6 of section 5: money, dates, tables, hooks, stores, the database layer), area
-code may use them in their old folders. Not allowed there either: `domain/` and `reads/` using `components`, `core`, `hooks`, `stores`
-or `src/server`; `ui/` using `src/server`; `server/`, `commands/` and `routes.ts` using screens, hooks or stores. `kernel/` and `src/ui/`
+code may use them in their old folders. Not allowed there either: `domain/` and `reads/` using `components`, `core`, `hooks`, `stores`,
+`services`, `firebase` or `src/server`; `ui/` using `src/server`; `server/`, `commands/` and `routes.ts` using screens, hooks or stores. `kernel/` and `src/ui/`
 use no old place. A folder that has moved is added to `OLD_PLACES_OUT_OF_REACH` in `scripts/structure-baseline.ts`. (25 Dec: without this,
 closed old folders plus no use of them left no place for any new feature.)
 

@@ -84,7 +84,7 @@ export default function ProjectActivities({ project, canWrite, onSave }: {
         ? <p className="text-[var(--muted)]">{t('projectActivities.none')}</p>
         : (
           <div className="relative overflow-x-auto">
-            <RowTable caption={t('projectActivities.title')} rows={rows} rowKey={row => row.id} tableClassName="w-full text-start" columns={[
+            <RowTable caption={t('projectActivities.title')} rows={rows} rowKey={row => row.id} tableClassName="w-full text-start" bodyClassName="" rowClassName="border-t border-[var(--line)]" columns={[
               { header: t('projectActivities.name'), headClassName: 'py-1 text-start font-normal', className: 'py-1.5 text-start font-medium text-[var(--text)] break-words', cell: row => <bdi>{row.name}</bdi> },
               { header: t('projectActivities.planned'), headClassName: 'py-1 text-end font-normal', className: 'py-1.5 text-end', cell: row => (canWrite
                 ? <input inputMode="decimal" placeholder="—" disabled={busy} aria-label={t('projectActivities.plannedOf', { name: row.name })} value={typed[row.id] ?? hoursText(row.plannedMinutes)}

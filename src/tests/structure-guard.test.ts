@@ -181,7 +181,7 @@ test('the new-home guard catches wrong imports in every way (not vacuous)', () =
   const service = 'src/areas/sales/server/save.ts';
   for (const [place, inPure, inUi, inServer] of [
     ['lib/moneyFormat', 0, 0, 0], ['components/ui/RowTable', 1, 0, 1], ['hooks/useBookCurrency', 1, 0, 1], ['stores/useLedgerStore', 1, 0, 1],
-    ['server/services/paymentService', 1, 1, 0], ['server/reports/computeReports', 1, 1, 0],
+    ['server/services/paymentService', 1, 1, 0], ['server/reports/computeReports', 1, 1, 0], ['server', 1, 1, 0], ['firebase', 1, 0, 0], ['services/commandTransportService', 1, 0, 0],
   ] as const) assert.deepEqual([old(pure, place), old(ui, place), old(service, place)], [inPure, inUi, inServer], place);
 
   // Area commands may not import routes or ui.

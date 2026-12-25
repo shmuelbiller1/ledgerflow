@@ -381,12 +381,12 @@ function areaInfo(file: string): { area: string; layer: AreaLayer; rest: string 
  */
 const SCREEN_PLACES = ['src/components', 'src/core', 'src/hooks', 'src/stores'];
 const OLD_PLACES_OUT_OF_REACH: Record<'pure' | 'ui' | 'server', readonly string[]> = {
-  pure: [...SCREEN_PLACES, 'src/plugins', 'src/server'],
+  pure: [...SCREEN_PLACES, 'src/App', 'src/firebase', 'src/plugins', 'src/server', 'src/services'],
   ui: ['src/plugins', 'src/server'],
   server: [...SCREEN_PLACES, 'src/plugins'],
 };
 const outOfReach = (layer: string, resolved: string): boolean =>
-  OLD_PLACES_OUT_OF_REACH[layer === 'pure' || layer === 'ui' ? layer : 'server'].some(root => resolved.startsWith(`${root}/`));
+  OLD_PLACES_OUT_OF_REACH[layer === 'pure' || layer === 'ui' ? layer : 'server'].some(root => resolved === root || resolved.startsWith(`${root}/`));
 
 /** Rules for a file inside one new area (docs/design/STRUCTURE.md §2). */
 export function areaViolationsForSource(file: string, source: string): string[] {
