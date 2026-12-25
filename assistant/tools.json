@@ -8992,7 +8992,7 @@
     },
     {
       "name": "propose_period_closesteps",
-      "description": "Propose period.closesteps for review; never apply it to the live books. Replace the workspace’s custom month-end checklist steps; do not use this to change built-in checks or their sign-offs.\nExample input: {\"steps\":[{\"title\":\"Review customer balances\",\"frequency\":\"monthly\"}]}\nINVALID_INPUT: A step is malformed, duplicated, or uses an unsupported frequency. Provide unique step names of 2 to 120 characters and monthly, quarterly, or yearly frequency.\nROLE_REQUIRED: The caller is not an owner or accountant. Ask an owner or accountant to edit the month-end checklist.\nWORKSPACE_NOT_FOUND: The workspace no longer exists. Choose an existing workspace.",
+      "description": "Propose period.closesteps for review; never apply it to the live books. Replace the workspace’s custom month-end checklist steps; do not use this to change built-in checks or their sign-offs.\nExample input: {\"steps\":[{\"title\":\"Review customer balances\",\"frequency\":\"monthly\"}]}\nINVALID_INPUT: A step is malformed, duplicated, or uses an unsupported frequency. Provide unique step names of 2 to 120 characters and monthly, quarterly, or yearly frequency.\nROLE_REQUIRED: The caller is not an owner or accountant. Ask an owner or accountant to edit the month-end checklist.\nCONFLICT: Somebody saved one of these entries after `opened` was read, and this save changes the same entry. Read the list again and send the change on top of it.\nWORKSPACE_NOT_FOUND: The workspace no longer exists. Choose an existing workspace.",
       "parametersJsonSchema": {
         "type": "object",
         "properties": {
@@ -9020,6 +9020,16 @@
                 "frequency"
               ],
               "additionalProperties": false
+            }
+          },
+          "opened": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string"
+              },
+              "additionalProperties": {}
             }
           }
         },
@@ -11154,11 +11164,12 @@
     },
     {
       "name": "propose_time_rates",
-      "description": "Propose time.rates for review; never apply it to the live books. Set hourly rates by project, customer, or person for future time-value calculations; do not use this to edit the rate stored on an individual entry.\nExample input: {\"rates\":{\"projects\":{\"project_1\":9500},\"customers\":{\"customer_1\":8000},\"people\":{\"user_1\":7000}}}\nINVALID_INPUT: A rate is missing, negative, fractional, or the maps are too large. Use nonnegative whole cents per hour in maps of up to 2,000 entries.\nROLE_REQUIRED: The caller is not an owner or accountant. Ask a workspace owner or accountant to maintain hourly rates.\nNOT_FOUND: The selected workspace no longer exists. Choose an existing workspace.",
+      "description": "Propose time.rates for review; never apply it to the live books. Set hourly rates by project, customer, or person for future time-value calculations; do not use this to edit the rate stored on an individual entry.\nExample input: {\"rates\":{\"projects\":{\"project_1\":9500},\"customers\":{\"customer_1\":8000},\"people\":{\"user_1\":7000}}}\nINVALID_INPUT: A rate is missing, negative, fractional, or the maps are too large. Use nonnegative whole cents per hour in maps of up to 2,000 entries.\nROLE_REQUIRED: The caller is not an owner or accountant. Ask a workspace owner or accountant to maintain hourly rates.\nCONFLICT: Somebody saved one of these entries after `opened` was read, and this save changes the same entry. Read the list again and send the change on top of it.\nNOT_FOUND: The selected workspace no longer exists. Choose an existing workspace.",
       "parametersJsonSchema": {
         "type": "object",
         "properties": {
-          "rates": {}
+          "rates": {},
+          "opened": {}
         },
         "additionalProperties": false
       }

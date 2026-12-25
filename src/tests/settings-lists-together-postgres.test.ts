@@ -58,6 +58,24 @@ describe('one settings list kept by two people', { skip, concurrency: false }, (
     assert.equal(listForCustomer(lists, 'cust', 'EUR', 'USD')?.name, 'Europe');
   });
 
+  test('hourly rates and month-end steps: what two people each add stays', async () => {
+    const rates = async () => (await app.db.collection('documents').doc(`${c.id}_timeRates`).get()).data()?.rates;
+    await c.run('time.rates', { rates: { projects: { bridge: 9000, tower: 8000 } }, opened: {} });
+    const shown = await rates();
+    await c.run('time.rates', { rates: { projects: { bridge: 9000, tower: 8000 }, people: { ann: 5000 } }, opened: shown });
+    await c.run('time.rates', { rates: { projects: { bridge: 9500, tower: 8000 } }, opened: shown });
+    assert.deepEqual(await rates(), { projects: { bridge: 9500, tower: 8000 }, customers: {}, people: { ann: 5000 } });
+    await c.refused('time.rates', { rates: { projects: { bridge: 9900, tower: 8000 } }, opened: shown });
+    await c.run('time.rates', { rates: { projects: { bridge: 9500 } }, opened: await rates() });
+    assert.deepEqual(await rates(), { projects: { bridge: 9500 }, customers: {}, people: {} }, 'a rate that was taken out is gone');
+
+    await c.run('period.closesteps', { steps: [{ title: 'Count the stock', frequency: 'monthly' }], opened: [] });
+    const steps = await saved('closeSteps');
+    await c.run('period.closesteps', { steps: [...steps, { title: 'Ask for receipts', frequency: 'monthly' }], opened: steps });
+    await c.run('period.closesteps', { steps: [{ ...steps[0], frequency: 'yearly' }], opened: steps });
+    assert.deepEqual((await saved('closeSteps')).map(s => [s.title, s.frequency]), [['Count the stock', 'yearly'], ['Ask for receipts', 'monthly']]);
+  });
+
   test('labels: a label a colleague added while the page was open stays', async () => {
     const shown = await saved('dimensions');
     await c.run('workspace.dimensionaxes', { dimensions: [...shown, { id: 'season', name: 'Season' }], opened: shown });

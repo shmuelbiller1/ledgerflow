@@ -1,5 +1,5 @@
 import { optionalId200, z } from '../../lib/validation';
-import { ownerOrAccountantRequired, workspaceNotFound } from './sharedRefusals';
+import { changedByBoth, ownerOrAccountantRequired, workspaceNotFound } from './sharedRefusals';
 /**
  * Saved lists (Q-05 split rules, M-11 price lists, P-13 sales reps, PLAN §6 tax profiles, BC-02 role
  * dashboards, BG-07 approval hand-over, CC-09 payment types, CC-11 customer groups): the eight writes
@@ -71,9 +71,6 @@ function savedListCommand<Result>(spec: SavedListSpec<Result>): CommandDefinitio
     describe: spec.describe,
   };
 }
-
-/** For the lists that take `opened`, the list as the caller read it (`mergeSavedList`). */
-const changedByBoth = { code: 'CONFLICT', when: 'Somebody saved one of these entries after `opened` was read, and this save changes the same entry.', next: 'Read the list again and send the change on top of it.' } as const;
 
 const count = (value: unknown) => (Array.isArray(value) ? value.length : 0);
 

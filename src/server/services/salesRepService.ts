@@ -8,7 +8,7 @@ import type { Firestore, Transaction } from '../db/firestore';
 import { inTransaction } from '../db/inTransaction';
 import { workspaceRole } from '../../lib/periodLock';
 import { salesRepsProblem, type SalesRep } from '../../lib/salesReps';
-import { mergeSavedList } from './savedListMerge';
+import { mergeSavedList, wholeEntry } from './savedListMerge';
 import { writeServerAuditLog } from './auditLogService';
 
 export class SalesRepError extends Error {
@@ -38,13 +38,13 @@ export async function setSalesReps(db: Firestore, input: { workspaceId: string; 
       const groupRates = groupEntries.length > 0
         ? Object.fromEntries(groupEntries.map(([g, rate]) => [g.trim(), rate]))
         : undefined;
-      return {
+      return wholeEntry<SalesRep>({
         id: r.id && known.has(r.id) ? r.id : `sr_${crypto.randomBytes(6).toString('hex')}`,
         name: r.name.trim(),
         commissionPercent: r.commissionPercent,
-        ...(r.customerIds && r.customerIds.length ? { customerIds: [...new Set(r.customerIds)] } : {}),
-        ...(groupRates ? { groupRates } : {}),
-      };
+        customerIds: r.customerIds?.length ? [...new Set(r.customerIds)] : undefined,
+        groupRates,
+      });
     });
     t.update(ref, { salesReps: reps, updatedAt: new Date().toISOString() });
     await writeServerAuditLog({

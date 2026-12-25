@@ -7,8 +7,8 @@ import crypto from 'crypto';
 import type { Firestore, Transaction } from '../db/firestore';
 import { inTransaction } from '../db/inTransaction';
 import { workspaceRole } from '../../lib/periodLock';
-import { allocationRulesProblem, type AllocationRule } from '../../lib/allocationRules';
-import { mergeSavedList } from './savedListMerge';
+import { allocationRulesProblem, type AllocationRule, type AllocationShare } from '../../lib/allocationRules';
+import { mergeSavedList, wholeEntry } from './savedListMerge';
 import { writeServerAuditLog } from './auditLogService';
 
 export class AllocationRuleError extends Error {
@@ -33,12 +33,12 @@ export async function setAllocationRules(db: Firestore, input: { workspaceId: st
     const problem = allocationRulesProblem(next);
     if (problem) throw new AllocationRuleError(400, problem);
     const known = new Set(before.map(r => r.id));
-    const rules: AllocationRule[] = next.map(r => ({
+    const rules: AllocationRule[] = next.map(r => wholeEntry<AllocationRule>({
       // an id that is not one of this workspace's rules gets a new one
       id: r.id && known.has(r.id) ? r.id : `ar_${crypto.randomBytes(6).toString('hex')}`,
       name: r.name.trim(),
       match: r.match.trim(),
-      shares: r.shares.map(s => ({ percent: s.percent, ...(s.accountId ? { accountId: s.accountId } : {}), ...(s.labels && Object.keys(s.labels).length ? { labels: s.labels } : {}) })),
+      shares: r.shares.map(s => wholeEntry<AllocationShare>({ percent: s.percent, accountId: s.accountId || undefined, labels: s.labels && Object.keys(s.labels).length ? s.labels : undefined })),
     }));
     t.update(ref, { allocationRules: rules, updatedAt: new Date().toISOString() });
     await writeServerAuditLog({

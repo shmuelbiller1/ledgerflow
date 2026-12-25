@@ -13,6 +13,7 @@ import {
   type TimeMoveWriteResult,
 } from '../services/timeService';
 import { notify } from '../services/notificationService';
+import { changedByBoth } from './sharedRefusals';
 import type { CommandDefinition } from './types';
 
 const timeEntryMissing = { code: 'NOT_FOUND', when: 'The time entry is not in the selected workspace.', next: 'Reload the time list and select an existing entry.' };
@@ -33,7 +34,11 @@ export const timeUpdateInput = z.object({ entryId: id200, entry: entryInputSchem
 export const timeRemoveInput = z.object({ entryId: id200 }).strict();
 export const timeMoveInput = z.object({ entryIds: optionalAny, to: optionalAny, note: optionalAny }).strict();
 export const timeInvoiceInput = z.object({ entryIds: optionalAny, invoiceId: optionalAny }).strict();
-export const timeRatesInput = z.object({ rates: optionalAny }).strict();
+export const timeRatesInput = z.object({
+  rates: optionalAny,
+  /** the rates as the screen showed them: a rate somebody else set meanwhile then stays */
+  opened: optionalAny,
+}).strict();
 
 type TimeLogInput = z.output<typeof timeLogInput>;
 type TimeUpdateInput = z.output<typeof timeUpdateInput>;
@@ -327,7 +332,7 @@ export const timeRatesCommand: CommandDefinition<typeof timeRatesInput, TimeRate
   roles: ACCOUNTANTS,
   async handler(ctx, tx, input: TimeRatesInput) {
     return setRatesInTransaction(ctx.db, tx, {
-      workspaceId: ctx.workspaceId, uid: ctx.actor, email: ctx.email, rates: input.rates,
+      workspaceId: ctx.workspaceId, uid: ctx.actor, email: ctx.email, rates: input.rates, opened: input.opened,
     });
   },
   async preview(ctx, input) {
@@ -348,6 +353,7 @@ export const timeRatesCommand: CommandDefinition<typeof timeRatesInput, TimeRate
     refusals: [
       { code: 'INVALID_INPUT', when: 'A rate is missing, negative, fractional, or the maps are too large.', next: 'Use nonnegative whole cents per hour in maps of up to 2,000 entries.' },
       { code: 'ROLE_REQUIRED', when: 'The caller is not an owner or accountant.', next: 'Ask a workspace owner or accountant to maintain hourly rates.' },
+      changedByBoth,
       { code: 'NOT_FOUND', when: 'The selected workspace no longer exists.', next: 'Choose an existing workspace.' },
     ],
   },

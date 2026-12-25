@@ -158,7 +158,7 @@ timeRouter.post('/invoiced', async (req, res) => {
     'Only owners, accountants and bookkeepers invoice time');
 });
 timeRouter.put('/rates', async (req, res) => {
-  await runLegacyCommand(req, res, timeRatesCommand, { rates: recordBody(req.body).rates },
+  await runLegacyCommand(req, res, timeRatesCommand, { rates: recordBody(req.body).rates, opened: recordBody(req.body).opened },
     data => ({ status: 'success', rates: (data as { rates: unknown }).rates }), 'The time could not be saved',
     error => error instanceof TimeError ? error.message : undefined,
     'Only owners and accountants keep the rates');

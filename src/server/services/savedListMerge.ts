@@ -3,6 +3,14 @@ import { changedAfterOpenedError, samePostingValue } from './documentChangedMean
 type Entry = { id: string };
 
 /**
+ * An entry as it is stored: every field of its type has to be named here, those without a value are left out. A field that is
+ * added to the type and forgotten in the save then no longer compiles (a price list lost its currency that way).
+ */
+export function wholeEntry<T extends object>(fields: { [K in keyof Required<T>]: T[K] | undefined }): T {
+  return Object.fromEntries(Object.entries(fields).filter(([, value]) => value !== undefined)) as T;
+}
+
+/**
  * A settings list (price lists, sales reps, split rules, labels) is saved whole. Two people who each add one entry would then
  * lose the first one. `opened` is the list as the screen showed it: what this save did not touch stays as it is saved now, what
  * it added, changed or removed is done, and only the same entry changed by both is refused.

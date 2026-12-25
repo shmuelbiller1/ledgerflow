@@ -8,7 +8,7 @@ import type { Firestore, Transaction } from '../db/firestore';
 import { inTransaction } from '../db/inTransaction';
 import { workspaceRole } from '../../lib/periodLock';
 import { priceListsProblem, type PriceList } from '../../lib/priceLists';
-import { mergeSavedList } from './savedListMerge';
+import { mergeSavedList, wholeEntry } from './savedListMerge';
 import { writeServerAuditLog } from './auditLogService';
 
 export class PriceListError extends Error {
@@ -37,15 +37,15 @@ export async function setPriceLists(db: Firestore, input: { workspaceId: string;
     const problem = priceListsProblem(next, homeCurrency);
     if (problem) throw new PriceListError(400, problem);
     const known = new Set(before.map(l => l.id));
-    const lists: PriceList[] = next.map(l => ({
+    const lists: PriceList[] = next.map(l => wholeEntry<PriceList>({
       // an id that is not one of this workspace's lists gets a new one
       id: l.id && known.has(l.id) ? l.id : `pl_${crypto.randomBytes(6).toString('hex')}`,
       name: l.name.trim(),
       // without it the prices would count as the books' own currency
-      ...(l.currency ? { currency: l.currency } : {}),
-      ...(l.discountPercent ? { discountPercent: l.discountPercent } : {}),
-      ...(l.prices && Object.keys(l.prices).length ? { prices: l.prices } : {}),
-      ...(l.customerIds && l.customerIds.length ? { customerIds: [...new Set(l.customerIds)] } : {}),
+      currency: l.currency || undefined,
+      discountPercent: l.discountPercent || undefined,
+      prices: l.prices && Object.keys(l.prices).length ? l.prices : undefined,
+      customerIds: l.customerIds?.length ? [...new Set(l.customerIds)] : undefined,
     }));
     t.update(ref, { priceLists: lists, updatedAt: new Date().toISOString() });
     await writeServerAuditLog({
