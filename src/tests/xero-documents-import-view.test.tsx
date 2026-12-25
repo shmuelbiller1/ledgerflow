@@ -50,6 +50,15 @@ const upload = async (name: string, text: string) => {
   });
 };
 
+const uploadWithPendingText = async (name: string, hold: (finish: (text: string) => void) => void) => {
+  const input = screen.getByLabelText('Xero CSV file') as HTMLInputElement;
+  fireEvent.change(input, {
+    target: {
+      files: [{ name, type: 'text/csv', text: () => new Promise<string>(resolve => hold(resolve)) }],
+    },
+  });
+};
+
 test('E-28 the screen will not read a file before the date order is chosen', async () => {
   render(<XeroDocumentsImport onSave={async () => 0} />);
   await upload('sales-invoices.csv', fixture('sales-invoices.csv'));
@@ -133,6 +142,17 @@ test('E-28 bills use the vendor list, and a number already in the books is skipp
   assert.match(screen.getByRole('alert').textContent || '', /No document in this file can be imported/);
   const reasons = screen.getByLabelText('Documents that will not be imported').textContent || '';
   assert.match(reasons, /BILL-500 \(row 2\): already exists/);
+});
+
+test('E-28 changing the document type while a file is read drops the stale read', async () => {
+  render(<XeroDocumentsImport onSave={async docs => docs.length} />);
+  fireEvent.change(screen.getByLabelText('Xero date order'), { target: { value: 'dmy' } });
+  let finish!: (text: string) => void;
+  await uploadWithPendingText('sales-invoices.csv', text => { finish = text; });
+  fireEvent.change(screen.getByLabelText('Xero document type'), { target: { value: 'bills' } });
+  await act(async () => { finish(fixture('sales-invoices.csv')); });
+  assert.equal(screen.queryByText('INV-1001'), null);
+  assert.equal(screen.queryByText(/documents ready/), null);
 });
 
 test('E-28 a viewer can neither upload nor save, and the screen says why', () => {

@@ -173,6 +173,7 @@ export default function MagicEntry({ isOpen, onClose }: { isOpen?: boolean; onCl
 
   const handleUploadReceipt = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file) return;
     // Call it normally as a hook if we can, but since this is inside a component, we can destructure it at the top level.
     if (handleParseReceipt) {
