@@ -31,7 +31,7 @@ describe('the bank in a random order', { skip: !process.env.LF_TEST_DATABASE_URL
   beforeEach(async () => { app = await startCompanies('bank-files-play'); });
   afterEach(async () => { await app?.stop(); });
 
-  for (const seed of playsOf([1, 2, 3, 4, 5, 6])) test(`play ${seed}`, { timeout: 240_000 }, async () => {
+  for (const seed of playsOf([1, 2, 3, 4, 5, 6, 7007, 7012])) test(`play ${seed}`, { timeout: 240_000 }, async () => {
     const { next, upTo, pick } = dice(seed);
     const books = ['EUR', 'JPY', 'KWD'][seed % 3];
     // some people do not say which account a file is of; then the two banks word their lines differently
@@ -91,7 +91,7 @@ describe('the bank in a random order', { skip: !process.env.LF_TEST_DATABASE_URL
     };
 
     const holds = async () => {
-      const [lines, entries] = await Promise.all([lineRows(), c.rows('transactions')]);
+      const [lines, entries, finished] = await Promise.all([lineRows(), c.rows('transactions'), c.rows('reconciliations')]);
       const stored = new Map<string, number>();
       for (const l of lines) { const key = JSON.stringify([named ? bankOf(l) : '', l.date, l.description, l.amountCents]); stored.set(key, (stored.get(key) ?? 0) + 1); }
       const list = (m: Map<string, number>) => [...m].map(([key, n]) => `${key} x${n}`).toSorted(byText);
@@ -104,7 +104,7 @@ describe('the bank in a random order', { skip: !process.env.LF_TEST_DATABASE_URL
       for (const bank of BANKS) {
         const has = lines.filter(l => bankOf(l) === bank).flatMap(l => heldBy.get(l.id) ?? []);
         assert.equal(new Set(has).size, has.length, `an entry clears one line in ${bank}\n${story()}`);
-        const said = bankClearance(idOf[bank], entries as never, lines as never, '2020-01-01', '2027-12-31', books);
+        const said = bankClearance(idOf[bank], entries as never, lines as never, '2020-01-01', '2027-12-31', books, finished);
         assert.equal(said.bookBalanceCents, inBooks[bank], `the books hold what was recorded in ${bank}\n${story()}`);
         assert.equal(said.bankBalanceCents, sum([...clearedIn(bank, lines)].map(entry => moved.get(entry)?.[bank] ?? 0)), `the bank has what cleared in ${bank}\n${story()}`);
       }

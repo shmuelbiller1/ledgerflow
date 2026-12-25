@@ -47,13 +47,34 @@ export function entriesToAgree(entries: readonly Transaction[], account: { id: s
   });
 }
 
-/** Says of an entry whether one of `accounts` (all bank accounts, or the chosen one) still waits for the bank's line of it. */
-export function waitsForBankLine(bankLines: readonly BankStatementLine[], accounts: ReadonlySet<string>): (entry: Transaction) => boolean {
-  const matched = new Map<string, BankStatementLine[]>();
-  for (const l of bankLines) if (l.status === 'matched' && l.matchedTransactionId) matched.set(l.matchedTransactionId, [...(matched.get(l.matchedTransactionId) ?? []), l]);
+/** The finished statements each entry is on: which account, and that statement's day. One that names no account says nothing here. */
+export function statementsWith(agreements: readonly FinishedAgreement[]): Map<string, Array<{ accountId: string; date: string }>> {
+  const on = new Map<string, Array<{ accountId: string; date: string }>>();
+  for (const { accountId, statementDate, reconciledTransactionIds } of agreements) {
+    if (accountId) for (const id of reconciledTransactionIds ?? []) on.set(id, [...(on.get(id) ?? []), { accountId, date: dayOf(statementDate) }]);
+  }
+  return on;
+}
+
+/**
+ * Says of an entry whether one of `accounts` (all bank accounts, or the chosen one) still waits for the bank's line of it.
+ * An account whose finished statement has the entry waits no more, unless a line of that very amount is free there: its match
+ * was taken back after the statement, and it has to be able to go back.
+ */
+export function waitsForBankLine(bankLines: readonly BankStatementLine[], accounts: ReadonlySet<string>, agreements: readonly FinishedAgreement[]): (entry: Transaction) => boolean {
+  const matched = new Map<string, BankStatementLine[]>(), agreed = statementsWith(agreements), free = new Map<number, BankStatementLine[]>();
+  for (const l of bankLines) {
+    if (l.status === 'matched' && l.matchedTransactionId) matched.set(l.matchedTransactionId, [...(matched.get(l.matchedTransactionId) ?? []), l]);
+    else if (l.status === 'pending') free.set(l.amountCents, [...(free.get(l.amountCents) ?? []), l]);
+  }
   return entry => {
-    const at = matched.get(entry.id);
-    if (!at) return entry.status !== 'reconciled';
-    return (entry.lines ?? []).some(l => accounts.has(l.accountId) && !at.some(line => showsMoneyOf(line, entry, l.accountId)));
+    const at = matched.get(entry.id) ?? [], on = agreed.get(entry.id) ?? [];
+    if (!at.length && !on.length) return entry.status !== 'reconciled';
+    return (entry.lines ?? []).some(({ accountId }) => {
+      if (!accounts.has(accountId) || at.some(line => showsMoneyOf(line, entry, accountId))) return false;
+      if (!on.some(s => s.accountId === accountId)) return true;
+      const moved = (entry.lines ?? []).reduce((sum, l) => (l.accountId === accountId ? sum + (l.baseAmountCents ?? l.amountCents) : sum), 0);
+      return (free.get(moved) ?? []).some(line => showsMoneyOf(line, entry, accountId));
+    });
   };
 }

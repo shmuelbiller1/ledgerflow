@@ -1,11 +1,11 @@
 /**
  * Bank clearance summary (CB-24): for one bank account, each entry on it in a period and whether the
  * bank has cleared it (a matched bank line, dated the day it cleared; or the entry marked
- * reconciled), and, at the end of the period, what is still outstanding: money in not yet on the
+ * reconciled; or an entry a finished statement of this account has), and, at the end of the period, what is still outstanding: money in not yet on the
  * statement and money out not yet taken. The book balance less the deposits outstanding plus the
  * payments outstanding is what the bank should show.
  */
-import { showsMoneyOf } from './bankAgreement';
+import { showsMoneyOf, statementsWith, type FinishedAgreement } from './bankAgreement';
 import type { BankStatementLine, Transaction } from '../types';
 import { isPostable, lineAmount } from './txFilters';
 
@@ -35,7 +35,7 @@ const takesBack = (t: Transaction) => {
   return said?.reversesTxId || said?.reversedTransactionId;
 };
 
-export function bankClearance(accountId: string, transactions: Transaction[], bankLines: BankStatementLine[], from: string, to: string, homeCurrency: string | undefined): ClearanceSummary {
+export function bankClearance(accountId: string, transactions: Transaction[], bankLines: BankStatementLine[], from: string, to: string, homeCurrency: string | undefined, agreements: readonly FinishedAgreement[]): ClearanceSummary {
   const clearedBy = new Map<string, string>(), elsewhere = new Set<string>(), entries = new Map(transactions.map(t => [t.id, t]));
   for (const l of bankLines) {
     if (l.status !== 'matched' || !l.matchedTransactionId) continue;
@@ -45,6 +45,13 @@ export function bankClearance(accountId: string, transactions: Transaction[], ba
     const day = String(l.date || '').slice(0, 10);
     const before = clearedBy.get(l.matchedTransactionId);
     if (!before || day < before) clearedBy.set(l.matchedTransactionId, day);
+  }
+  // a finished statement has an entry also after its match was taken back; one only on another account's statement was not seen here
+  for (const [id, on] of statementsWith(agreements)) {
+    const here = on.filter(s => s.accountId === accountId).map(s => s.date).toSorted((a, b) => a.localeCompare(b))[0];
+    if (here === undefined) { elsewhere.add(id); continue; }
+    const line = clearedBy.get(id);
+    if (!line || here < line) clearedBy.set(id, here);
   }
   const clearedDay = (t: Transaction) => clearedBy.get(t.id) ?? (t.status === 'reconciled' && !elsewhere.has(t.id) ? '' : null);
   const posted = new Map(transactions.filter(t => isPostable(t)).map(t => [t.id, t]));
