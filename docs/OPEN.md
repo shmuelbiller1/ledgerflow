@@ -8,7 +8,7 @@
 > Severity/owner/status corrections and duplicate merges: `docs/open-registry-overrides.json`, then re-run the script.
 > Every other file keeps its detail but only points here.
 
-Generated: 2026-12-24 · Rows scanned: 2867 · Open: 412 (source-stated P0–P2: 62, unrated: 331, backlog P3: 19) · Decided: 1 · Done: 943 · Duplicates merged: 418
+Generated: 2026-12-25 · Rows scanned: 2868 · Open: 392 (source-stated P0–P2: 41, unrated: 332, backlog P3: 19) · Decided: 9 · Done: 956 · Duplicates merged: 418
 
 ## How to read this
 
@@ -35,16 +35,16 @@ Generated: 2026-12-24 · Rows scanned: 2867 · Open: 412 (source-stated P0–P2:
 
 | Open bucket | Rows | What it means |
 |---|---|---|
-| Still open in its source | 190 | listed and unticked in the source file |
-| In progress | 110 | started, not finished ([~]) |
+| Still open in its source | 169 | listed and unticked in the source file |
+| In progress | 111 | started, not finished ([~]) |
 | Waiting for an owner | 37 | questions/decisions that need the owner first |
 | Needs re-verification | 6 | evidence may be stale — includes code-fingerprint drift |
 | Stopped / deferred | 69 | parked on purpose ([P]) |
-| **Total open** | **412** | sum of the rows above |
+| **Total open** | **392** | sum of the rows above |
 
-Severity coverage of those 412: **331 carry no severity** (no source states a grade — the check pass assigns it), 62 are source-graded P0–P2, 19 are P3 backlog.
+Severity coverage of those 392: **332 carry no severity** (no source states a grade — the check pass assigns it), 41 are source-graded P0–P2, 19 are P3 backlog.
 
-**Code check — read against the actual code, not just the citation:** 1 of 1 open rows that cite code have been read (on 2026-12-14): 0 still open in the code, 0 fixed in code (close candidates), 1 unclear; 0 cited rows not yet read. The other 411 open rows cite no code (owner questions/decisions — they are not code-checkable).
+**Code check — read against the actual code, not just the citation:** 1 of 1 open rows that cite code have been read (on 2026-12-14): 0 still open in the code, 0 fixed in code (close candidates), 1 unclear; 0 cited rows not yet read. The other 391 open rows cite no code (owner questions/decisions — they are not code-checkable).
 
 How bad the 0 code-verified-still-open rows are, judged from the code: .
 
@@ -52,19 +52,19 @@ Same-ID rows not yet reconciled (4 rows: BUG-02, N-12) — no mergeIds mapping n
 
 | Severity | Open |
 |---|---|
-| P0 | 18 |
-| P1 | 33 |
+| P0 | 9 |
+| P1 | 21 |
 | P2 | 11 |
 | P3 | 19 |
-| unrated | 331 |
+| unrated | 332 |
 
 | Owner | Open |
 |---|---|
 | AI #1 | 147 |
-| unassigned | 120 |
+| unassigned | 82 |
 | AI #3 | 65 |
 | Owner | 37 |
-| AI #7 | 16 |
+| AI #7 | 34 |
 | AI #4 | 12 |
 | AI #6 | 7 |
 | AI #2 | 6 |
@@ -72,10 +72,10 @@ Same-ID rows not yet reconciled (4 rows: BUG-02, N-12) — no mergeIds mapping n
 
 | Status | Open |
 |---|---|
-| in-progress | 110 |
+| in-progress | 111 |
 | needs-owner | 37 |
 | needs-verification | 6 |
-| open | 190 |
+| open | 169 |
 | parked | 69 |
 
 ## Code check — 1 open rows read against the code (0 still open · 0 fixed · 1 unclear)
@@ -86,61 +86,40 @@ Each row was read at the cited location in the current code. **assessed** is how
 |---|---|---|---|---|---|
 | OPEN-199 | unclear | none | P2 | src/services/strategicEngine.ts:634 | strategicEngine:634 EOQ calc catch /* Safe fallback */ — diagnostic metric, eoq stays 0. — VERDICT STALE: src/services/strategicEngine.ts:634 beyond EOF (258 lines) — file shrank, verify |
 
-## Open — source-stated P0–P2 (62) — work these first
+## Open — source-stated P0–P2 (41) — work these first
 
 | ID | Sev | Owner | Status | Title | Source | Code check | Evidence |
 |---|---|---|---|---|---|---|---|
-| OPEN-3582 | P0 | unassigned | open | BUG-01 — `shareOverLines` misallocates mixed-sign lines (`src/lib/TransactionTemplates.ts`) | GitHub #1671 (BUG-01) | no code cited | GitHub #1671:0 · source ID BUG-01 |
-| OPEN-3583 | P0 | unassigned | open | BUG-02 — `createPaymentInTransaction` lacks positive safe-integer & allocation-sum checks (`src/server/services/paymentService.ts`) | GitHub #1671 (BUG-02) | no code cited | GitHub #1671:0 · source ID BUG-02 |
-| OPEN-3584 | P0 | unassigned | open | BUG-03 — Voiding a payment/deposit turns `'pending'`/`'unpaid'` bill into `'approved'` (`src/server/services/paymentVoidService.ts`) | GitHub #1671 (BUG-03) | no code cited | GitHub #1671:0 · source ID BUG-03 |
-| OPEN-3585 | P0 | unassigned | open | BUG-04 — `payoutRun` mixes foreign-currency amounts into base-currency total (`src/server/routes/paymentRoutes.ts`) | GitHub #1671 (BUG-04) | no code cited | GitHub #1671:0 · source ID BUG-04 |
-| OPEN-3586 | P0 | unassigned | open | BUG-05 — Standard-cost PPV and reverse-charge bill postings omit `dimensions` (`src/services/ledgerPost/billPosting.ts`) | GitHub #1671 (BUG-05) | no code cited | GitHub #1671:0 · source ID BUG-05 |
-| OPEN-3587 | P0 | unassigned | open | BUG-06 — Mixed historical/current COGS invoice skips `shelf` update (`src/services/invoiceCogs.ts`) | GitHub #1671 (BUG-06) | no code cited | GitHub #1671:0 · source ID BUG-06 |
-| OPEN-3588 | P0 | unassigned | open | BUG-07 — COGS recognition & stock revaluation guard gaps (`src/server/services/cogsRecognitionService.ts`, `src/server/commands/inventoryStock.ts`) | GitHub #1671 (BUG-07) | no code cited | GitHub #1671:0 · source ID BUG-07 |
-| OPEN-3589 | P0 | unassigned | open | BUG-08 — `itemCards.fromHistory` uses non-antisymmetric `seq` comparator and drops sub-cent precision (`src/server/services/itemCards.ts`) | GitHub #1671 (BUG-08) | no code cited | GitHub #1671:0 · source ID BUG-08 |
-| OPEN-3590 | P0 | unassigned | open | BUG-09 — Delivery/return replay workspace boundary & deleted order crash (`src/server/services/deliveryService.ts`) | GitHub #1671 (BUG-09) | no code cited | GitHub #1671:0 · source ID BUG-09 |
-| OPEN-3591 | P0 | unassigned | open | BUG-10 — World elimination void replay, FX `totalAmountCents`/currency, and unbalanced per-world P&L (`src/server/services/worldEliminationService.ts`, `src/server/commands/worldEliminations.ts`) | GitHub #1671 (BUG-10) | no code cited | GitHub #1671:0 · source ID BUG-10 |
-| OPEN-3592 | P0 | unassigned | open | BUG-11 — `IntercompanyEliminationEngine.generateConsolidatedSummary` splits world case & eliminates unmatched P&L (`src/lib/intercompanyElimination.ts`) | GitHub #1671 (BUG-11) | no code cited | GitHub #1671:0 · source ID BUG-11 |
-| OPEN-3593 | P0 | unassigned | open | BUG-12 — `planCurrencyCorrection` misses `movedTo`, Plaid `banks`, and active Stripe connections (`src/lib/homeCurrencyCorrection.ts`) | GitHub #1671 (BUG-12) | no code cited | GitHub #1671:0 · source ID BUG-12 |
-| OPEN-3594 | P0 | unassigned | open | BUG-13 — `planCurrencyMove` skips future open docs, mixes AR/AP gap tolerance, and `moveCurrency` omits `issueDate` (`src/lib/moveHomeCurrency.ts`, `src/server/commands/moveCurrency.ts`) | GitHub #1671 (BUG-13) | no code cited | GitHub #1671:0 · source ID BUG-13 |
-| OPEN-3595 | P0 | unassigned | open | BUG-14 — `requireOpenPeriod` middleware allows moving a document out of a closed period, misses `vendorCredit`/`issueDate` & nested non-string dates (`src/server/middleware/periodLock.ts`) | GitHub #1671 (BUG-14) | no code cited | GitHub #1671:0 · source ID BUG-14 |
-| OPEN-3596 | P0 | unassigned | open | BUG-15 — Consolidated group `netIncome` and group explanation omit `eliminated.profitDifference` (`src/server/reports/groupReport.ts`) | GitHub #1671 (BUG-15) | no code cited | GitHub #1671:0 · source ID BUG-15 |
-| OPEN-3597 | P0 | unassigned | open | BUG-16 — Tax recompute strips `dimensions` from adjusted ledger entries (`src/lib/taxRecompute.ts`, `src/server/services/taxRecomputeService.ts`) | GitHub #1671 (BUG-16) | no code cited | GitHub #1671:0 · source ID BUG-16 |
-| OPEN-3598 | P0 | unassigned | open | BUG-17 — Receipt ingestion overwrites `taxIsCost` category dimension, drops `world` on extra lines, and breaks JPY tolerance (`src/lib/receiptIngestion.ts`) | GitHub #1671 (BUG-17) | no code cited | GitHub #1671:0 · source ID BUG-17 |
-| OPEN-3599 | P0 | unassigned | open | BUG-18 — `taxSummaryReport` counts US non-claimable purchase tax under `Input Tax (Purchases)` (`src/server/services/registeredComplianceReports.ts`) | GitHub #1671 (BUG-18) | no code cited | GitHub #1671:0 · source ID BUG-18 |
+| OPEN-3584 | P0 | AI #7 | open | BUG-03 — Voiding a payment/deposit turns `'pending'`/`'unpaid'` bill into `'approved'` (`src/server/services/paymentVoidService.ts`) | GitHub #1671 (BUG-03) | no code cited | GitHub #1671:0 · source ID BUG-03 |
+| OPEN-3585 | P0 | AI #7 | open | BUG-04 — `payoutRun` mixes foreign-currency amounts into base-currency total (`src/server/routes/paymentRoutes.ts`) | GitHub #1671 (BUG-04) | no code cited | GitHub #1671:0 · source ID BUG-04 |
+| OPEN-3586 | P0 | AI #7 | open | BUG-05 — Standard-cost PPV and reverse-charge bill postings omit `dimensions` (`src/services/ledgerPost/billPosting.ts`) | GitHub #1671 (BUG-05) | no code cited | GitHub #1671:0 · source ID BUG-05 |
+| OPEN-3587 | P0 | AI #7 | open | BUG-06 — Mixed historical/current COGS invoice skips `shelf` update (`src/services/invoiceCogs.ts`) | GitHub #1671 (BUG-06) | no code cited | GitHub #1671:0 · source ID BUG-06 |
+| OPEN-3589 | P0 | AI #7 | open | BUG-08 — `itemCards.fromHistory` uses non-antisymmetric `seq` comparator and drops sub-cent precision (`src/server/services/itemCards.ts`) | GitHub #1671 (BUG-08) | no code cited | GitHub #1671:0 · source ID BUG-08 |
+| OPEN-3590 | P0 | AI #7 | open | BUG-09 — Delivery/return replay workspace boundary & deleted order crash (`src/server/services/deliveryService.ts`) | GitHub #1671 (BUG-09) | no code cited | GitHub #1671:0 · source ID BUG-09 |
+| OPEN-3595 | P0 | AI #7 | open | BUG-14 — `requireOpenPeriod` middleware allows moving a document out of a closed period, misses `vendorCredit`/`issueDate` & nested non-string dates (`src/server/middleware/periodLock.ts`) | GitHub #1671 (BUG-14) | no code cited | GitHub #1671:0 · source ID BUG-14 |
+| OPEN-3596 | P0 | AI #7 | open | BUG-15 — Consolidated group `netIncome` and group explanation omit `eliminated.profitDifference` (`src/server/reports/groupReport.ts`) | GitHub #1671 (BUG-15) | no code cited | GitHub #1671:0 · source ID BUG-15 |
+| OPEN-3599 | P0 | AI #7 | open | BUG-18 — `taxSummaryReport` counts US non-claimable purchase tax under `Input Tax (Purchases)` (`src/server/services/registeredComplianceReports.ts`) | GitHub #1671 (BUG-18) | no code cited | GitHub #1671:0 · source ID BUG-18 |
 | OPEN-037 | P1 | unassigned | in-progress | P1.2 (OPEN-037) Define approved primary, secondary, destructive, icon, link/quiet, toggle, tab/segmented, dropdown/menu, inline edit and upload variants; consistent size, spacing, label, affordance, disabled/loading/focu | GitHub #1333 (P1.2) | no code cited | GitHub #1333:0 · source ID P1.2 · #1457, #1465 |
 | OPEN-040 | P1 | unassigned | in-progress | P1.5 (OPEN-040) Standardize visible focus, keyboard operation, touch targets and loading feedback; keep reduced motion, RTL and screen-reader semantics. Use minimum AA normal text 4.5:1, large text 3:1 and applicable non | GitHub #1333 (P1.5) | no code cited | GitHub #1333:0 · source ID P1.5 · #1333 |
 | OPEN-043 | P1 | unassigned | in-progress | P1.8 (OPEN-043) Record starting counts by area and control type: total controls, shared vs custom, native file inputs, unclassified clickable elements, selected controls, approved exceptions, and confirmed visual defects | GitHub #1333 (P1.8) | no code cited | GitHub #1333:0 · source ID P1.8 · #1457, #1465 |
 | OPEN-044 | P1 | unassigned | in-progress | P1.9 (OPEN-044) Migrate mechanically safe repeated controls by area in batches: Sales/Purchases, Banking/Reconciliation, Journal/Accounts, Reports/Settings, Inbox/Documents/Support, Payroll/Inventory/Assets/Projects, oth | GitHub #1333 (P1.9) | no code cited | GitHub #1333:0 · source ID P1.9 · #1457, #1465 |
 | OPEN-046 | P1 | unassigned | open | P1.11 (OPEN-046) Verify shared primitives do not introduce unnecessary bundle growth, duplicate libraries, repeated queries or slower screens. Reuse existing lazy loading and performance budgets; no arbitrary budget incr | GitHub #1333 (P1.11) | no code cited | GitHub #1333:0 · source ID P1.11 |
 | OPEN-3573 | P1 | AI #7 | open | (high) Bank. Statements imported twice, overlapping and out of order; one line for several invoices; part payments; fees; transfers between currencies; matches undone. After every step the bank balance, what is still unm | GitHub #1659 | no code cited | GitHub #1659:0 |
-| OPEN-3574 | P1 | AI #7 | open | (high) Closing. Months and the year closed, opened again, corrected and closed again, for the whole group and for one company, while others go on working. A closed month never changes, and the year-end entry is right aft | GitHub #1659 | no code cited | GitHub #1659:0 |
-| OPEN-3575 | P1 | AI #7 | open | (high) The group. Each company's reports plus what is taken out between them give the group's report, with the 70% share, for every month, in each currency. | GitHub #1659 | no code cited | GitHub #1659:0 |
-| OPEN-3576 | P1 | AI #7 | open | (high) Currencies. Rates that move, payments at another day's rate, month-end revaluation done twice and undone. Yen and dinar are exact, and every difference is in the exchange account. | GitHub #1659 | no code cited | GitHub #1659:0 |
 | OPEN-3578 | P1 | AI #7 | open | (high) Backup. In the middle of a play the books are backed up and restored into new books. Every report is the same, and the play goes on in the restored books. | GitHub #1659 | no code cited | GitHub #1659:0 |
-| OPEN-3600 | P1 | unassigned | open | BUG-19 — Plaid modification changing `currency` leaves stale `accountId` (`src/server/services/plaidIngest.ts`) | GitHub #1671 (BUG-19) | no code cited | GitHub #1671:0 · source ID BUG-19 |
-| OPEN-3601 | P1 | unassigned | open | BUG-20 — `syncAllSteps` drops `storedLines` and aborts early on `!answer.synced` while `more` is non-empty (`src/lib/bankSyncSteps.ts`) | GitHub #1671 (BUG-20) | no code cited | GitHub #1671:0 · source ID BUG-20 |
-| OPEN-3602 | P1 | unassigned | open | BUG-21 — `bankLineMatches` treats `homeCents === null` as matching every same-direction movement (`src/lib/bankLineMatches.ts`) | GitHub #1671 (BUG-21) | no code cited | GitHub #1671:0 · source ID BUG-21 |
-| OPEN-3603 | P1 | unassigned | open | BUG-22 — `groupBulkService` ignores per-world period locks (`src/server/services/groupBulkService.ts`) | GitHub #1671 (BUG-22) | no code cited | GitHub #1671:0 · source ID BUG-22 |
-| OPEN-3604 | P1 | unassigned | open | BUG-23 — `periodCloseService.signOff` ignores `world` period lock (`src/server/services/periodCloseService.ts`, `src/server/commands/periods.ts`) | GitHub #1671 (BUG-23) | no code cited | GitHub #1671:0 · source ID BUG-23 |
-| OPEN-3605 | P1 | unassigned | open | BUG-24 — `cashBasisBalanceSheet` omits `asOf: endDate` (`src/server/reports/cashBasis.ts`) | GitHub #1671 (BUG-24) | no code cited | GitHub #1671:0 · source ID BUG-24 |
-| OPEN-3606 | P1 | unassigned | open | BUG-25 — Mixed-case dimension keys break label lookup, shares, search & canonical dimensions (`src/lib/canonicalLineDimensions.ts`, `src/lib/labelSearch.ts`, `src/lib/labelShares.ts`, `src/lib/openAmounts.ts`) | GitHub #1671 (BUG-25) | no code cited | GitHub #1671:0 · source ID BUG-25 |
-| OPEN-3607 | P1 | unassigned | open | BUG-26 — `computeBudgetActual` returns `0` for `YYYY-Q[1-4]` quarterly budgets & flips COGS variance sign (`src/lib/budgetActual.ts`) | GitHub #1671 (BUG-26) | no code cited | GitHub #1671:0 · source ID BUG-26 |
-| OPEN-3608 | P1 | unassigned | open | BUG-27 — `MULTIDIMENSIONAL_MATRIX` counts `draft` and `void` transactions (`src/lib/multidimensional-matrix.ts`) | GitHub #1671 (BUG-27) | no code cited | GitHub #1671:0 · source ID BUG-27 |
-| OPEN-3610 | P1 | unassigned | open | BUG-29 — `openAmountInBase` omits `1e-9` rounding epsilon (`src/lib/openAmounts.ts`) | GitHub #1671 (BUG-29) | no code cited | GitHub #1671:0 · source ID BUG-29 |
-| OPEN-3611 | P1 | unassigned | open | BUG-30 — `DOCUMENT_KEYS` omits server-owned settlement & document linkage fields (`src/server/services/ledgerBulkCommit.ts`, `src/server/commands/workspaceRows.ts`) | GitHub #1671 (BUG-30) | no code cited | GitHub #1671:0 · source ID BUG-30 |
-| OPEN-3612 | P1 | unassigned | open | BUG-31 — `creditapply`, `creditsautoapply`, and `deposit` commands lack `implicitIdempotency: true` (`src/server/commands/payments.ts`) | GitHub #1671 (BUG-31) | no code cited | GitHub #1671:0 · source ID BUG-31 |
-| OPEN-3613 | P1 | unassigned | open | BUG-32 — Sandbox review/apply validation, dedupe, and batch position bugs (`src/server/commands/sandboxReview.ts`) | GitHub #1671 (BUG-32) | no code cited | GitHub #1671:0 · source ID BUG-32 |
-| OPEN-3614 | P1 | unassigned | open | BUG-33 — `reviewManifest` cross-collection ID collision & untrimmed `workspaceId` (`src/server/commands/reviewManifest.ts`) | GitHub #1671 (BUG-33) | no code cited | GitHub #1671:0 · source ID BUG-33 |
-| OPEN-3615 | P1 | unassigned | open | BUG-34 — Stale `pending` idempotency record falls through to `legacyKey` replay without payload-hash, workspace, or expiry checks (`src/server/utils/idempotency.ts`) | GitHub #1671 (BUG-34) | no code cited | GitHub #1671:0 · source ID BUG-34 |
-| OPEN-3616 | P1 | unassigned | open | BUG-35 — `lf_` API keys and `aal1` sessions bypass `workspace.requireTwoStep === true` on normal commands (`src/server/auth/apiAuthenticate.ts`, `src/server/utils/commandExecutor.ts`) | GitHub #1671 (BUG-35) | no code cited | GitHub #1671:0 · source ID BUG-35 |
-| OPEN-3617 | P1 | unassigned | open | BUG-36 — `exchangeAgentGrantCode` ignores `redirectUri` (`src/server/auth/agentGrant.ts`) | GitHub #1671 (BUG-36) | no code cited | GitHub #1671:0 · source ID BUG-36 |
-| OPEN-3618 | P1 | unassigned | open | BUG-37 — `proposePartnerBill` discards parsed `Idempotency-Key` (`src/server/services/agentPartner.ts`) | GitHub #1671 (BUG-37) | no code cited | GitHub #1671:0 · source ID BUG-37 |
-| OPEN-3619 | P1 | unassigned | open | BUG-38 — `claimPublicFreeInvoiceEmail` locks out retries on transient PDF/mail failure (`src/server/services/freeInvoiceService.ts`) | GitHub #1671 (BUG-38) | no code cited | GitHub #1671:0 · source ID BUG-38 |
-| OPEN-3620 | P1 | unassigned | open | BUG-39 — `LedgerEngine.computeDimensionalBalances` crashes on zero/negative split weights; `useLedgerComputation` picks first asset as simulated cash offset (`src/kernel/ledger/LedgerEngine.ts`, `src/hooks/useLedgerCompu | GitHub #1671 (BUG-39) | no code cited | GitHub #1671:0 · source ID BUG-39 |
-| OPEN-3621 | P1 | unassigned | open | BUG-40 — SQL migration defects: world period lock case/legacy mismatch (`20261221130000`) & trigger dimension/FX/half-cent rounding bugs (`20261224040000`) | GitHub #1671 (BUG-40) | no code cited | GitHub #1671:0 · source ID BUG-40 |
+| OPEN-3601 | P1 | AI #7 | open | BUG-20 — `syncAllSteps` drops `storedLines` and aborts early on `!answer.synced` while `more` is non-empty (`src/lib/bankSyncSteps.ts`) | GitHub #1671 (BUG-20) | no code cited | GitHub #1671:0 · source ID BUG-20 |
+| OPEN-3603 | P1 | AI #7 | open | BUG-22 — `groupBulkService` ignores per-world period locks (`src/server/services/groupBulkService.ts`) | GitHub #1671 (BUG-22) | no code cited | GitHub #1671:0 · source ID BUG-22 |
+| OPEN-3606 | P1 | AI #7 | open | BUG-25 — Mixed-case dimension keys break label lookup, shares, search & canonical dimensions (`src/lib/canonicalLineDimensions.ts`, `src/lib/labelSearch.ts`, `src/lib/labelShares.ts`, `src/lib/openAmounts.ts`) | GitHub #1671 (BUG-25) | no code cited | GitHub #1671:0 · source ID BUG-25 |
+| OPEN-3608 | P1 | AI #7 | open | BUG-27 — `MULTIDIMENSIONAL_MATRIX` counts `draft` and `void` transactions (`src/lib/multidimensional-matrix.ts`) | GitHub #1671 (BUG-27) | no code cited | GitHub #1671:0 · source ID BUG-27 |
+| OPEN-3612 | P1 | AI #7 | open | BUG-31 — `creditapply`, `creditsautoapply`, and `deposit` commands lack `implicitIdempotency: true` (`src/server/commands/payments.ts`) | GitHub #1671 (BUG-31) | no code cited | GitHub #1671:0 · source ID BUG-31 |
+| OPEN-3613 | P1 | AI #7 | open | BUG-32 — Sandbox review/apply validation, dedupe, and batch position bugs (`src/server/commands/sandboxReview.ts`) | GitHub #1671 (BUG-32) | no code cited | GitHub #1671:0 · source ID BUG-32 |
+| OPEN-3615 | P1 | AI #7 | open | BUG-34 — Stale `pending` idempotency record falls through to `legacyKey` replay without payload-hash, workspace, or expiry checks (`src/server/utils/idempotency.ts`) | GitHub #1671 (BUG-34) | no code cited | GitHub #1671:0 · source ID BUG-34 |
+| OPEN-3616 | P1 | AI #7 | open | BUG-35 — `lf_` API keys and `aal1` sessions bypass `workspace.requireTwoStep === true` on normal commands (`src/server/auth/apiAuthenticate.ts`, `src/server/utils/commandExecutor.ts`) | GitHub #1671 (BUG-35) | no code cited | GitHub #1671:0 · source ID BUG-35 |
+| OPEN-3617 | P1 | AI #7 | open | BUG-36 — `exchangeAgentGrantCode` ignores `redirectUri` (`src/server/auth/agentGrant.ts`) | GitHub #1671 (BUG-36) | no code cited | GitHub #1671:0 · source ID BUG-36 |
+| OPEN-3618 | P1 | AI #7 | open | BUG-37 — `proposePartnerBill` discards parsed `Idempotency-Key` (`src/server/services/agentPartner.ts`) | GitHub #1671 (BUG-37) | no code cited | GitHub #1671:0 · source ID BUG-37 |
+| OPEN-3619 | P1 | AI #7 | open | BUG-38 — `claimPublicFreeInvoiceEmail` locks out retries on transient PDF/mail failure (`src/server/services/freeInvoiceService.ts`) | GitHub #1671 (BUG-38) | no code cited | GitHub #1671:0 · source ID BUG-38 |
+| OPEN-3621 | P1 | AI #7 | open | BUG-40 — SQL migration defects: world period lock case/legacy mismatch (`20261221130000`) & trigger dimension/FX/half-cent rounding bugs (`20261224040000`) | GitHub #1671 (BUG-40) | no code cited | GitHub #1671:0 · source ID BUG-40 |
 | OPEN-3554 | P1 | AI #1 | needs-verification | HARD-10 (Medium) · A supplier credit cannot be booked to an expense account the person names: the app chooses the account (`src/services/ledgerPost/creditPosting.ts`). | docs/TRACKER.md (HARD-10) | no code cited | docs/TRACKER.md:82 · source ID HARD-10 · also docs/TRACKER.md:90 · CONFLICT: docs/TRACKER.md says open; docs/TRACKER.md says done — verify by hand before closing |
-| OPEN-3626 | P1 | AI #1 | open | OR-1 (High) · No real outside assistant (Claude, ChatGPT, Cursor) has ever been connected; only our own test apps were. Try one on the present address with made-up books: connect, read a report, prepare a bill, record it | docs/TRACKER.md (OR-1) | no code cited | docs/TRACKER.md:100 · source ID OR-1 |
+| OPEN-3626 | P1 | AI #1 | in-progress | OR-1 (High) · checked on 25 Dec with the real Claude Code on a local server: it finds the sign-in page, registers, signs in and connects (`docs/AGENT_PROVIDER_MATRIX.md`). Left, needs the owner: a conversation on the liv | docs/TRACKER.md (OR-1) | no code cited | docs/TRACKER.md:100 · source ID OR-1 |
 | OPEN-3466 | P2 | unassigned | in-progress | ANY-5 (medium) · Flo's test questions cover them too. Today all 104 are about one small company, with no question about a branch, stock or a group of companies (`scripts/eval/cases.ts`). Partly fixed in #1592 (16dab0637) | GitHub #1319 (ANY-5) | no code cited | GitHub #1319:0 · source ID ANY-5 · #1592 |
 | OPEN-162 | P2 | unassigned | in-progress | P2.1 (OPEN-162) Inventory actual user-facing features from APP_TABS, report/settings registries, module definitions, help, existing screen actions and command metadata. Include enabled/disabled module status, roles, busi | GitHub #1333 (P2.1) | no code cited | GitHub #1333:0 · source ID P2.1 |
 | OPEN-163 | P2 | unassigned | in-progress | P2.2 (OPEN-163) Establish a shared customer-facing feature catalog derived from existing registries (no divergent source of truth). Every entry has stable ID, English/Hebrew names, synonyms, user-language description, bu | GitHub #1333 (P2.2) | no code cited | GitHub #1333:0 · source ID P2.2 |
@@ -148,12 +127,12 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-3580 | P2 | AI #7 | open | (medium) A long run. A command that plays for as many minutes as asked, and a short play (under one minute) in the normal tests. | GitHub #1659 | no code cited | GitHub #1659:0 |
 | OPEN-199 | P2 | AI #4 | needs-verification | silent-catch src/services/strategicEngine.ts:634 — (anonymous) | docs/BUG_PATTERNS.md | unclear — needs a human | Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. safe fallback for an advisory figure, strategicEngine.ts:634 · src/services/strategicEngine.ts:634 beyond EOF (258 lines) — file shrank, verify |
 | OPEN-3555 | P2 | AI #1 | open | HARD-11 (Medium) · The screens and services that change most have no room left under the 800 lines a file may have (`Sales.tsx` 799, `estimates.ts` 799, `ReconciliationView.tsx` 787, `Purchases.tsx` 788, `BillModal.tsx`  | docs/TRACKER.md (HARD-11) | no code cited | docs/TRACKER.md:91 · source ID HARD-11 |
-| OPEN-3628 | P2 | AI #1 | in-progress | OR-3 (Medium) · partly in #1676 (01d5adde9): lists, search and files show them. Left: a column in the journal grid, and reports · An owner's own fields can be filled in on invoices, bills and entries, but afterwards they | docs/TRACKER.md (OR-3) | no code cited | docs/TRACKER.md:102 · source ID OR-3 · #1676 |
+| OPEN-3628 | P2 | AI #1 | in-progress | OR-3 (Medium) · partly in #1676 (01d5adde9): lists, search and files show them; #1695 (92162c6a8): columns of the journal. Left: the General Ledger and the accountant's file (#1705) · An owner's own fields can be filled  | docs/TRACKER.md (OR-3) | no code cited | docs/TRACKER.md:102 · source ID OR-3 · #1676, #1695, #1705 |
 | OPEN-3572 | P2 | AI #1 | open | TAX-2027-CHECK (Medium) Early in January 2027, check the tax tables that end on 31 Dec 2026 again: the US mileage rate for 2027 (not published yet on 21 Dec; `standard-mileage-rates` on irs.gov), the VAT return tables of | docs/TRACKER.md (TAX-2027) | no code cited | docs/TRACKER.md:681 · source ID TAX-2027 · #1639 |
 | OPEN-320 | P2 | AI #6 | open | #1327-b [P2] `src/server/db/pg/sandboxHousekeeping.ts:22` and `assistantTurnExecution.ts:101`: execution | docs/coordination/AI-6.md | no code cited | docs/coordination/AI-6.md:108 · #1327 |
 | OPEN-321 | P2 | AI #6 | open | #1327-c [P2] `src/server/services/assistantTurnHandler.ts:175`: confirm the JSONB size margin before keeping the | docs/coordination/AI-6.md | no code cited | docs/coordination/AI-6.md:111 · #1327 |
 
-## Open — unrated (331): the source states no severity — assign it in the check pass
+## Open — unrated (332): the source states no severity — assign it in the check pass
 
 | ID | Sev | Owner | Status | Title | Source | Code check | Evidence |
 |---|---|---|---|---|---|---|---|
@@ -216,6 +195,7 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-613 | unrated | unassigned | open | Complete the remaining full subsystem/function audit and regression ledger. | GitHub #150 | no code cited | GitHub #150:0 |
 | OPEN-614 | unrated | unassigned | open | Publish `docs/FIRST_TESTERS_GATE.md` gate evidence for Stage A synthetic tester invitations, then Stage B real-bookkeeping pilot. | GitHub #150 | no code cited | GitHub #150:0 |
 | OPEN-3459 | unrated | unassigned | open | Goal, launch steps and topics: start here | GitHub #1514 | no code cited | GitHub #1514:0 |
+| OPEN-3641 | unrated | unassigned | open | SF-11 [P3] A supplier's credit on a bill for equipment (an asset) can only go to a cost account, not to the asset the bill was on, so the asset stays too high until someone corrects it by hand. Where: `src/lib/creditEdit | GitHub #1620 (SF-11) | no code cited | GitHub #1620:0 · source ID SF-11 · #1703 |
 | OPEN-852 | unrated | AI #1 | in-progress | G-2 Guided first month (AI #6, this branch: truthful manually marked checklist, isolated by user/workspace; local-browser-only persistence) — a checklist for a new workspace's first month (bank, opening balances, first i | docs/COORDINATION.md (G-2) | no code cited | docs/COORDINATION.md:1028 · source ID G-2 |
 | OPEN-3638 | unrated | Owner | needs-owner | 24 Dec — US use tax: is stock bought to resell? (#1672) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:18 · #1672 |
 | OPEN-3631 | unrated | Owner | needs-owner | 24 Dec — Flo sets up a new business: two settings and four answers | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:26 |
@@ -513,10 +493,18 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-476 | P3 | AI #1 | in-progress | DA-01 Group of books (portfolio) — Later P0 (step 1 done 7 Oct: your own groups, Settings → Groups of books; shared groups done 8 Oct; the switcher filter (AI #5's E-1) open): a layer above workspaces, for anyone with ac | docs/TRACKER.md (DA-01) | no code cited | docs/TRACKER.md:516 · source ID DA-01 |
 | OPEN-477 | P3 | AI #1 | open | DA-04 Extension contract — Later P2: before any marketplace, a formal manifest (`ledgerflow.plugin.json`, building on the auto-discovered `src/plugins/*.tsx`, `FINANCIAL_ALGORITHMS`, the report and plugin scaffolds, API  | docs/TRACKER.md (DA-04) | no code cited | docs/TRACKER.md:546 · source ID DA-04 |
 
-## Decided (1) — the source records the decision/default as taken; not verified against code
+## Decided (9) — the source records the decision/default as taken; not verified against code
 
 | ID | Sev | Owner | Status | Title | Source | Code check | Evidence |
 |---|---|---|---|---|---|---|---|
+| OPEN-3582 | P0 | AI #7 | decided | BUG-01 — `shareOverLines` misallocates mixed-sign lines (`src/lib/TransactionTemplates.ts`) | GitHub #1671 (BUG-01) | no code cited | Checked 24 Dec in the code of main, written out in the comments of GitHub #1671: not a defect. Each part is within one cent and the parts add up; the proposed fix would make them stop adding up. |
+| OPEN-3583 | P0 | AI #7 | decided | BUG-02 — `createPaymentInTransaction` lacks positive safe-integer & allocation-sum checks (`src/server/services/paymentService.ts`) | GitHub #1671 (BUG-02) | no code cited | Checked 24 Dec in the code of main, written out in the comments of GitHub #1671: not a defect. The sum of the parts is checked inside the service, and the command accepts only positive whole amounts. |
+| OPEN-3588 | P0 | AI #7 | decided | BUG-07 — COGS recognition & stock revaluation guard gaps (`src/server/services/cogsRecognitionService.ts`, `src/server/commands/inventoryStock.ts`) | GitHub #1671 (BUG-07) | no code cited | Checked 24 Dec in the code of main, written out in the comments of GitHub #1671: not a defect. The command runner checks the closed month and the schema refuses a quantity of 0 or less; two equal sales are two real sales. |
+| OPEN-3593 | P0 | AI #7 | decided | BUG-12 — `planCurrencyCorrection` misses `movedTo`, Plaid `banks`, and active Stripe connections (`src/lib/homeCurrencyCorrection.ts`) | GitHub #1671 (BUG-12) | no code cited | Checked 24 Dec in the code of main, written out in the comments of GitHub #1671: not a defect. Books that moved refuse the command (movedBooks.ts); a connection alone has recorded nothing, and its lines and payments already block. |
+| OPEN-3602 | P1 | AI #7 | decided | BUG-21 — `bankLineMatches` treats `homeCents === null` as matching every same-direction movement (`src/lib/bankLineMatches.ts`) | GitHub #1671 (BUG-21) | no code cited | Checked 24 Dec in the code of main, written out in the comments of GitHub #1671: not a defect. Without an exchange rate the program asks the person; the proposed fix would take that warning away. |
+| OPEN-3604 | P1 | AI #7 | decided | BUG-23 — `periodCloseService.signOff` ignores `world` period lock (`src/server/services/periodCloseService.ts`, `src/server/commands/periods.ts`) | GitHub #1671 (BUG-23) | no code cited | Checked 24 Dec in the code of main, written out in the comments of GitHub #1671: not a defect. Sign-offs belong to the whole month; there is no list per company to lock. |
+| OPEN-3605 | P1 | AI #7 | decided | BUG-24 — `cashBasisBalanceSheet` omits `asOf: endDate` (`src/server/reports/cashBasis.ts`) | GitHub #1671 (BUG-24) | no code cited | Checked 24 Dec in the code of main, written out in the comments of GitHub #1671: not a defect. The accrual balance sheet has no asOf either; the dates are right in both. |
+| OPEN-3610 | P1 | AI #7 | decided | BUG-29 — `openAmountInBase` omits `1e-9` rounding epsilon (`src/lib/openAmounts.ts`) | GitHub #1671 (BUG-29) | no code cited | Checked 24 Dec in the code of main, written out in the comments of GitHub #1671: not a defect. It rounds the way the posting of the document does, on purpose; the proposed fix would create the cent it wants to remove. |
 | OPEN-430 | P3 | AI #3 | decided | #1170 src/lib/taxCharts.ts:96 — The withholding-by-month chart keeps only rows in the books' currency and does not set `incomplete` → withholding on EUR payments in USD books is left out of the "Tax withheld by month" ch | GitHub #1325 | no code cited | Checked 15 Dec on main 576aae2c4: not a defect. Foreign-currency withholding is reported as a problem and the chart is marked incomplete=true, so no figure is silently dropped. |
 
 ## Duplicates merged (418) — same code site, one canonical row above
@@ -1286,7 +1274,7 @@ Each group is one finding tracked in several files; the canonical row is the act
 
 …and 239 more groups (see `--json`).
 
-## Done (943) — kept for audit, not counted as open
+## Done (956) — kept for audit, not counted as open
 
 | ID | Sev | Owner | Title | Source | Evidence |
 |---|---|---|---|---|---|
@@ -1298,6 +1286,11 @@ Each group is one finding tracked in several files; the canonical row is the act
 | OPEN-006 | P0 | unassigned | P0.5 (OPEN-006) Repair actual shared AsyncButton and CSS theme defects (light secondary hover, primary brass/foreground); verify normal, selected, hover, focus, pressed, loading, disabled in both themes. Use semantic for | GitHub #1333 (P0.5) | GitHub #1333:0 · source ID P0.5 · #1338 |
 | OPEN-007 | P0 | unassigned | P0.6 (OPEN-007) Make InlineEdit / RecordInlineField visibly editable without hover (consistent unobtrusive pencil/border/underline or equivalent), including touch; read-only display remains noninteractive. Preserve keybo | GitHub #1333 (P0.6) | GitHub #1333:0 · source ID P0.6 · #1338 |
 | OPEN-008 | P0 | unassigned | P0.7 (OPEN-008) Fix Send feedback screenshot picker using shared theme-aware file control or shared native ::file-selector-button style with clear label, filename, validation, preview, replace/remove and progress. Preser | GitHub #1333 (P0.7) | GitHub #1333:0 · source ID P0.7 · #1338 |
+| OPEN-3591 | P0 | AI #7 | BUG-10 — World elimination void replay, FX `totalAmountCents`/currency, and unbalanced per-world P&L (`src/server/services/worldEliminationService.ts`, `src/server/commands/worldEliminations.ts`) Fixed in #1687 (09ada678 | GitHub #1671 (BUG-10) | GitHub #1671:0 · source ID BUG-10 · #1687 |
+| OPEN-3592 | P0 | AI #7 | BUG-11 — `IntercompanyEliminationEngine.generateConsolidatedSummary` splits world case & eliminates unmatched P&L (`src/lib/intercompanyElimination.ts`) Fixed in #1687 (09ada6782). | GitHub #1671 (BUG-11) | GitHub #1671:0 · source ID BUG-11 · #1687 |
+| OPEN-3594 | P0 | AI #7 | BUG-13 — `planCurrencyMove` skips future open docs, mixes AR/AP gap tolerance, and `moveCurrency` omits `issueDate` (`src/lib/moveHomeCurrency.ts`, `src/server/commands/moveCurrency.ts`) Fixed in #1679 (b) and #1691 (c). | GitHub #1671 (BUG-13) | GitHub #1671:0 · source ID BUG-13 · #1679, #1691 |
+| OPEN-3597 | P0 | AI #7 | BUG-16 — Tax recompute strips `dimensions` from adjusted ledger entries (`src/lib/taxRecompute.ts`, `src/server/services/taxRecomputeService.ts`) Fixed in #1687 (09ada6782). | GitHub #1671 (BUG-16) | GitHub #1671:0 · source ID BUG-16 · #1687 |
+| OPEN-3598 | P0 | AI #7 | BUG-17 — Receipt ingestion overwrites `taxIsCost` category dimension, drops `world` on extra lines, and breaks JPY tolerance (`src/lib/receiptIngestion.ts`) Fixed in #1687 (09ada6782). (c) was not a fault. | GitHub #1671 (BUG-17) | GitHub #1671:0 · source ID BUG-17 · #1687 |
 | OPEN-009 | P1 | AI #4 | PR-034: vendor payout run sends money before the payment is validated (High) — fixed in #1094 | FINDINGS.md (PR-034) | AI #1 code check 14 Dec on main 4221813d: fixed by #1094 (merged, c98dfb9cb). paymentRoutes.ts:340 books the payment with createPaymentIdempotent first; sendTransfer (:288) runs only after, with idempotency key payout_<ws>_<operationId> (no date), and a replay resends only when no reference is stored. · code file paymentRoutes.ts not found — moved or deleted, verify by hand · also GitHub #1081:0 |
 | OPEN-010 | P1 | AI #4 | PR-035: a viewer's backup export contains payroll and employee bank details (High) — fixed in #1094 | FINDINGS.md (PR-035) | AI #1 code check 14 Dec on main 4221813d: fixed by #1094 (merged, c98dfb9cb). workspaceApiRoutes.ts:150-155 refuses the backup export (403) unless the caller has a ledger-writer role, so a viewer no longer gets employees/payRuns. · code file workspaceApiRoutes.ts not found — moved or deleted, verify by hand · also GitHub #1081:0 |
 | OPEN-011 | P1 | AI #4 | PR-057: the payment-run bank file scales yen and dinar payments by 100 (High) — fixed in #1094 | FINDINGS.md (PR-057) | AI #1 code check 14 Dec on main 4221813d: fixed by #1094 (merged, c98dfb9cb). paymentRun.ts:80 uses csvMoneyForCurrency; run on main: 1234 minor units → USD 12.34, JPY 1234, KWD 1.234. · code check FAILED: src/lib/paymentRun.ts:77 changed since 2026-12-14 — the cited code moved; re-verify (it may already be fixed) · also GitHub #1081:0 |
@@ -1332,8 +1325,16 @@ Each group is one finding tracked in several files; the canonical row is the act
 | OPEN-3408 | P1 | unassigned | LB-02 [P1] Running a payout again after its payment was voided still sends the real transfer. Where: `paymentRoutes.ts:326`. How it moved: found 10 Dec (#1329 MA8) → checked 22 Dec, still open. — fixed in #1522 (5c64542a | GitHub #1513 (LB-02) | GitHub #1513:0 · source ID LB-02 · #1329, #1522 · GitHub #1513 closed |
 | OPEN-3409 | P1 | unassigned | LB-04 [P1] Stripe notices about payouts and disconnects: the shared secret works, but older per-connection addresses stop working once it is set, and `payout.paid` still needs its setting. Where: `inboundWebhookGateway.t | GitHub #1513 (LB-04) | GitHub #1513:0 · source ID LB-04 · #1358, #1321, #1548 · GitHub #1513 closed |
 | OPEN-3410 | P1 | unassigned | LB-19 [P1] The payroll file import reads US-dollar files as the books' own currency. Where: `payrollProviderImport.ts:115`. How it moved: found 10 Dec (#1324 PY1) → checked 22 Dec, still open. Fixed in #1516. | GitHub #1513 (LB-19) | GitHub #1513:0 · source ID LB-19 · #1324, #1516 · GitHub #1513 closed |
+| OPEN-3574 | P1 | AI #7 | (high) Closing. Months and the year closed, opened again, corrected and closed again, for the whole group and for one company, while others go on working. A closed month never changes, and the year-end entry is right aft | GitHub #1659 | GitHub #1659:0 · #1667 |
+| OPEN-3640 | P1 | AI #7 | (high) The group. Each company's reports plus what is taken out between them give the group's report, with the 70% share, for every month, in each currency. Fixed in #1688. | GitHub #1659 | GitHub #1659:0 · #1688 |
+| OPEN-3642 | P1 | AI #7 | (high) Currencies. Rates that move, payments at another day's rate, month-end revaluation done twice and undone. Yen and dinar are exact, and every difference is in the exchange account. Fixed in #1685. | GitHub #1659 | GitHub #1659:0 · #1685 |
 | OPEN-3577 | P1 | AI #7 | (high) Several people at once. Two people pay the same bill, edit the same invoice, close the month while a third posts, and press the button twice. Nothing is counted twice or lost, and the one who is late gets a clear  | GitHub #1659 | GitHub #1659:0 · #1668 |
-| OPEN-3609 | P1 | unassigned | BUG-28 — `dataChecks` `overpaid` ignores `depositAppliedCents` & non-posted docs; `payment-ledger` misses `reversalEventId`-only reversals (`src/lib/dataChecks.ts`) Fixed in #1679 (6e2648d05). | GitHub #1671 (BUG-28) | GitHub #1671:0 · source ID BUG-28 · #1679 |
+| OPEN-3600 | P1 | AI #7 | BUG-19 — Plaid modification changing `currency` leaves stale `accountId` (`src/server/services/plaidIngest.ts`) Fixed in #1687 (09ada6782). | GitHub #1671 (BUG-19) | GitHub #1671:0 · source ID BUG-19 · #1687 |
+| OPEN-3607 | P1 | AI #7 | BUG-26 — `computeBudgetActual` returns `0` for `YYYY-Q[1-4]` quarterly budgets & flips COGS variance sign (`src/lib/budgetActual.ts`) Fixed in #1687 (09ada6782). (b) was not a fault. | GitHub #1671 (BUG-26) | GitHub #1671:0 · source ID BUG-26 · #1687 |
+| OPEN-3609 | P1 | AI #7 | BUG-28 — `dataChecks` `overpaid` ignores `depositAppliedCents` & non-posted docs; `payment-ledger` misses `reversalEventId`-only reversals (`src/lib/dataChecks.ts`) Fixed in #1679 (6e2648d05). | GitHub #1671 (BUG-28) | GitHub #1671:0 · source ID BUG-28 · #1679 |
+| OPEN-3611 | P1 | AI #7 | BUG-30 — `DOCUMENT_KEYS` omits server-owned settlement & document linkage fields (`src/server/services/ledgerBulkCommit.ts`, `src/server/commands/workspaceRows.ts`) Fixed in #1687 (09ada6782). For `paymentId`, the only f | GitHub #1671 (BUG-30) | GitHub #1671:0 · source ID BUG-30 · #1687 |
+| OPEN-3614 | P1 | AI #7 | BUG-33 — `reviewManifest` cross-collection ID collision & untrimmed `workspaceId` (`src/server/commands/reviewManifest.ts`) Fixed in #1687 (09ada6782). For the first half; the second half was not a fault. | GitHub #1671 (BUG-33) | GitHub #1671:0 · source ID BUG-33 · #1687 |
+| OPEN-3620 | P1 | AI #7 | BUG-39 — `LedgerEngine.computeDimensionalBalances` crashes on zero/negative split weights; `useLedgerComputation` picks first asset as simulated cash offset (`src/kernel/ledger/LedgerEngine.ts`, `src/hooks/useLedgerCompu | GitHub #1671 (BUG-39) | GitHub #1671:0 · source ID BUG-39 · #1687 |
 | OPEN-047 | P1 | AI #4 | server-partial-batch-commit src/server/services/maintenanceService.ts:25 — batch.commit | docs/BUG_PATTERNS.md | docs/BUG_PATTERNS.md:190 · src/server/services/maintenanceService.ts:25 · code check FAILED: src/server/services/maintenanceService.ts:25 changed since 2026-12-14 — the cited code moved; re-verify (it may already be fixed) |
 | OPEN-048 | P1 | AI #4 | server-partial-batch-commit src/server/services/notificationService.ts:164 — batch.commit | docs/BUG_PATTERNS.md | docs/BUG_PATTERNS.md:192 · src/server/services/notificationService.ts:164 · code check FAILED: src/server/services/notificationService.ts:164 changed since 2026-12-14 — the cited code moved; re-verify (it may already be fixed) |
 | OPEN-049 | P1 | AI #4 | server-partial-batch-commit src/server/services/retentionService.ts:94 — batch.commit | docs/BUG_PATTERNS.md | docs/BUG_PATTERNS.md:194 · src/server/services/retentionService.ts:94 · code check FAILED: src/server/services/retentionService.ts:94 changed since 2026-12-14 — the cited code moved; re-verify (it may already be fixed) |
@@ -1477,20 +1478,7 @@ Each group is one finding tracked in several files; the canonical row is the act
 | OPEN-183 | P2 | AI #4 | silent-catch src/components/ledger/StatementImporter.tsx:335 — saveColumnLayout | docs/BUG_PATTERNS.md | Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. convenience save; the import already succeeded, StatementImporter.tsx:335 · code check FAILED: src/components/ledger/StatementImporter.tsx:335 changed since 2026-12-14 — the cited code moved; re-verify (it may already be fixed) |
 | OPEN-184 | P2 | AI #4 | silent-catch src/components/ledger/TransactionGridShared.tsx:56 — handleEvaluateAndSave | docs/BUG_PATTERNS.md | docs/BUG_PATTERNS.md:31 · src/components/ledger/TransactionGridShared.tsx:56 · code check FAILED: src/components/ledger/TransactionGridShared.tsx:56 changed since 2026-12-14 — the cited code moved; re-verify (it may already be fixed) |
 | OPEN-185 | P2 | AI #4 | silent-catch src/components/platform/settings/BillingSettings.tsx:27 — fetchStatus | docs/BUG_PATTERNS.md | docs/BUG_PATTERNS.md:32 · src/components/platform/settings/BillingSettings.tsx:27 · code check FAILED: src/components/platform/settings/BillingSettings.tsx:27 changed since 2026-12-14 — the cited code moved; re-verify (it may already be fixed) |
-| OPEN-186 | P2 | AI #4 | silent-catch src/components/platform/ToolsCatalog.tsx:139 — (anonymous) | docs/BUG_PATTERNS.md | Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. localStorage only, ToolsCatalog.tsx:139 · code check FAILED: src/components/platform/ToolsCatalog.tsx:139 changed since 2026-12-14 — the cited code moved; re-verify (it may already be fixed) |
-| OPEN-187 | P2 | AI #4 | silent-catch src/components/platform/useApiHubModel.ts:94 — loadBillingStatus | docs/BUG_PATTERNS.md | docs/BUG_PATTERNS.md:35 · src/components/platform/useApiHubModel.ts:94 · code check FAILED: src/components/platform/useApiHubModel.ts:94 changed since 2026-12-14 — the cited code moved; re-verify (it may already be fixed) |
-| OPEN-188 | P2 | AI #4 | silent-catch src/components/purchases/BillModal.tsx:110 — fetchNextNumber | docs/BUG_PATTERNS.md | docs/BUG_PATTERNS.md:37 · src/components/purchases/BillModal.tsx:110 · code check FAILED: src/components/purchases/BillModal.tsx:110 changed since 2026-12-14 — the cited code moved; re-verify (it may already be fixed) |
-| OPEN-189 | P2 | AI #4 | silent-catch src/components/purchases/ExpenseClaims.tsx:29 — saveRates | docs/BUG_PATTERNS.md | Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. localStorage only, ExpenseClaims.tsx:29 · code check FAILED: src/components/purchases/ExpenseClaims.tsx:29 changed since 2026-12-14 — the cited code moved; re-verify (it may already be fixed) |
-| OPEN-190 | P2 | AI #4 | silent-catch src/components/sales/EstimatesView.tsx:169 — nextInvoiceNumber | docs/BUG_PATTERNS.md | Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. now shows a toast error and stops, EstimatesView.tsx:213-219 |
-| OPEN-191 | P2 | AI #4 | silent-catch src/components/sales/InvoiceModal.tsx:156 — fetchNextNumber | docs/BUG_PATTERNS.md | docs/BUG_PATTERNS.md:41 · src/components/sales/InvoiceModal.tsx:156 · code check FAILED: src/components/sales/InvoiceModal.tsx:156 changed since 2026-12-14 — the cited code moved; re-verify (it may already be fixed) |
-| OPEN-192 | P2 | AI #4 | silent-catch src/hooks/transactionActions/postingHelpers.ts:121 — recordRulePattern | docs/BUG_PATTERNS.md | Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. best-effort learning, warns, postingHelpers.ts:121 · code check FAILED: src/hooks/transactionActions/postingHelpers.ts:121 changed since 2026-12-14 — the cited code moved; re-verify (it may already be fixed) |
-| OPEN-193 | P2 | AI #4 | silent-catch src/hooks/useCollaborators.ts:79 — updatePresence | docs/BUG_PATTERNS.md | Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. best-effort presence, useCollaborators.ts:79 |
-| OPEN-194 | P2 | AI #4 | silent-catch src/hooks/useEntityOperations.ts:144 — syncEntityBalance | docs/BUG_PATTERNS.md | docs/BUG_PATTERNS.md:45 · src/hooks/useEntityOperations.ts:144 · code check FAILED: src/hooks/useEntityOperations.ts:144 changed since 2026-12-14 — the cited code moved; re-verify (it may already be fixed) |
-| OPEN-195 | P2 | AI #4 | silent-catch src/hooks/useEntityOperations.ts:161 — recordLearnedPattern | docs/BUG_PATTERNS.md | Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. best-effort learning, useEntityOperations.ts:161 · code check FAILED: src/hooks/useEntityOperations.ts:161 changed since 2026-12-14 — the cited code moved; re-verify (it may already be fixed) |
-| OPEN-196 | P2 | AI #4 | silent-catch src/hooks/useLedgerData.ts:426 — (anonymous) | docs/BUG_PATTERNS.md | Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. error shown in the data status bar with "Try again", useLedgerData.ts:426 · code check FAILED: src/hooks/useLedgerData.ts:426 changed since 2026-12-14 — the cited code moved; re-verify (it may already be fixed) |
-| OPEN-197 | P2 | AI #4 | silent-catch src/hooks/useTransactionColumnLayout.ts:18 — persistLayout | docs/BUG_PATTERNS.md | Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. localStorage only, useTransactionColumnLayout.ts:18 |
-| OPEN-198 | P2 | AI #4 | silent-catch src/hooks/useTransactionColumnLayout.ts:35 — toggleColumnVisibility | docs/BUG_PATTERNS.md | Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. localStorage only, useTransactionColumnLayout.ts:35 |
-| … | | | 743 more done rows (see `--json`) | | |
+| … | | | 756 more done rows (see `--json`) | | |
 
 ## Frozen audit history (1093 rows across 85 files) — pinned to old code, not live truth
 
@@ -2600,8 +2588,8 @@ Snapshot statuses: 23 done · 12 in-progress · 1018 needs-verification · 38 op
 |---|---|
 | docs/TRACKER.md | 146 |
 | docs/coordination/AI-3.md | 45 |
-| GitHub #1671 | 39 |
 | docs/FOR_YOU.md | 34 |
+| GitHub #1671 | 21 |
 | docs/TODO_2.md | 20 |
 | GitHub #1333 | 17 |
 | GitHub #1470 | 15 |
@@ -2609,11 +2597,11 @@ Snapshot statuses: 23 done · 12 in-progress · 1018 needs-verification · 38 op
 | docs/coordination/AI-4.md | 10 |
 | docs/coordination/AI-7.md | 9 |
 | GitHub #1335 | 8 |
-| GitHub #1659 | 7 |
 | docs/coordination/AI-6.md | 7 |
 | docs/coordination/AI-2.md | 6 |
 | GitHub #1319 | 5 |
 | GitHub #1477 | 5 |
+| GitHub #1659 | 4 |
 | GitHub #1423 | 4 |
 | GitHub #1456 | 4 |
 | GitHub #150 | 4 |
@@ -2624,6 +2612,7 @@ Snapshot statuses: 23 done · 12 in-progress · 1018 needs-verification · 38 op
 | GitHub #1029 | 1 |
 | GitHub #1373 | 1 |
 | GitHub #1514 | 1 |
+| GitHub #1620 | 1 |
 | docs/COORDINATION.md | 1 |
 | docs/coordination/AI-14.md | 1 |
 | docs/coordination/AI-18.md | 1 |
@@ -2631,4 +2620,4 @@ Snapshot statuses: 23 done · 12 in-progress · 1018 needs-verification · 38 op
 | docs/coordination/AI-9.md | 1 |
 
 Frozen audit history: every `.md` under `audit/` (recursively) — checkbox rows and status tables — is its own section at the bottom. It is pinned to old code, never counted as live open, and each row keeps the audit's own wording in its evidence.
-GitHub audit issues are cached in `docs/open-registry-github.json` - cache generated: 2026-12-24T23:45:46.260Z ; refresh: `node scripts/open-registry.mjs --refresh-gh`).
+GitHub audit issues are cached in `docs/open-registry-github.json` - cache generated: 2026-12-25T00:49:25.071Z ; refresh: `node scripts/open-registry.mjs --refresh-gh`).

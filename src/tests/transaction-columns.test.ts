@@ -49,11 +49,27 @@ describe('Empty label columns', () => {
     const { emptyLabelColumns } = await import('../lib/transactionColumns');
     const empty = emptyLabelColumns([{ lines: [{ project: 'P1' }, {}] }, { lines: [{}] }]);
     assert.deepEqual([...empty].sort(), ['class', 'location']);
+    assert.deepEqual([...emptyLabelColumns([{ lines: [{ dimensions: { location: 'Harbor' } }] }])].sort(), ['class', 'project'], 'a value kept as a label fills its column too');
     const layout = { mobile: false, tablet: false, compact: false };
     const t = gridTemplate(layout, none, undefined, empty);
     assert.equal(count(t), 11);
     assert.equal(t.split(' ').filter(w => w === 'minmax(64px,0.15fr)').length, 2);
     assert.ok(gridMinWidth(t) < gridMinWidth(gridTemplate(layout, none)));
+  });
+});
+
+describe('Own fields', () => {
+  test('a column for each on a desktop only, narrow while no entry fills it', async () => {
+    const { emptyLabelColumns, gridTracks } = await import('../lib/transactionColumns');
+    const own = [{ id: 'own:truck', label: 'Truck' }, { id: 'own:job', label: 'Job' }];
+    const at = (mobile: boolean, tablet: boolean) => gridTracks({ mobile, tablet, compact: false }, none, own).length;
+    assert.deepEqual([at(false, false), at(false, true), at(true, false)], [13, 6, 4]);
+    assert.deepEqual([...emptyLabelColumns([{ lines: [{ project: 'P', class: 'C', location: 'L' }], metadata: { customFields: { truck: 'T1' } } }], own)], ['own:job']);
+  });
+
+  test('the sign in an amount field is the sign of its currency, or none when it is a long one', async () => {
+    const { currencySign } = await import('../lib/currencySign');
+    assert.deepEqual(['USD', 'EUR', 'ILS', 'JPY', 'KWD'].map(currencySign), ['$', '€', '₪', '¥', '']);
   });
 });
 

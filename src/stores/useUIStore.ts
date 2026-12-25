@@ -7,6 +7,7 @@ import {
   type ReportPreferencesSyncStatus,
 } from '../lib/reportPreferences';
 import { create } from 'zustand';
+import { isLanguage, type Language } from '../locales/config';
 import type { AppTab, FilterCriteria } from '../types';
 import { parseRecordHash, recordHash, newRecordHash, NEW_RECORD_TABS } from '../lib/recordLinks';
 import { setDateDisplayFormat } from '../lib/utils';
@@ -23,6 +24,16 @@ function storedChoice<T extends string>(key: string, allowed: readonly T[], fall
     return allowed.includes(value as T) ? (value as T) : fallback;
   } catch {
     return fallback;
+  }
+}
+
+/** The saved app language, or English when it is missing or not a language the app knows. */
+function storedLanguage(): Language {
+  try {
+    const value = localStorage.getItem('lf_language');
+    return isLanguage(value) ? value : 'en';
+  } catch {
+    return 'en';
   }
 }
 
@@ -81,8 +92,8 @@ interface UIState {
   isShortcutOverlayOpen: boolean;
   isOnline: boolean;
   isSyncing: boolean;
-  language: 'en' | 'he';
-  setLanguage: (language: 'en' | 'he') => void;
+  language: Language;
+  setLanguage: (language: Language) => void;
   filterCriteria: FilterCriteria | null;
   parsingQueue: ParsingItem[];
   splittingTxId: string | null;
@@ -90,7 +101,7 @@ interface UIState {
   theme: 'light' | 'dark' | 'system';
   isQuietMode: boolean;
   activeIntelChannel: string;
-  lexiconOverrides: Record<string, { en: string; he: string }>;
+  lexiconOverrides: Record<string, Partial<Record<Language, string>>>;
   
   // Customization & Accessibility Preferences
   fontSizeScale: number; // 80 - 150 (%)
@@ -154,7 +165,7 @@ interface UIState {
   addParsingItem: (item: ParsingItem) => void;
   updateParsingItem: (id: string, updates: Partial<ParsingItem>) => void;
   setDevMode: (val: boolean) => void;
-  setLexiconOverride: (key: string, lang: 'en' | 'he', value: string) => void;
+  setLexiconOverride: (key: string, lang: Language, value: string) => void;
   resetLexiconOverrides: () => void;
   setTheme: (theme: 'light' | 'dark' | 'system') => void;
   hiddenTabs: string[];
@@ -224,7 +235,7 @@ export const useUIStore = create<UIState>((set, get) => ({
   isShortcutOverlayOpen: false,
   isOnline: typeof navigator !== 'undefined' ? navigator.onLine : true,
   isSyncing: false,
-  language: storedChoice('lf_language', ['en', 'he'] as const, 'en'),
+  language: storedLanguage(),
   filterCriteria: {
     startDate: `${new Date().getFullYear()}-01-01`,
     endDate: `${new Date().getFullYear()}-12-31`
@@ -507,7 +518,7 @@ export const useUIStore = create<UIState>((set, get) => ({
     set({ language, reportPreferencesDeviceError });
   },
   setLexiconOverride: (key, lang, value) => set((state) => {
-    const existing = state.lexiconOverrides[key] || { en: '', he: '' };
+    const existing = state.lexiconOverrides[key] || {};
     const nextOverrides = {
       ...state.lexiconOverrides,
       [key]: {

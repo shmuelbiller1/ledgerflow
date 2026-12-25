@@ -8,6 +8,7 @@
  * a field name — stay exactly as the server wrote them and are isolated inside the sentence.
  */
 import { ENGLISH, HEBREW, UNKNOWN_EN, UNKNOWN_HE } from './errorRemediesCopy';
+import { isRtl, type Language } from '../locales/config';
 import { remediesWords } from '../locales/both/remedies';
 import { serverWords } from '../locales/serverAnswer';
 import { describeRefusalCode, refusalCodeOf, refusalScopeOf } from './refusalCodes';
@@ -83,8 +84,8 @@ export function classifyError(error: unknown): ErrorRemedyRule | null {
  * `language` is optional so that every caller written before this change keeps the English it showed.
  * A caller that knows the selected language passes it and the same refusal is explained in Hebrew.
  */
-export function describeError(error: unknown, operation?: string, language: 'en' | 'he' = 'en'): DescribedError {
-  const isHe = language === 'he';
+export function describeError(error: unknown, operation?: string, language: Language = 'en'): DescribedError {
+  const isHe = isRtl(language);
   // N-3: a refusal the server coded (PERIOD_LOCKED, ROLE_REQUIRED…) is explained by its code, not guessed from wording
   const coded = describeRefusalCode(refusalCodeOf(error), errorMessage(error), language, refusalScopeOf(error));
   if (coded) return coded;

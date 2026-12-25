@@ -3,6 +3,7 @@ import { trimmedNonempty, z } from '../../lib/validation';
 import { errorMessage, requestUser } from '../auth/requestUser';
 import { LabelExpressionError } from '../../lib/labelExpression';
 import type { ReportReadScope } from '../reports/readScope';
+import { BASE_LANGUAGE, isLanguage, type Language } from '../../locales/config';
 import { serverProvenance } from '../../lib/reportProvenance';
 import { formatRegisteredReportCsv, type ReportOutput } from '../reports/registry';
 import { formatRegisteredReportXlsx } from '../reports/registry/xlsxWriter';
@@ -83,7 +84,7 @@ export function createRegisteredReportRouter(
     if (fmt !== 'json' && fmt !== 'csv' && fmt !== 'xlsx') {
       return res.status(400).json({ status: 'error', code: 'INVALID_INPUT', message: 'format must be json, csv, or xlsx' });
     }
-    const locale = req.query.locale === 'he' ? 'he' : 'en';
+    const locale: Language = isLanguage(req.query.locale) ? req.query.locale : BASE_LANGUAGE;
     const params: Record<string, unknown> = {};
     for (const [k, v] of Object.entries(req.query)) {
       if (!RESERVED_KEYS.has(k)) params[k] = v;

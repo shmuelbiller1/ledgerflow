@@ -1,3 +1,4 @@
+import { directionOf } from '../../lib/i18n/uiLanguage';
 import { useKeptState } from '../../hooks/useKeptState';
 import { useNewRecord } from '../../hooks/useNewRecord';
 import { continuing } from '../../lib/formDrafts';
@@ -71,7 +72,6 @@ import { confirmUnsavedLeave } from '../../hooks/useDialog';
 import { salesWords } from '../../locales/areas/sales';
 import { useArea } from '../../locales/useArea';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
-
 // #1333 P0.1: Keep the existing EstimatesView in Sales; lazy-load it to preserve the Sales chunk.
 const EstimatesTab = lazy(() => import('./EstimatesView'));
 
@@ -511,7 +511,7 @@ export default function Sales() {
   }
 
   return (
-    <div dir={language === 'he' ? 'rtl' : 'ltr'} lang={language} className="w-full space-y-6 p-4 sm:p-6 lg:p-8">
+    <div dir={directionOf(language)} lang={language} className="w-full space-y-6 p-4 sm:p-6 lg:p-8">
       <ScreenDataNotice failedKeys={dataHealth.failedKeys} message={dataHealth.message} onRetry={dataHealth.retry} what={t('sales.screen')} />
       <FreeInvoiceDraftBanner uid={sampleSession ? undefined : signedInUid} workspaceId={sampleSession ? undefined : workspaceIdNow || undefined} language={language} hidden={Boolean(freeDraft) || freeDraftDismissed} onClaimed={draft => { setFreeDraft(draft); setNewInvoiceFor(withCustomer(draft, customers)); setIsInvoiceModalOpen(true); }} />
       {loading && (invoices.length > 0 || customers.length > 0) && (
@@ -624,7 +624,7 @@ export default function Sales() {
       {subTab === 'invoices' && (
         <div className="ledger-card p-3 sm:p-4 rounded-xl overflow-hidden">
           <TanStackDataGrid
-            dir={language === 'he' ? 'rtl' : 'ltr'}
+            dir={directionOf(language)}
             caption={salesText('tab.invoices', 'Invoices')}
             data={filteredInvoices}
             columns={invoiceList.columns} columnNames={invoiceList.columnNames} exportConfig={invoiceList.exportConfig}
@@ -707,7 +707,7 @@ export default function Sales() {
             />
           )}
           <TanStackDataGrid
-            dir={language === 'he' ? 'rtl' : 'ltr'}
+            dir={directionOf(language)}
             caption={salesText('tab.customers', 'Customers')}
             data={filteredCustomers}
             columns={customerList.columns} columnNames={customerList.columnNames} exportConfig={customerList.exportConfig}

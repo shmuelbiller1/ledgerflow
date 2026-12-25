@@ -1,9 +1,10 @@
+import type { Language } from '../../locales/config';
 import en from '../../locales/en/screen-strings.json';
 import he from '../../locales/he/screen-strings.json';
 import { screenStrings } from '../../locales/areas/screen-strings';
 import { areaRows } from './fromJson';
 
-export type SupportedUiLanguage = 'en' | 'he';
+export type SupportedUiLanguage = Language;
 
 export type TranslatedScreenId =
   | 'overview'
@@ -157,7 +158,7 @@ export function translateFromBundle(
 ): string {
   const found = bundle?.strings.find(item => item.key === key);
   if (!found) return fallback ?? key;
-  const candidate = language === 'he' ? found.he : found.en;
+  const candidate = language === 'he' ? found.he : language === 'en' ? found.en : ((found as Partial<Record<Language, string>>)[language] ?? found.en);
   return candidate.trim() ? candidate : (found.en || fallback || key);
 }
 

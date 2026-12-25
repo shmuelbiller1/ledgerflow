@@ -11,6 +11,7 @@
  */
 import { taxWordsRows } from '../../locales/both/tax-words';
 import { taxWords } from '../../locales/areas/tax-words';
+import { localized, type Language } from '../../locales/config';
 
 export type IsraeliDocumentType = 'tax-invoice' | 'receipt' | 'tax-invoice-receipt' | 'credit';
 export type IsraeliDocumentLifecycle = 'draft' | 'issued' | 'void';
@@ -132,6 +133,6 @@ export function classifyIsraeliDocument(evidence: IsraeliDocumentEvidence): Isra
 }
 
 /** Titles only — no new numbering scheme and no authority-approved file type codes. */
-export function israeliDocumentTitle(kind: IsraeliDocumentType, language: 'he' | 'en' = 'he'): string {
-  return language === 'he' ? LABELS[kind].titleHe : LABELS[kind].titleEn;
+export function israeliDocumentTitle(kind: IsraeliDocumentType, language: Language = 'he'): string {
+  return localized({ en: LABELS[kind].titleEn, he: LABELS[kind].titleHe }, language);
 }

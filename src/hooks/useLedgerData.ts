@@ -203,7 +203,6 @@ export function useLedgerData() {
         totalIncome: 0,
         totalExpense: 0,
         totalBalance: 0,
-        projectMetrics: {},
         categoryMetrics: {}
       }
     });

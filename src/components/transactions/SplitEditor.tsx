@@ -1,3 +1,4 @@
+import { currencySign } from '../../lib/currencySign';
 import { useDialog, useGuardedClose } from '../../hooks/useDialog';
 import { TruthEngine } from '../../modules/integrity/TruthEngine';
 import React, { useEffect, useState, useRef, useId } from 'react';
@@ -225,7 +226,7 @@ export default function SplitEditor({
                   </div>
 
                   <div className="relative">
-                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--muted)] font-mono text-xs opacity-50">$</span>
+                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--muted)] font-mono text-xs opacity-50">{currencySign(currency)}</span>
                     <input 
                       aria-label={t('splitEditor.amountSplitLine', { idx: idx + 1 })}
                       type="number"
