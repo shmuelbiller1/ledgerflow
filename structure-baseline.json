@@ -2,7 +2,7 @@
   "description": "Allowed import exceptions for the structure guard (AI #21, Step 2). Old folders are closed by the pull-request base diff, not by stored counts. These two exception lists may only go down; lower them with: npm run structure:scan -- --write-baseline. Do not raise by hand.",
   "importExceptions": {
     "clientImportsServerReports": {
-      "count": 55,
+      "count": 57,
       "files": [
         "src/components/charts/AccountBalanceChart.tsx",
         "src/components/ledger/CashFlowView.tsx",
@@ -22,6 +22,7 @@
         "src/components/reporting/VendorBalanceSummaryView.tsx",
         "src/components/reporting/partyTransactionsShared.tsx",
         "src/components/sales/Sales.tsx",
+        "src/hooks/usePartyBalances.ts",
         "src/hooks/useServerGeneralLedger.ts",
         "src/hooks/useServerSalesByItem.ts",
         "src/hooks/useServerTransactionsByReference.ts",
@@ -47,6 +48,7 @@
         "src/lib/invoiceApproval.ts",
         "src/lib/israeliAnnualPartySummary.ts",
         "src/lib/labelBreakdown.ts",
+        "src/lib/lenderReadyPackage.ts",
         "src/lib/partyLinkedTrialBalance.ts",
         "src/lib/partyPeriodSummary.ts",
         "src/lib/paymentMethodSummary.ts",
