@@ -2935,6 +2935,7 @@
   "adminAccess.useValidDate": "יש להזין תאריך תקין",
   "adminAccess.ownedWorkspacesChanged": "סביבות העבודה שבבעלות אדם זה השתנו אחרי התצוגה המקדימה. הציגו שוב את השפעת ההענקה לפני היצירה",
   "dimensions.formerNameClosedMonthWarning": "אזהרה: השמירה נותנת לחברה אחרת את השם הקודם {formerNames} של חברה עם חודש סגור. רשומות מושפעות: {entries}; חודשים: {months}. לשמור בכל זאת?",
+  "journalEdit.labelIsText": "תווית מחזיקה שם של ערך אחד, כטקסט",
   "agentGrant.recordingGiveAmountAboveAlwaysAsks": "יש לתת את הסכום שמעליו היא תמיד שואלת",
   "agentGrant.recordingAllowPrepareRecordFirst": "יש לאפשר לחיבור הזה להכין ולרשום טיוטות קודם",
   "agentGrant.turnedOnRecordingAloneAskAbove": "הופעל רישום לבד עבור \"{clientName}\", תמיד שואל מעל {askAboveCents} {currency}",
