@@ -139,7 +139,8 @@
     "20261225010000_vendor_credit_account.sql",
     "20261225020000_label_ids_any_case.sql",
     "20261225030000_converted_half_away_from_zero.sql",
-    "20261225040000_document_number_indexes.sql"
+    "20261225040000_document_number_indexes.sql",
+    "20261225050000_document_settled_base_cents.sql"
   ],
   "migrations": {
     "20260924190000_init.sql": "db3bde7a701f02f289ba73c814a27e3f39d690ad14c310c5ae4f9395a54c6754",
@@ -280,6 +281,7 @@
     "20261225010000_vendor_credit_account.sql": "9be5aab9426cd7edd3f810278996e124a155abaa2e2aa363e521a71ffe453a01",
     "20261225020000_label_ids_any_case.sql": "41c598c3ad0fb146389cea87389fa0111cef93de84678472d95b55a369eb69c5",
     "20261225030000_converted_half_away_from_zero.sql": "5c177789e25e5b861aa404144a68627c303898e54b8bc88e4ec4c526fd05eb7c",
-    "20261225040000_document_number_indexes.sql": "ef3ab804d1ff983d9b24dd4489ce0e76e7328dbec1395cab8271a4871f964f62"
+    "20261225040000_document_number_indexes.sql": "ef3ab804d1ff983d9b24dd4489ce0e76e7328dbec1395cab8271a4871f964f62",
+    "20261225050000_document_settled_base_cents.sql": "3c6df3a9e87826cf3727d7f936a1fa6e73094ca138a8ae191502eafa0ce1a621"
   }
 }
