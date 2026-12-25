@@ -42,7 +42,7 @@ describe('Returned by the bank', () => {
   });
 
   test('a returned payment says so and is not offered again; a viewer sees no button', () => {
-    const returned = makePayment({ id: 'p1', contactName: 'Acme', status: 'void', returnedByBank: { date: '2026-03-12', bankAccountId: '1010', feeCents: 0 } });
+    const returned = makePayment({ id: 'p1', contactName: 'Acme', status: 'void', returnedByBank: { date: '2026-03-12', bankAccountId: '1010' } });
     show('owner', [returned, makePayment({ id: 'p2', contactName: 'Borel', status: 'void' })]);
     assert.ok(screen.getByText(/Returned by the bank on .*12/));
     assert.ok(screen.getByText('Undone'));

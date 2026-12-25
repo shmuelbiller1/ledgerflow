@@ -12,7 +12,7 @@ import { DATA_CHECKS, runDataChecks } from '../lib/dataChecks';
 import { startCompanies, type Companies, type Company, type Row } from './helpers/companyJourney';
 
 describe('CE-06: a payment the bank took back', { skip: !process.env.LF_TEST_DATABASE_URL && 'needs LF_TEST_DATABASE_URL' }, () => {
-  let app: Companies, c: Company, acme = '', deposit = '';
+  let app: Companies, c: Company, acme = '', deposit = '', charge = '';
   const paid: Record<string, string> = {};
   const receive = async (invoice: string, cents: number, account: string, more: Row = {}) => String((await c.run('payment.receive', {
     customerId: acme, amountCents: cents, paymentDate: '2026-03-02', paymentMethod: 'check', cashAccountId: c.account(account),
@@ -55,7 +55,8 @@ describe('CE-06: a payment the bank took back', { skip: !process.env.LF_TEST_DAT
     assert.deepEqual(await has('2026-03-12'), { bank: 6_500, drawer: 0, owed: 17_000, fees: 1_500 });
     const invoice = await row('invoices', `${c.id}_I-1`), payment = await row('payments', paid.one);
     assert.deepEqual([invoice.amountPaidCents, invoice.status !== 'paid'], [0, true]);
-    assert.deepEqual([payment.status, payment.voidDate, payment.returnedByBank], ['void', '2026-03-12', { date: '2026-03-12', bankAccountId: c.account('1010'), feeCents: 1_500 }]);
+    assert.deepEqual([payment.status, payment.voidDate, payment.returnedByBank], ['void', '2026-03-12', { date: '2026-03-12', bankAccountId: c.account('1010') }]);
+    charge = String(done.feeTransactionId);
     // the statement shows two lines, so the books hold two entries
     assert.equal(done.transactionIds.length, 1);
     assert.deepEqual((await row('transactions', done.feeTransactionId)).lines.map((l: Row) => [l.accountId, l.amountCents]), [[c.account('6990'), 1_500], [c.account('1010'), -1_500]]);
@@ -119,6 +120,13 @@ describe('CE-06: a payment the bank took back', { skip: !process.env.LF_TEST_DAT
     const zero = (rows: Record<string, number>) => Object.fromEntries(Object.entries(rows).filter(([, cents]) => cents));
     assert.deepEqual(zero(await c.trialBalance('2026-12-31')), zero(issued));
     assert.equal((await row('invoices', euro)).amountPaidCents, 0);
+  });
+
+  test('a charge typed wrongly is undone alone: the return stands', async () => {
+    const before = await has('2026-12-31');
+    await c.run('journal.reverse', { id: charge, reversalDate: '2026-03-12' });
+    assert.deepEqual(await has('2026-12-31'), { ...before, bank: before.bank + 1_500, fees: before.fees - 1_500 });
+    assert.equal((await row('payments', paid.one)).status, 'void');
   });
 
   test('the books check themselves clean', async () => {

@@ -6,7 +6,7 @@ const workspaceId = 'returned-payment';
 const mine = { uid: 'journey-user', workspaceId, currency: 'USD', direction: 'received', method: 'check', depositAccountId: '1015', allocations: [], unappliedCents: 0 };
 const payments = [
   { ...mine, id: 'p1', contactId: 'c1', contactName: 'Quay club', date: '2026-03-02', depositedAt: '2026-03-05', depositTransactionId: 'd1', amountCents: 12_000, status: 'posted' },
-  { ...mine, id: 'p2', contactId: 'c2', contactName: 'Marlow kites', date: '2026-02-02', amountCents: 8_000, status: 'void', returnedByBank: { date: '2026-02-12', bankAccountId: '1010', feeCents: 0 } },
+  { ...mine, id: 'p2', contactId: 'c2', contactName: 'Marlow kites', date: '2026-02-02', amountCents: 8_000, status: 'void', returnedByBank: { date: '2026-02-12', bankAccountId: '1010' } },
 ];
 const accounts = [
   { id: '1010', workspaceId, code: '1010', name: 'Checking', type: 'asset', category: 'Cash' },

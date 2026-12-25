@@ -277,7 +277,7 @@ export interface Payment {
   depositedAt?: string;
   voidDate?: string | null;
   /** the bank took it back (a returned check, a failed transfer) */
-  returnedByBank?: { date: string; bankAccountId: string; feeCents: number };
+  returnedByBank?: { date: string; bankAccountId: string };
   createdAt: string;
   updatedAt?: string;
 }

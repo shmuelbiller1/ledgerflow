@@ -254,7 +254,7 @@ export async function voidPayment(db: Firestore, input: { workspaceId: string; u
       documents: docUpdates.map(u => ({ documentId: u.documentId, amountPaidCents: u.amountPaidCents, status: u.status })),
       ...(feeEntry ? { feeTransactionId: String(feeEntry.id) } : {}),
     };
-    tx.update(paymentRef, { status: 'void', unappliedCents: 0, unappliedBaseCents: 0, voidedAt: now, voidDate: date, voidReason: reason || null, voidedBy: uid, voidResult: result, ...(returned ? { returnedByBank: { date, bankAccountId: returned.bank.id, feeCents: returned.fee?.cents || 0 } } : {}), updatedAt: now });
+    tx.update(paymentRef, { status: 'void', unappliedCents: 0, unappliedBaseCents: 0, voidedAt: now, voidDate: date, voidReason: reason || null, voidedBy: uid, voidResult: result, ...(returned ? { returnedByBank: { date, bankAccountId: returned.bank.id } } : {}), updatedAt: now });
     await writeServerAuditLog({
       workspaceId, uid, action: 'PAYMENT_VOIDED', entityType: 'payment', entityId: paymentId,
       details: { description: returned ? `Payment ${payment.number || paymentId} returned by the bank on ${date}` : `Payment ${payment.number || paymentId} voided on ${date}${received ? '' : ' (payment made)'}`, transactionIds: result.transactionIds, documents: result.documents },
