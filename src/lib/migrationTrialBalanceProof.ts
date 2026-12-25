@@ -1,6 +1,6 @@
 import { parseCsv } from './csv';
 import { parseMoneyCents } from './recordImport';
-import { compareImport, readSourceTrialBalance, type Acceptance, type AcceptanceLine } from './importAcceptance';
+import { compareImport, readSourceTrialBalance, type Acceptance, type AcceptanceLine, type AccountChoices } from './importAcceptance';
 import { formatDecimal } from './moneyFormat';
 import type { ChartAccount } from '../types';
 import { importWords } from '../locales/areas/import-words';
@@ -234,9 +234,10 @@ export interface MigrationReadinessResult {
  * and any open A/R or open A/P documents tie to the GL A/R and A/P controls.
  */
 export function evaluateMigrationReadiness(
-  sourceCsv: string,
+  sourceFile: string | string[][],
   server: ServerTrialBalanceSnapshot & { migrationControls?: ServerMigrationControlsSnapshot },
   fallbackCurrency: string,
+  choices?: AccountChoices,
 ): MigrationReadinessResult {
   if (!server || !Array.isArray(server.accounts) ||
       !safeCents(server.totalDebit) || !safeCents(server.totalCredit) ||
@@ -269,7 +270,7 @@ export function evaluateMigrationReadiness(
 
   const controls = server.migrationControls;
   const currency = controls?.currency || fallbackCurrency;
-  const source = readSourceTrialBalance(sourceCsv, currency);
+  const source = readSourceTrialBalance(sourceFile, currency);
   if (source.lines.length === 0) {
     throw new Error(source.problems[0] || importWords.t('migrationTrialBalanceProof.trialBalanceFileHasNo'));
   }
@@ -296,7 +297,7 @@ export function evaluateMigrationReadiness(
         balanceCents: 0,
       }));
 
-  const acceptance = compareImport(source, chart, server.accounts, controls?.defaultAccountMappings);
+  const acceptance = compareImport(source, chart, server.accounts, controls?.defaultAccountMappings, choices);
   const subledgerProblems: string[] = [];
   if (controls) {
     const { glControls, subledgerControls } = controls;

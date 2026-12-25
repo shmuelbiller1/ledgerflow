@@ -64,10 +64,20 @@ export function amountCents(text: string, currency?: string): number | null {
 
 const norm = (s: string) => s.normalize('NFC').trim().replace(/\s+/g, ' ').toLowerCase();
 
+/** QuickBooks leaves the header over the account names empty, and its desktop export also leaves columns before them empty. */
+function nameColumn(header: string[], below: string[][], firstAmount: number): number {
+  const named = header.findIndex(h => h === 'account' || h === 'account name' || h === 'name');
+  if (named >= 0) return named;
+  const filled = (col: number) => below.filter(r => (r[col] || '').trim()).length;
+  let best = 0;
+  for (let col = 1; col < firstAmount; col++) if (filled(col) > filled(best)) best = col;
+  return best;
+}
+
 /** The source file read: the header row with Debit and Credit, then one line per account; the total row is checked, not counted. */
-export function readSourceTrialBalance(csv: string, currency?: string): SourceTrialBalance {
+export function readSourceTrialBalance(file: string | string[][], currency?: string): SourceTrialBalance {
   const money = (amount: number) => formatDecimal(amount, currency);
-  const rows = parseCsv(csv);
+  const rows = typeof file === 'string' ? parseCsv(file) : file;
   const problems: string[] = [];
   const headerAt = rows.findIndex(r =>
     r.some(c => /^(?:ytd\s+)?debit$/i.test(c.trim())) &&
@@ -78,13 +88,14 @@ export function readSourceTrialBalance(csv: string, currency?: string): SourceTr
   const debitCol = header.findIndex(h => h === 'debit' || h === 'ytd debit');
   const creditCol = header.findIndex(h => h === 'credit' || h === 'ytd credit');
   const codeCol = header.findIndex(h => ['code', 'account code', 'account #', 'account no', 'account number', 'num'].includes(h));
-  const accountCol = Math.max(0, header.findIndex(h => h === 'account' || h === 'account name' || h === 'name'));
+  const accountCol = nameColumn(header, rows.slice(headerAt + 1), Math.min(debitCol, creditCol));
   const lines: SourceLine[] = [];
   let fileTotal: { debit: number; credit: number } | null = null;
   rows.slice(headerAt + 1).forEach((r, i) => {
     const row = headerAt + i + 2;
     const name = (r[accountCol] || '').trim();
-    if (!name && !r.some(c => c.trim())) return;
+    // a line without any amount is a heading or the export's own footer ("Accrual Basis Monday, January 5 …")
+    if (!(r[debitCol] || '').trim() && !(r[creditCol] || '').trim()) return;
     const debit = amountCents(r[debitCol] || '', currency);
     const credit = amountCents(r[creditCol] || '', currency);
     if (debit === null || credit === null) { problems.push(importWords.t('importAcceptance.rowNotAmount', { row, r: r[debitCol] || '', r2: r[creditCol] || '' })); return; }
@@ -104,11 +115,28 @@ export function readSourceTrialBalance(csv: string, currency?: string): SourceTr
   return { ...(currency ? { currency } : {}), lines, totalDebitCents, totalCreditCents, problems };
 }
 
-/** The source set against LedgerFlow: every account, and the five totals that say whether the move is complete. */
-export function compareImport(source: SourceTrialBalance, accounts: ChartAccount[], ledger: LedgerRow[], mappings?: Record<string, string | undefined>): Acceptance {
-  const money = (amount: number) => formatDecimal(amount, source.currency);
+/** The account a person picked for a source line that has none of its own here, by `sourceLineKey`. */
+export type AccountChoices = Readonly<Record<string, string>>;
+export const sourceLineKey = (line: SourceLine): string => `${norm(line.code || '')}|${norm(line.account)}`;
+
+/** The account of each source line: the one a person picked, else the one with its code, else the one with its name. */
+export function sourceLineAccounts(accounts: ChartAccount[], choices: AccountChoices = {}) {
+  const byId = new Map(accounts.map(a => [a.id, a]));
   const byCode = new Map(accounts.filter(a => a.code).map(a => [norm(String(a.code)), a]));
   const byName = new Map(accounts.map(a => [norm(a.name), a]));
+  return (line: SourceLine) => {
+    const picked = byId.get(choices[sourceLineKey(line)] ?? '');
+    const byItsCode = line.code ? byCode.get(norm(line.code)) : undefined;
+    // QuickBooks names its own two accounts "Accounts receivable (A/R)" and "Accounts payable (A/P)"
+    const byItsName = byName.get(norm(line.account)) || byName.get(norm(line.account.replace(/\s*\(A\/[RP]\)$/i, '')));
+    return { account: picked || byItsCode || byItsName, picked, byItsCode, byItsName };
+  };
+}
+
+/** The source set against LedgerFlow: every account, and the five totals that say whether the move is complete. */
+export function compareImport(source: SourceTrialBalance, accounts: ChartAccount[], ledger: LedgerRow[], mappings?: Record<string, string | undefined>, choices?: AccountChoices): Acceptance {
+  const money = (amount: number) => formatDecimal(amount, source.currency);
+  const accountOf = sourceLineAccounts(accounts, choices);
   const ledgerOf = new Map(ledger.map(r => [r.id, r.debit - r.credit]));
   const sourceOf = new Map<string, number>();
   const differences: AcceptanceLine[] = [];
@@ -121,17 +149,16 @@ export function compareImport(source: SourceTrialBalance, accounts: ChartAccount
   for (const a of accounts) nameCount.set(norm(a.name), (nameCount.get(norm(a.name)) || 0) + 1);
   const namesAt = new Map<string, Array<{ name: string; row: number }>>();
   for (const line of source.lines) {
-    const byItsCode = line.code ? byCode.get(norm(line.code)) : undefined;
-    const byItsName = byName.get(norm(line.account));
+    const { account, picked, byItsCode, byItsName } = accountOf(line);
     // Gitar/Codex on #975: chart names need not be unique, so a name only contradicts the code when the
     // code's own account has another name and the name points to exactly one account
     const nameIsUnique = (nameCount.get(norm(line.account)) || 0) === 1;
-    if (byItsCode && byItsName && nameIsUnique && byItsCode.id !== byItsName.id && norm(byItsCode.name) !== norm(line.account)) {
+    if (!picked && byItsCode && byItsName && nameIsUnique && byItsCode.id !== byItsName.id && norm(byItsCode.name) !== norm(line.account)) {
       ambiguity.push(importWords.t('importAcceptance.rowHasCodeButIts', { row: line.row, account: line.account, code: String(line.code), name: byItsCode.name, value: byItsName.code ? `${byItsName.code} ` : '', name2: byItsName.name }));
     }
-    const account = byItsCode || byItsName;
     if (!account) { unmatched.push(line); continue; }
     sourceOf.set(account.id, (sourceOf.get(account.id) || 0) + line.debitCents);
+    if (picked) continue; // a person joined these accounts on purpose
     const seen = namesAt.get(account.id) || [];
     seen.push({ name: norm(line.account), row: line.row });
     namesAt.set(account.id, seen);
@@ -160,8 +187,8 @@ export function compareImport(source: SourceTrialBalance, accounts: ChartAccount
   const sum = (pick: (a: ChartAccount) => boolean, side: Map<string, number>) => accounts.filter(pick).reduce((s, a) => s + (side.get(a.id) || 0), 0);
   // A/P and tax payable are credit balances: shown as what is owed (positive)
   const roll = (key: CheckKey, label: string, pick: (a: ChartAccount) => boolean, sign: 1 | -1) => {
-    const sourceCents = sign * sum(pick, sourceOf);
-    const ledgerCents = sign * sum(pick, ledgerOf);
+    const sourceCents = sign * sum(pick, sourceOf) || 0; // not -0, which is written "-$0.00"
+    const ledgerCents = sign * sum(pick, ledgerOf) || 0;
     return { key, label, sourceCents, ledgerCents, differenceCents: ledgerCents - sourceCents };
   };
   const ledgerDebits = ledger.reduce((s, r) => s + Math.max(0, r.debit - r.credit), 0);

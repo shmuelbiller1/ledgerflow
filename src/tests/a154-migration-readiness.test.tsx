@@ -255,14 +255,14 @@ test('A-154: MigrationTrialBalanceProof UI renders 5-control totals table and "Y
     '4000 Sales Revenue,,580.00',
   ].join('\n');
 
-  const fileInput = screen.getByLabelText(/Source Trial Balance CSV/i);
+  const fileInput = screen.getByLabelText(/Trial balance of the old program/i);
   fireEvent.change(fileInput, {
     target: { files: [new File([csv], 'qb-tb.csv', { type: 'text/csv' })] },
   });
   await screen.findByText(/qb-tb\.csv: 7 accounts/);
 
-  fireEvent.change(screen.getByLabelText(/Both books as of/i), { target: { value: '2026-03-31' } });
-  fireEvent.click(screen.getByRole('button', { name: /Compare saved trial balances/i }));
+  fireEvent.change(screen.getByLabelText(/Day of the trial balance/i), { target: { value: '2026-03-31' } });
+  fireEvent.click(screen.getByRole('button', { name: /^Compare$/ }));
 
   const banner = await screen.findByTestId('migration-ready-banner');
   assert.match(banner.textContent || '', /You are ready/);
