@@ -121,7 +121,7 @@ export const reconcileCommand: CommandDefinition<typeof reconcileInput, { status
   inverse() { return null; },
   risk: 'normal',
   describe: {
-    sentence: 'Match, unmatch or correct bank lines and entries as one reconciliation batch; do not use it to post a new bill or invoice — that is documents.post.',
+    sentence: 'Match, unmatch or correct bank lines and entries as one reconciliation batch; do not use it to make a new bill or invoice (bill.create, invoice.create).',
     example: { operations: [{ id: 'bankline_123', type: 'updateBankLine', data: { status: 'matched', matchedTransactionId: 'tx_123' } }] },
     refusals: [
       { code: 'INVALID_INPUT', when: 'An operation has no id, an unknown type, or the batch is empty or over 250.', next: 'Send between 1 and 250 operations, each with an id and a known type.' },

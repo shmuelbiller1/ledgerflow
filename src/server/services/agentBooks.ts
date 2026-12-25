@@ -12,6 +12,8 @@ import { AgentGrantRefused, agentRequestUser, assertAgentGrantUsable, requireAge
 import { CommandRefusal } from '../utils/commandExecutor';
 import { isSideBySideReport, partnerBookReportPath, PARTNER_BOOK_REPORTS, PARTNER_REPORT_ROWS_MAX, type PartnerBookRead, type PartnerBookReport } from '../../lib/agentPartnerContract';
 import { LabelExpressionError, LABEL_UNASSIGNED, resolveLabelExpression } from '../../lib/labelExpression';
+import { getFiscalYearBounds } from '../../lib/fiscalCalendar';
+import { todayIn } from './assistantFacts';
 import type { DimensionNode } from '../../types';
 import { loadLabelCatalog } from '../reports/labelledReports';
 import { routeContract } from '../reports/reportContracts';
@@ -31,6 +33,41 @@ export const partnerReportInput = z.object({
   /** the report's own parameters, such as startDate, endDate, asOfDate, basis and labels; one it does not take is refused */
   params: z.record(z.string().max(80), z.union([z.string().max(2000), z.number(), z.boolean()])).default({}),
 }).strict();
+
+/** The words people use for a period, worked out here with the books' own day and financial year. */
+export const PARTNER_PERIODS = ['this_month', 'last_month', 'this_quarter', 'last_quarter', 'this_year', 'last_year', 'year_to_date'] as const;
+type Period = typeof PARTNER_PERIODS[number];
+
+export function periodDays(period: Period, today: string, fiscal: { month: number; day: number }): { startDate: string; endDate: string } {
+  const [y, m] = today.split('-').map(Number);
+  const months = (from: number, count: number) => ({ startDate: new Date(Date.UTC(y, from - 1, 1)).toISOString().slice(0, 10), endDate: new Date(Date.UTC(y, from - 1 + count, 0)).toISOString().slice(0, 10) });
+  const quarter = Math.floor((m - 1) / 3) * 3 + 1;
+  if (period === 'this_month') return months(m, 1);
+  if (period === 'last_month') return months(m - 1, 1);
+  if (period === 'this_quarter') return months(quarter, 3);
+  if (period === 'last_quarter') return months(quarter - 3, 3);
+  const year = getFiscalYearBounds(today, fiscal.month, fiscal.day);
+  if (period === 'this_year') return { startDate: year.startDate, endDate: year.endDate };
+  if (period === 'year_to_date') return { startDate: year.startDate, endDate: today };
+  const before = new Date(Date.parse(`${year.startDate}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
+  const last = getFiscalYearBounds(before, fiscal.month, fiscal.day);
+  return { startDate: last.startDate, endDate: last.endDate };
+}
+
+/** `period` in the parameters becomes the days the report itself takes. */
+function withPeriod(input: Record<string, unknown>, workspace: Record<string, unknown>, now: number): Record<string, unknown> {
+  const { period, ...params } = (input.params ?? {}) as Record<string, unknown>;
+  if (period === undefined) return input;
+  if (!(PARTNER_PERIODS as readonly unknown[]).includes(period)) throw new AgentGrantRefused(`Give the period as one of ${PARTNER_PERIODS.join(', ')}, or give dates`, 400, 'INVALID_INPUT', { parameters: ['period'] });
+  const takes = partnerBookReports().find(report => report.name === input.report)?.parameters ?? [];
+  const dates = ['startDate', 'endDate', 'asOfDate'];
+  if (dates.some(key => params[key] !== undefined)) throw new AgentGrantRefused('Give a period or dates, not both', 400, 'INVALID_INPUT', { parameters: ['period'] });
+  if (!dates.some(key => takes.includes(key))) throw new AgentGrantRefused('This report takes no dates', 400, 'INVALID_INPUT', { parameters: ['period'] });
+  const number = (value: unknown) => (typeof value === 'number' && value > 0 ? value : 1);
+  const days = periodDays(period as Period, todayIn(typeof workspace.timezone === 'string' ? workspace.timezone : 'UTC', new Date(now)), { month: number(workspace.fiscalYearStartMonth), day: number(workspace.fiscalYearStartDay) });
+  const values: Record<string, string> = { ...days, asOfDate: days.endDate };
+  return { ...input, params: { ...params, ...Object.fromEntries(dates.filter(key => takes.includes(key)).map(key => [key, values[key]])) } };
+}
 
 const READS = {
   list: { tool: 'list_records', schema: partnerListInput },
@@ -59,9 +96,16 @@ export function partnerReader(db: Firestore, context: AgentGrantContext) {
 }
 
 /** The rows of a report as an outside assistant may see them: at most PARTNER_REPORT_ROWS_MAX, long numbers in text cut. */
-function shownReport(body: unknown): Record<string, unknown> {
-  const report = redactLiveReport(body) as Record<string, unknown>;
+function shownReport(body: unknown, labels?: unknown): Record<string, unknown> {
+  const { titleHe: _he, titleEs: _es, emptyMessage, ...report } = redactLiveReport(body) as Record<string, unknown>;
+  // the assistant speaks the person's language itself: one title and one header are enough
+  if (Array.isArray(report.columns)) report.columns = report.columns.map(({ headerHe: _h, headerEs: _e, ...column }: Record<string, unknown>) => column);
   if (!Array.isArray(report.rows)) return report;
+  if (!report.rows.length) {
+    if (emptyMessage) report.emptyMessage = emptyMessage;
+    // a label without a list of values takes any text, so a typing mistake looks like a true zero
+    if (typeof labels === 'string' && labels) report.checkTheLabel = 'Nothing carries these labels in this period. If a label keeps no list of values, any text is taken: read by-label to see the values in use before you tell the person it is zero.';
+  }
   const rows = report.rows as Array<{ cells?: Record<string, unknown> }>;
   const shown = rows.slice(0, PARTNER_REPORT_ROWS_MAX).map(row => ({
     ...row,
@@ -107,6 +151,13 @@ function shownByLabel(report: string, body: unknown, values: readonly DimensionN
   return named({ ...shaped, ...(Array.isArray(shaped.columns) ? { columns: (shaped.columns as Array<{ value?: unknown }>).map(named) } : {}) } as { value?: unknown });
 }
 
+/** The numbers LedgerFlow gives people inside itself say nothing to an app outside. */
+function withoutPeopleIds(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(withoutPeopleIds);
+  if (!value || typeof value !== 'object') return value;
+  return Object.fromEntries(Object.entries(value).filter(([key]) => key !== 'uid' && key !== 'byUid').map(([key, inner]) => [key, withoutPeopleIds(inner)]));
+}
+
 export async function partnerReadBooks(db: Firestore, context: AgentGrantContext, read: PartnerBookRead, raw: unknown, now = Date.now()): Promise<Record<string, unknown>> {
   requireAgentOperation(context, 'books.read');
   const { tool, schema } = READS[read];
@@ -114,9 +165,10 @@ export async function partnerReadBooks(db: Firestore, context: AgentGrantContext
   if (!parsed.success) throw new AgentGrantRefused('Invalid input for this read', 400, 'INVALID_INPUT', parsed.error.issues);
   const currency = typeof context.workspace.currency === 'string' ? context.workspace.currency.trim().toUpperCase() : '';
   if (!currency) throw new AgentGrantRefused('The workspace currency is not set', 409, 'INVALID_INPUT', { reason: 'WORKSPACE_CURRENCY_MISSING' });
-  const byLabel = read === 'report' && isSideBySideReport((parsed.data as { report?: unknown }).report);
-  const checked = byLabel ? await checkedLabel(db, context, parsed.data as Record<string, unknown>, now) : null;
-  const input = checked?.input ?? parsed.data as Record<string, unknown>;
+  const given = read === 'report' ? withPeriod(parsed.data as Record<string, unknown>, context.workspace, now) : parsed.data as Record<string, unknown>;
+  const byLabel = read === 'report' && isSideBySideReport(given.report);
+  const checked = byLabel ? await checkedLabel(db, context, given, now) : null;
+  const input = checked?.input ?? given;
   const { caller, handle, options } = partnerReader(db, context);
   let result: Awaited<ReturnType<typeof executeAgentRead>>;
   try {
@@ -132,7 +184,7 @@ export async function partnerReadBooks(db: Firestore, context: AgentGrantContext
   // Stopped while it was being read: the answer is not given out.
   await assertAgentGrantUsable(db, { grantId: context.grant.id, workspaceId: context.workspaceId, personId: context.personId, tokenVersion: context.grant.tokenVersion, now });
   return {
-    ...(checked ? shownByLabel(String(input.report), result.body, checked.values) : read === 'report' ? shownReport(result.body) : result.body as Record<string, unknown>),
+    ...(checked ? shownByLabel(String(input.report), result.body, checked.values) : read === 'report' ? shownReport(result.body, (input.params as Record<string, unknown> | undefined)?.labels) : withoutPeopleIds(result.body) as Record<string, unknown>),
     booksCurrency: currency, amountUnit: 'minor units of the record’s own currency, else of booksCurrency',
   };
 }

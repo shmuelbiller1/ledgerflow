@@ -107,6 +107,19 @@ export function withoutBooksId(value: unknown): unknown {
   return Object.fromEntries(Object.entries(value).filter(([key]) => key !== 'workspaceId').map(([key, inner]) => [key, withoutBooksId(inner)]));
 }
 
+/** What the books keep about a record themselves. An app that saw them in the list of fields would try to set them. */
+const KEPT_BY_THE_BOOKS = new Set(['uid', 'posted', 'isLocked', 'lockedAt', 'reversalEventId', 'paymentToken', 'amountPaidCents', 'settledByRecordsCents', 'approval']);
+/** A schema without those fields; in `required` too. Only names of fields are looked at, never a field's own description. */
+export function withoutKeptFields(schema: unknown): unknown {
+  if (Array.isArray(schema)) return schema.map(withoutKeptFields);
+  if (!schema || typeof schema !== 'object') return schema;
+  return Object.fromEntries(Object.entries(schema).map(([key, inner]) => {
+    if (key === 'required' && Array.isArray(inner)) return [key, inner.filter(name => !KEPT_BY_THE_BOOKS.has(String(name)))];
+    if (key !== 'properties' || !inner || typeof inner !== 'object') return [key, withoutKeptFields(inner)];
+    return [key, Object.fromEntries(Object.entries(inner).filter(([name]) => !KEPT_BY_THE_BOOKS.has(name)).map(([name, field]) => [name, withoutKeptFields(field)]))];
+  }));
+}
+
 export const partnerFindInput = z.object({
   words: z.string().trim().min(1).max(200),
   limit: z.number().int().min(1).max(5).optional(),
@@ -122,6 +135,9 @@ export const partnerPrepareInput = z.object({
 function commandsFor(context: AgentGrantContext) {
   return draftableCommands(context.workspace, agentRequestUser(context), context.role).filter(command => partnerMayPrepare(command.name, context.grant.work));
 }
+
+/** Flo is LedgerFlow's own assistant; another one reads the same sentences about itself. */
+const forAnyAssistant = (text: string): string => text.replace(/\bFlo(’s|'s)?\b/g, (_found, of) => (of ? 'an assistant’s' : 'an assistant'));
 
 export const partnerActionNames = (context: AgentGrantContext): string[] => commandsFor(context).map(command => command.name);
 
@@ -139,8 +155,8 @@ export function partnerFindAction(context: AgentGrantContext, raw: unknown): { a
       const { sentence, example, refusals } = found.describe;
       return {
         action: command,
-        description: [sentence, `Example input: ${JSON.stringify(withoutBooksId(example))}`, ...refusals.map(row => `${row.code}: ${row.when} ${row.next}`)].join('\n'),
-        inputSchema: withoutBooksId(z.toJSONSchema(found.input, { io: 'input', unrepresentable: 'any' })),
+        description: forAnyAssistant([sentence, `Example input: ${JSON.stringify(withoutBooksId(example))}`, ...refusals.map(row => `${row.code}: ${row.when} ${row.next}`)].join('\n')),
+        inputSchema: withoutKeptFields(withoutBooksId(z.toJSONSchema(found.input, { io: 'input', unrepresentable: 'any' }))),
       };
     }),
   };
@@ -248,6 +264,36 @@ async function reserveDraft(db: Firestore, context: AgentGrantContext, draft: Ag
   return kept;
 }
 
+/** Every `accountId` in the steps is an account of these books, or one an earlier step makes. A line on an account that is not there would land on the usual one without a word. */
+async function accountsOfSteps(db: Firestore, workspaceId: string, steps: ReadonlyArray<{ action: string; input: Record<string, unknown> }>): Promise<void> {
+  const made = new Set<string>(), used: Array<{ step: number; accountId: string }> = [];
+  steps.forEach((step, index) => {
+    const walk = (value: unknown): void => {
+      if (Array.isArray(value)) return value.forEach(walk);
+      if (!value || typeof value !== 'object') return;
+      for (const [key, inner] of Object.entries(value)) {
+        if (key === 'accountId' && typeof inner === 'string' && inner.trim()) used.push({ step: index, accountId: inner.trim() });
+        else walk(inner);
+      }
+    };
+    if (step.action.startsWith('chartaccount.')) {
+      const text = JSON.stringify(step.input);
+      for (const [, id] of text.matchAll(/"id":"([^"]+)"/g)) made.add(id);
+    }
+    walk(step.input);
+  });
+  const asked = new Set(used.map(row => row.accountId).filter(id => !made.has(id)));
+  const there = new Map(await Promise.all([...asked].map(async id => [id, (await db.collection('chartAccounts').doc(id).get()).data()?.workspaceId === workspaceId] as const)));
+  const missing = used.find(row => there.get(row.accountId) === false);
+  if (!missing) return;
+  // people say an account by its number or its name: the id is one step away
+  const said = missing.accountId.toLowerCase();
+  const didYouMean = (await db.collection('chartAccounts').where('workspaceId', '==', workspaceId).get()).docs.map(doc => ({ ...(doc.data() as { code?: unknown; name?: unknown; isArchived?: unknown }), id: doc.id }))
+    .filter(row => !row.isArchived && (String(row.code ?? '').toLowerCase() === said || (said.length > 2 && String(row.name ?? '').toLowerCase().includes(said))))
+    .slice(0, 3).map(row => ({ id: row.id, name: cutLongNumbers(String(row.name ?? '')), ...(row.code ? { code: String(row.code) } : {}) }));
+  throw new AgentGrantRefused('That account is not in these books. Read chartAccounts and send the id of the account.', 422, 'ACCOUNT_NOT_FOUND', { ...missing, ...(didYouMean.length ? { didYouMean } : {}) });
+}
+
 export async function partnerPrepareDrafts(db: Firestore, context: AgentGrantContext, raw: unknown, idempotencyKeyHeader: unknown, now = Date.now()): Promise<PartnerDraftView> {
   requireAgentOperation(context, 'drafts.prepare');
   requirePartnerWriter(context, 'This person’s role cannot prepare drafts');
@@ -263,6 +309,7 @@ export async function partnerPrepareDrafts(db: Firestore, context: AgentGrantCon
     if (books) throw new AgentGrantRefused('This connection works in one set of books only. Leave the id of the books out.', 422, 'INVALID_INPUT', { step: index, field: books });
   });
   const live = await assertAgentGrantUsable(db, { grantId: context.grant.id, workspaceId: context.workspaceId, personId: context.personId, tokenVersion: context.grant.tokenVersion, now });
+  await accountsOfSteps(db, context.workspaceId, parsed.data.steps);
   const at = new Date(now).toISOString();
   const id = `dr_${sha256(`${context.workspaceId}\u001f${context.grant.id}\u001f${key}`).slice(0, 40)}`;
   const requestHash = sha256(canonicalJson(parsed.data));

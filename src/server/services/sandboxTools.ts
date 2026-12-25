@@ -4,6 +4,7 @@ import { evaluateAmountExpression } from '../../lib/amountExpression';
 import { currencyDigits, minorToMajor } from '../../lib/currencyMinorUnits';
 import { answerCents, readQuestion, type AskReading } from '../../lib/askBooks';
 import { entryCurrencyTotal } from '../../lib/txFilters';
+import { calculateAmountDue } from '../../lib/documentMath';
 import type { ChartAccount, DimensionDefinition, DimensionNode, Transaction, TransactionLine } from '../../types';
 import { FieldPath, type Firestore, type Query } from '../db/firestore';
 import { parseFields, pickFields } from '../http/sparseFields';
@@ -194,8 +195,11 @@ function shownRecord(record: Record<string, unknown>, collection: string, policy
   if (policy === 'live-assistant') return liveRecord(record, collection);
   if (policy === 'sandbox') return sandboxRecord(record, collection);
   if (collection === 'chartAccounts') return cutTypedText(withoutStoredBalance(sandboxRecord(record, collection)));
-  return cutTypedText(collection === 'bankLines' ? applyFieldPolicy(record, BANK_LINE_POLICY) : sandboxRecord(record, collection));
+  const shown = cutTypedText(collection === 'bankLines' ? applyFieldPolicy(record, BANK_LINE_POLICY) : sandboxRecord(record, collection));
+  // what is still open, so nobody has to work it out from what was paid, credited and deposited
+  return collection === 'invoices' || collection === 'bills' ? { ...shown, balanceDueCents: OWES_NOTHING.has(String(record.status)) ? 0 : calculateAmountDue(record as Parameters<typeof calculateAmountDue>[0]) } : shown;
 }
+const OWES_NOTHING = new Set(['draft', 'void', 'rejected', 'cancelled']);
 /** The balance kept on an account's own row is not its balance in the ledger (it starts at 0 and stays there): a report has that. */
 function withoutStoredBalance({ balanceCents: _stored, ...record }: Record<string, unknown>): Record<string, unknown> { return record; }
 
@@ -229,6 +233,7 @@ function partnerField(field: string, collection: string) {
 }
 
 const MAX_LIMIT = 100;
+export const RECORDS_PER_ANSWER_MAX = MAX_LIMIT;
 const SEARCH_SCAN = 500;
 
 export function redact<T>(value: T): T {
@@ -414,7 +419,10 @@ export async function getRecord(db: Firestore, workspaceId: string, raw: unknown
 
 const norm = (s: unknown) => (typeof s === 'string' ? s.normalize('NFC').toLocaleLowerCase() : typeof s === 'number' ? String(s) : '');
 
-export async function searchRecords(db: Firestore, workspaceId: string, raw: unknown, policy: ReadPolicy = 'sandbox', worldScope?: string) {
+export async function searchRecords(db: Firestore, workspaceId: string, raw: unknown, policy: ReadPolicy = 'sandbox', worldScope?: string): Promise<{
+  text: string; matches: Array<{ collection: string; id: string; matched: string; record: Record<string, unknown> }>; scannedPerCollection: number;
+  onlySomeWordsMatched?: boolean; notSearched?: string; notAllSearched?: string[]; next?: string;
+}> {
   const input = (policy === 'partner' ? partnerSearchInput : searchRecordsInput).parse(raw);
   if (policy === 'live-assistant') input.collections.forEach(liveCollection);
   const needle = norm(input.text);
@@ -426,9 +434,13 @@ export async function searchRecords(db: Firestore, workspaceId: string, raw: unk
   // of its words and half of them. One shared word ("Client") would answer a name that is not here with somebody else.
   const words = [...new Set(needle.split(/\s+/).filter(word => word.length > 2))];
   const some: Array<{ hits: number; match: (typeof matches)[number] }> = [];
+  // "not found" is not "not there" when a collection holds more than was read
+  const cut: string[] = [];
+  const notAll = (): { notAllSearched?: string[]; next?: string } => (cut.length ? { notAllSearched: cut, next: 'These hold more records than one search reads. Before you say something is not there, list them with a filter on date, name or number.' } : {});
   for (const collection of input.collections) {
     if (matches.length >= input.limit) break;
     const snap = await db.collection(collection).where('workspaceId', '==', workspaceId).limit(SEARCH_SCAN).get();
+    if (snap.docs.length === SEARCH_SCAN) cut.push(collection);
     // matching a hidden field would say what is in it, so only readable fields are searched
     const availableFields = policy === 'live-assistant' ? liveFields(collection) : null;
     const fieldPolicy = fieldPolicyFor(collection);
@@ -451,11 +463,11 @@ export async function searchRecords(db: Firestore, workspaceId: string, raw: unk
     }
   }
   if (!matches.length && some.length) {
-    return { text: input.text, matches: await finish(some.sort((a, b) => b.hits - a.hits).slice(0, input.limit).map(s => s.match)), onlySomeWordsMatched: true, scannedPerCollection: SEARCH_SCAN };
+    return { text: input.text, matches: await finish(some.sort((a, b) => b.hits - a.hits).slice(0, input.limit).map(s => s.match)), onlySomeWordsMatched: true, scannedPerCollection: SEARCH_SCAN, ...notAll() };
   }
   // the assistant may not read notes, and people keep a supplier's own number there: "not found" is not "not in the books"
   const unread = policy === 'live-assistant' && !matches.length ? { notSearched: 'Notes are not searched, and a supplier\'s own reference is often only there. Before you say that a document is not in the books, look for it by the customer or supplier, the date and the amount.' } : {};
-  return { text: input.text, matches: await finish(matches), scannedPerCollection: SEARCH_SCAN, ...unread };
+  return { text: input.text, matches: await finish(matches), scannedPerCollection: SEARCH_SCAN, ...notAll(), ...unread };
 }
 
 function calculateOne(expression: string, currency?: string) {

@@ -448,6 +448,10 @@ export interface PartnerBooksShape {
     requiredOnEveryLine?: { onlyIfUsed: boolean; eachValueMustBalance: boolean; refused: boolean };
   }>;
   reportsByLabel: string[]; labelFilter: string; postedEntriesIn: 'transactions';
+  /** how many records there are of each kind that has any */
+  recordCounts?: Record<string, number>;
+  /** the accounts in use, when there are few enough to give them all */
+  accounts?: Array<{ id: string; name: string; type: string; code?: string }>;
 }
 
 /** How the books work, for an assistant that connects for the first time. */
@@ -473,12 +477,15 @@ export interface PartnerCapabilities {
     id: string; operations: PartnerOperation[]; work?: PartnerWorkKind[]; fields: PartnerReportField[]; sources: string[];
     purpose: string; budget: PartnerBudget; usage: PartnerGrantPublic['usage']; expiresAt: string;
     plan: string; schedules: PartnerSchedule[]; recording: PartnerRecordingView;
+    /** abilities that exist and the owner has not decided on yet */
+    newOperations?: PartnerOperation[]; newOperationsAre?: string;
   };
   reports: Array<typeof PARTNER_REPORTS[number]>;
   /** with `books.read`: the books' own reports with every row, and what each one takes */
   bookReports?: PartnerBookReport[];
   operations: Array<typeof PARTNER_OPERATIONS[number]>;
-  limits: { pageSizeMax: number; maxRequestBytes: number; rateLimitPerMinute: number };
+  /** `pageSizeMax`: rows of the status list; `recordsPerAnswerMax`: records in one list or search */
+  limits: { pageSizeMax: number; recordsPerAnswerMax?: number; maxRequestBytes: number; rateLimitPerMinute: number };
   mcp: { endpoint: string; transport: 'streamable-http'; supportedProtocolVersions: string[] };
   prohibited: readonly string[];
   /** what this connection may still do today; amounts in minor units */
