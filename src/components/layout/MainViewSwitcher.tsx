@@ -6,8 +6,12 @@ import { useBrowserTitle } from '../../hooks/useBrowserTitle';
 import { useCommandDispatcher } from '../../hooks/useSystemContext';
 import { ViewErrorBoundary } from '../common/ViewErrorBoundary';
 import { useAuthStore } from '../../stores/useAuthStore';
+import { useUIStore } from '../../stores/useUIStore';
+import { useCurrentRole } from '../../hooks/useCurrentRole';
+import { checkNewRecordAccess, checkPageAccess, pageAccessMessage, type PageAccessResult } from '../../lib/pageAccess';
 import { TAX_CAPABILITY_TABLE } from '../../lib/tax/capability';
 import { layoutWords } from '../../locales/areas/layout';
+import { pageAccessWords } from '../../locales/areas/page-access';
 import { useArea } from '../../locales/useArea';
 import { createRetryableLazy } from '../../lib/lazyWithRetry';
 
@@ -19,14 +23,40 @@ interface MainViewSwitcherProps {
 
 const MainViewSwitcher = React.memo(({ activeTab }: MainViewSwitcherProps) => {
   const t = useArea(layoutWords);
+  const accessWords = useArea(pageAccessWords);
   const Component = VIEW_COMPONENTS[activeTab];
   // #99: each screen starts fresh when the user switches books, so no list, draft or timer from the
   // previous workspace survives into the next (the key change remounts the screen)
   const workspaceKey = useAuthStore(s => `${s.user?.uid ?? ''}:${s.currentWorkspaceId ?? ''}`);
   // C-55/C-60: capability badge on tax screens, with the tax-profile facts banner when profiles exist.
   const taxProfiles = useAuthStore(s => s.getCurrentWorkspace()?.taxProfiles);
+  const language = useUIStore(s => s.language);
+  const developerMode = useUIStore(s => s.developerMode);
+  const isAdmin = useAuthStore(s => s.isAdmin);
+  const modules = useAuthStore(s => s.getCurrentWorkspace()?.modules);
+  const role = useCurrentRole();
+  const newRecord = useUIStore(s => s.newRecord);
   useCommandDispatcher();
   useBrowserTitle();
+  const context = { role, isAdmin, developerMode, modules };
+  const pageAccess = checkPageAccess({ tab: activeTab }, context);
+  const createAccess = newRecord ? checkNewRecordAccess(newRecord, context) : null;
+  const denial: PageAccessResult | null = !pageAccess.allowed ? pageAccess : createAccess && !createAccess.allowed ? createAccess : null;
+
+  // The one gate every route passes before a screen mounts: typed hash, saved link, pin,
+  // Alt+number, bookmark, command palette and back/forward all end at this render.
+  if (denial) {
+    return (
+      <div className="relative flex-1 flex flex-col w-full min-h-full">
+        <div className="flex-1 flex items-center justify-center p-6">
+          <div role="alert" className="max-w-md rounded-xl border border-[var(--line)] bg-[var(--surface)] p-5 text-center">
+            <h2 className="text-lg font-semibold text-[var(--text)]">{accessWords('pageAccess.title')}</h2>
+            <p className="mt-2 text-sm text-[var(--muted)]">{pageAccessMessage(denial, language)}</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
   
   return (
     <div className="relative flex-1 flex flex-col w-full min-h-full">
