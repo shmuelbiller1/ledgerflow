@@ -135,7 +135,7 @@ export default function UsagePanel() {
   if (!current?.usage) return <section aria-label={t('usagePanel.usage')}><p role="status">{t('usagePanel.loadingUsage')}</p></section>;
   const usage = current.usage;
   const planSourceLabel = usage.planSource && planSourceText(usage.planSource);
-  const aiCost = usage.assistant && typeof usage.assistant.providerCostCents === 'number' && usage.assistant.credits && typeof usage.assistant.credits.used === 'number'
+  const aiMonth = usage.assistant && typeof usage.assistant.providerCostCents === 'number' && usage.assistant.credits && typeof usage.assistant.credits.used === 'number'
     ? { providerCostCents: usage.assistant.providerCostCents, chargedCredits: usage.assistant.credits.used, markup: usage.assistant.credits.markup ?? DEFAULT_AI_MARKUP }
     : null;
   const formatCents = (n: number) => Number(n.toFixed(4)).toLocaleString(screenLocale(), { maximumFractionDigits: 4 });
@@ -221,10 +221,10 @@ export default function UsagePanel() {
           {usage.assistant?.limits && <MeterRows rows={rows.filter(row => row.assistant)} />}
         </div>
       ) : <MeterRows rows={rows} />}
-      {aiCost && <div className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-3 text-xs space-y-1" aria-label={t('usagePanel.aiCostAndCredits')}>
-        <p className="flex justify-between gap-2"><span>{t('usagePanel.providerCostMonth')}</span><span className="font-mono">{t('usagePanel.usdCentsAmount', { n: formatCents(aiCost.providerCostCents) })}</span></p>
-        <p className="flex justify-between gap-2"><span>{t('usagePanel.chargedCreditsMonth')}</span><span className="font-mono">{t('usagePanel.credits', { n: Math.round(aiCost.chargedCredits).toLocaleString(screenLocale()) })}</span></p>
-        <p role="note" className="text-[var(--muted)]">{t('usagePanel.failedCallsCoveredByMarkup', { markup: Math.round(aiCost.markup * 100) })}</p>
+      {aiMonth && <div className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-3 text-xs space-y-1" aria-label={t('usagePanel.aiCostAndCredits')}>
+        <p className="flex justify-between gap-2"><span>{t('usagePanel.providerCostMonth')}</span><span className="font-mono">{t('usagePanel.usdCentsAmount', { n: formatCents(aiMonth.providerCostCents) })}</span></p>
+        <p className="flex justify-between gap-2"><span>{t('usagePanel.chargedCreditsMonth')}</span><span className="font-mono">{t('usagePanel.credits', { n: Math.round(aiMonth.chargedCredits).toLocaleString(screenLocale()) })}</span></p>
+        <p role="note" className="text-[var(--muted)]">{t('usagePanel.failedCallsCoveredByMarkup', { markup: Math.round(aiMonth.markup * 100) })}</p>
       </div>}
       <RecentAssistantTurns />
     </section>
