@@ -6,7 +6,7 @@ import { toast } from 'sonner';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { getIdToken } from '../../firebase';
-import { resolveAccountRole } from '../../lib/accountUtils';
+import { isUndepositedFundsAccount, resolveAccountRole } from '../../lib/accountUtils';
 import { formatCurrency, getLocalDateISO } from '../../lib/utils';
 import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 import { usePaymentsWaiting } from '../../hooks/usePaymentsWaiting';
@@ -32,6 +32,7 @@ export default function MakeDepositDialog({ onClose }: { onClose: () => void }) 
   const bankText = (key: string, fallback: string) => translateScreenString('banking', key, language, fallback);
 
   const bankAccounts = useMemo(() => (accounts || []).filter(a => resolveAccountRole(a) === 'cash'), [accounts]);
+  const hasHolding = (accounts || []).some(isUndepositedFundsAccount);
   const waiting = usePaymentsWaiting(bookCurrency);
   const total = waiting.filter(p => chosen.has(p.id)).reduce((sum, p) => sum + p.inBooks, 0);
 
@@ -71,7 +72,7 @@ export default function MakeDepositDialog({ onClose }: { onClose: () => void }) 
           <h2 id={titleId} className="text-lg font-bold">{bankText('deposit.title', 'Make deposit')}</h2>
           <p className="text-xs text-[var(--muted)]">{bankText('deposit.intro', 'Payments received into Undeposited Funds, taken to the bank together.')}</p>
         </div>
-        {holdingIds.size === 0 ? (
+        {!hasHolding ? (
           <p className="text-sm text-[var(--muted)]">{bankText('deposit.noHolding', 'Add an asset account named “Undeposited Funds” in the Chart of Accounts, then receive payments into it.')}</p>
         ) : (
           <>
@@ -104,7 +105,7 @@ export default function MakeDepositDialog({ onClose }: { onClose: () => void }) 
         )}
         <div className="flex justify-end gap-2">
           <button type="button" onClick={requestClose} className="rounded-lg border border-[var(--line)] px-4 py-2 text-sm">{bankText('action.cancel', 'Cancel')}</button>
-          <button type="submit" disabled={busy || holdingIds.size === 0} className="rounded-lg border border-transparent bg-[var(--brass)] px-4 py-2 text-sm font-bold text-[var(--on-brass)] disabled:cursor-not-allowed disabled:border-[var(--line)] disabled:bg-[var(--surface)] disabled:text-[var(--muted)] disabled:opacity-100">{busy ? bankText('deposit.saving', 'Saving…') : bankText('deposit.record', 'Record deposit')}</button>
+          <button type="submit" disabled={busy || !hasHolding} className="rounded-lg border border-transparent bg-[var(--brass)] px-4 py-2 text-sm font-bold text-[var(--on-brass)] disabled:cursor-not-allowed disabled:border-[var(--line)] disabled:bg-[var(--surface)] disabled:text-[var(--muted)] disabled:opacity-100">{busy ? bankText('deposit.saving', 'Saving…') : bankText('deposit.record', 'Record deposit')}</button>
         </div>
       </form>
     </div>

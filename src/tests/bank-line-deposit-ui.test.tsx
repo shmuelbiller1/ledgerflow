@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import MakeDepositDialog from '../components/banking/MakeDepositDialog';
 import BankLineActionDialog from '../components/ledger/BankLineActionDialog';
 import { markComponentCollectionsLoaded, setComponentWorkspace } from './helpers/componentFixtures';
 import { makeChartAccount, makeInvoice } from './fixtures';
@@ -97,5 +98,18 @@ describe('a deposit of several customers on the bank screen', () => {
     fireEvent.change(screen.getByLabelText('Account for line 1'), { target: { value: 'fees' } });
     await press('Record payment');
     assert.deepEqual((sent()[0].body as { input: unknown }).input, { id: 'payout', bankAccountId: 'bank', allocations: [{ documentId: 'i1', amountCents: 70_00 }], paymentIds: ['p1'], otherLines: [{ accountId: 'fees', amountCents: -3_00 }] });
+  });
+
+  test('"Make deposit" lists the same waiting payments and sends the chosen ones', async () => {
+    useLedgerStore.setState({
+      accounts: [...accounts, makeChartAccount({ id: 'waiting', code: '1050', name: 'Undeposited Funds', type: 'asset', category: 'Undeposited Funds' })],
+      payments: [{ id: 'p1', number: 'PMT-1', contactName: 'Birch', date: '2026-03-01', amountCents: 30_00, currency: 'USD', direction: 'received', status: 'posted', cashAccountId: 'waiting' }],
+    } as never);
+    render(<MakeDepositDialog onClose={() => {}} />);
+    fireEvent.click(screen.getByLabelText(/Birch/));
+    fireEvent.change(screen.getByLabelText('Bank account'), { target: { value: 'bank' } });
+    fireEvent.change(screen.getByLabelText('Date'), { target: { value: '2026-03-10' } });
+    await act(async () => { fireEvent.submit(screen.getByRole('dialog').querySelector('form')!); });
+    assert.deepEqual(sent().map(c => c.body), [{ workspaceId: 'component-workspace', bankAccountId: 'bank', date: '2026-03-10', paymentIds: ['p1'] }]);
   });
 });
