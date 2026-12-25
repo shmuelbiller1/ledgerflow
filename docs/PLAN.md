@@ -828,7 +828,6 @@ page for projects, saved for this person, and later for everyone in these books 
 1. **An outside agent can tell us what is wrong or missing** (OR-9). People can do this in the app already, and an agent that works in the books
    sees such things first. What agents ask for most tells us what to build next. Done in #1725.
 2. **An outside agent sees the shape of the books at once** (OR-10). Done in #1736: companies, labels, currencies, and which reports can be cut in which way.
-   Being built.
 3. **One saved view for every screen** (OR-11): one checked form for "this record, these parts, this period, compared with that". It joins the saved views,
    pinned pages and links of §16 point 6.
 4. **Flo and outside agents may propose such a view** (OR-12); the person sees it first and keeps it or not.

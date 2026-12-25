@@ -262,7 +262,10 @@ test('part billing: a part stops at what the order has left, and the part that f
   // 150_000 is left; asking for 200_000 is refused before anything is written
   const tooMuch = await runPart(order, 200_000, 'INV-P2');
   assert.equal(tooMuch.ok, false);
-  if (!tooMuch.ok) assert.equal(tooMuch.code, 'CONFLICT');
+  if (!tooMuch.ok) {
+    assert.equal(tooMuch.code, 'CONFLICT');
+    assert.match(tooMuch.message, /left \(\$[\d,]+\.\d\d\)/, 'an amount of money, not a number of cents');
+  }
   assert.equal(db.entries('invoices').length, 1, 'the refused part wrote nothing');
 
   const finish = await runPart(order, 150_000, 'INV-P3');

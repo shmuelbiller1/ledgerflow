@@ -30,7 +30,7 @@ import {
 } from '../../lib/agentPartnerContract';
 import { effectivePlanLimits } from '../services/planLimitEnforcement';
 import { derivePartnerAllowedOperations, isPartnerOperationDeclared, needsWriterRole } from '../services/partnerPolicy';
-import type { RecordMatchesSwitchWithDaily } from '../../lib/scheduledWork';
+import { automationStopped, type RecordMatchesSwitchWithDaily } from '../../lib/scheduledWork';
 import type { RecordingGroup } from '../../lib/recordingRules';
 
 export const AGENT_GRANTS_COLLECTION = 'agentGrants';
@@ -335,7 +335,7 @@ export async function consentAgentGrant(
   input: AgentConsentInput,
   now = Date.now(),
 ): Promise<{ grant: PartnerGrantPublic; authorizationCode: string; codeExpiresAt: string; codeChallengeRequired: boolean; tokenEndpoint: string; mcpEndpoint: string }> {
-  await requireWorkspaceOwner(db, workspaceId, actor.uid);
+  refuseWhileStopped(await requireWorkspaceOwner(db, workspaceId, actor.uid));
   const at = new Date(now).toISOString();
   const candidateGrantId = `grant_${randomToken(16)}`;
   let grantId = candidateGrantId;
@@ -663,6 +663,10 @@ export function agentRequestUser(context: AgentGrantContext): RequestUser {
   };
 }
 
+export function refuseWhileStopped(workspace: Record<string, unknown>): void {
+  if (automationStopped(workspace)) throw new AgentGrantRefused('The owner stopped all assistants and automatic work in these books', 403, 'AUTOMATION_STOPPED');
+}
+
 export function requireAgentOperation(context: AgentGrantContext, operation: PartnerOperation): void {
   if (!isPartnerOperationDeclared(operation)) {
     throw new AgentGrantRefused(`This operation is not permitted: ${operation}`, 403, 'OPERATION_NOT_GRANTED', { required: operation });
@@ -678,6 +682,7 @@ export function requireAgentOperation(context: AgentGrantContext, operation: Par
     if (!LEDGER_WRITER_ROLES.includes(context.role)) {
       throw new AgentGrantRefused('This person’s current role cannot perform this operation for the grant', 403, 'ROLE_REQUIRED', { required: operation });
     }
+    refuseWhileStopped(context.workspace);
     if (context.workspace.requireTwoStep === true) {
       throw new AgentGrantRefused('This workspace requires fresh two-step sign-in for drafts; a partner cannot provide it', 403, 'TWO_STEP_REQUIRED');
     }

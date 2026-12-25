@@ -227,3 +227,7 @@ services they call). Only sentences changed, plus one read of the books' own set
 changed. This is the author's re-check, not an independent security review.
 
 - 25 Dec, `POST /:workspaceId/opening-balances` (`workspaceRoutes.ts`): the answer no longer carries the internal `currency` field, so it stays as it was. Who may call it is unchanged (owner, accountant), and so are its command, checks and history line. Read again and tested (`workspace-settings-commands.test.ts`: bookkeeper refused, posted once, second time refused).
+
+- 25 Dec, the owner's stop for everything that works by itself (`workspace.automationstop`): owners only, in person, never by an API key or an assistant draft. `agentGrant.ts`, `partnerPolicy.ts` and `connectionKey.ts` only refuse more than before; reading and revoking stay as they were. Tested on a real database (`automation-stop-postgres.test.ts`).
+
+- 25 Dec, the month-end checklist as a report (`agentOperations.ts`, one name added to the reports Flo may read): it goes through the same report route as the others, so who may open reports is unchanged. Flo and connected apps get steps, counts and record numbers, never a typed text or who signed off. Signing off and closing stay with a person (`month-end-checklist-postgres.test.ts`).

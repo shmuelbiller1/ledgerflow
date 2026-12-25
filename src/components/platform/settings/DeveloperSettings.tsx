@@ -2,6 +2,7 @@ import React from 'react';
 import { useLedgerStore } from '../../../stores/useLedgerStore';
 import { useAuthStore } from '../../../stores/useAuthStore';
 import ReadCounterPanel from './ReadCounterPanel';
+import AutomationStopSetting from '../AutomationStopSetting';
 import ConnectedAppsPanel from './ConnectedAppsPanel';
 import { useUIStore } from '../../../stores/useUIStore';
 import { Globe, Webhook, Download, Database, RefreshCw, ChevronRight, FileJson, Trash2, Copy } from 'lucide-react';
@@ -80,6 +81,7 @@ export default function DeveloperSettings() {
           {developerMode ? words('aISettings.on') : words('aISettings.off')}
         </button>
       </div>
+      <AutomationStopSetting />
       <ConnectedAppsPanel key={`${currentUserId ?? 'anonymous'}:${currentWorkspaceId ?? 'none'}`} />
       {developerMode && <ReadCounterPanel />}
       <div className="ledger-card p-8 md:p-10 bg-[var(--surface)] border-[var(--line)] shadow-sm">
