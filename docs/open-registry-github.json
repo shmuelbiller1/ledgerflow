@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-25T10:39:43.557Z",
+  "generatedAt": "2026-12-25T11:15:05.095Z",
   "issues": [
     {
       "number": 150,
@@ -3048,8 +3048,7 @@
         },
         {
           "id": "D06",
-          "checked": false,
-          "partial": true,
+          "checked": true,
           "text": "D06 Separate mapping from live ingestion for existing integrations. Keep assistant input on the draft path. — preview without recording merged in #1584 (26104a06b). Left, required before any real mailbox is connected: the preview returns and stores whole attachments (up to 8 million characters each); replace any text over 500 characters with a note of its length, work out `contentHash` before that, and test both, and that a retried command calls the outside service once. The owner accepted this "
         },
         {
@@ -3298,9 +3297,8 @@
         },
         {
           "id": "H05",
-          "checked": false,
-          "partial": true,
-          "text": "H05 Monitor duplicate attempts, preview mismatches, job age, retries, correction rates, usage and cost without exposing sensitive records. — partly done in #1583 (06912ad53): counts for job age, retries, duplicates, steps to check again, usage and cost, with no record text. Left: correction rates (how often a person changes or undoes what an agent did)."
+          "checked": true,
+          "text": "H05 Monitor duplicate attempts, preview mismatches, job age, retries, correction rates, usage and cost without exposing sensitive records. — partly done in #1583 (06912ad53): counts for job age, retries, duplicates, steps to check again, usage and cost, with no record text. Left: correction rates (how often a person changes or undoes what an agent did). Fixed in #1748 (d5b2d6f37)."
         },
         {
           "id": "H06",
@@ -3675,13 +3673,13 @@
         },
         {
           "id": "SF-17",
-          "checked": false,
-          "text": "SF-17 [P3] Transactions opens with a this-year filter, so old entries are hidden until both date chips are removed. Where: `src/stores/useUIStore.ts`. From: #1747."
+          "checked": true,
+          "text": "SF-17 [P3] Transactions opens with a this-year filter, so old entries are hidden until both date chips are removed. Where: `src/stores/useUIStore.ts`. From: #1747. Fixed in #1748 (d5b2d6f37)."
         },
         {
           "id": "SF-18",
-          "checked": false,
-          "text": "SF-18 [P3] A vendor bill must be approved through Edit bill before Pay appears. Where: `src/components/purchases/billColumns.tsx`. From: #1747."
+          "checked": true,
+          "text": "SF-18 [P3] A vendor bill must be approved through Edit bill before Pay appears. Where: `src/components/purchases/billColumns.tsx`. From: #1747. Fixed in #1748 (d5b2d6f37)."
         },
         {
           "id": "SF-19",
