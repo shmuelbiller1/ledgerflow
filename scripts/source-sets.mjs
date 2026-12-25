@@ -307,8 +307,8 @@ export function serverSourceFiles(root = process.cwd()) {
   const server = fs.readFileSync(serverPath, 'utf8');
   const files = ['src/server/http/serverKit.ts', 'src/areas/platform/server/http/serverKit.ts']
     .filter(file => fs.existsSync(path.join(root, file)));
-  for (const m of server.matchAll(/import\s*\{\s*register\w+Routes\s*\}\s*from\s*["']\.\/((?:src\/server\/routes|src\/areas\/[^"']+\/(?:routes|server))\/[\w./-]+?)(?:\.ts)?["']/g)) {
-    const file = `${m[1]}.ts`;
+  for (const m of server.matchAll(/import\s*\{\s*register\w+Routes\s*\}\s*from\s*["']\.\/((?:src\/server\/routes\/|src\/areas\/[^"']+\/(?:routes\/|routes\.ts|server\/))[\w./-]+?)["']/g)) {
+    const file = m[1].endsWith('.ts') ? m[1] : `${m[1]}.ts`;
     if (fs.existsSync(path.join(root, file))) files.push(file);
   }
   return [...new Set(files)].sort(compareSourcePaths);

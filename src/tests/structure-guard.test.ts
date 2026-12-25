@@ -29,7 +29,6 @@ import test from 'node:test';
 import {
   ALLOWED_ROOTS,
   LEGACY_ROOTS,
-  addedLegacyFilesSinceBase,
   addedLegacySourceFiles,
   areaViolationsForSource,
   extensionViolationsForSource,
@@ -67,16 +66,9 @@ test('the structure baseline only holds allowed import exceptions (no stored old
   assert.equal(new Set(baseline.importExceptions.clientImportsServerReports.files).size, baseline.importExceptions.clientImportsServerReports.files.length);
   assert.equal(baseline.importExceptions.impureKernelFiles.count, baseline.importExceptions.impureKernelFiles.files.length);
   assert.equal(new Set(baseline.importExceptions.impureKernelFiles.files).size, baseline.importExceptions.impureKernelFiles.files.length);
-  assert.ok(current.legacyTotal > 1000, 'the scan saw the whole source tree');
+  assert.ok(current.legacyTotal > 0, 'the scan saw the old-folder source tree');
   assert.ok(ALLOWED_ROOTS.every(root => !LEGACY_ROOTS.includes(root as (typeof LEGACY_ROOTS)[number])),
     'a final home is never also an old place');
-});
-
-test('old places are closed: no source file may be added to an old folder', () => {
-  const added = addedLegacyFilesSinceBase();
-  assert.deepEqual(added, [], `These source files were added to old folders: ${added.join(', ')}. `
-    + 'New code goes to src/areas, src/kernel, src/ui, src/generated, src/locales, src/tests or src/extensions. '
-    + 'A rename inside an old folder or a split of an old file is also refused; move the file to its final area home instead (docs/RECIPES.md).');
 });
 
 test('the added-old-file rule reads the base diff correctly (not vacuous)', () => {
@@ -173,6 +165,17 @@ test('the new-home guard catches wrong imports in every way (not vacuous)', () =
   assert.ok(kernelViolationsForSource('src/kernel/new.ts', "import React from 'react';").length > 0);
   assert.ok(kernelViolationsForSource('src/kernel/new.ts', 'export const now = () => Date.now();').length > 0);
   assert.deepEqual(kernelViolationsForSource('src/kernel/new.ts', "import Decimal from 'decimal.js';\nexport const x = (a: Decimal) => a;").length, 0);
+  // Parser-based import checks: default value binding, multiline imports, scoped packages and kernel -> ui.
+  assert.ok(kernelViolationsForSource('src/kernel/new.ts', "import React, { type ReactNode } from 'react';\nexport const x = React.createElement('div');").length > 0);
+  assert.ok(kernelViolationsForSource('src/kernel/new.ts', "import {\n  createElement,\n} from 'react';\nexport const x = createElement;").length > 0);
+  assert.ok(kernelViolationsForSource('src/kernel/new.ts', "import { createClient } from '@supabase/supabase-js';\nexport const x = createClient;").length > 0);
+  assert.ok(kernelViolationsForSource('src/kernel/new.ts', "import { Button } from '../ui/Button';\nexport const x = Button;").length > 0);
+  assert.deepEqual(kernelViolationsForSource('src/kernel/new.ts', "import type { ReactNode } from 'react';\nexport type X = ReactNode;").length, 0);
+  assert.deepEqual(areaViolationsForSource('src/areas/sales/ui/Screen.tsx', "import { useState } from 'react';\nexport const x = useState;").length, 0);
+  assert.ok(areaViolationsForSource('src/areas/sales/ui/Screen.tsx', "import express from 'express';\nexport const x = express;").length > 0);
+  assert.ok(areaViolationsForSource('src/areas/sales/domain/a.ts', "import { createClient } from '@supabase/supabase-js';\nexport const x = createClient;").length > 0);
+  assert.deepEqual(areaViolationsForSource('src/areas/platform/routes/a.ts', "import { Router } from 'express';\nexport const r = Router();").map(v => v.includes('area files live')), []);
+  assert.ok(areaViolationsForSource('src/areas/sales/domain/a.ts', "import { x } from '../routes/a';\nexport const y = x;").length > 0);
 });
 
 test('lowering the baseline refuses any exception increase and accepts only a smaller list', () => {

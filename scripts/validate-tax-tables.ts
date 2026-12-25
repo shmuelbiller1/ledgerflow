@@ -28,12 +28,18 @@ export function looksLikeTaxTable(value: unknown): boolean {
   return rows.some(row => record(row) && ['validFrom', 'validTo', 'source', 'rate', 'ratePercent', 'percent', 'thresholdCents', 'from', 'socialSecurityWageBaseCents'].some(key => key in row));
 }
 export async function checkTaxTables(directory: URL = TAX_DIRECTORY) {
-  const entries = (await discoverTaxFiles(directory))
+  const allEntries = (await discoverTaxFiles(directory))
     .filter(entry => entry.name.endsWith('.ts') && !entry.name.endsWith('.d.ts'))
     .sort((a, b) => a.name.localeCompare(b.name));
+  const counts = new Map<string, number>();
+  for (const entry of allEntries) counts.set(entry.name, (counts.get(entry.name) ?? 0) + 1);
+  const problems: Problem[] = [];
+  for (const [name, count] of counts) {
+    if (count > 1) problems.push({ table: name, row: 0, rule: 'discovery', message: 'Duplicate tax module name across the tax roots; keep one file per module name.' });
+  }
+  const entries = allEntries.filter((entry, index) => allEntries.findIndex(candidate => candidate.name === entry.name) === index);
   const files = entries.map(entry => entry.name);
   const urls = new Map(entries.map(entry => [entry.name, entry.url]));
-  const problems: Problem[] = [];
   const declarations = new Set([...TAX_TABLES.map(table => table.file), ...Object.keys(NON_TABLE_MODULES)]);
   for (const file of declarations) if (!files.includes(file)) problems.push({ table: file, row: 0, rule: 'discovery', message: 'Declared module no longer exists; reconcile the catalog.' });
   let rowCount = 0;

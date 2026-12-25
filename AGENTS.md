@@ -90,20 +90,20 @@ To ensure complexity does not grow over time, all "tools" are separated into thr
 
 - **Loading data:** only the ledger, chart of accounts, projects, journal entries, tax rates and rules load when a workspace opens. Any other collection (invoices, bills, customers, payments, bank lines, …) loads the first time a screen asks for it: a component that reads one from `useLedgerStore` must call `useLedgerCollections('invoices', ...)` (`src/hooks/useLedgerCollections.ts`; the list is `src/lib/ledgerCollections.ts`). `ledger-collections-guard.test.ts` fails otherwise. Code that edits a document must not assume its list is loaded (see `savedRecord` in `useEntityOperations.ts`).
 
-### Layer 2: Pure Math Algorithms (`src/lib/algorithms/`)
+### Layer 2: Pure Math Algorithms (`src/kernel/` or an area's `domain/`)
 - Algorithms are 100% pure math functions. They **never** fetch their own data or access state directly.
-- They are defined in `src/lib/algorithms/` and must adhere to the `AlgorithmDefinition` interface.
+- They are defined as pure modules in the final homes (`src/kernel/` or `src/areas/<area>/domain/`) and must adhere to the `AlgorithmDefinition` interface.
 - They receive `(transactions, accounts, inputs)` and return `{ metrics, charts, insights }`.
-- **How to Add:** Add a new file in `src/lib/algorithms/`, write your math, and register it in `FINANCIAL_ALGORITHMS` (`src/lib/algorithms/index.ts`).
+- **How to Add:** Add a new pure file in `src/kernel/` or `src/areas/<area>/domain/`, write your math, and register it in `FINANCIAL_ALGORITHMS` (`src/lib/algorithms/index.ts`).
 
-### Layer 3: UI Lenses & Views (`src/components/`)
+### Layer 3: UI Lenses & Views (`src/ui/` and area `ui/`)
 - Views are standard React components that render data.
-- **How to Add:** Place the view in the appropriate folder (e.g. `src/components/finance/`), then register it in `src/config/registry.tsx`.
+- **How to Add:** Place the view in the new UI home (e.g. `src/areas/<area>/ui/` or `src/ui/`), then register it in `src/config/registry.tsx`.
 
 ## 3. How to Make Changes Fast
 - **Want to add a calculation/formula?** Do NOT build a UI. Add an algorithm to `FINANCIAL_ALGORITHMS`. The `ToolSandbox` will automatically generate a UI for it.
-- **Want to add a new full-screen dashboard or module?** Add a React component to `src/components/`, then add it to `VIEW_COMPONENTS` and `APP_TABS` inside `src/config/registry.tsx`.
-- **Want to add a minor widget to the Intelligence Center?** Add a React component to `src/components/finance/`, then register it in `ANALYTICAL_LENSES_REGISTRY` in `src/config/registry.tsx`.
+- **Want to add a new full-screen dashboard or module?** Add a React component to its area `ui/` (or `src/ui/`), then add it to `VIEW_COMPONENTS` and `APP_TABS` inside `src/config/registry.tsx`.
+- **Want to add a minor widget to the Intelligence Center?** Add a React component to the relevant area's `ui/` (or `src/ui/`), then register it in `ANALYTICAL_LENSES_REGISTRY` in `src/config/registry.tsx`.
 
 ### Authoritative design system (20 Dec)
 

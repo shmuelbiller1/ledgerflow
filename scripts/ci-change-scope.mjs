@@ -1,5 +1,6 @@
 import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
+import { addedLegacySourceFiles } from './structure-old-folders.mjs';
 
 /**
  * Which CI work a pull request needs (`.github/workflows/ci.yml`, job `changes`).
@@ -180,6 +181,11 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     if (parts.length % 2 !== 0) throw new Error('Invalid Git status record');
     changes = [];
     for (let i = 0; i < parts.length; i += 2) changes.push({ status: parts[i], path: parts[i + 1] });
+  }
+  const addedLegacy = addedLegacySourceFiles(changes);
+  if (addedLegacy.length) {
+    console.error(`Old folders are closed; these source files were added to an old folder: ${addedLegacy.join(', ')}. Move them to src/areas, src/kernel, src/ui, src/generated, src/locales, src/tests or src/extensions, or split during the folder move (docs/RECIPES.md).`);
+    process.exit(1);
   }
   // CI_TIER=quick for a draft pull request, CI_TIER=merge for a push that only merged main into a pull
   // request that already passed the browser shards (both set by the workflow); anything else is the full tier.

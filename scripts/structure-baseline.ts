@@ -18,6 +18,7 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import ts from 'typescript';
 
 export const ALLOWED_ROOTS = [
   'src/areas',
@@ -54,8 +55,8 @@ export const GENERATED_DIRS = [
 ];
 
 const SOURCE_EXT = /\.(?:ts|tsx|js|jsx|mjs|cjs)$/;
-const FORBIDDEN_PURE_PACKAGES = /^(?:react|react-dom|zustand|express|pg|@supabase\/|node:(?:fs|net|http|https|child_process)|fs|net|http|https|child_process)(?:$|\/)/;
-const FORBIDDEN_UI_PACKAGES = /^(?:express|pg|@supabase\/|node:(?:fs|net|http|https|child_process)|fs|net|http|https|child_process)(?:$|\/)/;
+const FORBIDDEN_PURE_PACKAGES = /^(?:react|react-dom|zustand|express|pg|@supabase|node:(?:fs|net|http|https|child_process)|fs|net|http|https|child_process)(?:$|\/)/;
+const FORBIDDEN_UI_PACKAGES = /^(?:express|pg|@supabase|node:(?:fs|net|http|https|child_process)|fs|net|http|https|child_process)(?:$|\/)/;
 
 export interface ImportExceptionList {
   count: number;
@@ -126,49 +127,10 @@ export function structureBaseRef(): string | null {
   return 'origin/main';
 }
 
-/** Changed files of a pull request from the GitHub API. CI test jobs have a shallow checkout without the base history. */
-function pullRequestFilesFromGitHub(): PathChange[] | null {
-  const repo = process.env.GITHUB_REPOSITORY;
-  const ref = process.env.GITHUB_REF ?? '';
-  let pr = /^refs\/pull\/(\d+)\//.exec(ref)?.[1];
-  const eventPath = process.env.GITHUB_EVENT_PATH;
-  if (!pr && eventPath && fs.existsSync(eventPath)) {
-    try { pr = String(JSON.parse(fs.readFileSync(eventPath, 'utf8')).pull_request?.number ?? ''); } catch { pr = undefined; }
-  }
-  if (!repo || !pr) return null;
-  const token = process.env.GITHUB_TOKEN ?? process.env.GH_TOKEN;
-  const config = `header = "Accept: application/vnd.github+json"\n${token ? `header = "Authorization: Bearer ${token}"\n` : ''}`;
-  const changes: PathChange[] = [];
-  for (let page = 1; page <= 100; page++) {
-    const url = `https://api.github.com/repos/${repo}/pulls/${pr}/files?per_page=100&page=${page}`;
-    const raw = execFileSync('curl', ['-fsSL', '-K', '-', url], { input: config, encoding: 'utf8', maxBuffer: 1 << 26 }); // NOSONAR: S4036 — no PATH environment manipulation; standard child_process exec
-    const files = JSON.parse(raw) as Array<{ status?: string; filename?: string; previous_filename?: string }>;
-    if (!Array.isArray(files)) throw new Error(`GitHub pull request files response is not a list for ${repo}#${pr}`);
-    for (const file of files) {
-      const name = file.filename ?? '';
-      if (!name) continue;
-      if (file.status === 'removed') changes.push({ status: 'D', path: name });
-      else if (file.status === 'renamed') {
-        if (file.previous_filename) changes.push({ status: 'D', path: file.previous_filename });
-        changes.push({ status: 'A', path: name });
-      } else if (file.status === 'added' || file.status === 'copied') changes.push({ status: 'A', path: name });
-      else changes.push({ status: 'M', path: name });
-    }
-    if (files.length < 100) break;
-  }
-  return changes;
-}
-
 export function changesSinceBase(root = process.cwd(), baseRef = structureBaseRef()): PathChange[] {
   if (!baseRef) return [];
-  try {
-    const raw = execFileSync('git', ['-C', root, 'diff', '--name-status', '--no-renames', '-z', `${baseRef}...HEAD`], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }); // NOSONAR: S4036 — no PATH environment manipulation; standard child_process exec
-    return parseGitNameStatusZ(raw);
-  } catch (error) {
-    const fromGitHub = pullRequestFilesFromGitHub();
-    if (fromGitHub) return fromGitHub;
-    throw error;
-  }
+  const raw = execFileSync('git', ['-C', root, 'diff', '--name-status', '--no-renames', '-z', `${baseRef}...HEAD`], { encoding: 'utf8' }); // NOSONAR: S4036 — no PATH environment manipulation; standard child_process exec
+  return parseGitNameStatusZ(raw);
 }
 
 export function addedLegacyFilesSinceBase(root = process.cwd(), baseRef = structureBaseRef()): string[] {
@@ -223,26 +185,46 @@ export function legacyFileCounts(root = process.cwd()): Record<string, number> {
   return counts;
 }
 
-function isTypeOnlyImport(line: string): boolean {
-  const trimmed = line.trim();
-  if (/^(import|export)\s+type\b/.test(trimmed)) return true;
-  const openBrace = trimmed.indexOf('{');
-  const closeBrace = openBrace === -1 ? -1 : trimmed.indexOf('}', openBrace + 1);
-  if (openBrace === -1 || closeBrace === -1) return false;
-  const bindings = trimmed.slice(openBrace + 1, closeBrace).split(',').map(part => part.trim()).filter(Boolean);
-  return bindings.length > 0 && bindings.every(part => /^type\s+/.test(part));
+function importIsTypeOnly(node: ts.ImportDeclaration): boolean {
+  const clause = node.importClause;
+  if (!clause) return false; // side-effect import runs, so it is a value import
+  if (clause.isTypeOnly) return true;
+  if (clause.name) return false; // a default binding is a value binding
+  const bindings = clause.namedBindings;
+  if (!bindings) return true;
+  if (ts.isNamespaceImport(bindings)) return false;
+  return bindings.elements.length > 0 && bindings.elements.every(element => element.isTypeOnly);
+}
+
+function exportIsTypeOnly(node: ts.ExportDeclaration): boolean {
+  if (node.isTypeOnly) return true;
+  if (!node.exportClause) return false;
+  if (ts.isNamespaceExport(node.exportClause)) return false;
+  return node.exportClause.elements.length > 0 && node.exportClause.elements.every(element => element.isTypeOnly);
 }
 
 /** Every module specifier a value import/export names. Type-only imports are erased, so they do not count. */
 export function valueImportsOf(source: string): Array<{ specifier: string; line: number }> {
+  const file = ts.createSourceFile('source.tsx', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
   const found: Array<{ specifier: string; line: number }> = [];
-  source.split('\n').forEach((line, index) => {
-    if (!/\b(import|export)\b/.test(line)) return;
-    if (isTypeOnlyImport(line)) return;
-    const match = line.match(/(?:from\s+|import\s*\(\s*)['"]([^'"]+)['"]/)
-      ?? line.match(/^\s*import\s+['"]([^'"]+)['"]/);
-    if (match) found.push({ specifier: match[1], line: index + 1 });
-  });
+  const add = (node: ts.Node, specifier: string) => {
+    found.push({ specifier, line: file.getLineAndCharacterOfPosition(node.getStart(file)).line + 1 });
+  };
+  const visit = (node: ts.Node) => {
+    if (ts.isImportDeclaration(node) && ts.isStringLiteralLike(node.moduleSpecifier) && !importIsTypeOnly(node)) {
+      add(node, node.moduleSpecifier.text);
+    } else if (ts.isExportDeclaration(node) && node.moduleSpecifier && ts.isStringLiteralLike(node.moduleSpecifier) && !exportIsTypeOnly(node)) {
+      add(node, node.moduleSpecifier.text);
+    } else if (ts.isImportEqualsDeclaration(node) && ts.isExternalModuleReference(node.moduleReference)
+      && node.moduleReference.expression && ts.isStringLiteralLike(node.moduleReference.expression)) {
+      add(node, node.moduleReference.expression.text);
+    } else if (ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword
+      && node.arguments[0] && ts.isStringLiteralLike(node.arguments[0])) {
+      add(node, node.arguments[0].text);
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(file);
   return found;
 }
 
@@ -313,6 +295,7 @@ export function kernelViolationsForSource(file: string, source: string): string[
     if (resolved === 'src/firebase' || resolved.startsWith('src/firebase.')
       || resolved === 'src/server' || resolved.startsWith('src/server/') || resolved.startsWith('src/components/')
       || resolved.startsWith('src/hooks/') || resolved.startsWith('src/stores/')
+      || resolved === 'src/ui' || resolved.startsWith('src/ui/')
       || resolved.startsWith('src/services/') || resolved === 'src/areas' || resolved.startsWith('src/areas/')) {
       violations.push(`${file}:${line} — src/kernel must be pure shared primitives, not stateful or server code (${specifier})`);
     }
@@ -384,7 +367,7 @@ function areaInfo(file: string): { area: string; layer: AreaLayer; rest: string 
   if (rest.startsWith('ui/')) return { area, layer: 'ui', rest };
   if (rest.startsWith('commands/')) return { area, layer: 'commands', rest };
   if (rest === 'server.ts' || rest.startsWith('server/')) return { area, layer: 'server', rest };
-  if (rest === 'routes.ts') return { area, layer: 'routes', rest };
+  if (rest === 'routes.ts' || rest.startsWith('routes/')) return { area, layer: 'routes', rest };
   return { area, layer: 'unknown', rest };
 }
 
@@ -395,15 +378,15 @@ export function areaViolationsForSource(file: string, source: string): string[] 
   const { area, layer } = info;
   const violations: string[] = [];
   if (layer === 'unknown') {
-    violations.push(`${file}:1 — area files live in model.ts, domain/, reads/, commands/, server/, routes.ts, ui/, public.ts or help.ts`);
+    violations.push(`${file}:1 — area files live in model.ts, domain/, reads/, commands/, server/, routes.ts, routes/, ui/, public.ts or help.ts`);
   }
   for (const { specifier, line } of valueImportsOf(source)) {
     const resolved = resolveSpecifier(file, specifier);
     if (!resolved) {
-      if ((layer === 'pure' || layer === 'ui') && FORBIDDEN_PURE_PACKAGES.test(specifier)) {
-        violations.push(`${file}:${line} — ${layer} must not import framework or I/O package (${specifier})`);
+      if (layer === 'pure' && FORBIDDEN_PURE_PACKAGES.test(specifier)) {
+        violations.push(`${file}:${line} — pure area code must not import framework or I/O package (${specifier})`);
       }
-      if (layer === 'ui' && FORBIDDEN_UI_PACKAGES.test(specifier) && !FORBIDDEN_PURE_PACKAGES.test(specifier)) {
+      if (layer === 'ui' && FORBIDDEN_UI_PACKAGES.test(specifier)) {
         violations.push(`${file}:${line} — ui must not import server package (${specifier})`);
       }
       continue;
@@ -417,7 +400,7 @@ export function areaViolationsForSource(file: string, source: string): string[] 
       const serverSide = rest === 'server.ts' || rest === 'server' || rest.startsWith('server/');
       const commandSide = rest.startsWith('commands/');
       const uiSide = rest.startsWith('ui/');
-      const routeSide = rest === 'routes.ts' || rest === 'routes';
+      const routeSide = rest === 'routes.ts' || rest === 'routes' || rest.startsWith('routes/');
       if (layer === 'pure' && (serverSide || commandSide || uiSide || routeSide)) {
         violations.push(`${file}:${line} — pure area code must not import its own ${serverSide ? 'server' : commandSide ? 'commands' : uiSide ? 'ui' : 'routes'} (${specifier})`);
       }

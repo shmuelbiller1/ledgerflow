@@ -17,6 +17,7 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { isDocumentationPath, isUnitTestPath } from './ci-change-scope.mjs';
 import { allUnitTestFiles } from './source-sets.mjs';
+import { addedLegacySourceFiles, parseGitNameStatusZ } from './structure-old-folders.mjs';
 
 /** Above this many reached test files a change is in the middle of the program; CI runs the rest. */
 export const LIMIT = 60;
@@ -123,6 +124,14 @@ async function main() {
   const changes = () => [...new Set([...lines(git('diff', '--name-only', '--no-renames', '-z', base)), ...lines(git('ls-files', '-o', '--exclude-standard', '-z'))])];
   let changed = changes();
   if (!changed.length) { console.log('Nothing differs from origin/main.'); return true; }
+  const addedLegacy = [...new Set([
+    ...addedLegacySourceFiles(parseGitNameStatusZ(git('diff', '--name-status', '--no-renames', '-z', base))),
+    ...addedLegacySourceFiles(lines(git('ls-files', '-o', '--exclude-standard', '-z')).map(path => ({ status: 'A', path }))),
+  ])];
+  if (addedLegacy.length) {
+    console.log(`✖ Old folders are closed; these source files were added to an old folder:\n    ${addedLegacy.join('\n    ')}\n\nMove them to src/areas, src/kernel, src/ui, src/generated, src/locales, src/tests or src/extensions, or split during the folder move (docs/RECIPES.md).\n\nNOT READY.`);
+    return false;
+  }
 
   const docsOnly = changed.every(isDocumentationPath);
   const at = (commit, file) => { try { return JSON.parse(git('show', `${commit}:${file}`)); } catch { return null; } };

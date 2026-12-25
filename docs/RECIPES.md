@@ -65,7 +65,7 @@ A saved record that has no such field yet must still work: say in the code what 
 
 ## 4. A new screen, settings page or report page
 
-1. The component in `src/components/<area>/`. Start from the most similar screen and the shared parts in `src/components/ui/`;
+1. The component in `src/areas/<area>/ui/`. Start from the most similar screen and the shared parts in `src/ui/`;
    [`UI_GUIDE.md`](UI_GUIDE.md) and [`DESIGN_SYSTEM.md`](DESIGN_SYSTEM.md) say which.
 2. `src/config/registry.tsx`: a main page in `VIEW_COMPONENTS` and `APP_TABS`; a report in `REPORT_COMPONENTS` and
    `REPORT_TABS_REGISTRY`; a settings page in `SETTINGS_COMPONENTS` and `SETTINGS_TABS_REGISTRY`.
