@@ -256,6 +256,8 @@ export interface PartnerEvidenceInput {
     /** A stable subdocument identity when one file holds more than one bill (for example an invoice and a credit). */
     subdocumentId?: string;
   };
+  /** Other files of the same bill (a second page, a delivery note), so that none of them becomes a bill of its own. */
+  moreFiles?: Array<{ externalId: string; version?: string; contentHash?: string }>;
   vendorName: string;
   invoiceNumber?: string;
   date: string;
