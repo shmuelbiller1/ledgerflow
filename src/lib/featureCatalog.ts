@@ -6,6 +6,7 @@ import { actionNeedsEdit, featureRoleCanEdit } from './featureActions';
 import type { FeatureActionId, FeatureAreaId, FeatureAvailability, FeatureEntry } from './featureSearch';
 import type { PinnedPage } from './pinnedPages';
 import type { NewRecordType } from './recordLinks';
+import { isLanguage, LANGUAGES, type Language } from '../locales/config';
 
 export interface FeatureCatalogOptions {
   language?: string;
@@ -15,8 +16,12 @@ export interface FeatureCatalogOptions {
   role?: string | null;
 }
 
+function langOf(language?: string): Language {
+  return isLanguage(language) ? language : 'en';
+}
+
 function text(id: string, language: string): string {
-  const value = featureSearch.t(id as Parameters<typeof featureSearch.t>[0], undefined, language as 'en' | 'he');
+  const value = featureSearch.t(id as Parameters<typeof featureSearch.t>[0], undefined, langOf(language));
   return value === id ? '' : value;
 }
 
@@ -63,8 +68,8 @@ const PAGE_SYNONYM_ID: Record<string, string> = {
 function pageSynonyms(page: PinnedPage, _enLabel: string, _heLabel: string): Record<string, string[]> {
   const key = page.sub ? page.sub : page.tab;
   const id = PAGE_SYNONYM_ID[key];
-  const base = id ? { en: commaList(id, 'en'), he: commaList(id, 'he') } : { en: [], he: [] };
-  return { en: [...new Set(base.en)], he: [...new Set(base.he)] };
+  if (!id) return Object.fromEntries(LANGUAGES.map(language => [language, []])) as unknown as Record<Language, string[]>;
+  return Object.fromEntries(LANGUAGES.map(language => [language, [...new Set(commaList(id, language))]])) as Record<Language, string[]>;
 }
 
 function pageAvailability(entry: PageEntry, opts: FeatureCatalogOptions): FeatureAvailability {
@@ -77,10 +82,8 @@ function pageAvailability(entry: PageEntry, opts: FeatureCatalogOptions): Featur
 }
 
 function pageToFeature(entry: PageEntry, language: string, opts: FeatureCatalogOptions): FeatureEntry {
-  const enLabel = pageLabelIn(entry, 'en');
-  const heLabel = pageLabelIn(entry, 'he');
   const availability = pageAvailability(entry, opts);
-  const labels = { en: enLabel, he: heLabel };
+  const labels = Object.fromEntries(LANGUAGES.map(language => [language, pageLabelIn(entry, language)])) as Record<Language, string>;
   const guidancePage: PinnedPage | undefined =
     availability === 'module-off' ? { tab: 'settings', sub: 'modules' }
       : availability === 'developer-only' ? { tab: 'settings', sub: 'developer' }
@@ -90,8 +93,8 @@ function pageToFeature(entry: PageEntry, language: string, opts: FeatureCatalogO
     kind: 'page',
     area: areaForPage(entry.page),
     labels,
-    descriptions: { en: '', he: '' },
-    synonyms: pageSynonyms(entry.page, enLabel, heLabel),
+    descriptions: Object.fromEntries(LANGUAGES.map(language => [language, ''])) as Record<Language, string>,
+    synonyms: pageSynonyms(entry.page, labels.en, labels.he),
     keywords: entry.keywords,
     page: availability === 'available' || entry.disabledModuleId ? entry.page : (entry.page.tab === 'settings' ? entry.page : undefined),
     availability,
@@ -165,9 +168,9 @@ function actionAvailability(spec: ActionSpec, opts: FeatureCatalogOptions): Feat
 function actionToFeature(spec: ActionSpec, language: string, opts: FeatureCatalogOptions): FeatureEntry {
   const key = `feature.${spec.id}`;
   const availability = actionAvailability(spec, opts);
-  const labels = { en: text(`${key}.name`, 'en'), he: text(`${key}.name`, 'he') };
-  const descriptions = { en: text(`${key}.description`, 'en'), he: text(`${key}.description`, 'he') };
-  const synonyms = { en: commaList(`${key}.synonyms`, 'en'), he: commaList(`${key}.synonyms`, 'he') };
+  const labels = Object.fromEntries(LANGUAGES.map(language => [language, text(`${key}.name`, language)])) as Record<Language, string>;
+  const descriptions = Object.fromEntries(LANGUAGES.map(language => [language, text(`${key}.description`, language)])) as Record<Language, string>;
+  const synonyms = Object.fromEntries(LANGUAGES.map(language => [language, commaList(`${key}.synonyms`, language)])) as Record<Language, string[]>;
   const guidancePage: PinnedPage | undefined =
     availability === 'module-off' ? { tab: 'settings', sub: 'modules' }
       : availability === 'permission-limited' && spec.needsOwner ? { tab: 'settings', sub: 'groups' } : undefined;
@@ -178,7 +181,7 @@ function actionToFeature(spec: ActionSpec, language: string, opts: FeatureCatalo
     labels,
     descriptions,
     synonyms,
-    keywords: `${spec.id} ${text(`${key}.name`, 'en')} ${text(`${key}.name`, 'he')}`,
+    keywords: `${spec.id} ${LANGUAGES.map(language => text(`${key}.name`, language)).join(' ')}`,
     page: availability === 'available' ? spec.page : undefined,
     actionId: spec.id,
     availability,
@@ -219,9 +222,9 @@ export function featureCatalog(opts: FeatureCatalogOptions = {}): FeatureEntry[]
       id,
       kind: 'page',
       area: areaForPage({ tab: tab.id }),
-      labels: { en: tab.label.en || tab.id, he: tab.label.he || tab.label.en || tab.id },
-      descriptions: { en: '', he: '' },
-      synonyms: { en: [], he: [] },
+      labels: Object.fromEntries(LANGUAGES.map(language => [language, tab.label[language] || tab.label.en || tab.id])) as Record<Language, string>,
+      descriptions: Object.fromEntries(LANGUAGES.map(language => [language, ''])) as Record<Language, string>,
+      synonyms: Object.fromEntries(LANGUAGES.map(language => [language, []])) as unknown as Record<Language, string[]>,
       availability,
       guidancePage: availability === 'developer-only' ? { tab: 'settings', sub: 'developer' } : undefined,
     });

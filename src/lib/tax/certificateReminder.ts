@@ -1,5 +1,6 @@
 import { certificateLetter } from '../../locales/both/certificate-letter';
 import type { CertificateState } from '../customerTaxCertificates';
+import type { Language } from '../../locales/config';
 
 /**
  * C-83: the reminder letter for a customer's tax certificate — a draft, nothing sent.
@@ -22,7 +23,7 @@ export interface CertificateReminderRow {
   email?: string;
 }
 
-export type ReminderLanguage = 'en' | 'he';
+export type ReminderLanguage = Language;
 
 export interface CertificateReminderDraft {
   /** the customer's record id, carried through from the row (empty when the row had none) */

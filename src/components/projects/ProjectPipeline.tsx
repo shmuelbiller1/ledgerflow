@@ -1,9 +1,6 @@
 import { RecordInlineField } from '../ui/RecordInlineField';
 import { ProjectInlineDetails } from './ProjectInlineDetails';
-import { useLedgerStore } from '../../stores/useLedgerStore';
-import { useAuthStore } from '../../stores/useAuthStore';
-import { isPostable, lineAmount } from '../../lib/txFilters';
-import { isProjectLine } from '../../lib/projectLines';
+import type { ProjectResult } from '../../lib/projectResults';
 import React,
  { useState, useMemo } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
@@ -18,7 +15,8 @@ import { stateWord } from '../../lib/stateWord';
 
 interface ProjectPipelineProps {
   projects: Project[];
-  
+  /** what each project earned and cost, by project id */
+  projectStats: Record<string, ProjectResult>;
   onUpdateProject: (id: string, updates: Partial<Project>) => Promise<void>;
 }
 
@@ -32,12 +30,9 @@ const STAGES: { id: PipelineStage; label: string; icon: React.ElementType; color
   { id: 'archived', get label() { return projectsWords.t('projectPipeline.archived'); }, icon: Archive, color: 'bg-stone-100 text-stone-700', borderColor: 'border-stone-200' }
 ];
 
-export default function ProjectPipeline({ projects, onUpdateProject }: ProjectPipelineProps) {
+export default function ProjectPipeline({ projects, projectStats, onUpdateProject }: ProjectPipelineProps) {
   const words = useArea(projectsWords);
   const bookCurrency = useBookCurrency();
-  const transactions = useLedgerStore(state => state.transactions || []);
-  const homeCurrency = useAuthStore(state => state.getCurrentWorkspace()?.currency);
-  const dimensionNodes = useLedgerStore(state => state.dimensionNodes);
   
   const [draggedProjectId, setDraggedProjectId] = useState<string | null>(null);
   const [dragOverStage, setDragOverStage] = useState<string | null>(null);
@@ -95,37 +90,6 @@ export default function ProjectPipeline({ projects, onUpdateProject }: ProjectPi
 
     return map;
   }, [projects]);
-
-  const projectStats = useMemo(() => {
-    const stats: Record<string, { actualCents: number, budgetCents: number, incomeCents: number, expenseCents: number }> = {};
-    
-    projects.forEach(p => {
-      const projectTransactions = (transactions || []).filter(t => isPostable(t) && t.lines?.some(l => isProjectLine(l, p, dimensionNodes || [])));
-      let income = 0;
-      let expense = 0;
-
-      projectTransactions.forEach(t => {
-        t.lines?.filter(l => isProjectLine(l, p, dimensionNodes || [])).forEach(l => {
-          const accName = (l.accountName || '').toLowerCase();
-          const amt = Math.abs(lineAmount(l, t, homeCurrency));
-          if (accName.includes('income') || accName.includes('revenue')) {
-            income += amt;
-          } else if (accName.includes('expense') || accName.includes('cost')) {
-            expense += amt;
-          }
-        });
-      });
-      
-      stats[p.id] = {
-        actualCents: income - expense,
-        budgetCents: p.budgetCents,
-        incomeCents: income,
-        expenseCents: expense
-      };
-    });
-    
-    return stats;
-  }, [projects, transactions, dimensionNodes, homeCurrency]);
 
   return (
     <div className="flex gap-4 overflow-x-auto min-h-[700px] pb-8 custom-scrollbar pt-6" role="region" aria-label={words('projectPipeline.projectPipelineStages')} tabIndex={0}>{/* NOSONAR: S6845 — tabIndex on scrollable region is the intentional axe scrollable-region-focusable pattern */}

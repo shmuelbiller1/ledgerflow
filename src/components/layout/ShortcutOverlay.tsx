@@ -131,10 +131,10 @@ export default function ShortcutOverlay({ isOpen, onClose }: ShortcutOverlayProp
                         >
                           <div className="flex items-center gap-4">
                             <div className="w-8 h-8 rounded-lg bg-[var(--brass-soft)] border border-[var(--brass-line)] flex items-center justify-center text-[var(--brass-text)] font-black">
-                              {(((tab as typeof tab & { name?: string })?.label?.[language] || (tab as typeof tab & { name?: string })?.label?.['en']) || (tab as typeof tab & { name?: string })?.name || tabId).charAt(0)}
+                              {(((((tab as typeof tab & { name?: string })?.label as Record<string, string> | undefined)?.[language]) || (tab as typeof tab & { name?: string })?.label?.['en']) || (tab as typeof tab & { name?: string })?.name || tabId).charAt(0)}
                             </div>
                             <span className="text-sm font-semibold text-[var(--text)]">
-                              {tab ? (((tab as typeof tab & { name?: string }).label?.[language] || (tab as typeof tab & { name?: string }).label?.['en']) || (tab as typeof tab & { name?: string }).name || tab.id) : tabId}
+                              {tab ? (((((tab as typeof tab & { name?: string }).label as Record<string, string> | undefined)?.[language]) || (tab as typeof tab & { name?: string }).label?.['en']) || (tab as typeof tab & { name?: string }).name || tab.id) : tabId}
                             </span>
                           </div>
                           

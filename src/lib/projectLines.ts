@@ -1,4 +1,4 @@
-import type { DimensionNode, Project, TransactionLine } from '../types';
+import type { DimensionNode, Project, Transaction, TransactionLine } from '../types';
 import { resolveDimensionLabel } from './dimensionUtils';
 
 /**
@@ -16,4 +16,10 @@ export function isProjectLine(l: TransactionLine | undefined, p: Project | undef
     if (resolved === pName || resolved === p.id.toLowerCase()) return true;
   }
   return false;
+}
+
+/** Whether an entry belongs to a project: by its own project, or by one of its lines. */
+export function isProjectEntry(t: Transaction | undefined, p: Project | undefined, nodes: readonly DimensionNode[] = []): boolean {
+  if (!t || !p) return false;
+  return t.projectId === p.id || t.project === p.id || t.project === p.name || Boolean(t.lines?.some(l => isProjectLine(l, p, nodes)));
 }

@@ -1,3 +1,5 @@
+import { directionOf } from '../../lib/i18n/uiLanguage';
+import { isMenuLanguage, localized, MENU_LANGUAGES } from '../../locales/config';
 import { useMemo, useState } from 'react';
 import { Mail, Copy } from 'lucide-react';
 import { certificateReminderRows, type CertificateReminderRow, type ReminderLanguage } from '../../lib/tax/certificateReminder';
@@ -52,9 +54,8 @@ export default function CertificateReminderDrafts({ rows, today, entityName, ema
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 id="certificate-reminders-title" className="text-sm font-bold">{reportText('r.reminder-drafts', 'Reminder drafts')}</h2>
         <label className="text-xs">{reportText('r.letter-language', 'Letter language')}{' '}
-          <select className="input-field min-h-11 border rounded px-2 bg-[var(--panel)]" value={language} onChange={event => changeLanguage(event.target.value === 'he' ? 'he' : 'en')}>
-            <option value="en">{reportText('r.english', 'English')}</option>
-            <option value="he">{reportText('r.x-12', 'עברית')}</option>
+          <select className="input-field min-h-11 border rounded px-2 bg-[var(--panel)]" value={language} onChange={event => { if (isMenuLanguage(event.target.value)) changeLanguage(event.target.value); }}>
+            {MENU_LANGUAGES.map(code => <option key={code} value={code}>{localized({ en: reportText('r.english', 'English'), he: reportText('r.x-12', 'עברית') }, code)}</option>)}
           </select>
         </label>
       </div>
@@ -80,7 +81,7 @@ export default function CertificateReminderDrafts({ rows, today, entityName, ema
               </div>
             </div>
             <p className="text-xs font-semibold"><bdi dir="auto">{draft.subject}</bdi></p>
-            <pre className="text-xs whitespace-pre-wrap break-words bg-[var(--ink)]/40 rounded-lg p-3" dir={draft.language === 'he' ? 'rtl' : 'ltr'}><bdi dir="auto">{draft.body}</bdi></pre>
+            <pre className="text-xs whitespace-pre-wrap break-words bg-[var(--ink)]/40 rounded-lg p-3" dir={directionOf(draft.language)}><bdi dir="auto">{draft.body}</bdi></pre>
             {copied === draft.id && <p role="status" className="text-xs text-[var(--pos)] dark:text-[var(--pos)]">{reportText('r.the-letter-is-on-the-clipboard', 'The letter is on the clipboard.')}</p>}
             {failed === draft.id && <p role="alert" className="text-xs text-[var(--neg)]">{reportText('r.your-browser-refused-the-clipboard-select-the-le', 'Your browser refused the clipboard: select the letter above and copy it by hand.')}</p>}
           </li>

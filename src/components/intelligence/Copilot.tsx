@@ -1,3 +1,4 @@
+import { localeOf } from '../../locales/config';
 import React, { useEffect, useId, useState } from 'react';
 import ExpandableSection from '../ui/ExpandableSection';
 import { Check, Paperclip, Settings, Sparkles } from 'lucide-react';
@@ -264,7 +265,7 @@ function AssistantChat({ workspaceId, uid, sessionKey, preservePage, canOpenDraf
     {canOpenDraft && (sandboxes === null ? (error ? <button type="button" onClick={() => { setError(''); setListTick(t => t + 1); }} className="min-h-11 rounded-lg border border-[var(--line)] px-4 text-sm font-semibold">{t('Retry loading assistant')}</button> : <p role="status">{t('Loading assistant…')}</p>) : <div className="flex flex-wrap items-end gap-3">
       {sandboxes.length > 0 && <div className="flex-1 min-w-0"><label htmlFor={`${id}-sandbox`} className="block text-sm font-semibold">{t('Draft workspace')}</label>
         <select id={`${id}-sandbox`} value={sandboxId} disabled={busy || draftBusy} onChange={e => { setSandboxId(e.target.value); setMessages([]); }} className="input-field mt-1 min-h-11 w-full rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 text-sm">
-          {sandboxes.map(s => <option key={s.id} value={s.id}>{t('{opened} · {count} pending · {id}', { opened: new Date(s.createdAt).toLocaleString(language === 'he' ? 'he-IL' : undefined), count: s.pendingSteps, id: s.id })}</option>)}
+          {sandboxes.map(s => <option key={s.id} value={s.id}>{t('{opened} · {count} pending · {id}', { opened: new Date(s.createdAt).toLocaleString(localeOf(language)), count: s.pendingSteps, id: s.id })}</option>)}
         </select></div>}
       <button type="button" onClick={() => void start()} disabled={busy || draftBusy || !canOpenDraft || sandboxes.length >= 3} className="min-h-11 rounded-lg border border-[var(--line)] px-4 text-sm font-semibold disabled:opacity-50">{sandboxes.length ? t('Open another draft') : t('Start assistant')}</button>
       <button type="button" onClick={() => { setError(''); setListTick(t => t + 1); }} disabled={busy || draftBusy} className="min-h-11 rounded-lg border border-[var(--line)] px-4 text-sm font-semibold disabled:opacity-50">{t('Refresh drafts')}</button>

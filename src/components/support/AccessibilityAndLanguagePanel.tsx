@@ -10,6 +10,8 @@ import type { CompactScreenTextReport } from '../../lib/i18n/screenTextCoverage'
 import ScreenTextCoverageSection from './ScreenTextCoverageSection';
 import { supportWords } from '../../locales/areas/support';
 import { useArea } from '../../locales/useArea';
+import { MENU_LANGUAGES, localized } from '../../locales/config';
+import { directionOf } from '../../lib/i18n/uiLanguage';
 
 interface AccessibilityAndLanguagePanelProps {
   onOpenSupport?: () => void;
@@ -44,7 +46,7 @@ export default function AccessibilityAndLanguagePanel({ onOpenSupport, bundles: 
   const visibleStrings = activeBundle?.strings.filter(item => !missingOnly || !item.en.trim() || !item.he.trim()) ?? [];
 
   return (
-    <div dir={language === 'he' ? 'rtl' : 'ltr'} className="space-y-6">
+    <div dir={directionOf(language)} className="space-y-6">
       <section
         aria-labelledby="accessibility-statement-heading"
         className="rounded-xl border border-[var(--line)] bg-[var(--panel)] p-5 space-y-4"
@@ -60,22 +62,18 @@ export default function AccessibilityAndLanguagePanel({ onOpenSupport, bundles: 
             </p>
           </div>
           <div className="inline-flex rounded-lg border border-[var(--line)] overflow-hidden" role="group" aria-label={t('accessibilityAndLanguagePanel.accessibilityPanelLanguage')}>
-            <button
-              type="button"
-              onClick={() => setLanguage('en')}
-              aria-pressed={language === 'en'}
-              className="option-state min-h-11 px-3 text-xs font-medium border border-transparent bg-[var(--surface)] text-[var(--text)] hover:bg-[var(--elevated)]"
-            >
-              {helpHeaderRows['helpLanguagePicker.english'].en}
-            </button>
-            <button
-              type="button"
-              onClick={() => setLanguage('he')}
-              aria-pressed={language === 'he'}
-              className="option-state min-h-11 px-3 text-xs font-medium border border-transparent bg-[var(--surface)] text-[var(--text)] hover:bg-[var(--elevated)]"
-            >
-              {helpHeaderRows['helpLanguagePicker.english'].he}
-            </button>
+            {MENU_LANGUAGES.map(code => (
+              <button
+                key={code}
+                type="button"
+                lang={code}
+                onClick={() => setLanguage(code)}
+                aria-pressed={language === code}
+                className="option-state min-h-11 px-3 text-xs font-medium border border-transparent bg-[var(--surface)] text-[var(--text)] hover:bg-[var(--elevated)]"
+              >
+                {localized({ en: helpHeaderRows['helpLanguagePicker.english'].en, he: helpHeaderRows['helpLanguagePicker.english'].he }, code)}
+              </button>
+            ))}
           </div>
         </div>
 
@@ -129,7 +127,7 @@ export default function AccessibilityAndLanguagePanel({ onOpenSupport, bundles: 
               className="option-state min-h-11 px-3 rounded-lg text-xs font-medium border border-[var(--line)] bg-[var(--surface)] text-[var(--text)] hover:bg-[var(--elevated)] inline-flex items-center gap-1.5"
             >
               <CheckCircle2 className="w-3.5 h-3.5 text-[var(--pos)]" aria-hidden="true" />
-              <bdi>{language === 'he' ? row.screenNameHe : row.screenNameEn}</bdi>
+              <bdi>{localized({ en: row.screenNameEn, he: row.screenNameHe }, language)}</bdi>
               <span className="opacity-80 tabular-nums">({row.translatedHeCount}/{row.totalKeys} {supportCopyWords.t('accessibilityAndLanguagePanel.hebrew', undefined, language)})</span>
             </button>
           ))}
@@ -163,7 +161,7 @@ export default function AccessibilityAndLanguagePanel({ onOpenSupport, bundles: 
         </div>}
       </section>
 
-      <ScreenTextCoverageSection language={language === 'he' ? 'he' : 'en'} load={loadCoverage} />
+      <ScreenTextCoverageSection language={language} load={loadCoverage} />
     </div>
   );
 }

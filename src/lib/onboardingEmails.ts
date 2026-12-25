@@ -1,15 +1,16 @@
 import { emailsRows, emailsWords } from '../locales/both/emails';
+import { BASE_LANGUAGE, isLanguage, type Language } from '../locales/config';
 import { trimEndChar } from './textShape';
 export type OnboardingEmailDay = 1 | 3 | 7;
 
 /** What a person chose for one set of books, on their own profile (`setupEmails`). No row: no emails. */
-export interface SetupEmailChoice { since: string; language: 'en' | 'he' }
+export interface SetupEmailChoice { since: string; language: Language }
 
 /** The choice stored on a profile for one set of books, or null: off. */
 export function setupEmailChoice(profile: unknown, workspaceId: string | null | undefined): SetupEmailChoice | null {
   const stored = (profile as { setupEmails?: Record<string, Partial<SetupEmailChoice> | undefined> } | null | undefined)?.setupEmails?.[workspaceId || ''];
   if (!stored || typeof stored !== 'object' || !Number.isFinite(Date.parse(String(stored.since)))) return null;
-  return { since: String(stored.since), language: stored.language === 'he' ? 'he' : 'en' };
+  return { since: String(stored.since), language: isLanguage(stored.language) ? stored.language : BASE_LANGUAGE };
 }
 
 export interface OnboardingEmailContext {

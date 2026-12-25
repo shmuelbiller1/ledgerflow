@@ -291,11 +291,11 @@ function useTransactionGridModel() {
   // compact/Pro rows keep 44px so the shared .input-field inline editors fit inside virtualized rows
   const rowHeight = transactionRowHeight(isCompactMode, isProMode);
   // one width per cell the rows draw (desktop rows also have a running balance and actions)
-  const emptyColumns = useMemo(() => emptyLabelColumns(transactionsWithBalance), [transactionsWithBalance]);
+  const emptyColumns = useMemo(() => emptyLabelColumns(transactionsWithBalance, columnLayout.own), [transactionsWithBalance, columnLayout.own]);
   const gridCols = gridTemplate({ mobile: isMobileGrid, tablet: isTabletGrid, compact: isProMode || isCompactMode }, hiddenColumns, columnLayout, emptyColumns);
 
   const trackLayout = { mobile: isMobileGrid, tablet: isTabletGrid, compact: isProMode || isCompactMode };
-  const naturalColumnOrder = gridTracks(trackLayout, hiddenColumns).map(([id]) => id);
+  const naturalColumnOrder = gridTracks(trackLayout, hiddenColumns, columnLayout.own).map(([id]) => id);
   const columnOrder = orderedGridTracks(trackLayout, hiddenColumns, columnLayout).map(([id]) => id);
   const navigationKey = columnOrder.filter(id => ['date', 'description', 'category', 'project', 'amount', 'status'].includes(id)).join(',');
 

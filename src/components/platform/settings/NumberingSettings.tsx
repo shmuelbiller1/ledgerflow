@@ -1,3 +1,4 @@
+import { isRtl } from '../../../locales/config';
 import { runCommand } from '../../../lib/runCommand';
 import { guestSession, SAMPLE_WORKSPACE_ID } from '../../../lib/db/guestDatabase';
 import { readGuestNumbering, saveGuestNumbering } from '../../../lib/guestNumbering';
@@ -11,13 +12,14 @@ import { previewNumber } from '../../../lib/documentNumbers';
 import { settingsWords } from '../../../locales/areas/settings';
 import { useArea } from '../../../locales/useArea';
 import { fillNodes } from '../../../locales/fillNodes';
+import { localized, MENU_LANGUAGES, type Language } from '../../../locales/config';
 
 type NumberedType = 'invoice' | 'bill' | 'estimate' | 'creditNote' | 'vendorCredit' | 'payment';
-type SeriesLanguage = '' | 'en' | 'he';
+type SeriesLanguage = '' | Language;
 interface SeriesView {
   type: NumberedType;
   entityId?: string;
-  language?: 'en' | 'he';
+  language?: Language;
   prefix: string;
   nextNumber: number;
   padding: number;
@@ -47,7 +49,7 @@ async function api(
   workspaceId: string,
   path: string,
   init?: RequestInit,
-  scope?: { entityId?: string; language?: 'en' | 'he' },
+  scope?: { entityId?: string; language?: Language },
 ): Promise<NumberingAnswer> {
   if (guestSession()) {
     if (!init || init.method !== 'PUT') return { series: readGuestNumbering(workspaceId, scope) };
@@ -128,7 +130,7 @@ function SeriesRow({
           <label htmlFor={`${id}-prefix`} className="block text-xs font-semibold text-[var(--muted)] mb-1">{t('numberingSettings.prefix')}</label>
           <input
             id={`${id}-prefix`}
-            dir={language === 'he' ? 'rtl' : undefined}
+            dir={language && isRtl(language) ? 'rtl' : undefined}
             value={prefix}
             maxLength={20}
             onChange={e => setPrefix(e.target.value)}
@@ -256,8 +258,7 @@ export default function NumberingSettings() {
               className={['input-field', field].filter(Boolean).join(' ')}
             >
               <option value="">{t('numberingSettings.allLanguagesDefault')}</option>
-              <option value="en">{t('numberingSettings.englishEn')}</option>
-              <option value="he">{t('numberingSettings.hebrewHe')}</option>
+              {MENU_LANGUAGES.map(code => <option key={code} value={code}>{localized({ en: t('numberingSettings.englishEn'), he: t('numberingSettings.hebrewHe') }, code)}</option>)}
             </select>
           </div>
         </div>

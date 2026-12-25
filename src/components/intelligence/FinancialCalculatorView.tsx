@@ -2,8 +2,7 @@ import React, { useState } from 'react';
 import { Calculator } from 'lucide-react';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
-import { isPostable, lineAmount } from '../../lib/txFilters';
-import { resolveAccountRole } from '../../lib/accountUtils';
+import { calculateNetIncome } from '../../lib/txFilters';
 import { Labelled } from '../ui/Labelled';
 import { minorToMajor } from '../../lib/currencyMinorUnits';
 import { intelligenceWords } from '../../locales/areas/intelligence';
@@ -27,31 +26,9 @@ export default function FinancialCalculatorView({ type }: FinancialCalculatorVie
   const accounts = computedAccounts.length > 0 ? computedAccounts : rawAccounts;
 
   // Compute live ledger base figures
-  const totalIncome = transactions.filter(isPostable).reduce((sum, t) => {
-    let inc = 0;
-    t.lines?.forEach(l => {
-      const acc = accounts.find(a => a.id === l.accountId);
-      const role = resolveAccountRole(acc);
-      const amt = lineAmount(l, t, homeCurrency);
-      if (role === 'revenue' || acc?.type === 'income' || acc?.type === 'revenue') {
-        inc += Math.abs(amt);
-      }
-    });
-    return sum + minorToMajor(inc, homeCurrency);
-  }, 0);
-
-  const totalExpense = transactions.filter(isPostable).reduce((sum, t) => {
-    let exp = 0;
-    t.lines?.forEach(l => {
-      const acc = accounts.find(a => a.id === l.accountId);
-      const role = resolveAccountRole(acc);
-      const amt = lineAmount(l, t, homeCurrency);
-      if (role === 'expense' || role === 'cogs' || acc?.type === 'expense' || acc?.type === 'cost_of_goods') {
-        exp += Math.abs(amt);
-      }
-    });
-    return sum + minorToMajor(exp, homeCurrency);
-  }, 0);
+  const booked = calculateNetIncome(transactions, accounts, undefined, undefined, homeCurrency);
+  const totalIncome = minorToMajor(booked.income, homeCurrency);
+  const totalExpense = minorToMajor(booked.cogs + booked.expense, homeCurrency);
   const totalAssets = accounts.filter(a => a.type === 'asset').reduce((s, a) => s + Math.abs(minorToMajor(a.balanceCents, homeCurrency)), 0);
   const totalLiabilities = accounts.filter(a => a.type === 'liability').reduce((s, a) => s + Math.abs(minorToMajor(a.balanceCents, homeCurrency)), 0);
 

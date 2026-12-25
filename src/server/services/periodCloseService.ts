@@ -1,8 +1,8 @@
 import { booksCurrency } from '../../lib/bookCurrency';
 import type { DocumentData, Firestore, Transaction } from '../db/firestore';
-import { CLOSE_ROLES, dayBefore, isLockOf, later, monthCloseState, monthEnd, workspaceRole, worldAxisIdOf, worldValuesOfEntry } from '../../lib/periodLock';
+import { CLOSE_ROLES, dayBefore, isLockedDate, isLockOf, later, monthCloseState, monthEnd, workspaceRole, worldAxisIdOf, worldValuesOfEntry } from '../../lib/periodLock';
 import { valuesBeneath, namesOfLock, worldCode, worldNodes, type LockScope } from './lockedCompanyNames';
-import type { PeriodLockSettings, WorldPeriodLockSettings } from '../../lib/periodLock';
+import type { LockException, PeriodLockSettings, WorldPeriodLockSettings } from '../../lib/periodLock';
 import crypto from 'crypto';
 import { CLOSE_ITEM_IDS } from '../../lib/closeChecklist';
 import { closeStepsProblem, STEP_PREFIX, type CloseStep } from '../../lib/closeSteps';
@@ -21,7 +21,7 @@ import type { ChartAccount, Transaction as LedgerEntry } from '../../types';
  *
  * - Close (owner/accountant): soft = only owners and accountants post in the month from now on;
  *   hard = nobody does. Lock dates are cumulative, so closing March also closes what is before.
- *   Refused while drafts are dated in the months being closed (they could never be changed).
+ *   Refused while drafts are dated in the days being closed (they could never be changed); closing opened days again too.
  * - Reopen: moves the lock back to before the month (so later months reopen too). A hard-closed
  *   month needs the owner; a soft-closed one owner or accountant. A reason is required.
  * - Partial unlock: opens a date range inside the closed period until it is closed again.
@@ -165,6 +165,62 @@ function audit(db: Firestore, t: Transaction, actor: Actor, action: string, desc
   }, { db, tx: t });
 }
 
+/** Days about to be shut, for the whole books or for one company: those after `after` up to `through`, and those open again until now. */
+interface DaysShut { after: string; through: string; open?: LockException | null; world?: string; names?: string[] }
+
+type Closed = { lockDate?: string | null; softLockDate?: string | null };
+/**
+ * The last of the opened days that is closed once they are shut again and everything `through` is closed. A month reopened
+ * since can leave days open further than the books are closed; those stay open.
+ */
+const shutAgainThrough = (open: LockException, lock: Closed, through = '') => {
+  const closed = later(later(lock.lockDate, lock.softLockDate), through);
+  return open.toDate < closed ? open.toDate : closed;
+};
+
+/** The days that were open again, when shutting through this day shuts them too. */
+export const openUntilNow = (lock: (Closed & { lockException?: LockException | null }) | undefined, through: string): LockException | null =>
+  (lock?.lockException?.fromDate && lock.lockException.fromDate <= through ? { ...lock.lockException, toDate: shutAgainThrough(lock.lockException, lock, through) } : null);
+
+/**
+ * The drafts that shutting these days would leave nobody able to post, change or delete (at most the first 25 or so).
+ * PC-01: a document's date may carry a time, so the search asks for everything before the day after and compares days.
+ */
+export async function draftsStuckBy(db: Firestore, t: Transaction, workspaceId: string, ws: PeriodLockSettings, shut: DaysShut[]) {
+  const drafts: Array<{ collection: string; id: string; date: string; label: string }> = [];
+  if (!shut.length) return drafts;
+  const until = shut.reduce((last, s) => later(last, later(s.through, s.open?.toDate)), '');
+  // '' reads from the very first day
+  const earlier = (a: string, b: string) => (a < b ? a : b);
+  const from = shut.reduce((first, s) => earlier(first, earlier(s.after ? addDaysYMD(s.after, 1) : '', s.open?.fromDate ?? first)), '9999-12-31');
+  const stuck = (doc: DocumentData) => {
+    const day = String(doc.date || '').slice(0, 10);
+    return shut.some(s => {
+      const now = (day > s.after && day <= s.through) || Boolean(s.open && day >= s.open.fromDate && day <= s.open.toDate);
+      if (!now || !s.world) return now;
+      // Path B: a draft tagged only to another world stays open, and one the whole books already shut is not this company's to free
+      return !isLockedDate(day, ws.lockDate, ws.lockException) && draftTouchesWorld(doc, ws, s.world, s.names || []);
+    });
+  };
+  for (const collection of DRAFT_COLLECTIONS) {
+    let q = db.collection(collection).where('workspaceId', '==', workspaceId).where('status', '==', 'draft').where('date', '<', addDaysYMD(until, 1));
+    if (from) q = q.where('date', '>=', from);
+    for (const d of (await t.get(q)).docs) {
+      const doc = d.data() || {};
+      if (stuck(doc)) drafts.push({ collection, id: d.id, date: String(doc.date || ''), label: String(doc.number || doc.description || doc.reference || d.id) });
+    }
+    if (drafts.length >= 25) break;
+  }
+  return drafts;
+}
+
+async function refuseStuckDrafts(db: Firestore, t: Transaction, workspaceId: string, ws: PeriodLockSettings, shut: DaysShut[]) {
+  const drafts = await draftsStuckBy(db, t, workspaceId, ws, shut);
+  if (drafts.length) {
+    throw new PeriodCloseError(409, `${drafts.length} draft${drafts.length === 1 ? ' is' : 's are'} dated in the period being closed. Post, re-date or delete ${drafts.length === 1 ? 'it' : 'them'} first.`, drafts);
+  }
+}
+
 export async function closePeriod(db: Firestore, input: Actor & { month: string; mode: 'soft' | 'hard' }, tx?: Transaction) {
   validateClosePeriodInput(input);
   const end = monthEnd(input.month);
@@ -189,30 +245,10 @@ export async function closePeriod(db: Firestore, input: Actor & { month: string;
       throw new PeriodCloseError(409, `${label} is already ${input.mode === 'hard' ? 'hard-' : ''}closed (through ${closedThrough})`);
     }
 
-    // Drafts dated in the months this close covers would be stuck: refuse, and list them.
-    // PC-01: a document's date may carry a time (a draft saved with a timestamp on the last day of
-    // the month); comparing whole strings lets such a draft sort after the date-only end and escape
-    // the guard. Compare on day boundaries instead: anything dated before the day after `end` is in
-    // the period, and anything dated on or before `closedThrough` was already covered by an earlier
-    // close (the posting lock itself truncates a date to its day).
-    const drafts: Array<{ collection: string; id: string; date: string; label: string }> = [];
-    const endExclusive = addDaysYMD(end, 1);
-    for (const collection of DRAFT_COLLECTIONS) {
-      let q = db.collection(collection).where('workspaceId', '==', input.workspaceId).where('status', '==', 'draft').where('date', '<', endExclusive);
-      if (closedThrough) q = q.where('date', '>=', addDaysYMD(closedThrough, 1));
-      const snap = await t.get(q);
-      snap.docs.forEach(d => {
-        const doc = d.data() || {};
-        // Path B: a draft tagged only to another world does not block this world's close.
-        if (world && !closing.some(scope => String(doc.date || '').slice(0, 10) > scope.closedThrough && draftTouchesWorld(doc, ws, scope.world, scope.names))) return;
-        drafts.push({ collection, id: d.id, date: String(doc.date || ''), label: String(doc.number || doc.description || doc.reference || d.id) });
-        if (drafts.length >= 25) return;
-      });
-      if (drafts.length >= 25) break;
-    }
-    if (drafts.length) {
-      throw new PeriodCloseError(409, `${drafts.length} draft${drafts.length === 1 ? ' is' : 's are'} dated in the period being closed. Post, re-date or delete ${drafts.length === 1 ? 'it' : 'them'} first.`, drafts);
-    }
+    // Drafts dated in the days this close shuts would be stuck: refuse, and list them. Days opened again before are shut too.
+    await refuseStuckDrafts(db, t, input.workspaceId, ws, world
+      ? closing.map(scope => ({ ...scope, after: scope.closedThrough, through: end, open: openUntilNow(locks[scope.world], end) }))
+      : [{ after: closedThrough, through: end, open: openUntilNow(ws, end) }]);
 
     const now = new Date().toISOString();
     if (world) {
@@ -291,6 +327,10 @@ export async function reopenPeriod(db: Firestore, input: Actor & { month: string
     const under = scopes.slice(1).map(scope => scope.world).filter(value => later(ownLocks[value]?.lockDate, ownLocks[value]?.softLockDate) > before);
     const state = monthCloseState(input.month, { ...ws, lockException: null }, world);
     if (state === 'open' && !under.length) throw new PeriodCloseError(409, `${world ? `${input.month} for world ${world}` : input.month} is not closed`);
+    // a company's own month is open: it is the whole books that are closed, and opening the company would change nothing
+    if (world && !under.length && later(ownLocks[world]?.lockDate, ownLocks[world]?.softLockDate) <= before) {
+      throw new PeriodCloseError(409, `${input.month} is closed for the whole books, not for world ${world} alone. Reopen it for the whole books.`);
+    }
     // #1493 review: decide the owner-only hard-close guard from the lock dates without any exception,
     // so a partial unlock (whole book or the selected world) cannot turn a hard reopen into a soft one.
     const ownForAuth = world ? (worldLockMap(ws)[world] || {}) : undefined;
@@ -351,6 +391,16 @@ export async function partialUnlock(db: Firestore, input: Actor & { fromDate: st
     if (hardLock && input.fromDate <= hardLock && role !== 'owner') throw new PeriodCloseError(403, 'Only the owner can unlock hard-closed dates');
     if (dayNumber(toDate) - dayNumber(input.fromDate) > 92) throw new PeriodCloseError(400, 'Unlock at most three months at a time');
 
+    // one stretch of days is open at a time: the days that were open until now close again, except those opened now
+    const was = world ? own.lockException : ws.lockException;
+    if (was?.fromDate) {
+      const shut = (from: string, through: string): DaysShut[] => (from <= through ? [{ after: dayBefore(from), through, ...(world ? { world, names: own.names } : {}) }] : []);
+      await refuseStuckDrafts(db, t, input.workspaceId, ws, [
+        ...shut(was.fromDate, was.toDate < input.fromDate ? was.toDate : dayBefore(input.fromDate)),
+        ...shut(was.fromDate > toDate ? was.fromDate : addDaysYMD(toDate, 1), shutAgainThrough(was, world ? own : ws)),
+      ]);
+    }
+
     const now = new Date().toISOString();
     const lockException = { fromDate: input.fromDate, toDate, reason, by: input.email || input.uid, byUid: input.uid, at: now };
     if (world) {
@@ -374,12 +424,14 @@ export async function relock(db: Firestore, input: Actor & { world?: string }, t
       const locks = worldLockMap(ws);
       const own = locks[world] || {};
       if (!own.lockException) throw new PeriodCloseError(409, 'Nothing is unlocked');
+      await refuseStuckDrafts(db, t, input.workspaceId, ws, [{ after: dayBefore(own.lockException.fromDate), through: shutAgainThrough(own.lockException, own), world, names: own.names }]);
       const worldPeriodLocks = { ...locks, [world]: { ...own, lockException: null, updatedAt: new Date().toISOString() } };
       t.update(ref, { worldPeriodLocks, updatedAt: new Date().toISOString() });
       await audit(db, t, input, 'PERIOD_RELOCKED', `Closed ${own.lockException.fromDate} to ${own.lockException.toDate} again for world ${world}`, { fromDate: own.lockException.fromDate, toDate: own.lockException.toDate, world });
       return { lockException: null as null, world, worldPeriodLocks };
     }
     if (!ws.lockException) throw new PeriodCloseError(409, 'Nothing is unlocked');
+    await refuseStuckDrafts(db, t, input.workspaceId, ws, [{ after: dayBefore(ws.lockException.fromDate), through: shutAgainThrough(ws.lockException, ws) }]);
     t.update(ref, { lockException: null, updatedAt: new Date().toISOString() });
     await audit(db, t, input, 'PERIOD_RELOCKED', `Closed ${ws.lockException.fromDate} to ${ws.lockException.toDate} again`, { fromDate: ws.lockException.fromDate, toDate: ws.lockException.toDate });
     return { lockException: null as null };

@@ -160,6 +160,21 @@ describe('M-21 step 2: receiving at standard', () => {
     assert.equal(entry.lines.reduce((s, l) => s + l.amountCents, 0), 0, 'the entry balances');
   });
 
+  test('BUG-05: the price difference carries the label of the stock it came from', async () => {
+    const chairs = (amountCents: number, quantity: number, location: string) => ({ amountCents, accountId: 'acc_inv', description: 'Chairs', itemId: 'chair', quantity, dimensions: { location } });
+    const variance = async (...splits: ReturnType<typeof chairs>[]) => {
+      const captured: LedgerPostContext['capture'] = [];
+      await postBillLedger('bill_m21_1', billData(splits as never) as never, WS, OWNER, undefined, contextFor({ enabled: true, varianceAccountId: 'acc_ppv' }, captured));
+      const { lines } = captured[0].txs[0];
+      assert.equal(lines.reduce((sum, l) => sum + l.amountCents, 0), 0);
+      return lines.filter(l => l.accountId === 'acc_ppv').map(l => [l.dimensions?.location, l.amountCents]).sort();
+    };
+    // 4 chairs at 50.00 and 6 at 45.00, standard 40.00
+    assert.deepEqual(await variance(chairs(20_000, 4, 'north'), chairs(27_000, 6, 'south')), [['north', 4_000], ['south', 3_000]]);
+    // one branch paid as much too little as the other paid too much: nothing in total, but not nothing for each
+    assert.deepEqual(await variance(chairs(9_000, 2, 'north'), chairs(7_000, 2, 'south')), [['north', 1_000], ['south', -1_000]]);
+  });
+
   test('a zero standard is not a standard: the line posts and reports at its actual cost', () => {
     const zeroStandard = [{ id: 'free', uid: OWNER, workspaceId: WS, name: 'Freebie', sku: 'F', quantityAtHand: 0, unitCostCents: 0, unitPriceCents: 0, reorderPoint: 0, standardCostCents: 0, createdAt: '2026-01-01T00:00:00.000Z' }];
     const plan = planStandardReceipt([{ itemId: 'free', quantity: 10, valueCents: 5000, line: 0 }], zeroStandard, true);

@@ -9,7 +9,7 @@ export function TransactionColumnLayoutControls({ layout, setWidth, move, reset 
     <h2 className="text-sm font-semibold">{t('transactionColumnLayoutControls.widthsOrder')}</h2>
     <p className="text-xs text-[var(--muted)] mb-2">{t('transactionColumnLayoutControls.savedYouDeviceAppliesDesktop')}</p>
     {layout.order.filter(id => id !== 'select').map(id => {
-      const label = columnLabel(id as ColumnId);
+      const label = layout.own?.find(field => field.id === id)?.label ?? columnLabel(id as ColumnId);
       const position = layout.order.indexOf(id);
       return <div key={id} className="flex flex-wrap items-center gap-2 py-1">
         <label className="flex flex-1 items-center gap-2 text-xs">{t('transactionColumnLayoutControls.width', { label })}

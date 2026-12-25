@@ -1,3 +1,5 @@
+import { directionOf } from '../../lib/i18n/uiLanguage';
+import { localized, MENU_LANGUAGES, type Language } from '../../locales/config';
 import { supportCopyRows, supportCopyWords } from '../../locales/both/support-copy';
 import { helpHeaderRows } from '../../locales/both/help-header';
 import { guestSession } from '../../lib/db/guestDatabase';
@@ -51,7 +53,7 @@ export default function GuestCountrySamplePicker() {
   const billsCount = useLedgerStore(s => s.bills.length);
   const baseCurrency = useLedgerStore(s => s.baseCurrency);
 
-  const [language, setLanguage] = useState<'en' | 'he'>('en');
+  const [language, setLanguage] = useState<Language>('en');
   const [statusNote, setStatusNote] = useState<string | null>(null);
   const sandboxAllowed = canUseDemoSandbox({ isGuest: Boolean(isGuest || !user), user });
   const workspaceId = currentWorkspace?.id || 'ws-guest';
@@ -100,9 +102,9 @@ export default function GuestCountrySamplePicker() {
     try {
     const seeded = seedCountryDemoWorkspace(workspaceId, country);
     const meta = COUNTRY_META[country];
-    applyPayload(seeded, language === 'he' ? meta.nameHe : meta.nameEn);
+    applyPayload(seeded, localized({ en: meta.nameEn, he: meta.nameHe }, language));
     setStatusNote(
-      supportCopyWords.t('guestCountrySamplePicker.loadedSample', { name: language === 'he' ? meta.nameHe : meta.nameEn, accounts: seeded.accounts.length, entries: seeded.transactions.length }, language),
+      supportCopyWords.t('guestCountrySamplePicker.loadedSample', { name: localized({ en: meta.nameEn, he: meta.nameHe }, language), accounts: seeded.accounts.length, entries: seeded.transactions.length }, language),
     );
     } catch (error) { setStatusNote(t('guestCountrySamplePicker.couldNotLoadSample', { reason: error instanceof Error ? error.message : String(error) })); }
   };
@@ -126,7 +128,7 @@ export default function GuestCountrySamplePicker() {
   return (
     <section
       aria-labelledby="demo-company-heading"
-      dir={language === 'he' ? 'rtl' : 'ltr'}
+      dir={directionOf(language)}
       className="rounded-xl border border-[var(--line)] bg-[var(--panel)] p-5 space-y-4"
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -141,22 +143,18 @@ export default function GuestCountrySamplePicker() {
         </div>
 
         <div className="inline-flex rounded-lg border border-[var(--line)] overflow-hidden" role="group" aria-label={t('guestCountrySamplePicker.samplePickerLanguage')}>
-          <button
-            type="button"
-            onClick={() => setLanguage('en')}
-            aria-pressed={language === 'en'}
-            className="option-state min-h-11 px-3 text-xs font-medium border border-transparent bg-[var(--surface)] text-[var(--text)] hover:bg-[var(--elevated)]"
-          >
-            {helpHeaderRows['helpLanguagePicker.english'].en}
-          </button>
-          <button
-            type="button"
-            onClick={() => setLanguage('he')}
-            aria-pressed={language === 'he'}
-            className="option-state min-h-11 px-3 text-xs font-medium border border-transparent bg-[var(--surface)] text-[var(--text)] hover:bg-[var(--elevated)]"
-          >
-            {helpHeaderRows['helpLanguagePicker.english'].he}
-          </button>
+          {MENU_LANGUAGES.map(code => (
+            <button
+              key={code}
+              type="button"
+              lang={code}
+              onClick={() => setLanguage(code)}
+              aria-pressed={language === code}
+              className="option-state min-h-11 px-3 text-xs font-medium border border-transparent bg-[var(--surface)] text-[var(--text)] hover:bg-[var(--elevated)]"
+            >
+              {localized({ en: helpHeaderRows['helpLanguagePicker.english'].en, he: helpHeaderRows['helpLanguagePicker.english'].he }, code)}
+            </button>
+          ))}
         </div>
       </div>
 
@@ -194,10 +192,10 @@ export default function GuestCountrySamplePicker() {
                   </div>
                   <div>
                     <div className="font-semibold text-sm text-[var(--text)]">
-                      <bdi>{language === 'he' ? info.nameHe : info.nameEn}</bdi>
+                      <bdi>{localized({ en: info.nameEn, he: info.nameHe }, language)}</bdi>
                     </div>
                     <p className="text-xs text-[var(--muted)] mt-1">
-                      {language === 'he' ? info.taglineHe : info.taglineEn}
+                      {localized({ en: info.taglineEn, he: info.taglineHe }, language)}
                     </p>
                   </div>
                   <button

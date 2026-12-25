@@ -22,7 +22,7 @@ import {
 import { motion, AnimatePresence } from 'motion/react';
 import { cn, formatCurrency, workspaceYearMonth } from '../../lib/utils';
 import { civilYear } from '../../lib/calendarDate';
-import { isPostable, lineAmount } from '../../lib/txFilters';
+import { calculateNetIncome, isEarningsAccount, isPostable, lineAmount } from '../../lib/txFilters';
 import AsyncButton from '../ui/AsyncButton';
 import InlineEdit from '../ui/InlineEdit';
 import { EmptyState } from '../ui/EmptyState';
@@ -42,19 +42,19 @@ import { useBookCurrency } from '../../hooks/useBookCurrency';
 import { percentOf } from '../../lib/percentBar';
 
 /**
- * L-123 step 3e: the year's gross income, expenses and sales tax from activity per account per month: a line's
- * absolute amount summed over lines is the account's gross debits plus gross credits, and sales tax is the net.
+ * L-123 step 3e: the year's income, costs and sales tax from activity per account per month, each account's net: a
+ * credit note, a refund or a reversal takes away from the income or the cost it corrects, as on the profit and loss.
  */
 function yearFigures(activity: ActivityByMonth, year: number, accounts: ChartAccount[]) {
   const [from, to] = [`${year}-01`, `${year}-12`];
   const ids = (keep: (a: ChartAccount) => boolean) => new Set(accounts.filter(keep).map(a => a.id));
   const income = ids(a => isIncomeAccount(a));
-  const expense = ids(a => a.type === 'expense');
+  const expense = ids(a => !isIncomeAccount(a) && isEarningsAccount(a));
   const salesTax = ids(a => a.name.toLowerCase().includes('sales tax'));
   return {
-    grossIncome: sumActivity(activity, from, to, id => income.has(id), a => a.debits + a.credits),
-    expenses: sumActivity(activity, from, to, id => expense.has(id), a => a.debits + a.credits),
-    salesTaxCollected: sumActivity(activity, from, to, id => salesTax.has(id), a => a.net),
+    grossIncome: sumActivity(activity, from, to, id => income.has(id), a => -a.net),
+    expenses: sumActivity(activity, from, to, id => expense.has(id), a => a.net),
+    salesTaxCollected: sumActivity(activity, from, to, id => salesTax.has(id), a => -a.net),
   };
 }
 
@@ -238,18 +238,9 @@ function TaxManager({
     const yearTransactions = (transactions || []).filter(tx => isPostable(tx) && civilYear(tx.date) === selectedYear);
     const accountById = new Map(accounts.map(a => [a.id, a]));
     
-    const grossIncome = fromServer ? fromServer.grossIncome : yearTransactions
-      .reduce((acc, tx) => {
-        const incomeLines = tx.lines?.filter(l => isIncomeAccount(accountById.get(l.accountId))) || [];
-        // Typically income lines are negative in a ledger (Credit)
-        return acc + incomeLines.reduce((sum, l) => sum + Math.abs(lineAmount(l, tx, homeCurrency)), 0);
-      }, 0);
-
-    const expenses = fromServer ? fromServer.expenses : yearTransactions
-      .reduce((acc, tx) => {
-        const expenseLines = tx.lines?.filter(l => accountById.get(l.accountId)?.type === 'expense') || [];
-        return acc + expenseLines.reduce((sum, l) => sum + Math.abs(lineAmount(l, tx, homeCurrency)), 0);
-      }, 0);
+    const booked = calculateNetIncome(yearTransactions, accounts, undefined, undefined, homeCurrency);
+    const grossIncome = fromServer ? fromServer.grossIncome : booked.income;
+    const expenses = fromServer ? fromServer.expenses : booked.cogs + booked.expense;
 
     const netProfit = grossIncome - expenses;
     
@@ -280,7 +271,7 @@ function TaxManager({
     const salesTaxCollected = fromServer ? fromServer.salesTaxCollected : yearTransactions
       .flatMap(tx => (tx.lines || []).map(l => ({ line: l, tx })))
       .filter(({ line }) => accountById.get(line.accountId)?.name.toLowerCase().includes('sales tax'))
-      .reduce((acc, { line, tx }) => acc + lineAmount(line, tx, homeCurrency), 0);
+      .reduce((acc, { line, tx }) => acc - lineAmount(line, tx, homeCurrency), 0);
 
     return {
       grossIncome,

@@ -187,6 +187,8 @@ async function invoiceSalesInputs(db: Firestore, workspaceId: string, from: stri
   for (const ids of chunks(cogs.map(t => t.id))) {
     reversals.push(...(await tx().where('metadata.reversesTxId', 'in', ids).get()).docs.map(entryOf));
   }
+  // the reversal of a voided credit note names both the note and the entry it reverses, so it is found twice
+  const related = [...new Map([...cogs, ...reversals].map(t => [t.id, t])).values()];
   // Fetch invoices referenced by in-period credit notes even when dated outside [from, to], so credit
   // attribution and return weights see the original lines while date filters keep out-of-period sales out.
   const loadedInvoiceIds = new Set(invoices.map(i => i.id));
@@ -210,7 +212,7 @@ async function invoiceSalesInputs(db: Firestore, workspaceId: string, from: stri
     invoices: contextInvoices.length > 0 ? [...invoices, ...contextInvoices] : invoices,
     invoicesRead: invoices.length,
     creditNotes,
-    transactions: [...cogs, ...reversals],
+    transactions: related,
     baseCurrency,
   };
 }

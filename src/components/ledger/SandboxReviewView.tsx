@@ -1,3 +1,4 @@
+import { localeOf } from '../../locales/config';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FlaskConical, Check, X, RotateCcw, AlertTriangle, RefreshCw, ArrowUp, ArrowDown, Pencil } from 'lucide-react';
 import { toast } from 'sonner';
@@ -28,7 +29,6 @@ import {
   type SkippedStep, type StepPreview, type StepState,
 } from '../../lib/sandboxReviewContract';
 import { serverAnswer } from '../../locales/serverAnswer';
-
 /**
  * The review screen: what the assistant proposed, kept apart from the books until the signed-in person
  * accepts it. The server calculates every count, eligible group, prerequisite, skipped reason and
@@ -157,7 +157,7 @@ function DraftReview() {
   const workspaceAxes = Array.isArray(workspace?.dimensions) ? workspace.dimensions : [];
   const projectAxis = workspaceAxes.find(axis => axis.id === 'project');
   const projectDimensionName = projectAxis?.name ? displayDimensionName(projectAxis) : t('Project');
-  const when = (iso: string) => new Date(iso).toLocaleString(language === 'he' ? 'he-IL' : undefined);
+  const when = (iso: string) => new Date(iso).toLocaleString(localeOf(language));
   const workspaceId = workspace?.id;
   const uid = useAuthStore(s => s.user?.uid);
   const [open, setOpen] = useState<OpenDraft[] | null>(null);

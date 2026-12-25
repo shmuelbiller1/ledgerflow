@@ -4,7 +4,7 @@ import { useArea } from '../../locales/useArea';
 import { documentDefaultsOf, defaultsMetadata, cleanDocumentDefaults } from '../../lib/documentDefaults';
 import { useNativeFormErrors } from '../../hooks/useNativeFormErrors';
 import React, { useState } from 'react';
-import { DOCUMENT_LANGUAGES, MAX_CONTACT_TERMS } from '../../lib/documentLanguage';
+import { DOCUMENT_LANGUAGE_CHOICES, MAX_CONTACT_TERMS } from '../../lib/documentLanguage';
 import { taxExemptionOf } from '../../lib/taxExemption';
 import { withholdingOf } from '../../lib/tax/withholding';
 import { Plus, Trash2, X } from 'lucide-react';
@@ -290,7 +290,7 @@ export default function PartyModal({ side, isOpen, initial, onClose, onSave, sav
             <Labelled labelClassName={labelClass} label={t('partyModal.languageTheirDocuments')}>
               <select value={form.language} onChange={e => set({ language: e.target.value })} className={['input-field', field].filter(Boolean).join(' ')}>
                 <option value="">{t('partyModal.workspacesSettingsBranding')}</option>
-                {DOCUMENT_LANGUAGES.map(l => <option key={l.value} value={l.value}>{l.label}</option>)}
+                {DOCUMENT_LANGUAGE_CHOICES.map(l => <option key={l.value} value={l.value}>{l.label}</option>)}
               </select>
             </Labelled>
           </div>

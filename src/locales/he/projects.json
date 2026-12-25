@@ -71,6 +71,8 @@
   "projectsView.noProjectsMatchSearch": "אין פרויקטים שמתאימים לחיפוש",
   "projectsView.noProjectsYet": "אין עדיין פרויקטים",
   "projectsView.noSplitAllocationsConfigured": "עדיין אין כללי חלוקה.",
+  "projectsView.olderEntriesBeingAdded": "מוסיפים את התנועות הישנות יותר. עד אז הסכומים של כל פרויקט כוללים רק את התנועות החדשות ביותר.",
+  "projectsView.olderEntriesMissing": "לא ניתן היה להוסיף את התנועות הישנות יותר, ולכן הסכומים של כל פרויקט כוללים רק את התנועות החדשות ביותר.",
   "projectsView.processing": "מעבד...",
   "projectsView.projectBriefGenerationNotAvailable": "הפקת תקציר פרויקט אינה זמינה. עיינו כאן בפרטי הפרויקט.",
   "projectsView.projectGroupsIncomeCostsOne": "פרויקט מרכז את ההכנסות והעלויות של עבודה אחת או לקוח אחד, עם התקציב וההתקדמות.",
@@ -93,6 +95,7 @@
   "projectsView.strategicDescription": "תיאור הפרויקט",
   "projectsView.tasks": "{name} ({count} משימות · {amount})",
   "projectsView.templateTasksBudgets": "משימות ותקציבים מהתבנית",
+  "projectsView.tryAgain": "נסו שוב",
   "projectsView.tryOtherWordsClearSearch": "נסו מילים אחרות או נקו את החיפוש.",
   "projectsView.usage": "ניצול התקציב",
   "projectsView.showProject": "הצגת {name}"

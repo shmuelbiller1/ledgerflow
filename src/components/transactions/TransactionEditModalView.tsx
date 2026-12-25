@@ -1,3 +1,4 @@
+import { currencySign } from '../../lib/currencySign';
 import { useEntryOriginText } from '../../hooks/useEntryOriginText';
 import { rateUsedId, rateUsedText, type RateUsed } from '../../lib/rateUsed';
 import React, { useState } from 'react';
@@ -450,7 +451,7 @@ export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPrevi
                     <div className="md:col-span-5 space-y-1">
                       <div className="text-xs font-bold text-[var(--faint)] uppercase tracking-wider text-right">{t('inlineEntryRow.amount')}</div>
                       <div className="relative">
-                        <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs text-[var(--faint)] font-mono">$</span>
+                        <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs text-[var(--faint)] font-mono">{currencySign(displayCurrency)}</span>
                         <input
                           aria-label={t('transactionEditModalView.amountLine', { idx: idx + 1 })}
                           type="number"

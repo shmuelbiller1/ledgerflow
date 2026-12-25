@@ -15,6 +15,7 @@ import type { Customer, Invoice, Payment } from '../../types';
 import { salesWords } from '../../locales/areas/sales';
 import { useArea } from '../../locales/useArea';
 import { stateWord } from '../../lib/stateWord';
+import { localized } from '../../locales/config';
 
 export interface CustomerActivityTimelineProps {
   customer: Customer;
@@ -70,7 +71,7 @@ const LABELS = {
   },
 } as const;
 
-function emailTitle(item: CustomerActivityItem, t: (typeof LABELS)['en'] | (typeof LABELS)['he']): string {
+function emailTitle(item: CustomerActivityItem, t: (typeof LABELS)['en']): string {
   const tpl = item.emailTemplate;
   let base: string = t.emailGeneric;
   if (tpl === 'invoice') base = t.emailInvoice;
@@ -91,7 +92,7 @@ export default function CustomerActivityTimeline({
 }: CustomerActivityTimelineProps) {
   const words = useArea(salesWords);
   const language = useUIStore(s => s.language);
-  const t = language === 'he' ? LABELS.he : LABELS.en;
+  const t = localized({ en: LABELS.en, he: LABELS.he }, language);
   const isGuest = useAuthStore(s => s.isGuest);
   const workspaceId = useAuthStore(s => s.currentWorkspaceId);
 

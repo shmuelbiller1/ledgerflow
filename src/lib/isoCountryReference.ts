@@ -6,7 +6,9 @@
  * XK (Kosovo) is intentionally excluded: it is user-assigned, not an ISO 3166-1 assigned code.
  * Codes are authoritative; names are labels, not legal/tax determinations. No runtime dependency.
  */
-export type CountryLanguage = 'en' | 'he';
+import { isRtl, localized, type Language } from '../locales/config';
+
+export type CountryLanguage = Language;
 
 export interface IsoCountryReference {
   readonly alpha2: string;
@@ -277,12 +279,12 @@ export function getIsoCountry(code: string | null | undefined): IsoCountryRefere
 
 export function getIsoCountryName(code: string | null | undefined, language: CountryLanguage = 'en'): string | null {
   const country = getIsoCountry(code);
-  return country ? (language === 'he' ? country.nameHe : country.nameEn) : null;
+  return country ? localized({ en: country.nameEn, he: country.nameHe }, language) : null;
 }
 
 /** Keep both names visible so EN and HE users can identify the same code. */
 export function isoCountryOptionLabel(country: IsoCountryReference, language: CountryLanguage = 'en'): string {
-  const primary = language === 'he' ? country.nameHe : country.nameEn;
-  const secondary = language === 'he' ? country.nameEn : country.nameHe;
+  const primary = localized({ en: country.nameEn, he: country.nameHe }, language);
+  const secondary = isRtl(language) ? country.nameEn : country.nameHe;
   return `${country.alpha2} — ${primary} / ${secondary}`;
 }

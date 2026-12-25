@@ -1,3 +1,5 @@
+import { directionOf } from '../../lib/i18n/uiLanguage';
+import { localized, type Language } from '../../locales/config';
 import { registeredReportScreens, registeredReportScreensRows } from '../../locales/both/registered-report-screens';
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { X } from 'lucide-react';
@@ -96,7 +98,7 @@ export default function RegisteredReportExplorer({
   const headingId = useId();
   const selectId = useId();
   const workspaceId = useAuthStore(s => s.currentWorkspaceId);
-  const locale: 'en' | 'he' = uiLanguageNow() === 'he' ? 'he' : 'en';
+  const locale: Language = uiLanguageNow();
   const initialReportId = useMemo(
     () => (activeTab && TAB_TO_REGISTERED_ID[activeTab]) || 'profit-and-loss',
     [activeTab],
@@ -225,7 +227,7 @@ export default function RegisteredReportExplorer({
   return (
     <section
       aria-labelledby={headingId}
-      dir={locale === 'he' ? 'rtl' : 'ltr'}
+      dir={directionOf(locale)}
       data-print-hide
       className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-4 space-y-4 shadow-sm"
     >
@@ -245,7 +247,7 @@ export default function RegisteredReportExplorer({
           >
             {catalog.map(item => (
               <option key={item.id} value={item.id}>
-                {locale === 'he' && item.titleHe ? item.titleHe : item.title}
+                {item.titleHe ? localized({ en: item.title, he: item.titleHe }, locale) : item.title}
               </option>
             ))}
           </select>

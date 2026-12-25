@@ -3,16 +3,17 @@ import crypto from 'crypto';
 import type { DocumentData, Firestore, Transaction } from '../db/firestore';
 import { formatTzDate } from '../../lib/calendarDate';
 import { workspaceRole } from '../../lib/periodLock';
+import { BASE_LANGUAGE, isLanguage, localized, type Language } from '../../locales/config';
 
 /**
  * Document numbers (BA-07, A-131): series per document type, and optionally per entity (label)
- * and per language ('en' | 'he') — prefix, next number, digits — allocated in a database
+ * and per language (`LANGUAGES`) — prefix, next number, digits — allocated in a database
  * transaction (no gaps, no duplicates). Owners and accountants may change a series; the next
  * number must be above every number already used with that prefix across the workspace.
  */
 
 export type NumberedType = 'invoice' | 'bill' | 'estimate' | 'creditNote' | 'vendorCredit' | 'payment';
-export type NumberingLanguage = 'en' | 'he';
+export type NumberingLanguage = Language;
 
 export interface NumberingScope {
   entityId?: string;
@@ -41,7 +42,7 @@ export class NumberingError extends Error {
 export function normalizeNumberingScope(scope?: NumberingScope): { entityId?: string; language?: NumberingLanguage } {
   const rawEntity = typeof scope?.entityId === 'string' ? scope.entityId.trim() : '';
   const entityId = rawEntity ? rawEntity : undefined;
-  const language = scope?.language === 'en' || scope?.language === 'he' ? scope.language : undefined;
+  const language = isLanguage(scope?.language) ? scope.language : undefined;
   return {
     ...(entityId ? { entityId } : {}),
     ...(language ? { language } : {}),
@@ -60,9 +61,11 @@ export function numberingDocId(workspaceId: string, type: NumberedType, scope?: 
 
 export const defaultPrefix = (type: NumberedType, today: string, scope?: NumberingScope): string => {
   const clean = normalizeNumberingScope(scope);
-  const code = clean.language === 'he' ? HE_PREFIX[type] : PREFIX[type];
+  const code = localized({ en: PREFIX[type], he: HE_PREFIX[type] }, clean.language ?? BASE_LANGUAGE);
   const year = today.slice(0, 4);
-  if (!clean.entityId) return clean.language === 'en' ? `EN-${code}-${year}-` : `${code}-${year}-`;
+  if (!clean.entityId) return clean.language
+    ? localized({ en: `EN-${code}-${year}-`, he: `${code}-${year}-` }, clean.language)
+    : `${code}-${year}-`;
   const slug = clean.entityId.replace(/[^\p{L}\p{N}_-]/gu, '').slice(0, 8);
   const candidate = slug ? `${code}-${slug}-${year}-` : `${code}-${year}-`;
   if (slug && slug === clean.entityId && candidate.length <= 20) return candidate;

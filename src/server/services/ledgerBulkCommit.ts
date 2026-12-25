@@ -65,9 +65,9 @@ export interface BulkResult {
   };
 }
 
-/** EG-5: a check made inside the commit's transaction (reads only); may add invoice metadata, answer fields and an audit entry written with the save */
+/** EG-5: a check made inside the commit's transaction (reads only); may add invoice metadata, answer fields, an audit entry and other rows, written with the save */
 export type BeforeWrite = (t: Parameters<Parameters<Firestore['runTransaction']>[0]>[0], state: { existingEntity?: Record<string, unknown>; workspace?: Record<string, unknown> }) =>
-  Promise<{ metadata?: Record<string, unknown>; body?: Record<string, unknown>; audit?: AuditLogEntryInput }>;
+  Promise<{ metadata?: Record<string, unknown>; body?: Record<string, unknown>; audit?: AuditLogEntryInput; write?: () => void }>;
 
 export interface LedgerBulkPreflight {
   /** Workspace snapshot used only for validation/preview work outside the writer transaction. */
@@ -523,6 +523,7 @@ export async function prepareLedgerBulkCommit(db: Firestore, user: RequestUser, 
       t.create(refs[j], line ? withPersonOrigin({ via: 'bank_line', from: { kind: 'bankLine', id: line } }, () => withOrigin(entry)) : withOrigin(entry));
     });
     stock.apply();
+    extra.write?.();
     // B-5 (docs/design/B-5-bank-line-provenance.md): the server records where the line came from and the
     // import it arrived in; the file name and row stay as the browser reported them
     const importBatchId = bankLines.length ? `imp_${randomBytes(9).toString('hex')}` : '';

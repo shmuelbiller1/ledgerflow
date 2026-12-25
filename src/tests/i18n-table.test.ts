@@ -1,5 +1,5 @@
 import test, { describe } from 'node:test';
-import { BASE_LANGUAGE, LANGUAGES } from '../locales/config';
+import { BASE_LANGUAGE, isMenuLanguage, LANGUAGES } from '../locales/config';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -9,7 +9,6 @@ import {
   applyImport,
   areaNames,
   checkImport,
-  languageDirs,
   parseCsv,
   placeholderNames,
   readPlaceholderDebt,
@@ -53,20 +52,39 @@ function withTempTree(files: Record<string, string>, run: (dir: string) => void)
 }
 
 describe('the text table on disk', () => {
-  test('every language has the same areas and the same rows', () => {
+  test('menu languages have every area and row; other languages keep only translated rows in English order', () => {
     const table = readTable(root);
-    const englishAreas = areaNames(root, 'en');
+    const englishAreas = areaNames(root, BASE_LANGUAGE);
     assert.ok(englishAreas.length > 0, 'src/locales/en must hold at least one area');
-    for (const language of languageDirs(root)) {
-      assert.deepEqual(areaNames(root, language), englishAreas,
-        `${language} must have exactly the areas English has — a missing file would show English for that whole area`);
-    }
-    for (const area of englishAreas) {
-      const english = readAreaFile(root, 'en', area);
-      for (const language of languageDirs(root)) {
+    for (const language of LANGUAGES) {
+      if (language === BASE_LANGUAGE) continue;
+      const menuLanguage = isMenuLanguage(language);
+      const areas = areaNames(root, language);
+      if (menuLanguage) {
+        assert.deepEqual(areas, englishAreas,
+          `${language} is offered in the menu, so it must have exactly the areas English has`);
+      } else {
+        assert.deepEqual(areas.filter(area => !englishAreas.includes(area)), [],
+          `${language} must not have an area file English does not have`);
+      }
+      for (const area of areas) {
+        const english = readAreaFile(root, BASE_LANGUAGE, area);
         const column = readAreaFile(root, language, area);
-        assert.deepEqual(Object.keys(column), Object.keys(english),
-          `${language}/${area}.json must have exactly English's rows, in the same order`);
+        const englishIds = Object.keys(english);
+        const ids = Object.keys(column);
+        assert.ok(ids.length > 0,
+          `${language}/${area}.json has no translated row — remove the file and let English fill the area`);
+        assert.deepEqual(ids.filter(id => !englishIds.includes(id)), [],
+          `${language}/${area}.json must not have a row English does not have`);
+        const positions = ids.map(id => englishIds.indexOf(id));
+        assert.deepEqual(positions, [...positions].sort((a, b) => a - b),
+          `${language}/${area}.json rows must be in English order`);
+        assert.deepEqual(ids.filter(id => !column[id].trim()), [],
+          `${language}/${area}.json must not keep blank rows — remove them and let English fill the gap`);
+        if (menuLanguage) {
+          assert.deepEqual(ids, englishIds,
+            `${language} is offered in the menu, so ${language}/${area}.json must have every English row`);
+        }
       }
     }
     assert.ok(table.rows.length >= 10);
@@ -134,13 +152,13 @@ describe('i18n:export and i18n:import', () => {
 
   test('the spreadsheet has a row per text, a column per language, and where each row is used', () => {
     const rows = parseCsv(toCsv(readTable(root), whereUsed(root)));
-    assert.deepEqual(rows[0], ['id', 'area', 'en', 'he', 'usedIn']);
+    assert.deepEqual(rows[0], ['id', 'area', 'en', 'he', 'es', 'usedIn']);
     const heading = rows.find(row => row[0] === 'billApproval.heading');
     assert.ok(heading);
     assert.equal(heading[1], 'purchases');
     assert.equal(heading[2], 'Decide this bill');
     assert.equal(heading[3], 'החלטה על החשבונית');
-    assert.match(heading[4], /src\/components\/purchases\/BillApprovalDecision\.tsx/);
+    assert.match(heading[5], /src\/components\/purchases\/BillApprovalDecision\.tsx/);
   });
 
   test('export lists every configured language, even before its folder exists', () => {
@@ -150,10 +168,11 @@ describe('i18n:export and i18n:import', () => {
       },
       dir => {
         const table = readTable(dir);
-        assert.deepEqual(table.languages, ['en', 'he'], 'columns come from LANGUAGES, not only existing folders');
+        assert.deepEqual(table.languages, ['en', 'he', 'es'], 'columns come from LANGUAGES, not only existing folders');
         const rows = parseCsv(toCsv(table));
-        assert.deepEqual(rows[0], ['id', 'area', 'en', 'he', 'usedIn']);
+        assert.deepEqual(rows[0], ['id', 'area', 'en', 'he', 'es', 'usedIn']);
         assert.equal(rows[1][3], '', 'a language without a folder exports as blank cells');
+        assert.equal(rows[1][4], '', 'every configured language has a column');
         const filled = '\ufeffid,area,en,he,usedIn\nbox.save,box,Save,שמור,\n';
         const result = checkImport(dir, filled, 'he');
         assert.deepEqual(result.problems, []);
@@ -187,6 +206,33 @@ describe('i18n:export and i18n:import', () => {
         const withoutArea = checkImport(dir, '\ufeffid,en,he\ncancel,Cancel,בטל\n', 'he');
         assert.equal(withoutArea.problems.length, 1);
         assert.match(withoutArea.problems[0], /more than one area/);
+      }
+    );
+  });
+
+  test('an import writes only translated rows, makes no file for an untranslated area, and fills a {} file', () => {
+    withTempTree(
+      {
+        'src/locales/en/one.json': '{\n  "one.a": "A",\n  "one.b": "B"\n}\n',
+        'src/locales/en/three.json': '{\n  "three.a": "A"\n}\n',
+        'src/locales/en/two.json': '{\n  "two.a": "A"\n}\n',
+        'src/locales/es/three.json': '{}\n',
+        'src/locales/es/two.json': '{}\n',
+      },
+      dir => {
+        const csv = '\ufeffid,area,en,es\none.a,one,A,Uno A\none.b,one,B,\nthree.a,three,A,\ntwo.a,two,A,Dos A\n';
+        const result = checkImport(dir, csv, 'es');
+        assert.deepEqual(result.problems, []);
+        assert.equal(result.changed, 2);
+        const written = applyImport(dir, result);
+        assert.equal(written.length, 3, 'two files written and the empty file removed');
+        assert.deepEqual(readAreaFile(dir, 'es', 'one'), { 'one.a': 'Uno A' }, 'an untranslated row is not stored blank');
+        assert.deepEqual(readAreaFile(dir, 'es', 'two'), { 'two.a': 'Dos A' }, 'a {} file can be filled');
+        assert.equal(fs.existsSync(path.join(dir, 'src/locales/es/three.json')), false,
+          'an area with no translated row has no file at all');
+        const roundTrip = checkImport(dir, csv, 'es');
+        assert.deepEqual(roundTrip.problems, []);
+        assert.equal(roundTrip.changed, 0);
       }
     );
   });
@@ -246,11 +292,11 @@ describe('i18n:export and i18n:import', () => {
   });
 
   test('a language the app cannot show is refused, with the line that fixes it', () => {
-    const result = checkImport(root, '\ufeffid,area,en,es\nbillApproval.approve,purchases,Approve,Aprobar\n', 'es');
+    const result = checkImport(root, '\ufeffid,area,en,de\nbillApproval.approve,purchases,Approve,Genehmigen\n', 'de');
     assert.equal(result.problems.length, 1, 'one problem — the language itself — not one per row');
     assert.match(result.problems[0], /not a language this app can show.*src\/locales\/config\.ts/);
     assert.deepEqual(applyImport(root, result), [], 'a refused import writes nothing');
-    assert.equal(fs.existsSync(path.join(root, 'src/locales/es')), false);
+    assert.equal(fs.existsSync(path.join(root, 'src/locales/de')), false);
   });
 
   test('lines with commas, quotes and newlines survive a round trip', () => {
@@ -301,8 +347,10 @@ describe('only the chosen language is downloaded', () => {
   test('the loader is the one dynamic import, so the bundler makes a chunk per language and area', () => {
     const loader = fs.readFileSync(path.join(root, 'src/locales/load.ts'), 'utf8');
     for (const language of LANGUAGES.filter(code => code !== BASE_LANGUAGE)) {
-      assert.ok(loader.includes(`${language}: area => import(\`./${language}/\${area}.json\`)`),
-        `${language}: a template import is what emits one chunk per language/area; a literal path would bundle every column`);
+      const template = `${language}: area => import(\`./${language}/\${area}.json\`)`;
+      const glob = `import.meta.glob<Column>('./${language}/*.json')`;
+      assert.ok(loader.includes(template) || loader.includes(glob),
+        `${language}: a template import or Vite glob is what emits one chunk per language/area; a literal path would bundle every column`);
     }
     assert.doesNotMatch(loader, /import\(`\.\/(?:en|\$\{language\})\//,
       'English is in the page already: a list of its files would travel with the first screen for nothing');

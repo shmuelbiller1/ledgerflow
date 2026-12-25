@@ -5,6 +5,7 @@ import assistantHebrew from '../../locales/he/assistant.json';
 import { registerAreaText } from '../../locales/table';
 import { ServerCommandError } from '../../lib/runCommand';
 import type { UiLanguage } from '../../lib/i18n/uiLanguage';
+import { BASE_LANGUAGE, isRtl } from '../../locales/config';
 import { formatDate } from '../../lib/utils';
 import { serverAnswer } from '../../locales/serverAnswer';
 
@@ -26,7 +27,7 @@ export const assistantTextIn = (language: UiLanguage): AssistantText =>
 /** A date in the reader's chosen format; in Hebrew, a format that spells an English month is shown as day/month/year. */
 export function assistantDate(iso: string, language: UiLanguage): string {
   const shown = formatDate(iso);
-  return language === 'he' && /[A-Za-z]/.test(shown) ? formatDate(iso, 'DD/MM/YYYY') : shown;
+  return isRtl(language) && /[A-Za-z]/.test(shown) ? formatDate(iso, 'DD/MM/YYYY') : shown;
 }
 
 /** The text in the reader's language. */
@@ -49,6 +50,7 @@ const REFUSALS: Record<string, AssistantString> = {
   ASSISTANT_BUSY: 'The assistant is busy for this workspace. Try again in a moment.',
   ASSISTANT_MODEL_UNAVAILABLE: 'The assistant model is not configured. Questions the books answer directly still work.',
   ASSISTANT_LIMIT_REACHED: 'This workspace has used its assistant allowance for this month. Questions the books answer directly (balances, totals, an invoice by number) still work. To ask the assistant more this month, upgrade the plan in Settings → Billing & Plan; the allowance resets on the 1st.',
+  ASSISTANT_FAILED_TODAY: 'The assistant failed too often today in this workspace, so it rests until tomorrow. Nothing was charged for those. Questions the books answer directly (balances, totals, an invoice by number) still work.',
   // Codex on #1163: an expired or closed draft is refused as SANDBOX_NOT_FOUND (src/server/commands/sandboxReview.ts,
   // src/server/routes/sandboxRoutes.ts); there is no separate "expired" code
   SANDBOX_NOT_FOUND: 'This draft is closed or has expired. Open it again from Assistant drafts, or start a new draft.',
@@ -74,17 +76,17 @@ export function assistantErrorText(err: unknown, t: AssistantText, language: UiL
         : undefined;
     if (scope === 'sandbox') {
       const fallbackSandbox = 'The turn may have drafted changes. Review the draft before starting another turn.';
-      if (language === 'he') return t(fallbackSandbox);
+      if (language !== BASE_LANGUAGE) return t(fallbackSandbox);
       return serverAnswer(body?.message) || t(fallbackSandbox);
     }
     if (scope === 'live') {
       const fallbackLive = 'The answer could not be confirmed. Start a new turn to get a fresh answer.';
-      if (language === 'he') return t(fallbackLive);
+      if (language !== BASE_LANGUAGE) return t(fallbackLive);
       return serverAnswer(body?.message) || t(fallbackLive);
     }
   }
   const known = typeof code === 'string' ? REFUSALS[code] : undefined;
-  if (known && (language === 'he' || OWN_WORDS_IN_ENGLISH.has(String(code)))) return t(known);
+  if (known && (language !== BASE_LANGUAGE || OWN_WORDS_IN_ENGLISH.has(String(code)))) return t(known);
   if (err instanceof ServerCommandError) {
     return serverAnswer(body?.message) || serverAnswer(body?.error) || err.message || t(fallback);
   }

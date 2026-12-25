@@ -5,6 +5,8 @@ import { useAuthStore } from '../../stores/useAuthStore';
 import { useUIStore } from '../../stores/useUIStore';
 import { formatDate } from '../../lib/utils';
 import { markWhatsNewSeen, requestWhatsNewHistory, whatsNewFor, whatsNewSeen, type WhatsNewRelease } from '../../lib/whatsNew';
+import { directionOf } from '../../lib/i18n/uiLanguage';
+import { localized } from '../../locales/config';
 
 /**
  * Q-4: a short "What's new" card at the top of the Overview, shown once per release to each signed-in
@@ -17,13 +19,15 @@ export interface WhatsNewPanelProps {
 }
 
 const COPY = {
-  en: { heading: supportCopyRows['whatsNewPanel.heading'].en, dismiss: supportCopyRows['whatsNewPanel.dismiss'].en, close: supportCopyRows['whatsNewPanel.close'].en, all: supportCopyRows['whatsNewPanel.all'].en },
-  he: { heading: supportCopyRows['whatsNewPanel.heading'].he, dismiss: supportCopyRows['whatsNewPanel.dismiss'].he, close: supportCopyRows['whatsNewPanel.close'].he, all: supportCopyRows['whatsNewPanel.all'].he },
+  heading: supportCopyRows['whatsNewPanel.heading'],
+  dismiss: supportCopyRows['whatsNewPanel.dismiss'],
+  close: supportCopyRows['whatsNewPanel.close'],
+  all: supportCopyRows['whatsNewPanel.all'],
 } as const;
 
 export default function WhatsNewPanel({ releases }: WhatsNewPanelProps) {
   const uid = useAuthStore(s => s.user?.uid || null);
-  const language = useUIStore(s => s.language) === 'he' ? 'he' : 'en';
+  const language = useUIStore(s => s.language);
   const setActiveTab = useUIStore(s => s.setActiveTab);
   // the release dismissed in this session, so the card goes away at once even when storage is unavailable.
   // It belongs to the person who dismissed it: if someone else signs in without this card remounting, they
@@ -33,15 +37,15 @@ export default function WhatsNewPanel({ releases }: WhatsNewPanelProps) {
   const release = uid ? whatsNewFor(uid, dismissed ?? whatsNewSeen(uid), releases) : undefined;
   if (!uid || !release || release.id === dismissed) return null;
 
-  const copy = COPY[language];
-  const text = release[language];
+  const copy = { heading: COPY.heading[language], dismiss: COPY.dismiss[language], close: COPY.close[language], all: COPY.all[language] };
+  const text = localized(release, language);
   const dismiss = () => {
     markWhatsNewSeen(uid, release.id);
     setDismissedBy({ uid, releaseId: release.id });
   };
   const headingId = `whats-new-${release.id}`;
   return (
-    <section aria-labelledby={headingId} data-testid="whats-new-panel" dir={language === 'he' ? 'rtl' : 'ltr'} lang={language}
+    <section aria-labelledby={headingId} data-testid="whats-new-panel" dir={directionOf(language)} lang={language}
       className="p-4 rounded-xl border border-[var(--line)] bg-[var(--surface)] text-[var(--text)] space-y-2">
       <div className="flex items-start justify-between gap-2">
         <div>

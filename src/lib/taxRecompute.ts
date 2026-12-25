@@ -13,6 +13,9 @@ import { claimableTaxCents, isBillTaxLine, TAX_ADJUSTMENT_TYPE, type PurchaseTax
 import { minorUnitRate } from './currencyMinorUnits';
 import { isPostable, lineAmount } from './txFilters';
 import { activeAccruals, reversedTransactionIds } from './postingCheck';
+import { allocateCents } from './Allocation';
+import { canonicalJson } from './auditHashChain';
+import { canonicalLineDimensions } from './canonicalLineDimensions';
 import { taxWords } from '../locales/areas/tax-words';
 
 export { TAX_ADJUSTMENT_TYPE } from './tax/purchaseTax';
@@ -40,6 +43,20 @@ export interface TaxDifference {
   /** Accounts the adjustment uses, taken from the document's entry when it has them. */
   taxAccount?: { id: string; name: string };
   offsetAccount?: { id: string; name: string };
+  /** The labels of the document's revenue (expense) lines with what each set stands for, so every company and project gets its own share. */
+  labels?: Array<{ dimensions: Record<string, string>; weight: number }>;
+}
+
+function labelShares(lines: Array<{ line: TransactionLine; amount: number }>): TaxDifference['labels'] {
+  const shares = new Map<string, { dimensions: Record<string, string>; net: number }>();
+  for (const { line, amount } of lines) {
+    const dimensions = canonicalLineDimensions(line).dimensions || {};
+    const key = canonicalJson(dimensions);
+    shares.set(key, { dimensions, net: (shares.get(key)?.net || 0) + amount });
+  }
+  if (![...shares.values()].some(share => Object.keys(share.dimensions).length)) return undefined;
+  const found = [...shares.values()].map(share => ({ dimensions: share.dimensions, weight: Math.abs(share.net) })).filter(share => share.weight > 0);
+  return found.length ? found : undefined;
 }
 
 /** A line's amount on the tax side: credits for an invoice's output tax, debits for a bill's input tax. */
@@ -85,8 +102,11 @@ function check(
     const expected = Math.round(taxOf(doc) * factor);
     if (expected === posted) continue;
     const tax = largestLine(taxLines)?.line;
-    const offset = largestLine(lines.filter(x => OFFSET_LINE[kind].test(x.line.description || '')))?.line;
+    const offsetLines = lines.filter(x => OFFSET_LINE[kind].test(x.line.description || ''));
+    const offset = largestLine(offsetLines)?.line;
+    const labels = labelShares(offsetLines);
     out.push({
+      ...(labels ? { labels } : {}),
       kind, id: doc.id, number: doc.number || doc.id, party: doc.party,
       postedTaxCents: posted, expectedTaxCents: expected, differenceCents: expected - posted,
       taxAccount: tax ? { id: tax.accountId, name: tax.accountName || '' } : undefined,
@@ -144,6 +164,8 @@ export function taxAdjustmentEntry(
   if (tax.id === offset.id) return { error: taxWords.t('taxRecompute.taxRevenueExpenseSameAccount') };
   const d = diff.differenceCents;
   const taxAmount = diff.kind === 'invoice' ? -d : d;
+  const shares = diff.labels || [{ dimensions: {}, weight: 1 }];
+  const parts = allocateCents(taxAmount, shares.map(share => share.weight));
   const description = `Tax correction for ${diff.kind === 'invoice' ? 'Invoice' : 'Bill'} ${diff.number}: ${diff.postedTaxCents} → ${diff.expectedTaxCents} cents`;
   return {
     entry: {
@@ -157,10 +179,14 @@ export function taxAdjustmentEntry(
         postedTaxCents: diff.postedTaxCents,
         expectedTaxCents: diff.expectedTaxCents,
       },
-      lines: [
-        { accountId: tax.id, accountName: tax.name, amountCents: taxAmount, description },
-        { accountId: offset.id, accountName: offset.name, amountCents: -taxAmount, description },
-      ],
+      // both sides of a share carry its labels, so each company stays balanced by itself
+      lines: shares.flatMap((share, i) => {
+        const labelled = { description, ...(Object.keys(share.dimensions).length ? { dimensions: share.dimensions } : {}) };
+        return parts[i] === 0 ? [] : [
+          { accountId: tax.id, accountName: tax.name, amountCents: parts[i], ...labelled },
+          { accountId: offset.id, accountName: offset.name, amountCents: -parts[i], ...labelled },
+        ];
+      }),
     },
   };
 }

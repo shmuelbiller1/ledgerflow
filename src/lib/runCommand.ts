@@ -11,6 +11,7 @@
  * What it deliberately does *not* do: it never decides how money is calculated or posted. It carries
  * the screen's request to the route that already does that work.
  */
+import { localized, type Language } from '../locales/config';
 import { startupWords } from '../locales/areas/startup';
 import { remediesRows, remediesWords } from '../locales/both/remedies';
 import { serverAnswer, serverAnswersReady, serverWords } from '../locales/serverAnswer';
@@ -305,8 +306,8 @@ const COMMAND_WORDS = {
   },
 } as const;
 
-export function commandErrorMessage(error: unknown, language: 'en' | 'he' = 'en'): string {
-  const words = COMMAND_WORDS[language];
+export function commandErrorMessage(error: unknown, language: Language = 'en'): string {
+  const words: typeof COMMAND_WORDS.en = localized({ en: COMMAND_WORDS.en, he: COMMAND_WORDS.he }, language);
   if (error instanceof ServerCommandError) {
     if (error.status === 401) return words.sessionEnded;
     if (error.status === 408) {
@@ -320,7 +321,7 @@ export function commandErrorMessage(error: unknown, language: 'en' | 'he' = 'en'
       const keyRefusal = keyCode === 'PERSON_ONLY' || keyCode === 'WORKSPACE_SCOPE' ? describeRefusalCode(keyCode, error.message, language) : null;
       if (keyRefusal) return `${keyRefusal.title}. ${keyRefusal.remedy}`;
       const known = AUTH_REFUSALS.get(serverWords(error.message));
-      if (known) return known[language];
+      if (known) return localized(known, language);
       return SERVER_403_IS_MORE_SPECIFIC.test(serverWords(error.message)) ? error.message : words.role;
     }
     // N-3: a coded refusal says what happened and what to do

@@ -13,7 +13,8 @@ import { useSavedViewsStore } from '../stores/useSavedViewsStore';
 import { useUIStore } from '../stores/useUIStore';
 import { useDataNeedsStore } from '../stores/useDataNeedsStore';
 import { makeChartAccount, makeTransaction } from './fixtures';
-import type { Workspace } from '../types';
+import { projectResults } from '../lib/projectResults';
+import type { Project, Workspace } from '../types';
 
 const bank = makeChartAccount({ id: 'bank', type: 'asset', category: 'Bank' });
 const sales = makeChartAccount({ id: 'sales', type: 'income', category: 'Revenue', code: '4000' });
@@ -30,7 +31,8 @@ describe('ledger totals (summarizeLedger)', () => {
     assert.equal(summary.totalIncome, 50000);
     assert.equal(summary.totalExpense, 12000); // €100 at 1.2
     assert.equal(summary.totalBalance, 38000);
-    assert.deepEqual(summary.projectMetrics, { p1: { income: 50000, expense: 0 } });
+    const p1 = { id: 'p1', name: 'P1' } as Project;
+    assert.deepEqual(projectResults([p1], entries, [bank, sales, rent], [], 'USD'), { p1: { incomeCents: 50000, expenseCents: 0, actualCents: 50000, budgetCents: 0 } });
     assert.equal(summary.categoryMetrics.Consulting, -50000);
   });
 

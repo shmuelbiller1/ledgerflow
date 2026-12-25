@@ -1,7 +1,18 @@
 import { AlgorithmDefinition, AlgoResult } from './types';
-import { isPostable, isOutflow, lineAmount, baseAbsoluteTotal } from '../../lib/txFilters';
+import type { ChartAccount } from '../../types';
+import { isExpenseAccount, isPostable, lineAmount } from '../../lib/txFilters';
+import { isCostOfGoods } from '../costOfGoods';
+import { isBetweenCompanies, isUndepositedFundsAccount, resolveAccountRole } from '../accountUtils';
 import { currencyDigits } from '../../lib/currencyMinorUnits';
 import { insightWords } from '../../locales/areas/insight-words';
+
+/** An account a purchase lands on: a cost, stock, or another asset that is not money held or owed to the business. */
+function isPurchase(account: ChartAccount | undefined): boolean {
+  if (!account) return false;
+  if (isCostOfGoods(account) || isExpenseAccount(account)) return true;
+  const role = resolveAccountRole(account);
+  return role === 'inventory' || (role === 'asset' && !isUndepositedFundsAccount(account) && !isBetweenCompanies(account));
+}
 
 export const VENDOR_CONCENTRATION_ALGO: AlgorithmDefinition = {
   id: 'intelligence_4',
@@ -17,36 +28,22 @@ export const VENDOR_CONCENTRATION_ALGO: AlgorithmDefinition = {
     const topN = inputs.topN ?? 5;
     const vendorSpend: Record<string, number> = {};
     let totalSpend = 0;
+    const byId = new Map(accounts.map(a => [a.id, a as unknown as ChartAccount]));
 
     transactions.forEach(tx => {
       if (!isPostable(tx)) return;
 
-      // Look at expenses
-      const isExpense = tx.lines.some(l => {
-         const acc = accounts.find(a => a.id === l.accountId);
-         if (!acc) return false;
-         const catLower = (acc.category || '').toLowerCase();
-         return acc.type === 'expense' || acc.type === 'cost_of_goods' || catLower === 'cogs' || catLower === 'expense' || catLower === 'direct costs';
-      });
-
-      if (isExpense || isOutflow(tx, accounts as unknown as import("../../types").ChartAccount[] | Map<string, import("../../types").ChartAccount> | undefined)) {
-         const payee = (tx.payee || tx.description || 'Unknown Vendor').toUpperCase().trim();
-         if (!vendorSpend[payee]) vendorSpend[payee] = 0;
-         
-         const expCents = tx.lines
-           .filter(l => {
-             const acc = accounts.find(a => a.id === l.accountId);
-             if (!acc) return false;
-             const catLower = (acc.category || '').toLowerCase();
-             return acc.type === 'expense' || acc.type === 'cost_of_goods' || catLower === 'cogs' || catLower === 'expense';
-           })
-           .reduce((s, l) => s + Math.abs(lineAmount(l, tx, ctx.reportingCurrency)), 0) || baseAbsoluteTotal(tx, ctx.reportingCurrency);
-
-         const convertedAmt = expCents;
-         vendorSpend[payee] += convertedAmt;
-         totalSpend += convertedAmt;
-      }
+      // what was bought in the entry: costs, stock and other assets, signed. A supplier's credit or a reversal takes
+      // away, and paying a bill, moving money or booking the cost of goods sold (stock out) buys nothing new.
+      const spend = tx.lines.reduce((sum, l) => (isPurchase(byId.get(l.accountId)) ? sum + lineAmount(l, tx, ctx.reportingCurrency) : sum), 0);
+      if (spend === 0) return;
+      const payee = (tx.payee || tx.description || 'Unknown Vendor').toUpperCase().trim();
+      vendorSpend[payee] = (vendorSpend[payee] || 0) + spend;
     });
+    // a vendor that gave back as much as it charged (or more) is not one the business depends on
+    for (const [vendor, spend] of Object.entries(vendorSpend)) {
+      if (spend <= 0) delete vendorSpend[vendor]; else totalSpend += spend;
+    }
 
     if (totalSpend === 0) {
       return {

@@ -10,6 +10,7 @@
  * - Read/metadata tracking only: does NOT alter `Bill.amountCents` or post separate GL entries.
  */
 import type { Bill, DimensionNode } from '../types';
+import { allocateCents } from './Allocation';
 import { resolveDimensionLabel } from './dimensionUtils';
 import { tradeWords } from '../locales/areas/trade-words';
 
@@ -29,7 +30,10 @@ export interface BillRetentionRow {
   billNumber: string;
   billDate: string;
   vendorName: string;
+  /** every job the bill is for, in the order of its lines */
   project: string;
+  /** what is held back for each of them, by the size of its lines; adds up to `heldCents` */
+  jobs: Array<{ project: string; heldCents: number }>;
   currency: string;
   grossBillCents: number;
   heldCents: number;
@@ -85,6 +89,20 @@ const STATE_ORDER: Record<RetentionState, number> = {
   released: 3,
 };
 
+/** The jobs a holdback is for: the one written on it, else the bill's lines' jobs, each with its share by the size of its lines. */
+function jobsOf(bill: Bill, meta: BillRetentionMeta, heldCents: number, resolve: (raw: string) => string): BillRetentionRow['jobs'] {
+  const own = String(bill.projectId || '').trim() || 'Unassigned';
+  const sizes = new Map<string, number>();
+  for (const line of meta.project ? [] : bill.splits || []) {
+    const project = resolve(line.dimensions?.project?.trim() || own);
+    sizes.set(project, (sizes.get(project) || 0) + Math.max(0, Number(line.amountCents) || 0));
+  }
+  const sized = [...sizes].filter(([, cents]) => cents > 0);
+  if (sized.length < 2) return [{ project: sized[0]?.[0] || resolve(meta.project || own), heldCents }];
+  const shares = allocateCents(heldCents, sized.map(([, cents]) => cents));
+  return sized.map(([project], i) => ({ project, heldCents: shares[i] }));
+}
+
 export function computeBillRetentionReport(
   bills: Bill[],
   asOfDate: string,
@@ -111,13 +129,15 @@ export function computeBillRetentionReport(
     const meta = retentionFromBill(bill);
     if (!meta) continue;
     const gross = Math.max(0, Math.round(Number(bill.amountCents) || 0));
+    const billDate = String(bill.date || bill.issueDate || '').slice(0, 10);
+    // on that day there was no such bill yet
+    if (billDate > asOfDate) continue;
     const heldCents = Math.min(gross, meta.heldCents);
-    const splitProject = (bill.splits || []).find(s => s.dimensions?.project?.trim())?.dimensions?.project?.trim();
-    const rawProject = meta.project || splitProject || String(bill.projectId || '').trim() || 'Unassigned';
-    const project = resolveProject(rawProject);
+    const jobs = jobsOf(bill, meta, heldCents, resolveProject);
     const releaseDate = meta.releaseDate || '';
     const releasedAt = meta.releasedAt || '';
-    const state: RetentionState = releasedAt
+    // a holdback paid out later was still held on that day
+    const state: RetentionState = releasedAt && releasedAt <= asOfDate
       ? 'released'
       : releaseDate
         ? (releaseDate <= asOfDate ? 'past-due' : 'upcoming')
@@ -126,9 +146,10 @@ export function computeBillRetentionReport(
     rows.push({
       billId: bill.id,
       billNumber: String(bill.number || bill.id),
-      billDate: String(bill.date || bill.issueDate || '').slice(0, 10),
+      billDate,
       vendorName: String(bill.vendorName || 'Vendor'),
-      project,
+      project: jobs.map(j => j.project).join(', '),
+      jobs,
       currency: String(bill.currency || defaultCurrency).toUpperCase(),
       grossBillCents: gross,
       heldCents,
@@ -178,7 +199,7 @@ export function billRetentionCsvRows(rows: BillRetentionRow[]): Array<Array<stri
     r.billNumber,
     r.billDate,
     r.vendorName,
-    r.project,
+    r.jobs.length > 1 ? r.jobs.map(j => `${j.project}: ${j.heldCents}`).join('; ') : r.project,
     r.currency,
     r.grossBillCents,
     r.heldCents,

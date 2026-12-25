@@ -3637,5 +3637,13 @@
   "tracker:docs/TRACKER.md:HARD-14": "OPEN-3636",
   "github:1620:SF-10": "OPEN-3637",
   "docs/FOR_YOU.md:24 Dec — US use tax: is stock bought to resell? (#1672)": "OPEN-3638",
-  "GitHub #1697:The board is open. (This ticked line keeps the board itself out of the list of open work; do not add other boxes.)": "OPEN-3639"
+  "GitHub #1697:The board is open. (This ticked line keeps the board itself out of the list of open work; do not add other boxes.)": "OPEN-3639",
+  "GitHub #1659:(high) The group. Each company's reports plus what is taken out between them give the group's report, with the 70% share, for every month, in each currency. Fixed in #1688.": "OPEN-3640",
+  "github:1620:SF-11": "OPEN-3641",
+  "GitHub #1659:(high) Currencies. Rates that move, payments at another day's rate, month-end revaluation done twice and undone. Yen and dinar are exact, and every difference is in the exchange account. Fixed in #1685.": "OPEN-3642",
+  "tracker:docs/TRACKER.md:OR-5": "OPEN-3643",
+  "tracker:docs/TRACKER.md:OR-7": "OPEN-3644",
+  "tracker:docs/TRACKER.md:OR-6": "OPEN-3645",
+  "tracker:docs/TRACKER.md:OR-8": "OPEN-3646",
+  "GitHub #1659:(medium) A long run. A command that plays for as many minutes as asked, and a short play (under one minute) in the normal tests. Fixed in #1700.": "OPEN-3647"
 }

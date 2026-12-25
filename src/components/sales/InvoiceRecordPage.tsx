@@ -1,3 +1,4 @@
+import { directionOf } from '../../lib/i18n/uiLanguage';
 import { useShownRecord } from '../../hooks/useShownRecord';
 import React, { useMemo } from 'react';
 import { Download, Eye, Mail, Pencil, RotateCcw, Trash2, ExternalLink } from 'lucide-react';
@@ -271,7 +272,7 @@ export default function InvoiceRecordPage({
       backLabel={words('invoiceRecordPage.backInvoices')}
       onBack={onBack}
       focusKey={invoice.id}
-      dir={language === 'he' ? 'rtl' : 'ltr'}
+      dir={directionOf(language)}
       lang={language}
       title={invLabel}
       copyNumber={invoice.number}

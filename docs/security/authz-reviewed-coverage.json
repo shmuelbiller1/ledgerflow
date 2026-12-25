@@ -13906,7 +13906,7 @@
     },
     {
       "id": "command:src/server/commands/numbering.ts:numbering.update#1",
-      "fingerprint": "ad3acd4574ac7a8d23e3317a707a0b9a123c11e0531cc842781b6113c4c6b84b",
+      "fingerprint": "5a5393b5336f0d7ede0433064e38d19818f91745b9f87f078d58103811eae201",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14358,7 +14358,7 @@
     },
     {
       "id": "command:src/server/commands/periods.ts:period.balancesrebuild#1",
-      "fingerprint": "43e2bcfcbfba4efd6c0a97809174e9b59adc1b1d253ece0d63b5f662d9d942e4",
+      "fingerprint": "a02fd58da9ba7fd6b3c1231b1ac1b8187631cc11ace413d91b942dedb56fc208",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14387,7 +14387,7 @@
     },
     {
       "id": "command:src/server/commands/periods.ts:period.close#1",
-      "fingerprint": "43e2bcfcbfba4efd6c0a97809174e9b59adc1b1d253ece0d63b5f662d9d942e4",
+      "fingerprint": "a02fd58da9ba7fd6b3c1231b1ac1b8187631cc11ace413d91b942dedb56fc208",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14416,7 +14416,7 @@
     },
     {
       "id": "command:src/server/commands/periods.ts:period.closesteps#1",
-      "fingerprint": "43e2bcfcbfba4efd6c0a97809174e9b59adc1b1d253ece0d63b5f662d9d942e4",
+      "fingerprint": "a02fd58da9ba7fd6b3c1231b1ac1b8187631cc11ace413d91b942dedb56fc208",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14446,7 +14446,7 @@
     },
     {
       "id": "command:src/server/commands/periods.ts:period.depreciation#1",
-      "fingerprint": "43e2bcfcbfba4efd6c0a97809174e9b59adc1b1d253ece0d63b5f662d9d942e4",
+      "fingerprint": "a02fd58da9ba7fd6b3c1231b1ac1b8187631cc11ace413d91b942dedb56fc208",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14477,7 +14477,7 @@
     },
     {
       "id": "command:src/server/commands/periods.ts:period.fxrevaluation#1",
-      "fingerprint": "43e2bcfcbfba4efd6c0a97809174e9b59adc1b1d253ece0d63b5f662d9d942e4",
+      "fingerprint": "a02fd58da9ba7fd6b3c1231b1ac1b8187631cc11ace413d91b942dedb56fc208",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14507,7 +14507,7 @@
     },
     {
       "id": "command:src/server/commands/periods.ts:period.fxrevaluationundo#1",
-      "fingerprint": "43e2bcfcbfba4efd6c0a97809174e9b59adc1b1d253ece0d63b5f662d9d942e4",
+      "fingerprint": "a02fd58da9ba7fd6b3c1231b1ac1b8187631cc11ace413d91b942dedb56fc208",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14537,7 +14537,7 @@
     },
     {
       "id": "command:src/server/commands/periods.ts:period.relock#1",
-      "fingerprint": "43e2bcfcbfba4efd6c0a97809174e9b59adc1b1d253ece0d63b5f662d9d942e4",
+      "fingerprint": "a02fd58da9ba7fd6b3c1231b1ac1b8187631cc11ace413d91b942dedb56fc208",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14566,7 +14566,7 @@
     },
     {
       "id": "command:src/server/commands/periods.ts:period.reopen#1",
-      "fingerprint": "43e2bcfcbfba4efd6c0a97809174e9b59adc1b1d253ece0d63b5f662d9d942e4",
+      "fingerprint": "a02fd58da9ba7fd6b3c1231b1ac1b8187631cc11ace413d91b942dedb56fc208",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14595,7 +14595,7 @@
     },
     {
       "id": "command:src/server/commands/periods.ts:period.signoff#1",
-      "fingerprint": "43e2bcfcbfba4efd6c0a97809174e9b59adc1b1d253ece0d63b5f662d9d942e4",
+      "fingerprint": "a02fd58da9ba7fd6b3c1231b1ac1b8187631cc11ace413d91b942dedb56fc208",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14626,7 +14626,7 @@
     },
     {
       "id": "command:src/server/commands/periods.ts:period.unlock#1",
-      "fingerprint": "43e2bcfcbfba4efd6c0a97809174e9b59adc1b1d253ece0d63b5f662d9d942e4",
+      "fingerprint": "a02fd58da9ba7fd6b3c1231b1ac1b8187631cc11ace413d91b942dedb56fc208",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14655,7 +14655,7 @@
     },
     {
       "id": "command:src/server/commands/periods.ts:period.yearclose#1",
-      "fingerprint": "43e2bcfcbfba4efd6c0a97809174e9b59adc1b1d253ece0d63b5f662d9d942e4",
+      "fingerprint": "a02fd58da9ba7fd6b3c1231b1ac1b8187631cc11ace413d91b942dedb56fc208",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14812,7 +14812,7 @@
     },
     {
       "id": "command:src/server/commands/projects.ts:project.create#1",
-      "fingerprint": "b8cd55f8deb02aeff486b4475347185153ab0d2fd1edbe785508d81fda411a9f",
+      "fingerprint": "32725e9b0ae1f485d51446d5b6b591b521b5609308a220a1076e22bde7007b4a",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14837,13 +14837,13 @@
         "src/tests/audit-idempotency-body-limits.test.ts"
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:projects, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged.",
-      "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
-      "reviewedFingerprint": "b8cd55f8deb02aeff486b4475347185153ab0d2fd1edbe785508d81fda411a9f",
+      "reviewedAtRevision": "476b5fbac85eef14e902dfb914a92945060e31d6",
+      "reviewedFingerprint": "32725e9b0ae1f485d51446d5b6b591b521b5609308a220a1076e22bde7007b4a",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/projects.ts:project.delete#1",
-      "fingerprint": "b8cd55f8deb02aeff486b4475347185153ab0d2fd1edbe785508d81fda411a9f",
+      "fingerprint": "32725e9b0ae1f485d51446d5b6b591b521b5609308a220a1076e22bde7007b4a",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14868,13 +14868,13 @@
         "src/tests/audit-idempotency-body-limits.test.ts"
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:projects, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged.",
-      "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
-      "reviewedFingerprint": "b8cd55f8deb02aeff486b4475347185153ab0d2fd1edbe785508d81fda411a9f",
+      "reviewedAtRevision": "476b5fbac85eef14e902dfb914a92945060e31d6",
+      "reviewedFingerprint": "32725e9b0ae1f485d51446d5b6b591b521b5609308a220a1076e22bde7007b4a",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/projects.ts:project.restore#1",
-      "fingerprint": "b8cd55f8deb02aeff486b4475347185153ab0d2fd1edbe785508d81fda411a9f",
+      "fingerprint": "32725e9b0ae1f485d51446d5b6b591b521b5609308a220a1076e22bde7007b4a",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14899,8 +14899,8 @@
         "src/tests/audit-idempotency-body-limits.test.ts"
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:projects, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged.",
-      "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
-      "reviewedFingerprint": "b8cd55f8deb02aeff486b4475347185153ab0d2fd1edbe785508d81fda411a9f",
+      "reviewedAtRevision": "476b5fbac85eef14e902dfb914a92945060e31d6",
+      "reviewedFingerprint": "32725e9b0ae1f485d51446d5b6b591b521b5609308a220a1076e22bde7007b4a",
       "reviewedPolicy": "command-workspace"
     },
     {
@@ -16222,7 +16222,7 @@
     },
     {
       "id": "command:src/server/commands/userPreferences.ts:user.preferences#1",
-      "fingerprint": "97df8b398fc1fd87ff57fbc58269a9bcf9c8a577b81c76f8c96ece796d6e6115",
+      "fingerprint": "e5f89461f31893ff417245f10cf591c06df3c75538778430e596273702b8d071",
       "policy": "command-person",
       "details": {
         "roles": [
@@ -17566,7 +17566,7 @@
     },
     {
       "id": "command:src/server/commands/workspaceSettings.ts:workspace.modules#1",
-      "fingerprint": "d3fc395dace568eae1f4a7ba139838ac8b129a31bd75cd90e8c8f38d2310c881",
+      "fingerprint": "05a4f37ef254f0357fd1a55d03644f674924900889f28bd8d6ff474ccf05394d",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -17596,7 +17596,7 @@
     },
     {
       "id": "command:src/server/commands/workspaceSettings.ts:workspace.nextnumber#1",
-      "fingerprint": "d3fc395dace568eae1f4a7ba139838ac8b129a31bd75cd90e8c8f38d2310c881",
+      "fingerprint": "05a4f37ef254f0357fd1a55d03644f674924900889f28bd8d6ff474ccf05394d",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -17627,7 +17627,7 @@
     },
     {
       "id": "command:src/server/commands/workspaceSettings.ts:workspace.openingbalances#1",
-      "fingerprint": "d3fc395dace568eae1f4a7ba139838ac8b129a31bd75cd90e8c8f38d2310c881",
+      "fingerprint": "05a4f37ef254f0357fd1a55d03644f674924900889f28bd8d6ff474ccf05394d",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -17657,7 +17657,7 @@
     },
     {
       "id": "command:src/server/commands/workspaceSettings.ts:workspace.retention#1",
-      "fingerprint": "d3fc395dace568eae1f4a7ba139838ac8b129a31bd75cd90e8c8f38d2310c881",
+      "fingerprint": "05a4f37ef254f0357fd1a55d03644f674924900889f28bd8d6ff474ccf05394d",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -17686,7 +17686,7 @@
     },
     {
       "id": "command:src/server/commands/workspaceSettings.ts:workspace.setupcomplete#1",
-      "fingerprint": "d3fc395dace568eae1f4a7ba139838ac8b129a31bd75cd90e8c8f38d2310c881",
+      "fingerprint": "05a4f37ef254f0357fd1a55d03644f674924900889f28bd8d6ff474ccf05394d",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -17716,7 +17716,7 @@
     },
     {
       "id": "command:src/server/commands/workspaceSettings.ts:workspace.standardcosting#1",
-      "fingerprint": "d3fc395dace568eae1f4a7ba139838ac8b129a31bd75cd90e8c8f38d2310c881",
+      "fingerprint": "05a4f37ef254f0357fd1a55d03644f674924900889f28bd8d6ff474ccf05394d",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -25206,7 +25206,7 @@
     },
     {
       "id": "express-route:src/server/routes/registeredReportRoutes.ts:router.get '/registry/:reportId'#1",
-      "fingerprint": "ecfd1b70293c36966e54e9e6b31242368cd1acc9982f3121b3c585da71d87eb8",
+      "fingerprint": "f55b6baf8aaba87a712c4f5fecd551cefcf307290e945b22684eaad5f6fc6fdc",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",

@@ -8,7 +8,7 @@ import { saveWorkspaceSettings } from '../../../lib/workspaceSettingsSave';
 import { clearDirtyTracking, registerUnsavedWorkGuard } from '../../../lib/pwaUpdateManager';
 import {
   EMAIL_TEMPLATE_KEYS, MAX_BODY, MAX_SUBJECT, PLACEHOLDERS, TEMPLATE_LABELS,
-  TEMPLATE_LANGUAGES, TEMPLATE_LANGUAGE_LABELS, defaultTemplateForLanguage,
+  TEMPLATE_LANGUAGE_CHOICES, TEMPLATE_LANGUAGE_LABELS, defaultTemplateForLanguage,
   renderEmail, resolveTemplate, unknownPlaceholders } from '../../../lib/emailTemplates';
 import type { EmailTemplateKey, EmailTemplates, TemplateLanguage } from '../../../lib/emailTemplates';
 import { normalizeReminderSettings } from '../../../lib/reminders';
@@ -17,6 +17,8 @@ import { DEFAULT_BILL_LIMIT_CENTS } from '../../../lib/billApproval';
 import { getCurrencyDivisor, parseAmountToCents } from '../../../lib/moneyFormat';
 import { formatCurrency } from '../../../lib/utils';
 import { settingsWords } from '../../../locales/areas/settings';
+import { BASE_LANGUAGE } from '../../../locales/config';
+import { directionOf } from '../../../lib/i18n/uiLanguage';
 import { useArea } from '../../../locales/useArea';
 
 /**
@@ -151,7 +153,7 @@ function EmailSettingsContent({ scopeVersion }: { scopeVersion: React.RefObject<
   };
 
   const editTemplate = (field: 'subject' | 'body', value: string) => setDrafts(d => {
-    if (lang === 'en') {
+    if (lang === BASE_LANGUAGE) {
       return { ...d, [key]: { ...(d[key] || {}), [field]: value } };
     }
     const existingLang = d.byLanguage?.[lang] || {};
@@ -165,7 +167,7 @@ function EmailSettingsContent({ scopeVersion }: { scopeVersion: React.RefObject<
   });
 
   const resetTemplate = () => setDrafts(d => {
-    if (lang === 'en') {
+    if (lang === BASE_LANGUAGE) {
       const next: EmailTemplates = { ...d };
       delete next[key];
       if (next.byLanguage?.en?.[key]) {
@@ -219,7 +221,7 @@ function EmailSettingsContent({ scopeVersion }: { scopeVersion: React.RefObject<
   };
 
   const langDefault = defaultTemplateForLanguage(key, lang);
-  const rawDraftValue = lang === 'en' ? drafts[key] : drafts.byLanguage?.[lang]?.[key];
+  const rawDraftValue = lang === BASE_LANGUAGE ? drafts[key] : drafts.byLanguage?.[lang]?.[key];
 
   return (
     <div className="space-y-8">
@@ -233,7 +235,7 @@ function EmailSettingsContent({ scopeVersion }: { scopeVersion: React.RefObject<
             </div>
           </div>
           <div className="flex items-center gap-1.5" role="group" aria-label={t('emailSettings.templateLanguage')}>
-            {TEMPLATE_LANGUAGES.map(code => (
+            {TEMPLATE_LANGUAGE_CHOICES.map(code => (
               <button
                 key={code}
                 type="button"
@@ -260,13 +262,13 @@ function EmailSettingsContent({ scopeVersion }: { scopeVersion: React.RefObject<
           <div className="space-y-3">
             <div>
               <label htmlFor={`${formId}-tpl-subject`} className="block text-xs font-semibold text-[var(--text)] mb-1">{t('emailSettings.subject', { templateLanguageLabels: TEMPLATE_LANGUAGE_LABELS[lang] })}</label>
-              <input id={`${formId}-tpl-subject`} dir={lang === 'he' ? 'rtl' : 'ltr'} maxLength={MAX_SUBJECT} disabled={!canEdit}
+              <input id={`${formId}-tpl-subject`} dir={directionOf(lang)} maxLength={MAX_SUBJECT} disabled={!canEdit}
                 value={rawDraftValue?.subject ?? langDefault.subject}
                 onChange={e => editTemplate('subject', e.target.value)} className={['input-field', inputClass].filter(Boolean).join(' ')} />
             </div>
             <div>
               <label htmlFor={`${formId}-tpl-body`} className="block text-xs font-semibold text-[var(--text)] mb-1">{t('emailSettings.text', { templateLanguageLabels: TEMPLATE_LANGUAGE_LABELS[lang] })}</label>
-              <textarea id={`${formId}-tpl-body`} dir={lang === 'he' ? 'rtl' : 'ltr'} rows={12} maxLength={MAX_BODY} disabled={!canEdit}
+              <textarea id={`${formId}-tpl-body`} dir={directionOf(lang)} rows={12} maxLength={MAX_BODY} disabled={!canEdit}
                 value={rawDraftValue?.body ?? langDefault.body}
                 onChange={e => editTemplate('body', e.target.value)} className={`input-field ${inputClass} font-mono text-xs`} />
             </div>

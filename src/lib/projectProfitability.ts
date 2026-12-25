@@ -1,13 +1,11 @@
 /**
  * A-13 + A-178 (CB-08) profitability by project, with budget vs actual cost comparison.
  *
- * Revenue: issued invoice lines labelled with a Project (their line labels, BF-09), in the base
- * currency. Cost of those lines: the cost of goods sold posted for each line
- * (`postedCogsByInvoiceLine`), or quantity × unit cost while none is posted (the same rule as
- * Sales by Item). Plus the expenses and cost-of-sales entries in the period that carry a Project
- * label (a bill's expense lines, a journal line): debit minus credit on expense and cost accounts,
- * so a reversal nets out. Entries made from invoices (`cogsForInvoiceId`) are not counted twice.
- * Unlabelled amounts are one "Unassigned" row.
+ * Revenue and cost are the posted entries of the period (`resultShares`, the same reading as the profit and loss by
+ * project): what was invoiced, less credit notes, without the tax inside a price, plus income posted by an entry; and
+ * every cost of sales and expense line, less what was taken back. An invoice that is not in the books yet still counts,
+ * from its own lines without their tax, and an item sold with no cost posted counts at quantity × unit cost, marked as
+ * an estimate. Unlabelled amounts are one "Unassigned" row.
  *
  * Budget vs actual (A-178): when `projects` are provided, active/completed project records carrying
  * a positive `budgetCents` (whole minor units in the base currency) attach `budgetCents`,
@@ -17,13 +15,11 @@
  * never have a budget invented (`null`). Whole cents; read-only; posts nothing.
  */
 import type { ChartAccount, DimensionNode, Invoice, Transaction } from '../types';
-import { isPostable, isTransactionInDateRange, lineAmount } from './txFilters';
-import { resolveAccountRole } from './accountUtils';
+import { isPostable, isTransactionInDateRange } from './txFilters';
 import { resolveDimensionLabel } from './dimensionUtils';
-import { lineLabelShares } from './labelShares';
+import { resultShares } from './projectResults';
 import { INVOICE_IS_ISSUED } from '../server/reports/computeReports';
-import { postedCogsByInvoiceLine } from '../server/reports/itemReports';
-import { toBaseCents } from '../server/reports/partyReports';
+import { invoiceLineNets, postedCogsByInvoiceLine } from '../server/reports/itemReports';
 import { isOpeningBalanceDocument } from './partyOpeningBalance';
 
 export const UNASSIGNED_PROJECT = 'Unassigned';
@@ -135,36 +131,46 @@ export function computeProjectProfitability(input: ProjectProfitabilityInput): P
     return r;
   };
 
-  for (const inv of invoices) {
-    if (!INVOICE_IS_ISSUED.has(inv.status) || isOpeningBalanceDocument(inv) || !inRange(inv.date, startDate, endDate)) continue;
-    for (const line of inv.items || []) {
-      const project = line.dimensions?.project?.trim() || UNASSIGNED_PROJECT;
-      const r = rowFor(project);
-      r.revenueCents += toBaseCents(line.amountCents || 0, inv.exchangeRate, inv.currency, baseCurrency);
-      const cost = posted.get(`${inv.id}/${line.id}`);
-      if (cost !== undefined) {
-        r.invoiceCostCents += cost;
-      } else if (line.itemId) {
-        const quantity = Number.isFinite(line.quantity) ? line.quantity : 0;
-        const unitCost = line.unitCostCents ?? itemCost.get(line.itemId) ?? 0;
-        r.invoiceCostCents += Math.round(quantity * unitCost);
-        if (quantity !== 0 && unitCost !== 0) r.costIsEstimate = true;
-      }
+  const accountById = new Map(accounts.map(a => [a.id, a]));
+  const lineProject = new Map(invoices.flatMap(inv => (inv.items || []).map(l => [`${inv.id}/${l.id}`, l.dimensions?.project?.trim()] as const)));
+  /** the project of the invoice line a cost entry was made for, for one that kept no label of its own */
+  const entryById = new Map(transactions.map(t => [t.id, t]));
+  const soldFor = (tx: Transaction) => {
+    // what takes such an entry back takes it from the same project
+    const made = entryById.get(String(tx.metadata?.reversesTxId ?? '')) ?? tx;
+    return lineProject.get(`${made.metadata?.cogsForInvoiceId}/${made.metadata?.cogsForLineId}`);
+  };
+
+  const invoicesInTheBooks = new Set<string>();
+  for (const tx of transactions) {
+    if (!isPostable(tx)) continue;
+    const meta = tx.metadata;
+    if (meta?.type === 'invoice-accrual' && typeof meta.invoiceId === 'string') invoicesInTheBooks.add(meta.invoiceId);
+    if (!isTransactionInDateRange(tx, startDate, endDate)) continue;
+    const ofInvoice = typeof (entryById.get(String(meta?.reversesTxId ?? '')) ?? tx).metadata?.cogsForInvoiceId === 'string';
+    for (const share of resultShares(tx, accountById, baseCurrency)) {
+      const r = rowFor(share.value === UNASSIGNED_PROJECT && ofInvoice ? soldFor(tx) || share.value : share.value);
+      if (share.kind === 'income') r.revenueCents += share.cents;
+      else if (ofInvoice) r.invoiceCostCents += share.cents;
+      else r.expenseCents += share.cents;
     }
   }
 
-  const accountById = new Map(accounts.map(a => [a.id, a]));
-  for (const tx of transactions) {
-    if (!isPostable(tx) || !isTransactionInDateRange(tx, startDate, endDate)) continue;
-    if (typeof tx.metadata?.cogsForInvoiceId === 'string') continue;
-    for (const line of tx.lines || []) {
-      const role = resolveAccountRole(accountById.get(line.accountId));
-      if (role !== 'expense' && role !== 'cogs') continue;
-      // ARCH-6: a cost line split across projects counts its share in each (lineLabelShares)
-      for (const share of lineLabelShares(line, tx, 'project', baseCurrency)) {
-        rowFor(share.value || UNASSIGNED_PROJECT).expenseCents += lineAmount(share.line, tx, baseCurrency);
-      }
-    }
+  for (const inv of invoices) {
+    if (!INVOICE_IS_ISSUED.has(inv.status) || isOpeningBalanceDocument(inv) || !inRange(inv.date, startDate, endDate)) continue;
+    const inTheBooks = invoicesInTheBooks.has(inv.id);
+    const net = inTheBooks ? null : invoiceLineNets(inv, baseCurrency);
+    // made from an order and posted without a cost: the goods' cost is booked by their delivery, not a second time here
+    const byDelivery = inTheBooks && Boolean(inv.metadata?.convertedFromEstimateId);
+    (inv.items || []).forEach((line, i) => {
+      const r = rowFor(line.dimensions?.project?.trim() || UNASSIGNED_PROJECT);
+      if (net) r.revenueCents += net[i];
+      if (!line.itemId || byDelivery || posted.has(`${inv.id}/${line.id}`)) return;
+      const quantity = Number.isFinite(line.quantity) ? line.quantity : 0;
+      const unitCost = line.unitCostCents ?? itemCost.get(line.itemId) ?? 0;
+      r.invoiceCostCents += Math.round(quantity * unitCost);
+      if (quantity !== 0 && unitCost !== 0) r.costIsEstimate = true;
+    });
   }
 
   return Array.from(rows.values()).map((r): ProjectProfitabilityRow => {

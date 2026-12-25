@@ -1,4 +1,5 @@
 import { optionalBool, z } from './validation';
+import { LANGUAGES } from '../locales/config';
 import {
   BRANDED_DOCUMENTS,
   DEFAULT_BRAND_COLOR,
@@ -34,7 +35,7 @@ export const BrandingSchema = z.object({
   /** Print a QR code to the invoice's payment page (default on). */
   showPaymentQr: optionalBool,
   /** P-11: the language of the printed words on documents (a customer can have their own; src/lib/documentLanguage.ts) */
-  language: z.enum(['en', 'he']).optional(),
+  language: z.enum(LANGUAGES).optional(),
   /** Y-11: the page's look: classic (the default), a bold coloured band across the top, or minimal (no coloured fills) */
   style: z.enum(['classic', 'bold', 'minimal']).optional(),
   /** Y-11: leave out the quantity column (a service business billing amounts) */

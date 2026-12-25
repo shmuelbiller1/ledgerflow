@@ -215,6 +215,19 @@ describe('AF-001: Plaid sync stores its rows before the cursor moves', { skip: !
     assert.equal((await bank(bankId)).syncCursor, 'c5');
   });
 
+  test('a correction to another currency takes the line off the bank account of the old one (#1671 BUG-19)', async () => {
+    const { storePlaidSync, plaidRowsAsBankLines } = await import('../server/services/plaidIngest');
+    const row = { account_id: 'plaid-chk', transaction_id: 'tx-money', date: '2026-10-28', name: 'Fee', amount: 4, iso_currency_code: 'USD' };
+    const lines = (...rows: unknown[]) => plaidRowsAsBankLines(rows, { id: bankId, workspaceCurrency: 'USD', accountId: 'acc-usd' }, ws, 'plaid-chk');
+    const store = (input: object) => storePlaidSync(db, { workspaceId: ws, uid: 'owner-1', bankRef: { id: bankId }, lines: [], bankUpdate: { syncCursor: 'currency' }, ...input });
+    const saved = async () => (await db.collection('bankLines').where('workspaceId', '==', ws).where('importIdentity', '==', 'plaid:tx-money').get()).docs[0].data();
+    await store({ lines: lines(row) });
+    await store({ modified: lines({ ...row, amount: 5 }) });
+    assert.deepEqual([(await saved()).amountCents, (await saved()).accountId], [-500, 'acc-usd']);
+    await store({ modified: lines({ ...row, amount: 5, iso_currency_code: 'EUR' }) });
+    assert.deepEqual([(await saved()).currency, (await saved()).accountId], ['EUR', null]);
+  });
+
   test('a long first history is stored in bounded chunks; the cursor still moves only with the last one (Codex on #439)', async () => {
     const { storePlaidSync, plaidRowsAsBankLines, PLAID_STORE_CHUNK } = await import('../server/services/plaidIngest');
     const rows = Array.from({ length: PLAID_STORE_CHUNK + 20 }, (_, i) => ({ account_id: 'plaid-chk', transaction_id: `bulk-${i}`, date: '2026-09-01', name: `Row ${i}`, amount: 1 }));

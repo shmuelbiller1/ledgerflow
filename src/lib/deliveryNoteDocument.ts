@@ -10,9 +10,11 @@
  * AI #1); they should draw this structure rather than read the order again.
  */
 import { deliveryNoteRows } from '../locales/both/delivery-note';
+import { BASE_LANGUAGE, isLanguage, type Language } from '../locales/config';
 import type { Delivery } from './deliveries';
+import { directionOf } from './i18n/uiLanguage';
 
-export type DeliveryNoteLanguage = 'en' | 'he';
+export type DeliveryNoteLanguage = Language;
 
 export type DeliveryNoteLabels = Record<'title' | 'number' | 'date' | 'customer' | 'order' | 'customerReference' | 'item' | 'quantity' | 'unitPrice' | 'amount' | 'total' | 'receivedBy' | 'receivedDate' | 'noPrices' | 'serials' | 'lot', string>;
 
@@ -52,6 +54,24 @@ export const DELIVERY_NOTE_LABELS: Record<DeliveryNoteLanguage, DeliveryNoteLabe
     noPrices: deliveryNoteRows['deliveryNoteDocument.noPrices'].he,
     serials: deliveryNoteRows['deliveryNoteDocument.serials'].he,
     lot: deliveryNoteRows['deliveryNoteDocument.lot'].he,
+  },
+  es: {
+    title: deliveryNoteRows['deliveryNoteDocument.title'].es,
+    number: deliveryNoteRows['deliveryNoteDocument.number'].es,
+    date: deliveryNoteRows['deliveryNoteDocument.date'].es,
+    customer: deliveryNoteRows['deliveryNoteDocument.customer'].es,
+    order: deliveryNoteRows['deliveryNoteDocument.order'].es,
+    customerReference: deliveryNoteRows['deliveryNoteDocument.customerReference'].es,
+    item: deliveryNoteRows['deliveryNoteDocument.item'].es,
+    quantity: deliveryNoteRows['deliveryNoteDocument.quantity'].es,
+    unitPrice: deliveryNoteRows['deliveryNoteDocument.unitPrice'].es,
+    amount: deliveryNoteRows['deliveryNoteDocument.amount'].es,
+    total: deliveryNoteRows['deliveryNoteDocument.total'].es,
+    receivedBy: deliveryNoteRows['deliveryNoteDocument.receivedBy'].es,
+    receivedDate: deliveryNoteRows['deliveryNoteDocument.receivedDate'].es,
+    noPrices: deliveryNoteRows['deliveryNoteDocument.noPrices'].es,
+    serials: deliveryNoteRows['deliveryNoteDocument.serials'].es,
+    lot: deliveryNoteRows['deliveryNoteDocument.lot'].es,
   },
 };
 
@@ -153,7 +173,7 @@ export function buildDeliveryNote(input: DeliveryNoteInput): DeliveryNoteDocumen
     .filter(l => Number.isInteger(l.position) && l.position >= 0 && l.position < (order.lines || []).length && l.quantity > 0)
     .sort((a, b) => a.position - b.position);
   if (!lines.length) return null;
-  const language: DeliveryNoteLanguage = input.language === 'he' ? 'he' : 'en';
+  const language: DeliveryNoteLanguage = isLanguage(input.language) ? input.language : BASE_LANGUAGE;
   const showPrices = input.showPrices === true;
   const rows: DeliveryNoteRow[] = lines.map((l, index) => {
     const source = order.lines[l.position] || {};
@@ -180,7 +200,7 @@ export function buildDeliveryNote(input: DeliveryNoteInput): DeliveryNoteDocumen
   const labels = DELIVERY_NOTE_LABELS[language];
   return {
     language,
-    direction: language === 'he' ? 'rtl' : 'ltr',
+    direction: directionOf(language),
     labels,
     number: clean(input.number, 20),
     date: clean(delivery.date, 10),

@@ -1,5 +1,5 @@
 import { BRAND_NAME } from '../config/brand';
-import type { Language } from '../locales/config';
+import { BASE_LANGUAGE, isRtl, isLanguage, type Language } from '../locales/config';
 import { emailsWords } from '../locales/both/emails';
 import { csvMoneyForBook, toCsv } from './csvExport';
 import type { ReportPeriod } from './scheduledReports';
@@ -81,11 +81,12 @@ export function reportEmailHtml(table: ReportTable | ReportTable[], meta: Report
   const said = t(tables.length > 1 ? 'reportEmail.footerSeveral' : 'reportEmail.footerOne', { product: BRAND_NAME });
   const footer = `<p style="font-family:sans-serif;color:#888;font-size:12px">${said}</p>`;
   const html = tables.map(one => reportSection(one, meta)).join('<hr style="border:none;border-top:1px solid #ddd;margin:24px 0">') + footer;
-  return meta.language === 'he' ? `<div dir="rtl" lang="he">${html}</div>` : html;
+  const language = isLanguage(meta.language) ? meta.language : BASE_LANGUAGE;
+  return isRtl(language) ? `<div dir="rtl" lang="${language}">${html}</div>` : html;
 }
 
 function reportSection(table: ReportTable, meta: ReportEmailMeta): string {
-  const [start, end] = meta.language === 'he' ? ['right', 'left'] : ['left', 'right'];
+  const [start, end] = isRtl(isLanguage(meta.language) ? meta.language : BASE_LANGUAGE) ? ['right', 'left'] : ['left', 'right'];
   const cell = (v: string | number, i: number) => `<td style="padding:4px 10px;${i > 0 ? `text-align:${end};` : ''}">${typeof v === 'number' ? escape(meta.format(v)) : escape(v)}</td>`;
   const body = table.rows.map(r => `<tr${r.strong ? ' style="font-weight:bold;border-top:1px solid #ddd"' : ''}>${r.cells.map((v, i) => cell(v, i)).join('')}</tr>`).join('');
   return `<h2 style="font-family:sans-serif">${escape(table.title)}</h2>`

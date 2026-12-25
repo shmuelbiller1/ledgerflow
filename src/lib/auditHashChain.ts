@@ -1,4 +1,5 @@
 import { shellWords } from '../locales/areas/shell-words';
+import type { Language } from '../locales/config';
 import type { Transaction } from '../types';
 import { isPostable, lineAmount } from './txFilters';
 
@@ -335,7 +336,7 @@ export interface AuditChainSummary {
  * The result in words. `language` is for a document that is written in one language whatever the reader's is (the
  * lender package); a screen leaves it out.
  */
-export function describeAuditChain(verification: AuditChainVerification, scope: AuditChainScope, language?: 'en' | 'he'): AuditChainSummary {
+export function describeAuditChain(verification: AuditChainVerification, scope: AuditChainScope, language?: Language): AuditChainSummary {
   const t: typeof shellWords.t = (id, values) => shellWords.t(id, values, language);
   const all = scope === 'all-records';
   const limits = t('auditHashChain.limits');

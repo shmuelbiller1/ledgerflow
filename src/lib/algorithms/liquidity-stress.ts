@@ -54,7 +54,7 @@ export const LIQUIDITY_STRESS_ALGO: AlgorithmDefinition = {
           if (acc) {
              const catLower = (acc.category || '').toLowerCase();
              if (acc.type === 'expense' || acc.type === 'cost_of_goods' || catLower === 'cogs' || catLower === 'expense' || catLower === 'direct costs') {
-                totalOutflow += Math.abs(lineAmount(l, t, ctx.reportingCurrency));
+                totalOutflow += lineAmount(l, t, ctx.reportingCurrency);
              }
           }
        });

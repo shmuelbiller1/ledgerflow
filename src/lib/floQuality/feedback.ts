@@ -8,7 +8,8 @@
  * policy can restrict it) cannot tick the content boxes — the server re-checks this, never the browser.
  */
 import { floQualitySharedRows, floQualityShared } from '../../locales/both/flo-quality-shared';
-import { RETENTION_NOTICE } from './retention';
+import { localized, type Language } from '../../locales/config';
+import { retentionNotice } from './retention';
 import { appShared } from '../../locales/areas/app-shared';
 
 export type FloFeedbackRating = 'up' | 'down';
@@ -130,7 +131,7 @@ export interface FeedbackPreview {
  * route produces it before the dialog shows the preview), so the person sees the placeholders exactly.
  */
 export function feedbackPreview(input: {
-  language: 'en' | 'he';
+  language: Language;
   share: ShareOptions;
   decision: SharingDecision;
   rating: FloFeedbackRating;
@@ -138,7 +139,7 @@ export function feedbackPreview(input: {
   hasNote: boolean;
   cleaned?: { questionAndAnswer?: string; previousMessages?: string; selectedAccountingDetails?: string; diagnostics?: string };
 }): FeedbackPreview {
-  const t = RETENTION_NOTICE[input.language];
+  const t = retentionNotice(input.language);
   const share = effectiveShareOptions(input.share, input.decision);
   const items: PreviewItem[] = [
     { label: floQualityShared.t('feedback.yourRating', undefined, input.language), detail: input.rating === 'up' ? '👍' : '👎', included: true },
@@ -148,7 +149,7 @@ export function feedbackPreview(input: {
       label: floQualityShared.t('feedback.whatWentWrong', undefined, input.language),
       detail: input.categories.map(id => {
         const category = FEEDBACK_CATEGORIES.find(c => c.id === id);
-        return category ? (input.language === 'he' ? category.he : category.label) : id;
+        return category ? localized({ en: category.label, he: category.he }, input.language) : id;
       }).join(', '),
       included: true,
     });
@@ -252,7 +253,7 @@ export function feedbackReference(ticketId: string): string {
 }
 
 /** The text the dialog shows next to the checkboxes, so a restricted role understands why. */
-export function sharingExplanation(decision: SharingDecision, language: 'en' | 'he'): string {
+export function sharingExplanation(decision: SharingDecision, language: Language): string {
   if (decision.allowed) {
     return floQualityShared.t('feedback.youChooseWhatShareAnything', undefined, language);
   }

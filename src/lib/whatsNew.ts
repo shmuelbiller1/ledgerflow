@@ -6,13 +6,16 @@
 import list from '../content/whats-new.json';
 import { CHANGELOG_TAGS, type ChangelogTag } from './changelogTags';
 import { appHelpWords } from '../locales/areas/app-help';
+import { LANGUAGES, type Language } from '../locales/config';
 
 export interface WhatsNewCopy { title: string; items: readonly string[] }
+type WhatsNewCopies = { en: WhatsNewCopy; he: WhatsNewCopy } & Partial<Record<Language, WhatsNewCopy>>;
 /** `tags` names the Help topic of each item, in item order, so the release files under Help's topic filter too */
-export interface WhatsNewRelease { id: string; date: string; tags: readonly ChangelogTag[]; en: WhatsNewCopy; he: WhatsNewCopy }
+export interface WhatsNewRelease { id: string; date: string; tags: readonly ChangelogTag[]; en: WhatsNewCopy; he: WhatsNewCopy; [language: string]: unknown }
 
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
 const HEBREW = /[\u0590-\u05FF]/;
+const LANGUAGE_NAMES: Record<Language, string> = { en: 'English', he: 'Hebrew', es: 'Spanish' };
 
 /** A real calendar day: 2026-02-30 has the right shape but is not a date (JavaScript would read it as March 2). */
 function isCalendarDay(value: string): boolean {
@@ -37,15 +40,20 @@ export function whatsNewProblems(releases: ReadonlyArray<Partial<WhatsNewRelease
       if (previous && release.date > previous) problems.push(`${where}: newer than the release above it (newest first)`);
       previous = release.date;
     }
-    for (const language of ['en', 'he'] as const) {
-      const copy = release?.[language];
+    for (const language of LANGUAGES) {
+      const copy = (release as Partial<WhatsNewCopies> | undefined)?.[language] as WhatsNewCopy | undefined;
       if (!copy?.title?.trim()) problems.push(`${where}: no ${language} title`);
       if (!Array.isArray(copy?.items) || copy.items.length === 0) problems.push(`${where}: no ${language} items`);
       else if (copy.items.some(item => typeof item !== 'string' || !item.trim())) problems.push(`${where}: an empty ${language} item`);
     }
     const en = release?.en?.items?.length ?? 0;
-    const he = release?.he?.items?.length ?? 0;
-    if (en !== he) problems.push(`${where}: ${en} English items but ${he} Hebrew`);
+    for (const language of LANGUAGES) {
+      if (language === 'en') continue;
+      const copy = (release as Partial<WhatsNewCopies> | undefined)?.[language] as WhatsNewCopy | undefined;
+      if (!copy) continue;
+      const count = copy.items?.length ?? 0;
+      if (count !== en) problems.push(`${where}: ${en} English items but ${count} ${LANGUAGE_NAMES[language]}`);
+    }
     const tags = release?.tags;
     if (!Array.isArray(tags) || tags.length !== en) problems.push(`${where}: needs one Help topic (tags) per item`);
     else if (tags.some(tag => !CHANGELOG_TAGS.includes(tag))) problems.push(`${where}: a tag is not one of ${CHANGELOG_TAGS.join(', ')}`);

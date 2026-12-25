@@ -19,7 +19,10 @@ export function partText(
   values?: Readonly<Record<string, string | number>>,
 ): string {
   const entry = part.byKey.get(key);
-  const chosen = entry ? (language === 'he' && entry.he.trim() ? entry.he : entry.en) : fallback;
+  const inLanguage = entry ? ((entry as unknown as Record<string, string>)[language]) : undefined;
+  const chosen = entry
+    ? (typeof inLanguage === 'string' && inLanguage.trim() ? inLanguage : entry.en)
+    : fallback;
   return values ? fillOnboarding(chosen, values) : chosen;
 }
 

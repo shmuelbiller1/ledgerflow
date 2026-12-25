@@ -14,6 +14,7 @@
  *    from tests, prompts, tools and routing; changing this needs a separate owner decision.
  */
 import { floQualitySharedRows } from '../../locales/both/flo-quality-shared';
+import { LANGUAGES, type Language } from '../../locales/config';
 import type { FloDiagnosticsLevel } from './types';
 
 export const FLO_RETENTION = {
@@ -114,19 +115,25 @@ export const FLO_TRAINING_POLICY = {
 } as const;
 
 /** What the customer is told, in the reader's language, before a report is sent. */
-export const RETENTION_NOTICE = {
-  en: {
-    metadata: floQualitySharedRows['retention.metadata'].en,
-    cleaned: floQualitySharedRows['retention.cleaned'].en,
-    support: floQualitySharedRows['retention.support'].en,
-    never: floQualitySharedRows['retention.never'].en,
-    training: floQualitySharedRows['retention.training'].en,
-  },
-  he: {
-    metadata: floQualitySharedRows['retention.metadata'].he,
-    cleaned: floQualitySharedRows['retention.cleaned'].he,
-    support: floQualitySharedRows['retention.support'].he,
-    never: floQualitySharedRows['retention.never'].he,
-    training: floQualitySharedRows['retention.training'].he,
-  },
-} as const;
+export interface RetentionNoticeText {
+  metadata: string;
+  cleaned: string;
+  support: string;
+  never: string;
+  training: string;
+}
+
+/** The five sentences of the retention notice in one language (blank column falls back to English). */
+export function retentionNotice(language: Language): RetentionNoticeText {
+  return {
+    metadata: floQualitySharedRows['retention.metadata'][language],
+    cleaned: floQualitySharedRows['retention.cleaned'][language],
+    support: floQualitySharedRows['retention.support'][language],
+    never: floQualitySharedRows['retention.never'][language],
+    training: floQualitySharedRows['retention.training'][language],
+  };
+}
+
+export const RETENTION_NOTICE: Readonly<Record<Language, RetentionNoticeText>> = Object.fromEntries(
+  LANGUAGES.map(language => [language, retentionNotice(language)]),
+) as Record<Language, RetentionNoticeText>;

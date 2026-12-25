@@ -14,12 +14,13 @@ import { setComponentWorkspace } from './helpers/componentFixtures';
 function Harness() {
   const model = useTransactionColumnLayout();
   const layout = { mobile: false, tablet: false, compact: false };
-  const natural = gridTracks(layout, model.hiddenColumns).map(([id]) => id);
+  const natural = gridTracks(layout, model.hiddenColumns, model.layout.own).map(([id]) => id);
   const order = orderedGridTracks(layout, model.hiddenColumns, model.layout).map(([id]) => id);
   return <>
     <TransactionColumnLayoutControls layout={model.layout} setWidth={model.setColumnWidth} move={model.moveColumn} reset={model.resetColumnLayout} />
     <TransactionColumnGrid data-testid="columns" naturalOrder={natural} order={order} style={{ display: 'grid', gridTemplateColumns: gridTemplate(layout, model.hiddenColumns, model.layout) }}>{natural.map(id => <div key={id}>{id}</div>)}</TransactionColumnGrid>
     <button onClick={() => model.toggleColumnVisibility('project')}>Toggle project</button>
+    <button onClick={() => model.toggleColumnVisibility('own:truck')}>Toggle truck</button>
   </>;
 }
 beforeEach(() => { localStorage.clear(); setComponentWorkspace(); });
@@ -68,4 +69,29 @@ test('invalid preferences are sanitized, boundaries stay pinned and mobile order
   localStorage.setItem('lf_tx_layout_test-user', '{');
   const view = render(<Harness />);
   assert.ok(view.getByTestId('columns'));
+});
+
+test('an own field of entries is a column of the journal, keeps its place per set of books and can be switched off', () => {
+  const field = (key: string, label: string, entityType = 'journal') => ({ id: key, entityType, key, label, type: 'text' });
+  const books = (customFields: unknown[]) => {
+    const now = useAuthStore.getState().getCurrentWorkspace()!;
+    act(() => useAuthStore.setState({ workspaces: [{ ...now, customFields } as never] }));
+  };
+  books([field('truck', 'Truck'), field('po', 'Order number', 'invoice')]);
+  const view = render(<Harness />);
+  const columns = () => Array.from(view.getByTestId('columns').children).map(cell => cell.getAttribute('data-column'));
+  assert.deepEqual(columns().slice(6, 9), ['location', 'own:truck', 'amount'], 'before the amount; a field of invoices is not here');
+  fireEvent.click(view.getByRole('button', { name: 'Move Truck left' }));
+  assert.deepEqual(columns().slice(5, 9), ['class', 'own:truck', 'location', 'amount']);
+  const width = view.getByRole('spinbutton', { name: 'Truck width in pixels' });
+  fireEvent.change(width, { target: { value: '160' } }); fireEvent.blur(width);
+
+  books([]);
+  assert.equal(columns().length, 11, 'other books do not have the column');
+  fireEvent.click(view.getByRole('button', { name: 'Move Date right' }));
+  books([field('truck', 'Truck')]);
+  assert.deepEqual(columns().slice(1, 9), ['description', 'date', 'category', 'project', 'class', 'own:truck', 'location', 'amount'], 'and it is back in its place');
+  assert.ok(view.getByTestId('columns').style.gridTemplateColumns.includes('160px'));
+  fireEvent.click(view.getByText('Toggle truck'));
+  assert.ok(!columns().includes('own:truck'));
 });

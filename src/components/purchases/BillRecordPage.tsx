@@ -1,3 +1,4 @@
+import { directionOf } from '../../lib/i18n/uiLanguage';
 import { useShownRecord } from '../../hooks/useShownRecord';
 import React, { useMemo } from 'react';
 import { Eye, ExternalLink, Pencil, Trash2 } from 'lucide-react';
@@ -259,7 +260,7 @@ export default function BillRecordPage({
 
   return (
     <RecordPage backLabel={t('billRecordPage.backBills')} onBack={onBack} focusKey={bill.id}
-      dir={language === 'he' ? 'rtl' : 'ltr'} lang={language}
+      dir={directionOf(language)} lang={language}
       title={label}
       copyNumber={bill.number}
       subtitle={<>{bill.vendorName || vendor?.name || t('billModal.vendor')}{bill.date && <> {t('billRecordPage.entered2', { date: formatDate(bill.date) })}</>}</>}

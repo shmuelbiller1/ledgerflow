@@ -96,7 +96,7 @@ async function look(ctx: Pick<CommandContext, 'workspaceId' | 'actor'>, workspac
 
 /** What is still owed on one document, as the unpaid invoice or bill the new books start with. Its labels follow its lines. */
 function openDocument(old: Record<string, unknown>, item: MoveDocument, party: { id: string; name: string }, equity: ChartAccount): Record<string, unknown> {
-  const date = String(old.date || '').slice(0, 10);
+  const date = String(old.date || old.issueDate || '').slice(0, 10);
   const detail = { number: String(old.number || ''), dueDate: String(old.dueDate || date).slice(0, 10) };
   const base = item.side === 'customer'
     ? openingBalanceDocument('customer', party, equity, item.openCents, date, item.currency, detail)

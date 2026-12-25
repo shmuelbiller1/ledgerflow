@@ -12,8 +12,9 @@
  */
 import { moneyText, type MoneyDisplaySettings } from './moneyFormat';
 import { reportWords } from '../locales/areas/report-words';
+import { isLanguage, languageOfLocale, localeOf, type Language } from '../locales/config';
 
-export const REPORT_LOCALES = ['en-US', 'en-GB', 'he-IL'] as const;
+export const REPORT_LOCALES = ['en-US', 'en-GB', 'he-IL', 'es-ES'] as const;
 export type ReportLocale = (typeof REPORT_LOCALES)[number];
 
 export interface ReportLocaleInput {
@@ -40,7 +41,7 @@ export function resolveReportLocale(input: ReportLocaleInput = {}): string {
   const saved = canonical(input.moneyDisplayLocale);
   if (saved === 'he' || saved === 'he-IL') return 'he-IL';
   if (saved) return saved;
-  return input.language === 'he' ? 'he-IL' : 'en-US';
+  return isLanguage(input.language) ? localeOf(input.language) : 'en-US';
 }
 
 const MONTH_DAY_YEAR: Intl.DateTimeFormatOptions = {
@@ -91,7 +92,7 @@ function dateFormatter(locale: string): Intl.DateTimeFormat | null {
 }
 
 /** The words around a date are in the language the date itself is written in. */
-const wordsOf = (locale: string) => locale.startsWith('he') ? 'he' : 'en';
+const wordsOf = (locale: string): Language => languageOfLocale(locale);
 
 /**
  * The period a report covers, in the reader's locale: `Oct 1, 2026 – Oct 31, 2026`. A single day

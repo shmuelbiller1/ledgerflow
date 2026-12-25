@@ -1,6 +1,9 @@
 import type { LucideIcon } from 'lucide-react';
 import { startTour } from "../../lib/productTour";
 import React, { useState } from "react";
+import type { UiLanguage } from "../../lib/i18n/uiLanguage";
+import { directionOf } from "../../lib/i18n/uiLanguage";
+import { localized } from "../../locales/config";
 import { 
   BookOpen, 
   Search, 
@@ -198,7 +201,7 @@ export default function HelpGuideView() {
   const [activeCategory, setActiveCategory] = useState("All");
   const [selectedSection, setSelectedSection] = useState(GUIDE_SECTIONS[0]);
   // Q-1: the library opens in the app language; the picker still switches it for this visit
-  const [howToLang, setHowToLang] = useState<"en" | "he">(() => useUIStore.getState().language === "he" ? "he" : "en");
+  const [howToLang, setHowToLang] = useState<UiLanguage>(() => useUIStore.getState().language);
   const setActiveTab = useUIStore(state => state.setActiveTab);
   const helpText = useScreenText(HELP_VIEW_TEXT);
   const goToPage = useUIStore(state => state.goToPage);
@@ -299,7 +302,7 @@ export default function HelpGuideView() {
               </div>
               <HelpLanguagePicker language={howToLang} onChange={setHowToLang} />
             </div>
-            <div dir={howToLang === 'he' ? 'rtl' : 'ltr'} className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div dir={directionOf(howToLang)} className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {matchingHowTo.map(article => (
                 <article key={article.id} className="rounded-xl border border-[var(--line)] bg-[var(--panel)] p-4 flex flex-col justify-between gap-3">
                   <div className="space-y-2">
@@ -307,10 +310,10 @@ export default function HelpGuideView() {
                       <span className="font-semibold">{howToCategoryLabel(article.category, howToLang)}</span>
                       <span className="font-mono">{article.screenId}</span>
                     </div>
-                    <h3 className="font-bold text-sm text-[var(--text)]">{howToLang === 'he' ? article.titleHe : article.titleEn}</h3>
-                    <p className="text-xs text-[var(--muted)]">{howToLang === 'he' ? article.summaryHe : article.summaryEn}</p>
+                    <h3 className="font-bold text-sm text-[var(--text)]">{localized({ en: article.titleEn, he: article.titleHe }, howToLang)}</h3>
+                    <p className="text-xs text-[var(--muted)]">{localized({ en: article.summaryEn, he: article.summaryHe }, howToLang)}</p>
                     <ol className="list-decimal pl-5 space-y-1 text-xs text-[var(--text)]">
-                      {(howToLang === 'he' ? article.stepsHe : article.stepsEn).map(st => <li key={st}>{st}</li>)}
+                      {localized({ en: article.stepsEn, he: article.stepsHe }, howToLang).map(st => <li key={st}>{st}</li>)}
                     </ol>
                   </div>
                   <button

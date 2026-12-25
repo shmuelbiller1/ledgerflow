@@ -8,6 +8,7 @@ import { useDialog, useGuardedClose } from '../../hooks/useDialog';
 import { cn } from '../../lib/utils';
 import { uiWords } from '../../locales/areas/ui';
 import { useArea } from '../../locales/useArea';
+import { localized } from '../../locales/config';
 
 interface ListSavedFiltersMenuProps {
   /** Which list's filters these are: `invoices`, `bills`, `payments`, … (part of the storage key). */
@@ -40,7 +41,7 @@ export default function ListSavedFiltersMenu({ listId, current, onApply, classNa
   const words = useArea(uiWords);
   const { filters, save, remove } = useListSavedFilters(listId);
   const language = useUIStore(s => s.language);
-  const t = (k: keyof typeof TEXT) => TEXT[k][language === 'he' ? 1 : 0];
+  const t = (k: keyof typeof TEXT) => localized({ en: TEXT[k][0], he: TEXT[k][1] }, language);
   const [open, setOpen] = useState(false);
   const [name, setName] = useState('');
   const [status, setStatus] = useState('');

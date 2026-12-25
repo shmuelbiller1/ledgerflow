@@ -25,6 +25,7 @@ const release = (id: string, date: string): WhatsNewRelease => ({
   id, date, tags: ['Controls', 'Reports'],
   en: { title: `Update ${id}`, items: ['One thing', 'Another thing'] },
   he: { title: `עדכון ${id}`, items: ['דבר אחד', 'דבר נוסף'] },
+  es: { title: `Actualización ${id}`, items: ['Una cosa', 'Otra cosa'] },
 });
 
 beforeEach(() => {
@@ -44,12 +45,21 @@ test('Q-4: src/content/whats-new.json is newest first, dated, and has Hebrew for
 
 test('Q-4: the checker names a missing translation, a bad date, a repeated id and the wrong order', () => {
   const english = { ...release('b', '2026-12-01'), he: { title: 'Update b', items: ['One thing', 'Another thing'] } };
-  const problems = whatsNewProblems([release('a', '2026-11-01'), english, { ...release('a', '1 Dec') }, { ...release('c', '2026-10-01'), he: { title: 'עדכון', items: ['דבר'] } }]);
+  const { es: _noSpanish, ...withoutSpanish } = release('d', '2026-09-01');
+  const shortSpanish = { ...release('e', '2026-08-01'), es: { title: 'Actualización e', items: ['Una cosa'] } };
+  const problems = whatsNewProblems([
+    release('a', '2026-11-01'), english, { ...release('a', '1 Dec') },
+    { ...release('c', '2026-10-01'), he: { title: 'עדכון', items: ['דבר'] } },
+    withoutSpanish, shortSpanish,
+  ]);
   assert.ok(problems.includes('b: newer than the release above it (newest first)'));
   assert.ok(problems.includes('b: a Hebrew line has no Hebrew (missing translation)'));
   assert.ok(problems.includes('a: the id is used twice'));
   assert.ok(problems.includes('a: the date is not YYYY-MM-DD'));
   assert.ok(problems.includes('c: 2 English items but 1 Hebrew'));
+  assert.ok(problems.includes('d: no es title'));
+  assert.ok(problems.includes('d: no es items'));
+  assert.ok(problems.includes('e: 2 English items but 1 Spanish'));
   assert.equal(latestWhatsNew([english]), undefined, 'an invalid list is not shown');
   assert.equal(whatsNewFor(null, null, [release('a', '2026-11-01')]), undefined, 'nobody signed in sees nothing');
 });

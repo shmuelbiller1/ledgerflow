@@ -3,6 +3,7 @@ import { runCommand } from '../../lib/runCommand';
 import { useUiLanguage } from '../../lib/i18n/useUiLanguage';
 import ExpandableSection from '../ui/ExpandableSection';
 import { useAssistantText } from './assistantText';
+import type { Language } from '../../locales/config';
 
 /**
  * FLO-Q (D1–D4) in Flo settings: what is kept for quality, and who may share book content with support.
@@ -24,8 +25,8 @@ interface Options {
   diagnosticsPreference: Preference;
   role: 'owner' | 'accountant' | 'bookkeeper' | 'viewer';
   policy: Policy;
-  retention: { en: RetentionNotice; he: RetentionNotice };
-  explanation: { en: string; he: string };
+  retention: Record<Language, RetentionNotice>;
+  explanation: Record<Language, string>;
 }
 
 export function FloDataSettings({ workspaceId }: { workspaceId: string }) {

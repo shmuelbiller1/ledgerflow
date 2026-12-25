@@ -1,3 +1,4 @@
+import { directionOf } from '../../lib/i18n/uiLanguage';
 import { useMemo } from 'react';
 import { DollarSign, FileText } from 'lucide-react';
 import { PARTY_SIDES, type PartySide } from '../../config/partySides';
@@ -144,7 +145,7 @@ export function PartyDetailView({ partyId, side, onBack, onNewDocument, scopedLi
       backLabel={t('partyDetailView.back', { partyPlural: config.partyPlural })}
       onBack={onBack}
       focusKey={`${side}:${partyId}`}
-      dir={language === 'he' ? 'rtl' : 'ltr'}
+      dir={directionOf(language)}
       lang={language}
       title={party.name}
       subtitle={<>{party.email || t('partyDetailView.noEmail')} | {party.phone || t('partyDetailView.noPhone')}{side === 'vendor' ? ` | ${(party as Vendor).category || t('partyDetailView.standardVendorCategory')}` : ''}</>}

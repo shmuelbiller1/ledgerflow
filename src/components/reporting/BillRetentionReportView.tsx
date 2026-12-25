@@ -223,7 +223,7 @@ export default function BillRetentionReportView() {
               { header: reportText('r.bill-2', 'Bill'), className: 'font-medium text-[var(--text)]', cell: r => <>{r.billNumber}
                     <div className="text-xs text-[var(--muted)]">{dates.dateText(r.billDate)}</div></> },
               { header: reportText('r.vendor-project', 'Vendor / Project'), className: 'text-[var(--text)]', cell: r => <>{r.vendorName}
-                    <div className="text-xs text-[var(--muted)]">{r.project}</div></> },
+                    {r.jobs.map(j => <div key={j.project} className="text-xs text-[var(--muted)]">{j.project}{r.jobs.length > 1 && <span className="tabular-nums"> {formatCurrency(j.heldCents, r.currency)}</span>}</div>)}</> },
               { header: reportText('r.gross-bill', 'Gross bill'), align: 'right', className: 'tabular-nums', cell: r => formatCurrency(r.grossBillCents, r.currency) },
               { header: reportText('r.held-back', 'Held back'), align: 'right', className: 'tabular-nums font-semibold text-[var(--text)]', cell: r => formatCurrency(r.heldCents, r.currency) },
               { header: reportText('r.before-release', 'Before release'), align: 'right', className: 'tabular-nums text-[var(--muted)]', cell: r => formatCurrency(r.netPayableBeforeReleaseCents, r.currency) },
@@ -237,7 +237,7 @@ export default function BillRetentionReportView() {
                     }`}>
                       {r.state === 'past-due' ? reportText('r.due-for-release', 'Due for release') : r.state === 'released' ? fill(reportText('r.released-0', 'Released ({0})'), { 0: dates.dateText(r.releasedAt) }) : r.state}
                     </span> },
-              canWrite ? { header: reportText('r.actions', 'Actions'), align: 'right', cell: r => r.state !== 'released' && (
+              canWrite ? { header: reportText('r.actions', 'Actions'), align: 'right', cell: r => !r.releasedAt && (
                         <button
                           type="button"
                           onClick={() => handleMarkReleased(r.billId)}

@@ -86,6 +86,15 @@ test('a noted invoice that was voided since is not used: a fresh one is made and
   assert.equal(linkedTo[1], createdIds[1], 'the time is linked to the new invoice, never the void one');
 });
 
+test('an invoice that no longer has the line of these hours is not theirs: a fresh one is made', async t => {
+  const { creates, linkedTo, createdIds } = await failLinkThenRemount(t, made => {
+    localStorage.clear();
+    useLedgerStore.setState({ invoices: [{ id: made, number: 'INV-1', status: 'sent', items: [{ id: 'own', description: 'Printing', amountCents: 2500 }], metadata: { fromTime: true, timeEntryKey: 'time-1' } } as never] });
+  });
+  assert.equal(creates, 2);
+  assert.equal(linkedTo[1], createdIds[1]);
+});
+
 test('a refusal about the time itself keeps the invoice: the next press links it again, no second invoice', async t => {
   const { creates, linkedTo } = await failLinkThenRemount(t, () => {},
     () => Response.json({ status: 'error', message: 'The 2026-10-05 entry is not approved billable time waiting for an invoice', code: 'CONFLICT' }, { status: 409 }));

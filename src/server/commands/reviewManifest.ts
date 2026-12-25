@@ -318,9 +318,7 @@ export function partitionGroups(items: ManifestCandidate[], frozenSteps: ReviewM
       for (const it of wsItems.filter(it => it.stepId === stepId)) {
         for (const dep of it.dependencies) {
           if (!dep.id) continue;
-          for (const [key, owners] of writes) {
-            if (key === `${dep.collectionId}:${dep.id}` || key.endsWith(`:${dep.id}`)) owners.forEach(owner => join(stepId, owner));
-          }
+          writes.get(`${dep.collectionId}:${dep.id}`)?.forEach(owner => join(stepId, owner));
         }
       }
     }

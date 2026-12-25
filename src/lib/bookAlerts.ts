@@ -85,6 +85,11 @@ const SPAN: Record<string, number> = { monthly: 1, quarterly: 3, yearly: 12 };
 
 /** The months of the budget's period that holds `month` (its month, quarter or year), or null. */
 export function budgetPeriodMonths(budget: SavedBudget, month: string): string[] | null {
+  const quarter = /^(\d{4})-Q([1-4])$/i.exec(budget.period);
+  if (quarter) {
+    const months = [1, 2, 3].map(n => `${quarter[1]}-${String((Number(quarter[2]) - 1) * 3 + n).padStart(2, '0')}`);
+    return months.includes(month) ? months : null;
+  }
   const dated = /^\d{4}(-\d{2})?$/.test(budget.period);
   const span = dated ? (budget.period.length === 4 ? 12 : 1) : SPAN[budget.period];
   if (!span) return null;

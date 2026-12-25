@@ -68,7 +68,7 @@ export const COMMAND_INPUT_SCHEMA = {
       "properties": {
         "workspaceId": COMMAND_SCHEMA_PARTS.part112,
         "on": COMMAND_SCHEMA_PARTS.part30,
-        "language": COMMAND_SCHEMA_PARTS.part_b23b635f5fb444985d0dd4fed96b3442ddde892ff04fa08067ceafd09df77b46
+        "language": COMMAND_SCHEMA_PARTS.part_5c1b5c1c36d72a8a1070a37bae1cfb6cc034efdffb3c5a25688dca5dd0440305
       },
       "required": [
         "workspaceId",

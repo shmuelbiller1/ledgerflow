@@ -11,7 +11,7 @@ import { brandingForLabels, type BrandingProfiles } from '../../lib/entityBrandi
 import { documentEntityLabels } from '../../lib/tax/ilVatReturn';
 import { drawLine, placeOnPage, wrapText } from './pdfText';
 import { FRAME_FOOTER_SPACE, drawReportFooters, drawReportHeader } from './pdfFrame';
-import { DOCUMENT_WORDS, type DocumentLanguage, type DocumentWords } from '../../lib/documentLanguage';
+import { documentLanguage, documentWords, type DocumentLanguage, type DocumentWords } from '../../lib/documentLanguage';
 import { splitTrimmedLines } from '../../lib/textShape';
 import { registrationsOn, type TaxProfile } from '../../lib/tax/profile';
 import { currencyDigits } from '../../lib/currencyMinorUnits';
@@ -214,7 +214,7 @@ export function layoutDocumentPdf(
   // AUP-01: the document's label (first line's, else the document's own) picks its branding profile; the
   // books' branding fills in whatever the label leaves blank
   const branding = labelBranding(doc, workspace);
-  const words = DOCUMENT_WORDS[options.language || (branding.language === 'he' ? 'he' : 'en')];
+  const words = documentWords(options.language || documentLanguage(branding));
   // amounts in the document's own currency, as a code (unambiguous on paper)
   const currency = documentCurrency(doc, workspace).replace(/[^A-Z]/g, '').slice(0, 3) || booksCurrency(workspace);
   const money = (cents: number) => {

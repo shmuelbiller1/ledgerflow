@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { BRAND } from '../config/brand';
+import { localized } from '../locales/config';
 import { pageLabel } from '../config/pageLabels';
 import { currentPage } from '../lib/pinnedPages';
 import { useUIStore } from '../stores/useUIStore';
@@ -17,7 +18,7 @@ export function useBrowserTitle(): void {
   useEffect(() => {
     const before = document.title;
     const page = pageLabel(currentPage({ activeTab, activeReportTab, activeSettingsTab }), language);
-    document.title = `${page} | ${language === 'he' ? BRAND.nameHe : BRAND.name}`;
+    document.title = `${page} | ${localized({ en: BRAND.name, he: BRAND.nameHe }, language)}`;
     return () => { document.title = before; };
   }, [activeTab, activeReportTab, activeSettingsTab, language]);
 }

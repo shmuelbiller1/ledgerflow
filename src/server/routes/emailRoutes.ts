@@ -1,6 +1,7 @@
 import express from 'express';
 import crypto from 'crypto';
 import { nonempty, trimmedNonempty, id200, z } from '../../lib/validation';
+import { LANGUAGES } from '../../locales/config';
 import { getDb } from '../db/firestore';
 import { getTrustedAppUrl } from '../utils/urlHelper';
 import { notify } from '../services/notificationService';
@@ -17,7 +18,7 @@ type AuthedRequest = express.Request & { user: { uid: string } };
 
 const sendSchema = z.object({
   template: z.enum(['invoice', 'reminder', 'dunning']).default('invoice'),
-  language: z.enum(['en', 'he']).optional(),
+  language: z.enum(LANGUAGES).optional(),
   to: z.string().email().max(200).optional(),
   subject: z.string().max(200).optional(),
   body: z.string().max(5000).optional(),

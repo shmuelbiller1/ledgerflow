@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-24T23:45:46.260Z",
+  "generatedAt": "2026-12-25T01:41:28.971Z",
   "issues": [
     {
       "number": 150,
@@ -3644,6 +3644,11 @@
           "id": "SF-10",
           "checked": true,
           "text": "SF-10 [P2] \"You can spend\" leaves out an open bill without a due date, so the amount is too high by that bill; the aging report counts it as due on its own date. Where: `src/lib/moneyToSpend.ts`. From: #1672 (there before it). Fixed in #1679 (6e2648d05)."
+        },
+        {
+          "id": "SF-11",
+          "checked": false,
+          "text": "SF-11 [P3] A supplier's credit on a bill for equipment (an asset) can only go to a cost account, not to the asset the bill was on, so the asset stays too high until someone corrects it by hand. Where: `src/lib/creditEdits.ts` `isVendorCreditAccount`, `src/services/ledgerPost/creditPosting.ts`. From: #1703."
         }
       ]
     },
@@ -3660,18 +3665,18 @@
         },
         {
           "id": null,
-          "checked": false,
-          "text": "(high) Closing. Months and the year closed, opened again, corrected and closed again, for the whole group and for one company, while others go on working. A closed month never changes, and the year-end entry is right after every order of steps."
+          "checked": true,
+          "text": "(high) Closing. Months and the year closed, opened again, corrected and closed again, for the whole group and for one company, while others go on working. A closed month never changes, and the year-end entry is right after every order of steps. fixed in #1667"
         },
         {
           "id": null,
-          "checked": false,
-          "text": "(high) The group. Each company's reports plus what is taken out between them give the group's report, with the 70% share, for every month, in each currency."
+          "checked": true,
+          "text": "(high) The group. Each company's reports plus what is taken out between them give the group's report, with the 70% share, for every month, in each currency. Fixed in #1688."
         },
         {
           "id": null,
-          "checked": false,
-          "text": "(high) Currencies. Rates that move, payments at another day's rate, month-end revaluation done twice and undone. Yen and dinar are exact, and every difference is in the exchange account."
+          "checked": true,
+          "text": "(high) Currencies. Rates that move, payments at another day's rate, month-end revaluation done twice and undone. Yen and dinar are exact, and every difference is in the exchange account. Fixed in #1685."
         },
         {
           "id": null,
@@ -3690,8 +3695,8 @@
         },
         {
           "id": null,
-          "checked": false,
-          "text": "(medium) A long run. A command that plays for as many minutes as asked, and a short play (under one minute) in the normal tests."
+          "checked": true,
+          "text": "(medium) A long run. A command that plays for as many minutes as asked, and a short play (under one minute) in the normal tests. Fixed in #1700."
         }
       ]
     },
@@ -3699,7 +3704,7 @@
       "number": 1671,
       "title": "Deep Audit (Dec 21–24): 40 verified bugs across accounting, inventory, tax, locks, labels, security, sandbox & SQL",
       "state": "open",
-      "owner": "unassigned",
+      "owner": "AI #7",
       "checkboxes": [
         {
           "id": "BUG-01",
@@ -3757,14 +3762,14 @@
         },
         {
           "id": "BUG-10",
-          "checked": false,
-          "text": "BUG-10 — World elimination void replay, FX `totalAmountCents`/currency, and unbalanced per-world P&L (`src/server/services/worldEliminationService.ts`, `src/server/commands/worldEliminations.ts`)",
+          "checked": true,
+          "text": "BUG-10 — World elimination void replay, FX `totalAmountCents`/currency, and unbalanced per-world P&L (`src/server/services/worldEliminationService.ts`, `src/server/commands/worldEliminations.ts`) Fixed in #1687 (09ada6782). For (a) and (b); (c) must not be applied, it would refuse every real elimination.",
           "grade": "P0"
         },
         {
           "id": "BUG-11",
-          "checked": false,
-          "text": "BUG-11 — `IntercompanyEliminationEngine.generateConsolidatedSummary` splits world case & eliminates unmatched P&L (`src/lib/intercompanyElimination.ts`)",
+          "checked": true,
+          "text": "BUG-11 — `IntercompanyEliminationEngine.generateConsolidatedSummary` splits world case & eliminates unmatched P&L (`src/lib/intercompanyElimination.ts`) Fixed in #1687 (09ada6782).",
           "grade": "P0"
         },
         {
@@ -3775,8 +3780,8 @@
         },
         {
           "id": "BUG-13",
-          "checked": false,
-          "text": "BUG-13 — `planCurrencyMove` skips future open docs, mixes AR/AP gap tolerance, and `moveCurrency` omits `issueDate` (`src/lib/moveHomeCurrency.ts`, `src/server/commands/moveCurrency.ts`)",
+          "checked": true,
+          "text": "BUG-13 — `planCurrencyMove` skips future open docs, mixes AR/AP gap tolerance, and `moveCurrency` omits `issueDate` (`src/lib/moveHomeCurrency.ts`, `src/server/commands/moveCurrency.ts`) Fixed in #1679 (b) and #1691 (c).",
           "grade": "P0"
         },
         {
@@ -3793,14 +3798,14 @@
         },
         {
           "id": "BUG-16",
-          "checked": false,
-          "text": "BUG-16 — Tax recompute strips `dimensions` from adjusted ledger entries (`src/lib/taxRecompute.ts`, `src/server/services/taxRecomputeService.ts`)",
+          "checked": true,
+          "text": "BUG-16 — Tax recompute strips `dimensions` from adjusted ledger entries (`src/lib/taxRecompute.ts`, `src/server/services/taxRecomputeService.ts`) Fixed in #1687 (09ada6782).",
           "grade": "P0"
         },
         {
           "id": "BUG-17",
-          "checked": false,
-          "text": "BUG-17 — Receipt ingestion overwrites `taxIsCost` category dimension, drops `world` on extra lines, and breaks JPY tolerance (`src/lib/receiptIngestion.ts`)",
+          "checked": true,
+          "text": "BUG-17 — Receipt ingestion overwrites `taxIsCost` category dimension, drops `world` on extra lines, and breaks JPY tolerance (`src/lib/receiptIngestion.ts`) Fixed in #1687 (09ada6782). (c) was not a fault.",
           "grade": "P0"
         },
         {
@@ -3811,8 +3816,8 @@
         },
         {
           "id": "BUG-19",
-          "checked": false,
-          "text": "BUG-19 — Plaid modification changing `currency` leaves stale `accountId` (`src/server/services/plaidIngest.ts`)",
+          "checked": true,
+          "text": "BUG-19 — Plaid modification changing `currency` leaves stale `accountId` (`src/server/services/plaidIngest.ts`) Fixed in #1687 (09ada6782).",
           "grade": "P1"
         },
         {
@@ -3853,8 +3858,8 @@
         },
         {
           "id": "BUG-26",
-          "checked": false,
-          "text": "BUG-26 — `computeBudgetActual` returns `0` for `YYYY-Q[1-4]` quarterly budgets & flips COGS variance sign (`src/lib/budgetActual.ts`)",
+          "checked": true,
+          "text": "BUG-26 — `computeBudgetActual` returns `0` for `YYYY-Q[1-4]` quarterly budgets & flips COGS variance sign (`src/lib/budgetActual.ts`) Fixed in #1687 (09ada6782). (b) was not a fault.",
           "grade": "P1"
         },
         {
@@ -3877,8 +3882,8 @@
         },
         {
           "id": "BUG-30",
-          "checked": false,
-          "text": "BUG-30 — `DOCUMENT_KEYS` omits server-owned settlement & document linkage fields (`src/server/services/ledgerBulkCommit.ts`, `src/server/commands/workspaceRows.ts`)",
+          "checked": true,
+          "text": "BUG-30 — `DOCUMENT_KEYS` omits server-owned settlement & document linkage fields (`src/server/services/ledgerBulkCommit.ts`, `src/server/commands/workspaceRows.ts`) Fixed in #1687 (09ada6782). For `paymentId`, the only field with a real effect.",
           "grade": "P1"
         },
         {
@@ -3895,8 +3900,8 @@
         },
         {
           "id": "BUG-33",
-          "checked": false,
-          "text": "BUG-33 — `reviewManifest` cross-collection ID collision & untrimmed `workspaceId` (`src/server/commands/reviewManifest.ts`)",
+          "checked": true,
+          "text": "BUG-33 — `reviewManifest` cross-collection ID collision & untrimmed `workspaceId` (`src/server/commands/reviewManifest.ts`) Fixed in #1687 (09ada6782). For the first half; the second half was not a fault.",
           "grade": "P1"
         },
         {
@@ -3931,8 +3936,8 @@
         },
         {
           "id": "BUG-39",
-          "checked": false,
-          "text": "BUG-39 — `LedgerEngine.computeDimensionalBalances` crashes on zero/negative split weights; `useLedgerComputation` picks first asset as simulated cash offset (`src/kernel/ledger/LedgerEngine.ts`, `src/hooks/useLedgerComputation.ts`)",
+          "checked": true,
+          "text": "BUG-39 — `LedgerEngine.computeDimensionalBalances` crashes on zero/negative split weights; `useLedgerComputation` picks first asset as simulated cash offset (`src/kernel/ledger/LedgerEngine.ts`, `src/hooks/useLedgerComputation.ts`) Fixed in #1687 (09ada6782). (a) was not a fault.",
           "grade": "P1"
         },
         {

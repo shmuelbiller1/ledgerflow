@@ -176,6 +176,9 @@ export const REFUSAL_CODES: Readonly<Record<string, RefusalEntry>> = {
   ASSISTANT_LIMIT_REACHED: {
     en: { title: refusalsRows['refusalCodeWords.ASSISTANT_LIMIT_REACHED.title'].en, remedy: refusalsRows['refusalCodeWords.ASSISTANT_LIMIT_REACHED.remedy'].en },
     he: { title: refusalsRows['refusalCodeWords.ASSISTANT_LIMIT_REACHED.title'].he, remedy: refusalsRows['refusalCodeWords.ASSISTANT_LIMIT_REACHED.remedy'].he } },
+  ASSISTANT_FAILED_TODAY: {
+    en: { title: refusalsRows['refusalCodeWords.ASSISTANT_FAILED_TODAY.title'].en, remedy: refusalsRows['refusalCodeWords.ASSISTANT_FAILED_TODAY.remedy'].en },
+    he: { title: refusalsRows['refusalCodeWords.ASSISTANT_FAILED_TODAY.title'].he, remedy: refusalsRows['refusalCodeWords.ASSISTANT_FAILED_TODAY.remedy'].he } },
   ADMIN_REQUIRED: {
     en: { title: refusalsRows['refusalCodeWords.ADMIN_REQUIRED.title'].en, remedy: refusalsRows['refusalCodeWords.ADMIN_REQUIRED.remedy'].en },
     he: { title: refusalsRows['refusalCodeWords.ADMIN_REQUIRED.title'].he, remedy: refusalsRows['refusalCodeWords.ADMIN_REQUIRED.remedy'].he } },

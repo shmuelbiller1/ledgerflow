@@ -14,7 +14,7 @@
  */
 import { createHash } from 'node:crypto';
 import type { ChartAccount, Transaction, TransactionLine, Workspace } from '../../types';
-import { isPostable } from '../../lib/txFilters';
+import { isPostable, lineAmount } from '../../lib/txFilters';
 import { getLineDimension, linesWithOwnLabels } from '../../lib/dimensionUtils';
 import { isIncomeAccount } from '../../lib/accountUtils';
 
@@ -103,6 +103,10 @@ function isReversedAsOf(tx: { id?: string; reversalEventId?: string }, reversals
   return Boolean(reversalId);
 }
 
+/** An elimination that was voided or reversed no longer stands in the way of a new one. */
+const isGone = (entry: Transaction, id: string, reversals: Parameters<typeof isReversedAsOf>[1], asOfDate: string): boolean =>
+  entry.status === 'void' || isReversedAsOf({ id, reversalEventId: entry.reversalEventId }, reversals, asOfDate);
+
 function stableSnapshot(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map(stableSnapshot).join(',')}]`;
   if (value && typeof value === 'object') {
@@ -184,8 +188,7 @@ export function buildWorldEliminationPlan(input: BuildWorldEliminationPlanInput)
     let entryId = worldEliminationEntryId(input.workspaceId, tx.id, asOfDate);
     const existing = txById.get(entryId);
     if (existing) {
-      const reversed = isReversedAsOf({ id: entryId, reversalEventId: existing.reversalEventId }, reversals, asOfDate);
-      if (!reversed) {
+      if (!isGone(existing, entryId, reversals, asOfDate)) {
         skipped.push({ sourceTxId: tx.id, reason: 'already_posted' });
         continue;
       }
@@ -194,8 +197,7 @@ export function buildWorldEliminationPlan(input: BuildWorldEliminationPlanInput)
         const candidateId = worldEliminationEntryId(input.workspaceId, `${tx.id}:repost:${attempt}`, asOfDate);
         const candidate = txById.get(candidateId);
         if (!candidate) { chosen = candidateId; break; }
-        const candidateReversed = isReversedAsOf({ id: candidateId, reversalEventId: candidate.reversalEventId }, reversals, asOfDate);
-        if (!candidateReversed) { skipped.push({ sourceTxId: tx.id, reason: 'already_posted' }); chosen = ''; break; }
+        if (!isGone(candidate, candidateId, reversals, asOfDate)) { skipped.push({ sourceTxId: tx.id, reason: 'already_posted' }); chosen = ''; break; }
       }
       if (!chosen) {
         if (!skipped.some(s => s.sourceTxId === tx.id)) quarantined.push({ sourceTxId: tx.id, reason: 'too_many_reversed_revisions: reconcile before reposting' });
@@ -203,27 +205,32 @@ export function buildWorldEliminationPlan(input: BuildWorldEliminationPlanInput)
       }
       entryId = chosen;
     }
-    const eliminationLines = plLines.map(({ line }) => {
-      const { debitCents: _d, creditCents: _c, ...rest } = line;
-      return {
-        ...rest,
-        accountName: line.accountName || accountsById.get(line.accountId)?.name,
-        amountCents: -Math.trunc(Number(line.amountCents) || 0),
-        ...(typeof line.baseAmountCents === 'number' ? { baseAmountCents: -line.baseAmountCents } : {}),
-        description: `World elimination: ${line.description || tx.description || tx.id}`,
-      };
-    });
-    const sum = eliminationLines.reduce((s, l) => s + l.amountCents, 0);
-    if (sum !== 0) {
-      quarantined.push({ sourceTxId: tx.id, reason: `unbalanced_elimination: generated lines net ${sum} cents; not posted` });
-      continue;
-    }
-    const amountCents = Math.abs(incomeCents);
     const currency = String((input.workspace as { currency?: unknown }).currency || tx.currency || '').trim().toUpperCase();
     if (!/^[A-Z]{3}$/.test(currency)) {
       quarantined.push({ sourceTxId: tx.id, reason: 'missing_currency: the workspace has no three-letter currency; not posted' });
       continue;
     }
+    // the elimination is in the books' currency: it takes out what the source entry put into the books, at that entry's rate
+    const eliminationLines = plLines.map(({ line }) => {
+      const { debitCents: _d, creditCents: _c, exchangeRate: _r, baseAmountCents: _b, ...rest } = line;
+      return {
+        ...rest,
+        accountName: line.accountName || accountsById.get(line.accountId)?.name,
+        amountCents: -lineAmount(line, tx, currency),
+        description: `World elimination: ${line.description || tx.description || tx.id}`,
+      };
+    });
+    // each line is converted by itself, so a smallest unit a line can be left over: it goes on the largest one
+    const sum = eliminationLines.reduce((s, l) => s + l.amountCents, 0);
+    if (Math.abs(sum) > eliminationLines.length) {
+      quarantined.push({ sourceTxId: tx.id, reason: `unbalanced_elimination: generated lines net ${sum} cents; not posted` });
+      continue;
+    }
+    if (sum !== 0) {
+      const largest = eliminationLines.reduce((best, l) => (Math.abs(l.amountCents) > Math.abs(best.amountCents) ? l : best), eliminationLines[0]);
+      largest.amountCents -= sum;
+    }
+    const amountCents = eliminationLines.reduce((s, l) => s + Math.max(0, l.amountCents), 0);
     const entry: Record<string, unknown> = {
       id: entryId,
       uid: input.uid,

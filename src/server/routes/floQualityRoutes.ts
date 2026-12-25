@@ -25,6 +25,7 @@ import { authenticate, requireAdmin } from '../http/serverKit';
 import { requireAdminStepUp } from '../services/adminStepUpService';
 import { CommandRefusal } from '../utils/commandExecutor';
 import { RETENTION_NOTICE, addDays } from '../../lib/floQuality/retention';
+import { LANGUAGES } from '../../locales/config';
 import type { FeedbackRatingRow } from '../../lib/floQuality/metrics';
 import type { FloSignalCode } from '../../lib/floQuality/types';
 import { accountingQuality, floOverview, promptModelComparison } from '../../lib/floQuality/metrics';
@@ -58,7 +59,7 @@ const feedbackBody = z.object({
     previousMessages: z.array(z.object({ role: z.enum(['person', 'flo']), text: z.string().max(8000) }).strict()).max(40).optional(),
     selectedAccountingDetails: z.record(z.string().max(80), z.union([z.string().max(500), z.number(), z.boolean(), z.null()])).optional(),
   }).strict().optional(),
-  language: z.enum(['en', 'he']).optional(),
+  language: z.enum(LANGUAGES).optional(),
 }).strict();
 
 const daysQuery = (value: unknown, fallback = 7): number => {
@@ -117,7 +118,7 @@ export function createFloQualityPersonRouter(live: Firestore = getDb()): express
         categories: FEEDBACK_CATEGORIES,
         share: DEFAULT_SHARE,
         decision,
-        explanation: { en: sharingExplanation(decision, 'en'), he: sharingExplanation(decision, 'he') },
+        explanation: Object.fromEntries(LANGUAGES.map(language => [language, sharingExplanation(decision, language)])),
         retention: RETENTION_NOTICE,
         plan: settings.plan,
         diagnosticsPreference: settings.diagnostics,

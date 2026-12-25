@@ -356,6 +356,30 @@ describe('AI credits against the database', { skip: !dbUrl && 'LF_TEST_DATABASE_
     }
   });
 
+  test('a Free business rests after 50 failed uses in a day; a paid one does not, and tomorrow it goes on', async () => {
+    for (const [plan, code] of [['free', 'ASSISTANT_FAILED_TODAY'], ['pro', undefined]] as const) {
+      const { db, workspaceId, ws, cleanup } = await setupAiCreditWorkspace(`ws-failed-day-${plan}`, { plan });
+      try {
+        const now = new Date('2026-12-24T12:00:00.000Z');
+        const failed = (n: number, at: string, more: Record<string, unknown> = {}) => db.pool.query(
+          `insert into public."billingLedgerTraces" (id, data) select $1 || i, $2::jsonb || jsonb_build_object('id', $1 || i) from generate_series(1, $3::int) i`,
+          [`trace-${crypto.randomUUID()}-`, JSON.stringify({ workspaceId, uid: 'u1', algorithmName: 'ASSISTANT_TURN', timestamp: at, aiCredits: 0,
+            assistantTurn: { path: 'model', modelCalls: 1, inputTokens: 0, outputTokens: 0, costCents: null, ok: false, ...more } }), n]);
+        await failed(60, '2026-12-23T23:59:59.000Z');
+        await failed(49, '2026-12-24T00:00:00.000Z');
+        await failed(5, '2026-12-24T01:00:00.000Z', { ok: true, costCents: 0 });
+        await failed(5, '2026-12-24T01:00:00.000Z', { modelCalls: 0, path: 'code', costCents: 0 });
+        const refusedAt = async (at: Date) => { const answer = await reserveAssistantModelTurn(db, workspaceId, 'u1', ws, at); return 'refusal' in answer ? answer.refusal.code : undefined; };
+        assert.equal(await refusedAt(now), undefined, `${plan}: 49 failed, and the one it lets through is not failed yet`);
+        await failed(1, '2026-12-24T11:59:00.000Z');
+        assert.equal(await refusedAt(now), code, plan);
+        assert.equal(await refusedAt(new Date('2026-12-25T00:00:00.000Z')), undefined, `${plan}: the next day`);
+      } finally {
+        await cleanup();
+      }
+    }
+  });
+
   test('an unpriced failed replay cannot erase a partial settlement', async () => {
     const { db, workspaceId, held, cleanup } = await openPartial('ws-partial-replay');
     try {

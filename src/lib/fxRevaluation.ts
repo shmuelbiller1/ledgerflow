@@ -17,9 +17,9 @@
  *   made-up rate and revalued home-currency accounts too, which is why it was switched off, L-187);
  * - no new account is created. The gain/loss account and the receivable/payable accounts must exist;
  *   the plan only names the documents it could not use and why;
- * - no money is added up twice: the open amount of a document is `calculateAmountDue` and its booked
- *   value is `toBaseCents`, the same two rules the aging and the customer balances use, so this
- *   entry and the A/R report cannot disagree.
+ * - no money is added up twice: the open amount of a document is `calculateAmountDue`, and its booked value is what
+ *   the books still hold for it (`documentOpen`, the calculation every payment starts from), under its own labels: after
+ *   part payments that is not always the open amount converted anew.
  */
 import { convertMinorUnits } from './currencyMinorUnits';
 import { addDaysYMD } from './fiscalCalendar';
@@ -27,6 +27,8 @@ import { monthEnd } from './periodLock';
 import { calculateAmountDue } from './documentMath';
 import { isOpenBill, isOpenInvoice } from './txFilters';
 import { byCodeUnit } from './codeUnitOrder';
+import { baseOf, withBase, type OpenPart } from './openParts';
+import { labelKey } from '../kernel/templates/TransactionTemplates';
 import { booksShared } from '../locales/areas/books-shared';
 
 /** A receivable (a customer's invoice) or a payable (a vendor's bill). */
@@ -54,6 +56,8 @@ export interface RevaluableDocument {
   accountName?: string;
   /** the account's own currency, when it has one (see `planFxRevaluation`) */
   accountCurrency?: string;
+  /** what is open part by part, with what the books hold for it; without it the open amount at the booked rate */
+  parts?: readonly OpenPart[];
 }
 
 export interface RevaluedAccount { id: string; name: string }
@@ -91,6 +95,8 @@ export interface RevaluationLine {
   /** signed cents in the workspace's currency: positive is a debit, as everywhere in the ledger */
   amountCents: number;
   description: string;
+  /** the branch, project… whose balance moves */
+  dimensions?: Record<string, string>;
 }
 
 export interface RevaluationPlan {
@@ -150,13 +156,15 @@ export function planFxRevaluation(
   gainLossAccount: RevaluedAccount,
   baseCurrency: string,
   rateDate?: string,
+  /** the name of an account a part stands on that is not the document's own (money kept back) */
+  accountName: (id: string) => string = id => id,
 ): RevaluationPlan {
   const base = upper(baseCurrency);
   const rateLabel = (currency: string) => rateDate ? booksShared.t('fxRevaluation.rate', { rateDate, currency }) : booksShared.t('fxRevaluation.todaysRate', { currency });
   const details: RevaluationDetail[] = [];
   const skipped: RevaluationSkip[] = [];
   const unpriced = new Set<string>();
-  const perAccount = new Map<string, { account: RevaluedAccount; cents: number; docs: RevaluationDetail[] }>();
+  const moved = new Map<string, { account: RevaluedAccount; dimensions?: Record<string, string>; cents: number; docs: RevaluationDetail[] }>();
   const currencies = new Set<string>();
 
   for (const doc of docs) {
@@ -194,7 +202,8 @@ export function planFxRevaluation(
       continue;
     }
 
-    const bookedBaseCents = convertMinorUnits(openCents, bookedRate, currency, base);
+    const parts: readonly OpenPart[] = doc.parts?.length ? doc.parts : [{ cents: openCents, base: convertMinorUnits(openCents, bookedRate, currency, base) }];
+    const bookedBaseCents = baseOf(parts);
     const todayBaseCents = convertMinorUnits(openCents, todayRate, currency, base);
     const deltaCents = todayBaseCents - bookedBaseCents;
     if (deltaCents === 0) {
@@ -208,36 +217,42 @@ export function planFxRevaluation(
     };
     details.push(detail);
     currencies.add(currency);
-    const key = doc.accountId;
-    const entry = perAccount.get(key) || { account: { id: doc.accountId, name: doc.accountName || sideInfo.accountLabel }, cents: 0, docs: [] };
-    // A receivable that is worth more is a debit to it; a payable that is worth more is a credit.
-    entry.cents += side === 'customer' ? deltaCents : -deltaCents;
-    entry.docs.push(detail);
-    perAccount.set(key, entry);
+    withBase(parts, todayBaseCents).forEach((part, i) => {
+      const account = part.accountId && part.accountId !== doc.accountId
+        ? { id: part.accountId, name: accountName(part.accountId) } : { id: doc.accountId!, name: doc.accountName || sideInfo.accountLabel };
+      const key = `${account.id}|${labelKey(part.dimensions)}`;
+      const line = moved.get(key) || { account, dimensions: part.dimensions, cents: 0, docs: [] };
+      // A receivable that is worth more is a debit to it; a payable that is worth more is a credit.
+      line.cents += (side === 'customer' ? 1 : -1) * (part.base - parts[i].base);
+      line.docs.push(detail);
+      moved.set(key, line);
+    });
   }
 
   const lines: RevaluationLine[] = [];
   let netGainCents = 0;
-  for (const { account, cents, docs: moved } of [...perAccount.values()].sort((a, b) => a.account.name.localeCompare(b.account.name))) {
+  const gains = new Map<string, { cents: number; dimensions?: Record<string, string> }>();
+  for (const { account, dimensions, cents, docs: ofLine } of [...moved.values()].sort((a, b) => a.account.name.localeCompare(b.account.name))) {
     if (cents === 0) continue; // one account's gains and losses cancelling each other out need no line
     netGainCents += cents;
-    lines.push({
-      accountId: account.id,
-      accountName: account.name,
-      amountCents: cents,
-      description: revaluationLineDescription(account.name, moved, rateDate),
-    });
+    const labels = labelKey(dimensions) ? { dimensions } : {};
+    const gain = gains.get(labelKey(dimensions)) || { cents: 0, ...labels };
+    gain.cents += cents;
+    gains.set(labelKey(dimensions), gain);
+    lines.push({ accountId: account.id, accountName: account.name, amountCents: cents, description: revaluationLineDescription(account.name, ofLine, rateDate), ...labels });
   }
 
-  // The other side of the entry, so it closes to zero exactly: the unrealized gain or loss of the
-  // period. Left out when there is none — then the accounts already balance each other, and a line
-  // of nothings in the ledger would only be noise for whoever reads it later.
-  if (lines.length > 0 && netGainCents !== 0) {
+  // The other side of the entry, so it closes to zero exactly, for each label by itself: the unrealized gain or loss of
+  // the period. Left out when there is none — then the accounts already balance each other, and a line of nothings in
+  // the ledger would only be noise for whoever reads it later.
+  for (const { cents, dimensions } of gains.values()) {
+    if (cents === 0) continue;
     lines.push({
       accountId: gainLossAccount.id,
       accountName: gainLossAccount.name,
-      amountCents: -netGainCents,
-      description: `Unrealized FX ${netGainCents > 0 ? 'gain' : 'loss'} at ${rateDate ? `${rateDate} rates` : "today's rates"}`,
+      amountCents: -cents,
+      description: `Unrealized FX ${cents > 0 ? 'gain' : 'loss'} at ${rateDate ? `${rateDate} rates` : "today's rates"}`,
+      ...(dimensions ? { dimensions } : {}),
     });
   }
 

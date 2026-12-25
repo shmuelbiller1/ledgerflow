@@ -114,7 +114,7 @@ describe('MU-01: edit in place on screen', () => {
 describe('OPEN-357: register Min/Max inputs keep currency display while using query scale', () => {
   afterEach(() => cleanup());
   const gridModel = (filterCriteria: FilterCriteria, onFilterApplied: (next: FilterCriteria) => void): TransactionGridModel => ({
-    naturalColumnOrder: [], columnOrder: [], stats: { inflowCents: 0, outflowCents: 0, count: 0 }, formId: 'register-filter',
+    naturalColumnOrder: [], columnLayout: { order: [], widths: {} }, columnOrder: [], stats: { inflowCents: 0, outflowCents: 0, count: 0 }, formId: 'register-filter',
     filterCriteria, onFilterApplied, searchTerm: '', setSearchTerm: () => {}, viewMode: 'grid', selectedIds: new Set<string>(), setSelectedIds: () => {},
     sortConfig: null, handleSort: () => {}, transactionsWithBalance: [], totalBalancedSum: 0, selectedMetricsResult: { sum: 0, mean: 0 },
     activeFilterColumn: 'amount', setActiveFilterColumn: () => {}, columnSearchTerms: {}, setColumnSearchTerms: () => {}, show: () => false,

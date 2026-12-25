@@ -60,4 +60,4 @@ if (files.length === 0) {
 }
 console.log(`Wrote ${result.changed} changed cells in ${files.length} file${files.length === 1 ? '' : 's'}:`);
 for (const written of files) console.log(`  · ${path.relative(process.cwd(), written)}`);
-console.log(`${filled}/${table.rows.length} rows filled in ${language}; a blank row shows English.`);
+console.log(`${filled}/${table.rows.length} rows filled in ${language}; a missing row shows English.`);

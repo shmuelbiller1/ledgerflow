@@ -20,8 +20,9 @@
  *   Mar  Cash net 2,700 · Sales −3,000 · Tax −300 · Rent 600 · 2 entries
  * The loaded four alone: Feb Cash −900 · Sales 500 (dr 500) · Rent 400 · 2 entries; Mar as above; no January.
  * Screens:
- *   TaxManager (year Y): gross income = Sales dr+cr = 1,000 + 2,500 + 3,000 = 6,500 (loaded: 3,500); expenses = Rent
- *     450 + 400 + 600 = 1,450 (loaded 1,000); sales tax = −600 (loaded −300)
+ *   TaxManager (year Y): income = Sales 1,000 + 2,000 − 500 given back + 3,000 = 5,500 (loaded: 3,000 − 500 = 2,500);
+ *     expenses = Rent 450 + 400 + 600 = 1,450 (loaded 1,000); so 4,050 earned (loaded 1,500); sales tax collected 600
+ *     (loaded 300)
  *   FiscalPeriodManager, February: 3 entries, net impact −(−1,500 + 400) = 1,100 (loaded: 2 entries, −900); January:
  *     3 entries, net impact −(−1,000 + 450) = 550, 1 unbalanced (loaded: nothing)
  *   CashFlowPredictor trend, February (the oldest loaded month): 1,300 (loaded −900)
@@ -120,9 +121,9 @@ describe('L-123 step 3e: activity per month (no database)', () => {
     assert.deepEqual(mergedActivity(loaded, { ...server, workspaceId: 'other' }, from, to, openingCutoff(loaded), ws, 'USD'), activityByMonth(loaded, from, to, 'USD'), 'another workspace\'s answer is not used');
     // the screens' figures from it
     const y = [`${Y}-01`, `${Y}-12`] as const;
-    assert.equal(sumActivity(merged, ...y, sales, a => a.debits + a.credits), 6500, 'TaxManager gross income');
-    assert.equal(sumActivity(activityByMonth(loaded, from, to, 'USD'), ...y, sales, a => a.debits + a.credits), 3500);
-    assert.equal(sumActivity(merged, ...y, rent, a => a.debits + a.credits), 1450, 'TaxManager expenses');
+    assert.equal(-sumActivity(merged, ...y, sales, a => a.net), 5500, 'TaxManager income');
+    assert.equal(-sumActivity(activityByMonth(loaded, from, to, 'USD'), ...y, sales, a => a.net), 2500);
+    assert.equal(sumActivity(merged, ...y, rent, a => a.net), 1450, 'TaxManager expenses');
     const profit = (id: string) => sales(id) || rent(id);
     assert.equal(-sumActivity(merged, `${Y}-02`, `${Y}-02`, profit, a => a.net), 1100, 'FiscalPeriodManager February net impact');
     assert.deepEqual(countActivity(merged, `${Y}-01`, `${Y}-01`), { entries: 3, unbalanced: 1 });
@@ -215,13 +216,17 @@ describe('L-123 step 3e: activity per month (no database)', () => {
     useLedgerStore.setState({ accounts, transactions: loaded, taxRates: [], budgets: [budget], truncatedCollections: {} } as never);
     const urls = answer({ status: 'success', workspaceId: ws, from, to, months: truth(ws) });
     render(<TaxManager />);
-    await waitFor(() => assert.ok(document.body.textContent!.includes(formatCurrency(-300, undefined))));
+    const shows = (...cents: number[]) => { for (const c of cents) assert.ok(document.body.textContent!.includes(formatCurrency(c, undefined)), document.body.textContent!); };
+    const never = (...cents: number[]) => { for (const c of cents) assert.ok(!document.body.textContent!.includes(formatCurrency(c, undefined)), `${c} is not shown`); };
+    await waitFor(() => shows(300, 1500));
+    never(-300, 2500);
     assert.ok(!urls.some(u => u.startsWith('/api/v1/balances/activity')), 'not capped: no request, the loaded figures');
     cleanup();
 
     useLedgerStore.setState({ truncatedCollections: { transactions: true } });
     render(<TaxManager />);
-    await waitFor(() => assert.ok(document.body.textContent!.includes(formatCurrency(-600, undefined)), document.body.textContent!), { timeout: 5000 });
+    await waitFor(() => shows(600, 4050), { timeout: 5000 });
+    never(-600, 5050); // 6,500 − 1,450: the 500 given back counted as earned
     assert.ok(urls.includes(`/api/v1/balances/activity?workspaceId=${ws}&from=${from}&to=${to}`), urls.join('\n'));
     cleanup();
 
@@ -256,12 +261,12 @@ describe('L-123 step 3e: a loaded entry edited in the cut-off month asks the ser
       return new Response(JSON.stringify({ status: 'success', months: calls === 1 ? truth(ws) : after }), { status: 200, headers: { 'Content-Type': 'application/json' } });
     }) as typeof fetch;
     render(<TaxManager />);
-    await waitFor(() => assert.ok(document.body.textContent!.includes(formatCurrency(-600, undefined))), { timeout: 5000 });
+    await waitFor(() => assert.ok(document.body.textContent!.includes(formatCurrency(600, undefined))), { timeout: 5000 });
     assert.equal(calls, 1);
     // E5 (Y-02-15, the cut-off day) is edited in place: its date and the list's length stay
     const edited = loaded.map(t => t.id === `${ws}_e5` ? { ...t, updatedAt: 'later', lines: [{ accountId: `${ws}_sales`, amountCents: 600 }, { accountId: `${ws}_cash`, amountCents: -600 }] } as Transaction : t);
     useLedgerStore.setState({ transactions: edited });
-    await waitFor(() => assert.ok(document.body.textContent!.includes(formatCurrency(-650, undefined))), { timeout: 5000 });
+    await waitFor(() => assert.ok(document.body.textContent!.includes(formatCurrency(650, undefined))), { timeout: 5000 });
     assert.equal(calls, 2);
   });
 });

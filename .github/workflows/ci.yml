@@ -93,7 +93,7 @@ jobs:
   #    as build inputs, because those assertions only execute in the build job;
   #  - the browser mode is full (five shards), targeted (only the changed specs) or skipped.
   # Source, workflow, dependency and migration changes always run the full test matrix. Pushes to main
-  # and runs by hand always run everything. The two gate checks below still report for every mode, so
+  # and runs by hand always run everything (one exception: the robot's refresh of docs/OPEN.md, below). The two gate checks below still report for every mode, so
   # the required checks resolve whatever a change needed.
   # The full table and the measurements behind it: docs/CI_STRATEGY.md "What a change runs".
   changes:
@@ -114,7 +114,7 @@ jobs:
       unit_shards: ${{ steps.affected.outputs.unit_shards || '[1,2,3]' }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-        if: ${{ github.event_name == 'pull_request' }}
+        if: ${{ github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/automation/open-registry-refresh') }}
         with:
           persist-credentials: false
           fetch-depth: 0
@@ -167,6 +167,15 @@ jobs:
             printf 'docs_only=false\nbrowser_mode=skip\ntargeted_specs=[]\nbuild_mode=full\ntier=quick\n' >> "$GITHUB_OUTPUT"
             echo "### Push to main: quick set. The full tier runs nightly (02:17 UTC) or by hand (Run workflow)." >> "$GITHUB_STEP_SUMMARY"
             exit 0
+          fi
+          # The robot's pull request with the refreshed list of open items (open-registry-refresh.yml) can only be
+          # started by hand, but it is a pull request: what it changes decides, as for any other. A file that is
+          # not a document still runs everything, and so does a comparison that fails.
+          if [ "$EVENT" = workflow_dispatch ] && [ "$GITHUB_REF" = refs/heads/automation/open-registry-refresh ]; then
+            if git diff --name-status --no-renames -z "origin/main...HEAD" > "$RUNNER_TEMP/registry-diff" && [ -s "$RUNNER_TEMP/registry-diff" ]; then
+              node scripts/ci-change-scope.mjs < "$RUNNER_TEMP/registry-diff" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
           fi
           # nightly and by hand: everything
           if [ "$EVENT" != pull_request ]; then
@@ -444,7 +453,7 @@ jobs:
         run: |
           set +e
           set -o pipefail
-          node --test scripts/import-edges.test.mjs scripts/code-atlas.test.mjs scripts/receipt-fixtures.test.mjs scripts/ci-cancellation.test.mjs scripts/ci-change-scope.test.mjs scripts/ci-affected-tests.test.mjs scripts/e2e-shard-plan.test.mjs scripts/ci-doc-tests.test.mjs scripts/ci-build-inputs.test.mjs scripts/ci-timing.test.mjs scripts/watch-hung-tests.test.mjs scripts/ci-hang-snapshot.test.mjs scripts/archive-llama-probe.test.mjs scripts/archive-fixers.test.mjs scripts/api-ui-parity.test.mjs scripts/kev-check.test.mjs scripts/open-registry.test.mjs scripts/ready.test.mjs 2>&1 | tee test-shard.log
+          node --test scripts/import-edges.test.mjs scripts/code-atlas.test.mjs scripts/receipt-fixtures.test.mjs scripts/ci-cancellation.test.mjs scripts/ci-change-scope.test.mjs scripts/ci-affected-tests.test.mjs scripts/e2e-shard-plan.test.mjs scripts/ci-doc-tests.test.mjs scripts/ci-build-inputs.test.mjs scripts/ci-timing.test.mjs scripts/watch-hung-tests.test.mjs scripts/ci-hang-snapshot.test.mjs scripts/archive-llama-probe.test.mjs scripts/archive-fixers.test.mjs scripts/api-ui-parity.test.mjs scripts/kev-check.test.mjs scripts/open-registry.test.mjs scripts/ready.test.mjs scripts/play.test.mjs 2>&1 | tee test-shard.log
           status=$?
           if [ "$status" -ne 0 ]; then
             node scripts/ci-annotate-test-failures.mjs

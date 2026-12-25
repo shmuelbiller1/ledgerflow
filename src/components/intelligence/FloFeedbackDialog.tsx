@@ -8,6 +8,7 @@ import { useDialog } from '../../hooks/useDialog';
 import type { FloContentSharingPolicy } from '../../lib/floQuality/feedback';
 import { intelligenceWords } from '../../locales/areas/intelligence';
 import { useArea } from '../../locales/useArea';
+import { localized, type Language } from '../../locales/config';
 
 /**
  * FLO-Q Phase 2: the rating dialog.
@@ -26,10 +27,10 @@ interface RetentionNotice {
 interface OptionsResponse {
   categories: FeedbackCategory[];
   decision: { allowed: boolean; reason: string; policy: FloContentSharingPolicy };
-  retention: { en: RetentionNotice; he: RetentionNotice };
+  retention: Record<Language, RetentionNotice>;
   plan: 'free' | 'paid';
   diagnosticsPreference: 'on' | 'off' | 'default';
-  explanation: { en: string; he: string };
+  explanation: Record<Language, string>;
 }
 
 interface SubmitResponse {
@@ -140,7 +141,7 @@ export function FloFeedbackDialog({ workspaceId, executionId, rating, question, 
 
   const allowed = options?.decision.allowed ?? false;
   const reason = options
-    ? (language === 'he' ? options.explanation.he : options.explanation.en)
+    ? (options.explanation[language] ?? options.explanation.en)
     : '';
 
   const reportBody = () => {
@@ -230,7 +231,7 @@ export function FloFeedbackDialog({ workspaceId, executionId, rating, question, 
               {(options?.categories ?? []).map(category => <label key={category.id} className="flex min-h-11 cursor-pointer items-center gap-2 text-sm text-[var(--text)]">
                 <TickBox checked={categories.includes(category.id)}
                   onChange={checked => { changeReport(); setCategories(previous => checked ? [...previous, category.id] : previous.filter(id => id !== category.id)); }} />
-                <span>{language === 'he' ? category.he : category.label}</span>
+                <span>{localized({ en: category.label, he: category.he }, language)}</span>
               </label>)}
             </div>
           </fieldset>
@@ -268,9 +269,9 @@ export function FloFeedbackDialog({ workspaceId, executionId, rating, question, 
           </label>
         </fieldset>
 
-        {options && <p className="mt-3 text-xs text-[var(--muted)]">{language === 'he' ? options.retention.he.support : options.retention.en.support}</p>}
-        {options && <p className="mt-1 text-xs text-[var(--muted)]">{language === 'he' ? options.retention.he.cleaned : options.retention.en.cleaned}</p>}
-        {options && <p className="mt-1 text-xs text-[var(--muted)]">{language === 'he' ? options.retention.he.training : options.retention.en.training}</p>}
+        {options && <p className="mt-3 text-xs text-[var(--muted)]">{(options.retention[language] ?? options.retention.en).support}</p>}
+        {options && <p className="mt-1 text-xs text-[var(--muted)]">{(options.retention[language] ?? options.retention.en).cleaned}</p>}
+        {options && <p className="mt-1 text-xs text-[var(--muted)]">{(options.retention[language] ?? options.retention.en).training}</p>}
 
         {preview && <div data-testid="report-preview" className="mt-3 rounded-lg border border-[var(--line)] bg-[var(--elevated)] p-3 text-xs text-[var(--text)]">
           <p className="font-semibold">{t('Report preview')}</p>

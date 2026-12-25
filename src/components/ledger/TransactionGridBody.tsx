@@ -10,6 +10,7 @@ import { gridMinWidth } from '../../lib/transactionColumns';
 
 import { cn, formatCurrency, parseAmountToCents } from '../../lib/utils';
 import { minorToMajor } from '../../lib/currencyMinorUnits';
+import { currencySign } from '../../lib/currencySign';
 import { amountFilterValueFromMinorUnits, amountFilterValueToMinorUnits } from '../../lib/TransactionQueryEngine';
 
 import { FixedSizeList as List } from 'react-window';
@@ -325,6 +326,11 @@ export function TransactionGridBody({ model }: { model: TransactionGridModel }) 
                   )}
                 </div>
               )}
+              {!isMobileGrid && !isTabletGrid && model.columnLayout.own?.filter(field => show(field.id)).map(field => (
+                <div key={field.id} title={field.label} className="px-3 py-4 border-r border-white/10 font-black text-xs tracking-wide truncate flex items-center">
+                  <bdi className="truncate">{field.label}</bdi>
+                </div>
+              ))}
               {/* one Amount column in every mode: the rows have one amount cell */}{(
               <div
                 className="p-4 border-r border-white/10 font-black text-xs uppercase tracking-widest truncate text-right flex items-center justify-end gap-2 group relative cursor-pointer hover:bg-[var(--surface)]/5 transition-colors"
@@ -347,7 +353,7 @@ export function TransactionGridBody({ model }: { model: TransactionGridModel }) 
                           <div className="space-y-2">
                              <label htmlFor={`${formId}-min-amount`} className="text-xs font-black uppercase text-[var(--muted)] tracking-wider">{words('transactionGridBody.minValue')}</label>
                              <div className="relative">
-                               <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--muted)] text-xs italic">$</span>
+                               <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--muted)] text-xs italic">{currencySign(baseCurrency)}</span>
                                <input
                                   id={`${formId}-min-amount`}
                                   type="number"
@@ -361,7 +367,7 @@ export function TransactionGridBody({ model }: { model: TransactionGridModel }) 
                           <div className="space-y-2">
                              <label htmlFor={`${formId}-max-amount`} className="text-xs font-black uppercase text-[var(--muted)] tracking-wider">{words('transactionGridBody.maxValue')}</label>
                              <div className="relative">
-                               <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--muted)] text-xs italic">$</span>
+                               <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--muted)] text-xs italic">{currencySign(baseCurrency)}</span>
                                <input
                                   id={`${formId}-max-amount`}
                                   type="number"

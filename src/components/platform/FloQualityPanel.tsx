@@ -1,3 +1,4 @@
+import { localeOf } from '../../locales/config';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AlertTriangle, CheckCircle2, RefreshCw, ShieldAlert, ShieldCheck } from 'lucide-react';
 import { runCommand } from '../../lib/runCommand';
@@ -5,6 +6,7 @@ import { RowTable } from '../ui/RowTable';
 import { useArea } from '../../locales/useArea';
 import { floQuality } from '../../locales/areas/flo-quality';
 import { useUiLanguage } from '../../lib/i18n/useUiLanguage';
+import type { Language } from '../../locales/config';
 import type { AccountingQuality, FloOverview, PromptModelRow, Rate, RoutingShare } from '../../lib/floQuality/metrics';
 
 /**
@@ -54,9 +56,9 @@ const routingRows = (routing: RoutingShare) =>
   (['code', 'luna', 'terra', 'other'] as const).map(bucket => ({ bucket, count: routing[bucket].numerator, share: routing[bucket] }));
 
 const pct = (rate: Rate | undefined) => rate?.percent === null || rate?.percent === undefined ? 'n/a' : `${rate.percent}% (${rate.numerator}/${rate.denominator})`;
-const when = (iso: string, language: 'en' | 'he') => {
+const when = (iso: string, language: Language) => {
   const date = new Date(iso);
-  return Number.isNaN(date.getTime()) ? iso : date.toLocaleString(language === 'he' ? 'he-IL' : 'en-US');
+  return Number.isNaN(date.getTime()) ? iso : date.toLocaleString(localeOf(language));
 };
 
 const card = 'rounded-xl border border-[var(--line)] bg-[var(--surface)] p-3';

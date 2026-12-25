@@ -14,12 +14,13 @@ import {
 } from '../../server/reports/registry';
 import { reportingWords } from '../../locales/areas/reporting';
 import { useArea } from '../../locales/useArea';
+import { isRtl as isRtlLanguage, localized, type Language } from '../../locales/config';
 
 export interface RegisteredReportViewProps {
   output: ReportOutput | null;
   loading?: boolean;
   errorMessage?: string | null;
-  locale?: 'en' | 'he';
+  locale?: Language;
   onRefresh?: () => void;
   onDrilldown?: (target: ReportDrilldownTarget) => void;
   onDownloadCsv?: (csv: string, filename: string) => void;
@@ -43,7 +44,7 @@ export function RegisteredReportView({
   onDownloadXlsx,
 }: RegisteredReportViewProps): React.ReactElement {
   const t = useArea(reportingWords);
-  const isRtl = locale === 'he';
+  const rtl = isRtlLanguage(locale);
   const [exportingXlsx, setExportingXlsx] = useState(false);
   const [exportError, setExportError] = useState<string | null>(null);
 
@@ -65,7 +66,7 @@ export function RegisteredReportView({
     if (!output) return [];
     const baseCurrency = output.scope.baseCurrency;
     const mapped: RowTableColumns<ReportRow> = output.columns.map((col, index) => ({
-      header: locale === 'he' && col.headerHe ? col.headerHe : col.header,
+      header: col.headerHe ? localized({ en: col.header, he: col.headerHe }, locale) : col.header,
       align: col.align ?? (col.kind === 'money_cents' || col.kind === 'integer' || col.kind === 'percent_bps' ? 'right' : 'left'),
       rowHeader: index === 0,
       className: col.kind === 'money_cents' ? 'tabular-nums py-2 px-3' : 'py-2 px-3',
@@ -112,7 +113,7 @@ export function RegisteredReportView({
       <div
         role="status"
         aria-live="polite"
-        dir={isRtl ? 'rtl' : 'ltr'}
+        dir={rtl ? 'rtl' : 'ltr'}
         className="rounded-lg border border-[var(--line)] p-6 text-sm text-[var(--muted)]"
       >
         {registeredReportScreens.t('registeredReportView.loadingReport', undefined, locale)}
@@ -124,7 +125,7 @@ export function RegisteredReportView({
     return (
       <div
         role="alert"
-        dir={isRtl ? 'rtl' : 'ltr'}
+        dir={rtl ? 'rtl' : 'ltr'}
         className="rounded-lg border border-[var(--neg)]/30 bg-[var(--neg)]/10 p-4 text-sm text-[var(--neg)]"
       >
         {errorMessage}
@@ -135,7 +136,7 @@ export function RegisteredReportView({
   if (!output) {
     return (
       <div
-        dir={isRtl ? 'rtl' : 'ltr'}
+        dir={rtl ? 'rtl' : 'ltr'}
         className="rounded-lg border border-[var(--line)] p-6 text-sm text-[var(--muted)]"
       >
         {registeredReportScreens.t('registeredReportView.selectReportView', undefined, locale)}
@@ -143,7 +144,7 @@ export function RegisteredReportView({
     );
   }
 
-  const title = locale === 'he' && output.titleHe ? output.titleHe : output.title;
+  const title = output.titleHe ? localized({ en: output.title, he: output.titleHe }, locale) : output.title;
   const provenanceWords = describeProvenance(output.provenance);
 
   const handleExport = () => {
@@ -174,7 +175,7 @@ export function RegisteredReportView({
 
   return (
     <section
-      dir={isRtl ? 'rtl' : 'ltr'}
+      dir={rtl ? 'rtl' : 'ltr'}
       aria-label={title}
       className="space-y-4 rounded-xl border border-[var(--line)] bg-[var(--surface)] p-4"
     >

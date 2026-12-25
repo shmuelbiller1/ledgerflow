@@ -115,6 +115,16 @@ describe('moving to another home currency on PostgreSQL', { skip: !url && 'LF_TE
     assert.equal((await db.doc(`workspaces/${neighbour.id}`).get()).data()?.movedTo, undefined);
   });
 
+  test('BUG-13: a bill dated only by the day it was issued keeps that day', async () => {
+    const mine = await books();
+    const { date: _date, ...bill } = (await db.doc(`bills/${mine.id}-1`).get()).data() as Row;
+    await db.doc(`bills/${mine.id}-1`).set({ ...bill, issueDate: '2026-12-02' });
+    const outcome = await mine.move();
+    assert.ok(outcome.ok, JSON.stringify(outcome));
+    const [moved] = await rowsOf('bills', (outcome.data as { newWorkspaceId: string }).newWorkspaceId);
+    assert.deepEqual([moved.date, moved.dueDate], ['2026-12-02', '2026-12-02']);
+  });
+
   test('the old books are read only, the new ones take work, and the move can be taken back once', async () => {
     const mine = await books();
     const invoice = { invoice: { number: 'INV-8', customerId: `${mine.id}-one`, customerName: 'Blue Heron Catering', currency: 'USD', amountCents: 10_00, date: DAY, status: 'sent', items: [{ id: 'x', description: 'Rope', quantity: 1, rateCents: 10_00, amountCents: 10_00 }] } };

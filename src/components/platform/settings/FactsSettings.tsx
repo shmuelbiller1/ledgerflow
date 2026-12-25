@@ -7,6 +7,7 @@
  * a refusal keeps the draft.
  */
 import { entityFactsRows, entityFactsWords } from '../../../locales/both/entity-facts';
+import { localized } from '../../../locales/config';
 import { useEffect, useRef, useState } from 'react';
 import { db, getIdToken } from '../../../firebase';
 import { doc, getDoc } from '../../../lib/db/firestore';
@@ -159,11 +160,10 @@ function ScopedFacts() {
   const workspace = useAuthStore(state => state.getCurrentWorkspace()), uid = useAuthStore(state => state.user?.uid);
   const user = useAuthStore(state => state.user);
   const language = useUIStore(state => state.language);
-  const lg = language === 'he' ? 'he' : 'en', li = lg === 'he' ? 1 : 0;
+  const t = localized({ en: TEXT.en, he: TEXT.he }, language);
   const nodes = useLedgerStore(state => state.dimensionNodes);
   const role = useCurrentRole(), isGuest = useAuthStore(state => state.isGuest);
   const canEdit = !isGuest && (role === 'owner' || role === 'accountant');
-  const t = TEXT[lg];
   // The last FACT_SOURCES_SET line in the audit log names the last editor (the server writes the
   // caller's email); the same collection the Audit trail screen reads.
   const { loading: auditLoading } = useLedgerCollections('auditLogs');
@@ -252,8 +252,8 @@ function ScopedFacts() {
     void run(list.map((fact, index) => index === verifying!.index ? { ...fact, evidence: evidence as Evidence & { verify?: boolean } } : fact) as Fact[], list, t.saved);
   }
 
-  const aLabel = (attribute: FactAttribute) => ATTRIBUTE_LABELS[attribute]?.[li] || attribute;
-  const eLabel = (kind: Evidence['kind']) => EVIDENCE_LABELS[kind][li];
+  const aLabel = (attribute: FactAttribute) => localized({ en: ATTRIBUTE_LABELS[attribute]?.[0] || attribute, he: ATTRIBUTE_LABELS[attribute]?.[1] || attribute }, language);
+  const eLabel = (kind: Evidence['kind']) => localized({ en: EVIDENCE_LABELS[kind][0], he: EVIDENCE_LABELS[kind][1] }, language);
   const rows: FactRow[] = list.map((fact, index) => ({
     key: `${index}:${fact.attribute}|${fact.value}|${fact.validFrom || ''}|${fact.validTo || ''}`, fact, index,
   }));

@@ -1,4 +1,6 @@
 import { emailsRows } from '../locales/both/emails';
+import { BASE_LANGUAGE, isLanguage, LANGUAGES, type Language } from '../locales/config';
+import { directionOf } from './i18n/uiLanguage';
 import { currencyDigits } from './currencyMinorUnits';
 import { groupThousands } from './textShape';
 /**
@@ -13,7 +15,7 @@ import { groupThousands } from './textShape';
  *
  * Money: amounts are whole minor units, shown as the invoice's own currency code and two decimals.
  */
-export type DunningLanguage = 'en' | 'he';
+export type DunningLanguage = Language;
 
 export interface DunningStep {
   step: 1 | 2 | 3;
@@ -93,7 +95,7 @@ export function invoiceDunningLog(
       sentAt: rec.sentAt,
       channel: 'email',
       ...(typeof rec.recipient === 'string' && rec.recipient ? { recipient: rec.recipient } : {}),
-      ...(rec.language === 'en' || rec.language === 'he' ? { language: rec.language } : {}),
+      ...(isLanguage(rec.language) ? { language: rec.language } : {}),
       ...(typeof rec.messageId === 'string' || rec.messageId === null ? { messageId: rec.messageId } : {}),
     });
   }
@@ -123,7 +125,7 @@ export function mergeDunningLogs(
       sentAt,
       channel: 'email',
       ...(typeof row.recipient === 'string' && row.recipient ? { recipient: row.recipient } : {}),
-      ...(row.language === 'en' || row.language === 'he' ? { language: row.language } : {}),
+      ...(isLanguage(row.language) ? { language: row.language } : {}),
       ...(typeof row.messageId === 'string' || row.messageId === null ? { messageId: row.messageId } : {}),
     });
   }
@@ -167,36 +169,13 @@ export interface DunningLetter {
   direction: 'ltr' | 'rtl';
 }
 
-const TEMPLATES: Record<DunningLanguage, Record<1 | 2 | 3, { subject: string; body: string }>> = {
-  en: {
-    1: {
-      subject: emailsRows['dunningLetters.1.subject'].en,
-      body: emailsRows['dunningLetters.1.body'].en,
-    },
-    2: {
-      subject: emailsRows['dunningLetters.2.subject'].en,
-      body: emailsRows['dunningLetters.2.body'].en,
-    },
-    3: {
-      subject: emailsRows['dunningLetters.3.subject'].en,
-      body: emailsRows['dunningLetters.3.body'].en,
-    },
-  },
-  he: {
-    1: {
-      subject: emailsRows['dunningLetters.1.subject'].he,
-      body: emailsRows['dunningLetters.1.body'].he,
-    },
-    2: {
-      subject: emailsRows['dunningLetters.2.subject'].he,
-      body: emailsRows['dunningLetters.2.body'].he,
-    },
-    3: {
-      subject: emailsRows['dunningLetters.3.subject'].he,
-      body: emailsRows['dunningLetters.3.body'].he,
-    },
-  },
-};
+const TEMPLATES: Record<DunningLanguage, Record<1 | 2 | 3, { subject: string; body: string }>> = Object.fromEntries(
+  LANGUAGES.map(language => [language, {
+    1: { subject: emailsRows['dunningLetters.1.subject'][language], body: emailsRows['dunningLetters.1.body'][language] },
+    2: { subject: emailsRows['dunningLetters.2.subject'][language], body: emailsRows['dunningLetters.2.body'][language] },
+    3: { subject: emailsRows['dunningLetters.3.subject'][language], body: emailsRows['dunningLetters.3.body'][language] },
+  }]),
+) as Record<DunningLanguage, Record<1 | 2 | 3, { subject: string; body: string }>>;
 
 /** Money in the invoice currency as plain text: "1,234.50 EUR", "15,000 JPY", "12.345 KWD" (never a float). */
 export function dunningAmountText(cents: number, currency: string): string {
@@ -218,7 +197,7 @@ const clean = (value: unknown, max = 200) => [...String(value ?? '')].map(ch => 
 
 /** The letter for one step: its subject and body, with the figures filled in. */
 export function dunningLetter(input: DunningLetterInput): DunningLetter {
-  const language: DunningLanguage = input.language === 'he' ? 'he' : 'en';
+  const language: DunningLanguage = isLanguage(input.language) ? input.language : BASE_LANGUAGE;
   const template = TEMPLATES[language][input.step];
   const values: Record<string, string> = {
     number: clean(input.invoiceNumber, 60),
@@ -229,5 +208,5 @@ export function dunningLetter(input: DunningLetterInput): DunningLetter {
     amount: dunningAmountText(input.outstandingCents, clean(input.currency, 3).toUpperCase()),
   };
   const fill = (text: string) => text.replace(/\{(\w+)\}/g, (_, key: string) => values[key] ?? '');
-  return { subject: fill(template.subject), body: fill(template.body), language, direction: language === 'he' ? 'rtl' : 'ltr' };
+  return { subject: fill(template.subject), body: fill(template.body), language, direction: directionOf(language) };
 }

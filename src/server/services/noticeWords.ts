@@ -1,5 +1,6 @@
 import he from '../../locales/he/notices.json' with { type: 'json' };
 import { noticesWords } from '../../locales/areas/notices';
+import { BASE_LANGUAGE, isLanguage, type Language } from '../../locales/config';
 import { sentenceReader } from '../../locales/sentenceReader';
 import { registerAreaText } from '../../locales/table';
 import { APP_LANGUAGE_KEY } from '../../lib/layoutPreferences';
@@ -12,12 +13,13 @@ registerAreaText('he', noticesWords.name, he);
 const read = sentenceReader([noticesWords.name]);
 
 /** The language the person last chose in the app (it is part of the screen setup their profile keeps); English when they never did. */
-export function personLanguage(person: Record<string, unknown> | undefined): 'en' | 'he' {
+export function personLanguage(person: Record<string, unknown> | undefined): Language {
   const setup = (person?.layoutPreferences as { values?: Record<string, unknown> } | undefined)?.values;
-  return setup?.[APP_LANGUAGE_KEY] === 'he' ? 'he' : 'en';
+  const chosen = setup?.[APP_LANGUAGE_KEY];
+  return isLanguage(chosen) ? chosen : BASE_LANGUAGE;
 }
 
-export function noticeIn(language: 'en' | 'he', notice: { title: string; message: string }): { title: string; message: string } {
-  if (language === 'en') return { title: notice.title, message: notice.message };
+export function noticeIn(language: Language, notice: { title: string; message: string }): { title: string; message: string } {
+  if (language === BASE_LANGUAGE) return { title: notice.title, message: notice.message };
   return { title: read(notice.title, language), message: read(notice.message, language) };
 }

@@ -1,7 +1,8 @@
 import { AlgorithmDefinition, AlgoResult } from './types';
 import { formatCurrency } from '../../lib/moneyFormat';
 import { minorToMajor } from '../currencyMinorUnits';
-import { baseAbsoluteTotal, isPostable, lineAmount } from '../../lib/txFilters';
+import { isPostable, lineAmount } from '../../lib/txFilters';
+import { resultKind } from '../projectResults';
 import { percentOf } from '../percentBar';
 import { insightWords } from '../../locales/areas/insight-words';
 
@@ -28,48 +29,28 @@ export const PARETO_ANALYSIS_ALGO: AlgorithmDefinition = {
     // 1. Group by entity (Payee / Description)
     const entityVolume: Record<string, number> = {};
     let totalVolume = 0;
+    const byId = new Map(accounts.map(a => [a.id, a]));
     
     transactions.forEach(tx => {
       if (!isPostable(tx)) return;
 
-      // Classify based on account types/categories
-      const isMatchingTx = tx.lines.some(l => {
-        const acc = accounts.find(a => a.id === l.accountId);
-        if (!acc) return false;
-        const catLower = (acc.category || '').toLowerCase();
-        const typeLower = (acc.type || '').toLowerCase();
-        if (isRevenue) {
-          return typeLower === 'income' || typeLower === 'revenue' || catLower === 'revenue' || catLower === 'sales';
-        } else {
-          return typeLower === 'expense' || typeLower === 'cost_of_goods' || catLower === 'cogs' || catLower === 'expense' || catLower === 'direct costs' || catLower === 'operations';
-        }
-      });
+      // signed, in the books' currency: a credit note, a refund or a reversal takes away from its customer or supplier
+      const volume = tx.lines.reduce((sum, l) => {
+        const kind = resultKind(l, byId.get(l.accountId));
+        if (kind !== (isRevenue ? 'income' : 'cost')) return sum;
+        const amount = lineAmount(l, tx, ctx.reportingCurrency);
+        return isRevenue ? sum - amount : sum + amount;
+      }, 0);
+      if (volume === 0) return;
 
-      if (!isMatchingTx) return;
-
-      // already in the books' currency
-      const absAmount = tx.lines.filter(l => {
-        const acc = accounts.find(a => a.id === l.accountId);
-        if (!acc) return false;
-        const catLower = (acc.category || '').toLowerCase();
-        const typeLower = (acc.type || '').toLowerCase();
-        if (isRevenue) {
-          return typeLower === 'income' || typeLower === 'revenue' || catLower === 'revenue' || catLower === 'sales';
-        } else {
-          return typeLower === 'expense' || typeLower === 'cost_of_goods' || catLower === 'cogs' || catLower === 'expense' || catLower === 'direct costs';
-        }
-      }).reduce((sum, l) => sum + Math.abs(lineAmount(l, tx, ctx.reportingCurrency)), 0) || baseAbsoluteTotal(tx, ctx.reportingCurrency);
-
-      if (absAmount === 0) return;
-      
       const name = (tx.payee || tx.description || 'Unknown').trim();
       if (!name || name.toLowerCase() === 'unknown') return;
-      
-      if (!entityVolume[name]) entityVolume[name] = 0;
-      entityVolume[name] += absAmount;
-      totalVolume += absAmount;
+      entityVolume[name] = (entityVolume[name] || 0) + volume;
     });
-    
+    for (const [name, volume] of Object.entries(entityVolume)) {
+      if (volume <= 0) delete entityVolume[name]; else totalVolume += volume;
+    }
+
     // Sort entities by volume (descending)
     const sortedEntities = Object.keys(entityVolume).sort((a, b) => entityVolume[b] - entityVolume[a]);
     

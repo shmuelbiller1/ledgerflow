@@ -34,7 +34,7 @@ afterEach(() => {
 });
 
 test('A-220: the three locales the owner named, and the locale a workspace resolves to', () => {
-  assert.deepEqual([...REPORT_LOCALES], ['en-US', 'en-GB', 'he-IL']);
+  assert.deepEqual([...REPORT_LOCALES], ['en-US', 'en-GB', 'he-IL', 'es-ES']);
   // a saved money format decides dates too, so a header and its totals agree
   assert.equal(resolveReportLocale({ moneyDisplayLocale: 'en-GB' }), 'en-GB');
   assert.equal(resolveReportLocale({ moneyDisplayLocale: 'de-DE' }), 'de-DE');
@@ -43,6 +43,7 @@ test('A-220: the three locales the owner named, and the locale a workspace resol
   // no saved format: the interface language decides, then en-US
   assert.equal(resolveReportLocale({ language: 'he' }), 'he-IL');
   assert.equal(resolveReportLocale({ language: 'en' }), 'en-US');
+  assert.equal(resolveReportLocale({ language: 'es' }), 'es-ES');
   assert.equal(resolveReportLocale(), 'en-US');
   // an unreadable saved value is ignored rather than thrown
   assert.equal(resolveReportLocale({ moneyDisplayLocale: 'not a locale!!' }), 'en-US');

@@ -124,8 +124,42 @@ export function fillPlaceholders(text: string, values?: TextValues): string {
 }
 
 /**
+ * The plural category of `count` in `language` (`one`, `few`, `many`, `other`, …), from `Intl.PluralRules`.
+ * A language with more than two plural forms gets its own category for each form; a language or tag
+ * the runtime does not know reads `other`, which is also the fallback when a form is not written.
+ */
+export function pluralCategory(language: Language, count: number): Intl.LDMLPluralRule {
+  try {
+    return new Intl.PluralRules(language).select(count);
+  } catch {
+    return 'other';
+  }
+}
+
+/** One cell of an area's column: the translated text when it is filled, else the English text. */
+function cellOf(area: string, id: string, language: Language): string | undefined {
+  const translated = language === BASE_LANGUAGE ? undefined : areaText(language, area)?.[id];
+  if (translated && translated.trim()) return translated;
+  const english = areaText(BASE_LANGUAGE, area)?.[id];
+  return english && english.trim() ? english : undefined;
+}
+
+/**
+ * A plural row: `id.one`, `id.few`, `id.many`, `id.other` are sibling rows beside `id`. A language with
+ * two, three or six plural forms writes the forms it needs; a missing form falls to `id.other`, then to
+ * the plain `id` row. Returns undefined when no plural sibling exists, so the plain row is read as before.
+ */
+function readPlural(area: string, id: string, count: number, language: Language): string | undefined {
+  const category = pluralCategory(language, count);
+  const row = cellOf(area, `${id}.${category}`, language) ?? cellOf(area, `${id}.other`, language);
+  return row;
+}
+
+/**
  * One row in one language: the chosen column if it has text, else the English column when that has
  * text, else the ID itself (visible on screen, and the guard test refuses a row that is not there).
+ * When `values.count` is a number and the area has plural rows (`id.one`, `id.other`, …), the form
+ * for that count is read first (see `readPlural`); otherwise the row is read as it always was.
  */
 export function readText(
   area: string,
@@ -133,9 +167,11 @@ export function readText(
   values?: TextValues,
   language: Language = chosen
 ): string {
-  const translated = language === BASE_LANGUAGE ? undefined : areaText(language, area)?.[id];
-  const english = areaText(BASE_LANGUAGE, area)?.[id];
-  const text = translated && translated.trim() ? translated : english && english.trim() ? english : id;
+  if (values && typeof values.count === 'number') {
+    const plural = readPlural(area, id, values.count, language);
+    if (plural !== undefined) return fillPlaceholders(plural, values);
+  }
+  const text = cellOf(area, id, language) ?? id;
   return fillPlaceholders(text, values);
 }
 

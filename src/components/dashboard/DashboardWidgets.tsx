@@ -1,3 +1,4 @@
+import { localeOf } from '../../locales/config';
 import { Info, Pencil } from 'lucide-react';
 import type { Workspace } from '../../types';
 import { uiLanguageNow } from '../../lib/i18n/uiLanguageNow';
@@ -103,7 +104,7 @@ function readOwn(key: string): unknown { try { return JSON.parse(localStorage.ge
 /** "2026-11-01" → "Nov 1, 2026" (the date as written, no time-zone shift) in the selected UI language. */
 const shortDate = (iso: string) => {
   const d = new Date(`${iso}T00:00:00Z`);
-  const locale = uiLanguageNow() === 'he' ? 'he-IL' : 'en-US';
+  const locale = localeOf(uiLanguageNow());
   return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString(locale, { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
 };
 
@@ -395,7 +396,7 @@ function ScopedDashboardWidgets({ children, viewsBar }: { children?: React.React
     const pending = isGuest ? [] : sources.filter(key => !loaded[key] && !freshFromSnapshot(key));
     const isKpi = KPIS.includes(id as typeof KPIS[number]);
     const sourceFresh = sources.length > 0 && sources.every(freshFromSnapshot);
-    const liveDataText = isGuest ? t('dashboardWidgets.demoDataNoLiveRefresh') : sourceFresh && widget ? (t('dashboardWidgets.refreshed', { localeTimeString: new Date(widget.at).toLocaleTimeString(uiLanguageNow() === 'he' ? 'he-IL' : 'en-US') })) : id === 'feeds' ? t('dashboardWidgets.latestServerResponseSyncDate') : t('dashboardWidgets.liveDataUpdateTimeNot');
+    const liveDataText = isGuest ? t('dashboardWidgets.demoDataNoLiveRefresh') : sourceFresh && widget ? (t('dashboardWidgets.refreshed', { localeTimeString: new Date(widget.at).toLocaleTimeString(localeOf(uiLanguageNow())) })) : id === 'feeds' ? t('dashboardWidgets.latestServerResponseSyncDate') : t('dashboardWidgets.liveDataUpdateTimeNot');
     const agingNote = id === 'receivables' || id === 'payables' ? ` ${t('dashboardWidgets.currentUnpaidAmountsAgedDocuments', { endDate: period.endDate })}` : '';
     return <article key={id} aria-label={LABELS[id]} className="min-w-0 border border-[var(--line)] rounded-xl bg-[var(--panel)] p-4">
       <div className="flex flex-wrap items-center justify-between gap-2 mb-3">

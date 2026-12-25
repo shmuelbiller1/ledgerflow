@@ -26,6 +26,17 @@
           "„מי עשה מה” מציג מה עשו כל אדם, כל כלל וכל אפליקציה מחוברת. „איך זה נרשם” מסנן את הרישומים באותה דרך.",
           "2027 מוכנה: טבלאות השכר הפדרליות, ומסכים שנפתחים על השנה החדשה."
         ]
+      },
+      "es": {
+        "title": "Hebreo en todas las pantallas, movimientos bancarios que se registran solos y 2027",
+        "items": [
+          "Las pantallas, los mensajes y los informes ya hablan hebreo, y la primera pantalla en hebreo se abre mucho más rápido.",
+          "Ajustes → Reglas: un propietario puede dejar que una regla bancaria registre sus movimientos sin preguntar, hasta un importe que elijas. Está desactivada hasta que la actives, y cada asiento de ese tipo queda marcado y se puede deshacer.",
+          "La página de banco muestra qué factura o factura de proveedor abierta puede pagar cada movimiento, y por qué. Un movimiento bancario en otra divisa puede pagar una factura en esa divisa, al tipo de cambio de ese día.",
+          "Muestra un informe en otra divisa con «Mostrar en divisa». Tus libros no cambian.",
+          "«Quién hizo qué» enumera lo que hizo cada persona, regla y aplicación conectada. «Cómo se registró» filtra los asientos de la misma forma.",
+          "2027 está lista: las tablas federales de nómina y las pantallas que se abren con el año nuevo."
+        ]
       }
     },
     {
@@ -49,6 +60,15 @@
           "הבעלים בוחרים מי יכול לערוך תקציבים.",
           "ההקמה שואלת איזה סוג עסק יש לכם ואילו חלקים צריכים מספרים משלהם, ומכינה חשבונות מתאימים."
         ]
+      },
+      "es": {
+        "title": "Inicio de sesión más seguro y cierre del mes para una empresa",
+        "items": [
+          "El inicio de sesión en dos pasos funciona con cualquier aplicación de autenticación y te pide guardar códigos de recuperación para que nunca te quedes fuera.",
+          "Cierra un mes para una empresa mientras las demás siguen abiertas.",
+          "El propietario elige quién puede editar presupuestos.",
+          "La configuración pregunta qué tipo de negocio tienes y qué partes necesitan cuentas propias, y prepara las cuentas adecuadas."
+        ]
       }
     },
     {
@@ -69,6 +89,14 @@
           "כפתורים, טבלאות וטפסים נראים ופועלים אותו דבר בכל מסך, וכפתורים שנבחרו נשארים קריאים במצב כהה.",
           "מטבעות בלי אגורות, כמו הין, ועם שלוש ספרות, כמו הדינר הכוויתי, מוצגים ומחושבים במדויק.",
           "כללי המס מראים לכל שורה בחשבונית איזה כלל חל, למה, ומה המקור הרשמי שלו."
+        ]
+      },
+      "es": {
+        "title": "Un aspecto uniforme en todas las pantallas e importes exactos en cada moneda",
+        "items": [
+          "Los botones, tablas y formularios se ven y funcionan igual en todas las pantallas, y los botones seleccionados siguen siendo legibles en modo oscuro.",
+          "Las monedas sin céntimos, como el yen, y con tres decimales, como el dinar kuwaití, se muestran y se calculan con exactitud.",
+          "Las reglas fiscales muestran, para cada línea de factura, qué regla se aplicó, por qué y su fuente oficial."
         ]
       }
     },
@@ -93,6 +121,15 @@
           "לכל ישות יש דף פרופיל עם השם המשפטי, מספרי הזיהוי לצורכי מס, הכתובת הרשומה והלוגו.",
           "הגדרות ← עובדות שומר את העובדות על הספרים ועל התוויות, וכל אחת מסומנת כ״הוצהרה״ או כ״אומתה״. לוח ההגשות ומעקב סף הרישום קוראים אותן."
         ]
+      },
+      "es": {
+        "title": "Filtros guardados, sugerencias con el teclado, perfiles de entidad y datos",
+        "items": [
+          "Guarda los filtros que usas en una lista y vuelve a elegirlos más tarde. Cada persona guarda hasta 20 filtros en cada lista.",
+          "Cada campo de selección muestra una lista de sugerencias que puedes usar con el teclado, con la mejor coincidencia primero. Tab elige la primera opción que empieza por lo que has escrito.",
+          "Cada entidad tiene una página de perfil con su nombre legal, números de identificación fiscal, dirección registrada y logotipo.",
+          "Ajustes → Datos guarda los datos sobre tus libros y etiquetas, cada uno marcado como Declarado o Verificado. El calendario de presentaciones y el seguimiento del umbral de registro los leen."
+        ]
       }
     },
     {
@@ -113,6 +150,14 @@
           "לחשבונית ספק מעל סכום האישור יש עכשיו כפתורי אישור ודחייה בעמוד שלה, לבעלי העסק, לרואי החשבון ולמי שמאשר במקומם. דחייה דורשת סיבה קצרה.",
           "מסך הרכש מציג את החשבוניות שממתינות לאישורך, מהישנה לחדשה, ומסמן חשבוניות מוחזקות ב„ממתינה לאישור”. אפשר להציג רק אותן.",
           "גרפים של זמן המזומנים שנותר, רווח לפי תווית ומסים מציגים במבט אחד את המספרים שמאחורי הדוחות, בעברית ובאנגלית."
+        ]
+      },
+      "es": {
+        "title": "Aprueba facturas de proveedor donde las ves, y nuevos gráficos",
+        "items": [
+          "Una factura de proveedor por encima del límite de aprobación tiene ahora botones Aprobar y Rechazar en su página para propietarios, contables y cualquiera que apruebe en su nombre. Un rechazo necesita un motivo breve.",
+          "Compras enumera las facturas de proveedor que esperan tu aprobación, de la más antigua a la más reciente, y marca las retenidas con «Pendiente de aprobación». Puedes mostrar solo esas facturas.",
+          "Los gráficos de autonomía de caja, beneficio por etiqueta e impuestos muestran de un vistazo las cifras que hay detrás de los informes, en inglés y hebreo."
         ]
       }
     }

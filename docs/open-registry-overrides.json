@@ -869,6 +869,38 @@
       "status": "duplicate",
       "evidence": "AI #1 code check 23 Dec on main 60a3f195e: the fix is in the code; ticked in GitHub #1081 (PR-064).",
       "duplicateOf": "manual merge — GitHub #1081 PR-064, ticked there as fixed"
+    },
+    "GitHub #1671:BUG-01": {
+      "status": "decided",
+      "evidence": "Checked 24 Dec in the code of main, written out in the comments of GitHub #1671: not a defect. Each part is within one cent and the parts add up; the proposed fix would make them stop adding up."
+    },
+    "GitHub #1671:BUG-02": {
+      "status": "decided",
+      "evidence": "Checked 24 Dec in the code of main, written out in the comments of GitHub #1671: not a defect. The sum of the parts is checked inside the service, and the command accepts only positive whole amounts."
+    },
+    "GitHub #1671:BUG-07": {
+      "status": "decided",
+      "evidence": "Checked 24 Dec in the code of main, written out in the comments of GitHub #1671: not a defect. The command runner checks the closed month and the schema refuses a quantity of 0 or less; two equal sales are two real sales."
+    },
+    "GitHub #1671:BUG-12": {
+      "status": "decided",
+      "evidence": "Checked 24 Dec in the code of main, written out in the comments of GitHub #1671: not a defect. Books that moved refuse the command (movedBooks.ts); a connection alone has recorded nothing, and its lines and payments already block."
+    },
+    "GitHub #1671:BUG-21": {
+      "status": "decided",
+      "evidence": "Checked 24 Dec in the code of main, written out in the comments of GitHub #1671: not a defect. Without an exchange rate the program asks the person; the proposed fix would take that warning away."
+    },
+    "GitHub #1671:BUG-23": {
+      "status": "decided",
+      "evidence": "Checked 24 Dec in the code of main, written out in the comments of GitHub #1671: not a defect. Sign-offs belong to the whole month; there is no list per company to lock."
+    },
+    "GitHub #1671:BUG-24": {
+      "status": "decided",
+      "evidence": "Checked 24 Dec in the code of main, written out in the comments of GitHub #1671: not a defect. The accrual balance sheet has no asOf either; the dates are right in both."
+    },
+    "GitHub #1671:BUG-29": {
+      "status": "decided",
+      "evidence": "Checked 24 Dec in the code of main, written out in the comments of GitHub #1671: not a defect. It rounds the way the posting of the document does, on purpose; the proposed fix would create the cent it wants to remove."
     }
   },
   "mergeIds": {

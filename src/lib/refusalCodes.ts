@@ -6,6 +6,8 @@
  * sentence is the fact the person needs ("Amount must be more than zero"), so those keep that sentence and add the
  * remedy after it (`keepsServerWords`).
  */
+import { isRtl, localized, type Language, type Localized } from '../locales/config';
+
 export type RefusalScope = 'live' | 'sandbox';
 export interface RefusalWords { title: string; remedy: string }
 export interface RefusalEntry {
@@ -13,7 +15,7 @@ export interface RefusalEntry {
   he: RefusalWords;
   keepsServerWords?: boolean;
   /** Optional scope-specific overrides (e.g. TURN_UNCERTAIN in sandbox vs live turns). */
-  byScope?: Partial<Record<RefusalScope, { en: RefusalWords; he: RefusalWords }>>;
+  byScope?: Partial<Record<RefusalScope, Localized<RefusalWords>>>;
 }
 
 let table: Readonly<Record<string, RefusalEntry>> | null = null;
@@ -52,14 +54,15 @@ const isolate = (value: string) => `\u2068${value}\u2069`;
  * sentence is the fact itself, that sentence leads and the remedy follows it. When the refusal carries a scope
  * (such as `TURN_UNCERTAIN` for a sandbox turn vs a live-read turn), the scope-specific wording wins.
  */
-export function describeRefusalCode(code: string | null, serverWords: string, language: 'en' | 'he' = 'en', scope?: RefusalScope): RefusalWords | null {
+export function describeRefusalCode(code: string | null, serverWords: string, language: Language = 'en', scope?: RefusalScope): RefusalWords | null {
   const entry = refusalEntry(code);
   if (!entry) return null;
-  const scoped = scope && entry.byScope?.[scope]?.[language];
-  const words = scoped || entry[language];
+  const scopeWords = scope ? entry.byScope?.[scope] : undefined;
+  const scoped = scopeWords ? localized(scopeWords, language) : undefined;
+  const words = scoped || localized(entry, language);
   const said = serverWords.trim().slice(0, 160);
   if (!entry.keepsServerWords || !said) return { ...words };
-  return language === 'he'
+  return isRtl(language)
     ? { title: words.title, remedy: `${isolate(said)} — ${words.remedy}` }
     : { title: words.title, remedy: `${said.replace(/[.!]?$/, '.')} ${words.remedy}` };
 }

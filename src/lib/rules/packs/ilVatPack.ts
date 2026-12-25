@@ -8,6 +8,7 @@ import { IL_VAT_SPECIAL_AREAS, ilVatAreaNames } from '../../tax/ilVat';
 import { IL_VAT_STANDARD } from '../../tax/ilVatRates';
 import { rateRule, where, slug, type TaxRulePack } from './shared';
 import { chosenLanguage } from '../../../locales/table';
+import { localized } from '../../../locales/config';
 import { taxWords } from '../../../locales/areas/tax-words';
 
 export function ilVatPack(): TaxRulePack {
@@ -23,7 +24,7 @@ export function ilVatPack(): TaxRulePack {
   }));
   const areas = IL_VAT_SPECIAL_AREAS.filter(row => row.treatment === 'zero').map(row => rateRule({
     id: `il-vat-area-${slug(row.area)}`,
-    name: taxWords.t('ilVatPack.outsideOrdinaryVat', { area: chosenLanguage() === 'he' ? row.nameHebrew : row.area }),
+    name: taxWords.t('ilVatPack.outsideOrdinaryVat', { area: localized({ en: row.area, he: row.nameHebrew }, chosenLanguage()) }),
     // A-99: every spelling the row recognises, so the graph answers for the book the rate table answers for.
     when: [where('country', ['IL']), where('district', ilVatAreaNames(row))],
     effect: { kind: 'rate', level: 'district', name: `VAT — ${row.nameHebrew}`, rate: row.rate },

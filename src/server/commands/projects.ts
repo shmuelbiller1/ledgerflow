@@ -187,7 +187,9 @@ export const projectCreateCommand: CommandDefinition<typeof projectCreateInput, 
   async handler(ctx, tx, input) {
     const id = `proj_${randomUUID().replace(/-/g, '')}`;
     const project = { id, workspaceId: ctx.workspaceId, ...projectFields(input), createdAt: new Date().toISOString() };
-    tx.create(ctx.db.collection('projects').doc(id), project);
+    // kept as the Projects screen keeps it: the budget every report reads is budgetCents
+    const { budgetLimitCents: budgetCents, ...kept } = project;
+    tx.create(ctx.db.collection('projects').doc(id), { ...kept, budgetCents, type: 'general', dimensions: [] });
     return { project };
   },
   async preview(_ctx, input) {

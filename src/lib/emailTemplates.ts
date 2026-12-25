@@ -12,8 +12,10 @@ import { emailsRows, emailsWords } from '../locales/both/emails';
 export const EMAIL_TEMPLATE_KEYS = ['invoice', 'reminder', 'receipt', 'statement', 'remittance'] as const;
 export type EmailTemplateKey = typeof EMAIL_TEMPLATE_KEYS[number];
 
-export const TEMPLATE_LANGUAGES = ['en', 'he'] as const;
-export type TemplateLanguage = typeof TEMPLATE_LANGUAGES[number];
+import { BASE_LANGUAGE, isLanguage, LANGUAGE_LABELS, LANGUAGES, localized, MENU_LANGUAGES, type Language } from '../locales/config';
+import { directionOf } from './i18n/uiLanguage';
+
+export type TemplateLanguage = Language;
 
 export interface EmailTemplate {
   subject: string;
@@ -39,7 +41,13 @@ export const TEMPLATE_LABELS: Record<EmailTemplateKey, string> = {
   remittance: 'Payment sent to a vendor (remittance advice)',
 };
 
-export const TEMPLATE_LANGUAGE_LABELS: Record<TemplateLanguage, string> = emailsRows['emailTemplates.englishDefault'];
+export const TEMPLATE_LANGUAGE_LABELS: Record<TemplateLanguage, string> = Object.fromEntries(
+  LANGUAGES.map(language => [language, language === 'en'
+    ? emailsRows['emailTemplates.englishDefault'].en
+    : language === 'he'
+      ? emailsRows['emailTemplates.englishDefault'].he
+      : LANGUAGE_LABELS[language]]),
+) as Record<TemplateLanguage, string>;
 
 export const DEFAULT_TEMPLATES: Record<EmailTemplateKey, EmailTemplate> = {
   invoice: {
@@ -90,9 +98,12 @@ export const DEFAULT_HE_TEMPLATES: Record<EmailTemplateKey, EmailTemplate> = {
 export const MAX_SUBJECT = 200;
 export const MAX_BODY = 5000;
 
-export function defaultTemplateForLanguage(key: EmailTemplateKey, language: TemplateLanguage = 'en'): EmailTemplate {
-  return language === 'he' ? DEFAULT_HE_TEMPLATES[key] : DEFAULT_TEMPLATES[key];
+export function defaultTemplateForLanguage(key: EmailTemplateKey, language: TemplateLanguage = BASE_LANGUAGE): EmailTemplate {
+  return localized({ en: DEFAULT_TEMPLATES[key], he: DEFAULT_HE_TEMPLATES[key] }, language);
 }
+
+/** The languages offered in the template picker today (a language joins when its templates are translated). */
+export const TEMPLATE_LANGUAGE_CHOICES = MENU_LANGUAGES;
 
 /**
  * Resolve a template key.
@@ -106,9 +117,9 @@ export function resolveTemplate(
   custom?: EmailTemplates | null,
   language?: TemplateLanguage,
 ): EmailTemplate {
-  const lang: TemplateLanguage = language === 'he' ? 'he' : 'en';
+  const lang: TemplateLanguage = isLanguage(language) ? language : BASE_LANGUAGE;
   const langOwn = custom?.byLanguage?.[lang]?.[key];
-  const baseOwn = lang === 'en' ? custom?.[key] : undefined;
+  const baseOwn = lang === BASE_LANGUAGE ? custom?.[key] : undefined;
   const fallback = defaultTemplateForLanguage(key, lang);
   return {
     subject: (langOwn?.subject || '').trim() || (baseOwn?.subject || '').trim() || fallback.subject,
@@ -139,7 +150,8 @@ export interface RenderedEmail {
 
 /** Fills the template. The link becomes a button in the HTML; the text keeps it as a plain URL. */
 export function renderEmail(template: EmailTemplate, values: TemplateValues, options?: { language?: TemplateLanguage }): RenderedEmail {
-  const rtl = options?.language === 'he';
+  const language = isLanguage(options?.language) ? options.language : BASE_LANGUAGE;
+  const rtl = directionOf(language) === 'rtl';
   const subject = fill(template.subject, values).replace(/[\r\n]+/g, ' ').trim().slice(0, MAX_SUBJECT);
   const text = fill(template.body, values).slice(0, MAX_BODY);
   const link = values.link || '';
@@ -149,7 +161,7 @@ export function renderEmail(template: EmailTemplate, values: TemplateValues, opt
       ? `<p>${safe.replace(escapeHtml(link), `<a href="${escapeHtml(encodeURI(link))}" style="color:#2563eb;text-decoration:underline">${escapeHtml(link)}</a>`)}</p>`
       : `<p>${safe}</p>`;
   });
-  const buttonLabel = emailsWords.t('emailTemplates.viewInvoice', undefined, rtl ? 'he' : 'en');
+  const buttonLabel = emailsWords.t('emailTemplates.viewInvoice', undefined, language);
   const button = link
     ? `<p style="margin:28px 0"><a href="${escapeHtml(encodeURI(link))}" style="background:#2563eb;color:#ffffff;padding:12px 22px;border-radius:6px;text-decoration:none;font-weight:600;display:inline-block">${buttonLabel}</a></p>`
     : '';

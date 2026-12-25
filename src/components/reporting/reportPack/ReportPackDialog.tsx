@@ -1,3 +1,4 @@
+import { directionOf } from '../../../lib/i18n/uiLanguage';
 import ReportSchedule from '../ReportSchedule';
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -142,7 +143,7 @@ export default function ReportPackDialog({ startDate, endDate, onClose }: { star
   }
   if (user?.uid !== originalContext.uid || workspaceId !== originalContext.workspaceId) return null;
   const control = 'min-h-11 px-3 py-2 border border-[var(--line)] rounded-lg';
-  return createPortal(<div {...dialogProps} dir={language === 'he' ? 'rtl' : 'ltr'} className="report-pack-overlay fixed inset-0 z-[100] bg-[var(--surface)] overflow-auto p-4 text-[var(--text)]">
+  return createPortal(<div {...dialogProps} dir={directionOf(language)} className="report-pack-overlay fixed inset-0 z-[100] bg-[var(--surface)] overflow-auto p-4 text-[var(--text)]">
     <div data-print-hide className="max-w-4xl mx-auto space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-3"><h2 id={titleId} className="text-xl font-bold">{reportText('r.pack.title', 'Report pack')}</h2><button className={control} onClick={onClose}>{reportText('r.close', 'Close')}</button></div>
       <p>{fill(reportText('r.pack.intro-accrual', 'Accrual statements: {period}. Aging uses current balances and the server’s current-day overdue buckets, separately dated when retrieved.'), { period: reportDates.periodText(startDate, endDate) })}</p>

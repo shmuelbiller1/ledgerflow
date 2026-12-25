@@ -3,7 +3,7 @@ import { WRITERS, ACCOUNTANTS, OWNERS } from './types';
 import { optionalBool, positiveNumber, optionalText, nonempty, optionalIsoDayShape, optionalText500, z } from '../../lib/validation';
 import { workspaceMissing } from './sharedRefusals';
 
-import { calculateNetIncome, transactionDate } from '../../lib/txFilters';
+import { calculateNetIncome } from '../../lib/txFilters';
 import { currencyDigits, minorToMajor } from '../../lib/currencyMinorUnits';
 import { lockMessage, monthCloseState, monthEnd, postingLock, worldLockOf, WORLDS_UNKNOWN, type PeriodLockSettings } from '../../lib/periodLock';
 import { closeStepsProblem } from '../../lib/closeSteps';
@@ -12,9 +12,12 @@ import { periodBalancesReady, readSnapshotInputs, rebuildSnapshots, rebuildSnaps
 import { periodClosingsReady, readClosings, writeClosing } from '../services/periodClosingService';
 import { revaluateForeignBalances, undoRevaluation } from '../services/fxRevaluationService';
 import type { Transaction } from '../../types';
+import type { Firestore, Transaction as DbTransaction } from '../db/firestore';
 import { DepreciationError, runDepreciation } from '../services/depreciationService';
 import {
   closePeriod,
+  draftsStuckBy,
+  openUntilNow,
   partialUnlock,
   PeriodCloseError,
   relock,
@@ -70,17 +73,11 @@ function assertYearCloseable(closingDate: string, workspace: Record<string, unkn
 }
 
 /**
- * Drafts the new lock would trap. A lock refuses every write on or before its date, not only inside the year being
- * closed, so this counts every draft after the current lock (or from the start, with no lock) up to the closing
- * date: a draft left over from an earlier, never-closed year would be stuck just the same.
+ * Drafts the new lock would trap: of every kind and in every open day up to the closing date, not only inside the year being
+ * closed, and in the days that were opened again before the current lock. The same drafts the month close counts.
  */
-function trappedDrafts(entries: unknown[], workspace: Record<string, unknown>, closingDate: string): number {
-  const lockDate = typeof workspace.lockDate === 'string' ? workspace.lockDate.slice(0, 10) : '';
-  return (entries as Transaction[]).filter(e => {
-    if (e.status !== 'draft') return false;
-    const d = transactionDate(e);
-    return d !== '' && d <= closingDate && (!lockDate || d > lockDate);
-  }).length;
+async function trappedDrafts(db: Firestore, tx: DbTransaction, workspaceId: string, workspace: PeriodLockSettings, closingDate: string): Promise<number> {
+  return (await draftsStuckBy(db, tx, workspaceId, workspace, [{ after: (workspace.lockDate || '').slice(0, 10), through: closingDate, open: openUntilNow(workspace, closingDate) }])).length;
 }
 
 export const periodYearCloseInput = z.object({ closingDate: fiscalYearCloseDate, lockPeriod: optionalBool }).strict();
@@ -115,7 +112,7 @@ export const periodYearCloseCommand: CommandDefinition<typeof periodYearCloseInp
       // A lock refuses every later write on or before the closing date, drafts included: a draft left in
       // the year could then neither be posted nor removed. The month close lists drafts and refuses
       // (closeStepsProblem); the year close locks a whole year, so it refuses on the same terms.
-      const trapped = trappedDrafts(transactions, ctx.workspace, input.closingDate);
+      const trapped = await trappedDrafts(ctx.db, tx, ctx.workspaceId, ctx.workspace as PeriodLockSettings, input.closingDate);
       if (trapped > 0) {
         throw new PeriodCloseError(409, `Cannot lock the year: ${trapped} draft ${trapped === 1 ? 'entry is' : 'entries are'} dated inside it and would never be postable. Post or delete ${trapped === 1 ? 'it' : 'them'} first.`);
       }
@@ -125,7 +122,11 @@ export const periodYearCloseCommand: CommandDefinition<typeof periodYearCloseInp
       ]);
       const stored = withClosing ? await readClosings(ctx.db, tx, ctx.workspaceId) : [];
       const now = new Date().toISOString();
-      tx.update(ctx.db.collection('workspaces').doc(ctx.workspaceId), { lockDate: input.closingDate, updatedAt: now });
+      tx.update(ctx.db.collection('workspaces').doc(ctx.workspaceId), {
+        lockDate: input.closingDate, updatedAt: now,
+        // days opened again stay open until they are closed again, and this closes them (as a month close does)
+        ...(openUntilNow(ctx.workspace as PeriodLockSettings, input.closingDate) ? { lockException: null } : {}),
+      });
       const snapshot = snapshotFromEntries(ctx.workspaceId, input.closingDate, accounts, transactions, ctx.actor, currency);
       if (withSnapshot) writeSnapshot(ctx.db, tx, snapshot);
       if (withClosing) {
@@ -141,11 +142,13 @@ export const periodYearCloseCommand: CommandDefinition<typeof periodYearCloseInp
   async preview(ctx, input) {
     assertYearCloseable(input.closingDate, ctx.workspace);
     const yearStart = fiscalYearStart(input.closingDate);
-    const { accounts, entries } = await ctx.db.runTransaction(tx => readSnapshotInputs(ctx.db, tx, ctx.workspaceId, input.closingDate));
+    const [{ accounts, entries }, trapped] = await ctx.db.runTransaction(async tx => [
+      await readSnapshotInputs(ctx.db, tx, ctx.workspaceId, input.closingDate),
+      input.lockPeriod ? await trappedDrafts(ctx.db, tx, ctx.workspaceId, ctx.workspace as PeriodLockSettings, input.closingDate) : 0,
+    ] as const);
     const currency = booksCurrency(ctx.workspace);
     const year = calculateNetIncome(entries as Transaction[], accounts, yearStart, input.closingDate, currency);
     const fmt = (cents: number) => minorToMajor(cents, currency).toFixed(currencyDigits(currency));
-    const trapped = input.lockPeriod ? trappedDrafts(entries, ctx.workspace, input.closingDate) : 0;
     return {
       title: `Close fiscal year ${yearStart} through ${input.closingDate}`,
       lines: [
