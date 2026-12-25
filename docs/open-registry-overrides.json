@@ -905,6 +905,38 @@
     "GitHub #1671:BUG-03": {
       "status": "decided",
       "evidence": "Checked in #1704 (e0837ccbc): not a defect. A payment is only accepted on a bill that was approved or needs no approval, so the bill had that state before the payment."
+    },
+    "GitHub #1671:BUG-04": {
+      "status": "decided",
+      "evidence": "Checked again 25 Dec in the code of main (and in the comments of GitHub #1671): not a defect. Every payout, new or repeated, is added up in the books' own currency (`amountMoved` of its entry)."
+    },
+    "GitHub #1671:BUG-08": {
+      "status": "decided",
+      "evidence": "Checked again 25 Dec in the code of main (and in the comments of GitHub #1671): not a defect. The stock history keeps a unit cost in whole cents only, so nothing finer is lost, and an item removed today keeps its whole card."
+    },
+    "GitHub #1671:BUG-14": {
+      "status": "decided",
+      "evidence": "Checked again 25 Dec in the code of main (and in the comments of GitHub #1671): not a defect. `journalEdit.ts` refuses an entry whose old or new date is in a closed month, with the companies of both, inside the transaction; the middleware is only the first look."
+    },
+    "GitHub #1671:BUG-15": {
+      "status": "decided",
+      "evidence": "Checked again 25 Dec in the code of main (and in the comments of GitHub #1671): not a defect, on purpose. When two companies recorded a sale between them differently, the difference stays in net income and has its own line in the report; `group-play-postgres` checks it."
+    },
+    "GitHub #1671:BUG-22": {
+      "status": "decided",
+      "evidence": "Checked again 25 Dec in the code of main (and in the comments of GitHub #1671): not a defect. That line is only what the group screen shows; each set of books is closed through `closePeriod`, which checks its own locks."
+    },
+    "GitHub #1671:BUG-27": {
+      "status": "decided",
+      "evidence": "Checked again 25 Dec in the code of main (and in the comments of GitHub #1671): not a defect. `buildAlgorithmContext` drops drafts and voided entries before any of these tools gets them."
+    },
+    "GitHub #1671:BUG-32": {
+      "status": "decided",
+      "evidence": "Checked again 25 Dec in the code of main (and in the comments of GitHub #1671): not a defect. A project in a bulk change is refused; a bulk change works only on bills, which every role that gets this far may write; places in a draft can have gaps but never collide."
+    },
+    "GitHub #1671:BUG-36": {
+      "status": "decided",
+      "evidence": "Checked again 25 Dec in the code of main (and in the comments of GitHub #1671): fixed in #1587: a code sent with another address than the approved one is refused. A request without the address stays allowed: newer OAuth rules leave it out, and the PKCE proof protects the code."
     }
   },
   "mergeIds": {
