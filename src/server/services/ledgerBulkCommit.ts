@@ -156,15 +156,18 @@ export async function prepareLedgerBulkCommit(db: Firestore, user: RequestUser, 
   const scopedIdempotencyKey = idempotencyKey ? `${wsId}_${idempotencyKey}` : null;
   const payloadHash = scopedIdempotencyKey ? requestPayloadHash(options.hashOf ?? request) : undefined;
 
-  // EG-9: a statement line already imported (src/lib/statementLines.ts says when) is skipped, with the entry made for it in this request; the check is made again inside the transaction.
+  // EG-9 / OPEN-3573: a statement line already imported (src/lib/statementLines.ts says when) is skipped, with the entry made for it in this request; the check is made again inside the transaction. The server matches statement rows by what they say even when no browser fingerprint was sent.
   let skippedDuplicates = 0;
   const statement = bankLines;
-  if (bankLines.some(b => b.importIdentity)) {
+  if (bankLines.length > 0) {
     const had = await statementLinesHad(db, null, wsId, bankLines);
     const keep: typeof bankLines = [];
     const dropTx = new Set<string>();
+    const sentTxIds = new Set((transactions || []).map(tx => tx.id));
     for (const [i, b] of bankLines.entries()) {
       if (had.has(i)) {
+        // A line that only claims a match to an entry outside this request still goes on to the normal refusal.
+        if (!b.importIdentity && b.matchedTransactionId && !sentTxIds.has(b.matchedTransactionId)) { keep.push(b); continue; }
         skippedDuplicates += 1;
         if (b.matchedTransactionId) dropTx.add(b.matchedTransactionId);
         continue;
