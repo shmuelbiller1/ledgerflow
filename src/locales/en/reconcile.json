@@ -258,5 +258,6 @@
   "bankLineActionDialog.otherMoneyIn": "Other money in this deposit",
   "bankLineActionDialog.removeLine": "Remove this line",
   "bankLineActionDialog.severalPaymentsNote": "Each customer gets a payment, and one entry takes them all to the bank.",
-  "bankLineActionDialog.takenOff": "Taken off (a fee or refund)"
+  "bankLineActionDialog.takenOff": "Taken off (a fee or refund)",
+  "bankLineActionDialog.waitingPayments": "Payments waiting in Undeposited Funds"
 }

@@ -8,6 +8,7 @@
 import assert from 'node:assert/strict';
 import { after, before, describe, test } from 'node:test';
 import { startCompanies, type Companies, type Company, type Row } from './helpers/companyJourney';
+import { withRequiredOn } from '../lib/requiredLabels';
 import { heldByBranch } from './helpers/heldByBranch';
 
 const H = { location: 'Harbour Street' }, M = { location: 'Mill Lane' };
@@ -17,7 +18,7 @@ const DEPOSIT = 'reconciliations.banklinedeposit';
 
 describe('a bank deposit of many customers', { skip: !process.env.LF_TEST_DATABASE_URL && 'LF_TEST_DATABASE_URL not set' }, () => {
   let app: Companies;
-  let first: Company;
+  let first: Company, second: Company;
   before(async () => { app = await startCompanies('many-paid'); });
   after(async () => { await app?.stop(); });
 
@@ -97,6 +98,7 @@ describe('a bank deposit of many customers', { skip: !process.env.LF_TEST_DATABA
 
   test('refuses money that went out and an invoice of other books', OPTIONS, async () => {
     const c = await open('Cedar Yard', ['2026-01-20,PAYOUT,100.00', '2026-01-21,RENT,-80.00'], false);
+    second = c;
     const mine = await c.invoice('INV-1', 'Alder & Finch', '2026-01-10', '2026-02-10', [['4000', 100_00, H]]);
     const half = await c.invoice('INV-2', 'Alder & Finch', '2026-01-10', '2026-02-10', [['4000', 50_00, H]]);
     const theirs = await first.invoice('INV-9', 'Alder & Finch', '2026-01-10', '2026-02-10', [['4000', 100_00, H]]);
@@ -108,5 +110,21 @@ describe('a bank deposit of many customers', { skip: !process.env.LF_TEST_DATABA
     // a plain payment from a bank line says why it is refused too; it answered with an internal error
     assert.match(say(await c.refused('reconciliations.banklinepay', { id: payout, bankAccountId, allocations: [{ documentId: half, amountCents: 60_00 }] })), /^400 .*INV-2 has only \$50\.00 left/);
     assert.equal((await c.rows('payments')).length, 0);
+  });
+
+  test('a fee needs the label its account asks for, and money that waits is added by its payments', OPTIONS, async () => {
+    const c = second;
+    const payout = (await c.bankLine('PAYOUT')).id, bankAccountId = c.account('1010'), fees = c.account('6710');
+    const invoice = await c.invoice('INV-3', 'Birch Works', '2026-01-10', '2026-02-10', [['4000', 103_00, H]]);
+    const saved = (await app.db.collection('workspaces').doc(c.id).get()).data() as Row;
+    await c.run('workspace.dimensionaxes', { dimensions: withRequiredOn(saved.dimensions, 'location', { accountIds: [fees], since: '2026-01-01', refuse: true }) });
+    const allocations = [{ documentId: invoice, amountCents: 103_00 }];
+    assert.match(say(await c.refused(DEPOSIT, { id: payout, bankAccountId, allocations, otherLines: [{ accountId: fees, amountCents: -3_00 }] })), /^400 .*on Card fees \(a required label\)/);
+
+    await c.addAccount('1015', 'Undeposited Funds', 'asset', 'Undeposited Funds');
+    assert.match(say(await c.refused(DEPOSIT, { id: payout, bankAccountId, allocations, otherLines: [{ accountId: c.account('1015'), amountCents: -3_00 }] })), /^400 .*choosing its payments/);
+    const late = await c.run('payment.receive', { paymentDate: '2026-01-25', amountCents: 103_00, cashAccountId: c.account('1015'), allocations: [{ documentId: invoice, documentType: 'invoice', amountCents: 103_00 }] });
+    assert.match(say(await c.refused(DEPOSIT, { id: payout, bankAccountId, paymentIds: [late.paymentId], otherLines: [{ accountId: fees, amountCents: -3_00, dimensions: H }] })), /^409 .*received on 2026-01-25, after this deposit/);
+    assert.equal((await c.bankLine('PAYOUT')).status, 'pending');
   });
 });

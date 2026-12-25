@@ -25,8 +25,8 @@ const sent = () => calls.filter(c => c.method === 'POST');
 
 beforeEach(() => {
   setComponentWorkspace('owner');
-  markComponentCollectionsLoaded('accounts', 'invoices', 'bills');
-  useLedgerStore.setState({ baseCurrency: 'USD', accounts, bills: [], invoices: [invoice('i1', 'INV-1', 'c1', 'Alder', 60_00), invoice('i2', 'INV-2', 'c2', 'Birch', 40_00)] } as never);
+  markComponentCollectionsLoaded('accounts', 'invoices', 'bills', 'payments');
+  useLedgerStore.setState({ baseCurrency: 'USD', accounts, bills: [], payments: [], invoices: [invoice('i1', 'INV-1', 'c1', 'Alder', 60_00), invoice('i2', 'INV-2', 'c2', 'Birch', 40_00)] } as never);
   calls = stubFetchWithBodies(200, { status: 'success', data: {} });
 });
 afterEach(async () => { cleanup(); getSupabase().realtime.disconnect(); await getSupabase().auth.dispose(); });
@@ -64,5 +64,38 @@ describe('a deposit of several customers on the bank screen', () => {
     fireEvent.click(screen.getByLabelText(/INV-1/));
     await press('Record payment');
     assert.deepEqual(sent().map(c => c.url), ['/api/v1/transactions/bank-lines/payout/pay']);
+  });
+
+  test('two customers without the fee: both are offered in full, and nothing is sent until the fee is there', async () => {
+    show();
+    fireEvent.click(screen.getByLabelText(/INV-1/));
+    fireEvent.click(screen.getByLabelText(/^INV-2/));
+    await press('Record payment');
+    assert.deepEqual(sent(), [], 'the second customer is not left three short');
+  });
+
+  test('one customer whose invoices are more than the line: the last ones get what is left, as before', async () => {
+    useLedgerStore.setState({ invoices: [invoice('i1', 'INV-1', 'c1', 'Alder', 60_00), invoice('i2', 'INV-2', 'c1', 'Alder', 40_00), invoice('i3', 'INV-3', 'c1', 'Alder', 20_00)] } as never);
+    show();
+    for (const number of [/^INV-1/, /^INV-2/, /^INV-3/]) fireEvent.click(screen.getByLabelText(number));
+    await press('Record payment');
+    assert.deepEqual((sent()[0].body as { allocations: unknown }).allocations, [{ documentId: 'i1', amountCents: 60_00 }, { documentId: 'i2', amountCents: 37_00 }]);
+  });
+
+  test('payments that wait in Undeposited Funds are chosen here too, and a fee added later gives a cut invoice its full amount', async () => {
+    useLedgerStore.setState({
+      accounts: [...accounts, makeChartAccount({ id: 'waiting', code: '1050', name: 'Undeposited Funds', type: 'asset', category: 'Undeposited Funds' })],
+      payments: [{ id: 'p1', number: 'PMT-1', contactName: 'Birch', date: '2026-03-01', amountCents: 30_00, currency: 'USD', direction: 'received', status: 'posted', cashAccountId: 'waiting' }],
+      invoices: [invoice('i1', 'INV-1', 'c1', 'Alder', 70_00)],
+    } as never);
+    show();
+    fireEvent.click(screen.getByLabelText(/PMT-1/));
+    fireEvent.click(screen.getByLabelText(/^INV-1/));
+    await press('Add a fee, a refund or other money');
+    assert.equal(screen.queryByRole('option', { name: /Undeposited/ }), null, 'waiting money is not another line');
+    fireEvent.change(screen.getByLabelText('Amount for line 1'), { target: { value: '3.00' } });
+    fireEvent.change(screen.getByLabelText('Account for line 1'), { target: { value: 'fees' } });
+    await press('Record payment');
+    assert.deepEqual((sent()[0].body as { input: unknown }).input, { id: 'payout', bankAccountId: 'bank', allocations: [{ documentId: 'i1', amountCents: 70_00 }], paymentIds: ['p1'], otherLines: [{ accountId: 'fees', amountCents: -3_00 }] });
   });
 });

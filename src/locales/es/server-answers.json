@@ -3029,6 +3029,8 @@
   "bankLineService.invoiceNoCustomer": "La factura {id} no tiene cliente",
   "bankLineService.invoiceOtherCurrency": "La factura {id} está en {currency}, no en {home}. Registra su pago en la propia factura hacia Undeposited Funds, con el tipo de cambio del día, y luego añade ese pago a este depósito",
   "bankLineService.depositNotTheLine": "Los pagos, menos lo descontado, suman {home}; la línea del banco es de {home2}",
+  "depositService.paymentAfterDeposit": "El pago {id} se recibió el {received}, después de este depósito",
+  "bankLineService.waitingMoneyIsNotALine": "El dinero que espera en Undeposited Funds se añade eligiendo sus pagos, no como otra línea",
   "ruleRecording.ruleMustNameWords": "La regla debe nombrar palabras del movimiento bancario (al menos tres letras o dígitos). Un importe solo podría atrapar cualquier cosa",
   "ruleRecording.ruleNamesNoAccount": "La regla no nombra una cuenta que esté en uso",
   "ruleRecording.accountIncomeOrCost": "La cuenta de la regla debe ser una cuenta de ingresos o de gastos",

@@ -258,5 +258,6 @@
   "bankLineActionDialog.otherMoneyIn": "כסף אחר בהפקדה הזו",
   "bankLineActionDialog.removeLine": "הסרת השורה",
   "bankLineActionDialog.severalPaymentsNote": "לכל לקוח נרשם תשלום, ורישום אחד מעביר את כולם לבנק.",
-  "bankLineActionDialog.takenOff": "ירד מההפקדה (עמלה או החזר)"
+  "bankLineActionDialog.takenOff": "ירד מההפקדה (עמלה או החזר)",
+  "bankLineActionDialog.waitingPayments": "תשלומים שממתינים להפקדה"
 }

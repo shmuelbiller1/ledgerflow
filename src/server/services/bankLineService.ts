@@ -338,8 +338,9 @@ export async function depositFromBankLineInTransaction(db: Firestore, t: Firebas
     const date = String(line.date).slice(0, 10);
 
     const chart = (await t.get(db.collection('chartAccounts').where('workspaceId', '==', workspaceId))).docs.map(d => ({ ...d.data(), id: d.id }) as Chart[number]);
+    if (otherLines.some(l => isUndepositedFundsAccount(chart.find(a => a.id === l.accountId)))) throw new BankLineError(400, 'Money that waits in Undeposited Funds is added by choosing its payments, not as another line');
     const waiting = waitingIds.length
-      ? await waitingPayments(db, t, { workspaceId, baseCurrency: home, snaps: await t.getAll(...waitingIds.map(id => db.collection('payments').doc(id))) })
+      ? await waitingPayments(db, t, { workspaceId, baseCurrency: home, date, snaps: await t.getAll(...waitingIds.map(id => db.collection('payments').doc(id))) })
       : undefined;
     const existing = waiting && chart.find(a => a.id === waiting.holdingId);
     if (waiting && !isUndepositedFundsAccount(existing)) throw new BankLineError(400, 'These payments are not waiting in an Undeposited Funds account');
@@ -381,7 +382,7 @@ export async function depositFromBankLineInTransaction(db: Firestore, t: Firebas
       throw new BankLineError(400, `The payments, less what is taken off, come to ${formatMoney(deposit.totalCents, home)}; the bank line is ${formatMoney(amountCents, home)}`);
     }
     // the person labels the other lines; the payments carry their invoices' own labels
-    const typed = { ...deposit.entry, lines: deposit.entry.lines?.filter(l => l.accountId !== bank.id && l.accountId !== holding.id) };
+    const typed = { ...deposit.entry, metadata: { type: 'bank-line-split' }, lines: deposit.entry.lines?.filter(l => l.accountId !== bank.id && l.accountId !== holding.id) };
     const missing = refusedLabels(typed as Transaction, workspace.dimensions);
     if (missing.length > 0) throw new BankLineError(400, refusedLabelsMessage(missing));
     enforceBudgetControl(workspace, await budgetWarningsFor(db, workspaceId, workspace, [deposit.entry], t));

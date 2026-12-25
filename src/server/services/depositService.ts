@@ -88,7 +88,7 @@ export async function createDeposit(db: Firestore, input: CreateDepositInput, ou
       throw new DepositError(400, 'Choose the bank account the money went into');
     }
 
-    const waiting = await waitingPayments(db, t, { workspaceId: input.workspaceId, baseCurrency, snaps: paymentSnaps });
+    const waiting = await waitingPayments(db, t, { workspaceId: input.workspaceId, baseCurrency, date: depositDate, snaps: paymentSnaps });
     const holding = (await t.get(db.collection('chartAccounts').doc(waiting.holdingId))).data() as ChartAccount | undefined;
     if (!holding || holding.workspaceId !== input.workspaceId || !isUndepositedFundsAccount(holding)) {
       throw new DepositError(400, 'These payments are not waiting in an Undeposited Funds account');
@@ -113,7 +113,7 @@ export async function createDeposit(db: Firestore, input: CreateDepositInput, ou
 
 /** The payments chosen for a deposit: that they wait in one holding account, and what each one put there under which labels. */
 export async function waitingPayments(db: Firestore, t: DbTransaction, input: {
-  workspaceId: string; baseCurrency: string; snaps: ReadonlyArray<{ id: string; data(): DocumentData | undefined }>;
+  workspaceId: string; baseCurrency: string; date: string; snaps: ReadonlyArray<{ id: string; data(): DocumentData | undefined }>;
 }): Promise<{ holdingId: string; held: LabelShare[]; sources: unknown[] }> {
   const { workspaceId, baseCurrency } = input;
   const payments: (DocumentData & { id: string })[] = input.snaps.map(s => ({ ...(s.data() || {}), id: s.id }));
@@ -122,6 +122,8 @@ export async function waitingPayments(db: Firestore, t: DbTransaction, input: {
     if (p.status === 'void' || p.status === 'draft') throw new DepositError(409, `Payment ${p.number || p.id} is ${p.status}`);
     if (p.direction === 'made') throw new DepositError(400, `Payment ${p.number || p.id} is a payment to a vendor`);
     if (p.depositTransactionId) throw new DepositError(409, `Payment ${p.number || p.id} was already deposited`);
+    const received = String(p.paymentDate || p.date || '').slice(0, 10);
+    if (received > input.date) throw new DepositError(409, `Payment ${p.number || p.id} was received on ${received}, after this deposit`);
   }
   const holdingIds = new Set(payments.map(p => p.depositAccountId || p.cashAccountId));
   if (holdingIds.size !== 1) throw new DepositError(400, 'All the payments must be waiting in the same Undeposited Funds account');

@@ -258,5 +258,6 @@
   "bankLineActionDialog.otherMoneyIn": "Otro dinero de este depósito",
   "bankLineActionDialog.removeLine": "Quitar esta línea",
   "bankLineActionDialog.severalPaymentsNote": "Cada cliente recibe un pago y un solo asiento los lleva todos al banco.",
-  "bankLineActionDialog.takenOff": "Descontado (comisión o reembolso)"
+  "bankLineActionDialog.takenOff": "Descontado (comisión o reembolso)",
+  "bankLineActionDialog.waitingPayments": "Pagos en espera de depósito"
 }

@@ -3029,6 +3029,8 @@
   "bankLineService.invoiceNoCustomer": "Invoice {id} has no customer",
   "bankLineService.invoiceOtherCurrency": "Invoice {id} is in {currency}, not {home}. Record its payment into Undeposited Funds on the invoice itself, with the day's rate, then add that payment to this deposit",
   "bankLineService.depositNotTheLine": "The payments, less what is taken off, come to {home}; the bank line is {home2}",
+  "depositService.paymentAfterDeposit": "Payment {id} was received on {received}, after this deposit",
+  "bankLineService.waitingMoneyIsNotALine": "Money that waits in Undeposited Funds is added by choosing its payments, not as another line",
   "ruleRecording.ruleMustNameWords": "The rule must name words of the bank line (at least three letters or digits). An amount alone could catch anything",
   "ruleRecording.ruleNamesNoAccount": "The rule does not name an account that is in use",
   "ruleRecording.accountIncomeOrCost": "The rule's account must be an income or a cost account",

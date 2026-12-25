@@ -6,24 +6,20 @@ import { toast } from 'sonner';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { getIdToken } from '../../firebase';
-import { isUndepositedFundsAccount, resolveAccountRole } from '../../lib/accountUtils';
+import { resolveAccountRole } from '../../lib/accountUtils';
 import { formatCurrency, getLocalDateISO } from '../../lib/utils';
-import { convertMinorUnits, openBooksCurrency } from '../../lib/currencyMinorUnits';
-import { useLedgerCollections } from '../../hooks/useLedgerCollections';
+import { openBooksCurrency } from '../../lib/currencyMinorUnits';
+import { usePaymentsWaiting } from '../../hooks/usePaymentsWaiting';
 import { useDialog, useGuardedClose } from '../../hooks/useDialog';
 import { bankingWords } from '../../locales/areas/banking';
 import { useArea } from '../../locales/useArea';
-
-type WaitingPayment = { id: string; number?: string; contactName?: string; date?: string; amountCents: number; currency: string; inBooks: number; holdingId: string };
 
 /** Take payments waiting in Undeposited Funds to the bank as one deposit (matches the bank's single line). */
 export default function MakeDepositDialog({ onClose }: { onClose: () => void }) {
   const t = useArea(bankingWords);
   const workspaceId = useAuthStore(s => s.currentWorkspaceId);
-  const payments = useLedgerStore(s => s.payments);
   const accounts = useLedgerStore(s => s.accounts);
   const bookCurrency = useLedgerStore(s => s.baseCurrency) || openBooksCurrency();
-  useLedgerCollections('payments');
   const [initialDate] = useState(getLocalDateISO);
   const [bankAccountId, setBankAccountId] = useState('');
   const [date, setDate] = useState(initialDate);
@@ -35,18 +31,8 @@ export default function MakeDepositDialog({ onClose }: { onClose: () => void }) 
   const language = useUIStore(st => st.language);
   const bankText = (key: string, fallback: string) => translateScreenString('banking', key, language, fallback);
 
-  const holdingIds = useMemo(() => new Set((accounts || []).filter(isUndepositedFundsAccount).map(a => a.id)), [accounts]);
   const bankAccounts = useMemo(() => (accounts || []).filter(a => resolveAccountRole(a) === 'cash'), [accounts]);
-  const waiting = useMemo(() => (payments || []).flatMap(p => {
-    const raw = p as typeof p & { depositTransactionId?: string; cashAccountId?: string; entityName?: string };
-    const holdingId = raw.depositAccountId || raw.cashAccountId || '';
-    if (!holdingIds.has(holdingId) || raw.depositTransactionId || p.status === 'void' || p.direction === 'made') return [];
-    // a foreign receipt is shown in its own currency; the total is in the books' currency, at the day's rate it came in at
-    const currency = p.currency || bookCurrency;
-    const rate = (p as { paymentExchangeRate?: number }).paymentExchangeRate || p.exchangeRate || 1;
-    const inBooks = currency === bookCurrency ? p.amountCents : convertMinorUnits(p.amountCents, rate, currency, bookCurrency);
-    return [{ id: p.id, number: p.number, contactName: p.contactName || raw.entityName, date: p.date, amountCents: p.amountCents, currency, inBooks, holdingId } as WaitingPayment];
-  }), [payments, holdingIds, bookCurrency]);
+  const waiting = usePaymentsWaiting(bookCurrency);
   const total = waiting.filter(p => chosen.has(p.id)).reduce((sum, p) => sum + p.inBooks, 0);
 
   const toggle = (id: string) => setChosen(prev => {
