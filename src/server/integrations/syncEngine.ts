@@ -5,6 +5,7 @@ import type { Firestore } from '../db/firestore';
 import { logger } from '../utils/logger';
 import { fingerprintIngestInput, ingestExternalRecordViaCommand, type IngestExternalRecordInput } from './commandIngestion';
 import { bookCurrencyFrom } from '../../lib/bookCurrency';
+import { automationStopped } from '../../lib/scheduledWork';
 import {
   getIntegrationCredentials,
   markConnectionReauthRequired,
@@ -674,6 +675,8 @@ export interface IntegrationSweepSummary {
   busy: number;
   reauthRequired: number;
   skippedNoAdapter: number;
+  /** left alone because the owner stopped automatic work */
+  stopped: number;
   failed?: number;
 }
 
@@ -682,7 +685,7 @@ export async function sweepScheduledIntegrationSyncs(
   options: { batchSize?: number; maxConnections?: number; now?: () => Date } = {},
 ): Promise<IntegrationSweepSummary> {
   if (db.sandboxId) throw new Error('sweepScheduledIntegrationSyncs requires the live database');
-  const summary: IntegrationSweepSummary = { scanned: 0, synced: 0, busy: 0, reauthRequired: 0, skippedNoAdapter: 0, failed: 0 };
+  const summary: IntegrationSweepSummary = { scanned: 0, synced: 0, busy: 0, reauthRequired: 0, skippedNoAdapter: 0, stopped: 0, failed: 0 };
   if (!(await db.tables()).has('integrationConnections')) return summary;
 
   const batchSize = Math.max(1, Math.min(options.batchSize ?? 100, 500));
@@ -703,6 +706,8 @@ export async function sweepScheduledIntegrationSyncs(
       if (!conn.workspaceId || !conn.id) continue;
       summary.scanned++;
       try {
+        // only this nightly round waits while the owner stopped automatic work; a person can still collect by hand
+        if (automationStopped((await db.collection('workspaces').doc(conn.workspaceId).get()).data())) { summary.stopped++; continue; }
         const out = await runIntegrationConnectionSync(db, { workspaceId: conn.workspaceId, connectionId: conn.id, now: options.now });
         if (out.kind === 'completed') summary.synced++;
         else if (out.kind === 'busy') summary.busy++;

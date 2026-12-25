@@ -480,12 +480,12 @@ test.describe('Keyboard', () => {
     await receiveBtn.focus();
     await expect(receiveBtn).toBeFocused();
     await page.keyboard.press('Enter');
-    await expect(page.getByRole('heading', { name: 'Receive Customer Payment' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Record a payment' })).toBeVisible();
     const recordBtn = page.getByRole('button', { name: 'Record & Post Payment' });
     await recordBtn.focus();
     await expect(recordBtn).toBeFocused();
     await page.keyboard.press('Enter');
-    await expect(page.getByRole('heading', { name: 'Receive Customer Payment' })).toBeHidden({ timeout: 8000 });
+    await expect(page.getByRole('heading', { name: 'Record a payment' })).toBeHidden({ timeout: 8000 });
 
     expect(paymentRequests).toHaveLength(1);
     expect(paymentRequests[0]).toMatchObject({

@@ -179,6 +179,7 @@
   "orderInvoiceDialog.howManyInvoiceNow": "כמה לחייב עכשיו",
   "orderInvoiceDialog.howManyInvoiceNow2": "כמה {description} לחייב עכשיו",
   "orderInvoiceDialog.howMuchInvoiceNow": "כמה לחייב עכשיו",
+  "orderInvoiceDialog.invoiceFailed": "החשבונית לא נוצרה. נסו שוב.",
   "orderInvoiceDialog.invoiceOrder": "חיוב הזמנה {number}",
   "orderInvoiceDialog.left": "נותרו {amount}",
   "orderInvoiceDialog.left2": "נותר",

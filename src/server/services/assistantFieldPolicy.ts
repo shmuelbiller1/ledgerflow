@@ -251,6 +251,13 @@ const LIVE_REPORT_SHAPES: Readonly<Record<string, (data: Row) => Row>> = {
       beforeTaxCents: num(c.taxableBaseCents), addsToTaxOwedCents: num(c.taxCents) }))),
       taxOnSalesCents: num(total.outputTaxCents), taxClaimedOnPurchasesCents: num(total.inputTaxCents), taxOwedCents: num(total.netTaxLiabilityCents), amountsAre: 'tax on documents dated in the period; payments already made to the tax office are not taken off' };
   },
+  // the steps of the month's checklist and, for each, which records are left: their number and id, never their text
+  'registry/month-end-checklist': d => {
+    const about = row(d.metadata), all = rows(d.rows), steps = all.filter(r => !num(r.depth));
+    return { month: str(about.month), monthIs: str(about.monthIs), readyToClose: about.readyToClose === true, steps: steps.map(r => ({ step: str(row(r.cells).item), state: str(row(r.cells).state), leftCount: num(row(r.cells).count),
+      ...capped('records', all.filter(x => num(x.depth) && str(x.id)?.startsWith(`${str(r.id)}:`)).map(x => ({ collection: str(row(x.cells).kind), id: str(x.id)?.slice(`${str(r.id)}:${str(row(x.cells).kind)}:`.length), number: str(row(x.cells).record), date: day(row(x.cells).date) }))) })),
+      whoCloses: 'You can prepare what is left as a draft. Only a person signs a step off and closes the month.' };
+  },
   // the sections only: an item is named by what somebody typed on the entry
   'cash-flow': d => {
     const section = (value: unknown) => ({ totalCents: num(row(value).total), cashInCents: num(row(value).inflow), cashOutCents: num(row(value).outflow) });

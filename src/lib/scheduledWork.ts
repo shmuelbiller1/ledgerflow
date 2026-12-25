@@ -14,7 +14,14 @@ export interface ScheduledWorkSwitch { enabled?: boolean; byUid?: string; at?: s
 export interface RecordMatchesSwitch extends ScheduledWorkSwitch { askAboveCents?: number; currency?: string }
 /** A recording switch may also carry an optional day total (E14/E16). */
 export interface RecordMatchesSwitchWithDaily extends RecordMatchesSwitch { askAbovePerDayCents?: number }
-export type ScheduledWorkflows = Partial<Record<ScheduledWork, ScheduledWorkSwitch>> & { [RECORD_MATCHES]?: RecordMatchesSwitch };
+/** The owner's stop for everything that works by itself (#1470 H04, H06). It turns nothing off: whatever was on goes on when it ends. */
+export const ALL_STOPPED = 'allStopped';
+export type ScheduledWorkflows = Partial<Record<ScheduledWork | typeof ALL_STOPPED, ScheduledWorkSwitch>> & { [RECORD_MATCHES]?: RecordMatchesSwitch };
+
+/** The one question every assistant, app and nightly job asks before it does something by itself in these books. */
+export function automationStopped(workspace: { scheduledWorkflows?: unknown } | null | undefined): boolean {
+  return (workspace?.scheduledWorkflows as ScheduledWorkflows | null | undefined)?.[ALL_STOPPED]?.enabled === true;
+}
 
 /** Anything but a stored `true` is off. */
 export function scheduledWorkOn(workspace: { scheduledWorkflows?: unknown } | null | undefined, work: SwitchedWork): boolean {

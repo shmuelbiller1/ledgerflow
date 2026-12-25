@@ -2,8 +2,9 @@ import crypto from 'node:crypto';
 import type { Firestore } from '../db/firestore';
 import type { RequestUser } from '../auth/requestUser';
 import { workspaceRole } from '../../lib/periodLock';
-import type { ScheduledWorkSwitch } from '../../lib/scheduledWork';
+import { automationStopped, type ScheduledWorkSwitch } from '../../lib/scheduledWork';
 import { normalizeEvidenceSource, type EvidenceSourceDocument } from '../integrations/evidenceIntake';
+import { NIGHT_KEY } from '../jobs/backgroundJobs';
 import { startEvidenceIntakeRun } from './agentRuns';
 import { addDays, RUN_KEPT_DAYS } from './agentRunWorkerSupport';
 
@@ -26,7 +27,7 @@ export async function startScheduledBillPreparation(db: Firestore, now = new Dat
   for (const { id: workspaceId, data } of found) {
     result.workspaces++;
     const { byUid, at } = (data.scheduledWorkflows as { prepareBills: ScheduledWorkSwitch }).prepareBills;
-    if (data.deletedAt || !byUid || !at || !WRITERS.includes(String(workspaceRole(data as never, byUid)))) { result.skipped++; continue; }
+    if (data.deletedAt || automationStopped(data) || !byUid || !at || !WRITERS.includes(String(workspaceRole(data as never, byUid)))) { result.skipped++; continue; }
     try {
       const files = await db.readRows<{ id: string }>(
         `select d.id from ${db.tableSource('documents')} d
@@ -44,7 +45,7 @@ export async function startScheduledBillPreparation(db: Firestore, now = new Dat
       }
       if (documentIds.length === 0) continue;
       const key = crypto.createHash('sha256').update(documentIds.join('\n')).digest('hex').slice(0, 32);
-      const { created } = await startEvidenceIntakeRun(db, { workspaceId, actorUser: { uid: byUid } as RequestUser, documentIds, idempotencyKey: `scheduled:${key}`, now });
+      const { created } = await startEvidenceIntakeRun(db, { workspaceId, actorUser: { uid: byUid } as RequestUser, documentIds, idempotencyKey: `${NIGHT_KEY}${key}`, now });
       if (created) { result.started++; result.files += documentIds.length; }
     } catch (error) {
       // one workspace must not stop the others

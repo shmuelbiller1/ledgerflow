@@ -1,13 +1,12 @@
 import { booksCurrency } from '../../lib/bookCurrency';
 import crypto from 'node:crypto';
 import { BRAND, BRAND_NAME } from '../../config/brand';
-import { calculateAmountDue } from '../../lib/documentMath';
 import { isPostable, lineAmount } from '../../lib/txFilters';
 import type { ChartAccount, InventoryItem, Invoice, Transaction as LedgerTransaction } from '../../types';
 import { errorMessage } from '../auth/requestUser';
 import { requireLiveDb, type Firestore } from '../db/firestore';
 import { formatTzDate } from '../http/serverKit';
-import { toBaseCents } from '../reports/partyReports';
+import { openBaseCents } from '../reports/partyReports';
 import { currencyDigits, minorToMajor } from '../../lib/currencyMinorUnits';
 import { incrementShardedCounter } from './shardedCounterService';
 
@@ -66,7 +65,7 @@ export async function processDeepAuditInBackground(db: Firestore, jobId: string,
        const txDateMs = new Date(invDateStr).getTime();
        const daysOutstanding = Math.max(0, Math.floor((nowMs - txDateMs) / (1000 * 60 * 60 * 24)));
        // still owed, in the base currency
-       const totalAmount = toBaseCents(calculateAmountDue(inv), inv.exchangeRate, inv.currency, baseCurrency);
+       const totalAmount = openBaseCents(inv, baseCurrency);
        const impliedCostOfCapitalCents = Math.round(totalAmount * (0.08 / 365) * daysOutstanding);
        return {
          invoiceId: inv.id,

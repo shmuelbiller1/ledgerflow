@@ -357,7 +357,7 @@ export const DEFAULT_LIVE_SEARCH = ['customers', 'vendors', 'invoices', 'bills',
  * `budget-vs-actual` stays out: it sets one month against a whole year's or quarter's budget (HARD-6).
  */
 export const LIVE_REPORTS: ReadonlySet<string> = new Set(['aging', 'profit-and-loss', 'balance-sheet', 'by-label', 'budget-actual-periods', 'inventory-details', 'party-aging',
-  'registry/sales-by-customer', 'registry/expenses-by-vendor', 'registry/tax-summary', 'cash-flow', 'trial-balance', 'general-ledger', 'balance-sheet-by-label', 'stock-aging', 'payment-methods']);
+  'registry/sales-by-customer', 'registry/expenses-by-vendor', 'registry/tax-summary', 'cash-flow', 'trial-balance', 'general-ledger', 'balance-sheet-by-label', 'stock-aging', 'payment-methods', 'registry/month-end-checklist']);
 export const LIVE_BALANCES: ReadonlySet<string> = new Set<string>();
 /** C02 plan policy for in-app assistant reads. No plan gate is added here: every current plan allows the same reads. */
 export const ASSISTANT_PLAN_READ_TOOLS: Readonly<Record<PlanId, readonly string[]>> = {
