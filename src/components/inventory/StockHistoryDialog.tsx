@@ -102,7 +102,7 @@ export default function StockHistoryDialog({ item, workspaceId, currency, onClos
       <div className="bg-[var(--surface)] rounded-xl shadow-xl max-w-3xl w-full max-h-[90vh] overflow-y-auto border border-[var(--line)]">
         <div className="flex items-center justify-between p-5 border-b border-[var(--line)]">
           <h2 id={titleId} className="text-lg font-bold text-[var(--text)]">{fillNodes(t('stockHistoryDialog.stockHistory'), { name: <bdi>{item.name}</bdi> })}</h2>
-          <button type="button" onClick={onClose} aria-label={t('stockHistoryDialog.close')} className="p-1 rounded-lg text-[var(--muted)] hover:text-[var(--text)]">
+          <button type="button" onClick={onClose} aria-label={t('stockHistoryDialog.close')} className="dialog-close p-1 rounded-lg text-[var(--muted)] hover:text-[var(--text)]">
             <X aria-hidden="true" className="w-5 h-5" />
           </button>
         </div>

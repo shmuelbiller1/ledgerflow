@@ -19,6 +19,7 @@ import { entryValueCents, formatDuration, invoiceLinesFromTime, MAX_DESCRIPTION,
 import { useHandOvers } from './useHandOvers';
 import TimeRatesPanel from './TimeRatesPanel';
 import { EmptyState } from '../ui/EmptyState';
+import AsyncButton from '../ui/AsyncButton';
 import { LoadingState } from '../ui/LoadingState';
 import { ScreenDataNotice } from '../ui/ScreenDataNotice';
 import { useScreenDataHealth } from '../../hooks/useScreenDataHealth';
@@ -111,6 +112,7 @@ export default function TimeView() {
   const [draft, setDraft] = useState({ date: getLocalDateISO(), duration: '', description: '', customerId: '', projectId: '', billable: true });
   const [billFor, setBillFor] = useState('');
   const [busy, setBusy] = useState(false);
+  const [pending, setPending] = useState('');
   const workspaceId = workspace?.id || '';
   const currency = workspace?.currency || openBooksCurrency();
   const canBill = ['owner', 'accountant', 'bookkeeper'].includes(role);
@@ -148,6 +150,11 @@ export default function TimeView() {
   const projectName = (id?: string) => (projects || []).find(p => p.id === id)?.name || '';
   const personName = (id: string) => (id === uid ? t('timeView.you') : people.find(p => p.uid === id)?.email || t('timeView.aTeammate'));
   const replace = (changed: TimeEntry[]) => setEntries(list => (list || []).map(e => changed.find(c => c.id === e.id) || e));
+  const guard = async (key: string, work: () => Promise<void>) => {
+    if (busy || pending) return;
+    setPending(key);
+    try { await work(); } finally { setPending(''); }
+  };
 
   const log = async () => {
     setBusy(true);
@@ -277,7 +284,7 @@ export default function TimeView() {
               </select>
             </label>
             <label className="flex items-center gap-2 text-[var(--text)]"><input type="checkbox" checked={draft.billable} onChange={e => setDraft(d => ({ ...d, billable: e.target.checked }))} />{t('timeView.billable')}</label>
-            <button type="button" disabled={Boolean(problem)} onClick={() => void log()} className="rounded-lg bg-[var(--brass)] px-3 py-1.5 font-semibold text-[var(--on-brass)] disabled:opacity-50">{t('timeView.log')}</button>
+            <AsyncButton type="button" disabled={Boolean(problem)} loading={busy} onClick={() => log()}>{t('timeView.log')}</AsyncButton>
           </div>
           {(draft.duration || draft.description) && problem && <p role="status" className="text-xs text-[var(--warn)] dark:text-[var(--warn)]">{problem}</p>}
         </fieldset>
@@ -288,7 +295,7 @@ export default function TimeView() {
         {mineOpen.length > 0 && (
           <div className="flex flex-wrap items-center gap-3 text-sm">
             <span className="text-[var(--text)]">{t('timeView.yourEntriesNotSubmittedH', { count: mineOpen.length, duration: formatDuration(mineOpen.reduce((s, e) => s + e.minutes, 0)) })}</span>
-            <button type="button" onClick={() => void move(mineOpen, 'submitted', t('timeView.submittedApproval'))} className="rounded-lg border border-[var(--line)] px-3 py-1.5 font-semibold text-[var(--text)]">{t('timeView.submitMyTime')}</button>
+            <AsyncButton type="button" variant="secondary" loading={pending === 'submit'} disabled={busy || Boolean(pending)} onClick={() => guard('submit', () => move(mineOpen, 'submitted', t('timeView.submittedApproval')))}>{t('timeView.submitMyTime')}</AsyncButton>
           </div>
         )}
 
@@ -300,13 +307,13 @@ export default function TimeView() {
                 <li key={e.id} className="flex flex-wrap items-center justify-between gap-2">
                   <span><bdi>{personName(e.person)}</bdi> · {formatDate(e.date)} · {formatDuration(e.minutes)} h · <bdi>{e.description}</bdi>{e.customerId ? ` · ${customerName(e.customerId)}` : ''}</span>
                   <span className="flex gap-2 text-xs">
-                    <button type="button" onClick={() => void move([e], 'approved', t('timeView.approvedOne'))} className="text-[var(--pos)] hover:underline">{t('timeView.approve')}<span className="sr-only"> {e.description}</span></button>
-                    <button type="button" onClick={() => { const note = window.prompt(t('timeView.whatShouldChangeOptional')); if (note !== null) void move([e], 'open', t('timeView.sentBack'), note); }} className="text-[var(--neg)] hover:underline">{t('timeView.sendBack')}<span className="sr-only"> {e.description}</span></button>
+                    <AsyncButton type="button" variant="ghost" size="sm" loading={pending === `approve:${e.id}`} disabled={busy || Boolean(pending)} onClick={() => guard(`approve:${e.id}`, () => move([e], 'approved', t('timeView.approvedOne')))} className="text-[var(--pos)] hover:underline">{t('timeView.approve')}<span className="sr-only"> {e.description}</span></AsyncButton>
+                    <AsyncButton type="button" variant="ghost" size="sm" loading={pending === `send:${e.id}`} disabled={busy || Boolean(pending)} onClick={() => { const note = window.prompt(t('timeView.whatShouldChangeOptional')); if (note !== null) return guard(`send:${e.id}`, () => move([e], 'open', t('timeView.sentBack'), note)); }} className="text-[var(--neg)] hover:underline">{t('timeView.sendBack')}<span className="sr-only"> {e.description}</span></AsyncButton>
                   </span>
                 </li>
               ))}
             </ul>
-            <button type="button" onClick={() => void move(waiting, 'approved', t('timeView.approved', { count: waiting.length }))} className="rounded-lg bg-[var(--pos)] px-3 py-1.5 font-semibold text-[var(--on-pos)]">{t('timeView.approveAll')}</button>
+            <AsyncButton type="button" loading={pending === 'approveAll'} disabled={busy || Boolean(pending)} onClick={() => guard('approveAll', () => move(waiting, 'approved', t('timeView.approved', { count: waiting.length })))}>{t('timeView.approveAll')}</AsyncButton>
           </section>
         )}
 
@@ -374,13 +381,13 @@ export default function TimeView() {
                 cell: ({ row: { original: e } }) => (
                   <div className="text-right">
                     {((e.person === uid && e.status === 'open') || (canApprove && e.status !== 'invoiced')) && (
-                      <button type="button" onClick={() => void remove(e)} className="text-xs text-[var(--neg)] hover:underline">
+                      <AsyncButton type="button" variant="ghost" size="sm" loading={pending === `remove:${e.id}`} disabled={busy || Boolean(pending)} onClick={() => guard(`remove:${e.id}`, () => remove(e))} className="text-xs text-[var(--neg)] hover:underline">
                         {t('tasksView.remove')}
                         <span className="sr-only">
                           {' '}
                           {t('timeView.on', { description: e.description, date: e.date })}
                         </span>
-                      </button>
+                      </AsyncButton>
                     )}
                   </div>
                 ),
@@ -400,7 +407,7 @@ export default function TimeView() {
             </label>
             {billFor && <p className="text-[var(--text)]">{t(lines.length === 1 ? rates && lines.some(l => l.rateCents === 0) ? 'timeView.1EntrySomeHaveNo' : 'timeView.1Entry' : rates && lines.some(l => l.rateCents === 0) ? 'timeView.entriesSomeHaveNoRate' : 'timeView.entries', { count: lines.length, amount: formatCurrency(billTotal, currency) })}</p>}
             {billLater > 0 && <p className="text-[var(--muted)]">{t('timeView.restOnNextInvoice', { count: billLater })}</p>}
-            <button type="button" disabled={!billFor || lines.length === 0 || busy} onClick={() => void makeInvoice()} className="rounded-lg bg-[var(--pos)] px-3 py-1.5 font-semibold text-[var(--on-pos)] disabled:opacity-50">{t('timeView.makeDraftInvoice')}</button>
+            <AsyncButton type="button" disabled={!billFor || lines.length === 0} loading={busy} onClick={() => makeInvoice()}>{t('timeView.makeDraftInvoice')}</AsyncButton>
           </section>
         )}
 

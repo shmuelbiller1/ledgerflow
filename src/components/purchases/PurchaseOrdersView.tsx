@@ -620,7 +620,7 @@ export const PurchaseOrdersView: React.FC = () => {
           <div className="bg-[var(--surface)] rounded-xl shadow-xl max-w-xl w-full border border-[var(--line)]">
             <div className="p-4 border-b border-[var(--line)] flex items-center justify-between">
               <h2 id={`${ids}-new`} className="text-sm font-bold">{t('purchaseOrdersView.newPurchaseOrder')}</h2>
-              <button type="button" onClick={closeNewPo} className="p-1.5 text-[var(--muted)]" aria-label={t('billModal.close')}><X className="w-4 h-4" aria-hidden="true" /></button>
+              <button type="button" onClick={closeNewPo} className="dialog-close p-1.5 text-[var(--muted)]" aria-label={t('billModal.close')}><X className="w-4 h-4" aria-hidden="true" /></button>
             </div>
             {poDraft.banner}
             <div className="p-5 space-y-4 text-xs">
@@ -687,7 +687,7 @@ export const PurchaseOrdersView: React.FC = () => {
           <div className="bg-[var(--surface)] rounded-xl shadow-xl max-w-md w-full border border-[var(--line)]">
             <div className="p-4 border-b border-[var(--line)] flex items-center justify-between">
               <h2 id={`${ids}-receive`} className="text-sm font-bold">{t('purchaseOrdersView.goodsReceived', { poNumber: receivingPO.poNumber })}</h2>
-              <button type="button" onClick={closeReceive} className="p-1.5 text-[var(--muted)]" aria-label={t('billModal.close')}><X className="w-4 h-4" aria-hidden="true" /></button>
+              <button type="button" onClick={closeReceive} className="dialog-close p-1.5 text-[var(--muted)]" aria-label={t('billModal.close')}><X className="w-4 h-4" aria-hidden="true" /></button>
             </div>
             <div className="p-5 space-y-4 text-xs">
               <div>

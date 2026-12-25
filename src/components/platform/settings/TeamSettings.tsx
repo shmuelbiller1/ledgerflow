@@ -488,7 +488,7 @@ function ScopedTeamSettings() {
               </div>
               <button aria-label={t('teamSettings.closeMemberActivity')}
                 onClick={() => setSelectedMemberForLogs(null)}
-                className="p-1 text-[var(--muted)] hover:text-[var(--faint)] rounded-lg"
+                className="dialog-close p-1 text-[var(--muted)] hover:text-[var(--faint)] rounded-lg"
               >
                 <X aria-hidden="true" size={18} />
               </button>

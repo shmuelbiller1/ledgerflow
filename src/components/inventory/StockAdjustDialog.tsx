@@ -120,7 +120,7 @@ export default function StockAdjustDialog({ item, workspaceId, accounts, currenc
             <h2 id={titleId} className="text-lg font-bold text-[var(--text)]">{t('inventoryItemDialog.adjustStock')}</h2>
             <p className="text-xs text-[var(--muted)]">{t('stockAdjustDialog.hand', { name: item.name, value: item.sku ? ` (${item.sku})` : '', quantityAtHand: item.quantityAtHand })}</p>
           </div>
-          <button type="button" onClick={guardedClose} aria-label={t('stockAdjustDialog.closeAdjustStock')} className="p-1 rounded-lg text-[var(--muted)] hover:text-[var(--text)]">
+          <button type="button" onClick={guardedClose} aria-label={t('stockAdjustDialog.closeAdjustStock')} className="dialog-close p-1 rounded-lg text-[var(--muted)] hover:text-[var(--text)]">
             <X aria-hidden="true" className="w-5 h-5" />
           </button>
         </div>

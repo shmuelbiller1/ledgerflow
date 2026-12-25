@@ -186,7 +186,7 @@ export const TransferModal: React.FC<TransferModalProps> = ({
             <ArrowRightLeft aria-hidden="true" className="w-4 h-4 text-[var(--text)]" />
             <h2 id={overlayTitleId} className="text-sm font-bold text-[var(--text)]">{bankText('transfer.title', 'Inter-Account Transfer')}</h2>
           </div>
-          <button onClick={requestClose} aria-label={bankText('transfer.close', 'Close transfer dialog')} className="p-1.5 text-[var(--faint)] hover:text-[var(--text)] rounded-md">
+          <button onClick={requestClose} aria-label={bankText('transfer.close', 'Close transfer dialog')} className="dialog-close p-1.5 text-[var(--faint)] hover:text-[var(--text)] rounded-md">
             <X aria-hidden="true" className="w-4 h-4" />
           </button>
         </div>

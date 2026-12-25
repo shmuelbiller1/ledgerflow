@@ -370,7 +370,7 @@ export default function ReceivePaymentModal({
             type="button"
             aria-label={words('customerTaxCertificatesButton.close')}
             onClick={requestClose}
-            className="text-[var(--muted)] hover:text-[var(--muted)] dark:hover:text-[var(--faint)] p-1 rounded-lg"
+            className="dialog-close text-[var(--muted)] hover:text-[var(--muted)] dark:hover:text-[var(--faint)] p-1 rounded-lg"
           >
             <X className="w-5 h-5" />
           </button>

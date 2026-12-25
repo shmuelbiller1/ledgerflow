@@ -351,7 +351,7 @@ const BankFeedImport: React.FC<BankFeedImportProps> = ({
             <h2 id={overlayTitleId} className="text-xl font-black text-[var(--text)] uppercase italic tracking-tighter">{words('bankFeedImport.importBankFeed')}</h2>
             <p className="text-xs font-black text-[var(--muted)] uppercase tracking-[0.2em] mt-1 opacity-40">{words('bankFeedImport.csvImportRuleBasedCategorization')}</p>
           </div>
-          <button onClick={onClose} className="w-10 h-10 bg-[var(--ink)] hover:bg-[var(--elevated)] rounded-xl flex items-center justify-center text-[var(--muted)] transition-all" aria-label={words('bankFeedImport.close')}>
+          <button onClick={onClose} className="dialog-close w-10 h-10 bg-[var(--ink)] hover:bg-[var(--elevated)] rounded-xl flex items-center justify-center text-[var(--muted)] transition-all" aria-label={words('bankFeedImport.close')}>
             <AlertCircle aria-hidden="true" className="rotate-45" size={20} />
           </button>
         </div>

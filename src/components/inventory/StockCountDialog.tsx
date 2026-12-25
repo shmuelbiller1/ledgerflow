@@ -81,7 +81,7 @@ export default function StockCountDialog({ items, workspaceId, accounts, currenc
             <h2 id={titleId} className="text-lg font-bold text-[var(--text)]">{t('inventory.stockCount')}</h2>
             <p className="text-xs text-[var(--muted)]">{t('stockCountDialog.enterWhatYouCountedLeave')}</p>
           </div>
-          <button type="button" onClick={guardedClose} aria-label={t('stockCountDialog.closeStockCount')} className="p-1 rounded-lg text-[var(--muted)] hover:text-[var(--text)]">
+          <button type="button" onClick={guardedClose} aria-label={t('stockCountDialog.closeStockCount')} className="dialog-close p-1 rounded-lg text-[var(--muted)] hover:text-[var(--text)]">
             <X aria-hidden="true" className="w-5 h-5" />
           </button>
         </div>

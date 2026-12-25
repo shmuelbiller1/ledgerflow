@@ -67,7 +67,7 @@ export default function BulkPaymentDialog({ side, documents, onClose, onDone }: 
       <div className="bg-[var(--surface)] rounded-xl shadow-xl max-w-lg w-full border border-[var(--line)]">
         <div className="flex items-center justify-between p-5 border-b border-[var(--line)]">
           <h2 id={titleId} className="text-lg font-bold text-[var(--text)]">{side === 'invoice' ? documents.length === 1 ? t('bulkPaymentDialog.receivePayment1Invoice') : t('bulkPaymentDialog.receivePaymentInvoices', { count: documents.length }) : documents.length === 1 ? t('bulkPaymentDialog.pay1Bill') : t('bulkPaymentDialog.payBills', { count: documents.length })}</h2>
-          <button type="button" onClick={requestClose} aria-label={t('bulkPaymentDialog.closePayment')} className="p-1 rounded-lg text-[var(--muted)] hover:text-[var(--text)]">
+          <button type="button" onClick={requestClose} aria-label={t('bulkPaymentDialog.closePayment')} className="dialog-close p-1 rounded-lg text-[var(--muted)] hover:text-[var(--text)]">
             <X aria-hidden="true" className="w-5 h-5" />
           </button>
         </div>

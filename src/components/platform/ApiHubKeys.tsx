@@ -229,7 +229,7 @@ columns={[
                   <button
                     onClick={closeCreateModal}
                     aria-label={t('apiHubKeys.closeCredentialForm')}
-                    className="p-1 px-1.5 text-[var(--muted)] hover:text-[var(--text)] rounded-lg hover:bg-[var(--ink)]"
+                    className="dialog-close p-1 px-1.5 text-[var(--muted)] hover:text-[var(--text)] rounded-lg hover:bg-[var(--ink)]"
                   >
                     <X aria-hidden="true" size={18} />
                   </button>

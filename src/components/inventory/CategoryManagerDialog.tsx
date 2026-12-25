@@ -55,7 +55,7 @@ export default function CategoryManagerDialog({ items, onClose }: CategoryManage
             <h2 id={titleId} className="text-lg font-bold text-[var(--text)]">{t('categoryManagerDialog.itemCategories')}</h2>
             <p className="text-xs text-[var(--muted)]">{t('categoryManagerDialog.renameCategoryAllItsItems')}</p>
           </div>
-          <button type="button" onClick={requestClose} aria-label={t('categoryManagerDialog.closeItemCategories')} className="p-1 rounded-lg text-[var(--muted)] hover:text-[var(--text)]">
+          <button type="button" onClick={requestClose} aria-label={t('categoryManagerDialog.closeItemCategories')} className="dialog-close p-1 rounded-lg text-[var(--muted)] hover:text-[var(--text)]">
             <X aria-hidden="true" className="w-5 h-5" />
           </button>
         </div>
