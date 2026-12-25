@@ -140,6 +140,16 @@ describe('#1133: a headerless retry through the command door applies once', { sk
     assert.equal(Number((await read('invoices', invoiceId)).amountPaidCents), 5000);
   });
 
+  it('BUG-31: payment.creditapply: 2,000 of the credit sent twice is applied once; the same 2,000 later still applies', async () => {
+    const state = async () => [Number((await read('creditNotes', creditId)).remainingCents), Number((await read('invoices', invoiceId)).amountPaidCents)];
+    const apply = { kind: 'customer', creditId, documentId: invoiceId, amountCents: 2000, date: '2026-11-10' };
+    const [credit, paid] = await state();
+    await twice('payment.creditapply', apply);
+    assert.deepEqual(await state(), [credit - 2000, paid + 2000]);
+    await later('payment.creditapply', apply);
+    assert.deepEqual(await state(), [credit - 4000, paid + 4000]);
+  });
+
   it('asset.costaddition: 50,000 sent twice is added once; a 20,000 addition after it still applies', async () => {
     await twice('asset.costaddition', { assetId: asset, date: '2026-11-10', amountCents: 50000, note: 'retry' });
     let row = await read('assets', asset);
