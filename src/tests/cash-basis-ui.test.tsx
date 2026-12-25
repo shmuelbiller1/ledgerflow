@@ -52,6 +52,17 @@ describe('Cash or accrual on the P&L', () => {
     await waitFor(() => assert.ok(screen.getAllByText(moneyMatcher(expectedMoney(100000))).length > 0));
   });
 
+  test('the list shows the cost of goods sold: 1,000 sold, 400 for the goods and 100 of costs leave 500', async () => {
+    setComponentWorkspace('owner');
+    useLedgerStore.setState({ accounts: chart, transactions: ledger });
+    const body = pl(100000, { cogs: { total: 40000, accounts: { goods: { name: 'Goods', code: '5000', balance: 40000 } } }, expense: { total: 10000, accounts: { rent: { name: 'Rent', code: '6000', balance: 10000 } } }, grossProfit: 60000, netIncome: 50000 });
+    globalThis.fetch = (async () => new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } })) as typeof fetch;
+    render(<ProfitAndLossView startDate="2026-05-01" endDate="2026-05-31" />);
+    const goods = await screen.findByRole('region', { name: 'Cost of goods sold' });
+    assert.ok(goods.textContent?.includes(expectedMoney(40000)), goods.textContent || '');
+    assert.ok(goods.querySelector('[title="Click to drill down into Goods"]'));
+  });
+
   test('if the server can\'t be reached, cash basis says so and shows no accrual figures', async () => {
     setComponentWorkspace('owner');
     useLedgerStore.setState({ accounts: chart, transactions: ledger });
