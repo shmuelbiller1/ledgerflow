@@ -19,7 +19,7 @@ import type { Bill, PurchaseOrder } from '../../types';
 import { fill, useReportText } from './useReportText';
 import { reportingWords } from '../../locales/areas/reporting';
 import { useArea } from '../../locales/useArea';
-import { openBooksCurrency } from '../../lib/currencyMinorUnits';
+import { amountStep, openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 /** Code names, paths and URL shapes shown as-is: they are not words to translate (EU-G1). */
 const CODE_NAMES = { field: 'blanket', migration: 'supabase/migrations/20261015000000_purchase_order_blanket.sql' } as const;
@@ -308,7 +308,7 @@ export function BlanketOrdersPanel({
               aria-label={fill(reportText('r.agreed-total-of-0', 'Agreed total of {0}'), { 0: order.poNumber })}
               type="number"
               min="0"
-              step="0.01"
+              step={amountStep(order.currency || homeCurrency)}
               className={['input-field', field].filter(Boolean).join(' ')}
               placeholder={reportText('r.order-total-2', 'order total')}
               value={drafts[order.id]?.cap || ''}

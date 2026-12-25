@@ -394,6 +394,9 @@ function DraftReview() {
   };
 
   const shownBooks = books && books.revision === revision ? books : null;
+  /** The server sends an account by its id; one that is itself still a draft is known only to the books with the draft applied. */
+  const accountName = (line: { accountId: string; accountName?: string }) => line.accountName
+    || [...allAccounts, ...(shownBooks?.data?.accounts ?? [])].find(account => account.id === line.accountId)?.name || line.accountId;
   const current = open?.find(s => s.id === sandboxId);
   const toggle = (id: string, on: boolean) => setSelected(prev => { const next = new Set(prev); if (on) next.add(id); else next.delete(id); return next; });
   const categories = plan?.categories ?? {
@@ -428,13 +431,15 @@ function DraftReview() {
   const searchText = (id: string) => {
     const step = byId.get(id);
     if (!step) return '';
-    return [`${step.position}.`, step.preview.title, ...step.preview.lines, ...(step.preview.accounts ?? []).map(line => line.accountName || line.accountId),
+    return [`${step.position}.`, step.preview.title, ...step.preview.lines, ...(step.preview.accounts ?? []).map(accountName),
       step.command, sourceReferenceOf(step), propertyOf(step, projects), step.failureReason, statusOf(step)].filter(Boolean).join(' ');
   };
   const filter = useStepFilter(categories, searchText, sandboxId);
   const onPage = new Set(filter.shown);
   const shownOf = (ids: string[]) => idsOf(ids.filter(id => onPage.has(id)));
   const conflicts = shownOf([...categories.needsRecheck, ...categories.failed]);
+  /** Only those on the screen: a step on another page has not been read. */
+  const rechecks = categories.needsRecheck.filter(id => onPage.has(id));
   const receipt = shownReview?.receipt ?? null;
   const sources = [...new Set((shownReview?.steps ?? []).map(step => step.preview.submittedApp || 'Flo'))];
 
@@ -477,7 +482,7 @@ function DraftReview() {
           {plan && isActive && <p className="text-xs text-[var(--muted)]">{t('Before: no record in the books')} · {t('After: {title}', { title: step.preview.title })}</p>}
           {step.preview.accounts && step.preview.accounts.length > 0 && (
             <ul className="text-xs text-[var(--muted)] grid sm:grid-cols-2 gap-x-4">
-              {step.preview.accounts.map(line => <li key={`${line.accountId}:${line.amountCents}:${line.description ?? ''}`} className="flex justify-between gap-2"><bdi>{line.accountName || line.accountId}</bdi><span className="tabular-nums"><bdi>{formatCurrency(line.amountCents, currency)}</bdi></span></li>)}
+              {step.preview.accounts.map(line => <li key={`${line.accountId}:${line.amountCents}:${line.description ?? ''}`} className="flex justify-between gap-2"><bdi>{accountName(line)}</bdi><span className="tabular-nums"><bdi>{formatCurrency(line.amountCents, currency)}</bdi></span></li>)}
             </ul>
           )}
           {step.failureReason && <p className="text-xs text-[var(--neg)]"><AlertTriangle className="inline w-3.5 h-3.5 me-1" aria-hidden="true" />{step.failureReason}</p>}
@@ -547,17 +552,6 @@ function DraftReview() {
       )}
 
       {shownReview && (
-        <SandboxManifestPanel
-          manifest={manifest}
-          manifests={manifests}
-          busy={approvalBlocked}
-          canFreeze={readyCount > 0}
-          onSelect={id => setManifest(manifests.find(row => row.id === id) ?? null)}
-          onFreeze={() => void freezeManifest()}
-          onApprove={(groupId, confirmRechecked) => void runManifestApproval(groupId, confirmRechecked)}
-        />
-      )}
-      {shownReview && (
         <>
           <div className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-4 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -567,8 +561,10 @@ function DraftReview() {
                   <Check className="inline w-4 h-4 me-1" aria-hidden="true" />
                   {plan ? t('Accept all {count} ready · {amount}', { count: readyCount, amount: readyAmountText }) : t('Accept all ready steps')}
                 </button>
-                <button type="button" className={button} aria-label={t('Accept selected ({count})', { count: acceptIds.length })} disabled={approvalBlocked || acceptIds.length === 0 || (plan !== null && (!selectionPlan || selectionPlan.stepCount === 0))} onClick={() => void accept(acceptIds)}>{t('Accept selected ({count})', { count: acceptIds.length })}</button>
-                <button type="button" className={button} disabled={approvalBlocked || selected.size === 0} onClick={() => void reject([...selected])}>{t('Remove selected')}</button>
+                {selected.size > 0 && <>
+                  <button type="button" className={button} aria-label={t('Accept selected ({count})', { count: acceptIds.length })} disabled={approvalBlocked || acceptIds.length === 0 || (plan !== null && (!selectionPlan || selectionPlan.stepCount === 0))} onClick={() => void accept(acceptIds)}>{t('Accept selected ({count})', { count: acceptIds.length })}</button>
+                  <button type="button" className={button} disabled={approvalBlocked || selected.size === 0} onClick={() => void reject([...selected])}>{t('Remove selected')}</button>
+                </>}
                 <button type="button" className={button} disabled={approvalBlocked || activeSteps.length === 0} onClick={() => { if (window.confirm(t('Reject the whole draft? Nothing is recorded.'))) void reject(); }}><X className="inline w-3.5 h-3.5 me-1" aria-hidden="true" />{t('Reject draft')}</button>
               </div>
             </div>
@@ -577,11 +573,9 @@ function DraftReview() {
               <div className="rounded-lg border border-[var(--line)] bg-[var(--panel)] p-3 space-y-2">
                 <h3 className="text-sm font-semibold text-[var(--text)]">{t('Review summary')}</h3>
                 <p className="text-xs text-[var(--muted)] flex flex-wrap gap-x-3">
-                  <span>{t('Ready')}: {plan.categories.ready.length}</span>
-                  <span>{t('Needs your input')}: {plan.categories.needsInput.length}</span>
-                  <span>{t('Duplicates')}: {plan.categories.duplicates.length}</span>
-                  <span>{t('Separate confirmation')}: {plan.categories.separateConfirmation.length}</span>
-                  <span>{t('Completed')}: {plan.categories.completed.length}</span>
+                  {([['Ready', 'ready'], ['Needs your input', 'needsInput'], ['Duplicates', 'duplicates'], ['Separate confirmation', 'separateConfirmation'], ['Completed', 'completed']] as const)
+                    .filter(([, key]) => key === 'ready' || plan.categories[key].length > 0)
+                    .map(([label, key]) => <span key={key}>{t(label)}: {plan.categories[key].length}</span>)}
                 </p>
                 {plan.amounts.length > 0 && (
                   <dl className="grid grid-cols-1 sm:grid-cols-3 gap-x-4 gap-y-1 text-sm">
@@ -649,10 +643,8 @@ function DraftReview() {
                   <section className="space-y-2 rounded-lg border border-[var(--warn-line)] bg-[var(--surface)] p-3" aria-labelledby="sandbox-conflicts-title">
                     <h4 id="sandbox-conflicts-title" className="text-sm font-semibold text-[var(--warn)]">{t('Changed since review')}</h4>
                     <p className="text-xs text-[var(--muted)]">{t("The books moved under these steps, or the step could not be rebuilt on today's books. Each was re-run on the current books; accept it only after reading it again.")}</p>
-                    <ul className="text-sm space-y-1">
-                      {conflicts.map(step => <li key={`conflict-${step.id}`}><span className="font-medium text-[var(--text)]">{step.position}. {step.preview.title}</span>{step.failureReason ? <span className="text-[var(--muted)]"> — {step.failureReason}</span> : <span className="text-[var(--muted)]"> — {t('rebuilt; the figures above are the current ones')}</span>}</li>)}
-                    </ul>
                     <ol className="divide-y divide-[var(--line)]">{conflicts.map(renderStep)}</ol>
+                    {rechecks.length > 1 && <button type="button" className={button} disabled={approvalBlocked} onClick={() => void accept(rechecks)}>{t('I read them: accept these {count}', { count: rechecks.length })}</button>}
                   </section>
                 )}
                 {section('Duplicates', shownOf(categories.duplicates))}
@@ -666,7 +658,7 @@ function DraftReview() {
                     <h4 id="sandbox-conflicts-title" className="text-sm font-semibold text-[var(--warn)]">{t('Changed since review')}</h4>
                     <p className="text-xs text-[var(--muted)]">{t("The books moved under these steps, or the step could not be rebuilt on today's books. Each was re-run on the current books; accept it only after reading it again.")}</p>
                     <ul className="text-sm space-y-1">
-                      {conflicts.map(step => <li key={`conflict-${step.id}`}><span className="font-medium text-[var(--text)]">{step.position}. {step.preview.title}</span>{step.failureReason ? <span className="text-[var(--muted)]"> — {step.failureReason}</span> : <span className="text-[var(--muted)]"> — {t('rebuilt; the figures above are the current ones')}</span>}</li>)}
+                      {conflicts.map(step => <li key={`conflict-${step.id}`}><span className="font-medium text-[var(--text)]">{step.position}. {step.preview.title}</span>{step.failureReason ? <span className="text-[var(--muted)]"> — {step.failureReason}</span> : <span className="text-[var(--muted)]"> — {t('rebuilt; the figures below are the current ones')}</span>}</li>)}
                     </ul>
                   </div>
                 )}
@@ -723,6 +715,18 @@ function DraftReview() {
             </div>
           )}
 
+          {(manifests.length > 0 || activeSteps.length >= FILTER_FROM) && (
+            <SandboxManifestPanel
+              manifest={manifest}
+              manifests={manifests}
+              busy={approvalBlocked}
+              canFreeze={readyCount > 0}
+              onSelect={id => setManifest(manifests.find(row => row.id === id) ?? null)}
+              onFreeze={() => void freezeManifest()}
+              onApprove={(groupId, confirmRechecked) => void runManifestApproval(groupId, confirmRechecked)}
+            />
+          )}
+
           <div className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-4 space-y-3">
             <h3 className="font-semibold text-[var(--text)]">{t('The books with this applied')}</h3>
             <p className="text-xs text-[var(--muted)]">{t("The trial balance as of today, calculated by the same report as the Reports tab, with the draft's steps included. Nothing here is recorded until you accept.")}</p>
@@ -736,7 +740,7 @@ function DraftReview() {
                     tableClassName="w-full text-sm"
                     rowClassName="border-t border-[var(--line)]"
                     columns={[
-                      { header: t('Account'), cell: row => <bdi>{[row.code, row.name].filter(Boolean).join(' ')}</bdi> },
+                      { header: t('Account'), headClassName: 'py-2 text-start font-semibold', className: 'py-1 text-start font-normal', cell: row => <bdi>{[row.code, row.name].filter(Boolean).join(' ')}</bdi> },
                       { header: t('Debit'), align: 'right', cell: row => formatCurrency(row.debit, currency) },
                       { header: t('Credit'), align: 'right', cell: row => formatCurrency(row.credit, currency) },
                     ]}
@@ -753,7 +757,7 @@ function DraftReview() {
         </>
       )}
 
-      {previewing && !confirming && <StepPreviewDialog step={previewing} stateLabel={STATE_LABEL[previewing.state]} currency={currency} language={language} onClose={closeDialog} />}
+      {previewing && !confirming && <StepPreviewDialog step={previewing} accountName={accountName} stateLabel={STATE_LABEL[previewing.state]} currency={currency} language={language} onClose={closeDialog} />}
       {confirming && <HighRiskDialog preview={confirming.preview} busy={busy} onKeep={closeDialog} onApply={() => void accept([confirming.stepId], confirming.stepId)} />}
     </section>
   );

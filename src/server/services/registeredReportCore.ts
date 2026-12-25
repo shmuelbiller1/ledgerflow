@@ -147,6 +147,12 @@ export function registerReport<TSchema extends z.ZodType, TMeta = Record<string,
   return definition;
 }
 
+/** The parameters a report takes, by name, read from its own schema. */
+export function reportParameterNames(reportId: string): string[] {
+  const schema = getRegisteredReport(reportId)?.paramsSchema;
+  return schema instanceof z.ZodObject ? Object.keys(schema.shape) : [];
+}
+
 export function getRegisteredReport(
   reportId: string,
 ): RegisteredReportDefinition<z.ZodType, unknown> | undefined {

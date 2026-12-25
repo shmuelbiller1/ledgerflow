@@ -166,7 +166,7 @@ export async function openOperationsScreen(
     case 'MigrationTrialBalanceProof':
       await upload('balance.csv', 'Account,Debit,Credit\nCash,12.50,\nSales,,12.50');
       await page.locator('input[type=date]').fill('2026-02-28');
-      await page.getByRole('button', { name: /^(Compare saved trial balances|השוואת מאזני הבוחן השמורים)$/ }).press('Enter');
+      await page.getByRole('button', { name: /^(Compare|השוואה)$/ }).press('Enter');
       break;
     case 'PayrollView':
       await page.getByRole('button', { name: /Employee Directory/ }).press('Enter');

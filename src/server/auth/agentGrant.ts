@@ -127,6 +127,8 @@ export interface AgentGrantRecord {
   recordingGroups?: RecordingGroup[];
   /** cents converted to the books' currency that this connection recorded on `day` (UTC) */
   recordingDaily?: { day: string; acceptedCents: number };
+  /** OR-9: reports this connection sent to support on `day` (UTC) */
+  supportReports?: { day: string; count: number };
   /** the day (in the books' time zone) on which work arrived after that day's notice */
   untoldSince?: string | null;
   createdAtBy?: string;
@@ -396,6 +398,7 @@ export async function consentAgentGrant(
       ...(previous?.throughApp && operations.includes('drafts.prepare') && operations.includes('drafts.record') ? { throughApp: previous.throughApp } : {}),
       ...(previous?.recordingGroups ? { recordingGroups: previous.recordingGroups } : {}),
       ...(previous?.recordingDaily ? { recordingDaily: previous.recordingDaily } : {}),
+      ...(previous?.supportReports ? { supportReports: previous.supportReports } : {}),
       createdAtBy: previous?.createdAtBy ?? actor.uid,
     };
     grant = nextGrant;

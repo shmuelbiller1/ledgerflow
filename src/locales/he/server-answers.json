@@ -472,6 +472,8 @@
   "sandboxStepCommands.templateContainsUnsupportedFieldsInspectTemplate": "בתבנית הזו יש שדות לא נתמכים; יש לבדוק אותה קודם במסך התבניות",
   "sandboxStepCommands.linkedRecordTheseBooks": "רשומה מקושרת אינה בספרים האלה",
   "sandboxStepCommands.highRiskCommandsRequirePersonSigned": "פעולות בסיכון גבוה דורשות אדם שהתחבר באימות דו-שלבי; מפתחות API אינם יכולים לאשר את הצעד הזה",
+  "sandboxStepCommands.moveEntryAnotherAccount": "העברת פקודה {changes} לחשבון אחר",
+  "sandboxStepCommands.moveEntriesAnotherAccount": "העברת {changes} פקודות לחשבון אחר",
   "scheduledWork.recordingMatchesNeedsAmountAboveWhich": "רישום התאמות צריך את הסכום שמעליו תמיד תוצג שאלה; שום עבודה אחרת אינה מקבלת סכום",
   "sellerBilling.currencyThreeLetterIsoCurrencyCode": "המטבע חייב להיות קוד מטבע ISO בן שלוש אותיות",
   "sellerBilling.workspaceIdAlreadyExists": "מזהה סביבת העבודה כבר קיים",
@@ -2078,6 +2080,7 @@
   "registeredReportCore.reportDeclareLeastColumn": "הדוח \"{id}\" חייב להגדיר לפחות עמודה אחת",
   "registeredReportsService.unknownRegisteredReport": "דוח רשום לא מוכר: {reportId}",
   "registeredReportsService.invalidReportParameters": "הפרמטרים של הדוח אינם תקינים",
+  "registeredReportsService.invalidReportParametersThisReportTakes": "הפרמטרים של הדוח אינם תקינים. הדוח הזה מקבל: {reportId}",
   "registeredReportsService.workspaceBaseCurrencyRequired": "נדרש מטבע הבסיס של סביבת העבודה",
   "rememberedDecisions.giveCommandSubjectFieldTogetherNone": "יש למסור יחד command, ‏subject ו-field, או אף אחד מהם כדי לשכוח הכול",
   "rememberedDecisions.rememberedChoicesAvailableHere": "בחירות שנזכרו אינן זמינות כאן",
@@ -2857,6 +2860,8 @@
   "plainRecords.saved": "נשמר: {collection}",
   "plainRecords.deleted": "נמחק: {collection}",
   "sandboxReviewPlan.choose": "יש לבחור {dimensions}",
+  "sandboxReviewPlan.needsEarlierStepFirst": "לפני כן יש לאשר את צעד {position} ({title}). הספרים השתנו אחרי שהוא הוכן: יש לבדוק ולאשר אותו, ואחר כך את הצעד הזה",
+  "sandboxReviewPlan.confirmRechecked": "יש לפתוח ולאשר את הצעד שנבדק מחדש לפני האישור",
   "stages.invoice": "חשבונית {id}: ‏{stage}",
   "stages.bill": "חשבון ספק {id}: ‏{stage}",
   "workspaceSettingsPanel.changed": "שונו {changed}",
@@ -3000,5 +3005,10 @@
   "floTurn.learnedOtherChoice": "עדיין לא נוצרה טיוטה: הספרים האלה למדו בחירה אחרת מהאנשים שמנהלים אותם",
   "rememberedDecisions.yourRule": "מהכלל שלכם",
   "rememberedDecisions.correctTwiceFirst": "יש לבצע קודם את אותו תיקון פעמיים; אז אפשר להפוך אותו לכלל",
-  "rememberedDecisions.ruleMade": "תיקון שחזר על עצמו הפך לכלל לטיוטות הבאות"
+  "rememberedDecisions.ruleMade": "תיקון שחזר על עצמו הפך לכלל לטיוטות הבאות",
+  "agentSupportReports.whatHappened": "צריך לתת סוג, כותרת ופירוט של מה שקרה",
+  "agentSupportReports.dayLimit": "החיבור הזה שלח היום {partnerReportsPerDay} דיווחים. ספר לאדם מה נשאר, ושלח מחר",
+  "agentSupportReports.audit": "האפליקציה המחוברת {app} דיווחה משהו לתמיכה",
+  "agentSupportReports.sent": "הדיווח הגיע לתמיכה. האדם רואה את הדיווח ואת התשובה תחת תמיכה",
+  "agentSupportReports.already": "הדיווח הזה כבר נמצא בתמיכה"
 }

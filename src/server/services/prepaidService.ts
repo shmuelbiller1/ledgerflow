@@ -187,11 +187,12 @@ export async function spreadDocument(db: Firestore, kind: SpreadKind, input: Doc
       transactionIds: entries.map(e => String(e.id)), createdAt: new Date().toISOString(),
     };
     t.update(ref, { [side.field]: schedule, updatedAt: new Date().toISOString() });
+    const description = `Spread ${formatCurrency(input.amountCents, booksCurrency(workspace))} of ${label} over ${input.months} months from ${spread.startMonth}`;
     await writeServerAuditLog({
       workspaceId: input.workspaceId, uid: input.uid, email: input.email, action: side.action, entityType: kind, entityId: input.documentId,
-      details: { description: `Spread ${formatCurrency(input.amountCents, booksCurrency(workspace))} of ${label} over ${input.months} months from ${spread.startMonth}`, scheduleId },
+      details: { description, scheduleId },
     }, { db, tx: t });
-    return { [`${kind}Id`]: input.documentId, schedule, entries: plan };
+    return { [`${kind}Id`]: input.documentId, schedule, entries: plan, description };
   });
 }
 

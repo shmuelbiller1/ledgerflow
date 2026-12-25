@@ -18,5 +18,6 @@
   "openingBalancesSetup.recordOpeningBalances": "Registrar saldos de apertura",
   "openingBalancesSetup.startDate": "Fecha de inicio",
   "openingBalancesSetup.whatBusinessHadOwedDay": "Lo que la empresa tenía y debía el día en que empiezas a usar {product} (según tu último balance de situación o tus extractos bancarios). Los importes pendientes de clientes y proveedores se añaden como facturas y facturas de proveedor, para que sepas quién debe qué.",
-  "openingBalancesSetup.workspaceSignedAccountChanged": "El espacio de trabajo o la cuenta con la sesión iniciada ha cambiado"
+  "openingBalancesSetup.workspaceSignedAccountChanged": "El espacio de trabajo o la cuenta con la sesión iniciada ha cambiado",
+  "openingBalancesSetup.fromOldProgram": "Rellenar con el archivo de tu programa anterior"
 }

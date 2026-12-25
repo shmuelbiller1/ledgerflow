@@ -7,7 +7,7 @@ import { isRetryable } from '../db/pg/sql';
 import { CommandRefusal, errorOutcome } from '../utils/commandExecutor';
 import { requestPayloadHash } from '../utils/idempotency';
 import { closedMonthFacts, closedMonthPreview } from './closedMonthStep';
-import { prepareDraftStep, stepCommand } from './sandboxStepCommands';
+import { prepareDraftStep, stepCommand, stepRisk } from './sandboxStepCommands';
 
 export interface ReviewActor { user: RequestUser; workspaceId: string; sandboxId: string; workspace: Record<string, unknown> }
 export type StepIntent = Pick<StoredStep, 'id' | 'position' | 'command' | 'input'>;
@@ -79,11 +79,20 @@ const SHARED_RECORDS = new Set(['workspaces', 'chartAccounts']);
 
 /**
  * What a person looked at: the change itself, its posting, and the records it touches. The settings of the books and the
- * accounts may move on without a new question while the outcome is exactly the same (docs/PLAN.md §22). Every other record
- * it reads, and every record it writes, may not: the customer of an invoice changed, so a person looks again.
+ * accounts may move on without a new question while the outcome is exactly the same (docs/PLAN.md §22), also when an
+ * account was still a draft and is now in the books. So may a record that the accepted steps of this same draft just wrote, in
+ * this same saving: the invoice a payment settles is the very one the person looked at. A step of high risk (removing an
+ * account) asks also then. Every other record it reads or writes may not: somebody changed the customer of an invoice, so a person looks again.
  */
-const basis = (step: StoredStep) => requestPayloadHash([step.input,
-  step.dependencies.map(ref => !ref.written && ref.baseVersion !== null && SHARED_RECORDS.has(ref.collectionId) ? { ...ref, baseVersion: 'shared' } : ref), step.preview]);
+const basisWith = (justMade: ReadonlySet<string>) => (step: StoredStep) => {
+  const builds = justMade.size > 0 && stepRisk(step.command) !== 'high';
+  return requestPayloadHash([step.input, step.dependencies.map(ref => {
+    if (builds && justMade.has(refKey(ref))) return { ...ref, fromOverlay: false, baseVersion: 'accepted' };
+    if (ref.written) return ref;
+    if (SHARED_RECORDS.has(ref.collectionId) && (ref.fromOverlay || ref.baseVersion !== null)) return { ...ref, fromOverlay: false, baseVersion: 'shared' };
+    return ref;
+  }), step.preview]);
+};
 
 async function retryDraftStep(phase: DraftPhase, actor: ReviewActor, step: StoredStep, strict: boolean, blocked: boolean): Promise<StoredStep> {
   if (blocked) return { ...step, state: 'failed', failureReason: 'An earlier required step could not be rebuilt' };
@@ -139,8 +148,11 @@ function labelOnlyEdit(command: string, previousInput: unknown, currentInput: un
 /**
  * Re-run commands, never copy overlay rows, even for a human edit or a version recheck. `strict` refuses the whole change when
  * a step stops working because of it; a step that already did not work before never holds up a change to another one.
+ * `justMade` names the records written by the steps a person accepted in this same transaction.
  */
-export async function rebuildDraft(phase: DraftPhase, actor: ReviewActor, steps: readonly StoredStep[], strict: boolean, edited: ReadonlyMap<string, unknown> = new Map()) {
+export async function rebuildDraft(phase: DraftPhase, actor: ReviewActor, steps: readonly StoredStep[], strict: boolean, edited: ReadonlyMap<string, unknown> = new Map(),
+  justMade: ReadonlySet<string> = new Set()) {
+  const basis = basisWith(justMade);
   await clearDraft(phase.runner);
   const changed = new Set<string>();
   const failed = new Set<string>();

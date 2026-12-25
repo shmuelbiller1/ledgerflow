@@ -14,6 +14,7 @@ import { copyWithFeedback } from '../../../lib/clipboard';
 import { useArea } from '../../../locales/useArea';
 import { connectAppWords } from '../../../locales/areas/connect-app';
 import { bookCurrencyFrom } from '../../../lib/bookCurrency';
+import ExpandableSection from '../../ui/ExpandableSection';
 import WorkKindChoices from './WorkKindChoices';
 import RecordingChoice from './RecordingChoice';
 import {
@@ -72,7 +73,9 @@ function RecordingRow({ grant, workspaceId, home, busy, onSaved }: {
 export default function ConnectedAppsPanel() {
   const t = useArea(settingsAccessWords);
   const words = useArea(connectAppWords);
-  const assistantAddress = `${window.location.origin}${PARTNER_API_BASE}/mcp`;
+  // The server's own address: an assistant refuses one that differs from what the server says of itself,
+  // such as the address of a preview or an old domain this page may be open on.
+  const [assistantAddress, setAssistantAddress] = useState(`${window.location.origin}${PARTNER_API_BASE}/mcp`);
   const workspaceId = useAuthStore(s => s.currentWorkspaceId);
   const home = useAuthStore(s => bookCurrencyFrom(s.getCurrentWorkspace() as never) ?? '');
   const userId = useAuthStore(s => s.user?.uid ?? null);
@@ -101,9 +104,10 @@ export default function ConnectedAppsPanel() {
     setLoading(true);
     setError('');
     try {
-      const body = await runCommand<{ grants: PartnerGrantPublic[] }>({ path: `/api/v1/workspaces/${scopeWorkspaceId}/connected-apps` });
+      const body = await runCommand<{ grants: PartnerGrantPublic[]; assistantAddress?: string }>({ path: `/api/v1/workspaces/${scopeWorkspaceId}/connected-apps` });
       if (requestSeq.current !== seq || !sameScope(scopeWorkspaceId, scopeUserId)) return;
       setGrants(Array.isArray(body.grants) ? body.grants : []);
+      if (body.assistantAddress) setAssistantAddress(body.assistantAddress);
     } catch (err) {
       if (requestSeq.current !== seq || !sameScope(scopeWorkspaceId, scopeUserId)) return;
       setError(err instanceof Error ? err.message : settingsAccessWords.t('connectedAppsPanel.connectedAppsCouldNotBe'));
@@ -238,66 +242,6 @@ export default function ConnectedAppsPanel() {
 
       {error && <p role="alert" className="text-xs text-[var(--neg)]">{error}</p>}
 
-      {consent && consent.workspaceId === workspaceId && consent.userId === userId && (
-        <div role="status" className="p-4 rounded-xl border border-[var(--brass-line)] bg-[var(--brass)]/10 space-y-2">
-          <p className="text-xs font-bold text-[var(--text)]">{t('connectedAppsPanel.oneTimeConsentCodeExpires', { clientName: consent.grant.clientName, clientId: consent.grant.clientId, localeTimeString: new Date(consent.codeExpiresAt).toLocaleTimeString(screenLocale()) })}</p>
-          <p className="text-xs text-[var(--muted)]">{fillNodes(t('connectedAppsPanel.grantIdClientId'), { id: <code className="font-mono text-[var(--text)]">{consent.grant.id}</code>, clientId: <code className="font-mono text-[var(--text)]">{consent.grant.clientId}</code> })}</p>
-          <div className="flex flex-wrap items-center gap-2">
-            <code className="text-xs font-mono break-all bg-[var(--surface)] border border-[var(--line)] rounded px-2 py-1">{consent.authorizationCode}</code>
-            <button type="button" className="btn-tonal text-xs min-h-8 px-2 flex items-center gap-1"
-              onClick={() => void copyWithFeedback(consent.authorizationCode, t('connectedAppsPanel.consentCodeCopied'))}>
-              <Copy size={12} /> {t('connectedAppsPanel.copyCode')}
-            </button>
-          </div>
-          <p className="text-xs text-[var(--muted)]">{t('connectedAppsPanel.appExchangesCodeShortLived', { tokenEndpoint: consent.tokenEndpoint, mcpEndpoint: consent.mcpEndpoint })}</p>
-        </div>
-      )}
-
-      <form onSubmit={submit} className="space-y-4 border border-[var(--line)] rounded-xl p-4">
-        <h3 className="text-xs font-black uppercase text-[var(--text)] tracking-widest">{t('connectedAppsPanel.connectApp')}</h3>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          <label className="text-xs font-bold text-[var(--muted)] space-y-1">{t('connectedAppsPanel.clientId')}
-            <input className="input-field w-full text-sm" value={clientId} onChange={e => setClientId(e.target.value)} required minLength={3} maxLength={64} />
-          </label>
-          <label className="text-xs font-bold text-[var(--muted)] space-y-1">{t('connectedAppsPanel.clientName')}
-            <input className="input-field w-full text-sm" value={clientName} onChange={e => setClientName(e.target.value)} required maxLength={80} />
-          </label>
-          <label className="text-xs font-bold text-[var(--muted)] space-y-1">{t('connectedAppsPanel.clientVersionOptional')}
-            <input className="input-field w-full text-sm" value={clientVersion} onChange={e => setClientVersion(e.target.value)} maxLength={40} />
-          </label>
-          <label className="text-xs font-bold text-[var(--muted)] space-y-1">{t('connectedAppsPanel.purposeShownReviewers')}
-            <input className="input-field w-full text-sm" value={purpose} onChange={e => setPurpose(e.target.value)} required minLength={3} maxLength={200} />
-          </label>
-          <label className="text-xs font-bold text-[var(--muted)] space-y-1">{t('connectedAppsPanel.allowedEvidenceSourceLabelsComma')}
-            <input className="input-field w-full text-sm" value={sources} onChange={e => setSources(e.target.value)} required />
-          </label>
-          <label className="text-xs font-bold text-[var(--muted)] space-y-1">{t('connectedAppsPanel.expiresDays1', { partnerGrantMaxDays: PARTNER_GRANT_MAX_DAYS })}
-            <input className="input-field w-full text-sm" type="number" min={1} max={PARTNER_GRANT_MAX_DAYS} value={expiresInDays} onChange={e => setExpiresInDays(e.target.value)} required />
-          </label>
-        </div>
-        <fieldset className="space-y-2">
-          <legend className="text-xs font-bold text-[var(--muted)]">{t('connectedAppsPanel.allowedOperations')}</legend>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-            {PARTNER_OPERATIONS.map(operation => {
-              const checked = operations.includes(operation.name);
-              const locked = operation.name === 'capabilities.read' || operation.name === 'status.read';
-              return (
-                <label key={operation.name} className="flex items-start gap-2 text-xs text-[var(--text)]">
-                  <input type="checkbox" checked={checked} disabled={locked || busy}
-                    onChange={() => toggleOperation(operation.name)} className="mt-0.5" />
-                  <span><span className="font-mono font-bold">{operation.name}</span> — {operation.description}{locked ? ` ${t('connectedAppsPanel.alwaysIncluded')}` : ''}</span>
-                </label>
-              );
-            })}
-          </div>
-          {operations.includes('drafts.prepare') && <WorkKindChoices value={work} onChange={setWork} disabled={busy} />}
-          <p className="text-xs text-[var(--muted)]">{t('connectedAppsPanel.appOnlyDoesWhatTicked')}</p>
-        </fieldset>
-        <button type="submit" disabled={busy || !workspaceId} className="btn-primary text-sm min-h-10 px-4 disabled:opacity-50">
-          {busy ? t('aISettings.saving') : t('connectedAppsPanel.giveConsent')}
-        </button>
-      </form>
-
       <div className="space-y-3">
         <h3 className="text-xs font-black uppercase text-[var(--text)] tracking-widest">{t('connectedAppsPanel.connectedApps', { count: grants.length })}</h3>
         {grants.length === 0 && <p className="text-xs text-[var(--muted)]">{t('connectedAppsPanel.noExternalAssistantConnectedWorkspace')}</p>}
@@ -342,6 +286,68 @@ export default function ConnectedAppsPanel() {
           </article>
         ))}
       </div>
+
+      <ExpandableSection title={words('byHand.title')} bodyClassName="space-y-4">
+        <p className="text-sm text-[var(--muted)] max-w-2xl">{words('byHand.how')}</p>
+        {consent && consent.workspaceId === workspaceId && consent.userId === userId && (
+          <div role="status" className="p-4 rounded-xl border border-[var(--brass-line)] bg-[var(--brass)]/10 space-y-2">
+            <p className="text-xs font-bold text-[var(--text)]">{t('connectedAppsPanel.oneTimeConsentCodeExpires', { clientName: consent.grant.clientName, clientId: consent.grant.clientId, localeTimeString: new Date(consent.codeExpiresAt).toLocaleTimeString(screenLocale()) })}</p>
+            <p className="text-xs text-[var(--muted)]">{fillNodes(t('connectedAppsPanel.grantIdClientId'), { id: <code className="font-mono text-[var(--text)]">{consent.grant.id}</code>, clientId: <code className="font-mono text-[var(--text)]">{consent.grant.clientId}</code> })}</p>
+            <div className="flex flex-wrap items-center gap-2">
+              <code className="text-xs font-mono break-all bg-[var(--surface)] border border-[var(--line)] rounded px-2 py-1">{consent.authorizationCode}</code>
+              <button type="button" className="btn-tonal text-xs min-h-8 px-2 flex items-center gap-1"
+                onClick={() => void copyWithFeedback(consent.authorizationCode, t('connectedAppsPanel.consentCodeCopied'))}>
+                <Copy size={12} /> {t('connectedAppsPanel.copyCode')}
+              </button>
+            </div>
+            <p className="text-xs text-[var(--muted)]">{t('connectedAppsPanel.appExchangesCodeShortLived', { tokenEndpoint: consent.tokenEndpoint, mcpEndpoint: consent.mcpEndpoint })}</p>
+          </div>
+        )}
+
+        <form onSubmit={submit} className="space-y-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <label className="text-xs font-bold text-[var(--muted)] space-y-1">{t('connectedAppsPanel.clientId')}
+              <input className="input-field w-full text-sm" value={clientId} onChange={e => setClientId(e.target.value)} required minLength={3} maxLength={64} />
+            </label>
+            <label className="text-xs font-bold text-[var(--muted)] space-y-1">{t('connectedAppsPanel.clientName')}
+              <input className="input-field w-full text-sm" value={clientName} onChange={e => setClientName(e.target.value)} required maxLength={80} />
+            </label>
+            <label className="text-xs font-bold text-[var(--muted)] space-y-1">{t('connectedAppsPanel.clientVersionOptional')}
+              <input className="input-field w-full text-sm" value={clientVersion} onChange={e => setClientVersion(e.target.value)} maxLength={40} />
+            </label>
+            <label className="text-xs font-bold text-[var(--muted)] space-y-1">{t('connectedAppsPanel.purposeShownReviewers')}
+              <input className="input-field w-full text-sm" value={purpose} onChange={e => setPurpose(e.target.value)} required minLength={3} maxLength={200} />
+            </label>
+            <label className="text-xs font-bold text-[var(--muted)] space-y-1">{t('connectedAppsPanel.allowedEvidenceSourceLabelsComma')}
+              <input className="input-field w-full text-sm" value={sources} onChange={e => setSources(e.target.value)} required />
+            </label>
+            <label className="text-xs font-bold text-[var(--muted)] space-y-1">{t('connectedAppsPanel.expiresDays1', { partnerGrantMaxDays: PARTNER_GRANT_MAX_DAYS })}
+              <input className="input-field w-full text-sm" type="number" min={1} max={PARTNER_GRANT_MAX_DAYS} value={expiresInDays} onChange={e => setExpiresInDays(e.target.value)} required />
+            </label>
+          </div>
+          <fieldset className="space-y-2">
+            <legend className="text-xs font-bold text-[var(--muted)]">{t('connectedAppsPanel.allowedOperations')}</legend>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+              {PARTNER_OPERATIONS.map(operation => {
+                const checked = operations.includes(operation.name);
+                const locked = operation.name === 'capabilities.read' || operation.name === 'status.read';
+                return (
+                  <label key={operation.name} className="flex items-start gap-2 text-xs text-[var(--text)]">
+                    <input type="checkbox" checked={checked} disabled={locked || busy}
+                      onChange={() => toggleOperation(operation.name)} className="mt-0.5" />
+                    <span><span className="font-mono font-bold">{operation.name}</span> — {operation.description}{locked ? ` ${t('connectedAppsPanel.alwaysIncluded')}` : ''}</span>
+                  </label>
+                );
+              })}
+            </div>
+            {operations.includes('drafts.prepare') && <WorkKindChoices value={work} onChange={setWork} disabled={busy} />}
+            <p className="text-xs text-[var(--muted)]">{t('connectedAppsPanel.appOnlyDoesWhatTicked')}</p>
+          </fieldset>
+          <button type="submit" disabled={busy || !workspaceId} className="btn-primary text-sm min-h-10 px-4 disabled:opacity-50">
+            {busy ? t('aISettings.saving') : t('connectedAppsPanel.giveConsent')}
+          </button>
+        </form>
+      </ExpandableSection>
     </section>
   );
 }

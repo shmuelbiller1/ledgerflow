@@ -24,6 +24,16 @@ const grant = (id: string, clientName: string) => ({
 });
 
 describe('Connected external assistants settings', () => {
+  test('the address to copy is the one the server gives itself, not the one this page happens to be open on', async () => {
+    setComponentWorkspace('owner');
+    globalThis.fetch = (async () => json({ grants: [], assistantAddress: 'https://books.example/api/v1/agent/v1/mcp' })) as typeof fetch;
+    render(<DeveloperSettings />);
+    assert.ok(await screen.findByText('https://books.example/api/v1/agent/v1/mcp'));
+    const byHand = screen.getByText('For programmers: connect an app by hand').closest('details');
+    assert.equal(byHand?.open, false, 'a code nobody needs is not the first thing on the page');
+    assert.ok(byHand?.contains(screen.getByText('Give consent')));
+  });
+
   afterEach(async () => {
     cleanup();
     getSupabase().realtime.disconnect();

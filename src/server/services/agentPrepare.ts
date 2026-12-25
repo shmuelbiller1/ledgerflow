@@ -23,7 +23,7 @@ import { stepRisk } from '../commands/sandboxStepCommands';
 import { CommandRefusal } from '../utils/commandExecutor';
 import { bookCurrencyFrom } from '../../lib/bookCurrency';
 import { draftEffectHash, partnerRecordingGroups, partnerRecordingLimit, recordedTodayCents, recordingDay, type PartnerRecordingMode } from './partnerRecording';
-import { recordInsideLimits, stepsInsideLimits, type RecordingAllowance, type RecordingHolder } from './recordingAlone';
+import { recordInRounds, recordInsideLimits, stepsInsideLimits, type RecordingAllowance, type RecordingHolder } from './recordingAlone';
 import { CORRECTION_OWN_WORK_WAIT } from '../../lib/recordingRules';
 import { getTrustedAppUrl } from '../utils/urlHelper';
 import { draftableCommands, findAssistantCommands } from './agentOperations';
@@ -123,13 +123,16 @@ function commandsFor(context: AgentGrantContext) {
   return draftableCommands(context.workspace, agentRequestUser(context), context.role).filter(command => partnerMayPrepare(command.name, context.grant.work));
 }
 
-export function partnerFindAction(context: AgentGrantContext, raw: unknown): { actions: Array<{ action: string; description: string; inputSchema: unknown }> } {
+export function partnerFindAction(context: AgentGrantContext, raw: unknown): { actions: Array<{ action: string; description: string; inputSchema: unknown }>; available?: string[] } {
   requireAgentOperation(context, 'drafts.prepare');
   const parsed = partnerFindInput.safeParse(raw ?? {});
   if (!parsed.success) throw new AgentGrantRefused('Say in a few words what to do', 400, 'INVALID_INPUT', parsed.error.issues);
   const commands = commandsFor(context);
+  const matches = findAssistantCommands(commands, parsed.data.words, parsed.data.limit ?? 3);
+  // An empty answer reads as "this cannot be done": say what there is, so the app can ask again by name.
+  if (!matches.length) return { actions: [], available: commands.map(command => command.name) };
   return {
-    actions: findAssistantCommands(commands, parsed.data.words, parsed.data.limit ?? 3).map(({ command }) => {
+    actions: matches.map(({ command }) => {
       const found = commands.find(row => row.name === command)!;
       const { sentence, example, refusals } = found.describe;
       return {
@@ -288,8 +291,8 @@ export async function partnerPrepareDrafts(db: Firestore, context: AgentGrantCon
       if (draftEffectHash(id, freshSteps) !== preparedEffect) {
         throw new AgentGrantRefused('The prepared work changed since it was shown. Show it again before recording.', 409, 'DRAFT_CHANGED');
       }
-      const inside = await stepsInsideLimits(db, holder, fresh, freshSteps, { now });
-      if ((await recordInsideLimits(db, holder, fresh, inside)).length) {
+      const { recorded } = await recordInRounds(db, holder, fresh, step => step.preview.submittedDraft === id, now);
+      if (recorded.length) {
         steps = await stepsOfDraft(db, keptDraft);
         keptDraft = await rememberEffect(db, context, keptDraft, draftEffectHash(id, steps));
       }
