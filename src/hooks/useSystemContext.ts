@@ -24,8 +24,8 @@ export function useCommandDispatcher() {
 
   type CommandDetails = { entityType: string; id: string; updates: Parameters<typeof updateEntity>[2]; tab: string; channel?: string; subTab?: string; projectId?: string };
 
-  const handleAction = useCallback((action: string, details?: unknown) => {
-    const actionMap: Record<string, () => void> = {
+  const handleAction = useCallback((action: string, details?: unknown): boolean | void => {
+    const actionMap: Record<string, () => boolean | void> = {
       'open-converter': () => setConverterOpen(true),
       'open-health-check': () => useUIStore.getState().setHealthCheckOpen(true),
       'open-guide': () => setGuideOpen(true),
@@ -33,7 +33,7 @@ export function useCommandDispatcher() {
       'open-shortcuts': () => useUIStore.getState().setShortcutOverlayOpen(true),
       'quick-entry': () => setQuickEntryOpen(true),
       'new-entry': () => setQuickEntryOpen(true),
-      'update': () => updateEntity((details as CommandDetails)?.entityType, (details as CommandDetails)?.id, (details as CommandDetails)?.updates),
+      'update': () => { void updateEntity((details as CommandDetails)?.entityType, (details as CommandDetails)?.id, (details as CommandDetails)?.updates); },
       'export': () => {
         const url = new URL(window.location.href);
         url.searchParams.set('exportDialog', '1');
@@ -41,28 +41,30 @@ export function useCommandDispatcher() {
         useUIStore.getState().goToPage({ tab: 'settings', sub: 'export' });
         window.dispatchEvent(new Event('ledgerflow:open-export'));
       },
-      'reset-workspace': () => txActions.handleResetWorkspace(),
+      'reset-workspace': () => { void txActions.handleResetWorkspace(); },
       'select-architecture': () => setTemplateSelectorOpen(true),
       'settings': () => setActiveTab('settings'),
       'reports': () => setActiveTab('reports'),
       'switch-tab': () => {
-        setActiveTab((details as CommandDetails)?.tab);
+        const opened = setActiveTab((details as CommandDetails)?.tab);
+        if (!opened) return false;
         if ((details as CommandDetails)?.channel) {
            useUIStore.getState().setActiveIntelChannel((details as { channel: string }).channel);
         }
         if ((details as CommandDetails)?.subTab) {
            useUIStore.getState().setActiveSettingsTab((details as { subTab: string }).subTab);
         }
+        return true;
       },
       'drill-down': () => {
         setFilterCriteria(details as import("../types").FilterCriteria);
         if (activeTab !== 'intelligence' && activeTab !== 'situation' && activeTab !== 'forecaster') {
-          setActiveTab('transactions');
+          return setActiveTab('transactions');
         }
       },
       'start-reconciliation': () => setActiveTab('reconciliation'),
       'paste-statement': () => setImporterOpen(true),
-      'import_bank_csv': () => txActions.handleImportTransactions(details as Parameters<typeof txActions.handleImportTransactions>[0]),
+      'import_bank_csv': () => { void txActions.handleImportTransactions(details as Parameters<typeof txActions.handleImportTransactions>[0]); },
       'open-command-center': () => setCommandCenterOpen(true),
       'toggle-focus-mode': () => useUIStore.getState().toggleFocusMode(),
     };
@@ -73,12 +75,13 @@ export function useCommandDispatcher() {
     }
 
     if (actionMap[action]) {
-      actionMap[action]();
+      return actionMap[action]() !== false;
     } else if (VIEW_COMPONENTS[action] || APP_TABS.some(t => t.id === action)) {
-      setActiveTab(action as unknown as string);
-      if ((details as CommandDetails)?.channel) {
+      const opened = setActiveTab(action as unknown as string);
+      if (opened && (details as CommandDetails)?.channel) {
         useUIStore.getState().setActiveIntelChannel((details as { channel: string }).channel);
       }
+      return opened;
     } else if (action === 'print') {
       window.print();
     } else if (action === 'generate') {
@@ -91,6 +94,7 @@ export function useCommandDispatcher() {
     } else {
       console.warn(`Unmapped command received: ${action}`);
     }
+    return true;
   }, [
     setConverterOpen, setGuideOpen, setCommandPaletteOpen,
     setQuickEntryOpen, txActions, setTemplateSelectorOpen,
