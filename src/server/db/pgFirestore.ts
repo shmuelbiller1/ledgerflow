@@ -509,8 +509,7 @@ export class Firestore {
       const state: TxState = { failure: undefined };
       const t = new Transaction(this, client, state);
       let result: R;
-      // an attempt the database stopped is tried again also when the callback put the failure in words of its own
-      try { result = await fn(t); } catch (err) { throw isRetryable(state.failure) ? state.failure : err; } finally { writesHistory ||= t.writesHistory; }
+      try { result = await fn(t); } catch (err) { throw isRetryable(state.failure) ? state.failure : err; /* stopped by the database: tried again in whatever words it came */ } finally { writesHistory ||= t.writesHistory; }
       // COMMIT would silently roll back if the callback caught a failed statement.
       if (state.failure !== undefined) throw state.failure;
       await t.flush();
