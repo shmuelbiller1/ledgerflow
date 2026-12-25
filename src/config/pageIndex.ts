@@ -1,3 +1,4 @@
+import { menuRows } from '../locales/both/menu';
 import { APP_TABS, REPORT_TABS_REGISTRY, SCREEN_TABS_REGISTRY, SETTINGS_TABS_REGISTRY } from './registry';
 import type { PinnedPage } from '../lib/pinnedPages';
 import { isModuleOn, MODULES, moduleOfTab, type Modules } from '../lib/modules';
@@ -6,7 +7,7 @@ import { isLanguage, localized } from '../locales/config';
 
 /** Words people type when looking for a setting (BB-09 settings search). */
 const SETTINGS_KEYWORDS_HE: Record<string, string> = {
-  developer: 'חיבור עוזר אפליקציות מחוברות מפתח חיבור לבטל גישה לנתק',
+  developer: menuRows['registry.developer.searchWords'].he,
   branding: 'לוגו צבע מסמכים',
   numbering: 'מספר חשבונית רצף חשבוניות',
   modules: 'להפעיל שכר להדליק מודול תכונות',

@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import React from 'react';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import ConnectionKeyCard from '../components/platform/settings/ConnectionKeyCard';
+import { menuRows } from '../locales/both/menu';
 import { foldForSearch, pageIndex } from '../config/pageIndex';
 
 afterEach(cleanup);
@@ -43,5 +44,5 @@ test('the search finds the setting by the words people type', () => {
   for (const words of ['connected apps', 'revoke', 'connection key', 'bearer token', 'mcp', 'claude', 'chatgpt', 'gemini', 'freebuff', 'stop access']) {
     assert.ok(foldForSearch(words).split(' ').every(word => developer.keywords.includes(word)), words);
   }
-  assert.match(pageIndex('he').find(entry => entry.page.sub === 'developer')!.keywords, /מפתח חיבור/);
+  assert.ok(pageIndex('he').find(entry => entry.page.sub === 'developer')!.keywords.includes(foldForSearch(menuRows['registry.developer.searchWords'].he)));
 });
