@@ -4,7 +4,8 @@ import { RATES_KIND } from '../../lib/timeEntries';
 import { workspaceRole } from '../../lib/periodLock';
 import { cleanContacts, MAX_NOTES, parseTags, type ContactNote, type ContactPerson } from '../../lib/contacts';
 import { writeServerAuditLog } from './auditLogService';
-import { detailsOfBoth, onOneList, REFERENCES, SCHEDULED, withContact, type PartySide, type Reference } from './contactReferences';
+import { contactInPlace, detailsOfBoth, meansAnother, onOneList, REFERENCES, SCHEDULED, type PartySide, type Reference } from './contactReferences';
+import { rowsNaming } from './namedRows';
 import { codeFrom, linkRowRef, portalWorldFrom } from './publicLinkCodes';
 
 /**
@@ -134,6 +135,9 @@ export async function mergeContacts(db: Firestore, input: MergeInput, outerTx?: 
       const snap = await t.get(db.collection(ref.collection).where('workspaceId', '==', input.workspaceId).where(ref.path.join('.'), '==', input.mergeId));
       for (const d of snap.docs) {
         const key = `${ref.collection}/${d.id}`;
+        // a supplier's payment, or a note on an invoice, may hold the same id
+        const holder = ref.path.length > 1 ? readPath(d.data(), ref.path.slice(0, -1)) : d.data();
+        if (meansAnother((holder ?? {}) as DocumentData, ref.path.at(-1)!, input.side)) continue;
         let next = withPath(updates.get(key)?.data || d.data(), ref.path, input.keepId);
         if (ref.name && next[ref.name] !== undefined) next = { ...next, [ref.name]: keepName };
         updates.set(key, { collection: ref.collection, id: d.id, data: next });
@@ -164,15 +168,6 @@ export async function mergeContacts(db: Firestore, input: MergeInput, outerTx?: 
       if (hit) updates.set(`recurring/${d.id}`, { collection: 'recurring', id: d.id, data });
     }
 
-    // a project's subcontractors name their vendor inside a list
-    if (side.party === 'vendors') {
-      for (const d of (await t.get(db.collection('projects').where('workspaceId', '==', input.workspaceId))).docs) {
-        const { subcontractCosts } = d.data();
-        if (Array.isArray(subcontractCosts) && subcontractCosts.some(c => c?.vendorId === input.mergeId)) {
-          updates.set(`projects/${d.id}`, { collection: 'projects', id: d.id, data: { ...d.data(), subcontractCosts: withContact(subcontractCosts, input.mergeId, input.keepId) } });
-        }
-      }
-    }
     // the customer's hourly rate, price list and sales rep
     const settings: DocumentData = {};
     if (side.party === 'customers') {
@@ -188,6 +183,16 @@ export async function mergeContacts(db: Firestore, input: MergeInput, outerTx?: 
         if (Array.isArray(lists) && lists.some(l => l?.customerIds?.includes(input.mergeId))) settings[field] = onOneList(lists, input.keepId, input.mergeId);
       }
     }
+
+    // and whatever else names it: a project's subcontractor, a supplier's price or a buyer's own code kept on an item, a field added after this was written
+    const others = (await rowsNaming(db, input.workspaceId, input.mergeId)).filter(r => r.table !== side.party || (r.id !== input.keepId && r.id !== input.mergeId));
+    const elsewhere = others.length ? await t.getAll(...others.map(r => db.collection(r.table).doc(r.id))) : [];
+    elsewhere.forEach((snap, i) => {
+      const { table, id } = others[i], key = `${table}/${id}`, data = updates.get(key)?.data || snap.data();
+      if (data?.workspaceId !== input.workspaceId) return;
+      const next = contactInPlace(data, input.side, input.mergeId, { id: input.keepId, name: keepName });
+      if (JSON.stringify(next) !== JSON.stringify(data)) updates.set(key, { collection: table, id, data: next });
+    });
 
     const externalLinkDocs = hasExternalEntityLinks
       ? (await t.get(
@@ -236,7 +241,7 @@ export async function mergeContacts(db: Firestore, input: MergeInput, outerTx?: 
         Object.assign(movedLink, { portalToken: null, portalTokenAt: dup.portalTokenAt || now, portalWorldId: worldId ?? null });
       }
     }
-    t.update(keepRef, { ...mergedPartyFields(keep, withContact(dup, input.mergeId, input.keepId), note), ...movedLink, updatedAt: now });
+    t.update(keepRef, { ...mergedPartyFields(keep, contactInPlace(dup, input.side, input.mergeId, { id: input.keepId, name: keepName }), note), ...movedLink, updatedAt: now });
     await writeServerAuditLog({
       workspaceId: input.workspaceId, uid: input.uid, email: input.email,
       action: `${input.side.toUpperCase()}_MERGED`, entityType: side.party, entityId: input.keepId,
