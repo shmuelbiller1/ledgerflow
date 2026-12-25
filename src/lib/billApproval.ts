@@ -33,11 +33,11 @@ export function billLimitCents(invoiceApproval: unknown): number {
   return Number.isFinite(cents) && cents > 0 ? Math.round(cents) : DEFAULT_BILL_LIMIT_CENTS;
 }
 
-/** The owner's choice (Settings, off unless they turn it on): an approved expense claim that goes up waits for a new approval. */
+/** An approved expense claim that goes up waits for a new approval, unless the owner turned that off (Settings; owner, 25 Dec). */
 export const raisedClaimsWait = (invoiceApproval: unknown): boolean =>
-  Boolean(invoiceApproval) && typeof invoiceApproval === 'object' && (invoiceApproval as { raisedClaimsWait?: unknown }).raisedClaimsWait === true;
+  (invoiceApproval as { raisedClaimsWait?: unknown } | null | undefined)?.raisedClaimsWait !== false;
 
-/** The amount above which this bill needs a decision: none is free for a claim that was approved before, where the owner chose that. */
+/** The amount above which this bill needs a decision: none is free for a claim that was approved before, unless the owner turned that off. */
 export function billLimitFor(bill: { metadata?: unknown } | null | undefined, invoiceApproval: unknown): number {
   const claim = (bill?.metadata as { expenseClaim?: { state?: unknown } } | null | undefined)?.expenseClaim;
   return claim?.state === 'approved' && raisedClaimsWait(invoiceApproval) ? 0 : billLimitCents(invoiceApproval);

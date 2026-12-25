@@ -148,10 +148,10 @@ describe('saving a bill straight to approved', () => {
     assert.equal(serverBillApproval(decided, { amountCents: 700000 }, team, 'acc', now).status, 'pending');
     assert.deepEqual(serverBillApproval(decided, { amountCents: 550000 }, team, 'book', now), {}, 'lowering is fine');
   });
-  test('an approved expense claim that goes up waits again only where the owner chose that', () => {
+  test('an approved expense claim that goes up waits again unless the owner turned that off', () => {
     const claim = { amountCents: 1000, status: 'approved', metadata: { expenseClaim: { state: 'approved', submittedBy: 'book' } } };
-    const chosen = { ...team, invoiceApproval: { raisedClaimsWait: true } };
-    assert.deepEqual(serverBillApproval(claim, { amountCents: 400000 }, team, 'book', now), {}, 'off unless chosen');
+    const chosen = team, off = { ...team, invoiceApproval: { raisedClaimsWait: false } };
+    assert.deepEqual(serverBillApproval(claim, { amountCents: 400000 }, off, 'book', now), {}, 'turned off');
     const held = serverBillApproval(claim, { amountCents: 1001 }, chosen, 'book', now);
     assert.equal(held.status, 'pending');
     assert.equal(approval(held)?.requestedBy, 'book');

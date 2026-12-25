@@ -204,7 +204,7 @@ function EmailSettingsContent({ scopeVersion }: { scopeVersion: React.RefObject<
       poThresholdCents: poNext.thresholdCents });
     if (includeBill) settings.billThresholdCents = billTyped;
     // said either way once it was ever chosen: a save that leaves it out keeps what is stored
-    if (claimsWait || raisedClaimsWait(workspace?.invoiceApproval)) settings.raisedClaimsWait = claimsWait;
+    if (!claimsWait || !raisedClaimsWait(workspace?.invoiceApproval)) settings.raisedClaimsWait = claimsWait;
     setApproval(settings);
     setLimitText(approvalLimitUnits(settings.thresholdCents, workspace?.currency));
     setPoApproval(poNext);

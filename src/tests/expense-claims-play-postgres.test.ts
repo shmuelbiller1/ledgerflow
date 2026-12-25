@@ -47,7 +47,7 @@ describe('expense claims in a random order', { skip: !process.env.LF_TEST_DATABA
     if (limit) await c.run('workspace.settings', { invoiceApproval: { billThresholdCents: limit } });
     // the owner's choice in every second play: an approved claim that goes up asks for a new approval
     const raisedWait = seed % 2 === 0;
-    if (raisedWait) await c.run('workspace.settings', { invoiceApproval: { raisedClaimsWait: true } });
+    if (!raisedWait) await c.run('workspace.settings', { invoiceApproval: { raisedClaimsWait: false } });
 
     const claims: Claim[] = [], steps: string[] = [];
     let number = 0;
