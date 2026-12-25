@@ -1,3 +1,4 @@
+import { formatMoney } from '../../lib/moneyFormat';
 import { workspaceIn } from '../db/oneSaving';
 import { booksCurrency } from '../../lib/bookCurrency';
 import type { DocumentReference, Firestore, Transaction } from '../db/firestore';
@@ -143,7 +144,7 @@ export async function runDepreciation(db: Firestore, input: { workspaceId: strin
     await writeServerAuditLog({
       workspaceId: input.workspaceId, uid: input.uid, email: input.email, action: 'DEPRECIATION_RUN',
       entityType: 'transaction', entityId: ledgerTx.id,
-      details: { description: `${description}: ${totalCents} cents`, month: input.month, totalCents, assets: due.length },
+      details: { description: `${description}: ${formatMoney(totalCents, currency)}`, month: input.month, totalCents, assets: due.length },
     }, { db, tx: t });
     return { month: input.month, transactionId: ledgerTx.id, totalCents, assets: due.length, currency };
   };

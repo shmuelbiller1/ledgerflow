@@ -1,3 +1,4 @@
+import { formatMoney } from '../../lib/moneyFormat';
 import { booksCurrency } from '../../lib/bookCurrency';
 import { WRITERS } from './types';
 import { writerRoleRequired } from './sharedRefusals';
@@ -101,7 +102,7 @@ export const journalCreateCommand: CommandDefinition<typeof journalCreateInput, 
     const accounts = (await ctx.db.collection('chartAccounts').where('workspaceId', '==', ctx.workspaceId).get()).docs.map(doc => ({ id: doc.id, ...doc.data() }));
     return {
       title: `Create journal entry ${tx.description || tx.id}`,
-      lines: [String(tx.date), tx.description || 'Journal entry', `Total ${tx.totalAmountCents ?? 0} cents`],
+      lines: [String(tx.date), tx.description || 'Journal entry', `Total ${formatMoney(tx.totalAmountCents ?? 0, booksCurrency(ctx.workspace))}`],
       accounts: tx.lines.map(line => ({ accountId: line.accountId, accountName: accountNameFor(line, accounts), amountCents: line.amountCents, ...(line.description ? { description: line.description } : {}) })),
     };
   },
