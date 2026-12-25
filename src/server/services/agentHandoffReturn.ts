@@ -129,7 +129,7 @@ export async function returnEndedHandoffItem(db: Firestore, evidenceId: string, 
     }));
     await notify(db, {
       workspaceId: row.workspaceId, kind: 'draft.ready', onlyUids: [person], title: 'A bill you handed over is back for you to check',
-      message: 'Nobody decided on it in time. Nothing is recorded until you accept it.', eventKey: `draft:${stepId}`, recordId: sandboxId,
+      message: handoff.status === 'revoked' ? 'Nothing is recorded until you accept it.' : 'Nobody decided on it in time. Nothing is recorded until you accept it.', eventKey: `draft:${stepId}`, recordId: sandboxId,
     });
     await closeAccountantCopy(db, row.workspaceId, handoff.toUid, copy);
     return true;

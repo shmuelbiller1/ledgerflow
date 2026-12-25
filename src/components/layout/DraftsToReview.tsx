@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { FlaskConical } from 'lucide-react';
-import { onOpenDrafts, requestDraft, type OpenDraft } from '../../lib/draftToReview';
+import { onOpenDrafts, requestDraft, shareOpenDrafts, type OpenDraft } from '../../lib/draftToReview';
 import { runCommand } from '../../lib/runCommand';
 import { useNotificationStore } from '../../stores/useNotificationStore';
 
@@ -18,7 +18,7 @@ export default function DraftsToReview({ workspaceId, uid, label, expanded, acti
     let on = true;
     const stop = onOpenDrafts(workspaceId, uid, setDrafts);
     runCommand<{ sandboxes?: OpenDraft[] }>({ path: `/api/v1/workspaces/${encodeURIComponent(workspaceId)}/sandboxes` })
-      .then(body => { if (on && Array.isArray(body?.sandboxes)) setDrafts(body.sandboxes); })
+      .then(body => { if (on && Array.isArray(body?.sandboxes)) shareOpenDrafts(workspaceId, uid, body.sandboxes); })
       .catch(() => { /* a count is only a shortcut: the page itself says when drafts cannot be read */ });
     return () => { on = false; stop(); };
   }, [workspaceId, uid, newest]);

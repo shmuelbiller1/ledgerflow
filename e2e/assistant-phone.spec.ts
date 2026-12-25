@@ -72,6 +72,26 @@ for (const dark of [false, true]) {
     expect(errors).toEqual([]);
   });
 
+  test(`handing bills to an accountant at 390 px, ${name}: the list and the choices fit and pass axe`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const bill = (id: string, vendorName: string, amountCents: number, currency = 'USD') => ({ evidenceId: id, app: 'Bills helper', vendorName, number: `N-${id}`, date: '2026-11-20', amountCents, currency });
+    const desk = {
+      handoffs: [{ id: 'ho', expiresAt: '2026-11-27T10:00:00Z', forMe: false, otherPerson: 'ledger@example.test', sandboxId: 'copy', bills: [{ ...bill('1', 'Harbor Print Shop', 12050), decision: 'pending' }, { ...bill('2', 'Northwind Tiles and Flooring Supplies', 990, 'EUR'), decision: 'applied' }] }],
+      waiting: [bill('3', 'Willow Paper', 4500), bill('4', 'Maple Freight International Logistics', 25000, 'JPY')], reviewers: [{ uid: 'a', email: 'ledger@example.test' }],
+    };
+    const { errors } = await mountJourney(page, {
+      workspaceId: 'phone', ledger: {}, mounts: [{ module: '/src/components/ledger/AccountantDesk.tsx', exportName: 'AccountantDesk', props: { workspaceId: 'phone', uid: 'owner' } }],
+      api: ({ url }) => (url.endsWith('/accountant-desk') ? { json: desk } : null),
+    });
+    await theme(page, dark);
+    await page.getByText('Let an accountant decide').click();
+    await page.getByRole('checkbox', { name: /Willow Paper/ }).check();
+    await expect(page.getByRole('button', { name: 'Hand over 1 bill' })).toBeEnabled();
+    expect(await phoneProblems(page, 'body')).toEqual({ small: [], clipped: [], sideways: false });
+    expect(await seriousAxe(page, 'body')).toEqual([]);
+    expect(errors).toEqual([]);
+  });
+
   test(`feedback report dialog at 390 px, ${name}: tap targets fit and pass axe`, async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     const { errors } = await mountJourney(page, {

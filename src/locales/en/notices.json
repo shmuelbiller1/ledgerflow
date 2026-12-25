@@ -338,6 +338,7 @@
   "notice.deleted": "{label} was deleted",
   "notice.changed": "{label} changed",
   "notice.workStillWaits": "Work from {clientName} still waits for you",
+  "notice.billsHandedToYou": "Bills were handed to you to decide",
   "notice.newApiKeyCreated": "A new API key was created",
   "notice.someoneMadeOwner": "Someone was made an owner",
   "notice.twoStepLoginLongerRequired": "Two-step login is no longer required",

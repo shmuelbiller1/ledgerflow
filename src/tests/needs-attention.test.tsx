@@ -21,7 +21,7 @@ import type { CheckFinding } from '../lib/dataChecks';
 import { getSupabase } from '../lib/db/client';
 
 const finding = (checkId: string, severity: CheckFinding['severity'] = 'high'): CheckFinding => ({ id: `${checkId}-${Math.random()}`, checkId, severity, title: '', description: '' });
-const approval = { enabled: true, thresholdCents: 1000 };
+const approval = { enabled: true, thresholdCents: 1000, billThresholdCents: 1000 };
 
 describe('The queue', () => {
   test('each kind of thing to do once, with how many, why, who and where', () => {
@@ -40,6 +40,14 @@ describe('The queue', () => {
       ['close', 'September 2026 is not closed', 'month-end-close'],
     ]);
     assert.ok(rows.every(r => r.why && r.who));
+  });
+
+  test('bills held for approval and drafts to decide; one held bill opens itself', () => {
+    const held = { id: 'b1', status: 'pending', amountCents: 5000, currency: 'KWD', metadata: { approval: { state: 'awaiting' } } };
+    const workspace = { invoiceApproval: approval, currency: 'KWD', lockDate: '2026-09-30' } as never;
+    const rows = needsAttention({ today: '2026-10-05', workspace, bills: [held, { ...held, id: 'b2', amountCents: 500 }], drafts: 3 });
+    assert.deepEqual(rows.map(r => [r.text, r.page.tab, r.record?.id]), [['1 bill waiting for approval', 'purchases', 'b1'], ['3 drafts wait for your decision', 'sandbox-review', undefined]]);
+    assert.deepEqual(needsAttention({ today: '2026-10-05', workspace, bills: [{ ...held, metadata: { approval: { state: 'declined' } } }], drafts: 0 }), []);
   });
 
   test('questions about entries: waiting for the owner, and answers to read', () => {

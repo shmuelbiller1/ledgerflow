@@ -317,6 +317,32 @@ export interface WaitingQuestions {
   }>;
 }
 
+/** One bill of a connected app that waits for a decision, as its draft stands now. */
+export interface HandoffBill {
+  evidenceId: string;
+  app: string;
+  vendorName: string;
+  number?: string;
+  date: string;
+  amountCents: number;
+  currency: string;
+}
+
+/** The drafts page: what may be handed to an accountant, and what became of what was handed over. */
+export interface HandoffDesk {
+  handoffs: Array<{
+    id: string;
+    expiresAt: string;
+    /** True for the accountant who decides, false for the owner who asked. */
+    forMe: boolean;
+    otherPerson: string;
+    sandboxId: string;
+    bills: Array<HandoffBill & { decision: 'pending' | 'applied' | 'rejected' }>;
+  }>;
+  waiting: HandoffBill[];
+  reviewers: Array<{ uid: string; email: string }>;
+}
+
 export interface PartnerStatusView {
   id: string;
   kind: 'evidence' | 'proposal' | 'work_request' | 'draft' | 'questions';

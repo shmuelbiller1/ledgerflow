@@ -22,6 +22,7 @@ import { LEDGER_WRITER_ROLES, roleInWorkspace } from '../middleware/requireLedge
 import { AGENT_EVIDENCE_COLLECTION, AGENT_GRANTS_COLLECTION, AgentGrantRefused, assertAgentGrantUsable, type AgentGrantRecord } from '../auth/agentGrant';
 import { PARTNER_HANDOFF_CLAIM_TTL_SECONDS } from '../../lib/agentPartnerContract';
 import type { AgentEvidenceRecord } from './agentPartner';
+import { notify } from './notificationService';
 import { answerClaim, awaitsReturn, beingDecided, returnEndedHandoffItem, settleLostAnswer } from './agentHandoffReturn';
 
 const HANDED_OVER_KEPT_DAYS = 14;
@@ -98,7 +99,7 @@ function evidenceRef(db: Firestore, workspaceId: string) {
   return db.collection(AGENT_EVIDENCE_COLLECTION).where('workspaceId', '==', workspaceId);
 }
 
-async function evidenceForWorkspace(db: Firestore, workspaceId: string): Promise<HandoffEvidenceRecord[]> {
+export async function evidenceForWorkspace(db: Firestore, workspaceId: string): Promise<HandoffEvidenceRecord[]> {
   const snap = await evidenceRef(db, workspaceId).get();
   return snap.docs.map(doc => doc.data() as HandoffEvidenceRecord);
 }
@@ -307,6 +308,11 @@ export async function createAccountantHandoff(
     throw error;
   }
 
+  // The accountant has no other way to know; the supplier and the amount stay inside the app, as in every notice.
+  await notify(db, {
+    workspaceId, kind: 'draft.ready', onlyUids: [input.accountantId], actorUid: actor.uid, title: 'Bills were handed to you to decide',
+    message: 'Nothing is recorded until you accept it.', eventKey: `handoff:${handoffId}`, recordId: projection.id,
+  });
   const rows = await evidenceForWorkspace(db, workspaceId);
   return handoffView({ ...handoff, projection: items[0]?.projection }, rows, now);
 }
@@ -323,7 +329,8 @@ export async function listAccountantHandoffs(
   const handoffs = new Map<string, HandoffState>();
   for (const row of rows) {
     if (!row.handoff) continue;
-    handoffs.set(row.handoff.id, row.handoff);
+    // Each bill carries its own state: while one of them still waits, the whole hand-over is open.
+    if (!handoffs.has(row.handoff.id) || effectiveHandoffStatus(row.handoff, now) === 'active') handoffs.set(row.handoff.id, row.handoff);
   }
   return [...handoffs.values()]
     .filter(handoff => handoff.fromUid === user.uid || handoff.toUid === user.uid)
