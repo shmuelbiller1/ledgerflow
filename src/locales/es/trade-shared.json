@@ -18,6 +18,7 @@
   "customerGrossProfit.unknownCustomer": "Cliente desconocido ({id})",
   "documentTrends.unknownVendor": "Proveedor desconocido ({vendorId})",
   "estimateConverter.cannotConvertDeclinedEstimateInvoice": "No se puede convertir un presupuesto rechazado en factura",
+  "estimateConverter.cannotConvertExpiredEstimateInvoice": "No se puede convertir un presupuesto vencido en factura",
   "estimateSignature.tickIAcceptSign": "Marca «Acepto» para firmar",
   "estimateSignature.typeYourFullName": "Escribe tu nombre completo",
   "estimateSignature.typeYourFullName2": "Escribe tu nombre completo (de 2 a {maxSignerName} caracteres)",

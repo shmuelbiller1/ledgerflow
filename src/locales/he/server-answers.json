@@ -195,6 +195,7 @@
   "estimates.invoiceMadeQuote": "החשבונית הזו לא נוצרה מהצעת המחיר הזו",
   "estimates.quoteMarkedConvertedButDoesName": "הצעת המחיר הזו מסומנת כמומרת אך אינה מציינת את החשבונית שלה; יש לפתוח את החשבונית במכירות ← חשבוניות",
   "estimates.declinedQuoteConvertedIntoInvoiceWrite": "הצעת מחיר שנדחתה אינה הופכת לחשבונית; יש לכתוב הצעת מחיר חדשה שהלקוח מקבל",
+  "estimates.expiredQuoteClosedConvertedIntoInvoice": "הצעת מחיר שפג תוקפה סגורה ואינה הופכת לחשבונית; יש להנפיק הצעת מחיר חדשה כדי להמשיך",
   "estimates.invoiceConversionQuote": "החשבונית הזו אינה ההמרה של הצעת המחיר: {problems}",
   "estimates.acceptedOrderBillsPartsConvertQuote": "רק הזמנה שהתקבלה מחויבת בחלקים; יש להמיר את הצעת המחיר, או לקבל קודם את ההזמנה",
   "estimates.ordersFinalInvoiceAvailableReplacement": "החשבונית הסופית של ההזמנה אינה זמינה להחלפה",

@@ -12,7 +12,19 @@ is needed, it takes the default written below and moves on. When you have time, 
 as you like in one message, e.g. **"1 done, 4 yes, 11 hide, 10 keep Hebrew"**. Answered items are
 removed from this list.
 
-Last updated: 2026-12-24 (free and tester access rewritten as six short questions).
+Last updated: 2026-12-25 (P4.7 independent review questions added).
+
+## 25 Dec — P4.7 independent review: owner and tester questions (#1333)
+
+What the app does today, with evidence:
+- **Original estimates:** Estimates is a tab in Sales, an everyday tool in the daily rail, and a standalone route. Tests: `src/tests/p0-estimates-discoverability.test.tsx`, `e2e/estimate-lifecycle-journey.spec.ts`. **Question:** Does this resolve the "could not find estimates" complaint, or do you want another entry point?
+- **Unreadable selection:** Selected options use `.option-state` (`src/index.css:610-626`); unit contracts and browser checks (`e2e/design-system-interactions.spec.ts`) cover light, dark and Hebrew RTL. **Question:** Is the selected state readable in all three? Do you want a numeric composited contrast test for the selected fill?
+- **Plain-text actions:** Editable values and `.link-affordance` text links meet the design system, but many muted text actions (for example "Opening invoices" in `src/components/sales/Sales.tsx:548`, "Opening bills" in `src/components/purchases/Purchases.tsx:567`, "Receipt inbox" in `src/components/purchases/ReceiptEmailInboxLauncher.tsx:20-27`) only underline on hover (P2 finding). **Question:** Should every text action have a resting underline/brass style, or only primary screen actions?
+- **Feedback upload:** The widget has a native file picker, filename/size/preview/Replace/Remove, progress and retry, and attaches the screenshot to the confirmed support ticket (`src/components/support/FeedbackWidget.tsx`, `src/tests/feedback-widget.test.tsx`, `e2e/feedback-screenshot.spec.ts`). **Question:** Does this resolve the upload complaint on a phone?
+
+Two policy questions from the review (the facts are in the P4.7 findings list; no policy was guessed):
+- [ ] **Navigation boundaries:** Module-off and owner-only screens can still be opened from a saved pin, Alt+1..9, an action bookmark or a direct hash/URL; server APIs still refuse their data. Should those paths refuse the page too, or is hiding it from discovery enough?
+- [ ] **`taxByRate` base currency:** `src/lib/taxReturnDocs.ts:124-127` shifts minor units to the book currency only when `input.baseCurrency` is passed; a call without it on a JPY/KWD or cross-decimal document returns the wrong home-currency tax. Should the helper require the base currency?
 
 
 ## 25 Dec — May a customer see what an AI answer costs you? (#1810)

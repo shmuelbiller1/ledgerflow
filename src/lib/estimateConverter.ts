@@ -12,6 +12,9 @@ export function convertEstimateToInvoice(estimate: Estimate): Invoice {
   if (estimate.status === 'declined') {
     throw new Error(tradeShared.t('estimateConverter.cannotConvertDeclinedEstimateInvoice'));
   }
+  if (estimate.status === 'expired') {
+    throw new Error(tradeShared.t('estimateConverter.cannotConvertExpiredEstimateInvoice'));
+  }
 
   const issueDate = getLocalDateISO();
   const dueDate = calculateDueDate(issueDate, 'net_30');

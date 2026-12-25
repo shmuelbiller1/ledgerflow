@@ -195,6 +195,7 @@
   "estimates.invoiceMadeQuote": "Esa factura no se creó a partir de este presupuesto",
   "estimates.quoteMarkedConvertedButDoesName": "Este presupuesto está marcado como convertido pero no indica su factura; abre la factura en Ventas → Facturas",
   "estimates.declinedQuoteConvertedIntoInvoiceWrite": "Un presupuesto rechazado no se convierte en factura; escribe un presupuesto nuevo que el cliente acepte",
+  "estimates.expiredQuoteClosedConvertedIntoInvoice": "Un presupuesto vencido está cerrado y no se convierte en factura; emite un presupuesto nuevo para continuar",
   "estimates.invoiceConversionQuote": "Esta factura no es la conversión del presupuesto: {problems}",
   "estimates.acceptedOrderBillsPartsConvertQuote": "Solo un pedido aceptado se factura en partes; convierte un presupuesto o acepta el pedido primero",
   "estimates.ordersFinalInvoiceAvailableReplacement": "La factura final del pedido no está disponible para sustituirla",

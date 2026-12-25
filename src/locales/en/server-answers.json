@@ -195,6 +195,7 @@
   "estimates.invoiceMadeQuote": "That invoice was not made from this quote",
   "estimates.quoteMarkedConvertedButDoesName": "This quote is marked converted but does not name its invoice; open the invoice from Sales to Invoices",
   "estimates.declinedQuoteConvertedIntoInvoiceWrite": "A declined quote is not converted into an invoice; write a new quote the customer accepts",
+  "estimates.expiredQuoteClosedConvertedIntoInvoice": "An expired quote is closed and not converted into an invoice; issue a new quote to continue",
   "estimates.invoiceConversionQuote": "This invoice is not the conversion of the quote: {problems}",
   "estimates.acceptedOrderBillsPartsConvertQuote": "Only an accepted order bills in parts; convert a quote, or accept the order first",
   "estimates.ordersFinalInvoiceAvailableReplacement": "The order's final invoice is not available for replacement",
