@@ -18,7 +18,6 @@ import { displayDimensionName } from '../../lib/dimensionUtils';
 import { uiLanguageNow } from '../../lib/i18n/uiLanguageNow';
 import { HighRiskDialog, StepPreviewDialog } from './SandboxStepDialogs';
 import { AccountantDesk } from './AccountantDesk';
-import { useDialog } from '../../hooks/useDialog';
 import RuleOffers from '../intelligence/RuleOffers';
 import SandboxStepEditor from './SandboxStepEditor';
 import SandboxManifestPanel from './SandboxManifestPanel';
