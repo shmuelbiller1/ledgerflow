@@ -396,7 +396,7 @@ function byDayThenEntered(a: Transaction, b: Transaction): number {
   const entered = (tx: Transaction) => (typeof tx.createdAt === 'string' ? tx.createdAt : '');
   const undoes = (tx: Transaction) => String((tx.metadata as Record<string, unknown> | undefined)?.reversesTxId ?? '');
   return byCodeUnit(String(a.date || '').slice(0, 10), String(b.date || '').slice(0, 10)) || byCodeUnit(entered(a), entered(b))
-    || (undoes(a) === b.id ? 1 : undoes(b) === a.id ? -1 : byCodeUnit(a.id, b.id));
+    || Number(undoes(a) !== '') - Number(undoes(b) !== '') || byCodeUnit(a.id, b.id);
 }
 
 export function computeGeneralLedger(accounts: ChartAccount[], transactions: Transaction[], startDate: string | undefined, endDate: string | undefined, targetAccountId: string | undefined, opening: OpeningCents | undefined, homeCurrency: string | undefined) {
