@@ -419,6 +419,7 @@ export function useEntityOperations() {
     // billed-so-far), so a second tab or a resend replays the first result instead of billing twice.
     options: {
       partCents?: number;
+      milestoneId?: string;
       operationId?: string;
       preparedAttempt?: { invoice: Record<string, unknown>; postingDay: string };
       onPrepared?: (prepared: { invoice: Record<string, unknown>; postingDay: string }) => void;
@@ -448,6 +449,7 @@ export function useEntityOperations() {
         invoice: document,
         postingDay,
         ...(options.partCents !== undefined ? { partCents: options.partCents } : {}),
+        ...(options.milestoneId ? { milestoneId: options.milestoneId } : {}),
         ...(override ? { creditLimitOverride: override } : {}),
       },
       { sampleSession, localRecord: finalData, operationId: options.operationId ?? attempt?.operationId },

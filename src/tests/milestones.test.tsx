@@ -41,8 +41,8 @@ describe('On screen', () => {
       if (String(input).includes('/commands/estimate.save') && typeof init?.body === 'string') writes.push(JSON.parse(init.body));
       return new Response('[]', { status: 200, headers: { 'Content-Type': 'application/json' } });
     }) as typeof fetch;
-    const parts: OrderPart[] = [];
-    render(<OrderInvoiceDialog estimate={estimate} progress={orderProgress(estimate, [])} currency="USD" onCreate={async p => { parts.push(p); }} onClose={() => {}} />);
+    const parts: Array<{ part: OrderPart; milestoneId?: string }> = [];
+    render(<OrderInvoiceDialog estimate={estimate} progress={orderProgress(estimate, [])} currency="USD" onCreate={async (part, milestoneId) => { parts.push({ part, milestoneId }); }} onClose={() => {}} />);
     fireEvent.click(screen.getByRole('button', { name: 'Set milestones' }));
     fireEvent.click(screen.getByRole('button', { name: 'Add a milestone' }));
     fireEvent.change(screen.getByLabelText('Milestone 1 name'), { target: { value: 'Signing' } });
@@ -58,11 +58,10 @@ describe('On screen', () => {
     fireEvent.click(screen.getByRole('button', { name: /Invoice the next milestone: Signing \(30%\)/ }));
     assert.equal((screen.getByLabelText('Percentage of the order') as HTMLInputElement).value, '30');
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: /Create .*300\.00 invoice/ })); });
-    assert.deepEqual(parts, [{ mode: 'percent', percent: 30 }]);
-    await waitFor(() => assert.equal(writes.length, 2));
-    const marked = writes[1].input?.milestones as Milestone[];
-    assert.ok(marked[0].invoicedAt, 'Signing is invoiced');
-    assert.equal(marked[1].invoicedAt, undefined);
+    const schedule = writes[0].input?.milestones as Milestone[];
+    assert.deepEqual(parts, [{ part: { mode: 'percent', percent: 30 }, milestoneId: schedule[0].id }],
+      'the chosen milestone travels with the one invoice request');
+    assert.equal(writes.length, 1, 'no second estimate.save request marks the milestone');
   });
 
   test('a reopened pending attempt retries its original payload after invoices refresh and locks a different selection', async () => {
@@ -87,7 +86,7 @@ describe('On screen', () => {
     assert.equal(closed, true, 'a successful replay resolves and closes the attempt');
   });
 
-  test('a failed invoice leaves the dialog open and records no milestone', async () => {
+  test('a failed invoice shows a plain message, leaves the dialog open and records no milestone; a second press sends the same request', async () => {
     setComponentWorkspace('owner');
     const estimate = { id: 'est1', number: 'EST-1', customerId: 'c1', customerName: 'Acme', status: 'accepted', orderedAt: '2026-10-01', amountCents: 100000, date: '2026-10-01',
       lines: [{ description: 'Kitchen', quantity: 1, unitPriceCents: 100000, amountCents: 100000 }],
@@ -98,13 +97,23 @@ describe('On screen', () => {
       return new Response('[]', { status: 200, headers: { 'Content-Type': 'application/json' } });
     }) as typeof fetch;
     let closed = false;
+    const calls: Array<{ part: OrderPart; milestoneId?: string }> = [];
     render(<OrderInvoiceDialog estimate={estimate} progress={orderProgress(estimate, [])} currency="USD"
-      onCreate={async () => { throw new Error('the server said no'); }} onClose={() => { closed = true; }} />);
+      onCreate={async (part, milestoneId) => { calls.push({ part, milestoneId }); throw new Error('The invoice was not made. Try again.'); }}
+      onClose={() => { closed = true; }} />);
     fireEvent.click(screen.getByRole('button', { name: /Invoice the next milestone: Signing \(30%\)/ }));
     assert.equal((screen.getByLabelText('Percentage of the order') as HTMLInputElement).value, '30');
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: /Create .*300\.00 invoice/ })); });
     assert.equal(closed, false, 'a failed invoice does not close the dialog');
     assert.equal(writes.length, 0, 'no milestone was marked invoiced');
+    assert.match(screen.getByRole('alert').textContent || '', /invoice was not made/i, 'the dialog says the invoice failed');
     assert.ok(screen.queryByRole('button', { name: /Create .*300\.00 invoice/ }), 'the dialog is still open with the part chosen');
+
+    // a second press repeats the same request (same part and milestone); the server replays it, never a second invoice
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: /Create .*300\.00 invoice/ })); });
+    assert.equal(calls.length, 2);
+    assert.deepEqual(calls[1], calls[0], 'the second press sends the same part and milestone');
+    assert.deepEqual(calls[0], { part: { mode: 'percent', percent: 30 }, milestoneId: 'm1' });
+    assert.equal(writes.length, 0, 'still no separate milestone write');
   });
 });
