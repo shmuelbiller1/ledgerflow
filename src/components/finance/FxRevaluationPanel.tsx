@@ -14,6 +14,9 @@ import { financeWords } from '../../locales/areas/finance';
 import { useArea } from '../../locales/useArea';
 import { fillNodes } from '../../locales/fillNodes';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
+import { useLedgerStore } from '../../stores/useLedgerStore';
+import { labelName } from '../../lib/dimensionUtils';
+import { labelKey } from '../../kernel/templates/TransactionTemplates';
 
 /**
  * The month-end currency revaluation (R-07), shown in the currency tool.
@@ -30,7 +33,7 @@ interface Detail {
   id: string; side: 'customer' | 'vendor'; number: string; partyName: string; currency: string;
   openCents: number; bookedRate: number; todayRate: number; bookedBaseCents: number; todayBaseCents: number; deltaCents: number;
 }
-interface Line { accountId: string; accountName: string; amountCents: number; description: string }
+interface Line { accountId: string; accountName: string; amountCents: number; description: string; dimensions?: Record<string, string> }
 interface Skip { id: string; number: string; reason: string }
 
 interface Plan {
@@ -88,6 +91,7 @@ function ScopedFxRevaluationPanel() {
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
   const workspaceId = useAuthStore(s => s.currentWorkspaceId) || '';
   const base = useBookCurrency();
+  const nodes = useLedgerStore(s => s.dimensionNodes);
   // the pair that may close a period is the pair that may post a period entry
   const canRun = CLOSE_ROLES.includes(useCurrentRole());
   const today = getLocalDateISO();
@@ -257,8 +261,8 @@ function ScopedFxRevaluationPanel() {
           {plan.unpriced.length === 0 && plan.lines.length > 0 && (
             <ul className="space-y-1">
               {plan.lines.map(l => (
-                <li key={`${l.accountId}:${l.description}`} className="flex justify-between gap-3">
-                  <span className="text-[var(--text)]">{l.accountName}<span className="block text-[var(--muted)]">{l.description}</span></span>
+                <li key={`${l.accountId}:${labelKey(l.dimensions)}:${l.description}`} className="flex justify-between gap-3">
+                  <span className="text-[var(--text)]">{l.accountName}{Object.entries(l.dimensions ?? {}).map(([label, value]) => <bdi key={label}> · {labelName(nodes, label, value)}</bdi>)}<span className="block text-[var(--muted)]">{l.description}</span></span>
                   <span className="shrink-0 font-semibold tabular-nums text-[var(--text)]">{money(l.amountCents)}</span>
                 </li>
               ))}

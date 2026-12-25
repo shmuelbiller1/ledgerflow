@@ -11,14 +11,17 @@ import { formatMoney as formatCurrency } from '../../lib/moneyFormat';
 import { formatTzDate } from '../../lib/calendarDate';
 import {
   planFxRevaluation, revaluationDateProblem, reversalLines, REVALUATION_SIDES, revaluationReversalDate, revaluationSummary,
-  type RevaluableDocument, type RevaluationDetail, type RevaluationLine, type RevaluationPlan, type RevaluationSkip,
+  type RevaluableDocument, type RevaluationDetail, type RevaluationLine, type RevaluationPlan, type RevaluationSide, type RevaluationSkip,
 } from '../../lib/fxRevaluation';
 import { writeServerAuditLog } from './auditLogService';
 import { FxService } from './FxService';
 import { workspaceRole } from '../../lib/periodLock';
 import type { ChartAccount } from '../../types';
 import { byCodeUnit } from '../../lib/codeUnitOrder';
-import { ALLOCATIONS } from './allocationLedger';
+import { ALLOCATIONS, allocationLedgerReady } from './allocationLedger';
+import { documentOpen } from './openAmounts';
+import { calculateAmountDue } from '../../lib/documentMath';
+import type { OpenPart } from '../../lib/openParts';
 
 /**
  * Month-end currency revaluation (R-07): the open foreign-currency invoices and bills are worth a
@@ -32,8 +35,8 @@ import { ALLOCATIONS } from './allocationLedger';
  * - today's rates come from the exchange service and are never invented; for a past month-end the
  *   caller must supply a positive rate for every open foreign currency, so today's rate is never
  *   mistaken for yesterday's; a missing rate stops the run;
- * - only the open balance of a document in a foreign currency is touched, with the same two rules the
- *   aging uses (`calculateAmountDue` and `toBaseCents`), so this entry and the A/R report agree;
+ * - only the open balance of a document in a foreign currency is touched, and it moves from what the
+ *   books hold for it (`documentOpen`, as for a payment), on its own accounts and under its own labels;
  * - no account is created here. The gain/loss account must exist in the chart of accounts;
  * - one run per date: the same date cannot be revalued twice (the message says where it is).
  *
@@ -128,6 +131,7 @@ function toRevaluable(
   accounts: ChartAccount[],
   mappings: Record<string, string | undefined> | undefined,
   posted: Map<string, ChartAccount>,
+  held: Map<string, OpenPart[]>,
 ): RevaluableDocument[] {
   const control = side === 'customer' ? 'ar' : 'ap';
   return rows
@@ -147,6 +151,7 @@ function toRevaluable(
         accountId: account?.id,
         accountName: account?.name,
         accountCurrency: account?.currency,
+        parts: held.get(String(row.id)),
       };
     });
 }
@@ -250,9 +255,14 @@ export async function revaluateForeignBalances(db: Firestore, input: Revaluation
       documentControls(db, t, input.workspaceId, 'invoice', foreignInvoices.filter(row => REVALUATION_SIDES.customer.open(row)), accounts),
       documentControls(db, t, input.workspaceId, 'bill', foreignBills.filter(row => REVALUATION_SIDES.vendor.open(row)), accounts),
     ]);
+    const ledgerReady = await allocationLedgerReady(db, t);
+    /** What the books still hold for each document, under its own labels: what a payment would take off it. */
+    const held = async (rows: DocumentData[], side: RevaluationSide) => new Map(await Promise.all(rows
+      .filter(row => REVALUATION_SIDES[side].open(row) && calculateAmountDue(row) > 0)
+      .map(async row => [String(row.id), (await documentOpen(db, t, { workspaceId: input.workspaceId, type: side === 'customer' ? 'invoice' : 'bill', id: String(row.id), document: row, books: base, chart: accounts, mappings: workspace.defaultAccountMappings, ledgerReady })).parts] as const)));
     const docs = [
-      ...toRevaluable(foreignInvoices, 'customer', accounts, workspace.defaultAccountMappings, invoicesOn),
-      ...toRevaluable(foreignBills, 'vendor', accounts, workspace.defaultAccountMappings, billsOn),
+      ...toRevaluable(foreignInvoices, 'customer', accounts, workspace.defaultAccountMappings, invoicesOn, await held(foreignInvoices, 'customer')),
+      ...toRevaluable(foreignBills, 'vendor', accounts, workspace.defaultAccountMappings, billsOn, await held(foreignBills, 'vendor')),
     ];
 
     // Only what is still open is anybody's business here: a paid bill with no A/P account is not a
@@ -271,7 +281,7 @@ export async function revaluateForeignBalances(db: Firestore, input: Revaluation
         return [currency, typeof rate === 'number' && Number.isFinite(rate) && rate > 0 ? rate : undefined];
       }))
       : await ratesFor(currencies, base, input.rates);
-    const plan = planFxRevaluation(docs, currency => rates[String(currency).toUpperCase()], { id: gainLoss.id, name: String(gainLoss.name) }, base, rateDate);
+    const plan = planFxRevaluation(docs, currency => rates[String(currency).toUpperCase()], { id: gainLoss.id, name: String(gainLoss.name) }, base, rateDate, id => String(accounts.find(a => a.id === id)?.name || id));
 
     if (plan.unpriced.length > 0) {
       if (historical && input.dryRun) return result(date, reversalDate, base, plan, false, null, null, rateDate);
@@ -384,11 +394,12 @@ export async function undoRevaluation(db: Firestore, input: { workspaceId: strin
     if (scheduledDate && scheduledDate <= today) {
       throw new FxRevaluationError(409, `The revaluation for ${date} already reversed itself on ${scheduledDate}, so there is nothing to undo. Run a new revaluation if the rates need correcting.`);
     }
-    const lines = reversalLines(((found.lines as Array<{ accountId: string; accountName?: string; amountCents: number; description?: string }>) || []).map(l => ({
+    const lines = reversalLines(((found.lines as Array<Partial<RevaluationLine> & { accountId: string }>) || []).map(l => ({
       accountId: l.accountId,
       accountName: String(l.accountName || ''),
       amountCents: Number(l.amountCents || 0),
       description: String(l.description || ''),
+      ...(l.dimensions ? { dimensions: l.dimensions } : {}),
     }))).map(l => ({ ...l, description: `Undone early: revaluation of ${date}` }));
     const reversal = await postEntry(db, t, { ...input, date: today }, workspace, {
       date: today,
