@@ -1442,6 +1442,7 @@
   "bankLineService.sAddUpMoreThanBank": "The {documentType}s add up to more than the bank line",
   "bankLineService.addLeastLine": "Add at least one line",
   "bankLineService.linesAddUpCentsBankLine": "The lines add up to {total} cents; the bank line is {amountCents} cents",
+  "bankLineService.linesAddUpBankLine": "The lines add up to {home}; the bank line is {home2}",
   "bankLineService.splitLineUseBankAccountItself": "A split line cannot use the bank account itself",
   "bankRuleService.ownersAccountantsReRunBankRules": "Only owners and accountants re-run the bank rules",
   "billApprovalGuard.ownersAccountantsApproveRejectBillOver": "Only owners and accountants approve or reject a bill over the approval limit",

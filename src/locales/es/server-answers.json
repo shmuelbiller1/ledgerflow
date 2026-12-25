@@ -1442,6 +1442,7 @@
   "bankLineService.sAddUpMoreThanBank": "Las {documentType} suman más que el movimiento bancario",
   "bankLineService.addLeastLine": "Añade al menos una línea",
   "bankLineService.linesAddUpCentsBankLine": "Las líneas suman {total} céntimos; el movimiento bancario es {amountCents} céntimos",
+  "bankLineService.linesAddUpBankLine": "Las líneas suman {home}; el movimiento bancario es {home2}",
   "bankLineService.splitLineUseBankAccountItself": "Una línea de reparto no puede usar la propia cuenta bancaria",
   "bankRuleService.ownersAccountantsReRunBankRules": "Solo propietarios y contables vuelven a ejecutar las reglas bancarias",
   "billApprovalGuard.ownersAccountantsApproveRejectBillOver": "Solo propietarios y contables aprueban o rechazan una factura de proveedor por encima del límite de aprobación",

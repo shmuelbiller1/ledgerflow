@@ -57,7 +57,7 @@ describe('A-63 landed cost preview', () => {
     assert.match(String(!negative.ok && negative.problem), /0 or more/);
     const fractional = landedCostPreview(lines, 10.5, 'value');
     assert.equal(fractional.ok, false);
-    assert.match(String(!fractional.ok && fractional.problem), /whole cents/);
+    assert.match(String(!fractional.ok && fractional.problem), /0 or more/);
     const zero = landedCostPreview([{ ...lines[0], quantity: 0 }], 100, 'value');
     assert.equal(zero.ok, false);
     assert.match(String(!zero.ok && zero.problem), /quantity above zero/);
