@@ -17,7 +17,7 @@ import { loadLabelCatalog } from '../reports/labelledReports';
 import { routeContract } from '../reports/reportContracts';
 import { shapeAgentToolResult } from './assistantFieldPolicy';
 import { configuredAssistantWorldScope, executeAgentRead } from './agentOperations';
-import { cutLongNumbers } from './partnerRecordView';
+import { cutLongNumbers, cutTypedText } from './partnerRecordView';
 import { reportParameterNames } from './registeredReportsService';
 import { partnerGetInput, partnerListInput, partnerSearchInput, redactLiveReport } from './sandboxTools';
 
@@ -71,12 +71,17 @@ function shownReport(body: unknown): Record<string, unknown> {
 }
 
 /** A report by label under a label or value these books do not have would answer zero, which reads as "nothing there". */
-async function checkedLabel(db: Firestore, context: AgentGrantContext, input: Record<string, unknown>): Promise<{ input: Record<string, unknown>; values: readonly DimensionNode[] }> {
+async function checkedLabel(db: Firestore, context: AgentGrantContext, input: Record<string, unknown>, now: number): Promise<{ input: Record<string, unknown>; values: readonly DimensionNode[] }> {
   const params = { ...(input.params as Record<string, unknown>) };
   const missing = ['dimensionId', ...(input.report === 'balance-sheet-by-label' ? ['value'] : [])].filter(key => typeof params[key] !== 'string' || !params[key]);
   if (missing.length) throw new AgentGrantRefused(`Give ${missing.join(' and ')}: the id of a label of these books${missing.includes('value') ? ' and of one of its values' : ''}`, 400, 'INVALID_INPUT', { parameters: missing });
+  // The shared read decides first if these books may be read at all now (role, two-step sign-in): a refusal below names labels.
+  await partnerReadBooks(db, context, 'list', { collection: 'chartAccounts', limit: 1 }, now);
   // decided before any label is looked up: a refusal here may name labels and values
   if (configuredAssistantWorldScope(context.workspace)) throw new AgentGrantRefused('The owner keeps assistants to one company of these books, so this report is not available.', 403, 'ASSISTANT_WORLD_SCOPE');
+  if (params.value === LABEL_UNASSIGNED && input.report === 'balance-sheet-by-label') {
+    throw new AgentGrantRefused('Give a value of the label. What carries none is in withoutThisLabel of every answer.', 400, 'INVALID_INPUT', { parameters: ['value'] });
+  }
   const catalog = await loadLabelCatalog(db, context.workspaceId, context.workspace);
   try {
     const value = input.report === 'balance-sheet-by-label' ? String(params.value) : LABEL_UNASSIGNED;
@@ -92,9 +97,13 @@ async function checkedLabel(db: Firestore, context: AgentGrantContext, input: Re
 
 /** Only the reviewed figures of the report, with the name beside the id of each value. */
 function shownByLabel(report: string, body: unknown, values: readonly DimensionNode[]): Record<string, unknown> {
-  const shaped = shapeAgentToolResult('run_report', body, report) as Record<string, unknown>;
-  const names = new Map(values.map(node => [node.id, cutLongNumbers(node.description || node.id)]));
-  const named = <T extends { value?: unknown }>(row: T) => ({ ...row, ...(names.has(String(row.value)) ? { name: names.get(String(row.value)) } : {}) });
+  const shaped = cutTypedText(shapeAgentToolResult('run_report', body, report)) as Record<string, unknown>;
+  // "Unassigned" is also what a line without a value is called, so it gets no name
+  const names = new Map(values.filter(node => node.id !== LABEL_UNASSIGNED).map(node => [node.id, cutLongNumbers(node.description || node.id)]));
+  const named = <T extends { value?: unknown }>(row: T) => {
+    if (typeof row.value !== 'string') return row;
+    return names.has(row.value) ? { ...row, name: names.get(row.value) } : { ...row, value: cutLongNumbers(row.value) };
+  };
   return named({ ...shaped, ...(Array.isArray(shaped.columns) ? { columns: (shaped.columns as Array<{ value?: unknown }>).map(named) } : {}) } as { value?: unknown });
 }
 
@@ -106,9 +115,7 @@ export async function partnerReadBooks(db: Firestore, context: AgentGrantContext
   const currency = typeof context.workspace.currency === 'string' ? context.workspace.currency.trim().toUpperCase() : '';
   if (!currency) throw new AgentGrantRefused('The workspace currency is not set', 409, 'INVALID_INPUT', { reason: 'WORKSPACE_CURRENCY_MISSING' });
   const byLabel = read === 'report' && isSideBySideReport((parsed.data as { report?: unknown }).report);
-  // the labels are looked up only for a connection that still stands
-  if (byLabel) await assertAgentGrantUsable(db, { grantId: context.grant.id, workspaceId: context.workspaceId, personId: context.personId, tokenVersion: context.grant.tokenVersion, now });
-  const checked = byLabel ? await checkedLabel(db, context, parsed.data as Record<string, unknown>) : null;
+  const checked = byLabel ? await checkedLabel(db, context, parsed.data as Record<string, unknown>, now) : null;
   const input = checked?.input ?? parsed.data as Record<string, unknown>;
   const { caller, handle, options } = partnerReader(db, context);
   let result: Awaited<ReturnType<typeof executeAgentRead>>;

@@ -57,15 +57,18 @@ describe('Outside assistant: the books as coordinates (PostgreSQL)', { skip: !ha
     await insertUser(db, owner, `owner_${tag}@outsidelabels.test`);
     for (const id of [ws, plain]) {
       await makeWorkspace(db, id, `Books ${id}`, owner, { [owner]: 'owner' });
-      await makeAccount(db, `${id}_exp`, id, '6000', 'Materials', 'expense', 'Expense');
+      await makeAccount(db, `${id}_exp`, id, '6000', 'Materials 123456789012', 'expense', 'Expense');
       await makeAccount(db, `${id}_cash`, id, '1000', 'Cash', 'asset', 'Cash');
+      await makeAccount(db, `${id}_ap`, id, '2000', 'Accounts Payable', 'liability', 'Accounts Payable');
     }
+    await db.collection('vendors').doc(`${ws}_v`).set({ id: `${ws}_v`, workspaceId: ws, name: 'Harbor Print Shop', status: 'active' });
     await db.collection('workspaces').doc(ws).update({ dimensions: [
       { id: 'category', name: 'Category' }, { id: 'world', name: 'World / Entity', isWorld: true },
       { id: 'project', name: 'Project', requiredOn: { accountIds: [`${ws}_exp`], since: '2027-01-01', refuse: true } },
       { id: 'region', name: 'Region', role: 'attributed', onlyWhereUsed: true },
+      { id: 'crew', name: 'Crew', enforceOnPost: true, onlyWhereUsed: true },
     ] });
-    const values = [['project', 'ROOF', 'Roof repair'], ['project', 'YARD', 'Yard 4111 1111 1111 1111'], ['project', 'OLD', 'Old', 'archived'], ['region', 'NORTH', 'North'], ['region', 'COAST', 'Coast', 'active', 'NORTH']];
+    const values = [['project', 'ROOF', 'Roof repair'], ['project', 'YARD', 'Yard 4111 1111 1111 1111'], ['project', 'OLD', 'Old', 'archived'], ['crew', 'GONE', 'Gone', 'archived'], ['region', 'NORTH', 'North'], ['region', 'COAST', 'Coast', 'active', 'NORTH']];
     for (const [dimensionId, id, description, status = 'active', parentId] of values) {
       await db.collection('dimensionNodes').doc(`${ws}_${dimensionId}_${id}`).set({ id, dimensionId, description, status, workspaceId: ws, ...(parentId ? { parentId } : {}) });
     }
@@ -83,7 +86,7 @@ describe('Outside assistant: the books as coordinates (PostgreSQL)', { skip: !ha
     restoreEnv(savedEnv);
     if (!db) return;
     await db.pool.query('delete from sandbox.sandboxes where workspace_id = any($1)', [[ws, plain]]).catch(() => {});
-    for (const table of ['agentGrants', 'agentClients', 'chartAccounts', 'transactions', 'journalEntries', 'dimensionNodes', 'notifications', 'auditLogs', 'workspaces']) {
+    for (const table of ['agentGrants', 'agentClients', 'chartAccounts', 'transactions', 'journalEntries', 'bills', 'vendors', 'dimensionNodes', 'notifications', 'auditLogs', 'workspaces']) {
       await db.pool.query(`delete from public."${table}" where workspace_id = any($1) or id = any($1)`, [[ws, plain]]).catch(() => {});
     }
     await db.terminate().catch(() => {});
@@ -93,9 +96,11 @@ describe('Outside assistant: the books as coordinates (PostgreSQL)', { skip: !ha
     const answer = await capabilities();
     assert.equal(Object.keys(answer)[1], 'model', 'before the long lists, right after the status');
     assert.match(answer.model!.idea, /not a list of transactions/);
-    const [company, project, region] = answer.books!.labels;
+    const [company, project, region, crew] = answer.books!.labels;
     assert.deepEqual([company.id, company.anyText, project.id, project.anyText], ['world', true, 'project', undefined]);
     assert.deepEqual(region.requiredOnEveryLine, { onlyIfUsed: true, eachValueMustBalance: false, refused: false });
+    assert.deepEqual(crew.requiredOnEveryLine, { onlyIfUsed: true, eachValueMustBalance: false, refused: true }, 'required by its own switch, without a role');
+    assert.equal(crew.anyText, undefined, 'its values are closed, and a report still takes no other text');
     assert.deepEqual(Object.keys(answer.model!.labelling!.where).sort((a, b) => a.localeCompare(b)), ['bill.create', 'invoice.create', 'journal.create', 'reconciliations.banklinesplit']);
   });
 
@@ -161,7 +166,29 @@ describe('Outside assistant: the books as coordinates (PostgreSQL)', { skip: !ha
     }
     const one = await report('balance-sheet-by-label', { dimensionId: 'project', value: 'Roof repair', endDate: '2026-12-31' });
     assert.equal(one.status, 200, one.text);
+    for (const answer of [one, side]) assert.doesNotMatch(answer.text, /123456789012|4111 1111/, 'a long number in the name of an account is cut');
+    assert.match(side.text, /Materials …9012/);
     assert.equal(one.json.result.name, 'Roof repair');
+  });
+
+  test('the example of a whole bill is taken as it stands', async () => {
+    const { action, input } = (await capabilities()).model!.labelling!.example!;
+    const filled = JSON.parse(JSON.stringify(input).replaceAll('<id of the account>', `${ws}_exp`).replaceAll('<id of the vendor>', `${ws}_v`).replaceAll('<name>', 'Harbor Print Shop').replaceAll('<bill number>', 'B-77')) as object;
+    const bill = await post('/drafts', { steps: [{ action, input: filled }] }, token, 'labels-0010');
+    assert.equal(bill.status, 201, bill.text);
+    assert.equal(bill.json.steps[0].status, 'awaiting_person_review', bill.text);
+    await accept(bill.json.sandboxId);
+    const side = await report('by-label', { dimensionId: 'project', startDate: '2026-03-01', endDate: '2026-03-31' });
+    assert.deepEqual(side.json.result.columns.map(column => [column.value, column.expenseCents]), [['ROOF', 16002 + 60000], ['YARD', 14001 + 30000]]);
+  });
+
+  test('a connection that needs two-step sign-in first is not told the labels in a refusal', async () => {
+    await db.collection('workspaces').doc(ws).update({ requireTwoStep: true });
+    try {
+      const refused = await report('by-label', { dimensionId: 'nothing', startDate: '2026-01-01', endDate: '2026-12-31' });
+      assert.equal(refused.status, 403, refused.text);
+      assert.doesNotMatch(refused.text, /Project|Region/);
+    } finally { await db.collection('workspaces').doc(ws).update({ requireTwoStep: false }); }
   });
 
   test('a label or value that is not there is refused, never answered with zero', async () => {
@@ -169,6 +196,7 @@ describe('Outside assistant: the books as coordinates (PostgreSQL)', { skip: !ha
     for (const [name, params] of [
       ['by-label', { dimensionId: 'colour', ...period }], ['by-label', period],
       ['balance-sheet-by-label', { dimensionId: 'project', value: 'NOWHERE', endDate: '2026-12-31' }],
+      ['balance-sheet-by-label', { dimensionId: 'project', value: 'Unassigned', endDate: '2026-12-31' }],
       ['balance-sheet-by-label', { dimensionId: 'project', endDate: '2026-12-31' }],
       ['profit-and-loss', { ...period, labels: 'project=NOWHERE' }],
       ['by-label', { dimensionId: 'project', ...period, labels: 'region=NORTH' }],

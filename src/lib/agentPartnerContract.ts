@@ -54,7 +54,8 @@ export function withNeededOperations(operations: readonly PartnerOperation[]): P
 }
 /**
  * What the consent page may offer an app that registered with a list of its own. Reporting a problem is always offered: an app
- * that registered before it existed would else never show the box. The person still ticks it, and it changes nothing in the books.
+ * that registered before it existed would else never show the box. It starts ticked, as for every
+ * app, the person can untick it, and it changes nothing in the books.
  */
 export const offeredOperations = (registered: readonly PartnerOperation[] | undefined): PartnerOperation[] =>
   registered?.length ? withNeededOperations([...registered, 'support.report']) : [...PARTNER_OPERATION_NAMES];
@@ -412,7 +413,11 @@ export interface PartnerBooksShape {
 export interface PartnerModel {
   idea: string;
   rules: string[];
-  labelling?: { form: string; where: Record<string, string>; split?: string; newValue?: string; newLabel: string };
+  labelling?: {
+    form: string; where: Record<string, string>; split?: string; newValue?: string; newLabel: string;
+    /** a whole step for `ledgerflow_prepare`; what stands in <…> is filled in */
+    example?: { action: string; input: Record<string, unknown> };
+  };
   sideBySide?: { reports: string[]; example: { report: string; params: Record<string, string> }; note: string };
 }
 

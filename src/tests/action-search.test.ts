@@ -36,6 +36,17 @@ test('what people keep apart in their books is a label, whatever they call it', 
   }
 });
 
+test('a word such as company beside another thing does not turn the question into one about labels', () => {
+  const commands = stepCommandNames().map(stepCommand);
+  const first = (words: string) => findActions(commands, words)[0]?.name;
+  assert.equal(first('company card expense'), 'bill.create');
+  assert.equal(first('track fixed assets')?.startsWith('asset.'), true);
+  assert.equal(first('fund petty cash'), 'journal.create');
+  for (const words of ['track a customer payment', 'track vendor payments', 'track inventory', 'track time', 'record vehicle expense', 'company settings', 'cost of goods']) {
+    assert.doesNotMatch(first(words) ?? '', /^workspace\.dimension/, words);
+  }
+});
+
 test('words that name nothing here find nothing', () => {
   const commands = stepCommandNames().map(stepCommand);
   assert.deepEqual(findActions(commands, 'please and the'), []);

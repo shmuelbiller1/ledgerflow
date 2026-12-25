@@ -50,7 +50,9 @@ async function booksShape(db: Firestore, context: AgentGrantContext, now: number
   const mine = (collection: string) => db.collection(collection).where('workspaceId', '==', workspaceId).get();
   const [nodeRows, accountRows] = await Promise.all([mine('dimensionNodes'), onlyCompany ? null : mine('chartAccounts')]);
   // `data().id` is the value's own code; the row is stored under a longer id.
-  const nodes = nodeRows.docs.map(doc => doc.data() as unknown as DimensionNode)
+  const everyNode = nodeRows.docs.map(doc => doc.data() as unknown as DimensionNode);
+  const listed = new Set(everyNode.map(node => node.dimensionId));
+  const nodes = everyNode
     .filter(node => node.id && node.dimensionId && node.status !== 'archived')
     .sort((a, b) => byCodeUnit(a.id, b.id));
   const axes = reportFilterLabels(Array.isArray(workspace.dimensions) ? workspace.dimensions as DimensionDefinition[] : []) as ReadonlyArray<DimensionDefinition>;
@@ -66,8 +68,9 @@ async function booksShape(db: Firestore, context: AgentGrantContext, now: number
       })),
       ...(allowed.length > VALUES_SHOWN ? { valuesNotShown: allowed.length - VALUES_SHOWN } : {}),
       ...(axis.requiredOn?.refuse && axis.requiredOn.accountIds.length ? { requiredOnAccounts: axis.requiredOn.accountIds, requiredSince: axis.requiredOn.since } : {}),
-      ...(!onlyCompany && !all.length ? { anyText: true as const } : {}),
-      ...(labelRole(axis) === 'informational' ? {} : {
+      // a closed value still makes it a label with a list: a report takes no other text then
+      ...(!onlyCompany && !listed.has(axis.id) ? { anyText: true as const } : {}),
+      ...(labelRole(axis) === 'informational' && !axis.enforceOnPost ? {} : {
         requiredOnEveryLine: { onlyIfUsed: axis.onlyWhereUsed === true, eachValueMustBalance: labelRole(axis) === 'self-balancing', refused: axis.enforceOnPost === true },
       }),
     };
@@ -82,7 +85,7 @@ async function booksShape(db: Firestore, context: AgentGrantContext, now: number
     ...(onlyCompany ? { onlyCompany } : {}),
     labels,
     reportsByLabel: partnerBookReports().filter(report => report.parameters.includes('labels')).map(report => report.name),
-    labelFilter: 'labels: "labelId=valueId|valueId;otherLabel!=valueId". A * after a value takes in the values under it.',
+    labelFilter: 'labels: "labelId=valueId|valueId;otherLabel!=valueId". ";" means and, "|" means or, "!=" leaves a value out. A * after a value takes in the values under it.',
     postedEntriesIn: 'transactions',
   };
 }
