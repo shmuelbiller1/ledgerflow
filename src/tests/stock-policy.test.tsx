@@ -100,10 +100,12 @@ describe('Against the database', { skip: !url && 'LF_TEST_DATABASE_URL not set' 
     assert.equal(await stock(), 10);
     assert.equal((await db.collection('transactions').doc(`${ws}_s1`).get()).exists, false);
     const four = sale('s2', 4);
-    assert.equal((await post('owner-1', [four])).status, 200);
+    const recorded = await post('owner-1', [four]);
+    assert.equal(recorded.status, 200, JSON.stringify(recorded.body));
     assert.equal(await stock(), 6);
     // putting stock back is never refused
-    assert.equal((await post('owner-1', [reversalOf('r2', four)])).status, 200);
+    const putBack = await post('owner-1', [reversalOf('r2', four)]);
+    assert.equal(putBack.status, 200, JSON.stringify(putBack.body));
     assert.equal(await stock(), 10);
   });
 

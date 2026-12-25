@@ -22,6 +22,13 @@ describe('a copy of an invoice or bill', () => {
     assert.deepEqual(freshCopy(invoice), { customerId: 'c1', customerName: 'Acme', type: 'recurring', currency: 'EUR', amountCents: 12_000, taxAmountCents: 2_000, items: invoice.items });
   });
 
+  test('does not bill the hours of the original again: a line made from time keeps its words and price only', () => {
+    const line = { id: 'l1', description: 'Design (1:30 h)', quantity: 1.5, rateCents: 9_000, amountCents: 13_500, metadata: { timeEntryId: 't1', minutes: 90, colour: 'blue' } };
+    const original = { ...invoice, items: [line] } as unknown as Invoice;
+    assert.deepEqual(freshCopy(original).items, [{ ...line, metadata: { colour: 'blue' } }]);
+    assert.equal(line.metadata.timeEntryId, 't1', 'the original keeps them');
+  });
+
   test('every field of an invoice and a bill is on one side or the other: a new field has to choose', () => {
     const copied = {
       Invoice: ['customerId', 'customerName', 'amountCents', 'taxAmountCents', 'taxRate', 'taxCents', 'salesTaxCents', 'tags', 'type', 'recurringInterval', 'paymentTerms', 'items', 'progressPercentage', 'discountCents',

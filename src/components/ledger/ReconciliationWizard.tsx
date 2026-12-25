@@ -1,6 +1,6 @@
 import { useDialog } from '../../hooks/useDialog';
 import { ModalShell } from '../ui/ModalShell';
-import { entriesToAgree } from '../../lib/bankAgreement';
+import { entriesToAgree, statementBefore } from '../../lib/bankAgreement';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { TruthEngine } from '../../modules/integrity/TruthEngine';
 import React,
@@ -86,10 +86,9 @@ export default function ReconciliationWizard({ isOpen, onClose, accounts, onComp
 
   const lastReconciliation = useMemo(() => {
     if (!account) return null;
-    const list = (reconciliations || []).filter(r => r.accountId === account.id || r.accountName === account.name);
-    list.sort((a, b) => (b.statementDate || '').localeCompare(a.statementDate || ''));
-    return list[0] || null;
-  }, [reconciliations, account]);
+    // the one the server goes on from: of two on one day the one finished last, and none that is later than this statement
+    return statementBefore((reconciliations || []).filter(r => r.accountId ? r.accountId === account.id : r.accountName === account.name), statementDate) ?? null;
+  }, [reconciliations, account, statementDate]);
 
   const beginningBalance = useMemo(() => {
     if (lastReconciliation && typeof lastReconciliation.statementBalanceCents === 'number') {

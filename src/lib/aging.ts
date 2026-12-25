@@ -1,8 +1,9 @@
 import type { Bill, Invoice } from '../types';
-import { calculateAmountDue, cashPostedWithDocumentCents, depositAppliedCents } from './documentMath';
+import { cashPostedWithDocumentCents, depositAppliedCents } from './documentMath';
 import { isOpenBill, isOpenInvoice } from './txFilters';
-import { toBaseCents } from '../server/reports/partyReports';
+import { openBaseCents, toBaseCents } from '../server/reports/partyReports';
 import { tradeShared } from '../locales/areas/trade-shared';
+import { heldBackDay, keptBackCents, openDueDay, type HeldBackDocument } from '../areas/sales/domain/heldBack';
 
 /**
  * Receivables / payables aging, one rule for the A/R and A/P aging screens and the /aging API
@@ -30,15 +31,30 @@ function dayNumber(iso: string): number {
   return era * 146097 + yoe * 365 + Math.floor(yoe / 4) - Math.floor(yoe / 100) + doy;
 }
 
-/** Days past due on `today` (YYYY-MM-DD); 0 or less means not due yet. */
-export function daysOverdue(doc: { dueDate?: string; date?: string }, today: string): number {
-  const due = (doc.dueDate || doc.date || '').slice(0, 10);
+/** Days past due on `today` (YYYY-MM-DD) of the oldest part still open; 0 or less means not due yet. */
+export function daysOverdue(doc: HeldBackDocument, today: string): number {
+  const due = openDueDay(doc);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(due)) return 0;
   return dayNumber(today) - dayNumber(due);
 }
 
-/** What is owed is overdue by its due date; what was paid too much is not overdue. */
-export const overdueDaysOf = (doc: { dueDate?: string; date?: string }, open: number, today: string): number => (open < 0 ? 0 : daysOverdue(doc, today));
+/** Held back by the customer with no day to pay it yet: owed, and never late. */
+const NO_DAY_YET = Number.NEGATIVE_INFINITY;
+
+/**
+ * What is owed on a document by when each part of it fell due, in the base currency: the document's own due day, and the
+ * day of what the customer holds back, which is settled last. What was paid too much is not overdue.
+ */
+export function agingParts(doc: Invoice | Bill, openBase: number, today: string, baseCurrency: string): Array<{ cents: number; days: number }> {
+  if (openBase < 0) return [{ cents: openBase, days: 0 }];
+  const held = Math.min(openBase, toBaseCents(keptBackCents(doc), doc.exchangeRate, doc.currency, baseCurrency));
+  const day = heldBackDay(doc);
+  const own = { cents: openBase - held, days: daysOverdue({ dueDate: doc.dueDate, date: doc.date }, today) };
+  return [own, { cents: held, days: day ? daysOverdue({ dueDate: day }, today) : NO_DAY_YET }].filter(part => part.cents !== 0);
+}
+
+/** The longest any open part of a document has been overdue; 0 when none is. */
+export const longestOverdue = (parts: Array<{ days: number }>): number => Math.max(0, ...parts.map(part => part.days));
 
 export function agingBucket(days: number): AgingBucketKey {
   if (days <= 0) return 'current';
@@ -51,7 +67,7 @@ export function agingBucket(days: number): AgingBucketKey {
 /** What is still owed on an open document, in cents of the base currency (0 when closed). */
 export function outstandingBaseCents(doc: Invoice | Bill, side: 'customer' | 'vendor', baseCurrency: string): number {
   if (!(side === 'customer' ? isOpenInvoice(doc) : isOpenBill(doc))) return 0;
-  return Math.max(0, toBaseCents(calculateAmountDue(doc), doc.exchangeRate, doc.currency, baseCurrency));
+  return Math.max(0, openBaseCents(doc, baseCurrency));
 }
 
 /**
@@ -172,7 +188,7 @@ export function computePartyAging(
       ? outstandingAsOfCents(doc, settlements, today, baseCurrency, voidDates)
       : outstandingBaseCents(doc, side, baseCurrency);
     if (!row || owed === 0) continue;
-    row.buckets[agingBucket(overdueDaysOf(doc, owed, today))] += owed;
+    for (const part of agingParts(doc, owed, today, baseCurrency)) row.buckets[agingBucket(part.days)] += part.cents;
     row.total += owed;
   }
   return [...rows.values()].filter(r => r.total !== 0 || Object.values(r.buckets).some(cents => cents !== 0)).sort((a, b) => a.partyName.localeCompare(b.partyName));
@@ -191,7 +207,7 @@ export function openDocuments(parties: Array<{ id: string; name: string }>, docu
     return [{ id: doc.id, number: String(doc.number || ''), partyId, partyName: names.get(partyId)!, date: String(doc.date || '').slice(0, 10), 
       // without a due date it is due the day it is dated, as `daysOverdue` counts it
       dueDate: String(doc.dueDate || doc.date || '').slice(0, 10), ...(doc.dueDate ? {} : { noDueDate: true as const }),
-      daysOverdue: Math.max(0, overdueDaysOf(doc, openBaseCents, today)), currency: doc.currency || baseCurrency, amountCents: doc.amountCents || 0, openBaseCents }];
+      daysOverdue: longestOverdue(agingParts(doc, openBaseCents, today, baseCurrency)), currency: doc.currency || baseCurrency, amountCents: doc.amountCents || 0, openBaseCents }];
   }).sort((a, b) => b.daysOverdue - a.daysOverdue || b.openBaseCents - a.openBaseCents);
 }
 
@@ -216,7 +232,7 @@ export function partyStats(
     stats.lifetimeCents += toBaseCents(doc.amountCents || 0, doc.exchangeRate, doc.currency, baseCurrency);
     const owed = outstandingBaseCents(doc, side, baseCurrency);
     stats.outstandingCents += owed;
-    if (owed > 0 && daysOverdue(doc, today) > 0) stats.overdueCents += owed;
+    for (const part of agingParts(doc, owed, today, baseCurrency)) if (part.days > 0) stats.overdueCents += part.cents;
   }
   const direction = side === 'customer' ? 'received' : 'made';
   for (const p of payments) {

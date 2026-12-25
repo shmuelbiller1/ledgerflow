@@ -1,7 +1,8 @@
 import type { ChartAccount, Transaction } from '../types';
 import { addDaysYMD, addToDateISO, dayNumber } from './calendarDate';
+import { holdsMoney } from './accountUtils';
 import { percentOf } from './percentBar';
-import { isCashAccount, isExpenseAccount, isPostable, isRevenueAccount, lineAmount, transactionDate } from './txFilters';
+import { isExpenseAccount, isPostable, isRevenueAccount, lineAmount, transactionDate } from './txFilters';
 
 export interface BooksOverview {
   incomeCents: number;
@@ -59,7 +60,7 @@ export function booksOverview({ transactions, accounts, currency, today, days }:
     if (sum !== 0) unbalanced++;
   }
   const profitCents = incomeCents - costsCents;
-  const cashCents = accounts.filter(isCashAccount).reduce((total, a) => total + (a.balanceCents || 0), 0);
+  const cashCents = accounts.filter(holdsMoney).reduce((total, a) => total + (a.balanceCents || 0), 0);
   const counted = Math.max(1, dayNumber(today) - dayNumber(firstDay > from ? firstDay : from) + 1);
   const monthlyLossCents = profitCents < 0 ? Math.round(-profitCents / Math.max(1, counted / 30.4375)) : 0;
   return {

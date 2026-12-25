@@ -31,6 +31,7 @@
  */
 import { BRAND } from '../config/brand';
 import type { ChartAccount, Customer, Vendor, InventoryItem } from '../types';
+import { csvMoneyForCurrency } from './csvExport';
 import { importWords } from '../locales/areas/import-words';
 
 export interface IifExportLists {
@@ -59,16 +60,6 @@ const cell = (value: unknown): string => {
     if (code >= 32 && code !== 127) clean += ch;
   }
   return clean.replace(/ +/g, ' ').trim();
-};
-
-/** Item catalogue money, exactly as stored: integer cents → a plain decimal figure. */
-const money = (cents: unknown): string => {
-  const value = Number(cents);
-  if (!Number.isFinite(value)) return '';
-  const rounded = Math.round(value);
-  const sign = rounded < 0 ? '-' : '';
-  const absolute = Math.abs(rounded);
-  return `${sign}${Math.floor(absolute / 100)}.${String(absolute % 100).padStart(2, '0')}`;
 };
 
 /**
@@ -104,7 +95,10 @@ const SECTION_HEADERS = {
   ITEM: ['NAME', 'INVITEMTYPE', 'DESC', 'SALESDESC', 'PRICE', 'COST', 'SKU'],
 } as const;
 
-export function buildIifExport(lists: IifExportLists, now: Date = new Date()): IifExportResult {
+export function buildIifExport(lists: IifExportLists, currency: string, now: Date = new Date()): IifExportResult {
+  const plain = csvMoneyForCurrency(currency);
+  /** a catalogue price in the decimals of the books' currency; empty without one */
+  const money = (minorUnits: unknown) => (Number.isFinite(Number(minorUnits)) ? plain(Math.round(Number(minorUnits))) : '');
   // Intuit's documented export header: !HDR line, then the HDR record. PROD is the product that wrote
   // the file, never QuickBooks.
   const date = `${now.getMonth() + 1}/${now.getDate()}/${now.getFullYear()}`;

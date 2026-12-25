@@ -8,6 +8,8 @@ import { AGENT_GRANTS_COLLECTION, AgentGrantRefused, type AgentGrantContext, typ
 import { PARTNER_COLLECTIONS, PARTNER_REPORTS_PER_DAY, type PartnerBooksShape, type PartnerCapabilities, type PartnerLeft, type PartnerStatusView } from '../../lib/agentPartnerContract';
 import { byCodeUnit } from '../../lib/codeUnitOrder';
 import { labelRole } from '../../lib/labelRoles';
+import { MAX_PAGE_PARTS, OWN_PAGE_PERIODS, OWN_PAGE_REPORTS } from '../../lib/ownPages';
+import { getTrustedAppUrl } from '../utils/urlHelper';
 import { plainDimensionName, reportFilterLabels } from '../../lib/dimensionUtils';
 import type { DimensionDefinition, DimensionNode } from '../../types';
 import { partnerBookReports, partnerReadBooks } from './agentBooks';
@@ -59,6 +61,17 @@ async function countsOf(db: Firestore, workspaceId: string): Promise<Record<stri
   return Object.fromEntries(counted.filter(([, n]) => n > 0));
 }
 
+/** OR-12: a page of reports an app may offer. The address is the whole offer: opening it shows the page, and the person keeps it or not. */
+function ownPageOffer(workspaceId: string): PartnerBooksShape['ownPage'] {
+  const path = `/?report=my-pages&books=${encodeURIComponent(workspaceId)}&page=NAME&part=REPORT~PERIOD~COMPARE~LABELS#reports`;
+  let link = path;
+  try { link = `${getTrustedAppUrl()}${path}`; } catch { /* no address is set: the person adds their own */ }
+  return {
+    how: `Give the person this link with your choice filled in, one part for each report (at most ${MAX_PAGE_PARTS}). Encode NAME and LABELS for a web address. COMPARE is none, previous or lastYear. PERIOD is one of periods, or 2026-01-01_2026-03-31. Leave out ~LABELS for all labels. The person sees the page with their own rights and keeps it or not.`,
+    link, reports: Object.keys(OWN_PAGE_REPORTS), comparable: Object.keys(OWN_PAGE_REPORTS).filter(id => OWN_PAGE_REPORTS[id].compare), periods: [...OWN_PAGE_PERIODS],
+  };
+}
+
 async function booksShape(db: Firestore, context: AgentGrantContext, now: number): Promise<PartnerBooksShape> {
   // The shared read decides first if these books may be read at all now (role, plan, two-step, world boundary).
   await partnerReadBooks(db, context, 'list', { collection: 'chartAccounts', limit: 1 }, now);
@@ -105,6 +118,7 @@ async function booksShape(db: Firestore, context: AgentGrantContext, now: number
     labelFilter: 'labels: "labelId=valueId|valueId;otherLabel!=valueId". ";" means and, "|" means or, "!=" leaves a value out. A * after a value takes in the values under it.',
     postedEntriesIn: 'transactions',
     ...(accountRows ? { recordCounts: await countsOf(db, workspaceId), ...accountsInUse(accountRows.docs.map(doc => ({ ...doc.data(), id: doc.id }))) } : {}),
+    ownPage: ownPageOffer(workspaceId),
   };
 }
 

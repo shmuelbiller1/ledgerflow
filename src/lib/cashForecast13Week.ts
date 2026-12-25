@@ -7,6 +7,7 @@
  * are modelled, nothing is converted from another currency (a document in another currency is
  * counted in `skippedOtherCurrency` instead of a guessed rate) and nothing is posted.
  */
+import { isPastEnd } from '../areas/accounting/domain/scheduleEnd';
 import { addDaysYMD, addMonthsYMD, dayNumber } from './fiscalCalendar';
 import { resolveAccountRole } from './accountUtils';
 import { csvMoneyForBook } from './csvExport';
@@ -35,6 +36,7 @@ export interface ForecastRecurringRule {
   amountCents: number;
   frequency: string;
   nextOccurrence?: string;
+  endDate?: string;
   isActive?: boolean;
   status?: string;
   /**
@@ -159,7 +161,7 @@ function occurrences(rule: ForecastRecurringRule, from: string, until: string): 
   };
   // An unknown frequency is not expanded: the report says so through `unclassifiedRecurring`.
   if (!step(current)) return dates;
-  while (current <= until && dates.length < 400) {
+  while (current <= until && !isPastEnd(rule, current) && dates.length < 400) {
     if (current >= from) dates.push(current);
     const next = step(current);
     if (!next || next <= current) break;

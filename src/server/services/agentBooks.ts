@@ -56,8 +56,10 @@ export function periodDays(period: Period, today: string, fiscal: { month: numbe
 
 /** `period` in the parameters becomes the days the report itself takes. */
 function withPeriod(input: Record<string, unknown>, workspace: Record<string, unknown>, now: number): Record<string, unknown> {
-  const { period, ...params } = (input.params ?? {}) as Record<string, unknown>;
-  if (period === undefined) return input;
+  const { period: asked, ...params } = (input.params ?? {}) as Record<string, unknown>;
+  if (asked === undefined) return input;
+  // the pages an app may offer write the same words with a hyphen (ownPages.ts)
+  const period = typeof asked === 'string' ? asked.replaceAll('-', '_') : asked;
   if (!(PARTNER_PERIODS as readonly unknown[]).includes(period)) throw new AgentGrantRefused(`Give the period as one of ${PARTNER_PERIODS.join(', ')}, or give dates`, 400, 'INVALID_INPUT', { parameters: ['period'] });
   const takes = partnerBookReports().find(report => report.name === input.report)?.parameters ?? [];
   const dates = ['startDate', 'endDate', 'asOfDate'];

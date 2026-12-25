@@ -15,13 +15,13 @@ removed from this list.
 Last updated: 2026-12-24 (free and tester access rewritten as six short questions).
 
 
-## 25 Dec — Expense claims: may an approved claim still be changed?
+## 25 Dec — May a customer see what an AI answer costs you? (#1810)
 
-Someone claims 10, you approve it, and then the claim can be raised to 4,000 by anyone who may write in the books, also by the person who
-asked for it. Only a bill above your approval limit (5,000 unless you changed it) then waits for a second approval.
+A finished change shows the owner of each set of books two numbers next to each other: what the AI company charged LedgerFlow, and the
+credits the customer was charged, with the words that 20% is added. Today a customer sees credits and an estimated cost.
 
-- [ ] Should a claim whose amount goes up after it was approved wait for a new approval? It can be a choice for each business.
-  *Default: no, it stays as it is today.*
+- [ ] Should customers see your real AI cost and the 20%? *Default: no. Customers see their credits, and your cost is shown only on
+  LedgerFlow's own admin page. The change waits until this is answered or changed that way.*
 
 ## 25 Dec — Customers and suppliers in another currency: two choices (#1685)
 
@@ -47,6 +47,8 @@ and API keys go on, because a person set each of them up on purpose and stopping
 
 - [ ] Should the button stop any of those too? It can also be a tick box beside the button.
   *Default: no, they go on, and the screen says so.*
+
+Good to know, nothing to do: when a backup is restored, the figures come from the backup, but today's switches, rights and safeguards stay.
 
 ## 24 Dec — Flo sets up a new business: two settings and four answers
 

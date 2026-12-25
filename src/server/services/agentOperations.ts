@@ -476,39 +476,29 @@ async function callBoundRouter(live: Firestore, books: Firestore, source: 'repor
   const [path, search = ''] = url.split('?');
   const query: Record<string, string> = {};
   for (const [key, value] of new URLSearchParams(search)) query[key] = value;
-  let status = 200;
-  let payload: unknown;
   const req = {
     method, url, originalUrl: url, baseUrl: '', path, params: {}, query, body, headers: {}, user,
   } as unknown as express.Request;
-  let settled = false;
-  const res = {
-    statusCode: 200,
-    setHeader() { return res; },
-    set() { return res; },
-    status(code: number) { status = code; return res; },
-    send(data: unknown) { payload = data; settled = true; return res; },
-    json(data: unknown) { payload = data; settled = true; return res; },
-    end() { settled = true; return res; },
-  } as unknown as express.Response;
-  await new Promise<void>(resolve => {
-    const finish = () => resolve();
-    const originalJson = res.json.bind(res);
-    (res as unknown as { json: (data: unknown) => unknown }).json = data => {
-      payload = data; settled = true;
-      finish();
-      return originalJson(data);
-    };
+  let status = 200;
+  const payload = await new Promise<unknown>(answered => {
+    // every way a route can end its answer is noticed: one that is not would leave the person waiting for good
+    const res = {
+      statusCode: 200, req,
+      setHeader: () => res, set: () => res,
+      status(code: number) { status = code; return res; },
+      json(data: unknown) { answered(data); return res; },
+      send(data: unknown) { answered(data); return res; },
+      end() { answered(undefined); return res; },
+    } as unknown as express.Response;
     router(req, res, err => {
       if (err) {
         const message = err instanceof Error ? err.message : String(err);
         status = /Forbidden|FORBIDDEN/.test(message) ? 403 : /not found|NOT_FOUND/i.test(message) ? 404 : 500;
-        payload = { status: 'error', message };
-      } else if (!settled) {
+        answered({ status: 'error', message });
+      } else {
         status = 404;
-        payload = { status: 'error', code: 'REPORT_NOT_FOUND', message: `No such report: ${url.split('?')[0]}` };
+        answered({ status: 'error', code: 'REPORT_NOT_FOUND', message: `No such report: ${path}` });
       }
-      finish();
     });
   });
   return { status, body: payload };
@@ -580,6 +570,9 @@ export async function executeAgentRead(caller: AgentCaller, handle: AgentBookHan
       }
       case 'run_report': {
         const { report, source, params } = parse(runReportInput, input);
+        if (params.format !== undefined && params.format !== 'json') {
+          throw new CommandRefusal('This gives the figures only. The person can download the report as a file under Reports.', 400, 'REPORT_FILE_NOT_HERE');
+        }
         const search = new URLSearchParams(Object.entries(params).map(([key, value]) => [key, String(value)]));
         search.set('workspaceId', workspaceId);
         if (source !== 'reports' && source !== 'balances') throw new CommandRefusal('Unknown report source', 404, 'REPORT_SOURCE_NOT_FOUND');

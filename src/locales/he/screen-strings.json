@@ -201,7 +201,6 @@
   "banking.error.whatBankAccounts": "חשבונות הבנק שלך",
   "banking.error.loadBody": "לוח החשבונות לא נטען, ולכן עדיין אין מה להציג כאן.",
   "banking.action.retry": "ניסיון נוסף",
-  "banking.status.ready": "מוכן",
   "banking.label.type": "סוג",
   "banking.notice.relogin": "{bank} מבקש שתתחבר מחדש.",
   "banking.label.aBank": "בנק",

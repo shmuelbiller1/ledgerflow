@@ -408,3 +408,36 @@ journey('P4.3 fresh user: report a missing feature', async ({ page, server }) =>
   expect(String(messages[0].body)).toContain('Type: Missing tool');
   expect(String(messages[0].body)).toContain('bicycle courier run');
 });
+
+journey('P3.7 feedback: a misspelt wish finds the tool, the words stay until the person says that was it', async ({ page, main, server }) => {
+  const open = page.getByRole('button', { name: 'Send feedback', exact: true }).first();
+  const dialog = page.getByRole('dialog', { name: 'Send feedback' });
+  const words = 'Where is a way to send estimtes to a customer';
+  const typed = dialog.getByLabel('What tool or feature do you need, and what would you use it for?');
+  const found = dialog.getByRole('listitem').filter({ hasText: 'Estimates & Quotes' });
+
+  await open.click();
+  await dialog.getByLabel('A tool or feature is missing').check();
+  await typed.fill(words);
+  await expect(found).toBeVisible();
+  await found.getByRole('button', { name: 'Add to my shortcuts' }).click();
+  await expect(found.getByRole('button', { name: 'Add to my shortcuts' })).toHaveCount(0);
+  await found.getByRole('button', { name: 'Open feature' }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(main.getByRole('heading', { name: 'Estimates & Quotes' })).toBeVisible();
+
+  await open.click();
+  await expect(typed).toHaveValue(words);
+  const saved = await waitResponse(page, server, 'POST', '/commands/support.ticket', () => button('That was it', found).click());
+  expect(saved.status()).toBe(200);
+  await expect(dialog).toHaveCount(0);
+  await open.click();
+  await expect(dialog.getByLabel('What happened?')).toHaveValue('');
+
+  const tickets = await server.all('supportTickets' as never) as Array<Record<string, unknown>>;
+  expect(tickets).toHaveLength(1);
+  expect(tickets[0]).toMatchObject({ status: 'resolved', unreadForAdmin: false });
+  expect(String(tickets[0].subject)).toContain('Estimates & Quotes');
+  const messages = await server.all('supportMessages' as never) as Array<Record<string, unknown>>;
+  expect(JSON.stringify(messages)).not.toContain('estimtes');
+});

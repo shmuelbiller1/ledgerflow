@@ -20,7 +20,7 @@ import type { ReminderInvoice } from '../../lib/reminders';
 import { formatMoney as formatCurrency } from '../../lib/moneyFormat';
 import { formatTzDate } from '../../lib/calendarDate';
 import { PAPER_DELIVERY_METHODS } from '../../lib/delivery';
-import { calculateAmountDue } from '../../lib/documentMath';
+import { askableCents, openDueDay } from '../../areas/sales/domain/heldBack';
 import { dayNumber } from '../../lib/fiscalCalendar';
 import {
   invoiceDunningLog,
@@ -70,7 +70,7 @@ export async function runReminders(db: Firestore, now = new Date(), baseUrl?: st
       await notify(db, {
         workspaceId: wsDoc.id, workspace, kind: 'invoice.paper_copy',
         title: `Reminder to deliver for invoice ${invoice?.number || reminder.invoiceId}`,
-        message: `${invoice?.customerName || 'The customer'} is owed ${formatCurrency(calculateAmountDue(invoice || {}), currencyOf(invoice, workspace))} and gets paper copies, not emails — print or post reminder ${step}.`,
+        message: `${invoice?.customerName || 'The customer'} is owed ${formatCurrency(askableCents(invoice || {}, today), currencyOf(invoice, workspace))} and gets paper copies, not emails — print or post reminder ${step}.`,
         eventKey: `invoice.paper_copy:${reminder.invoiceId}:${step}`, recordId: reminder.invoiceId,
       });
     }
@@ -102,7 +102,7 @@ export async function runDunningReminders(db: Firestore, now = new Date(), baseU
       .docs.map(d => ({ ...d.data(), id: d.id }) as ReminderInvoice & { metadata?: Record<string, unknown>; number?: string; customerName?: string; currency?: string });
     const invoices = loaded.filter(inv =>
       isOpenInvoice(inv as never) &&
-      calculateAmountDue(inv) > 0 &&
+      askableCents(inv, today) > 0 &&
       !holdsSending(inv, workspace.invoiceApproval, currencyOf(inv, workspace)),
     );
     const quiet = new Set((await db.collection('customers').where('workspaceId', '==', wsDoc.id).where('noReminders', '==', true).get()).docs.map(d => d.id));
@@ -111,7 +111,7 @@ export async function runDunningReminders(db: Firestore, now = new Date(), baseU
     for (const invoice of invoices) {
       const customerId = String(invoice.customerId || '');
       if (customerId && quiet.has(customerId)) continue;
-      const due = String(invoice.dueDate || '').slice(0, 10);
+      const due = openDueDay(invoice);
       if (!/^\d{4}-\d{2}-\d{2}$/.test(due)) continue;
       const daysOverdue = Math.max(0, dayNumber(today) - dayNumber(due));
       if (!(daysOverdue > 0)) continue;
@@ -132,7 +132,7 @@ export async function runDunningReminders(db: Firestore, now = new Date(), baseU
           workspace,
           kind: 'invoice.paper_copy',
           title: `Dunning step ${step} to deliver for invoice ${invoice.number || invoice.id}`,
-          message: `${invoice.customerName || 'The customer'} owes ${formatCurrency(calculateAmountDue(invoice), currencyOf(invoice, workspace))} and gets paper copies, not emails — print or post dunning step ${step}.`,
+          message: `${invoice.customerName || 'The customer'} owes ${formatCurrency(askableCents(invoice, today), currencyOf(invoice, workspace))} and gets paper copies, not emails — print or post dunning step ${step}.`,
           eventKey: `dunning.paper_copy:${invoice.id}:${step}`,
           recordId: invoice.id,
         });

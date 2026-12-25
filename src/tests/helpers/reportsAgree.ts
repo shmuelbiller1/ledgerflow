@@ -3,9 +3,10 @@
  * the plays that call this check the trial balance itself against a calculation of their own.
  */
 import assert from 'node:assert/strict';
-import type { ChartAccount, Transaction } from '../../types';
-import { dashboardFigures } from '../../lib/dashboardOverview';
+import type { ReportOutput } from '../../server/reports/registry/types';
 import type { Row } from './companyJourney';
+import { formatLabelExpression, singleLabelExpression } from '../../lib/labelExpression';
+import { filesAgree, filesAsText, profitSheetAgrees, type FilesAsked, type ProfitAnswer } from './filesAgree';
 
 export interface Asked {
   /** a report under /api/v1/reports that the server must give */
@@ -63,7 +64,8 @@ export async function reportsAgree({ report, books, from, to, dimension, story }
   for (const id of some.slice(0, 2)) assert.equal((await report('explain', { ...period, accountIds: id })).totalCents, moved[id], say(`"where does this come from" of ${id}`));
 
   // the reports a person downloads, and those sent by email
-  const file = async (id: string, params: Record<string, string>) => (await report(`registry/${id}`, params)).metadata;
+  const registered: Row[] = [];
+  const file = async (id: string, params: Record<string, string>) => { const answer = await report(`registry/${id}`, params); registered.push(answer); return answer.metadata; };
   const [plFile, sheetFile, tbFile, cashFile, ledgerFile, screen] = await Promise.all([
     file('profit-and-loss', period), file('balance-sheet', { endDate: to }), file('trial-balance', { asOfDate: to }), file('cash-flow-statement', period), report('registry/general-ledger', period),
     report('../balances/dashboard-snapshot', {}),
@@ -74,9 +76,19 @@ export async function reportsAgree({ report, books, from, to, dimension, story }
   assert.deepEqual([cashFile.operatingNetCents, cashFile.investingNetCents, cashFile.financingNetCents], [cash.operating.total, cash.investing.total, cash.financing.total], say('the cash flow as a file'));
   const filed = (ledgerFile.rows as Row[]).filter(row => row.id.startsWith('gl:account:')).map(row => [row.id.slice('gl:account:'.length), row.cells.runningBalanceCents * sign(row.id.slice('gl:account:'.length))]);
   assert.deepEqual(kept(Object.fromEntries(filed)), kept(held), say('the general ledger as a file'));
-  // the overview works its cards out from the entries it was sent
-  const cards = dashboardFigures(screen.values.accounts as ChartAccount[], screen.values.transactions as Transaction[], { startDate: from, endDate: to }, books);
-  assert.deepEqual([cards.revenue, cards.expenses, cards.profit, cards.networth, cards.cash], [income, costs, profit, sheet.totalAssets - sheet.totalLiabilities, cash.closingCashCents], say('the cards of the overview'));
+  // the files as text, and the overview, which works its figures out from the entries it was sent
+  const { accounts, transactions, invoices, bills, customers, vendors } = screen.values as Pick<FilesAsked, 'accounts' | 'transactions' | 'invoices' | 'bills' | 'customers' | 'vendors'>;
+  await filesAgree({
+    books, from, to, accounts, transactions, invoices, bills, customers, vendors, held, opening, moved, say,
+    registered: [...registered, ledgerFile] as ReportOutput[],
+    figures: { income, costs, profit, assets: sheet.totalAssets, liabilities: sheet.totalLiabilities, equity: sheet.totalEquity + sheet.netIncome, cash: cash.closingCashCents },
+    profitOf: async (startDate, endDate) => { const past = await report('profit-and-loss', { startDate, endDate }); return { income: past.income.total, costs: past.cogs.total + past.expense.total, profit: past.netIncome }; },
+  });
+
+  // beside the period before it, the way the file is made with the comparison on; and the other way round
+  const earlier = await report('profit-and-loss', { startDate: `${from.slice(0, 4)}-01-01`, endDate: dayBefore(from) });
+  profitSheetAgrees(pl as ProfitAnswer, earlier as ProfitAnswer, books, say);
+  profitSheetAgrees(earlier as ProfitAnswer, pl as ProfitAnswer, books, say);
 
   if (!dimension) return;
   const labelled = await report('by-label', { ...period, dimensionId: dimension });
@@ -90,5 +102,13 @@ export async function reportsAgree({ report, books, from, to, dimension, story }
     const [own, ownTb, ownLedger] = await Promise.all([report('profit-and-loss', { ...period, ...label }), report('trial-balance', { asOfDate: to, ...label }), report('general-ledger', { ...period, ...label })]);
     assert.equal(own.netIncome, column.netIncome, say(`the profit of ${column.value} as a filter and as a column`));
     assert.deepEqual(kept(Object.fromEntries(ownLedger.accounts.map((a: Row) => [a.accountId, a.endingBalanceCents * sign(a.accountId)]))), kept(heldBy(ownTb)), say(`the general ledger of ${column.value} is its trial balance`));
+    // and the files narrowed to the label, as text too
+    const labels = formatLabelExpression(singleLabelExpression({ dimensionId: dimension, value: column.value })!);
+    const [plOwn, tbOwn, glOwn] = await Promise.all([report('registry/profit-and-loss', { ...period, labels }), report('registry/trial-balance', { asOfDate: to, labels }), report('registry/general-ledger', { ...period, labels })]);
+    assert.deepEqual([plOwn.metadata.incomeTotalCents, plOwn.metadata.netIncomeCents], [own.income.total, own.netIncome], say(`the profit and loss of ${column.value} as a file`));
+    assert.deepEqual([tbOwn.metadata.totalDebitCents, tbOwn.metadata.totalCreditCents], [ownTb.totalDebit, ownTb.totalCredit], say(`the trial balance of ${column.value} as a file`));
+    const ends = (glOwn.rows as Row[]).filter(row => row.id.startsWith('gl:account:')).map(row => { const id = row.id.slice('gl:account:'.length); return [id, row.cells.runningBalanceCents * sign(id)]; });
+    assert.deepEqual(kept(Object.fromEntries(ends)), kept(heldBy(ownTb)), say(`the general ledger of ${column.value} as a file`));
+    filesAsText([plOwn, tbOwn, glOwn] as ReportOutput[], books, say);
   }
 }

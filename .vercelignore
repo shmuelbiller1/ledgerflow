@@ -8,7 +8,7 @@ test-results/
 .playwright-artifacts-*/
 .vercel/
 .cache/
-work/
+/work/
 *.log
 *.tsbuildinfo
 .DS_Store

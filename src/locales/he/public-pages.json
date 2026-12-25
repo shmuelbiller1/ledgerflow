@@ -91,6 +91,8 @@
   "publicEstimatePage.validUntil": "עבור {customerName} · {date} · בתוקף עד {date2}",
   "publicEstimatePage.yourFullName": "השם המלא שלכם",
   "publicInvoicePage.amountDue": "לתשלום {amount} עד {date}",
+  "publicInvoicePage.heldBack": "מתוך זה, {amount} מעוכבים עד סיום העבודה",
+  "publicInvoicePage.heldBackUntil": "מתוך זה, {amount} מעוכבים ולתשלום ב־{date}",
   "publicInvoicePage.bankTransferAch": "העברה בנקאית (ACH)",
   "publicInvoicePage.billed": "לכבוד",
   "publicInvoicePage.depositReceived": "מקדמה שהתקבלה: −{amount}",

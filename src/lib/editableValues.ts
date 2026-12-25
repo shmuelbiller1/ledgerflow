@@ -26,7 +26,7 @@ export function recordValueAt(record: Record<string, unknown> | undefined, field
 const REQUIRED_TEXT = new Set(['name', 'description']);
 /** The date fields a screen offers, and the one of them that a record cannot do without. */
 const DATE_FIELDS = new Set(['date', 'expiryDate', 'warrantyExpires', 'insuranceRenews', 'nextServiceDue']);
-const PLANNING_AMOUNTS = new Set(['amountCents', 'budgetCents']);
+const PLANNING_AMOUNTS = new Set(['amountCents', 'budgetCents', 'metadata.agreedPriceCents']);
 const PROJECT_STATUSES = ['active', 'completed', 'archived'];
 
 /**

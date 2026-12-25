@@ -40,7 +40,7 @@ interface ProfitAndLossAccountRowsProps<Row extends ProfitAndLossRow> {
  * One section's P&L accounts (income, or expenses): code, name, balance and the change against the
  * reference period. Both sections print the same row, so it is written here once.
  */
-export function ProfitAndLossAccountRows<Row extends ProfitAndLossRow>({
+function ProfitAndLossAccountRows<Row extends ProfitAndLossRow>({
   rows, subtotals, priorAccounts, isComparative, greenWhen, drillSign, formatCurrency,
   collapsedGroups, onToggleGroup, onDrillDown, transactions, startDate, endDate, labelFilter,
 }: ProfitAndLossAccountRowsProps<Row>) {
@@ -105,5 +105,41 @@ export function ProfitAndLossAccountRows<Row extends ProfitAndLossRow>({
         );
       })}
     </>
+  );
+}
+
+/** A section of the list: its name, its total (with the reference period's and the change) and its accounts. */
+export function ProfitAndLossSection<Row extends ProfitAndLossRow>({ title, totalCents, priorTotalCents, twoColumns, ...accounts }: ProfitAndLossAccountRowsProps<Row> & {
+  title: string; totalCents: number; priorTotalCents: number;
+  /** two cards beside each other; a chart with account groups needs the one column */
+  twoColumns: boolean;
+}) {
+  const bookCurrency = useBookCurrency();
+  const reportText = useReportText();
+  const { isComparative, greenWhen, formatCurrency } = accounts;
+  const income = greenWhen === 'up', better = income ? totalCents >= priorTotalCents : totalCents <= priorTotalCents;
+  return (
+    <section className="space-y-4" aria-label={title}>
+      <div className="flex items-center justify-between pb-3 border-b border-[var(--line)]">
+        <div className="flex items-center gap-2">
+          <div className={cn('w-1 h-3.5 rounded-full shrink-0', income ? 'bg-[var(--pos)]' : 'bg-[var(--neg)]')} />
+          <h3 className="font-bold text-[var(--text)] uppercase tracking-wider text-xs">{title}</h3>
+        </div>
+        <div className="flex flex-col items-end">
+          <span className={cn('font-mono text-base font-black tabular-nums', income ? 'text-[var(--pos)] dark:text-[var(--muted)]' : 'text-[var(--neg)]')}><bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(totalCents, bookCurrency)}</bdi></span>
+          {isComparative && priorTotalCents !== 0 && (
+            <div className="flex items-center gap-1.5 mt-0.5">
+              <span className="font-mono text-xs text-[var(--muted)] font-medium tabular-nums">{reportText('r.prev', 'prev: ')}<bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(priorTotalCents, bookCurrency)}</bdi></span>
+              <span className={cn('text-xs font-bold', better ? 'text-[var(--pos)]' : 'text-[var(--neg)]')}>
+                {percentOf(totalCents - priorTotalCents, Math.abs(priorTotalCents)).toFixed(1)}%
+              </span>
+            </div>
+          )}
+        </div>
+      </div>
+      <div className={cn('grid gap-4 grid-cols-1', twoColumns && 'md:grid-cols-2')}>
+        <ProfitAndLossAccountRows {...accounts} />
+      </div>
+    </section>
   );
 }

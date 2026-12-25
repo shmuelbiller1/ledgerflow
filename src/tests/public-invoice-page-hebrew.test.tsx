@@ -37,3 +37,14 @@ test('invalid public invoice link reports the error without fetching', async () 
   await waitFor(() => assert.ok(view.getByText('Invalid invoice link')));
   assert.equal(calls.length, 0);
 });
+
+test('BI-07: the customer reads what they hold back and when it is due', async () => {
+  window.history.replaceState({}, '', '/i/public-test');
+  stubFetchWithBodies(200, { invoice: { ...invoice, heldBackCents: 1500, heldBackDay: '' } });
+  const view = render(<PublicInvoicePage />);
+  await waitFor(() => assert.ok(view.getByText('Of this, $15.00 is held back until the work is done')));
+  cleanup();
+  stubFetchWithBodies(200, { invoice: { ...invoice, heldBackCents: 1500, heldBackDay: '2026-09-15' } });
+  const dated = render(<PublicInvoicePage />);
+  await waitFor(() => assert.ok(dated.getByText('Of this, $15.00 is held back and due on Sep 15, 2026')));
+});

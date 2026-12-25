@@ -201,7 +201,6 @@
   "banking.error.whatBankAccounts": "tus cuentas bancarias",
   "banking.error.loadBody": "Tu cuadro de cuentas no llegó, así que aún no se puede mostrar nada aquí.",
   "banking.action.retry": "Inténtalo de nuevo",
-  "banking.status.ready": "Listo",
   "banking.label.type": "Tipo",
   "banking.notice.relogin": "{bank} necesita que vuelvas a iniciar sesión.",
   "banking.label.aBank": "Un banco",

@@ -126,5 +126,19 @@
   "timeView.everyonesTimeTitle": "שעות הצוות",
   "timeView.yourTimeTitle": "השעות שלך",
   "timeView.everyonesTime": "שעות הצוות ({hours} שע׳)",
-  "timeView.yourTime": "השעות שלך ({hours} שע׳)"
+  "timeView.yourTime": "השעות שלך ({hours} שע׳)",
+  "timeView.restOnNextInvoice": "חשבונית אחת מקבלת 500 רישומי שעות, הישנים קודם; עוד {count} ייכנסו לחשבונית הבאה.",
+  "peopleLoad.title": "שעות לפי אדם",
+  "peopleLoad.person": "אדם",
+  "peopleLoad.week": "שעות בשבוע",
+  "peopleLoad.weekOf": "שעות בשבוע של {name}",
+  "peopleLoad.capacity": "הזמן שהיה",
+  "peopleLoad.logged": "נרשם",
+  "peopleLoad.billable": "לחיוב",
+  "peopleLoad.free": "לא נרשם",
+  "peopleLoad.used": "נוצל",
+  "peopleLoad.over": "{time} מעבר",
+  "peopleLoad.explain": "שעות השבוע מחולקות על כל ימיו, וחודש שעדיין נמשך נספר עד היום. חגים וימי חופש אינם מנוכים.",
+  "peopleLoad.howToSet": "הקלד כמה שעות בשבוע אדם עובד כדי לראות כמה מזמנו נוצל.",
+  "peopleLoad.badHours": "הקלד את השעות בשבוע, מ-0 עד 168"
 }

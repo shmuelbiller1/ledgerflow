@@ -28,6 +28,8 @@ import {
   groupSimilarUnreviewedLines,
   tryEvaluateAmountInput,
 } from '../../lib/practiceAutomation';
+import BankLinesWaiting from '../banking/BankLinesWaiting';
+import { useBankLinesWaiting } from '../../hooks/useBankLinesWaiting';
 import { ledgerWords } from '../../locales/areas/ledger';
 import { useArea } from '../../locales/useArea';
 
@@ -42,6 +44,7 @@ const FILED = {
 
 export default function InboxView() {
   const words = useArea(ledgerWords);
+  const bankLinesWaiting = useBankLinesWaiting();
   const transactions = useLedgerStore(s => s.transactions);
   const accounts = useLedgerStore(s => s.accounts);
   const currentWorkspaceId = useAuthStore(s => s.currentWorkspaceId) || '';
@@ -284,6 +287,15 @@ export default function InboxView() {
     }
   };
 
+  if (pendingTransactions.length === 0 && bankLinesWaiting > 0) {
+    return (
+      <div className="space-y-6 max-w-5xl mx-auto pb-12">
+        <h1 className="text-3xl font-black text-[var(--text)] tracking-tight">{words('inboxView.review')}</h1>
+        <BankLinesWaiting />
+      </div>
+    );
+  }
+
   if (pendingTransactions.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center py-20">
@@ -300,6 +312,7 @@ export default function InboxView() {
 
   return (
     <div className="space-y-8 max-w-5xl mx-auto pb-12">
+      <BankLinesWaiting />
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-3xl font-black text-[var(--text)] tracking-tight flex items-center gap-3">

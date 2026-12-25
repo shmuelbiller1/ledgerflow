@@ -105,8 +105,11 @@ fix what is still real, and answer on the thread:
 - [x] **#1327-a [P1]** `src/components/intelligence/assistantText.ts:233`: live and sandbox `TURN_UNCERTAIN` both map to · **fixed in #1388 (6582c8d6d)**
   "Start a new turn"; a sandbox user should be told to check the steps already drafted instead. Carry the scope through the
   refusal contract (or use separate codes) and test English and Hebrew, both scopes, and the shared refusal renderer.
-- [ ] **#1327-b [P2]** `src/server/db/pg/sandboxHousekeeping.ts:22` and `assistantTurnExecution.ts:101`: execution
+- [x] **#1327-b [P2]** `src/server/db/pg/sandboxHousekeeping.ts:22` and `assistantTurnExecution.ts:101`: execution
   records (key, request fingerprint, abandoned running claims) are kept forever; bound them with an approved expiry rule
-  that keeps deduplication safe, or document and measure the trade-off.
-- [ ] **#1327-c [P2]** `src/server/services/assistantTurnHandler.ts:175`: confirm the JSONB size margin before keeping the
-  full reply (the reply-column tests in #1327 may already cover it; if so, answer the thread with the test name).
+  that keeps deduplication safe, or document and measure the trade-off. · **Checked by AI #1 on 25 Dec (main d4feb5746): done.** The answer is
+  cleared after an hour, a claim that broke off is marked abandoned, and the small row that stays (so the same turn never runs twice) is
+  explained in `sandboxHousekeeping.ts`; tests "tombstone cleanup…" and "an interrupted live claim…" in `flo12-turn-idempotency.test.ts`.
+- [x] **#1327-c [P2]** `src/server/services/assistantTurnHandler.ts:175`: confirm the JSONB size margin before keeping the
+  full reply (the reply-column tests in #1327 may already cover it; if so, answer the thread with the test name). · **Checked by AI #1 on 25 Dec
+  (main d4feb5746): done.** `fitReplyBody` keeps 64 bytes free, and `flo12-turn-idempotency.test.ts` measures it with the column's own rule.

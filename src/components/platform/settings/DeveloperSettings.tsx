@@ -1,29 +1,19 @@
 import React from 'react';
-import { useLedgerStore } from '../../../stores/useLedgerStore';
 import { useAuthStore } from '../../../stores/useAuthStore';
 import ReadCounterPanel from './ReadCounterPanel';
 import AutomationStopSetting from '../AutomationStopSetting';
 import ConnectedAppsPanel from './ConnectedAppsPanel';
 import { useUIStore } from '../../../stores/useUIStore';
 import { Globe, Webhook, Download, Database, RefreshCw, ChevronRight, FileJson, Trash2, Copy } from 'lucide-react';
-import { generateOFX } from '../../../lib/ofx-exporter';
-import { getLocalDateISO } from '../../../lib/utils';
-import { toast } from 'sonner';
 import { copyWithFeedback } from '../../../lib/clipboard';
-import { BRAND } from '../../../config/brand';
 import { settingsAccessWords } from '../../../locales/areas/settings-access';
 import { useArea } from '../../../locales/useArea';
 
 export default function DeveloperSettings() {
   const words = useArea(settingsAccessWords);
-  const transactions = useLedgerStore(state => state.transactions);
-  const rawAccounts = useLedgerStore(state => state.accounts);
-  const computedAccounts = useLedgerStore(state => state.computedAccounts);
-  const accounts = computedAccounts && computedAccounts.length > 0 ? computedAccounts : rawAccounts;
   
   const currentWorkspaceId = useAuthStore(s => s.currentWorkspaceId);
   const currentUserId = useAuthStore(s => s.user?.uid ?? null);
-  const bookCurrency = useAuthStore(s => s.getCurrentWorkspace()?.currency);
   const language = useUIStore(state => state.language);
   const developerMode = useUIStore(state => state.developerMode);
   const setDeveloperMode = useUIStore(state => state.setDeveloperMode);
@@ -37,30 +27,6 @@ export default function DeveloperSettings() {
     // Wrap as complete patch
     const patchCode = `// Add this object inside SYSTEM_GLOSSARY in /src/config/registry.tsx:\nconst LexiconPatch = ${formatted};`;
     void copyWithFeedback(patchCode, words('developerSettings.lexiconConfigurationPatchCopiedClipboard'));
-  };
-
-  const handleOFXExport = () => {
-    if (accounts.length === 0) {
-      toast.error(words('developerSettings.noAccountsFoundExport'));
-      return;
-    }
-    const defaultAcc = accounts[0];
-    // OPEN-084: amounts are book-currency amounts, so the file is in the book currency; an account
-    // kept in another currency is refused rather than labelled with the wrong one
-    const book = String(bookCurrency || '').trim().toUpperCase();
-    const own = String(defaultAcc.currency || book).trim().toUpperCase();
-    if (!book || own !== book) {
-      toast.error(book ? words('developerSettings.accountKeptExportFromSettings', { own }) : words('developerSettings.setWorkspaceCurrencyBeforeExporting'));
-      return;
-    }
-    const ofx = generateOFX(transactions.filter(t => t.lines.some(l => l.accountId === defaultAcc.id)), { ...defaultAcc, currency: book });
-    const blob = new Blob([ofx], { type: 'application/x-ofx' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `${BRAND.fileSlug}_${defaultAcc.code}_${getLocalDateISO()}.ofx`;
-    a.click();
-    toast.success(words('developerSettings.ofxExportLayerSuccessful'));
   };
 
   // the ledger CSV, the backup and the other files are made in Settings > Export; these cards used to say "archive
@@ -209,7 +175,7 @@ ${JSON.stringify(lexiconOverrides, null, 2)}`}
               </button>
 
               <button 
-                onClick={handleOFXExport}
+                onClick={openExport}
                 className="flex items-center justify-between p-5 bg-[var(--surface)] border border-[var(--line)] rounded-xl hover:border-[var(--brass-line)] transition-all group cursor-pointer"
                aria-label={words('developerSettings.bankInterchangeOfxIntuitQuicken')}>
                 <div className="flex items-center gap-3">
