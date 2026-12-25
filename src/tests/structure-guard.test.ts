@@ -27,11 +27,16 @@ import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
 import {
+  addedLegacySourceFiles as addedLegacySourceFilesJs,
+  isLegacySourcePath as isLegacySourcePathJs,
+} from '../../scripts/structure-old-folders.mjs';
+import {
   ALLOWED_ROOTS,
   LEGACY_ROOTS,
   addedLegacySourceFiles,
   areaViolationsForSource,
   extensionViolationsForSource,
+  isLegacySourcePath,
   kernelViolationsForSource,
   legacyFileCounts,
   lowerBaseline,
@@ -80,6 +85,11 @@ test('the added-old-file rule reads the base diff correctly (not vacuous)', () =
   assert.deepEqual(addedLegacySourceFiles(renameInside), ['src/lib/b.ts'], 'a rename inside an old folder is refused');
   const split = parseGitNameStatusZ('M\0src/lib/big.ts\0A\0src/lib/bigPart.ts\0');
   assert.deepEqual(addedLegacySourceFiles(split), ['src/lib/bigPart.ts'], 'a split adding a file in an old folder is refused');
+  for (const generated of ['src/lib/commandSchemas.generated/createCustomer.ts', 'src/lib/commandManifests.generated/banking.ts']) {
+    assert.equal(isLegacySourcePathJs(generated), false, `generated command output is not old-folder source: ${generated}`);
+    assert.equal(isLegacySourcePath(generated), false);
+  }
+  assert.deepEqual(addedLegacySourceFilesJs(parseGitNameStatusZ('A\0src/lib/commandSchemas.generated/createCustomer.ts\0A\0src/lib/commandManifests.generated/banking.ts\0')), []);
 });
 
 test('wrong imports are a counted list: no new file may import src/server/reports', () => {
