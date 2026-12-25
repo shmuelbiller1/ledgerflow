@@ -2848,6 +2848,7 @@
   "workspacePurgeService.workspacePermanentlyPurgedFollowing30Day": "Workspace {workspaceId} permanently purged following 30-day retention period",
   "workspaceRestoreService.workspaceRestoredSignedBackupRestorableRecord": "Workspace restored from a signed backup; every restorable record was replaced",
   "workspaceRestoreService.workspaceRestoredUnsignedBackupRestorableRecord": "Workspace restored from a unsigned backup; every restorable record was replaced",
+  "workspaceRestoreService.closedMonthOtherFigures": "{changed} is closed, and this backup holds other figures for it. Use a backup made after it was last closed, or reopen it first (Month-End Close). Nothing was restored",
   "integrations.checked": "Checked {displayName}: {status}",
   "integrations.disconnected": "Disconnected {displayName}",
   "plainRecords.created": "Created {collection}",
