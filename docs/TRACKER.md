@@ -482,7 +482,7 @@ Measured at `origin/main` @ `936add6` · tsc 0 real errors · 293 tests (291 pas
 - [ ] CC-06 Gateway tokens
 - [ ] CC-07 Multiple gateways
 - [ ] CC-15 E-invoicing log
-- [ ] CD-01 Scheduled transactions
+- [x] CD-01 Scheduled transactions — fixed in #1826 (68a1b955b): a last day for every schedule, and "Repeat" on a journal entry
 - [ ] CD-02 Undo / redo
 - [ ] CD-03 Query language
 - [ ] CD-04 Formula engine
