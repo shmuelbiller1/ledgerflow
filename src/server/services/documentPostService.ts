@@ -23,6 +23,7 @@ import { claimOf, decisionProblem } from '../../lib/expenseClaims';
 import { BulkRefusal, commitLedgerBulk, readLegacyBulkReplay, type BeforeWrite, type LedgerBulkPreflight } from './ledgerBulkCommit';
 import { requestPayloadHash } from '../utils/idempotency';
 import { enforceCreditLimit } from './creditLimitGuard';
+import { TimeOnAnotherInvoice, timeFollowsInvoice } from './timeBilling';
 import { refuseSecondBillFromFile, UNPOSTED_DOCUMENT_STATUSES } from './billSourceGuard';
 import { TransactionValidator } from '../../kernel/validation/TransactionValidator';
 import { budgetWarningsFor, type BudgetWarning } from './budgetGuard';
@@ -600,7 +601,10 @@ export async function prepareDocumentPost(db: Firestore, user: RequestUser, inpu
       throw new BulkRefusal(409, { error: err instanceof Error ? err.message : String(err) });
     }
     if (collection === 'invoices') {
-      return enforceCreditLimit(db, t, { user, workspaceId, workspace: state.workspace, docId, action, data: sanitizedData, existing: state.existingEntity, override: input.creditLimitOverride });
+      const write = await timeFollowsInvoice(db, t, { workspaceId, invoiceId: docId, before: state.existingEntity, after: action === 'delete' ? undefined : { ...state.existingEntity, ...sanitizedData } })
+        .catch(err => { throw err instanceof TimeOnAnotherInvoice ? new BulkRefusal(409, { error: err.message }) : err; });
+      const credit = await enforceCreditLimit(db, t, { user, workspaceId, workspace: state.workspace, docId, action, data: sanitizedData, existing: state.existingEntity, override: input.creditLimitOverride });
+      return write ? { ...credit, write } : credit;
     }
     return {};
   };

@@ -1,3 +1,4 @@
+import { REFERENCES, SCHEDULED } from './contactReferences';
 import { workspaceIn } from '../db/oneSaving';
 import crypto from 'crypto';
 import { withPersonOrigin } from '../utils/entryOriginContext';
@@ -417,14 +418,10 @@ async function usedIds(db: Firestore, t: Transaction, workspaceId: string, kind:
     }
   };
 
-  if (kind === 'customers') {
-    for (const c of ['invoices', 'estimates', 'creditNotes']) await byField(c, 'customerId');
-    await byField('payments', 'contactId');
-    await byField('payments', 'customerId');
-  } else if (kind === 'vendors') {
-    for (const c of ['bills', 'vendorCredits']) await byField(c, 'vendorId');
-    await byField('payments', 'contactId');
-    await byField('payments', 'vendorId');
+  if (kind === 'customers' || kind === 'vendors') {
+    const side = kind === 'customers' ? 'customer' : 'vendor';
+    for (const r of REFERENCES[side]) if (!r.loose) await byField(r.collection, r.path.join('.'));
+    for (const path of SCHEDULED[side]) await byField('recurring', path.join('.'));
   } else if (kind === 'items') {
     // invoices keep their lines under `items` (checking only `lines` let an item already sold be removed)
     await byLine('invoices', 'items', 'itemId');
