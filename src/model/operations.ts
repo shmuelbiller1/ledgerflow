@@ -16,7 +16,8 @@ export interface Project {
   pipelineStage?: 'planning' | 'in_progress' | 'review' | 'completed' | 'archived';
   budgetCents: number;
   costCodes?: Array<{ id: string, name: string, budgetCents: number }>;
-  laborBuckets?: Array<{ id: string, name: string, rateCents: number, estimatedHours: number }>;
+  /** CF-02: the kinds of work of the project; read them with `activitiesOf` */
+  laborBuckets?: Array<{ id: string, name: string, rateCents?: number, estimatedHours?: number }>;
   materialsBuckets?: Array<{ id: string, name: string, budgetCents: number }>;
   subcontractCosts?: Array<{ id: string, vendorId: string, description: string, amountCents: number }>;
   dimensions: string[];

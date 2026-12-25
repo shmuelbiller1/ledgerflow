@@ -123,6 +123,8 @@ function commandsFor(context: AgentGrantContext) {
   return draftableCommands(context.workspace, agentRequestUser(context), context.role).filter(command => partnerMayPrepare(command.name, context.grant.work));
 }
 
+export const partnerActionNames = (context: AgentGrantContext): string[] => commandsFor(context).map(command => command.name);
+
 export function partnerFindAction(context: AgentGrantContext, raw: unknown): { actions: Array<{ action: string; description: string; inputSchema: unknown }>; available?: string[] } {
   requireAgentOperation(context, 'drafts.prepare');
   const parsed = partnerFindInput.safeParse(raw ?? {});
@@ -341,6 +343,9 @@ export async function partnerRecordDraft(db: Firestore, context: AgentGrantConte
   let steps = await stepsOfDraft(db, draft);
   if (!steps.length) throw new AgentGrantRefused('Nothing was prepared under this draft id', 404, 'NOT_FOUND');
   if (steps.every(step => step.state === 'accepted')) return draftView(context, draft, steps, false);
+  // prepared before the owner took this kind of work away: it is still there for a person
+  const taken = steps.find(step => isUnresolved(step) && !partnerMayPrepare(step.command, live.work));
+  if (taken) throw new AgentGrantRefused('The owner no longer allows this app this kind of work. It waits for a person.', 403, 'OPERATION_NOT_GRANTED', { action: taken.command, reviewUrl: reviewLink(context.workspaceId, draft) });
   const currentHash = draftEffectHash(draft.id, steps);
   if (parsed.data.revision !== currentHash) {
     throw new AgentGrantRefused('The prepared work changed since it was shown. Show it again before recording.', 409, 'DRAFT_CHANGED',

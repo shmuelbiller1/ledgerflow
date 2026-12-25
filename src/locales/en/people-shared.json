@@ -11,6 +11,7 @@
   "timeEntries.chooseDay": "Choose the day",
   "timeEntries.eachRateAmountHour0": "Each rate is an amount an hour, 0 or more",
   "timeEntries.howLongBetween1Minute": "How long: between 1 minute and 24 hours",
+  "timeEntries.kindOfWorkNeedsProject": "A kind of work belongs to a project: choose the project too",
   "timeEntries.rateAmountHour0More": "The rate is an amount an hour, 0 or more",
   "timeEntries.ratesMustBeList": "The rates must be a list",
   "timeEntries.sayWhatWasDone2": "Say what was done (2 to {maxDescription} characters)",

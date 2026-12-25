@@ -42,6 +42,16 @@ export const PARTNER_OPERATIONS = [
   { name: 'status.read', version: 1, method: 'GET', path: '/status', write: false, description: 'Read the status of the grant’s own evidence, work requests and proposal links.' },
 ] as const;
 
+/** What a connection keeps about its owner's choice of abilities (agentPermissions.ts). */
+export interface PartnerAbilityChoices {
+  /** what its owner had to choose from last time; missing on connections from before 25 Dec 2026 */
+  seenOperations?: PartnerOperation[];
+  /** the owner lets safe new abilities switch on by themselves */
+  addSafe?: boolean;
+  /** new abilities the owner was told about already */
+  toldOperations?: PartnerOperation[];
+}
+
 export type PartnerOperation = typeof PARTNER_OPERATIONS[number]['name'];
 export const PARTNER_OPERATION_NAMES = PARTNER_OPERATIONS.map(operation => operation.name) as PartnerOperation[];
 /** Default consent is a minimal read subset. Evidence submission, drafting and work requests need explicit consent. */
@@ -57,7 +67,32 @@ export function withNeededOperations(operations: readonly PartnerOperation[]): P
   if (all.has('bills.propose')) all.add('evidence.submit');
   return PARTNER_OPERATION_NAMES.filter(name => all.has(name));
 }
+/**
+ * What the consent page may offer an app that registered with a list of its own. Reporting a problem is always offered: an app
+ * that registered before it existed would else never show the box. It starts ticked, as for every
+ * app, the person can untick it, and it changes nothing in the books.
+ */
+export const offeredOperations = (registered: readonly PartnerOperation[] | undefined): PartnerOperation[] =>
+  registered?.length ? withNeededOperations([...registered, 'support.report']) : [...PARTNER_OPERATION_NAMES];
 export const PARTNER_EXPLICIT_OPERATIONS: readonly PartnerOperation[] = ['books.read', 'evidence.submit', 'bills.propose', 'drafts.prepare', 'drafts.record', 'work.request', 'support.report'];
+/**
+ * How a new ability reaches an app that is connected already (owner, 25 Dec 2026). `safe` changes nothing in the books and
+ * shows nothing new of them: it is added by itself where the owner chose so. Everything else `asks`: it stays off, the owner
+ * is told once, and allows it or not in Settings. An operation added later must be put here, or this does not compile.
+ */
+export const PARTNER_OPERATION_RISK: Readonly<Record<PartnerOperation, 'safe' | 'asks'>> = {
+  'capabilities.read': 'safe', 'status.read': 'safe', 'support.report': 'safe',
+  'reports.read': 'asks', 'books.read': 'asks', 'evidence.submit': 'asks', 'bills.propose': 'asks',
+  'drafts.prepare': 'asks', 'drafts.record': 'asks', 'work.request': 'asks',
+};
+/** The list every connection was made with before connections remembered what their owner had seen. */
+const SEEN_BEFORE: readonly PartnerOperation[] = ['capabilities.read', 'reports.read', 'books.read', 'evidence.submit', 'bills.propose',
+  'drafts.prepare', 'drafts.record', 'work.request', 'status.read'];
+/** What came after the owner last chose for this app, and it does not have. A key never gets what a key may not have. */
+export function newOperationsFor(app: { operations: readonly PartnerOperation[]; seenOperations?: readonly PartnerOperation[]; oauthFlow: string }): PartnerOperation[] {
+  const seen = app.seenOperations ?? SEEN_BEFORE;
+  return (app.oauthFlow === 'connection_key' ? PARTNER_KEY_OPERATIONS : PARTNER_OPERATION_NAMES).filter(name => !seen.includes(name) && !app.operations.includes(name));
+}
 /** The Allow page ticks these at first. The person sees each one and can take it out. */
 export const PARTNER_TICKED_OPERATIONS: readonly PartnerOperation[] = ['capabilities.read', 'reports.read', 'support.report', 'status.read'];
 export const PARTNER_REPORTS_PER_DAY = 10;
@@ -128,7 +163,13 @@ export type PartnerCollection = typeof PARTNER_COLLECTIONS[number];
 export const PARTNER_BOOK_REPORTS = [
   'profit-and-loss', 'balance-sheet', 'trial-balance', 'cash-flow-statement', 'general-ledger', 'ar-aging-summary', 'ap-aging-summary',
   'sales-by-customer', 'expenses-by-vendor', 'payment-ledger', 'budget-vs-actual', 'inventory-valuation', 'tax-summary', 'month-end-checklist',
+  'by-label', 'balance-sheet-by-label',
 ] as const;
+/** The two above that split the books by one label; they are reports of their own, not of the registry. */
+export const PARTNER_SIDE_BY_SIDE_REPORTS = ['by-label', 'balance-sheet-by-label'] as const;
+export const isSideBySideReport = (report: unknown): report is typeof PARTNER_SIDE_BY_SIDE_REPORTS[number] => (PARTNER_SIDE_BY_SIDE_REPORTS as readonly unknown[]).includes(report);
+/** Where the server finds a report `books.read` may run. */
+export const partnerBookReportPath = (report: string): string => (isSideBySideReport(report) ? report : `registry/${report}`);
 export interface PartnerBookReport { name: typeof PARTNER_BOOK_REPORTS[number]; parameters: string[] }
 export const PARTNER_BOOK_READS = ['list', 'get', 'search', 'report'] as const;
 export type PartnerBookRead = typeof PARTNER_BOOK_READS[number];
@@ -225,6 +266,10 @@ export interface PartnerGrantPublic {
   operations: PartnerOperation[];
   /** the kinds of work it may prepare; missing = all */
   work?: PartnerWorkKind[];
+  /** abilities that exist since the owner last chose, for the owner to allow or not */
+  newOperations?: PartnerOperation[];
+  /** safe new abilities switch on by themselves */
+  addSafe?: boolean;
   fields: PartnerReportField[];
   sources: string[];
   purpose: string;
@@ -394,7 +439,9 @@ export interface PartnerStatusView {
 
 export interface PartnerRecordingLeft { upTo: number; leftToday: number | null; currency: string }
 export interface PartnerLeft {
-  day: string; startsAgainAt: string; requests: number; evidence: number; proposals: number; supportReports: number;
+  day: string; startsAgainAt: string; requests: number; evidence: number; proposals: number;
+  /** missing when this connection may not report problems: 0 would read as used up */
+  supportReports?: number;
   /** null = the owner has not turned it on: everything waits for a person */
   recordAlone: PartnerRecordingLeft | null; recordThroughApp: PartnerRecordingLeft | null;
 }
@@ -405,13 +452,30 @@ export interface PartnerBooksShape {
   labels: Array<{
     id: string; name: string; isCompany: boolean; values: Array<{ id: string; name: string; under?: string; currency?: string }>; valuesNotShown?: number;
     requiredOnAccounts?: string[]; requiredSince?: string;
+    /** no values are kept for this label, so every text is taken, and one nobody used gives zero in a report */
+    anyText?: true;
+    /** every line must carry a value (when `onlyIfUsed`: in entries that use the label); `refused`: work without it is not taken */
+    requiredOnEveryLine?: { onlyIfUsed: boolean; eachValueMustBalance: boolean; refused: boolean };
   }>;
   reportsByLabel: string[]; labelFilter: string; postedEntriesIn: 'transactions';
   /** OR-12: how an app offers the person a page of reports; it is a link, so nothing is kept unless they keep it */
   ownPage: { how: string; link: string; reports: string[]; comparable: string[]; periods: string[] };
 }
 
+/** How the books work, for an assistant that connects for the first time. */
+export interface PartnerModel {
+  idea: string;
+  rules: string[];
+  labelling?: {
+    form: string; where: Record<string, string>; split?: string; newValue?: string; newLabel: string;
+    /** a whole step for `ledgerflow_prepare`; what stands in <…> is filled in */
+    example?: { action: string; input: Record<string, unknown> };
+  };
+  sideBySide?: { reports: string[]; example: { report: string; params: Record<string, string> }; note: string };
+}
+
 export interface PartnerCapabilities {
+  model?: PartnerModel;
   contractVersion: string;
   apiVersion: 'v1';
   policyVersion: string;

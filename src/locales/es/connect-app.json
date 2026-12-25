@@ -75,5 +75,15 @@
   "runs.title": "Sus trabajos largos, según la app",
   "runs.working": "{done} de {steps} pasos hechos",
   "runs.finished": "Terminado: {done} de {steps} pasos",
-  "runs.dropped": "No sigue: {done} de {steps} pasos hechos"
+  "runs.dropped": "No sigue: {done} de {steps} pasos hechos",
+  "change.open": "Cambiar lo que puede hacer",
+  "change.save": "Guardar",
+  "change.saving": "Guardando…",
+  "change.failed": "No se pudo guardar. Inténtalo de nuevo.",
+  "change.saved": "Guardado. La app podrá usarlo en 15 minutos como máximo. Si no lo ves allí, empieza un chat nuevo en la app.",
+  "new.title": "Nuevo: {name} también puede hacer esto, si lo permites",
+  "new.no": "Ahora no",
+  "new.mark": "nuevo",
+  "safe.label": "Activar solas las funciones nuevas que son seguras.",
+  "safe.note": "Seguro significa que no cambia nada en tus libros ni muestra nada nuevo de ellos. Para todo lo demás te preguntamos antes."
 }

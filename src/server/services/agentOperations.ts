@@ -41,7 +41,7 @@ import { booksAcross, booksOfRead, readsTheBooks, scopeOfRead } from './figureSc
 import { effectivePlanLimits } from './planLimitEnforcement';
 import { PARTNER_PLAN_OPERATIONS } from './partnerPolicy';
 import { planFor, type PlanId } from '../../lib/plans';
-import { PARTNER_BOOK_REPORTS, PARTNER_REPORTS, PARTNER_REPORT_NAMES as CONTRACT_PARTNER_REPORT_NAMES } from '../../lib/agentPartnerContract';
+import { partnerBookReportPath, PARTNER_BOOK_REPORTS, PARTNER_REPORTS, PARTNER_REPORT_NAMES as CONTRACT_PARTNER_REPORT_NAMES } from '../../lib/agentPartnerContract';
 
 // ── Draftable commands: admission, risk overrides, narrowed Flo definitions ─────────────────────
 
@@ -312,7 +312,7 @@ const PARTNER_REPORT_PARAMS_BY_REPORT = new Map<string, ReadonlySet<string>>(
 
 /** With `books.read`: records, and the registered reports whose own contract checks every parameter. */
 const PARTNER_BOOK_TOOLS: ReadonlySet<string> = new Set(['list_records', 'get_record', 'search_records']);
-const PARTNER_BOOK_REPORT_PATHS: ReadonlySet<string> = new Set(PARTNER_BOOK_REPORTS.map(id => `registry/${id}`));
+const PARTNER_BOOK_REPORT_PATHS: ReadonlySet<string> = new Set(PARTNER_BOOK_REPORTS.map(partnerBookReportPath));
 
 export interface AgentCaller {
   /** The authenticated person or assistant-token principal. */

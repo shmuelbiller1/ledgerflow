@@ -216,6 +216,8 @@ describe('Outside assistant C01/C02/E03/E07/E09/E10 (PostgreSQL)', { skip: !hasD
     });
     for (const scope of ['capabilities.read reports.read status.read', undefined]) assert.equal((await ask(scope)).status, 200);
     assert.equal((await ask('reports.read evidence.submit')).status, 403);
+    // it registered before "report a problem" existed: the person may still tick that box
+    assert.equal((await ask('reports.read support.report')).status, 200);
     await db.pool.query(`delete from public."agentClients" where data->>'clientId' = $1`, [registered.json.client_id]);
   });
 

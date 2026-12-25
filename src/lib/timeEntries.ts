@@ -10,6 +10,7 @@ import { peopleShared } from '../locales/areas/people-shared';
  */
 import type { DimensionNode } from '../types';
 import type { EntryOrigin } from './entryOrigin';
+import { activityKey } from '../areas/work/domain/activities';
 
 export const TIME_KIND = 'timeEntry';
 export const RATES_KIND = 'timeRates';
@@ -28,6 +29,8 @@ export interface TimeEntry {
   description: string;
   customerId?: string;
   projectId?: string;
+  /** CF-02: which of the project's kinds of work it was */
+  activityId?: string;
   billable: boolean;
   /** a rate for this entry only, in cents an hour (V-04: it wins over every other) */
   rateCents?: number;
@@ -43,8 +46,8 @@ export interface TimeEntry {
   approvedAt?: string;
 }
 
-/** V-04: hourly rates in cents by project, customer and person; the first one that applies is used. CF-04: with the minutes a week each person works. */
-export interface TimeRates { projects?: Record<string, number>; customers?: Record<string, number>; people?: Record<string, number>; weekMinutes?: Record<string, number> }
+/** V-04: hourly rates in cents by kind of work of a project (CF-02, `activityKey`), project, customer and person; the first one that applies is used. CF-04: with the minutes a week each person works. */
+export interface TimeRates { activities?: Record<string, number>; projects?: Record<string, number>; customers?: Record<string, number>; people?: Record<string, number>; weekMinutes?: Record<string, number> }
 
 export const STATUS_LABEL: Record<TimeStatus, string> = { get open() { return peopleWords.t('timeEntries.notSubmitted'); }, get submitted() { return peopleWords.t('timeEntries.waitingApproval'); }, get approved() { return peopleWords.t('timeEntries.approved'); }, get invoiced() { return peopleWords.t('timeEntries.invoiced'); } };
 
@@ -64,23 +67,26 @@ export const timerMinutes = (startedAt: number, now: number) => Math.min(24 * 60
 
 export const formatDuration = (minutes: number) => `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, '0')}`;
 
-/** The hourly rate that applies: the entry's own, else its project's, its customer's, its person's, else none. */
-export function rateFor(entry: Pick<TimeEntry, 'rateCents' | 'projectId' | 'customerId' | 'person'>, rates: TimeRates | undefined): number {
+const keyOfWork = (entry: Pick<TimeEntry, 'projectId' | 'activityId'>) => (entry.projectId && entry.activityId ? activityKey(entry.projectId, entry.activityId) : undefined);
+
+/** The hourly rate that applies: the entry's own, else its kind of work's, its project's, its customer's, its person's, else none. */
+export function rateFor(entry: Pick<TimeEntry, 'rateCents' | 'projectId' | 'activityId' | 'customerId' | 'person'>, rates: TimeRates | undefined): number {
   const pick = (map: Record<string, number> | undefined, key: string | undefined) => (key && map && Number.isSafeInteger(map[key]) ? map[key] : undefined);
-  return entry.rateCents ?? pick(rates?.projects, entry.projectId) ?? pick(rates?.customers, entry.customerId) ?? pick(rates?.people, entry.person) ?? 0;
+  return entry.rateCents ?? pick(rates?.activities, keyOfWork(entry)) ?? pick(rates?.projects, entry.projectId) ?? pick(rates?.customers, entry.customerId) ?? pick(rates?.people, entry.person) ?? 0;
 }
 
 /** What the time is worth, whole cents (minutes × rate / 60, rounded once). */
-export const entryValueCents = (entry: Pick<TimeEntry, 'minutes' | 'rateCents' | 'projectId' | 'customerId' | 'person'>, rates: TimeRates | undefined) => Math.round(entry.minutes * rateFor(entry, rates) / 60);
+export const entryValueCents = (entry: Pick<TimeEntry, 'minutes' | 'rateCents' | 'projectId' | 'activityId' | 'customerId' | 'person'>, rates: TimeRates | undefined) => Math.round(entry.minutes * rateFor(entry, rates) / 60);
 
-export interface TimeInput { date?: unknown; minutes?: unknown; description?: unknown; customerId?: unknown; projectId?: unknown; billable?: unknown; rateCents?: unknown }
+export interface TimeInput { date?: unknown; minutes?: unknown; description?: unknown; customerId?: unknown; projectId?: unknown; activityId?: unknown; billable?: unknown; rateCents?: unknown }
 
 export function timeProblem(input: TimeInput): string | null {
   if (typeof input.date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(input.date)) return peopleShared.t('timeEntries.chooseDay');
   if (typeof input.minutes !== 'number' || !Number.isSafeInteger(input.minutes) || input.minutes < 1 || input.minutes > 24 * 60) return peopleShared.t('timeEntries.howLongBetween1Minute');
   const description = typeof input.description === 'string' ? input.description.trim() : '';
   if (description.length < 2 || description.length > MAX_DESCRIPTION) return peopleShared.t('timeEntries.sayWhatWasDone2', { maxDescription: MAX_DESCRIPTION });
-  for (const key of ['customerId', 'projectId'] as const) if (input[key] !== undefined && (typeof input[key] !== 'string' || (input[key] as string).length > 200)) return peopleShared.t('timeEntries.chooseCustomerProjectAgain');
+  for (const key of ['customerId', 'projectId', 'activityId'] as const) if (input[key] !== undefined && (typeof input[key] !== 'string' || (input[key] as string).length > 200)) return peopleShared.t('timeEntries.chooseCustomerProjectAgain');
+  if (input.activityId && !input.projectId) return peopleShared.t('timeEntries.kindOfWorkNeedsProject');
   if (input.billable !== undefined && typeof input.billable !== 'boolean') return peopleShared.t('timeEntries.billableYesNo');
   if (input.rateCents !== undefined && (typeof input.rateCents !== 'number' || !Number.isSafeInteger(input.rateCents) || input.rateCents < 0)) return peopleShared.t('timeEntries.rateAmountHour0More');
   if (input.billable === true && !input.customerId) return peopleShared.t('timeEntries.billableTimeNeedsItsCustomer');
@@ -92,7 +98,7 @@ export const MAX_WEEK_MINUTES = 7 * 24 * 60;
 
 export function ratesProblem(rates: unknown): string | null {
   if (!rates || typeof rates !== 'object') return peopleShared.t('timeEntries.ratesMustBeList');
-  for (const key of ['projects', 'customers', 'people', 'weekMinutes'] as const) {
+  for (const key of ['activities', 'projects', 'customers', 'people', 'weekMinutes'] as const) {
     const map = (rates as Record<string, unknown>)[key];
     if (map === undefined) continue;
     if (!map || typeof map !== 'object' || Object.keys(map).length > 2000) return peopleShared.t('timeEntries.ratesMustBeList');
@@ -106,10 +112,11 @@ export function ratesProblem(rates: unknown): string | null {
 export const MAX_TIME_PER_INVOICE = 500;
 
 /** The rates these entries use and no others, for somebody who bills them but does not keep the rates. */
-export function ratesUsedBy(entries: ReadonlyArray<Pick<TimeEntry, 'projectId' | 'customerId' | 'person'>>, rates: TimeRates | undefined): TimeRates {
+export function ratesUsedBy(entries: ReadonlyArray<Pick<TimeEntry, 'projectId' | 'activityId' | 'customerId' | 'person'>>, rates: TimeRates | undefined): TimeRates {
   const only = (map: Record<string, number> | undefined, keys: Array<string | undefined>) =>
     Object.fromEntries(Object.entries(map ?? {}).filter(([key]) => keys.includes(key)));
-  return { projects: only(rates?.projects, entries.map(e => e.projectId)), customers: only(rates?.customers, entries.map(e => e.customerId)), people: only(rates?.people, entries.map(e => e.person)) };
+  const activities = only(rates?.activities, entries.map(keyOfWork));
+  return { ...(Object.keys(activities).length ? { activities } : {}), projects: only(rates?.projects, entries.map(e => e.projectId)), customers: only(rates?.customers, entries.map(e => e.customerId)), people: only(rates?.people, entries.map(e => e.person)) };
 }
 
 /**
@@ -130,14 +137,14 @@ export function projectLabelOf(projects: ReadonlyArray<{ id: string; name: strin
  * V-06: approved billable time not yet invoiced, as invoice lines (hours to two decimals, the rate, the amount). A line
  * for work on a project carries its label, so the income shows under the project (#1319 ANY-4).
  */
-export function invoiceLinesFromTime(entries: TimeEntry[], rates: TimeRates | undefined, labelsOf: (projectId: string | undefined) => Record<string, string> | undefined = () => undefined) {
+export function invoiceLinesFromTime(entries: TimeEntry[], rates: TimeRates | undefined, labelsOf: (projectId: string | undefined) => Record<string, string> | undefined = () => undefined, workOf: (entry: TimeEntry) => string = () => '') {
   return entries
     .filter(e => e.billable && e.status === 'approved' && !e.invoiceId)
     .sort((a, b) => a.date.localeCompare(b.date) || a.createdAt.localeCompare(b.createdAt))
     .map(e => ({ e, dimensions: labelsOf(e.projectId) }))
     .map(({ e, dimensions }) => ({
       id: `time-${e.id}`,
-      description: `${e.date} · ${e.description} (${formatDuration(e.minutes)} h)`,
+      description: `${[e.date, workOf(e), e.description].filter(Boolean).join(' · ')} (${formatDuration(e.minutes)} h)`,
       quantity: Math.round(e.minutes / 60 * 100) / 100,
       rateCents: rateFor(e, rates),
       amountCents: entryValueCents(e, rates),
