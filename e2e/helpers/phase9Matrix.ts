@@ -15,13 +15,23 @@ const HEIGHT_FOR = (width: number) => (width <= 390 ? 844 : width < 1024 ? 900 :
 export type Theme = (typeof THEMES)[number];
 export type Language = (typeof LANGUAGES)[number];
 
+export interface MatrixCell {
+  width: number;
+  theme: Theme;
+  language: Language;
+}
+
 export interface MatrixSurface {
   /** Locator that must be visible for the whole matrix cell. */
   surface: Locator;
   /** Main app shell gives us phone navigation targets to measure. */
   checkPhoneNav?: boolean;
-  /** Re-opens a shell overlay that a viewport change closes (for example the mobile sheet). */
-  prepareCell?: (page: Page, width: number) => Promise<void>;
+  /** Re-opens an overlay that a viewport change closes (for example the mobile sheet). */
+  prepareCell?: (page: Page, width: number, theme: Theme, language: Language) => Promise<void>;
+  /** Widths to visit; defaults to WIDTHS. */
+  widths?: readonly number[];
+  /** Extra checks after the shared cell contract (for example axe contrast on a report). */
+  afterCell?: (page: Page, cell: MatrixCell) => Promise<void>;
 }
 
 export async function setThemeAndLanguage(page: Page, theme: Theme, language: Language): Promise<void> {
@@ -43,7 +53,7 @@ async function assertCell(
 ): Promise<void> {
   await page.setViewportSize({ width, height: HEIGHT_FOR(width) });
   await setThemeAndLanguage(page, theme, language);
-  if (surfaceState.prepareCell) await surfaceState.prepareCell(page, width);
+  if (surfaceState.prepareCell) await surfaceState.prepareCell(page, width, theme, language);
   const html = page.locator('html');
   await expect(html, `${label} ${width} ${theme} ${language}: theme class`).toHaveClass(theme === 'dark' ? /\bdark\b/ : /\blight\b/);
   await expect(html, `${label} ${width} ${theme} ${language}: language tag`).toHaveAttribute('lang', language);
@@ -86,19 +96,21 @@ export async function runMatrix(
   attachmentPrefix = 'phase9',
 ): Promise<void> {
   const checked: string[] = [];
-  for (const width of WIDTHS) {
+  const widths = surfaceState.widths ?? WIDTHS;
+  for (const width of widths) {
     for (const theme of THEMES) {
       for (const language of LANGUAGES) {
         await test.step(`${width} ${theme} ${language}`, async () => {
           await assertCell(page, surfaceState, width, theme, language, id);
+          if (surfaceState.afterCell) await surfaceState.afterCell(page, { width, theme, language });
         });
         checked.push(`${width}-${theme}-${language}`);
       }
     }
   }
-  expect(checked.length).toBe(WIDTHS.length * THEMES.length * LANGUAGES.length);
+  expect(checked.length).toBe(widths.length * THEMES.length * LANGUAGES.length);
   await testInfo.attach(`${attachmentPrefix}-${id}-matrix.json`, {
-    body: JSON.stringify({ screen: id, widths: WIDTHS, themes: THEMES, languages: LANGUAGES, checked }, null, 2),
+    body: JSON.stringify({ screen: id, widths, themes: THEMES, languages: LANGUAGES, checked }, null, 2),
     contentType: 'application/json',
   });
 }
