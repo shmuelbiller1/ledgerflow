@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-25T03:36:47.757Z",
+  "generatedAt": "2026-12-25T04:49:57.489Z",
   "issues": [
     {
       "number": 150,
@@ -3664,6 +3664,16 @@
           "id": "SF-14",
           "checked": false,
           "text": "SF-14 [P2] A bill of 100.00 whose lines add up to 90.00 is recorded without a word, with the difference put on the lines. A connected app should be told the two numbers. Where: `bill.create` and `invoice.create`. From: #1725."
+        },
+        {
+          "id": "SF-15",
+          "checked": false,
+          "text": "SF-15 [P3] When a connected app may prepare work but not read the books, the answer to its draft still names the account these books learned for that supplier or customer (`suggestions`). Leave them out without `books.read`. Where: `src/server/services/agentPrepare.ts`, `partnerPrepareDrafts`. From: #1726."
+        },
+        {
+          "id": "SF-16",
+          "checked": false,
+          "text": "SF-16 [P2] Invoicing a milestone makes the invoice first and marks the milestone in a second request. When only the second one fails, the milestone stays open, the dialog stays open without a word, and pressing Create again can make a second invoice for the same milestone. Let `estimate.convert` take the milestone and mark it in the same step (and refuse one that is already invoiced). Where: `src/components/sales/OrderInvoiceDialog.tsx`, `src/server/commands/estimates.ts`. Older than the pull re"
         }
       ]
     },
