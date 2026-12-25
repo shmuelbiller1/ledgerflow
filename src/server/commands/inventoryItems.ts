@@ -1,5 +1,6 @@
-import { trimmedText, integer, optionalBool, unknownDict, positiveNumber, recordId, nonnegativeSafeInteger, trimmedId200, trimmedLabel120, z } from '../../lib/validation';
+import { trimmedText, integer, optionalBool, optionalDict, unknownDict, positiveNumber, recordId, nonnegativeSafeInteger, trimmedId200, trimmedLabel120, z } from '../../lib/validation';
 
+import { refuseIfChangedSinceOpened } from '../services/documentChangedMeanwhile';
 import { HttpError } from '../auth/requestUser';
 import { removeItemCard } from '../services/itemCards';
 import type { CommandContext, CommandDefinition } from './types';
@@ -94,7 +95,11 @@ const cardFields = {
   status: z.enum(['active', 'inactive']).optional(),
 };
 
-export const inventoryItemSaveInput = z.object(cardFields).strict();
+export const inventoryItemSaveInput = z.object({
+  ...cardFields,
+  /** the record as the screen showed it, with its `updatedAt`: a colleague's later change is then not put back unseen */
+  opened: optionalDict,
+}).strict();
 
 /** The inline cell: one field at a time, and only the ones a person may correct on the list. */
 export const inventoryItemFieldInput = z.object({
@@ -155,7 +160,7 @@ function stockedStandardRefusal(ctx: CommandContext, existing: ItemRow | undefin
 }
 
 function cardPatch(input: SaveInput, existing?: ItemRow): Record<string, unknown> {
-  const { id: _id, documentDefaults, trade, ...rest } = input;
+  const { id: _id, opened: _opened, documentDefaults, trade, ...rest } = input;
   const patch: Record<string, unknown> = { ...rest };
   if (documentDefaults !== undefined || trade !== undefined) {
     // merged here rather than with a dotted key: the whole metadata object is written, so a key this command does
@@ -201,6 +206,9 @@ export const inventoryItemSaveCommand: CommandDefinition<typeof inventoryItemSav
     }
     const ref = ctx.db.collection('inventory').doc(input.id);
     const existing = ownItem(ctx, await tx.get(ref));
+    const { id: _id, opened, documentDefaults, trade, ...fields } = input;
+    // these two are kept in the card's metadata; `null` takes one away
+    refuseIfChangedSinceOpened(opened, existing, { ...fields, metadata: { ...(documentDefaults === undefined ? {} : { documentDefaults }), ...(trade === undefined ? {} : { trade }) } });
     const typeRefusal = stockedTypeRefusal(existing, input.itemType);
     if (typeRefusal) throw typeRefusal;
     const costRefusal = stockedCostRefusal(existing, input.unitCostCents);
@@ -235,7 +243,7 @@ export const inventoryItemSaveCommand: CommandDefinition<typeof inventoryItemSav
     refusals: [
       { code: 'INVALID_INPUT', when: 'A price is not whole cents, the unit is not a whole number, or the payload names a field the card does not keep (`quantityAtHand` is one: stock moves through its own commands).', next: 'Send amounts in cents, and move stock with inventory.adjust, inventory.count or a receipt.' },
       { code: 'NOT_FOUND', when: 'The item being changed is not in the selected workspace.', next: 'Reload the list and choose an item in this workspace.' },
-      { code: 'CONFLICT', when: 'The item has stock and the payload changes its unit cost.', next: 'Change the cost with inventory.revalue, which posts the difference.' },
+      { code: 'CONFLICT', when: 'The item has stock and the payload changes its unit cost, or somebody saved one of these fields after `opened` was read.', next: 'Change the cost with inventory.revalue, which posts the difference.' },
       { code: 'ROLE_REQUIRED', when: 'The caller is a viewer.', next: 'Ask an owner, accountant or bookkeeper to change the card.' },
     ],
     next: [

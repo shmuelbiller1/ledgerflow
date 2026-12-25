@@ -1616,6 +1616,7 @@
   "documentEmailService.wholeAccountOwesLessThanEntity": "la cuenta completa debe {currency}, menos que los {currency2} del estado de esta entidad",
   "documentEmailService.emailAddress": "no hay dirección de correo",
   "documentEmailService.bouncedReportedSpam": "{to} rebotó o denunció spam",
+  "documentChangedMeanwhile.somebodyChangedAfterOpened": "Alguien cambió esto después de que lo abrieras, así que no se guardó nada. Ciérralo, ábrelo de nuevo para ver su cambio y luego haz el tuyo",
   "documentPostService.paymentStatusChangesWhenPaymentCredit": "El estado de pago cambia solo cuando se registra un pago, crédito, baja por insolvencia o su reversión",
   "documentPostService.newExpenseClaimDraftSubmittedSigned": "Una nueva solicitud de gastos debe ser un borrador o estar enviada por la persona conectada; solo una decisión autorizada puede aprobarla o rechazarla",
   "documentPostService.expenseClaimDecisionsMadeThroughApproval": "Las decisiones de solicitudes de gastos deben tomarse por el flujo de aprobación",

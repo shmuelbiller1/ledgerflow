@@ -1616,6 +1616,7 @@
   "documentEmailService.wholeAccountOwesLessThanEntity": "the whole account owes {currency}, less than this entity statement's {currency2}",
   "documentEmailService.emailAddress": "no email address",
   "documentEmailService.bouncedReportedSpam": "{to} bounced or reported spam",
+  "documentChangedMeanwhile.somebodyChangedAfterOpened": "Somebody changed this after you opened it, so nothing was saved. Close it, open it again to see their change, and then make yours",
   "documentPostService.paymentStatusChangesWhenPaymentCredit": "Payment status changes only when a payment, credit, write-off or its reversal is recorded",
   "documentPostService.newExpenseClaimDraftSubmittedSigned": "A new expense claim must be a draft or submitted by the signed-in person; only an authorized decision can approve or reject it",
   "documentPostService.expenseClaimDecisionsMadeThroughApproval": "Expense claim decisions must be made through the approval workflow",

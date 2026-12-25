@@ -201,7 +201,7 @@ describe('several people at once', { skip: !process.env.LF_TEST_DATABASE_URL && 
       reopen: () => {
         const last = [...closed.keys()].sort().at(-1);
         if (!last) return;
-        press(`opens ${last} again`, 'period.reopen', { month: last, reason: 'A bill came late' }, () => { closed.delete(last); month = Number(last.slice(5)); }, { who: 0 });
+        press(`opens ${last} again`, 'period.reopen', { month: last, reason: 'A bill came late' }, () => { for (const m of [...closed.keys()]) if (m >= last) closed.delete(m); month = Number(last.slice(5)); }, { who: 0 });
         entry(`${last}-15`);
       },
     };

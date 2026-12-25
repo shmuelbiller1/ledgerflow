@@ -1,3 +1,5 @@
+import { commandErrorMessage } from '../../lib/runCommand';
+import { uiLanguageNow } from '../../lib/i18n/uiLanguageNow';
 import { LinkedRecordBoundary } from '../common/LinkedRecordPage';
 import { useKeptState } from '../../hooks/useKeptState';
 import { workspaceActor } from '../../lib/guestActor';
@@ -195,11 +197,11 @@ function InventoryForSession() {
         ...updates,
         documentDefaults: Object.keys(defaults).length ? defaults : null,
         trade: itemTradeFromForm(formData.get('commodityCode'), formData.get('netMassKg')),
-        defaultTaxCodeId: String(formData.get('defaultTaxCodeId') || '') || null });
+        defaultTaxCodeId: String(formData.get('defaultTaxCodeId') || '') || null }, editingItem);
       setEditingItem(null);
       toast.success(t('inventory.inventoryItemUpdated'));
-    } catch {
-      toast.error(t('inventory.failedUpdateItem'));
+    } catch (err) {
+      toast.error(t('inventory.failedUpdateItem'), { description: commandErrorMessage(err, uiLanguageNow()) });
     }
   };
 

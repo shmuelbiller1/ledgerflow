@@ -20,7 +20,7 @@ import { useBookCurrency } from '../../hooks/useBookCurrency';
 type Saved = Pick<Employee, 'ptoHoursPerYear' | 'ptoOpeningHours' | 'ptoTaken'>;
 
 async function save(employee: Employee, patch: Saved) {
-  await saveEmployee(employee.workspaceId, employee.id, patch);
+  await saveEmployee(employee.workspaceId, employee.id, patch, employee);
   useLedgerStore.setState(state => ({ employees: state.employees.map(e => (e.id === employee.id ? { ...e, ...patch } : e)) }));
 }
 

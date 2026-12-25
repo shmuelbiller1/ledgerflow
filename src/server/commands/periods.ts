@@ -1,7 +1,7 @@
 import { booksCurrency } from '../../lib/bookCurrency';
 import { WRITERS, ACCOUNTANTS, OWNERS } from './types';
 import { optionalBool, positiveNumber, optionalText, nonempty, optionalIsoDayShape, optionalText500, z } from '../../lib/validation';
-import { workspaceMissing } from './sharedRefusals';
+import { changedByBoth, workspaceMissing } from './sharedRefusals';
 
 import { calculateNetIncome } from '../../lib/txFilters';
 import { currencyDigits, minorToMajor } from '../../lib/currencyMinorUnits';
@@ -532,6 +532,8 @@ export const periodCloseStepsBodySchema = z.object({
     title: z.string().max(200),
     frequency: z.string().max(20),
   }).strict()).max(100),
+  /** the steps as the screen showed them: a step somebody else added meanwhile then stays */
+  opened: z.array(z.record(z.string(), z.unknown())).optional(),
 }).strict();
 export const periodCloseStepsInput = periodCloseStepsBodySchema;
 type PeriodCloseStepsInput = z.output<typeof periodCloseStepsInput>;
@@ -577,6 +579,7 @@ export const periodCloseStepsCommand: CommandDefinition<typeof periodCloseStepsI
     refusals: [
       { code: 'INVALID_INPUT', when: 'A step is malformed, duplicated, or uses an unsupported frequency.', next: 'Provide unique step names of 2 to 120 characters and monthly, quarterly, or yearly frequency.' },
       { code: 'ROLE_REQUIRED', when: 'The caller is not an owner or accountant.', next: 'Ask an owner or accountant to edit the month-end checklist.' },
+      changedByBoth,
       workspaceMissing,
     ],
   },

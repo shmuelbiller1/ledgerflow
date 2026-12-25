@@ -1,7 +1,7 @@
 import type { PayoutTransfer } from './payoutTransferService';
 import { rateUsedFor, rateUsedId, type RateUsed } from '../../lib/rateUsed';
 import { BILL_PAID_BEFORE_APPROVAL, billAwaitsApproval } from './billApprovalGuard';
-import { minorUnitRate } from '../../lib/currencyMinorUnits';
+import { convertMinorUnits } from '../../lib/currencyMinorUnits';
 import { createHash } from 'node:crypto';
 import { ledgerWrite } from './ledgerDoor';
 import { deriveScopedOperationKey } from '../utils/idempotency';
@@ -415,7 +415,7 @@ export async function createPaymentInTransaction(rawDb: unknown, rawTx: unknown,
     const settlementRate = hasDayRate ? dayRate : paymentRate;
     // a payment with no documents to apply to is in the books' currency: a null currency read as two decimals and
     // posted 1/100 of a yen payment (×10 of a KWD one) — found by the SEC-11 restore proof in JPY and KWD books
-    const toCashBase = (cents: number) => Math.round(cents * minorUnitRate(settlementRate, paymentCurrency ?? baseCurrency, baseCurrency));
+    const toCashBase = (cents: number) => convertMinorUnits(cents, settlementRate, paymentCurrency ?? baseCurrency, baseCurrency);
     const unmatchedBaseCents = toCashBase(amountCents - totalAllocatedCents);
     const baseAmountCents = clearedBaseCents + unmatchedBaseCents;
     let cashBaseCents = toCashBase(amountCents);

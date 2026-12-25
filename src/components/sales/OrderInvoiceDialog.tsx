@@ -13,7 +13,7 @@ import type { Estimate } from '../../types';
 import type { Milestone } from '../../lib/milestones';
 import { MilestoneSchedule } from './MilestoneSchedule';
 import { RowTable } from '../ui/RowTable';
-import { saveEstimate } from '../../lib/recordWrites';
+import { markMilestoneInvoiced } from '../../lib/recordWrites';
 import { estimatesWords } from '../../locales/areas/estimates';
 import { useArea } from '../../locales/useArea';
 
@@ -76,8 +76,7 @@ export default function OrderInvoiceDialog({ estimate, progress, currency, onCre
         return;
       }
       if (milestone && part.mode === 'percent' && part.percent === milestone.percent) {
-        const done = milestones.map(m => (m.id === milestone.id ? { ...m, invoicedAt: new Date().toISOString() } : m));
-        await saveEstimate(estimate.workspaceId, { id: estimate.id, milestones: done });
+        await markMilestoneInvoiced(estimate.workspaceId, estimate.id, milestone.id, milestones);
       }
       onClose();
     } finally {
@@ -129,7 +128,7 @@ export default function OrderInvoiceDialog({ estimate, progress, currency, onCre
           ) : (
           <fieldset className="space-y-2">
             <legend className="text-xs font-semibold text-[var(--muted)] mb-1">{t('orderInvoiceDialog.howMuchInvoiceNow')}</legend>
-            <MilestoneSchedule estimateId={estimate.id} milestones={milestones} canWrite={canWrite && !locked} onSaved={setMilestones}
+            <MilestoneSchedule estimate={estimate} milestones={milestones} canWrite={canWrite && !locked} onSaved={setMilestones}
               onPick={m => { setMilestone(m); setDirty(true); setMode('percent'); setPercent(String(m.percent)); }} />
             {choice('rest', t('orderInvoiceDialog.allLeft', { amount: money(progress.leftCents) }))}
             <div className="flex items-center gap-2">

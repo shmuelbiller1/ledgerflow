@@ -26,6 +26,14 @@ export function loadRefusalWords(): Promise<void> {
   loading ??= import('./refusalCodeWords').then(m => { table = m.REFUSAL_CODES; }).catch(() => { loading = null; });
   return loading;
 }
+const LONGEST_WAIT_MS = 4_000;
+/** Before a refusal is shown: resolves when its words are here, or after a short wait on a slow line. It never rejects. */
+export async function refusalWordsReady(error: { body?: unknown }): Promise<void> {
+  if (table || !refusalCodeOf(error)) return;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  await Promise.race([loadRefusalWords(), new Promise<void>(resolve => { timer = setTimeout(resolve, LONGEST_WAIT_MS); })]);
+  clearTimeout(timer);
+}
 /** The words for a code, once loaded */
 export function refusalEntry(code: string | null): RefusalEntry | null {
   if (!table) { void loadRefusalWords(); return null; }

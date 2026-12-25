@@ -150,7 +150,7 @@ describe('On screen', () => {
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Save rule' })); });
     const put = calls.find(c => c.method === 'PUT')!;
     assert.equal(put.url, '/api/v1/workspaces/component-workspace/allocation-rules');
-    assert.deepEqual(put.body, { rules: [{ name: 'Rent split', match: 'Landlord', shares: [{ percent: 60, labels: { property: 'P5' } }, { percent: 40 }] }] });
+    assert.deepEqual(put.body, { rules: [{ name: 'Rent split', match: 'Landlord', shares: [{ percent: 60, labels: { property: 'P5' } }, { percent: 40 }] }], opened: [] });
     await waitFor(() => assert.ok(screen.getByText('Rent split', { selector: 'bdi' })));
   });
 
@@ -197,14 +197,14 @@ describe('On screen', () => {
       const other: AllocationRule = { id: 'ar_bbbbbbbb', name: 'Phone split', match: 'Telco', shares: [{ percent: 50 }, { percent: 50 }] };
       const calls = open('owner', [rent, other], { status: 'success', rules: [{ ...rent, name: 'Rent 60/40' }, other] });
       await edit('Click to edit name of split rule rent split', 'Rent 60/40', 'Name of split rule Rent split');
-      assert.deepEqual((puts(calls)[0] as { body?: unknown }).body, { rules: [{ ...rent, name: 'Rent 60/40' }, other] });
+      assert.deepEqual((puts(calls)[0] as { body?: unknown }).body, { rules: [{ ...rent, name: 'Rent 60/40' }, other], opened: [rent, other] });
       await waitFor(() => assert.ok(screen.getByText('Rent 60/40', { selector: 'bdi' })));
     });
 
     test('an accountant changes the text the rule matches', async () => {
       const calls = open('accountant', [rent], { status: 'success', rules: [{ ...rent, match: 'Property Co' }] });
       await edit('Click to edit text rule rent split matches', 'Property Co', 'Text rule Rent split matches');
-      assert.deepEqual((puts(calls)[0] as { body?: unknown }).body, { rules: [{ ...rent, match: 'Property Co' }] });
+      assert.deepEqual((puts(calls)[0] as { body?: unknown }).body, { rules: [{ ...rent, match: 'Property Co' }], opened: [rent] });
     });
 
     test('a name already used or a one-letter text is refused before anything is sent', async () => {
