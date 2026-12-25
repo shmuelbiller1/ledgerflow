@@ -76,13 +76,18 @@ async function disabledContrastProblems(page: Page, scope: string): Promise<stri
   return failures.map(failure => `${failure.selector} ${failure.reason}`);
 }
 
-export async function runOverlayCase(page: Page, testInfo: TestInfo, overlay: OverlayCase): Promise<void> {
+/**
+ * When a spec passes `width`, that one test runs only that width's light/dark x EN/HE cells
+ * (same cells and same 30s timeout, split across one test per width). Without `width`, both
+ * widths run in one test as before.
+ */
+export async function runOverlayCase(page: Page, testInfo: TestInfo, overlay: OverlayCase, width?: number): Promise<void> {
   if (overlay.useSmallSample) await installSmallSample(page);
   await initGuest(page, !overlay.useSmallSample);
-  await page.setViewportSize({ width: 1280, height: 850 });
+  await page.setViewportSize({ width: width ?? 1280, height: 850 });
   await page.goto('/#dashboard', { waitUntil: 'domcontentloaded' });
   await expect(page.locator('#main-content').getByRole('heading').first()).toBeVisible({ timeout: 30_000 });
-  await overlay.open(page, 1280);
+  await overlay.open(page, width ?? 1280);
   const surface = page.locator(overlay.selector).last();
   await expect(surface, `${overlay.id}: opens`).toBeVisible({ timeout: 15_000 });
   await settleAnimations(page, 200);
@@ -90,12 +95,12 @@ export async function runOverlayCase(page: Page, testInfo: TestInfo, overlay: Ov
   const axeSelector = overlay.axeSelector ?? overlay.selector;
   await runMatrix(page, testInfo, overlay.id, {
     surface,
-    widths: P41_WIDTHS,
-    prepareCell: async (cellPage, width, theme, language) => {
+    widths: width === undefined ? P41_WIDTHS : [width],
+    prepareCell: async (cellPage, cellWidth, theme, language) => {
       if (!(await surface.isVisible().catch(() => false))) {
         await setThemeAndLanguage(cellPage, 'light', 'en');
-        await overlay.open(cellPage, width);
-        await expect(surface, `${overlay.id}: reopens at ${width}`).toBeVisible({ timeout: 15_000 });
+        await overlay.open(cellPage, cellWidth);
+        await expect(surface, `${overlay.id}: reopens at ${cellWidth}`).toBeVisible({ timeout: 15_000 });
       }
       await setThemeAndLanguage(cellPage, theme, language);
     },
