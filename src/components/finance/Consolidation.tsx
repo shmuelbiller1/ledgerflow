@@ -12,6 +12,8 @@ import { labelRoleFindings } from '../../lib/labelRoles';
 import { intercompanyPairRows } from '../../lib/intercompanyPairs';
 import { financeWords } from '../../locales/areas/finance';
 import { useArea } from '../../locales/useArea';
+import { LoadedEntriesOnlyNote } from '../common/LoadedEntriesOnlyNote';
+import { isPostable } from '../../lib/txFilters';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 export default function Consolidation() {
@@ -34,6 +36,9 @@ export default function Consolidation() {
 
     return IntercompanyEliminationEngine.generateConsolidatedSummary(transactions, isIncomeLine as (line: TransactionLine) => boolean, isExpenseLine as (line: TransactionLine) => boolean, bookCurrency);
   }, [transactions, accounts, bookCurrency]);
+
+  // the entries the companies above are added up from: a draft or a voided entry is in none of them
+  const postedCount = useMemo(() => transactions.filter(isPostable).length, [transactions]);
 
   const selfProvingReport = useMemo(
     () => buildSelfProvingEliminations([{ workspaceId, transactions }]),
@@ -79,6 +84,7 @@ export default function Consolidation() {
       </div>
 
       <div className="flex-1 overflow-auto p-4 sm:p-8">
+        <LoadedEntriesOnlyNote testId="consolidation-loaded-only" what={t('consolidation.theseTotals')} className="mb-4 text-xs text-[var(--muted)]" />
         <div className="flex flex-wrap p-1 bg-[var(--surface)] border border-[var(--line)] rounded-xl shadow-sm hover:shadow-md transition-shadow duration-200 mb-6 w-full sm:w-max">
           {[
             { id: 'matrix', label: t('consolidation.consolidatedMatrix'), icon: BarChart3 },
@@ -131,7 +137,7 @@ export default function Consolidation() {
 
               <div className="grid grid-cols-12 p-4 items-center bg-[var(--contrast-bg)] text-[var(--contrast-fg)] font-mono text-sm font-bold">
                 <div className="col-span-4 font-sans uppercase tracking-wider text-xs">{t('consolidation.consolidatedGroupTotal')}</div>
-                <div className="col-span-2 text-right text-[var(--muted)]">{transactions.length}</div>
+                <div className="col-span-2 text-right text-[var(--muted)]">{postedCount}</div>
                 <div className="col-span-2 text-right text-[var(--pos)] tabular-nums">{formatCurrency(summary.consolidatedRevenueCents, bookCurrency)}</div>
                 <div className="col-span-2 text-right text-[var(--faint)] tabular-nums">{formatCurrency(summary.consolidatedExpenseCents, bookCurrency)}</div>
                 <div className={cn("col-span-2 text-right font-bold text-base", summary.consolidatedNetIncomeCents >= 0 ? "text-[var(--brass-text)]" : "text-[var(--neg)]", "tabular-nums")}>

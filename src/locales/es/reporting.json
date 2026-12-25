@@ -178,6 +178,7 @@
   "labelValuePageView.noOpenBillsValue": "No hay facturas de proveedor abiertas con este valor.",
   "labelValuePageView.noOpenInvoicesValue": "No hay facturas abiertas con este valor.",
   "labelValuePageView.noPostedEntriesValueYet": "Todavía no hay asientos contabilizados con este valor.",
+  "labelValuePageView.theseLists": "estas listas",
   "landedCostPostPanel.alreadyPostedAsNothingWas": "Ya se contabilizó como {entryId}: no se contabilizó nada de nuevo.",
   "landedCostPostPanel.chooseAccountAmountComesFrom": "Elige la cuenta de la que sale el importe.",
   "landedCostPostPanel.chooseChargeLand": "Elige el cargo que quieres repercutir.",

@@ -10,7 +10,6 @@
   "src/components/ledger/Ledger.tsx",
   "src/components/ledger/MagicEntry.tsx",
   "src/components/ledger/MonthEndCloseView.tsx",
-  "src/components/ledger/OwnerLens.tsx",
   "src/components/ledger/ReconciliationView.tsx",
   "src/components/ledger/StatementImporter.tsx",
   "src/components/ledger/TransactionGridView.tsx",

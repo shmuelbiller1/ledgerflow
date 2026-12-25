@@ -178,6 +178,7 @@
   "labelValuePageView.noOpenBillsValue": "No open bills with this value.",
   "labelValuePageView.noOpenInvoicesValue": "No open invoices with this value.",
   "labelValuePageView.noPostedEntriesValueYet": "No posted entries with this value yet.",
+  "labelValuePageView.theseLists": "these lists",
   "landedCostPostPanel.alreadyPostedAsNothingWas": "Already posted as {entryId}: nothing was posted again.",
   "landedCostPostPanel.chooseAccountAmountComesFrom": "Choose the account the amount comes from.",
   "landedCostPostPanel.chooseChargeLand": "Choose the charge to land.",
