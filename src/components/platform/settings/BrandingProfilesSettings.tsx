@@ -81,7 +81,7 @@ function Scoped() {
     if (key === 'books') return workspaceBranding;
     const dimensionId = key.slice(0, key.indexOf(':'));
     const nodeId = key.slice(key.indexOf(':') + 1);
-    return brandingForLabels(workspaceBranding, profiles, { [dimensionId]: nodeId }, order.length ? order : [dimensionId]);
+    return brandingForLabels(workspaceBranding, profiles, { [dimensionId]: nodeId }, order.length ? order : [dimensionId], workspace?.taxProfiles?.family);
   };
   const selected = resolved(target);
   const ownSelected = own(target);

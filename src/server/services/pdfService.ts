@@ -9,6 +9,7 @@ import { brandColor, LOGO_DATA_URL, MAX_LOGO_BYTES } from '../../lib/branding';
 import type { BrandedDocument, WorkspaceBranding } from '../../lib/branding';
 import { brandingForLabels, type BrandingProfiles } from '../../lib/entityBranding';
 import { documentEntityLabels } from '../../lib/tax/ilVatReturn';
+import type { LabelFamily } from '../../lib/labelFamily';
 import { drawLine, placeOnPage, wrapText } from './pdfText';
 import { FRAME_FOOTER_SPACE, drawReportFooters, drawReportHeader } from './pdfFrame';
 import { documentLanguage, documentWords, type DocumentLanguage, type DocumentWords } from '../../lib/documentLanguage';
@@ -79,7 +80,7 @@ export interface PdfDocument {
 
 export interface PdfWorkspace { name?: string; companyName?: string; currency?: string; timezone?: string; branding?: WorkspaceBranding;
   /** AUP-01: per-label overrides (workspace.brandingProfiles) and the label order they are looked up in */
-  brandingProfiles?: BrandingProfiles; dimensions?: Array<{ id?: string }>; /** #890: the books' VAT registration is printed */ taxProfiles?: { books?: TaxProfile } }
+  brandingProfiles?: BrandingProfiles; dimensions?: Array<{ id?: string }>; /** #890: the books' VAT registration is printed */ taxProfiles?: { family?: LabelFamily; books?: TaxProfile } }
 
 export interface PdfOptions {
   /** The invoice's public payment page; printed as a QR code on invoices. */
@@ -201,7 +202,7 @@ export function contactAddress(contact: unknown): { recipientAddress?: string } 
 export function labelBranding(doc: PdfDocument | null | undefined, workspace: PdfWorkspace | null | undefined) {
   return brandingForLabels(workspace?.branding || {}, workspace?.brandingProfiles,
     documentEntityLabels(doc || {}),
-    (workspace?.dimensions || []).map(d => String(d?.id || '')).filter(Boolean));
+    (workspace?.dimensions || []).map(d => String(d?.id || '')).filter(Boolean), workspace?.taxProfiles?.family);
 }
 
 export function layoutDocumentPdf(

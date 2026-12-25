@@ -11,7 +11,7 @@
  * Pure.
  */
 import { labelIn } from '../canonicalLineDimensions';
-import { nodeAncestry } from '../tax/profile';
+import { labelChain, type LabelFamily } from '../labelFamily';
 
 /** The attributes the rules know. Independent of each other: an LLC can be taxed as an S corporation. */
 export type FactAttribute =
@@ -56,6 +56,8 @@ export interface Fact {
 export interface FactSources {
   books?: Fact[];
   labels?: Record<string, Fact[]>;
+  /** as `TaxProfiles.family` */
+  family?: LabelFamily;
 }
 
 export interface ComposedFact {
@@ -96,7 +98,7 @@ export function composeFacts(sources: FactSources | null | undefined, dimensions
     const nodeId = labelIn(dimensions, dimensionId);
     if (!nodeId) continue;
     // within one dimension the nearest value wins per attribute, so its chain is one level
-    const chain = nodeAncestry(nodeId).map(id => `${dimensionId}:${id}`).filter(key => labels[key]);
+    const chain = labelChain(dimensionId, nodeId, sources?.family).map(id => `${dimensionId}:${id}`).filter(key => labels[key]);
     if (!chain.length) continue;
     const seen = new Set<FactAttribute>();
     const merged: Fact[] = [];

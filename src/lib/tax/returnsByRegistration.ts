@@ -11,6 +11,7 @@ import {
   placeState,
   registrationKey,
   registrationsOn,
+  withSellersOfCredits,
   resolveSellerProfile,
   type FilingFrequency,
   type RegistrationKind,
@@ -265,7 +266,8 @@ export function prepareUsSalesTaxReturn(
   return { usSales, unconvertedCount };
 }
 
-export function buildReturnsByRegistration(input: BuildRegistrationReturnsInput): RegistrationReturnRow[] {
+export function buildReturnsByRegistration(given: BuildRegistrationReturnsInput): RegistrationReturnRow[] {
+  const input = withSellersOfCredits(given);
   const active = listActiveRegistrations(input.profiles, input.startDate, input.endDate);
   const filedList = input.filedReturns || [];
   const bookCurrency = input.baseCurrency.trim().toUpperCase();

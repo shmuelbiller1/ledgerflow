@@ -8,6 +8,7 @@ import type { DocumentTaxInput } from './documentMath';
 import { minorUnitRate, roundConverted } from './currencyMinorUnits';
 import { computeTaxReturn, COUNTED_PURCHASES, COUNTED_SALES } from './taxCodes';
 import type { TaxReturn, TaxReturnDocument, TaxTreatment } from './taxCodes';
+import { creditsOfSellers } from './tax/profile';
 
 export interface TaxableDocument extends DocumentTaxInput {
   id: string;
@@ -65,7 +66,7 @@ export function buildTaxReturn(input: {
     sales: input.invoices.map(taxReturnDocument),
     salesCredits: (input.creditNotes || []).map(taxReturnDocument),
     purchases: input.bills.map(purchase(input.claimable)),
-    purchaseCredits: (input.vendorCredits || []).map(purchase(input.claimable)),
+    purchaseCredits: creditsOfSellers(input.vendorCredits, input.bills).map(purchase(input.claimable)),
   });
 }
 
@@ -152,7 +153,7 @@ export function taxByRate(input: {
   add(input.invoices, COUNTED_SALES, 1, 'sales');
   add(input.creditNotes, COUNTED_SALES, -1, 'sales');
   add(input.bills, COUNTED_PURCHASES, 1, 'purchases');
-  add(input.vendorCredits, COUNTED_PURCHASES, -1, 'purchases');
+  add(creditsOfSellers(input.vendorCredits, input.bills), COUNTED_PURCHASES, -1, 'purchases');
   return [...rows.values()]
     .map(row => ({ ...row, netTaxCents: row.salesTaxCents - row.purchasesTaxCents }))
     .sort((a, b) => a.name.localeCompare(b.name) || a.rate - b.rate);

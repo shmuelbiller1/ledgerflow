@@ -62,14 +62,26 @@ function serverAnswerColumnsPlugin() {
           const read = language => JSON.parse(fs.readFileSync(path.join(root, 'src/locales', language, `${area}.json`), 'utf8'));
           columns[area] = { en: read('en'), es: read('es') };
         }
-        const compressed = zlib.brotliCompressSync(Buffer.from(JSON.stringify(columns)), {
-          params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 11 },
-        }).toString('base64');
         return {
-          contents: `import { brotliDecompressSync } from 'node:zlib';\nexport const SERVER_ANSWER_COLUMNS = JSON.parse(brotliDecompressSync(Buffer.from(${JSON.stringify(compressed)}, 'base64')).toString('utf8'));`,
+          contents: `import { brotliDecompressSync } from 'node:zlib';\nexport const SERVER_ANSWER_COLUMNS = JSON.parse(brotliDecompressSync(Buffer.from(${JSON.stringify(compressed(JSON.stringify(columns)))}, 'base64')).toString('utf8'));`,
           loader: 'js',
         };
       });
+    },
+  };
+}
+
+const compressed = text => zlib.brotliCompressSync(Buffer.from(text), { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 11 } }).toString('base64');
+
+/** The other word tables the server reads, compressed one by one: a table takes about a third of the room, and one nothing reads is still left out. */
+function wordTablesPlugin() {
+  return {
+    name: 'word-tables',
+    setup(build) {
+      build.onLoad({ filter: /[\\/]src[\\/]locales[\\/][a-z]+[\\/][^\\/]+\.json$/ }, args => ({
+        contents: `import { brotliDecompressSync } from 'node:zlib';\nexport default /* @__PURE__ */ (() => JSON.parse(brotliDecompressSync(Buffer.from(${JSON.stringify(compressed(fs.readFileSync(args.path, 'utf8')))}, 'base64')).toString('utf8')))();`,
+        loader: 'js',
+      }));
     },
   };
 }
@@ -87,7 +99,7 @@ export function serverBuild({ serverless = false } = {}) {
     minifySyntax: true,
     minifyWhitespace: true,
     define: { __PRODUCTION_BUNDLE__: 'true', ...(serverless ? { __SERVERLESS_BUILD__: 'true' } : {}) },
-    plugins: [importsAtStartPlugin({ serverless }), serverAnswerColumnsPlugin()],
+    plugins: [importsAtStartPlugin({ serverless }), serverAnswerColumnsPlugin(), wordTablesPlugin()],
   };
 }
 

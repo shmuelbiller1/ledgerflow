@@ -9,6 +9,7 @@ import { CreditNote, VendorCredit } from '../../types';
 import { BookCurrencyMissingError, bookCurrencyFrom } from '../../lib/bookCurrency';
 import { getAccounts, getTransactions, getWorkspaces, inBaseCurrency, verifyLockDate, resolveAccount, postTxsServerApi, findAccount, getInvoices, postingToday, documentMinorRate, liveDocumentPostings, reversalEntries } from './postingCore';
 import { BILL_ACCRUAL_TYPE, type BillStockLine } from '../../lib/billStock';
+import { creditsOfSellers } from '../../lib/tax/profile';
 import { isBillTaxLine, purchaseTaxClaimable, TAX_ADJUSTMENT_TYPE } from '../../lib/tax/purchaseTax';
 import { validStandardCost } from '../../lib/standardCostSettings';
 import { accountOf, creditEntryLines, lineLabels, sharesLike, sharesOver, wholeInvoice, type LabelShare } from './creditLabels';
@@ -279,7 +280,7 @@ export async function postVendorCreditLedger(
   const bill = (context?.bills || []).find(b => b.id === vendorCreditData.billId);
   const untaxed = Boolean(bill) && calculateDocumentTax(bill!) === 0;
   const billEntry = untaxed || ofBill.some(t => t.metadata?.type === TAX_ADJUSTMENT_TYPE) ? undefined : ofBill.find(t => t.metadata?.type === BILL_ACCRUAL_TYPE);
-  const taxApart = billEntry ? (billEntry.lines || []).some(line => isBillTaxLine(line.description)) : purchaseTaxClaimable(currentWs, vendorCreditData);
+  const taxApart = billEntry ? (billEntry.lines || []).some(line => isBillTaxLine(line.description)) : purchaseTaxClaimable(currentWs, creditsOfSellers([vendorCreditData], context?.bills)[0]);
   const vcTax = vendorCreditData.taxVersion === 2 && taxApart ? Math.min(amount, roundConverted((vendorCreditData.taxAmountCents || 0) * rate)) : 0;
   const vcTaxAccount = vcTax > 0 ? resolveAccount(
     accounts,

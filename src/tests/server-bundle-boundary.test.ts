@@ -1,6 +1,7 @@
 import test, { describe } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { createRequire } from 'node:module';
 import esbuild from 'esbuild';
 import { importsAtStart, serverBuild } from '../../scripts/build-server.mjs';
 
@@ -71,6 +72,13 @@ describe('Server and serverless bundle boundary isolation', () => {
       "let row: Map<string, import('./types').Row>;",
     ].join('\n'));
     assert.equal(importsAtStart("import x from './x';"), "import x from './x';");
+  });
+
+  test('a word table packed into the server reads back as it was written', async () => {
+    const built = await esbuild.build({ ...serverBuild(), entryPoints: ['src/locales/he/notices.json'], write: false });
+    const module = { exports: {} as { default?: unknown } };
+    new Function('module', 'exports', 'require', built.outputFiles[0].text)(module, module.exports, createRequire(import.meta.url));
+    assert.deepEqual(module.exports.default, JSON.parse(fs.readFileSync('src/locales/he/notices.json', 'utf8')));
   });
 
   test('standalone production server source graph excludes client UI, Vite, and Supabase umbrella packages', async () => {

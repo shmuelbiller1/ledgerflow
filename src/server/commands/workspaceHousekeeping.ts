@@ -20,6 +20,7 @@ import crypto from 'crypto';
 
 import { mergeAccounts, previewAccountMerge } from '../services/accountMergeService';
 import { deleteContact, mergeContacts } from '../services/contactMergeService';
+import { withLabelFamily } from '../services/labelFamilies';
 import { setRequireTwoStep, setTwoPersonRule } from '../services/twoStepPolicyService';
 import { previewSchedule, sendScheduleNow } from '../services/scheduledReportService';
 import { createPortalLink, revokePortalLink } from '../services/customerPortalService';
@@ -572,11 +573,12 @@ export const brandingProfilesSaveCommand: CommandDefinition<typeof brandingProfi
     // one label at a time ({ label, branding, expected }) is read and changed inside one transaction, so two people
     // saving different labels keep both; the whole-map form ({ profiles }) still replaces everything
     const profiles = await (async (t: typeof tx) => {
+      const books = (await t.get(ref)).data();
       let labels: Record<string, unknown> = {};
       if (typeof input.label === 'string') {
         const key = input.label;
         invalid(brandingProfilesProblem({ labels: { [key]: {} } } as never));
-        const stored = ((await t.get(ref)).data()?.brandingProfiles || {}) as { labels?: Record<string, unknown> };
+        const stored = (books?.brandingProfiles || {}) as { labels?: Record<string, unknown> };
         labels = { ...(stored.labels || {}) };
         if (!(key in labels) && Object.keys(labels).length >= 500) invalid('At most 500 labels can have their own branding');
         if (input.expected !== undefined && JSON.stringify(labels[key] ?? null) !== JSON.stringify(input.expected ?? null)) {
@@ -594,7 +596,8 @@ export const brandingProfilesSaveCommand: CommandDefinition<typeof brandingProfi
         }
       }
       const next = Object.keys(labels).length ? { labels } : {};
-      t.update(ref, { brandingProfiles: next, updatedAt: new Date().toISOString() });
+      const taxProfiles = await withLabelFamily(ctx.db, t, ctx.workspaceId, { ...books, brandingProfiles: next });
+      t.update(ref, { brandingProfiles: next, ...(taxProfiles ? { taxProfiles } : {}), updatedAt: new Date().toISOString() });
       await writeServerAuditLog({
         workspaceId: ctx.workspaceId, uid: ctx.actor, email: ctx.email || '',
         action: 'BRANDING_PROFILES_UPDATED', entityType: 'workspace', entityId: ctx.workspaceId,
