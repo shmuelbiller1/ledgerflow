@@ -12,11 +12,13 @@ export const COMMAND_INPUT_SCHEMA = {
         "asset",
         "liability",
         "equity",
+        "income",
         "revenue",
         "expense"
       ]
     },
     "category": COMMAND_SCHEMA_PARTS.part63,
+    "subtype": COMMAND_SCHEMA_PARTS.part_b2d9666b2648219a0fcbbeee8ad0d4bc1a4a93eec707958013a83ec8640e314c,
     "description": COMMAND_SCHEMA_PARTS.part74,
     "parentId": COMMAND_SCHEMA_PARTS.part149,
     "asOfDate": COMMAND_SCHEMA_PARTS.part57

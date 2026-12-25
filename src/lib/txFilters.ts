@@ -1,3 +1,4 @@
+import { chosenKind } from '../areas/accounting/domain/accountKind';
 import type { AccountingPeriod, Transaction, TransactionLine, ChartAccount } from '../types';
 import { formatMoney } from './moneyFormat';
 import { convertMinorUnits, currencyDigits, minorUnitRate, roundConverted, UNNAMED_BOOKS_CURRENCY } from './currencyMinorUnits';
@@ -200,6 +201,7 @@ const NEVER_MONEY = new Set(['income', 'revenue', 'expense', 'cost_of_goods', 'c
  */
 export function isCashAccount(account?: ChartAccount): boolean {
   if (!account || NEVER_MONEY.has((account.type || '').toLowerCase())) return false;
+  if (chosenKind(account)) return holdsMoney(account);
   const category = (account.category || '').toLowerCase();
   const subType = (account.subtype || (account as ChartAccount & { subType?: string }).subType || '').toLowerCase();
   const name = (account.name || '').toLowerCase();

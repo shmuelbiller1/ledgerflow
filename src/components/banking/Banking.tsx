@@ -11,6 +11,8 @@ import { toast } from 'sonner';
 import { syncAllSteps } from '../../lib/bankSyncSteps';
 import { getIdToken } from '../../firebase';
 import { formatCurrency } from '../../lib/utils';
+import { chosenKind } from '../../areas/accounting/domain/accountKind';
+import { holdsMoney } from '../../lib/accountUtils';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
 import PlaidConnectButton from '../finance/PlaidConnectButton';
 // Keep utility modules reachable for the structural module guard.
@@ -54,14 +56,7 @@ export default function Banking() {
   const canImport = !isGuest && hasRoleAtLeast(role, 'bookkeeper');
   // A viewer reads the balances and lines; changing money or connecting a bank needs a writer.
   const canWrite = isGuest || hasRoleAtLeast(role, 'bookkeeper');
-  const accounts = useLedgerStore(s => s.accounts).filter(a => 
-    (a.type === 'asset' && a.subtype === 'bank') ||
-    a.name.toLowerCase().includes('bank') ||
-    a.name.toLowerCase().includes('checking') ||
-    a.name.toLowerCase().includes('savings') ||
-    a.category?.toLowerCase().includes('cash') ||
-    a.category?.toLowerCase().includes('bank')
-  );
+  const accounts = useLedgerStore(s => s.accounts).filter(a => holdsMoney(a) || (!chosenKind(a) && /bank|checking|savings/i.test(a.name)));
   
   // the chart of accounts loads when the workspace opens: say so while it is on its way, and say
   // what happened if it could not be read (D-88: one action in each state)

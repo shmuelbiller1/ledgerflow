@@ -1,5 +1,6 @@
 import type { ChartAccount, Transaction } from '../types';
 import { resolveAccountRole, tradeFirst } from './accountUtils';
+import { chosenKind } from '../areas/accounting/domain/accountKind';
 import { BILL_ACCRUAL_TYPE } from './billStock';
 
 /** The entry that puts a document (or a credit) on what customers owe or suppliers are owed, and the side it takes there. */
@@ -10,8 +11,8 @@ const ISSUED: Record<string, { control: 'ar' | 'ap'; sign: 1 | -1 }> = {
   'vendor-credit-issuance': { control: 'ap', sign: 1 },
 };
 const holds = {
-  ar: (a: ChartAccount) => a.type === 'asset' && (a.category === 'Receivables' || (a.name || '').toLowerCase().includes('receivable') || a.code === '1100' || resolveAccountRole(a) === 'ar'),
-  ap: (a: ChartAccount) => a.type === 'liability' && (a.category === 'Payables' || a.code === '2000' || resolveAccountRole(a) === 'ap'),
+  ar: (a: ChartAccount) => chosenKind(a) ? chosenKind(a) === 'receivable' : a.type === 'asset' && (a.category === 'Receivables' || (a.name || '').toLowerCase().includes('receivable') || a.code === '1100' || resolveAccountRole(a) === 'ar'),
+  ap: (a: ChartAccount) => chosenKind(a) ? chosenKind(a) === 'payable' : a.type === 'liability' && (a.category === 'Payables' || a.code === '2000' || resolveAccountRole(a) === 'ap'),
 };
 
 /**

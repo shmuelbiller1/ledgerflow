@@ -9,6 +9,7 @@
  * ("chase", "card", "cash"), or the account the payee's earlier entries all used; otherwise the plan asks. A
  * word that names a kind of account the books do not have ("card" with no card account) asks too.
  */
+import { chosenKind } from '../areas/accounting/domain/accountKind';
 import type { AutoRule, ChartAccount, DimensionNode, Transaction } from '../types';
 import { suggestFromRules } from './bankRules';
 import { evaluateCalibratedAutoPost } from './practiceAutomation';
@@ -150,6 +151,7 @@ export function planTypedEntry(input: {
 /** A credit card account: a liability the business pays with (it is where card spending is owed). */
 function isCardAccount(a: ChartAccount): boolean {
   if (String(a.type).toLowerCase() !== 'liability') return false;
+  if (chosenKind(a)) return chosenKind(a) === 'credit_card';
   const words = `${a.name} ${a.category ?? ''} ${a.subtype ?? ''}`.toLowerCase();
   return /credit[\s_-]*card|\bcard\b|\bvisa\b|\bamex\b|american express|mastercard/.test(words);
 }

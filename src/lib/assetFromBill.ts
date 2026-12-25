@@ -4,6 +4,7 @@
  * the asset register yet. Picking one fills the new asset's name, cost, purchase date and asset
  * account; the asset keeps which bill line it came from, so the line is not offered twice.
  */
+import { chosenKind } from '../areas/accounting/domain/accountKind';
 import { csvMoneyIn } from './csvExport';
 import type { Bill, ChartAccount, FixedAsset } from '../types';
 import { isCashAccount } from './txFilters';
@@ -28,6 +29,7 @@ const SKIPPED = new Set(['draft', 'void', 'rejected', 'cancelled']);
 
 export function isFixedAssetAccount(account: ChartAccount | undefined): boolean {
   if (!account || String(account.type).toLowerCase() !== 'asset' || isCashAccount(account)) return false;
+  if (chosenKind(account)) return ['fixed_asset', 'other_asset'].includes(chosenKind(account)!);
   return !NOT_FIXED.test(`${account.name} ${account.category || ''} ${account.subtype || ''}`);
 }
 

@@ -1,3 +1,4 @@
+import { chosenCashFlowSection } from '../../areas/accounting/domain/accountKind';
 import { calculateNetIncome, isPostable, isRevenueAccount, isExpenseAccount, lineAmount, isTransactionInDateRange } from "../../lib/txFilters";
 import { isUndepositedFundsAccount, openingDebitCents, resolveAccountRole } from "../../lib/accountUtils";
 import { byCodeUnit } from "../../lib/codeUnitOrder";
@@ -281,6 +282,9 @@ const FINANCING_LIABILITY = /long[- ]?term|loan|mortgage|note[s]? payable|bond|d
 export function cashFlowSection(acc: ChartAccount): 'operating' | 'investing' | 'financing' {
   const text = `${acc.category || ''} ${acc.subtype || ''} ${acc.name || ''}`.toLowerCase();
   if (acc.type === 'equity') return 'financing';
+  // what the person said the account is comes before the words in its name (CE-01)
+  const said = chosenCashFlowSection(acc);
+  if (said) return said;
   if (acc.type === 'liability' && FINANCING_LIABILITY.test(text)) return 'financing';
   if (acc.type === 'asset' && INVESTING_ASSET.test(text)) return 'investing';
   return 'operating';

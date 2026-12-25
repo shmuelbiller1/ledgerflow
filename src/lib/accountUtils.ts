@@ -1,4 +1,5 @@
 import { ChartAccount } from '../types';
+import { chosenKind, chosenRole } from '../areas/accounting/domain/accountKind';
 
 export type AccountRole = 'cash' | 'ar' | 'ap' | 'inventory' | 'revenue' | 'expense' | 'cogs' | 'equity' | 'liability' | 'asset' | 'fx_rounding' | 'unknown';
 
@@ -32,11 +33,11 @@ const ANOTHER_KIND = /\b(invest\w*|portfolio|debt|loans?|mortgage|cards?|cash|ba
 const usualNumber = (a: ChartAccount, code: string) => a.code === code && !ANOTHER_KIND.test(`${a.category || ''} ${a.name || ''}`);
 
 /** An account an invoice may go on when none was chosen: what customers owe. */
-export const isCustomersAccount = (a: ChartAccount): boolean => a.type === 'asset' && !isBetweenCompanies(a) && !isOwnersMoney(a)
+export const isCustomersAccount = (a: ChartAccount): boolean => chosenKind(a) ? chosenKind(a) === 'receivable' : a.type === 'asset' && !isBetweenCompanies(a) && !isOwnersMoney(a)
   && (a.category === 'Receivables' || (a.name || '').toLowerCase().includes('receivable') || usualNumber(a, '1100'));
 
 /** An account a bill may go on when none was chosen: what suppliers are owed. */
-export const isSuppliersAccount = (a: ChartAccount): boolean => a.type === 'liability' && !isBetweenCompanies(a)
+export const isSuppliersAccount = (a: ChartAccount): boolean => chosenKind(a) ? chosenKind(a) === 'payable' : a.type === 'liability' && !isBetweenCompanies(a)
   && (a.category === 'Payables' || resolveAccountRole(a) === 'ap' || usualNumber(a, '2000'));
 
 /** The accounts in the order of their numbers, so "the first one" is the same in every set of books with the same chart. */
@@ -56,6 +57,10 @@ export function resolveAccountRole(account: ChartAccount | undefined | null): Ac
   if (account.role === 'fx_rounding' || account.subtype === 'rounding' || category === 'rounding differences') {
     return 'fx_rounding';
   }
+
+  // what the person said the account is comes before every guess from its category or name (CE-01)
+  const said = chosenRole(account);
+  if (said && account.role !== 'intercompany') return said;
 
   // Handle COGS first (could be type: cost_of_goods or type: expense with category: cogs / direct costs)
   if (type === 'cost_of_goods' || category === 'cogs' || category === 'direct costs' || name.includes('cost of goods') || name.includes('cogs')) {
@@ -118,7 +123,8 @@ export function resolveAccountRole(account: ChartAccount | undefined | null): Ac
  */
 export function isUndepositedFundsAccount(account: ChartAccount | undefined | null): boolean {
   if (!account || (account.type || '').toLowerCase() !== 'asset') return false;
-  return (account.subtype || '').toLowerCase() === 'undeposited_funds' || /undeposited/i.test(account.name || '');
+  const kind = chosenKind(account);
+  return kind ? kind === 'undeposited_funds' : /undeposited/i.test(account.name || '');
 }
 
 /**
