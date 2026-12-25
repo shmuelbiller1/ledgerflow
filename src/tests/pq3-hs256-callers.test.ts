@@ -96,6 +96,7 @@ const PINNED_INDIRECT_HELPER_CALLER_TESTS = [
   'src/tests/aup10-14-api-reads.test.ts',
   'src/tests/aup19-audit-log-ids.test.ts',
   'src/tests/auth-sessions-945.test.ts',
+  'src/tests/automation-stop-postgres.test.ts',
   'src/tests/b6-receipt-follow-up.test.ts',
   'src/tests/b7-customer-effective-policy.test.tsx',
   // #1392: the same harness, for who may edit budgets on real PostgreSQL

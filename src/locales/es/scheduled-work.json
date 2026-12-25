@@ -50,5 +50,14 @@
   "rule.asksAgain": "Te pregunta de nuevo. Lo que ya está registrado se queda.",
   "rule.isOn": "Registra sin preguntar",
   "rule.waits": "Puede registrar sin preguntar, pero eso está desactivado para estos libros",
-  "rule.stopped": "Vuelve a preguntar: la regla cambió, o quien la aprobó ya no es propietario"
+  "rule.stopped": "Vuelve a preguntar: la regla cambió, o quien la aprobó ya no es propietario",
+  "stop.title": "Detener todo lo que trabaja solo",
+  "stop.isStopped": "Todo lo que trabaja solo está detenido",
+  "stop.what": "Entonces las aplicaciones conectadas solo pueden leer, no se puede conectar ninguna nueva, y nada se registra ni se prepara sin una persona, tampoco por Flo.",
+  "stop.goesOn": "Las facturas repetidas, los recordatorios y las nuevas líneas del banco siguen. Las claves API tienen su propia lista.",
+  "stop.since": "Detenido por {who} el {date}.",
+  "stop.start": "Detener todo",
+  "stop.end": "Dejar que siga",
+  "stop.done": "Detenido. Lo ya registrado se queda y lo que le espera sigue esperando.",
+  "stop.ended": "Lo que estaba activado vuelve a funcionar"
 }

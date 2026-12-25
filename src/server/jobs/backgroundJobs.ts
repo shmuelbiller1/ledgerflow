@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import type { Firestore, Transaction } from '../db/firestore';
 import { SecurityService } from '../../services/securityService';
+import { ALL_STOPPED } from '../../lib/scheduledWork';
 import { ANY_EMAIL, replaceEmails } from '../../lib/replaceEmails';
 
 /**
@@ -61,6 +62,10 @@ export class BackgroundJobConflict extends Error {
     this.name = 'BackgroundJobConflict';
   }
 }
+
+/** Work the nightly round started, not a person: it waits while the owner stopped automatic work. */
+export const NIGHT_KEY = 'scheduled:';
+export const startedByNight = (job: Pick<BackgroundJobRecord, 'idempotencyKey'>) => job.idempotencyKey.startsWith(NIGHT_KEY);
 
 export const DEFAULT_MAX_ATTEMPTS = 5;
 export const DEFAULT_LEASE_SECONDS = 120;
@@ -268,8 +273,10 @@ export async function claimBackgroundJobs(
       const conditions = [
         `(((status in ('queued', 'failed_retryable')) and next_run_at <= $1)
            or (status = 'running' and lease_expires_at <= $1 and attempt < max_attempts))`,
+        `not (starts_with(data->>'idempotencyKey', $2) and exists (select 1 from ${db.tableSource('workspaces')} books
+           where books.id = ${db.tableSource('backgroundJobs')}.workspace_id and books.data#>>$3 = 'true'))`,
       ];
-      const params: unknown[] = [nowIso];
+      const params: unknown[] = [nowIso, NIGHT_KEY, ['scheduledWorkflows', ALL_STOPPED, 'enabled']];
       if (input.kind) {
         params.push(input.kind);
         conditions.push(`kind = $${params.length}`);

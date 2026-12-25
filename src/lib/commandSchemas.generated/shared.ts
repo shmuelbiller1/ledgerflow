@@ -457,6 +457,11 @@ const schemaPart215 = {
   "when": "A rule id or group name is already in use.",
   "next": "Choose a different id or group name."
 } as const;
+const schemaPart_737ca63cd9e004f62cb80e51bec026cd70a47383373301eff84c7ea848fc6827 = {
+  "code": "PERSON_ONLY",
+  "when": "The call came from an API key.",
+  "next": "Sign in and change it in Settings → Schedule."
+} as const;
 const schemaPart216 = {
   "code": "NOT_FOUND",
   "when": "The group is not yours or does not exist.",
@@ -1426,6 +1431,7 @@ export const COMMAND_SCHEMA_PARTS = {
   part214: schemaPart214,
   part_416ca02cf972f86a73ddd14403ed7e4cd6871ada42aaeda8f137b00127e1a042: schemaPart_416ca02cf972f86a73ddd14403ed7e4cd6871ada42aaeda8f137b00127e1a042,
   part215: schemaPart215,
+  part_737ca63cd9e004f62cb80e51bec026cd70a47383373301eff84c7ea848fc6827: schemaPart_737ca63cd9e004f62cb80e51bec026cd70a47383373301eff84c7ea848fc6827,
   part216: schemaPart216,
   part217: schemaPart217,
   part218: schemaPart218,

@@ -8948,6 +8948,32 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
+      "id": "assistant-proposal-tool:src/server/services/agentOperations.ts:propose_workspace_automationstop#1",
+      "kind": "assistant-proposal-tool",
+      "operation": "propose_workspace_automationstop",
+      "source": "src/server/services/agentOperations.ts",
+      "fingerprint": "d55b856f08e6d2491c6c1b0c969bdae017a9ee952d2865da48e0aa12e2b77d33",
+      "policy": "assistant-proposal",
+      "details": {
+        "command": "workspace.automationstop",
+        "roles": [
+          "owner"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": true,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
       "id": "assistant-proposal-tool:src/server/services/agentOperations.ts:propose_workspace_branding#1",
       "kind": "assistant-proposal-tool",
       "operation": "propose_workspace_branding",
@@ -11538,6 +11564,31 @@
         "risk": "normal",
         "apiKeyScope": "write:rules",
         "peopleOnly": false,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "command:src/server/commands/automationStop.ts:workspace.automationstop#1",
+      "kind": "command",
+      "operation": "workspace.automationstop",
+      "source": "src/server/commands/automationStop.ts",
+      "fingerprint": "2d3a902185fda2db29832325c2073bae96504c21ac1b98a314a993fe96a254db",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": true,
         "apiKeyAllowed": false,
         "denyWorkspaceApiKey": false,
         "allowPlatformAdmin": false,

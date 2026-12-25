@@ -271,6 +271,7 @@ export const REGISTERED_COMMAND_NAMES: readonly string[] = [
   'workspace.savetemplate',
   'workspace.scheduledeletion',
   'workspace.scheduledwork',
+  'workspace.automationstop',
   'workspace.settings',
   'workspace.setupcomplete',
   'workspace.standardcosting',

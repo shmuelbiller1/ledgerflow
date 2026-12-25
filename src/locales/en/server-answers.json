@@ -3045,5 +3045,6 @@
   "agentRunsOfApps.notSaved": "This job is not saved yet: give its title and its steps",
   "agentRunsOfApps.savedMeanwhile": "This job was saved meanwhile, perhaps by another conversation of yours. Read where it stands now, then save again",
   "agentRunsOfApps.limit": "This connection already has {partnerRunsUnfinished} unfinished jobs. Finish or drop one first",
-  "agentOverview.nothingWithKey": "Nothing arrived with this key. Send the work again with the same key"
+  "agentOverview.nothingWithKey": "Nothing arrived with this key. Send the work again with the same key",
+  "agentGrant.automationStopped": "The owner stopped all assistants and automatic work in these books"
 }

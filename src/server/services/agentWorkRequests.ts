@@ -15,6 +15,7 @@ import { removeUnusedOAuthClients } from '../auth/agentOAuth';
 import { returnEndedHandoffs } from './agentHandoffReturn';
 import { questionsStatus } from './agentQuestions';
 import { tellUntoldWork, tellWaiting } from './agentWaiting';
+import { automationStopped } from '../../lib/scheduledWork';
 import { daysInMonth } from '../../lib/calendarDate';
 import {
   PARTNER_AUDIENCE, PARTNER_ISSUER, PARTNER_MAX_WORK_REQUESTS, PARTNER_PAGE_SIZE_DEFAULT, PARTNER_PAGE_SIZE_MAX, PARTNER_QUESTIONS_ID,
@@ -297,6 +298,8 @@ export async function runDuePartnerWorkRequests(db: Firestore, now = Date.now())
   for (const doc of dueGrants.docs) {
     const grant = doc.data() as AgentGrantRecord;
     const schedules = (grant.schedules ?? []).filter(schedule => schedule.enabled && schedule.nextRunAt <= nowIso);
+    // its turn is not used up: what is due runs once after the owner's stop ends
+    if (schedules.length && automationStopped((await db.collection('workspaces').doc(grant.workspaceId).get()).data())) continue;
     for (const schedule of schedules) {
       let claimed: { slot: string; record?: PartnerWorkRequestRecord } | null = null;
       await db.runTransaction(async tx => {
