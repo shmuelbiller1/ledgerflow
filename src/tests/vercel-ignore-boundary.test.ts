@@ -3,7 +3,6 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
-import zlib from 'node:zlib';
 import { describe, it } from 'node:test';
 import ignore from 'ignore';
 import ts from 'typescript';
@@ -117,9 +116,6 @@ describe('.vercelignore deployment context boundary', () => {
       'scripts/command-fragment-ids.json',
       // G-22: vite.config.ts imports it to write screen-text-coverage.json beside the app.
       'scripts/screen-text-coverage.ts',
-      // Unpacks the browser-only Hebrew screen columns before Vite reads them.
-      'scripts/locale-pack.mjs',
-      'src/locales/he-browser-columns.br',
       'src/server/commands/defaultRegistry.ts',
       'src/server/services/assistantToolDefinitions.ts',
       // The generator compiles this Markdown into the shipped assistant prompt.
@@ -202,83 +198,27 @@ describe('.vercelignore deployment context boundary', () => {
     assert.ok(visited.size > 1000, `Expected >1000 reachable build modules, found ${visited.size}`);
   });
 
-  it('ships every Spanish locale column and regenerates the packed Hebrew browser columns', () => {
+  it('ships every Spanish and Hebrew locale column as plain JSON', () => {
     const ig = loadVercelIgnore();
 
-    const spanishDir = path.join(ROOT, 'src', 'locales', 'es');
-    const spanishFiles = fs.readdirSync(spanishDir).filter(file => file.endsWith('.json'));
-    assert.ok(spanishFiles.length > 100, `Expected the Spanish screen columns on disk, found ${spanishFiles.length}`);
-    for (const file of spanishFiles) {
-      const rel = `src/locales/es/${file}`;
-      assert.equal(ig.ignores(rel), false, `Spanish menu column ${rel} must ship in the Vercel build`);
+    for (const language of ['es', 'he']) {
+      const localeDir = path.join(ROOT, 'src', 'locales', language);
+      const localeFiles = fs.readdirSync(localeDir).filter(file => file.endsWith('.json'));
+      assert.ok(localeFiles.length > 100, `Expected the ${language} screen columns on disk, found ${localeFiles.length}`);
+      for (const file of localeFiles) {
+        const rel = `src/locales/${language}/${file}`;
+        assert.equal(ig.ignores(rel), false, `Locale column ${rel} must ship in the Vercel build`);
+      }
     }
 
-    const archivePath = 'src/locales/he-browser-columns.br';
-    assert.equal(ig.ignores(archivePath), false, `${archivePath} must stay in the deployment context`);
-    assert.equal(ig.ignores('scripts/locale-pack.mjs'), false, 'scripts/locale-pack.mjs must stay in the deployment context');
-    const archive = JSON.parse(zlib.brotliDecompressSync(fs.readFileSync(path.join(ROOT, archivePath))).toString('utf8')) as {
-      version?: number;
-      files?: Record<string, string>;
-    };
-    assert.equal(archive.version, 1);
-    const packed = archive.files ?? {};
-
-    const ignoredHebrew = getTrackedFiles().filter(
-      file => /^src\/locales\/he\/[^/]+\.json$/.test(file) && ig.ignores(file),
+    const ignoredLocale = getTrackedFiles().filter(
+      file => /^src\/locales\/(?:es|he)\/[^/]+\.json$/.test(file) && ig.ignores(file),
     );
     assert.deepEqual(
-      ignoredHebrew.map(file => path.basename(file, '.json')).sort(),
-      Object.keys(packed).sort(),
-      'the Hebrew locale files kept out of the context must be exactly the ones packed in the archive',
+      ignoredLocale,
+      [],
+      'No Spanish or Hebrew locale column may be left out of the Vercel build',
     );
-    for (const [area, text] of Object.entries(packed)) {
-      const rel = `src/locales/he/${area}.json`;
-      assert.equal(
-        fs.readFileSync(path.join(ROOT, rel), 'utf8'),
-        text,
-        `${rel} differs from ${archivePath} — run node scripts/locale-pack.mjs --pack`,
-      );
-    }
-
-    const build = (JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')) as {
-      scripts: Record<string, string>;
-    }).scripts.build;
-    const unpackAt = build.indexOf('scripts/locale-pack.mjs');
-    assert.ok(unpackAt >= 0, 'npm run build must unpack the Hebrew columns before Vite reads them');
-    for (const consumer of ['vite build', 'scripts/build-server.mjs']) {
-      assert.ok(unpackAt < build.indexOf(consumer), `scripts/locale-pack.mjs must run before \`${consumer}\``);
-    }
-
-    const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'ledgerflow-locale-pack-'));
-    try {
-      for (const relative of ig.filter(getTrackedFiles())) {
-        const destination = path.join(directory, relative);
-        fs.mkdirSync(path.dirname(destination), { recursive: true });
-        fs.copyFileSync(path.join(ROOT, relative), destination);
-      }
-      for (const area of Object.keys(packed)) {
-        assert.equal(
-          fs.existsSync(path.join(directory, 'src/locales/he', `${area}.json`)),
-          false,
-          `${area} must be absent before the unpack`,
-        );
-      }
-      execFileSync(process.execPath, ['scripts/locale-pack.mjs'], {
-        cwd: directory,
-        env: { ...process.env, NODE_ENV: 'test' },
-        timeout: 30_000,
-        stdio: 'pipe',
-      });
-      for (const [area, text] of Object.entries(packed)) {
-        assert.equal(
-          fs.readFileSync(path.join(directory, 'src/locales/he', `${area}.json`), 'utf8'),
-          text,
-          `${area} must unpack identically from the filtered deployment context`,
-        );
-      }
-    } finally {
-      fs.rmSync(directory, { recursive: true, force: true });
-    }
   });
 
   it('regenerates every generated command artifact it leaves out of the context', () => {
@@ -595,11 +535,12 @@ describe('.vercelignore deployment context boundary', () => {
 
     // 9 Dec (#1277, owner sign-off): C-99's runtime code (~35 KB) took the context past 20 MiB with
     // nothing non-runtime left to cut (owner, 8 Dec: cut first, raise only when there is no good cut).
-    // Owner-approved internal safety ceiling (10 Dec), not a Vercel provider limit.
-    console.log(`Filtered deployment context: ${(keptBytes / 1048576).toFixed(2)} / 30 MiB`);
+    // Owner-approved internal safety ceiling (10 Dec; raised from 30 to 40 MiB on 25 Dec, because every menu language
+    // is about 2.6 MB of words), not a Vercel provider limit.
+    console.log(`Filtered deployment context: ${(keptBytes / 1048576).toFixed(2)} / 40 MiB`);
     assert.ok(
-      keptBytes < 30 * 1024 * 1024,
-      `Expected filtered Vercel context < 30 MiB, got ${(keptBytes / 1048576).toFixed(2)} MiB`,
+      keptBytes < 40 * 1024 * 1024,
+      `Expected filtered Vercel context < 40 MiB, got ${(keptBytes / 1048576).toFixed(2)} MiB`,
     );
   });
 
