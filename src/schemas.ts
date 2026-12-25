@@ -33,6 +33,7 @@ export const SplitAllocationSchema = /* @__PURE__ */ (() => z.object({
   dimensions: optionalMetadata,
   weight: z.number().min(0).max(1),
   amountCents: integer.min(0).max(Number.MAX_SAFE_INTEGER).optional(),
+  description: optionalNote,
   notes: optionalNote,
 }))();
 

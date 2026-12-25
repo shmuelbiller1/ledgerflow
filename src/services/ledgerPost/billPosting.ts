@@ -363,15 +363,29 @@ export async function postBillLedger(
       }
       rebuilt.push(line); // an ordinary Inventory split with no receipt behind it, as it was
     }
+    // BUG-05: each label's part of the difference stays with that label, or a branch's profit would miss it
+    const differences = new Map<string, { cents: number; dimensions: (typeof accrualLines)[number]['dimensions'] }>();
+    for (const [lines, sign] of [[accrualLines, 1], [rebuilt, -1]] as const) {
+      for (const line of lines) {
+        if (line.accountId !== inventoryAccount.id) continue;
+        const key = labelKey(line.dimensions);
+        const difference = differences.get(key) ?? { cents: 0, dimensions: line.dimensions };
+        difference.cents += sign * line.amountCents;
+        differences.set(key, difference);
+      }
+    }
     accrualLines.length = 0;
     accrualLines.push(...rebuilt);
-    if (plan.varianceCents !== 0) {
+    // without an account to post to, differences that cancel out stay out, as before
+    for (const { cents, dimensions } of varianceAccount ? differences.values() : []) {
+      if (cents === 0) continue;
       accrualLines.push({
         accountId: varianceAccount!.id,
         accountName: varianceAccount!.name,
-        amountCents: plan.varianceCents, // debit when the stock cost more than planned
+        amountCents: cents, // debit when the stock cost more than planned
         description: `Purchase price variance on Bill ${billNum} (stock received at standard)`,
-        exchangeRate: rate
+        exchangeRate: rate,
+        ...(dimensions ? { dimensions } : {}),
       });
     }
   }
