@@ -162,8 +162,7 @@ function WorkspaceCloseView({ workspaceId }: { workspaceId: string }) {
   const [agreed, setAgreed] = useState<{ source: object; agreements?: CloseAgreement[]; failed?: true }>();
   const [agreementsRetry, setAgreementsRetry] = useState(0);
   // a new object whenever something it was worked out from changes: an answer to an older one is not shown
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const agreementsSource = useMemo(() => ({}), [workspaceId, month, agreementsRetry, transactions, invoices, bills, creditNotes, vendorCredits]);
+  const agreementsSource = useMemo(() => [workspaceId, month, agreementsRetry, transactions, invoices, bills, creditNotes, vendorCredits], [workspaceId, month, agreementsRetry, transactions, invoices, bills, creditNotes, vendorCredits]);
   useEffect(() => {
     if (!workspaceId || isGuest || !dataReady) return;
     let live = true;

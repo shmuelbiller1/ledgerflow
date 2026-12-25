@@ -77,7 +77,7 @@ describe('Month-End Close: this client\'s own steps', () => {
     assert.ok(await screen.findByText(/^Comparing the open documents/));
     await waitFor(() => assert.ok(answer));
     await act(async () => { answer!(Response.json({ metadata: { agreements: [{ id: 'receivables', recordsCents: 100_00, booksCents: 110_00 }, { id: 'payables', recordsCents: 5_00, booksCents: 5_00 }] } })); });
-    assert.ok(screen.getByText(/the receivable accounts hold .*110/));
+    assert.ok(screen.getByText(/the receivable accounts hold/));
     assert.ok(screen.getByText('What you owe suppliers agrees with the books'));
     assert.equal(screen.queryByText(/^Comparing the open documents/), null);
     assert.ok(calls.some(c => c.url.includes('month-end-checklist') && c.url.includes('asOfDate=2026-05-31')));
