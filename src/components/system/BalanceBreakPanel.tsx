@@ -8,6 +8,7 @@ import { formatCurrency, getLocalDateISO } from '../../lib/utils';
 import { fillNodes } from '../../locales/fillNodes';
 import { useArea } from '../../locales/useArea';
 import { systemWords } from '../../locales/areas/system';
+import { LoadedEntriesOnlyNote } from '../common/LoadedEntriesOnlyNote';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 /**
@@ -38,6 +39,7 @@ export default function BalanceBreakPanel() {
         {t('balanceBreakPanel.sinceWhenDontBooksBalance')}
       </h2>
 
+      <LoadedEntriesOnlyNote testId="balance-break-loaded-only" what={t('balanceBreakPanel.thisCheck')} />
       {result.balanced ? (
         <p className="text-sm text-[var(--pos)] flex items-center gap-2">
           <CheckCircle2 size={16} aria-hidden="true" />
