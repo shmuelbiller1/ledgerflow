@@ -45,7 +45,7 @@ export function registerReportCacheInvalidator(invalidator: (workspaceId: string
   };
 }
 
-/** Drops the kept report answers of a workspace: after every domain event, and after a posting that sends none (a cost run). */
+/** Drops the kept report answers of a workspace: after every domain event, after every saved command (a restore sends no event), and after a posting that sends none (a cost run). */
 export function evictReportCaches(workspaceId: string): void {
   for (const invalidate of reportCacheInvalidators) {
     try {
