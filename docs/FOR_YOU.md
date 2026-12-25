@@ -15,6 +15,14 @@ removed from this list.
 Last updated: 2026-12-24 (free and tester access rewritten as six short questions).
 
 
+## 25 Dec — The button that stops everything that works by itself (#1780)
+
+It stops connected apps, Flo and all nightly recording and preparing at once. Repeating invoices and bills, reminders, new bank lines
+and API keys go on, because a person set each of them up on purpose and stopping them could leave a customer without an invoice.
+
+- [ ] Should the button stop any of those too? It can also be a tick box beside the button.
+  *Default: no, they go on, and the screen says so.*
+
 ## 25 Dec — Customers and suppliers in another currency: two choices (#1685)
 
 Both work today as the default says. If you answer yes, it becomes a choice for each business.
