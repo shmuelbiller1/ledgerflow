@@ -12401,7 +12401,7 @@
       "kind": "command",
       "operation": "workspace.dimensionaxes",
       "source": "src/server/commands/dimensions.ts",
-      "fingerprint": "2d2ce45aa67de00fae094056d7c18cad0cecd6643d878334633924fdb342951c",
+      "fingerprint": "e2a3c11ddb232c858c81c394bbe4e419a73b9fded577d81bb790c1a1e3edd125",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -12427,7 +12427,7 @@
       "kind": "command",
       "operation": "workspace.dimensionnode",
       "source": "src/server/commands/dimensions.ts",
-      "fingerprint": "2d2ce45aa67de00fae094056d7c18cad0cecd6643d878334633924fdb342951c",
+      "fingerprint": "e2a3c11ddb232c858c81c394bbe4e419a73b9fded577d81bb790c1a1e3edd125",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -12454,7 +12454,7 @@
       "kind": "command",
       "operation": "workspace.dimensionnodes",
       "source": "src/server/commands/dimensions.ts",
-      "fingerprint": "2d2ce45aa67de00fae094056d7c18cad0cecd6643d878334633924fdb342951c",
+      "fingerprint": "e2a3c11ddb232c858c81c394bbe4e419a73b9fded577d81bb790c1a1e3edd125",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -12481,7 +12481,7 @@
       "kind": "command",
       "operation": "workspace.dimensionnodesmigrate",
       "source": "src/server/commands/dimensions.ts",
-      "fingerprint": "2d2ce45aa67de00fae094056d7c18cad0cecd6643d878334633924fdb342951c",
+      "fingerprint": "e2a3c11ddb232c858c81c394bbe4e419a73b9fded577d81bb790c1a1e3edd125",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -33430,6 +33430,32 @@
       "source": "supabase/migrations/20261225020000_label_ids_any_case.sql",
       "operation": "private.lf_worlds_said",
       "fingerprint": "267c05423da10472e58792ce77f5fc9d9f3aee128383c19a25c2209f221c864f",
+      "policy": "sql-unreviewed",
+      "details": {
+        "securityDefiner": false,
+        "note": "Migration history only; later replacements, grants, RLS and applied deployment state need verification."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "sql-function-definition:supabase/migrations/20261225030000_converted_half_away_from_zero.sql:public.lf_enforce_balanced_ledger#1",
+      "kind": "sql-function-definition",
+      "source": "supabase/migrations/20261225030000_converted_half_away_from_zero.sql",
+      "operation": "public.lf_enforce_balanced_ledger",
+      "fingerprint": "e7a6fc64662b037bd14e753e8c007d8757fb62c156b491df09f0e1c943d95c24",
+      "policy": "sql-unreviewed",
+      "details": {
+        "securityDefiner": true,
+        "note": "Migration history only; later replacements, grants, RLS and applied deployment state need verification."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "sql-function-definition:supabase/migrations/20261225030000_converted_half_away_from_zero.sql:public.lf_extract_transaction_lines_in#1",
+      "kind": "sql-function-definition",
+      "source": "supabase/migrations/20261225030000_converted_half_away_from_zero.sql",
+      "operation": "public.lf_extract_transaction_lines_in",
+      "fingerprint": "bdb3bc7f65d9e2d60f8f56bd9ea540280e59f59e61cb5667d735d3ed321812f9",
       "policy": "sql-unreviewed",
       "details": {
         "securityDefiner": false,
