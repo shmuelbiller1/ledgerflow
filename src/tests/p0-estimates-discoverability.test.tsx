@@ -112,6 +112,15 @@ test('a converted estimate opens the draft invoice it became through the record 
   assert.equal(screen.queryByRole('button', { name: /Convert to invoice/ }), null);
 });
 
+test('an expired quote offers no Convert to invoice action', () => {
+  stubFetchWithBodies(200, []);
+  markComponentCollectionsLoaded('customers', 'estimates');
+  useLedgerStore.setState({ estimates: [estimate({ status: 'expired' })] });
+  render(<EstimatesView />);
+  assert.equal(screen.queryByRole('button', { name: /Convert to invoice/ }), null);
+  assert.match(document.body.textContent || '', /expired/i);
+});
+
 test('the conversion is one request that cannot fire twice: a single estimate.convert while it is in flight', async () => {
   markComponentCollectionsLoaded('customers', 'estimates', 'payments', 'invoices');
   useLedgerStore.setState({ estimates: [estimate()] });
