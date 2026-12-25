@@ -272,7 +272,7 @@ export function selectDraftUnitTests(ts, changes, files, readText, hasDatabase =
   const guards = [...new Set([
     ...guardTests(testFiles, readText, hasDatabase, true),
     ...testFiles.filter(file => helperDependents.has(file)),
-  ])].sort();
+  ])].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
   const own = changes.filter(({ status, path }) => status !== 'D' && isUnitTestPath(path)).map(({ path }) => path);
   const changedPaths = changes.filter(({ path }) => typeof path === 'string' && path).map(({ path }) => path);
   const gone = changes.filter(({ status }) => status === 'D').map(({ path }) => path);
@@ -282,7 +282,7 @@ export function selectDraftUnitTests(ts, changes, files, readText, hasDatabase =
     ...gone.flatMap(path => dataReaders(path, files, readText)).filter(isUnitTestPath),
   ];
   const reached = base.selection === 'some' ? base.tests : [];
-  const tests = [...new Set([...guards, ...reached, ...own, ...named])].sort();
+  const tests = [...new Set([...guards, ...reached, ...own, ...named])].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
   if (tests.length === 0) return { selection: 'none', tests: [], reason: 'no unit test reaches the change' };
   if (tests.length >= testFiles.length) return all('the changed area reaches the whole unit suite');
   const runtime = base.reason ? `; ${base.reason}` : '';
