@@ -37,6 +37,7 @@ const REPORT_GROUP: Record<string, GroupId> = {
   'gross-profit-by-customer': 'sales',
   'gross-margin-by-item-group': 'sales',
   'profitability-by': 'sales',
+  'work-in-progress': 'sales',
   'transactions-by-customer': 'sales',
   'customer-period-summary': 'sales',
   'customer-balance-summary': 'sales',

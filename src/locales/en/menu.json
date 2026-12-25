@@ -129,6 +129,7 @@
   "registry.stock-aging.label": "Stock Aging",
   "registry.slow-moving-stock.label": "Slow-moving Items",
   "registry.profitability-by.label": "Profitability by Customer, Item or Project",
+  "registry.work-in-progress.label": "Work in Progress by Project",
   "registry.commissions.label": "Sales Commission",
   "registry.backorders.label": "Backorders",
   "registry.form-856.label": "Withholding Report (Form 856)",
