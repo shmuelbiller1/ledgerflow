@@ -18,6 +18,8 @@ import { displayDimensionName } from '../../lib/dimensionUtils';
 import { uiLanguageNow } from '../../lib/i18n/uiLanguageNow';
 import { HighRiskDialog, StepPreviewDialog } from './SandboxStepDialogs';
 import { AccountantDesk } from './AccountantDesk';
+import { useDialog } from '../../hooks/useDialog';
+import RuleOffers from '../intelligence/RuleOffers';
 import SandboxStepEditor from './SandboxStepEditor';
 import SandboxManifestPanel from './SandboxManifestPanel';
 import type { ReviewManifestView } from '../../lib/reviewManifestContract';
@@ -675,7 +677,7 @@ function DraftReview() {
             )}
             <StepPager filter={filter} />
           </div>
-
+          <RuleOffers offers={shownReview?.ruleOffers} />
           {receipt && (
             <div className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-4 space-y-2" aria-label={t('Receipt')}>
               <h3 className={sectionTitleClass}>{t('Receipt')}</h3>

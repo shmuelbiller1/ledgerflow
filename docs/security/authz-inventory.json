@@ -2888,6 +2888,34 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
+      "id": "assistant-proposal-tool:src/server/services/agentOperations.ts:propose_assistant_makerule#1",
+      "kind": "assistant-proposal-tool",
+      "operation": "propose_assistant_makerule",
+      "source": "src/server/services/agentOperations.ts",
+      "fingerprint": "3e26782ed48b3b409de1f8c3e834e1c1c9adde3993f6ff6260b7ae27cd1daff1",
+      "policy": "assistant-proposal",
+      "details": {
+        "command": "assistant.makerule",
+        "roles": [
+          "owner",
+          "accountant",
+          "bookkeeper"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": true,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
       "id": "assistant-proposal-tool:src/server/services/agentOperations.ts:propose_assistant_setmemory#1",
       "kind": "assistant-proposal-tool",
       "operation": "propose_assistant_setmemory",
@@ -12175,6 +12203,33 @@
       "id": "command:src/server/commands/defaultRegistry.ts:assistant.forgetremembered#1",
       "kind": "command",
       "operation": "assistant.forgetremembered",
+      "source": "src/server/commands/defaultRegistry.ts",
+      "fingerprint": "babad02bc7035eac8d464a5892ef8ddb1e4988c7bd81b8e047dbd19ad1bd952e",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner",
+          "accountant",
+          "bookkeeper"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": true,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "command:src/server/commands/defaultRegistry.ts:assistant.makerule#1",
+      "kind": "command",
+      "operation": "assistant.makerule",
       "source": "src/server/commands/defaultRegistry.ts",
       "fingerprint": "babad02bc7035eac8d464a5892ef8ddb1e4988c7bd81b8e047dbd19ad1bd952e",
       "policy": "command-workspace",

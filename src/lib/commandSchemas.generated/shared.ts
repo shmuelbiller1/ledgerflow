@@ -138,6 +138,7 @@ const schemaPart109 = { "type": "string", "minLength": 1, "maxLength": 120 } as 
 const schemaPart110 = { "type": "string", "minLength": 1, "maxLength": 127 } as const;
 const schemaPart111 = { "type": "string", "minLength": 1, "maxLength": 160 } as const;
 const schemaPart112 = { "type": "string", "minLength": 1, "maxLength": 200 } as const;
+const schemaPart_0d8ce11aea10b4365a7d22bd69ffea91c88511d28da432a3ede4c88b39fd1179 = { "type": "string", "minLength": 1, "maxLength": 260 } as const;
 const schemaPart113 = { "type": "string", "minLength": 1, "maxLength": 400 } as const;
 const schemaPart114 = { "type": "string", "minLength": 1, "maxLength": 500 } as const;
 const schemaPart115 = { "type": "string", "minLength": 5, "maxLength": 500 } as const;
@@ -482,6 +483,11 @@ const schemaPart220 = {
   "code": "NOT_FOUND",
   "when": "The bank line is not in this workspace.",
   "next": "Sync the feed again or check the line id."
+} as const;
+const schemaPart_ace30080967998dde91be05709b6ce818a64f4f728b7c3f9e70d4a1040c120fe = {
+  "code": "ROLE_REQUIRED",
+  "when": "The caller cannot change these books.",
+  "next": "Ask an owner, accountant or bookkeeper."
 } as const;
 const schemaPart221 = {
   "code": "WORKSPACE_NOT_FOUND",
@@ -1296,6 +1302,7 @@ export const COMMAND_SCHEMA_PARTS = {
   part110: schemaPart110,
   part111: schemaPart111,
   part112: schemaPart112,
+  part_0d8ce11aea10b4365a7d22bd69ffea91c88511d28da432a3ede4c88b39fd1179: schemaPart_0d8ce11aea10b4365a7d22bd69ffea91c88511d28da432a3ede4c88b39fd1179,
   part113: schemaPart113,
   part114: schemaPart114,
   part115: schemaPart115,
@@ -1415,6 +1422,7 @@ export const COMMAND_SCHEMA_PARTS = {
   part219: schemaPart219,
   part_ffbc7fb02614aad9d06f701ff4a2e89ceee6cf6882d68b17f9d380981d6d6a8f: schemaPart_ffbc7fb02614aad9d06f701ff4a2e89ceee6cf6882d68b17f9d380981d6d6a8f,
   part220: schemaPart220,
+  part_ace30080967998dde91be05709b6ce818a64f4f728b7c3f9e70d4a1040c120fe: schemaPart_ace30080967998dde91be05709b6ce818a64f4f728b7c3f9e70d4a1040c120fe,
   part221: schemaPart221,
   part222: schemaPart222,
   part_c4602fd0234bcf78130a6329e6262ee11b46fb6a524de44192f44616e9f938af: schemaPart_c4602fd0234bcf78130a6329e6262ee11b46fb6a524de44192f44616e9f938af,

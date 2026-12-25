@@ -162,7 +162,7 @@ export function mcpToolsFor(context: AgentGrantContext): Tool[] {
     annotations: { readOnlyHint: true, openWorldHint: false },
   }, {
     name: 'ledgerflow_prepare',
-    description: 'Prepare 1 to 50 actions for the person. Nothing is recorded unless the owner turned on recording alone for this connection and the work is inside the owner’s limits; anything else waits as a draft for the person, so give them reviewUrl. If one step is refused, none is prepared. A step in a closed month is kept as a question for the owner (status closed_month, with the reason): do not send it again with another date unless they ask. Use the same idempotencyKey when you send the same work again.',
+    description: 'Prepare 1 to 50 actions for the person. Where a step carries `suggestions`, these books learned another choice from its people: tell the person, never treat it as permission. Nothing is recorded unless the owner turned on recording alone for this connection and the work is inside the owner’s limits; anything else waits as a draft for the person, so give them reviewUrl. If one step is refused, none is prepared. A step in a closed month is kept as a question for the owner (status closed_month, with the reason): do not send it again with another date unless they ask. Use the same idempotencyKey when you send the same work again.',
     inputSchema: toolSchema(partnerPrepareInput.extend({ idempotencyKey: z.string().min(8).max(120).optional() })),
     annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
   }, {

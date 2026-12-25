@@ -257,6 +257,8 @@ export interface PartnerDraftStep {
   /** `closed_month`: kept as a question for the owner, who alone can open the month; `reason` says which. */
   status: string;
   reason?: string;
+  /** What these books learned from the people who keep them, where this step chose something else. A suggestion, never a permission. */
+  suggestions?: Array<{ field: string; value: string; name: string; from: 'from your earlier choice' | 'from your rule'; cases: number }>;
 }
 
 /** The owner's switch for recording alone or through the app, with the amount above which LedgerFlow always asks and an optional day total. */
