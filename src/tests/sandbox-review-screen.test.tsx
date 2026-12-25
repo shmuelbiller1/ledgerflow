@@ -112,7 +112,7 @@ describe('Assistant drafts (SBX-1 review screen)', () => {
     const changed = document.querySelector('[aria-labelledby="sandbox-conflicts-title"]')!;
     await waitFor(() => assert.match(changed.textContent || '', /Accounts receivable/, 'an account is named, never shown by its id'));
     assert.equal(changed.querySelectorAll('[data-testid="sandbox-step"]').length, 2);
-    assert.doesNotMatch(changed.textContent || '', /the figures above/, 'each changed step stands there once');
+    assert.doesNotMatch(changed.textContent || '', /the figures below/, 'each changed step stands there once');
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'I read them: accept these 2' })); });
     assert.deepEqual(calls.find(c => c.url.endsWith('/accept'))?.body, { revision: 'rev-1', stepIds: [S2, S3], confirmRechecked: [S2, S3] });
   });

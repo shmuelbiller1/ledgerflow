@@ -187,7 +187,7 @@
   "Undo": "Undo",
   "Changed since review": "Changed since review",
   "The books moved under these steps, or the step could not be rebuilt on today's books. Each was re-run on the current books; accept it only after reading it again.": "The books moved under these steps, or the step could not be rebuilt on today's books. Each was re-run on the current books; accept it only after reading it again.",
-  "rebuilt; the figures above are the current ones": "rebuilt; the figures above are the current ones",
+  "rebuilt; the figures below are the current ones": "rebuilt; the figures below are the current ones",
   "The books with this applied": "The books with this applied",
   "The trial balance as of today, calculated by the same report as the Reports tab, with the draft's steps included. Nothing here is recorded until you accept.": "The trial balance as of today, calculated by the same report as the Reports tab, with the draft's steps included. Nothing here is recorded until you accept.",
   "Calculating…": "Calculating…",

@@ -658,7 +658,7 @@ function DraftReview() {
                     <h4 id="sandbox-conflicts-title" className="text-sm font-semibold text-[var(--warn)]">{t('Changed since review')}</h4>
                     <p className="text-xs text-[var(--muted)]">{t("The books moved under these steps, or the step could not be rebuilt on today's books. Each was re-run on the current books; accept it only after reading it again.")}</p>
                     <ul className="text-sm space-y-1">
-                      {conflicts.map(step => <li key={`conflict-${step.id}`}><span className="font-medium text-[var(--text)]">{step.position}. {step.preview.title}</span>{step.failureReason ? <span className="text-[var(--muted)]"> — {step.failureReason}</span> : <span className="text-[var(--muted)]"> — {t('rebuilt; the figures above are the current ones')}</span>}</li>)}
+                      {conflicts.map(step => <li key={`conflict-${step.id}`}><span className="font-medium text-[var(--text)]">{step.position}. {step.preview.title}</span>{step.failureReason ? <span className="text-[var(--muted)]"> — {step.failureReason}</span> : <span className="text-[var(--muted)]"> — {t('rebuilt; the figures below are the current ones')}</span>}</li>)}
                     </ul>
                   </div>
                 )}
@@ -740,7 +740,7 @@ function DraftReview() {
                     tableClassName="w-full text-sm"
                     rowClassName="border-t border-[var(--line)]"
                     columns={[
-                      { header: t('Account'), cell: row => <bdi>{[row.code, row.name].filter(Boolean).join(' ')}</bdi> },
+                      { header: t('Account'), headClassName: 'py-2 text-start font-semibold', className: 'py-1 text-start font-normal', cell: row => <bdi>{[row.code, row.name].filter(Boolean).join(' ')}</bdi> },
                       { header: t('Debit'), align: 'right', cell: row => formatCurrency(row.debit, currency) },
                       { header: t('Credit'), align: 'right', cell: row => formatCurrency(row.credit, currency) },
                     ]}

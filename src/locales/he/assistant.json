@@ -187,7 +187,7 @@
   "Undo": "ביטול",
   "Changed since review": "השתנה מאז הבדיקה",
   "The books moved under these steps, or the step could not be rebuilt on today's books. Each was re-run on the current books; accept it only after reading it again.": "הספרים השתנו תחת הצעדים האלה, או שלא ניתן היה לבנות את הצעד מחדש על הספרים של היום. כל צעד הורץ מחדש על הספרים הנוכחיים; אשרו אותו רק אחרי שתקראו אותו שוב.",
-  "rebuilt; the figures above are the current ones": "נבנה מחדש; המספרים למעלה הם העדכניים",
+  "rebuilt; the figures below are the current ones": "נבנה מחדש; המספרים למטה הם העדכניים",
   "The books with this applied": "הספרים עם השינוי",
   "The trial balance as of today, calculated by the same report as the Reports tab, with the draft's steps included. Nothing here is recorded until you accept.": "מאזן הבוחן נכון להיום, מחושב באותו דוח כמו בלשונית הדוחות, כולל צעדי הטיוטה. שום דבר כאן לא נרשם עד שתאשרו.",
   "Calculating…": "מחשב…",
