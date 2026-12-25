@@ -11885,6 +11885,9 @@
                   "out_of_scope"
                 ]
               },
+              "accountId": {
+                "type": "string"
+              },
               "returnedGoods": {
                 "maxItems": 500,
                 "type": "array",
@@ -12053,6 +12056,9 @@
                   "reverse_charge",
                   "out_of_scope"
                 ]
+              },
+              "accountId": {
+                "type": "string"
               },
               "returnedGoods": {
                 "maxItems": 500,

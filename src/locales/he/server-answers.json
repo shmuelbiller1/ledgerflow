@@ -683,6 +683,8 @@
   "periodLock.invalidWorkspaceid": "מזהה סביבת העבודה אינו תקין",
   "periodLock.invalidDate": "התאריך אינו תקין",
   "periodLock.invalidDocumentIdentifier": "מזהה המסמך אינו תקין",
+  "creditPosting.chooseCostAccount": "יש לבחור לזיכוי מספק חשבון הוצאה או עלות מכר מהספרים האלה",
+  "agentPartner.proposalOnAnotherAccount": "למסמך הזה כבר יש הצעה, עם חשבון אחר",
   "planCapacity.missingWorkspaceidParameter": "חסר מזהה סביבת עבודה",
   "planCapacity.paymentRequiredCustomApiTransactionQuota": "נדרש תשלום: הגעתם למכסת התנועות ב-API ({txCount}/{txCap})",
   "planCapacity.paymentRequiredPlanCompanyEntityLimit": "נדרש תשלום: הגעתם למגבלת החברות במנוי ({requestedEntities}/{entityCap}). אפשר לבדוק את המנוי בהגדרות ← חיוב ומנוי",

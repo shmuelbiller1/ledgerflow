@@ -28,7 +28,7 @@ export async function syncAllSteps(step: (bankIds?: string[]) => Promise<BankSyn
     // only the ones that have more: a bank that is done never keeps the next one waiting
     const answer = await step(listOf(more).map(bank => String((bank as { bankId?: unknown }).bankId)));
     total.success = Boolean(total.success || answer.success);
-    if (total.storedLines !== undefined) total.storedLines += answer.storedLines ?? 0;
+    if (answer.storedLines !== undefined) total.storedLines = (total.storedLines ?? 0) + answer.storedLines;
     for (const list of ['failed', 'busy', 'needsReconnect'] as const) total[list] = [...listOf(total[list]), ...listOf(answer[list])];
     more = answer.more;
     if (!answer.synced) break;
