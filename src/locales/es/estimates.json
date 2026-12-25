@@ -196,5 +196,9 @@
   "orderInvoiceDialog.allLeft": "Todo lo que queda ({amount})",
   "orderInvoiceDialog.amount": "Un importe",
   "orderInvoiceDialog.line2": "línea {position}",
-  "orderInvoiceDialog.percentageOrder2": "Un porcentaje del pedido"
+  "orderInvoiceDialog.percentageOrder2": "Un porcentaje del pedido",
+  "estimatesView.newCustomerName": "Nombre del nuevo cliente",
+  "estimatesView.notListTypeName": "Nuevo cliente: nombre e Intro",
+  "estimatesView.customerAdded": "Cliente \"{name}\" añadido",
+  "estimatesView.severalCustomersCalled": "Hay más de un cliente llamado \"{name}\" con distintas mayúsculas. Elija el cliente de la lista."
 }
