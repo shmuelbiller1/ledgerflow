@@ -306,6 +306,7 @@
   "taxLiabilityView.returnCouldNotBeFiled": "No se pudo presentar la declaración",
   "taxLiabilityView.taxReturnFiledConsiderClosing": "Declaración presentada. Considera cerrar el periodo para que no se pueda cambiar.",
   "taxReturnsByRegistrationView.unableReadFiledReturns": "No se pudieron leer las declaraciones presentadas.",
+  "taxReturnsByRegistrationView.notSplitByJurisdiction": "Sin repartir por jurisdicción",
   "threeWayMatchReviewView.awaitingBill": "Esperando factura de proveedor",
   "threeWayMatchReviewView.matched": "Cuadrado",
   "threeWayMatchReviewView.notReceived": "No recibido",
