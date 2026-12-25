@@ -2076,6 +2076,7 @@
   "recurringService.scheduleCustomer": "La programación no tiene cliente",
   "recurringService.estimateLines": "El presupuesto no tiene líneas",
   "recurringService.estimateAlreadyRepeatsSchedule": "El presupuesto {source} ya se repite en la programación {id}",
+  "recurringService.invoiceAlreadyRepeatsSchedule": "La factura {source} ya se repite en la programación {id}",
   "recurringService.periodClosed": "El periodo de {date} está cerrado",
   "recurringService.scheduleOwnerLongerHoldsWriterPermissions": "El propietario de la programación {uid} ya no tiene permisos de escritura en el espacio de trabajo {workspaceId}",
   "recurringService.postingBlockedStrictDimensionPolicyCorrect": "Contabilización bloqueada por la política estricta de la dimensión {dimensionName} ({kind}). Corrige las etiquetas de dimensión o desactiva enforceOnPost para este eje",

@@ -61,6 +61,7 @@ describe('several people at once', { skip: !process.env.LF_TEST_DATABASE_URL && 
     const entriesByHand = new Map<string, { date: string; amount: number }>();
     let refunded = 0, refundsAway = 0;
     const closed = new Map<string, Row[]>();
+    let opened = false;
     let pressed = 0, number = 0, month = 1, atOnce: Array<{ said: string; press: Promise<Told>; done?: (told: Told) => void }> = [];
 
     const dayIn = (m: number) => `2026-${String(m).padStart(2, '0')}-${String(upTo(28)).padStart(2, '0')}`;
@@ -201,7 +202,7 @@ describe('several people at once', { skip: !process.env.LF_TEST_DATABASE_URL && 
       reopen: () => {
         const last = [...closed.keys()].sort().at(-1);
         if (!last) return;
-        press(`opens ${last} again`, 'period.reopen', { month: last, reason: 'A bill came late' }, () => { for (const m of [...closed.keys()]) if (m >= last) closed.delete(m); month = Number(last.slice(5)); }, { who: 0 });
+        press(`opens ${last} again`, 'period.reopen', { month: last, reason: 'A bill came late' }, () => { opened = true; for (const m of [...closed.keys()]) if (m >= last) closed.delete(m); month = Number(last.slice(5)); }, { who: 0 });
         entry(`${last}-15`);
       },
     };
@@ -252,6 +253,14 @@ describe('several people at once', { skip: !process.env.LF_TEST_DATABASE_URL && 
       const moves = await c.rows('stockMoves');
       assert.equal(sum(moves.map(m => m.quantity)), units, `the stock history\n${story()}`);
       assert.equal(sum(moves.map(m => m.valueCents)), posted('1300'), `the stock history and the Inventory account\n${story()}`);
+      // answers may come in another order than the saves: a month closed at the moment an earlier one was opened again is open
+      // when the opening was saved last. The books say which; without an opening a closed month is closed.
+      const through = String((await app.db.collection('workspaces').doc(c.id).get()).data()?.lockDate ?? '').slice(0, 7);
+      for (const m of [...closed.keys()].filter(x => x > through)) {
+        assert.ok(opened, `${m} was closed and is open, and nobody opened it\n${story()}`);
+        closed.delete(m); month = Math.min(month, Number(m.slice(5)));
+      }
+      opened = false;
       for (const [m, then] of closed) {
         const now = entries.filter(t => String(t.date).slice(0, 7) <= m).map(t => ({ id: t.id, date: t.date, status: t.status, currency: t.currency, lines: t.lines })).sort((a, b) => a.id.localeCompare(b.id));
         if (!then.length) {

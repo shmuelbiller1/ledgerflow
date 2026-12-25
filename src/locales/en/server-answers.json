@@ -2076,6 +2076,7 @@
   "recurringService.scheduleCustomer": "The schedule has no customer",
   "recurringService.estimateLines": "The estimate has no lines",
   "recurringService.estimateAlreadyRepeatsSchedule": "Estimate {source} already repeats on schedule {id}",
+  "recurringService.invoiceAlreadyRepeatsSchedule": "Invoice {source} already repeats on schedule {id}",
   "recurringService.periodClosed": "The period of {date} is closed",
   "recurringService.scheduleOwnerLongerHoldsWriterPermissions": "Schedule owner {uid} no longer holds writer permissions in workspace {workspaceId}",
   "recurringService.postingBlockedStrictDimensionPolicyCorrect": "Posting blocked by strict {dimensionName} dimension policy ({kind}). Correct the dimension labels or turn off enforceOnPost for this axis",
