@@ -355,7 +355,7 @@ export async function recordLoanPayment(
 ): Promise<void> {
   if (guestSession()) {
     await localUpdate('loans', loan.id, {
-      payments: [...(Array.isArray(loan.payments) ? loan.payments : []), payment],
+      payments: [...(Array.isArray(loan.payments) ? loan.payments : []).filter(p => (p as { installment?: number }).installment !== payment.installment), payment],
       updatedAt: new Date().toISOString(),
     });
     return;

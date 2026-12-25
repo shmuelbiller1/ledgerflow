@@ -61,7 +61,7 @@ export async function recomputeDocumentTax(db: Firestore, input: TaxRecomputeInp
 
   for (const diff of differences) {
     const fallback = fallbackTaxAccounts(diff.kind, accounts, mappings);
-    const built = taxAdjustmentEntry(diff, date, { tax: fallback.tax, offset: fallback.offset });
+    const built = taxAdjustmentEntry(diff, date, { tax: fallback.tax, offset: fallback.offset }, baseCurrency);
     if (!built.entry) {
       result.failed.push({ documentId: diff.id, error: built.error || 'Could not build the adjustment' });
       continue;

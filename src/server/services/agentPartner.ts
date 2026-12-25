@@ -528,6 +528,7 @@ export async function proposePartnerBill(
           sourceRef, evidenceRef: evidence.id, evidenceId: evidence.id,
           evidenceDocumentId: canonicalDocumentId, evidenceContentHash: documentContentHash,
           evidenceSourceVersion: sourceVersion, ...(subdocument ? { evidenceSubdocumentId: subdocument } : {}),
+          ...(evidence.moreFiles?.length ? { evidenceMoreDocumentIds: evidence.moreFiles.map(file => file.canonicalDocumentId) } : {}),
           partnerGrantId: context.grant.id, partnerClientId: context.grant.clientId, partnerSourceVersion: evidence.sourceRef.version ?? null,
         },
       },

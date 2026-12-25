@@ -336,4 +336,78 @@ describe('Section H upgrade compatibility and D02 outside evidence identity', { 
     assert.equal((proposalC.json as { details?: { existingBillId?: string } }).details?.existingBillId, billId);
     assert.equal(((await db.collection('bills').doc(billId).get()).data() as Record<string, unknown>).amountCents, 3900);
   });
+
+  test('D02: several files of one bill are one bill, and a page may belong to two bills', async () => {
+    const { token } = await consent('pages-partner', '1.2.0'), other = await consent('pages-partner-b', '1.2.0');
+    const hash = (name: string) => crypto.createHash('sha256').update(name).digest('hex');
+    let asked = 0;
+    const send = (body: Record<string, unknown>, as = token) => api(base, 'POST', '/api/v1/agent/v1/evidence', as, {
+      source: 'partner-upload', vendorName: 'Two Page Paper', date: '2026-07-01', dueDate: '2026-07-31', currency: 'USD', ...body,
+    }, { 'Idempotency-Key': `pages-evidence-${++asked}` });
+    const first = { sourceRef: { externalId: 'scan-1', contentHash: hash('scan-1') }, invoiceNumber: 'P-1', amountCents: 8_000 };
+    const page = (name: string) => ({ externalId: name, contentHash: hash(name) }), pages = [page('scan-2')];
+
+    const sent = await send({ ...first, moreFiles: pages });
+    assert.equal(sent.status, 201, sent.text);
+    const evidenceId = String((sent.json as { evidenceId: string }).evidenceId);
+    // the second page as a bill of its own, the pages the other way round, and the page from another app: always the bill that is there
+    const pageAlone = await send({ ...first, sourceRef: page('scan-2') });
+    const turned = await send({ ...first, sourceRef: page('scan-3'), moreFiles: [page('scan-1')] });
+    const fromOther = await send({ ...first, sourceRef: { ...page('scan-2'), externalId: 'their-name' } }, other.token);
+    for (const again of [pageAlone, turned, fromOther]) {
+      assert.equal(again.status, 409, again.text);
+      assert.equal(errorCode(again), 'EVIDENCE_CONFLICT');
+    }
+    assert.equal((pageAlone.json as { details?: { existingEvidenceId?: string } }).details?.existingEvidenceId, evidenceId);
+    assert.ok(!fromOther.text.includes(evidenceId), 'another app is not told about this one');
+
+    // a page that came later joins the bill, once
+    const kept = async () => ((await db.collection('agentEvidence').doc(evidenceId).get()).data() as { moreFiles: Array<{ externalId: string; canonicalDocumentId: string }> }).moreFiles;
+    for (let i = 0; i < 2; i += 1) {
+      const later = await send({ ...first, moreFiles: [page('scan-2'), page('note-1')] });
+      assert.equal(later.status, 200, later.text);
+      assert.equal((later.json as { evidenceId: string }).evidenceId, evidenceId);
+    }
+    assert.deepEqual((await kept()).map(file => file.externalId), ['scan-2', 'note-1']);
+
+    // the delivery note was for two bills
+    const second = await send({ sourceRef: page('scan-9'), invoiceNumber: 'P-2', amountCents: 8_000, moreFiles: [page('note-1')] });
+    assert.equal(second.status, 201, second.text);
+
+    const propose = (id: string) => api(base, 'POST', '/api/v1/agent/v1/proposals/bill', token, { evidenceId: id, accountId: `${ws}_exp` }, { 'Idempotency-Key': `pages-proposal-${id}` });
+    const steps: Array<{ sandboxId: string; stepId: string }> = [];
+    for (const id of [evidenceId, String((second.json as { evidenceId: string }).evidenceId)]) {
+      const proposed = await propose(id);
+      assert.equal(proposed.status, 201, proposed.text);
+      steps.push(proposed.json as { sandboxId: string; stepId: string });
+    }
+    const tooLate = await send({ ...first, moreFiles: [page('scan-7')] });
+    assert.equal(tooLate.status, 409, tooLate.text);
+    assert.match(tooLate.text, /already prepared/);
+
+    const review = await api(base, 'GET', `/api/v1/workspaces/${ws}/sandboxes/${steps[0].sandboxId}`, ownerToken);
+    const accepted = await api(base, 'POST', `/api/v1/workspaces/${ws}/sandboxes/${steps[0].sandboxId}/accept`, ownerToken, { revision: (review.json as { revision: string }).revision, stepIds: steps.map(step => step.stepId) });
+    assert.equal(accepted.status, 200, accepted.text);
+    const bills = (await db.collection('bills').where('workspaceId', '==', ws).where('vendorName', '==', 'Two Page Paper').get()).docs.map(doc => doc.data() as Record<string, unknown>);
+    assert.deepEqual(bills.map(bill => bill.number).sort(), ['P-1', 'P-2']);
+    const [one, two] = ['P-1', 'P-2'].map(number => bills.find(bill => bill.number === number)!);
+    const more = (bill: Record<string, unknown>) => (bill.metadata as { evidenceMoreDocumentIds: string[] }).evidenceMoreDocumentIds;
+    assert.deepEqual(more(one), (await kept()).map(file => file.canonicalDocumentId));
+    assert.equal(more(one)[1], more(two)[0], 'the note is one document of both bills');
+
+    // both can be issued; a third bill made by hand from the second page cannot
+    const workspace = (await db.collection('workspaces').doc(ws).get()).data();
+    const issue = (bill: Record<string, unknown>) => db.runTransaction(tx => refuseSecondBillFromFile(db, tx, { ...bill, status: 'issued' }, workspace));
+    await issue(one);
+    await db.collection('bills').doc(String(one.id)).update({ status: 'issued' });
+    await issue(two);
+    const byHand = { id: `${ws}_by_hand`, workspaceId: ws, currency: 'USD', amountCents: 8_000, metadata: { evidenceDocumentId: more(one)[0] } };
+    await assert.rejects(issue(byHand), (err: unknown) => (err as { status?: number }).status === 409);
+    await assert.rejects(issue({ ...byHand, number: 'p-1', amountCents: 7_900 }), (err: unknown) => (err as { status?: number }).status === 409);
+    await issue({ ...byHand, number: 'P-3' });
+    // and the bill with the pages is refused when the one from a page was issued first
+    await db.collection('bills').doc(String(one.id)).update({ status: 'draft' });
+    await db.collection('bills').doc(byHand.id).set({ ...byHand, number: 'P-1', status: 'issued' });
+    await assert.rejects(issue(one), (err: unknown) => (err as { status?: number }).status === 409);
+  });
 });

@@ -8,7 +8,7 @@
 > Severity/owner/status corrections and duplicate merges: `docs/open-registry-overrides.json`, then re-run the script.
 > Every other file keeps its detail but only points here.
 
-Generated: 2026-12-25 · Rows scanned: 2885 · Open: 360 (source-stated P0–P2: 15, unrated: 326, backlog P3: 19) · Decided: 18 · Done: 996 · Duplicates merged: 418
+Generated: 2026-12-25 · Rows scanned: 2886 · Open: 360 (source-stated P0–P2: 15, unrated: 326, backlog P3: 19) · Decided: 18 · Done: 997 · Duplicates merged: 418
 
 ## How to read this
 
@@ -35,8 +35,8 @@ Generated: 2026-12-25 · Rows scanned: 2885 · Open: 360 (source-stated P0–P2:
 
 | Open bucket | Rows | What it means |
 |---|---|---|
-| Still open in its source | 144 | listed and unticked in the source file |
-| In progress | 105 | started, not finished ([~]) |
+| Still open in its source | 145 | listed and unticked in the source file |
+| In progress | 104 | started, not finished ([~]) |
 | Waiting for an owner | 37 | questions/decisions that need the owner first |
 | Needs re-verification | 5 | evidence may be stale — includes code-fingerprint drift |
 | Stopped / deferred | 69 | parked on purpose ([P]) |
@@ -72,10 +72,10 @@ Same-ID rows not yet reconciled (4 rows: BUG-02, N-12) — no mergeIds mapping n
 
 | Status | Open |
 |---|---|
-| in-progress | 105 |
+| in-progress | 104 |
 | needs-owner | 37 |
 | needs-verification | 5 |
-| open | 144 |
+| open | 145 |
 | parked | 69 |
 
 ## Code check — 1 open rows read against the code (0 still open · 0 fixed · 1 unclear)
@@ -142,7 +142,6 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-3213 | unrated | unassigned | in-progress | Accounting quality metrics: amount-verification failure rate, period and accounting-basis match rate, currency mismatch rate, entity-correction rate, draft acceptance/correction rate, paid-document and locked-period atte | GitHub #1456 | no code cited | GitHub #1456:0 · #1466 |
 | OPEN-3219 | unrated | unassigned | in-progress | Emergency access: reason category + ticket + justification, 5/15/30-minute expiry, fresh authentication + MFA, read-only, no exports, scoped to one workspace/resource, an alert on use, and a tamper-resistant audit record | GitHub #1456 | no code cited | GitHub #1456:0 · #1466 |
 | OPEN-3242 | unrated | unassigned | in-progress | C01 Extract typed readers from Express dispatch with amount, evidence, refusal and policy parity. — partly done in #1500 (6e9c530): one service runs all 15 read tools with the same limits. The outside apps use the same s | GitHub #1470 (C01) | no code cited | GitHub #1470:0 · source ID C01 · #1500, #1587 |
-| OPEN-3250 | unrated | unassigned | in-progress | D02 Introduce versioned source identity and provenance across Gmail, direct uploads and outside assistants. Support multiple documents per bill and multiple bills per document. — partly done in #1504 (5301a6e07): Gmail V | GitHub #1470 (D02) | no code cited | GitHub #1470:0 · source ID D02 · #1504, #1559 |
 | OPEN-3261 | unrated | unassigned | in-progress | D13 Schedule opt-in preparation with verified runtime cadence. Integrate recovery, outbox and redacted notifications. — partly done in #1504 (5301a6e07): the daily recovery and the notice. Since #1567 (998991eb7) an owne | GitHub #1470 (D13) | no code cited | GitHub #1470:0 · source ID D13 · #1504, #1567 |
 | OPEN-3262 | unrated | unassigned | in-progress | D14 Reserve and settle actual model usage once. Separate external tool consumption, storage and Flo costs. Honor current entitlements. — partly done in #1504 (5301a6e07): a run that calls no AI model uses no allowance. # | GitHub #1470 (D14) | no code cited | GitHub #1470:0 · source ID D14 · #1504, #1616 |
 | OPEN-3272 | unrated | unassigned | in-progress | E09 Maintain a tested compatibility matrix for additional clients and connectors. Offer file import where integration is unavailable. — partly done in #1523 (33213c5d1): the matrix is in `docs/AGENT_PROVIDER_MATRIX.md`,  | GitHub #1470 (E09) | no code cited | GitHub #1470:0 · source ID E09 · #1523, #1587 |
@@ -168,6 +167,7 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-3651 | unrated | unassigned | open | SF-14 [P2] A bill of 100.00 whose lines add up to 90.00 is recorded without a word, with the difference put on the lines. A connected app should be told the two numbers. Where: `bill.create` and `invoice.create`. From: # | GitHub #1620 (SF-14) | no code cited | GitHub #1620:0 · source ID SF-14 · #1725 |
 | OPEN-3653 | unrated | unassigned | open | SF-16 [P2] Invoicing a milestone makes the invoice first and marks the milestone in a second request. When only the second one fails, the milestone stays open, the dialog stays open without a word, and pressing Create ag | GitHub #1620 (SF-16) | no code cited | GitHub #1620:0 · source ID SF-16 |
 | OPEN-3662 | unrated | unassigned | open | SF-19 [P3] The same screen has two names on the way there: "Record a payment" opens "Receive Customer Payment"; "Recurring Items" opens "Recurring Transactions"; "Edit Transaction Details" opens "Edit Ledger Entry detail | GitHub #1620 (SF-19) | no code cited | GitHub #1620:0 · source ID SF-19 · #1747 |
+| OPEN-3663 | unrated | unassigned | open | SF-21 [P3] A document in another currency that was paid in several parts can show one smallest unit (a cent) more or less per extra part on the overview and in the packs than in the books, because a document does not say | GitHub #1620 (SF-21) | no code cited | GitHub #1620:0 · source ID SF-21 · #1778 |
 | OPEN-852 | unrated | AI #1 | in-progress | G-2 Guided first month (AI #6, this branch: truthful manually marked checklist, isolated by user/workspace; local-browser-only persistence) — a checklist for a new workspace's first month (bank, opening balances, first i | docs/COORDINATION.md (G-2) | no code cited | docs/COORDINATION.md:1028 · source ID G-2 |
 | OPEN-3638 | unrated | Owner | needs-owner | 24 Dec — US use tax: is stock bought to resell? (#1672) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:27 · #1672 |
 | OPEN-3631 | unrated | Owner | needs-owner | 24 Dec — Flo sets up a new business: two settings and four answers | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:35 |
@@ -1251,7 +1251,7 @@ Each group is one finding tracked in several files; the canonical row is the act
 
 …and 239 more groups (see `--json`).
 
-## Done (996) — kept for audit, not counted as open
+## Done (997) — kept for audit, not counted as open
 
 | ID | Sev | Owner | Title | Source | Evidence |
 |---|---|---|---|---|---|
@@ -1360,7 +1360,7 @@ Each group is one finding tracked in several files; the canonical row is the act
 | OPEN-072 | P2 | AI #4 | PR-025: `create` with an existing id bypasses the settled, applied, spread and lock guards (Medium) — fixed in #1094 | FINDINGS.md (PR-025) | FINDINGS.md:397 · source ID PR-025 · #1094 · documents.ts:181 · code file documents.ts not found — moved or deleted, verify by hand · also GitHub #1081:0 |
 | OPEN-073 | P2 | AI #4 | PR-026: deleting a chart account ignores posted entry lines (Medium) — fixed in #1094 | FINDINGS.md (PR-026) | FINDINGS.md:433 · source ID PR-026 · #1094 · chartAccounts.ts:291-298 · code file chartAccounts.ts not found — moved or deleted, verify by hand · also GitHub #1081:0 |
 | OPEN-074 | P2 | AI #4 | PR-029: batch update can detach a posted entry from its source document (Medium) — fixed in #1355 | FINDINGS.md (PR-029) | Merged #1355 (989a1e945), final CI 49397352642 green; main ledgerBatchUpdate.ts BATCH_FIELDS excludes metadata and batchWrites rechecks; real-PG tests preserve posting lineage and AR, reject forged metadata. #1322 BU1 OPEN-552, #1329 MA4 OPEN-033, #1081 PR-029 source alias OPEN-095; canonical OPEN-074. · code file ledgerBatchUpdate.ts not found — moved or deleted, verify by hand · also GitHub #1081:0 |
-| OPEN-075 | P2 | AI #4 | PR-038: the deep audit reads every `income` account as no revenue (Medium) — fixed in #1094 | FINDINGS.md (PR-038) | FINDINGS.md:682 · source ID PR-038 · #1094 · src/lib/txFilters.ts:402 · code check FAILED: src/lib/txFilters.ts:402 changed since 2026-12-14 — the cited code moved; re-verify (it may already be fixed) · also GitHub #1081:0 |
+| OPEN-075 | P2 | AI #4 | PR-038: the deep audit reads every `income` account as no revenue (Medium) — fixed in #1094 | FINDINGS.md (PR-038) | FINDINGS.md:682 · source ID PR-038 · #1094 · src/lib/txFilters.ts:402 · also GitHub #1081:0 |
 | OPEN-076 | P2 | AI #4 | PR-039: `journal.recategorize` skips the document-posting guard and the client's other limits (Medium) — fixed in #1094 | FINDINGS.md (PR-039) | FINDINGS.md:717 · source ID PR-039 · #1094 · src/server/services/recategorizeService.ts:49-100 · code check FAILED: src/server/services/recategorizeService.ts:49 changed since 2026-12-14 — the cited code moved; re-verify (it may already be fixed) · also GitHub #1081:0 |
 | OPEN-077 | P2 | AI #4 | PR-043: PDFs format every amount as two-decimal cents, whatever the currency (Medium) — fixed in #1094 | FINDINGS.md (PR-043) | FINDINGS.md:813 · source ID PR-043 · #1094 · src/server/services/pdfService.ts:177-180 · code check FAILED: src/server/services/pdfService.ts:177 changed since 2026-12-14 — the cited code moved; re-verify (it may already be fixed) · also GitHub #1081:0 |
 | OPEN-079 | P2 | AI #4 | PR-046: decimal-comma amounts are misread by ×100 or ÷100 in four money dialogs (Medium) — fixed in #1366 | FINDINGS.md (PR-046) | FINDINGS.md:889 · source ID PR-046 · #1366 · components/banking/CashMovementDialog.tsx:70,82 · code file components/banking/CashMovementDialog.tsx not found — moved or deleted, verify by hand · also GitHub #1081:0 |
@@ -1455,7 +1455,7 @@ Each group is one finding tracked in several files; the canonical row is the act
 | OPEN-3416 | P2 | unassigned | LB-21 [P2] A stocked item can still be switched to a service from its card while there is stock. Where: `inventoryItems.ts:76`. How it moved: found 10 Dec, half fixed in #1358, re-opened 16 Dec (#1322 IT1) → checked 22 D | GitHub #1513 (LB-21) | GitHub #1513:0 · source ID LB-21 · #1358, #1322, #1516 · GitHub #1513 closed |
 | OPEN-3417 | P2 | unassigned | LB-23 [P2] Merging accounts and renaming tags save in several separate steps, so a failure can leave them half done. Where: `accountMergeService.ts:58,160`, `tagService.ts:90`. How it moved: found 29 Nov, partly fixed, r | GitHub #1513 (LB-23) | GitHub #1513:0 · source ID LB-23 · #1081, #1516 · GitHub #1513 closed |
 | OPEN-3418 | P2 | unassigned | LB-24 [P2] The 1099 total uses the bill date when a payment date is missing, and matches suppliers by part of the name. Where: `compliance-1099.ts:82,95`. How it moved: found 29 Nov, partly fixed in #1094 (#1081 PR-049)  | GitHub #1513 (LB-24) | GitHub #1513:0 · source ID LB-24 · #1094, #1081, #1542 · GitHub #1513 closed |
-| … | | | 796 more done rows (see `--json`) | | |
+| … | | | 797 more done rows (see `--json`) | | |
 
 ## Frozen audit history (1093 rows across 85 files) — pinned to old code, not live truth
 
@@ -2568,16 +2568,16 @@ Snapshot statuses: 23 done · 12 in-progress · 1018 needs-verification · 38 op
 | docs/FOR_YOU.md | 34 |
 | docs/TODO_2.md | 16 |
 | GitHub #1333 | 14 |
-| GitHub #1470 | 12 |
+| GitHub #1470 | 11 |
 | GitHub #1067 | 10 |
 | docs/coordination/AI-4.md | 10 |
 | docs/coordination/AI-7.md | 9 |
 | GitHub #1335 | 8 |
 | docs/coordination/AI-6.md | 7 |
+| GitHub #1620 | 6 |
 | docs/coordination/AI-2.md | 6 |
 | GitHub #1319 | 5 |
 | GitHub #1477 | 5 |
-| GitHub #1620 | 5 |
 | GitHub #1423 | 4 |
 | GitHub #150 | 4 |
 | GitHub #1456 | 3 |
@@ -2597,4 +2597,4 @@ Snapshot statuses: 23 done · 12 in-progress · 1018 needs-verification · 38 op
 | docs/coordination/AI-9.md | 1 |
 
 Frozen audit history: every `.md` under `audit/` (recursively) — checkbox rows and status tables — is its own section at the bottom. It is pinned to old code, never counted as live open, and each row keeps the audit's own wording in its evidence.
-GitHub audit issues are cached in `docs/open-registry-github.json` - cache generated: 2026-12-25T12:06:11.499Z ; refresh: `node scripts/open-registry.mjs --refresh-gh`).
+GitHub audit issues are cached in `docs/open-registry-github.json` - cache generated: 2026-12-25T12:36:59.148Z ; refresh: `node scripts/open-registry.mjs --refresh-gh`).
