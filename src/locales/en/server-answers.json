@@ -684,6 +684,7 @@
   "periodLock.invalidDate": "Invalid date",
   "periodLock.invalidDocumentIdentifier": "Invalid document identifier",
   "dimensions.labelIdSmallLetters": "Write the id of a label in small letters: {capitals}",
+  "journalEdit.labelIsText": "A label holds the name of one value, as text",
   "planCapacity.missingWorkspaceidParameter": "Missing workspaceId parameter",
   "planCapacity.paymentRequiredCustomApiTransactionQuota": "Payment Required: Custom API transaction quota reached ({txCount}/{txCap})",
   "planCapacity.paymentRequiredPlanCompanyEntityLimit": "Payment Required: Plan company/entity limit reached ({requestedEntities}/{entityCap}). Review your plan in Settings → Billing & Plan",

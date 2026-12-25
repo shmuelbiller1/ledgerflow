@@ -79,6 +79,30 @@ describe('a label written with capitals', { skip: !process.env.LF_TEST_DATABASE_
     assert.ok(!Object.keys(kept.dimensions as Row).includes('World'));
   });
 
+  test('renaming a tag cannot move an entry into or out of a closed month either', { timeout: 60_000 }, async () => {
+    const add = async (date: string, tags: string[], description: string) => {
+      await c.run('journal.create', { transaction: { ...entry(date, { branch: 'north' }), description, tags } });
+      const row = (await c.rows('transactions')).find(t => t.description === description)!;
+      assert.deepEqual(row.tags, tags);
+      return row.id as string;
+    };
+    await app.db.collection('transactions').doc(await add('2026-02-12', ['errand', 'visit'], 'Tagged')).update({ date: '2026-01-12' });
+    const into = await c.refused('tag.change', { from: 'errand', to: 'world:W1' });
+    assert.equal(into.status, 409, JSON.stringify(into.body));
+    assert.match(JSON.stringify(into.body), /lock|closed/i);
+    await c.run('tag.change', { from: 'errand', to: 'journey' });
+    await app.db.collection('transactions').doc((await c.rows('transactions')).find(t => t.description === 'Tagged')!.id).update({ tags: ['world:W1'] });
+    for (const to of [null, 'world:W2']) assert.equal((await c.refused('tag.change', { from: 'world:W1', to })).status, 409);
+    await app.db.collection('transactions').doc((await c.rows('transactions')).find(t => t.description === 'Tagged')!.id).update({ date: '2026-02-12' });
+    await c.run('tag.change', { from: 'world:W1', to: 'world:W2' });
+  });
+
+  test('a label holds text only', { timeout: 60_000 }, async () => {
+    const { id } = (await c.rows('transactions')).find(t => t.description === 'Stays')!;
+    for (const partialUpdate of [{ 'dimensions.world.x': 'W2' }, { dimensions: { world: { x: 'W2' } } }, { 'dimensions.world': 5 }]) assert.equal((await c.refused('journal.edit', { id, partialUpdate })).status, 400, JSON.stringify(partialUpdate));
+    await c.run('journal.edit', { id, partialUpdate: { notes: 'seen' } });
+  });
+
   test('a backup that holds an old label with capitals can still be restored', { timeout: 60_000 }, async () => {
     const { exportWorkspaceBackup } = await import('../server/services/workspaceRestoreService');
     const old = app.db.collection('chartAccounts').doc(cost);

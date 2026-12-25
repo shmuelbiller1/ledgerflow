@@ -14242,7 +14242,7 @@
       "kind": "command",
       "operation": "journal.delete",
       "source": "src/server/commands/journalEdit.ts",
-      "fingerprint": "9386bb4226cb98116a59734aac4cd405f97f62e5d15a102fa6839657ac307e27",
+      "fingerprint": "af8e1f44006d89abae43897739f7272bf3d19430673019f5f1307a65e1440f14",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14269,7 +14269,7 @@
       "kind": "command",
       "operation": "journal.edit",
       "source": "src/server/commands/journalEdit.ts",
-      "fingerprint": "9386bb4226cb98116a59734aac4cd405f97f62e5d15a102fa6839657ac307e27",
+      "fingerprint": "af8e1f44006d89abae43897739f7272bf3d19430673019f5f1307a65e1440f14",
       "policy": "command-workspace",
       "details": {
         "roles": [
