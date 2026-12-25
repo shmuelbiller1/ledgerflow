@@ -69,7 +69,7 @@ describe('Against the database', { skip: !process.env.LF_TEST_DATABASE_URL && 'L
       seats: { used: 2, limit: 5 },
       storageMb: { used: 12, limit: 5000 },
       // SBX-2 Part 7: this month's assistant use against the growth plan's allowance
-      assistant: { month: new Date().toISOString().slice(0, 7), turns: 0, modelTurns: 0, inputTokens: 0, outputTokens: 0, costCents: 0, unpricedTurns: 0, limits: { modelTurns: null, costCents: 500 },
+      assistant: { month: new Date().toISOString().slice(0, 7), turns: 0, modelTurns: 0, inputTokens: 0, outputTokens: 0, costCents: 0, unpricedTurns: 0, failedToday: 0, limits: { modelTurns: null, costCents: 500 },
         credits: aiCreditBalance({ plan: 'growth' }, 0) },
     });
     assert.equal((await get('stranger')).status, 403);
