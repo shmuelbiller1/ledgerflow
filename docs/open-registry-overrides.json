@@ -937,6 +937,11 @@
     "GitHub #1671:BUG-36": {
       "status": "decided",
       "evidence": "Checked again 25 Dec in the code of main (and in the comments of GitHub #1671): fixed in #1587: a code sent with another address than the approved one is refused. A request without the address stays allowed: newer OAuth rules leave it out, and the PKCE proof protects the code."
+    },
+    "GitHub #1470:C01": {
+      "status": "decided",
+      "severity": "P3",
+      "evidence": "AI #1, 25 Dec: the shared layer runs all 15 read tools with one set of limits (#1500), and the outside apps use the same shared reports (#1587). Moving the last 33 handlers out of their Express routers changes nothing a person or an app can see, so it stays. The one real fault behind it, a report asked for as a file that never answered, is repaired in its own change."
     }
   },
   "mergeIds": {
