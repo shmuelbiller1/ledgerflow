@@ -17,7 +17,7 @@ export interface ValidationContext {
   user: { uid: string; admin?: boolean };
   wsData: import("../../lib/periodLock").PeriodLockSettings | undefined;
   db?: Firestore;
-  accountsMap?: Map<string, { workspaceId?: string; name?: string; currency?: string; category?: string; subtype?: string; role?: string } | undefined>;
+  accountsMap?: Map<string, { workspaceId?: string; name?: string; currency?: string; category?: string; subtype?: string; role?: string; type?: string } | undefined>;
 }
 
 export interface ValidationOptions {
@@ -158,9 +158,9 @@ export class TransactionValidator {
         if (!accMap) {
           const accRefs = accountIds.map(id => db.collection('chartAccounts').doc(id));
           const accSnaps = t ? await t.getAll(...accRefs) : await db.getAll(...accRefs);
-          accMap = new Map<string, { workspaceId?: string; name?: string; currency?: string; category?: string; subtype?: string; role?: string } | undefined>();
+          accMap = new Map<string, { workspaceId?: string; name?: string; currency?: string; category?: string; subtype?: string; role?: string; type?: string } | undefined>();
           for (const snap of accSnaps) {
-            accMap.set(snap.id, snap.data() as { workspaceId?: string; name?: string; currency?: string; category?: string; subtype?: string; role?: string } | undefined);
+            accMap.set(snap.id, snap.data() as { workspaceId?: string; name?: string; currency?: string; category?: string; subtype?: string; role?: string; type?: string } | undefined);
           }
         }
         for (const id of accountIds) {
@@ -169,7 +169,13 @@ export class TransactionValidator {
             throw new PostingInputError(`Account ${id} does not exist or does not belong to authorized workspace.`);
           }
         }
-        const cashLines = validatedTx.lines?.filter(line => isCashAccount(accMap.get(line.accountId) as never)) || [];
+        const cashLines = validatedTx.lines?.filter(line => {
+          const account = accMap.get(line.accountId);
+          if (!account || !isCashAccount(account as never)) return false;
+          // A liability named "Bank loan" is not a bank account: only asset accounts are cash for this guard.
+          const accountType = String(account.type || '').toLowerCase();
+          return !accountType || accountType === 'asset';
+        }) || [];
         if (cashLines.length >= 2) {
           const txCurrency = String(validatedTx.currency || homeCurrency || '').trim().toUpperCase();
           const otherCurrency = cashLines.find(line => {
