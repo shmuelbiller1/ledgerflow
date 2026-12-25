@@ -1,3 +1,4 @@
+import { backInDrawer } from './drawerDays';
 import { freeBankLinesOf } from './freedBankLines';
 import { inOneSaving } from '../db/oneSaving';
 import { BOOK_CURRENCY_MISSING, bookCurrencyFrom } from '../../lib/bookCurrency';
@@ -98,6 +99,7 @@ export async function voidPayment(db: Firestore, input: { workspaceId: string; u
       .filter(e => REVERSIBLE_TYPES.has(String(e.metadata?.type)) || (!e.metadata?.type && !e.metadata?.isReversal))
       .filter(e => !e.metadata?.isReversal && !e.metadata?.reversesTxId && !e.reversalEventId && !reversedIds.has(String(e.id)) && e.status !== 'void')
       .sort((a, b) => String(a.date).localeCompare(String(b.date)) || String(a.id).localeCompare(String(b.id)));
+    const back = await backInDrawer(db, tx, workspaceId, paymentId);
     const rows = ledgerReady ? await liveStoredRowsOfSource(db, tx, workspaceId, 'payment', paymentId) : [];
 
     const received = payment.direction === 'received';
@@ -131,7 +133,8 @@ export async function voidPayment(db: Firestore, input: { workspaceId: string; u
     const paymentWorlds = [payment, ...toReverse, ...paidDocuments].flatMap(source => worldValuesOfEntry(source as never, wsData as never));
     // every entry and settlement is undone on that day, or on its own when that is later: all of those days have to be open
     const daysOf = (day: string) => [...new Set([day, ...[...toReverse.map(e => e.date), ...rows.map(row => row.data.date)].map(own => laterOf(day, String(own || day).slice(0, 10)))])];
-    const date = input.date || (paymentDate && !daysOf(paymentDate).some(day => postingLock(day, wsData as never, uid, paymentWorlds)) ? paymentDate : today);
+    const firstDay = laterOf(paymentDate, back);
+    const date = input.date || (firstDay && !daysOf(firstDay).some(day => postingLock(day, wsData as never, uid, paymentWorlds)) ? firstDay : today);
     if (!DAY.test(date)) throw new PaymentApplyError(400, 'Date must be YYYY-MM-DD');
     if (paymentDate && date < paymentDate) throw new PaymentApplyError(409, `The void date ${date} is before the payment's date ${paymentDate}`);
     try {
