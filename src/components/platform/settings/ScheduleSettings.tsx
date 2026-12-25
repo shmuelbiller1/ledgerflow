@@ -5,6 +5,7 @@ import { describeSchedule, type ScheduledJobView, type ScheduleRecord } from '..
 import { SCHEDULED_WORK } from '../../../lib/scheduledWork';
 import { scheduledWork } from '../../../locales/areas/scheduled-work';
 import { useArea } from '../../../locales/useArea';
+import AutomationStopSetting from '../AutomationStopSetting';
 import RecordMatchesSetting from '../RecordMatchesSetting';
 import ScheduledWorkSetting from '../ScheduledWorkSetting';
 import { appHelpWords } from '../../../locales/areas/app-help';
@@ -129,6 +130,7 @@ export default function ScheduleSettings() {
         <ScheduledWorkSetting works={SCHEDULED_WORK} />
       </div>
       <RecordMatchesSetting />
+      <AutomationStopSetting />
     </section>
   );
 }

@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, type Locator, type Page, type TestInfo } from '@playwright/test';
+import { expect, test, type Locator, type Page, type TestInfo } from '@playwright/test';
 import { initGuest, runMatrix, setThemeAndLanguage, type Language, type Theme } from './phase9Matrix';
 import { installSmallSample } from './sampleFixture';
 import { settleAnimations } from '../support/a11yGate';
@@ -76,7 +76,14 @@ async function disabledContrastProblems(page: Page, scope: string): Promise<stri
   return failures.map(failure => `${failure.selector} ${failure.reason}`);
 }
 
-export async function runOverlayCase(page: Page, testInfo: TestInfo, overlay: OverlayCase): Promise<void> {
+/** One test per width: each has its own time limit, and a failure names the width it happened at. */
+export function overlayTests(title: string, overlay: OverlayCase): void {
+  for (const width of P41_WIDTHS) {
+    test(`${title} at ${width}`, async ({ page }, testInfo) => runOverlayCase(page, testInfo, overlay, width));
+  }
+}
+
+async function runOverlayCase(page: Page, testInfo: TestInfo, overlay: OverlayCase, onlyWidth: number): Promise<void> {
   if (overlay.useSmallSample) await installSmallSample(page);
   await initGuest(page, !overlay.useSmallSample);
   await page.setViewportSize({ width: 1280, height: 850 });
@@ -88,9 +95,9 @@ export async function runOverlayCase(page: Page, testInfo: TestInfo, overlay: Ov
   await settleAnimations(page, 200);
 
   const axeSelector = overlay.axeSelector ?? overlay.selector;
-  await runMatrix(page, testInfo, overlay.id, {
+  await runMatrix(page, testInfo, `${overlay.id}-${onlyWidth}`, {
     surface,
-    widths: P41_WIDTHS,
+    widths: [onlyWidth],
     prepareCell: async (cellPage, width, theme, language) => {
       if (!(await surface.isVisible().catch(() => false))) {
         await setThemeAndLanguage(cellPage, 'light', 'en');

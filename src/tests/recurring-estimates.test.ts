@@ -75,6 +75,16 @@ test('a recurring draft starts with none of its milestones invoiced (CC-04)', ()
   assert.deepEqual(draft.milestones?.map(m => m.label), ['Deposit', 'Rest']);
 });
 
+test('the milestones of a copy fall as long after its date as those of the first quote, and its order number is its own', () => {
+  const first = { ...estimate, customerReference: 'PO-77', milestones: [{ id: 'm1', label: 'Deposit', percent: 50, due: '2026-02-10' }, { id: 'm2', label: 'Rest', percent: 50 }] };
+  const { estimateTemplate } = recurringEstimateSchedule(first, 'monthly', '2026-02-01');
+  const draft = nextEstimateDraft(estimateTemplate, { id: 'e2', number: 'EST-2', date: '2026-02-28' });
+  assert.deepEqual(draft.milestones?.map(m => m.due), ['2026-03-10', undefined], '31 Jan to 10 Feb is 10 days');
+  assert.deepEqual(['customerReference', 'quotedOn'].filter(f => f in draft), []);
+  const { quotedOn: _quotedOn, ...older } = estimateTemplate;
+  assert.deepEqual(nextEstimateDraft({ ...older, customerReference: 'PO-77' } as never, { id: 'e3', number: 'EST-3', date: '2026-02-28' }).milestones?.map(m => m.due), [undefined, undefined], 'a schedule from before');
+});
+
 test('an old estimate starts repeating after today, not from its own date (CC-04)', () => {
   const schedule = recurringEstimateSchedule({ id: 'e1', customerId: 'c1', date: '2023-03-15' } as never, 'monthly', '2026-11-02');
   assert.equal(schedule.nextOccurrence, '2026-11-15');

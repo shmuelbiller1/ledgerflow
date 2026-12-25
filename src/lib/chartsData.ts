@@ -1,5 +1,6 @@
 import type { ChartAccount, Transaction } from '../types';
-import { isCashAccount, isExpenseAccount, isPostable, isRevenueAccount, lineAmount } from './txFilters';
+import { holdsMoney } from './accountUtils';
+import { isExpenseAccount, isPostable, isRevenueAccount, lineAmount } from './txFilters';
 
 /**
  * Numbers for the Charts screen (FinancialChartsDashboard), all in cents of the base currency.
@@ -59,7 +60,7 @@ export function computeChartsData(transactions: Transaction[], accounts: ChartAc
       for (const line of tx.lines || []) if (line.accountId) balance.set(line.accountId, (balance.get(line.accountId) || 0) + lineAmount(line, tx, homeCurrency));
     }
   }
-  const cashAccounts = accounts.filter(a => isCashAccount(a));
+  const cashAccounts = accounts.filter(holdsMoney);
   const totalCashCents = cashAccounts.reduce((sum, a) => sum + (balance.get(a.id) || 0), 0);
   const cash = cashAccounts
     .map(a => ({ id: a.id, name: a.name, cents: balance.get(a.id) || 0 }))

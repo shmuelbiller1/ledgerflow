@@ -90,6 +90,22 @@ describe('the text table on disk', () => {
     assert.ok(table.rows.length >= 10);
   });
 
+  test('SF-19: each screen uses the same name on its menu item and title in every language', () => {
+    for (const language of LANGUAGES) {
+      const sales = readAreaFile(root, language, 'sales');
+      const answers = readAreaFile(root, language, 'server-answers');
+      const menu = readAreaFile(root, language, 'menu');
+      const ledger = readAreaFile(root, language, 'ledger');
+      const transactions = readAreaFile(root, language, 'transactions');
+      assert.equal(sales['receivePaymentModal.receiveCustomerPayment'], answers['documents.recordPayment'],
+        `${language}: payment dialog title must match the "Record a payment" menu item`);
+      assert.equal(menu['registry.recurring.label'], ledger['recurringTransactionsView.recurringTransactions'],
+        `${language}: recurring menu item must match the screen title`);
+      assert.equal(transactions['transactionEditModalView.editLedgerEntryDetails'], transactions['transactionRow.editTransactionDetails'],
+        `${language}: edit dialog title must match the row button`);
+    }
+  });
+
   test('English has no blank row, and every other column keeps English’s places', () => {
     const table = readTable(root);
     // Rows whose places differ today, each with the reason. I18N-2 moved ~4,800 sentences out of the

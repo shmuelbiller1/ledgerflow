@@ -41,7 +41,7 @@ const NEVER_AREAS = ['account', 'apikey', 'security', 'user', 'groups', 'invite'
  * must not be able to plant instructions in it).
  */
 const NEVER_COMMANDS = [
-  'workspace.addmember', 'workspace.removemember', 'workspace.invite', 'workspace.revokeinvite', 'workspace.updaterole', 'workspace.budgeteditors', 'autorule.recordalone', 'workspace.scheduledwork',
+  'workspace.addmember', 'workspace.removemember', 'workspace.invite', 'workspace.revokeinvite', 'workspace.updaterole', 'workspace.budgeteditors', 'autorule.recordalone', 'workspace.scheduledwork', 'workspace.automationstop',
   'workspace.apicreate', 'workspace.correctcurrency', 'workspace.movecurrency', 'workspace.reopenmoved', 'workspace.create', 'workspace.scheduledeletion', 'workspace.canceldeletion', 'workspace.restorebackup',
   'workspace.retention', 'journal.intercompany', 'period.unlock', 'period.relock', 'transaction.reset', 'billing.recordcompute',
   'integration.stripeconnectstart', 'integration.stripeconnectrefresh', 'integration.stripeaccounts', 'portal.linkcreate', 'portal.linkrevoke',

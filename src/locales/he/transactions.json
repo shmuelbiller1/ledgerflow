@@ -138,7 +138,7 @@
   "transactionEditModalView.customProjectCode": "קוד פרויקט מותאם",
   "transactionEditModalView.description": "תיאור",
   "transactionEditModalView.document": "מסמך",
-  "transactionEditModalView.editLedgerEntryDetails": "עריכת פרטי הרישום בספרים",
+  "transactionEditModalView.editLedgerEntryDetails": "עריכת פרטי התנועה",
   "transactionEditModalView.eGAmazonWebServices": "למשל Amazon Web Services",
   "transactionEditModalView.eGAwsProductionVirtual": "למשל שרתים וירטואליים של AWS",
   "transactionEditModalView.eGPrjMetrics": "למשל PRJ-METRICS",

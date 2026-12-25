@@ -314,3 +314,51 @@ test('guest document commands preserve draft create, partial update and delete f
   }
   assert.equal(guestRows('transactions').length, before, 'draft CRUD never posts journal entries');
 });
+
+// The sample company converts a milestone part through its own transport: the milestone is checked before the
+// draft invoice, marked with it, and a bad milestone or percentage leaves no invoice behind.
+test('guest estimate.convert marks the chosen milestone with the draft and refuses an open milestone that does not match the part', async () => {
+  sample();
+  const { guestCommandTransport } = await import('../services/commandTransportService');
+  const ctx = { workspaceId: 'guest', actorUid: 'owner-sample', sampleSession: guestSession() };
+  const estimateId = 'guest-milestone-estimate';
+  const currency = useLedgerStore.getState().baseCurrency;
+  writeGuestBatch([{
+    op: 'set', table: 'estimates', id: estimateId,
+    data: {
+      id: estimateId, workspaceId: 'guest', uid: 'owner-sample', number: 'EST-M1', customerId: 'guest-customer',
+      customerName: 'Sample customer', date: '2026-12-01', status: 'accepted', orderedAt: '2026-12-01T10:00:00.000Z',
+      amountCents: 100_000, currency,
+      milestones: [
+        { id: 'm1', label: 'Signing', percent: 30 },
+        { id: 'm2', label: 'The rest', percent: 70 },
+      ],
+    },
+  }], guestSession()!);
+  const draft = (id: string, amountCents: number) => ({
+    id, workspaceId: 'guest', uid: 'owner-sample', date: '2026-12-31', number: 'INV-' + id.toUpperCase(),
+    status: 'draft', amountCents, currency, metadata: { convertedFromEstimateId: estimateId, convertedFromEstimateNumber: 'EST-M1' },
+  });
+  const convert = (milestoneId: string, partCents: number | undefined, invoiceId: string) => guestCommandTransport.execute('estimate.convert', {
+    id: estimateId, invoice: draft(invoiceId, partCents ?? 30_000), ...(partCents === undefined ? {} : { partCents }), milestoneId,
+  }, ctx);
+
+  const before = guestRows('transactions').length;
+  await convert('m1', 30_000, 'guest-invoice-m1');
+  const estimate = guestRows('estimates').find(row => row.id === estimateId)!.data as { status?: string; milestones: Array<{ id: string; invoicedAt?: string }> };
+  assert.equal(estimate.status, 'accepted', 'a part that leaves 70% open does not convert the order');
+  assert.ok(estimate.milestones.find(m => m.id === 'm1')?.invoicedAt, 'the chosen milestone is marked with the draft');
+  assert.equal(estimate.milestones.find(m => m.id === 'm2')?.invoicedAt, undefined, 'the other milestone stays open');
+  assert.ok(guestRows('invoices').some(row => row.id === 'guest-invoice-m1'), 'the draft invoice is saved in the sample company');
+  assert.equal(guestRows('transactions').length, before, 'a draft invoice posts no journal entries');
+
+  await assert.rejects(convert('m1', 30_000, 'guest-invoice-again'), /already invoiced/);
+  await assert.rejects(convert('m-ghost', 30_000, 'guest-invoice-missing'), /does not have that milestone/);
+  await assert.rejects(convert('m2', 75_000, 'guest-invoice-wrong'), /percentage of the order/);
+  await assert.rejects(convert('m2', undefined, 'guest-invoice-nopart'), /part cents/);
+  await assert.rejects(guestCommandTransport.execute('estimate.convert', {
+    id: 'missing-estimate', invoice: draft('guest-invoice-missing-estimate', 30_000), partCents: 30_000, milestoneId: 'm1',
+  }, ctx), /not in the selected workspace/);
+  assert.equal(guestRows('invoices').filter(row => String(row.id).startsWith('guest-invoice-')).length, 1,
+    'none of the refused requests saved another invoice');
+});

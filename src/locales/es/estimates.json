@@ -179,6 +179,7 @@
   "orderInvoiceDialog.howManyInvoiceNow": "Cuántas facturar ahora",
   "orderInvoiceDialog.howManyInvoiceNow2": "Cuántas unidades de {description} facturar ahora",
   "orderInvoiceDialog.howMuchInvoiceNow": "Cuánto facturar ahora",
+  "orderInvoiceDialog.invoiceFailed": "No se creó la factura. Inténtalo de nuevo.",
   "orderInvoiceDialog.invoiceOrder": "Facturar el pedido {number}",
   "orderInvoiceDialog.left": "quedan {amount}",
   "orderInvoiceDialog.left2": "Restante",

@@ -81,3 +81,10 @@ export function changedClosedMonth(workspace: DocumentData, now: Books, inBackup
   const months = [...new Set([...a.keys(), ...b.keys()])].filter(key => (a.get(key) || 0) !== (b.get(key) || 0)).map(key => (JSON.parse(key) as [string])[0]);
   return months.sort(byCodeUnit)[0] ?? null;
 }
+
+/** When a backup was last put back over these books, from their history. A deleted workspace that was brought back has the same word there, and no file. */
+export async function lastRestoreAt(db: Firestore, workspaceId: string): Promise<string | null> {
+  const found = await db.collection('auditLogs').where('workspaceId', '==', workspaceId).where('action', '==', 'WORKSPACE_RESTORED').get();
+  return found.docs.map(doc => doc.data()).filter(row => (row.details as { counts?: unknown } | undefined)?.counts !== undefined)
+    .reduce<string | null>((latest, row) => (String(row.timestamp) > (latest ?? '') ? String(row.timestamp) : latest), null);
+}

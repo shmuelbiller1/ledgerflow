@@ -9,7 +9,7 @@
  */
 import type { Estimate, RecurringTransaction } from '../types';
 import { calculateNextOccurrence } from './recurringEngine';
-import { getLocalDateISO } from './calendarDate';
+import { addDaysYMD, dayNumber, getLocalDateISO } from './calendarDate';
 import { booksWords } from '../locales/areas/books-words';
 
 const DAY_MS = 86_400_000;
@@ -47,7 +47,7 @@ export function recurringEstimateSchedule(estimate: Partial<Estimate>, frequency
   const validityDays = estimateValidityDays(estimate);
   const { id: _id, number: _number, status: _status, date: _date, expiryDate: _expiry,
     signToken: _token, signTokenBy: _tokenBy, signTokenAt: _tokenAt,
-    signature: _signature, convertedInvoiceId: _converted, orderedAt: _orderedAt, orderedBy: _orderedBy,
+    signature: _signature, convertedInvoiceId: _converted, orderedAt: _orderedAt, orderedBy: _orderedBy, customerReference: _reference,
     createdAt: _created, updatedAt: _updated, ...estimateTemplate } = estimate as Estimate & { signToken?: unknown; signTokenBy?: unknown; signTokenAt?: unknown };
   return {
     description: `Recurring estimate: ${estimate.customerName || 'Customer'}`,
@@ -60,7 +60,8 @@ export function recurringEstimateSchedule(estimate: Partial<Estimate>, frequency
     status: 'active',
     type: 'estimate' as const,
     payee: estimate.customerName || '',
-    estimateTemplate: { ...estimateTemplate, validityDays },
+    // the date it was quoted on, so each copy's milestones fall as long after its own date
+    estimateTemplate: { ...estimateTemplate, validityDays, quotedOn: start },
   };
 }
 
@@ -106,9 +107,12 @@ export function nextEstimateDraft(
   const validityDays = (estimate as { validityDays?: number }).validityDays || estimateValidityDays(estimate);
   const date = String(copy.date).slice(0, 10);
   const expiry = new Date(Date.parse(`${date}T00:00:00Z`) + validityDays * DAY_MS).toISOString().slice(0, 10);
-  const { signToken: _token, signTokenBy: _tokenBy, signTokenAt: _tokenAt, ...safeEstimate } = estimate as Partial<Estimate> & {
-    signToken?: unknown; signTokenBy?: unknown; signTokenAt?: unknown;
+  // the customer's own order number was for the order it was given for
+  const { signToken: _token, signTokenBy: _tokenBy, signTokenAt: _tokenAt, customerReference: _reference, quotedOn, ...safeEstimate } = estimate as Partial<Estimate> & {
+    signToken?: unknown; signTokenBy?: unknown; signTokenAt?: unknown; quotedOn?: string;
   };
+  // a schedule from before that was kept does not say when its milestones were meant: they get no date, not a past one
+  const dueOf = (due: string | undefined) => (due && quotedOn ? { due: addDaysYMD(date, dayNumber(due) - dayNumber(quotedOn)) } : {});
   return {
     ...safeEstimate,
     id: copy.id,
@@ -117,7 +121,7 @@ export function nextEstimateDraft(
     expiryDate: expiry,
     status: 'draft',
     // each copy bills its own milestones: none is invoiced yet
-    ...(Array.isArray(estimate.milestones) ? { milestones: estimate.milestones.map(({ invoicedAt: _done, ...m }) => m) } : {}),
+    ...(Array.isArray(estimate.milestones) ? { milestones: estimate.milestones.map(({ invoicedAt: _done, due, ...m }) => ({ ...m, ...dueOf(due) })) } : {}),
     signature: undefined,
     convertedInvoiceId: undefined,
     orderedAt: undefined,

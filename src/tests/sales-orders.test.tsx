@@ -41,6 +41,36 @@ describe('The rules', () => {
     assert.notEqual(orderPartSelectionKey({ mode: 'quantities', quantities: [1, 0] }), orderPartSelectionKey({ mode: 'quantities', quantities: [0, 1] }));
   });
 
+  test('percentages that make 100 bill the whole order, whatever each one was rounded to', () => {
+    const billed = (total: number, percents: number[]) => {
+      const est = order({ amountCents: total, lines: [{ description: 'Work', quantity: 1, unitPriceCents: total, amountCents: total }] });
+      const made: Invoice[] = [];
+      for (const percent of percents) {
+        const progress = orderProgress(est, made), part = { mode: 'percent', percent } as const;
+        assert.equal(partProblem(part, progress, est), null, `${percent}% of ${total}`);
+        made.push(invoice(`i${made.length}`, partCents(part, progress, est)));
+      }
+      return made.map(i => i.amountCents);
+    };
+    // 30.015 and 40.02 and 30.015: rounded by themselves they are a cent too much
+    assert.deepEqual(billed(10_005, [30, 40, 30]), [3_002, 4_002, 3_001]);
+    // four times 25.0025: rounded by themselves they leave a cent open
+    assert.deepEqual(billed(10_001, [25, 25, 25, 25]), [2_500, 2_500, 2_500, 2_501]);
+    // a share that is really smaller than what is left stays that share
+    assert.deepEqual(billed(100_000, [50, 40]), [50_000, 40_000]);
+  });
+
+  test('a small part never puts a line below nothing', () => {
+    const amounts = [1405, 2367, 761, 416, 356];
+    const est = order({ amountCents: 5305, lines: amounts.map((amountCents, i) => ({ description: `L${i}`, quantity: 1, unitPriceCents: amountCents, amountCents })) });
+    const first = { ...orderPartInvoice(est, orderProgress(est, []), 1, 'x', { mode: 'amount', cents: 1 }), id: 'a' } as Invoice;
+    const second = { ...orderPartInvoice(est, orderProgress(est, [first]), 1, 'x', { mode: 'amount', cents: 1 }), id: 'b' } as Invoice;
+    const rest = orderPartInvoice(est, orderProgress(est, [first, second]), 5303, 'x', { mode: 'rest' });
+    for (const part of [first, second, rest]) assert.ok(part.items!.every(i => i.amountCents! > 0), JSON.stringify(part.items));
+    const perLine = amounts.map((_, line) => [first, second, rest].flatMap(p => p.items!).filter(i => i.metadata?.orderLine === line).reduce((sum, i) => sum + i.amountCents!, 0));
+    assert.deepEqual(perLine, amounts, 'each line is billed exactly once');
+  });
+
   test('invoiced so far comes from the invoices made from it; voided ones and other estimates don\'t count', () => {
     const est = order({ amountCents: 100001 });
     const progress = orderProgress(est, [invoice('inv-1', 40000), invoice('inv-2', 5000, { status: 'void' }), invoice('inv-3', 7000, { metadata: { convertedFromEstimateId: 'other' } })]);

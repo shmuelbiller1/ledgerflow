@@ -14,7 +14,7 @@
 import type { Bill, CreditNote, Invoice, Transaction, VendorCredit } from '../types';
 import { isPostable, lineAmount } from './txFilters';
 import { convertMinorUnits } from './currencyMinorUnits';
-import { booksWords } from '../locales/areas/books-words';
+import { booksShared } from '../locales/areas/books-shared';
 
 export type PostingIssue = 'missing' | 'duplicate' | 'orphan' | 'amount';
 
@@ -116,10 +116,10 @@ function check(
     const posted = entries.reduce((s, t) => s + (postedWithLineBelowZero(t, kind, doc, baseCurrency) ?? postedTotal(t, kind, baseCurrency)), 0);
     const expected = NOT_POSTED.has(String(doc.status)) || (doc.amountCents || 0) <= 0 ? 0 : expectedTotal(kind, doc, baseCurrency);
     const base = { kind, id: doc.id, number: doc.number || doc.id, party: doc.party || '', expectedCents: expected, postedCents: posted };
-    if (expected > 0 && entries.length === 0) out.push({ ...base, issue: 'missing', detail: booksWords.t('postingCheck.notLedger') });
-    else if (expected === 0 && entries.length > 0) out.push({ ...base, issue: 'orphan', detail: booksWords.t('postingCheck.stillLedgerAlthough', { status: String(doc.status) }) });
-    else if (entries.length > 1) out.push({ ...base, issue: 'duplicate', detail: booksWords.t('postingCheck.ledgerTimes', { count: entries.length }) });
-    else if (expected > 0 && posted !== expected) out.push({ ...base, issue: 'amount', detail: booksWords.t('postingCheck.ledgerAmountDiffersFromDocument') });
+    if (expected > 0 && entries.length === 0) out.push({ ...base, issue: 'missing', detail: booksShared.t('postingCheck.notLedger') });
+    else if (expected === 0 && entries.length > 0) out.push({ ...base, issue: 'orphan', detail: booksShared.t('postingCheck.stillLedgerAlthough', { status: String(doc.status) }) });
+    else if (entries.length > 1) out.push({ ...base, issue: 'duplicate', detail: booksShared.t('postingCheck.ledgerTimes', { count: entries.length }) });
+    else if (expected > 0 && posted !== expected) out.push({ ...base, issue: 'amount', detail: booksShared.t('postingCheck.ledgerAmountDiffersFromDocument') });
   }
   return out;
 }

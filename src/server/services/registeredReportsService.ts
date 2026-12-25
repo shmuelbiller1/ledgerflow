@@ -48,6 +48,7 @@ import {
   paymentLedgerReport,
   taxSummaryReport,
 } from './registeredComplianceReports';
+import { monthEndChecklistReport } from './registeredCloseReports';
 
 export {
   apAgingSummaryReport,
@@ -410,6 +411,7 @@ registerReport(budgetVsActualReport);
 registerReport(taxSummaryReport);
 registerReport(inventoryValuationReport);
 registerReport(paymentLedgerReport);
+registerReport(monthEndChecklistReport);
 
 export async function executeRegisteredReport(
   readScope: ReportReadScope,

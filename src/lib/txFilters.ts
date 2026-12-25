@@ -3,6 +3,7 @@ import { formatMoney } from './moneyFormat';
 import { convertMinorUnits, currencyDigits, minorUnitRate, roundConverted, UNNAMED_BOOKS_CURRENCY } from './currencyMinorUnits';
 import { startupWords } from '../locales/areas/startup';
 import { isCostOfGoods } from './costOfGoods';
+import { holdsMoney } from './accountUtils';
 
 /**
  * Checks if a transaction is a simulation/ghost transaction created for scenario forecasting
@@ -190,11 +191,15 @@ export function isExpenseAccount(account?: ChartAccount): boolean {
   return type === 'expense' || type === 'cost_of_goods' || type === 'cogs';
 }
 
+/** Accounts that never hold money, whatever they are called ("Cash short or over" is a cost). */
+const NEVER_MONEY = new Set(['income', 'revenue', 'expense', 'cost_of_goods', 'cogs', 'equity']);
+
 /**
- * Checks if an account is a cash or cash equivalent asset
+ * Whether an account can be picked as a bank or cash account (a card or an overdraft counts too). For how much money
+ * there is, use `holdsMoney` (accountUtils.ts), the rule of the balance sheet's cash and of the overview.
  */
 export function isCashAccount(account?: ChartAccount): boolean {
-  if (!account) return false;
+  if (!account || NEVER_MONEY.has((account.type || '').toLowerCase())) return false;
   const category = (account.category || '').toLowerCase();
   const subType = (account.subtype || (account as ChartAccount & { subType?: string }).subType || '').toLowerCase();
   const name = (account.name || '').toLowerCase();
@@ -531,7 +536,7 @@ export function calculateFilteredTotals(
       if (!handled && !isTransferTransaction(t)) {
         let cashNet = 0;
         for (const l of t.lines) {
-          if (isCashAccount(accountMap?.get(l.accountId))) cashNet += lineAmount(l, t, homeCurrency);
+          if (holdsMoney(accountMap?.get(l.accountId))) cashNet += lineAmount(l, t, homeCurrency);
         }
         if (cashNet > 0) inflowCents += cashNet;
         else if (cashNet < 0) outflowCents += -cashNet;

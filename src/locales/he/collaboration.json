@@ -126,5 +126,6 @@
   "timeView.everyonesTimeTitle": "שעות הצוות",
   "timeView.yourTimeTitle": "השעות שלך",
   "timeView.everyonesTime": "שעות הצוות ({hours} שע׳)",
-  "timeView.yourTime": "השעות שלך ({hours} שע׳)"
+  "timeView.yourTime": "השעות שלך ({hours} שע׳)",
+  "timeView.restOnNextInvoice": "חשבונית אחת מקבלת 500 רישומי שעות, הישנים קודם; עוד {count} ייכנסו לחשבונית הבאה."
 }

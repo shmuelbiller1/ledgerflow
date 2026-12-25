@@ -99,6 +99,12 @@ links stay refused.
 - Partner credentials (`lfp_`) are refused by person sign-in, API key and sandbox assistant
   middleware; person JWTs, API keys (`lf_`) and assistant tokens (`lfa_`) are refused by the
   partner surface.
+- An owner can stop everything that works by itself with one button (Settings → Schedule, and Settings → Developer above the
+  connected apps; `workspace.automationstop`). Connected apps can then only read and get `AUTOMATION_STOPPED` for anything else, no
+  app connects and no key is made, and Flo, the bank matching, the nightly preparation, an app's own schedule and the nightly
+  collecting from connected services wait. A save that has begun is finished or not made, never half. Receipts, drafts and status
+  stay readable. No single switch is changed, so ending the stop brings back what was on; what was revoked meanwhile stays revoked.
+  Not stopped: repeating invoices and bills, reminders, new bank lines, and API keys (they are revoked in their own list).
 - Consent, re-consent and revocation write audit-log entries naming the actor, client, grant and
   permissions. The daily retention sweep deletes partner evidence past its 90-day `retainUntil`
   date (legal holds stop pruning).

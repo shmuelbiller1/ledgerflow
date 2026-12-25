@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-25T12:36:59.148Z",
+  "generatedAt": "2026-12-25T15:49:40.312Z",
   "issues": [
     {
       "number": 150,
@@ -2988,7 +2988,7 @@
           "id": "C01",
           "checked": false,
           "partial": true,
-          "text": "C01 Extract typed readers from Express dispatch with amount, evidence, refusal and policy parity. — partly done in #1500 (6e9c530): one service runs all 15 read tools with the same limits. The outside apps use the same shared reports since #1587 (1c94fef5c). Left: reports and balances still go through their Express routers inside the service."
+          "text": "C01 Extract typed readers from Express dispatch with amount, evidence, refusal and policy parity. — partly done in #1500 (6e9c530): one service runs all 15 read tools with the same limits. The outside apps use the same shared reports since #1587 (1c94fef5c). Left: reports and balances still go through their Express routers inside the service. Decided (25 Dec): it stays this way. Moving the last 33 handlers changes nothing a person or an app can see; the one real fault behind it, Flo waiting for "
         },
         {
           "id": "C02",
@@ -3275,13 +3275,13 @@
         },
         {
           "id": "H01",
-          "checked": false,
-          "text": "H01 Run the test matrix below on the current head. Include real disposable PostgreSQL evidence, browser journeys, accessibility and visual checks."
+          "checked": true,
+          "text": "H01 Run the test matrix below on the current head. Include real disposable PostgreSQL evidence, browser journeys, accessibility and visual checks. — done: fixed in #1780 (1563b3e6f). Every kind of outside connection, tool and refusal is in one table with the test that shows it: 167 test files (1,366 tests) and 53 browser tests, 0 failed, 0 skipped."
         },
         {
           "id": "H02",
-          "checked": false,
-          "text": "H02 Verify restoration and isolation with fictional data before enabling real records."
+          "checked": true,
+          "text": "H02 Verify restoration and isolation with fictional data before enabling real records. — done: fixed in #1780 (1563b3e6f). Restoring a backup and moving between sets of books was tried with grants, drafts and running work. One fault found and repaired: an older backup no longer brings back older switches or rights."
         },
         {
           "id": "H03",
@@ -3290,8 +3290,8 @@
         },
         {
           "id": "H04",
-          "checked": false,
-          "text": "H04 Roll out review, ingestion, jobs, one external client and bulk approval independently with workspace controls."
+          "checked": true,
+          "text": "H04 Roll out review, ingestion, jobs, one external client and bulk approval independently with workspace controls. — done with #1780 (1563b3e6f). Each part has its own switch for each set of books, off until an owner turns it on: drafts from files, daily preparation, clear bank matches, recording by Flo or an app, connected apps; and one button stops them all."
         },
         {
           "id": "H05",
@@ -3300,8 +3300,8 @@
         },
         {
           "id": "H06",
-          "checked": false,
-          "text": "H06 Exercise stop switches, revoke outstanding authority, reconcile uncertain outcomes and preserve receipts during rollback."
+          "checked": true,
+          "text": "H06 Exercise stop switches, revoke outstanding authority, reconcile uncertain outcomes and preserve receipts during rollback. — done: fixed in #1780 (1563b3e6f). One button stops everything that works by itself; revoking, uncertain answers and undoing were tried."
         },
         {
           "id": "H07",
@@ -3310,9 +3310,8 @@
         },
         {
           "id": "H08",
-          "checked": false,
-          "partial": true,
-          "text": "H08 Expand proven workflows to bank matching, receipts and month-end checklists. Keep high-risk actions and external delivery separately controlled. — Bank matching follows `docs/PLAN.md` §20 (owner, 23 Dec). Proof for the first workflows is in #1562 (ec3aae2ab). Bank matching is done: #1577, #1591, #1615 (a9aa1dd7d). Left: receipts and month-end checklists."
+          "checked": true,
+          "text": "H08 Expand proven workflows to bank matching, receipts and month-end checklists. Keep high-risk actions and external delivery separately controlled. — Bank matching follows `docs/PLAN.md` §20 (owner, 23 Dec). Proof for the first workflows is in #1562 (ec3aae2ab). Bank matching is done: #1577, #1591, #1615 (a9aa1dd7d). Left: receipts and month-end checklists. — done: bank matching #1577, #1591, #1615; receipts with several files #1770; the month-end checklist as a report Flo and apps can read #17"
         },
         {
           "id": "H09",
@@ -3666,7 +3665,7 @@
         },
         {
           "id": "SF-16",
-          "checked": false,
+          "checked": true,
           "text": "SF-16 [P2] Invoicing a milestone makes the invoice first and marks the milestone in a second request. When only the second one fails, the milestone stays open, the dialog stays open without a word, and pressing Create again can make a second invoice for the same milestone. Let `estimate.convert` take the milestone and mark it in the same step (and refuse one that is already invoiced). Where: `src/components/sales/OrderInvoiceDialog.tsx`, `src/server/commands/estimates.ts`. Older than the pull re"
         },
         {
@@ -3681,20 +3680,55 @@
         },
         {
           "id": "SF-19",
-          "checked": false,
-          "text": "SF-19 [P3] The same screen has two names on the way there: \"Record a payment\" opens \"Receive Customer Payment\"; \"Recurring Items\" opens \"Recurring Transactions\"; \"Edit Transaction Details\" opens \"Edit Ledger Entry details\". Where: `src/components/sales/ReceivePaymentModal.tsx`, `src/components/ledger/RecurringTransactionsView.tsx`, `src/components/transactions/TransactionRow.tsx`, `src/components/transactions/TransactionEditModalView.tsx`. From: #1747."
+          "checked": true,
+          "text": "SF-19 [P3] The same screen has two names on the way there: \"Record a payment\" opens \"Receive Customer Payment\"; \"Recurring Items\" opens \"Recurring Transactions\"; \"Edit Transaction Details\" opens \"Edit Ledger Entry details\". Where: `src/components/sales/ReceivePaymentModal.tsx`, `src/components/ledger/RecurringTransactionsView.tsx`, `src/components/transactions/TransactionRow.tsx`, `src/components/transactions/TransactionEditModalView.tsx`. From: #1747. — fixed in #1779 (11000068f)"
         },
         {
           "id": "SF-21",
           "checked": false,
           "text": "SF-21 [P3] A document in another currency that was paid in several parts can show one smallest unit (a cent) more or less per extra part on the overview and in the packs than in the books, because a document does not say how each part was rounded. Where: `openBaseCents` in `src/server/reports/partyReports.ts`. From: #1778."
+        },
+        {
+          "id": "SF-22",
+          "checked": false,
+          "text": "SF-22 [P3] On a phone, the message \"Open a signed-in workspace to manage its team.\" that comes up when Settings opens covers the \"Pin this page\" button; the browser test `design-system-interactions` \"phone dark\" times out on it now and then. Where: `useTeamRequests` (`actions.json` `useTeamRequests.openSignedWorkspaceManageIts`). From: #1778 (not caused by it)."
+        },
+        {
+          "id": "SF-23",
+          "checked": false,
+          "text": "SF-23 [P3] A payment's entry is named by its internal id (\"Payment 5BExUc16… (bank_transfer) - …\") on Overview, Transactions and bank matching; use the payment number or the document it pays. Where: `src/server/services/paymentService.ts` (posting text). From: #1803."
+        },
+        {
+          "id": "SF-24",
+          "checked": false,
+          "text": "SF-24 [P3] Bank shows \"Sync Feed\" and \"Ready\" on accounts that have no bank connection, says \"Bank feed synced\" when pressed, and shows no balance. Where: `src/components/banking/Banking.tsx`. From: #1803."
+        },
+        {
+          "id": "SF-25",
+          "checked": false,
+          "text": "SF-25 [P3] A customer's own page has no way to their statement; it is only under Reports, which does not open on that customer. Where: `src/components/sales/CustomerRecordPage.tsx`, `src/components/reporting/StatementView.tsx`. From: #1803."
+        },
+        {
+          "id": "SF-26",
+          "checked": false,
+          "text": "SF-26 [P3] The estimate row's \"Declined\" and \"Order\" are buttons that read like the estimate's status. Where: `src/components/sales/EstimatesView.tsx`. From: #1803."
+        },
+        {
+          "id": "SF-27",
+          "checked": false,
+          "text": "SF-27 [P3] The sign-in button reads \"Sign in with Email\" but is announced as \"Submit Login\", so voice control cannot find it. Where: `onboarding.json` `auth.aria.submitLogin`. From: #1803."
+        },
+        {
+          "id": "SF-28",
+          "checked": false,
+          "text": "SF-28 [P3] The floating Ask Flo button covers the Save Estimate button and the cookie notice's Privacy link at some page positions. Where: the floating launcher. From: #1803."
         }
       ]
     },
     {
       "number": 1659,
       "title": "Hard test: a year of a group of companies, played in random order by several people at once",
-      "state": "open",
+      "state": "closed",
       "owner": "unassigned",
       "checkboxes": [
         {
@@ -3729,8 +3763,8 @@
         },
         {
           "id": null,
-          "checked": false,
-          "text": "(medium) Reports agree with each other. Balance sheet, profit and loss, cash flow, trial balance, open invoices and bills, the overview and the downloads show the same figure for the same thing, for any dates and filters. The reports with each other: done in #1696, #1752 and #1765. Left: the overview and the downloads (AI #7 does it next)."
+          "checked": true,
+          "text": "(medium) Reports agree with each other. Balance sheet, profit and loss, cash flow, trial balance, open invoices and bills, the overview and the downloads show the same figure for the same thing, for any dates and filters. The reports with each other: done in #1696, #1752 and #1765. Done: #1696, #1752, #1765 and, for the overview and the downloads, #1778 (795a865d8)."
         },
         {
           "id": null,
@@ -4203,6 +4237,10 @@
       "state": "merged"
     },
     "1685": {
+      "type": "pr",
+      "state": "merged"
+    },
+    "1780": {
       "type": "pr",
       "state": "merged"
     }
