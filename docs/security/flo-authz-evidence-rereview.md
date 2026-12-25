@@ -183,3 +183,10 @@ security review.
 The author re-checked the 271 reviewed associations of `agentOperations.ts`: main added one command to the list the assistant may not draft
 (`autorule.recordalone`), and this change adds report names to the list it may read. What may be drafted, by whom, and the workspace check
 did not change. This is the author's re-check, not an independent security review.
+
+## The search for an action moves to its own file; Settings shows the server's own address
+
+The author re-checked the reviewed associations of `agentOperations.ts`: the search that finds an action by everyday words is now in
+`actionSearch.ts` and only orders the list it is given. In `agentRoutes.ts` the owner's list of connected apps also carries the public
+address of the assistant endpoint. What may be drafted or read, by whom, and the workspace check did not change. This is the author's
+re-check, not an independent security review.
