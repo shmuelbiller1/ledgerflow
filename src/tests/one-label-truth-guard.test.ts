@@ -47,3 +47,36 @@ test('a line\'s label is read from one place', () => {
   const fewer = Object.entries(ALLOWED).filter(([name, uses]) => (found[name] ?? 0) < uses).map(([name]) => `${name}: ${found[name] ?? 0}`);
   assert.deepEqual(fewer, [], 'Fewer uses than allowed: lower the number here, so they cannot come back');
 });
+
+/**
+ * A label's id may be written `Branch` on an older entry, on a document or in the books' own list (#1671 BUG-25), so a map is
+ * read with `labelIn(map, id)`. These files hold a form's own map, or walk one map's own ids. A count only goes down.
+ */
+const LOOKED_UP: Record<string, number> = {
+  'src/components/common/DocumentDefaultsEditor.tsx': 5,
+  'src/components/common/DocumentLineEditor.tsx': 1,
+  'src/components/ledger/SandboxStepEditor.tsx': 1,
+  'src/hooks/transactionActions/entryActions.ts': 1,
+  'src/lib/bankRules.ts': 1,
+  'src/lib/documentDefaults.ts': 1,
+  'src/lib/exchangeDifferenceDraft.ts': 2,
+  'src/lib/labelSearch.ts': 3,
+  'src/lib/labelShares.ts': 1,
+  'src/lib/periodLock.ts': 3,
+  'src/lib/statementByEntity.ts': 1,
+};
+const BY_ID = /\b(?:[dD]imensions|dims)[!?]*\.?\[(?!['"\]\d])[^\]]+\](?!\s*=(?!=))/g;
+const lookups = (text: string) => (text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/.*$/gm, '').match(BY_ID) || []).length;
+
+test('a label is looked up by its id however that is written', () => {
+  assert.equal(lookups('line.dimensions?.[axis]; a.dimensions![id] === b; dims[x]'), 3);
+  assert.equal(lookups("out.dimensions[key] = 1; labelIn(line.dimensions, axis); line.dimensions?.['world']; dimensions[0]; // a.dimensions[x]"), 0);
+  const found: Record<string, number> = {};
+  for (const file of fs.readdirSync('src', { recursive: true }) as string[]) {
+    const name = path.posix.join('src', file.split(path.sep).join('/'));
+    if (!/\.tsx?$/.test(name) || /\.test\.tsx?$/.test(name) || name.startsWith('src/tests/') || name.includes('.generated')) continue;
+    const uses = lookups(fs.readFileSync(name, 'utf8'));
+    if (uses) found[name] = uses;
+  }
+  assert.deepEqual(found, LOOKED_UP, 'More: read the label with labelIn(map, id). Fewer: lower the number here');
+});

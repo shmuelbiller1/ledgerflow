@@ -3,6 +3,7 @@
  * label value (the P&L's AU-2 rule, `lineHasLabel`: the line's own label, else the entry's), so a report built from
  * the kept lines shows that value alone. Entries with no such line drop out.
  */
+import { labelIn } from './canonicalLineDimensions';
 import type { DimensionNode, Transaction } from '../types';
 import { getLineDimension, lineHasLabel, stableLabelValue } from './dimensionUtils';
 import { LabelExpressionError, resolveLabelExpression, scopeTransactionsToExpression, singleLabelExpression } from './labelExpression';
@@ -131,7 +132,7 @@ export function scopeDocumentsToLabel<T extends LabelledDocument>(documents: rea
   const has = (line: LabelledDocumentLine) =>
     lineHasLabel(line as Parameters<typeof lineHasLabel>[0], undefined, filter, nodes);
   return documents.filter(doc => {
-    const own = doc.dimensions?.[normDim] ?? doc.dimensions?.[filter.dimensionId];
+    const own = labelIn(doc.dimensions, normDim);
     if (own && key(own) === key(filter.value)) return true;
     return (doc.items || []).some(has) || (doc.splits || []).some(has);
   });
@@ -182,7 +183,7 @@ function splitWhole(total: number, weights: number[]): number[] {
 function labelShare(doc: AllocatableDocument, filter: ReportLabelFilterValue, nodes: readonly DimensionNode[]): { split: LabelSplit | null; lines?: AllocatableLine[] } | null {
   const key = (v: string) => stableLabelValue(v, filter.dimensionId, nodes).normalize('NFC').toLowerCase();
   const normDim = filter.dimensionId.normalize('NFC').toLowerCase().trim();
-  const own = doc.dimensions?.[normDim] ?? doc.dimensions?.[filter.dimensionId];
+  const own = labelIn(doc.dimensions, normDim);
   if (own && key(own) === key(filter.value)) return { split: null };
   const lines: AllocatableLine[] = [...(doc.items || []), ...(doc.splits || [])];
   const matches = (l: AllocatableLine) => lineHasLabel(l as Parameters<typeof lineHasLabel>[0], undefined, filter, nodes);

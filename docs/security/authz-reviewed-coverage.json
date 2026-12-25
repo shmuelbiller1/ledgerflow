@@ -11603,7 +11603,7 @@
     },
     {
       "id": "command:src/server/commands/dimensions.ts:workspace.dimensionaxes#1",
-      "fingerprint": "5e346babf3dd476afd1b67b922f74ebc301e64dc15e408e9e81e517425c7c4fd",
+      "fingerprint": "2d2ce45aa67de00fae094056d7c18cad0cecd6643d878334633924fdb342951c",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -11633,7 +11633,7 @@
     },
     {
       "id": "command:src/server/commands/dimensions.ts:workspace.dimensionnode#1",
-      "fingerprint": "5e346babf3dd476afd1b67b922f74ebc301e64dc15e408e9e81e517425c7c4fd",
+      "fingerprint": "2d2ce45aa67de00fae094056d7c18cad0cecd6643d878334633924fdb342951c",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -11664,7 +11664,7 @@
     },
     {
       "id": "command:src/server/commands/dimensions.ts:workspace.dimensionnodes#1",
-      "fingerprint": "5e346babf3dd476afd1b67b922f74ebc301e64dc15e408e9e81e517425c7c4fd",
+      "fingerprint": "2d2ce45aa67de00fae094056d7c18cad0cecd6643d878334633924fdb342951c",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -11695,7 +11695,7 @@
     },
     {
       "id": "command:src/server/commands/dimensions.ts:workspace.dimensionnodesmigrate#1",
-      "fingerprint": "5e346babf3dd476afd1b67b922f74ebc301e64dc15e408e9e81e517425c7c4fd",
+      "fingerprint": "2d2ce45aa67de00fae094056d7c18cad0cecd6643d878334633924fdb342951c",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14150,7 +14150,7 @@
     },
     {
       "id": "command:src/server/commands/payroll.ts:payroll.approval#1",
-      "fingerprint": "602296bc3d3989606d90786ac9c6e5fcbc4035b83bbc9ea88af9a35bdc407413",
+      "fingerprint": "7a4c6c9355b0c347da38ac2aa140c9a929eda1c519b97b84943478e0e74b44f4",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14179,7 +14179,7 @@
     },
     {
       "id": "command:src/server/commands/payroll.ts:payroll.approve#1",
-      "fingerprint": "602296bc3d3989606d90786ac9c6e5fcbc4035b83bbc9ea88af9a35bdc407413",
+      "fingerprint": "7a4c6c9355b0c347da38ac2aa140c9a929eda1c519b97b84943478e0e74b44f4",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14209,7 +14209,7 @@
     },
     {
       "id": "command:src/server/commands/payroll.ts:payroll.import#1",
-      "fingerprint": "602296bc3d3989606d90786ac9c6e5fcbc4035b83bbc9ea88af9a35bdc407413",
+      "fingerprint": "7a4c6c9355b0c347da38ac2aa140c9a929eda1c519b97b84943478e0e74b44f4",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14239,7 +14239,7 @@
     },
     {
       "id": "command:src/server/commands/payroll.ts:payroll.posting#1",
-      "fingerprint": "602296bc3d3989606d90786ac9c6e5fcbc4035b83bbc9ea88af9a35bdc407413",
+      "fingerprint": "7a4c6c9355b0c347da38ac2aa140c9a929eda1c519b97b84943478e0e74b44f4",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14268,7 +14268,7 @@
     },
     {
       "id": "command:src/server/commands/payroll.ts:payroll.reject#1",
-      "fingerprint": "602296bc3d3989606d90786ac9c6e5fcbc4035b83bbc9ea88af9a35bdc407413",
+      "fingerprint": "7a4c6c9355b0c347da38ac2aa140c9a929eda1c519b97b84943478e0e74b44f4",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14298,7 +14298,7 @@
     },
     {
       "id": "command:src/server/commands/payroll.ts:payroll.run#1",
-      "fingerprint": "602296bc3d3989606d90786ac9c6e5fcbc4035b83bbc9ea88af9a35bdc407413",
+      "fingerprint": "7a4c6c9355b0c347da38ac2aa140c9a929eda1c519b97b84943478e0e74b44f4",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14328,7 +14328,7 @@
     },
     {
       "id": "command:src/server/commands/payroll.ts:payroll.undo#1",
-      "fingerprint": "602296bc3d3989606d90786ac9c6e5fcbc4035b83bbc9ea88af9a35bdc407413",
+      "fingerprint": "7a4c6c9355b0c347da38ac2aa140c9a929eda1c519b97b84943478e0e74b44f4",
       "policy": "command-workspace",
       "details": {
         "roles": [

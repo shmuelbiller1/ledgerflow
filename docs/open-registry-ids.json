@@ -3649,5 +3649,8 @@
   "GitHub #1659:(high) Backup. In the middle of a play the books are backed up and restored into new books. Every report is the same, and the play goes on in the restored books. Fixed in #1684.": "OPEN-3648",
   "github:1620:SF-12": "OPEN-3649",
   "github:1620:SF-13": "OPEN-3650",
-  "github:1620:SF-14": "OPEN-3651"
+  "github:1620:SF-14": "OPEN-3651",
+  "github:1620:SF-15": "OPEN-3652",
+  "github:1620:SF-16": "OPEN-3653",
+  "docs/FOR_YOU.md:25 Dec — Customers and suppliers in another currency: two choices (#1685)": "OPEN-3654"
 }
