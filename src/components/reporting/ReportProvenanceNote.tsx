@@ -34,7 +34,7 @@ export function ReportProvenanceNote({ provenance, onRefresh, busy = false, id }
         <span><strong>{words.headline}</strong> — {words.detail}</span>
       </p>
       {onRefresh && !(guest && fromBrowser) && (
-        <button type="button" onClick={onRefresh} disabled={busy}
+        <button type="button" onClick={onRefresh} disabled={busy} aria-busy={busy || undefined}
           className="min-h-11 px-3 rounded border border-current text-xs font-semibold flex items-center gap-1.5 shrink-0 disabled:opacity-60">
           {busy ? <RefreshCw aria-hidden="true" className="w-3.5 h-3.5 animate-spin" /> : null}
           <span>{busy ? reportText('r.loading', 'Loading…') : fromBrowser ? reportText('r.load-the-full-server-report', 'Load the full server report') : reportText('r.refresh', 'Refresh')}</span>

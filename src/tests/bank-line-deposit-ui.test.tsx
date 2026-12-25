@@ -112,4 +112,22 @@ describe('a deposit of several customers on the bank screen', () => {
     await act(async () => { fireEvent.submit(screen.getByRole('dialog').querySelector('form')!); });
     assert.deepEqual(sent().map(c => c.body), [{ workspaceId: 'component-workspace', bankAccountId: 'bank', date: '2026-03-10', paymentIds: ['p1'] }]);
   });
+
+  test('"Make deposit" shows the shared loading sign while it saves', async () => {
+    useLedgerStore.setState({
+      accounts: [...accounts, makeChartAccount({ id: 'waiting', code: '1050', name: 'Undeposited Funds', type: 'asset', category: 'Undeposited Funds' })],
+      payments: [{ id: 'p1', number: 'PMT-1', contactName: 'Birch', date: '2026-03-01', amountCents: 30_00, currency: 'USD', direction: 'received', status: 'posted', cashAccountId: 'waiting' }],
+    } as never);
+    globalThis.fetch = (() => new Promise<Response>(resolve => setTimeout(() => resolve(
+      new Response(JSON.stringify({ status: 'success', data: {} }), { status: 200, headers: { 'Content-Type': 'application/json' } })), 60))) as typeof fetch;
+    render(<MakeDepositDialog onClose={() => {}} />);
+    fireEvent.click(screen.getByLabelText(/Birch/));
+    fireEvent.change(screen.getByLabelText('Bank account'), { target: { value: 'bank' } });
+    const record = screen.getByRole('button', { name: 'Record deposit' }) as HTMLButtonElement;
+    await act(async () => { fireEvent.click(record); await new Promise(resolve => setTimeout(resolve, 10)); });
+    assert.equal(record.getAttribute('aria-busy'), 'true');
+    assert.equal(record.disabled, true);
+    assert.ok(record.querySelector('.animate-spin'), 'the waiting button shows the shared spinner');
+    await act(async () => { await new Promise(resolve => setTimeout(resolve, 70)); });
+  });
 });
