@@ -72,9 +72,10 @@ async function actors(db: Firestore, workspaceId: string, workspace: Record<stri
       from (select ${WHO} as who, data->>'timestamp' as at, data->>'email' as email, ${ORIGIN}->>'app' as app from ${db.tableSource('auditLogs')} where workspace_id = $1) seen group by who`, [workspaceId]),
     db.collection(AGENT_GRANTS_COLLECTION).where('workspaceId', '==', workspaceId).get(),
     // counts only: what is inside a draft stays with the person it belongs to
-    db.pool.query<{ app: string | null; name: string | null; waiting: number; refused: number }>(`select st.preview->>'submittedAppId' as app, st.preview->>'submittedApp' as name,
+    db.pool.query<{ app: string | null; name: string | null; waiting: number; refused: number; accepted: number; corrected: number }>(`select st.preview->>'submittedAppId' as app, st.preview->>'submittedApp' as name,
       count(*) filter (where st.state in ('pending', 'needs-recheck', 'failed') and s.status = 'open' and s.expires_at > statement_timestamp())::int as waiting,
-      count(*) filter (where st.state = 'rejected')::int as refused
+      count(*) filter (where st.state = 'rejected')::int as refused, count(*) filter (where st.state = 'accepted')::int as accepted,
+      count(*) filter (where st.state = 'accepted' and st.preview ? 'beforePerson')::int as corrected
       from sandbox.sandboxes s join sandbox."sandboxSteps" st on st.sandbox_id = s.id where s.workspace_id = $1 group by 1, 2`, [workspaceId]),
   ]);
   const list = new Map<string, Who>();
@@ -92,10 +93,11 @@ async function actors(db: Firestore, workspaceId: string, workspace: Record<stri
     list.set(row.who, { ...base, count: row.n, lastAt: row.last, ...(inBooks ? { role: workspaceRole(workspace as never, uid) } : {}) });
   }
   for (const row of drafts.rows) {
-    if (!row.waiting && !row.refused) continue;
+    if (!row.waiting && !row.refused && !row.accepted) continue;
     const key = row.app ? `app:${row.app}` : row.name ? `app:${row.name}` : 'flo';
     const who = list.get(key) ?? { key, kind: kindOf(key), name: row.name ?? '', count: 0, ...(key === 'flo' ? { colour: 1 } : {}) };
-    list.set(key, { ...who, waiting: (who.waiting ?? 0) + row.waiting, refused: (who.refused ?? 0) + row.refused });
+    list.set(key, { ...who, waiting: (who.waiting ?? 0) + row.waiting, refused: (who.refused ?? 0) + row.refused,
+      accepted: (who.accepted ?? 0) + row.accepted, corrected: (who.corrected ?? 0) + row.corrected });
   }
   return [...list.values()].sort((a, b) => (b.lastAt ?? '') < (a.lastAt ?? '') ? -1 : 1);
 }

@@ -351,6 +351,18 @@ export async function buildOperationalOverview(db: Firestore, now = new Date()):
   await metric('agentEvidenceNeedsReview', `select count(*)::int as n from ${db.tableSource('agentEvidence')} where data->>'status' = 'needs_review'`);
   await metric('reviewStepsNeedsRecheck', `select count(*)::int as n from sandbox."sandboxSteps" where state = 'needs-recheck'`);
   await metric('reviewStepsFailed', `select count(*)::int as n from sandbox."sandboxSteps" where state = 'failed'`);
+  // how often a person changes or refuses what an agent prepared, and takes back what one recorded alone (H05)
+  const reviewed = (test: string) => `select count(*)::int as n from sandbox."sandboxSteps" st join sandbox.sandboxes s on s.id = st.sandbox_id where s.created_at >= $1::timestamptz and ${test}`;
+  await metric('agentStepsAcceptedLast30Days', reviewed(`st.state = 'accepted'`), [monthAgo]);
+  await metric('agentStepsCorrectedLast30Days', reviewed(`st.state = 'accepted' and st.preview ? 'beforePerson'`), [monthAgo]);
+  await metric('agentStepsRefusedLast30Days', reviewed(`st.state = 'rejected'`), [monthAgo]);
+  const alone = `select count(distinct coalesce(l.data->'details'->>'transactionId', l.data->>'entityId'))::int as n from ${db.tableSource('auditLogs')} l where l.data->>'timestamp' >= $1
+    and l.data->'details'->'entryOrigin'->>'via' in ('app_record', 'flo_record', 'auto_match', 'auto_rule')`;
+  await metric('agentRecordedAloneLast30Days', alone, [monthAgo]);
+  const undone = ['transactions', 'payments', 'invoices', 'bills', 'creditNotes', 'vendorCredits'].map(table => `exists (select 1 from ${db.tableSource(table)} r
+    where r.id in (l.data->'details'->>'transactionId', l.data->'details'->>'paymentId', l.data->>'entityId') and r.workspace_id = l.workspace_id
+    and (r.data->>'status' = 'void' or coalesce(r.data->>'reversalEventId', '') <> '' or coalesce(r.data->>'deletedAt', '') <> '' or r.data->>'isDeleted' = 'true'))`);
+  await metric('agentRecordedAloneUndoneLast30Days', `${alone} and (${undone.join(' or ')})`, [monthAgo]);
   await metric('assistantTurnsLastDay', `select count(*)::int as n from ${db.tableSource('billingLedgerTraces')} where data->>'algorithmName' in ('ASSISTANT_TURN', 'BUSINESS_SETUP') and data->>'timestamp' >= $1`, [dayAgo]);
   await metric('assistantModelTurnsLastDay', `select count(*)::int as n from ${db.tableSource('billingLedgerTraces')} where data->>'algorithmName' in ('ASSISTANT_TURN', 'BUSINESS_SETUP') and data->>'timestamp' >= $1 and coalesce((data->'assistantTurn'->>'modelCalls')::int, 0) > 0`, [dayAgo]);
   await metric('assistantCostCentsLastDay', `select coalesce(sum(case when jsonb_typeof(data->'assistantTurn'->'costCents') = 'number' then (data->'assistantTurn'->>'costCents')::numeric else 0 end), 0)::bigint as n from ${db.tableSource('billingLedgerTraces')} where data->>'algorithmName' in ('ASSISTANT_TURN', 'BUSINESS_SETUP') and data->>'timestamp' >= $1`, [dayAgo]);

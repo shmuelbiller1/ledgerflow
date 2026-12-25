@@ -17,7 +17,7 @@ const entry = (n: number): WhoRow => ({
 });
 const ANSWER: Answer = {
   who: [
-    { key: 'app:g1', kind: 'app', name: 'Claude', colour: 2, count: 2, waiting: 3 },
+    { key: 'app:g1', kind: 'app', name: 'Claude', colour: 2, count: 2, waiting: 3, accepted: 40, corrected: 3 },
     { key: 'person:u1', kind: 'person', name: 'dana@example.test', role: 'owner', count: 1 },
   ],
   rows: [entry(2), entry(1), { id: 'log0', at: '2026-03-20T10:00:00.000Z', who: 'person:u1', action: 'CUSTOMER_UPDATED', text: 'Phone number changed', record: { type: 'customer', id: 'c1' } }],
@@ -71,7 +71,7 @@ describe('who did what', () => {
     assert.doesNotMatch(typed.textContent!, /said yes/);
     assert.equal(within(typed).queryByRole('button', { name: /^Undo/ }), null);
     assert.ok(within(typed).getByRole('button', { name: 'Open: Phone number changed' }));
-    assert.match(screen.getByRole('button', { name: 'Show only Claude' }).textContent!, /2 changes · 3 waiting for a yes/);
+    assert.match(screen.getByRole('button', { name: 'Show only Claude' }).textContent!, /2 changes · 3 waiting for a yes · 3 of 40 corrected before the yes/);
   });
 
   test('an owner is one press from an app’s work to its switches; nobody else sees the button', async () => {

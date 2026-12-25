@@ -12,6 +12,7 @@
   "did.one": "1 change",
   "did.many": "{count} changes",
   "waiting": "{count} waiting for a yes",
+  "corrected": "{count} of {all} corrected before the yes",
   "refused": "{count} refused",
   "stopped": "stopped",
   "only": "Show only {name}",

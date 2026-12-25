@@ -12,6 +12,7 @@
   "did.one": "שינוי אחד",
   "did.many": "{count} שינויים",
   "waiting": "{count} מחכים לאישור",
+  "corrected": "{count} מתוך {all} תוקנו לפני האישור",
   "refused": "{count} נדחו",
   "stopped": "הופסק",
   "only": "הצגת {name} בלבד",
