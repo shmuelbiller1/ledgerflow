@@ -52,7 +52,7 @@ export function partnerStoryClient({ ws, owner, email, tokens, getDb, getBase }:
   const paper = (amountCents: number, description: string) => ({ steps: [{ action: 'journal.create', input: { transaction: {
     date: '2026-03-20', description, lines: [{ accountId: `${ws}_exp`, amountCents }, { accountId: `${ws}_cash`, amountCents: -amountCents }],
   } } }] });
-  const entries = async () => (await getDb().collection('transactions').where('workspaceId', '==', ws).get()).docs.map(doc => String(doc.data().description)).sort();
+  const entries = async () => (await getDb().collection('transactions').where('workspaceId', '==', ws).get()).docs.map(doc => String(doc.data().description)).sort((a, b) => a.localeCompare(b));
   return { command, stop, books, app, consent, connect, paper, entries };
 }
 
