@@ -22,5 +22,6 @@
   "transferModal.transferredFrom": "הועברו {amount} מ־{name} אל {name2}",
   "banking.failedSyncInstitution": "הסנכרון עם המוסד הפיננסי נכשל.",
   "cashMovementDialog.needsYouBeSigned": "צריך להתחבר כדי לעשות זאת.",
+  "bankLinesWaiting.notMatchedYet": "נכנסו שורות מהבנק שעדיין לא הותאמו לספרים.",
   "banking.balanceInBooks": "יתרה בספרים"
 }

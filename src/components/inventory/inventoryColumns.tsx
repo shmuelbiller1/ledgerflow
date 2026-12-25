@@ -306,7 +306,7 @@ export function buildInventoryColumns(deps: InventoryColumnDeps): ColumnDef<Inve
         const item = row.original;
         return (
           <div className="flex items-center justify-end gap-2 opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 transition-opacity">
-            {item.quantityAtHand > 0 && (
+            {canChangeStock && item.quantityAtHand > 0 && (
               <button
                 type="button"
                 onClick={() => onCogsItem(item)}
@@ -338,22 +338,26 @@ export function buildInventoryColumns(deps: InventoryColumnDeps): ColumnDef<Inve
             >
               <History aria-hidden="true" size={14} className="text-[var(--muted)]" />
             </button>
-            <button
-              type="button"
-              aria-label={inventoryWords.t('inventory.editItem', { name: item.name })}
-              onClick={() => onEditItem(item)}
-              className="p-2 hover:bg-[var(--surface)] rounded-xl border border-transparent hover:border-[var(--line)] transition-all"
-            >
-              <Edit2 aria-hidden="true" size={14} className="text-[var(--faint)]" />
-            </button>
-            <ConfirmButton
-              aria-label={inventoryWords.t('inventory.delete', { name: item.name })}
-              onConfirm={async () => onDeleteItem(item.id)}
-              confirmMessage={inventoryWords.t('inventory.youSureYouWantDelete')}
-              className="p-2 hover:bg-[var(--neg)]/10 rounded-xl border border-transparent hover:border-[var(--neg)]/30 transition-all text-[var(--neg)]"
-            >
-              <Trash2 aria-hidden="true" size={14} />
-            </ConfirmButton>
+            {canChangeStock && (
+              <button
+                type="button"
+                aria-label={inventoryWords.t('inventory.editItem', { name: item.name })}
+                onClick={() => onEditItem(item)}
+                className="p-2 hover:bg-[var(--surface)] rounded-xl border border-transparent hover:border-[var(--line)] transition-all"
+              >
+                <Edit2 aria-hidden="true" size={14} className="text-[var(--faint)]" />
+              </button>
+            )}
+            {canChangeStock && (
+              <ConfirmButton
+                aria-label={inventoryWords.t('inventory.delete', { name: item.name })}
+                onConfirm={async () => onDeleteItem(item.id)}
+                confirmMessage={inventoryWords.t('inventory.youSureYouWantDelete')}
+                className="p-2 hover:bg-[var(--neg)]/10 rounded-xl border border-transparent hover:border-[var(--neg)]/30 transition-all text-[var(--neg)]"
+              >
+                <Trash2 aria-hidden="true" size={14} />
+              </ConfirmButton>
+            )}
           </div>
         );
       },

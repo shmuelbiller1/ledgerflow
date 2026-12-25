@@ -86,7 +86,7 @@
   "invoiceEmailDialog.reminder": "(recordatorio) · {recipient}{value}",
   "invoiceEmailDialog.reminderEmailed": "Recordatorio enviado por correo a {to}.",
   "invoiceEmailDialog.retryLoadingSendLog": "Reintentar cargar el registro de envíos",
-  "invoiceEmailDialog.saveInvoiceAsFinalBefore": "Guarda la factura como definitiva antes de enviarla por correo.",
+  "invoiceEmailDialog.saveInvoiceAsFinalBefore": "Esta factura aún es un borrador. Elija «Editar factura» y luego «Enviar factura».",
   "invoiceEmailDialog.send": "Enviar",
   "invoiceEmailDialog.sendLogCouldNotBe": "No se pudo cargar el registro de envíos.",
   "invoiceEmailDialog.sent": "Enviado",
@@ -421,5 +421,6 @@
   "salesColumns.undoSpreadInvoice": "Deshacer el reparto de la factura {number}",
   "taxPlaceSuggestion.hasNoRatesPlaceYet": "{product} aún no tiene tipos para este lugar; elige el impuesto tú mismo",
   "receivePaymentModal.notRecorded": "Pago no registrado: {title}",
-  "allocationNumberField.allocationNumber": "Número de asignación (מספר הקצאה)"
+  "allocationNumberField.allocationNumber": "Número de asignación (מספר הקצאה)",
+  "invoiceRecordPage.checkAndSend": "Revisar y enviar"
 }

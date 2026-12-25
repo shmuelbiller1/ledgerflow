@@ -19,6 +19,7 @@ import { scoreReceiptMatches as _scoreReceiptMatches } from '../../lib/receiptMa
 import { TransferModal } from './TransferModal';
 import MakeDepositDialog from './MakeDepositDialog';
 import CashMovementDialog from './CashMovementDialog';
+import BankLinesWaiting from './BankLinesWaiting';
 import ConnectedBanks from './ConnectedBanks';
 import { EmptyState } from '../ui/EmptyState';
 import { LoadingState } from '../ui/LoadingState';
@@ -192,6 +193,7 @@ export default function Banking() {
           </div>
         </div>
 
+        <BankLinesWaiting />
         <ConnectedBanks refresh={banksRead} syncingId={syncingBankId} onSync={canWrite ? bank => void handleSyncNow(bank.institutionName || bankText('label.aBank', 'A bank'), bank.id) : undefined} />
 
         {!(accountsError && accounts.length === 0) && (
