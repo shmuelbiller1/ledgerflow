@@ -16,6 +16,7 @@ import type { DocumentData, Firestore, Transaction as DbTransaction } from '../d
 import type { Bill, Estimate, Invoice, RecurringTransaction, Transaction } from '../../types';
 import { freshCopy } from '../../lib/freshCopy';
 import { nextEstimateDraft } from '../../lib/recurringEstimates';
+import { isRetryable } from '../db/pg/sql';
 import { findDueRecurring } from '../../lib/recurringEngine';
 import { addDaysYMD } from '../../lib/fiscalCalendar';
 import { assertPostingOpen, worldValuesOfEntry } from '../../lib/periodLock';
@@ -343,6 +344,17 @@ async function generateEntry(db: Firestore, rule: RecurringTransaction, generate
   return { txId: txRef.id };
 }
 
+/**
+ * One occurrence is written whole or not at all and has a key of its own, so when it only lost to other writes of the same
+ * moment it is made again now, instead of a day later with a notice that it could not be created.
+ */
+export async function againWhenBusy<T>(make: () => Promise<T>): Promise<T> {
+  for (let left = 3; ; left--) {
+    // the transaction has waited between its own tries already
+    try { return await make(); } catch (err) { if (left === 0 || !isRetryable(err)) throw err; }
+  }
+}
+
 /** Every workspace's schedules that are due, or those of one workspace. */
 export async function processRecurring(db: Firestore, asOf?: string, workspaceId?: string): Promise<ProcessRecurringResult> {
   const result: ProcessRecurringResult = { processedCount: 0, skippedCount: 0, failedCount: 0, totalDue: 0, details: [] };
@@ -361,13 +373,13 @@ export async function processRecurring(db: Firestore, asOf?: string, workspaceId
     const operationId = `${item.templateId}:${item.transaction.date}`;
     if (!rule?.workspaceId || failedRules.has(item.templateId) || moved.has(rule.workspaceId)) continue; // later occurrences wait for the first
     try {
-      const out = await withEntryOrigin({ via: 'recurring', from: { kind: 'recurring', id: rule.id } }, () => isInvoiceSchedule(rule)
+      const out = await againWhenBusy<Partial<Record<'invoiceId' | 'billId' | 'estimateId' | 'txId', string>>>(() => withEntryOrigin({ via: 'recurring', from: { kind: 'recurring', id: rule.id } }, () => isInvoiceSchedule(rule)
         ? generateInvoice(db, rule, String(item.transaction.date), item.updatedNextOccurrence)
         : isBillSchedule(rule)
           ? generateBill(db, rule, String(item.transaction.date), item.updatedNextOccurrence)
           : isEstimateSchedule(rule)
             ? generateEstimate(db, rule, String(item.transaction.date), item.updatedNextOccurrence)
-            : generateEntry(db, rule, item.transaction, item.updatedNextOccurrence));
+            : generateEntry(db, rule, item.transaction, item.updatedNextOccurrence)));
       result.processedCount++;
       result.details.push({ operationId, status: 'success', ...out });
     } catch (err) {
