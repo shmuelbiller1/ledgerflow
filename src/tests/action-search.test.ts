@@ -29,6 +29,13 @@ test('everyday words find the action, first', () => {
   assert.deepEqual(Object.fromEntries(Object.keys(FIRST).map(words => [words, findActions(commands, words)[0]?.name])), FIRST);
 });
 
+test('what people keep apart in their books is a label, whatever they call it', () => {
+  const commands = stepCommandNames().map(stepCommand);
+  for (const words of ['axis', 'company world entity', 'new company', 'add a branch', 'add a vehicle', 'property', 'department', 'cost center', 'track expenses by property and by project']) {
+    assert.match(findActions(commands, words)[0]?.name ?? '', /^workspace\.dimension/, words);
+  }
+});
+
 test('words that name nothing here find nothing', () => {
   const commands = stepCommandNames().map(stepCommand);
   assert.deepEqual(findActions(commands, 'please and the'), []);

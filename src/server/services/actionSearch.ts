@@ -12,7 +12,12 @@ const filler = new Set(['a', 'an', 'the', 'to', 'for', 'of', 'with', 'and', 'or'
 const makingWords = new Set(['add', 'create', 'make', 'enter', 'record', 'register', 'new', 'write', 'start', 'open', 'give', 'put', 'buy', 'take', 'out']);
 const MAKES = /\.(create|save|log|receive|request|placeservice)$/;
 
+/** What people keep apart in their books. Each is a value of a label here ("dimension"), never an account or a set of books. */
+const keptApart = ['axis', 'axes', 'company', 'companies', 'entity', 'entities', 'world', 'branch', 'branches', 'property', 'properties', 'department', 'departments',
+  'vehicle', 'vehicles', 'region', 'regions', 'class', 'classes', 'segment', 'segments', 'fund', 'funds', 'track', 'tracking'];
+
 const synonyms = new Map<string, string[]>(Object.entries({
+  ...Object.fromEntries(keptApart.map(word => [word, ['dimension']])), cost: ['dimension'], center: ['dimension'], centre: ['dimension'], centers: ['dimension'],
   move: ['recategorize', 'change'], reclassify: ['recategorize', 'change'], reassign: ['change'], assign: ['change'],
   project: ['dimension', 'label'], projects: ['dimension', 'label'], tag: ['label'], transactions: ['entries'],
   monthly: ['recurring'], repeat: ['recurring'], repeating: ['recurring'], schedule: ['recurring'],
@@ -59,7 +64,9 @@ const whatItDoes = (sentence: string): string => sentence.replace(/\b(do not|don
 
 export function findActions(commands: readonly AnyCommandDefinition[], words: string, options: { strict?: boolean } = {}): AnyCommandDefinition[] {
   const asked = [...new Set(wordsIn(words).filter(word => !filler.has(word)))];
-  const things = asked.filter(word => !makingWords.has(word));
+  const named = asked.filter(word => !makingWords.has(word));
+  // "track expenses by property and by project": it is about the property and the project, not about an expense
+  const things = named.some(word => word === 'track' || word === 'tracking') ? named.filter(word => synonyms.get(word)?.includes('dimension')) : named;
   const terms = things.length ? things : asked;
   const wantsNew = asked.some(word => makingWords.has(word)) || words.trim().toLowerCase().startsWith('new ');
   if (!terms.length) return [];
@@ -79,10 +86,10 @@ export function findActions(commands: readonly AnyCommandDefinition[], words: st
   });
   const weight = terms.map((_, i) => Math.log(commands.length + 1) - Math.log(scored.filter(hit => hit.score[i] > 0).length + 1));
   for (const hit of scored) hit.total = hit.score.reduce((sum, n, i) => sum + n * weight[i], 0);
-  const named = (hit: typeof scored[number]) => Number((hit.score[main] ?? 0) >= 4);
+  const isNamed = (hit: typeof scored[number]) => Number((hit.score[main] ?? 0) >= 4);
   const makes = (hit: typeof scored[number]) => Number(MAKES.test(hit.command.name));
   const rank = (hits: typeof scored) => hits.sort((a, b) => b.matched - a.matched
-    || named(b) * (wantsNew ? makes(b) : 1) - named(a) * (wantsNew ? makes(a) : 1)
+    || isNamed(b) * (wantsNew ? makes(b) : 1) - isNamed(a) * (wantsNew ? makes(a) : 1)
     || b.total - a.total || makes(b) - makes(a) || byCodeUnit(a.command.name, b.command.name));
   const exact = scored.filter(hit => hit.matched === terms.length);
   const loose = !exact.length && !options.strict && terms.length >= 3

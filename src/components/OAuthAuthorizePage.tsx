@@ -15,7 +15,7 @@ import { bookCurrencyFrom } from '../lib/bookCurrency';
 import { MoneyInput } from './ui/MoneyInput';
 import WorkKindChoices from './platform/settings/WorkKindChoices';
 import {
-  PARTNER_ALWAYS_OPERATIONS, PARTNER_GRANT_DEFAULT_DAYS, PARTNER_OPERATION_NAMES, PARTNER_TICKED_OPERATIONS, PARTNER_WORK_KINDS, withNeededOperations,
+  PARTNER_ALWAYS_OPERATIONS, PARTNER_GRANT_DEFAULT_DAYS, PARTNER_OPERATION_NAMES, PARTNER_TICKED_OPERATIONS, PARTNER_WORK_KINDS, offeredOperations,
   type PartnerOAuthClientMetadata, type PartnerOperation, type PartnerWorkKind,
 } from '../lib/agentPartnerContract';
 
@@ -59,8 +59,7 @@ export default function OAuthAuthorizePage() {
   // An app that registered for less is only offered that: the server refuses the rest.
   const offered = useMemo(() => {
     const registered = (client?.scope ?? '').split(/\s+/);
-    const known = PARTNER_OPERATION_NAMES.filter(name => registered.includes(name));
-    return known.length ? withNeededOperations(known) : PARTNER_OPERATION_NAMES;
+    return offeredOperations(PARTNER_OPERATION_NAMES.filter(name => registered.includes(name)));
   }, [client]);
   const [picked, setPicked] = useState('');
   const [operations, setOperations] = useState<PartnerOperation[]>([...PARTNER_TICKED_OPERATIONS]);

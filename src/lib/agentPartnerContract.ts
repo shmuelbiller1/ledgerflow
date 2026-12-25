@@ -52,6 +52,12 @@ export function withNeededOperations(operations: readonly PartnerOperation[]): P
   if (all.has('bills.propose')) all.add('evidence.submit');
   return PARTNER_OPERATION_NAMES.filter(name => all.has(name));
 }
+/**
+ * What the consent page may offer an app that registered with a list of its own. Reporting a problem is always offered: an app
+ * that registered before it existed would else never show the box. The person still ticks it, and it changes nothing in the books.
+ */
+export const offeredOperations = (registered: readonly PartnerOperation[] | undefined): PartnerOperation[] =>
+  registered?.length ? withNeededOperations([...registered, 'support.report']) : [...PARTNER_OPERATION_NAMES];
 export const PARTNER_EXPLICIT_OPERATIONS: readonly PartnerOperation[] = ['books.read', 'evidence.submit', 'bills.propose', 'drafts.prepare', 'drafts.record', 'work.request', 'support.report'];
 /** The Allow page ticks these at first. The person sees each one and can take it out. */
 export const PARTNER_TICKED_OPERATIONS: readonly PartnerOperation[] = ['capabilities.read', 'reports.read', 'support.report', 'status.read'];
@@ -112,7 +118,13 @@ export type PartnerCollection = typeof PARTNER_COLLECTIONS[number];
 export const PARTNER_BOOK_REPORTS = [
   'profit-and-loss', 'balance-sheet', 'trial-balance', 'cash-flow-statement', 'general-ledger', 'ar-aging-summary', 'ap-aging-summary',
   'sales-by-customer', 'expenses-by-vendor', 'payment-ledger', 'budget-vs-actual', 'inventory-valuation', 'tax-summary',
+  'by-label', 'balance-sheet-by-label',
 ] as const;
+/** The two above that split the books by one label; they are reports of their own, not of the registry. */
+export const PARTNER_SIDE_BY_SIDE_REPORTS = ['by-label', 'balance-sheet-by-label'] as const;
+export const isSideBySideReport = (report: unknown): report is typeof PARTNER_SIDE_BY_SIDE_REPORTS[number] => (PARTNER_SIDE_BY_SIDE_REPORTS as readonly unknown[]).includes(report);
+/** Where the server finds a report `books.read` may run. */
+export const partnerBookReportPath = (report: string): string => (isSideBySideReport(report) ? report : `registry/${report}`);
 export interface PartnerBookReport { name: typeof PARTNER_BOOK_REPORTS[number]; parameters: string[] }
 export const PARTNER_BOOK_READS = ['list', 'get', 'search', 'report'] as const;
 export type PartnerBookRead = typeof PARTNER_BOOK_READS[number];
@@ -375,7 +387,9 @@ export interface PartnerStatusView {
 
 export interface PartnerRecordingLeft { upTo: number; leftToday: number | null; currency: string }
 export interface PartnerLeft {
-  day: string; startsAgainAt: string; requests: number; evidence: number; proposals: number; supportReports: number;
+  day: string; startsAgainAt: string; requests: number; evidence: number; proposals: number;
+  /** missing when this connection may not report problems: 0 would read as used up */
+  supportReports?: number;
   /** null = the owner has not turned it on: everything waits for a person */
   recordAlone: PartnerRecordingLeft | null; recordThroughApp: PartnerRecordingLeft | null;
 }
@@ -386,11 +400,24 @@ export interface PartnerBooksShape {
   labels: Array<{
     id: string; name: string; isCompany: boolean; values: Array<{ id: string; name: string; under?: string; currency?: string }>; valuesNotShown?: number;
     requiredOnAccounts?: string[]; requiredSince?: string;
+    /** no values are kept for this label: any text is taken, and one nobody used gives zero in a report */
+    anyText?: true;
+    /** every line must carry a value (when `onlyIfUsed`: in entries that use the label); `refused`: work without it is not taken */
+    requiredOnEveryLine?: { onlyIfUsed: boolean; eachValueMustBalance: boolean; refused: boolean };
   }>;
   reportsByLabel: string[]; labelFilter: string; postedEntriesIn: 'transactions';
 }
 
+/** How the books work, for an assistant that connects for the first time. */
+export interface PartnerModel {
+  idea: string;
+  rules: string[];
+  labelling?: { form: string; where: Record<string, string>; split?: string; newValue?: string; newLabel: string };
+  sideBySide?: { reports: string[]; example: { report: string; params: Record<string, string> }; note: string };
+}
+
 export interface PartnerCapabilities {
+  model?: PartnerModel;
   contractVersion: string;
   apiVersion: 'v1';
   policyVersion: string;
