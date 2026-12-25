@@ -42,6 +42,16 @@ export const PARTNER_OPERATIONS = [
   { name: 'status.read', version: 1, method: 'GET', path: '/status', write: false, description: 'Read the status of the grant’s own evidence, work requests and proposal links.' },
 ] as const;
 
+/** What a connection keeps about its owner's choice of abilities (agentPermissions.ts). */
+export interface PartnerAbilityChoices {
+  /** what its owner had to choose from last time; missing on connections from before 25 Dec 2026 */
+  seenOperations?: PartnerOperation[];
+  /** the owner lets safe new abilities switch on by themselves */
+  addSafe?: boolean;
+  /** new abilities the owner was told about already */
+  toldOperations?: PartnerOperation[];
+}
+
 export type PartnerOperation = typeof PARTNER_OPERATIONS[number]['name'];
 export const PARTNER_OPERATION_NAMES = PARTNER_OPERATIONS.map(operation => operation.name) as PartnerOperation[];
 /** Default consent is a minimal read subset. Evidence submission, drafting and work requests need explicit consent. */
@@ -442,7 +452,7 @@ export interface PartnerBooksShape {
   labels: Array<{
     id: string; name: string; isCompany: boolean; values: Array<{ id: string; name: string; under?: string; currency?: string }>; valuesNotShown?: number;
     requiredOnAccounts?: string[]; requiredSince?: string;
-    /** no values are kept for this label: any text is taken, and one nobody used gives zero in a report */
+    /** no values are kept for this label, so every text is taken, and one nobody used gives zero in a report */
     anyText?: true;
     /** every line must carry a value (when `onlyIfUsed`: in entries that use the label); `refused`: work without it is not taken */
     requiredOnEveryLine?: { onlyIfUsed: boolean; eachValueMustBalance: boolean; refused: boolean };
