@@ -21,6 +21,7 @@ import { useDataNeedsStore } from '../stores/useDataNeedsStore';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import type { ChartAccount, Project, Transaction } from '../types';
 import { setComponentWorkspace } from './helpers/componentFixtures';
+import { expectedMoney, inputMoney, moneyPattern } from './helpers/currencyExpectations';
 
 const accounts = [
   { id: 'bank', workspaceId: 'w', name: 'Bank', type: 'asset', category: 'Cash', code: '1010' }, { id: 'sales', workspaceId: 'w', name: 'Sales', type: 'income', category: 'Income', code: '4000' },
@@ -99,14 +100,14 @@ describe('work in progress, the page', () => {
 
   test('the period’s last day decides, and a cost opens its accounts', () => {
     const view = render(<WorkInProgressView endDate="2026-03-31" />);
-    assert.match(row('Boat ramp').textContent || '', /25\.0%.*\$2,500\.00.*\$4,000\.00.*\$1,500\.00 Billed ahead of the work/);
-    assert.match(row('Tool shed').textContent || '', /Above the expected cost.*\$3,000\.00 Done, not billed yet/);
+    assert.match(row('Boat ramp').textContent || '', new RegExp(`25\\.0%.*${moneyPattern(250_000)}.*${moneyPattern(400_000)}.*${moneyPattern(150_000)} Billed ahead of the work`));
+    assert.match(row('Tool shed').textContent || '', new RegExp(`Above the expected cost.*${moneyPattern(300_000)} Done, not billed yet`));
     assert.ok(screen.getByText(/are not in the total/));
     fireEvent.click(screen.getByRole('button', { name: /what Boat ramp was spent on/ }));
     const list = screen.getByRole('list');
-    assert.deepEqual(within(list).getAllByRole('listitem').map(li => li.textContent), ['5100 Timber$900.00', '6100 Wages$600.00']);
+    assert.deepEqual(within(list).getAllByRole('listitem').map(li => li.textContent), [`5100 Timber${expectedMoney(90_000)}`, `6100 Wages${expectedMoney(60_000)}`]);
     view.rerender(<WorkInProgressView endDate="2026-04-30" />);
-    assert.match(row('Boat ramp').textContent || '', /75\.0%.*\$3,500\.00 Done, not billed yet/);
+    assert.match(row('Boat ramp').textContent || '', new RegExp(`75\\.0%.*${moneyPattern(350_000)} Done, not billed yet`));
   });
 
   test('a price typed here is saved with the project and leaves its client alone', async t => {
@@ -116,7 +117,7 @@ describe('work in progress, the page', () => {
     render(<WorkInProgressView endDate="2026-03-31" />);
     fireEvent.click(screen.getByRole('button', { name: /Agreed price of Fence/ }));
     const box = screen.getByRole('textbox');
-    fireEvent.change(box, { target: { value: '250.50' } });
+    fireEvent.change(box, { target: { value: inputMoney(25_050) } });
     fireEvent.keyDown(box, { key: 'Enter' });
     await new Promise(resolve => setTimeout(resolve, 30));
     assert.deepEqual(saved, [[{ 'metadata.agreedPriceCents': 25_050 }, { 'metadata.agreedPriceCents': '' }]]);
