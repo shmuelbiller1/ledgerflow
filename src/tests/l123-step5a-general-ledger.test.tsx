@@ -18,6 +18,7 @@ import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import { Y, chart, entries, loadedOf, balanceRouteHarness } from './helpers/l123RangeLedger';
 import { setComponentWorkspace } from './helpers/componentFixtures';
 import GeneralLedgerView from '../components/ledger/GeneralLedgerView';
+import { useAuthStore } from '../stores/useAuthStore';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import { formatCurrency } from '../lib/utils';
 import { computeGeneralLedger } from '../server/reports/computeReports';
@@ -52,6 +53,21 @@ describe('L-123 step 5a: general ledger (no database)', () => {
     await waitFor(() => assert.match(screen.getByTestId('general-ledger-source').textContent || '', /read from every entry on the server/), { timeout: 5000 });
     assert.ok(document.body.textContent!.includes(formatCurrency(1600, undefined)), 'Rent ending 1,600 (opening from E1)');
     assert.ok(asked.some(u => u.includes(`/api/v1/balances/general-ledger?workspaceId=${ws}&from=${from}&to=${to}`)), asked.join('\n'));
+  });
+
+  test('screen: an own field of entries is a column of the accounts whose lines fill it in, also from the server (OR-3)', async () => {
+    setComponentWorkspace('owner');
+    const books = useAuthStore.getState().workspaces.map(w => ({ ...w, customFields: [
+      { id: 'f1', entityType: 'journal', key: 'permit', label: 'Permit', type: 'text' }, { id: 'f2', entityType: 'journal', key: 'crew', label: 'Crew', type: 'number' }] }));
+    useAuthStore.setState({ workspaces: books } as never);
+    const withField = all.map(t => (t.id === `${ws}_e4` ? { ...t, metadata: { customFields: { permit: 'P-7' } } } : t));
+    useLedgerStore.setState({ accounts, transactions: loaded, truncatedCollections: { transactions: true } } as never);
+    globalThis.fetch = (async () => Response.json({ status: 'success', ledger: computeGeneralLedger(accounts, withField, from, to, undefined, undefined, 'USD') })) as typeof fetch;
+    render(<GeneralLedgerView startDate={from} endDate={to} />);
+    // E4 is on Cash and Rent; nobody filled in "Crew"
+    await waitFor(() => assert.equal(screen.getAllByRole('columnheader', { name: 'Permit' }).length, 2), { timeout: 5000 });
+    assert.equal(screen.getAllByText('P-7').length, 2);
+    assert.equal(screen.queryByRole('columnheader', { name: 'Crew' }), null);
   });
 
   test('screen: a period after the oldest loaded day still asks the server, since the opening lines need older entries (CodeRabbit on #511)', async () => {

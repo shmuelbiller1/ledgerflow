@@ -3,6 +3,7 @@ import { isUndepositedFundsAccount, openingDebitCents, resolveAccountRole } from
 import { isCostOfGoods } from "../../lib/costOfGoods";
 import type { Invoice, Bill, Payment, Customer, Vendor, Transaction, ChartAccount, TransactionLine, CreditNote, VendorCredit } from "../../types";
 import { INVOICE_IS_ISSUED, BILL_IS_ISSUED } from "./partyReports";
+import { storedCustomFields } from "../../lib/customFields";
 import { convertMinorUnits } from "../../lib/currencyMinorUnits";
 import { LabelExpressionError, scopeCashEntriesToExpression, type ResolvedLabelExpression } from "../../lib/labelExpression";
 
@@ -432,9 +433,12 @@ export function computeGeneralLedger(accounts: ChartAccount[], transactions: Tra
       debitCents: number;
       creditCents: number;
       runningBalanceCents: number;
+      /** what the entry holds in the owner's own fields, when it holds any */
+      own?: Record<string, unknown>;
     }[] = [];
 
     periodTxs.forEach((tx) => {
+      const own = storedCustomFields(tx), hasOwn = Object.keys(own).length > 0;
       tx.lines?.forEach((line: TransactionLine) => {
         if (line.accountId === acc.id) {
           const amt = lineAmount(line, tx, homeCurrency);
@@ -454,7 +458,8 @@ export function computeGeneralLedger(accounts: ChartAccount[], transactions: Tra
             reference: line.description || '',
             debitCents,
             creditCents,
-            runningBalanceCents
+            runningBalanceCents,
+            ...(hasOwn ? { own } : {}),
           });
         }
       });

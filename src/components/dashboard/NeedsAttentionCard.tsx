@@ -16,6 +16,7 @@ import { db } from '../../firebase';
 import { doc, getDoc } from '../../lib/db/firestore';
 import { readBankStatuses, type BankStatus } from '../../lib/bankFeedStatus';
 import type { PurchaseOrder } from '../../types';
+import { onOpenDrafts } from '../../lib/draftToReview';
 import { TASK_KIND, type Task } from '../../lib/tasks';
 import { dashboardWords } from '../../locales/areas/dashboard';
 import { useArea } from '../../locales/useArea';
@@ -29,6 +30,7 @@ import { useArea } from '../../locales/useArea';
 export default function NeedsAttentionCard() {
   const t = useArea(dashboardWords);
   const invoices = useLedgerStore(s => s.invoices);
+  const bills = useLedgerStore(s => s.bills);
   const bankLines = useLedgerStore(s => s.bankLines);
   const payRuns = useLedgerStore(s => s.payRuns);
   const viewer = useCurrentRole() === 'viewer';
@@ -61,6 +63,9 @@ export default function NeedsAttentionCard() {
     })().then(list => { if (live) setBanks(list); }).catch(() => { if (live) setBanks([]); });
     return () => { live = false; };
   }, [workspaceId, tick]);
+  // the side panel reads the open drafts; this card only listens, so there is no second request
+  const [drafts, setDrafts] = useState(0);
+  useEffect(() => (workspaceId && uid ? onOpenDrafts(workspaceId, uid, list => setDrafts(list.reduce((sum, draft) => sum + draft.pendingSteps, 0))) : undefined), [workspaceId, uid]);
   // last month's sign-offs, for the workspace's own close steps left (only when it has some)
   const hasSteps = Boolean(workspace?.closeSteps?.length);
   const [signOffs, setSignOffs] = useState<Record<string, unknown> | undefined>(undefined);
@@ -79,8 +84,8 @@ export default function NeedsAttentionCard() {
     if (!workspace) return [];
     const today = getLocalDateISO();
     const closeByDay = (workspace.alerts as { closeReminderDay?: number | null } | undefined)?.closeReminderDay || undefined;
-    return needsAttention({ today, workspace, bankLines: bankLines || [], invoices: invoices || [], findings, closeByDay, questions: queries, payRuns: payRuns || [], purchaseOrders, banks, lastMonthSignOffs: hasSteps ? signOffs : undefined, myTasks });
-  }, [workspace, findings, invoices, bankLines, queries, payRuns, purchaseOrders, banks, hasSteps, signOffs, myTasks]);
+    return needsAttention({ today, workspace, bankLines: bankLines || [], invoices: invoices || [], bills: bills || [], drafts, findings, closeByDay, questions: queries, payRuns: payRuns || [], purchaseOrders, banks, lastMonthSignOffs: hasSteps ? signOffs : undefined, myTasks });
+  }, [workspace, findings, invoices, bills, drafts, bankLines, queries, payRuns, purchaseOrders, banks, hasSteps, signOffs, myTasks]);
 
   if (loading || !workspace) return null;
   return (

@@ -14,3 +14,7 @@ export function duplicateNumber(credits: { id: string; number?: string }[], id: 
   if (!wanted) return tradeWords.t('creditEdits.enterNumber');
   return credits.some(c => c.id !== id && (c.number || '').trim().toLowerCase() === wanted) ? tradeWords.t('creditEdits.alreadyUsed', { number: number.trim() }) : null;
 }
+
+/** An account a supplier's credit may lower: an expense or a cost of goods (HARD-10). The posting asks the same. */
+export const isVendorCreditAccount = (a: { type?: string; category?: string }): boolean =>
+  a.type === 'expense' || a.type === 'cost_of_goods' || a.category === 'Expense' || a.category === 'COGS';

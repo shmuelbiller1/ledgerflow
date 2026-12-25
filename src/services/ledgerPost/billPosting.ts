@@ -5,7 +5,7 @@ import { BookCurrencyMissingError, bookCurrencyFrom } from '../../lib/bookCurren
 import { Bill } from '../../types';
 import { cashPostedWithDocumentCents } from '../../lib/documentMath';
 import { claimableTaxCents, purchaseTaxClaimable } from '../../lib/tax/purchaseTax';
-import { TransactionTemplates, labelKey, shareOverLines } from '../../kernel/templates/TransactionTemplates';
+import { TransactionTemplates, labelKey, shareOverLines, spreadLabels } from '../../kernel/templates/TransactionTemplates';
 import { BILL_ACCRUAL_TYPE, billItemProblem, billStockLines, planStandardReceipt } from '../../lib/billStock';
 import {
   ensureConsignmentAccruedAccount,
@@ -397,10 +397,12 @@ export async function postBillLedger(
       ['tax payable', 'sales tax', 'tax liability'],
       a => a.type === 'liability' && (a.name.toLowerCase().includes('tax') || a.category === 'Taxes')
     ) || taxAccount;
-    accrualLines.push(
+    // BUG-05: both sides are shared over the bill's labels, like its other tax. The accounts are left out of the weights:
+    // tax that is part of the cost may post to an account the bill's own lines use, and would then be passed over.
+    accrualLines.push(...spreadLabels([
       { ...ownTaxLine(taxAccount), amountCents: selfAssessed, exchangeRate: rate },
       { accountId: outputTaxAccount.id, accountName: outputTaxAccount.name, amountCents: -selfAssessed, description: `Reverse-charge tax due on Bill ${billNum}`, exchangeRate: rate }
-    );
+    ], weights?.map(w => ({ ...w, account: { id: '', name: '' } }))));
   }
 
   const accrualTx = {

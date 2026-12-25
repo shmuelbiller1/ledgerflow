@@ -11,7 +11,7 @@ import DraftsToReview from '../components/layout/DraftsToReview';
 import NotificationDrawer from '../components/layout/NotificationDrawer';
 import Sidebar from '../components/layout/Sidebar';
 import SandboxReviewView from '../components/ledger/SandboxReviewView';
-import { requestDraft, shareOpenDrafts, takeRequestedDraft } from '../lib/draftToReview';
+import { onOpenDrafts, requestDraft, shareOpenDrafts, takeRequestedDraft } from '../lib/draftToReview';
 import { getSupabase } from '../lib/db/client';
 import { useAuthStore } from '../stores/useAuthStore';
 import { useNotificationStore } from '../stores/useNotificationStore';
@@ -180,4 +180,14 @@ test('the review names the app that sent a step, and Flo for the rest', async ()
   render(<SandboxReviewView />);
   await screen.findByText('Sent bill');
   assert.ok(screen.getByText('Harbor Mail, Flo'));
+});
+
+test('a screen that opens after the drafts were read knows them at once, and only for its own person and books', () => {
+  const heard: string[] = [];
+  shareOpenDrafts('late-books', ME, [draft(A, 2)] as never);
+  const stops = [['late-books', ME], ['late-books', 'someone-else'], ['other-books', ME]].map(([books, person]) => onOpenDrafts(books, person, list => heard.push(`${books}/${person}:${list.length}`)));
+  assert.deepEqual(heard, [`late-books/${ME}:1`]);
+  shareOpenDrafts('late-books', ME, []);
+  assert.deepEqual(heard, [`late-books/${ME}:1`, `late-books/${ME}:0`]);
+  for (const stop of stops) stop();
 });

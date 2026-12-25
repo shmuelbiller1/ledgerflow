@@ -1405,12 +1405,12 @@ begin
      or (settled #> '{lines,2,baseAmountCents}') is distinct from '-2'::jsonb then
     raise exception 'FAIL sandbox skipped FX residual settlement while the fixture switch was on';
   end if;
-  -- The two sides of one entry round alike: +1/-1 is +2/-2, with nothing over to settle.
+  -- The two sides of one entry round alike: +1/-1 is +2/-2, so there is nothing over to settle and the lines stay as sent.
+  -- (It was +2/-1, and the cent that was over was then taken off the larger side.)
   insert into sandbox.transactions (sandbox_id, id, data) values (draft, 'sbx-fx-half-cent-entry',
       jsonb_set(fx, '{lines}', '[{"accountId":"sbx-ledger-cash","amountCents":1},{"accountId":"sbx-ledger-cash","amountCents":-1}]'))
     returning data into settled;
-  if (settled #> '{lines,0,baseAmountCents}') is distinct from '2'::jsonb
-     or (settled #> '{lines,1,baseAmountCents}') is distinct from '-2'::jsonb then
+  if jsonb_path_exists(settled, '$.lines[*].baseAmountCents') then
     raise exception 'FAIL the two sides of a converted entry round half a cent differently: %', settled->'lines';
   end if;
   execute 'reset role';
