@@ -47,7 +47,7 @@ export default function AllocationRulesSettings() {
   const nodes = useLedgerStore(s => s.dimensionNodes);
   const role = useCurrentRole();
   const canChange = role === 'owner' || role === 'accountant';
-  const [editing, setEditing] = useState<{ index: number | null; draft: Draft } | null>(null);
+  const [editing, setEditing] = useState<{ index: number | null; draft: Draft; shown: AllocationRule[] } | null>(null);
   const [busy, setBusy] = useState(false);
   if (!workspace) return null;
   const rules = workspace.allocationRules || [];
@@ -56,13 +56,13 @@ export default function AllocationRulesSettings() {
   const nameOf = (id: string) => live.find(a => a.id === id)?.name || id;
 
   // `rethrow`: an in-place change (I-22) rejects on a refusal, so InlineEdit reopens with what was typed
-  const save = async (next: Array<ReturnType<typeof fromDraft> | AllocationRule>, done: string, rethrow = false) => {
+  const save = async (next: Array<ReturnType<typeof fromDraft> | AllocationRule>, done: string, rethrow = false, opened: AllocationRule[] = rules) => {
     setBusy(true);
     try {
       const data = await runCommand<{ rules?: AllocationRule[] }>({
         path: `/api/v1/workspaces/${encodeURIComponent(workspace.id)}/allocation-rules`,
         method: 'PUT',
-        body: { rules: next },
+        body: { rules: next, opened },
       });
       setWorkspaces(useAuthStore.getState().workspaces.map(w => (w.id === workspace.id ? { ...w, allocationRules: data.rules || [] } : w)));
       toast.success(done);
@@ -79,7 +79,7 @@ export default function AllocationRulesSettings() {
   const withRule = (index: number, change: Partial<AllocationRule>) => rules.map((r, i) => (i === index ? { ...r, ...change } : r));
   const draft = editing?.draft;
   const nextRules = (d: Draft) => {
-    const list: Array<ReturnType<typeof fromDraft> | AllocationRule> = [...rules];
+    const list: Array<ReturnType<typeof fromDraft> | AllocationRule> = [...(editing?.shown ?? rules)];
     if (editing?.index === null || editing?.index === undefined) list.push(fromDraft(d)); else list[editing.index] = fromDraft(d);
     return list;
   };
@@ -120,7 +120,7 @@ export default function AllocationRulesSettings() {
             </div>
             {canChange && (
               <div className="flex gap-2 text-xs">
-                <button type="button" disabled={busy} onClick={() => setEditing({ index, draft: toDraft(r) })} className="text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline">{t('allocationRulesSettings.change')}<span className="sr-only"> {r.name}</span></button>
+                <button type="button" disabled={busy} onClick={() => setEditing({ index, shown: rules, draft: toDraft(r) })} className="text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline">{t('allocationRulesSettings.change')}<span className="sr-only"> {r.name}</span></button>
                 <button type="button" disabled={busy} onClick={() => void save(rules.filter((_, i) => i !== index), t('allocationRulesSettings.ruleRemoved', { name: r.name }))} className="text-[var(--neg)] hover:underline">{t('allocationRulesSettings.remove')}<span className="sr-only"> {r.name}</span></button>
               </div>
             )}
@@ -162,13 +162,13 @@ export default function AllocationRulesSettings() {
           </div>
           {problem && <p role="status" className="text-xs text-[var(--warn)] dark:text-[var(--warn)]">{problem}</p>}
           <div className="flex gap-2">
-            <button type="button" disabled={Boolean(problem)} onClick={() => void save(nextRules(draft), t('allocationRulesSettings.ruleSaved', { name: draft.name.trim() }))} className="rounded-lg bg-[var(--brass)] px-3 py-1.5 font-semibold text-[var(--on-brass)] disabled:opacity-50">{t('allocationRulesSettings.saveRule')}</button>
+            <button type="button" disabled={Boolean(problem)} onClick={() => void save(nextRules(draft), t('allocationRulesSettings.ruleSaved', { name: draft.name.trim() }), false, editing?.shown)} className="rounded-lg bg-[var(--brass)] px-3 py-1.5 font-semibold text-[var(--on-brass)] disabled:opacity-50">{t('allocationRulesSettings.saveRule')}</button>
             <button type="button" onClick={() => setEditing(null)} className="text-[var(--muted)] hover:underline">{t('allocationRulesSettings.cancel')}</button>
           </div>
         </fieldset>
       )}
       {canChange && !draft && (
-        <button type="button" onClick={() => setEditing({ index: null, draft: { name: '', match: '', shares: [{ key: newKey(), percent: '50', accountId: '', labels: {} }, { key: newKey(), percent: '50', accountId: '', labels: {} }] } })}
+        <button type="button" onClick={() => setEditing({ index: null, shown: rules, draft: { name: '', match: '', shares: [{ key: newKey(), percent: '50', accountId: '', labels: {} }, { key: newKey(), percent: '50', accountId: '', labels: {} }] } })}
           className="rounded-lg border border-[var(--line)] px-3 py-1.5 text-sm font-semibold text-[var(--text)] hover:bg-[var(--elevated)]">{t('allocationRulesSettings.newSplitRule')}</button>
       )}
     </section>

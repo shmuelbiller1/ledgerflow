@@ -306,7 +306,7 @@ export async function addDimensionAxisInline(
     const newAxis: DimensionDefinition = { id, name, sortOrder: baseDimensions.length };
     const nextDimensions = [...baseDimensions, newAxis];
 
-    await adapter.updateWorkspace(session.workspaceId, nextDimensions);
+    await adapter.updateWorkspace(session.workspaceId, nextDimensions, baseDimensions);
     assertSameSession(adapter, session);
     adapter.setWorkspaceDimensions(session.workspaceId, nextDimensions);
     return newAxis;

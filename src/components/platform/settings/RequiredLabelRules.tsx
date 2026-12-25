@@ -40,7 +40,7 @@ export function RequiredLabelRules({ dimensions, onSaved }: { dimensions: Dimens
     setError('');
     try {
       const next = withRequiredOn(saved, axis.id, requiredOn);
-      await saveWorkspaceAxes(workspace.id, next);
+      await saveWorkspaceAxes(workspace.id, next, saved);
       setWorkspaces(useAuthStore.getState().workspaces.map(w => (w.id === workspace.id ? { ...w, dimensions: next } : w)));
       onSaved(next);
       toast.success(done);

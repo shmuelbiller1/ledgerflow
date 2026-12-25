@@ -205,7 +205,8 @@ describe('Entry routes vs a document entry (database)', { skip: !url && 'LF_TEST
   const lines = (r: number, a: number[]) => [{ accountId: `${fxWs}_a`, amountCents: a[0], exchangeRate: r }, { accountId: `${fxWs}_b`, amountCents: a[1], exchangeRate: r }, { accountId: `${fxWs}_b`, amountCents: a[2], exchangeRate: r }];
   const homeOf = (t: Record<string, any> | undefined, account: string) => (t?.lines || []).filter((l: any) => l.accountId === account) // eslint-disable-line @typescript-eslint/no-explicit-any
     .reduce((sum: number, l: any) => sum + (Number.isInteger(l.baseAmountCents) ? l.baseAmountCents : Math.round(l.amountCents * (l.exchangeRate ?? t?.exchangeRate ?? 1))), 0); // eslint-disable-line @typescript-eslint/no-explicit-any
-  for (const [name, amounts, home] of [['24.70 / 12.35 / 12.35 (one agora to settle)', [2470, -1235, -1235], 9138], ['10.00 / 5.00 / 5.00', [1000, -500, -500], 3700]] as const) {
+  // 24.70 at 3.7 is 91.39 and each 12.35 is 45.695, which rounds to 45.70: the agora over goes to the largest line, 91.40
+  for (const [name, amounts, home] of [['24.70 / 12.35 / 12.35 (one agora to settle)', [2470, -1235, -1235], 9140], ['10.00 / 5.00 / 5.00', [1000, -500, -500], 3700]] as const) {
     test(`a USD journal at 3.7 in ILS books, ${name}: posts at ${home} and reverses back to zero`, async () => {
       const id = `${fxWs}_${amounts[0]}`;
       const created = await send('POST', '/api/v1/transactions', { transaction: { id, workspaceId: fxWs, date: '2026-10-01', description: 'FX journal', status: 'completed', type: 'actual', currency: 'USD', exchangeRate: 3.7, lines: lines(3.7, [...amounts]) } });

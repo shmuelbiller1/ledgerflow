@@ -146,6 +146,7 @@
   "invoiceModalOptionsAndFooter.milestoneProj": "Milestone / Proj.",
   "invoiceModalOptionsAndFooter.monthly": "Monthly",
   "invoiceModalOptionsAndFooter.noBankAccountChart": "No bank account in the chart",
+  "invoiceModalOptionsAndFooter.numberTaken": "Another invoice already has this number.",
   "invoiceModalOptionsAndFooter.other": "Other",
   "invoiceModalOptionsAndFooter.overdue": "Overdue",
   "invoiceModalOptionsAndFooter.paidAdvanceBookedCustomerDeposits": "Paid in advance (booked to Customer Deposits). Tax stays on the full total; the deposit lowers the amount due.",

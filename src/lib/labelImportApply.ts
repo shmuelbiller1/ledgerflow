@@ -103,7 +103,7 @@ export interface LabelImportUndo {
 }
 
 export interface LabelWrites {
-  saveAxes: (workspaceId: string, axes: DimensionDefinition[]) => Promise<void>;
+  saveAxes: (workspaceId: string, axes: DimensionDefinition[], opened?: readonly DimensionDefinition[]) => Promise<void>;
   saveNodes: (workspaceId: string, nodes: DimensionNode[]) => Promise<void>;
 }
 
@@ -132,7 +132,7 @@ export async function applyLabelImport(
     values: values.map(({ id, dimensionId }) => ({ id, dimensionId })),
   };
   try {
-    if (plan.addAxes.length) await writes.saveAxes(workspaceId, [...currentAxes, ...plan.addAxes]);
+    if (plan.addAxes.length) await writes.saveAxes(workspaceId, [...currentAxes, ...plan.addAxes], currentAxes);
     if (values.length) await writes.saveNodes(workspaceId, values);
   } catch (error) {
     throw new LabelImportError((importWords.t('labelImportApply.importStoppedPartWay', { reason: error instanceof Error ? error.message : String(error) })), undo);
@@ -159,7 +159,7 @@ export async function undoLabelImport(
   const keptAxisIds = undo.addedAxisIds.filter(stillUsed);
   const remove = new Set(undo.addedAxisIds.filter(id => !stillUsed(id)));
   if (remove.size && currentAxes.some(axis => remove.has(axis.id))) {
-    await writes.saveAxes(undo.workspaceId, currentAxes.filter(axis => !remove.has(axis.id)));
+    await writes.saveAxes(undo.workspaceId, currentAxes.filter(axis => !remove.has(axis.id)), currentAxes);
   }
   return { keptAxisIds };
 }

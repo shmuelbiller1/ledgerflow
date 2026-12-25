@@ -53,6 +53,13 @@ describe('Money Format Guard', () => {
     assert.equal(formatSignedAmount(2550, 'none', 'USD'), '$25.50');
   });
 
+  it('a conversion to another currency is rounded in one place (roundConverted, convertMinorUnits)', () => {
+    // Math.round takes -44.5 to -44 and 71,544.499999999985 (exactly a half on paper) to 71,544: a cent off the entry
+    const bare = /(?:Math\.round|roundCents)\(.*(?:\bminorUnitRate\(|\bdocumentMinorRate\()/;
+    assert.deepEqual(scanDirForPattern(path.resolve(__dirname, '..'), bare, ['.ts', '.tsx']), []);
+    assert.deepEqual(scanDirForPattern(path.resolve(__dirname, '../services/ledgerPost'), /(?:Math\.round|roundCents)\((?:(?!roundConverted).)*\* rate\b/, ['.ts']), []);
+  });
+
   it('ensures no src components call formatCurrency with / 100', () => {
     const srcDir = path.resolve(__dirname, '../components');
     // Pattern to catch formatCurrency with division by 100

@@ -64,6 +64,7 @@
   "consolidation.selfProvingEliminations": "Self-Proving Eliminations",
   "consolidation.sha256DualPerspectiveIntercompany": "Posted in both books at once, with the same reference",
   "consolidation.sharedIdentityIntercompanyLedger": "Paired entries and their reference",
+  "consolidation.theseTotals": "these totals",
   "consolidation.topLevelAdjustments": "Top-Level Adjustments",
   "consolidation.totalExpenses": "Total Expenses",
   "consolidation.totalRevenue": "Total Revenue",

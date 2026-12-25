@@ -8,6 +8,7 @@ import { useLedgerStore } from '../../stores/useLedgerStore';
 import { buildHealthCheckReport } from '../../lib/ledgerHealthCheck';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { systemWords } from '../../locales/areas/system';
+import { CappedCollectionsNote } from '../common/LoadedEntriesOnlyNote';
 import { useArea } from '../../locales/useArea';
 
 interface HealthCheckModalProps {
@@ -51,7 +52,7 @@ export default function HealthCheckModal({ isOpen, onClose }: HealthCheckModalPr
           <div className="p-6 overflow-y-auto flex-1">
             {report ? (
               <div className="space-y-6">
-                
+                <CappedCollectionsNote testId="health-check-capped" keys={['transactions', 'bankLines']} what={t('healthCheckModal.theseChecks')} />
                 <div className="flex items-center justify-center p-6 bg-[var(--surface)] rounded-2xl border border-[var(--line)]">
                   <div className="text-center">
                     <div className="text-5xl font-bold text-[var(--text)] flex items-baseline justify-center gap-1">

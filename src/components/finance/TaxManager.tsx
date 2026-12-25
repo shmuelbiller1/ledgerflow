@@ -173,7 +173,7 @@ interface TaxManagerProps {
   accounts?: ChartAccount[];
   taxRates?: TaxRate[];
   onAddTaxRate?: (data: Partial<TaxRate>) => Promise<void>;
-  onUpdateTaxRate?: (id: string, data: Partial<TaxRate>) => Promise<void>;
+  onUpdateTaxRate?: (id: string, data: Partial<TaxRate>, openedAs?: TaxRate) => Promise<void>;
   onDeleteTaxRate?: (id: string) => Promise<void>;
 }
 
@@ -202,7 +202,7 @@ function TaxManager({
   const { addEntity, updateEntity, deleteEntity } = useEntityOperations();
   const canEdit = useCurrentRole() !== 'viewer';
   const onAddTaxRate = onAddProp ?? (async (data: Partial<TaxRate>) => { await addEntity('taxRates', data, words('taxManager.taxAdded', { name: String(data.name) })); });
-  const onUpdateTaxRate = onUpdateProp ?? (async (id: string, data: Partial<TaxRate>) => { await updateEntity('taxRates', id, data, words('taxManager.taxSaved')); });
+  const onUpdateTaxRate = onUpdateProp ?? (async (id: string, data: Partial<TaxRate>, openedAs?: TaxRate) => { await updateEntity('taxRates', id, openedAs ? { ...data, openedAs } : data, words('taxManager.taxSaved')); });
   const onDeleteTaxRate = onDeleteProp ?? (async (id: string) => {
     const rate = taxRates.find(r => r.id === id);
     if (!safeConfirm(words('taxManager.deleteTaxInvoicesBillsUsed', { name: rate?.name || '' }))) return;
@@ -534,7 +534,7 @@ function TaxManager({
                 onDirtyChange={setTaxFormDirty}
                 onCancel={requestCloseTaxModal}
                 onSave={async (data) => {
-                  if (editingRate) await onUpdateTaxRate(editingRate.id, data);
+                  if (editingRate) await onUpdateTaxRate(editingRate.id, data, editingRate);
                   else await onAddTaxRate(data);
                   setTaxFormDirty(false);
                   setIsModalOpen(false);

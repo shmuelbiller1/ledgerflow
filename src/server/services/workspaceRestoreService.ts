@@ -6,7 +6,7 @@ import { transactionRunner } from '../db/pg/commandStage';
 import { rebuildAndSumWorkspaceTransactionLinesSql, type SqlQueryPool } from '../db/pg/transactionLinesProjection';
 import { extensionRecordDocId } from '../../extensions/runtime';
 import { BRAND_NAME } from '../../config/brand';
-import { minorUnitRate } from '../../lib/currencyMinorUnits';
+import { minorUnitRate, roundConverted } from '../../lib/currencyMinorUnits';
 import { writeServerAuditLog } from './auditLogService';
 import { checkLedgerEntry } from './ledgerDoor';
 import { InvoiceSchema, BillSchema, ProjectSchema, CreditNoteSchema, VendorCreditSchema } from '../../schemas';
@@ -547,7 +547,7 @@ export async function verifyAndRebuildWorkspaceTransactionLines(
       const factor = rate !== 1 && rate > 0 && Number.isFinite(rate) && entryCurrency ? minorUnitRate(rate, entryCurrency, homeCurrency) : rate;
       const base = typeof rawLine.baseAmountCents === 'number'
         ? rawLine.baseAmountCents
-        : Math.round(Number(rawLine.amountCents || 0) * factor);
+        : roundConverted(Number(rawLine.amountCents || 0) * factor);
       postableNetBaseCents += base;
     }
   }

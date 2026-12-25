@@ -33,8 +33,19 @@ const authBefore = useAuthStore.getState(), ledgerBefore = useLedgerStore.getSta
 afterEach(() => { cleanup(); globalThis.fetch = realFetch; window.history.pushState({}, '', '/'); useAuthStore.setState(authBefore, true); useLedgerStore.setState(ledgerBefore, true); });
 
 test('EU-E6: the open documents and last entries of Maui house, newest first', () => {
-  const v = labelValueView({ label: 'property', value: 'maui', transactions, invoices, bills });
+  const v = labelValueView({ label: 'property', value: 'maui', currency: 'USD', transactions, invoices, bills });
   assert.deepEqual([v.openInvoices.map(i => i.number), v.openBills.map(b => b.number), v.entries.map(e => e.id)], [['INV-1'], ['B-1'], ['april', 'march']]);
+});
+
+test('what older records, imports and split lines carry is on the page too; what is closed is not', () => {
+  const nodes = [{ id: 'maui', dimensionId: 'property', description: 'Maui house' }, { id: 'aspen', dimensionId: 'property', description: 'Aspen cabin' }];
+  const shared = makeTransaction({ id: 'shared', workspaceId: 'component-workspace', date: '2026-04-05', status: 'completed', description: 'shared', totalAmountCents: 1000,
+    lines: [{ accountId: 'rent', amountCents: 1000, splitAllocations: [{ weight: 30, dimensions: { property: 'maui' } }, { weight: 70, dimensions: { property: 'aspen' } }] }, { accountId: 'bank', amountCents: -1000 }] as never });
+  const byName = [{ ...invoices[0], id: 'i3', number: 'INV-3', items: [{ description: 'Rent', dimensions: { Property: 'maui HOUSE' } }] }, { ...invoices[0], id: 'i4', number: 'INV-4', status: 'cancelled' }] as unknown as Invoice[];
+  const v = labelValueView({ label: 'property', value: 'maui', nodes, currency: 'USD', transactions: [...transactions, entry('named', '2026-04-03', { property: 'Maui house' }), shared], invoices: [...invoices, ...byName], bills });
+  assert.deepEqual(v.entries.map(e => e.id), ['shared', 'named', 'april', 'march']);
+  assert.equal(v.entries[0], shared, 'the whole entry is shown, not the share');
+  assert.deepEqual(v.openInvoices.map(i => i.number), ['INV-1', 'INV-3']);
 });
 
 test('EU-E6: the page opens on the value in the address and shows the server profit for it', async () => {

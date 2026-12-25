@@ -88,7 +88,7 @@ export async function applySetupPlan(workspaceId: string, proposed: SetupPlan, b
   if (!labels) throw new Error('These books have too many label values to add a plan');
   const dimensions = axesWithPlan(labels.axes, plan, accountId, hasEntries, new Date().toISOString().slice(0, 10));
   const { nodes, codeOf } = valuesToSave(plan, labels.nodes);
-  if (plan.labels.length) await saveWorkspaceAxes(workspaceId, dimensions);
+  if (plan.labels.length) await saveWorkspaceAxes(workspaceId, dimensions, labels.axes);
   await saveDimensionNodes(workspaceId, nodes);
 
   // the first rule that fits a bank line wins, so the longer, more exact text goes first; a person's own rule (100) comes after

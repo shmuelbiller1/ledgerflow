@@ -2,7 +2,7 @@
  * Exchange rates of a day, read before a save and compared inside it (docs/PLAN.md §20 and §21). A rate that is not there
  * is never read as 1: without it nothing in another currency is recorded alone.
  */
-import { minorUnitRate } from './currencyMinorUnits';
+import { convertMinorUnits } from './currencyMinorUnits';
 
 /** The books' units for one unit of `currency` on `date`; undefined when nobody could say. */
 export type RateOf = (currency: string, date: string) => number | undefined;
@@ -25,5 +25,5 @@ export function rateDoubt(document: { currency: string; date?: string; exchangeR
 export function highestInBooks(cents: number, currency: string, home: string, rates: Array<number | undefined>): number | null {
   if (currency === home) return Math.abs(cents);
   if (!rates.length || !rates.every(usable)) return null;
-  return Math.round(Math.abs(cents) * minorUnitRate(Math.max(...rates as number[]), currency, home));
+  return convertMinorUnits(Math.abs(cents), Math.max(...rates as number[]), currency, home);
 }

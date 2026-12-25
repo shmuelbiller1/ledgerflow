@@ -1,5 +1,6 @@
-import { trimmedNonempty, optionalBool, trimmedId200, z } from '../../lib/validation';
+import { trimmedNonempty, optionalBool, optionalDict, trimmedId200, z } from '../../lib/validation';
 
+import { refuseIfChangedSinceOpened } from '../services/documentChangedMeanwhile';
 import { HttpError } from '../auth/requestUser';
 import { removeItemCard } from '../services/itemCards';
 import { guardPlainRecordDelete, guardPlainRecordSave } from './plainRecordGuards';
@@ -48,6 +49,8 @@ export const recordSaveInput = z.object({
   unset: z.array(fieldPathSchema).max(50).optional(),
   /** explicit, so "replace this row" and "make this row" are different requests rather than a guess */
   create: optionalBool,
+  /** the fields this save sends as the screen showed them, by the same paths, with the record's `updatedAt`: a colleague's later change is then not put back unseen */
+  opened: optionalDict,
 }).strict().refine(input => Object.keys(input.data).length > 0 || (input.unset?.length ?? 0) > 0,
   { message: 'Send at least one field to write or remove', path: ['data'] });
 
@@ -80,6 +83,11 @@ function setAt(target: Record<string, unknown>, path: string, value: unknown): v
     cursor = cursor[part] as Record<string, unknown>;
   }
   cursor[parts[parts.length - 1]] = value;
+}
+
+/** What stands at `binLocations.store-1` (own properties only). */
+function valueAt(record: RecordRow, path: string): unknown {
+  return path.split('.').filter(Boolean).reduce<unknown>((at, part) => (at && typeof at === 'object' && Object.hasOwn(at, part) ? (at as RecordRow)[part] : undefined), record);
 }
 
 function unsetAt(target: Record<string, unknown>, path: string): void {
@@ -127,6 +135,11 @@ export const recordSaveCommand: CommandDefinition<typeof recordSaveInput, Record
     }
     const now = new Date().toISOString();
     const data = withoutServerKeys(input.data as Record<string, unknown>);
+    if (existing) {
+      const saves: RecordRow = { ...data, ...Object.fromEntries((input.unset ?? []).map(field => [field, null])) };
+      const now = Object.fromEntries(Object.keys(saves).map(field => [field, valueAt(existing, field)]));
+      refuseIfChangedSinceOpened(input.opened, { ...now, updatedAt: existing.updatedAt }, saves, 'replaced');
+    }
     // the row this transaction read is the base: a field the caller did not send is untouched, a removed path is
     // removed from the merged copy rather than left as a sentinel the next reader would have to understand
     const merged: RecordRow = create ? {} : { ...(existing ?? {}) };
@@ -165,7 +178,7 @@ export const recordSaveCommand: CommandDefinition<typeof recordSaveInput, Record
     refusals: [
       { code: 'INVALID_INPUT', when: 'The collection is not an ordinary record, the record is empty or too large, or a field name is empty.', next: 'Use the command that owns that collection, or send the fields the screen shows.' },
       { code: 'NOT_FOUND', when: 'The record is not in the selected workspace, or a save names an id that does not exist without asking to create it.', next: 'Reload the list and open a record in this workspace.' },
-      { code: 'CONFLICT', when: 'A create names an id that is already taken, or the save changes a field only a ledger command may change (asset depreciation or disposal, stock or cost of a stocked item, an accepted estimate, a received purchase order).', next: 'Open that record and save it, or let the server choose the id.' },
+      { code: 'CONFLICT', when: 'A create names an id that is already taken, or the save changes a field only a ledger command may change (asset depreciation or disposal, stock or cost of a stocked item, an accepted estimate, a received purchase order), or somebody saved one of these fields after `opened` was read.', next: 'Open that record and save it, or let the server choose the id.' },
       { code: 'ROLE_REQUIRED', when: 'The caller is a viewer.', next: 'Ask an owner, accountant or bookkeeper to save the record.' },
     ],
   },

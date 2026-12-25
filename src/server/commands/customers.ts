@@ -1,5 +1,5 @@
 import { WRITERS } from './types';
-import { id200, unknownDict, trimmedNonempty, integer, optionalText, optionalBool, nonempty, optionalId200, trimmedId200, optionalText200, optionalText100, z } from '../../lib/validation';
+import { id200, optionalDict, unknownDict, trimmedNonempty, integer, optionalText, optionalBool, nonempty, optionalId200, trimmedId200, optionalText200, optionalText100, z } from '../../lib/validation';
 import { writerRoleRequired } from './sharedRefusals';
 
 import { HttpError } from '../auth/requestUser';
@@ -15,6 +15,7 @@ import {
   type WarrantyCandidate,
   type WarrantyRecord,
 } from '../../lib/warehouseRecords';
+import { refuseIfChangedSinceOpened } from '../services/documentChangedMeanwhile';
 import { normalizeSerial } from '../../lib/serialNumbers';
 import { mergeMetadataPatch } from '../../lib/metadataPatch';
 import type { CommandContext, CommandDefinition } from './types';
@@ -61,7 +62,12 @@ const CustomerRecordSchema = z.object({
 const CustomerUpdateDataSchema = z.object(customerFields).strict().partial();
 
 export const customerCreateInput = z.object({ customer: CustomerRecordSchema }).strict();
-export const customerUpdateInput = z.object({ id: requiredId, data: CustomerUpdateDataSchema }).strict();
+export const customerUpdateInput = z.object({
+  id: requiredId,
+  data: CustomerUpdateDataSchema,
+  /** the record as the screen showed it, with its `updatedAt`: a colleague's later change is then not put back unseen */
+  opened: optionalDict,
+}).strict();
 
 type CustomerCreateInput = z.output<typeof customerCreateInput>;
 type CustomerUpdateInput = z.output<typeof customerUpdateInput>;
@@ -165,6 +171,7 @@ export const customerUpdateCommand: CommandDefinition<typeof customerUpdateInput
     const snapshot = await tx.get(ref);
     const current = snapshot.data();
     if (!snapshot.exists || current?.workspaceId !== ctx.workspaceId) throw Object.assign(new HttpError('Customer not found in this workspace', 404), { code: 'NOT_FOUND' });
+    refuseIfChangedSinceOpened(input.opened, current, input.data);
     const submittedCreditLimit = input.data.metadata?.creditLimitCents;
     const currentCreditLimit = (current?.metadata as Record<string, unknown> | undefined)?.creditLimitCents;
     if (input.data.metadata && Object.prototype.hasOwnProperty.call(input.data.metadata, 'creditLimitCents')
@@ -203,7 +210,7 @@ export const customerUpdateCommand: CommandDefinition<typeof customerUpdateInput
     refusals: [
       { code: 'INVALID_INPUT', when: 'The customer id or one of the supplied profile fields is invalid.', next: 'Correct the customer details and retry.' },
       { code: 'NOT_FOUND', when: 'The customer is not in the selected workspace.', next: 'Reload the workspace and choose an existing customer.' },
-      { code: 'CONFLICT', when: 'The linked vendor is already assigned to another customer.', next: 'Unlink the other customer or choose a different vendor.' },
+      { code: 'CONFLICT', when: 'The linked vendor is already assigned to another customer, or somebody saved one of these fields after `opened` was read.', next: 'Unlink the other customer or choose a different vendor.' },
     ],
   },
 };

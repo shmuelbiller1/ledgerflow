@@ -99,11 +99,11 @@ export const contactMergeCommand: CommandDefinition<typeof contactMergeInput, Re
   name: 'contact.merge', apiKeyScope: 'write:workspaces',
   input: contactMergeInput,
   roles: ACCOUNTANTS,
-  async handler(ctx, _tx, input) {
+  async handler(ctx, tx, input) {
     return mergeContacts(ctx.db, {
       workspaceId: ctx.workspaceId, uid: ctx.actor, email: ctx.email, side: input.side, keepId: input.keepId, mergeId: input.mergeId,
       confirmSameBusiness: input.confirmSameBusiness,
-    }) as Promise<Record<string, unknown>>;
+    }, tx) as Promise<Record<string, unknown>>;
   },
   async preview(ctx, input) {
     const collection = input.side === 'vendor' ? 'vendors' : 'customers';
@@ -143,13 +143,13 @@ export const contactDeleteCommand: CommandDefinition<typeof contactDeleteInput, 
   name: 'contact.delete', apiKeyScope: 'write:workspaces',
   input: contactDeleteInput,
   roles: WRITERS,
-  async handler(ctx, _tx, input) {
+  async handler(ctx, tx, input) {
     // the address also answers "may this be deleted?" (?check=1) without deleting; the handler keeps
     // that choice, because it only changes the answer, not the permission
     const checkOnly = Boolean(input.checkOnly);
     await deleteContact(ctx.db, {
       workspaceId: ctx.workspaceId, uid: ctx.actor, email: ctx.email, side: input.side, id: input.id, checkOnly,
-    });
+    }, tx);
     return checkOnly ? { deletable: true } : {};
   },
   async preview(_ctx, input) {

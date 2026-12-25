@@ -64,6 +64,7 @@
   "consolidation.selfProvingEliminations": "Eliminaciones autocomprobadas",
   "consolidation.sha256DualPerspectiveIntercompany": "Registros interempresa con doble perspectiva SHA-256",
   "consolidation.sharedIdentityIntercompanyLedger": "Libro interempresa de identidad compartida",
+  "consolidation.theseTotals": "estos totales",
   "consolidation.topLevelAdjustments": "Ajustes de nivel superior",
   "consolidation.totalExpenses": "Gastos totales",
   "consolidation.totalRevenue": "Ingresos totales",
