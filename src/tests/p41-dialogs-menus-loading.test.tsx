@@ -21,7 +21,11 @@ describe('P4.1 dialogs, menus and loading states', () => {
   test('grid column filters use one dialog lifecycle, RTL-safe edge and 44px targets', () => {
     const grid = source('src/components/ledger/TransactionGridBody.tsx');
     assert.equal((grid.match(/<FilterPopover id=/g) ?? []).length, 8, 'all 8 column filters use the shared popover');
-    assert.equal((grid.match(/aria-haspopup="dialog"/g) ?? []).length, 8, 'every filter trigger names its dialog');
+    assert.equal((grid.match(/<FilterTrigger\b/g) ?? []).length, 8, 'every filter trigger uses the shared trigger');
+    const trigger = grid.slice(grid.indexOf('function FilterTrigger'), grid.indexOf('function FilterOption'));
+    assert.match(trigger, /aria-haspopup="dialog"/, 'every filter trigger names its dialog');
+    assert.match(trigger, /aria-expanded=\{expanded\}/, 'every filter trigger exposes its expanded state');
+    assert.match(trigger, /aria-controls=\{id\}/, 'every filter trigger names its panel');
     assert.doesNotMatch(grid, /role="presentation"/, 'filter panels are labelled dialogs, not presentation blocks');
     assert.doesNotMatch(grid, /\b(?:left|right)-0\b/, 'filter panels use logical start/end edges');
     assert.doesNotMatch(grid, /className="[^"]*text-left[^"]*"[^>]*>\s*\{words\('transactionGridBody\.(?:today|lastMonth|year|starts|ends|contains)'/, 'filter rows use logical text-start');

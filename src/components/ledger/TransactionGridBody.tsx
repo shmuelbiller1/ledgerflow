@@ -28,16 +28,60 @@ import { ledgerWords } from '../../locales/areas/ledger';
 import { useArea } from '../../locales/useArea';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
 import { useCurrentRole } from '../../hooks/useCurrentRole';
-function FilterPopover({ id, title, open, onClose, className, children }: {
-  id: string; title: string; open: boolean; onClose: () => void; className: string; children: React.ReactNode;
+const FILTER_TRIGGER_CLASS = "inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg transition-all";
+const FILTER_POPOVER_CLASS = "absolute top-full z-[100] mt-1 rounded-xl border border-[var(--line)] bg-[var(--surface)] p-4 normal-case font-medium shadow-2xl";
+const FILTER_OPTION_CLASS = "flex min-h-11 items-center gap-3 p-2 hover:bg-[var(--ink)] rounded-lg cursor-pointer transition-colors";
+const FILTER_CHECKBOX_CLASS = "w-4 h-4 rounded border-[var(--line)] text-[var(--brass-text)]";
+
+function FilterPopover({ id, title, open, onClose, width = 'w-64', align = 'start', cursorDefault = true, children }: {
+  id: string; title: string; open: boolean; onClose: () => void; width?: string; align?: 'start' | 'end'; cursorDefault?: boolean; children: React.ReactNode;
 }) {
   const { dialogProps, titleId } = useDialog(onClose, open);
   if (!open) return null;
   return (
-    <div {...dialogProps} id={id} className={className}>
+    <div {...dialogProps} id={id} className={cn(FILTER_POPOVER_CLASS, align === 'end' ? 'end-0' : 'start-0', width, cursorDefault && 'text-[var(--text)] cursor-default')}>
       <p id={titleId} className="mb-3 text-xs font-bold uppercase tracking-widest text-[var(--muted)]">{title}</p>
       {children}
     </div>
+  );
+}
+
+function FilterTrigger({ id, label, expanded, onToggle, className }: {
+  id: string; label: string; expanded: boolean; onToggle: () => void; className?: string;
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      aria-haspopup="dialog"
+      aria-expanded={expanded}
+      aria-controls={id}
+      onClick={(e) => { e.stopPropagation(); onToggle(); }}
+      className={cn(FILTER_TRIGGER_CLASS, className)}
+    >
+      <Filter aria-hidden="true" size={10} />
+    </button>
+  );
+}
+
+function FilterOption({ id, ariaLabel, checked, onChange, children }: {
+  id: string; ariaLabel: string; checked?: boolean; onChange: () => void; children: React.ReactNode;
+}) {
+  return (
+    <label htmlFor={id} className={FILTER_OPTION_CLASS}>
+      <input id={id} aria-label={ariaLabel} type="checkbox" checked={checked} onChange={onChange} className={FILTER_CHECKBOX_CLASS} />
+      <span className="text-sm text-[var(--text)] truncate">{children}</span>
+    </label>
+  );
+}
+
+function SortButton({ field, sortConfig, onSort, className, children }: {
+  field: string; sortConfig: TransactionGridModel['sortConfig']; onSort: (field: string) => void; className?: string; children: React.ReactNode;
+}) {
+  return (
+    <button type="button" onClick={() => onSort(field)} className={cn("flex flex-1 min-w-0 items-center gap-2 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2", className)}>
+      {children} {sortConfig?.key === field && (sortConfig.direction === 'asc' ? <ArrowUpRight aria-hidden="true" size={10} className="text-[var(--brass-text)]" /> : <ArrowDownRight aria-hidden="true" size={10} className="text-[var(--brass-text)]" />)}
+    </button>
   );
 }
 export function TransactionGridBody({ model }: { model: TransactionGridModel }) {
@@ -80,20 +124,15 @@ export function TransactionGridBody({ model }: { model: TransactionGridModel }) 
               <div
                 className="p-4 border-r border-white/10 font-black text-xs uppercase tracking-widest truncate flex items-center gap-2 group cursor-pointer hover:bg-[var(--surface)]/5 transition-colors relative"
               >
-                <button type="button" onClick={() => handleSort('date')} className="flex flex-1 min-w-0 items-center gap-2 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">
-                  {words('accountantQueueView.date')} {sortConfig?.key === 'date' && (sortConfig.direction === 'asc' ? <ArrowUpRight aria-hidden="true" size={10} className="text-[var(--brass-text)]" /> : <ArrowDownRight aria-hidden="true" size={10} className="text-[var(--brass-text)]" />)}
-                </button>
-                <button
-                  aria-label={words('transactionGridBody.filterDate')}
-                  aria-haspopup="dialog"
-                  aria-expanded={activeFilterColumn === 'date'}
-                  aria-controls={`${formId}-filter-date`}
-                  onClick={(e) => { e.stopPropagation(); setActiveFilterColumn(activeFilterColumn === 'date' ? null : 'date'); }}
-                  className={cn("inline-flex min-h-11 min-w-11 items-center justify-center opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 p-1 hover:bg-[var(--elevated)] rounded-lg transition-all", (filterCriteria?.startDate || filterCriteria?.endDate) && "opacity-100 text-[var(--brass-text)]")}
-                >
-                  <Filter aria-hidden="true" size={10} />
-                </button>
-                                <FilterPopover id={`${formId}-filter-date`} title={words('transactionGridBody.dateSelection')} open={activeFilterColumn === 'date'} onClose={() => setActiveFilterColumn(null)} className="absolute top-full start-0 z-[100] mt-1 w-64 rounded-xl border border-[var(--line)] bg-[var(--surface)] p-4 normal-case font-medium text-[var(--text)] cursor-default shadow-2xl">
+                <SortButton field="date" sortConfig={sortConfig} onSort={handleSort}>{words('accountantQueueView.date')}</SortButton>
+                <FilterTrigger
+                  id={`${formId}-filter-date`}
+                  label={words('transactionGridBody.filterDate')}
+                  expanded={activeFilterColumn === 'date'}
+                  onToggle={() => setActiveFilterColumn(activeFilterColumn === 'date' ? null : 'date')}
+                  className={cn("opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 p-1 hover:bg-[var(--elevated)]", (filterCriteria?.startDate || filterCriteria?.endDate) && "opacity-100 text-[var(--brass-text)]")}
+                />
+                                <FilterPopover id={`${formId}-filter-date`} title={words('transactionGridBody.dateSelection')} open={activeFilterColumn === 'date'} onClose={() => setActiveFilterColumn(null)}>
                     <div className="space-y-4">
                        <button
                          onClick={() => { setSearchTerm('today'); setActiveFilterColumn(null); }}
@@ -136,20 +175,15 @@ export function TransactionGridBody({ model }: { model: TransactionGridModel }) 
               <div
                 className="p-4 border-r border-white/10 font-black text-xs uppercase tracking-widest truncate flex items-center gap-2 group relative cursor-pointer hover:bg-[var(--surface)]/5 transition-colors"
               >
-                <button type="button" onClick={() => handleSort('description')} className="flex flex-1 min-w-0 items-center gap-2 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">
-                  {words('journalEntryModal.description')} {sortConfig?.key === 'description' && (sortConfig.direction === 'asc' ? <ArrowUpRight aria-hidden="true" size={10} className="text-[var(--brass-text)]" /> : <ArrowDownRight aria-hidden="true" size={10} className="text-[var(--brass-text)]" />)}
-                </button>
-                <button
-                  aria-label={words('transactionGridBody.filterDescription')}
-                  aria-haspopup="dialog"
-                  aria-expanded={activeFilterColumn === 'description'}
-                  aria-controls={`${formId}-filter-description`}
-                  onClick={(e) => { e.stopPropagation(); setActiveFilterColumn(activeFilterColumn === 'description' ? null : 'description'); }}
-                  className="inline-flex min-h-11 min-w-11 items-center justify-center opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 p-1 hover:bg-[var(--surface)]/10 rounded-lg transition-all"
-                >
-                  <Filter aria-hidden="true" size={10} />
-                </button>
-                <FilterPopover id={`${formId}-filter-description`} title={words('transactionGridBody.textFilters')} open={activeFilterColumn === 'description'} onClose={() => setActiveFilterColumn(null)} className="absolute top-full start-0 z-[100] mt-1 w-64 rounded-xl border border-[var(--line)] bg-[var(--surface)] p-4 normal-case font-medium text-[var(--text)] cursor-default shadow-2xl">
+                <SortButton field="description" sortConfig={sortConfig} onSort={handleSort}>{words('journalEntryModal.description')}</SortButton>
+                <FilterTrigger
+                  id={`${formId}-filter-description`}
+                  label={words('transactionGridBody.filterDescription')}
+                  expanded={activeFilterColumn === 'description'}
+                  onToggle={() => setActiveFilterColumn(activeFilterColumn === 'description' ? null : 'description')}
+                  className="opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 p-1 hover:bg-[var(--surface)]/10"
+                />
+                <FilterPopover id={`${formId}-filter-description`} title={words('transactionGridBody.textFilters')} open={activeFilterColumn === 'description'} onClose={() => setActiveFilterColumn(null)}>
                     <div className="space-y-1">
                        <button onClick={() => { setSearchTerm('starts with '); setActiveFilterColumn(null); }} className="min-h-11 w-full text-start p-2 hover:bg-[var(--ink)] rounded-lg text-sm">{words('transactionGridBody.starts')}</button>
                        <button onClick={() => { setSearchTerm('ends with '); setActiveFilterColumn(null); }} className="min-h-11 w-full text-start p-2 hover:bg-[var(--ink)] rounded-lg text-sm">{words('transactionGridBody.ends')}</button>
@@ -161,20 +195,15 @@ export function TransactionGridBody({ model }: { model: TransactionGridModel }) 
                 <div
                   className="p-4 border-r border-white/10 font-black text-xs uppercase tracking-widest truncate flex items-center gap-2 group relative cursor-pointer hover:bg-[var(--surface)]/5 transition-colors"
                 >
-                  <button type="button" onClick={() => handleSort('category')} className="flex flex-1 min-w-0 items-center gap-2 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">
-                    {words('accountantQueueView.category')} {sortConfig?.key === 'category' && (sortConfig.direction === 'asc' ? <ArrowUpRight aria-hidden="true" size={10} className="text-[var(--brass-text)]" /> : <ArrowDownRight aria-hidden="true" size={10} className="text-[var(--brass-text)]" />)}
-                  </button>
-                  <button
-                    aria-label={words('transactionGridBody.filterCategory')}
-                    aria-haspopup="dialog"
-                    aria-expanded={activeFilterColumn === 'category'}
-                    aria-controls={`${formId}-filter-category`}
-                  onClick={(e) => { e.stopPropagation(); setActiveFilterColumn(activeFilterColumn === 'category' ? null : 'category'); }}
-                    className={cn("inline-flex min-h-11 min-w-11 items-center justify-center opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 p-1 hover:bg-[var(--surface)]/10 rounded-lg transition-all", ((filterCriteria?.selectedCategories?.length ?? 0) > 0) && "opacity-100 text-[var(--pos)]")}
-                  >
-                    <Filter aria-hidden="true" size={10} />
-                  </button>
-                  <FilterPopover id={`${formId}-filter-category`} title={words('transactionGridBody.filterCategory2')} open={activeFilterColumn === 'category'} onClose={() => setActiveFilterColumn(null)} className="absolute top-full start-0 z-[100] mt-1 w-64 rounded-xl border border-[var(--line)] bg-[var(--surface)] p-4 normal-case font-medium text-[var(--text)] cursor-default shadow-2xl">
+                  <SortButton field="category" sortConfig={sortConfig} onSort={handleSort}>{words('accountantQueueView.category')}</SortButton>
+                  <FilterTrigger
+                    id={`${formId}-filter-category`}
+                    label={words('transactionGridBody.filterCategory')}
+                    expanded={activeFilterColumn === 'category'}
+                    onToggle={() => setActiveFilterColumn(activeFilterColumn === 'category' ? null : 'category')}
+                    className={cn("opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 p-1 hover:bg-[var(--surface)]/10", ((filterCriteria?.selectedCategories?.length ?? 0) > 0) && "opacity-100 text-[var(--pos)]")}
+                  />
+                  <FilterPopover id={`${formId}-filter-category`} title={words('transactionGridBody.filterCategory2')} open={activeFilterColumn === 'category'} onClose={() => setActiveFilterColumn(null)}>
                       <div className="mb-3 relative group/lsearch">
                         <Search aria-hidden="true" className="absolute start-3 top-1/2 -translate-y-1/2 text-[var(--muted)] group-hover/lsearch:text-[var(--brass-text)] transition-colors" size={12} />
                         <input
@@ -190,17 +219,7 @@ export function TransactionGridBody({ model }: { model: TransactionGridModel }) 
                         {columnFilterValues.category
                           .filter(val => !columnSearchTerms.category || (val || '').toLowerCase().includes(columnSearchTerms.category.toLowerCase()))
                           .map(val => (
-                          <label htmlFor={`${formId}-category-${encodeURIComponent(val)}`} key={val} className="flex min-h-11 items-center gap-3 p-2 hover:bg-[var(--ink)] rounded-lg cursor-pointer transition-colors">
-                            <input
-                              id={`${formId}-category-${encodeURIComponent(val)}`}
-                              aria-label={words('transactionGridBody.categoryFilter', { val: val || words('transactionGridBody.unassigned') })}
-                              type="checkbox"
-                              checked={filterCriteria?.selectedCategories?.includes(val)}
-                              onChange={() => toggleColumnFilter('category', val)}
-                              className="w-4 h-4 rounded border-[var(--line)] text-[var(--brass-text)]"
-                            />
-                            <span className="text-sm text-[var(--text)] truncate">{val}</span>
-                          </label>
+                          <FilterOption key={val} id={`${formId}-category-${encodeURIComponent(val)}`} ariaLabel={words('transactionGridBody.categoryFilter', { val: val || words('transactionGridBody.unassigned') })} checked={filterCriteria?.selectedCategories?.includes(val)} onChange={() => toggleColumnFilter('category', val)}>{val}</FilterOption>
                         ))}
                       </div>
                       <div className="mt-4 pt-3 border-t border-[var(--line)] flex justify-between">
@@ -224,20 +243,15 @@ export function TransactionGridBody({ model }: { model: TransactionGridModel }) 
                 <div
                   className="pl-3 pr-1 py-4 border-r border-white/10 font-black text-xs uppercase tracking-widest truncate flex items-center gap-2 group relative cursor-pointer hover:bg-[var(--surface)]/5 transition-colors"
                 >
-                  <button type="button" onClick={() => handleSort('project')} className="flex flex-1 min-w-0 items-center gap-2 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">
-                    {words('activeFilterChips.project')} {sortConfig?.key === 'project' && (sortConfig.direction === 'asc' ? <ArrowUpRight aria-hidden="true" size={10} className="text-[var(--brass-text)]" /> : <ArrowDownRight aria-hidden="true" size={10} className="text-[var(--brass-text)]" />)}
-                  </button>
-                  <button
-                    aria-label={words('transactionGridBody.filterProject')}
-                    aria-haspopup="dialog"
-                    aria-expanded={activeFilterColumn === 'project'}
-                    aria-controls={`${formId}-filter-project`}
-                  onClick={(e) => { e.stopPropagation(); setActiveFilterColumn(activeFilterColumn === 'project' ? null : 'project'); }}
-                    className={cn("absolute end-0.5 top-1/2 inline-flex min-h-11 min-w-11 -translate-y-1/2 items-center justify-center bg-[var(--surface)] opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 p-1 hover:bg-[var(--surface)]/10 rounded-lg transition-all", ((filterCriteria?.selectedProjects?.length ?? 0) > 0) && "md:opacity-100 text-[var(--pos)]")}
-                  >
-                    <Filter aria-hidden="true" size={10} />
-                  </button>
-                  <FilterPopover id={`${formId}-filter-project`} title={words('transactionGridBody.filterProjects')} open={activeFilterColumn === 'project'} onClose={() => setActiveFilterColumn(null)} className="absolute top-full start-0 z-[100] mt-1 w-64 rounded-xl border border-[var(--line)] bg-[var(--surface)] p-4 normal-case font-medium text-[var(--text)] cursor-default shadow-2xl">
+                  <SortButton field="project" sortConfig={sortConfig} onSort={handleSort}>{words('activeFilterChips.project')}</SortButton>
+                  <FilterTrigger
+                    id={`${formId}-filter-project`}
+                    label={words('transactionGridBody.filterProject')}
+                    expanded={activeFilterColumn === 'project'}
+                    onToggle={() => setActiveFilterColumn(activeFilterColumn === 'project' ? null : 'project')}
+                    className={cn("absolute end-0.5 top-1/2 -translate-y-1/2 bg-[var(--surface)] opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 p-1 hover:bg-[var(--surface)]/10", ((filterCriteria?.selectedProjects?.length ?? 0) > 0) && "md:opacity-100 text-[var(--pos)]")}
+                  />
+                  <FilterPopover id={`${formId}-filter-project`} title={words('transactionGridBody.filterProjects')} open={activeFilterColumn === 'project'} onClose={() => setActiveFilterColumn(null)}>
                       <div className="mb-3 relative group/psearch">
                         <Search aria-hidden="true" className="absolute start-3 top-1/2 -translate-y-1/2 text-[var(--muted)] group-hover/psearch:text-[var(--brass-text)] transition-colors" size={12} />
                         <input
@@ -253,17 +267,7 @@ export function TransactionGridBody({ model }: { model: TransactionGridModel }) 
                         {columnFilterValues.project
                           .filter(val => !columnSearchTerms.project || (val || '').toLowerCase().includes(columnSearchTerms.project.toLowerCase()))
                           .map(val => (
-                          <label htmlFor={`${formId}-project-${encodeURIComponent(val)}`} key={val} className="flex min-h-11 items-center gap-3 p-2 hover:bg-[var(--ink)] rounded-lg cursor-pointer transition-colors">
-                            <input
-                              id={`${formId}-project-${encodeURIComponent(val)}`}
-                              aria-label={words('transactionGridBody.projectFilter', { val: val || words('transactionGridBody.unassigned') })}
-                              type="checkbox"
-                              checked={filterCriteria?.selectedProjects?.includes(val)}
-                              onChange={() => toggleColumnFilter('project', val)}
-                              className="w-4 h-4 rounded border-[var(--line)] text-[var(--brass-text)]"
-                            />
-                            <span className="text-sm text-[var(--text)] truncate">{val}</span>
-                          </label>
+                          <FilterOption key={val} id={`${formId}-project-${encodeURIComponent(val)}`} ariaLabel={words('transactionGridBody.projectFilter', { val: val || words('transactionGridBody.unassigned') })} checked={filterCriteria?.selectedProjects?.includes(val)} onChange={() => toggleColumnFilter('project', val)}>{val}</FilterOption>
                         ))}
                       </div>
                     </FilterPopover>
@@ -273,33 +277,18 @@ export function TransactionGridBody({ model }: { model: TransactionGridModel }) 
                 <div
                   className="pl-3 pr-1 py-4 border-r border-white/10 font-black text-xs uppercase tracking-widest truncate flex items-center justify-between gap-2 group cursor-pointer hover:bg-[var(--surface)]/5 transition-colors relative"
                 >
-                  <button type="button" onClick={() => handleSort('class')} className="flex flex-1 min-w-0 items-center gap-2 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">
-                    <div className="flex items-center gap-2">{words('activeFilterChips.class')} {sortConfig?.key === 'class' && (sortConfig.direction === 'asc' ? <ArrowUpRight aria-hidden="true" size={10} className="text-[var(--brass-text)]" /> : <ArrowDownRight aria-hidden="true" size={10} className="text-[var(--brass-text)]" />)}</div>
-                  </button>
-                  <button
-                    aria-label={words('transactionGridBody.filterClass')}
-                    aria-haspopup="dialog"
-                    aria-expanded={activeFilterColumn === 'class'}
-                    aria-controls={`${formId}-filter-class`}
-                  onClick={(e) => { e.stopPropagation(); setActiveFilterColumn(activeFilterColumn === 'class' ? null : 'class'); }}
-                    className={cn("absolute end-0.5 top-1/2 inline-flex min-h-11 min-w-11 -translate-y-1/2 items-center justify-center bg-[var(--surface)] opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 p-1 hover:bg-[var(--surface)]/10 rounded-lg transition-all", (filterCriteria?.selectedClasses?.length || 0) > 0 && "md:opacity-100 text-[var(--pos)]")}
-                  >
-                    <Filter aria-hidden="true" size={10} />
-                  </button>
-                  <FilterPopover id={`${formId}-filter-class`} title={words('transactionGridBody.filterClass2')} open={activeFilterColumn === 'class'} onClose={() => setActiveFilterColumn(null)} className="absolute top-full start-0 z-[100] mt-1 w-64 rounded-xl border border-[var(--line)] bg-[var(--surface)] p-4 normal-case font-medium text-[var(--text)] cursor-default shadow-2xl">
+                  <SortButton field="class" sortConfig={sortConfig} onSort={handleSort}><div className="flex items-center gap-2">{words('activeFilterChips.class')}</div></SortButton>
+                  <FilterTrigger
+                    id={`${formId}-filter-class`}
+                    label={words('transactionGridBody.filterClass')}
+                    expanded={activeFilterColumn === 'class'}
+                    onToggle={() => setActiveFilterColumn(activeFilterColumn === 'class' ? null : 'class')}
+                    className={cn("absolute end-0.5 top-1/2 -translate-y-1/2 bg-[var(--surface)] opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 p-1 hover:bg-[var(--surface)]/10", (filterCriteria?.selectedClasses?.length || 0) > 0 && "md:opacity-100 text-[var(--pos)]")}
+                  />
+                  <FilterPopover id={`${formId}-filter-class`} title={words('transactionGridBody.filterClass2')} open={activeFilterColumn === 'class'} onClose={() => setActiveFilterColumn(null)}>
                       <div className="max-h-64 overflow-y-auto space-y-1 custom-scrollbar">
                         {useLedgerStore.getState().classes?.map(val => (
-                          <label htmlFor={`${formId}-class-${encodeURIComponent(val)}`} key={val} className="flex min-h-11 items-center gap-3 p-2 hover:bg-[var(--ink)] rounded-lg cursor-pointer transition-colors">
-                            <input
-                              id={`${formId}-class-${encodeURIComponent(val)}`}
-                              aria-label={words('transactionGridBody.classFilter', { val: val || words('transactionGridBody.unassigned') })}
-                              type="checkbox"
-                              checked={filterCriteria?.selectedClasses?.includes(val)}
-                              onChange={() => toggleColumnFilter('class', val)}
-                              className="w-4 h-4 rounded border-[var(--line)] text-[var(--brass-text)]"
-                            />
-                            <span className="text-sm text-[var(--text)] truncate">{val}</span>
-                          </label>
+                          <FilterOption key={val} id={`${formId}-class-${encodeURIComponent(val)}`} ariaLabel={words('transactionGridBody.classFilter', { val: val || words('transactionGridBody.unassigned') })} checked={filterCriteria?.selectedClasses?.includes(val)} onChange={() => toggleColumnFilter('class', val)}>{val}</FilterOption>
                         ))}
                       </div>
                     </FilterPopover>
@@ -309,33 +298,18 @@ export function TransactionGridBody({ model }: { model: TransactionGridModel }) 
                 <div
                   className="pl-3 pr-1 py-4 border-r border-white/10 font-black text-xs uppercase tracking-widest truncate flex items-center justify-between gap-2 group cursor-pointer hover:bg-[var(--surface)]/5 transition-colors relative"
                 >
-                  <button type="button" onClick={() => handleSort('location')} className="flex flex-1 min-w-0 items-center gap-2 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">
-                    <div className="flex items-center gap-2">{words('activeFilterChips.location')} {sortConfig?.key === 'location' && (sortConfig.direction === 'asc' ? <ArrowUpRight aria-hidden="true" size={10} className="text-[var(--brass-text)]" /> : <ArrowDownRight aria-hidden="true" size={10} className="text-[var(--brass-text)]" />)}</div>
-                  </button>
-                  <button
-                    aria-label={words('transactionGridBody.filterLocation')}
-                    aria-haspopup="dialog"
-                    aria-expanded={activeFilterColumn === 'location'}
-                    aria-controls={`${formId}-filter-location`}
-                  onClick={(e) => { e.stopPropagation(); setActiveFilterColumn(activeFilterColumn === 'location' ? null : 'location'); }}
-                    className={cn("absolute end-0.5 top-1/2 inline-flex min-h-11 min-w-11 -translate-y-1/2 items-center justify-center bg-[var(--surface)] opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 p-1 hover:bg-[var(--surface)]/10 rounded-lg transition-all", (filterCriteria?.selectedLocations?.length || 0) > 0 && "md:opacity-100 text-[var(--pos)]")}
-                  >
-                    <Filter aria-hidden="true" size={10} />
-                  </button>
-                  <FilterPopover id={`${formId}-filter-location`} title={words('transactionGridBody.filterLocation2')} open={activeFilterColumn === 'location'} onClose={() => setActiveFilterColumn(null)} className="absolute top-full start-0 z-[100] mt-1 w-64 rounded-xl border border-[var(--line)] bg-[var(--surface)] p-4 normal-case font-medium text-[var(--text)] cursor-default shadow-2xl">
+                  <SortButton field="location" sortConfig={sortConfig} onSort={handleSort}><div className="flex items-center gap-2">{words('activeFilterChips.location')}</div></SortButton>
+                  <FilterTrigger
+                    id={`${formId}-filter-location`}
+                    label={words('transactionGridBody.filterLocation')}
+                    expanded={activeFilterColumn === 'location'}
+                    onToggle={() => setActiveFilterColumn(activeFilterColumn === 'location' ? null : 'location')}
+                    className={cn("absolute end-0.5 top-1/2 -translate-y-1/2 bg-[var(--surface)] opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 p-1 hover:bg-[var(--surface)]/10", (filterCriteria?.selectedLocations?.length || 0) > 0 && "md:opacity-100 text-[var(--pos)]")}
+                  />
+                  <FilterPopover id={`${formId}-filter-location`} title={words('transactionGridBody.filterLocation2')} open={activeFilterColumn === 'location'} onClose={() => setActiveFilterColumn(null)}>
                       <div className="max-h-64 overflow-y-auto space-y-1 custom-scrollbar">
                         {useLedgerStore.getState().locations?.map(val => (
-                          <label htmlFor={`${formId}-location-${encodeURIComponent(val)}`} key={val} className="flex min-h-11 items-center gap-3 p-2 hover:bg-[var(--ink)] rounded-lg cursor-pointer transition-colors">
-                            <input
-                              id={`${formId}-location-${encodeURIComponent(val)}`}
-                              aria-label={words('transactionGridBody.locationFilter', { val: val || words('transactionGridBody.unassigned') })}
-                              type="checkbox"
-                              checked={filterCriteria?.selectedLocations?.includes(val)}
-                              onChange={() => toggleColumnFilter('location', val)}
-                              className="w-4 h-4 rounded border-[var(--line)] text-[var(--brass-text)]"
-                            />
-                            <span className="text-sm text-[var(--text)] truncate">{val}</span>
-                          </label>
+                          <FilterOption key={val} id={`${formId}-location-${encodeURIComponent(val)}`} ariaLabel={words('transactionGridBody.locationFilter', { val: val || words('transactionGridBody.unassigned') })} checked={filterCriteria?.selectedLocations?.includes(val)} onChange={() => toggleColumnFilter('location', val)}>{val}</FilterOption>
                         ))}
                       </div>
                     </FilterPopover>
@@ -350,20 +324,15 @@ export function TransactionGridBody({ model }: { model: TransactionGridModel }) 
               <div
                 className="p-4 border-r border-white/10 font-black text-xs uppercase tracking-widest truncate text-right flex items-center justify-end gap-2 group relative cursor-pointer hover:bg-[var(--surface)]/5 transition-colors"
               >
-                <button type="button" onClick={() => handleSort('amount')} className="flex justify-end flex-1 min-w-0 items-center gap-2 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">
-                  {words('accountantQueueView.amount')} {sortConfig?.key === 'amount' && (sortConfig.direction === 'asc' ? <ArrowUpRight aria-hidden="true" size={10} className="text-[var(--brass-text)]" /> : <ArrowDownRight aria-hidden="true" size={10} className="text-[var(--brass-text)]" />)}
-                </button>
-                <button
-                  aria-label={words('transactionGridBody.filterAmount')}
-                  aria-haspopup="dialog"
-                  aria-expanded={activeFilterColumn === 'amount'}
-                  aria-controls={`${formId}-filter-amount`}
-                  onClick={(e) => { e.stopPropagation(); setActiveFilterColumn(activeFilterColumn === 'amount' ? null : 'amount'); }}
-                  className={cn("inline-flex min-h-11 min-w-11 items-center justify-center opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 p-1 hover:bg-[var(--surface)]/10 rounded-lg transition-all", (filterCriteria?.minAmount !== undefined || filterCriteria?.maxAmount !== undefined) && "opacity-100 text-[var(--pos)]")}
-                >
-                  <Filter aria-hidden="true" size={10} />
-                </button>
-                <FilterPopover id={`${formId}-filter-amount`} title={words('transactionGridBody.amountRangeLogic')} open={activeFilterColumn === 'amount'} onClose={() => setActiveFilterColumn(null)} className="absolute top-full end-0 z-[100] mt-1 w-72 rounded-xl border border-[var(--line)] bg-[var(--surface)] p-4 normal-case font-medium text-[var(--text)] cursor-default shadow-2xl">
+                <SortButton field="amount" sortConfig={sortConfig} onSort={handleSort} className="justify-end">{words('accountantQueueView.amount')}</SortButton>
+                <FilterTrigger
+                  id={`${formId}-filter-amount`}
+                  label={words('transactionGridBody.filterAmount')}
+                  expanded={activeFilterColumn === 'amount'}
+                  onToggle={() => setActiveFilterColumn(activeFilterColumn === 'amount' ? null : 'amount')}
+                  className={cn("opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 p-1 hover:bg-[var(--surface)]/10", (filterCriteria?.minAmount !== undefined || filterCriteria?.maxAmount !== undefined) && "opacity-100 text-[var(--pos)]")}
+                />
+                <FilterPopover id={`${formId}-filter-amount`} title={words('transactionGridBody.amountRangeLogic')} open={activeFilterColumn === 'amount'} onClose={() => setActiveFilterColumn(null)} width="w-72" align="end">
                     <div className="space-y-4">
                        <div className="grid grid-cols-2 gap-4">
                           <div className="space-y-2">
@@ -439,33 +408,18 @@ export function TransactionGridBody({ model }: { model: TransactionGridModel }) 
                 <div
                   className="p-4 border-r border-white/10 font-black text-xs uppercase tracking-widest truncate text-center flex items-center justify-center gap-2 group cursor-pointer hover:bg-[var(--surface)]/5 transition-colors relative"
                 >
-                  <button type="button" onClick={() => handleSort('status')} className="flex justify-center flex-1 min-w-0 items-center gap-2 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">
-                    {words('activeFilterChips.status')} {sortConfig?.key === 'status' && (sortConfig.direction === 'asc' ? <ArrowUpRight aria-hidden="true" size={10} className="text-[var(--brass-text)]" /> : <ArrowDownRight aria-hidden="true" size={10} className="text-[var(--brass-text)]" />)}
-                  </button>
-                  <button
-                    aria-label={words('transactionGridBody.filterStatus')}
-                    aria-haspopup="dialog"
-                    aria-expanded={activeFilterColumn === 'status'}
-                    aria-controls={`${formId}-filter-status`}
-                  onClick={(e) => { e.stopPropagation(); setActiveFilterColumn(activeFilterColumn === 'status' ? null : 'status'); }}
-                    className={cn("inline-flex min-h-11 min-w-11 items-center justify-center opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 p-1 hover:bg-[var(--surface)]/10 rounded-lg transition-all", ((filterCriteria?.selectedStatuses?.length ?? 0) > 0) && "opacity-100 text-[var(--pos)]")}
-                  >
-                    <Filter aria-hidden="true" size={10} />
-                  </button>
-                  <FilterPopover id={`${formId}-filter-status`} title={words('transactionGridBody.filterType')} open={activeFilterColumn === 'status'} onClose={() => setActiveFilterColumn(null)} className="absolute top-full end-0 z-[100] mt-1 w-48 rounded-xl border border-[var(--line)] bg-[var(--surface)] p-4 normal-case font-medium shadow-2xl">
+                  <SortButton field="status" sortConfig={sortConfig} onSort={handleSort} className="justify-center">{words('activeFilterChips.status')}</SortButton>
+                  <FilterTrigger
+                    id={`${formId}-filter-status`}
+                    label={words('transactionGridBody.filterStatus')}
+                    expanded={activeFilterColumn === 'status'}
+                    onToggle={() => setActiveFilterColumn(activeFilterColumn === 'status' ? null : 'status')}
+                    className={cn("opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 p-1 hover:bg-[var(--surface)]/10", ((filterCriteria?.selectedStatuses?.length ?? 0) > 0) && "opacity-100 text-[var(--pos)]")}
+                  />
+                  <FilterPopover id={`${formId}-filter-status`} title={words('transactionGridBody.filterType')} open={activeFilterColumn === 'status'} onClose={() => setActiveFilterColumn(null)} width="w-48" align="end" cursorDefault={false}>
                       <div className="max-h-64 overflow-y-auto space-y-1 custom-scrollbar">
                         {(['Active', 'Pending', 'Void', 'Reconciled'] as const).map(val => (
-                          <label htmlFor={`${formId}-status-${encodeURIComponent(val)}`} key={val} className="flex min-h-11 items-center gap-3 p-2 hover:bg-[var(--ink)] rounded-lg cursor-pointer transition-colors">
-                            <input
-                              id={`${formId}-status-${encodeURIComponent(val)}`}
-                              aria-label={words('transactionGridBody.statusFilter', { val: words(`transactionGridBody.status.${val}`) })}
-                              type="checkbox"
-                              checked={filterCriteria?.selectedStatuses?.includes(val)}
-                              onChange={() => toggleColumnFilter('status', val)}
-                              className="w-4 h-4 rounded border-[var(--line)] text-[var(--brass-text)]"
-                            />
-                            <span className="text-sm text-[var(--text)] truncate">{words(`transactionGridBody.status.${val}`)}</span>
-                          </label>
+                          <FilterOption key={val} id={`${formId}-status-${encodeURIComponent(val)}`} ariaLabel={words('transactionGridBody.statusFilter', { val: words(`transactionGridBody.status.${val}`) })} checked={filterCriteria?.selectedStatuses?.includes(val)} onChange={() => toggleColumnFilter('status', val)}>{words(`transactionGridBody.status.${val}`)}</FilterOption>
                         ))}
                       </div>
                     </FilterPopover>
