@@ -220,12 +220,13 @@ describe('SBX-1 database handle', { skip: !url && 'LF_TEST_DATABASE_URL not set'
     assert.deepEqual((await draft.doc(entry).get()).data(), ledger('draft-sale'));
     assert.deepEqual((await real.doc(entry).get()).data(), ledger('sale'));
     const fx = { ...ledger('cash'), exchangeRate: 1.5, lines: [
-      { accountId: id('cash'), amountCents: 1 }, { accountId: id('cash'), amountCents: -1 },
+      // 3 against twice -1.5, which is -2: the largest line takes the cent over
+      { accountId: id('cash'), amountCents: 2 }, { accountId: id('cash'), amountCents: -1 }, { accountId: id('cash'), amountCents: -1 },
     ] };
     const fxPath = `journalEntries/${id('fx')}`;
     for (const db of [real, draft]) await db.doc(fxPath).set(fx);
     assert.deepEqual((await draft.doc(fxPath).get()).data(), (await real.doc(fxPath).get()).data());
-    assert.deepEqual((await draft.doc(fxPath).get()).data()?.lines.map((line: { baseAmountCents: number }) => line.baseAmountCents), [1, -1]);
+    assert.deepEqual((await draft.doc(fxPath).get()).data()?.lines.map((line: { baseAmountCents: number }) => line.baseAmountCents), [4, -2, -2]);
     const unbalanced = ledger('cash');
     unbalanced.lines[1].amountCents = -99;
     for (const db of [real, draft]) {

@@ -1,7 +1,7 @@
+import { roundConverted } from '../../lib/currencyMinorUnits';
 import { isCustomersAccount, isIncomeAccount, isRetainageReceivableAccount, resolveAccountRole, RETAINAGE_RECEIVABLE_KEYS, tradeFirst } from '../../lib/accountUtils';
 import { postedControl } from '../../lib/postedControl';
 import { BookCurrencyMissingError, bookCurrencyFrom } from '../../lib/bookCurrency';
-import { roundCents } from '../../lib/cents';
 import { Invoice } from '../../types';
 import { calculateDocumentTax, cashPostedWithDocumentCents, depositAppliedCents } from '../../lib/documentMath';
 import { spreadLabels, TransactionTemplates } from '../../kernel/templates/TransactionTemplates';
@@ -109,15 +109,15 @@ export async function postInvoiceLedger(
   const rawAmount = invoiceData.amountCents || 0;
   // BM-04: minor units of the document's currency → minor units of the books' (¥ has none, KWD three)
   const rate = documentMinorRate(invoiceData, workspaceId, context);
-  const amount = roundCents(rawAmount * rate);
+  const amount = roundConverted(rawAmount * rate);
   if (amount <= 0) { if (entityMutation) { await postTxsServerApi([], workspaceId, entityMutation, context); } return {}; }
 
   const invoiceNum = invoiceData.number || invoiceId;
   const customer = invoiceData.customerName || 'Customer';
 
-  const taxAmount = roundCents(calculateDocumentTax(invoiceData) * rate);
-  const discountAmount = roundCents((invoiceData.discountCents || 0) * rate);
-  const retainageAmount = roundCents((invoiceData.retainageCents || 0) * rate);
+  const taxAmount = roundConverted(calculateDocumentTax(invoiceData) * rate);
+  const discountAmount = roundConverted((invoiceData.discountCents || 0) * rate);
+  const retainageAmount = roundConverted((invoiceData.retainageCents || 0) * rate);
 
   const taxAccount = taxAmount > 0 ? resolveAccount(
     accounts,
@@ -184,7 +184,7 @@ export async function postInvoiceLedger(
 
   // 2.2 Deposit received in advance (AF-03): the money was booked to a Customer Deposits liability
   // when it came in; the invoice moves it against the receivable. Tax stays on the full invoice.
-  const depositAmount = roundCents(depositAppliedCents(invoiceData) * rate);
+  const depositAmount = roundConverted(depositAppliedCents(invoiceData) * rate);
   if (depositAmount > 0) {
     const depositAccount = resolveAccount(
       accounts,
@@ -297,7 +297,7 @@ export async function postInvoiceLedger(
   // 3. Transaction 2: Payment Posting (DR Cash, CR A/R)
   if (status === 'paid' || status === 'partially_paid') {
     // Only what was marked paid on the document itself; payment records and credits post their own entries
-    const paidAmtCents = roundCents(cashPostedWithDocumentCents({ ...invoiceData, status }) * rate);
+    const paidAmtCents = roundConverted(cashPostedWithDocumentCents({ ...invoiceData, status }) * rate);
     if (paidAmtCents > 0) {
       const paymentDate = invoiceData.paymentDate || invoiceData.paidAt || today;
       const paymentTx = {

@@ -88,13 +88,13 @@ test('settle: across decimals every line gets its home amount even when it balan
 });
 
 test('settle: a rounding residual at one rate goes to the largest line', () => {
-  // 3 × 0.5 → 2 (round half up), -1 × 0.5 → -0 (rounds to -0), -2 × 0.5 → -1; sum 2 + 0 - 1 = 1 → largest (index 0) takes it
-  const tx = entry([line(3), line(-1), line(-2)], { exchangeRate: 0.5, currency: 'EUR' });
+  // 4 × 0.5 → 2, -1 × 0.5 → -1 and -3 × 0.5 → -2 (half away from zero); sum 2 - 1 - 2 = -1 → largest (index 0) takes it
+  const tx = entry([line(4), line(-1), line(-3)], { exchangeRate: 0.5, currency: 'EUR' });
   settleHomeCurrency(tx, 'USD');
   const base = tx.lines.map(l => l.baseAmountCents ?? 0);
   assert.equal(base.reduce((a, b) => a + b, 0), 0, 'balances in the home currency');
-  assert.equal(base[0], 1, 'the largest line absorbed the residual');
-  assert.equal(base[2], -1);
+  assert.equal(base[0], 3, 'the largest line absorbed the residual');
+  assert.deepEqual(base.slice(1), [-1, -2]);
 });
 
 test('settle: explicit home amounts must be on every line and balance', () => {

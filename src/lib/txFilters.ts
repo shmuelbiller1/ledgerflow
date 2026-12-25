@@ -1,5 +1,5 @@
 import type { AccountingPeriod, Transaction, TransactionLine, ChartAccount } from '../types';
-import { convertMinorUnits, currencyDigits, minorUnitRate, UNNAMED_BOOKS_CURRENCY } from './currencyMinorUnits';
+import { convertMinorUnits, currencyDigits, minorUnitRate, roundConverted, UNNAMED_BOOKS_CURRENCY } from './currencyMinorUnits';
 import { startupWords } from '../locales/areas/startup';
 import { isCostOfGoods } from './costOfGoods';
 
@@ -110,7 +110,7 @@ function toHomeMinor(amount: number, rate: number, currency: string | undefined,
   // Read-time legacy FX uses the existing half-away-from-zero converter so
   // a reversal mirrors every home unit. Stored home amounts still win above;
   // rate-1/native and write-time settlement contracts are unchanged.
-  if (rate === 1 || !currency) return Math.round(amount * rate);
+  if (rate === 1 || !currency) return roundConverted(amount * rate);
   const home = homeCurrency || UNNAMED_BOOKS_CURRENCY;
   return convertMinorUnits(amount, rate, currency, home);
 }
@@ -149,7 +149,7 @@ export function settleHomeCurrency(t: Pick<Transaction, 'lines' | 'exchangeRate'
   const home = homeCurrency || UNNAMED_BOOKS_CURRENCY;
   const shifted = Boolean(t.currency) && currencyDigits(t.currency) !== currencyDigits(home);
   const factorOf = (l: TransactionLine) => (rateOf(l) !== 1 && shifted ? minorUnitRate(rateOf(l), t.currency, home) : rateOf(l));
-  const base = lines.map(l => Math.round((l.amountCents || 0) * factorOf(l)));
+  const base = lines.map(l => roundConverted((l.amountCents || 0) * factorOf(l)));
   const residual = base.reduce((a, b) => a + b, 0);
   if (residual === 0) {
     // A line without a home amount is converted when it is read, also by code that is not told the books'

@@ -6,7 +6,7 @@ import {
   reconcileDocumentAllocations,
   type DocumentAllocationReconciliation,
 } from '../../lib/allocationReconciliation';
-import { minorUnitRate } from '../../lib/currencyMinorUnits';
+import { convertMinorUnits } from '../../lib/currencyMinorUnits';
 import { cashPostedWithDocumentCents, depositAppliedCents } from '../../lib/documentMath';
 import type { Bill, Invoice, Payment } from '../../types';
 import type { Firestore, Transaction } from '../db/firestore';
@@ -207,8 +207,8 @@ export async function backfillWorkspacePaymentAllocationsInTx(
     const settlementRate = typeof p.paymentExchangeRate === 'number' && p.paymentExchangeRate > 0 ? p.paymentExchangeRate : fallbackRate;
     const rates = validAllocs.map(a => (typeof a.targetDoc.exchangeRate === 'number' && a.targetDoc.exchangeRate > 0 ? a.targetDoc.exchangeRate : fallbackRate));
     const ccys = validAllocs.map(a => String(a.targetDoc.currency || ccy).toUpperCase());
-    const clearedBase = validAllocs.map((a, i) => Math.round(a.amountCents * minorUnitRate(rates[i], ccys[i], baseCurrency)));
-    const settledBaseCents = Math.round(validAllocs.reduce((s, a) => s + a.amountCents, 0) * minorUnitRate(settlementRate, ccy, baseCurrency));
+    const clearedBase = validAllocs.map((a, i) => convertMinorUnits(a.amountCents, rates[i], ccys[i], baseCurrency));
+    const settledBaseCents = convertMinorUnits(validAllocs.reduce((s, a) => s + a.amountCents, 0), settlementRate, ccy, baseCurrency);
     const splits = splitAllocations({
       allocations: validAllocs,
       side,

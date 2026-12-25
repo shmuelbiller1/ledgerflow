@@ -44,10 +44,19 @@ export function minorUnitRate(rate: number, from?: string | null, to?: string | 
   return shift === 0 ? r : r * 10 ** shift;
 }
 
+/**
+ * An amount times a rate to a whole minor unit: half away from zero, so that both sides of an entry get the same amount
+ * (`Math.round` takes 44.5 to 45 and -44.5 to -44). The database does the same (`round(numeric)`, 20261225030000). It has the
+ * exact product; here an exact half can come out a hair below itself (110,750 × 0.646 = 71,544.499999999985), so that much is added.
+ */
+export function roundConverted(value: number): number {
+  const size = Math.abs(value);
+  return Math.sign(value) * Math.round(size + Math.max(1e-9, size * 2 ** -51)) || 0;
+}
+
 /** Minor units of `from` converted to minor units of `to`, rounded half away from zero to a whole unit. */
 export function convertMinorUnits(amount: number, rate: number, from?: string | null, to?: string | null): number {
-  const value = (Number(amount) || 0) * minorUnitRate(rate, from, to);
-  return Math.sign(value) * Math.round(Math.abs(value) + 1e-9);
+  return roundConverted((Number(amount) || 0) * minorUnitRate(rate, from, to));
 }
 
 /** Minor units as major units for an input field (¥1,000 → 1000; KWD 12.345 → 12.345; $12.30 → 12.3). */

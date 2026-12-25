@@ -8,8 +8,7 @@ import { csvMoneyIn } from './csvExport';
 import type { Bill, ChartAccount, FixedAsset } from '../types';
 import { isCashAccount } from './txFilters';
 import { shareOverLines } from '../kernel/templates/TransactionTemplates';
-import { minorUnitRate } from './currencyMinorUnits';
-import { roundCents } from './cents';
+import { minorUnitRate, roundConverted } from './currencyMinorUnits';
 import { claimableTaxCents, type PurchaseTaxBooks } from './tax/purchaseTax';
 
 export interface AssetCandidate {
@@ -50,8 +49,8 @@ function billLineCostCents(bill: Bill, line: { amountCents: number }, index: num
   // assets made from one bill add up to exactly what the bill debited (two EUR 100.01 lines at 1.5
   // post USD 300.03 together, not 150.02 each)
   const rate = minorUnitRate(bill.exchangeRate || 1, String(bill.currency || baseCurrency || ''), baseCurrency);
-  const totalBase = roundCents(totalCents * rate);
-  const taxBase = roundCents(taxCents * rate);
+  const totalBase = roundConverted(totalCents * rate);
+  const taxBase = roundConverted(taxCents * rate);
   return shareOverLines(totalBase - taxBase, splits.map(s => s.amountCents))[index];
 }
 

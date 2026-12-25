@@ -15,7 +15,7 @@ import { labelKey, shareOverLines } from '../../kernel/templates/TransactionTemp
 import { isPostable, lineAmount } from '../../lib/txFilters';
 import { liveDocumentPostings } from '../../services/ledgerPost/postingCore';
 import { calculateAmountDue, depositAppliedCents } from '../../lib/documentMath';
-import { minorUnitRate } from '../../lib/currencyMinorUnits';
+import { convertMinorUnits } from '../../lib/currencyMinorUnits';
 import { findRetainageReceivable } from '../../lib/retainageAccount';
 import { isManualJournal } from '../../lib/manualJournalMarker';
 import { postedControl } from '../../lib/postedControl';
@@ -45,7 +45,7 @@ export function takeFrom(open: OpenAmounts, cents: number, prefer?: readonly Lab
 function converter(doc: DocumentData, books: string): { inBooks: (cents: number) => number; same: boolean } {
   const currency = String(doc.currency || books), rate = typeof doc.exchangeRate === 'number' && doc.exchangeRate > 0 ? doc.exchangeRate : 1;
   const same = currency === books && rate === 1;
-  return { same, inBooks: cents => (same ? cents : Math.round(cents * minorUnitRate(rate, currency, books))) };
+  return { same, inBooks: cents => (same ? cents : convertMinorUnits(cents, rate, currency, books)) };
 }
 
 /** The labels of an invoice's items (a bill's splits), as weights that add up to `cents`; unlabelled lines keep an unlabelled share. */

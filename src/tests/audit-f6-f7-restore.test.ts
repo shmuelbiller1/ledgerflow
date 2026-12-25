@@ -13,6 +13,8 @@ import crypto from 'node:crypto';
 import { checkLedgerEntry, LedgerDoorError } from '../server/services/ledgerDoor';
 import { Firestore } from '../server/db/pgFirestore';
 import { restoreWorkspaceBackup } from '../server/services/workspaceRestoreService';
+import { lineAmount, settleHomeCurrency } from '../lib/txFilters';
+import type { Transaction } from '../types';
 
 const url = process.env.LF_TEST_DATABASE_URL;
 const entry = (lines: unknown[], extra: Record<string, unknown> = {}) =>
@@ -110,7 +112,7 @@ describe('audit F6/F7: restore refuses the whole backup', { skip: !url }, () => 
         return (await db.collection('transactions').doc(`${ws}_${id}`).get()).data() as { lines: Array<Record<string, unknown>> };
       };
 
-      // The line rate must win over the header rate. At 1.015, JS Math.round settles this
+      // The line rate must win over the header rate. At 1.015, the application settles this
       // residual to [33, 33, -66]; using the header rate 1.25 would produce a different result.
       const lineRate = await put('line-rate', 1.25, [
         { accountId: accounts[0].id, amountCents: 33, exchangeRate: 1.015 },
@@ -119,13 +121,18 @@ describe('audit F6/F7: restore refuses the whole backup', { skip: !url }, () => 
       ]);
       assert.deepEqual(lineRate.lines.map(l => l.baseAmountCents), [33, 33, -66]);
 
-      // PostgreSQL round(-1.5) is -2, whereas Math.round(-1.5) is -1. The trigger must
-      // use the application rule and persist the same one-cent residual settlement.
+      // Half a cent goes away from zero on both sides (`roundConverted` in the application, `round(numeric)` here): 0.015 is
+      // 0.02 and -0.02. Until 25 Dec both rounded -1.5 to -1, and the residual then took a cent off the entry.
       const negativeHalf = await put('negative-half', 1.5, [
         { accountId: accounts[0].id, amountCents: 1, exchangeRate: 1.5 },
         { accountId: accounts[1].id, amountCents: -1, exchangeRate: 1.5 },
       ]);
-      assert.deepEqual(negativeHalf.lines.map(l => l.baseAmountCents), [1, -1]);
+      assert.deepEqual(negativeHalf.lines.map(l => l.baseAmountCents), [undefined, undefined], 'nothing is left over to settle');
+      const copied = await db.pool.query('select base_amount_cents::int as cents from public.transaction_lines where transaction_id = $1 order by line_idx', [`${ws}_negative-half`]);
+      assert.deepEqual(copied.rows.map((r: { cents: number }) => r.cents), [2, -2]);
+      const settled = { currency: 'EUR', exchangeRate: 1.5, lines: [{ accountId: accounts[0].id, amountCents: 1 }, { accountId: accounts[1].id, amountCents: -1 }] } as unknown as Transaction;
+      settleHomeCurrency(settled, 'USD');
+      assert.deepEqual(settled.lines.map(l => lineAmount(l, settled, 'USD')), [2, -2], 'the application says the same');
 
       const commonRateResidual = await put('common-rate-residual', 1.015, [
         { accountId: accounts[0].id, amountCents: 33 },

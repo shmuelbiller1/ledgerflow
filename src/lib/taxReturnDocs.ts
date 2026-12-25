@@ -5,7 +5,7 @@
  */
 import { calculateDocumentNet, calculateDocumentTax } from './documentMath';
 import type { DocumentTaxInput } from './documentMath';
-import { minorUnitRate } from './currencyMinorUnits';
+import { minorUnitRate, roundConverted } from './currencyMinorUnits';
 import { computeTaxReturn, COUNTED_PURCHASES, COUNTED_SALES } from './taxCodes';
 import type { TaxReturn, TaxReturnDocument, TaxTreatment } from './taxCodes';
 
@@ -117,7 +117,7 @@ export function taxByRate(input: {
   const rows = new Map<string, TaxRateRow>();
   const toBase = (cents: number, rate?: number, currency?: string) => {
     const r = rate && rate > 0 ? rate : 1;
-    return Math.round(cents * (currency && input.baseCurrency ? minorUnitRate(r, currency, input.baseCurrency) : r));
+    return roundConverted(cents * (currency && input.baseCurrency ? minorUnitRate(r, currency, input.baseCurrency) : r));
   };
   const add = (docs: TaxableDocument[] | undefined, counted: Set<string>, sign: 1 | -1, side: 'sales' | 'purchases') => {
     for (const doc of docs || []) {

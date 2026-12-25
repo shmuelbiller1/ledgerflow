@@ -155,3 +155,14 @@ test('books without two decimals keep the home amount of every foreign entry, so
   const same = entry('JPY', 1, 'JPY');
   assert.equal(same.lines[0].baseAmountCents, undefined, 'an entry in the books\' own currency is untouched');
 });
+
+test('exactly half a cent rounds away from zero on both sides, so an entry keeps no cent less than its payment', () => {
+  const home = (currency: string, exchangeRate: number, amounts: number[]) => {
+    const t = { currency, exchangeRate, lines: amounts.map((amountCents, i) => ({ accountId: `a${i}`, amountCents })) } as unknown as Transaction;
+    settleHomeCurrency(t, 'USD');
+    return t.lines.map(l => lineAmount(l, t, 'USD'));
+  };
+  assert.deepEqual(home('EUR', 1.1, [5, -5]), [6, -6]); // 0.055
+  assert.deepEqual(home('JPY', 0.00646, [110_750, -110_750]), [71_545, -71_545]); // 715.445
+  assert.deepEqual(home('EUR', 1.1, [10, -5, -5]), [12, -6, -6]); // 0.11 against twice 0.055: the cent goes to the largest line
+});

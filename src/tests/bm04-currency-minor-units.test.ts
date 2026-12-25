@@ -12,7 +12,7 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { amountStep, convertMinorUnits, currencyDigits, minorToMajor, minorUnitRate } from '../lib/currencyMinorUnits';
+import { amountStep, convertMinorUnits, currencyDigits, minorToMajor, minorUnitRate, roundConverted } from '../lib/currencyMinorUnits';
 import { TruthEngine } from '../modules/integrity/TruthEngine';
 import { postInvoiceLedger } from '../services/ledgerPost/invoicePosting';
 import { postBillLedger } from '../services/ledgerPost/billPosting';
@@ -73,4 +73,12 @@ test('a bill of KWD 1.250 at 3.25 in USD books: A/P −$4.06', async () => {
   const bill = { id: 'bill-kwd', workspaceId: WS, number: 'B-KW1', vendorName: 'Gulf Supplies', vendorId: 'v1', date: '2026-10-22', dueDate: '2026-11-21', status: 'pending', currency: 'KWD', exchangeRate: 3.25, amountCents: 1_250, splits: [{ accountId: 'supplies', amountCents: 1_250, description: 'Paper' }] } as unknown as Bill;
   await postBillLedger(bill.id!, bill, WS, 'u1', { collection: 'bills', docId: bill.id!, action: 'create' }, c);
   assert.deepEqual(lines(c), [['supplies', 406], ['ap', -406]]);
+});
+
+test('half a unit goes away from zero, also where the computer holds the half a hair below itself', () => {
+  assert.deepEqual([44.5, -44.5, 44.4, -44.4, 0, -0.2].map(roundConverted), [45, -45, 44, -44, 0, 0]);
+  assert.equal(110_750 * minorUnitRate(0.00646, 'JPY', 'USD') < 71_544.5, true);
+  assert.deepEqual([110_750, -110_750].map(yen => convertMinorUnits(yen, 0.00646, 'JPY', 'USD')), [71_545, -71_545]);
+  // large amounts: 987,654,321.50 USD at 0.3075 KWD is 303,703,703.86125, exactly 303,703,703,861.25 fils
+  assert.equal(convertMinorUnits(98_765_432_150, 0.3075, 'USD', 'KWD'), 303_703_703_861);
 });
