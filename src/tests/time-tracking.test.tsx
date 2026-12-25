@@ -181,7 +181,7 @@ describe('On screen', () => {
   });
 
   test('one invoice takes 500 entries, the oldest first, and the screen says how many are left for the next', async () => {
-    setComponentWorkspace('owner');
+    setComponentWorkspace('owner', 'USD');
     useLedgerStore.setState({ customers: [makeCustomer({ id: 'c1', name: 'Acme Ltd' })], projects: [], invoices: [] });
     const entries = Array.from({ length: 503 }, (_, i) => entry({ id: `t${i}`, minutes: 60 }));
     globalThis.fetch = (async (input: RequestInfo | URL) => new Response(JSON.stringify(String(input).includes('/time')
@@ -189,7 +189,7 @@ describe('On screen', () => {
     render(<TimeView />);
     const bill = await screen.findByRole('region', { name: 'Bill approved time' });
     fireEvent.change(bill.querySelector('select')!, { target: { value: 'c1' } });
-    assert.match(bill.textContent || '', /500 entries.*5,000\.00/, '500 hours at 10.00');
+    assert.match(bill.textContent || '', /500 entries.*5,000\.00/, '500 hours at 10.00 in dollar books');
     assert.match(bill.textContent || '', /3 more go on the next one/);
   });
 
