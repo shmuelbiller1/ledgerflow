@@ -1,3 +1,4 @@
+import { withPlainKeys } from '../../lib/canonicalLineDimensions';
 import { TransactionLine } from '../../types';
 import { allocateCents as allocateMinorUnits } from '../../lib/Allocation';
 
@@ -14,8 +15,9 @@ export interface LineAccountWeight {
   dimensions?: Record<string, string>;
 }
 
+/** One key for one set of labels, however their ids are written ("Branch" on an entry from before 25 Dec 2026). */
 export const labelKey = (dimensions?: Record<string, string>) =>
-  dimensions && Object.keys(dimensions).length > 0 ? JSON.stringify(Object.entries(dimensions).sort(([a], [b]) => a.localeCompare(b))) : '';
+  dimensions && Object.keys(dimensions).length > 0 ? JSON.stringify(Object.entries(withPlainKeys({ dimensions }).dimensions).sort(([a], [b]) => a.localeCompare(b))) : '';
 
 /**
  * Splits an amount over weights so the parts add up exactly (largest remainder). Used to post

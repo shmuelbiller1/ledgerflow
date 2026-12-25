@@ -78,7 +78,7 @@ describe('tax on supplier bills, by country (PostgreSQL)', { skip: !url && 'LF_T
     assert.deepEqual(await us.balances(), { 1100: 10_800, 2000: -5_400, 2100: -800, 4000: -10_000, 5000: 5_400 });
     assert.deepEqual(await us.boxes(), [800, 0, 800, 5_400]);
     const told = await summary(us.id);
-    assert.deepEqual([told.outputTaxCents, told.inputTaxCents, told.netTaxLiabilityCents], [800, 0, 800]);
+    assert.deepEqual([told.outputTaxCents, told.inputTaxCents, told.netTaxLiabilityCents, told.documentCount], [800, 0, 800, 1]);
 
     // half the goods go back: the cost falls by all of it, and what is owed to the state does not move
     await us.post('vendorCredits', 'VC-1', { vendorId: 'v', vendorName: 'Tin & Copper Supply', status: 'open', billId: `${us.id}-BILL-1`, amountCents: 2_700, remainingCents: 2_700, taxAmountCents: 200 });

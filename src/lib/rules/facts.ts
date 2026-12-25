@@ -10,6 +10,7 @@
  * verified facts, so choosing a label never by itself creates a legal status or proves compliance.
  * Pure.
  */
+import { labelIn } from '../canonicalLineDimensions';
 import { nodeAncestry } from '../tax/profile';
 
 /** The attributes the rules know. Independent of each other: an LLC can be taxed as an S corporation. */
@@ -92,7 +93,7 @@ export function composeFacts(sources: FactSources | null | undefined, dimensions
   const levels: Array<[string, Fact[]]> = [];
   const labels = sources?.labels || {};
   for (const dimensionId of order) {
-    const nodeId = dimensions?.[dimensionId];
+    const nodeId = labelIn(dimensions, dimensionId);
     if (!nodeId) continue;
     // within one dimension the nearest value wins per attribute, so its chain is one level
     const chain = nodeAncestry(nodeId).map(id => `${dimensionId}:${id}`).filter(key => labels[key]);

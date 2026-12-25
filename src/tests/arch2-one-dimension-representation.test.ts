@@ -8,6 +8,8 @@ import { describe, test } from 'node:test';
 import { canonicalEntryDimensions, canonicalLineDimensions } from '../lib/canonicalLineDimensions';
 import { getLineDimension } from '../lib/dimensionUtils';
 import { scopeTransactionsToLabel } from '../lib/reportLabelScope';
+import { createLabelSearch } from '../lib/labelSearch';
+import { worldValuesOfEntry } from '../lib/periodLock';
 import { ledgerCreate } from '../server/services/ledgerDoor';
 import type { Transaction, TransactionLine } from '../types';
 
@@ -43,6 +45,34 @@ describe('ARCH-2: the dimensions map is authoritative', () => {
     const line = canonicalLineDimensions({ accountId: 'a', amountCents: 1, project: 'Unassigned', department: '  ' } as TransactionLine);
     assert.equal(line.dimensions, undefined);
     assert.deepEqual(Object.keys(line).sort(), ['accountId', 'amountCents']);
+  });
+
+  test('a label written with a capital is that label, on the line, its shares and the heading (#1671 BUG-25)', () => {
+    const typed = { ...entry([
+      { accountId: 'exp', amountCents: 1000, dimensions: { Branch: 'NYC', Class: 'Other' }, class: 'Ops' },
+      { accountId: 'exp', amountCents: 500, dimensions: { Branch: 'NYC', branch: 'LA' }, splitAllocations: [{ weight: 1, dimensions: { BRANCH: 'Rome' } }] },
+      { accountId: 'cash', amountCents: -1500 },
+    ] as TransactionLine[]), dimensions: { Branch: 'Oslo' } };
+    const stored = canonicalEntryDimensions(typed);
+    assert.deepEqual(stored.lines!.map(l => l.dimensions), [{ branch: 'NYC', class: 'Other' }, { branch: 'LA' }, undefined]);
+    assert.deepEqual([stored.lines![1].splitAllocations![0].dimensions, stored.dimensions], [{ branch: 'Rome' }, { branch: 'Oslo' }]);
+    assert.deepEqual(stored.lines!.map(l => getLineDimension(l, stored, 'branch')), ['NYC', 'LA', 'Oslo']);
+  });
+
+  test('a row saved with the capital, and the entry that undoes it, are in the same branch', () => {
+    const line = { accountId: 'exp', amountCents: 1000, dimensions: { Branch: 'NYC' } } as TransactionLine;
+    const shared = { ...line, dimensions: {}, splitAllocations: [{ weight: 0.5, dimensions: { Branch: 'NYC' } }, { weight: 0.5, dimensions: { Branch: 'LA' } }] } as TransactionLine;
+    const old = entry([line, shared]);
+    const undone = canonicalEntryDimensions(entry([line, shared].map(l => ({ ...l, amountCents: -l.amountCents }))));
+    const inBranch = (rows: Transaction[], value: string) =>
+      scopeTransactionsToLabel(rows, { dimensionId: 'branch', value }, undefined, 'USD').flatMap(t => t.lines || []).reduce((s, l) => s + l.amountCents, 0);
+    assert.deepEqual([inBranch([old], 'NYC'), inBranch([old], 'LA'), inBranch([old, undone], 'NYC'), inBranch([old, undone], 'LA')], [1500, 500, 0, 0]);
+    assert.equal(createLabelSearch([]).finds(old, 'NYC', 'branch'), true);
+  });
+
+  test('a closed company is closed for an entry that writes its label with a capital', () => {
+    const books = { dimensions: [{ id: 'company', isWorld: true }] };
+    assert.deepEqual(worldValuesOfEntry(entry([{ accountId: 'exp', amountCents: 1, dimensions: { Company: 'Sub 1' } }, { accountId: 'cash', amountCents: -1, dimensions: { company: 'Sub 2' } }]), books), ['Sub 1', 'Sub 2']);
   });
 
   test('the ledger door stores canonical lines', () => {
