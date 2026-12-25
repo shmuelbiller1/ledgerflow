@@ -5,6 +5,7 @@
  * statement and money out not yet taken. The book balance less the deposits outstanding plus the
  * payments outstanding is what the bank should show.
  */
+import { showsMoneyOf } from './bankAgreement';
 import type { BankStatementLine, Transaction } from '../types';
 import { isPostable, lineAmount } from './txFilters';
 
@@ -35,11 +36,12 @@ const takesBack = (t: Transaction) => {
 };
 
 export function bankClearance(accountId: string, transactions: Transaction[], bankLines: BankStatementLine[], from: string, to: string, homeCurrency: string | undefined): ClearanceSummary {
-  const clearedBy = new Map<string, string>(), elsewhere = new Set<string>();
+  const clearedBy = new Map<string, string>(), elsewhere = new Set<string>(), entries = new Map(transactions.map(t => [t.id, t]));
   for (const l of bankLines) {
     if (l.status !== 'matched' || !l.matchedTransactionId) continue;
     // a transfer is on two bank accounts, and each bank shows its own side
-    if (l.accountId && l.accountId !== accountId) { elsewhere.add(l.matchedTransactionId); continue; }
+    const entry = entries.get(l.matchedTransactionId);
+    if (entry ? !showsMoneyOf(l, entry, accountId) : l.accountId && l.accountId !== accountId) { elsewhere.add(l.matchedTransactionId); continue; }
     const day = String(l.date || '').slice(0, 10);
     const before = clearedBy.get(l.matchedTransactionId);
     if (!before || day < before) clearedBy.set(l.matchedTransactionId, day);
