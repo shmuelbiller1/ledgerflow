@@ -143,7 +143,7 @@ export async function allocateInTransaction(
   const now = new Date().toISOString();
   if (nsSnap.exists) {
     const baseSeries = resolveSeries(type, nsSnap.data() || {}, undefined, today, clean);
-    const series: Series = { ...baseSeries, nextNumber: Math.max(baseSeries.nextNumber, peerNextFor(baseSeries.prefix)) };
+    const series = await firstFree(db, tx, workspaceId, type, { ...baseSeries, nextNumber: Math.max(baseSeries.nextNumber, peerNextFor(baseSeries.prefix)) });
     tx.update(nsDocRef, { nextNumber: series.nextNumber + 1, updatedAt: now });
     return formatDocumentNumber(series);
   }
@@ -167,15 +167,37 @@ export async function allocateInTransaction(
   return formatDocumentNumber(series);
 }
 
+/** The numbers already used with this prefix, as numbers (`INV-0008` and `INV-8` are both 8). */
+function usedWith(numbers: unknown[], prefix: string): number[] {
+  return numbers
+    .filter((value): value is string => typeof value === 'string' && value.startsWith(prefix))
+    .map(value => value.slice(prefix.length))
+    .filter(rest => /^\d+$/.test(rest))
+    .map(Number);
+}
+
 /** The highest number already used with this prefix (0 when none), from the documents themselves. */
 export function highestUsed(numbers: unknown[], prefix: string): number {
-  let max = 0;
-  for (const value of numbers) {
-    if (typeof value !== 'string' || !value.startsWith(prefix)) continue;
-    const rest = value.slice(prefix.length);
-    if (/^\d+$/.test(rest)) max = Math.max(max, Number(rest));
+  return usedWith(numbers, prefix).reduce((max, value) => Math.max(max, value), 0);
+}
+
+/** How many numbers are looked up at once. */
+const LOOK_AHEAD = 20;
+
+/**
+ * The series at its first number that no document has: somebody may have typed a number ahead of the series, or brought
+ * documents in from another program. Only the numbers that are taken are stepped over, so the series has no other gap.
+ */
+async function firstFree(db: Firestore, tx: Transaction, workspaceId: string, type: NumberedType, series: Series): Promise<Series> {
+  for (let from = series.nextNumber; ; from += LOOK_AHEAD) {
+    const ahead = Array.from({ length: LOOK_AHEAD }, (_, i) => from + i);
+    // a person may leave out the zeros in front
+    const written = ahead.flatMap(nextNumber => [formatDocumentNumber({ ...series, nextNumber }), `${series.prefix}${nextNumber}`]);
+    const taken = await tx.get(db.collection(COLLECTION[type]).where('workspaceId', '==', workspaceId).where('number', 'in', [...new Set(written)]));
+    const used = new Set(usedWith(taken.docs.map(d => d.data().number), series.prefix));
+    const free = ahead.find(nextNumber => !used.has(nextNumber));
+    if (free !== undefined) return { ...series, nextNumber: free };
   }
-  return max;
 }
 
 export async function usedDocumentNumbers(db: Firestore, workspaceId: string, type: NumberedType): Promise<unknown[]> {
