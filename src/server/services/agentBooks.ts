@@ -13,6 +13,7 @@ import { CommandRefusal } from '../utils/commandExecutor';
 import { isSideBySideReport, partnerBookReportPath, PARTNER_BOOK_REPORTS, PARTNER_REPORT_ROWS_MAX, type PartnerBookRead, type PartnerBookReport } from '../../lib/agentPartnerContract';
 import { LabelExpressionError, LABEL_UNASSIGNED, resolveLabelExpression } from '../../lib/labelExpression';
 import { getFiscalQuarter, getFiscalYearBounds } from '../../lib/fiscalCalendar';
+import { addDaysYMD, monthBoundsISO } from '../../lib/calendarDate';
 import { todayIn } from './assistantFacts';
 import type { DimensionNode } from '../../types';
 import { loadLabelCatalog } from '../reports/labelledReports';
@@ -39,12 +40,11 @@ export const PARTNER_PERIODS = ['this_month', 'last_month', 'this_quarter', 'las
 type Period = typeof PARTNER_PERIODS[number];
 
 export function periodDays(period: Period, today: string, fiscal: { month: number; day: number }): { startDate: string; endDate: string } {
-  const [y, m] = today.split('-').map(Number);
-  const months = (from: number, count: number) => ({ startDate: new Date(Date.UTC(y, from - 1, 1)).toISOString().slice(0, 10), endDate: new Date(Date.UTC(y, from - 1 + count, 0)).toISOString().slice(0, 10) });
-  if (period === 'this_month') return months(m, 1);
-  if (period === 'last_month') return months(m - 1, 1);
+  const dayBefore = (day: string) => addDaysYMD(day, -1);
+  const month = (day: string) => { const { start, end } = monthBoundsISO(day); return { startDate: start, endDate: end }; };
+  if (period === 'this_month') return month(today);
+  if (period === 'last_month') return month(dayBefore(month(today).startDate));
   const quarterOf = (day: string) => { const { startDate, endDate } = getFiscalQuarter(day, fiscal.month, fiscal.day); return { startDate, endDate }; };
-  const dayBefore = (day: string) => new Date(Date.parse(`${day}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
   if (period === 'this_quarter') return quarterOf(today);
   if (period === 'last_quarter') return quarterOf(dayBefore(quarterOf(today).startDate));
   const year = getFiscalYearBounds(today, fiscal.month, fiscal.day);

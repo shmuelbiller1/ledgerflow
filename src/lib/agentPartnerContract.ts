@@ -448,7 +448,7 @@ export interface PartnerBooksShape {
     requiredOnEveryLine?: { onlyIfUsed: boolean; eachValueMustBalance: boolean; refused: boolean };
   }>;
   reportsByLabel: string[]; labelFilter: string; postedEntriesIn: 'transactions';
-  /** how many records there are of each kind that has any */
+  /** how many records there are of each kind, without the empty kinds */
   recordCounts?: Record<string, number>;
   /** the accounts in use, when there are few enough to give them all */
   accounts?: Array<{ id: string; name: string; type: string; code?: string }>;
