@@ -2,45 +2,59 @@ import { useMemo, useState } from 'react';
 import { ResponsiveContainer, ComposedChart, Bar, Line, XAxis, YAxis, Tooltip, CartesianGrid } from 'recharts';
 import ChartFrame, { ChartTooltip, type ChartSeries } from '../charts/ChartFrame';
 import type { Transaction } from '../../types';
-import { isPostable, lineAmount } from '../../lib/txFilters';
+import { isPostable } from '../../lib/txFilters';
 import ReportSchedule from '../reporting/ReportSchedule';
 import { fill, useReportText } from '../reporting/useReportText';
 import { chartColor, chartColors, chartTick } from '../../lib/chartPalette';
-import { lineLabel } from '../../lib/canonicalLineDimensions';
+import { csvMoneyForBook, downloadCsv } from '../../lib/csvExport';
+import { resolveDimensionLabel } from '../../lib/dimensionUtils';
+import { UNLABELLED } from '../../lib/labelShares';
+import { resultShares } from '../../lib/projectResults';
+import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
 import { percentOf } from '../../lib/percentBar';
 
-interface Props { transactions: Transaction[]; formatCurrency: (val: number, currency: string) => string }
+interface Props { transactions: Transaction[]; formatCurrency: (val: number, currency: string) => string; /** only a part of the entries is loaded: the figures are shown as provisional and not written to a file */ partial?: boolean }
 type Mode = 'all' | 'high-yield' | 'loss';
 const margin = (net: number, income: number) => income > 0 ? `${(percentOf(net, income)).toFixed(1)}%` : '0%';
 
-/** Transaction-line analysis, not the separate invoice profitability report. All money stays
- * in home minor units, including in the chart; the count is matching lines, not journal entries. */
-export default function ProjectProfitabilityView({ transactions, formatCurrency }: Props) {
+/** Transaction-line analysis, not the separate invoice profitability report. Income and cost are read as the profit and
+ * loss reads them (`resultShares`), so this tab agrees with the project list beside it. All money stays in home minor
+ * units, including in the chart; the count is matching lines, not journal entries. */
+export default function ProjectProfitabilityView({ transactions, formatCurrency, partial = false }: Props) {
   const reportText = useReportText();
   const currency = useBookCurrency();
   const [mode, setMode] = useState<Mode>('all');
   const [showAll, setShowAll] = useState(false);
+  const accounts = useLedgerStore(s => s.accounts);
+  const projects = useLedgerStore(s => s.projects);
+  const nodes = useLedgerStore(s => s.dimensionNodes);
   const rows = useMemo(() => {
+    const accountById = new Map((accounts || []).map(a => [a.id, a]));
+    const nameById = new Map((projects || []).map(p => [p.id, p.name]));
+    const names = new Map<string, string | null>();
+    /** one name for a project, whether a line says its id, its name or its label value */
+    const nameOf = (value: string) => {
+      let found = names.get(value);
+      if (found === undefined) {
+        const label = nameById.get(value) ?? resolveDimensionLabel(nodes || [], 'project', value);
+        names.set(value, found = value === UNLABELLED ? null : nameById.get(label) ?? label);
+      }
+      return found;
+    };
     const groups = new Map<string | null, { project: string | null; income: number; expense: number; net: number; lines: number }>();
     for (const tx of transactions) {
       if (!isPostable(tx)) continue;
-      for (const line of tx.lines || []) {
-        const project = lineLabel(line, 'project') || tx.projectId || null;
+      for (const { value, kind, cents } of resultShares(tx, accountById, currency)) {
+        const project = nameOf(value);
         let row = groups.get(project);
         if (!row) { row = { project, income: 0, expense: 0, net: 0, lines: 0 }; groups.set(project, row); }
-        const amount = lineAmount(line, tx, currency);
-        const account = (line.accountName || '').toLowerCase();
-        const category = (typeof line.category === 'string' ? line.category : '').toLowerCase();
-        if (/income|revenue/.test(account) || /income|revenue/.test(category)) {
-          row.income -= amount; row.net -= amount; row.lines++;
-        } else if (/expense|cost|cogs/.test(account) || /expense|cost/.test(category)) {
-          row.expense += amount; row.net -= amount; row.lines++;
-        }
+        if (kind === 'income') { row.income += cents; row.net += cents; } else { row.expense += cents; row.net -= cents; }
+        row.lines++;
       }
     }
     return [...groups.values()].filter(r => mode === 'all' || (mode === 'loss' ? r.net < 0 : r.income > 0 && r.net / r.income > 0.4)).sort((a, b) => b.net - a.net);
-  }, [transactions, mode, currency]);
+  }, [transactions, accounts, projects, nodes, mode, currency]);
   const income = rows.reduce((sum, r) => sum + r.income, 0), expense = rows.reduce((sum, r) => sum + r.expense, 0);
   const incomeLabel = reportText('r.section-income', 'Income'), expenseLabel = reportText('r.section-expense', 'Expenses');
   const netLabel = reportText('r.net-amount', 'Net amount'), marginLabel = reportText('r.margin-2', 'Margin');
@@ -50,7 +64,11 @@ export default function ProjectProfitabilityView({ transactions, formatCurrency 
   const series: ChartSeries[] = [{ key: 'income', name: incomeLabel, unit: 'money' }, { key: 'expense', name: expenseLabel, unit: 'money' }, { key: 'margin', name: marginLabel, unit: 'percent' }];
   const chart = rows.slice(0, showAll ? undefined : 10).map(r => ({ id: JSON.stringify(r.project), label: name(r.project), income: r.income, expense: r.expense, margin: r.income > 0 ? percentOf(r.net, r.income) : 0 }));
   const exportLabel = reportText('r.export-project-rows', 'Export project rows');
-  const expandLabel = reportText('r.expand-project-chart', 'Expand chart');
+  const exportRows = () => {
+    const money = csvMoneyForBook(currency);
+    downloadCsv('project-profitability', ['Project', 'Matching lines', 'Income', 'Expenses', 'Net amount', 'Margin %'],
+      rows.map(r => [r.project ?? '', r.lines, money(r.income), money(r.expense), money(r.net), r.income > 0 ? percentOf(r.net, r.income).toFixed(1) : '']));
+  };
   return <section aria-label={title} className="p-4 space-y-4 min-w-0 text-[var(--text)]">
     <h2 className="text-lg font-bold">{title}</h2>
     <p className="text-sm text-[var(--muted)]">{reportText('r.project-ledger-scope', 'Income, expenses and profit from loaded journal lines. The figures below follow the selected filter.')}</p>
@@ -85,10 +103,8 @@ export default function ProjectProfitabilityView({ transactions, formatCurrency 
           </ComposedChart>
         </ResponsiveContainer></div>}
       </ChartFrame>
-      <div><button type="button" disabled aria-label={expandLabel} aria-describedby="chart-expand-help" className="btn-tonal px-3">{expandLabel}</button>
-        <p id="chart-expand-help" className="text-sm text-[var(--muted)]">{reportText('r.project-expand-help', 'Chart expansion is not available. Use the results table to review all projects.')}</p></div>
     </> : <p role="status">{reportText('r.no-project-results', 'No projects match this filter in the loaded entries.')}</p>}
-    <div><button type="button" disabled aria-label={exportLabel} aria-describedby="project-export-help" className="btn-tonal px-3">{exportLabel}</button>
-      <p id="project-export-help" className="text-sm text-[var(--muted)]">{reportText('r.project-export-help', 'Export is not available because the analysis uses loaded transactions only.')}</p></div>
+    {rows.length > 0 && <div data-print-hide><button type="button" disabled={partial} aria-label={exportLabel} aria-describedby={partial ? 'project-export-help' : undefined} className="btn-tonal px-3" onClick={exportRows}>{exportLabel}</button>
+      {partial && <p id="project-export-help" className="text-sm text-[var(--muted)]">{reportText('r.project-export-help', 'Export is not available because the analysis uses loaded transactions only.')}</p>}</div>}
   </section>;
 }
