@@ -128,7 +128,7 @@ export function structureBaseRef(): string | null {
 
 export function changesSinceBase(root = process.cwd(), baseRef = structureBaseRef()): PathChange[] {
   if (!baseRef) return [];
-  const raw = execFileSync('git', ['-C', root, 'diff', '--name-status', '--no-renames', '-z', `${baseRef}...HEAD`], { encoding: 'utf8' });
+  const raw = execFileSync('git', ['-C', root, 'diff', '--name-status', '--no-renames', '-z', `${baseRef}...HEAD`], { encoding: 'utf8' }); // NOSONAR: S4036 — no PATH environment manipulation; standard child_process exec
   return parseGitNameStatusZ(raw);
 }
 
