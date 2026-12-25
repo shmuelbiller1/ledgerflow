@@ -335,7 +335,7 @@ export default function SnapReceiptDialog({ onClose, writes }: { onClose: () => 
       <div className="max-h-full w-full max-w-sm overflow-y-auto overscroll-contain rounded-2xl bg-[var(--surface)] text-[var(--text)] border border-[var(--line)] shadow-xl p-4 space-y-3">
         <div className="flex items-center justify-between gap-2">
           <h2 id={titleId} className="font-semibold">{t('quickCreateMenu.snapReceipt')}</h2>
-          <button type="button" aria-label={t('notificationDrawer.close')} disabled={busy === 'saving'} className="min-h-11 min-w-11 flex items-center justify-center disabled:opacity-50" onClick={requestClose}>
+          <button type="button" aria-label={t('notificationDrawer.close')} disabled={busy === 'saving'} className="min-h-11 min-w-11 flex items-center justify-center text-[var(--muted)] disabled:cursor-not-allowed disabled:text-[var(--muted)] disabled:opacity-100" onClick={requestClose}>
             <X aria-hidden="true" size={20} />
           </button>
         </div>
@@ -358,7 +358,7 @@ export default function SnapReceiptDialog({ onClose, writes }: { onClose: () => 
               <input type="checkbox" checked={recoveryChecked} onChange={e => setRecoveryChecked(e.target.checked)} />
               {t('snapReceiptDialog.iCheckedPreviousReceiptDraft')}
             </label>
-            <button type="button" disabled={!locksAvailable || !confirmed || !recoveryChecked || busy === 'saving'} onClick={acknowledgeRecovery} className="min-h-11 w-full rounded-lg border border-[var(--line)] disabled:opacity-50">{t('snapReceiptDialog.startNewReceipt')}</button>
+            <button type="button" disabled={!locksAvailable || !confirmed || !recoveryChecked || busy === 'saving'} onClick={acknowledgeRecovery} className="min-h-11 w-full rounded-lg border border-[var(--line)] bg-[var(--surface)] disabled:cursor-not-allowed disabled:border-[var(--line)] disabled:bg-[var(--surface)] disabled:text-[var(--muted)] disabled:opacity-100">{t('snapReceiptDialog.startNewReceipt')}</button>
           </div>
         )}
         <label htmlFor={ids.photo} className="flex min-h-11 items-center justify-center gap-2 rounded-xl border border-dashed border-[var(--line)] px-3 py-3 text-sm cursor-pointer">
@@ -369,7 +369,7 @@ export default function SnapReceiptDialog({ onClose, writes }: { onClose: () => 
         <input id={ids.photo} data-testid="snap-receipt-photo" type="file" accept="image/*" capture="environment" disabled={!locksAvailable || Boolean(pendingRecovery) || busy !== '' || photoLoading || retryingDraft} className="sr-only"
           onChange={e => { void choose(e.target.files?.[0]); e.target.value = ''; }} />
         {file && (
-          <button type="button" disabled={busy !== '' || photoLoading || retryingDraft} onClick={() => void readIt()} className="w-full min-h-11 rounded-xl border border-[var(--line)] text-sm disabled:opacity-50">
+          <button type="button" disabled={busy !== '' || photoLoading || retryingDraft} onClick={() => void readIt()} className="w-full min-h-11 rounded-xl border border-[var(--line)] bg-[var(--surface)] text-sm disabled:cursor-not-allowed disabled:border-[var(--line)] disabled:bg-[var(--surface)] disabled:text-[var(--muted)] disabled:opacity-100">
             {busy === 'reading' ? t('snapReceiptDialog.reading') : t('snapReceiptDialog.readAmountDateMe')}
           </button>
         )}
@@ -410,7 +410,7 @@ export default function SnapReceiptDialog({ onClose, writes }: { onClose: () => 
         {retryingDraft && <p className="text-xs text-[var(--muted)]">{t('snapReceiptDialog.retryHereBeforeClosingRefreshing')}</p>}
         {(error || problem) && <p role={error ? 'alert' : undefined} className="text-sm text-[var(--muted)]">{error || problem}</p>}
         <p className="text-xs text-[var(--muted)]">{purpose === 'reimbursement' ? t('snapReceiptDialog.savedAsExpenseClaimDraft') : t('snapReceiptDialog.savedAsDraftBillPhoto')}</p>
-        <button type="button" disabled={!locksAvailable || Boolean(pendingRecovery) || Boolean(problem) || busy !== '' || photoLoading} onClick={() => void save()} className="w-full min-h-11 rounded-xl bg-[var(--text)] text-[var(--surface)] font-semibold disabled:opacity-50">
+        <button type="button" disabled={!locksAvailable || Boolean(pendingRecovery) || Boolean(problem) || busy !== '' || photoLoading} onClick={() => void save()} className="w-full min-h-11 rounded-xl border border-transparent bg-[var(--text)] text-[var(--surface)] font-semibold disabled:cursor-not-allowed disabled:border-[var(--line)] disabled:bg-[var(--surface)] disabled:text-[var(--muted)] disabled:opacity-100">
           {busy === 'saving' ? t('snapReceiptDialog.saving') : retryingDraft ? t('snapReceiptDialog.retryDraftSave') : purpose === 'reimbursement' ? t('snapReceiptDialog.saveClaimDraft') : t('snapReceiptDialog.saveDraft')}
         </button>
       </div>

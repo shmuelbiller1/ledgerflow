@@ -4,9 +4,9 @@
  * added or included, the explicit tax-code form, a header discount, retainage), so this refuses only what none of
  * them allows: whatever the tax rule, the total owed is at least the items less the header discount and retainage.
  * Items without a whole-cent amount, and documents without items, are not judged. A cent per item is allowed for
- * rounding. Returns the refusal message, or null when the total is possible.
+ * rounding. Returns what the total, items, discount and retainage are, or null when the total is possible.
  */
-export function itemsExceedTotal(doc: { amountCents?: unknown; items?: unknown; discountCents?: unknown; retainageCents?: unknown }): string | null {
+export function itemsExceedTotal(doc: { amountCents?: unknown; items?: unknown; discountCents?: unknown; retainageCents?: unknown }): { totalCents: number; itemsCents: number; discountCents: number; retainageCents: number } | null {
   if (!Array.isArray(doc.items) || doc.items.length === 0) return null;
   const amounts: number[] = [];
   for (const item of doc.items as Array<{ amountCents?: unknown }>) {
@@ -18,5 +18,5 @@ export function itemsExceedTotal(doc: { amountCents?: unknown; items?: unknown; 
   const off = (v: unknown) => (Number.isSafeInteger(v) && (v as number) > 0 ? (v as number) : 0);
   const least = items - off(doc.discountCents) - off(doc.retainageCents) - amounts.length;
   if (items <= 0 || (doc.amountCents as number) >= least) return null;
-  return `The document total (${doc.amountCents}) is less than its items allow (${items} in items, less ${off(doc.discountCents)} discount and ${off(doc.retainageCents)} retainage). Recalculate the total and save again.`;
+  return { totalCents: doc.amountCents as number, itemsCents: items, discountCents: off(doc.discountCents), retainageCents: off(doc.retainageCents) };
 }

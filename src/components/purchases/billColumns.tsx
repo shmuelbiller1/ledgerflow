@@ -220,6 +220,18 @@ export function buildBillColumns({
                 {purchasesText('action.pay', 'Pay')}
               </button>
             )}
+            {/* a bill over the limit is decided on its own page, by the people who may; the others open, as on the bill's page */}
+            {canEditBill(b) && b.status === 'pending' && !isHeld(b) && (
+              <button
+                type="button"
+                onClick={e => { e.stopPropagation(); onEdit(b); }}
+                className="min-h-11 px-2 py-1 text-xs bg-[var(--elevated)] text-[var(--text)] font-semibold rounded-md flex items-center gap-1"
+                aria-label={purchasesText('aria.approve', 'Review and approve bill {n}').replace('{n}', b.number || '').trim()}
+              >
+                <CheckCircle className="w-3.5 h-3.5" aria-hidden="true" />
+                {purchases.t('billRecordPage.reviewApprove')}
+              </button>
+            )}
             {canEditContacts && billMayBeVoided(b) && (
               <button
                 type="button"

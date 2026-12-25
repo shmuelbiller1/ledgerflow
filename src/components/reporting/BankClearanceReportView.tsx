@@ -23,7 +23,7 @@ import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 type ClearanceRow = ReturnType<typeof bankClearance>['rows'][number];
 
-const COLLECTIONS = ['accounts', 'transactions', 'bankLines'] as const;
+const COLLECTIONS = ['accounts', 'transactions', 'bankLines', 'reconciliations'] as const;
 
 const field = 'px-2 py-1.5 border border-[var(--line)] rounded bg-[var(--panel)] text-[var(--text)]';
 
@@ -35,7 +35,7 @@ const field = 'px-2 py-1.5 border border-[var(--line)] rounded bg-[var(--panel)]
 export default function BankClearanceReportView() {
   const t = useArea(reportingWords);
   const reportText = useReportText();
-  const { loading } = useLedgerCollections('accounts', 'transactions', 'bankLines');
+  const { loading } = useLedgerCollections('accounts', 'transactions', 'bankLines', 'reconciliations');
   const health = useScreenDataHealth(COLLECTIONS);
   const workspaceId = useAuthStore(s => s.currentWorkspaceId);
   const isGuest = useAuthStore(s => s.isGuest && !s.user);
@@ -46,13 +46,14 @@ export default function BankClearanceReportView() {
   const accounts = useLedgerStore(s => s.accounts);
   const transactions = useLedgerStore(s => s.transactions);
   const bankLines = useLedgerStore(s => s.bankLines);
+  const agreements = useLedgerStore(s => s.reconciliations);
   const openRecord = useUIStore(s => s.openRecord);
   const banks = (accounts || []).filter(a => !a.isArchived && isCashAccount(a)).sort((a, b) => a.name.localeCompare(b.name));
   const [picked, setPicked] = useState('');
   const accountId = picked || banks[0]?.id || '';
   const [from, setFrom] = useState(`${getLocalDateISO().slice(0, 7)}-01`);
   const [to, setTo] = useState(getLocalDateISO());
-  const summary = accountId && from <= to ? bankClearance(accountId, transactions || [], bankLines || [], from, to, currency) : null;
+  const summary = accountId && from <= to ? bankClearance(accountId, transactions || [], bankLines || [], from, to, currency, agreements || []) : null;
   const money = (cents: number) => formatCurrency(cents, currency);
   // #910 family: clearance amounts are in the book currency, so the file's decimals come from it
   const moneyCell = csvMoneyForBook(currency);

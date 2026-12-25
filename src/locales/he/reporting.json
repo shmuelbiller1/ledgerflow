@@ -306,6 +306,7 @@
   "taxLiabilityView.returnCouldNotBeFiled": "לא ניתן היה להגיש את הדוח",
   "taxLiabilityView.taxReturnFiledConsiderClosing": "דוח המס הוגש. כדאי לסגור את התקופה כדי שלא תשתנה.",
   "taxReturnsByRegistrationView.unableReadFiledReturns": "לא ניתן לקרוא את הדוחות שהוגשו.",
+  "taxReturnsByRegistrationView.notSplitByJurisdiction": "לא מחולק לפי תחום שיפוט",
   "threeWayMatchReviewView.awaitingBill": "ממתין לחשבון ספק",
   "threeWayMatchReviewView.matched": "הותאם",
   "threeWayMatchReviewView.notReceived": "לא התקבל",

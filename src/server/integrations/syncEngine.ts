@@ -5,6 +5,7 @@ import type { Firestore } from '../db/firestore';
 import { logger } from '../utils/logger';
 import { fingerprintIngestInput, ingestExternalRecordViaCommand, type IngestExternalRecordInput } from './commandIngestion';
 import { bookCurrencyFrom } from '../../lib/bookCurrency';
+import { automationStopped } from '../../lib/scheduledWork';
 import {
   getIntegrationCredentials,
   markConnectionReauthRequired,
@@ -323,6 +324,17 @@ export interface PreviewIntegrationConnectionSyncOutcome {
   summary: { import: number; update: number; skipUnchanged: number; skipClosed: number; quarantine: number };
 }
 
+/** Whole attachments and mail bodies do not belong in a preview, which is also kept as the answer of the command. */
+const PREVIEW_TEXT_MAX = 500;
+function forPreview(value: unknown): unknown {
+  if (typeof value === 'string') return value.length > PREVIEW_TEXT_MAX ? `[text of ${value.length} characters]` : value;
+  if (Array.isArray(value)) return value.map(forPreview);
+  if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([key, row]) => [key, forPreview(row)]));
+  return value;
+}
+
+const previewInput = (input: Record<string, unknown>) => forPreview(input) as Record<string, unknown>;
+
 /**
  * #1470 D06: map provider records to commands and inputs without booking, quarantining, leasing,
  * refreshing credentials or saving a cursor. A preview reads the same adapter, mapping and link
@@ -381,7 +393,7 @@ export async function previewIntegrationConnectionSync(
       const base = {
         entityType: item.entityType, externalId: item.externalId,
         externalVersion: item.externalVersion ?? null, contentHash,
-        commandName: item.commandName, input: item.input,
+        commandName: item.commandName, input: previewInput(item.input),
       };
       const ignored = await ignoredDecision(db, input.workspaceId, input.connectionId, item);
       if (ignored) {
@@ -411,7 +423,7 @@ export async function previewIntegrationConnectionSync(
           continue;
         }
         const target = item.onExistingLink(existing);
-        records.push({ ...base, action: 'update', existingInternalId: existing.internalId, commandName: target.commandName, input: target.input });
+        records.push({ ...base, action: 'update', existingInternalId: existing.internalId, commandName: target.commandName, input: previewInput(target.input) });
         summary.update++;
         continue;
       }
@@ -663,6 +675,8 @@ export interface IntegrationSweepSummary {
   busy: number;
   reauthRequired: number;
   skippedNoAdapter: number;
+  /** left alone because the owner stopped automatic work */
+  stopped: number;
   failed?: number;
 }
 
@@ -671,7 +685,7 @@ export async function sweepScheduledIntegrationSyncs(
   options: { batchSize?: number; maxConnections?: number; now?: () => Date } = {},
 ): Promise<IntegrationSweepSummary> {
   if (db.sandboxId) throw new Error('sweepScheduledIntegrationSyncs requires the live database');
-  const summary: IntegrationSweepSummary = { scanned: 0, synced: 0, busy: 0, reauthRequired: 0, skippedNoAdapter: 0, failed: 0 };
+  const summary: IntegrationSweepSummary = { scanned: 0, synced: 0, busy: 0, reauthRequired: 0, skippedNoAdapter: 0, stopped: 0, failed: 0 };
   if (!(await db.tables()).has('integrationConnections')) return summary;
 
   const batchSize = Math.max(1, Math.min(options.batchSize ?? 100, 500));
@@ -692,6 +706,8 @@ export async function sweepScheduledIntegrationSyncs(
       if (!conn.workspaceId || !conn.id) continue;
       summary.scanned++;
       try {
+        // only this nightly round waits while the owner stopped automatic work; a person can still collect by hand
+        if (automationStopped((await db.collection('workspaces').doc(conn.workspaceId).get()).data())) { summary.stopped++; continue; }
         const out = await runIntegrationConnectionSync(db, { workspaceId: conn.workspaceId, connectionId: conn.id, now: options.now });
         if (out.kind === 'completed') summary.synced++;
         else if (out.kind === 'busy') summary.busy++;

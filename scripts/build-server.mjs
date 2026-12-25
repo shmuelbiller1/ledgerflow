@@ -49,11 +49,23 @@ const SERVER_ANSWER_AREAS = [
   'stock-shared', 'import-shared', 'tax-shared', 'insight-shared', 'people-shared', 'startup',
 ];
 
-/** Ships the server-answer en/es columns compressed, so the bundle holds them within its size ceiling. */
+/**
+ * Ships the server-answer en/es columns compressed, so the bundle holds them within its size ceiling. The areas read the
+ * same files themselves (src/locales/areas); in the build they get the column from here, so no text travels twice.
+ */
 function serverAnswerColumnsPlugin() {
   return {
     name: 'server-answer-columns',
     setup(build) {
+      build.onLoad({ filter: /[\\/]src[\\/]locales[\\/](?:en|es)[\\/][\w-]+\.json$/ }, args => {
+        const [language, area] = args.path.replace(/\\/g, '/').replace(/\.json$/, '').split('/').slice(-2);
+        if (!SERVER_ANSWER_AREAS.includes(area)) return undefined;
+        return {
+          contents: `import { SERVER_ANSWER_COLUMNS } from '../../server/services/serverAnswersData';\nexport default SERVER_ANSWER_COLUMNS['${area}'].${language};`,
+          resolveDir: path.dirname(args.path),
+          loader: 'js',
+        };
+      });
       build.onLoad({ filter: /[\\/]serverAnswersData\.ts$/ }, args => {
         if (!args.path.replace(/\\/g, '/').endsWith('/src/server/services/serverAnswersData.ts')) return undefined;
         const root = path.dirname(path.dirname(path.dirname(path.dirname(args.path))));

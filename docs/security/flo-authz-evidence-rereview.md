@@ -206,8 +206,28 @@ names companies and labels only with `books.read`, after the shared read has dec
 owner limits assistants to. An accepted step keeps a mark that a person changed it. This is the author's re-check, not an independent security
 review.
 
+## Merging and deleting contacts, and portal links, in the command's own transaction
+
+The author re-checked the reviewed associations of `workspaceHousekeeping.ts`: `contact.merge`, `contact.delete`, `portal.linkcreate` and
+`portal.linkrevoke` do the same work with the same role and workspace checks, now inside the command's transaction, so a try that is repeated
+starts clean. `reportschedule.send` keeps what it sent with the request, so a repeated try sends no second email. No role, scope or refusal
+changed. This is the author's re-check, not an independent security review.
+
 ## An entry taken back lets go of every bank line
 
 The author re-checked the reviewed association of `journalReverse.ts`: freeing the bank line of an entry taken back is now in
 `freedBankLines.ts`, reads and writes only lines and the entry of the same books, and does so for every line matched to the entry. Who may take
 an entry back, and the check of the closed month, did not change. This is the author's re-check, not an independent security review.
+
+## Amounts in previews and in the history
+
+The author re-checked the reviewed associations of the commands whose preview or history sentence now writes an amount in its currency
+(`assets`, `documentAdjustments`, `documents`, `documentPost`, `ledger`, `payments`, `projects`, `reconciliations`, `workspaceSettings` and the
+services they call). Only sentences changed, plus one read of the books' own settings for the currency. No role, scope, amount or refusal
+changed. This is the author's re-check, not an independent security review.
+
+- 25 Dec, `POST /:workspaceId/opening-balances` (`workspaceRoutes.ts`): the answer no longer carries the internal `currency` field, so it stays as it was. Who may call it is unchanged (owner, accountant), and so are its command, checks and history line. Read again and tested (`workspace-settings-commands.test.ts`: bookkeeper refused, posted once, second time refused).
+
+- 25 Dec, the owner's stop for everything that works by itself (`workspace.automationstop`): owners only, in person, never by an API key or an assistant draft. `agentGrant.ts`, `partnerPolicy.ts` and `connectionKey.ts` only refuse more than before; reading and revoking stay as they were. Tested on a real database (`automation-stop-postgres.test.ts`).
+
+- 25 Dec, the month-end checklist as a report (`agentOperations.ts`, one name added to the reports Flo may read): it goes through the same report route as the others, so who may open reports is unchanged. Flo and connected apps get steps, counts and record numbers, never a typed text or who signed off. Signing off and closing stay with a person (`month-end-checklist-postgres.test.ts`).

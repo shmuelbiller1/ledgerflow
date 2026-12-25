@@ -162,7 +162,7 @@
   "helpCenterArticles.howto-23-connect-assistant.titleEn": "חיבור Claude, ChatGPT או עוזר אחר",
   "helpCenterArticles.howto-23-connect-assistant.summaryEn": "תנו לעוזר שכבר משמש אתכם לקרוא את הספרים ולהכין עבודה, בחרו מה מותר לו, והפסיקו אותו בכל רגע.",
   "helpCenterArticles.howto-23-connect-assistant.stepsEn.1": "כבעלים, פתחו את הגדרות -> מפתחים, מצאו את \"חיבור Claude, ChatGPT או עוזר אחר\" ולחצו על \"העתקת הכתובת\".",
-  "helpCenterArticles.howto-23-connect-assistant.stepsEn.2": "בעוזר, הדביקו את הכתובת במקום שבו הוא מבקש מחבר מותאם אישית או שרת MCP. הוא יחזיר אתכם לכאן כדי לבחור.",
+  "helpCenterArticles.howto-23-connect-assistant.stepsEn.2": "בעוזר, הדביקו את הכתובת במקום שבו הוא מבקש מחבר מותאם אישית או שרת MCP. הוא יחזיר אתכם לכאן כדי לבחור. אם לאפליקציה יש רק תיבה למפתח, לחצו באותו מסך על \"יצירת מפתח חיבור\" והדביקו את שניהם.",
   "helpCenterArticles.howto-23-connect-assistant.stepsEn.3": "בחרו את הספרים, תנו שם לחיבור, סמנו מה מותר לו ועד מתי, ולחצו על \"לאשר\".",
   "helpCenterArticles.howto-23-connect-assistant.stepsEn.4": "מה שהוא מכין מחכה תחת \"טיוטות העוזר\" עד שאדם מקבל אותו. \"מי עשה מה (יומן ביקורת)\" מראה כל מה שעשה, עם אפשרות ביטול.",
   "helpCenterArticles.howto-23-connect-assistant.stepsEn.5": "כדי להפסיק אותו, או כדי שירשום לבד עד סכום שתקבעו, חזרו להגדרות -> מפתחים.",

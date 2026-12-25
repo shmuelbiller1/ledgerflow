@@ -114,8 +114,8 @@ describe('Mileage and per diem (BE-09, BE-10)', () => {
 
   test('worked out in whole cents, the rate in tenths of a cent allowed, and the line says how', () => {
     assert.equal(rateInThousandths('0.655'), 655);
-    assert.equal(mileageCents(42, rateInThousandths('0.655')), 2751, '42 mi × $0.655 = $27.51');
-    assert.equal(mileageCents(12.5, rateInThousandths('0.68')), 850);
+    assert.equal(mileageCents(42, rateInThousandths('0.655'), 'USD'), 2751, '42 mi × $0.655 = $27.51');
+    assert.equal(mileageCents(12.5, rateInThousandths('0.68'), 'USD'), 850);
     assert.equal(perDiemCents(2.5, 5900), 14750);
     assert.deepEqual(mileageLine({ purpose: 'Client visit', from: 'Office', to: 'Acme', distance: 42, unit: 'mi', rateThousandths: 655, accountId: 'travel', currency: 'USD' }),
       { description: 'Mileage Office → Acme (42 mi × USD 0.655/mi): Client visit', accountId: 'travel', amountCents: 2751 });
@@ -124,6 +124,16 @@ describe('Mileage and per diem (BE-09, BE-10)', () => {
     assert.equal(workedLineProblem('mileage', { distance: 10 }), 'Mileage needs the rate per km or mile');
     assert.equal(workedLineProblem('perDiem', { dailyRateCents: 100 }), 'Per diem needs the number of days');
     assert.equal(workedLineProblem('expense', {}), null);
+  });
+
+  test('in yen (no decimals) and dinars (three), the amount and the rate in the line are in that currency', () => {
+    const drive = (currency: string, rate: string) => mileageLine({ purpose: '', distance: 100, unit: 'km', rateThousandths: rateInThousandths(rate), accountId: 'travel', currency });
+    assert.deepEqual([drive('JPY', '20').amountCents, drive('JPY', '20').description], [2000, 'Mileage (100 km × JPY 20/km)']);
+    assert.deepEqual([drive('JPY', '20.5').amountCents, drive('JPY', '20.5').description], [2050, 'Mileage (100 km × JPY 20.5/km)']);
+    assert.deepEqual([drive('KWD', '0.085').amountCents, drive('KWD', '0.085').description], [8500, 'Mileage (100 km × KWD 0.085/km)']);
+    const away = (currency: string, dailyRateCents: number) => perDiemLine({ purpose: '', days: 2, dailyRateCents, accountId: 'meals', currency });
+    assert.deepEqual([away('JPY', 5000).amountCents, away('JPY', 5000).description], [10_000, 'Per diem (2 days × JPY 5000)']);
+    assert.deepEqual([away('KWD', 12_500).amountCents, away('KWD', 12_500).description], [25_000, 'Per diem (2 days × KWD 12.500)']);
   });
 
   test('on the form: the amount is worked out, the claim gets ordinary lines, and the rates are remembered for next time', async () => {

@@ -194,8 +194,8 @@ const personRequest = (context: AgentGrantContext, live: AgentGrantRecord) =>
 /** What this connection may record in one mode, or null when that is off. The grant row holds the switch, the kinds and the day's total. */
 function grantRecordingHolder(db: Firestore, context: AgentGrantContext, live: AgentGrantRecord, sandboxId: string, mode: PartnerRecordingMode, now: number): RecordingHolder | null {
   const home = bookCurrencyFrom(context.workspace) ?? '';
-  const allowance = (grant: AgentGrantRecord): RecordingAllowance | null => {
-    const limit = partnerRecordingLimit(grant, mode, context.workspace);
+  const allowance = (grant: AgentGrantRecord, books: Record<string, unknown> = context.workspace): RecordingAllowance | null => {
+    const limit = partnerRecordingLimit(grant, mode, books);
     if (!limit || !home || !grant.operations.includes('drafts.prepare') || !grant.operations.includes('drafts.record')) return null;
     return { limit, groups: partnerRecordingGroups(grant), spentToday: recordedTodayCents(grant, now) };
   };
@@ -214,7 +214,9 @@ function grantRecordingHolder(db: Firestore, context: AgentGrantContext, live: A
         throw new AgentGrantRefused('This grant is no longer active', 401, 'AGENT_GRANT_REVOKED');
       }
       locked = fresh;
-      return allowance(fresh);
+      // the owner may have stopped everything since this request began; the lock makes a stop pressed now wait for this save
+      const books = await runner.query<{ data: Record<string, unknown> }>(`select data from ${db.tableSource('workspaces')} where id = $1 for share`, [context.workspaceId]);
+      return books.rows[0] ? allowance(fresh, books.rows[0].data) : null;
     },
     async addToDay(runner, cents) {
       const next: AgentGrantRecord = { ...locked, recordingDaily: { day: recordingDay(now), acceptedCents: recordedTodayCents(locked, now) + cents } };

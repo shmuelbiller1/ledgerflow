@@ -11,7 +11,7 @@
  *
  * The credential schemes stay apart by construction: `assistantToken.ts` accepts only `lfa_`,
  * `apiAuthenticate.ts` only `lf_`/Supabase, `authenticate` only Supabase, and this module only
- * `lfp_`. Each rejects the others before any lookup.
+ * `lfp_`, or a connection key `lfk_` (connectionKey.ts) for an app that cannot open a sign-in page. Each rejects the others before any lookup.
  */
 import crypto from 'node:crypto';
 import type express from 'express';
@@ -20,16 +20,17 @@ import { isWorkspaceMemberData, type DocumentReference, type Firestore } from '.
 import { LEDGER_WRITER_ROLES, roleInWorkspace } from '../middleware/requireLedgerWriter';
 import { writeServerAuditLog } from '../services/auditLogService';
 import type { RequestUser } from './requestUser';
+import { agentDigest as secretDigest, agentGrantKey, constantTimeEqualHex } from './agentSecrets';
 import {
   PARTNER_AUDIENCE, PARTNER_BUDGET, PARTNER_CODE_TTL_SECONDS, PARTNER_CONTRACT_VERSION, PARTNER_DEFAULT_OPERATIONS, PARTNER_DEFAULT_FIELDS,
   PARTNER_DEFAULT_BUDGET, PARTNER_GRANT_DEFAULT_DAYS, PARTNER_GRANT_MAX_DAYS, PARTNER_ISSUER, PARTNER_OPERATION_NAMES, PARTNER_WORK_KINDS, type PartnerWorkKind,
   PARTNER_POLICY_VERSION, PARTNER_REFRESH_TTL_SECONDS, PARTNER_REPORT_FIELDS, PARTNER_SOURCE_PATTERN,
-  PARTNER_SOURCES_DEFAULT, PARTNER_TOKEN_PREFIX, PARTNER_TOKEN_TTL_SECONDS, type PartnerBudget, type PartnerGrantPublic,
-  type PartnerOperation, type PartnerQuestion, type PartnerReportField, type PartnerSchedule, type PartnerTokenResponse, type PartnerWorkRequestView,
+  PARTNER_KEY_OPERATIONS, PARTNER_KEY_PREFIX, PARTNER_SOURCES_DEFAULT, PARTNER_TOKEN_PREFIX, PARTNER_TOKEN_TTL_SECONDS, type PartnerBudget, type PartnerGrantPublic,
+  type PartnerOperation, type PartnerQuestion, type PartnerReportField, type PartnerRun, type PartnerSchedule, type PartnerTokenResponse, type PartnerWorkRequestView,
 } from '../../lib/agentPartnerContract';
 import { effectivePlanLimits } from '../services/planLimitEnforcement';
 import { derivePartnerAllowedOperations, isPartnerOperationDeclared, needsWriterRole } from '../services/partnerPolicy';
-import type { RecordMatchesSwitchWithDaily } from '../../lib/scheduledWork';
+import { automationStopped, type RecordMatchesSwitchWithDaily } from '../../lib/scheduledWork';
 import type { RecordingGroup } from '../../lib/recordingRules';
 
 export const AGENT_GRANTS_COLLECTION = 'agentGrants';
@@ -94,7 +95,9 @@ export interface AgentGrantRecord {
   budget: PartnerBudget;
   status: 'active' | 'revoked' | 'expired';
   policyVersion: string;
-  oauthFlow: 'authorization_code_pkce' | 'authorization_code';
+  oauthFlow: 'authorization_code_pkce' | 'authorization_code' | 'connection_key';
+  /** the fingerprint of a connection key; the key itself is shown once and never kept */
+  keyHash?: string | null;
   expiresAt: string;
   createdAt: string;
   updatedAt: string;
@@ -129,6 +132,8 @@ export interface AgentGrantRecord {
   recordingDaily?: { day: string; acceptedCents: number };
   /** OR-9: reports this connection sent to support on `day` (UTC) */
   supportReports?: { day: string; count: number };
+  /** OR-7: its place in long jobs, last saved last */
+  runs?: PartnerRun[];
   /** the day (in the books' time zone) on which work arrived after that day's notice */
   untoldSince?: string | null;
   createdAtBy?: string;
@@ -167,20 +172,7 @@ export interface AgentGrantContext {
 
 // ── Signing and token helpers ────────────────────────────────────────────────────────────────
 
-export function agentGrantKey(label: string): Buffer {
-  const value = process.env.AGENT_GRANT_SECRET || process.env.SESSION_SECRET;
-  if (!value || value.length < 16) throw new Error('SESSION_SECRET (or AGENT_GRANT_SECRET) is required to sign agent grant material');
-  return crypto.createHmac('sha256', value).update(`ledgerflow:agent-grant:v1:${label}`).digest();
-}
-
 const sign = (payload: string) => crypto.createHmac('sha256', agentGrantKey('token')).update(payload).digest('base64url');
-const secretDigest = (value: string) => crypto.createHmac('sha256', agentGrantKey('secret')).update(value).digest('hex');
-
-function constantTimeEqualHex(a: string, b: string): boolean {
-  const left = Buffer.from(a, 'utf8');
-  const right = Buffer.from(b, 'utf8');
-  return left.length === right.length && left.length > 0 && crypto.timingSafeEqual(left, right);
-}
 
 export function isAgentToken(token: string | undefined): boolean {
   return typeof token === 'string' && token.startsWith(PARTNER_TOKEN_PREFIX);
@@ -221,7 +213,8 @@ export function verifyAgentAccessToken(token: string, now = Date.now()): AgentAc
 
 export function bearerCredential(req: express.Request): string | undefined {
   const header = req.headers.authorization;
-  if (typeof header !== 'string' || !header.startsWith('Bearer ')) return undefined;
+  // RFC 9110 section 11.1: apps may write the word in small letters
+  if (typeof header !== 'string' || !/^bearer /i.test(header)) return undefined;
   const token = header.slice('Bearer '.length).trim();
   return token || undefined;
 }
@@ -278,7 +271,7 @@ export const agentConsentSchema = z.object({
 });
 export type AgentConsentInput = z.infer<typeof agentConsentSchema>;
 
-const emptyUsage = (now: Date): AgentGrantUsage => ({ day: now.toISOString().slice(0, 10), requests: 0, evidence: 0, proposals: 0 });
+export const emptyUsage = (now: Date): AgentGrantUsage => ({ day: now.toISOString().slice(0, 10), requests: 0, evidence: 0, proposals: 0 });
 
 export function grantEffectiveStatus(grant: AgentGrantRecord, now = Date.now()): 'active' | 'revoked' | 'expired' {
   if (grant.revokedAt || grant.status === 'revoked') return 'revoked';
@@ -301,7 +294,9 @@ export function publicGrantView(grant: AgentGrantRecord, now = Date.now()): Part
       ...(record.proposalId ? { proposalId: record.proposalId } : {}), ...(record.sandboxId ? { sandboxId: record.sandboxId } : {}),
       ...(record.reviewUrl ? { reviewUrl: record.reviewUrl } : {}), ...(record.note ? { note: record.note } : {}),
       ...(record.scheduleId ? { scheduleId: record.scheduleId } : {}), createdAt: record.createdAt, updatedAt: record.updatedAt,
-    })), tokenVersion: grant.tokenVersion,
+    })),
+    runs: (grant.runs ?? []).map(({ run, title, state, steps, updatedAt }) => ({ run, title, state, done: steps.filter(step => step.done).length, steps: steps.length, updatedAt })),
+    tokenVersion: grant.tokenVersion,
   };
 }
 
@@ -340,7 +335,7 @@ export async function consentAgentGrant(
   input: AgentConsentInput,
   now = Date.now(),
 ): Promise<{ grant: PartnerGrantPublic; authorizationCode: string; codeExpiresAt: string; codeChallengeRequired: boolean; tokenEndpoint: string; mcpEndpoint: string }> {
-  await requireWorkspaceOwner(db, workspaceId, actor.uid);
+  refuseWhileStopped(await requireWorkspaceOwner(db, workspaceId, actor.uid));
   const at = new Date(now).toISOString();
   const candidateGrantId = `grant_${randomToken(16)}`;
   let grantId = candidateGrantId;
@@ -399,6 +394,7 @@ export async function consentAgentGrant(
       ...(previous?.recordingGroups ? { recordingGroups: previous.recordingGroups } : {}),
       ...(previous?.recordingDaily ? { recordingDaily: previous.recordingDaily } : {}),
       ...(previous?.supportReports ? { supportReports: previous.supportReports } : {}),
+      ...(previous?.runs ? { runs: previous.runs } : {}),
       createdAtBy: previous?.createdAtBy ?? actor.uid,
     };
     grant = nextGrant;
@@ -458,6 +454,7 @@ export async function revokeAgentGrant(
       ...grant, status: 'revoked', revokedAt: at, revokedBy: actor.uid, updatedAt: at,
       tokenVersion: grant.tokenVersion + 1, codeHash: null, codeChallenge: null, codeChallengeMethod: null,
       codeExpiresAt: null, codeUsedAt: grant.codeUsedAt ?? null, refreshHash: null, refreshExpiresAt: null,
+      ...(grant.keyHash ? { keyHash: null } : {}),
       ...(grant.recordAlone ? { recordAlone: { ...grant.recordAlone, enabled: false } } : {}),
       ...(grant.throughApp ? { throughApp: { ...grant.throughApp, enabled: false } } : {}),
       schedules: (grant.schedules ?? []).map(schedule => ({ ...schedule, enabled: false, updatedAt: at })),
@@ -641,6 +638,7 @@ export async function resolveAgentGrantContext(db: Firestore, claims: AgentAcces
   if (!workspace || !isWorkspaceMemberData(workspace, { uid: grant.personId }, grant.workspaceId)) {
     throw new AgentGrantRefused('The consenting person is no longer a member of this workspace', 403, 'FORBIDDEN');
   }
+  if (workspace.concurrentUserLimit === 0) throw new AgentGrantRefused('These books are suspended', 403, 'WORKSPACE_FROZEN');
   const role = roleInWorkspace(workspace, grant.personId);
   // C02: derive every call from command definitions, token scope, grant, current role, policy and
   // the workspace's effective plan (the plan table currently maps every plan to the same set).
@@ -665,6 +663,10 @@ export function agentRequestUser(context: AgentGrantContext): RequestUser {
   };
 }
 
+export function refuseWhileStopped(workspace: Record<string, unknown>): void {
+  if (automationStopped(workspace)) throw new AgentGrantRefused('The owner stopped all assistants and automatic work in these books', 403, 'AUTOMATION_STOPPED');
+}
+
 export function requireAgentOperation(context: AgentGrantContext, operation: PartnerOperation): void {
   if (!isPartnerOperationDeclared(operation)) {
     throw new AgentGrantRefused(`This operation is not permitted: ${operation}`, 403, 'OPERATION_NOT_GRANTED', { required: operation });
@@ -680,6 +682,7 @@ export function requireAgentOperation(context: AgentGrantContext, operation: Par
     if (!LEDGER_WRITER_ROLES.includes(context.role)) {
       throw new AgentGrantRefused('This person’s current role cannot perform this operation for the grant', 403, 'ROLE_REQUIRED', { required: operation });
     }
+    refuseWhileStopped(context.workspace);
     if (context.workspace.requireTwoStep === true) {
       throw new AgentGrantRefused('This workspace requires fresh two-step sign-in for drafts; a partner cannot provide it', 403, 'TWO_STEP_REQUIRED');
     }
@@ -751,7 +754,25 @@ export function agentGrantContext(req: express.Request): AgentGrantContext {
 }
 
 /**
- * Accept only an `lfp_` partner token. A sandbox assistant token (`lfa_`), API key (`lf_`) or
+ * A connection key stands for its own grant: the grant is read on every request, so Revoke, the end date, a person who
+ * left the books and the daily limits all hold at once, exactly as for a short-lived token. A wrong key, one that was
+ * revoked and one that never was get the same answer.
+ */
+async function connectionKeyClaims(db: Firestore, key: string, now = Date.now()): Promise<AgentAccessClaims | null> {
+  const [, grantId] = /^lfk_(grant_[A-Za-z0-9_-]{16,64})\.[A-Za-z0-9_-]{43}$/.exec(key) ?? [];
+  if (!grantId) return null;
+  const grant = (await db.collection(AGENT_GRANTS_COLLECTION).doc(grantId).get()).data() as AgentGrantRecord | undefined;
+  if (grant?.oauthFlow !== 'connection_key' || !grant.keyHash || !constantTimeEqualHex(secretDigest(key), grant.keyHash)) return null;
+  const iat = Math.floor(now / 1000);
+  return {
+    grantId, clientId: grant.clientId, personId: grant.personId, workspaceId: grant.workspaceId, tokenVersion: grant.tokenVersion,
+    scope: grant.operations.filter(operation => PARTNER_KEY_OPERATIONS.includes(operation)), aud: PARTNER_AUDIENCE, iss: PARTNER_ISSUER,
+    iat, exp: Math.floor(Date.parse(grant.expiresAt) / 1000),
+  };
+}
+
+/**
+ * Accept only an `lfp_` partner token or an `lfk_` connection key. A sandbox assistant token (`lfa_`), API key (`lf_`) or
  * person sign-in JWT is refused before any lookup; this middleware is mounted on the partner
  * surface and nowhere else.
  */
@@ -759,10 +780,10 @@ export function createAgentAuthenticate(getDb: () => Firestore): express.Request
   return async (req, _res, next) => {
     try {
       const token = bearerCredential(req);
-      if (!isAgentToken(token)) {
+      if (!isAgentToken(token) && !token?.startsWith(PARTNER_KEY_PREFIX)) {
         throw new AgentGrantRefused('This address takes an agent grant token (lfp_)', 401, 'AGENT_CREDENTIAL_REQUIRED');
       }
-      const claims = verifyAgentAccessToken(token!);
+      const claims = token!.startsWith(PARTNER_KEY_PREFIX) ? await connectionKeyClaims(getDb(), token!) : verifyAgentAccessToken(token!);
       if (!claims) throw new AgentGrantRefused('The agent grant token is invalid or has expired', 401, 'AGENT_TOKEN_INVALID');
       const context = await resolveAgentGrantContext(getDb(), claims);
       (req as AgentRequest).agentGrant = context;
@@ -771,6 +792,3 @@ export function createAgentAuthenticate(getDb: () => Firestore): express.Request
     } catch (error) { next(error); }
   };
 }
-
-/** Signing key digest helper shared by the status cursor in the partner service. */
-export const agentDigest = secretDigest;

@@ -166,7 +166,7 @@ describe('Stock revaluation', { skip: !url && 'LF_TEST_DATABASE_URL not set' }, 
     const requestId = `dust-${crypto.randomBytes(6).toString('hex')}`;
     const first = await revalue('owner', { itemId: id('dust'), newUnitCostCents: 101, requestId });
     assert.equal(first.status, 400);
-    assert.match((await first.json()).error, /less than a cent/);
+    assert.match((await first.json()).error, /does not move its value: nothing is revalued/);
     assert.equal((await item('dust'))?.unitCostCents, 100);
     assert.equal((await revalue('owner', { itemId: id('dust'), newUnitCostCents: 101, requestId })).status, 400);
   });

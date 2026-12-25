@@ -1,4 +1,4 @@
-import { documentCurrency } from '../../lib/bookCurrency';
+import { documentCurrency, booksCurrency } from '../../lib/bookCurrency';
 import { WRITERS } from './types';
 import { nonempty, positiveInt, optionalNonempty, optionalText, optionalBool, positiveNumber, optionalId200, optionalText500, nonnegativeInteger, optionalText300, z } from '../../lib/validation';
 import { writerRoleRequired, writingRoleRequired } from './sharedRefusals';
@@ -121,9 +121,10 @@ async function previewPayment(ctx: Omit<CommandContext, 'prepared' | 'afterCommi
   }));
   const amountCents = Number(result.payment.amountCents);
   if (!Number.isSafeInteger(amountCents)) throw new Error('Payment preview returned an invalid amount');
+  const amount = formatMoney(amountCents, documentCurrency(result.payment as { currency?: unknown }, ctx.workspace));
   return {
-    title: `${input.vendorId ? 'Pay' : 'Receive'} ${amountCents} cents${input.entityName ? ` ${input.vendorId ? 'to' : 'from'} ${input.entityName}` : ''}`,
-    lines: [String(prepared.paymentInput.paymentDate), String(input.paymentMethod || (input.vendorId ? 'Vendor payment' : 'Customer receipt')), `${amountCents} cents`],
+    title: `${input.vendorId ? 'Pay' : 'Receive'} ${amount}${input.entityName ? ` ${input.vendorId ? 'to' : 'from'} ${input.entityName}` : ''}`,
+    lines: [String(prepared.paymentInput.paymentDate), String(input.paymentMethod || (input.vendorId ? 'Vendor payment' : 'Customer receipt')), amount],
     accounts: lines.map(line => ({
       accountId: String(line.accountId || ''),
       ...(names.get(String(line.accountId || '')) ? { accountName: names.get(String(line.accountId || '')) } : {}),
@@ -337,7 +338,7 @@ export const paymentCreditsAutoApplyCommand: CommandDefinition<typeof creditAuto
         entityId: input.partyId || 'all',
         details: {
           applications: result.applications,
-          description: `Applied ${result.totalCents} cents of open credits to ${result.applications.length} ${input.kind === 'vendor' ? 'bill' : 'invoice'} line(s)`,
+          description: `Applied ${formatMoney(result.totalCents, booksCurrency(ctx.workspace))} of open credits to ${result.applications.length} ${input.kind === 'vendor' ? 'bill' : 'invoice'} line(s)`,
         },
       }, { db: ctx.db, tx });
     }

@@ -8,6 +8,8 @@
 export const PARTNER_CONTRACT_VERSION = '1.3';
 export const PARTNER_SUPPORTED_CONTRACT_VERSIONS = ['1.0', '1.1', '1.2', '1.3'] as const;
 export const PARTNER_TOKEN_PREFIX = 'lfp_';
+/** A connection key: for an app that asks for a key or "bearer token" and cannot open our sign-in page. */
+export const PARTNER_KEY_PREFIX = 'lfk_';
 export const PARTNER_API_BASE = '/api/v1/agent/v1';
 export const PARTNER_MCP_ENDPOINT = `${PARTNER_API_BASE}/mcp`;
 export const PARTNER_OAUTH_AUTHORIZE_PATH = '/oauth/authorize';
@@ -44,6 +46,9 @@ export type PartnerOperation = typeof PARTNER_OPERATIONS[number]['name'];
 export const PARTNER_OPERATION_NAMES = PARTNER_OPERATIONS.map(operation => operation.name) as PartnerOperation[];
 /** Default consent is a minimal read subset. Evidence submission, drafting and work requests need explicit consent. */
 export const PARTNER_DEFAULT_OPERATIONS: readonly PartnerOperation[] = ['capabilities.read', 'reports.read', 'status.read'];
+/** A key is kept by another company's app, with no sign-in behind it: recording by itself is never for it. */
+export const PARTNER_KEY_OPERATIONS: readonly PartnerOperation[] = PARTNER_OPERATION_NAMES.filter(name => name !== 'drafts.record');
+export const PARTNER_KEYS_PER_WORKSPACE = 20;
 /** Every connected app may see what it is allowed to do and how its own work stands. */
 export const PARTNER_ALWAYS_OPERATIONS: readonly PartnerOperation[] = ['capabilities.read', 'status.read'];
 /** Adds what the asked operations cannot work without, in the usual order. */
@@ -63,6 +68,17 @@ export const PARTNER_EXPLICIT_OPERATIONS: readonly PartnerOperation[] = ['books.
 /** The Allow page ticks these at first. The person sees each one and can take it out. */
 export const PARTNER_TICKED_OPERATIONS: readonly PartnerOperation[] = ['capabilities.read', 'reports.read', 'support.report', 'status.read'];
 export const PARTNER_REPORTS_PER_DAY = 10;
+/** OR-7: jobs an app has not finished, and how many finished ones the person still sees. */
+export const PARTNER_RUNS_UNFINISHED = 3;
+export const PARTNER_RUNS_FINISHED_KEPT = 5;
+export interface PartnerRun {
+  run: string; revision: number; title: string; state: 'working' | 'finished' | 'dropped';
+  steps: Array<{ id: string; title: string; done?: true; result?: string }>;
+  position?: string; startedAt: string; updatedAt: string;
+}
+export interface PartnerRunSaved { saved: PartnerRun; created: boolean }
+/** What the person sees of a job, as the app tells it. */
+export interface PartnerRunProgress { run: string; title: string; state: PartnerRun['state']; done: number; steps: number; updatedAt: string }
 export interface PartnerSupportReportView { reportId: string; created: boolean; message: string }
 
 /** `drafts.prepare` can be kept to some kinds of work. A connection without a choice may prepare all of them. */
@@ -73,7 +89,7 @@ export const PARTNER_MCP_TOOL_NAMES = [
   'ledgerflow_capabilities', 'ledgerflow_report_profit_and_loss', 'ledgerflow_report_balance_sheet',
   'ledgerflow_report_trial_balance', 'ledgerflow_report_cash_flow',
   'ledgerflow_list_records', 'ledgerflow_get_record', 'ledgerflow_search_records', 'ledgerflow_read_report',
-  'ledgerflow_submit_evidence', 'ledgerflow_propose_bill', 'ledgerflow_find_action', 'ledgerflow_prepare', 'ledgerflow_record', 'ledgerflow_ask', 'ledgerflow_request_work', 'ledgerflow_report_problem', 'ledgerflow_list_status', 'ledgerflow_get_status',
+  'ledgerflow_submit_evidence', 'ledgerflow_propose_bill', 'ledgerflow_find_action', 'ledgerflow_prepare', 'ledgerflow_record', 'ledgerflow_ask', 'ledgerflow_request_work', 'ledgerflow_report_problem', 'ledgerflow_list_status', 'ledgerflow_get_status', 'ledgerflow_save_progress',
 ] as const;
 
 export const PARTNER_PROHIBITED_OPERATIONS = [
@@ -118,7 +134,7 @@ export type PartnerCollection = typeof PARTNER_COLLECTIONS[number];
 /** The registered reports `books.read` can run, with every row. */
 export const PARTNER_BOOK_REPORTS = [
   'profit-and-loss', 'balance-sheet', 'trial-balance', 'cash-flow-statement', 'general-ledger', 'ar-aging-summary', 'ap-aging-summary',
-  'sales-by-customer', 'expenses-by-vendor', 'payment-ledger', 'budget-vs-actual', 'inventory-valuation', 'tax-summary',
+  'sales-by-customer', 'expenses-by-vendor', 'payment-ledger', 'budget-vs-actual', 'inventory-valuation', 'tax-summary', 'month-end-checklist',
   'by-label', 'balance-sheet-by-label',
 ] as const;
 /** The two above that split the books by one label; they are reports of their own, not of the registry. */
@@ -171,7 +187,7 @@ export const PARTNER_ERROR_CODES = [
   'RATE_LIMITED', 'ROLE_REQUIRED', 'TWO_STEP_REQUIRED', 'ACCOUNT_NOT_FOUND', 'EVIDENCE_NOT_FOUND',
   'EVIDENCE_INCOMPLETE', 'EVIDENCE_ALREADY_PROPOSED', 'PROPOSAL_IN_PROGRESS', 'WORK_REQUEST_LIMIT', 'HANDOFF_ACTIVE',
   'HANDOFF_NOT_FOUND', 'HANDOFF_EXPIRED', 'HANDOFF_CLAIM_REQUIRED', 'HANDOFF_ALREADY_DECIDED',
-  'PERSON_ONLY', 'ASSISTANT_WORLD_SCOPE', 'FORBIDDEN', 'NOT_FOUND', 'DRAFT_CHANGED', 'RECORDING_NOT_ENABLED', 'OUTSIDE_LIMITS', 'CURRENCY_REQUIRED',
+  'PERSON_ONLY', 'ASSISTANT_WORLD_SCOPE', 'FORBIDDEN', 'NOT_FOUND', 'DRAFT_CHANGED', 'RECORDING_NOT_ENABLED', 'AUTOMATION_STOPPED', 'OUTSIDE_LIMITS', 'CURRENCY_REQUIRED',
   'INTERNAL_ERROR', 'METHOD_NOT_ALLOWED', 'MCP_UNSUPPORTED_VERSION', 'MCP_METHOD_NOT_FOUND',
 ] as const;
 
@@ -226,9 +242,10 @@ export interface PartnerGrantPublic {
   sources: string[];
   purpose: string;
   budget: PartnerBudget;
+  runs: PartnerRunProgress[];
   status: 'active' | 'revoked' | 'expired';
   policyVersion: string;
-  oauthFlow: 'authorization_code_pkce' | 'authorization_code';
+  oauthFlow: 'authorization_code_pkce' | 'authorization_code' | 'connection_key';
   expiresAt: string;
   createdAt: string;
   updatedAt: string;
@@ -252,6 +269,8 @@ export interface PartnerEvidenceInput {
     /** A stable subdocument identity when one file holds more than one bill (for example an invoice and a credit). */
     subdocumentId?: string;
   };
+  /** Other files of the same bill (a second page, a delivery note), so that none of them becomes a bill of its own. */
+  moreFiles?: Array<{ externalId: string; version?: string; contentHash?: string }>;
   vendorName: string;
   invoiceNumber?: string;
   date: string;
@@ -442,6 +461,8 @@ export interface PartnerCapabilities {
   prohibited: readonly string[];
   /** what this connection may still do today; amounts in minor units */
   left?: PartnerLeft;
+  /** jobs of several steps this connection saved and has not finished: go on there */
+  unfinished?: PartnerRun[];
   /** with `books.read`: the shape of these books */
   books?: PartnerBooksShape;
 }

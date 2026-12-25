@@ -12,9 +12,11 @@ import {
   failBackgroundJob,
   getBackgroundJob,
   redactJobError,
+  startedByNight,
   type BackgroundJobProgress,
   type BackgroundJobRecord,
 } from '../jobs/backgroundJobs';
+import { automationStopped } from '../../lib/scheduledWork';
 import { labelsNamedIn, labelThatDiffers } from '../../lib/labelsInText';
 import type { DimensionDefinition, DimensionNode } from '../../model/ledger';
 import { looksLikeSameBill, sameBillNumber, type ReviewBill } from '../../lib/duplicateBills';
@@ -154,6 +156,24 @@ export async function updateRunFenced(
     if (existing && ['succeeded', 'failed', 'cancelled'].includes(existing.status)) return false;
     tx.set(jobRef, { ...latestJob, progress, leaseExpiresAt, updatedAt: nowIso });
     tx.set(runRef, { ...run, updatedAt: nowIso });
+    return true;
+  });
+}
+
+/**
+ * The nightly preparation looks before each file whether the owner stopped automatic work. If so the job waits as it is,
+ * with no attempt used up, and goes on with the next file after the stop ends. A run a person started goes on.
+ */
+export async function pausedByOwner(db: Firestore, job: BackgroundJobRecord, run: AgentRunRecord, now: Date): Promise<boolean> {
+  if (!startedByNight(job)) return false;
+  return db.runTransaction(async tx => {
+    if (!automationStopped((await tx.get(db.collection('workspaces').doc(run.workspaceId))).data())) return false;
+    const jobRef = db.collection('backgroundJobs').doc(job.id);
+    const latestJob = (await tx.get(jobRef)).data() as BackgroundJobRecord | undefined;
+    if (latestJob?.status !== 'running' || latestJob.leaseToken !== job.leaseToken) return true;
+    const at = now.toISOString();
+    tx.set(jobRef, { ...latestJob, status: 'queued', attempt: Math.max(0, latestJob.attempt - 1), leaseToken: null, leaseExpiresAt: null, nextRunAt: at, updatedAt: at });
+    tx.set(db.collection('agentRuns').doc(run.id), { ...run, status: 'queued', updatedAt: at });
     return true;
   });
 }
@@ -306,11 +326,13 @@ export async function handleJobFailure(
 ): Promise<void> {
   const failed = await failBackgroundJob(db, { jobId: job.id, leaseToken: job.leaseToken!, error, progress, now });
   if (!failed.ok) return;
-  const runId = String(job.payload.runId || '');
+  // a row without its payload fails alone: a throw here would end the drain, and with it the work behind this row
+  const payload = job.payload ?? {};
+  const runId = String(payload.runId || '');
   const run = await findRun(db, job.workspaceId, runId);
   if (!run) {
     // A row without its run still releases the usage hold it was created with.
-    const reservationId = typeof job.payload.reservationId === 'string' ? job.payload.reservationId : '';
+    const reservationId = typeof payload.reservationId === 'string' ? payload.reservationId : '';
     if (reservationId) await recordAssistantTurn(db, job.workspaceId, job.actorUid, settleMetric(false, 0), reservationId);
     return;
   }

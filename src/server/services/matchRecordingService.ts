@@ -18,7 +18,7 @@ import type { BankLineMatch, WaitingBankLine } from '../../lib/bankLineMatches';
 import { bookCurrencyFrom } from '../../lib/bookCurrency';
 import { formatCurrency } from '../../lib/moneyFormat';
 import { workspaceRole } from '../../lib/periodLock';
-import { RECORD_MATCHES, recordMatchesOn, type RecordMatchesSwitch } from '../../lib/scheduledWork';
+import { automationStopped, RECORD_MATCHES, recordMatchesOn, type RecordMatchesSwitch } from '../../lib/scheduledWork';
 import type { BankStatementLine } from '../../types';
 import { bankLinePayCommand, bankLineSplitCommand } from '../commands/reconciliations';
 import { OWNERS, type CommandContext } from '../commands/types';
@@ -42,7 +42,7 @@ export interface RecordedMatch { lineId: string; documentId: string; documentKin
 /** Inside the save: the switch still stands and the bank line is still the one that was looked at. */
 async function stillTheSame(ctx: CommandContext, tx: Transaction, on: Required<RecordMatchesSwitch>, line: Pick<WaitingBankLine, 'id' | 'amountCents' | 'date' | 'accountId' | 'description'>, homeCents: number) {
   const now = recordMatchesOn(ctx.workspace, bookCurrencyFrom(ctx.workspace as never) ?? '');
-  if (!now || now.byUid !== on.byUid || homeCents > now.askAboveCents) throw stop('The switch was changed');
+  if (automationStopped(ctx.workspace) || !now || now.byUid !== on.byUid || homeCents > now.askAboveCents) throw stop('The switch was changed');
   const ref = ctx.db.collection('bankLines').doc(line.id);
   const stored = (await tx.get(ref)).data() as BankStatementLine | undefined;
   if (stored?.workspaceId !== ctx.workspaceId || stored.status !== 'pending' || stored.bankChange || stored.recordedAlone
@@ -138,7 +138,7 @@ export async function recordClearMatches(db: Firestore): Promise<MatchRecordingR
     const home = bookCurrencyFrom(data as never) ?? '';
     const on = recordMatchesOn(data, home);
     // the person who said yes must still be an owner of these books
-    if (data.deletedAt || !on || workspaceRole(data as never, on.byUid) !== 'owner') continue;
+    if (data.deletedAt || automationStopped(data) || !on || workspaceRole(data as never, on.byUid) !== 'owner') continue;
     run.workspaces++;
     try {
       const rates: ReadRates = new Map();

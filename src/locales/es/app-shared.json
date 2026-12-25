@@ -187,5 +187,7 @@
   "plans.feature.enterprise1": "Hasta 250 empresas consolidadas y eliminaciones de NCI",
   "plans.feature.enterprise2": "100 personas · 250 clientes del despacho · dimensiones y etiquetas personalizadas sin límite",
   "plans.feature.enterprise3": "Sin comisión de plataforma por pago a proveedores · nivel de tarjeta del 0,10 %",
-  "plans.feature.enterprise4": "Un registro de cambios que muestra manipulaciones, impuestos de EE. UU. e Israel y una regla de dos personas"
+  "plans.feature.enterprise4": "Un registro de cambios que muestra manipulaciones, impuestos de EE. UU. e Israel y una regla de dos personas",
+  "sandboxReviewContract.invoiceHasLineItemsChange": "Esta factura tiene líneas. Cambia los importes de las líneas antes de cambiar el total.",
+  "sandboxReviewContract.itemAmountCannotBeSplit": "Este importe de artículo no se puede repartir entre su cantidad a un tipo de céntimo entero. Cambia el importe o la cantidad."
 }
