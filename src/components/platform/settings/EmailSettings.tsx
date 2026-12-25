@@ -129,7 +129,7 @@ function EmailSettingsContent({ scopeVersion }: { scopeVersion: React.RefObject<
 
   useEffect(() => (hasUnsavedEmailEdits ? registerUnsavedWorkGuard(() => true) : undefined), [hasUnsavedEmailEdits]);
 
-  const current = resolveTemplate(key, drafts, lang);
+  const current = resolveTemplate(key, drafts, lang, { useMainWording: false });
   const preview = useMemo(() => renderEmail(current, SAMPLE, { language: lang }), [current, lang]);
   const unknown = unknownPlaceholders(`${current.subject} ${current.body}`);
 

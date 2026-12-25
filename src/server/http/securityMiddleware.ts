@@ -92,7 +92,7 @@ export function applySecurityMiddleware(app: express.Express, isAllowedOrigin: (
 
 /** LB-30: a 5xx answer's `details` text is the thrown message: it goes to the log, never to the caller. */
 export const withoutServerFaultDetails: express.RequestHandler = (req, res, next) => {
-  // Opt-in Spanish refusal/answer text via ?locale=es, ?lang=es or Accept-Language.
+  // Opt-in Spanish refusal/answer text via ?locale=es or ?lang=es.
   localizeApiResponses(req, res, () => {
     const json = res.json.bind(res);
     res.json = (body: unknown) => {

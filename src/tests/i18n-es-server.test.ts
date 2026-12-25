@@ -10,13 +10,13 @@ import { readText, registerAreaText, setChosenLanguage } from '../locales/table'
 import { serverAnswer, serverAnswersReady, serverWords } from '../locales/serverAnswer';
 import { noticeIn } from '../server/services/noticeWords';
 import { serverAnswerIn } from '../server/services/serverAnswers';
-import { localizeApiJson, requestedApiLanguage } from '../server/http/localizeApiResponses';
+import { localizeApiJson, localizeApiResponses, requestedApiLanguage } from '../server/http/localizeApiResponses';
 import { describeRefusalCode, loadRefusalWords } from '../lib/refusalCodes';
 import { describePaymentRefusal } from '../lib/paymentRefusals';
 import { describeError } from '../lib/errorRemedies';
 import { DEFAULT_ES_TEMPLATES, DEFAULT_HE_TEMPLATES, DEFAULT_TEMPLATES, defaultTemplateForLanguage, renderEmail, resolveTemplate } from '../lib/emailTemplates';
 import { buildOnboardingEmails } from '../lib/onboardingEmails';
-import { emailInvoice } from '../server/services/documentEmailService';
+import { emailInvoice, thankForPayment } from '../server/services/documentEmailService';
 import { setMailTransportForTests, type MailMessage } from '../server/services/mailer';
 import { MemoryDb } from './helpers/commandTestUtils';
 import { pdfText } from './helpers/pdfText';
@@ -66,6 +66,63 @@ void (async () => {
       { status: 'error', code: 'NOT_FOUND', message: 'Espacio de trabajo no encontrado' });
     assert.equal(requestedApiLanguage({ query: { locale: 'es' }, get: () => undefined, headers: {} } as never), 'es');
     assert.equal(requestedApiLanguage({ query: {}, get: () => undefined, headers: {} } as never), null);
+  });
+
+  test('Accept-Language alone does not choose a server language; only ?locale= or ?lang= does', () => {
+    const req = {
+      query: {},
+      get: (name: string) => (name.toLowerCase() === 'accept-language' ? 'es-MX,es;q=0.9' : undefined),
+      headers: { 'accept-language': 'es-MX,es;q=0.9' },
+    } as never;
+    assert.equal(requestedApiLanguage(req), null);
+    assert.equal(requestedApiLanguage({ query: { lang: 'es' }, get: () => 'en', headers: {} } as never), 'es');
+    let sent: unknown;
+    const res = { json: (body: unknown): unknown => { sent = body; return res; } };
+    localizeApiResponses(req, res as never, () => undefined);
+    res.json({ status: 'error', code: 'NOT_FOUND', message: 'Workspace not found' });
+    assert.deepEqual(sent, { status: 'error', code: 'NOT_FOUND', message: 'Workspace not found' });
+  });
+
+  test('the owner main words are sent in Hebrew when customer documents are Hebrew and no Hebrew variant is set', async () => {
+    const ownerWords = { receipt: { subject: 'OUR OWN WORDS {{number}}', body: 'Our own receipt words for {{company}}' } };
+    assert.deepEqual(resolveTemplate('receipt', ownerWords, 'he'), { subject: 'OUR OWN WORDS {{number}}', body: 'Our own receipt words for {{company}}' });
+    assert.deepEqual(resolveTemplate('receipt', {
+      ...ownerWords,
+      byLanguage: { he: { receipt: { subject: 'מילים שלנו {{number}}' } } },
+    }, 'he'), { subject: 'מילים שלנו {{number}}', body: 'Our own receipt words for {{company}}' });
+    assert.deepEqual(resolveTemplate('receipt', ownerWords, 'he', { useMainWording: false }), DEFAULT_HE_TEMPLATES.receipt,
+      'the settings preview of an empty language tab still shows the default');
+
+    const outbox: MailMessage[] = [];
+    setMailTransportForTests(async msg => {
+      outbox.push(msg);
+      return { delivered: true, provider: 'test', messageId: 'msg_he' };
+    });
+    const db = new MemoryDb();
+    await db.collection('workspaces').doc('ws_he').set({
+      id: 'ws_he', uid: 'u_owner', name: 'Libros', currency: 'ILS', timezone: 'UTC',
+      members: ['u_owner'], roles: { u_owner: 'owner' },
+      reminderSettings: { thankYou: true },
+      emailTemplates: ownerWords,
+    });
+    await db.collection('customers').doc('c_he').set({
+      id: 'c_he', workspaceId: 'ws_he', name: 'Hebrew Co', email: 'ap@example.test',
+      metadata: { documentLanguage: 'he' },
+    });
+    await db.collection('invoices').doc('inv_he').set({
+      id: 'inv_he', workspaceId: 'ws_he', customerId: 'c_he', customerName: 'Hebrew Co', number: 'INV-HE-1',
+      amountCents: 1000, currency: 'ILS', status: 'sent', date: '2026-12-01', dueDate: '2026-12-31',
+    });
+
+    const results = await thankForPayment(db as never, {
+      id: 'pay_he', workspaceId: 'ws_he',
+      allocations: [{ documentId: 'inv_he', documentType: 'invoice', amountCents: 1000 }],
+    });
+
+    assert.deepEqual(results, [{ invoiceId: 'inv_he', result: 'sent' }]);
+    assert.equal(outbox.length, 1);
+    assert.equal(outbox[0].subject, 'OUR OWN WORDS INV-HE-1');
+    assert.match(String(outbox[0].text), /Our own receipt words for Libros/);
   });
 
   test('a Spanish reader gets a Spanish server answer, and an unknown sentence stays English', async () => {

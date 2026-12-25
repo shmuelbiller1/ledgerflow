@@ -86,18 +86,21 @@ export const TEMPLATE_LANGUAGE_CHOICES = MENU_LANGUAGES;
  * Resolve a template key.
  * - Without `language` (or `language === 'en'`): prefers `byLanguage.en[key]`, then top-level
  *   `custom[key]`, then `DEFAULT_TEMPLATES[key]`.
- * - With another language (such as `'he'` or `'es'`): prefers `byLanguage[language][key]`, then that
- *   language's default template, falling back to English for a missing row
- *   (field-by-field so partial overrides always render complete wording).
+ * - With another language (such as `'he'` or `'es'`): prefers `byLanguage[language][key]`, then the
+ *   owner's main wording `custom[key]`, then that language's default template, falling back to
+ *   English for a missing row (field-by-field so partial overrides always render complete wording).
+ * - `options.useMainWording: false` skips the owner's main wording, so the settings preview of an
+ *   empty language tab still shows that language's default.
  */
 export function resolveTemplate(
   key: EmailTemplateKey,
   custom?: EmailTemplates | null,
   language?: TemplateLanguage,
+  options?: { useMainWording?: boolean },
 ): EmailTemplate {
   const lang: TemplateLanguage = isLanguage(language) ? language : BASE_LANGUAGE;
   const langOwn = custom?.byLanguage?.[lang]?.[key];
-  const baseOwn = lang === BASE_LANGUAGE ? custom?.[key] : undefined;
+  const baseOwn = lang === BASE_LANGUAGE || options?.useMainWording !== false ? custom?.[key] : undefined;
   const fallback = defaultTemplateForLanguage(key, lang);
   return {
     subject: (langOwn?.subject || '').trim() || (baseOwn?.subject || '').trim() || fallback.subject,

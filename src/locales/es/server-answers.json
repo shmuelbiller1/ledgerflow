@@ -2836,6 +2836,7 @@
   "workspacePurgeService.workspacePermanentlyPurgedFollowing30Day": "Espacio de trabajo {workspaceId} purgado permanentemente tras un periodo de retención de 30 días",
   "workspaceRestoreService.workspaceRestoredSignedBackupRestorableRecord": "Espacio de trabajo restaurado desde una copia firmada; se sustituyeron todos los registros restaurables",
   "workspaceRestoreService.workspaceRestoredUnsignedBackupRestorableRecord": "Espacio de trabajo restaurado desde una copia sin firmar; se sustituyeron todos los registros restaurables",
+  "workspaceRestoreService.closedMonthOtherFigures": "El mes {changed} está cerrado y esta copia tiene otras cifras para él. Usa una copia hecha después del último cierre o reábrelo primero (Cierre mensual). No se restauró nada",
   "integrations.checked": "Se comprobó {displayName}: {status}",
   "integrations.disconnected": "Se desconectó {displayName}",
   "plainRecords.created": "Se creó {collection}",
