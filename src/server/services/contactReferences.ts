@@ -2,8 +2,8 @@ import type { DocumentData } from '../db/firestore';
 
 /**
  * Everywhere a customer or a vendor is named by its id. A merge (contactMergeService.ts) moves every one of these to
- * the contact that is kept; a new record that names a contact is added here (contact-merge-everything-postgres.test.ts
- * looks for any left behind).
+ * the contact that is kept, and then whatever else still names the other one (`contactInPlace`), so a field added later is
+ * not left behind; what also keeps a contact from being deleted is added here.
  */
 export type PartySide = 'customer' | 'vendor';
 
@@ -72,6 +72,28 @@ export function withContact<T>(value: T, from: string, to: string): T {
   if (Array.isArray(value)) return value.map(v => withContact(v, from, to)) as T;
   if (!isMap(value)) return value;
   return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, withContact(v, from, to)])) as T;
+}
+
+/**
+ * A record with the kept contact in the place of the one merged away, wherever it is named, its name beside it too. A
+ * customer and a supplier may have the same id (an import gives its own), so a field that says it is the other side's stays.
+ */
+export function contactInPlace<T>(record: T, side: PartySide, from: string, to: { id: string; name: string }): T {
+  const others = side === 'customer' ? /vendor|supplier/i : /customer/i, nameField = `${side}Name`;
+  const walk = (value: unknown, field: string): unknown => {
+    if (value === from) return others.test(field) ? value : to.id;
+    if (Array.isArray(value)) return value.map(v => walk(v, field));
+    if (!isMap(value)) return value;
+    const out: Record<string, unknown> = {};
+    for (const [key, v] of Object.entries(value)) {
+      // amounts or notes kept by contact: the kept one's own stand
+      if (key !== from || others.test(field)) out[key] = walk(v, key);
+      else if (!(to.id in value)) out[to.id] = walk(v, key);
+    }
+    if (value[`${side}Id`] === from && nameField in value) out[nameField] = to.name;
+    return out;
+  };
+  return walk(record, '') as T;
 }
 
 /**

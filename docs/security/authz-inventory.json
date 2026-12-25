@@ -12405,7 +12405,7 @@
       "kind": "command",
       "operation": "workspace.dimensionaxes",
       "source": "src/server/commands/dimensions.ts",
-      "fingerprint": "e2a3c11ddb232c858c81c394bbe4e419a73b9fded577d81bb790c1a1e3edd125",
+      "fingerprint": "8f7d5c91d55c09dbc9f92154686ea61087a7e3271ae1ec52d8e203b1543f159b",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -12431,7 +12431,7 @@
       "kind": "command",
       "operation": "workspace.dimensionnode",
       "source": "src/server/commands/dimensions.ts",
-      "fingerprint": "e2a3c11ddb232c858c81c394bbe4e419a73b9fded577d81bb790c1a1e3edd125",
+      "fingerprint": "8f7d5c91d55c09dbc9f92154686ea61087a7e3271ae1ec52d8e203b1543f159b",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -12458,7 +12458,7 @@
       "kind": "command",
       "operation": "workspace.dimensionnodes",
       "source": "src/server/commands/dimensions.ts",
-      "fingerprint": "e2a3c11ddb232c858c81c394bbe4e419a73b9fded577d81bb790c1a1e3edd125",
+      "fingerprint": "8f7d5c91d55c09dbc9f92154686ea61087a7e3271ae1ec52d8e203b1543f159b",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -12485,7 +12485,7 @@
       "kind": "command",
       "operation": "workspace.dimensionnodesmigrate",
       "source": "src/server/commands/dimensions.ts",
-      "fingerprint": "e2a3c11ddb232c858c81c394bbe4e419a73b9fded577d81bb790c1a1e3edd125",
+      "fingerprint": "8f7d5c91d55c09dbc9f92154686ea61087a7e3271ae1ec52d8e203b1543f159b",
       "policy": "command-workspace",
       "details": {
         "roles": [
