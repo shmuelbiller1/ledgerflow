@@ -86,7 +86,7 @@
   "invoiceEmailDialog.reminder": "(תזכורת) · {recipient}{value}",
   "invoiceEmailDialog.reminderEmailed": "התזכורת נשלחה במייל אל {to}.",
   "invoiceEmailDialog.retryLoadingSendLog": "ניסיון חוזר לטעינת יומן השליחה",
-  "invoiceEmailDialog.saveInvoiceAsFinalBefore": "שמרו את החשבונית כסופית לפני שליחתה במייל.",
+  "invoiceEmailDialog.saveInvoiceAsFinalBefore": "החשבונית עדיין טיוטה. בחרו \"עריכת החשבונית\" ואז \"שליחת החשבונית\".",
   "invoiceEmailDialog.send": "שליחה",
   "invoiceEmailDialog.sendLogCouldNotBe": "לא ניתן היה לטעון את יומן השליחה.",
   "invoiceEmailDialog.sent": "נשלח",
@@ -421,5 +421,6 @@
   "salesColumns.undoSpreadInvoice": "ביטול הפריסה של החשבונית {number}",
   "taxPlaceSuggestion.hasNoRatesPlaceYet": "ל־{product} עדיין אין שיעורי מס למקום הזה; בחרו את המס בעצמכם",
   "receivePaymentModal.notRecorded": "התשלום לא נרשם: {title}",
-  "allocationNumberField.allocationNumber": "מספר הקצאה"
+  "allocationNumberField.allocationNumber": "מספר הקצאה",
+  "invoiceRecordPage.checkAndSend": "בדיקה ושליחה"
 }

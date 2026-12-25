@@ -492,5 +492,9 @@
   "purchaseOrdersView.vendorChanged": "Vendor changed",
   "purchases.billNamed": "bill {number} from {vendorName} ({amount})",
   "purchases.billUnnumbered": "bill from {vendorName} ({amount})",
-  "purchases.thisVendor": "this vendor"
+  "purchases.thisVendor": "this vendor",
+  "billModal.newVendorName": "New vendor name",
+  "billModal.notListTypeName": "Not in the list? Type a name and press Enter",
+  "billModal.severalVendorsCalled": "More than one vendor is called \"{name}\" in different capitals. Pick the vendor from the list.",
+  "billRecordPage.approvalNotice.notApprovedYet": "Not approved yet. Approve this bill to pay it."
 }

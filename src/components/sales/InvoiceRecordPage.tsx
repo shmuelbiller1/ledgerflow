@@ -216,8 +216,9 @@ export default function InvoiceRecordPage({
   if (canEdit && !isClosed) {
     if (isDraft) {
       nextStepAction = {
-        label: words('invoiceRecordPage.sendInvoice'),
-        onClick: () => onSendEmail(invoice),
+        // a draft is not in the books and cannot be emailed: the editor makes it final and sends it in one step
+        label: words('invoiceRecordPage.checkAndSend'),
+        onClick: () => onEdit(invoice),
       };
     } else if (!isSettled) {
       nextStepAction = {
@@ -249,7 +250,7 @@ export default function InvoiceRecordPage({
     {
       id: 'status',
       label: words('invoiceModalOptionsAndFooter.status'),
-      value: invoice.status,
+      value: stateWord(invoice.status),
       tone: invoice.status === 'paid' ? 'positive' : isOverdue ? 'danger' : 'default',
     },
   ];
