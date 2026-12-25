@@ -10,6 +10,8 @@ import crypto from 'node:crypto';
 import { z } from 'zod';
 import type { Firestore } from '../db/firestore';
 import { writeServerAuditLog } from '../services/auditLogService';
+import { alertConnectionKeyCreated } from '../services/securityAlertService';
+import { assertWorkspaceActiveForCommand } from '../utils/commandExecutor';
 import {
   AGENT_CLIENTS_COLLECTION, AGENT_GRANTS_COLLECTION, AgentGrantRefused, agentClientIdFor, agentDigest, emptyUsage, grantEffectiveStatus,
   partnerWorkSchema, publicGrantView, requireWorkspaceOwner, type AgentClientRecord, type AgentGrantRecord,
@@ -26,12 +28,15 @@ export const connectionKeyInput = z.object({
   work: partnerWorkSchema.optional(),
   expiresInDays: z.number().int().min(1).max(PARTNER_GRANT_MAX_DAYS).optional(),
 }).strict();
+/** Sent to the consent address: a key instead of a one-time code. */
+export const connectionKeyRequest = z.object({ connectionKey: connectionKeyInput }).strict();
 
 /** Makes the key and its grant. `key` is in this answer only: nobody, we included, can read it again. */
 export async function createConnectionKey(
   db: Firestore, workspaceId: string, actor: { uid: string; email?: string }, input: z.infer<typeof connectionKeyInput>, now = Date.now(),
 ): Promise<{ key: string; grant: PartnerGrantPublic }> {
-  await requireWorkspaceOwner(db, workspaceId, actor.uid);
+  // as for an API key: none for books that are suspended, being deleted or moved
+  assertWorkspaceActiveForCommand(await requireWorkspaceOwner(db, workspaceId, actor.uid), 'apikey.provision');
   const at = new Date(now).toISOString();
   const grantId = `grant_${crypto.randomBytes(16).toString('base64url')}`;
   const clientId = `key-${crypto.randomBytes(12).toString('hex')}`;
@@ -68,5 +73,7 @@ export async function createConnectionKey(
       },
     }, { db, tx });
   });
+  // SEC-12: the owners are told that a key exists, never the key
+  await alertConnectionKeyCreated(db, { workspaceId, email: actor.email, keyName: input.name, until: grant.expiresAt.slice(0, 10) });
   return { key, grant: publicGrantView(grant, now) };
 }

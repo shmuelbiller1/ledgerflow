@@ -1,5 +1,6 @@
 {
   "server.apiRouteFound": "כתובת ה-API לא נמצאה: {originalUrl}",
+  "agentGrant.booksSuspended": "הספרים האלה מושעים",
   "agentGrant.useBase64urlS256PkceChallenge": "יש להשתמש באתגר PKCE מסוג S256 בקידוד base64url",
   "agentGrant.listOperationOnce": "יש לרשום כל פעולה פעם אחת",
   "agentGrant.billsProposeRequiresEvidenceSubmit": "ההרשאה bills.propose דורשת גם evidence.submit",

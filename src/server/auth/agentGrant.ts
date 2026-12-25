@@ -221,7 +221,8 @@ export function verifyAgentAccessToken(token: string, now = Date.now()): AgentAc
 
 export function bearerCredential(req: express.Request): string | undefined {
   const header = req.headers.authorization;
-  if (typeof header !== 'string' || !header.startsWith('Bearer ')) return undefined;
+  // RFC 9110 section 11.1: apps may write the word in small letters
+  if (typeof header !== 'string' || !/^bearer /i.test(header)) return undefined;
   const token = header.slice('Bearer '.length).trim();
   return token || undefined;
 }
@@ -641,6 +642,7 @@ export async function resolveAgentGrantContext(db: Firestore, claims: AgentAcces
   if (!workspace || !isWorkspaceMemberData(workspace, { uid: grant.personId }, grant.workspaceId)) {
     throw new AgentGrantRefused('The consenting person is no longer a member of this workspace', 403, 'FORBIDDEN');
   }
+  if (workspace.concurrentUserLimit === 0) throw new AgentGrantRefused('These books are suspended', 403, 'WORKSPACE_FROZEN');
   const role = roleInWorkspace(workspace, grant.personId);
   // C02: derive every call from command definitions, token scope, grant, current role, policy and
   // the workspace's effective plan (the plan table currently maps every plan to the same set).

@@ -23,6 +23,8 @@ export default function ConnectionKeyCard({ workspaceId, onMade }: { workspaceId
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [made, setMade] = useState<{ key: string; name: string } | null>(null);
+  // each key starts with reading only, whatever the one before it was given
+  const start = (show: boolean) => { setOpen(show); setName(''); setOperations([...PARTNER_DEFAULT_OPERATIONS]); setWork([...PARTNER_WORK_KINDS]); setDays(PARTNER_GRANT_DEFAULT_DAYS); setError(''); };
   const prepares = operations.includes('drafts.prepare');
 
   const toggle = (operation: PartnerOperation) => setOperations(current => {
@@ -37,12 +39,11 @@ export default function ConnectionKeyCard({ workspaceId, onMade }: { workspaceId
     setError('');
     try {
       const body = await runCommand<{ key: string; grant: PartnerGrantPublic }>({
-        path: `/api/v1/workspaces/${workspaceId}/connected-apps/keys`, method: 'POST',
-        body: { name: name.trim(), operations, expiresInDays: days, ...(prepares && work.length < PARTNER_WORK_KINDS.length ? { work } : {}) },
+        path: `/api/v1/workspaces/${workspaceId}/connected-apps`, method: 'POST',
+        body: { connectionKey: { name: name.trim(), operations, expiresInDays: days, ...(prepares && work.length < PARTNER_WORK_KINDS.length ? { work } : {}) } },
       });
       setMade({ key: body.key, name: body.grant.clientName });
-      setOpen(false);
-      setName('');
+      start(false);
       await onMade();
       return { ok: true };
     } catch (err) {
@@ -67,7 +68,7 @@ export default function ConnectionKeyCard({ workspaceId, onMade }: { workspaceId
           </div>
         </div>
       )}
-      {!open && !made && <button type="button" className="btn-tonal min-h-11 px-4 text-sm" onClick={() => setOpen(true)}>{t('key.new')}</button>}
+      {!open && !made && <button type="button" className="btn-tonal min-h-11 px-4 text-sm" onClick={() => start(true)}>{t('key.new')}</button>}
       {open && (
         <form onSubmit={make} className="space-y-4">
           <label className={label}><span>{t('key.name')}</span>
@@ -95,7 +96,7 @@ export default function ConnectionKeyCard({ workspaceId, onMade }: { workspaceId
           {error && <p role="alert" className="text-sm text-[var(--neg)]">{error}</p>}
           <div className="flex flex-wrap gap-2">
             <button type="submit" disabled={busy || !name.trim()} className="btn-primary min-h-11 px-4 text-sm disabled:opacity-50">{t(busy ? 'key.making' : 'key.make')}</button>
-            <button type="button" disabled={busy} className="btn-tonal min-h-11 px-4 text-sm" onClick={() => setOpen(false)}>{t('key.cancel')}</button>
+            <button type="button" disabled={busy} className="btn-tonal min-h-11 px-4 text-sm" onClick={() => start(false)}>{t('key.cancel')}</button>
           </div>
         </form>
       )}

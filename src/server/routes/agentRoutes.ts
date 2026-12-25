@@ -23,7 +23,7 @@ import {
   exchangeAgentGrantCode, listAgentGrants, recordAgentGrantError, refreshAgentGrantToken, revokeAgentGrant,
   type AgentRequest,
 } from '../auth/agentGrant';
-import { connectionKeyInput, createConnectionKey } from '../auth/connectionKey';
+import { connectionKeyRequest, createConnectionKey } from '../auth/connectionKey';
 import { signedInWithin } from '../utils/commandExecutor';
 import { agentRecordingSchema, setAgentRecording } from '../services/partnerRecording';
 import {
@@ -372,6 +372,21 @@ export function registerAgentRoutes(app: express.Express, _ctx?: ServerContext):
   app.use('/api/v1/agent/v1', agentCorrelation, agentVersion, agentAuthenticate, agentRateLimiter, surface);
   app.use('/api/v1/agent/v1', agentErrorHandler);
 
+  /** A key for an app that cannot open the sign-in page. As for an API key: a person, and one who signed in lately. */
+  const makeConnectionKey = async (req: express.Request, res: express.Response): Promise<void> => {
+    const user = requestUser(req);
+    if (user.usedApiKeyId || user.developerWorkspaceId || user.assistantSandboxId || user.agentGrantId) {
+      return sendSettingsError(res, new AgentGrantRefused('Only the owner can change this', 403, 'PERSON_ONLY'));
+    }
+    if (!signedInWithin(user.auth_time, 30 * 60)) {
+      return sendSettingsError(res, new AgentGrantRefused('For your security, sign out and sign in again, then try this once more.', 403, 'RECENT_SIGN_IN_REQUIRED'));
+    }
+    const parsed = connectionKeyRequest.safeParse(req.body);
+    if (!parsed.success) return sendSettingsError(res, new AgentGrantRefused('Give the key a name and choose what it may do', 400, 'INVALID_INPUT', parsed.error.issues));
+    const made = await createConnectionKey(db, String(req.params.workspaceId), { uid: user.uid, ...(user.email ? { email: user.email } : {}) }, parsed.data.connectionKey);
+    res.status(201).json({ status: 'success', ...made });
+  };
+
   // ── Owner consent and revocation inside existing settings ────────────────────────────────────
   app.get('/api/v1/workspaces/:workspaceId/connected-apps', authenticate, requireWorkspaceRole(['owner']), async (req, res) => {
     res.setHeader('Cache-Control', 'private, no-store');
@@ -387,6 +402,7 @@ export function registerAgentRoutes(app: express.Express, _ctx?: ServerContext):
   app.post('/api/v1/workspaces/:workspaceId/connected-apps', authenticate, requireWorkspaceRole(['owner']), async (req, res) => {
     res.setHeader('Cache-Control', 'private, no-store');
     try {
+      if ((req.body as { connectionKey?: unknown } | undefined)?.connectionKey !== undefined) return await makeConnectionKey(req, res);
       const parsed = agentConsentSchema.safeParse(req.body);
       if (!parsed.success) {
         res.status(400).json({ status: 'error', code: 'INVALID_INPUT', message: 'Invalid consent request', details: parsed.error.issues });
@@ -399,24 +415,6 @@ export function registerAgentRoutes(app: express.Express, _ctx?: ServerContext):
       const normalized = normalizeAgentError(error);
       res.status(normalized.status).json({ status: 'error', code: normalized.code, message: normalized.message });
     }
-  });
-
-  // A key for an app that cannot open the sign-in page. As for an API key: a person, and one who signed in lately.
-  app.post('/api/v1/workspaces/:workspaceId/connected-apps/keys', authenticate, requireWorkspaceRole(['owner']), async (req, res) => {
-    res.setHeader('Cache-Control', 'private, no-store');
-    try {
-      const user = requestUser(req);
-      if (user.usedApiKeyId || user.developerWorkspaceId || user.assistantSandboxId || user.agentGrantId) {
-        return sendSettingsError(res, new AgentGrantRefused('Only the owner can change this', 403, 'PERSON_ONLY'));
-      }
-      if (!signedInWithin(user.auth_time, 30 * 60)) {
-        return sendSettingsError(res, new AgentGrantRefused('For your security, sign out and sign in again, then try this once more.', 403, 'RECENT_SIGN_IN_REQUIRED'));
-      }
-      const parsed = connectionKeyInput.safeParse(req.body);
-      if (!parsed.success) return sendSettingsError(res, new AgentGrantRefused('Give the key a name and choose what it may do', 400, 'INVALID_INPUT', parsed.error.issues));
-      const made = await createConnectionKey(db, String(req.params.workspaceId), { uid: user.uid, ...(user.email ? { email: user.email } : {}) }, parsed.data);
-      res.status(201).json({ status: 'success', ...made });
-    } catch (error) { sendSettingsError(res, error); }
   });
 
   app.delete('/api/v1/workspaces/:workspaceId/connected-apps/:grantId', authenticate, requireWorkspaceRole(['owner']), async (req, res) => {

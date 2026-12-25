@@ -14,7 +14,7 @@ test('make a key: only reading is ticked, the key is shown once, the list is rea
   let sent: { name?: string; operations?: string[]; expiresInDays?: number } = {};
   let listed = 0;
   globalThis.fetch = (async (_input: RequestInfo | URL, init?: RequestInit) => {
-    sent = JSON.parse(String(init?.body));
+    sent = JSON.parse(String(init?.body)).connectionKey;
     return new Response(JSON.stringify({ status: 'success', key: 'lfk_grant_x.secret', grant: { clientName: 'My app' } }), { status: 201, headers: { 'Content-Type': 'application/json' } });
   }) as typeof fetch;
   render(<ConnectionKeyCard workspaceId="w1" onMade={async () => { listed += 1; }} />);
@@ -28,6 +28,11 @@ test('make a key: only reading is ticked, the key is shown once, the list is rea
   assert.equal(listed, 1);
   fireEvent.click(screen.getByRole('button', { name: 'I copied it' }));
   assert.equal(screen.queryByText('lfk_grant_x.secret'), null);
+  fireEvent.click(screen.getByRole('button', { name: 'Make a connection key' }));
+  fireEvent.click(screen.getByLabelText(/Read everything in these books/));
+  fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Make a connection key' }));
+  assert.equal((screen.getByLabelText(/Read everything in these books/) as HTMLInputElement).checked, false, 'the next key starts with reading totals only');
 });
 
 test('a refusal is shown and nothing is made', async () => {

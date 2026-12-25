@@ -1,5 +1,6 @@
 {
   "server.apiRouteFound": "API route not found: {originalUrl}",
+  "agentGrant.booksSuspended": "These books are suspended",
   "agentGrant.useBase64urlS256PkceChallenge": "Use a base64url S256 PKCE challenge",
   "agentGrant.listOperationOnce": "List each operation once",
   "agentGrant.billsProposeRequiresEvidenceSubmit": "bills.propose requires evidence.submit",

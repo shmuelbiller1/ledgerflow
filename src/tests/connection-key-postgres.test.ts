@@ -40,15 +40,16 @@ describe('a connection key', { skip: !process.env.LF_TEST_DATABASE_URL && 'needs
     if (server) await new Promise<void>(resolve => server!.close(() => resolve()));
     restoreEnv(savedEnv);
     if (!db) return;
-    for (const table of ['agentGrants', 'agentClients', 'apiKeys', 'chartAccounts', 'transactions', 'auditLogs', 'workspaces']) {
+    for (const table of ['agentGrants', 'agentClients', 'apiKeys', 'notifications', 'chartAccounts', 'transactions', 'auditLogs', 'workspaces']) {
       await db.pool.query(`delete from public."${table}" where workspace_id = any($1) or id = any($1)`, [[ws, other]]).catch(() => {});
     }
     await db.terminate().catch(() => {});
   });
 
-  const keys = (id = ws) => `/api/v1/workspaces/${id}/connected-apps/keys`;
+  const keys = (id = ws) => `/api/v1/workspaces/${id}/connected-apps`;
+  const ask = (body: Record<string, unknown>, token = ownerToken, id = ws) => api(base, 'POST', keys(id), token, { connectionKey: body });
   const make = async (body: Record<string, unknown> = {}, token = ownerToken) => {
-    const answer = await api(base, 'POST', keys(), token, { name: 'Reader app', ...body });
+    const answer = await ask({ name: 'Reader app', ...body }, token);
     assert.equal(answer.status, 201, answer.text);
     return answer.json as { key: string; grant: { id: string; clientId: string; operations: string[]; expiresAt: string; oauthFlow: string } };
   };
@@ -105,6 +106,53 @@ describe('a connection key', { skip: !process.env.LF_TEST_DATABASE_URL && 'needs
     assert.ok([401, 403].includes(left.status), left.text);
   });
 
+  test('it follows its person: a former owner who may only look reads totals and no more; suspended books and a disabled app are closed', { timeout: 60_000 }, async () => {
+    const books = db.collection('workspaces').doc(ws);
+    const { roles } = (await books.get()).data() as { roles: Record<string, string> };
+    const { key, grant } = await make({ name: 'Lower', operations: ['reports.read', 'books.read'] }, partnerToken);
+    const list = () => api(base, 'POST', '/api/v1/agent/v1/books/list', key, { collection: 'transactions' });
+    assert.equal((await list()).status, 200);
+    await books.update({ roles: { ...roles, [partner]: 'viewer' } });
+    const asViewer = [(await mcp(key)).status, (await list()).status];
+    await books.update({ roles });
+    assert.deepEqual(asViewer, [200, 403]);
+
+    await books.update({ concurrentUserLimit: 0 });
+    const frozen = [(await mcp(key)).status, (await ask({ name: 'x' }, ownerToken)).status];
+    await books.update({ concurrentUserLimit: null, status: 'pending_deletion' });
+    const leaving = (await ask({ name: 'x' }, ownerToken)).status;
+    await books.update({ status: 'active' });
+    assert.deepEqual([...frozen, leaving], [403, 403, 409]);
+    assert.equal((await mcp(key)).status, 200);
+
+    const again = await api(base, 'POST', `/api/v1/workspaces/${ws}/connected-apps`, partnerToken, { clientId: grant.clientId, clientName: 'Lower', purpose: 'Consent by code', operations: ['drafts.record'] });
+    assert.equal(again.status, 201, again.text);
+    assert.equal((await mcp(key)).status, 401, 'consent by code for the same app ends the key; it never widens it');
+    const disabled = await make({ name: 'Off' });
+    await db.pool.query(`update public."agentClients" set data = data || '{"status":"disabled"}' where workspace_id = $1 and client_id = $2`, [ws, disabled.grant.clientId]);
+    assert.equal((await mcp(disabled.key)).status, 401);
+  });
+
+  test('the owners are told of a new key, and the word before it may be in small letters', async () => {
+    const { key } = await make({ name: 'Told to owners' });
+    const told = await db.pool.query(`select data::text as t from public."notifications" where workspace_id = $1`, [ws]);
+    const text = told.rows.map(row => (row as { t: string }).t).join('\n');
+    assert.match(text, /connection key/);
+    assert.ok(!text.includes(key.split('.')[1]));
+    const small = await fetch(`${base}/api/v1/agent/v1/capabilities`, { headers: { Authorization: `bearer ${key}` } });
+    assert.equal(small.status, 200);
+  });
+
+  test('at most twenty at once, also when asked for together; a revoked one makes room', { timeout: 60_000 }, async () => {
+    const live = async () => (await db.pool.query(`select id from public."agentGrants" where workspace_id = $1 and status = 'active' and data->>'oauthFlow' = 'connection_key'`, [other])).rows as Array<{ id: string }>;
+    const answers = [];
+    for (let i = 0; i < 5; i += 1) answers.push(...await Promise.all(Array.from({ length: 5 }, (_, k) => ask({ name: `K${i}${k}` }, ownerToken, other))));
+    assert.equal((await live()).length, 20, answers.map(row => row.status).join());
+    assert.ok(answers.every(row => row.status === 201 || errorCode(row) === 'KEY_LIMIT'), answers.map(row => row.text.slice(0, 80)).join('\n'));
+    await api(base, 'DELETE', `/api/v1/workspaces/${other}/connected-apps/${(await live())[0].id}`, ownerToken);
+    assert.equal((await ask({ name: 'Again' }, ownerToken, other)).status, 201);
+  });
+
   test('a changed, cut or made-up key is refused, and no key opens anything but the assistant address', async () => {
     const { key, grant } = await make({ name: 'Exact' });
     const wrong = `${key.slice(0, -1)}${key.endsWith('A') ? 'B' : 'A'}`;
@@ -116,19 +164,30 @@ describe('a connection key', { skip: !process.env.LF_TEST_DATABASE_URL && 'needs
     assert.ok(token.status >= 400, 'it cannot be changed into another credential');
   });
 
+  test('a key that somebody pastes in a chat or that reaches a log is taken out', async () => {
+    const { redactSecrets } = await import('../server/services/conversationMemory');
+    const { redactForLogs } = await import('../lib/logRedaction');
+    const { key } = await make({ name: 'Pasted' });
+    for (const clean of [redactSecrets, redactForLogs]) {
+      const text = clean(`why does ${key} not work?`);
+      assert.ok(!text.includes(key.split('.')[1]) && !text.includes('lfk_grant'), text);
+      assert.match(text, /^why does .+ not work\?$/);
+    }
+  });
+
   test('only an owner who signed in lately makes one, and never one that records by itself', async () => {
-    assert.equal((await api(base, 'POST', keys(), keeperToken, { name: 'x' })).status, 403);
+    assert.equal((await ask({ name: 'x' }, keeperToken)).status, 403);
     const apiKey = await makeApiKey(db, `lf_id_${ws}_key`, ws, owner, ['read:transactions', 'write:workspaces']);
     assert.equal((await api(base, 'GET', `/api/v1/transactions?workspaceId=${ws}`, apiKey)).status, 200, 'the API key itself works');
-    assert.ok([401, 403].includes((await api(base, 'POST', keys(), apiKey, { name: 'x' })).status));
+    assert.ok([401, 403].includes((await ask({ name: 'x' }, apiKey)).status));
     const hourAgo = Math.floor(Date.now() / 1000) - 3600;
     const old = await new SignJWT({ email: `owner_${tag}@connkey.test`, email_verified: true, aal: 'aal2', role: 'authenticated', user_metadata: { email_verified: true }, auth_time: hourAgo, amr: [{ method: 'password', timestamp: hourAgo }] })
       .setProtectedHeader({ alg: 'HS256' }).setSubject(owner).setIssuedAt().setExpirationTime('1h').setAudience('authenticated').setIssuer(`${process.env.SUPABASE_URL}/auth/v1`)
       .sign(new TextEncoder().encode(process.env.SUPABASE_JWT_SECRET!));
-    const late = await api(base, 'POST', keys(), old, { name: 'x' });
+    const late = await ask({ name: 'x' }, old);
     assert.equal(errorCode(late), 'RECENT_SIGN_IN_REQUIRED', late.text);
     for (const body of [{ name: 'x', operations: ['drafts.record'] }, { name: ' ' }, { name: 'x', expiresInDays: 91 }, { name: 'x', keyHash: 'a' }]) {
-      assert.equal((await api(base, 'POST', keys(), ownerToken, body)).status, 400, JSON.stringify(body));
+      assert.equal((await ask(body)).status, 400, JSON.stringify(body));
     }
     const { grant } = await make({ name: 'Prepares', operations: ['drafts.prepare'] });
     const alone = await api(base, 'PATCH', `/api/v1/workspaces/${ws}/connected-apps/${grant.id}/recording`, ownerToken, { mode: 'record_alone', enabled: true, askAboveCents: 1000 });
