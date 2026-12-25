@@ -144,8 +144,11 @@ export class TransactionQueryEngine {
     const viewSearch = readLabelAsks(normalizeSearchText(activeView?.filter?.searchTerm || ''), searchLabels);
 
     const lowerSearch = withoutLabels.trim();
+    // A search that is only a number is an exact amount query, the same as "= 45.50".
+    // It must not fall through to word or date matching, where a date or a document number could match it by accident.
+    const bareAmountText = /^\d[\d,]*(?:\.\d+)?$/.test(lowerSearch) ? lowerSearch : '';
     // Fast path N-gram token search for single word queries
-    if (lowerSearch && !labelAsks.length && !lowerSearch.includes(':') && !Object.values(PATTERNS).some(pattern => pattern.test(lowerSearch)) && !/(?:^|\s)(?:-|not\s)/i.test(lowerSearch)) {
+    if (!bareAmountText && lowerSearch && !labelAsks.length && !lowerSearch.includes(':') && !Object.values(PATTERNS).some(pattern => pattern.test(lowerSearch)) && !/(?:^|\s)(?:-|not\s)/i.test(lowerSearch)) {
       const fastMatches = searchTransactions(normalized as Transaction[], lowerSearch);
       // found by its words alone only when no label answers them, or entries carrying the label would be left out
       if (fastMatches.length > 0 && !hasFilter && !normalized.some(t => lowerSearch.split(/\s+/).some(word => labelSearch.finds(t, word)))) {
@@ -177,10 +180,13 @@ export class TransactionQueryEngine {
     const rangeMatch = queryText.match(PATTERNS.RANGE);
     if (rangeMatch) queryText = queryText.replace(PATTERNS.RANGE, ' ');
 
+    // A bare number is an amount only: clear the text so the year/date parsers and word matching do not use it.
+    if (bareAmountText) queryText = ' ';
+
     // Money filters have no meaning until the caller supplies the books' currency. Do not silently
     // interpret typed bounds or saved-view bounds as USD while the workspace is still loading.
     const hasSavedAmountBounds = activeView?.filter?.minAmountCents !== undefined || activeView?.filter?.maxAmountCents !== undefined;
-    if (!hasCurrency && (opMatch || textOpMatch || rangeMatch || keyValues.min || keyValues.max || hasSavedAmountBounds)) return [];
+    if (!hasCurrency && (bareAmountText || opMatch || textOpMatch || rangeMatch || keyValues.min || keyValues.max || hasSavedAmountBounds)) return [];
 
     const percentileMatch = queryText.match(PATTERNS.PERCENTILE);
     if (percentileMatch) queryText = queryText.replace(PATTERNS.PERCENTILE, ' ');
@@ -317,7 +323,9 @@ export class TransactionQueryEngine {
     };
 
     // Intent Resolution & Sub-Hot-Loop Pre-computation (CRITICAL FOR PERFORMANCE AT 100k RECORDS)
-    const opVal = opMatch ? { op: opMatch[1], val: boundFor(opMatch[1], opMatch[2]) } : null;
+    const opVal = bareAmountText
+      ? { op: '=', val: typedAmount(bareAmountText) }
+      : opMatch ? { op: opMatch[1], val: boundFor(opMatch[1], opMatch[2]) } : null;
     let textOp = null;
     if (textOpMatch) {
       const phrase = textOpMatch[1];
