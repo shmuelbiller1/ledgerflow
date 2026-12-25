@@ -274,6 +274,7 @@ export interface Payment {
   status: 'draft' | 'posted' | 'void';
   /** the bank entry it went to the bank with, when it waited in Undeposited Funds */
   depositTransactionId?: string;
+  depositedAt?: string;
   voidDate?: string | null;
   /** the bank took it back (a returned check, a failed transfer) */
   returnedByBank?: { date: string; bankAccountId: string; feeCents: number };

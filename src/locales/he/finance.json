@@ -469,5 +469,10 @@
   "returnedPaymentDialog.chooseAccount": "בחר חשבון הוצאה",
   "returnedPaymentDialog.cancel": "ביטול",
   "returnedPaymentDialog.save": "רשום את ההחזרה",
-  "returnedPaymentDialog.done": "נרשם: הבנק החזיר {amount}, ומה ששולם בו שוב לתשלום"
+  "returnedPaymentDialog.done": "נרשם: הבנק החזיר {amount}, ומה ששולם בו שוב לתשלום",
+  "returnedLinesPanel.title": "האם הבנק החזיר תשלום?",
+  "returnedLinesPanel.explain": "שורות הבנק האלה אומרות זאת, בסכום של תשלום בספרים שלך.",
+  "returnedLinesPanel.could": "ייתכן שזה התשלום של {name} מ-{date}",
+  "returnedLinesPanel.record": "רשום",
+  "returnedLinesPanel.recordFor": "רשום: הבנק החזיר את התשלום של {name} ({line})"
 }

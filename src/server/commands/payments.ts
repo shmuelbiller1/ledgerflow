@@ -456,8 +456,8 @@ const voidInput = z.object({
   paymentId: nonempty,
   date: z.string().refine(isIsoDate, 'date must be a real date (YYYY-MM-DD)').optional(),
   reason: optionalText300,
-  /** the bank took the payment back on `date`: its deposit stays, and what the bank charged becomes its own entry */
-  returnedByBank: z.object({ feeCents: z.number().int().nonnegative().safe().optional(), feeAccountId: optionalId200 }).strict().optional(),
+  /** the bank took the payment back on `date`: its deposit stays, what the bank charged becomes its own entry, and the bank line that shows it is matched */
+  returnedByBank: z.object({ feeCents: z.number().int().nonnegative().safe().optional(), feeAccountId: optionalId200, bankLineId: optionalId200 }).strict().optional(),
 }).strict();
 
 export const paymentVoidCommand: CommandDefinition<typeof voidInput, Awaited<ReturnType<typeof voidPayment>>> = {

@@ -3,6 +3,7 @@ import React from 'react';
 import { useReconciliationModel } from './useReconciliationModel';
 import { ReconciliationView } from './ReconciliationView';
 import { BankMatchesPanel } from './BankMatchesPanel';
+import ReturnedLinesPanel from '../../areas/sales/ui/ReturnedLinesPanel';
 import { useScreenDataHealth } from '../../hooks/useScreenDataHealth';
 import { ScreenDataNotice } from '../ui/ScreenDataNotice';
 import { reconcileWords } from '../../locales/areas/reconcile';
@@ -25,6 +26,7 @@ function Reconciliation() {
       )}
       <BankMatchesPanel onChoose={line => model.setBankLineAction({ mode: 'pay', line })}
         onShow={id => { model.setViewMode('pending'); model.setSelectedBankId(id); }} />
+      <ReturnedLinesPanel />
       <ReconciliationView {...model} />
     </div>
   );

@@ -10,26 +10,26 @@ import { financeWords } from '../../../locales/areas/finance';
 import { useArea } from '../../../locales/useArea';
 import { useAuthStore } from '../../../stores/useAuthStore';
 import { useLedgerStore } from '../../../stores/useLedgerStore';
-import type { Payment } from '../../../types';
+import type { BankStatementLine, Payment } from '../../../types';
 
 const CHARGES = /return(ed)? (check|cheque|item|payment)|bank (fee|charge|service)|service charge/i;
 
 /** CE-06: the bank took a payment back. Asks for the day, and what the bank charged for it. */
-export default function ReturnedPaymentDialog({ payment, onClose }: { payment: Payment; onClose: () => void }) {
+export default function ReturnedPaymentDialog({ payment, line, onClose }: { payment: Payment; /** the bank line that shows it: matched when the return is saved */ line?: BankStatementLine; onClose: () => void }) {
   const t = useArea(financeWords);
   const home = useBookCurrency();
   const workspaceId = useAuthStore(s => s.currentWorkspaceId);
   const accounts = useLedgerStore(s => s.accounts);
-  const deposited = (payment as { depositedAt?: string }).depositedAt;
+  const deposited = payment.depositedAt;
   const costs = (accounts || []).filter(a => resolveAccountRole(a) === 'expense' && !a.isArchived);
   const [usual] = useState(() => costs.find(a => CHARGES.test(a.name))?.id || '');
-  const [today] = useState(getLocalDateISO);
-  const [date, setDate] = useState(today);
+  const [first] = useState(() => line?.date.slice(0, 10) || getLocalDateISO());
+  const [date, setDate] = useState(first);
   const [fee, setFee] = useState('');
   const [feeAccountId, setFeeAccountId] = useState(usual);
   const [busy, setBusy] = useState(false);
   const feeCents = fee.trim() ? parseAmountToCents(fee, { currency: home }) : 0;
-  const close = useGuardedClose(!busy && (fee !== '' || date !== today || feeAccountId !== usual), t('returnedPaymentDialog.return'), onClose);
+  const close = useGuardedClose(!busy && (fee !== '' || date !== first || feeAccountId !== usual), t('returnedPaymentDialog.return'), onClose);
   const { dialogProps, titleId } = useDialog(close);
   const amount = formatCurrency(payment.amountCents || 0, payment.currency);
 
@@ -40,7 +40,7 @@ export default function ReturnedPaymentDialog({ payment, onClose }: { payment: P
     try {
       await runCommand({
         path: `/api/v1/payments/${encodeURIComponent(payment.id)}/void`, method: 'POST',
-        body: { workspaceId, date, returnedByBank: feeCents > 0 ? { feeCents, feeAccountId } : {} },
+        body: { workspaceId, date, returnedByBank: { ...(feeCents > 0 ? { feeCents, feeAccountId } : {}), ...(line ? { bankLineId: line.id } : {}) } },
       });
     } catch (err) {
       // a cut-off answer to a request the server took means the return is recorded

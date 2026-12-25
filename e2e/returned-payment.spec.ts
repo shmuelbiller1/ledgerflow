@@ -30,3 +30,15 @@ for (const width of [1280, 390]) {
     expect(errors).toEqual([]);
   });
 }
+
+test('the bank page asks about a line that looks like it (ReturnedLinesPanel)', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 850 });
+  const bankLines = [{ id: 'l1', uid: 'journey-user', workspaceId, accountId: '1010', status: 'pending', date: '2026-03-12', description: 'RETURNED ITEM 1042', amountCents: -12_000 }];
+  const { errors } = await mountJourney(page, { workspaceId, ledger: { payments, accounts, bankLines }, mounts: [{ module: '/src/areas/sales/ui/ReturnedLinesPanel.tsx' }] });
+  const panel = page.getByRole('region', { name: 'Did the bank return a payment?' });
+  await expect(panel).toContainText('Quay club');
+  if (process.env.LF_PIC) await page.screenshot({ path: `${process.env.LF_PIC}/ret-panel.png` });
+  await panel.getByRole('button', { name: /^Record it/ }).click();
+  await expect(page.getByLabel('Day the bank returned it')).toHaveValue('2026-03-12');
+  expect(errors).toEqual([]);
+});

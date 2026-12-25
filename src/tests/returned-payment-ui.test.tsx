@@ -10,6 +10,8 @@ import type { ChartAccount, Payment } from '../types';
 import { setComponentWorkspace } from './helpers/componentFixtures';
 import { expectedMoney, inputMoney } from './helpers/currencyExpectations';
 import { makePayment } from './fixtures';
+import { returnedLines } from '../areas/sales/domain/returnedLines';
+import type { BankStatementLine } from '../types';
 
 const account = (id: string, name: string, type: string, category: string) => ({ id, workspaceId: 'ws-1', code: id, name, type, category }) as unknown as ChartAccount;
 const show = (role: 'owner' | 'viewer', payments: Payment[]) => {
@@ -55,5 +57,33 @@ describe('Returned by the bank', () => {
     show('owner', [makePayment({ id: 'p1', contactName: 'Acme', amountCents: 12_000 })]);
     open('Acme');
     assert.ok(screen.getByRole('dialog').textContent?.includes(expectedMoney(12_000)));
+  });
+});
+
+describe('bank lines that look like a returned payment', () => {
+  const line = (over: Partial<BankStatementLine>) => ({ id: 'l1', uid: 'u', workspaceId: 'ws-1', status: 'pending', date: '2026-03-12', description: 'RETURNED ITEM 1042', amountCents: -12_000, accountId: '1010', ...over }) as BankStatementLine;
+  const paid = makePayment({ id: 'p1', date: '2026-03-02', amountCents: 12_000, currency: 'USD', depositAccountId: '1010' });
+  const found = (l: Partial<BankStatementLine>, ...payments: Payment[]) => returnedLines([line(l)], payments.length ? payments : [paid], 'USD').map(r => r.payments.map(p => p.id));
+
+  test('the words, the amount, the way it goes and the days all have to fit', () => {
+    assert.deepEqual(found({}), [['p1']]);
+    assert.deepEqual(found({ description: 'NSF CHECK' }), [['p1']]);
+    for (const words of ['Non-Sufficient Funds', 'DEVOLUCIÓN CHEQUE', 'Rücklastschrift 88']) assert.deepEqual(found({ description: words }), [['p1']], words);
+    assert.deepEqual(found({ description: 'Office chairs' }), []);
+    assert.deepEqual(found({ amountCents: 12_000 }), []);
+    assert.deepEqual(found({ amountCents: -11_999 }), []);
+    assert.deepEqual(found({ currency: 'EUR' }), []);
+    assert.deepEqual(found({ date: '2026-03-01' }), []);
+    assert.deepEqual(found({ date: '2026-07-01' }), []);
+    assert.deepEqual(found({ accountId: '1020' }), []);
+    assert.deepEqual(found({ status: 'matched' }), []);
+  });
+
+  test('a deposited one counts from its deposit, on the bank it went to; one undone is out; our own check comes in again', () => {
+    const deposited = { ...paid, id: 'p2', depositAccountId: '1015', depositTransactionId: 'd1', depositedAt: '2026-03-05' };
+    assert.deepEqual(found({}, deposited, { ...paid, id: 'p3' }), [['p2', 'p3']], 'two it could be: the person says which');
+    assert.deepEqual(found({ date: '2026-03-04' }, deposited), []);
+    assert.deepEqual(found({}, { ...paid, status: 'void' }), []);
+    assert.deepEqual(found({ amountCents: 12_000 }, { ...paid, id: 'p4', direction: 'made' }), [['p4']]);
   });
 });

@@ -1,5 +1,5 @@
 import type { ChartAccount } from '../../../types';
-import type { DocumentData, Firestore, Transaction as DbTransaction } from '../../../server/db/firestore';
+import type { DocumentData, DocumentReference, Firestore, Transaction as DbTransaction } from '../../../server/db/firestore';
 import { isUndepositedFundsAccount, resolveAccountRole } from '../../../lib/accountUtils';
 import { isExpenseAccount } from '../../../lib/txFilters';
 import { PaymentApplyError } from '../../../server/services/paymentService';
@@ -9,7 +9,7 @@ import { PaymentApplyError } from '../../../server/services/paymentService';
  * happen, so neither is undone: on the day of the return the money leaves the bank account it went into, and what the
  * payment had paid is due again. What the bank charges for it is an entry of its own, as it is a line of its own on the statement.
  */
-export interface ReturnedByBank { feeCents?: number; feeAccountId?: string }
+export interface ReturnedByBank { feeCents?: number; feeAccountId?: string; /** the waiting bank line that shows the return */ bankLineId?: string }
 
 type Line = Record<string, unknown> & { accountId?: unknown; amountCents?: unknown; dimensions?: unknown };
 export interface ReturnPlan {
@@ -17,12 +17,14 @@ export interface ReturnPlan {
   /** the first day it can have come back: the day it was in the bank */
   from: string;
   fee: { cents: number; account: { id: string; name?: string } } | null;
+  /** the waiting line that shows it, and whether this much money, in the books' currency, is what it says */
+  bankLine: { ref: DocumentReference; shows: (homeCents: number) => boolean } | null;
   /** the payment's line as it stands on the return: the money leaves the bank, not the drawer it waited in before its deposit */
   atBank: (line: Line) => Line;
 }
 
 /** Read before any write: which bank the money is in, and what the bank charged. Refuses a payment that never reached a bank. */
-export async function planReturn(db: Firestore, tx: DbTransaction, input: { workspaceId: string; payment: DocumentData; returned: ReturnedByBank }): Promise<ReturnPlan> {
+export async function planReturn(db: Firestore, tx: DbTransaction, input: { workspaceId: string; payment: DocumentData; returned: ReturnedByBank; home: string }): Promise<ReturnPlan> {
   const { workspaceId, payment, returned } = input;
   const account = async (id: string) => {
     const found = id ? (await tx.get(db.collection('chartAccounts').doc(id))).data() as ChartAccount | undefined : undefined;
@@ -49,8 +51,22 @@ export async function planReturn(db: Firestore, tx: DbTransaction, input: { work
     if (!cost || !isExpenseAccount(cost)) throw new PaymentApplyError(400, 'Choose an expense account for the bank’s charge');
     fee = { cents, account: { id: cost.id, name: cost.name } };
   }
+  let bankLine: ReturnPlan['bankLine'] = null;
+  if (returned.bankLineId) {
+    const ref = db.collection('bankLines').doc(returned.bankLineId);
+    const line = (await tx.get(ref)).data();
+    if (!line || line.workspaceId !== workspaceId) throw new PaymentApplyError(404, 'Bank line not found');
+    if (line.status !== 'pending') throw new PaymentApplyError(409, `This bank line is already ${line.status}`);
+    if (line.accountId && line.accountId !== bankId) throw new PaymentApplyError(409, 'This bank line is on another bank account than the payment');
+    const code = (value: unknown) => String(value || '').trim().toUpperCase();
+    const says = code(line.currency) || code((bank as { currency?: string }).currency) || input.home;
+    // a line in the payment's own currency shows the payment turned round; one in the books' currency shows what the books say
+    const turned = (Number(payment.amountCents) || 0) * (payment.direction === 'made' ? 1 : -1);
+    const own = says !== input.home && says === code(payment.currency);
+    bankLine = { ref, shows: homeCents => Number(line.amountCents) === (own ? turned : homeCents) && (own || says === input.home) };
+  }
   return {
-    bank: { id: bankId, name: bank.name }, from, fee,
+    bank: { id: bankId, name: bank.name }, from, fee, bankLine,
     atBank: line => (bankId !== holdingId && line.accountId === holdingId ? { ...line, accountId: bankId, accountName: bank.name } : line),
   };
 }

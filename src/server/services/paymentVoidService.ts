@@ -7,6 +7,8 @@ import { BOOK_CURRENCY_MISSING, bookCurrencyFrom } from '../../lib/bookCurrency'
 import { formatTzDate } from '../../lib/calendarDate';
 import { linesWithOwnLabels } from '../../lib/dimensionUtils';
 import { settledStatus } from '../../lib/documentMath';
+import { lineAmount } from '../../lib/txFilters';
+import type { TransactionLine } from '../../types';
 import { assertPostingOpen, postingLock, workspaceRole, worldValuesOfEntry } from '../../lib/periodLock';
 import type { DocumentData, DocumentReference, Firestore, Transaction as DbTransaction } from '../db/firestore';
 import { ledgerCreate, ledgerMark } from './ledgerDoor';
@@ -112,7 +114,7 @@ export async function voidPayment(db: Firestore, input: { workspaceId: string; u
       .filter(e => REVERSIBLE_TYPES.has(String(e.metadata?.type)) || (!e.metadata?.type && !e.metadata?.isReversal))
       .filter(e => !e.metadata?.isReversal && !e.metadata?.reversesTxId && !e.reversalEventId && !reversedIds.has(String(e.id)) && e.status !== 'void')
       .sort((a, b) => String(a.date).localeCompare(String(b.date)) || String(a.id).localeCompare(String(b.id)));
-    const returned = input.returned ? await planReturn(db, tx, { workspaceId, payment, returned: input.returned }) : null;
+    const returned = input.returned ? await planReturn(db, tx, { workspaceId, payment, returned: input.returned, home: bookCurrencyFrom(wsData) || '' }) : null;
     const back = await backInDrawer(db, tx, workspaceId, paymentId);
     const rows = ledgerReady ? await liveStoredRowsOfSource(db, tx, workspaceId, 'payment', paymentId) : [];
 
@@ -205,6 +207,16 @@ export async function voidPayment(db: Firestore, input: { workspaceId: string; u
       reversals.push({ original: e, chunks });
     }
 
+    // the reversing entry the bank line shows: the one that takes the money out of (or puts it back into) that bank
+    let shown: string | null = null;
+    if (returned?.bankLine) {
+      const atBank = reversals.flatMap(r => r.chunks).map(chunk => ({
+        id: String(chunk.id), cents: (chunk.lines as TransactionLine[]).filter(l => l.accountId === returned.bank.id).reduce((sum, l) => sum + lineAmount(l, chunk as never, bookCurrencyFrom(wsData)), 0),
+      })).filter(entry => entry.cents !== 0);
+      if (!atBank.length || !returned.bankLine.shows(atBank.reduce((sum, entry) => sum + entry.cents, 0))) throw new PaymentApplyError(409, 'The amount of this bank line is not the amount of the payment');
+      shown = atBank[0].id;
+    }
+
     let feeEntry: Record<string, unknown> | null = null;
     if (returned?.fee) {
       const { cents, account } = returned.fee;
@@ -236,6 +248,7 @@ export async function voidPayment(db: Firestore, input: { workspaceId: string; u
     }));
     for (const u of docUpdates) tx.update(u.ref, u.updates);
     freeLines?.();
+    if (returned?.bankLine && shown) tx.update(returned.bankLine.ref, { status: 'matched', matchedTransactionId: shown, matchedPaymentId: paymentId, accountId: returned.bank.id, updatedAt: now });
     const result: VoidPaymentResult = {
       paymentId, date, transactionIds: reversals.flatMap(r => r.chunks.map(c => String(c.id))), reversedAllocationIds,
       documents: docUpdates.map(u => ({ documentId: u.documentId, amountPaidCents: u.amountPaidCents, status: u.status })),

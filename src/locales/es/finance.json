@@ -469,5 +469,10 @@
   "returnedPaymentDialog.chooseAccount": "Elija una cuenta de gastos",
   "returnedPaymentDialog.cancel": "Cancelar",
   "returnedPaymentDialog.save": "Registrar la devolución",
-  "returnedPaymentDialog.done": "Registrado: el banco devolvió {amount} y lo que pagó queda pendiente otra vez"
+  "returnedPaymentDialog.done": "Registrado: el banco devolvió {amount} y lo que pagó queda pendiente otra vez",
+  "returnedLinesPanel.title": "¿El banco devolvió un pago?",
+  "returnedLinesPanel.explain": "Estas líneas del banco lo dicen, por el importe de un pago de sus libros.",
+  "returnedLinesPanel.could": "Podría ser el pago de {name} del {date}",
+  "returnedLinesPanel.record": "Registrarlo",
+  "returnedLinesPanel.recordFor": "Registrarlo: el banco devolvió el pago de {name} ({line})"
 }

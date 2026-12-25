@@ -469,5 +469,10 @@
   "returnedPaymentDialog.chooseAccount": "Choose an expense account",
   "returnedPaymentDialog.cancel": "Cancel",
   "returnedPaymentDialog.save": "Record the return",
-  "returnedPaymentDialog.done": "Recorded: the bank returned {amount}, and what it paid is due again"
+  "returnedPaymentDialog.done": "Recorded: the bank returned {amount}, and what it paid is due again",
+  "returnedLinesPanel.title": "Did the bank return a payment?",
+  "returnedLinesPanel.explain": "These bank lines say so, for the amount of a payment in your books.",
+  "returnedLinesPanel.could": "Could be the payment of {name} from {date}",
+  "returnedLinesPanel.record": "Record it",
+  "returnedLinesPanel.recordFor": "Record it: the bank returned the payment of {name} ({line})"
 }

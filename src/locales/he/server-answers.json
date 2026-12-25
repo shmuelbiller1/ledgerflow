@@ -3073,5 +3073,7 @@
   "returnedPayment.depositNotFound": "ההפקדה לבנק של התשלום הזה לא נמצאה",
   "returnedPayment.bankAccountNotFound": "חשבון הבנק שדרכו עבר התשלום הזה לא נמצא",
   "returnedPayment.notTakenToBank": "התשלום הזה עוד לא הופקד בבנק, ולכן הבנק לא יכול היה להחזיר אותו. בטל את התשלום במקום זאת",
-  "returnedPayment.chooseExpenseAccount": "בחר חשבון הוצאה לעמלת הבנק"
+  "returnedPayment.chooseExpenseAccount": "בחר חשבון הוצאה לעמלת הבנק",
+  "returnedPayment.lineOnAnotherAccount": "שורת הבנק הזאת היא בחשבון בנק אחר מזה של התשלום",
+  "paymentVoidService.lineAmountNotPayment": "הסכום של שורת הבנק הזאת אינו סכום התשלום"
 }

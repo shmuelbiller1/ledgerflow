@@ -3073,5 +3073,7 @@
   "returnedPayment.depositNotFound": "No se encontró el depósito bancario de este pago",
   "returnedPayment.bankAccountNotFound": "No se encontró la cuenta bancaria por la que pasó este pago",
   "returnedPayment.notTakenToBank": "Este pago aún no se llevó al banco, así que el banco no puede haberlo devuelto. Anule el pago en su lugar",
-  "returnedPayment.chooseExpenseAccount": "Elija una cuenta de gastos para el cargo del banco"
+  "returnedPayment.chooseExpenseAccount": "Elija una cuenta de gastos para el cargo del banco",
+  "returnedPayment.lineOnAnotherAccount": "Esta línea del banco está en otra cuenta bancaria que el pago",
+  "paymentVoidService.lineAmountNotPayment": "El importe de esta línea del banco no es el del pago"
 }

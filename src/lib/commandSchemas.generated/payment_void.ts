@@ -12,7 +12,8 @@ export const COMMAND_INPUT_SCHEMA = {
       "type": "object",
       "properties": {
         "feeCents": COMMAND_SCHEMA_PARTS.part144,
-        "feeAccountId": COMMAND_SCHEMA_PARTS.part112
+        "feeAccountId": COMMAND_SCHEMA_PARTS.part112,
+        "bankLineId": COMMAND_SCHEMA_PARTS.part112
       },
       "additionalProperties": false
     }

@@ -8742,6 +8742,11 @@
                 "type": "string",
                 "minLength": 1,
                 "maxLength": 200
+              },
+              "bankLineId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
               }
             },
             "additionalProperties": false

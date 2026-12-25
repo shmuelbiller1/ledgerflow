@@ -79,11 +79,18 @@ describe('CE-06: a payment the bank took back', { skip: !process.env.LF_TEST_DAT
     assert.match(JSON.stringify(answer.body), /did happen and stays/);
   });
 
-  test('a payment straight into the bank, without a charge', async () => {
+  test('a payment straight into the bank, returned from the bank line that shows it', async () => {
     const before = await has('2026-12-31');
     const direct = await receive(`${c.id}_I-3`, 5_000, '1010');
     assert.equal((await has('2026-12-31')).bank, before.bank + 5_000);
-    const done = await c.run('payment.void', back(direct));
+    await c.importStatement('Date,Description,Amount\n2026-03-12,RETURNED ITEM,-50.00\n2026-03-13,RETURNED ITEM OTHER,-49.00\n');
+    const [line, other] = [await c.bankLine('ITEM'), await c.bankLine('OTHER')];
+    const wrong = await c.refused('payment.void', back(direct, {}, { bankLineId: other.id }));
+    assert.equal(wrong.status, 409);
+    assert.match(JSON.stringify(wrong.body), /not the amount of the payment/);
+    const done = await c.run('payment.void', back(direct, {}, { bankLineId: line.id }));
+    const matched = await row('bankLines', line.id);
+    assert.deepEqual([matched.status, matched.matchedTransactionId, (await row('bankLines', other.id)).status], ['matched', done.transactionIds[0], 'pending']);
     assert.equal(done.feeTransactionId, undefined);
     assert.deepEqual(await has('2026-12-31'), before);
   });
