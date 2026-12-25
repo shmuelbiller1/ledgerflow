@@ -137,6 +137,18 @@ export async function deliverOrder(db: Firestore, input: DeliveryInput) {
   return db.runTransaction(t => deliverOrderInTransaction(db, t, input, prepared));
 }
 
+/** The entries a repeated request already made. Entries of another order or company under that id are refused: its goods have not moved (BUG-09). */
+async function repeatedEntryIds(db: Firestore, t: DbTransaction, ids: string[], input: { workspaceId: string; orderId: string }, type: string): Promise<string[]> {
+  const found = ids.length ? (await t.getAll(...ids.map(id => db.collection('transactions').doc(id)))).filter(s => s.exists) : [];
+  for (const entry of found) {
+    const { workspaceId, metadata } = entry.data() as Transaction;
+    if (workspaceId !== input.workspaceId || metadata?.orderId !== input.orderId || metadata?.type !== type) {
+      throw new DeliveryError(409, 'This id was already used for another order. Try again with a new one.');
+    }
+  }
+  return found.map(s => s.id);
+}
+
 /** The write, inside a transaction the caller owns. */
 export async function deliverOrderInTransaction(db: Firestore, t: DbTransaction, input: DeliveryInput, prepared: DeliveryAccounts) {
   const { inventoryAcc, cogsAcc } = prepared;
@@ -161,8 +173,8 @@ export async function deliverOrderInTransaction(db: Firestore, t: DbTransaction,
     // a retried request: its entries are there, nothing more to do
     const sending = input.lines.filter(l => l.quantity > 0);
     const ids = sending.map(l => deliveryEntryId(input.deliveryId, l.position));
-    const already = ids.length ? (await t.getAll(...ids.map(id => db.collection('transactions').doc(id)))).filter(s => s.exists) : [];
-    if (already.length > 0) return { deliveryId: input.deliveryId, transactionIds: already.map(s => s.id), warnings: [] as string[], repeated: true };
+    const already = await repeatedEntryIds(db, t, ids, input, DELIVERY_COGS_TYPE);
+    if (already.length > 0) return { deliveryId: input.deliveryId, transactionIds: already, warnings: [] as string[], repeated: true };
 
     const entries = await orderEntries(db, t, input.workspaceId, input.orderId);
     const lines = deliveryLines(order, deliveredByLine(entries, input.orderId));
@@ -340,8 +352,8 @@ export async function returnDeliveredInTransaction(db: Firestore, t: DbTransacti
 
     const sending = input.lines.filter(l => l.quantity > 0);
     const ids = sending.map(l => `${input.returnId}_${l.position}`);
-    const already = ids.length ? (await t.getAll(...ids.map(id => db.collection('transactions').doc(id)))).filter(s => s.exists) : [];
-    if (already.length > 0) return { returnId: input.returnId, transactionIds: already.map(s => s.id), repeated: true };
+    const already = await repeatedEntryIds(db, t, ids, input, DELIVERY_RETURN_TYPE);
+    if (already.length > 0) return { returnId: input.returnId, transactionIds: already, repeated: true };
 
     const entries = await orderEntries(db, t, input.workspaceId, input.orderId);
     const lines = deliveryLines(order, deliveredByLine(entries, input.orderId));

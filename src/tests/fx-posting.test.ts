@@ -138,6 +138,25 @@ describe('Foreign-currency postings', () => {
     assert.equal(tx.lines.reduce((s, l) => s + lineAmount(l, tx, 'USD'), 0), 0);
   });
 
+  test('BUG-05: the tax a buyer owes itself is shared over the bill\'s labels, claimed back or part of the cost', async () => {
+    const byBranch = async (taxProfiles: Record<string, unknown>) => {
+      sent.length = 0;
+      const context = withSecondAccounts();
+      await LedgerPostService.postBillLedger('b9', {
+        number: 'B-9', vendorId: 'v1', vendorName: 'Overseas Software', date: '2026-09-02', dueDate: '2026-10-02', status: 'pending',
+        amountCents: 3000, taxInclusive: true, taxVersion: 2, taxTreatment: 'reverse_charge', selfAssessedTaxCents: 601,
+        splits: [{ accountId: 'exp', amountCents: 1000, dimensions: { branch: 'North' } }, { accountId: 'exp', amountCents: 2000, dimensions: { branch: 'South' } }],
+      }, 'w1', 'u1', undefined, { ...context, workspaces: context.workspaces.map(w => ({ ...w, taxProfiles })) as Workspace[] });
+      const [tx] = sent[0];
+      assert.equal(tx.lines.reduce((sum, l) => sum + lineAmount(l, tx, 'USD'), 0), 0);
+      const own = tx.lines.filter(l => /Reverse-charge tax|owed by the buyer/.test(String(l.description)));
+      return own.map(l => [(l as { dimensions?: Record<string, string> }).dimensions?.branch ?? 'none', l.amountCents] as [string, number]).sort((x, y) => x[1] - y[1]);
+    };
+    const shared = [['South', -401], ['North', -200], ['North', 200], ['South', 401]];
+    assert.deepEqual(await byBranch({ books: { place: { country: 'IE' } } }), shared);
+    assert.deepEqual(await byBranch({ books: { place: { country: 'US', state: 'OH' } } }), shared);
+  });
+
   test('L-118: a credit for half of a taxed invoice reverses half the tax; a vendor credit its input tax', async () => {
     sent.length = 0;
     // invoice 120.00 including 20.00 tax; a credit of 60.00 carries 10.00 tax

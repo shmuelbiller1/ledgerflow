@@ -20,7 +20,7 @@ import { freeInvoiceProblem, toInvoiceDraft, type FreeInvoice } from '../../lib/
 import { formatMoney } from '../../lib/moneyFormat';
 import { renderEmail, resolveTemplate, type TemplateValues } from '../../lib/emailTemplates';
 import { isEmailShape, trimEndChar } from '../../lib/textShape';
-import { isMailConfigured, sendMail } from './mailer';
+import { MailRejected, isMailConfigured, sendMail } from './mailer';
 import { isSuppressed } from './documentEmailService';
 import { generateDocumentPdf, type PdfDocument, type PdfWorkspace, type PaperSize } from './pdfService';
 import { SharedRateLimiter } from '../middleware/sharedRateLimiter';
@@ -349,18 +349,27 @@ export async function sendPublicFreeInvoiceEmail(
   if (await isSuppressed(db, to)) {
     throw new PublicFreeInvoiceError(409, 'That email address bounced or reported an earlier email as spam.');
   }
+  // BUG-38: the PDF first, so one that cannot be made does not use up the only send
+  const pdf = await renderPublicFreeInvoicePdf(record, 'a4');
   await checkPublicFreeInvoiceEmailCaps(db, to, limits);
   await claimPublicFreeInvoiceEmail(db, record.id);
   const pdfUrl = `${trimEndChar(baseUrl, '/')}/api/v1/invoices/public/free/${encodeURIComponent(token)}/pdf`;
   const message = publicFreeInvoiceEmailContent(record, pdfUrl);
-  const pdf = await renderPublicFreeInvoicePdf(record, 'a4');
-  await sendMail({
-    to,
-    subject: message.subject,
-    html: message.html,
-    text: message.text,
-    attachments: [{ filename: safePublicInvoiceFilename(record), content: pdf, contentType: 'application/pdf' }],
-  });
+  try {
+    await sendMail({
+      to,
+      subject: message.subject,
+      html: message.html,
+      text: message.text,
+      attachments: [{ filename: safePublicInvoiceFilename(record), content: pdf, contentType: 'application/pdf' }],
+    });
+  } catch (err) {
+    // only a plain no gives the send back; without an answer the message may be on its way
+    if (err instanceof MailRejected && err.notSent) {
+      await db.collection(PUBLIC_FREE_INVOICE_COLLECTION).doc(record.id).update({ sendCount: 0 }).catch(() => undefined);
+    }
+    throw err;
+  }
   const sentAt = new Date().toISOString();
   let logRecorded = true;
   try {

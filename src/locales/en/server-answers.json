@@ -683,6 +683,8 @@
   "periodLock.invalidWorkspaceid": "Invalid workspaceId",
   "periodLock.invalidDate": "Invalid date",
   "periodLock.invalidDocumentIdentifier": "Invalid document identifier",
+  "creditPosting.chooseCostAccount": "Choose an expense or cost of goods account of these books for the vendor credit",
+  "agentPartner.proposalOnAnotherAccount": "This document already has a proposal, on another account",
   "planCapacity.missingWorkspaceidParameter": "Missing workspaceId parameter",
   "planCapacity.paymentRequiredCustomApiTransactionQuota": "Payment Required: Custom API transaction quota reached ({txCount}/{txCap})",
   "planCapacity.paymentRequiredPlanCompanyEntityLimit": "Payment Required: Plan company/entity limit reached ({requestedEntities}/{entityCap}). Review your plan in Settings → Billing & Plan",
@@ -2849,6 +2851,7 @@
   "workspacePurgeService.workspacePermanentlyPurgedFollowing30Day": "Workspace {workspaceId} permanently purged following 30-day retention period",
   "workspaceRestoreService.workspaceRestoredSignedBackupRestorableRecord": "Workspace restored from a signed backup; every restorable record was replaced",
   "workspaceRestoreService.workspaceRestoredUnsignedBackupRestorableRecord": "Workspace restored from a unsigned backup; every restorable record was replaced",
+  "workspaceRestoreService.closedMonthOtherFigures": "{changed} is closed, and this backup holds other figures for it. Use a backup made after it was last closed, or reopen it first (Month-End Close). Nothing was restored",
   "integrations.checked": "Checked {displayName}: {status}",
   "integrations.disconnected": "Disconnected {displayName}",
   "plainRecords.created": "Created {collection}",
@@ -2992,5 +2995,6 @@
   "setupPlanRoutes.creditUsed": "Your free setup credit is used up. You can finish the setup yourself, or ask Flo",
   "setupPlanRoutes.failedTooOften": "Making a plan failed several times today. Try again tomorrow, or set up the books yourself",
   "setupPlanRoutes.noPlan": "No usable plan came back. Nothing was charged. Please try again",
-  "setupPlanRoutes.noTime": "The plan could not be made in time. Nothing was charged. Please try again, or with less text"
+  "setupPlanRoutes.noTime": "The plan could not be made in time. Nothing was charged. Please try again, or with less text",
+  "deliveries.idUsedForAnotherOrder": "This id was already used for another order. Try again with a new one"
 }

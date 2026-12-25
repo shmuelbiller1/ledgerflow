@@ -83,6 +83,12 @@ You said on 23 Dec: AI #1 checks each merged database update and runs it without
   A new table that keeps the card of a removed stock item, so it can come back. Only the server can read it. No data changed.
 - [x] `supabase/migrations/20261224100000_asset_and_employee_labels.sql` (from #1632) applied to the live database on 24 Dec. All 133 updates on
   `main` are now live. It lets the database know the labels of an asset and of a person on payroll, and keeps browsers from changing them. No data changed.
+- [x] `supabase/migrations/20261224120000_project_budget_field.sql` (from #1652) applied to the live database on 25 Dec.
+  A project made through the assistant or the developer API now shows its budget. A budget typed on the screen since then stays as it is.
+- [x] `supabase/migrations/20261224110000_restored_label_values.sql` (from #1684) applied to the live database on 25 Dec.
+  Names of labels that came back from a backup are found again, so closing a company's month works after a restore. Nothing is deleted.
+- [x] `supabase/migrations/20261225010000_vendor_credit_account.sql` (from #1703) applied to the live database on 25 Dec.
+  It lets the database know the cost account a person chooses for a supplier's credit. No data changed.
 - [x] `supabase/migrations/20261223120000_workspace_business_types.sql` (from #1589) applied to the live database on 23 Dec.
   session with the database connection. It lets the database know the new "kinds of business" field and keeps browsers from
   changing it. It changes no data and can run twice. Until then setup works, because it saves through the server; only a

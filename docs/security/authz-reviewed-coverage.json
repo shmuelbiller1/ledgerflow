@@ -13936,7 +13936,7 @@
     },
     {
       "id": "command:src/server/commands/payments.ts:payment.apply#1",
-      "fingerprint": "1f8a4b08762bea5e20c6b31d39ce243c5af1e12b5b820b945dc05c147fe24460",
+      "fingerprint": "4888253484b28a1ac8b8b48693990f0944d9fb62d7bfcc9e868609268636518c",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13966,7 +13966,7 @@
     },
     {
       "id": "command:src/server/commands/payments.ts:payment.creditapply#1",
-      "fingerprint": "1f8a4b08762bea5e20c6b31d39ce243c5af1e12b5b820b945dc05c147fe24460",
+      "fingerprint": "4888253484b28a1ac8b8b48693990f0944d9fb62d7bfcc9e868609268636518c",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13997,7 +13997,7 @@
     },
     {
       "id": "command:src/server/commands/payments.ts:payment.creditrefund#1",
-      "fingerprint": "1f8a4b08762bea5e20c6b31d39ce243c5af1e12b5b820b945dc05c147fe24460",
+      "fingerprint": "4888253484b28a1ac8b8b48693990f0944d9fb62d7bfcc9e868609268636518c",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14028,7 +14028,7 @@
     },
     {
       "id": "command:src/server/commands/payments.ts:payment.creditsautoapply#1",
-      "fingerprint": "1f8a4b08762bea5e20c6b31d39ce243c5af1e12b5b820b945dc05c147fe24460",
+      "fingerprint": "4888253484b28a1ac8b8b48693990f0944d9fb62d7bfcc9e868609268636518c",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14059,7 +14059,7 @@
     },
     {
       "id": "command:src/server/commands/payments.ts:payment.deposit#1",
-      "fingerprint": "1f8a4b08762bea5e20c6b31d39ce243c5af1e12b5b820b945dc05c147fe24460",
+      "fingerprint": "4888253484b28a1ac8b8b48693990f0944d9fb62d7bfcc9e868609268636518c",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14090,7 +14090,7 @@
     },
     {
       "id": "command:src/server/commands/payments.ts:payment.receive#1",
-      "fingerprint": "1f8a4b08762bea5e20c6b31d39ce243c5af1e12b5b820b945dc05c147fe24460",
+      "fingerprint": "4888253484b28a1ac8b8b48693990f0944d9fb62d7bfcc9e868609268636518c",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14120,7 +14120,7 @@
     },
     {
       "id": "command:src/server/commands/payments.ts:payment.void#1",
-      "fingerprint": "1f8a4b08762bea5e20c6b31d39ce243c5af1e12b5b820b945dc05c147fe24460",
+      "fingerprint": "4888253484b28a1ac8b8b48693990f0944d9fb62d7bfcc9e868609268636518c",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -27115,7 +27115,7 @@
     },
     {
       "id": "express-route:src/server/routes/taskRoutes.ts:timeRouter.put '/rates'#1",
-      "fingerprint": "da7372aff1dc720fa8307af450abe919ee13b9cee3cac8e52e91030b6765f6c5",
+      "fingerprint": "3d4f6c0b8759b87e2027ea083fb75eca943d19d9b809e49f7ecb2b88cca4a09d",
       "policy": "route-unreviewed",
       "details": {
         "method": "PUT",
