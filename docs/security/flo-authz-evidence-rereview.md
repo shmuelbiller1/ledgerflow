@@ -205,3 +205,10 @@ same connection (its ids are made from books, connection and key), with the same
 names companies and labels only with `books.read`, after the shared read has decided that these books may be read, and only the one company the
 owner limits assistants to. An accepted step keeps a mark that a person changed it. This is the author's re-check, not an independent security
 review.
+
+## Merging and deleting contacts, and portal links, in the command's own transaction
+
+The author re-checked the reviewed associations of `workspaceHousekeeping.ts`: `contact.merge`, `contact.delete`, `portal.linkcreate` and
+`portal.linkrevoke` do the same work with the same role and workspace checks, now inside the command's transaction, so a try that is repeated
+starts clean. `reportschedule.send` keeps what it sent with the request, so a repeated try sends no second email. No role, scope or refusal
+changed. This is the author's re-check, not an independent security review.

@@ -17036,7 +17036,7 @@
     },
     {
       "id": "command:src/server/commands/workspaceHousekeeping.ts:account.merge#1",
-      "fingerprint": "0bd14fcdd8138357e773d8bfbc01965587ee028d919416f2f4780cd5bc35c2aa",
+      "fingerprint": "d2203d291f23baac748fb98df4d19ca074415e112478b417928a06d3cc74059d",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -17067,7 +17067,7 @@
     },
     {
       "id": "command:src/server/commands/workspaceHousekeeping.ts:account.mergepreview#1",
-      "fingerprint": "0bd14fcdd8138357e773d8bfbc01965587ee028d919416f2f4780cd5bc35c2aa",
+      "fingerprint": "d2203d291f23baac748fb98df4d19ca074415e112478b417928a06d3cc74059d",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -17098,7 +17098,7 @@
     },
     {
       "id": "command:src/server/commands/workspaceHousekeeping.ts:contact.delete#1",
-      "fingerprint": "0bd14fcdd8138357e773d8bfbc01965587ee028d919416f2f4780cd5bc35c2aa",
+      "fingerprint": "d2203d291f23baac748fb98df4d19ca074415e112478b417928a06d3cc74059d",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -17130,7 +17130,7 @@
     },
     {
       "id": "command:src/server/commands/workspaceHousekeeping.ts:contact.merge#1",
-      "fingerprint": "0bd14fcdd8138357e773d8bfbc01965587ee028d919416f2f4780cd5bc35c2aa",
+      "fingerprint": "d2203d291f23baac748fb98df4d19ca074415e112478b417928a06d3cc74059d",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -17161,7 +17161,7 @@
     },
     {
       "id": "command:src/server/commands/workspaceHousekeeping.ts:estimate.signlink#1",
-      "fingerprint": "0bd14fcdd8138357e773d8bfbc01965587ee028d919416f2f4780cd5bc35c2aa",
+      "fingerprint": "d2203d291f23baac748fb98df4d19ca074415e112478b417928a06d3cc74059d",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -17193,7 +17193,7 @@
     },
     {
       "id": "command:src/server/commands/workspaceHousekeeping.ts:journaltemplate.remove#1",
-      "fingerprint": "0bd14fcdd8138357e773d8bfbc01965587ee028d919416f2f4780cd5bc35c2aa",
+      "fingerprint": "d2203d291f23baac748fb98df4d19ca074415e112478b417928a06d3cc74059d",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -17225,7 +17225,7 @@
     },
     {
       "id": "command:src/server/commands/workspaceHousekeeping.ts:journaltemplate.save#1",
-      "fingerprint": "0bd14fcdd8138357e773d8bfbc01965587ee028d919416f2f4780cd5bc35c2aa",
+      "fingerprint": "d2203d291f23baac748fb98df4d19ca074415e112478b417928a06d3cc74059d",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -17258,7 +17258,7 @@
     },
     {
       "id": "command:src/server/commands/workspaceHousekeeping.ts:portal.linkcreate#1",
-      "fingerprint": "0bd14fcdd8138357e773d8bfbc01965587ee028d919416f2f4780cd5bc35c2aa",
+      "fingerprint": "d2203d291f23baac748fb98df4d19ca074415e112478b417928a06d3cc74059d",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -17290,7 +17290,7 @@
     },
     {
       "id": "command:src/server/commands/workspaceHousekeeping.ts:portal.linkrevoke#1",
-      "fingerprint": "0bd14fcdd8138357e773d8bfbc01965587ee028d919416f2f4780cd5bc35c2aa",
+      "fingerprint": "d2203d291f23baac748fb98df4d19ca074415e112478b417928a06d3cc74059d",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -17322,7 +17322,7 @@
     },
     {
       "id": "command:src/server/commands/workspaceHousekeeping.ts:reportschedule.preview#1",
-      "fingerprint": "0bd14fcdd8138357e773d8bfbc01965587ee028d919416f2f4780cd5bc35c2aa",
+      "fingerprint": "d2203d291f23baac748fb98df4d19ca074415e112478b417928a06d3cc74059d",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -17353,7 +17353,7 @@
     },
     {
       "id": "command:src/server/commands/workspaceHousekeeping.ts:reportschedule.send#1",
-      "fingerprint": "0bd14fcdd8138357e773d8bfbc01965587ee028d919416f2f4780cd5bc35c2aa",
+      "fingerprint": "d2203d291f23baac748fb98df4d19ca074415e112478b417928a06d3cc74059d",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -17384,7 +17384,7 @@
     },
     {
       "id": "command:src/server/commands/workspaceHousekeeping.ts:security.twoperson#1",
-      "fingerprint": "0bd14fcdd8138357e773d8bfbc01965587ee028d919416f2f4780cd5bc35c2aa",
+      "fingerprint": "d2203d291f23baac748fb98df4d19ca074415e112478b417928a06d3cc74059d",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -17414,7 +17414,7 @@
     },
     {
       "id": "command:src/server/commands/workspaceHousekeeping.ts:security.twostep#1",
-      "fingerprint": "0bd14fcdd8138357e773d8bfbc01965587ee028d919416f2f4780cd5bc35c2aa",
+      "fingerprint": "d2203d291f23baac748fb98df4d19ca074415e112478b417928a06d3cc74059d",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -17444,7 +17444,7 @@
     },
     {
       "id": "command:src/server/commands/workspaceHousekeeping.ts:workspace.branding#1",
-      "fingerprint": "0bd14fcdd8138357e773d8bfbc01965587ee028d919416f2f4780cd5bc35c2aa",
+      "fingerprint": "d2203d291f23baac748fb98df4d19ca074415e112478b417928a06d3cc74059d",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -17476,7 +17476,7 @@
     },
     {
       "id": "command:src/server/commands/workspaceHousekeeping.ts:workspace.brandingprofiles#1",
-      "fingerprint": "0bd14fcdd8138357e773d8bfbc01965587ee028d919416f2f4780cd5bc35c2aa",
+      "fingerprint": "d2203d291f23baac748fb98df4d19ca074415e112478b417928a06d3cc74059d",
       "policy": "command-workspace",
       "details": {
         "roles": [
