@@ -1,0 +1,114 @@
+import { useState } from 'react';
+import { toast } from 'sonner';
+import { Link2, Pencil, Plus, Trash2 } from 'lucide-react';
+import { useAuthStore } from '../../stores/useAuthStore';
+import { useOwnPages } from '../../hooks/useOwnPages';
+import { ownPageFromLink, ownPageLink, withoutOwnPage, withOwnPage, type OwnPage, type OwnPagePart, type OwnPageProblem } from '../../lib/ownPages';
+import { OwnPageEditor } from './ownPages/OwnPageEditor';
+import { OwnPagePartView } from './ownPages/OwnPagePartView';
+import { useOwnPageWords } from './ownPages/useOwnPageWords';
+
+const quiet = 'btn-tonal inline-flex min-h-11 items-center gap-1 px-3 text-sm';
+
+/** The same report can stand on a page twice, even with the same dates. */
+function withKeys(parts: readonly OwnPagePart[]) {
+  const seen = new Map<string, number>();
+  return parts.map(part => {
+    const text = JSON.stringify(part);
+    const nth = (seen.get(text) ?? 0) + 1;
+    seen.set(text, nth);
+    return { part, key: `${text}:${nth}` };
+  });
+}
+
+/**
+ * OR-11: a person's own pages. Each stands for some reports with their own dates, comparison and labels; a link shows
+ * the same page to somebody else in the books, who sees it with their own rights and may keep it.
+ */
+export default function OwnPagesView() {
+  const { pages, store, scope } = useOwnPages();
+  const workspaceId = useAuthStore(s => s.currentWorkspaceId);
+  if (!workspaceId) return null;
+  return <Pages key={scope} pages={pages} store={store} workspaceId={workspaceId} />;
+}
+
+function Pages({ pages, store, workspaceId }: { pages: OwnPage[]; store: (pages: readonly OwnPage[]) => boolean; workspaceId: string }) {
+  const { t } = useOwnPageWords();
+  const [offered, setOffered] = useState(() => ownPageFromLink(window.location.search));
+  const [chosen, setChosen] = useState('');
+  const [editing, setEditing] = useState<{ page: OwnPage; replaces?: string } | null>(null);
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  const others = useAuthStore(s => s.workspaces);
+  const openBooks = useAuthStore(s => s.setCurrentWorkspaceId);
+  // a link names its books: the same page over other books would show other figures under the same name
+  const elsewhere = offered && offered !== 'invalid' && offered.books !== workspaceId ? offered.books : '';
+  const linked = offered && offered !== 'invalid' && !elsewhere ? offered.page : null;
+  const theirs = others.find(w => w.id === elsewhere);
+  const page = linked ?? pages.find(p => p.name === chosen) ?? pages[0];
+
+  const why = (problem: OwnPageProblem) => ({
+    name: t('ownPages.needsName'), duplicate: t('ownPages.nameTaken'), empty: t('ownPages.cannotRead'), full: t('ownPages.tooMany'),
+  })[problem];
+  const leaveLink = () => {
+    setOffered(null);
+    window.history.replaceState(window.history.state, '', withoutOwnPage(window.location.href));
+  };
+  /** true when it is kept */
+  const keep = (next: OwnPage, replaces?: string): boolean => {
+    const result = withOwnPage(pages, next, replaces);
+    if ('problem' in result) { setError(why(result.problem)); return false; }
+    if (!store(result.pages)) { setError(t('ownPages.notStored')); return false; }
+    setError(''); setEditing(null); setChosen(next.name.trim()); leaveLink();
+    return true;
+  };
+  const remove = (gone: OwnPage) => {
+    const before = pages;
+    if (!store(pages.filter(p => p.name !== gone.name))) { setError(t('ownPages.notStored')); return; }
+    toast(t('ownPages.removed', { name: gone.name }), { action: { label: t('ownPages.undo'), onClick: () => { store(before); } } });
+  };
+  const copy = async (shown: OwnPage) => {
+    try { await navigator.clipboard.writeText(ownPageLink(shown, workspaceId, window.location.href)); setNotice(t('ownPages.linkCopied')); }
+    catch { setNotice(t('ownPages.linkNotCopied')); }
+  };
+  const start = () => { setError(''); setEditing({ page: { name: '', parts: [{ report: 'profit-and-loss', period: 'this-month', compare: 'lastYear', labels: '' }] } }); };
+
+  if (editing) return <OwnPageEditor page={editing.page} error={error} onSave={next => { keep(next, editing.replaces); }} onCancel={() => { setEditing(null); setError(''); }} />;
+  return (
+    <section aria-labelledby="own-pages-title" className="space-y-4">
+      <div data-print-hide className="flex flex-wrap items-center gap-2">
+        {!linked && pages.length > 1 && <label className="text-sm font-semibold">{t('ownPages.page')}{' '}
+          <select className="input-field min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2" value={page?.name ?? ''} onChange={e => { setChosen(e.target.value); setNotice(''); }}>
+            {pages.map(p => <option key={p.name} value={p.name}>{p.name}</option>)}
+          </select>
+        </label>}
+        <button type="button" onClick={start} className={quiet}><Plus aria-hidden="true" size={16} />{t('ownPages.newPage')}</button>
+        {page && !linked && <>
+          <button type="button" onClick={() => { setError(''); setEditing({ page, replaces: page.name }); }} className={quiet}><Pencil aria-hidden="true" size={16} />{t('ownPages.changePage')}</button>
+          <button type="button" onClick={() => { void copy(page); }} className={quiet}><Link2 aria-hidden="true" size={16} />{t('ownPages.copyLink')}</button>
+          <button type="button" onClick={() => remove(page)} className={quiet}><Trash2 aria-hidden="true" size={16} />{t('ownPages.removePage')}</button>
+        </>}
+      </div>
+      {offered === 'invalid' && <p role="alert" className="text-sm text-[var(--neg)]">{t('ownPages.cannotRead')}</p>}
+      {elsewhere && <div role="note" className="flex flex-wrap items-center gap-2 rounded-lg border border-[var(--line)] bg-[var(--panel)] p-3 text-sm">
+        <p className="flex-1">{theirs ? t('ownPages.otherBooks', { name: theirs.name }) : t('ownPages.noAccess')}</p>
+        {theirs && <button type="button" onClick={() => openBooks(elsewhere)} className="btn-tonal min-h-11 px-4 text-sm">{t('ownPages.openBooks')}</button>}
+        <button type="button" onClick={leaveLink} className={quiet}>{t('ownPages.notNow')}</button>
+      </div>}
+      {linked && <div role="note" className="flex flex-wrap items-center gap-2 rounded-lg border border-[var(--line)] bg-[var(--panel)] p-3 text-sm">
+        <p className="flex-1">{t('ownPages.cameWithLink')}</p>
+        <button type="button" onClick={() => { if (!keep(linked)) setEditing({ page: linked }); }} className="btn-primary min-h-11 px-4 text-sm">{t('ownPages.keepPage')}</button>
+        <button type="button" onClick={leaveLink} className={quiet}>{t('ownPages.notNow')}</button>
+      </div>}
+      {error && <p role="alert" className="text-sm text-[var(--neg)]">{error}</p>}
+      <p role="status" className="text-sm text-[var(--muted)]">{notice}</p>
+      {page ? <>
+        <h2 id="own-pages-title" className="text-xl font-bold"><bdi>{page.name}</bdi></h2>
+        {withKeys(page.parts).map(({ part, key }) => <OwnPagePartView key={key} part={part} workspaceId={workspaceId} />)}
+      </> : <div className="space-y-2">
+        <h2 id="own-pages-title" className="text-xl font-bold">{t('ownPages.title')}</h2>
+        <p className="max-w-prose text-sm text-[var(--muted)]">{t('ownPages.explain')}</p>
+      </div>}
+    </section>
+  );
+}
