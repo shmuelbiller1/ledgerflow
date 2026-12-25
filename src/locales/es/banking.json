@@ -21,5 +21,6 @@
   "transferModal.transfer": "transferencia",
   "transferModal.transferredFrom": "Transferidos {amount} de {name} a {name2}",
   "banking.failedSyncInstitution": "No se pudo sincronizar con la entidad.",
-  "cashMovementDialog.needsYouBeSigned": "Esto requiere que hayas iniciado sesión."
+  "cashMovementDialog.needsYouBeSigned": "Esto requiere que hayas iniciado sesión.",
+  "bankLinesWaiting.notMatchedYet": "Llegaron líneas del banco que aún no están conciliadas con sus libros."
 }

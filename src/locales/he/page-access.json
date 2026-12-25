@@ -1,0 +1,19 @@
+{
+  "pageAccess.title": "הדף הזה אינו זמין לתפקיד שלכם",
+  "pageAccess.refused": "אין לכם גישה אל {page}.",
+  "pageAccess.notAvailable": "הדף הזה אינו זמין.",
+  "pageAccess.editRefused": "התפקיד שלכם אינו מאפשר ליצור או לשנות רשומות.",
+  "pageAccess.page.systemCommandCenter": "ניהול",
+  "pageAccess.page.estimates": "הצעות מחיר",
+  "pageAccess.page.purchaseOrders": "הזמנות רכש",
+  "pageAccess.page.payroll": "שכר עובדים",
+  "pageAccess.page.assets": "רכוש קבוע",
+  "pageAccess.page.loans": "הלוואות",
+  "pageAccess.page.pettyCash": "קופה קטנה",
+  "pageAccess.page.intercompany": "בין-חברתי",
+  "pageAccess.page.forecaster": "תחזית תזרים",
+  "pageAccess.page.queryBuilder": "חיפוש מתקדם",
+  "pageAccess.page.inventory": "מלאי",
+  "pageAccess.page.projects": "פרויקטים",
+  "pageAccess.page.budgets": "תקציבים"
+}

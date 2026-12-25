@@ -23,6 +23,14 @@ asked for it. Only a bill above your approval limit (5,000 unless you changed it
 - [ ] Should a claim whose amount goes up after it was approved wait for a new approval? It can be a choice for each business.
   *Default: no, it stays as it is today.*
 
+## 25 Dec — May a customer see what an AI answer costs you? (#1810)
+
+A finished change shows the owner of each set of books two numbers next to each other: what the AI company charged LedgerFlow, and the
+credits the customer was charged, with the words that 20% is added. Today a customer sees credits and an estimated cost.
+
+- [ ] Should customers see your real AI cost and the 20%? *Default: no. Customers see their credits, and your cost is shown only on
+  LedgerFlow's own admin page. The change waits until this is answered or changed that way.*
+
 ## 25 Dec — Customers and suppliers in another currency: two choices (#1685)
 
 Both work today as the default says. If you answer yes, it becomes a choice for each business.

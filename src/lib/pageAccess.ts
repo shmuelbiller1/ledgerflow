@@ -1,12 +1,11 @@
-import { isTabVisible, SCREEN_TABS_REGISTRY } from '../config/registry';
-import { pageLabel } from '../config/pageLabels';
+import { SCREEN_ACCESS_IDS, OWNER_ONLY_SCREEN_IDS, DEVELOPER_ONLY_SCREEN_IDS, SCREEN_MODULE_TABS } from '../config/screenAccess';
 import { workspaceActor } from './guestActor';
 import { RECORD_TABS, NEW_RECORD_TABS, type NewRecordType, type RecordRef } from './recordLinks';
 import type { Modules } from './modules';
 import type { PinnedPage } from './pinnedPages';
 import type { WorkspaceRole } from '../hooks/useCurrentRole';
 import { useAuthStore } from '../stores/useAuthStore';
-import { layoutWords } from '../locales/areas/layout';
+import { pageAccessWords } from '../locales/areas/page-access';
 import type { Language } from '../locales/config';
 
 /**
@@ -34,7 +33,6 @@ type RegisteredTab = {
   id: string;
   requiresOwner?: boolean;
   developerOnly?: boolean;
-  isAdvanced?: boolean;
 };
 
 /** Whether the person's role may change records. Viewers can open pages and search, not create. */
@@ -61,7 +59,8 @@ export function currentPageAccessContext(developerMode: boolean): PageAccessCont
 }
 
 function registeredTab(tabId: string): RegisteredTab | undefined {
-  return (SCREEN_TABS_REGISTRY as readonly RegisteredTab[]).find(tab => tab.id === tabId);
+  if (!SCREEN_ACCESS_IDS.includes(tabId)) return undefined;
+  return { id: tabId, requiresOwner: OWNER_ONLY_SCREEN_IDS.has(tabId), developerOnly: DEVELOPER_ONLY_SCREEN_IDS.has(tabId) };
 }
 
 /** Check a page request against the shared rule. Unknown tabs never open. */
@@ -69,13 +68,10 @@ export function checkPageAccess(page: PinnedPage, context: PageAccessContext): P
   const tab = registeredTab(page.tab);
   if (!tab) return { allowed: false, reason: 'unknown-page', page };
 
-  const visible = isTabVisible(tab, {
-    isOwner: context.isAdmin,
-    isProMode: false,
-    developerMode: context.developerMode,
-    modules: context.modules,
-    showAll: true,
-  });
+  const moduleId = SCREEN_MODULE_TABS[page.tab];
+  const visible = (!tab.requiresOwner || context.isAdmin)
+    && (!tab.developerOnly || context.developerMode)
+    && (!moduleId || context.modules?.[moduleId] !== false);
   if (visible) return { allowed: true, page };
 
   const reason: PageAccessReason =
@@ -121,10 +117,18 @@ export function checkHashAccess(
   return { allowed: true, page: { tab } };
 }
 
+const PAGE_LABEL_SUFFIXES: Readonly<Record<string, string>> = {
+  'system-command-center': 'systemCommandCenter', 'purchase-orders': 'purchaseOrders', 'petty-cash': 'pettyCash',
+  'query-builder': 'queryBuilder', estimates: 'estimates', payroll: 'payroll', assets: 'assets', loans: 'loans',
+  intercompany: 'intercompany', forecaster: 'forecaster', inventory: 'inventory', projects: 'projects', budgets: 'budgets',
+};
+
 /** The clear refusal message shown for a blocked request, in the current language. */
 export function pageAccessMessage(result: PageAccessResult, language: Language): string {
-  if (result.reason === 'role-cannot-edit') return layoutWords.t('pageAccess.editRefused', undefined, language);
-  if (result.reason === 'unknown-page') return layoutWords.t('pageAccess.notAvailable', undefined, language);
-  const label = pageLabel(result.page, language) || result.page.tab;
-  return layoutWords.t('pageAccess.refused', { page: label }, language);
+  if (result.reason === 'role-cannot-edit') return pageAccessWords.t('pageAccess.editRefused', undefined, language);
+  if (result.reason === 'unknown-page') return pageAccessWords.t('pageAccess.notAvailable', undefined, language);
+  const suffix = PAGE_LABEL_SUFFIXES[result.page.tab];
+  const key = suffix ? `pageAccess.page.${suffix}` as Parameters<typeof pageAccessWords.t>[0] : null;
+  const label = key ? pageAccessWords.t(key, undefined, language) : result.page.tab;
+  return pageAccessWords.t('pageAccess.refused', { page: label }, language);
 }

@@ -14,6 +14,9 @@ import BookmarksGroup from '../components/layout/BookmarksGroup';
 import CommandPalette from '../components/layout/CommandPalette';
 import MainViewSwitcher from '../components/layout/MainViewSwitcher';
 import { pageLabel } from '../config/pageLabels';
+import { APP_TABS, SCREEN_TABS_REGISTRY } from '../config/registry';
+import { SCREEN_ACCESS_IDS, OWNER_ONLY_SCREEN_IDS, DEVELOPER_ONLY_SCREEN_IDS, SCREEN_MODULE_TABS } from '../config/screenAccess';
+import { moduleOfTab } from '../lib/modules';
 import { bookmarkStorageKey } from '../lib/bookmarks';
 import { useKeyboardShortcuts } from '../hooks/useKeyboardShortcuts';
 import { useAuthStore } from '../stores/useAuthStore';
@@ -65,6 +68,16 @@ afterEach(() => {
 });
 
 describe('Page access: five entry points use one rule', () => {
+  test('the light page-access index matches the screen registry and module map', () => {
+    assert.deepEqual([...SCREEN_ACCESS_IDS].sort(), SCREEN_TABS_REGISTRY.map(tab => tab.id).sort(), 'screen IDs');
+    for (const tab of SCREEN_TABS_REGISTRY) {
+      const flags = tab as { id: string; requiresOwner?: boolean; developerOnly?: boolean };
+      assert.equal(OWNER_ONLY_SCREEN_IDS.has(flags.id), Boolean(flags.requiresOwner), `${flags.id} owner flag`);
+      assert.equal(DEVELOPER_ONLY_SCREEN_IDS.has(flags.id), Boolean(flags.developerOnly), `${flags.id} developer flag`);
+    }
+    for (const tab of APP_TABS) assert.equal(SCREEN_MODULE_TABS[tab.id], moduleOfTab(tab.id), `${tab.id} module`);
+  });
+
   test('a pin to an owner-only page is refused and leaves the current page open', () => {
     workspaceWith('owner', undefined, false);
     const page = { tab: 'system-command-center' };

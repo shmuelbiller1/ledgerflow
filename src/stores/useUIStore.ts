@@ -214,7 +214,9 @@ export const useUIStore = create<UIState>((set, get) => ({
     if (!access.allowed) return showRefusal(access, state.language);
     // pushState avoids a delayed hashchange re-delivering a consumed creation request.
     if (typeof window !== 'undefined') window.history.pushState(null, '', `#${newRecordHash(type)}`);
-    set({ activeTab: NEW_RECORD_TABS[type] as AppTab, focusRecord: null, newRecord: type, isSidebarOpen: false });
+    set({ activeTab: NEW_RECORD_TABS[type] as AppTab, focusRecord: null, newRecord: type,
+      // on a phone the menu lies over the form; on a wide screen it stays as the person left it
+      ...(typeof window !== 'undefined' && window.innerWidth < 1024 ? { isSidebarOpen: false } : {}) });
     return true;
   },
   clearNewRecord: () => {

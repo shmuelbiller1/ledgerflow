@@ -11,6 +11,7 @@ import { useCurrentRole } from '../../hooks/useCurrentRole';
 import { checkNewRecordAccess, checkPageAccess, pageAccessMessage, type PageAccessResult } from '../../lib/pageAccess';
 import { TAX_CAPABILITY_TABLE } from '../../lib/tax/capability';
 import { layoutWords } from '../../locales/areas/layout';
+import { pageAccessWords } from '../../locales/areas/page-access';
 import { useArea } from '../../locales/useArea';
 import { createRetryableLazy } from '../../lib/lazyWithRetry';
 
@@ -22,6 +23,7 @@ interface MainViewSwitcherProps {
 
 const MainViewSwitcher = React.memo(({ activeTab }: MainViewSwitcherProps) => {
   const t = useArea(layoutWords);
+  const accessWords = useArea(pageAccessWords);
   const Component = VIEW_COMPONENTS[activeTab];
   // #99: each screen starts fresh when the user switches books, so no list, draft or timer from the
   // previous workspace survives into the next (the key change remounts the screen)
@@ -47,7 +49,7 @@ const MainViewSwitcher = React.memo(({ activeTab }: MainViewSwitcherProps) => {
       <div className="relative flex-1 flex flex-col w-full min-h-full">
         <div className="flex-1 flex items-center justify-center p-6">
           <div role="alert" className="max-w-md rounded-xl border border-[var(--line)] bg-[var(--surface)] p-5 text-center">
-            <h2 className="text-lg font-semibold text-[var(--text)]">{t('pageAccess.title')}</h2>
+            <h2 className="text-lg font-semibold text-[var(--text)]">{accessWords('pageAccess.title')}</h2>
             <p className="mt-2 text-sm text-[var(--muted)]">{pageAccessMessage(denial, language)}</p>
           </div>
         </div>

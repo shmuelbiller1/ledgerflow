@@ -42,6 +42,8 @@ import { type OrderPart, type OrderStage, hasItemLines, isOrder, orderPartInvoic
 import type { Estimate } from '../../types';
 import { saveEstimate, setEstimateStatus } from '../../lib/recordWrites';
 import { estimatesWords } from '../../locales/areas/estimates';
+import AddPartyInline from '../common/AddPartyInline';
+import { addCalendarDays } from '../../lib/documentDefaults';
 import { useArea } from '../../locales/useArea';
 import { fillNodes } from '../../locales/fillNodes';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
@@ -57,6 +59,8 @@ type PendingPartAttempt = {
   progress: ReturnType<typeof orderProgress>;
   preparedAttempt?: { invoice: Record<string, unknown>; postingDay: string };
 };
+
+const USUAL_DAYS_OPEN = 30;
 
 // Keep uncertain retries outside the view component: Sales unmounts this screen when another tab opens.
 const pendingPartAttempts = new Map<string, PendingPartAttempt>();
@@ -146,6 +150,8 @@ function EstimatesView() {
   // BF-08: a quote can have lines (items, quantities, prices) instead of one amount
   const [lines, setLines] = useState<EstimateLineDraft[]>([]);
   const [expiryDate, setExpiryDate] = useState('');
+  // an estimate that nobody gave a date stays open for a month: one that ends today could not be signed tomorrow
+  const shownExpiry = expiryDate || addCalendarDays(getLocalDateISO(), USUAL_DAYS_OPEN);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [previewEstimate, setPreviewEstimate] = useState<import("../../types").Estimate | null>(null);
   const estimateDirty = Boolean(customerId || description.trim() || amountDollars.trim() || expiryDate || lines.length > 0);
@@ -206,7 +212,7 @@ function EstimatesView() {
         customerId,
         customerName: customerObj?.name || 'Customer',
         date: getLocalDateISO(),
-        expiryDate: expiryDate || getLocalDateISO(),
+        expiryDate: shownExpiry,
         amountCents: lines.length > 0 ? lines.reduce((sum, l) => sum + l.amountCents, 0) : (typedCents ?? 0),
         ...(lines.length > 0 ? { lines: toEstimateLines(lines) } : {}),
         currency: workspaceCurrency,
@@ -402,6 +408,9 @@ function EstimatesView() {
                   {customers.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
                 </select>
               </Labelled>
+              <AddPartyInline collection="customers" label={t('estimatesView.newCustomerName')} placeholder={t('estimatesView.notListTypeName')}
+                added={name => t('estimatesView.customerAdded', { name })} several={name => t('estimatesView.severalCustomersCalled', { name })}
+                onPick={party => setCustomerId(party.id)} />
             </div>
             <div>
               {lines.length === 0 ? (
@@ -426,7 +435,8 @@ function EstimatesView() {
               <Labelled labelClassName="block text-xs font-semibold text-[var(--text)] mb-1" label={t('estimatesView.expirationDate')}>
                 <input
                   type="date"
-                  value={expiryDate}
+                  value={shownExpiry}
+                  required
                   onChange={e => setExpiryDate(e.target.value)}
                   className="input-field w-full px-3 py-2 text-xs bg-[var(--surface)] border border-[var(--line)] rounded-lg text-[var(--text)]"
                 />

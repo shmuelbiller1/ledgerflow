@@ -153,7 +153,7 @@
   "transactionEditModalView.forecastProjection": "תחזית",
   "transactionEditModalView.id": "מזהה: {id}...",
   "transactionEditModalView.idAtomicReversalCorrection": "מזהה: {id}... • היפוך ותיקון יחד",
-  "transactionEditModalView.ledgerLineDistributionCoordinates": "חלוקת שורות הרישום",
+  "transactionEditModalView.ledgerLineDistributionCoordinates": "שורות הרישום",
   "transactionEditModalView.line": "{name} לשורה {idx}",
   "transactionEditModalView.lineNotes": "הערות לשורה",
   "transactionEditModalView.lineNotesLine": "הערות לשורה {idx}",
@@ -167,7 +167,7 @@
   "transactionEditModalView.postReversalCorrection": "רישום היפוך ותיקון",
   "transactionEditModalView.processStatus": "סטטוס הטיפול",
   "transactionEditModalView.reasonCorrectionAuditNote": "הסיבה לתיקון / הערת ביקורת",
-  "transactionEditModalView.reconciledLock": "נעול לאחר התאמה",
+  "transactionEditModalView.reconciledLock": "הותאם לבנק",
   "transactionEditModalView.reconciliationChecklist": "רשימת בדיקה להתאמה",
   "transactionEditModalView.recording": "רושם...",
   "transactionEditModalView.recordSynchronizedChanges": "שמירת השינויים",
@@ -182,7 +182,7 @@
   "transactionEditModalView.sanctionedClosedPeriodCorrection": "תיקון מאושר בתקופה סגורה",
   "transactionEditModalView.selectAccount": "בחירת חשבון",
   "transactionEditModalView.sourceDocumentsReceipts": "מסמכי מקור וקבלות",
-  "transactionEditModalView.specifyPreciseSplitMappingsEnforce": "ציינו חלוקה מדויקת כדי שמאזן הבוחן יתאפס",
+  "transactionEditModalView.specifyPreciseSplitMappingsEnforce": "לאילו חשבונות הכסף נכנס ומאילו הוא יוצא. שני הצדדים חייבים להיות שווים.",
   "transactionEditModalView.suggested": "{name} ({code}) [{type}] · מוצע",
   "transactionEditModalView.syncFromMarket": "קבלת השער של התאריך הזה",
   "transactionEditModalView.addLabels": "הוספת תווית (חברה, פרויקט …)",
@@ -222,5 +222,8 @@
   "transactionRow.selectTransaction": "בחירת התנועה {description}",
   "transactionRow.splitTransaction": "פיצול התנועה",
   "transactionRow.unflagTransaction": "הסרת הסימון מהתנועה",
-  "transactionRow.entry": "הרישום הזה"
+  "transactionRow.entry": "הרישום הזה",
+  "transactionEditModalView.openInvoice": "פתיחת החשבונית",
+  "transactionEditModalView.openBill": "פתיחת חשבון הספק",
+  "transactionEditModalView.openPayment": "פתיחת התשלום"
 }
