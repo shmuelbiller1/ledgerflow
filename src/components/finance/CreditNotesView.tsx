@@ -27,7 +27,7 @@ import InlineEdit from '../ui/InlineEdit';
 import { useCurrentRole } from '../../hooks/useCurrentRole';
 import { nextDocumentNumber } from '../../services/documentNumbers';
 import { suggestionsFrom } from '../../lib/inlineEdit';
-import { creditDateEditable, duplicateNumber } from '../../lib/creditEdits';
+import { creditDateEditable, duplicateNumber, isVendorCreditAccount } from '../../lib/creditEdits';
 import { returnableLines, returnProblem } from '../../lib/salesReturns';
 import ReturnedGoodsFields from './ReturnedGoodsFields';
 import VendorReturnFields from './VendorReturnFields';
@@ -94,6 +94,11 @@ function CreditNotesView() {
   // BF-07: units sent back per line of the credited bill
   const [sentBack, setSentBack] = useState<Record<number, string>>({});
   const [amountStr, setAmountStr] = useState('');
+  // HARD-10: the cost account a supplier's credit lowers; empty: the credited bill's own
+  const [costAccountId, setCostAccountId] = useState('');
+  const accounts = useLedgerStore(s => s.accounts);
+  const costAccounts = useMemo(() => accounts.filter(isVendorCreditAccount).map(a => ({ value: a.id, label: a.code ? `${a.code} – ${a.name}` : a.name, archived: a.archived === true })), [accounts]);
+  const costAccountName = (id?: string) => costAccounts.find(a => a.value === id)?.label;
   const [reason, setReason] = useState('');
   const [dateStr, setDateStr] = useState(() => getLocalDateISO(new Date()));
   const [baseDateStr] = useState(dateStr);
@@ -197,6 +202,7 @@ function CreditNotesView() {
       ...(bill?.exchangeRate ? { exchangeRate: bill.exchangeRate } : {}),
       ...(bill ? creditTaxFrom(amountCents, bill) : {}),
       ...(returnedGoods.length ? { returnedGoods } : {}),
+      ...(costAccountId ? { accountId: costAccountId } : {}),
     };
 
     await addEntity('vendorCredits', newVendorCredit, t('creditNotesView.vendorCreditLoggedSuccessfully', { number: String(newVendorCredit.number) }));
@@ -211,6 +217,7 @@ function CreditNotesView() {
     setReturned({});
     setBillId('');
     setSentBack({});
+    setCostAccountId('');
     setAmountStr('');
     setReason('');
     setDateStr(baseDateStr);
@@ -222,6 +229,7 @@ function CreditNotesView() {
     vendorId ||
     invoiceId ||
     billId ||
+    costAccountId ||
     amountStr.trim() ||
     reason.trim() ||
     dateStr !== baseDateStr ||
@@ -407,6 +415,10 @@ columns={[
                           onSave={x => updateEntity('vendorCredits', vc.id, { date: String(x) }, t('creditNotesView.dateSaved'))} />) },
 { id: 'reason', header: reportText('r.reason', 'Reason'), accessorFn: ({ vc }) => vc.reason, cell: ({ row: { original: { vc, label: _label } } }) => (<InlineEdit value={vc.reason} label={t('creditNotesView.reasonVendorCredit', { number: String(vc.number) })} placeholder={t('creditNotesView.addReason')} canEdit={canEdit} suggestions={reasonSuggestions}
                           onSave={x => updateEntity('vendorCredits', vc.id, { reason: String(x) }, t('creditNotesView.reasonSaved'))} />) },
+{ id: 'cost-account', header: reportText('r.account', 'Account'), accessorFn: ({ vc }) => costAccountName(vc.accountId) ?? '', cell: ({ row: { original: { vc } } }) => (<InlineEdit kind="select" value={vc.accountId || ''} label={t('creditNotesView.accountVendorCredit', { number: String(vc.number) })} canEdit={canEdit && vc.status !== 'void'}
+                          options={[{ value: '', label: t(vc.billId ? 'creditNotesView.accountsOfBill' : 'creditNotesView.usualCostAccount') }, ...costAccounts.filter(a => !a.archived || a.value === vc.accountId)]}
+                          display={costAccountName(vc.accountId) ?? t(vc.billId ? 'creditNotesView.accountsOfBill' : 'creditNotesView.usualCostAccount')}
+                          onSave={x => updateEntity('vendorCredits', vc.id, { accountId: String(x) }, t('creditNotesView.accountSaved'))} />) },
 { id: 'amount', header: reportText('r.amount', 'Amount'), accessorFn: ({ vc }) => vc.amountCents, cell: ({ row: { original: { vc } } }) => (<div className="text-end tabular-nums">{<Money cents={vc.amountCents} currency={vc.currency} colored />}</div>) },
 { id: 'remaining-credit', header: reportText('r.col-remaining-credit', 'Remaining Credit'), accessorFn: ({ vc }) => vc.remainingCents, cell: ({ row: { original: { vc } } }) => (<div className="text-end tabular-nums">{<Money cents={vc.remainingCents} currency={vc.currency} colored />}</div>) },
 { id: 'status', header: reportText('r.status', 'Status'), accessorFn: ({ vc }) => vc.status, cell: ({ row: { original: { vc } } }) => (<span className="px-2 py-1 text-xs rounded-full bg-[var(--pos)]/10 text-[var(--pos)] dark:text-[var(--pos)] font-semibold">
@@ -516,6 +528,15 @@ columns={[
                       </div>
                     ) : null;
                   })()}
+                  {vendorId && (
+                    <Labelled labelClassName="block text-sm font-medium text-[var(--text)] mt-3 mb-1" label={t('creditNotesView.costAccountOptional')}>
+                      <select value={costAccountId} onChange={e => setCostAccountId(e.target.value)}
+                        className="input-field w-full p-2.5 bg-[var(--surface)] dark:bg-[var(--surface)] border border-[var(--line)] dark:border-[var(--line)] rounded-lg text-sm text-[var(--text)]">
+                        <option value="">{t(billId ? 'creditNotesView.accountsOfBill' : 'creditNotesView.usualCostAccount')}</option>
+                        {costAccounts.filter(a => !a.archived).map(a => <option key={a.value} value={a.value}>{a.label}</option>)}
+                      </select>
+                    </Labelled>
+                  )}
                 </div>
               )}
 

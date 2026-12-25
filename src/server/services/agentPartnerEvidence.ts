@@ -53,6 +53,8 @@ export interface AgentEvidenceRecord {
   retainUntil: string;
   proposal?: {
     proposalId: string; sandboxId: string; stepId: string; reviewUrl: string; createdAt: string;
+    /** the account the app asked for; absent on proposals from before 25 Dec 2026 */
+    accountId?: string;
   } | null;
   proposalClaim?: { id: string; at: string } | null;
 }

@@ -79,6 +79,22 @@ describe('Sending stock back on a vendor credit', () => {
     assert.equal(calls.some(c => c.url.endsWith('/transactions/bulk')), false, 'no entries from the browser');
   });
 
+  test('HARD-10: the cost account a person picks is saved with the credit; without one the bill decides', async () => {
+    for (const picked of ['', 'office']) {
+      open();
+      const choice = screen.getByLabelText('Cost account it lowers (optional)') as HTMLSelectElement;
+      assert.deepEqual([...choice.options].map(o => o.textContent), ['The bill\'s accounts', '6000 – Office expenses'], 'only accounts of cost');
+      fireEvent.change(choice, { target: { value: picked } });
+      fireEvent.change(screen.getByLabelText(/^Amount \(/), { target: { value: '5' } });
+      await act(async () => { fireEvent.submit(screen.getByLabelText(/^Amount \(/).closest('form')!); });
+      await waitFor(() => assert.ok(calls.some(c => c.url.endsWith('/commands/vendorcredit.create'))));
+      const { input } = calls.find(c => c.url.endsWith('/commands/vendorcredit.create'))!.body as { input: { vendorCredit: { accountId?: string } } };
+      assert.equal(input.vendorCredit.accountId, picked || undefined);
+      calls = [];
+      cleanup();
+    }
+  });
+
   test('more than the bill brought in is refused before saving', async () => {
     open();
     fireEvent.change(screen.getByLabelText('How many of Chairs go back'), { target: { value: '5' } });

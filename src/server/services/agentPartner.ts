@@ -261,10 +261,10 @@ function findOpenSandboxId(grant: { openSandboxId?: string | null }): string | n
 }
 
 /** Save where the draft is and answer with it: the same link and shape whether the step is new or was found again. */
-async function recordProposal(db: Firestore, context: AgentGrantContext, evidence: AgentEvidenceRecord, sandboxId: string, step: StoredStep, at: string): Promise<AgentEvidenceRecord> {
+async function recordProposal(db: Firestore, context: AgentGrantContext, evidence: AgentEvidenceRecord, sandboxId: string, step: StoredStep, at: string, askedAccountId: string): Promise<AgentEvidenceRecord> {
   const stepId = step.id;
   const reviewUrl = `/?sandboxId=${encodeURIComponent(sandboxId)}&workspaceId=${encodeURIComponent(context.workspaceId)}#sandbox-review`;
-  const saved: AgentEvidenceRecord = { ...evidence, status: 'proposed', proposal: { proposalId: stepId, sandboxId, stepId, reviewUrl, createdAt: at }, proposalClaim: null, updatedAt: at };
+  const saved: AgentEvidenceRecord = { ...evidence, status: 'proposed', proposal: { proposalId: stepId, sandboxId, stepId, reviewUrl, createdAt: at, accountId: askedAccountId }, proposalClaim: null, updatedAt: at };
   await db.collection(AGENT_EVIDENCE_COLLECTION).doc(evidence.id).set(saved);
   await tellPerson(db, context, sandboxId, step);
   return saved;
@@ -439,7 +439,12 @@ export async function proposePartnerBill(
   if ('existing' in claim) {
     // One proposal per evidence: a retry with a new key returns the same draft, never a second bill.
     // A notice that was lost the first time is sent now, while the step still waits.
-    const { sandboxId, stepId } = claim.existing.proposal!;
+    // Another account is not a retry: say so, instead of answering as if the draft were on it. A draft from before
+    // 25 December does not say which account was asked for.
+    const { sandboxId, stepId, accountId: askedFor, reviewUrl } = claim.existing.proposal!;
+    if (askedFor && askedFor !== input.accountId) {
+      throw new AgentGrantRefused('This document already has a proposal, on another account. A person can change the account in the review.', 409, 'EVIDENCE_ALREADY_PROPOSED', { proposalId: stepId, accountId: askedFor, reviewUrl });
+    }
     await tellPerson(db, context, sandboxId, (await stepsOf(db.pool, sandboxId)).find(step => step.id === stepId));
     return proposalAnswer(db, claim.existing);
   }
@@ -476,7 +481,7 @@ export async function proposePartnerBill(
     for (const candidateSandboxId of candidateIds) {
       const existingStep = (await stepsOf(db.pool, candidateSandboxId)).find(step => isBillStepForEvidence(step, evidence.id));
       if (!existingStep) continue;
-      const found = await recordProposal(db, context, evidence, candidateSandboxId, existingStep, at);
+      const found = await recordProposal(db, context, evidence, candidateSandboxId, existingStep, at, input.accountId);
       await db.collection(AGENT_GRANTS_COLLECTION).doc(context.grant.id).update({ openSandboxId: candidateSandboxId, updatedAt: at });
       return proposalAnswer(db, found);
     }
@@ -520,7 +525,7 @@ export async function proposePartnerBill(
     const review = await reviewSandbox(partnerReq, { workspaceId: context.workspaceId, sandboxId }, { kind: 'add', command: 'bill.create', input: billInput }, db);
     const step = review.steps.find(candidate => isBillStepForEvidence(candidate, evidence.id));
     if (!step) throw new Error('The bill proposal step was not drafted');
-    const saved = await recordProposal(db, context, evidence, sandboxId, step, at);
+    const saved = await recordProposal(db, context, evidence, sandboxId, step, at, input.accountId);
     return proposalAnswer(db, saved, true);
   } finally {
     await releaseEvidenceProposalClaim(db, input.evidenceId, claimId).catch(() => { /* the claim expires on its own */ });

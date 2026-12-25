@@ -364,6 +364,11 @@ describe('Section E: one external assistant', { skip: !hasDb && 'needs LF_TEST_D
     assert.equal((again.json as { created: boolean }).created, false);
     assert.equal((again.json as { stepId: string }).stepId, stepId, 'one proposal per evidence');
     assert.equal((again.json as { sandboxId: string }).sandboxId, sandboxId);
+    // BUG-37 (#1671): asking for another account is not a retry
+    const elsewhere = await api(base, 'POST', '/api/v1/agent/v1/proposals/bill', partnerToken, { evidenceId, accountId: `${ws}_other` }, { 'Idempotency-Key': 'proposal-key-0003' });
+    assert.equal(elsewhere.status, 409, elsewhere.text);
+    assert.match(elsewhere.text, /EVIDENCE_ALREADY_PROPOSED/);
+    assert.match(elsewhere.text, new RegExp(stepId));
 
     // The review link is a person screen: the owner's session opens the draft step; it is still pending and a draft.
     const review = await api(base, 'GET', `/api/v1/workspaces/${ws}/sandboxes/${sandboxId}`, ownerToken);
