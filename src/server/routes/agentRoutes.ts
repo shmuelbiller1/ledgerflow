@@ -80,6 +80,11 @@ function signInChallenge(req: express.Request): string | undefined {
   } catch { return undefined; }
 }
 
+/** The address a person gives an assistant: the one the sign-in page names, which the assistant compares letter by letter. */
+function assistantAddress(req: express.Request): string | undefined {
+  try { return oauthProtectedResourceMetadata(getTrustedAppUrl(req)).resource; } catch { return undefined; }
+}
+
 function sendAgentError(req: express.Request, res: express.Response, error: ReturnType<typeof normalizeAgentError>): void {
   const correlationId = correlationFor(req);
   const challenge = error.status === 401 ? signInChallenge(req) : undefined;
@@ -375,7 +380,7 @@ export function registerAgentRoutes(app: express.Express, _ctx?: ServerContext):
     res.setHeader('Cache-Control', 'private, no-store');
     try {
       const grants = await listAgentGrants(db, String(req.params.workspaceId));
-      res.json({ status: 'success', grants, contractVersion: PARTNER_CONTRACT_VERSION });
+      res.json({ status: 'success', grants, contractVersion: PARTNER_CONTRACT_VERSION, assistantAddress: assistantAddress(req) });
     } catch (error) {
       const normalized = normalizeAgentError(error);
       res.status(normalized.status).json({ status: 'error', code: normalized.code, message: normalized.message });

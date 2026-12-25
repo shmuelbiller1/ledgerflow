@@ -21947,7 +21947,7 @@
       "kind": "express-route",
       "source": "src/server/routes/agentRoutes.ts",
       "operation": "app.get '/api/v1/workspaces/:workspaceId/connected-apps'",
-      "fingerprint": "cc14063d942b9d010a62da23ffaee60d568599c84f0949260d6abfc7fc0934d6",
+      "fingerprint": "0f7ffe5df8a233ee918880354256dfd24d5b6f14bb49c530370e82fdff6536b3",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
