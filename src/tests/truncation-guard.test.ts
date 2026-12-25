@@ -18,9 +18,13 @@ describe('Truncation Guard Suite (AA-05)', () => {
       'collections load through the one subscriber, not hand-written listeners');
   });
 
-  test('static capped getDocs queries in useLedgerData also record truncation', () => {
-    const content = readFileSync(join(process.cwd(), 'src/hooks/useLedgerData.ts'), 'utf-8');
+  test('static capped getDocs queries of useLedgerData also record truncation', () => {
+    const hook = readFileSync(join(process.cwd(), 'src/hooks/useLedgerData.ts'), 'utf-8');
+    // the saved templates are read again after each save, so their one read lives in a file of its own
+    const templates = readFileSync(join(process.cwd(), 'src/lib/customTemplates.ts'), 'utf-8');
+    assert.ok(hook.includes('loadCustomTemplates(userUid, stillHere)') && !hook.includes("'customTemplates'"), 'the hook reads templates only through loadCustomTemplates');
     for (const coll of ['customTemplates', 'partners', 'rulePatterns', 'dimensionNodes']) {
+      const content = coll === 'customTemplates' ? templates : hook;
       assert.ok(content.includes(`setCollectionTruncated('${coll}'`),
         `Static query for ${coll} must record truncation via setCollectionTruncated`);
     }

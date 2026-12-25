@@ -5,6 +5,7 @@ import type { LabelCatalog } from './labelExpression';
 import { createLabelSearch, readLabelAsks, type LabelAsk, type LabelSearch } from './labelSearch';
 import { splitTypedAmount } from './textShape';
 import { currencyDigits } from './currencyMinorUnits';
+import { ownFieldText } from './customFields';
 
 /** The Query screen's filter (the fields of a saved view it uses); browser and server share it. */
 export interface EntryQuery {
@@ -43,7 +44,7 @@ function matches(tx: Transaction, q: EntryQuery, homeCurrency: string | undefine
     // Hebrew marks and direction controls aside, as everywhere else text is searched (CodeRabbit on #516)
     const term = normalizeSearchText(rest);
     const has = (text: string | undefined) => normalizeSearchText(text).includes(term);
-    const hit = has(tx.description) || has(tx.payee) || (tx.lines || []).some(l => has(l.accountName) || has(l.description)) || Boolean(search?.finds(tx, rest));
+    const hit = has(tx.description) || has(tx.payee) || has(ownFieldText(tx)) || (tx.lines || []).some(l => has(l.accountName) || has(l.description)) || Boolean(search?.finds(tx, rest));
     if (!hit) return false;
   }
   return true;

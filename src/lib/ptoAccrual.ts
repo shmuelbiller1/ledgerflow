@@ -6,10 +6,10 @@
  * (salary ÷ 2,080 working hours): what the business owes if they took it all. Contractors earn none.
  * Pure: the Payroll screen shows it and saves the allowance and the time taken on the employee.
  */
+import { periodsPerYear } from './payFrequency';
 import type { Employee } from '../types';
 import { peopleWords } from '../locales/areas/people-words';
 
-export const PERIODS_PER_YEAR: Record<Employee['payFrequency'], number> = { Weekly: 52, 'Bi-Weekly': 26, Monthly: 12 };
 export const WORK_HOURS_PER_YEAR = 2080;
 export const MAX_HOURS_PER_YEAR = 400;
 
@@ -40,7 +40,7 @@ function isValidYMD(d: string): boolean {
 
 export function ptoBalance(employee: Employee, runs: RunLike[], asOf = '9999-12-31'): PtoBalance {
   if (employee.workerType === 'contractor') return { earnedHours: 0, takenHours: 0, balanceHours: 0, valueCents: 0, runs: 0 };
-  const perRun = (employee.ptoHoursPerYear || 0) / (PERIODS_PER_YEAR[employee.payFrequency] || 12);
+  const perRun = (employee.ptoHoursPerYear || 0) / periodsPerYear(employee.payFrequency);
   const paid = runs.filter(r => r.status === 'processed' && r.date <= asOf && (r.employees || []).some(e => e.employeeId === employee.id)).length;
   const earnedHours = hours(perRun * paid);
   const takenHours = hours((employee.ptoTaken || []).filter(t => t.date <= asOf).reduce((s, t) => s + t.hours, 0));

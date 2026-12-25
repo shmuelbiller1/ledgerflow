@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { AlertTriangle, CheckCircle2 } from 'lucide-react';
 import { addToDateISO, cn, formatCurrency, formatDate, getLocalDateISO } from '../../lib/utils';
 import { getFiscalYearBounds } from '../../lib/fiscalCalendar';
-import { moneyToSpend } from '../../lib/moneyToSpend';
+import { moneyToSpend, owedOn } from '../../lib/moneyToSpend';
 import { periodBeforeOpening } from '../../lib/serverBalances';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
@@ -105,7 +105,7 @@ export function TaxReserveWidget() {
               {sum.due.slice(0, SHOWN_BILLS).map(({ bill, cents }) => (
                 <li key={bill.id} className="flex items-center justify-between gap-3">
                   <bdi className="min-w-0 flex-1 truncate">{[bill.vendorName, bill.number].filter(Boolean).join(' · ')}</bdi>
-                  <span className="shrink-0">{formatDate(bill.dueDate)}</span>
+                  <span className="shrink-0">{formatDate(owedOn(bill))}</span>
                   <span dir="ltr" className="shrink-0 tabular-nums">{money(cents)}</span>
                 </li>
               ))}

@@ -10,3 +10,6 @@ export function dice(seed: number) {
   const upTo = (most: number) => 1 + Math.floor(next() * most);
   return { next, upTo, pick: <T,>(list: readonly T[]): T => list[Math.floor(next() * list.length)] };
 }
+
+/** The plays asked for with LF_PLAY_SEED (7, or 7,8,9), else `usual`. */
+export const playsOf = (usual: number[]) => (process.env.LF_PLAY_SEED ? process.env.LF_PLAY_SEED.split(',').map(Number) : usual);

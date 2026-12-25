@@ -395,6 +395,7 @@
   "contactBalanceSummaryView.vendor": "Vendor",
   "cycleCountReportView.person": "a person",
   "dataQualityReportView.address": "Address",
+  "depreciationLedgerReportView.leftWithThePartsSold": "Left with the parts sold",
   "depreciationLedgerReportView.partlySoldCostWhatLeft": "partly sold: the cost is what is left",
   "documentNumberGapsReportView.creditNote": "Credit note",
   "documentNumberGapsReportView.estimate": "Estimate",

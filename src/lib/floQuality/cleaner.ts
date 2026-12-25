@@ -18,6 +18,8 @@
  * store" never makes it non-personal, and it keeps its own 30-day retention.
  */
 
+import { UNICODE_EMAIL, replaceEmails } from '../replaceEmails';
+
 export const CLEANER_VERSION = 'flo-cleaner-1';
 
 /** Book records used first, because a known customer name is more reliable than any pattern. */
@@ -202,9 +204,6 @@ const AMOUNT = new RegExp(
   'gu',
 );
 const DATE = /(?<![\p{L}\p{N}])(?:\d{4}-\d{2}-\d{2}|\d{1,2}[./]\d{1,2}[./]\d{2,4})(?![\p{L}\p{N}])/gu;
-// The domain is written as labels that cannot contain the dot the next label starts with, so the
-// expression cannot backtrack across a failed match (Sonar: super-linear regex).
-const EMAIL = /[\p{L}\p{N}._%+-]+@(?:[\p{L}\p{N}-]+\.)+[\p{L}]{2,}/gu;
 const IBAN = /\b[A-Z]{2}\d{2}[A-Z0-9]{11,30}\b/g;
 // A plain bank or routing number is only digits, so it is told apart by the words before it. The Hebrew words
 // for account, number and bank are character codes: they are matched, not shown. Six digits or more: a
@@ -296,7 +295,7 @@ export function cleanTrace(input: CleanerInput): CleanedTrace {
   }
 
   // 3. Contact and identity patterns.
-  out = out.replace(EMAIL, match => book.take('EMAIL', match));
+  out = replaceEmails(out, UNICODE_EMAIL, match => book.take('EMAIL', match));
   out = out.replace(IBAN, match => book.take('IBAN', match));
   out = out.replace(US_SSN, match => book.take('GOV_ID', match));
   out = out.replace(BANK_ACCOUNT, (match, number: string) =>

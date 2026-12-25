@@ -49,13 +49,13 @@ test('unpriced successful turns preserve the known credit subtotal and the exist
   await recordAssistantTurn(db, wsId, 'owner', unknown, second.id, 0.2);
   const secondRow = (await db.collection('billingLedgerTraces').doc(second.id).get()).data()!;
   assert.equal(secondRow.aiCredits, 0);
-  assert.equal(secondRow.creditHold, 15, 'unknown cost retains the original temporary reservation');
+  assert.equal(secondRow.creditHold, 15, 'unknown cost keeps the original reservation');
   assert.equal((await assistantUsage(db, wsId))!.credits!.used, 81);
   await db.pool.query(`update public."billingLedgerTraces" set data = jsonb_set(data, '{timestamp}', to_jsonb($2::text)) where id = $1`,
     [second.id, new Date(Date.now() - 11 * 60_000).toISOString()]);
-  const expired = await assistantUsage(db, wsId);
-  assert.equal(expired!.credits!.used, 66, 'the pre-existing ten-minute hold expires, not the known charge');
-  assert.equal(expired!.unpricedTurns, 2, 'partial settlement remains visible after the temporary hold lapses');
+  const later = await assistantUsage(db, wsId);
+  assert.equal(later!.credits!.used, 81, 'credits are the only monthly limit, so a reply of unknown cost keeps its hold and is never free');
+  assert.equal(later!.unpricedTurns, 2, 'and it stays visible as unpriced');
 
   const withoutMarkup = await reserveAssistantModelTurn(db, wsId, 'owner', ws);
   assert.ok('id' in withoutMarkup);
@@ -67,5 +67,5 @@ test('unpriced successful turns preserve the known credit subtotal and the exist
   assert.equal(unmarkedRow.aiCredits, undefined, 'no markup means no invented charge');
   assert.equal(unmarkedRow.creditHold, undefined, 'the ordinary reservation is released');
   assert.equal(unmarkedRow.calls.length, 1, 'the call trace is retained');
-  assert.equal((await assistantUsage(db, wsId))!.credits!.used, 66, 'an unmarked partial turn adds no credits');
+  assert.equal((await assistantUsage(db, wsId))!.credits!.used, 81, 'an unmarked partial turn adds no credits');
 });

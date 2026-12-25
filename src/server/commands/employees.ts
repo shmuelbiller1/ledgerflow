@@ -1,3 +1,4 @@
+import { filingStatusOf, PAY_FREQUENCIES, payFrequencyOf } from '../../lib/payFrequency';
 import { trimmedText, optionalBool, nonnegativeSafeInteger, optionalTrimmedLabel120, trimmedLabel120, z } from '../../lib/validation';
 
 import { bankProblem } from '../../lib/nacha';
@@ -28,6 +29,10 @@ const cents = nonnegativeSafeInteger;
 const text = (max: number) => trimmedText.max(max);
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'A date is YYYY-MM-DD');
 
+/** The roster's own words, which its screen sends, and the plain ones: whichever comes in, the roster's word is saved. */
+const payFrequency = z.enum([...PAY_FREQUENCIES, 'weekly', 'biweekly', 'semimonthly', 'monthly']).transform(word => payFrequencyOf(word)!);
+const filingStatus = text(40).refine(word => filingStatusOf(word), 'The filing status is Single, Married or Head of Household').transform(word => filingStatusOf(word)!);
+
 /** A deduction as the payroll engine reads it: a kind, and either an amount or a percentage of gross. */
 const deductionSchema = z.object({
   id: trimmedLabel120,
@@ -47,8 +52,8 @@ export const employeeCreateInput = z.object({
   email: trimmedText.email().max(200).optional(),
   role: text(120).optional(),
   salaryCents: cents,
-  payFrequency: z.enum(['weekly', 'biweekly', 'semimonthly', 'monthly']),
-  filingStatus: text(40),
+  payFrequency,
+  filingStatus,
   workerType: z.enum(['employee', 'contractor']),
   state: text(40).optional(),
   /** PY-01: the city whose income tax applies (residency or work location); empty for none */
@@ -64,8 +69,8 @@ export const employeeUpdateInput = z.object({
   email: trimmedText.email().max(200).optional(),
   role: text(120).optional(),
   salaryCents: cents.optional(),
-  payFrequency: z.enum(['weekly', 'biweekly', 'semimonthly', 'monthly']).optional(),
-  filingStatus: text(40).optional(),
+  payFrequency: payFrequency.optional(),
+  filingStatus: filingStatus.optional(),
   workerType: z.enum(['employee', 'contractor']).optional(),
   state: text(40).optional(),
   /** PY-01: the city whose income tax applies (residency or work location); empty for none */
@@ -75,6 +80,8 @@ export const employeeUpdateInput = z.object({
   hourlyRateCents: cents.optional(),
   /** the time-tracking identity this person's hours come from; one person's time pays one employee */
   timeUid: text(120).optional(),
+  /** the labels (branch, project…) their pay is posted under; {} for none */
+  dimensions: z.record(z.string().max(200), z.string().max(200)).optional(),
   deductions: z.array(deductionSchema).max(40).optional(),
   bankRouting: text(20).optional(),
   bankAccount: text(40).optional(),
@@ -149,7 +156,7 @@ export const employeeCreateCommand: CommandDefinition<typeof employeeCreateInput
     sentence: 'Add one person to the payroll roster with their salary and filing details; do not use it to pay them, which a pay run does.',
     example: { id: 'emp_1', name: 'Dana Ruiz', salaryCents: 7200000, payFrequency: 'monthly', filingStatus: 'Single', workerType: 'employee' },
     refusals: [
-      { code: 'INVALID_INPUT', when: 'The salary is not whole cents, the pay frequency is not one this payroll supports, or the email is not an address.', next: 'Send the salary in cents and one of weekly/biweekly/semimonthly/monthly.' },
+      { code: 'INVALID_INPUT', when: 'The salary is not whole cents, the pay frequency or the filing status is not one this payroll supports, or the email is not an address.', next: 'Send the salary in cents and one of weekly/biweekly/semimonthly/monthly, and Single, Married or Head of Household.' },
       { code: 'CONFLICT', when: 'The roster id is already used in another workspace.', next: 'Let the screen mint a fresh id for this workspace.' },
       { code: 'ROLE_REQUIRED', when: 'The caller is a viewer.', next: 'Ask an owner, accountant or bookkeeper to add the person.' },
     ],

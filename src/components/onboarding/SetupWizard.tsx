@@ -20,14 +20,13 @@ import type { DimensionDefinition } from '../../types';
 import { BusinessKindsField, ChartTemplatesField, LabelChoicesField } from './SetupChoices';
 import SetupWithFlo from './SetupWithFlo';
 import { labelChoices, namesOf, type ChosenLabel } from './setupLabels';
-import { openBooksCurrency } from '../../lib/currencyMinorUnits';
+import { WORLD_CURRENCIES, openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 /**
  * The kinds of business (as many as fit) suggest starter accounts and labels; the person ticks what they want, and any
  * label goes with any business. Opening figures live on Overview.
  */
 const STEP_KEYS = ['setup.step.business', 'setup.step.chart', 'setup.step.done'] as const;
-const CURRENCIES = ['USD', 'EUR', 'GBP', 'ILS', 'CAD', 'AUD', 'CHF', 'JPY', 'INR'];
 
 function supportedTimeZones(): string[] {
   try {
@@ -221,7 +220,7 @@ export default function SetupWizard({ onStarted, onDone }: Props) {
               <div className="space-y-1">
                 <label htmlFor="setup-currency" className="micro-label">{t('setup.field.currency')}</label>
                 <select id="setup-currency" className={['input-field', field].filter(Boolean).join(' ')} value={currency} onChange={e => setCurrency(e.target.value)}>
-                  {[...new Set([currency, ...CURRENCIES])].map(c => <option key={c} value={c}>{c}</option>)}
+                  {[...new Set<string>([currency, ...WORLD_CURRENCIES])].map(c => <option key={c} value={c}>{c}</option>)}
                 </select>
               </div>
               <div className="space-y-1">

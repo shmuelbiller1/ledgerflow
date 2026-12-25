@@ -20,6 +20,9 @@ export interface MoneyToSpendInput {
   until: string;
 }
 
+/** The day a bill is owed: its due date, else its own date, as in the aging report (SF-10). */
+export const owedOn = (bill: Pick<Bill, 'dueDate' | 'date'>): string => (bill.dueDate || bill.date || '').slice(0, 10);
+
 /**
  * What can be spent today: the cash in the books, less the tax on this fiscal year's profit so far, the open bills
  * due by a chosen day and an amount to leave in the bank. Every part is read from the books or typed by the person;
@@ -35,13 +38,13 @@ export function moneyToSpend(input: MoneyToSpendInput) {
   const due: Array<{ bill: Bill; cents: number }> = [];
   const withoutRate: Bill[] = [];
   for (const bill of bills) {
-    if (!bill.dueDate || bill.dueDate.slice(0, 10) > until) continue;
+    if (owedOn(bill) > until) continue;
     const cents = outstandingBaseCents(bill, 'vendor', currency);
     if (cents <= 0) continue;
     if ((bill.currency || currency) !== currency && !(Number(bill.exchangeRate) > 0)) withoutRate.push(bill);
     else due.push({ bill, cents });
   }
-  due.sort((a, b) => (a.bill.dueDate || '').localeCompare(b.bill.dueDate || ''));
+  due.sort((a, b) => owedOn(a.bill).localeCompare(owedOn(b.bill)));
   const billsCents = due.reduce((sum, d) => sum + d.cents, 0);
   const days = Math.max(1, Math.round((Date.parse(until) - Date.parse(today)) / 86_400_000));
   const spendableCents = cashCents - taxCents - billsCents - keepCents;

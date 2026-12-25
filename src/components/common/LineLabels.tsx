@@ -26,7 +26,8 @@ export function LineLabels({ value, onChange, onPatch, accountId, date, lineNumb
   accountId?: string;
   /** the document's date: a required-label rule applies from its own date on */
   date?: string;
-  lineNumber: number;
+  /** the document line it belongs to, said to a screen reader; left out where there is only one thing to label */
+  lineNumber?: number;
 }) {
   const t = useArea(commonWords);
   const id = useId();
@@ -69,7 +70,7 @@ export function LineLabels({ value, onChange, onPatch, accountId, date, lineNumb
     <div className="space-y-1 text-xs">
       <button type="button" aria-expanded={shown} aria-controls={`${id}-labels`} onClick={() => setOpen(!open)}
         className="font-semibold text-[var(--muted)] hover:text-[var(--text)] hover:underline">
-        {t('lineLabels.labels')}<span className="sr-only"> {t('lineLabels.line', { lineNumber })}</span>
+        {t('lineLabels.labels')}{lineNumber !== undefined && <span className="sr-only"> {t('lineLabels.line', { lineNumber })}</span>}
         {set.length > 0 && <span className="font-normal">: {set.map(([k, v]) => `${axisName(k)} ${resolveDimensionLabel(nodes, k, v)}`).join(' · ')}</span>}
       </button>
       {warnings.length > 0 && <p role="status" className="text-[var(--warn)] dark:text-[var(--warn)]">{warnings.join('; ')}</p>}
@@ -83,7 +84,7 @@ export function LineLabels({ value, onChange, onPatch, accountId, date, lineNumb
               const currentValue = labels[axisKey] || '';
               return (
                 <div key={axis.id}>
-                  <label htmlFor={`${listId}-input`} className="block text-[var(--muted)]">{displayDimensionName(axis)}<span className="sr-only"> {t('lineLabels.line', { lineNumber })}</span></label>
+                  <label htmlFor={`${listId}-input`} className="block text-[var(--muted)]">{displayDimensionName(axis)}{lineNumber !== undefined && <span className="sr-only"> {t('lineLabels.line', { lineNumber })}</span>}</label>
                   <input id={`${listId}-input`} list={listId} value={currentValue} onChange={e => change(axis.id, e.target.value)}
                     className="input-field mt-0.5 w-full px-2 py-1 bg-[var(--surface)] border border-[var(--line)] rounded-lg text-[var(--text)]" />
                   <datalist id={listId}>{known.map(n => <option key={n.id} value={n.id}>{n.description}</option>)}</datalist>

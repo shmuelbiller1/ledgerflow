@@ -27,7 +27,7 @@ know whether a business has one. The use-tax report now has a tick box, "Stock i
 
 **What it is.** In the first-run setup a person tells how the business works and can add files. Flo proposes the labels, the accounts, what goes where and rules for bank lines. They answer its questions and accept. Each person gets 250 AI points (25 cents) for this once, apart from the monthly points. Test results: `docs/eval/setup-2026-12-24.md`.
 
-**To turn it on** (it stays hidden until then), in Vercel → Settings → Environment Variables, then redeploy:
+**Turned on for the live site on 24 Dec** (your list; AI #1 filled it in and redeployed, you added the receipt key). Also set: the backup model is Luna instead of Terra, and DeepSeek at Arena reads the receipts with a key of its own. Use only made-up receipts until the privacy text names Arena. The two settings that turn the setup on:
 
 | Name | Value |
 |---|---|
@@ -81,6 +81,8 @@ You said on 23 Dec: AI #1 checks each merged database update and runs it without
   A closed month of one company now holds under every name the company has. No entry changed.
 - [x] `supabase/migrations/20261224080000_deleted_items.sql` (from #1658) applied to the live database on 24 Dec.
   A new table that keeps the card of a removed stock item, so it can come back. Only the server can read it. No data changed.
+- [x] `supabase/migrations/20261224100000_asset_and_employee_labels.sql` (from #1632) applied to the live database on 24 Dec. All 133 updates on
+  `main` are now live. It lets the database know the labels of an asset and of a person on payroll, and keeps browsers from changing them. No data changed.
 - [x] `supabase/migrations/20261223120000_workspace_business_types.sql` (from #1589) applied to the live database on 23 Dec.
   session with the database connection. It lets the database know the new "kinds of business" field and keeps browsers from
   changing it. It changes no data and can run twice. Until then setup works, because it saves through the server; only a
@@ -197,6 +199,10 @@ Still yours: who pays Stripe's card fee on invoices (CR-D1; online card payments
 ## 22 Dec — Background bill preparation (#1470 D14): does it use the AI allowance?
 
 Flo will be able to prepare draft bills from files while you are away. The first version reads the files without calling an AI model. Should that still count against the monthly AI allowance? **Default: no, it counts only when a model is called.** Built that way in #1504.
+
+**Also answered by the owner (24 Dec):** everything goes by money. AI credits are the only monthly AI limit; plans no longer also count how many times AI is used. A use costs what the AI company says it billed us; when it names no amount, the tokens (in, out and cached) times its price list. The 20% markup stays and covers failed calls. Default used by AI #1: in the rare case that a good answer comes back with no amount and no token count, it keeps the up to 15 credits (about 1.5 cents) held for it, so AI use is never free; before, that hold ended after ten minutes.
+
+- [ ] **Your choice (24 Dec): a limit on failed AI questions?** A failed question is free for the customer, but the AI company may still bill you for it. Plans used to count every use, so that also stopped someone whose questions failed again and again; now only the per-minute limits do. Suggested: at most 50 failed questions a day for one business. Default until you answer: no daily limit.
 
 **Answered by the owner (24 Dec):** the AI allowance charges only real AI cost. The price comes from the API cost, plus your markup. Failed calls are free to the customer, and a successful call in the same turn is charged its own cost; the markup covers them. Failed turns cost nothing; the 20% markup covers them. A failed call inside a turn that answers is free; the successful calls in that turn are charged at their own cost. A background bill preparation that makes no model call counts nothing. Built in the D11/D15 change: failed calls cost no credits and our provider cost stays in the trace, a no-model run uses no allowance, a model-budget run expires with a clear message when the allowance is used up, and the allowance recovers after the monthly reset.
 

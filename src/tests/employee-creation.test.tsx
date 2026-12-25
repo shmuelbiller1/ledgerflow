@@ -6,6 +6,7 @@ import React from 'react';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { PayrollView } from '../components/hr/PayrollView';
 import { setComponentWorkspace, markComponentCollectionsLoaded } from './helpers/componentFixtures';
+import { employeeCreateInput } from '../server/commands/employees';
 import { useAuthStore } from '../stores/useAuthStore';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import { getSupabase } from '../lib/db/client';
@@ -19,7 +20,7 @@ test('new employees are durably saved; a refused creation retains its draft for 
  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Save Employee' })); });
  assert.match(screen.getByRole('alert').textContent || '', /Server refused/); assert.equal((screen.getByLabelText('Full Name') as HTMLInputElement).value, 'שרה Employee'); assert.equal(useLedgerStore.getState().employees.length, 0);
  refuse = false; await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Save Employee' })); });
- assert.equal(writes.length, 2); const first = writes[0] as { input?: { id?: string } }; const second = writes[1] as { input?: { id?: string } }; assert.equal(first.input?.id, second.input?.id, 'a retry reuses its creation identity'); const data = second.input as Record<string, unknown>; assert.equal(data.name, 'שרה Employee'); assert.equal(data.salaryCents, 8000000); assert.equal((second as { workspaceId?: string }).workspaceId, 'component-workspace', 'the workspace rides with the command, not on the employee row the server owns');
+ assert.equal(writes.length, 2); const first = writes[0] as { input?: { id?: string } }; const second = writes[1] as { input?: { id?: string } }; assert.equal(first.input?.id, second.input?.id, 'a retry reuses its creation identity'); const data = second.input as Record<string, unknown>; assert.equal(data.name, 'שרה Employee'); assert.equal(data.salaryCents, 8000000); const accepted = employeeCreateInput.safeParse(data); assert.ok(accepted.success, `the server takes what the screen sends: ${accepted.error?.message}`); assert.equal(accepted.data.payFrequency, 'Monthly'); assert.equal((second as { workspaceId?: string }).workspaceId, 'component-workspace', 'the workspace rides with the command, not on the employee row the server owns');
  assert.equal(useLedgerStore.getState().employees.length, 1); assert.equal(useLedgerStore.getState().transactions.length, 0); assert.equal(screen.queryByRole('dialog', { name: 'Add Employee to Roster' }), null);
 });
 test('pending employee creation refuses repeats and cannot populate a different workspace', async () => {

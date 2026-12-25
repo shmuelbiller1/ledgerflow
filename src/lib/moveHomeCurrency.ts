@@ -126,7 +126,7 @@ export function planCurrencyMove(books: MoveBooks, choice: MoveChoice): MovePlan
   const documents: MoveDocument[] = [];
   let receivables = 0;
   let payables = 0;
-  let foreignDocuments = 0;
+  const foreign = { customer: 0, vendor: 0 };
   const document = (doc: Invoice | Bill, side: 'customer' | 'vendor') => {
     if (!(side === 'customer' ? isOpenInvoice(doc) : isOpenBill(doc))) return;
     const openCents = calculateAmountDue(doc);
@@ -135,7 +135,7 @@ export function planCurrencyMove(books: MoveBooks, choice: MoveChoice): MovePlan
     const exchangeRate = rateOf(currency);
     const booked = outstandingBaseCents(doc, side, from);
     if (side === 'customer') receivables += booked; else payables += booked;
-    if (currency !== from) foreignDocuments++;
+    if (currency !== from) foreign[side]++;
     documents.push({ id: doc.id, side, currency, exchangeRate, openCents, baseCents: Number.isNaN(exchangeRate) ? 0 : convertMinorUnits(openCents, exchangeRate, currency, to) });
   };
   for (const invoice of books.invoices) document(invoice, 'customer');
@@ -175,13 +175,13 @@ export function planCurrencyMove(books: MoveBooks, choice: MoveChoice): MovePlan
     });
   }
 
-  // each foreign document may be a unit off from its own rounding; anything more is a payment or credit that is not on a document
+  // each foreign document may be a unit off from its own rounding, on its own side only; anything more is a payment or credit that is not on a document
   const receivablesGapCents = ledgerReceivables - receivables;
   const payablesGapCents = ledgerPayables - payables;
   // with entries left out as too late, the two sides cannot agree anyway: only the real reason is said
   if (!blockers.has('laterEntries')) {
-    if (Math.abs(receivablesGapCents) > foreignDocuments) blockers.add('receivables');
-    if (Math.abs(payablesGapCents) > foreignDocuments) blockers.add('payables');
+    if (Math.abs(receivablesGapCents) > foreign.customer) blockers.add('receivables');
+    if (Math.abs(payablesGapCents) > foreign.vendor) blockers.add('payables');
   }
 
   const entries: MoveEntry[] = [];

@@ -132,7 +132,7 @@ export function RowTable<T, C = never>({
       </thead>
       <tbody ref={bodyRef} className={bodyClassName}>
         {nativeRows(bodyStart)}
-        {windowing && <tr ref={topRef} aria-hidden="true" data-window-spacer="above"><td colSpan={layout.length} style={{ height: spacers.above, padding: 0, border: 0 }} /></tr>}
+        {windowing && <tr ref={topRef} aria-hidden="true" data-window-spacer="above"><td colSpan={layout.length} style={{ height: spacers.above, padding: 0, border: 0 }} /></tr>}{/* NOSONAR: S6825 — a table row cannot take focus; this empty spacer is hidden from screen readers */}
         {rows.length === 0 && emptyRow !== undefined ? nativeRows(emptyRow) : (windowing ? rows.slice(drawn.start, drawn.end) : rows).map((row, drawnAt) => {
           const position = drawnAt + drawn.start;
           const key = keyOf(row, position);
@@ -153,7 +153,7 @@ export function RowTable<T, C = never>({
           const detail = renderDetail(row);
           return <Fragment key={key}>{dataRow}{detail && <tr><td colSpan={layout.length}>{detail}</td></tr>}</Fragment>;
         })}
-        {windowing && <tr aria-hidden="true" data-window-spacer="below"><td colSpan={layout.length} style={{ height: spacers.below, padding: 0, border: 0 }} /></tr>}
+        {windowing && <tr aria-hidden="true" data-window-spacer="below"><td colSpan={layout.length} style={{ height: spacers.below, padding: 0, border: 0 }} /></tr>}{/* NOSONAR: S6825 — a table row cannot take focus; this empty spacer is hidden from screen readers */}
         {nativeRows(bodyEnd)}
       </tbody>
       {footer ? <tfoot className={footerClassName}>{nativeRows(footer)}</tfoot> : null}

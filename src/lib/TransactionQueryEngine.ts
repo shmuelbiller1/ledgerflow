@@ -1,3 +1,4 @@
+import { ownFieldText } from './customFields';
 import { entryOriginFilterOf } from './entryOrigin';
 import { normalizeSearchText, unquoteSearchValue } from './textNormalization';
 import { FilterCriteria, ChartAccount, Transaction, TransactionLine, DimensionNode } from '../types';
@@ -282,6 +283,7 @@ export class TransactionQueryEngine {
       if (normalizeSearchText((t.type || '')).includes(kw)) return true;
       if (normalizeSearchText((t.status || '')).includes(kw)) return true;
       if (t.tags && t.tags.some((tag: string) => labelTextMatches(tag, kw))) return true;
+      if (t.metadata && normalizeSearchText(ownFieldText(t)).includes(kw)) return true;
 
       if (t.lines) {
         for (const l of t.lines) {

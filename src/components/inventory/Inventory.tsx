@@ -50,6 +50,8 @@ import ConsignmentStockPanel from './ConsignmentStockPanel';
 import { isConsigneeLocationNode, isConsignorLocationNode, isConsignment } from '../../lib/consignmentStock';
 import { deleteWithUndo, isDeletePending } from '../../lib/undoableDelete';
 import { buildInventoryColumns, type InventoryRowItem } from './inventoryColumns';
+import { useOwnFieldColumns } from '../../hooks/useOwnFieldColumns';
+import { ownFieldText } from '../../lib/customFields';
 import { removeInventoryItem, saveInventoryItem, saveInventoryItemField } from '../../lib/recordWrites';
 import { inventoryWords } from '../../locales/areas/inventory';
 import { useArea } from '../../locales/useArea';
@@ -303,7 +305,7 @@ function InventoryForSession() {
     const matches = (item: InventoryItem) =>
       (!categoryFilter || (item.category || '').trim() === categoryFilter) &&
       (!taxCategoryFilter || effectiveTaxCategory(item.productTaxCategory) === taxCategoryFilter) &&
-      (item.name.toLowerCase().includes(searchTerm.toLowerCase()) || (item.sku || '').toLowerCase().includes(searchTerm.toLowerCase()));
+      (item.name.toLowerCase().includes(searchTerm.toLowerCase()) || `${item.sku || ''} ${ownFieldText(item)}`.toLowerCase().includes(searchTerm.toLowerCase()));
     return (showRuleIntel ? economicItems : items).filter(matches);
   }, [showRuleIntel, economicItems, items, categoryFilter, taxCategoryFilter, searchTerm]);
 
@@ -335,6 +337,9 @@ function InventoryForSession() {
     onHistoryItem: setHistoryItem,
     onEditItem: setEditingItem,
     onDeleteItem: handleDelete }), [baseCurrency, workspaceId, items, categories, imageRefresh, showRuleIntel, canChangeStock, standardCostingEnabled, canPostStock, canRevalue, saveItemField, countItem, setRevalueItem, handleDelete]);
+  // the owner's own fields are columns of the list, of its chooser and of its file
+  const itemList = useOwnFieldColumns<InventoryRowItem>('item', { columns: inventoryColumns, exportConfig: itemExport,
+    columnNames: [t('inventory.itemSku'), t('inventory.category'), t('inventory.stockLevel'), t('inventory.unitCost'), t('inventory.unitPrice'), t('inventory.actions')] });
 
   const closeItemDialog = () => { setIsAdding(false); setEditingItem(null); };
 
@@ -464,7 +469,7 @@ function InventoryForSession() {
         <TanStackDataGrid
           caption={t('inventory.inventoryItems')}
           data={displayItems}
-          columns={inventoryColumns}
+          columns={itemList.columns} columnNames={itemList.columnNames} exportConfig={itemList.exportConfig}
           totalCount={items.length}
           loading={loading}
           loadingWhat={t('inventory.inventoryItems2')}
@@ -478,8 +483,6 @@ function InventoryForSession() {
           hidePaginationOnSinglePage
           columnScope="inventory-items"
           columnLabel={t('inventory.inventory')}
-          columnNames={[t('inventory.itemSku'), t('inventory.category'), t('inventory.stockLevel'), t('inventory.unitCost'), t('inventory.unitPrice'), t('inventory.actions')]}
-          exportConfig={itemExport}
           mobileLayout="cards"
           renderCard={item => (
             <div className="space-y-3">

@@ -11104,7 +11104,7 @@
       "kind": "command",
       "operation": "asset.costaddition",
       "source": "src/server/commands/assets.ts",
-      "fingerprint": "f3e8ab3135faa0023c4254020be63717b4a4c9fbf594d40ba4d74616dd06477d",
+      "fingerprint": "b3eb1b46b4c2974769b6de46d66f16579aad6be43980f2d36f88d16fcbd2c599",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -11130,7 +11130,7 @@
       "kind": "command",
       "operation": "asset.dispose",
       "source": "src/server/commands/assets.ts",
-      "fingerprint": "f3e8ab3135faa0023c4254020be63717b4a4c9fbf594d40ba4d74616dd06477d",
+      "fingerprint": "b3eb1b46b4c2974769b6de46d66f16579aad6be43980f2d36f88d16fcbd2c599",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -11157,7 +11157,7 @@
       "kind": "command",
       "operation": "asset.placeservice",
       "source": "src/server/commands/assets.ts",
-      "fingerprint": "f3e8ab3135faa0023c4254020be63717b4a4c9fbf594d40ba4d74616dd06477d",
+      "fingerprint": "b3eb1b46b4c2974769b6de46d66f16579aad6be43980f2d36f88d16fcbd2c599",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -11184,7 +11184,7 @@
       "kind": "command",
       "operation": "asset.transfer",
       "source": "src/server/commands/assets.ts",
-      "fingerprint": "f3e8ab3135faa0023c4254020be63717b4a4c9fbf594d40ba4d74616dd06477d",
+      "fingerprint": "b3eb1b46b4c2974769b6de46d66f16579aad6be43980f2d36f88d16fcbd2c599",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -11211,7 +11211,7 @@
       "kind": "command",
       "operation": "asset.undispose",
       "source": "src/server/commands/assets.ts",
-      "fingerprint": "f3e8ab3135faa0023c4254020be63717b4a4c9fbf594d40ba4d74616dd06477d",
+      "fingerprint": "b3eb1b46b4c2974769b6de46d66f16579aad6be43980f2d36f88d16fcbd2c599",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -11238,7 +11238,7 @@
       "kind": "command",
       "operation": "asset.undoplaceservice",
       "source": "src/server/commands/assets.ts",
-      "fingerprint": "f3e8ab3135faa0023c4254020be63717b4a4c9fbf594d40ba4d74616dd06477d",
+      "fingerprint": "b3eb1b46b4c2974769b6de46d66f16579aad6be43980f2d36f88d16fcbd2c599",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -11265,7 +11265,7 @@
       "kind": "command",
       "operation": "asset.undotransfer",
       "source": "src/server/commands/assets.ts",
-      "fingerprint": "f3e8ab3135faa0023c4254020be63717b4a4c9fbf594d40ba4d74616dd06477d",
+      "fingerprint": "b3eb1b46b4c2974769b6de46d66f16579aad6be43980f2d36f88d16fcbd2c599",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -11563,7 +11563,7 @@
       "kind": "command",
       "operation": "user.provision",
       "source": "src/server/commands/bootstrap.ts",
-      "fingerprint": "241390e871363e018fdc6383ddbb0e79928bc7b71c51695360568d739d6acbca",
+      "fingerprint": "02dba5067e6047a213c2a2328e2a40ee69cda23ffe7ac792beb60d838c14b5b7",
       "policy": "command-person",
       "details": {
         "roles": [
@@ -11588,7 +11588,7 @@
       "kind": "command",
       "operation": "workspace.create",
       "source": "src/server/commands/bootstrap.ts",
-      "fingerprint": "241390e871363e018fdc6383ddbb0e79928bc7b71c51695360568d739d6acbca",
+      "fingerprint": "02dba5067e6047a213c2a2328e2a40ee69cda23ffe7ac792beb60d838c14b5b7",
       "policy": "command-person",
       "details": {
         "roles": [
@@ -12952,7 +12952,7 @@
       "kind": "command",
       "operation": "employee.create",
       "source": "src/server/commands/employees.ts",
-      "fingerprint": "547ae36e0691fa98682931ffcdd9b1ca5ac3878a2d3bfcda7e6fda7f8bb3c8d8",
+      "fingerprint": "a7735e2cda0a9049668064ac56e1adc79c509c2c3917de432192495b51d18dfc",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -12979,7 +12979,7 @@
       "kind": "command",
       "operation": "employee.update",
       "source": "src/server/commands/employees.ts",
-      "fingerprint": "547ae36e0691fa98682931ffcdd9b1ca5ac3878a2d3bfcda7e6fda7f8bb3c8d8",
+      "fingerprint": "a7735e2cda0a9049668064ac56e1adc79c509c2c3917de432192495b51d18dfc",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14323,7 +14323,7 @@
       "kind": "command",
       "operation": "journal.reverse",
       "source": "src/server/commands/journalReverse.ts",
-      "fingerprint": "424d223c721f91eff4b2d11521a494f41630a3cfaac5027074b37fefcf8410bd",
+      "fingerprint": "11975b965092fd99b2d71f24b9b1a4b92f6e01087db79392b5e7e04363a37d51",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14694,7 +14694,7 @@
       "kind": "command",
       "operation": "payroll.approval",
       "source": "src/server/commands/payroll.ts",
-      "fingerprint": "c0cc45a18bcb2c61edf17d3a0b23c64d5834a015b190cc0a65352e397aae89cf",
+      "fingerprint": "602296bc3d3989606d90786ac9c6e5fcbc4035b83bbc9ea88af9a35bdc407413",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14719,7 +14719,7 @@
       "kind": "command",
       "operation": "payroll.approve",
       "source": "src/server/commands/payroll.ts",
-      "fingerprint": "c0cc45a18bcb2c61edf17d3a0b23c64d5834a015b190cc0a65352e397aae89cf",
+      "fingerprint": "602296bc3d3989606d90786ac9c6e5fcbc4035b83bbc9ea88af9a35bdc407413",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14745,7 +14745,7 @@
       "kind": "command",
       "operation": "payroll.import",
       "source": "src/server/commands/payroll.ts",
-      "fingerprint": "c0cc45a18bcb2c61edf17d3a0b23c64d5834a015b190cc0a65352e397aae89cf",
+      "fingerprint": "602296bc3d3989606d90786ac9c6e5fcbc4035b83bbc9ea88af9a35bdc407413",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14771,7 +14771,7 @@
       "kind": "command",
       "operation": "payroll.posting",
       "source": "src/server/commands/payroll.ts",
-      "fingerprint": "c0cc45a18bcb2c61edf17d3a0b23c64d5834a015b190cc0a65352e397aae89cf",
+      "fingerprint": "602296bc3d3989606d90786ac9c6e5fcbc4035b83bbc9ea88af9a35bdc407413",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14796,7 +14796,7 @@
       "kind": "command",
       "operation": "payroll.reject",
       "source": "src/server/commands/payroll.ts",
-      "fingerprint": "c0cc45a18bcb2c61edf17d3a0b23c64d5834a015b190cc0a65352e397aae89cf",
+      "fingerprint": "602296bc3d3989606d90786ac9c6e5fcbc4035b83bbc9ea88af9a35bdc407413",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14822,7 +14822,7 @@
       "kind": "command",
       "operation": "payroll.run",
       "source": "src/server/commands/payroll.ts",
-      "fingerprint": "c0cc45a18bcb2c61edf17d3a0b23c64d5834a015b190cc0a65352e397aae89cf",
+      "fingerprint": "602296bc3d3989606d90786ac9c6e5fcbc4035b83bbc9ea88af9a35bdc407413",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14848,7 +14848,7 @@
       "kind": "command",
       "operation": "payroll.undo",
       "source": "src/server/commands/payroll.ts",
-      "fingerprint": "c0cc45a18bcb2c61edf17d3a0b23c64d5834a015b190cc0a65352e397aae89cf",
+      "fingerprint": "602296bc3d3989606d90786ac9c6e5fcbc4035b83bbc9ea88af9a35bdc407413",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -20751,7 +20751,7 @@
       "kind": "express-route",
       "source": "src/server/routes/adminDirectoryRoutes.ts",
       "operation": "app.get '/api/v1/admin/platform-grants'",
-      "fingerprint": "9233beea54e3ccfb7311694b7199704653851c6eab3ba25f6ef8dbadb4c7613c",
+      "fingerprint": "e637b27746763d49e247a1e60d870b134fc47339f5b3468c780288fbf1a934a7",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -20852,7 +20852,7 @@
       "kind": "express-route",
       "source": "src/server/routes/adminDirectoryRoutes.ts",
       "operation": "app.post '/api/v1/admin/platform-grants'",
-      "fingerprint": "6e84d686ca298fd631c39524ed2593fd88c2e7d1ad88b6b7de8bcddccbd6e1a2",
+      "fingerprint": "eb8675f05d09ba038222479433ac6703b8a274cf09b3f5be6c329de13c91e935",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -20896,7 +20896,7 @@
       "kind": "express-route",
       "source": "src/server/routes/adminDirectoryRoutes.ts",
       "operation": "app.post '/api/v1/admin/platform-grants/:grantId/revoke'",
-      "fingerprint": "3cb74dd39ab097454f33124f925609697e2b704e6a8eb3c7637f7b34ee906771",
+      "fingerprint": "1ad24e78d4d4cb895f505d317d2545eeae13ad09104368c643c331b74790f01a",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -20917,7 +20917,7 @@
       "kind": "express-route",
       "source": "src/server/routes/adminDirectoryRoutes.ts",
       "operation": "app.post '/api/v1/admin/platform-grants/preview'",
-      "fingerprint": "1d2926d53ace49a6a423673966c8884f12105800345fb817ab04e22e29689e37",
+      "fingerprint": "a9ad02d5fee9a9cd885afc206ef03eed0b0acf0dd2a6393ddacc79feb63752b6",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -27096,7 +27096,7 @@
       "kind": "express-route",
       "source": "src/server/routes/repostRoutes.ts",
       "operation": "repostRouter.post '/'",
-      "fingerprint": "0c1bf857ce049771d60284d6cd9eb3c472db3d82ece0fd76b936a0c785c4a3cd",
+      "fingerprint": "c64c1aa6e5aaf30fb56ea617c18ddf14b269d7f13acb7a03085dc4cc4eeac3a4",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",

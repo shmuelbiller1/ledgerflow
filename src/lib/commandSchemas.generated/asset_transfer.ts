@@ -9,7 +9,10 @@ export const COMMAND_INPUT_SCHEMA = {
     "date": COMMAND_SCHEMA_PARTS.part55,
     "location": COMMAND_SCHEMA_PARTS.part64,
     "assetAccountId": COMMAND_SCHEMA_PARTS.part64,
-    "accumulatedAccountId": COMMAND_SCHEMA_PARTS.part64
+    "accumulatedAccountId": COMMAND_SCHEMA_PARTS.part64,
+    "dimensions": COMMAND_SCHEMA_PARTS.part_d0e1143ccb0184227e70e9503e1250e7414b8f2c8be59843112962a0e509f3f8,
+    "betweenAccountId": COMMAND_SCHEMA_PARTS.part64,
+    "costIsThere": COMMAND_SCHEMA_PARTS.part30
   },
   "required": [
     "assetId",

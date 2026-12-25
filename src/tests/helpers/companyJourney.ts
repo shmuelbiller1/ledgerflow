@@ -90,8 +90,10 @@ export async function startCompanies(label: string) {
       await run('workspace.addmember', { email: address });
       return { uid, token: key };
     };
+    // a long play asks for more reports than one address may in a minute
+    let asked = 0;
     const get = async (path: string, params: Record<string, string> = {}): Promise<Row> => {
-      const answer = await callApi(base, 'GET', `${path}?${new URLSearchParams({ workspaceId: id, ...params })}`, { token });
+      const answer = await callApi(base, 'GET', `${path}?${new URLSearchParams({ workspaceId: id, ...params })}`, { token, headers: { 'X-Forwarded-For': `10.1.${asked >> 8 & 255}.${asked++ & 255}` } });
       assert.equal(answer.status, 200, `${path} ${JSON.stringify(params)}: ${JSON.stringify(answer.json)}`);
       return answer.json as Row;
     };
