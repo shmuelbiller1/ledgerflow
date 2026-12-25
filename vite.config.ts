@@ -325,7 +325,8 @@ export default defineConfig({
             // The report sentences are ~6,000 rows that one module reads: one text chunk keeps the
             // gzip stream they had before I18N-2 moved them out of the code (each file of its own
             // starts a new dictionary, which cost ~20 KB of compressed size for the same words).
-            if (/src[/\\]locales[/\\](?:en|he)[/\\]reports-/.test(id)) {
+            // The shared rows stay out: ordinary panels read them, and Sales would load every report's words for them.
+            if (/src[/\\]locales[/\\](?:en|he)[/\\]reports-(?!shared\.)/.test(id)) {
               return 'reports-text';
             }
             if (
@@ -348,6 +349,11 @@ export default defineConfig({
           }
           if (/[/\\]node_modules[/\\](?:motion|framer-motion|motion-dom|motion-utils|sonner)[/\\]/.test(id)) {
             return 'vendor-ui';
+          }
+          // Small helpers the charts share with other libraries. Without a file of their own the build keeps them in the
+          // charts' file, and the Journal Entries loaded all the charts for the library that measures its grid.
+          if (/[/\\]node_modules[/\\](?:@babel[/\\]runtime|prop-types|object-assign|react-is)[/\\]/.test(id)) {
+            return 'vendor-helpers';
           }
           if (/[/\\]node_modules[/\\](?:recharts|d3-[^/\\]+|victory-vendor)[/\\]/.test(id)) {
             return 'vendor-viz';
