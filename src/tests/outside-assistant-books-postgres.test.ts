@@ -15,6 +15,7 @@ import { reviewSandbox } from '../server/commands/sandboxReview';
 import { stepsOf } from '../server/db/pg/sandboxReviewStore';
 import { PARTNER_OPERATION_NAMES, type PartnerBooksShape, type PartnerLeft } from '../lib/agentPartnerContract';
 import { withJournalFields } from '../lib/sandboxReviewContract';
+import { ownPageFromLink } from '../lib/ownPages';
 
 const hasDb = Boolean(process.env.LF_TEST_DATABASE_URL);
 interface Step { title?: string; stepId: string; action: string; status: string; changedByPerson?: true }
@@ -511,6 +512,9 @@ describe('Outside assistant: read the books and prepare work (PostgreSQL)', { sk
     assert.deepEqual(first.books.currencies, ['USD', 'CAD']);
     assert.equal(first.books.postedEntriesIn, 'transactions');
     assert.ok(first.books.reportsByLabel.includes('profit-and-loss') && !first.books.reportsByLabel.includes('tax-summary'));
+    // OR-12: the link it is told to offer opens as a page of these books
+    const offer = first.books.ownPage.link.replace('NAME', 'Harbor%20desk').replace('REPORT~PERIOD~COMPARE~LABELS', `${first.books.ownPage.comparable[0]}~${first.books.ownPage.periods[0]}~lastYear~location%3DL1`);
+    assert.deepEqual(ownPageFromLink(new URL(offer, 'https://x.test').search), { books: ws, page: { name: 'Harbor desk', parts: [{ report: 'profit-and-loss', period: 'this-month', compare: 'lastYear', labels: 'location=L1' }] } });
     // the ids it is given are the ids the report takes
     const cut = await post('/books/report', { report: 'profit-and-loss', params: { startDate: '2026-01-01', endDate: '2026-12-31', labels: 'world=W1' } }, fresh);
     assert.equal(cut.status, 200, cut.text);

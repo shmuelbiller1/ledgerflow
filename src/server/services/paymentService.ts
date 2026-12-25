@@ -236,6 +236,7 @@ export async function planPaymentInTransaction(rawDb: unknown, rawTx: unknown, p
       }
     }
 
+    let quoteCurrency = '';
     // a deposit for an estimate (BE-05): the customer's own estimate, still open, and nothing applied yet
     if (estimateId) {
       const estimate = (await tx.get(db.collection('estimates').doc(estimateId))).data();
@@ -243,6 +244,7 @@ export async function planPaymentInTransaction(rawDb: unknown, rawTx: unknown, p
       if (!customerId || estimate.customerId !== customerId) throw new PaymentRefusedError('The deposit must come from the estimate\'s customer');
       if (['declined', 'converted', 'expired'].includes(String(estimate.status))) throw new PaymentRefusedError(`The estimate is ${estimate.status}; a deposit is taken before it becomes an invoice`);
       if (allocations.length) throw new PaymentRefusedError('A deposit is not applied to invoices when it is received');
+      quoteCurrency = String(estimate.currency || '');
     }
 
     // 3. Read & validate target invoices / bills
@@ -258,6 +260,13 @@ export async function planPaymentInTransaction(rawDb: unknown, rawTx: unknown, p
     const baseCurrency = bookCurrency(wsData);
     let paymentCurrency: string | null = null;
     let paymentRate = 1;
+    // the deposit of a quote in another currency is money of that currency, at the rate of the day it came in
+    if (quoteCurrency && quoteCurrency !== baseCurrency) {
+      const rate = Number(payload.paymentExchangeRate);
+      if (!Number.isFinite(rate) || rate <= 0) throw new PaymentApplyError(400, `The estimate is in ${quoteCurrency}: give its exchange rate on the day of the deposit`);
+      paymentCurrency = quoteCurrency;
+      paymentRate = rate;
+    }
     let documentRate: { recorded?: Partial<RateUsed>; date: string } | undefined;
     // EG-2: what each payment-ledger row needs from its document
     const allocDocs: Array<{ partyId: string | null; dueCents: number }> = [];
@@ -473,56 +482,60 @@ export async function planPaymentInTransaction(rawDb: unknown, rawTx: unknown, p
       : bookedRate;
     const rateOn = (r: RateUsed | null) => (r ? { rateUsedId: rateUsedId(r) } : {});
 
-    // each document is cleared under its own labels; the part held as an advance belongs to none yet
-    const offsetLines = buildOffsetLines({ isReceipt, paymentId, offsetAccountId: resolvedOffsetAccountId, offsetBaseCents, hasAdvance: !!advance, cleared, rateOn, bookedRate });
-    const advanceLines = advance && advanceBaseCents > 0 ? [{
-      accountId: advance.id,
-      amountCents: isReceipt ? -advanceBaseCents : advanceBaseCents,
-      description: `${isReceipt ? 'Customer deposit' : 'Vendor prepayment'} held for Payment ${paymentId}`
-    }] : [];
+    // the number names the entry and its lines, and is taken after the last read: until then the entry stands without it
+    const entryNamed = (paymentNumber: string) => {
+      // each document is cleared under its own labels; the part held as an advance belongs to none yet
+      const offsetLines = buildOffsetLines({ isReceipt, paymentNumber, offsetAccountId: resolvedOffsetAccountId, offsetBaseCents, hasAdvance: !!advance, cleared, rateOn, bookedRate });
+      const advanceLines = advance && advanceBaseCents > 0 ? [{
+        accountId: advance.id,
+        amountCents: isReceipt ? -advanceBaseCents : advanceBaseCents,
+        description: `${isReceipt ? 'Customer deposit' : 'Vendor prepayment'} held for Payment ${paymentNumber}`
+      }] : [];
 
-    const ledgerTxData = withTotal({
-      id: ledgerTxRef.id,
-      uid,
-      workspaceId,
-      date: paymentDate,
-      description: `Payment ${paymentId} (${paymentMethod}) - ${entityName || memo || 'Payment'}`,
-      currency: baseCurrency,
-      exchangeRate: 1,
-      status: 'completed',
-      type: 'actual',
-      createdAt: new Date().toISOString(),
-      metadata: {
-        paymentId,
-        type: 'payment-posting',
-        ...(paymentRate !== 1 ? { documentCurrency: paymentCurrency, documentAmountCents: amountCents, documentExchangeRate: paymentRate } : {}),
-        ...(realizedFxCents !== 0 ? { paymentExchangeRate: settlementRate, realizedFxCents, ...(settlementRate === paymentRate ? { roundingDifferenceCents: realizedFxCents } : {}) } : {}),
-        ...(bookedRate ? { ratesUsed: cashRate && cashRate !== bookedRate ? [bookedRate, cashRate] : [bookedRate] } : {}),
-      },
-      lines: payeeLabels(cleared.flatMap(c => c.parts), amountCents, [
-        {
-          accountId: cashAccountId,
-          amountCents: isReceipt ? cashBaseCents : -(cashBaseCents - withheld),
-          description: `Cash ${isReceipt ? 'Debit' : 'Credit'} for Payment ${paymentId}`,
-          ...rateOn(cashRate),
+      return withTotal({
+        id: ledgerTxRef.id,
+        uid,
+        workspaceId,
+        date: paymentDate,
+        description: `Payment ${paymentNumber} (${paymentMethod.replace(/_/g, ' ')}) - ${entityName || memo || 'Payment'}`,
+        currency: baseCurrency,
+        exchangeRate: 1,
+        status: 'completed',
+        type: 'actual',
+        createdAt: new Date().toISOString(),
+        metadata: {
+          paymentId,
+          type: 'payment-posting',
+          ...(paymentRate !== 1 ? { documentCurrency: paymentCurrency, documentAmountCents: amountCents, documentExchangeRate: paymentRate } : {}),
+          ...(realizedFxCents !== 0 ? { paymentExchangeRate: settlementRate, realizedFxCents, ...(settlementRate === paymentRate ? { roundingDifferenceCents: realizedFxCents } : {}) } : {}),
+          ...(bookedRate ? { ratesUsed: cashRate && cashRate !== bookedRate ? [bookedRate, cashRate] : [bookedRate] } : {}),
         },
-        ...(withholdingAccount ? [{
-          accountId: withholdingAccount.id,
-          amountCents: -withheld,
-          description: `Tax withheld at source for Payment ${paymentId}`
-        }] : []),
-        ...offsetLines,
-        ...advanceLines,
-        // more home currency received than booked is a gain (credit); more paid out is a loss (debit)
-        ...(fxAccount ? [{
-          accountId: fxAccount.id,
-          amountCents: isReceipt ? -realizedFxCents : realizedFxCents,
-          description: `${settlementRate === paymentRate ? 'Currency rounding difference' : 'Realized exchange ' + ((isReceipt ? realizedFxCents > 0 : realizedFxCents < 0) ? 'gain' : 'loss')} for Payment ${paymentId}`
-        }] : [])
-      ], hasLabels(cleared.map(c => c.parts)) ? [...offsetLines, ...advanceLines] : [])
-    });
+        lines: payeeLabels(cleared.flatMap(c => c.parts), amountCents, [
+          {
+            accountId: cashAccountId,
+            amountCents: isReceipt ? cashBaseCents : -(cashBaseCents - withheld),
+            description: `Cash ${isReceipt ? 'Debit' : 'Credit'} for Payment ${paymentNumber}`,
+            ...rateOn(cashRate),
+          },
+          ...(withholdingAccount ? [{
+            accountId: withholdingAccount.id,
+            amountCents: -withheld,
+            description: `Tax withheld at source for Payment ${paymentNumber}`
+          }] : []),
+          ...offsetLines,
+          ...advanceLines,
+          // more home currency received than booked is a gain (credit); more paid out is a loss (debit)
+          ...(fxAccount ? [{
+            accountId: fxAccount.id,
+            amountCents: isReceipt ? -realizedFxCents : realizedFxCents,
+            description: `${settlementRate === paymentRate ? 'Currency rounding difference' : 'Realized exchange ' + ((isReceipt ? realizedFxCents > 0 : realizedFxCents < 0) ? 'gain' : 'loss')} for Payment ${paymentNumber}`
+          }] : [])
+        ], hasLabels(cleared.map(c => c.parts)) ? [...offsetLines, ...advanceLines] : [])
+      });
+    };
+    const planned = entryNamed('');
     // A payment may carry a world through the documents it pays (their labels are copied to its lines).
-    assertPostingOpen(paymentDate, wsData, uid, worldValuesOfEntry(ledgerTxData as never, wsData as never));
+    assertPostingOpen(paymentDate, wsData, uid, worldValuesOfEntry(planned as never, wsData as never));
 
     Object.assign(paymentData, { unappliedBaseCents: unmatchedBaseCents });
     if (hasDayRate || realizedFxCents !== 0) Object.assign(paymentData, { paymentExchangeRate: settlementRate });
@@ -534,6 +547,7 @@ export async function planPaymentInTransaction(rawDb: unknown, rawTx: unknown, p
     });
     const save = async (paymentNumber: string) => {
       paymentData.number = paymentNumber;
+      const ledgerTxData = entryNamed(paymentNumber);
 
       // 6. Stage writes
       for (const update of docUpdates) {
@@ -575,6 +589,6 @@ export async function planPaymentInTransaction(rawDb: unknown, rawTx: unknown, p
 
       return { paymentId, transactionId: ledgerTxRef.id, payment: paymentData as DocumentData, ledgerTransaction: ledgerTxData as DocumentData };
     };
-    return { paymentId, ledgerTransaction: ledgerTxData as DocumentData, save };
+    return { paymentId, ledgerTransaction: planned as DocumentData, save };
   }
 }

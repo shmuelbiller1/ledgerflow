@@ -8710,7 +8710,7 @@
     },
     {
       "name": "propose_payment_void",
-      "description": "Propose payment.void for review; never apply it to the live books. Void a payment so its entry and its ledger rows are reversed and its documents are due again; do not use it to correct one line — void and record the payment again.\nExample input: {\"paymentId\":\"payment_123\",\"date\":\"2026-07-01\",\"reason\":\"Cheque bounced\"}\nNOT_FOUND: The payment is not in this workspace. Check the payment id.\nCONFLICT: The payment is already void, is inside a bank deposit, or the void date is before the payment or in a closed period. Undo the deposit first, and choose an open date on or after the payment.\nFORBIDDEN: The caller is not an owner, accountant or bookkeeper. Ask a workspace owner for a writing role.",
+      "description": "Propose payment.void for review; never apply it to the live books. Void a payment so its entry and its ledger rows are reversed and its documents are due again; do not use it to correct one line — void and record the payment again. When the bank took the payment back (a returned check, a failed transfer), send returnedByBank with the day it came back, also when the payment is in a bank deposit.\nExample input: {\"paymentId\":\"payment_123\",\"date\":\"2026-07-01\",\"reason\":\"Check returned\",\"returnedByBank\":{\"feeCents\":1500,\"feeAccountId\":\"account_bank_fees\"}}\nNOT_FOUND: The payment is not in this workspace. Check the payment id.\nCONFLICT: The payment is already void, is inside a bank deposit, or the void date is before the payment or in a closed period. If the bank returned the payment, send returnedByBank; otherwise undo the deposit first. Choose an open date on or after the payment.\nFORBIDDEN: The caller is not an owner, accountant or bookkeeper. Ask a workspace owner for a writing role.",
       "parametersJsonSchema": {
         "type": "object",
         "properties": {
@@ -8729,6 +8729,27 @@
           "reason": {
             "type": "string",
             "maxLength": 300
+          },
+          "returnedByBank": {
+            "type": "object",
+            "properties": {
+              "feeCents": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "feeAccountId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "bankLineId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              }
+            },
+            "additionalProperties": false
           }
         },
         "required": [
@@ -11079,7 +11100,7 @@
     },
     {
       "name": "propose_support_ticket",
-      "description": "Propose support.ticket for review; never apply it to the live books. Open a support ticket with the message that describes the problem, in one step; do not use it to reply — support.message does that.\nExample input: {\"id\":\"feedback-1\",\"subject\":\"Feedback: Reports\",\"body\":\"The totals do not add up\"}\nINVALID_INPUT: There is no subject or no message, or the message is over 5000 characters. Send a subject and a message of 1–5000 characters.\nCONFLICT: That ticket id already belongs to another workspace. Let the screen mint a fresh id and try again.",
+      "description": "Propose support.ticket for review; never apply it to the live books. Open a support ticket with the message that describes the problem, in one step; do not use it to reply — support.message does that.\nExample input: {\"id\":\"feedback-1\",\"subject\":\"Feedback: Reports\",\"body\":\"The totals do not add up\"}\nINVALID_INPUT: There is no subject or no message, or the message is over 6000 characters. Send a subject and a message of 1–6000 characters.\nCONFLICT: That ticket id already belongs to another workspace. Let the screen mint a fresh id and try again.",
       "parametersJsonSchema": {
         "type": "object",
         "properties": {
@@ -11096,7 +11117,7 @@
           "body": {
             "type": "string",
             "minLength": 1,
-            "maxLength": 5000
+            "maxLength": 6000
           },
           "priority": {
             "type": "string",
@@ -11117,6 +11138,10 @@
           "errorLogId": {
             "type": "string",
             "maxLength": 200
+          },
+          "solved": {
+            "type": "boolean",
+            "const": true
           }
         },
         "required": [

@@ -122,8 +122,8 @@ export async function waitingPayments(db: Firestore, t: DbTransaction, input: {
     if (p.status === 'void' || p.status === 'draft') throw new DepositError(409, `Payment ${p.number || p.id} is ${p.status}`);
     if (p.direction === 'made') throw new DepositError(400, `Payment ${p.number || p.id} is a payment to a vendor`);
     if (p.depositTransactionId) throw new DepositError(409, `Payment ${p.number || p.id} was already deposited`);
-    const received = String(p.paymentDate || p.date || '').slice(0, 10);
-    if (received > input.date) throw new DepositError(409, `Payment ${p.number || p.id} was received on ${received}, after this deposit`);
+    const since = String(p.date || p.paymentDate || '').slice(0, 10);
+    if (input.date < since) throw new DepositError(409, `Payment ${p.number || p.id} came in on ${since}: choose that day or a later one`);
   }
   const holdingIds = new Set(payments.map(p => p.depositAccountId || p.cashAccountId));
   if (holdingIds.size !== 1) throw new DepositError(400, 'All the payments must be waiting in the same Undeposited Funds account');

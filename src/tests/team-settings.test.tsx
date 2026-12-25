@@ -156,3 +156,15 @@ test('a read that began before a removal does not bring the member back', async 
   await act(async () => { release(); await new Promise(resolve => { setTimeout(resolve, 20); }); });
   assert.equal(screen.queryByRole('button', { name: 'Revoke' }), null);
 });
+
+test('a guest reads on the page that a team needs a signed-in workspace; nothing is asked and no message covers the screen', async t => {
+  const { toast } = await import('sonner');
+  const said: string[] = [];
+  t.mock.method(toast, 'error', (message: string) => { said.push(message); return 'x'; });
+  useAuthStore.setState({ user: null, isGuest: true });
+  render(<TeamSettings />);
+  await act(async () => { await new Promise(resolve => setTimeout(resolve, 20)); });
+  assert.match(screen.getByRole('note').textContent || '', /Open a signed-in workspace/);
+  assert.deepEqual(said, []);
+  assert.equal(calls.length, 0);
+});

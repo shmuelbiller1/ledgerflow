@@ -65,6 +65,7 @@ const schemaPart50 = ["monthly", "weekly", "yearly"] as const;
 const schemaPart51 = { "type": "number", "minimum": 0 } as const;
 const schemaPart_88abf8e6645cc6b637fa696b4bf9092ace282dae09450adba97bb137e9fd95a7 = ["half_up", "half_even", "down"] as const;
 const schemaPart52 = ["ws_holding", "ws_subsidiary"] as const;
+const schemaPart_a19aaf95fa40fff2540b1df2bd4164b9815c5e1200c102610c5cf1ff48427c36 = { "type": "boolean", "const": true } as const;
 const schemaPart53 = { "type": "string", "minLength": 1 } as const;
 const schemaPart54 = { "type": "string", "format": "uri" } as const;
 const schemaPart55 = { "type": "string", "maxLength": 10 } as const;
@@ -1258,6 +1259,7 @@ export const COMMAND_SCHEMA_PARTS = {
   part51: schemaPart51,
   part_88abf8e6645cc6b637fa696b4bf9092ace282dae09450adba97bb137e9fd95a7: schemaPart_88abf8e6645cc6b637fa696b4bf9092ace282dae09450adba97bb137e9fd95a7,
   part52: schemaPart52,
+  part_a19aaf95fa40fff2540b1df2bd4164b9815c5e1200c102610c5cf1ff48427c36: schemaPart_a19aaf95fa40fff2540b1df2bd4164b9815c5e1200c102610c5cf1ff48427c36,
   part53: schemaPart53,
   part54: schemaPart54,
   part55: schemaPart55,

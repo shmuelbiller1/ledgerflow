@@ -127,5 +127,18 @@
   "timeView.yourTimeTitle": "Tu tiempo",
   "timeView.everyonesTime": "Tiempo de todos ({hours} h)",
   "timeView.yourTime": "Tu tiempo ({hours} h)",
-  "timeView.restOnNextInvoice": "Una factura admite 500 registros, primero los más antiguos; {count} más van en la siguiente."
+  "timeView.restOnNextInvoice": "Una factura admite 500 registros, primero los más antiguos; {count} más van en la siguiente.",
+  "peopleLoad.title": "Horas por persona",
+  "peopleLoad.person": "Persona",
+  "peopleLoad.week": "Horas por semana",
+  "peopleLoad.weekOf": "Horas por semana de {name}",
+  "peopleLoad.capacity": "Tiempo disponible",
+  "peopleLoad.logged": "Registrado",
+  "peopleLoad.billable": "Facturable",
+  "peopleLoad.free": "Sin registrar",
+  "peopleLoad.used": "Usado",
+  "peopleLoad.over": "{time} de más",
+  "peopleLoad.explain": "Las horas de una semana se reparten entre todos sus días, y un mes en curso cuenta hasta hoy. No se descuentan festivos ni días libres.",
+  "peopleLoad.howToSet": "Escriba cuántas horas por semana trabaja una persona para ver cuánto de su tiempo se usó.",
+  "peopleLoad.badHours": "Escriba las horas de una semana, de 0 a 168"
 }

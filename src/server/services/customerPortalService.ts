@@ -3,6 +3,7 @@ import { booksCurrency, documentCurrency } from '../../lib/bookCurrency';
 import type { Firestore, Transaction } from '../db/firestore';
 import { workspaceRole } from '../../lib/periodLock';
 import { calculateAmountDue } from '../../lib/documentMath';
+import { openDueDay } from '../../areas/sales/domain/heldBack';
 import { holdsSending } from '../../lib/invoiceApproval';
 import { writeServerAuditLog } from './auditLogService';
 import { codeFrom, ensurePayCode, linkCodeOf, linkRowRef, newLinkCode, portalWorldFrom, recordForCode } from './publicLinkCodes';
@@ -145,11 +146,11 @@ export async function portalView(db: Firestore, token: string, today: string): P
     const payToken = dueCents > 0
       ? await ensurePayCode(db, d.id, customer.workspaceId)
       : await linkCodeOf(db, 'invoice', d.id, inv);
-    const dueDate = String(inv.dueDate || inv.date || '').slice(0, 10);
+    const dueDate = String(inv.dueDate || inv.date || '').slice(0, 10), openDay = openDueDay(inv);
     rows.push({
       number: String(inv.number || ''), date: String(inv.date || '').slice(0, 10), dueDate,
       totalCents: Number(inv.amountCents) || 0, dueCents, currency: documentCurrency(inv, ws),
-      status: dueCents <= 0 ? 'paid' : dueDate && dueDate < today ? 'overdue' : 'open',
+      status: dueCents <= 0 ? 'paid' : openDay && openDay < today ? 'overdue' : 'open',
       payPath: payToken ? `/i/${payToken}` : '',
     });
   }

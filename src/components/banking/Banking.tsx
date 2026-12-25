@@ -6,11 +6,12 @@ import { useDataNeedsStore } from '../../stores/useDataNeedsStore';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { useScreenDataHealth } from '../../hooks/useScreenDataHealth';
 import { useCurrentRole, hasRoleAtLeast } from '../../hooks/useCurrentRole';
-import { Building, CheckCircle2, RefreshCw, Landmark, ArrowRightLeft, ArrowDownToLine, ArrowUpFromLine } from 'lucide-react';
+import { Building, Landmark, ArrowRightLeft, ArrowDownToLine, ArrowUpFromLine } from 'lucide-react';
 import { toast } from 'sonner';
 import { syncAllSteps } from '../../lib/bankSyncSteps';
 import { getIdToken } from '../../firebase';
-import { cn } from '../../lib/utils';
+import { formatCurrency } from '../../lib/utils';
+import { useBookCurrency } from '../../hooks/useBookCurrency';
 import PlaidConnectButton from '../finance/PlaidConnectButton';
 // Keep utility modules reachable for the structural module guard.
 import { parseCamt053Statement as _parseCamt053Statement } from '../../lib/camt053Parser';
@@ -69,15 +70,26 @@ export default function Banking() {
   const dataHealth = useScreenDataHealth(BANKING_COLLECTIONS);
   const accountsError = useDataNeedsStore(s => s.failed.accounts);
   const retryAccounts = useDataNeedsStore(s => s.retry);
-  const [syncingAccountId, setSyncingAccountId] = useState<string | null>(null);
+  // the balance in the books: the server's figures through the loaded entries (useServerOpeningSync); none while they are partial
+  const bookCurrency = useBookCurrency();
+  const computed = useLedgerStore(s => s.computedAccounts);
+  const balancesComplete = useLedgerStore(s => Boolean(s.serverOpening) || !s.truncatedCollections?.transactions);
+  const balanceOf = (id: string) => {
+    const cents = computed?.find(a => a.id === id)?.balanceCents;
+    return balancesComplete && typeof cents === 'number' ? formatCurrency(cents, bookCurrency) : null;
+  };
+  const [syncingBankId, setSyncingBankId] = useState<string | null>(null);
+  // counts up when a connection was added or synced, so the list of connections is read again
+  const [banksRead, setBanksRead] = useState(0);
   const workspaceId = useAuthStore(s => s.currentWorkspaceId);
   const [needsReconnect, setNeedsReconnect] = useState<{ bankId: string; institutionName: string }[]>([]);
   const [isTransferModalOpen, setIsTransferModalOpen] = useState(false);
   const [isDepositOpen, setIsDepositOpen] = useState(false);
   const [cashMovement, setCashMovement] = useState<null | 'in' | 'out'>(null);
 
-  const handleSyncNow = async (accountName: string, accountId: string) => {
-    setSyncingAccountId(accountId);
+  // a connection is synced by its own id: it belongs to a bank, not to one account of the books
+  const handleSyncNow = async (accountName: string, bankId: string) => {
+    setSyncingBankId(bankId);
     try {
       let ok = false;
       const data = await syncAllSteps(async bankIds => {
@@ -88,7 +100,7 @@ export default function Banking() {
             'Content-Type': 'application/json',
             'Authorization': `Bearer ${token}`
           },
-          body: JSON.stringify({ workspaceId, accountId, ...(bankIds ? { bankIds } : {}) })
+          body: JSON.stringify({ workspaceId, bankIds: bankIds ?? [bankId] })
         });
         ok = res.ok;
         return res.json();
@@ -112,12 +124,14 @@ export default function Banking() {
       console.error('Error syncing bank feed:', err);
       toast.error(t('banking.unableSyncBankFeed', { accountName }));
     } finally {
-      setSyncingAccountId(null);
+      setSyncingBankId(null);
+      setBanksRead(n => n + 1);
     }
   };
 
   const handleSyncSuccess = () => {
     toast.success(t('banking.bankCredentialsSavedTransactionFeed'));
+    setBanksRead(n => n + 1);
   };
 
   return (
@@ -180,7 +194,7 @@ export default function Banking() {
         </div>
 
         <BankLinesWaiting />
-        <ConnectedBanks />
+        <ConnectedBanks refresh={banksRead} syncingId={syncingBankId} onSync={canWrite ? bank => void handleSyncNow(bank.institutionName || bankText('label.aBank', 'A bank'), bank.id) : undefined} />
 
         {!(accountsError && accounts.length === 0) && (
           <ScreenDataNotice
@@ -225,10 +239,6 @@ export default function Banking() {
                       <p className="text-xs text-[var(--muted)] font-mono mt-0.5">{account.code ? bankText('label.acct', 'Acct {code}').replace('{code}', account.code) : bankText('label.bankAccount', 'Bank Account')}</p>
                     </div>
                   </div>
-
-                  <div className="flex items-center gap-1 text-xs font-bold text-[var(--pos)] bg-[var(--pos)]/10 border border-[var(--pos)]/30/60 px-2 py-0.5 rounded-full">
-                    <CheckCircle2 className="w-3 h-3" /> {bankText('status.ready', 'Ready')}
-                  </div>
                 </div>
 
                 <div className="mt-auto pt-4 border-t border-[var(--line)] space-y-4">
@@ -236,16 +246,12 @@ export default function Banking() {
                     <span className="text-[var(--muted)] font-medium">{bankText('label.type', 'Type')}</span>
                     <span className="text-[var(--text)] font-mono font-bold uppercase">{accountTypeLabel(account.subtype || account.type, bankText)}</span>
                   </div>
-                  <div className="flex gap-2">
-                    <button
-                      onClick={() => handleSyncNow(account.name, account.id)}
-                      disabled={!canWrite || syncingAccountId === account.id}
-                      className="flex-1 min-h-11 px-3 py-2 bg-[var(--contrast-bg)] hover:brightness-95 text-[var(--contrast-fg)] text-xs font-bold rounded-xl transition-all flex items-center justify-center gap-1.5 shadow-xs disabled:opacity-50 cursor-pointer"
-                    >
-                      <RefreshCw className={cn("w-3.5 h-3.5", syncingAccountId === account.id && "animate-spin")} />
-                      <span>{syncingAccountId === account.id ? bankText('status.syncing', 'Syncing...') : bankText('action.syncFeed', 'Sync Feed')}</span>
-                    </button>
-                  </div>
+                  {balanceOf(account.id) !== null && (
+                    <div className="flex justify-between items-center text-xs">
+                      <span className="text-[var(--muted)] font-medium">{t('banking.balanceInBooks')}</span>
+                      <span className="text-[var(--text)] font-mono font-bold tabular-nums"><bdi dir="ltr">{balanceOf(account.id)}</bdi></span>
+                    </div>
+                  )}
                 </div>
               </div>
             ))}

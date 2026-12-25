@@ -288,5 +288,6 @@
   "openingDocumentsDialog.chooseDateOrder": "בחרו, ואז השורות יופיעו למטה",
   "openingDocumentsDialog.monthFirst": "חודש קודם (12/31/2026)",
   "openingDocumentsDialog.dayFirst": "יום קודם (31/12/2026)",
-  "openingDocumentsDialog.creditsLeftOut": "שורות עם יתרת זכות שלא נכללו: {count}. הזינו אותן כהודעות זיכוי, אחרת הסכומים יהיו שונים."
+  "openingDocumentsDialog.creditsLeftOut": "שורות עם יתרת זכות שלא נכללו: {count}. הזינו אותן כהודעות זיכוי, אחרת הסכומים יהיו שונים.",
+  "partyDetailView.openStatement": "פתיחת דף חשבון"
 }

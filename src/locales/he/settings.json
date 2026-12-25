@@ -577,6 +577,8 @@
   "emailSettings.billsOverWorkspaceCurrency": "חשבונות ספק מעל — הסכום במטבע הספרים",
   "emailSettings.billAboveCannotBePaid": "חשבון ספק מעל {amount} לא ישולם עד שבעל עסק או רואה חשבון יאשרו אותו. השאירו ריק לברירת המחדל של {defaultAmount}.",
   "emailSettings.onlyOwnerChangesLimits": "רק בעל העסק משנה את ההגדרות האלה.",
+  "emailSettings.raisedClaimsWait": "תביעת הוצאות שאושרה וסכומה עולה ממתינה לאישור חדש",
+  "emailSettings.raisedClaimsWaitHint": "כבוי: אפשר להעלות את הסכום של תביעה שאושרה בלי אישור נוסף, עד הגבול לחשבונות ספק שלמעלה.",
   "numberingSettings.hebrewHe": "עברית — Hebrew (he)",
   "taxProfilesSettings.advanceRate": "שיעור מקדמות מס הכנסה",
   "taxProfilesSettings.advanceRatePercent": "שיעור מקדמות מס הכנסה (%)",

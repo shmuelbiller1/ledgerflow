@@ -5,6 +5,7 @@
  */
 import type { Firestore } from '../db/firestore';
 import { calculateAmountDue } from '../../lib/documentMath';
+import { askableCents, openDueDay, type HeldBackDocument } from '../../areas/sales/domain/heldBack';
 import { addDaysYMD } from '../../lib/calendarDate';
 import { requireBookCurrency } from '../../lib/bookCurrency';
 
@@ -60,9 +61,10 @@ export async function planMyDay(books: Firestore, workspaceId: string, today: st
     return out;
   };
 
-  const owed = pastDue.filter(r => !isVoid(r) && r.status !== 'draft' && typeof r.dueDate === 'string' && r.dueDate < today)
-    .map(r => ({ r, due: calculateAmountDue(r as Parameters<typeof calculateAmountDue>[0]) })).filter(x => x.due > 0)
-    .sort((a, b) => String(a.r.dueDate).localeCompare(String(b.r.dueDate)));
+  // what a customer holds back until the work is done is not late before its own day (BI-07)
+  const owed = pastDue.filter(r => !isVoid(r) && r.status !== 'draft' && typeof r.dueDate === 'string')
+    .map(r => ({ r, due: askableCents(r as HeldBackDocument, today), day: openDueDay(r as HeldBackDocument) })).filter(x => x.due > 0 && x.day && x.day < today)
+    .sort((a, b) => a.day.localeCompare(b.day));
   const toPay = bills.filter(r => !isVoid(r) && r.status !== 'draft' && typeof r.dueDate === 'string' && r.dueDate <= weekEnd)
     .map(r => ({ r, due: calculateAmountDue(r as Parameters<typeof calculateAmountDue>[0]) })).filter(x => x.due > 0)
     .sort((a, b) => String(a.r.dueDate).localeCompare(String(b.r.dueDate)));
@@ -72,7 +74,7 @@ export async function planMyDay(books: Firestore, workspaceId: string, today: st
 
   return {
     today,
-    overdueInvoices: { count: owed.length, totalsByCurrency: totals(owed), oldest: owed.slice(0, LIMIT).map(x => item(x.r, x.r.dueDate, x.due)) },
+    overdueInvoices: { count: owed.length, totalsByCurrency: totals(owed), oldest: owed.slice(0, LIMIT).map(x => item(x.r, x.day, x.due)) },
     billsDueSoon: { count: toPay.length, totalsByCurrency: totals(toPay), next: toPay.slice(0, LIMIT).map(x => item(x.r, x.r.dueDate, x.due)) },
     draftInvoices: { count: drafts.length, items: drafts.slice(0, LIMIT).map(r => item(r, r.date, Math.max(0, Number(r.amountCents) || 0))) },
     ...(withBank ? { unmatchedBankLines: { count: unmatched.length, items: unmatched.slice(0, LIMIT).map(r => item(r, r.date, Math.round(Number(r.amountCents) || 0))) } } : {}),

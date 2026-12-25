@@ -29,7 +29,8 @@ export const accountToClear = (trade: string) => (part: OpenPart): string => (pa
 /** What a payment's transaction posts against receivables (payables): each document's parts, under their own labels, on their own accounts. */
 export function buildOffsetLines(opts: {
   isReceipt: boolean;
-  paymentId: string;
+  /** names the lines, as people know the payment */
+  paymentNumber: string;
   offsetAccountId: string;
   /** what the lines add up to: the part not matched to a document (with no account for advances) stays on `offsetAccountId` */
   offsetBaseCents: number;
@@ -39,13 +40,13 @@ export function buildOffsetLines(opts: {
   rateOn: (r: RateUsed | null) => { rateUsedId?: string };
   bookedRate: RateUsed | null;
 }): Array<ClearedPart & { description?: string; rateUsedId?: string }> {
-  const { isReceipt, paymentId, offsetAccountId, offsetBaseCents, hasAdvance, cleared, rateOn, bookedRate } = opts;
+  const { isReceipt, paymentNumber, offsetAccountId, offsetBaseCents, hasAdvance, cleared, rateOn, bookedRate } = opts;
   const sign = isReceipt ? -1 : 1;
   const parts = cleared.flatMap(c => linesOfParts(c.parts, sign, accountToClear(c.accountId || offsetAccountId)));
   const rest = sign * offsetBaseCents - parts.reduce((sum, l) => sum + l.amountCents, 0);
   const lines = addedUp([...parts, { accountId: offsetAccountId, amountCents: rest }]);
   if (!lines.length && !hasAdvance) lines.push({ accountId: offsetAccountId, amountCents: 0 });
-  return lines.map(line => ({ ...line, description: `Offset ${isReceipt ? 'Credit' : 'Debit'} for Payment ${paymentId}`, ...rateOn(bookedRate) }));
+  return lines.map(line => ({ ...line, description: `Offset ${isReceipt ? 'Credit' : 'Debit'} for Payment ${paymentNumber}`, ...rateOn(bookedRate) }));
 }
 
 /** PM-01/02: a payment settles one document kind, and its own party owns every document it settles. */

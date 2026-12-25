@@ -11,7 +11,7 @@ import { toast } from 'sonner';
 import type { Customer, Invoice } from '../../types';
 import { Plus, AlertCircle, Activity, ShieldCheck, TrendingUp } from 'lucide-react';
 import { cn, formatCurrency, getLocalDateISO } from '../../lib/utils';
-import { daysOverdue } from '../../lib/aging';
+import { agingParts } from '../../lib/aging';
 import { isOpenInvoice } from '../../lib/txFilters';
 import { customerListExport, invoiceListExport } from '../../lib/listCsvExports';
 import { motion } from 'motion/react';
@@ -319,10 +319,11 @@ export default function Sales() {
     const owedInBase = (i: Invoice) => openBaseCents(i, homeCurrency);
     // whole days, so an invoice due today is still due soon; it is overdue from tomorrow
     const today = getLocalDateISO();
-    const isLate = (i: Invoice) => i.status === 'overdue' || daysOverdue(i, today) > 0;
+    const parts = invoices.filter(isOpenInvoice).flatMap(i => agingParts(i, owedInBase(i), today, homeCurrency));
+    const total = (list: typeof parts) => list.reduce((sum, part) => sum + part.cents, 0);
     return {
-      overdue: invoices.filter(i => isOpenInvoice(i) && isLate(i)).reduce((sum, i) => sum + owedInBase(i), 0),
-      dueSoon: invoices.filter(i => isOpenInvoice(i) && i.status !== 'draft' && !isLate(i) && daysOverdue(i, today) >= -30).reduce((sum, i) => sum + owedInBase(i), 0),
+      overdue: total(parts.filter(part => part.days > 0)),
+      dueSoon: total(parts.filter(part => part.days <= 0 && part.days >= -30)),
       total: invoices.filter(isOpenInvoice).reduce((sum, i) => sum + owedInBase(i), 0),
     };
   }, [invoices, homeCurrency]);

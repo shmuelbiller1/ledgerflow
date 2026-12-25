@@ -829,8 +829,8 @@ page for projects, saved for this person, and later for everyone in these books 
    sees such things first. What agents ask for most tells us what to build next. Done in #1725.
 2. **An outside agent sees the shape of the books at once** (OR-10). Done in #1736: companies, labels, currencies, and which reports can be cut in which way.
 3. **One saved view for every screen** (OR-11): one checked form for "this record, these parts, this period, compared with that". It joins the saved views,
-   pinned pages and links of §16 point 6.
-4. **Flo and outside agents may propose such a view** (OR-12); the person sees it first and keeps it or not.
+   pinned pages and links of §16 point 6. Done in #1802: Reports → My pages.
+4. **Flo and outside agents may propose such a view** (OR-12); the person sees it first and keeps it or not. Done in #1802.
 
 **Not now:** agents that change the program itself for one customer. For our own work a small helper would do: click on a part of the screen
 in the test version, and get its file and page for the person or agent who fixes it.

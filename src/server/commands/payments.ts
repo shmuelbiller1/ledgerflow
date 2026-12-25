@@ -454,6 +454,8 @@ const voidInput = z.object({
   paymentId: nonempty,
   date: z.string().refine(isIsoDate, 'date must be a real date (YYYY-MM-DD)').optional(),
   reason: optionalText300,
+  /** the bank took the payment back on `date`: its deposit stays, what the bank charged becomes its own entry, and the bank line that shows it is matched */
+  returnedByBank: z.object({ feeCents: z.number().int().nonnegative().safe().optional(), feeAccountId: optionalId200, bankLineId: optionalId200 }).strict().optional(),
 }).strict();
 
 export const paymentVoidCommand: CommandDefinition<typeof voidInput, Awaited<ReturnType<typeof voidPayment>>> = {
@@ -462,14 +464,15 @@ export const paymentVoidCommand: CommandDefinition<typeof voidInput, Awaited<Ret
   roles: [...LEDGER_WRITERS],
   dated: 'date', checksOwnWorlds: true,
   async handler(ctx, tx, input) {
-    const { workspaceId: _bodyWorkspaceId, ...rest } = input;
-    return voidPayment(ctx.db, { ...rest, workspaceId: ctx.workspaceId, uid: ctx.actor }, tx);
+    const { workspaceId: _bodyWorkspaceId, returnedByBank, ...rest } = input;
+    return voidPayment(ctx.db, { ...rest, returned: returnedByBank, workspaceId: ctx.workspaceId, uid: ctx.actor }, tx);
   },
   async preview(ctx, input) {
     return {
-      title: `Void the payment ${input.paymentId}`,
+      title: input.returnedByBank ? `The bank returned the payment ${input.paymentId}` : `Void the payment ${input.paymentId}`,
       lines: [
-        input.date ? `Reversed on ${input.date}` : "Reversed on the payment's own date",
+        input.date ? `Reversed on ${input.date}` : input.returnedByBank ? 'Reversed today' : "Reversed on the payment's own date",
+        ...(input.returnedByBank ? ['The payment and its bank deposit stay as they were until that day'] : []),
         'Its documents are due again; a retry posts nothing',
       ],
     };
@@ -478,11 +481,11 @@ export const paymentVoidCommand: CommandDefinition<typeof voidInput, Awaited<Ret
   inverse() { return null; },
   risk: 'normal',
   describe: {
-    sentence: 'Void a payment so its entry and its ledger rows are reversed and its documents are due again; do not use it to correct one line — void and record the payment again.',
-    example: { paymentId: 'payment_123', date: '2026-07-01', reason: 'Cheque bounced' },
+    sentence: 'Void a payment so its entry and its ledger rows are reversed and its documents are due again; do not use it to correct one line — void and record the payment again. When the bank took the payment back (a returned check, a failed transfer), send returnedByBank with the day it came back, also when the payment is in a bank deposit.',
+    example: { paymentId: 'payment_123', date: '2026-07-01', reason: 'Check returned', returnedByBank: { feeCents: 1500, feeAccountId: 'account_bank_fees' } },
     refusals: [
       { code: 'NOT_FOUND', when: 'The payment is not in this workspace.', next: 'Check the payment id.' },
-      { code: 'CONFLICT', when: 'The payment is already void, is inside a bank deposit, or the void date is before the payment or in a closed period.', next: 'Undo the deposit first, and choose an open date on or after the payment.' },
+      { code: 'CONFLICT', when: 'The payment is already void, is inside a bank deposit, or the void date is before the payment or in a closed period.', next: 'If the bank returned the payment, send returnedByBank; otherwise undo the deposit first. Choose an open date on or after the payment.' },
       writingRoleRequired,
     ],
   },

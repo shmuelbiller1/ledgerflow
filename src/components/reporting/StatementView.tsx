@@ -1,5 +1,6 @@
 import { RowTable } from '../ui/RowTable';
 import { useKeptState } from '../../hooks/useKeptState';
+import { STATEMENT_CONTACT, STATEMENT_SIDE } from '../../lib/keptLists';
 import { usePageSyncedState } from '../../hooks/usePageSyncedState';
 import React, { useState, useMemo } from 'react';
 import { useLedgerStore } from '../../stores/useLedgerStore';
@@ -51,13 +52,13 @@ export default function StatementView({ startDate: pageStartDate, endDate: pageE
   const vendorCredits = useLedgerStore(s => s.vendorCredits);
   useLedgerCollections('bills', 'creditNotes', 'customers', 'invoices', 'payments', 'vendorCredits', 'vendors');
 
-  const [type, setType] = useKeptState<'customer' | 'vendor'>('report.statement.type', 'customer');
+  const [type, setType] = useKeptState<'customer' | 'vendor'>(STATEMENT_SIDE, 'customer');
   /** A-72: which entity label the statement is for ('' = the whole account). */
   const [entity, setEntity] = useState<string>('');
   const workspace = useAuthStore(s => s.getCurrentWorkspace());
   // C-78: the same entity dimension the server statement, the PDF and e-mailed statements read
   const entityDimensionId = statementEntityDimension(workspace);
-  const [contactId, setContactId] = useState<string>('');
+  const [contactId, setContactId] = useKeptState(STATEMENT_CONTACT, '');
   const [startDate, setStartDate] = usePageSyncedState(JSON.stringify([pageStartDate, pageEndDate]), pageStartDate || undefined, `${workspaceYearMonth().year}-01-01`);
   const [endDate, setEndDate] = usePageSyncedState(JSON.stringify([pageStartDate, pageEndDate]), pageEndDate || undefined, getLocalDateISO());
   // Follow the Reports page period when it gives one

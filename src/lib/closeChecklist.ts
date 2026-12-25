@@ -11,6 +11,7 @@ import { addDaysYMD } from './fiscalCalendar';
 import { monthEnd } from './periodLock';
 import { depreciationThrough } from './depreciationEngine';
 import { calculateAmountDue } from './documentMath';
+import { openDueDay } from '../areas/sales/domain/heldBack';
 import { findPostingMismatches } from './postingCheck';
 import type { PostingMismatch } from './postingCheck';
 import { booksShared } from '../locales/areas/books-shared';
@@ -85,7 +86,7 @@ export function closeChecklistRecords(input: CloseChecklistInput): Record<Exclud
   const posted = input.transactions.filter(t => isPostable(t) && inMonth(t.date, month));
   const cutoff = addDaysYMD(end, -60);
   const isOld = (d: Invoice | Bill) => isOpenInvoice(d) && calculateAmountDue(d) > 0
-    && (!d.date || d.date.slice(0, 10) <= end) && !!d.dueDate && d.dueDate.slice(0, 10) < cutoff;
+    && (!d.date || d.date.slice(0, 10) <= end) && !!d.dueDate && !!openDueDay(d) && openDueDay(d) < cutoff;
   return {
     drafts,
     categorize: posted.filter(t => (t.lines || []).some(l => !l.accountId || l.accountId === 'uncategorized')).map(t => found('transactions', t)),

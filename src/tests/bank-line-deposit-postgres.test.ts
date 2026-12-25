@@ -124,7 +124,7 @@ describe('a bank deposit of many customers', { skip: !process.env.LF_TEST_DATABA
     await c.addAccount('1015', 'Undeposited Funds', 'asset', 'Undeposited Funds');
     assert.match(say(await c.refused(DEPOSIT, { id: payout, bankAccountId, allocations, otherLines: [{ accountId: c.account('1015'), amountCents: -3_00 }] })), /^400 .*choosing its payments/);
     const late = await c.run('payment.receive', { paymentDate: '2026-01-25', amountCents: 103_00, cashAccountId: c.account('1015'), allocations: [{ documentId: invoice, documentType: 'invoice', amountCents: 103_00 }] });
-    assert.match(say(await c.refused(DEPOSIT, { id: payout, bankAccountId, paymentIds: [late.paymentId], otherLines: [{ accountId: fees, amountCents: -3_00, dimensions: H }] })), /^409 .*received on 2026-01-25, after this deposit/);
+    assert.match(say(await c.refused(DEPOSIT, { id: payout, bankAccountId, paymentIds: [late.paymentId], otherLines: [{ accountId: fees, amountCents: -3_00, dimensions: H }] })), /^409 .*came in on 2026-01-25: choose that day or a later one/);
     assert.equal((await c.bankLine('PAYOUT')).status, 'pending');
   });
 });

@@ -339,8 +339,10 @@ export const timeRatesCommand: CommandDefinition<typeof timeRatesInput, TimeRate
     const problem = ratesProblem(input.rates);
     if (problem) throw new TimeError(400, problem);
     const rates = input.rates as TimeRates;
-    const count = Object.values(rates).reduce((sum, map) => sum + Object.keys(map || {}).length, 0);
-    return { title: 'Set hourly time rates', lines: [`${count} rate ${count === 1 ? 'entry' : 'entries'}`] };
+    const { weekMinutes, ...hourly } = rates;
+    const count = Object.values(hourly).reduce((sum, map) => sum + Object.keys(map || {}).length, 0);
+    const people = Object.keys(weekMinutes || {}).length;
+    return { title: 'Set hourly time rates', lines: [`${count} rate ${count === 1 ? 'entry' : 'entries'}`, ...(people ? [`Hours a week kept for ${people} ${people === 1 ? 'person' : 'people'}`] : [])] };
   },
   audit(_input, result) {
     return { action: 'TIME_RATES_SET', entityType: 'documents', entityId: result.ratesId, description: 'Hourly rates changed' };

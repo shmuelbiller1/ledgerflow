@@ -173,6 +173,8 @@ export interface WorkspaceUsage {
   storageMb: { used: number; limit: number };
   /** SBX-2 Part 7: the in-app assistant this month */
   assistant: AssistantUsage;
+  /** D14: what outside apps did today (UTC, the day their own limits count). Kept apart: it costs no AI credits. */
+  connectedApps: { apps: number; requests: number; proposals: number };
 }
 
 /**
@@ -349,7 +351,7 @@ export async function workspaceUsage(db: Firestore, workspaceId: string): Promis
   const ownerUid = String(ws.uid || '');
   const currentMonth = new Date().toISOString().slice(0, 7);
 
-  const [txRes, entityRes, clientRes, paymentVolume] = await Promise.all([
+  const [txRes, entityRes, clientRes, paymentVolume, appsRes] = await Promise.all([
     // QT1: the same immutable counter the quota takes from, so the screen cannot show a workspace "over" a
     // limit while its next journal is accepted (or the other way round)
     db.pool.query(
@@ -378,6 +380,14 @@ export async function workspaceUsage(db: Firestore, workspaceId: string): Promis
       [workspaceId],
     ),
     paymentVolumeUsage(db, workspaceId, ws, limits.paymentVolumeCents),
+    // D14: a connection revoked today still did what it did today
+    db.pool.query(
+      `select count(*)::int as apps, coalesce(sum((data->'usage'->>'requests')::int), 0)::int as requests,
+              coalesce(sum((data->'usage'->>'proposals')::int), 0)::int as proposals
+         from ${db.tableSource('agentGrants')}
+        where workspace_id = $1 and data->'usage'->>'day' = $2 and (data->'usage'->>'requests')::int > 0`,
+      [workspaceId, new Date().toISOString().slice(0, 10)],
+    ),
   ]);
 
   const assistant = (await assistantUsage(db, workspaceId, ws))!;
@@ -422,6 +432,7 @@ export async function workspaceUsage(db: Firestore, workspaceId: string): Promis
       limit: Number(ws.maxStorageMb) || planFor(plan).limits.storageMb,
     },
     assistant,
+    connectedApps: { apps: Number(appsRes.rows[0]?.apps || 0), requests: Number(appsRes.rows[0]?.requests || 0), proposals: Number(appsRes.rows[0]?.proposals || 0) },
   };
 }
 

@@ -59,6 +59,7 @@ export default function CashForecast13WeekView() {
       amountCents: rule.amountCents,
       frequency: rule.frequency,
       nextOccurrence: rule.nextOccurrence,
+      endDate: rule.endDate,
       isActive: rule.isActive,
       status: rule.status,
       ...{ direction: recurringDirection(rule, accountsById) },

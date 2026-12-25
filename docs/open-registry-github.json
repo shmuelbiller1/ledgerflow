@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-25T15:49:40.312Z",
+  "generatedAt": "2026-12-25T19:23:03.434Z",
   "issues": [
     {
       "number": 150,
@@ -2137,16 +2137,14 @@
         },
         {
           "id": "P3.6",
-          "checked": false,
-          "partial": true,
-          "text": "P3.6 (OPEN-458) Record resolved-with-suggestion vs still submitted only if user explicitly indicates outcome; repeated reports about existing features should guide better default navigation, not be dismissed as user error. — partly done in #1580 (e62330f00): \"That was it\" closes the box without sending a ticket. Left: the outcome is not recorded anywhere.",
+          "checked": true,
+          "text": "P3.6 (OPEN-458) Record resolved-with-suggestion vs still submitted only if user explicitly indicates outcome; repeated reports about existing features should guide better default navigation, not be dismissed as user error. — partly done in #1580 (e62330f00): \"That was it\" closes the box without sending a ticket. Left: the outcome is not recorded anywhere. — fixed in #1812 (10065575b)",
           "grade": "P3"
         },
         {
           "id": "P3.7",
-          "checked": false,
-          "partial": true,
-          "text": "P3.7 (OPEN-459) Regression tests: estimate/quote misspelling suggestion, unrelated bug/no-match still sends, disabled/unauthorized destinations, pin and reopen, draft restoration, screenshot attachment and retry remain intact. Real browser journey using visible controls. — partly done in #1580 (e62330f00): component tests cover suggestions, no match, the kept draft and shortcuts. Left: a real browser journey.",
+          "checked": true,
+          "text": "P3.7 (OPEN-459) Regression tests: estimate/quote misspelling suggestion, unrelated bug/no-match still sends, disabled/unauthorized destinations, pin and reopen, draft restoration, screenshot attachment and retry remain intact. Real browser journey using visible controls. — partly done in #1580 (e62330f00): component tests cover suggestions, no match, the kept draft and shortcuts. Left: a real browser journey. — fixed in #1812 (10065575b)",
           "grade": "P3"
         },
         {
@@ -2171,7 +2169,8 @@
         {
           "id": "P4.4",
           "checked": false,
-          "text": "P4.4 (OPEN-463) Review all module/role combinations by representative coverage; include real test-account data without private customer records. No hidden/disabled capability bypass or authorization weakening.",
+          "partial": true,
+          "text": "P4.4 (OPEN-463) Review all module/role combinations by representative coverage; include real test-account data without private customer records. No hidden/disabled capability bypass or authorization weakening. — partly done in #1784 (a86c38c36): every module's screen for owner, accountant, bookkeeper, viewer and a member without a role, in the browser and on the server. Left: the same with real test-account data.",
           "grade": "P3"
         },
         {
@@ -3088,9 +3087,8 @@
         },
         {
           "id": "D14",
-          "checked": false,
-          "partial": true,
-          "text": "D14 Reserve and settle actual model usage once. Separate external tool consumption, storage and Flo costs. Honor current entitlements. — partly done in #1504 (5301a6e07): a run that calls no AI model uses no allowance. #1616 (f436e19a9): failed calls are free to the customer, calls that worked are charged at their real cost plus markup, and our own cost stays in the trace. Left: separating outside tools, storage and Flo costs."
+          "checked": true,
+          "text": "D14 Reserve and settle actual model usage once. Separate external tool consumption, storage and Flo costs. Honor current entitlements. — partly done in #1504 (5301a6e07): a run that calls no AI model uses no allowance. #1616 (f436e19a9): failed calls are free to the customer, calls that worked are charged at their real cost plus markup, and our own cost stays in the trace. Finished in #1802 (625008444): what connected apps used is counted apart from Flo's own cost, storage was apart already. The"
         },
         {
           "id": "D15",
@@ -3690,38 +3688,48 @@
         },
         {
           "id": "SF-22",
-          "checked": false,
-          "text": "SF-22 [P3] On a phone, the message \"Open a signed-in workspace to manage its team.\" that comes up when Settings opens covers the \"Pin this page\" button; the browser test `design-system-interactions` \"phone dark\" times out on it now and then. Where: `useTeamRequests` (`actions.json` `useTeamRequests.openSignedWorkspaceManageIts`). From: #1778 (not caused by it)."
+          "checked": true,
+          "text": "SF-22 [P3] On a phone, the message \"Open a signed-in workspace to manage its team.\" that comes up when Settings opens covers the \"Pin this page\" button; the browser test `design-system-interactions` \"phone dark\" times out on it now and then. Where: `useTeamRequests` (`actions.json` `useTeamRequests.openSignedWorkspaceManageIts`). From: #1778 (not caused by it). — fixed in #1812 (10065575b)"
         },
         {
           "id": "SF-23",
-          "checked": false,
-          "text": "SF-23 [P3] A payment's entry is named by its internal id (\"Payment 5BExUc16… (bank_transfer) - …\") on Overview, Transactions and bank matching; use the payment number or the document it pays. Where: `src/server/services/paymentService.ts` (posting text). From: #1803."
+          "checked": true,
+          "text": "SF-23 [P3] A payment's entry is named by its internal id (\"Payment 5BExUc16… (bank_transfer) - …\") on Overview, Transactions and bank matching; use the payment number or the document it pays. Where: `src/server/services/paymentService.ts` (posting text). From: #1803. — fixed in #1812 (10065575b)"
         },
         {
           "id": "SF-24",
-          "checked": false,
-          "text": "SF-24 [P3] Bank shows \"Sync Feed\" and \"Ready\" on accounts that have no bank connection, says \"Bank feed synced\" when pressed, and shows no balance. Where: `src/components/banking/Banking.tsx`. From: #1803."
+          "checked": true,
+          "text": "SF-24 [P3] Bank shows \"Sync Feed\" and \"Ready\" on accounts that have no bank connection, says \"Bank feed synced\" when pressed, and shows no balance. Where: `src/components/banking/Banking.tsx`. From: #1803. — fixed in #1812 (10065575b)"
         },
         {
           "id": "SF-25",
-          "checked": false,
-          "text": "SF-25 [P3] A customer's own page has no way to their statement; it is only under Reports, which does not open on that customer. Where: `src/components/sales/CustomerRecordPage.tsx`, `src/components/reporting/StatementView.tsx`. From: #1803."
+          "checked": true,
+          "text": "SF-25 [P3] A customer's own page has no way to their statement; it is only under Reports, which does not open on that customer. Where: `src/components/sales/CustomerRecordPage.tsx`, `src/components/reporting/StatementView.tsx`. From: #1803. — fixed in #1812 (10065575b)"
         },
         {
           "id": "SF-26",
-          "checked": false,
-          "text": "SF-26 [P3] The estimate row's \"Declined\" and \"Order\" are buttons that read like the estimate's status. Where: `src/components/sales/EstimatesView.tsx`. From: #1803."
+          "checked": true,
+          "text": "SF-26 [P3] The estimate row's \"Declined\" and \"Order\" are buttons that read like the estimate's status. Where: `src/components/sales/EstimatesView.tsx`. From: #1803. — fixed in #1812 (10065575b)"
         },
         {
           "id": "SF-27",
-          "checked": false,
-          "text": "SF-27 [P3] The sign-in button reads \"Sign in with Email\" but is announced as \"Submit Login\", so voice control cannot find it. Where: `onboarding.json` `auth.aria.submitLogin`. From: #1803."
+          "checked": true,
+          "text": "SF-27 [P3] The sign-in button reads \"Sign in with Email\" but is announced as \"Submit Login\", so voice control cannot find it. Where: `onboarding.json` `auth.aria.submitLogin`. From: #1803. — fixed in #1812 (10065575b)"
         },
         {
           "id": "SF-28",
-          "checked": false,
-          "text": "SF-28 [P3] The floating Ask Flo button covers the Save Estimate button and the cookie notice's Privacy link at some page positions. Where: the floating launcher. From: #1803."
+          "checked": true,
+          "text": "SF-28 [P3] The floating Ask Flo button covers the Save Estimate button and the cookie notice's Privacy link at some page positions. Where: the floating launcher. From: #1803. — fixed in #1812 (10065575b)"
+        },
+        {
+          "id": "SF-29",
+          "checked": true,
+          "text": "SF-29 [P2] An invoice's own \"deposit\" box takes money out of Customer Deposits without touching the customer's waiting payments, so a deposit received as a payment can be used twice (once typed there, once with \"Apply deposit\") and the account goes below nothing. Tell the person in the invoice form that this customer has a payment waiting, and offer to use that. Where: `InvoiceModalOptionsAndFooter.tsx`, `invoicePosting.ts`. From: #1809. — fixed in #1815 (4d1a7ccbe)"
+        },
+        {
+          "id": "SF-30",
+          "checked": true,
+          "text": "SF-30 [P3] Profit and loss beside another period: the \"Cost of goods sold\" section is left out on the page when only the other period has some; the spreadsheet shows it. Where: `src/components/ledger/ProfitAndLossView.tsx`. From: #1815. — fixed in #1819 (a74976023)"
         }
       ]
     },
@@ -4243,6 +4251,10 @@
     "1780": {
       "type": "pr",
       "state": "merged"
+    },
+    "1810": {
+      "type": "pr",
+      "state": "open"
     }
   },
   "stale": []

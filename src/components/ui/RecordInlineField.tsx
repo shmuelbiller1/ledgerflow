@@ -40,7 +40,7 @@ function ScopedRecordInlineField({ collection, record, documentId, field, label,
       // Patch only the changed cache field; never replace a newer record with the rendered snapshot.
       useLedgerStore.setState(state => ({ [collection]: state[collection].map(item => {
         if (item.id !== record.id || collection === 'dimensionNodes' && 'dimensionId' in item && 'dimensionId' in record && item.dimensionId !== record.dimensionId) return item;
-        if (field === 'metadata.client') return { ...item, metadata: { ...('metadata' in item ? item.metadata as object : {}), client: value } };
+        if (field.startsWith('metadata.')) return { ...item, metadata: { ...('metadata' in item ? item.metadata as object : {}), [field.slice('metadata.'.length)]: value } };
         return { ...item, ...changes };
       }) }));
       setRetry(undefined);

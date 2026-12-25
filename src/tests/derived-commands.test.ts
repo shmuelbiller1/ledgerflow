@@ -73,6 +73,14 @@ test('a label value is saved whole, or changed by the fields named — never by 
   assert.equal(db.read(`dimensionNodes/${workspaceId}_property_P1`)?.description, '123 Ocean Ave');
   assert.deepEqual(db.read(`dimensionNodes/${workspaceId}_property_P1`)?.aliases, ['OCEAN']);
   assert.equal(db.read(`dimensionNodes/${workspaceId}_property_P1`)?.dimensionId, 'property', 'a patch leaves the rest alone');
+
+  // renamed there and back with nothing said of other names: every name it had goes on meaning it
+  for (const description of ['Pier', '123 Ocean Ave', 'Pier']) {
+    const input = dimensionNodeInput.parse({ node: { id: 'P1', dimensionId: 'property', description } });
+    const renamed = await executeCommand(fakeRequest(owner, { workspaceId, input }), captureResponse().response, { definition: dimensionNodeCommand, workspaceId, input }, runnerDependencies(db));
+    assert.equal(renamed.ok, true);
+  }
+  assert.deepEqual(db.read(`dimensionNodes/${workspaceId}_property_P1`)?.aliases, ['OCEAN', '123 Ocean Ave', 'Pier']);
 });
 
 test('the timestamp a screen sends is thrown away, and the server stamps the change', async () => {
