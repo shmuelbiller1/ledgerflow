@@ -60,6 +60,31 @@ describe('connecting an outside assistant', () => {
     assert.deepEqual(sent!.work, ['sales']);
   });
 
+  test('an app may record by itself up to the amount typed here; without one it asks every time', async () => {
+    const books = { id: 'w1', name: 'Harbor Bakery', uid: 'u1', currency: 'KWD', roles: { u1: 'owner' } };
+    useAuthStore.setState({ workspaces: [books] as never });
+    const patched: Array<{ url: string; body: unknown }> = [];
+    const usual = globalThis.fetch;
+    globalThis.fetch = (async (input: unknown, init?: RequestInit) => {
+      const url = String(input);
+      if (url.endsWith('/oauth/authorize')) return Response.json({ status: 'success', redirectUrl: '#back', grantId: 'grant_1', codeExpiresAt: '' });
+      if (url.endsWith('/recording')) { patched.push({ url, body: JSON.parse(String(init?.body)) }); return Response.json({ status: 'error', code: 'X', message: 'not now' }, { status: 409 }); }
+      return usual(input as RequestInfo, init);
+    }) as typeof fetch;
+    render(<OAuthAuthorizePage />);
+    await screen.findByText(/Helpful Robot/);
+    assert.equal(screen.queryByLabelText(/Record without asking/), null);
+    fireEvent.click(box(/Prepare invoices, entries, payments/));
+    fireEvent.click(box(/Record the work it prepared by itself/));
+    const amount = screen.getByLabelText('Record without asking, up to (KWD)');
+    fireEvent.change(amount, { target: { value: '12.500' } });
+    fireEvent.blur(amount);
+    fireEvent.click(screen.getByRole('button', { name: 'Allow' }));
+    await screen.findByText(/it will ask every time.*not now/);
+    assert.deepEqual(patched, [{ url: '/api/v1/workspaces/w1/connected-apps/grant_1/recording', body: { mode: 'record_alone', enabled: true, askAboveCents: 12500 } }]);
+    assert.ok(screen.getByRole('link', { name: 'Continue to the app' }), 'the app is connected all the same');
+  });
+
   test('it goes in the books under the name the owner gives it', async () => {
     render(<OAuthAuthorizePage />);
     await screen.findByText(/Helpful Robot/);

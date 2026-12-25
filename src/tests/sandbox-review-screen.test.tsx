@@ -94,6 +94,25 @@ describe('Assistant drafts (SBX-1 review screen)', () => {
     assert.equal(screen.queryByRole('button', { name: 'Accept all ready steps' })?.hasAttribute('disabled'), true);
   });
 
+  test('a short draft has one Accept; the buttons for chosen steps come with a choice, and changed steps are accepted together once read', async () => {
+    setComponentWorkspace('owner');
+    const calls = stubServer({
+      'GET /workspaces/component-workspace/sandboxes': () => ({ body: { sandboxes: [{ id: SANDBOX, createdAt: '2026-11-18T10:00:00Z', expiresAt: '2026-11-25T10:00:00Z', pendingSteps: 3 }] } }),
+      [`GET /workspaces/component-workspace/sandboxes/${SANDBOX}`]: () => ({ body: { ...review([step(S1, 1, 'customer.create', 'Create customer Acme'), step(S2, 2, 'invoice.create', 'Invoice Acme 120.00', 'needs-recheck'), step(S3, 3, 'payment.receive', 'Receive 120.00 from Acme', 'needs-recheck')]),
+        plan: { categories: { ready: [S1], needsInput: [], duplicates: [], separateConfirmation: [], completed: [], needsRecheck: [S2, S3], failed: [] }, readyStepIds: [S1], amounts: [], skipped: [] } } }),
+      [`POST /workspaces/component-workspace/sandboxes/${SANDBOX}/tools/run_report`]: () => ({ body: trialBalance }),
+      [`POST /workspaces/component-workspace/sandboxes/${SANDBOX}/accept`]: () => ({ body: review([], 'accepted', 'rev-2') }),
+    });
+    render(<SandboxReviewView />);
+    await screen.findByRole('button', { name: 'Accept all ready steps' });
+    assert.equal(screen.queryByRole('button', { name: /^Accept selected/ }), null);
+    assert.equal(screen.queryByRole('button', { name: 'Remove selected' }), null);
+    assert.equal(screen.queryByRole('button', { name: 'Freeze ready steps' }), null, 'approving in groups is for long drafts');
+    assert.doesNotMatch(document.body.textContent || '', /Duplicates: 0/);
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'I read them: accept these 2' })); });
+    assert.deepEqual(calls.find(c => c.url.endsWith('/accept'))?.body, { revision: 'rev-1', stepIds: [S2, S3], confirmRechecked: [S2, S3] });
+  });
+
   test('a long high-risk preview puts every change and both actions inside a scrollable confirmation', async () => {
     setComponentWorkspace('owner');
     const lines = Array.from({ length: 50 }, (_, i) => `Remove layout ${i}`);

@@ -11,6 +11,8 @@ import { runCommand } from '../lib/runCommand';
 import { useAuthStore } from '../stores/useAuthStore';
 import { useArea } from '../locales/useArea';
 import { connectAppWords } from '../locales/areas/connect-app';
+import { bookCurrencyFrom } from '../lib/bookCurrency';
+import { MoneyInput } from './ui/MoneyInput';
 import WorkKindChoices from './platform/settings/WorkKindChoices';
 import {
   PARTNER_ALWAYS_OPERATIONS, PARTNER_DEFAULT_OPERATIONS, PARTNER_GRANT_DEFAULT_DAYS, PARTNER_OPERATION_NAMES, PARTNER_WORK_KINDS, withNeededOperations,
@@ -71,6 +73,8 @@ export default function OAuthAuthorizePage() {
   const [unknownApp, setUnknownApp] = useState(false);
   const [busy, setBusy] = useState(false);
   const [redirectUrl, setRedirectUrl] = useState('');
+  /** up to this amount the app records without asking; 0 = it always asks */
+  const [aloneUpTo, setAloneUpTo] = useState(0);
 
   // The list of books can arrive after this page: fall back to the open one, then to the first.
   const workspaceId = [picked, currentWorkspaceId, owned[0]?.id].find(id => id && owned.some(w => w.id === id)) || '';
@@ -93,6 +97,8 @@ export default function OAuthAuthorizePage() {
   }, [clientId, redirectUri, missing, isGuest]);
 
   const prepares = operations.includes('drafts.prepare') && offered.includes('drafts.prepare');
+  const records = prepares && operations.includes('drafts.record') && offered.includes('drafts.record');
+  const home = bookCurrencyFrom(owned.find(w => w.id === workspaceId)) ?? '';
   const toggle = (operation: PartnerOperation) => {
     setOperations(current => {
       if (current.includes(operation)) {
@@ -121,6 +127,15 @@ export default function OAuthAuthorizePage() {
         },
       });
       setRedirectUrl(body.redirectUrl);
+      if (records && home && aloneUpTo > 0) {
+        try {
+          await runCommand({ path: `/api/v1/workspaces/${workspaceId}/connected-apps/${body.grantId}/recording`, method: 'PATCH', body: { mode: 'record_alone', enabled: true, askAboveCents: aloneUpTo } });
+        } catch (err) {
+          // connected, and it will ask every time: say so before the person leaves this page
+          setError(t('recordFailed', { why: err instanceof Error ? err.message : '' }));
+          return { ok: true };
+        }
+      }
       window.location.assign(body.redirectUrl);
       return { ok: true };
     } catch (err) {
@@ -171,6 +186,13 @@ export default function OAuthAuthorizePage() {
                   </label>
                 );
               })}
+              {records && home && (
+                <div className="space-y-1 rounded-lg border border-[var(--line)] p-3">
+                  <label htmlFor="connect-alone" className="block text-sm font-semibold">{t('recordUpTo', { home })}</label>
+                  <MoneyInput id="connect-alone" value={aloneUpTo} currency={home} emptyWhenZero disabled={busy} onChange={setAloneUpTo} ariaDescribedBy="connect-alone-note" className="input-field w-40 text-sm" />
+                  <p id="connect-alone-note" className="text-xs text-[var(--muted)]">{t('recordNote')}</p>
+                </div>
+              )}
               {prepares && <WorkKindChoices value={work} onChange={setWork} disabled={busy} />}
             </fieldset>
             <label className={fieldLabel}><span>{t('until')}</span>

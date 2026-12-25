@@ -435,6 +435,8 @@ function DraftReview() {
   const onPage = new Set(filter.shown);
   const shownOf = (ids: string[]) => idsOf(ids.filter(id => onPage.has(id)));
   const conflicts = shownOf([...categories.needsRecheck, ...categories.failed]);
+  /** Only those on the screen: a step on another page has not been read. */
+  const rechecks = categories.needsRecheck.filter(id => onPage.has(id));
   const receipt = shownReview?.receipt ?? null;
   const sources = [...new Set((shownReview?.steps ?? []).map(step => step.preview.submittedApp || 'Flo'))];
 
@@ -547,17 +549,6 @@ function DraftReview() {
       )}
 
       {shownReview && (
-        <SandboxManifestPanel
-          manifest={manifest}
-          manifests={manifests}
-          busy={approvalBlocked}
-          canFreeze={readyCount > 0}
-          onSelect={id => setManifest(manifests.find(row => row.id === id) ?? null)}
-          onFreeze={() => void freezeManifest()}
-          onApprove={(groupId, confirmRechecked) => void runManifestApproval(groupId, confirmRechecked)}
-        />
-      )}
-      {shownReview && (
         <>
           <div className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-4 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -567,8 +558,10 @@ function DraftReview() {
                   <Check className="inline w-4 h-4 me-1" aria-hidden="true" />
                   {plan ? t('Accept all {count} ready · {amount}', { count: readyCount, amount: readyAmountText }) : t('Accept all ready steps')}
                 </button>
-                <button type="button" className={button} aria-label={t('Accept selected ({count})', { count: acceptIds.length })} disabled={approvalBlocked || acceptIds.length === 0 || (plan !== null && (!selectionPlan || selectionPlan.stepCount === 0))} onClick={() => void accept(acceptIds)}>{t('Accept selected ({count})', { count: acceptIds.length })}</button>
-                <button type="button" className={button} disabled={approvalBlocked || selected.size === 0} onClick={() => void reject([...selected])}>{t('Remove selected')}</button>
+                {selected.size > 0 && <>
+                  <button type="button" className={button} aria-label={t('Accept selected ({count})', { count: acceptIds.length })} disabled={approvalBlocked || acceptIds.length === 0 || (plan !== null && (!selectionPlan || selectionPlan.stepCount === 0))} onClick={() => void accept(acceptIds)}>{t('Accept selected ({count})', { count: acceptIds.length })}</button>
+                  <button type="button" className={button} disabled={approvalBlocked || selected.size === 0} onClick={() => void reject([...selected])}>{t('Remove selected')}</button>
+                </>}
                 <button type="button" className={button} disabled={approvalBlocked || activeSteps.length === 0} onClick={() => { if (window.confirm(t('Reject the whole draft? Nothing is recorded.'))) void reject(); }}><X className="inline w-3.5 h-3.5 me-1" aria-hidden="true" />{t('Reject draft')}</button>
               </div>
             </div>
@@ -577,11 +570,9 @@ function DraftReview() {
               <div className="rounded-lg border border-[var(--line)] bg-[var(--panel)] p-3 space-y-2">
                 <h3 className="text-sm font-semibold text-[var(--text)]">{t('Review summary')}</h3>
                 <p className="text-xs text-[var(--muted)] flex flex-wrap gap-x-3">
-                  <span>{t('Ready')}: {plan.categories.ready.length}</span>
-                  <span>{t('Needs your input')}: {plan.categories.needsInput.length}</span>
-                  <span>{t('Duplicates')}: {plan.categories.duplicates.length}</span>
-                  <span>{t('Separate confirmation')}: {plan.categories.separateConfirmation.length}</span>
-                  <span>{t('Completed')}: {plan.categories.completed.length}</span>
+                  {([['Ready', 'ready'], ['Needs your input', 'needsInput'], ['Duplicates', 'duplicates'], ['Separate confirmation', 'separateConfirmation'], ['Completed', 'completed']] as const)
+                    .filter(([, key]) => key === 'ready' || plan.categories[key].length > 0)
+                    .map(([label, key]) => <span key={key}>{t(label)}: {plan.categories[key].length}</span>)}
                 </p>
                 {plan.amounts.length > 0 && (
                   <dl className="grid grid-cols-1 sm:grid-cols-3 gap-x-4 gap-y-1 text-sm">
@@ -653,6 +644,7 @@ function DraftReview() {
                       {conflicts.map(step => <li key={`conflict-${step.id}`}><span className="font-medium text-[var(--text)]">{step.position}. {step.preview.title}</span>{step.failureReason ? <span className="text-[var(--muted)]"> — {step.failureReason}</span> : <span className="text-[var(--muted)]"> — {t('rebuilt; the figures above are the current ones')}</span>}</li>)}
                     </ul>
                     <ol className="divide-y divide-[var(--line)]">{conflicts.map(renderStep)}</ol>
+                    {rechecks.length > 1 && <button type="button" className={button} disabled={approvalBlocked} onClick={() => void accept(rechecks)}>{t('I read them: accept these {count}', { count: rechecks.length })}</button>}
                   </section>
                 )}
                 {section('Duplicates', shownOf(categories.duplicates))}
@@ -721,6 +713,18 @@ function DraftReview() {
                 </div>
               )}
             </div>
+          )}
+
+          {(manifests.length > 0 || activeSteps.length >= FILTER_FROM) && (
+            <SandboxManifestPanel
+              manifest={manifest}
+              manifests={manifests}
+              busy={approvalBlocked}
+              canFreeze={readyCount > 0}
+              onSelect={id => setManifest(manifests.find(row => row.id === id) ?? null)}
+              onFreeze={() => void freezeManifest()}
+              onApprove={(groupId, confirmRechecked) => void runManifestApproval(groupId, confirmRechecked)}
+            />
           )}
 
           <div className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-4 space-y-3">

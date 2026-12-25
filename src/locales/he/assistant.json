@@ -412,6 +412,7 @@
   "Prepared for you": "הוכן בשבילך",
   "In {books}": "בספרים של {books}",
   "Accept all {count}": "אישור כל {count}",
+  "I read them: accept these {count}": "קראתי אותם: אישור {count} הצעדים האלה",
   "The books changed since {name} prepared this. Check it before accepting.": "הספרים השתנו מאז ש-{name} הכין את זה. בדקו לפני שתאשרו.",
   "Nothing was applied: this change can no longer be made. Remove it, or ask {name} to prepare it again.": "דבר לא בוצע: כבר אי אפשר לבצע את השינוי הזה. הסירו אותו, או בקשו מ-{name} להכין אותו שוב.",
   "Nothing was applied: this change can no longer be made ({reason}). Remove it, or ask {name} to prepare it again.": "דבר לא בוצע: כבר אי אפשר לבצע את השינוי הזה ({reason}). הסירו אותו, או בקשו מ-{name} להכין אותו שוב.",

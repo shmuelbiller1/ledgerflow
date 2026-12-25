@@ -412,6 +412,7 @@
   "Prepared for you": "Prepared for you",
   "In {books}": "In {books}",
   "Accept all {count}": "Accept all {count}",
+  "I read them: accept these {count}": "I read them: accept these {count}",
   "The books changed since {name} prepared this. Check it before accepting.": "The books changed since {name} prepared this. Check it before accepting.",
   "Nothing was applied: this change can no longer be made. Remove it, or ask {name} to prepare it again.": "Nothing was applied: this change can no longer be made. Remove it, or ask {name} to prepare it again.",
   "Nothing was applied: this change can no longer be made ({reason}). Remove it, or ask {name} to prepare it again.": "Nothing was applied: this change can no longer be made ({reason}). Remove it, or ask {name} to prepare it again.",
