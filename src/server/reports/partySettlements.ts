@@ -6,6 +6,9 @@ const day = (value: unknown) => String(value || '').slice(0, 10);
 
 /** What a refund took off the credit in the books: the line on the receivable (the first) or on the payable (after the bank's). */
 export function takenByRefund(entry: DocumentData): number {
+  // the entry keeps what it took; the place of its lines says it only for older ones (a rounding cent moves them)
+  const kept = entry.metadata?.clearedParts as Array<{ base?: number }> | undefined;
+  if (Array.isArray(kept) && kept.length && kept.every(part => Number.isSafeInteger(part?.base))) return Math.abs(kept.reduce((sum, part) => sum + part.base!, 0));
   const lines = (Array.isArray(entry.lines) ? entry.lines : []) as Array<{ accountId?: string; amountCents?: number }>;
   const control = lines[entry.metadata?.creditKind === 'customer' ? 0 : 1]?.accountId;
   return Math.abs(lines.filter(l => l.accountId === control).reduce((sum, l) => sum + cents(l.amountCents), 0));
