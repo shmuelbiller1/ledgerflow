@@ -73,5 +73,13 @@
   "registeredReportsService.outflows": "Salidas",
   "registeredReportsService.netCashFlow": "Flujo de caja neto",
   "registeredOperationalReports.grossInvoiced": "Importe facturado bruto",
-  "registeredOperationalReports.grossBilled": "Gasto bruto facturado"
+  "registeredOperationalReports.grossBilled": "Gasto bruto facturado",
+  "registeredCloseReports.month-end-checklist.title": "Lista de cierre de mes",
+  "registeredCloseReports.item": "Paso",
+  "registeredCloseReports.state": "Estado",
+  "registeredCloseReports.count": "Pendientes",
+  "registeredCloseReports.detail": "Qué falta",
+  "registeredCloseReports.kind": "Tipo de registro",
+  "registeredCloseReports.record": "Registro",
+  "registeredCloseReports.date": "Fecha"
 }

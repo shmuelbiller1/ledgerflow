@@ -167,6 +167,18 @@ export const PROTECTED_WORKSPACE_FIELDS = new Set([
   // Stripe-sourced facts the resolver trusts while the subscription pointer is live (review P1):
   // a restored backup must not raise a paid Pro workspace to Enterprise over Stripe's own plan.
   'subscriptionPlan', 'subscriptionStatus', 'planEndsAt',
+  // #1470 H02: what works by itself, the owner's stop, who may approve in an owner's place and the two-step rule are
+  // decisions about today. An older backup must not turn recording alone on again, end a stop or give a right back.
+  'scheduledWorkflows', 'approvalDelegates', 'requireTwoStep',
+]);
+
+/**
+ * #1470 H02: safeguards, and mail that leaves by itself. What is set now stays: a backup from before an owner made it
+ * stricter would loosen it again. Books that have none yet (an account archive in a new account) take the backup's.
+ */
+export const KEPT_WHEN_SET = new Set([
+  'invoiceApproval', 'twoPersonRule', 'payrollApproval', 'payrollPosting', 'budgetEditors', 'assistantWorldScope', 'aiAnswers',
+  'scheduledReports', 'reminderSettings',
 ]);
 
 const VALID_ID = /^[^\s/]{1,127}$/;
@@ -439,7 +451,7 @@ export async function restoreWorkspaceBackup(db: Firestore, workspaceId: string,
     if (isRecord(backupWorkspace)) {
       const safe: DocumentData = {};
       for (const [k, v] of Object.entries(backupWorkspace)) {
-        if (!PROTECTED_WORKSPACE_FIELDS.has(k)) safe[k] = v;
+        if (!PROTECTED_WORKSPACE_FIELDS.has(k) && !(KEPT_WHEN_SET.has(k) && current[k] !== undefined)) safe[k] = v;
       }
       const locks = companyLocksForward(companyLocks(current), companyLocks(backupWorkspace));
       if (Object.keys(locks).length) safe.worldPeriodLocks = locks;

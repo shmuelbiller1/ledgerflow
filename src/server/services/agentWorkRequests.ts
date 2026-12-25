@@ -4,6 +4,7 @@
  * status lookups share one grant-authorized path without making the partner service a monolith.
  */
 import { withDecision } from './agentDecision';
+import { lastRestoreAt } from './restoreRules';
 import { z } from 'zod';
 import { getDb, type Firestore } from '../db/firestore';
 import {
@@ -391,6 +392,7 @@ export async function partnerListStatus(
       .map(record => ({ id: record.id, createdAt: record.createdAt, view: () => statusViewOf(db, record) })),
     ...(context.grant.drafts ?? []).map(draft => ({ id: draft.id, createdAt: draft.createdAt, view: () => draftStatus(db, context, draft) })),
   ].sort((a, b) => (a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : a.id.localeCompare(b.id)));
+  const restoredAt = await lastRestoreAt(db, context.workspaceId);
   // a connection's questions are one row, above its other work on the first page
   const questions = offset === 0 ? await questionsStatus(db, context) : null;
   const page = rows.slice(offset, offset + limit);
@@ -398,17 +400,17 @@ export async function partnerListStatus(
   // Re-check the live grant before releasing the page: revocation stops status links too.
   await assertAgentGrantUsable(db, { grantId: context.grant.id, workspaceId: context.workspaceId, personId: context.personId, tokenVersion: context.grant.tokenVersion, now });
   return {
-    items: [...(questions ? [questions] : []), ...await Promise.all(page.map(async row => withDecision(await row.view())))],
+    items: [...(questions ? [questions] : []), ...await Promise.all(page.map(async row => withDecision(await row.view(), restoredAt)))],
     nextCursor: nextOffset < rows.length ? encodeAgentCursor(context.grant.id, nextOffset) : null,
   };
 }
 
 export async function partnerGetStatus(db: Firestore, context: AgentGrantContext, id: string, now = Date.now()): Promise<PartnerStatusView> {
-  const view = await statusOf(db, context, id, now);
+  const [view, restoredAt] = await Promise.all([statusOf(db, context, id, now), lastRestoreAt(db, context.workspaceId)]);
   // a finished request says only `completed`: the word is in the proposal behind it
-  if (view.kind !== 'work_request' || view.status !== 'completed' || !view.evidenceId) return withDecision(view, view.status === 'failed' ? 'not_prepared' : view.status);
+  if (view.kind !== 'work_request' || view.status !== 'completed' || !view.evidenceId) return withDecision(view, restoredAt, view.status === 'failed' ? 'not_prepared' : view.status);
   const evidence = (await db.collection(AGENT_EVIDENCE_COLLECTION).doc(view.evidenceId).get()).data() as AgentEvidenceRecord | undefined;
-  return withDecision(view, evidence?.grantId === context.grant.id ? (await statusViewOf(db, evidence)).status : view.status);
+  return withDecision(view, restoredAt, evidence?.grantId === context.grant.id ? (await statusViewOf(db, evidence)).status : view.status);
 }
 
 async function statusOf(db: Firestore, context: AgentGrantContext, id: string, now: number): Promise<PartnerStatusView> {

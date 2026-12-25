@@ -57,6 +57,7 @@ const AS_OF_DATE_REPORTS = new Set([
   'ar-aging-summary',
   'ap-aging-summary',
   'inventory-valuation',
+  'month-end-checklist',
 ]);
 
 function buildRegisteredReportQuery(

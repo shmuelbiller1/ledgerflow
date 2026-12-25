@@ -73,5 +73,13 @@
   "registeredReportsService.outflows": "תשלומים",
   "registeredReportsService.netCashFlow": "תזרים נטו",
   "registeredOperationalReports.grossInvoiced": "חיובים ברוטו",
-  "registeredOperationalReports.grossBilled": "חיובים ברוטו"
+  "registeredOperationalReports.grossBilled": "חיובים ברוטו",
+  "registeredCloseReports.month-end-checklist.title": "רשימת בדיקות לסוף החודש",
+  "registeredCloseReports.item": "שלב",
+  "registeredCloseReports.state": "מצב",
+  "registeredCloseReports.count": "נותרו",
+  "registeredCloseReports.detail": "מה נותר",
+  "registeredCloseReports.kind": "סוג הרשומה",
+  "registeredCloseReports.record": "רשומה",
+  "registeredCloseReports.date": "תאריך"
 }

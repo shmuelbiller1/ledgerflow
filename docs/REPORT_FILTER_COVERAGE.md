@@ -20,6 +20,7 @@ Never a filter: `workspaceId` (every route) and `_read` (cache bypass, on every 
 | `expenses-by-vendor` | `startDate`, `endDate` | period | accrual | documents | n/a | ⛔ refused |
 | `general-ledger` | `startDate`, `endDate`, `accountId`, `labels` | period | accrual | activity-and-balance | included; with labels: left out (carry no label), said in labelScope | ✅ and, or, not, beneath (*), split lines |
 | `inventory-valuation` | `asOfDate` | as-of | accrual | balance | included | ⛔ refused |
+| `month-end-checklist` | `asOfDate` | as-of | accrual | documents | n/a | ⛔ refused |
 | `payment-ledger` | `startDate`, `endDate`, `partyId`, `documentId` | period | accrual | activity | n/a | ⛔ refused |
 | `profit-and-loss` | `startDate`, `endDate`, `basis`, `labels` | period | accrual, cash | activity | n/a | ✅ and, or, not, beneath (*), split lines |
 | `sales-by-customer` | `startDate`, `endDate` | period | accrual | documents | n/a | ⛔ refused |
