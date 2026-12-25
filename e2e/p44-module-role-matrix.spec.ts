@@ -57,72 +57,43 @@ interface ModuleScreen {
   blockedText?: string;
 }
 
-const SCREENS: ModuleScreen[] = [
-  {
-    id: 'estimates', module: '/src/components/sales/EstimatesView.tsx', heading: 'Estimates & Quotes',
-    controls: [
-      { name: 'New Estimate', visibleFor: WRITERS },
-      { name: 'Convert to invoice', visibleFor: WRITERS },
-    ],
-  },
-  {
-    id: 'purchase-orders', module: '/src/components/purchases/PurchaseOrdersView.tsx', heading: 'Purchase orders',
-    controls: [{ name: 'New purchase order', visibleFor: WRITERS }],
-  },
-  {
-    id: 'payroll', module: '/src/components/hr/PayrollView.tsx', heading: 'Payroll',
-    controls: [
-      { name: 'Add Employee', visibleFor: WRITERS },
-      { name: 'Generate Pay Run', visibleFor: WRITERS },
-      { name: 'Import from payroll provider', visibleFor: ['owner', 'accountant'] },
-    ],
-    blockedText: 'Payroll records are restricted to book writers. Ask an authorized person for payroll details.',
-  },
-  {
-    id: 'fixed-assets', module: '/src/components/assets/FixedAssetsView.tsx', heading: 'Fixed Asset Register',
-    controls: [{ name: 'Add asset', visibleFor: WRITERS }],
-  },
-  {
-    id: 'loans', module: '/src/components/finance/LoansView.tsx', heading: 'Loans',
-    controls: [{ name: 'Add a loan', visibleFor: WRITERS }],
-  },
-  {
-    id: 'petty-cash', module: '/src/components/finance/PettyCashView.tsx', heading: 'Petty cash',
-    controls: [{ name: 'Record the count', visibleFor: WRITERS }],
-  },
-  {
-    id: 'intercompany', module: '/src/components/finance/IntercompanyManager.tsx', heading: 'Intercompany Clearing',
-    controls: [{ name: 'Initiate Transfer', visibleFor: WRITERS }],
-  },
-  {
-    // Read-only forecast: every workspace role can open it, and it has no company-data write control.
-    id: 'forecasting', module: '/src/components/planning/CashFlowPredictor.tsx', heading: 'Cash Forecasting',
-    controls: [],
-  },
-  {
-    // Read-only query builder: saved views are browser preferences, not company-data writes.
-    id: 'query-builder', module: '/src/components/ledger/QueryView.tsx', heading: 'Build your own list',
-    controls: [],
-  },
-  {
-    id: 'inventory', module: '/src/components/inventory/Inventory.tsx', heading: 'Inventory',
-    controls: [
-      { name: 'Add item', visibleFor: WRITERS },
-      { name: 'COGS', visibleFor: WRITERS },
-      { name: 'Edit item Chair', visibleFor: WRITERS },
-      { name: 'Delete Chair', visibleFor: WRITERS },
-    ],
-  },
-  {
-    id: 'projects', module: '/src/components/projects/Projects.tsx', heading: /^projects$/i,
-    controls: [{ name: 'New project', visibleFor: WRITERS }],
-  },
-  {
-    id: 'budgets', module: '/src/components/planning/BudgetManager.tsx', heading: 'Budgets',
-    // Default sample workspace: only the owner edits budgets.
-    controls: [{ name: 'New budget', visibleFor: ['owner'] }],
-  },
+type ControlRow = [name: string, visibleFor?: RoleKey[]];
+type ScreenRow = [id: string, module: string, heading: string | RegExp, controls?: ControlRow[], blockedText?: string];
+
+const SCREEN_ROWS: ScreenRow[] = [
+  ['estimates', '/src/components/sales/EstimatesView.tsx', 'Estimates & Quotes', [
+    ['New Estimate'],
+    ['Convert to invoice'],
+  ]],
+  ['purchase-orders', '/src/components/purchases/PurchaseOrdersView.tsx', 'Purchase orders', [['New purchase order']]],
+  ['payroll', '/src/components/hr/PayrollView.tsx', 'Payroll', [
+    ['Add Employee'],
+    ['Generate Pay Run'],
+    ['Import from payroll provider', ['owner', 'accountant']],
+  ], 'Payroll records are restricted to book writers. Ask an authorized person for payroll details.'],
+  ['fixed-assets', '/src/components/assets/FixedAssetsView.tsx', 'Fixed Asset Register', [['Add asset']]],
+  ['loans', '/src/components/finance/LoansView.tsx', 'Loans', [['Add a loan']]],
+  ['petty-cash', '/src/components/finance/PettyCashView.tsx', 'Petty cash', [['Record the count']]],
+  ['intercompany', '/src/components/finance/IntercompanyManager.tsx', 'Intercompany Clearing', [['Initiate Transfer']]],
+  // Read-only forecast: every workspace role can open it, and it has no company-data write control.
+  ['forecasting', '/src/components/planning/CashFlowPredictor.tsx', 'Cash Forecasting'],
+  // Read-only query builder: saved views are browser preferences, not company-data writes.
+  ['query-builder', '/src/components/ledger/QueryView.tsx', 'Build your own list'],
+  ['inventory', '/src/components/inventory/Inventory.tsx', 'Inventory', [
+    ['Add item'],
+    ['COGS'],
+    ['Edit item Chair'],
+    ['Delete Chair'],
+  ]],
+  ['projects', '/src/components/projects/Projects.tsx', /^projects$/i, [['New project']]],
+  // Default sample workspace: only the owner edits budgets.
+  ['budgets', '/src/components/planning/BudgetManager.tsx', 'Budgets', [['New budget', ['owner']]]],
 ];
+
+const SCREENS: ModuleScreen[] = SCREEN_ROWS.map(([id, module, heading, controls = [], blockedText]) => ({
+  id, module, heading, blockedText,
+  controls: controls.map(([name, visibleFor = WRITERS]) => ({ name, visibleFor })),
+}));
 
 for (const role of ROLES) {
   test(`P4.4 module screens as ${ROLE_LABEL[role]}: what opens and what has no write control`, async ({ page }) => {
