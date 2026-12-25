@@ -8,7 +8,7 @@
 > Severity/owner/status corrections and duplicate merges: `docs/open-registry-overrides.json`, then re-run the script.
 > Every other file keeps its detail but only points here.
 
-Generated: 2026-12-25 · Rows scanned: 2898 · Open: 357 (source-stated P0–P2: 12, unrated: 328, backlog P3: 17) · Decided: 19 · Done: 1011 · Duplicates merged: 418
+Generated: 2026-12-25 · Rows scanned: 2898 · Open: 346 (source-stated P0–P2: 12, unrated: 319, backlog P3: 15) · Decided: 19 · Done: 1022 · Duplicates merged: 418
 
 ## How to read this
 
@@ -35,16 +35,16 @@ Generated: 2026-12-25 · Rows scanned: 2898 · Open: 357 (source-stated P0–P2:
 
 | Open bucket | Rows | What it means |
 |---|---|---|
-| Still open in its source | 142 | listed and unticked in the source file |
-| In progress | 102 | started, not finished ([~]) |
+| Still open in its source | 133 | listed and unticked in the source file |
+| In progress | 100 | started, not finished ([~]) |
 | Waiting for an owner | 39 | questions/decisions that need the owner first |
 | Needs re-verification | 5 | evidence may be stale — includes code-fingerprint drift |
 | Stopped / deferred | 69 | parked on purpose ([P]) |
-| **Total open** | **357** | sum of the rows above |
+| **Total open** | **346** | sum of the rows above |
 
-Severity coverage of those 357: **328 carry no severity** (no source states a grade — the check pass assigns it), 12 are source-graded P0–P2, 17 are P3 backlog.
+Severity coverage of those 346: **319 carry no severity** (no source states a grade — the check pass assigns it), 12 are source-graded P0–P2, 15 are P3 backlog.
 
-**Code check — read against the actual code, not just the citation:** 1 of 1 open rows that cite code have been read (on 2026-12-14): 0 still open in the code, 0 fixed in code (close candidates), 1 unclear; 0 cited rows not yet read. The other 356 open rows cite no code (owner questions/decisions — they are not code-checkable).
+**Code check — read against the actual code, not just the citation:** 1 of 1 open rows that cite code have been read (on 2026-12-14): 0 still open in the code, 0 fixed in code (close candidates), 1 unclear; 0 cited rows not yet read. The other 345 open rows cite no code (owner questions/decisions — they are not code-checkable).
 
 How bad the 0 code-verified-still-open rows are, judged from the code: .
 
@@ -55,14 +55,14 @@ Same-ID rows not yet reconciled (4 rows: BUG-02, N-12) — no mergeIds mapping n
 | P0 | 0 |
 | P1 | 6 |
 | P2 | 6 |
-| P3 | 17 |
-| unrated | 328 |
+| P3 | 15 |
+| unrated | 319 |
 
 | Owner | Open |
 |---|---|
 | AI #1 | 145 |
-| AI #3 | 75 |
-| unassigned | 64 |
+| AI #3 | 73 |
+| unassigned | 55 |
 | Owner | 39 |
 | AI #4 | 12 |
 | AI #7 | 9 |
@@ -72,10 +72,10 @@ Same-ID rows not yet reconciled (4 rows: BUG-02, N-12) — no mergeIds mapping n
 
 | Status | Open |
 |---|---|
-| in-progress | 102 |
+| in-progress | 100 |
 | needs-owner | 39 |
 | needs-verification | 5 |
-| open | 142 |
+| open | 133 |
 | parked | 69 |
 
 ## Code check — 1 open rows read against the code (0 still open · 0 fixed · 1 unclear)
@@ -103,7 +103,7 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-3555 | P2 | AI #1 | open | HARD-11 (Medium) · The screens and services that change most have no room left under the 800 lines a file may have (`Sales.tsx` 799, `estimates.ts` 799, `ReconciliationView.tsx` 787, `Purchases.tsx` 788, `BillModal.tsx`  | docs/TRACKER.md (HARD-11) | no code cited | docs/TRACKER.md:91 · source ID HARD-11 |
 | OPEN-3572 | P2 | AI #1 | open | TAX-2027-CHECK (Medium) Early in January 2027, check the tax tables that end on 31 Dec 2026 again: the US mileage rate for 2027 (not published yet on 21 Dec; `standard-mileage-rates` on irs.gov), the VAT return tables of | docs/TRACKER.md (TAX-2027) | no code cited | docs/TRACKER.md:689 · source ID TAX-2027 · #1639 |
 
-## Open — unrated (328): the source states no severity — assign it in the check pass
+## Open — unrated (319): the source states no severity — assign it in the check pass
 
 | ID | Sev | Owner | Status | Title | Source | Code check | Evidence |
 |---|---|---|---|---|---|---|---|
@@ -156,15 +156,6 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-3649 | unrated | unassigned | open | SF-12 [P3] An account of the kind "Notes/Loan Receivable" cannot take an opening balance when books are moved in, because it counts as the customers' account. Where: `src/lib/openingFromTrialBalance.ts`. From: #1725. | GitHub #1620 (SF-12) | no code cited | GitHub #1620:0 · source ID SF-12 · #1725 |
 | OPEN-3651 | unrated | unassigned | open | SF-14 [P2] A bill of 100.00 whose lines add up to 90.00 is recorded without a word, with the difference put on the lines. A connected app should be told the two numbers. Where: `bill.create` and `invoice.create`. From: # | GitHub #1620 (SF-14) | no code cited | GitHub #1620:0 · source ID SF-14 · #1725 |
 | OPEN-3663 | unrated | unassigned | open | SF-21 [P3] A document in another currency that was paid in several parts can show one smallest unit (a cent) more or less per extra part on the overview and in the packs than in the books, because a document does not say | GitHub #1620 (SF-21) | no code cited | GitHub #1620:0 · source ID SF-21 · #1778 |
-| OPEN-3665 | unrated | unassigned | open | SF-22 [P3] On a phone, the message "Open a signed-in workspace to manage its team." that comes up when Settings opens covers the "Pin this page" button; the browser test `design-system-interactions` "phone dark" times ou | GitHub #1620 (SF-22) | no code cited | GitHub #1620:0 · source ID SF-22 · #1778 |
-| OPEN-3667 | unrated | unassigned | open | SF-23 [P3] A payment's entry is named by its internal id ("Payment 5BExUc16… (bank_transfer) - …") on Overview, Transactions and bank matching; use the payment number or the document it pays. Where: `src/server/services/ | GitHub #1620 (SF-23) | no code cited | GitHub #1620:0 · source ID SF-23 · #1803 |
-| OPEN-3668 | unrated | unassigned | open | SF-24 [P3] Bank shows "Sync Feed" and "Ready" on accounts that have no bank connection, says "Bank feed synced" when pressed, and shows no balance. Where: `src/components/banking/Banking.tsx`. From: #1803. | GitHub #1620 (SF-24) | no code cited | GitHub #1620:0 · source ID SF-24 · #1803 |
-| OPEN-3669 | unrated | unassigned | open | SF-25 [P3] A customer's own page has no way to their statement; it is only under Reports, which does not open on that customer. Where: `src/components/sales/CustomerRecordPage.tsx`, `src/components/reporting/StatementVie | GitHub #1620 (SF-25) | no code cited | GitHub #1620:0 · source ID SF-25 · #1803 |
-| OPEN-3670 | unrated | unassigned | open | SF-26 [P3] The estimate row's "Declined" and "Order" are buttons that read like the estimate's status. Where: `src/components/sales/EstimatesView.tsx`. From: #1803. | GitHub #1620 (SF-26) | no code cited | GitHub #1620:0 · source ID SF-26 · #1803 |
-| OPEN-3671 | unrated | unassigned | open | SF-27 [P3] The sign-in button reads "Sign in with Email" but is announced as "Submit Login", so voice control cannot find it. Where: `onboarding.json` `auth.aria.submitLogin`. From: #1803. | GitHub #1620 (SF-27) | no code cited | GitHub #1620:0 · source ID SF-27 · #1803 |
-| OPEN-3672 | unrated | unassigned | open | SF-28 [P3] The floating Ask Flo button covers the Save Estimate button and the cookie notice's Privacy link at some page positions. Where: the floating launcher. From: #1803. | GitHub #1620 (SF-28) | no code cited | GitHub #1620:0 · source ID SF-28 · #1803 |
-| OPEN-3673 | unrated | unassigned | open | SF-29 [P2] An invoice's own "deposit" box takes money out of Customer Deposits without touching the customer's waiting payments, so a deposit received as a payment can be used twice (once typed there, once with "Apply de | GitHub #1620 (SF-29) | no code cited | GitHub #1620:0 · source ID SF-29 · #1809 |
-| OPEN-3674 | unrated | unassigned | open | SF-30 [P3] Profit and loss beside another period: the "Cost of goods sold" section is left out on the page when only the other period has some; the spreadsheet shows it. Where: `src/components/ledger/ProfitAndLossView.ts | GitHub #1620 (SF-30) | no code cited | GitHub #1620:0 · source ID SF-30 · #1815 |
 | OPEN-852 | unrated | AI #1 | in-progress | G-2 Guided first month (AI #6, this branch: truthful manually marked checklist, isolated by user/workspace; local-browser-only persistence) — a checklist for a new workspace's first month (bank, opening balances, first i | docs/COORDINATION.md (G-2) | no code cited | docs/COORDINATION.md:1028 · source ID G-2 |
 | OPEN-3666 | unrated | Owner | needs-owner | 25 Dec — Expense claims: may an approved claim still be changed? | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:18 |
 | OPEN-3675 | unrated | Owner | needs-owner | 25 Dec — May a customer see what an AI answer costs you? (#1810) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:25 · #1810 |
@@ -436,13 +427,11 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-1575 | unrated | unassigned | in-progress | G-25 Check G-18 against the code — `src/components/layout/SnapReceiptDialog.tsx` already takes a photo and saves a draft bill pointing at it. Check it does what G-18 says on a phone (camera opens, draft bill, nothing pos | docs/coordination/AI-8.md (G-25) | no code cited | docs/coordination/AI-8.md:27 · source ID G-25 · #894 · also docs/COORDINATION.md:759 · retired lane AI #8 (historical) — reassign or close |
 | OPEN-1580 | unrated | unassigned | open | C-19 + L-123 (P2, after the L-123 design is reviewed) Archive tier for closed years: entries of closed years move to `transactionsArchive` with an opening balance per account at the year start, reports read both; worked  | docs/coordination/AI-9.md (C-19) | no code cited | docs/coordination/AI-9.md:22 · source ID C-19 · also docs/TRACKER.md:159, docs/COORDINATION.md:778 · retired lane AI #9 (historical) — reassign or close |
 
-## Backlog P3 (17) — source says Later/Research; do not work until a real customer needs them
+## Backlog P3 (15) — source says Later/Research; do not work until a real customer needs them
 
 | ID | Sev | Owner | Status | Title | Source | Code check | Evidence |
 |---|---|---|---|---|---|---|---|
 | OPEN-330 | P3 | AI #4 | needs-verification | PR-017: API transaction quota is a lifetime entry count against a monthly dollar figure (Low) — counting fixed in #1340 | FINDINGS.md (PR-017) | **still open** (assessed P3) | FINDINGS.md:242 · source ID PR-017 · also GitHub #1081:0 · CONFLICT: FINDINGS.md says open; GitHub #1081 says done — verify by hand before closing |
-| OPEN-458 | P3 | AI #3 | in-progress | P3.6 (OPEN-458) Record resolved-with-suggestion vs still submitted only if user explicitly indicates outcome; repeated reports about existing features should guide better default navigation, not be dismissed as user erro | GitHub #1333 (P3.6) | no code cited | GitHub #1333:0 · source ID P3.6 · #1580 |
-| OPEN-459 | P3 | AI #3 | in-progress | P3.7 (OPEN-459) Regression tests: estimate/quote misspelling suggestion, unrelated bug/no-match still sends, disabled/unauthorized destinations, pin and reopen, draft restoration, screenshot attachment and retry remain i | GitHub #1333 (P3.7) | no code cited | GitHub #1333:0 · source ID P3.7 · #1580 |
 | OPEN-460 | P3 | AI #3 | in-progress | P4.1 (OPEN-460) Extend existing axe/Playwright contrast coverage to populated screens, dialogs, menus, edit mode, selected/hover/focus/pressed/loading/disabled states. Include light/dark, desktop/mobile, English/Hebrew R | GitHub #1333 (P4.1) | no code cited | GitHub #1333:0 · source ID P4.1 · #1457, #1465 |
 | OPEN-461 | P3 | AI #3 | open | P4.2 (OPEN-461) Include actual visible picker interaction, not only programmatic upload; selected tabs, action links, inline edits, table actions, validation, successful/failed saves, keyboard and touch. Add screenshot e | GitHub #1333 (P4.2) | no code cited | GitHub #1333:0 · source ID P4.2 |
 | OPEN-463 | P3 | AI #3 | in-progress | P4.4 (OPEN-463) Review all module/role combinations by representative coverage; include real test-account data without private customer records. No hidden/disabled capability bypass or authorization weakening. — partly d | GitHub #1333 (P4.4) | no code cited | GitHub #1333:0 · source ID P4.4 · #1784 |
@@ -1249,7 +1238,7 @@ Each group is one finding tracked in several files; the canonical row is the act
 
 …and 239 more groups (see `--json`).
 
-## Done (1011) — kept for audit, not counted as open
+## Done (1022) — kept for audit, not counted as open
 
 | ID | Sev | Owner | Title | Source | Evidence |
 |---|---|---|---|---|---|
@@ -1453,7 +1442,7 @@ Each group is one finding tracked in several files; the canonical row is the act
 | OPEN-3416 | P2 | unassigned | LB-21 [P2] A stocked item can still be switched to a service from its card while there is stock. Where: `inventoryItems.ts:76`. How it moved: found 10 Dec, half fixed in #1358, re-opened 16 Dec (#1322 IT1) → checked 22 D | GitHub #1513 (LB-21) | GitHub #1513:0 · source ID LB-21 · #1358, #1322, #1516 · GitHub #1513 closed |
 | OPEN-3417 | P2 | unassigned | LB-23 [P2] Merging accounts and renaming tags save in several separate steps, so a failure can leave them half done. Where: `accountMergeService.ts:58,160`, `tagService.ts:90`. How it moved: found 29 Nov, partly fixed, r | GitHub #1513 (LB-23) | GitHub #1513:0 · source ID LB-23 · #1081, #1516 · GitHub #1513 closed |
 | OPEN-3418 | P2 | unassigned | LB-24 [P2] The 1099 total uses the bill date when a payment date is missing, and matches suppliers by part of the name. Where: `compliance-1099.ts:82,95`. How it moved: found 29 Nov, partly fixed in #1094 (#1081 PR-049)  | GitHub #1513 (LB-24) | GitHub #1513:0 · source ID LB-24 · #1094, #1081, #1542 · GitHub #1513 closed |
-| … | | | 811 more done rows (see `--json`) | | |
+| … | | | 822 more done rows (see `--json`) | | |
 
 ## Frozen audit history (1093 rows across 85 files) — pinned to old code, not live truth
 
@@ -2565,8 +2554,7 @@ Snapshot statuses: 23 done · 12 in-progress · 1018 needs-verification · 38 op
 | docs/coordination/AI-3.md | 45 |
 | docs/FOR_YOU.md | 36 |
 | docs/TODO_2.md | 16 |
-| GitHub #1333 | 14 |
-| GitHub #1620 | 13 |
+| GitHub #1333 | 12 |
 | GitHub #1067 | 10 |
 | docs/coordination/AI-4.md | 10 |
 | docs/coordination/AI-7.md | 9 |
@@ -2578,6 +2566,7 @@ Snapshot statuses: 23 done · 12 in-progress · 1018 needs-verification · 38 op
 | GitHub #1423 | 4 |
 | GitHub #1470 | 4 |
 | GitHub #150 | 4 |
+| GitHub #1620 | 4 |
 | GitHub #1456 | 3 |
 | docs/coordination/AI-10.md | 3 |
 | docs/coordination/AI-5.md | 2 |
@@ -2594,4 +2583,4 @@ Snapshot statuses: 23 done · 12 in-progress · 1018 needs-verification · 38 op
 | docs/coordination/AI-9.md | 1 |
 
 Frozen audit history: every `.md` under `audit/` (recursively) — checkbox rows and status tables — is its own section at the bottom. It is pinned to old code, never counted as live open, and each row keeps the audit's own wording in its evidence.
-GitHub audit issues are cached in `docs/open-registry-github.json` - cache generated: 2026-12-25T18:26:29.878Z ; refresh: `node scripts/open-registry.mjs --refresh-gh`).
+GitHub audit issues are cached in `docs/open-registry-github.json` - cache generated: 2026-12-25T19:23:03.434Z ; refresh: `node scripts/open-registry.mjs --refresh-gh`).
