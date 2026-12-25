@@ -9,6 +9,7 @@ import ExchangeRateInput from '../common/ExchangeRateInput';
 import { hasInvoiceOptions } from '../../lib/documentOptions';
 import { calculateDueDate, isFixedTerm, termOptions } from '../../lib/paymentTerms';
 import { TruthEngine } from '../../modules/integrity/TruthEngine';
+import { HELD_BACK_DAY, heldBackDay } from '../../areas/sales/domain/heldBack';
 import { amountStep, minorToMajor } from '../../lib/utils';
 import { TAX_TREATMENTS, type TaxCode } from '../../lib/taxCodes';
 import { downloadDocumentPdf } from '../../services/documentDownloads';
@@ -195,6 +196,12 @@ export function InvoiceMoreOptionsSection({
             onChange={(e) => setInvoice({ ...invoice, retainageCents: TruthEngine.parseAmountToCents(e.target.value || '0', currency) })}
             className="input-field w-full px-4 py-3 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:ring-2 focus:ring-[var(--line)] outline-none font-mono"
           />{fieldError('inv-retainage')}
+          {(invoice.retainageCents || 0) > 0 && <>
+            <label htmlFor="inv-retainage-day" className="micro-label">{words('heldBack.formDay')}</label>
+            <input id="inv-retainage-day" type="date" min={invoice.date?.slice(0, 10)} value={heldBackDay(invoice)} aria-describedby="inv-retainage-day-help"
+              onChange={e => setInvoice({ ...invoice, metadata: { ...invoice.metadata, [HELD_BACK_DAY]: e.target.value } })} className="input-field w-full" />
+            <p id="inv-retainage-day-help" className="text-xs text-[var(--muted)]">{words('heldBack.formHelp')}</p>
+          </>}
         </div>
         <div className="space-y-2">
           <label htmlFor="inv-milestone" className="micro-label">{words('invoiceModalOptionsAndFooter.milestoneProj')}</label>

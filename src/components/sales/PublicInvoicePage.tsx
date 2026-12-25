@@ -13,7 +13,7 @@ import { serverAnswer } from '../../locales/serverAnswer';
 /** The invoice as the public link returns it, with what is still due. */
 /** `payOnline`: the business connected its own Stripe account, so this invoice can be paid online (fail closed). */
 /** What the server sends for a pay link; it always names the currency (publicInvoiceRoutes). */
-type PublicInvoice = Invoice & { currency: string; remainingBalanceCents?: number; payOnline?: boolean };
+type PublicInvoice = Invoice & { currency: string; remainingBalanceCents?: number; heldBackCents?: number; heldBackDay?: string; payOnline?: boolean };
 
 export default function PublicInvoicePage() {
   const t = useArea(publicPagesWords);
@@ -158,6 +158,11 @@ export default function PublicInvoicePage() {
                 )}
                 {!isPaid && (
                   <p className="text-sm text-[var(--text)] mt-1 tabular-nums">{t('publicInvoicePage.amountDue', { amount: formatCurrency(dueCents, currency), date: formatDate(invoice.dueDate || '') })}</p>
+                )}
+                {!isPaid && (invoice.heldBackCents || 0) > 0 && (
+                  <p className="text-sm text-[var(--muted)] mt-1 tabular-nums">{invoice.heldBackDay
+                    ? t('publicInvoicePage.heldBackUntil', { amount: formatCurrency(invoice.heldBackCents || 0, currency), date: formatDate(invoice.heldBackDay) })
+                    : t('publicInvoicePage.heldBack', { amount: formatCurrency(invoice.heldBackCents || 0, currency) })}</p>
                 )}
               </div>
             </div>

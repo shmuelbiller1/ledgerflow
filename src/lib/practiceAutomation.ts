@@ -12,6 +12,7 @@ import { runContinuousCloseCheck } from './algorithms/continuous-close';
 import { evaluateAmountExpression } from './amountExpression';
 import { calculateLateFee } from './paymentTerms';
 import { calculateAmountDue } from './documentMath';
+import { askableCents, openDueDay } from '../areas/sales/domain/heldBack';
 import { baseAbsoluteTotal, isPostable } from './txFilters';
 import { shellWords } from '../locales/areas/shell-words';
 import { appShared } from '../locales/areas/app-shared';
@@ -514,8 +515,7 @@ export function buildConnectedAlgorithmSignals(params: {
   const overdueLateFees = invoices
     .filter(inv => inv.status !== 'paid' && inv.status !== 'void' && inv.status !== 'draft' && inv.dueDate)
     .map(inv => {
-      const due = calculateAmountDue(inv);
-      const fee = calculateLateFee(due, String(inv.dueDate).slice(0, 10), asOfDateIso);
+      const fee = calculateLateFee(openDueDay(inv) ? askableCents(inv, asOfDateIso) : 0, openDueDay(inv), asOfDateIso);
       return {
         invoiceId: inv.id,
         invoiceNumber: inv.number || inv.id,
