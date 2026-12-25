@@ -12,8 +12,9 @@
  */
 import { withEntryOrigin } from '../utils/entryOriginContext';
 import { getDb, FieldValue, isWorkspaceMemberData } from '../db/firestore';
-import type { DocumentData, Firestore } from '../db/firestore';
+import type { DocumentData, Firestore, Transaction as DbTransaction } from '../db/firestore';
 import type { Bill, Estimate, Invoice, RecurringTransaction, Transaction } from '../../types';
+import { freshCopy } from '../../lib/freshCopy';
 import { nextEstimateDraft } from '../../lib/recurringEstimates';
 import { findDueRecurring } from '../../lib/recurringEngine';
 import { addDaysYMD } from '../../lib/fiscalCalendar';
@@ -21,6 +22,7 @@ import { assertPostingOpen, worldValuesOfEntry } from '../../lib/periodLock';
 import { LEDGER_WRITER_ROLES, roleInWorkspace } from '../middleware/requireLedgerWriter';
 import { getAbsoluteTotal, settleHomeCurrency } from '../../lib/txFilters';
 import { enforcedDimensions, labelRoleProblems } from '../../lib/labelRoles';
+import { dayRateOf } from './dayRateService';
 import { ledgerWrite } from './ledgerDoor';
 import { allocateInTransaction } from './numberingService';
 import { notify } from './notificationService';
@@ -87,14 +89,40 @@ const movedOn = (rule: DocumentData | undefined, date: string, nextOccurrence: s
   lastErrorCode: FieldValue.delete(), lastErrorAt: FieldValue.delete(), updatedAt: new Date().toISOString(),
 });
 
+/**
+ * A draft in another currency gets the rate of its own day, never the one its first invoice had. When no rate is to be had it
+ * gets none, and the form asks for one before it is posted.
+ */
+async function rateOfTheDay(currency: string, home: string, date: string): Promise<{ exchangeRate?: number; rateUsed?: { rate: number; source: 'live'; date: string } }> {
+  if (currency.toUpperCase() === home.toUpperCase()) return { exchangeRate: 1 };
+  const rate = await dayRateOf(currency, home, date);
+  return rate === undefined ? {} : { exchangeRate: rate, rateUsed: { rate, source: 'live', date } };
+}
+
+/**
+ * One schedule per invoice or estimate: when the same one was set to repeat twice, only the first runs. Read inside the
+ * serializable transaction, so a schedule saved meanwhile is seen or the write retries.
+ */
+async function onlyTheFirstRuns(db: Firestore, tx: DbTransaction, rule: RecurringTransaction, field: 'sourceInvoiceId' | 'sourceEstimateId') {
+  const source = (rule as { sourceInvoiceId?: string; sourceEstimateId?: string })[field];
+  if (!source) return;
+  const siblings = await tx.get(db.collection('recurring').where('workspaceId', '==', rule.workspaceId).where(field, '==', source));
+  const first = siblings.docs.map(d => ({ id: d.id, ...d.data() } as { id: string; isActive?: boolean; createdAt?: string }))
+    .filter(r => r.isActive !== false)
+    .sort((a, b) => String(a.createdAt || '').localeCompare(String(b.createdAt || '')) || a.id.localeCompare(b.id))[0];
+  if (first && first.id !== rule.id) throw new RecurringSkip(`${field === 'sourceInvoiceId' ? 'Invoice' : 'Estimate'} ${source} already repeats on schedule ${first.id}`);
+}
+
 async function generateInvoice(db: Firestore, rule: RecurringTransaction, date: string, nextOccurrence: string) {
-  const key = `${rule.id}:${date}`;
+  // one draft per invoice and date, whichever of its schedules makes it (as for an estimate, below)
+  const source = (rule as { sourceInvoiceId?: string }).sourceInvoiceId;
+  const key = source ? `invoice:${source}:${date}` : `${rule.id}:${date}`;
   const existing = await db.collection('invoices').where('workspaceId', '==', rule.workspaceId).where('recurrenceOccurrenceKey', '==', key).limit(1).get();
   if (!existing.empty) throw new RecurringSkip(`Occurrence ${key} already generated`);
   const workspace = (await db.collection('workspaces').doc(rule.workspaceId).get()).data() || {};
 
-  // a template copied from a sent invoice can carry its pay code: the new invoice gets its own
-  const { paymentToken: _sentCode, ...t } = (rule.invoiceTemplate || {}) as DocumentData;
+  // a template saved from an invoice that was paid, spread, approved or sent can carry that: the new invoice has none of it
+  const t = freshCopy((rule.invoiceTemplate || {}) as DocumentData) as DocumentData;
   const legacy = (rule.template || {}) as DocumentData;
   // the schedule's amount (saved with the schedule since it was created)
   const amountCents = typeof t.amountCents === 'number' ? t.amountCents : Number(rule.amountCents) || 0;
@@ -103,6 +131,8 @@ async function generateInvoice(db: Firestore, rule: RecurringTransaction, date: 
     ? t.items
     : [{ id: `${rule.id}-line`, description: String(legacy.description || rule.description || ''), quantity: 1, rateCents: amountCents, amountCents, accountId: '' }];
   const invoiceRef = db.collection('invoices').doc();
+  const currency = String(t.currency || bookCurrencyOf(workspace));
+  const { rateUsed, ...rate } = await rateOfTheDay(currency, bookCurrencyOf(workspace), date);
   let number = '';
   const invoice: Partial<Invoice> & DocumentData = {
     ...t,
@@ -115,11 +145,12 @@ async function generateInvoice(db: Firestore, rule: RecurringTransaction, date: 
     dueDate: addDaysYMD(date, dueDays),
     customerId: t.customerId || legacy.customerId || '',
     customerName: t.customerName || rule.payee || '',
-    currency: t.currency || bookCurrencyOf(workspace),
+    currency,
+    ...rate,
     items,
     amountCents,
     recurrenceOccurrenceKey: key,
-    metadata: { recurringTemplateId: rule.id, generatedAt: new Date().toISOString() },
+    metadata: { recurringTemplateId: rule.id, generatedAt: new Date().toISOString(), ...(rateUsed ? { rateUsed } : {}) },
     createdAt: new Date().toISOString(),
   };
   delete invoice.dueDays;
@@ -129,6 +160,7 @@ async function generateInvoice(db: Firestore, rule: RecurringTransaction, date: 
     const again = await tx.get(db.collection('invoices').where('workspaceId', '==', rule.workspaceId).where('recurrenceOccurrenceKey', '==', key).limit(1));
     if (!ruleSnap.exists || !ruleSnap.data()?.isActive) throw new RecurringSkip(`Schedule ${rule.id} is paused`);
     if (!again.empty) throw new RecurringSkip(`Occurrence ${key} already generated`);
+    await onlyTheFirstRuns(db, tx, rule, 'sourceInvoiceId');
     // RC-01: the number is taken in the same transaction as the write, so a skipped or paused
     // occurrence burns no invoice number (it is never allocated outside the serializable block)
     number = await allocateInTransaction(db, tx, rule.workspaceId, 'invoice');
@@ -150,10 +182,12 @@ async function generateBill(db: Firestore, rule: RecurringTransaction & { billTe
   const existing = await db.collection('bills').where('workspaceId', '==', rule.workspaceId).where('recurrenceOccurrenceKey', '==', key).limit(1).get();
   if (!existing.empty) throw new RecurringSkip(`Occurrence ${key} already generated`);
   const workspace = (await db.collection('workspaces').doc(rule.workspaceId).get()).data() || {};
-  const t = rule.billTemplate || {};
+  const t = freshCopy(rule.billTemplate || {}) as DocumentData;
   const amountCents = typeof t.amountCents === 'number' ? t.amountCents : Number(rule.amountCents) || 0;
   const dueDays = Number.isInteger(t.dueDays) ? Number(t.dueDays) : 30;
   const billRef = db.collection('bills').doc();
+  const currency = String(t.currency || bookCurrencyOf(workspace));
+  const { rateUsed, ...rate } = await rateOfTheDay(currency, bookCurrencyOf(workspace), date);
   const bill: Partial<Bill> & DocumentData = {
     ...t,
     id: billRef.id,
@@ -165,11 +199,12 @@ async function generateBill(db: Firestore, rule: RecurringTransaction & { billTe
     dueDate: addDaysYMD(date, dueDays),
     vendorId: t.vendorId || '',
     vendorName: t.vendorName || rule.payee || '',
-    currency: t.currency || bookCurrencyOf(workspace),
+    currency,
+    ...rate,
     splits: Array.isArray(t.splits) ? t.splits : [],
     amountCents,
     recurrenceOccurrenceKey: key,
-    metadata: { recurringTemplateId: rule.id, generatedAt: new Date().toISOString() },
+    metadata: { recurringTemplateId: rule.id, generatedAt: new Date().toISOString(), ...(rateUsed ? { rateUsed } : {}) },
     createdAt: new Date().toISOString(),
   };
   delete bill.dueDays;
@@ -217,15 +252,7 @@ async function generateEstimate(db: Firestore, rule: RecurringTransaction & { es
     if (!current.customerId) throw new Error('The schedule has no customer');
     if (!Array.isArray(current.lines) || current.lines.length === 0) throw new Error('The estimate has no lines');
     if (!again.empty) throw new RecurringSkip(`Occurrence ${key} already generated`);
-    // one schedule per estimate: if the same estimate was set to repeat twice, only the first one runs
-    // (read inside this serializable transaction, so a schedule saved meanwhile is seen or the write retries)
-    if (source) {
-      const siblings = await tx.get(db.collection('recurring').where('workspaceId', '==', rule.workspaceId).where('sourceEstimateId', '==', source));
-      const first = siblings.docs.map(d => ({ id: d.id, ...d.data() } as { id: string; isActive?: boolean; createdAt?: string }))
-        .filter(r => r.isActive !== false)
-        .sort((a, b) => String(a.createdAt || '').localeCompare(String(b.createdAt || '')) || a.id.localeCompare(b.id))[0];
-      if (first && first.id !== rule.id) throw new RecurringSkip(`Estimate ${source} already repeats on schedule ${first.id}`);
-    }
+    await onlyTheFirstRuns(db, tx, rule, 'sourceEstimateId');
     // the number is taken in the same transaction, so a skipped draft leaves no gap
     number = await allocateInTransaction(db, tx, rule.workspaceId, 'estimate');
     const draft = nextEstimateDraft(current, { id: estimateRef.id, number, date });
@@ -316,9 +343,11 @@ async function generateEntry(db: Firestore, rule: RecurringTransaction, generate
   return { txId: txRef.id };
 }
 
-export async function processRecurring(db: Firestore, asOf?: string): Promise<ProcessRecurringResult> {
+/** Every workspace's schedules that are due, or those of one workspace. */
+export async function processRecurring(db: Firestore, asOf?: string, workspaceId?: string): Promise<ProcessRecurringResult> {
   const result: ProcessRecurringResult = { processedCount: 0, skippedCount: 0, failedCount: 0, totalDue: 0, details: [] };
-  const snap = await db.collection('recurring').where('isActive', '==', true).get();
+  const active = db.collection('recurring').where('isActive', '==', true);
+  const snap = await (workspaceId ? active.where('workspaceId', '==', workspaceId) : active).get();
   const rules = new Map(snap.docs.map(d => [d.id, { ...d.data(), id: d.id } as RecurringTransaction]));
   const { generatedTransactions } = findDueRecurring([...rules.values()], asOf);
   result.totalDue = generatedTransactions.length;
