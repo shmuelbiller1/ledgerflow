@@ -20,7 +20,8 @@ export function isIncomeAccount(account: { type?: string } | undefined | null): 
 const NOT_SUPPLIER_DEBT = /\b(?:tax(?:es)?|vat|gst|withh\w*|payroll|wages?|salar(?:y|ies)|social|national insurance|pensions?|benefits?|garnish\w*|deductions?|superannuation|dividends?|interest|loans?|notes?|mortgages?|leases?)\b/;
 
 /** What an account is called when it is owed to somebody who sent no bill: tax, pay, loans, interest. */
-export const isNoSupplierDebt = (account: { name?: string }): boolean => {
+export const isNoSupplierDebt = (account: Pick<ChartAccount, 'type' | 'subtype' | 'name'>): boolean => {
+  if (chosenKind(account)) return chosenKind(account) !== 'payable' && chosenKind(account) !== 'receivable';
   const name = (account.name || '').toLowerCase();
   // money kept back until the work is done ("Retainage Withheld") is part of what a document says
   return !name.includes('accounts payable') && !/retainage|retention/.test(name) && NOT_SUPPLIER_DEBT.test(name);

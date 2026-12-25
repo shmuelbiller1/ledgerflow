@@ -63,8 +63,10 @@ const cell = (value: unknown): string => {
   return clean.replace(/ +/g, ' ').trim();
 };
 
-const QUICKBOOKS_KINDS: Partial<Record<AccountKind, string>> = {
+const QUICKBOOKS_KINDS: Record<AccountKind, string> = {
   bank: 'BANK', savings: 'BANK', cash: 'BANK', receivable: 'AR', payable: 'AP', credit_card: 'CCARD', fixed_asset: 'FIXASSET', loan: 'LTLIAB', cost_of_goods: 'COGS',
+  undeposited_funds: 'OCASSET', inventory: 'OCASSET', prepaid: 'OCASSET', loan_given: 'OCASSET', other_asset: 'OCASSET',
+  tax: 'OCLIAB', payroll: 'OCLIAB', customer_deposits: 'OCLIAB', other_liability: 'OCLIAB', operating_expense: 'EXPENSE',
 };
 /**
  * The workspace account's QuickBooks Desktop type code. Every code here is in the reader's
@@ -75,7 +77,7 @@ const QUICKBOOKS_KINDS: Partial<Record<AccountKind, string>> = {
  */
 export function quickBooksAccountType(account: Pick<ChartAccount, 'type' | 'category' | 'subtype'>): string {
   const kind = chosenKind(account);
-  if (kind && QUICKBOOKS_KINDS[kind]) return QUICKBOOKS_KINDS[kind];
+  if (kind) return QUICKBOOKS_KINDS[kind];
   const category = String(account.category || '').trim().toLowerCase();
   const subtype = String(account.subtype || '').trim().toLowerCase();
   if (subtype === 'bank' || category === 'cash') return 'BANK';

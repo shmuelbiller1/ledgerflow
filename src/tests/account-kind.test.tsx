@@ -11,8 +11,9 @@ import { makeChartAccount } from './fixtures';
 import { setComponentWorkspace } from './helpers/componentFixtures';
 import { getSupabase } from '../lib/db/client';
 import { ACCOUNT_KINDS, chosenKind, chosenRole, kindsForType } from '../areas/accounting/domain/accountKind';
-import { isCustomersAccount, isSuppliersAccount, isUndepositedFundsAccount, resolveAccountRole } from '../lib/accountUtils';
+import { isCustomersAccount, isNoSupplierDebt, isSuppliersAccount, isUndepositedFundsAccount, resolveAccountRole } from '../lib/accountUtils';
 import { isCashAccount } from '../lib/txFilters';
+import { postedControl } from '../lib/postedControl';
 import { isCostOfGoods } from '../lib/costOfGoods';
 import { isFixedAssetAccount } from '../lib/assetFromBill';
 import { cashFlowSection } from '../server/reports/computeReports';
@@ -21,7 +22,7 @@ import ChartOfAccountsView from '../components/ledger/ChartOfAccountsView';
 import { executeCommand } from '../server/utils/commandExecutor';
 import { chartAccountCreateCommand, chartAccountCreateInput, chartAccountUpdateCommand, chartAccountUpdateInput } from '../server/commands/chartAccounts';
 import { captureResponse, fakeRequest, MemoryDb, owner, runnerDependencies, seedWorkspace, workspaceId } from './helpers/commandTestUtils';
-import type { ChartAccount } from '../types';
+import type { ChartAccount, Transaction } from '../types';
 
 const account = (over: Partial<ChartAccount>) => makeChartAccount({ id: 'a', code: '', category: '', ...over });
 
@@ -47,14 +48,41 @@ describe('The chosen kind decides', () => {
     assert.equal(isSuppliersAccount(account({ name: 'Rent payable', type: 'liability', subtype: 'other_liability' })), false);
   });
 
+  test('a document stays on the account its own entry used, whatever that account is said to be since', () => {
+    const lines = [{ accountId: 'club', amountCents: 9000 }, { accountId: 'fees', amountCents: -9000 }];
+    const entry = { id: 't', metadata: { type: 'invoice-accrual', invoiceId: 'i' }, lines } as unknown as Transaction;
+    const fees = account({ id: 'fees', name: 'Fees', type: 'income' }), usual = account({ id: 'usual', name: 'Accounts Receivable', type: 'asset', code: '1100' });
+    const on = (over: Partial<ChartAccount>) => postedControl([entry], [usual, account({ id: 'club', type: 'asset', ...over }), fees])?.id;
+    assert.equal(on({ name: 'Club receivable' }), 'club');
+    assert.equal(on({ name: 'Club receivable', subtype: 'other_asset' }), 'club', 'a credit must not go to the usual account and leave this one open');
+    assert.equal(on({ name: 'Members', subtype: 'receivable' }), 'club');
+    assert.equal(on({ name: 'Members' }), 'club', 'the kind it had was taken back');
+    assert.equal(on({ name: 'Checking', subtype: 'bank' }), undefined, 'money is no debt');
+    const bill = { ...entry, metadata: { type: 'bill-accrual', billId: 'b' }, lines: [{ accountId: 'yard', amountCents: -4000 }, { accountId: 'fees', amountCents: 4000 }] } as unknown as Transaction;
+    assert.equal(postedControl([bill], [account({ id: 'yard', name: 'Accounts payable, yard', type: 'liability', subtype: 'loan' }), fees])?.id, 'yard');
+    // two assets in one entry: the one said to be what customers owe
+    const held = { ...entry, lines: [{ accountId: 'club', amountCents: 8000 }, { accountId: 'kept', amountCents: 1000 }, { accountId: 'fees', amountCents: -9000 }] } as unknown as Transaction;
+    assert.equal(postedControl([held], [account({ id: 'kept', name: 'Retainage receivable', type: 'asset' }), account({ id: 'club', name: 'Members', type: 'asset', subtype: 'receivable' })])?.id, 'club');
+  });
+
+  test('the month-end comparison: an account said to be what suppliers are owed is one, also with "lease" in its name', () => {
+    assert.equal(isNoSupplierDebt(account({ name: 'Lease suppliers', type: 'liability' })), true);
+    assert.equal(isNoSupplierDebt(account({ name: 'Lease suppliers', type: 'liability', subtype: 'payable' })), false);
+    assert.equal(isNoSupplierDebt(account({ name: 'Trade creditors', type: 'liability', subtype: 'loan' })), true);
+  });
+
   test('stock, deposits on their way, cost of sales, equipment and the QuickBooks file', () => {
     assert.equal(resolveAccountRole(account({ name: 'Goods', type: 'asset', subtype: 'inventory' })), 'inventory');
     assert.equal(isUndepositedFundsAccount(account({ name: 'Drawer', type: 'asset', subtype: 'undeposited_funds' })), true);
     assert.equal(isCostOfGoods(account({ name: 'Materials', type: 'expense', subtype: 'cost_of_goods' })), true);
+    assert.equal(isCostOfGoods(account({ name: 'Studio rent', type: 'expense', category: 'COGS', subtype: 'operating_expense' })), false, 'corrected from a cost of sales');
+    assert.equal(isCostOfGoods(account({ name: 'Studio rent', type: 'expense', category: 'COGS' })), true);
     assert.equal(isFixedAssetAccount(account({ name: 'Stock room shelves', type: 'asset', subtype: 'fixed_asset' })), true);
     assert.equal(isFixedAssetAccount(account({ name: 'Licences', type: 'asset', subtype: 'prepaid' })), false);
     assert.deepEqual([['Van loan', 'liability', 'loan'], ['Visa', 'liability', 'credit_card'], ['Van', 'asset', 'fixed_asset'], ['Till', 'asset', 'cash']]
       .map(([name, type, subtype]) => quickBooksAccountType(account({ name, type: type as ChartAccount['type'], subtype }))), ['LTLIAB', 'CCARD', 'FIXASSET', 'BANK']);
+    assert.equal(quickBooksAccountType(account({ name: 'Insurance', type: 'asset', category: 'Cash', subtype: 'prepaid' })), 'OCASSET', 'not the old category');
+    assert.equal(quickBooksAccountType(account({ name: 'Owed to staff', type: 'liability', category: 'Payables', subtype: 'payroll' })), 'OCLIAB');
   });
 
   test('the cash flow report puts it where it belongs', () => {
