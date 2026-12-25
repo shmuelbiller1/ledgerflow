@@ -1,6 +1,56 @@
 import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
-import { addedLegacySourceFiles } from './structure-old-folders.mjs';
+
+/**
+ * Old folders are closed (AI #21, Step 2). This rule lives here, with no local import, because the
+ * `changes` job and the docs-only job run this file without `npm ci` or a copy of other scripts.
+ * `scripts/structure-old-folders.mjs` re-exports it for `npm run ready` and tests; the full
+ * TypeScript scanner is `scripts/structure-baseline.ts`.
+ */
+export const LEGACY_ROOTS = [
+  'src', // source files directly in src/ (app shell files today)
+  'src/accounting',
+  'src/components',
+  'src/config',
+  'src/constants',
+  'src/content',
+  'src/core',
+  'src/domain',
+  'src/hooks',
+  'src/lib',
+  'src/model',
+  'src/modules',
+  'src/plugins',
+  'src/server',
+  'src/services',
+  'src/stores',
+];
+export const GENERATED_PREFIXES = ['src/generated/', 'src/lib/commandSchemas.generated/', 'src/lib/commandManifests.generated/'];
+export function isGeneratedFile(file) {
+  return GENERATED_PREFIXES.some(prefix => file.startsWith(prefix)) || file.includes('.generated.');
+}
+const LEGACY_SOURCE_EXT = /\.(?:ts|tsx|js|jsx|mjs|cjs)$/;
+const compareLegacyPaths = (a, b) => (a === b ? a.localeCompare(b) : a < b ? -1 : 1);
+export function isLegacySourcePath(file) {
+  if (!LEGACY_SOURCE_EXT.test(file)) return false;
+  if (isGeneratedFile(file)) return false;
+  if (/^src\/[^/]+$/.test(file)) return true;
+  return LEGACY_ROOTS.some(root => root !== 'src' && file.startsWith(`${root}/`));
+}
+export function parseGitNameStatusZ(raw) {
+  const parts = raw.split('\0');
+  if (parts.at(-1) === '') parts.pop();
+  const out = [];
+  for (let i = 0; i < parts.length;) {
+    const status = parts[i++];
+    const count = /^[RC]/.test(status) ? 2 : 1;
+    for (let k = 0; k < count && i < parts.length; k++) out.push({ status: status[0], path: parts[i++] });
+  }
+  return out;
+}
+export function addedLegacySourceFiles(changes) {
+  return changes.filter(change => change.status === 'A' && isLegacySourcePath(change.path)).map(change => change.path).sort(compareLegacyPaths);
+}
 
 /**
  * Which CI work a pull request needs (`.github/workflows/ci.yml`, job `changes`).

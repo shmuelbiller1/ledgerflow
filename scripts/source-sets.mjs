@@ -8,29 +8,12 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import { LEGACY_ROOTS, GENERATED_PREFIXES, isGeneratedFile } from './ci-change-scope.mjs';
+export { LEGACY_ROOTS, isGeneratedFile };
 
 export const AREA_NAMES = [
   'accounting', 'sales', 'purchases', 'banking', 'stock', 'assets',
   'payroll', 'work', 'tax', 'reports', 'assistant', 'platform',
-];
-
-export const LEGACY_ROOTS = [
-  'src', // source files directly in src/ (app shell files today)
-  'src/accounting',
-  'src/components',
-  'src/config',
-  'src/constants',
-  'src/content',
-  'src/core',
-  'src/domain',
-  'src/hooks',
-  'src/lib',
-  'src/model',
-  'src/modules',
-  'src/plugins',
-  'src/server',
-  'src/services',
-  'src/stores',
 ];
 
 const OLD_SERVER_ROOT = 'src/server';
@@ -39,7 +22,6 @@ const OLD_SINGLETON_SHARED_ROOTS = ['src/accounting', 'src/config', 'src/constan
 const OLD_SERVICE_ROOTS = ['src/hooks', 'src/services', 'src/stores', 'src/lib'];
 
 const SOURCE_EXT = /\.(?:[cm]?[jt]sx?)$/;
-const GENERATED_PREFIXES = ['src/generated/', 'src/lib/commandSchemas.generated/', 'src/lib/commandManifests.generated/'];
 /** New-layout places that a check must read as well as the old folder. */
 const NEW_LAYOUT_PREFIXES = ['src/areas/', 'src/kernel/', 'src/ui/', 'src/generated/'];
 const COMPONENT_SUB_AREA = {
@@ -92,10 +74,6 @@ export function isTestFile(file) {
 
 export function isDeclarationFile(file) {
   return /\.d\.[cm]?[jt]sx?$/.test(file);
-}
-
-export function isGeneratedFile(file) {
-  return GENERATED_PREFIXES.some(prefix => file.startsWith(prefix)) || file.includes('.generated.');
 }
 
 /**
