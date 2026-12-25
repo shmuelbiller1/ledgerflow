@@ -492,6 +492,7 @@
   "usagePanel.credits": "{n} créditos",
   "usagePanel.customJournalEntryQuotaReached": "Se ha alcanzado la cuota de asientos contables personalizados: los nuevos asientos contables medidos se rechazan hasta que se restablezca o cambie la cuota.",
   "usagePanel.documentStorage": "Almacenamiento de documentos",
+  "usagePanel.connectedAppsToday": "Aplicaciones conectadas hoy: aplicaciones {apps}, solicitudes {requests}, borradores {proposals}. Una aplicación trabaja con su propia IA, así que sus lecturas y borradores no gastan sus créditos de IA. El trabajo que pasa a Flo sí.",
   "usagePanel.freeAccessGivenWorkspacePlan": "Acceso gratuito (concedido por {product}): no se aplican los límites de capacidad del plan del espacio de trabajo. Los límites de seguridad del asistente de IA siguen vigentes:",
   "usagePanel.freeAccessGivenWorkspacePlan2": "Acceso gratuito (concedido por {product}): no se aplican los límites de capacidad del plan del espacio de trabajo.",
   "usagePanel.journalEntriesMonth": "Asientos contables este mes",

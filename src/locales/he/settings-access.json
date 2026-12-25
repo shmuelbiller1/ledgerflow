@@ -492,6 +492,7 @@
   "usagePanel.credits": "{n} נקודות",
   "usagePanel.customJournalEntryQuotaReached": "הושגה המכסה המותאמת של פקודות היומן: פקודות יומן חדשות שנספרות במכסה נדחות עד שהמכסה מתאפסת או משתנה.",
   "usagePanel.documentStorage": "אחסון מסמכים",
+  "usagePanel.connectedAppsToday": "אפליקציות מחוברות היום: אפליקציות {apps}, בקשות {requests}, טיוטות {proposals}. אפליקציה עובדת עם ה־AI שלה, ולכן הקריאה והטיוטות שלה אינן מנצלות את נקודות ה־AI שלך. עבודה שהיא מעבירה ל־Flo כן מנצלת.",
   "usagePanel.freeAccessGivenWorkspacePlan": "גישה חינם (ניתנה על ידי {product}): מגבלות המסלול של סביבת העבודה אינן חלות. מגבלות הבטיחות של עוזר ה־AI עדיין חלות:",
   "usagePanel.freeAccessGivenWorkspacePlan2": "גישה חינם (ניתנה על ידי {product}): מגבלות המסלול של סביבת העבודה אינן חלות.",
   "usagePanel.journalEntriesMonth": "פקודות יומן החודש",
