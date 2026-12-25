@@ -25116,7 +25116,7 @@
     },
     {
       "id": "express-route:src/server/routes/publicInvoiceRoutes.ts:publicInvoiceRouter.get '/:token'#1",
-      "fingerprint": "945f2851a43657f7e7ec11175561286c5a4797697ff29d56f26ee93fbaa634f6",
+      "fingerprint": "ba665609c5cfd7e2be86b4df8a1b0166db5670de5a5aebe9af969913fc79f52d",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -25251,7 +25251,7 @@
     },
     {
       "id": "express-route:src/server/routes/reportRoutes.ts:reportRouter.get \"/aging\"#1",
-      "fingerprint": "65924525c03f36c780d9c734bbff6044faafdb240b85305778c2428a9d9f3d1e",
+      "fingerprint": "eedbe8c9b507f250b0dbaa8292acba454f46ed6f2f3602b15b3222908ddfa5f4",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
