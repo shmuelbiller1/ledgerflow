@@ -32,8 +32,9 @@ export async function reportsAgree({ report, books, from, to, dimension, story }
   const type = new Map<string, string>(tb.accounts.map((a: Row) => [a.id, a.type]));
   const heldBy = (answer: Row): Sums => Object.fromEntries(answer.accounts.map((a: Row) => [a.id, a.debit - a.credit]));
   const held = heldBy(tb), opening = heldBy(before), moved = less(held, opening);
+  // an account of income may be kept as "revenue", its older name
   const only = (sums: Sums, ...types: string[]) => Object.fromEntries(Object.entries(sums).filter(([id]) => types.includes(type.get(id)!)));
-  const income = 0 - sum(Object.values(only(moved, 'income')), x => x), costs = sum(Object.values(only(moved, 'expense')), x => x), profit = income - costs;
+  const income = 0 - sum(Object.values(only(moved, 'income', 'revenue')), x => x), costs = sum(Object.values(only(moved, 'expense')), x => x), profit = income - costs;
   assert.equal(sum(Object.values(held), x => x), 0, say('the trial balance balances'));
 
   const [pl, sheet, ledger, cash, balances, activity, byKind, bySource, tbAgain] = await Promise.all([
@@ -79,7 +80,7 @@ export async function reportsAgree({ report, books, from, to, dimension, story }
 
   if (!dimension) return;
   const labelled = await report('by-label', { ...period, dimensionId: dimension });
-  const ids = Object.keys(kept(only(moved, 'income', 'expense')));
+  const ids = Object.keys(kept(only(moved, 'income', 'revenue', 'expense')));
   assert.equal(sum(labelled.columns as Row[], x => x.netIncome), profit, say('the profits of the labels are the profit'));
   assert.equal(labelled.total.netIncome, profit, say('the total column is the profit'));
   for (const id of ids) assert.equal(sum(labelled.columns as Row[], x => x.accounts[id] ?? 0), labelled.total.accounts[id], say(`the labels of ${id} add up`));
