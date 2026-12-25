@@ -12,6 +12,10 @@ const filler = new Set(['a', 'an', 'the', 'to', 'for', 'of', 'with', 'and', 'or'
 const makingWords = new Set(['add', 'create', 'make', 'enter', 'record', 'register', 'new', 'write', 'start', 'open', 'give', 'put', 'buy', 'take', 'out']);
 const MAKES = /\.(create|save|log|receive|request|placeservice)$/;
 
+/** What people keep apart in their books. Each is a value of a label here ("dimension"), never an account or a set of books. */
+const keptApart = new Set(['axis', 'axes', 'company', 'companies', 'entity', 'entities', 'world', 'branch', 'branches', 'property', 'properties', 'department', 'departments',
+  'vehicle', 'vehicles', 'region', 'regions', 'class', 'classes', 'segment', 'segments', 'fund', 'funds']);
+
 const synonyms = new Map<string, string[]>(Object.entries({
   move: ['recategorize', 'change'], reclassify: ['recategorize', 'change'], reassign: ['change'], assign: ['change'],
   project: ['dimension', 'label'], projects: ['dimension', 'label'], tag: ['label'], transactions: ['entries'],
@@ -58,7 +62,7 @@ function mainThing(words: string[], things: readonly string[]): string | undefin
 /** "Do not use it for a payment" says what the action is not for: those words must not find it. */
 const whatItDoes = (sentence: string): string => sentence.replace(/\b(do not|don't|never) use\b[^.;]*/gi, ' ');
 
-export function findActions(commands: readonly AnyCommandDefinition[], words: string, options: { strict?: boolean } = {}): AnyCommandDefinition[] {
+function search(commands: readonly AnyCommandDefinition[], words: string, options: { strict?: boolean } = {}): AnyCommandDefinition[] {
   const asked = [...new Set(wordsIn(words).filter(word => !filler.has(word)))];
   const things = asked.filter(word => !makingWords.has(word));
   const terms = things.length ? things : asked;
@@ -89,4 +93,19 @@ export function findActions(commands: readonly AnyCommandDefinition[], words: st
   const loose = !exact.length && !options.strict && terms.length >= 3
     ? scored.filter(hit => hit.matched >= Math.min(3, Math.ceil(terms.length / 2))) : [];
   return rank(exact.length ? exact : loose).map(({ command }) => command);
+}
+
+const FOLLOWS = /\b(track|tracking|follow|keep apart)\b/;
+const LABELS = 'dimension';
+
+/** "Add a branch", "cost center", "track expenses by property and by project": these ask for a label or a value of one. */
+function asksForLabel(words: string): boolean {
+  const said = wordsIn(words.toLowerCase().replace(/\bcost cent(er|re)s?\b/g, 'department'));
+  const things = said.filter(word => !filler.has(word) && !makingWords.has(word));
+  if (things.length > 0 && things.every(word => keptApart.has(word))) return true;
+  return FOLLOWS.test(words.toLowerCase()) && said.some((word, i) => (word === 'by' || word === 'per') && (keptApart.has(said[i + 1]) || /^projects?$/.test(said[i + 1] ?? '')));
+}
+
+export function findActions(commands: readonly AnyCommandDefinition[], words: string, options: { strict?: boolean } = {}): AnyCommandDefinition[] {
+  return search(commands, asksForLabel(words) ? LABELS : words, options);
 }

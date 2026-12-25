@@ -15,6 +15,7 @@ import {
 import { removeUnusedOAuthClients } from '../auth/agentOAuth';
 import { returnEndedHandoffs } from './agentHandoffReturn';
 import { questionsStatus } from './agentQuestions';
+import { bringNewAbilities } from './agentPermissions';
 import { tellUntoldWork, tellWaiting } from './agentWaiting';
 import { automationStopped } from '../../lib/scheduledWork';
 import { daysInMonth } from '../../lib/calendarDate';
@@ -367,6 +368,7 @@ export async function runDailyPartnerWorkRequests(): Promise<void> {
   await returnEndedHandoffs(getDb());
   await removeUnusedOAuthClients(getDb());
   await tellUntoldWork(getDb());
+  await bringNewAbilities(getDb());
 }
 
 /** Row helper used by status lookup so a work request id resolves to its own view. */
