@@ -418,6 +418,13 @@ async function clearClosedSandboxId(db: Firestore, grantRef: DocumentReference, 
   });
 }
 
+/** Another account for a document that already has a proposal is not a retry; answering it as one would look like success. */
+function refuseOtherAccount(askedFor: string | undefined, asked: string, proposalId: string): void {
+  if (askedFor && askedFor !== asked) {
+    throw new AgentGrantRefused('This document already has a proposal, on another account.', 409, 'EVIDENCE_ALREADY_PROPOSED', { proposalId, accountId: askedFor });
+  }
+}
+
 export async function proposePartnerBill(
   db: Firestore,
   context: AgentGrantContext,
@@ -441,10 +448,8 @@ export async function proposePartnerBill(
     // A notice that was lost the first time is sent now, while the step still waits.
     // Another account is not a retry: say so, instead of answering as if the draft were on it. A draft from before
     // 25 December does not say which account was asked for.
-    const { sandboxId, stepId, accountId: askedFor, reviewUrl } = claim.existing.proposal!;
-    if (askedFor && askedFor !== input.accountId) {
-      throw new AgentGrantRefused('This document already has a proposal, on another account. A person can change the account in the review.', 409, 'EVIDENCE_ALREADY_PROPOSED', { proposalId: stepId, accountId: askedFor, reviewUrl });
-    }
+    const { sandboxId, stepId, accountId: askedFor } = claim.existing.proposal!;
+    refuseOtherAccount(askedFor, input.accountId, stepId);
     await tellPerson(db, context, sandboxId, (await stepsOf(db.pool, sandboxId)).find(step => step.id === stepId));
     return proposalAnswer(db, claim.existing);
   }
@@ -481,7 +486,9 @@ export async function proposePartnerBill(
     for (const candidateSandboxId of candidateIds) {
       const existingStep = (await stepsOf(db.pool, candidateSandboxId)).find(step => isBillStepForEvidence(step, evidence.id));
       if (!existingStep) continue;
-      const found = await recordProposal(db, context, evidence, candidateSandboxId, existingStep, at, input.accountId);
+      const askedFor = (existingStep.input as { bill?: { splits?: Array<{ accountId?: string }> } }).bill?.splits?.[0]?.accountId;
+      const found = await recordProposal(db, context, evidence, candidateSandboxId, existingStep, at, askedFor ?? input.accountId);
+      refuseOtherAccount(askedFor, input.accountId, existingStep.id);
       await db.collection(AGENT_GRANTS_COLLECTION).doc(context.grant.id).update({ openSandboxId: candidateSandboxId, updatedAt: at });
       return proposalAnswer(db, found);
     }

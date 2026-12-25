@@ -7,35 +7,12 @@
  */
 const LEGACY_FIELDS = ['class', 'location', 'project', 'department'] as const;
 type LegacyField = typeof LEGACY_FIELDS[number];
-type LineLike = Partial<Record<LegacyField, unknown>> & { dimensions?: Record<string, string>; splitAllocations?: unknown };
-
-/** A label's id is in small letters everywhere it is looked up; an app or an import may write "Branch". */
-const labelId = (id: string) => id.normalize('NFC').toLowerCase().trim();
-/** The map with every label under its own id; one written that way already wins. The same map when nothing changes. */
-function smallLetterIds<M extends Record<string, unknown> | undefined>(map: M): M {
-  if (!map || Object.keys(map).every(id => id === labelId(id))) return map;
-  const out: Record<string, unknown> = {};
-  for (const [id, value] of Object.entries(map)) if (id === labelId(id)) out[id] = value;
-  for (const [id, value] of Object.entries(map)) if (!present(out[labelId(id)])) out[labelId(id)] = value;
-  return out as M;
-}
+type LineLike = Partial<Record<LegacyField, unknown>> & { dimensions?: Record<string, string> };
 
 const present = (v: unknown): v is string => typeof v === 'string' && v.trim() !== '' && v !== 'Unassigned';
 
-function withLabelIds<T extends LineLike>(line: T): T {
-  const dimensions = smallLetterIds(line.dimensions);
-  const parts = Array.isArray(line.splitAllocations) ? line.splitAllocations as Array<{ dimensions?: Record<string, unknown> } | null> : [];
-  const splitAllocations = parts.map(part => {
-    const own = smallLetterIds(part?.dimensions);
-    return own === part?.dimensions ? part : { ...part, dimensions: own };
-  });
-  const partsChanged = splitAllocations.some((part, i) => part !== parts[i]);
-  return dimensions === line.dimensions && !partsChanged ? line : { ...line, ...(dimensions ? { dimensions } : {}), ...(partsChanged ? { splitAllocations } : {}) };
-}
-
 /** The line with its map holding every label it carries, and without the older fields. The map's own value wins. */
-export function canonicalLineDimensions<T extends LineLike>(given: T): T {
-  const line = withLabelIds(given);
+export function canonicalLineDimensions<T extends LineLike>(line: T): T {
   const map: Record<string, string> = { ...(line.dimensions || {}) };
   if (!LEGACY_FIELDS.some(field => field in line)) return line;
   let moved = false;
