@@ -35,15 +35,16 @@ const rateOn = (currency: string, date: string) => Math.round(({ USD: 0.9, GBP: 
 interface Known { id: string; table: 'invoices' | 'bills'; of: string; interval: Interval; anchor: number; next: string; active: boolean; currency: string; amountCents: number; drafts: string[] }
 
 describe('repeating invoices and bills in a random order', { skip: !process.env.LF_TEST_DATABASE_URL }, () => {
-  let app: Companies;
+  let app: Companies, played = '';
   const read = dayRateSource.read;
   beforeEach(async () => { app = await startCompanies('recurring-play'); });
-  afterEach(async () => { dayRateSource.read = read; await app.stop(); });
+  afterEach(async () => { dayRateSource.read = read; await app.db.pool.query('delete from public."recurring" where workspace_id = $1', [played]); await app.stop(); });
 
   for (const seed of playsOf([1, 2, 3])) test(`play ${seed}`, async () => {
     const { next, upTo, pick } = dice(seed), books = 'EUR', steps: string[] = [];
     const story = () => `seed ${seed}:\n${steps.map((s, i) => `  ${i + 1}. ${s}`).join('\n')}`;
     const c = await app.company({ name: `Larch & Fennel ${seed}`, kinds: ['multi_brand_ecommerce'], currency: books, timezone: 'UTC', labels: { location: { values: ['Lane', 'Wharf'], ownBalance: true } } });
+    played = c.id;
     await app.db.collection('workspaces').doc(c.id).update({ plan: 'growth' });
     await c.importRows('customers', [{ name: 'Acme' }]); await c.importRows('vendors', [{ name: 'Claywork' }]);
     await c.addAccount('1490', 'Prepaid Expenses', 'asset', 'Current Asset'); await c.addAccount('2490', 'Deferred Revenue', 'liability', 'Current Liability');
