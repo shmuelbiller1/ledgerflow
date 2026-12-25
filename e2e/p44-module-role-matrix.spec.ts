@@ -115,6 +115,10 @@ for (const role of ROLES) {
       mounts: [{ module: SCREENS[0].module }],
       api: () => ({ json: {} }),
     });
+    // Inventory owns a live collection rather than reading the store's inventory cache.
+    await page.route('**/rest/v1/inventory**', route => route.fulfill({ json: [{
+      id: inventory[0].id, workspace_id: WS, updated_at: '2026-11-01T00:00:00Z', data: inventory[0],
+    }] }));
 
     for (const [index, screen] of SCREENS.entries()) {
       if (index > 0) await remountJourney(page, [{ module: screen.module }]);
