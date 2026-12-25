@@ -18,6 +18,7 @@ import { displayDimensionName } from '../../lib/dimensionUtils';
 import { uiLanguageNow } from '../../lib/i18n/uiLanguageNow';
 import { HighRiskDialog, StepPreviewDialog } from './SandboxStepDialogs';
 import { AccountantDesk } from './AccountantDesk';
+import RuleOffers from '../intelligence/RuleOffers';
 import SandboxStepEditor from './SandboxStepEditor';
 import SandboxManifestPanel from './SandboxManifestPanel';
 import type { ReviewManifestView } from '../../lib/reviewManifestContract';
@@ -50,7 +51,6 @@ const STATE_LABEL: Record<StepState, AssistantString> = {
 const sectionTitleClass = 'text-sm font-semibold text-[var(--text)]';
 const button = 'btn-tonal text-xs min-h-9 px-2.5';
 const primary = 'btn-primary text-sm';
-
 function parseReview(raw: unknown): Review {
   const body = raw as Review;
   if (!body || !Array.isArray(body.steps) || typeof body.revision !== 'string') throw new ServerCommandError(200, assistantTextIn(uiLanguageNow())('The sandbox could not be read'));
@@ -675,7 +675,7 @@ function DraftReview() {
             )}
             <StepPager filter={filter} />
           </div>
-
+          <RuleOffers offers={shownReview?.ruleOffers} />
           {receipt && (
             <div className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-4 space-y-2" aria-label={t('Receipt')}>
               <h3 className={sectionTitleClass}>{t('Receipt')}</h3>

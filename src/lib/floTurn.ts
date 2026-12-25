@@ -62,3 +62,12 @@ export async function sendFloTurn<T>(path: string, question: string, deps: FloTu
     throw error;
   }
 }
+
+export interface MemoryOffer { settings: { enabled: boolean; compressAfterDays: number; budgetTokens: number }; maxTokens: number; retentionDays: number; saved?: true }
+
+/** The server's offer, or nothing when it is not whole: a half-known price is not something to agree to. */
+export function safeMemoryOffer(value: unknown): MemoryOffer | undefined {
+  const offer = value as Partial<MemoryOffer> | null | undefined;
+  return offer?.settings?.enabled === true && Number.isFinite(offer.maxTokens) && Number.isFinite(offer.retentionDays)
+    ? { settings: offer.settings, maxTokens: offer.maxTokens!, retentionDays: offer.retentionDays! } : undefined;
+}

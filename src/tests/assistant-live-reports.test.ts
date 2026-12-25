@@ -369,6 +369,22 @@ describe('Reports through the real chat', { skip: !process.env.LF_TEST_DATABASE_
     assert.equal(unseen.matches.length, 0); assert.match(String((unseen as { notSearched?: string }).notSearched), /Notes are not searched/);
   });
 
+  test('a draft that differs from a rule of the books is told once, and may still go its own way', async t => {
+    const [ws, subject] = [one.workspaceId, 'vendorId:v-rule'];
+    t.after(() => one.live.pool.query('delete from assistant."rememberedDecisions" where workspace_id = $1', [ws]));
+    for (const [key, name] of [['rule-phone', 'Rule Phone'], ['rule-office', 'Rule Office']]) await one.live.doc(`chartAccounts/${ws}-${key}`).create({ id: `${ws}-${key}`, workspaceId: ws, name, type: 'expense' });
+    await one.live.pool.query(`insert into assistant."rememberedDecisions" (workspace_id, command_name, subject, field, cases, choices) values
+      ($1,'bill.create',$2,'accountId',2,$3), ($1,'bill.create',$2,'rule:accountId',1,$4)`, [ws, subject, JSON.stringify({ [`${ws}-rule-phone`]: 2 }), JSON.stringify({ [`${ws}-rule-phone`]: 1 })]);
+    const enter = async (account: string) => {
+      got = ''; propose = { name: 'propose_bill_create', args: { bill: { vendorId: 'v-rule', vendorName: 'Rule Ltd', number: `R-${account}`, date: '2026-11-08', dueDate: '2026-12-08', status: 'draft', currency: 'USD', amountCents: 4_200,
+        splits: [{ accountId: `${ws}-${account}`, amountCents: 4_200 }] } } };
+      assert.equal((await one.turn('Enter the bill from Rule Ltd')).status, 200); return got;
+    };
+    const told = await enter('rule-office');
+    assert.match(told, /Nothing was drafted yet: these books learned another choice/); assert.match(told, /Rule Phone/); assert.match(told, /from your rule/);
+    assert.doesNotMatch(await enter('rule-phone'), /learned another choice/);
+  });
+
   test('a company that keeps Flo to one part of the business keeps these reports closed', async () => {
     await workspace(one).update({ assistantWorldScope: 'world-a' });
     for (const report of LIVE_REPORTS) {

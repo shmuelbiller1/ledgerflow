@@ -2996,5 +2996,9 @@
   "setupPlanRoutes.failedTooOften": "הכנת התוכנית נכשלה כמה פעמים היום. נסו שוב מחר, או הקימו את הספרים לבד",
   "setupPlanRoutes.noPlan": "לא התקבלה תוכנית שאפשר להשתמש בה. לא חויבתם. נסו שוב",
   "setupPlanRoutes.noTime": "לא הספקנו להכין את התוכנית בזמן. לא חויבתם. נסו שוב, או עם פחות טקסט",
-  "deliveries.idUsedForAnotherOrder": "המזהה הזה כבר שימש להזמנה אחרת. נסו שוב עם מזהה חדש"
+  "deliveries.idUsedForAnotherOrder": "המזהה הזה כבר שימש להזמנה אחרת. נסו שוב עם מזהה חדש",
+  "floTurn.learnedOtherChoice": "עדיין לא נוצרה טיוטה: הספרים האלה למדו בחירה אחרת מהאנשים שמנהלים אותם",
+  "rememberedDecisions.yourRule": "מהכלל שלכם",
+  "rememberedDecisions.correctTwiceFirst": "יש לבצע קודם את אותו תיקון פעמיים; אז אפשר להפוך אותו לכלל",
+  "rememberedDecisions.ruleMade": "תיקון שחזר על עצמו הפך לכלל לטיוטות הבאות"
 }

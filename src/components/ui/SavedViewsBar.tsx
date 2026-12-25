@@ -1,14 +1,13 @@
-import React, { useId, useState } from 'react';
-import { useSavedViewsStore } from '../../stores/useSavedViewsStore';
-import { computeSavedViewMetrics } from '../../lib/savedViewMetrics';
-import { useLedgerStore } from '../../stores/useLedgerStore';
+import React, { useId, useMemo, useState } from 'react';
+import { useSavedViewsStore, type SavedView } from '../../stores/useSavedViewsStore';
+import { useSavedViewMetrics } from '../../hooks/useSavedViewMetrics';
 import { formatCurrency, cn } from '../../lib/utils';
 import { 
   Wallet, TrendingUp, TrendingDown, Tag, Clock, ShieldAlert, 
   Building, FolderKanban, DollarSign, Sparkles, Filter, Plus, Star, SlidersHorizontal, ChevronDown, ChevronUp
 } from 'lucide-react';
-import SavedViewsManagerModal from './SavedViewsManagerModal';
-import { useLedgerCollections } from '../../hooks/useLedgerCollections';
+import { screenLazy as lazy } from '../../lib/screenLazy';
+import { LazyOverlayBoundary } from './LazyOverlayBoundary';
 import { focusOnMount } from '../../lib/focusOnMount';
 import { viewName } from '../../lib/savedViewWords';
 import { uiWords } from '../../locales/areas/ui';
@@ -39,6 +38,24 @@ interface SavedViewsBarProps {
   compact?: boolean;
 }
 
+// a big window few people open: it loads when it is asked for, not with every screen that has this bar
+const SavedViewsManagerModal = lazy(() => import('./SavedViewsManagerModal'));
+
+/** The total and the count under a view's name; only the full bar shows them, so only the full bar counts. */
+function ViewFigures({ view }: { view: SavedView }) {
+  const currency = useBookCurrency();
+  const metrics = useSavedViewMetrics(useMemo(() => [view], [view])).get(view.id);
+  if (!metrics) return null;
+  return (
+    <span className="text-xs font-bold mt-0.5 text-[var(--text-secondary)] tabular-nums">
+      {formatCurrency(metrics.totalMoneyCents, currency)}
+      <span className="text-xs font-normal text-[var(--muted)] ml-1">
+        ({metrics.matchingCount})
+      </span>
+    </span>
+  );
+}
+
 export default function SavedViewsBar({ currentSearchTerm, className, compact = false }: SavedViewsBarProps) {
   const t = useArea(uiWords);
   const views = useSavedViewsStore(s => s.views);
@@ -46,13 +63,6 @@ export default function SavedViewsBar({ currentSearchTerm, className, compact = 
   const setActiveView = useSavedViewsStore(s => s.setActiveView);
   const togglePinView = useSavedViewsStore(s => s.togglePinView);
   const addSavedView = useSavedViewsStore(s => s.addSavedView);
-
-  const transactions = useLedgerStore(s => s.transactions);
-  const accounts = useLedgerStore(s => s.accounts);
-  const invoices = useLedgerStore(s => s.invoices);
-  const bills = useLedgerStore(s => s.bills);
-  const bookCurrency = useBookCurrency();
-  useLedgerCollections('bills', 'invoices');
 
   const labelCatalog = useLabelCatalog();
 
@@ -120,7 +130,6 @@ export default function SavedViewsBar({ currentSearchTerm, className, compact = 
 
           {displayViews.map((view) => {
             const IconComponent = ICON_MAP[view.icon || 'Filter'] || Filter;
-            const metrics = computeSavedViewMetrics(view, transactions, accounts, invoices, bills, bookCurrency, labelCatalog);
             const isActive = activeViewId === view.id;
 
             return (
@@ -154,12 +163,7 @@ export default function SavedViewsBar({ currentSearchTerm, className, compact = 
                       )}
                     </div>
 
-                    {!compact && <span className="text-xs font-bold mt-0.5 text-[var(--text-secondary)] tabular-nums">
-                      {formatCurrency(metrics.totalMoneyCents, bookCurrency)}
-                      <span className="text-xs font-normal text-[var(--muted)] ml-1">
-                        ({metrics.matchingCount})
-                      </span>
-                    </span>}
+                    {!compact && <ViewFigures view={view} />}
                   </div>
                 </button>
 
@@ -235,10 +239,9 @@ export default function SavedViewsBar({ currentSearchTerm, className, compact = 
       </div>
 
       {isManagerOpen && (
-        <SavedViewsManagerModal
-          isOpen={isManagerOpen}
-          onClose={() => setIsManagerOpen(false)}
-        />
+        <LazyOverlayBoundary label={t('savedViewsManagerModal.savedViewsDefaultLenses')} onDismiss={() => setIsManagerOpen(false)}>
+          <SavedViewsManagerModal isOpen={isManagerOpen} onClose={() => setIsManagerOpen(false)} />
+        </LazyOverlayBoundary>
       )}
     </div>
   );

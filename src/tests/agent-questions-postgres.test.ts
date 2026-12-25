@@ -204,4 +204,22 @@ describe('Questions of a connected app (PostgreSQL)', { skip: !hasDb && 'needs L
     assert.equal((await waiting()).length, 0);
     await assert.rejects(answer(owner, [{ grantId, id: 'q_x', answer: 'Yes' }]), { status: 404 });
   });
+
+  test('a draft that differs from a rule of these books carries the suggestion, still waits, and other books see nothing', async () => {
+    await makeAccount(db, `${ws}_phone`, ws, '6010', 'Phone', 'expense', 'Expense');
+    for (const id of [ws, otherWs]) await makeAccount(db, `${id}_ap`, id, '2000', 'Accounts Payable', 'liability', 'Accounts Payable');
+    const rule = async (field: string, times: number) => db.pool.query(`insert into assistant."rememberedDecisions" (workspace_id, command_name, subject, field, cases, choices)
+      values ($1,'bill.create','vendorId:v1',$2,$3,$4)`, [ws, field, times, JSON.stringify({ [`${ws}_phone`]: times })]);
+    await rule('accountId', 2); await rule('rule:accountId', 1);
+    try {
+      const own = await connect('learner', ['drafts.prepare']); const second = await connect('learner', ['drafts.prepare'], otherWs);
+      const prepare = async (books: string, id: string, account: string, key: string) => (await partnerPrepareDrafts(db, await context(Date.now(), id), { steps: [{ action: 'bill.create',
+        input: { bill: { vendorId: 'v1', vendorName: 'Line Co', number: key, date: '2026-03-02', dueDate: '2026-03-30', status: 'pending', currency: 'USD', amountCents: 900, taxAmountCents: 0, splits: [{ accountId: `${books}_${account}`, amountCents: 900 }] } } }] }, key)).steps[0];
+      const told = await prepare(ws, own.id, 'exp', 'learned-key-0001');
+      assert.deepEqual(told.suggestions, [{ field: 'accountId', value: `${ws}_phone`, name: 'Phone', from: 'from your rule', cases: 2 }]);
+      assert.equal(told.status, 'awaiting_person_review');
+      assert.equal((await prepare(ws, own.id, 'phone', 'learned-key-0002')).suggestions, undefined);
+      assert.equal((await prepare(otherWs, second.id, 'exp', 'learned-key-0003')).suggestions, undefined);
+    } finally { await db.pool.query('delete from assistant."rememberedDecisions" where workspace_id = $1', [ws]); }
+  });
 });

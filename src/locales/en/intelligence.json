@@ -166,5 +166,11 @@
   "booksOverview.monthsTitle": "Income and costs by month, last 12 months",
   "booksOverview.standsOut": "What stands out",
   "booksOverview.nothingStandsOut": "Nothing stands out in these books.",
-  "booksOverview.nothingInDays": "No income or costs in these days"
+  "booksOverview.nothingInDays": "No income or costs in these days",
+  "ruleOffer.title": "Make it a rule",
+  "ruleOffer.question": "Always use {choice} for {name}?",
+  "ruleOffer.why": "You made this correction more than once. As a rule, Flo and connected apps are told it first. It only suggests: nothing is recorded because of it. You can remove it in Settings, under AI assistant.",
+  "ruleOffer.make": "Make it a rule",
+  "ruleOffer.notNow": "Not now",
+  "ruleOffer.saved": "Rule saved: {choice} for {name}."
 }

@@ -2996,5 +2996,9 @@
   "setupPlanRoutes.failedTooOften": "Making a plan failed several times today. Try again tomorrow, or set up the books yourself",
   "setupPlanRoutes.noPlan": "No usable plan came back. Nothing was charged. Please try again",
   "setupPlanRoutes.noTime": "The plan could not be made in time. Nothing was charged. Please try again, or with less text",
-  "deliveries.idUsedForAnotherOrder": "This id was already used for another order. Try again with a new one"
+  "deliveries.idUsedForAnotherOrder": "This id was already used for another order. Try again with a new one",
+  "floTurn.learnedOtherChoice": "Nothing was drafted yet: these books learned another choice from the people who keep them",
+  "rememberedDecisions.yourRule": "from your rule",
+  "rememberedDecisions.correctTwiceFirst": "Make the same correction twice first; then it can become a rule",
+  "rememberedDecisions.ruleMade": "A repeated correction was made a rule for later drafts"
 }
