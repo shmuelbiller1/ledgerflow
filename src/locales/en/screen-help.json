@@ -12,7 +12,7 @@
   "main.register": "Inspect activity for a selected account. Review individual entries and their account effects. Financial corrections use the original entry editor.",
   "main.ledger": "Inspect journals, accounts and posted activity. Filter entries or open account detail and related reports. Account openings and period movement have different time scopes.",
   "main.intercompany": "Explore activity between entities. Inspect source entries and the available elimination presentation. Viewing a consolidation does not itself post a journal.",
-  "main.recurring": "Manage recurring entry schedules. Inspect the next occurrence, pause a schedule or review generated documents. Generated drafts still require their normal workflow.",
+  "main.recurring": "Manage recurring entry schedules. Inspect the next occurrence, pause a schedule or review generated documents. Generated drafts still require their normal workflow. A schedule can have a last day: after its last run on or before that day it is finished.",
   "main.query-builder": "Build a query over loaded workspace records. Add filters and inspect matching rows. Browser queries are limited to the history loaded for the workspace.",
   "main.banking": "Manage existing bank connections and imported activity. Reconnect expired logins and inspect connection health. Provider setup determines which live services are available.",
   "main.audit-trail": "Review the recorded history of workspace actions. Find a record and inspect who changed it and when. An audit log is not an independent financial reconciliation.",

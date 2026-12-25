@@ -17,6 +17,7 @@ import type { Bill, Estimate, Invoice, RecurringTransaction, Transaction } from 
 import { freshCopy } from '../../lib/freshCopy';
 import { nextEstimateDraft } from '../../lib/recurringEstimates';
 import { isRetryable } from '../db/pg/sql';
+import { isPastEnd } from '../../areas/accounting/domain/scheduleEnd';
 import { findDueRecurring } from '../../lib/recurringEngine';
 import { addDaysYMD } from '../../lib/fiscalCalendar';
 import { assertPostingOpen, worldValuesOfEntry } from '../../lib/periodLock';
@@ -87,6 +88,8 @@ function bookCurrencyOf(workspace: DocumentData): string {
 /** A schedule after it made one: its next day, its count, and no trouble left on it. */
 const movedOn = (rule: DocumentData | undefined, date: string, nextOccurrence: string) => ({
   nextOccurrence, lastOccurrence: date, generatedCount: (Number(rule?.generatedCount) || 0) + 1,
+  // CD-01: that was the last one before its last day
+  ...(isPastEnd({ endDate: rule?.endDate }, nextOccurrence) ? { isActive: false, status: 'completed' } : {}),
   lastErrorCode: FieldValue.delete(), lastErrorAt: FieldValue.delete(), updatedAt: new Date().toISOString(),
 });
 
