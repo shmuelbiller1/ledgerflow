@@ -134,7 +134,10 @@
     "20261224050000_world_lock_names.sql",
     "20261224080000_deleted_items.sql",
     "20261224100000_asset_and_employee_labels.sql",
-    "20261224120000_project_budget_field.sql"
+    "20261224110000_restored_label_values.sql",
+    "20261224120000_project_budget_field.sql",
+    "20261225010000_vendor_credit_account.sql",
+    "20261225020000_label_ids_any_case.sql"
   ],
   "migrations": {
     "20260924190000_init.sql": "db3bde7a701f02f289ba73c814a27e3f39d690ad14c310c5ae4f9395a54c6754",
@@ -270,6 +273,9 @@
     "20261224050000_world_lock_names.sql": "db8e3e9cda8467f6b06bbb9220701ebc2400860725a48fdc08b14506074025e1",
     "20261224080000_deleted_items.sql": "d883949dcf91c59af1a218c8032a7d6541098009f85326d39cc9aafc9e782ecc",
     "20261224100000_asset_and_employee_labels.sql": "c5e968b01ae4cf826d3e78bcd8d0141e3713115ef44b4b6259cd67c18bcc28ae",
-    "20261224120000_project_budget_field.sql": "c90e0da40e2a6562dc4c84936c4f60813b2cbe2a190e84a2b6baf8b80dab50ce"
+    "20261224110000_restored_label_values.sql": "6eeb8b960bb324c6bc2bf8782c2101cda736f7aa2d5b063c1a29c548e99ec553",
+    "20261224120000_project_budget_field.sql": "c90e0da40e2a6562dc4c84936c4f60813b2cbe2a190e84a2b6baf8b80dab50ce",
+    "20261225010000_vendor_credit_account.sql": "9be5aab9426cd7edd3f810278996e124a155abaa2e2aa363e521a71ffe453a01",
+    "20261225020000_label_ids_any_case.sql": "41c598c3ad0fb146389cea87389fa0111cef93de84678472d95b55a369eb69c5"
   }
 }

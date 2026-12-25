@@ -373,6 +373,12 @@ export function planAcceptance(
     if (row?.category === 'needsInput') {
       throw new CommandRefusalLite(row.message || 'This step needs more information', 409, 'SANDBOX_INPUT_REQUIRED', { stepId: step.id });
     }
+    if (!permitted(step) && explicit !== null && !explicit.has(step.id) && !step.failureReason) {
+      // The person pressed Accept on another step: say which one it needs, or they cannot know what to open.
+      const { position, preview: { title } } = step;
+      throw new CommandRefusalLite(`This needs step ${position} first (${title}). The books changed after it was prepared: look at that step and accept it, then this one`,
+        409, 'SANDBOX_RECHECK_REQUIRED', { stepId: step.id });
+    }
     if (!permitted(step)) {
       throw new CommandRefusalLite(step.failureReason || 'Open and confirm the rechecked step before accepting', 409, 'SANDBOX_RECHECK_REQUIRED', { stepId: step.id });
     }

@@ -64,7 +64,7 @@ const CLASSIFIED_UNGUARDED_USE_DIALOG_CALLERS: Record<string, string> = {
   'src/components/layout/TemplateSelector.tsx': 'workspace template picker launcher',
   'src/components/ledger/BankFeedImport.tsx': 'multi-step bank feed import wizard with server-persisted staging',
   'src/components/ledger/ReconciliationWizard.tsx': 'reconciliation wizard with server-persisted session state',
-  'src/components/ledger/SandboxReviewView.tsx': 'read-only sandbox diff inspection modal',
+  'src/components/ledger/SandboxStepDialogs.tsx': 'read-only sandbox diff inspection modal',
   'src/components/ledger/StatementImporter.tsx': 'multi-step statement file import wizard',
   'src/components/ledger/TransactionRecordLoadDialog.tsx': 'ephemeral record-loader search picker',
   'src/components/legal/LegalModal.tsx': 'read-only legal terms / privacy viewer',

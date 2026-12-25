@@ -68,6 +68,7 @@ describe('Section E: one external assistant', { skip: !hasDb && 'needs LF_TEST_D
     await makeWorkspace(db, ws, 'Section E Books', owner, { [owner]: 'owner', [viewer]: 'viewer' });
     await makeAccount(db, `${ws}_rev`, ws, '4000', 'Services Income', 'revenue', 'Income');
     await makeAccount(db, `${ws}_exp`, ws, '6000', 'Operating Expense', 'expense', 'Expense');
+    await makeAccount(db, `${ws}_other`, ws, '6100', 'Repairs', 'expense', 'Expense');
     await makeAccount(db, `${ws}_cash`, ws, '1000', 'Cash', 'asset', 'Cash');
     await makeAccount(db, `${ws}_ap`, ws, '2000', 'Accounts Payable', 'liability', 'Payables');
     await db.collection('transactions').doc(`${ws}_tx_income`).set({
@@ -364,6 +365,18 @@ describe('Section E: one external assistant', { skip: !hasDb && 'needs LF_TEST_D
     assert.equal((again.json as { created: boolean }).created, false);
     assert.equal((again.json as { stepId: string }).stepId, stepId, 'one proposal per evidence');
     assert.equal((again.json as { sandboxId: string }).sandboxId, sandboxId);
+    // BUG-37 (#1671): asking for another account is not a retry
+    const elsewhere = await api(base, 'POST', '/api/v1/agent/v1/proposals/bill', partnerToken, { evidenceId, accountId: `${ws}_other` }, { 'Idempotency-Key': 'proposal-key-0003' });
+    assert.equal(elsewhere.status, 409, elsewhere.text);
+    assert.match(elsewhere.text, /EVIDENCE_ALREADY_PROPOSED/);
+    assert.match(elsewhere.text, new RegExp(stepId));
+    // the draft was made but the note about it was lost: it is found again, with the account it was made on
+    await db.pool.query(`update public."agentEvidence" set data = data - 'proposal' where id = $1`, [evidenceId]);
+    for (const [accountId, status] of [[`${ws}_other`, 409], [`${ws}_exp`, 200]] as const) {
+      const found = await api(base, 'POST', '/api/v1/agent/v1/proposals/bill', partnerToken, { evidenceId, accountId }, { 'Idempotency-Key': `proposal-key-${status}0` });
+      assert.equal(found.status, status, found.text);
+      if (status === 200) assert.equal((found.json as { stepId: string }).stepId, stepId);
+    }
 
     // The review link is a person screen: the owner's session opens the draft step; it is still pending and a draft.
     const review = await api(base, 'GET', `/api/v1/workspaces/${ws}/sandboxes/${sandboxId}`, ownerToken);

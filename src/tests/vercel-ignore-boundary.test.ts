@@ -198,6 +198,29 @@ describe('.vercelignore deployment context boundary', () => {
     assert.ok(visited.size > 1000, `Expected >1000 reachable build modules, found ${visited.size}`);
   });
 
+  it('ships every Spanish and Hebrew locale column as plain JSON', () => {
+    const ig = loadVercelIgnore();
+
+    for (const language of ['es', 'he']) {
+      const localeDir = path.join(ROOT, 'src', 'locales', language);
+      const localeFiles = fs.readdirSync(localeDir).filter(file => file.endsWith('.json'));
+      assert.ok(localeFiles.length > 100, `Expected the ${language} screen columns on disk, found ${localeFiles.length}`);
+      for (const file of localeFiles) {
+        const rel = `src/locales/${language}/${file}`;
+        assert.equal(ig.ignores(rel), false, `Locale column ${rel} must ship in the Vercel build`);
+      }
+    }
+
+    const ignoredLocale = getTrackedFiles().filter(
+      file => /^src\/locales\/(?:es|he)\/[^/]+\.json$/.test(file) && ig.ignores(file),
+    );
+    assert.deepEqual(
+      ignoredLocale,
+      [],
+      'No Spanish or Hebrew locale column may be left out of the Vercel build',
+    );
+  });
+
   it('regenerates every generated command artifact it leaves out of the context', () => {
     const ig = loadVercelIgnore();
     const files = renderCommandArtifacts();
@@ -512,11 +535,12 @@ describe('.vercelignore deployment context boundary', () => {
 
     // 9 Dec (#1277, owner sign-off): C-99's runtime code (~35 KB) took the context past 20 MiB with
     // nothing non-runtime left to cut (owner, 8 Dec: cut first, raise only when there is no good cut).
-    // Owner-approved internal safety ceiling (10 Dec), not a Vercel provider limit.
-    console.log(`Filtered deployment context: ${(keptBytes / 1048576).toFixed(2)} / 30 MiB`);
+    // Owner-approved internal safety ceiling (10 Dec; raised from 30 to 40 MiB on 25 Dec, because every menu language
+    // is about 2.6 MB of words), not a Vercel provider limit.
+    console.log(`Filtered deployment context: ${(keptBytes / 1048576).toFixed(2)} / 40 MiB`);
     assert.ok(
-      keptBytes < 30 * 1024 * 1024,
-      `Expected filtered Vercel context < 30 MiB, got ${(keptBytes / 1048576).toFixed(2)} MiB`,
+      keptBytes < 40 * 1024 * 1024,
+      `Expected filtered Vercel context < 40 MiB, got ${(keptBytes / 1048576).toFixed(2)} MiB`,
     );
   });
 

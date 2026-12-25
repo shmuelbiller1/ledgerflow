@@ -26,6 +26,7 @@ import { useUIStore } from '../../stores/useUIStore';
 import ProjectRecordPage from './ProjectRecordPage';
 import { projectsWords } from '../../locales/areas/projects';
 import { useArea } from '../../locales/useArea';
+import { useCurrentRole } from '../../hooks/useCurrentRole';
 function withOccurrenceKeys<T>(items: T[], keyForItem: (item: T) => string) {
   const occurrences = new Map<string, number>();
   return items.map(item => {
@@ -40,6 +41,9 @@ const isProjectTx = (t: Transaction, p: Project) => isProjectEntry(t, p, useLedg
 
 function useProjectsModel() {
   const words = useArea(projectsWords);
+  // With no current workspace the save fails and keeps the draft; a viewer inside a workspace stays read-only.
+  const hasWorkspace = useAuthStore(s => Boolean(s.currentWorkspaceId));
+  const canWrite = useCurrentRole() !== 'viewer' || !hasWorkspace;
   const formId = useId();
   const user = useAuthStore(workspaceActor);
   const projects = useLedgerStore(s => s.projects);
@@ -241,7 +245,7 @@ function useProjectsModel() {
     return vendors.filter(v => vendorIds.has(v.id));
   }, [selectedProjectId, projects, transactions, bills, vendors]);
 
-  return { withOccurrenceKeys, isProjectTx, formId, projects, transactions, loading, onUpdate, searchTerm, setSearchTerm, activeSubTab, setActiveSubTab, isNewProjectModalOpen, setIsNewProjectModalOpen, closeNewProjectModal, overlay1DialogProps, overlay1TitleId, editingProject, setEditingProject, closeEditProjectModal, overlay2DialogProps, overlay2TitleId, selectedProjectId, setSelectedProjectId, newProject, setNewProject, selectedTemplateId, projectTemplates, handleApplyTemplate, handleToggleProjectTask, handleSaveProjectTemplate, handleAddProject, handleUpdateProject, handleDeleteProject, filteredProjects, projectStats, resultsState, retryResults, selectedProject, projectVendors };
+  return { canWrite, withOccurrenceKeys, isProjectTx, formId, projects, transactions, loading, onUpdate, searchTerm, setSearchTerm, activeSubTab, setActiveSubTab, isNewProjectModalOpen, setIsNewProjectModalOpen, closeNewProjectModal, overlay1DialogProps, overlay1TitleId, editingProject, setEditingProject, closeEditProjectModal, overlay2DialogProps, overlay2TitleId, selectedProjectId, setSelectedProjectId, newProject, setNewProject, selectedTemplateId, projectTemplates, handleApplyTemplate, handleToggleProjectTask, handleSaveProjectTemplate, handleAddProject, handleUpdateProject, handleDeleteProject, filteredProjects, projectStats, resultsState, retryResults, selectedProject, projectVendors };
 }
 
 export type ProjectsModel = NonNullable<ReturnType<typeof useProjectsModel>>;

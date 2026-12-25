@@ -1,5 +1,5 @@
 import { directionOf } from '../../lib/i18n/uiLanguage';
-import { localized, MENU_LANGUAGES, type Language } from '../../locales/config';
+import { languageEndonym, localized, MENU_LANGUAGES, type Language } from '../../locales/config';
 import { supportCopyWords } from '../../locales/both/support-copy';
 import { helpHeaderRows } from '../../locales/both/help-header';
 import React, { useMemo, useState } from 'react';
@@ -119,7 +119,7 @@ function FirstMonthOnboardingContent() {
                 aria-pressed={language === code}
                 className="option-state min-h-11 px-3 text-xs font-medium border border-transparent bg-[var(--surface)] text-[var(--text)] hover:bg-[var(--elevated)]"
               >
-                {localized({ en: helpHeaderRows['helpLanguagePicker.english'].en, he: helpHeaderRows['helpLanguagePicker.english'].he }, code)}
+                {localized({ en: helpHeaderRows['helpLanguagePicker.english'].en, he: helpHeaderRows['helpLanguagePicker.english'].he, es: languageEndonym('es') }, code)}
               </button>
             ))}
           </div>
@@ -198,10 +198,10 @@ function FirstMonthOnboardingContent() {
 
         <div className="rounded-lg border border-[var(--line)] bg-[var(--surface)] p-4 space-y-2 text-xs">
           <div className="font-semibold text-sm text-[var(--text)]">
-            {localized({ en: activeEmail.subjectEn, he: activeEmail.subjectHe }, language)}
+            {activeEmail.byLanguage[language]?.subject ?? activeEmail.subjectEn}
           </div>
           <pre className="whitespace-pre-wrap font-sans text-xs text-[var(--text)] leading-relaxed pt-2 border-t border-[var(--line)]">
-            {localized({ en: activeEmail.plainTextEn, he: activeEmail.plainTextHe }, language)}
+            {activeEmail.byLanguage[language]?.plainText ?? activeEmail.plainTextEn}
           </pre>
         </div>
       </section>

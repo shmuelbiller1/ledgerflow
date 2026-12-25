@@ -1,0 +1,12 @@
+{
+  "dashboard.loadFailed": "No se pudieron cargar tus libros. Comprueba la conexión y vuelve a intentar la colección que falló.",
+  "dashboard.tryAgain": "Inténtalo de nuevo",
+  "dashboard.whatBooks": "tus libros",
+  "dashboard.title": "Panel",
+  "dashboard.description": "Efectivo, lo que te deben los clientes, lo que debes y el beneficio del periodo seleccionado.",
+  "dashboard.addEntry": "Añadir asiento",
+  "dashboard.whatOverview": "tu resumen",
+  "dashboard.guide.title": "Guía de contabilidad para la primera hora",
+  "dashboard.planner.title": "Planificación fiscal y de gastos en tiempo real",
+  "dashboard.planner.help": "Este planificador usa el efectivo actual y las hipótesis futuras con independencia de las fechas de los informes del panel."
+}

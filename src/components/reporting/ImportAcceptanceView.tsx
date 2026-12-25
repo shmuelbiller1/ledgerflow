@@ -61,7 +61,7 @@ export default function ImportAcceptanceView() {
       <p className="text-sm text-[var(--muted)]">{reportText('r.source-amounts-must-use-the-books-currency', 'Source amounts must use the books currency:')} {currency}. {reportText('r.this-comparison-does-not-convert-currencies', 'This comparison does not convert currencies.')}</p>
       <div className="flex flex-wrap items-end gap-3 text-sm">
         <label className="flex flex-col gap-1 text-[var(--muted)]">{reportText('r.source-trial-balance-csv', 'Source trial balance (CSV)')}
-          <input key={scope} type="file" accept=".csv,text/csv" onChange={e => { void readFile(e.target.files?.[0]); }} className="text-[var(--text)]" />
+          <input key={scope} type="file" accept=".csv,text/csv" onChange={e => { const file = e.target.files?.[0]; e.target.value = ''; void readFile(file); }} className="text-[var(--text)]" />
         </label>
         <label className="flex flex-col gap-1 text-[var(--muted)]">{reportText('r.as-of-2', 'As of')}<input type="date" value={asOf} onChange={e => setAsOf(e.target.value)} className={['input-field', field].filter(Boolean).join(' ')} /></label>
       </div>

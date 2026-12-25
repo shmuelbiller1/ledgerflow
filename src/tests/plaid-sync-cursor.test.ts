@@ -77,6 +77,8 @@ test('one press of Sync asks again until every step is in, only for the banks th
   const all = await syncAllSteps(async bankIds => { asked.push(bankIds); return answers[asked.length - 1]; });
   assert.deepEqual(asked, [undefined, ['long', 'later'], ['long']]);
   assert.deepEqual([all.storedLines, all.success, all.needsReconnect, all.busy, all.more], [4900, true, [bank('expired')], [bank('other')], []], 'what the first step said is not lost');
+  const late = [{ success: true, synced: 1, more: [bank('long')] }, { success: true, synced: 5, storedLines: 12, more: [] }];
+  assert.equal((await syncAllSteps(async () => late.shift()!)).storedLines, 12, 'a number only a later step gives is not lost');
   let calls = 0;
   await syncAllSteps(async () => { calls += 1; return { synced: calls === 1 ? 1 : 0, busy: [bank('long')], more: [bank('long')] }; });
   assert.equal(calls, 2, 'a busy bank is not asked in a loop');

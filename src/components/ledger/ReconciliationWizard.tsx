@@ -18,7 +18,7 @@ import {
   CheckSquare,
   Sparkles
 } from 'lucide-react';
-import { cn, formatDate } from '../../lib/utils';
+import { amountStep, cn, formatDate } from '../../lib/utils';
 import { format } from 'date-fns';
 import { toast } from 'sonner';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
@@ -261,7 +261,7 @@ export default function ReconciliationWizard({ isOpen, onClose, accounts, onComp
                       <Labelled labelClassName="block text-xs font-black text-[var(--muted)] uppercase tracking-[0.2em] italic ms-2" label={words('reconciliationWizard.statementEndingBalance')}>
                         <input 
                           type="number"
-                          step="0.01"
+                          step={amountStep(reconCurrency)}
                           value={endingBalance}
                           onChange={(e) => setEndingBalance(e.target.value)}
                           className="input-field w-full px-8 py-5 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:outline-none focus:ring-2 focus:ring-[var(--focus)] transition-all font-mono font-black text-[var(--text)] text-lg italic"

@@ -49,3 +49,12 @@ test('a poisoned storage entry is refused and removed, and the kept link drops e
   assert.equal(takeConnectLink(2_000), null);
   window.history.replaceState(null, '', '/');
 });
+
+test('a connect link with a long text of the app (Gemini) is kept through signing in', () => {
+  const link = `/oauth/authorize?${new URLSearchParams({ client_id: 'x', state: 'a+/='.repeat(2_000) })}`;
+  assert.equal(safeConnectLink(link), link);
+  window.history.replaceState(null, '', link);
+  rememberConnectLink(1_000);
+  window.history.replaceState(null, '', '/');
+  assert.equal(takeConnectLink(2_000), link);
+});

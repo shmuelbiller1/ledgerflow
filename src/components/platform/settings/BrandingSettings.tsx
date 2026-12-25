@@ -133,7 +133,7 @@ function BrandingSettingsContent() {
         <div className="grid gap-4 md:grid-cols-2">
           <div className="space-y-2">
             <label htmlFor={`${formId}-logo`} className="block text-xs font-semibold text-[var(--text)]">{t('brandingProfilesSettings.logoPngJpegUpKb', { maxLogoBytes: MAX_LOGO_BYTES / 1000 })}</label>
-            <FileField id={`${formId}-logo`} accept="image/png,image/jpeg" onChange={e => pickLogo(e.target.files?.[0])} className="text-xs" />
+            <FileField id={`${formId}-logo`} accept="image/png,image/jpeg" onChange={e => { const file = e.target.files?.[0]; e.target.value = ''; pickLogo(file); }} className="text-xs" />
             {draft.logoDataUrl && (
               <div className="flex items-center gap-3">
                 <img src={draft.logoDataUrl} alt={t('brandingProfilesSettings.logoPreview')} className="max-h-14 max-w-[160px] border border-[var(--line)] rounded bg-white p-1" />

@@ -25,7 +25,7 @@ import type { Customer, Estimate, InventoryItem, Invoice, Transaction } from '..
 import ReportTableScroll from './ReportTableScroll';
 import { printElementById } from '../../lib/printRoot';
 import { fill, useReportText } from './useReportText';
-import { isMenuLanguage, localized, MENU_LANGUAGES } from '../../locales/config';
+import { isMenuLanguage, languageEndonym, localized, MENU_LANGUAGES } from '../../locales/config';
 import { reportingWords } from '../../locales/areas/reporting';
 import { useArea } from '../../locales/useArea';
 import { openBooksCurrency } from '../../lib/currencyMinorUnits';
@@ -320,7 +320,7 @@ function DeliveryNotesContent({ embedded }: { embedded: boolean }) {
             onChange={e => { if (isMenuLanguage(e.target.value)) setLanguage(e.target.value); }}
             className="input-field min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]"
           >
-            {MENU_LANGUAGES.map(code => <option key={code} value={code}>{localized({ en: reportText('r.english-ltr', 'English (LTR)'), he: reportText('r.hebrew-rtl', 'עברית / Hebrew (RTL)') }, code)}</option>)}
+            {MENU_LANGUAGES.map(code => <option key={code} value={code}>{localized({ en: reportText('r.english-ltr', 'English (LTR)'), he: reportText('r.hebrew-rtl', 'עברית / Hebrew (RTL)'), es: languageEndonym('es') }, code)}</option>)}
           </select>
         </label>
 

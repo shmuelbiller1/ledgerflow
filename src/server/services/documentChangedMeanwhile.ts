@@ -12,7 +12,7 @@ export function postingFieldValue(value: unknown): string {
 export const samePostingValue = (a: unknown, b: unknown): boolean => postingFieldValue(a) === postingFieldValue(b);
 
 /** Whom it is with, and what a credit takes back: they decide its entries too, beside the amounts and the day. */
-const ALSO = ['customerId', 'vendorId', 'invoiceId', 'billId', 'returnedGoods'];
+const ALSO = ['customerId', 'vendorId', 'invoiceId', 'billId', 'accountId', 'returnedGoods'];
 /** Draft, void and the like each count as themselves; every status with entries is one: a payment meanwhile changes no entry of the document. */
 const standing = (stored: Record<string, unknown>): string => {
   const status = String(stored.status ?? '');

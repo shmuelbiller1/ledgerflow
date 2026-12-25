@@ -1,0 +1,23 @@
+{
+  "attach.region": "Archivos de {label}",
+  "attach.title": "Archivos",
+  "attach.busy": "Adjuntando…",
+  "attach.choose": "Elegir archivos",
+  "attach.input": "Adjuntar archivos a {label}",
+  "attach.drop": "Suelta archivos para adjuntar a {label}",
+  "attach.dropHelp": "Suelta archivos aquí o elige archivos. Se pueden ver PDF, JPEG, PNG y WebP. Hasta {size} cada uno.",
+  "attach.loadError": "No se han podido cargar los archivos:",
+  "attach.retry": "Inténtalo de nuevo",
+  "attach.unavailable": "La lista de archivos no está disponible.",
+  "attach.loading": "Cargando archivos…",
+  "attach.noWorkspace": "Los archivos no están disponibles sin un espacio de trabajo.",
+  "attach.none": "Aún no hay archivos.",
+  "attach.noneHelp": "Adjunta un contrato, un PDF o una foto (hasta {size} cada uno).",
+  "attach.previewOf": "Vista previa de {name}",
+  "attach.preview": "Vista previa",
+  "attach.download": "Descargar {name}",
+  "attach.noLink": "Enlace de archivo no disponible",
+  "attach.remove": "Quitar {name}",
+  "attach.closePreview": "Cerrar la vista previa del archivo",
+  "attach.previewOnly": "Solo vista previa; el archivo original sigue adjunto a este registro."
+}

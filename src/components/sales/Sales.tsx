@@ -45,6 +45,7 @@ import { useUIStore } from '../../stores/useUIStore';
 import { translateScreenString } from '../../lib/i18n/screenTranslations';
 import { clearFreeInvoice, readFreeInvoice } from '../../lib/freeInvoice';
 import FreeInvoiceDraftBanner from './FreeInvoiceDraftBanner';
+import { usePartySettlements } from '../../hooks/usePartySettlements';
 import { computeCustomerBalanceSummary, toBaseCents } from '../../server/reports/partyReports';
 import { useEntityOperations } from '../../hooks/useEntityOperations';
 import { useRegisterRecurringInvoice } from './useRegisterRecurringInvoice';
@@ -176,13 +177,11 @@ export default function Sales() {
   const [emailInvoice, setEmailInvoice] = useState<Invoice | null>(null);
   const [searchTerm, setSearchTerm] = useKeptState('sales.search', '');
   const [customerSearchTerm, setCustomerSearchTerm] = useKeptState('customers.search', '');
+  const settled = usePartySettlements(homeCurrency, creditNotes || [], payments || []);
   const customerBalances = useMemo(() => {
-    const map: Record<string, number> = {};
-    for (const row of computeCustomerBalanceSummary(customers || [], invoices || [], payments || [], creditNotes || [], homeCurrency)) {
-      map[row.customerId] = row.balanceCents;
-    }
-    return map;
-  }, [customers, invoices, payments, creditNotes, homeCurrency]);
+    const rows = computeCustomerBalanceSummary(customers || [], invoices || [], payments || [], creditNotes || [], homeCurrency, undefined, undefined, undefined, settled);
+    return Object.fromEntries(rows.map(row => [row.customerId, row.balanceCents])) as Record<string, number>;
+  }, [customers, invoices, payments, creditNotes, homeCurrency, settled]);
 
   // J-15: the lists' "Export CSV" — shown rows in the shown order, hidden columns left out, money in its currency's decimals
   const invoiceExport = useMemo(() => invoiceListExport(homeCurrency, salesText('action.exportCsv', 'Export CSV')), [homeCurrency, salesText]);
@@ -487,7 +486,7 @@ export default function Sales() {
 
   if (focusedCustomerId) {
     return <><CustomerRecordPage customerId={focusedCustomerId} scopedLink onBack={clearFocusRecord}
-      onNewInvoice={customer => { clearFocusRecord(); setNewInvoiceFor({ customerId: customer.id, customerName: customer.name }); setIsInvoiceModalOpen(true); }} />{modals}</>;
+              onNewInvoice={canEditContacts ? customer => { clearFocusRecord(); setNewInvoiceFor({ customerId: customer.id, customerName: customer.name }); setIsInvoiceModalOpen(true); } : undefined} />{modals}</>;
   }
 
   if (focusedInvoiceId) {
@@ -552,7 +551,7 @@ export default function Sales() {
           </button>
         )}
         {/* The estimates view carries its own "New Estimate" action in its own header. */}
-        {subTab !== 'estimates' && (
+        {subTab !== 'estimates' && canEditContacts && (
           <button
             type="button"
             onClick={() => (subTab === 'invoices' ? setIsInvoiceModalOpen(true) : setIsCustomerModalOpen(true))}
@@ -673,8 +672,8 @@ export default function Sales() {
               <EmptyState
                 title={salesText('empty.noInvoices', 'No invoices yet')}
                 description={salesText('empty.createFirstInvoice', 'Create your first invoice to bill a customer.')}
-                actionLabel={salesText('empty.createInvoice', 'Create invoice')}
-                onAction={() => setIsInvoiceModalOpen(true)}
+                actionLabel={canEditContacts ? salesText('empty.createInvoice', 'Create invoice') : undefined}
+                onAction={canEditContacts ? () => setIsInvoiceModalOpen(true) : undefined}
               />
             )}
             filteredEmptyState={(
@@ -746,18 +745,20 @@ export default function Sales() {
                 <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--line)]">
                   <PartyDetailButton id={detailOpenerId(cust.id)} side="customer" name={cust.name} onOpen={() => setSelectedCustomerId(cust.id)} />
                   <div className="flex items-center gap-1">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setNewInvoiceFor({ customerId: cust.id, customerName: cust.name });
-                        setIsInvoiceModalOpen(true);
-                      }}
-                      className="inline-flex items-center justify-center min-h-11 min-w-11 p-2 text-[var(--pos)] hover:bg-[var(--pos)]/10 rounded"
-                      title={t('sales.enterInvoice')}
-                      aria-label={t('sales.enterInvoice2', { name: cust.name })}
-                    >
-                      <Plus aria-hidden="true" size={16} />
-                    </button>
+                    {canEditContacts && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setNewInvoiceFor({ customerId: cust.id, customerName: cust.name });
+                          setIsInvoiceModalOpen(true);
+                        }}
+                        className="inline-flex items-center justify-center min-h-11 min-w-11 p-2 text-[var(--pos)] hover:bg-[var(--pos)]/10 rounded"
+                        title={t('sales.enterInvoice')}
+                        aria-label={t('sales.enterInvoice2', { name: cust.name })}
+                      >
+                        <Plus aria-hidden="true" size={16} />
+                      </button>
+                    )}
                     {canEditContacts && <PartyRowActions side="customer" party={cust} />}
                   </div>
                 </div>
@@ -768,8 +769,8 @@ export default function Sales() {
               <EmptyState
                 title={salesText('empty.noCustomers', 'No customers yet')}
                 description={salesText('empty.addCustomerFirst', 'Add a customer before creating their first invoice.')}
-                actionLabel={salesText('empty.addFirstCustomer', 'Add first customer')}
-                onAction={() => setIsCustomerModalOpen(true)}
+                actionLabel={canEditContacts ? salesText('empty.addFirstCustomer', 'Add first customer') : undefined}
+                onAction={canEditContacts ? () => setIsCustomerModalOpen(true) : undefined}
               />
             )}
             filteredEmptyState={(

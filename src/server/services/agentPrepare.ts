@@ -23,12 +23,13 @@ import { stepRisk } from '../commands/sandboxStepCommands';
 import { CommandRefusal } from '../utils/commandExecutor';
 import { bookCurrencyFrom } from '../../lib/bookCurrency';
 import { draftEffectHash, partnerRecordingGroups, partnerRecordingLimit, recordedTodayCents, recordingDay, type PartnerRecordingMode } from './partnerRecording';
-import { recordInsideLimits, stepsInsideLimits, type RecordingAllowance, type RecordingHolder } from './recordingAlone';
+import { recordInRounds, recordInsideLimits, stepsInsideLimits, type RecordingAllowance, type RecordingHolder } from './recordingAlone';
 import { CORRECTION_OWN_WORK_WAIT } from '../../lib/recordingRules';
 import { getTrustedAppUrl } from '../utils/urlHelper';
 import { draftableCommands, findAssistantCommands } from './agentOperations';
 import { canonicalJson, chooseProposalSandbox, parseIdempotencyKey, requirePartnerWriter, sha256 } from './agentPartner';
 import { cutLongNumbers } from './partnerRecordView';
+import { learnedDifferences } from './rememberedDecisions';
 import { tellWaiting } from './agentWaiting';
 import { isSensitiveKey } from './sandboxTools';
 import type { PartnerDraftStep, PartnerDraftView, PartnerStatusView, PartnerWorkKind } from '../../lib/agentPartnerContract';
@@ -122,13 +123,16 @@ function commandsFor(context: AgentGrantContext) {
   return draftableCommands(context.workspace, agentRequestUser(context), context.role).filter(command => partnerMayPrepare(command.name, context.grant.work));
 }
 
-export function partnerFindAction(context: AgentGrantContext, raw: unknown): { actions: Array<{ action: string; description: string; inputSchema: unknown }> } {
+export function partnerFindAction(context: AgentGrantContext, raw: unknown): { actions: Array<{ action: string; description: string; inputSchema: unknown }>; available?: string[] } {
   requireAgentOperation(context, 'drafts.prepare');
   const parsed = partnerFindInput.safeParse(raw ?? {});
   if (!parsed.success) throw new AgentGrantRefused('Say in a few words what to do', 400, 'INVALID_INPUT', parsed.error.issues);
   const commands = commandsFor(context);
+  const matches = findAssistantCommands(commands, parsed.data.words, parsed.data.limit ?? 3);
+  // An empty answer reads as "this cannot be done": say what there is, so the app can ask again by name.
+  if (!matches.length) return { actions: [], available: commands.map(command => command.name) };
   return {
-    actions: findAssistantCommands(commands, parsed.data.words, parsed.data.limit ?? 3).map(({ command }) => {
+    actions: matches.map(({ command }) => {
       const found = commands.find(row => row.name === command)!;
       const { sentence, example, refusals } = found.describe;
       return {
@@ -145,6 +149,7 @@ const stepView = (step: StoredStep): PartnerDraftStep => ({
   stepId: step.id, action: step.command, title: cutLongNumbers(step.preview.title), lines: (step.preview.lines ?? []).map(cutLongNumbers),
   status: isUnresolved(step) ? (step.state === 'pending' ? 'awaiting_person_review' : step.state === 'needs-recheck' ? 'needs_recheck' : step.preview.closedMonth ? 'closed_month' : 'failed') : step.state,
   ...(step.failureReason ? { reason: cutLongNumbers(step.failureReason) } : {}),
+  ...(step.preview.beforePerson || step.preview.changedByPerson ? { changedByPerson: true as const } : {}),
 });
 
 /** A link that works outside the app and opens exactly this work: the person may read it in their assistant. */
@@ -287,8 +292,8 @@ export async function partnerPrepareDrafts(db: Firestore, context: AgentGrantCon
       if (draftEffectHash(id, freshSteps) !== preparedEffect) {
         throw new AgentGrantRefused('The prepared work changed since it was shown. Show it again before recording.', 409, 'DRAFT_CHANGED');
       }
-      const inside = await stepsInsideLimits(db, holder, fresh, freshSteps, { now });
-      if ((await recordInsideLimits(db, holder, fresh, inside)).length) {
+      const { recorded } = await recordInRounds(db, holder, fresh, step => step.preview.submittedDraft === id, now);
+      if (recorded.length) {
         steps = await stepsOfDraft(db, keptDraft);
         keptDraft = await rememberEffect(db, context, keptDraft, draftEffectHash(id, steps));
       }
@@ -304,7 +309,10 @@ export async function partnerPrepareDrafts(db: Firestore, context: AgentGrantCon
     message: steps.some(step => step.preview.closedMonth) ? 'Nothing is recorded until you accept it. A closed month is part of it: only you can open that month.' : 'Nothing is recorded until you accept it.',
     recordId: sandboxId,
   }, now);
-  return draftView(context, keptDraft, steps, true);
+  const view = draftView(context, keptDraft, steps, true);
+  const learned = await Promise.all(steps.map(step => (isUnresolved(step) ? learnedDifferences(db, context.workspaceId, step.command, step.input) : [])));
+  return { ...view, steps: view.steps.map((step, index) => (learned[index]?.length
+    ? { ...step, suggestions: learned[index].map(row => ({ field: row.field, value: row.value, name: cutLongNumbers(row.valueName), from: row.label, cases: row.cases })) } : step)) };
 }
 
 export const partnerRecordInput = z.object({ revision: z.string().trim().min(1).max(200) }).strict();

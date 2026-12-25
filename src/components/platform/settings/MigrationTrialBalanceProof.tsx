@@ -1,11 +1,12 @@
-import { useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { getIdToken } from '../../../firebase';
 import { formatCurrency } from '../../../lib/utils';
 import { useBookCurrency } from '../../../hooks/useBookCurrency';
-import { readSourceTrialBalance, type SourceTrialBalance as AcceptanceSource } from '../../../lib/importAcceptance';
+import { readSourceTrialBalance, type AccountChoices, type SourceTrialBalance as AcceptanceSource } from '../../../lib/importAcceptance';
+import { readReportFile, REPORT_FILES, trialBalanceDay } from '../../../lib/movedReports';
+import { MoveBooksSteps } from './MoveBooksSteps';
 import {
   evaluateMigrationReadiness,
-  type MigrationReadinessResult,
   type ServerMigrationControlsSnapshot,
   type ServerTrialBalanceSnapshot,
 } from '../../../lib/migrationTrialBalanceProof';
@@ -13,6 +14,8 @@ import { BRAND_NAME } from '../../../config/brand';
 import { runCommand } from '../../../lib/runCommand';
 import { RowTable } from '../../ui/RowTable';
 import { settingsImportWords } from '../../../locales/areas/settings-import';
+import FileField from '../../ui/FileField';
+import ExpandableSection from '../../ui/ExpandableSection';
 import { useArea } from '../../../locales/useArea';
 
 type ServerMigrationResponse = ServerTrialBalanceSnapshot & {
@@ -23,36 +26,51 @@ export function MigrationTrialBalanceProof({ workspaceId }: { workspaceId: strin
   const t = useArea(settingsImportWords);
   const bookCurrency = useBookCurrency();
   const [date, setDate] = useState('');
-  const [sourceText, setSourceText] = useState('');
+  const [sourceRows, setSourceRows] = useState<string[][] | null>(null);
   const [source, setSource] = useState<AcceptanceSource | null>(null);
   const [sourceFile, setSourceFile] = useState('');
-  const [proof, setProof] = useState<MigrationReadinessResult | null>(null);
+  const [server, setServer] = useState<ServerMigrationResponse | null>(null);
+  const [choices, setChoices] = useState<AccountChoices>({});
   const [error, setError] = useState('');
+  const [figuresOpen, setFiguresOpen] = useState<boolean>();
   const [busy, setBusy] = useState(false);
   // Each changed file/date or new comparison invalidates every prior async result.
   // The parent keys this component by workspaceId so switching books also unmounts it.
   const requestSeq = useRef(0);
+  const compared = useMemo(() => {
+    if (!sourceRows || !server) return null;
+    try {
+      return { proof: evaluateMigrationReadiness(sourceRows, server, bookCurrency, choices), problem: '' };
+    } catch (cause) {
+      return { proof: null, problem: cause instanceof Error ? cause.message : String(cause) };
+    }
+  }, [sourceRows, server, bookCurrency, choices]);
+  const proof = compared?.proof ?? null;
+  const shownError = error || compared?.problem || '';
 
   const readSource = async (file?: File) => {
     const seq = ++requestSeq.current;
-    setSourceText('');
+    setSourceRows(null);
     setSource(null);
-    setProof(null);
+    setServer(null);
+    setChoices({});
     setError('');
     setSourceFile('');
     setBusy(false);
     if (!file) return;
     try {
-      const text = await file.text();
+      if (file.size > 2_000_000) throw new Error(t('migrationTrialBalanceProof.trialBalanceFileExceeds2'));
+      const rows = await readReportFile(file);
       if (seq !== requestSeq.current) return;
-      if (text.length > 2_000_000) throw new Error(t('migrationTrialBalanceProof.trialBalanceFileExceeds2'));
-      const parsed = readSourceTrialBalance(text, bookCurrency);
+      const parsed = readSourceTrialBalance(rows, bookCurrency);
       if (parsed.lines.length === 0) {
         throw new Error(parsed.problems[0] || t('migrationTrialBalanceProof.expectedTrialBalanceColumnsAccount'));
       }
-      setSourceText(text);
+      setSourceRows(rows);
       setSource(parsed);
       setSourceFile(file.name);
+      const day = trialBalanceDay(rows);
+      if (day) setDate(day);
     } catch (cause) {
       if (seq !== requestSeq.current) return;
       setError(cause instanceof Error ? cause.message : t('migrationTrialBalanceProof.cannotReadSourceTrialBalance'));
@@ -62,16 +80,15 @@ export function MigrationTrialBalanceProof({ workspaceId }: { workspaceId: strin
   const changeDate = (next: string) => {
     ++requestSeq.current;
     setDate(next);
-    setProof(null);
+    setServer(null);
     setError('');
     setBusy(false);
   };
 
   const compare = async () => {
-    if (!source || !sourceText || !workspaceId || !date) return;
+    if (!source || !workspaceId || !date) return;
     const seq = ++requestSeq.current;
     setBusy(true);
-    setProof(null);
     setError('');
     try {
       const token = await getIdToken();
@@ -84,15 +101,17 @@ export function MigrationTrialBalanceProof({ workspaceId }: { workspaceId: strin
       });
       const data = await runCommand<ServerMigrationResponse>({ path: `/api/v1/reports/trial-balance?${query}` });
       if (seq !== requestSeq.current) return;
-      setProof(evaluateMigrationReadiness(sourceText, data, bookCurrency));
+      setServer(data);
     } catch (cause) {
       if (seq !== requestSeq.current) return;
+      setServer(null); // figures that could not be read again are not shown as today's
       setError(cause instanceof Error ? cause.message : t('migrationTrialBalanceProof.comparisonFailed'));
     } finally {
       if (seq === requestSeq.current) setBusy(false);
     }
   };
 
+  const stepsLeft = Boolean(proof && !proof.ready && proof.hasServerControls && source && server);
   const activeCurrency = proof?.currency || bookCurrency;
   const amount = (cents: number | null) => (cents === null ? '—' : formatCurrency(cents, activeCurrency));
 
@@ -137,10 +156,9 @@ export function MigrationTrialBalanceProof({ workspaceId }: { workspaceId: strin
       </p>
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="text-sm font-medium text-[var(--text)]">{t('migrationTrialBalanceProof.sourceTrialBalanceCsvQuickbooks')}
-          <input
-            type="file"
-            accept=".csv,text/csv"
-            className="mt-1 block w-full text-sm"
+          <FileField
+            accept={REPORT_FILES}
+            className="mt-1"
             onChange={e => { void readSource(e.target.files?.[0]); e.target.value = ''; }}
           />
         </label>
@@ -166,7 +184,7 @@ export function MigrationTrialBalanceProof({ workspaceId }: { workspaceId: strin
       >
         {busy ? t('migrationTrialBalanceProof.readingServerFigures') : t('migrationTrialBalanceProof.compareSavedTrialBalances')}
       </button>
-      {error && <p role="alert" className="text-sm text-[var(--neg)]">{t('migrationTrialBalanceProof.comparisonUnavailable', { error })}</p>}
+      {shownError && <p role="alert" className="text-sm text-[var(--neg)]">{t('migrationTrialBalanceProof.comparisonUnavailable', { error: shownError })}</p>}
       {proof && (
         <div className="space-y-3" aria-live="polite">
           {proof.ready ? (
@@ -185,48 +203,62 @@ export function MigrationTrialBalanceProof({ workspaceId }: { workspaceId: strin
           {proof.problems.map(problem => (
             <p key={problem} className="text-xs text-[var(--neg)]">{problem}</p>
           ))}
-          <div className="overflow-x-auto" role="region" aria-label={t('migrationTrialBalanceProof.trialBalanceComparison')} tabIndex={0}>{/* NOSONAR: S6845 — named, keyboard-scrollable schedule */}
-            <RowTable
-              caption={<>{t('migrationTrialBalanceProof.sourceVersusMigrationTotals', { product: BRAND_NAME })}</>}
-              captionClassName="sr-only"
-              tableClassName="w-full text-sm tabular-nums"
-              headRowClassName=""
-              bodyClassName=""
-              rowClassName="border-t border-[var(--line)]"
-              rows={summaryRows}
-              rowKey={(row) => row.id}
-              columns={[
-                { header: t('migrationTrialBalanceProof.measure'), headClassName: 'text-left py-2', className: 'text-left py-2', cell: (row) => row.measure },
-                { header: t('migrationTrialBalanceProof.source'), headClassName: 'text-right py-2', className: 'text-right', cell: (row) => row.source },
-                { header: BRAND_NAME, headClassName: 'text-right py-2', className: 'text-right', cell: (row) => row.ledger },
-                { header: t('migrationTrialBalanceProof.difference'), headClassName: 'text-right py-2', className: 'text-right', cell: (row) => row.difference },
-              ]}
+          {stepsLeft && source && server && (
+            <MoveBooksSteps
+              workspaceId={workspaceId}
+              date={date}
+              source={source}
+              ledger={server.accounts}
+              proof={proof}
+              choices={choices}
+              onChoose={(line, accountId) => setChoices(current => ({ ...current, [line]: accountId }))}
+              onRecorded={() => { void compare(); }}
             />
-          </div>
-          {proof.subledgerControls && (proof.subledgerControls.openArCount > 0 || proof.subledgerControls.openApCount > 0) && (
-            <p className="text-xs text-[var(--muted)]" data-testid="migration-subledger-summary">
-              {t('migrationTrialBalanceProof.openDocumentsRP', { date, amount: amount(proof.subledgerControls.openArCents), openArCount: proof.subledgerControls.openArCount, amount2: amount(proof.subledgerControls.openApCents), openApCount: proof.subledgerControls.openApCount })}
-            </p>
           )}
-          {proof.differences.length > 0 && (
-            <div className="max-h-60 overflow-auto">
+          <ExpandableSection title={t('moveBooks.everyFigure')} open={figuresOpen ?? !stepsLeft} onOpenChange={setFiguresOpen} bodyClassName="space-y-3 p-4">
+            <div className="overflow-x-auto" role="region" aria-label={t('migrationTrialBalanceProof.trialBalanceComparison')} tabIndex={0}>{/* NOSONAR: S6845 — named, keyboard-scrollable schedule */}
               <RowTable
-                rowHeaderColumn={false}
-                rowClassName="border-t border-[var(--line)]"
-                caption={<>{t('migrationTrialBalanceProof.accountsDiscrepancies')}</>}
-                rows={proof.differences}
-                rowKey={(row) => row.accountId || row.label}
-                tableClassName="w-full text-xs tabular-nums"
+                caption={<>{t('migrationTrialBalanceProof.sourceVersusMigrationTotals', { product: BRAND_NAME })}</>}
+                captionClassName="sr-only"
+                tableClassName="w-full text-sm tabular-nums"
                 headRowClassName=""
                 bodyClassName=""
+                rowClassName="border-t border-[var(--line)]"
+                rows={summaryRows}
+                rowKey={(row) => row.id}
                 columns={[
-                  { header: t('importIifTransactions.account'), className: 'py-2', headClassName: 'text-left', cell: (row) => row.label },
-                  { header: t('migrationTrialBalanceProof.reason'), headClassName: 'text-left', cell: (row) => row.why || t('migrationTrialBalanceProof.plainDifference') },
-                  { header: t('migrationTrialBalanceProof.difference'), align: 'right', headClassName: '', cell: (row) => amount(row.differenceCents) },
+                  { header: t('migrationTrialBalanceProof.measure'), headClassName: 'text-left py-2', className: 'text-left py-2', cell: (row) => row.measure },
+                  { header: t('migrationTrialBalanceProof.source'), headClassName: 'text-right py-2 ps-3', className: 'text-right ps-3', cell: (row) => row.source },
+                  { header: BRAND_NAME, headClassName: 'text-right py-2 ps-3', className: 'text-right ps-3', cell: (row) => row.ledger },
+                  { header: t('migrationTrialBalanceProof.difference'), headClassName: 'text-right py-2 ps-3', className: 'text-right ps-3', cell: (row) => row.difference },
                 ]}
               />
             </div>
-          )}
+            {proof.subledgerControls && (proof.subledgerControls.openArCount > 0 || proof.subledgerControls.openApCount > 0) && (
+              <p className="text-xs text-[var(--muted)]" data-testid="migration-subledger-summary">
+                {t('migrationTrialBalanceProof.openDocumentsRP', { date, amount: amount(proof.subledgerControls.openArCents), openArCount: proof.subledgerControls.openArCount, amount2: amount(proof.subledgerControls.openApCents), openApCount: proof.subledgerControls.openApCount })}
+              </p>
+            )}
+            {proof.differences.length > 0 && (
+              <div className="max-h-60 overflow-auto">
+                <RowTable
+                  rowHeaderColumn={false}
+                  rowClassName="border-t border-[var(--line)]"
+                  caption={<>{t('migrationTrialBalanceProof.accountsDiscrepancies')}</>}
+                  rows={proof.differences}
+                  rowKey={(row) => row.accountId || row.label}
+                  tableClassName="w-full text-xs tabular-nums"
+                  headRowClassName=""
+                  bodyClassName=""
+                  columns={[
+                    { header: t('importIifTransactions.account'), className: 'py-2', headClassName: 'text-left', cell: (row) => row.label },
+                    { header: t('migrationTrialBalanceProof.reason'), headClassName: 'text-left', cell: (row) => row.why || t('migrationTrialBalanceProof.plainDifference') },
+                    { header: t('migrationTrialBalanceProof.difference'), align: 'right', headClassName: '', cell: (row) => amount(row.differenceCents) },
+                  ]}
+                />
+              </div>
+            )}
+          </ExpandableSection>
           {!proof.ready && (
             <p className="text-xs font-semibold text-[var(--text)]">
               {t('migrationTrialBalanceProof.financialMigrationNotVerifiedResolve')}

@@ -4,6 +4,7 @@ import React, { useState, useMemo } from 'react';
 import { Building } from 'lucide-react';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
+import { usePartySettlements } from '../../hooks/usePartySettlements';
 import { useServerOperationalReport } from '../../hooks/useServerOperationalReport';
 import { PartyReportLayout, ColumnDef } from './PartyReportLayout';
 import { filterPartyBalanceRows, partyBalanceCell, partyNameCell, partyOpenCountCell, partyPaidCell } from './partyBalanceCells';
@@ -54,6 +55,7 @@ export const VendorBalanceSummaryView: React.FC<{ asOfDate?: string }> = ({ asOf
     body => (Array.isArray(body.vendorRows) ? (body.vendorRows as VendorBalanceSummaryRow[]) : undefined),
   );
 
+  const settled = usePartySettlements(currency, vendorCredits, payments);
   const localVendorRows = useMemo<VendorBalanceSummaryRow[]>(() => {
     return computeVendorBalanceSummary(
       vendors,
@@ -61,9 +63,9 @@ export const VendorBalanceSummaryView: React.FC<{ asOfDate?: string }> = ({ asOf
       payments,
       vendorCredits,
       currency,
-      asOfDate
+      asOfDate, undefined, undefined, settled,
     );
-  }, [vendors, bills, payments, vendorCredits, asOfDate, currency]);
+  }, [vendors, bills, payments, vendorCredits, asOfDate, currency, settled]);
   const vendorRows = serverRows || localVendorRows;
 
   const filteredRows = useMemo(() => filterPartyBalanceRows(vendorRows, searchTerm), [vendorRows, searchTerm]);

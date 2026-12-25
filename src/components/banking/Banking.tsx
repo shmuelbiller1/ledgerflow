@@ -50,6 +50,8 @@ export default function Banking() {
   const isGuest = useAuthStore(s => s.isGuest);
   const role = useCurrentRole();
   const canImport = !isGuest && hasRoleAtLeast(role, 'bookkeeper');
+  // A viewer reads the balances and lines; changing money or connecting a bank needs a writer.
+  const canWrite = isGuest || hasRoleAtLeast(role, 'bookkeeper');
   const accounts = useLedgerStore(s => s.accounts).filter(a => 
     (a.type === 'asset' && a.subtype === 'bank') ||
     a.name.toLowerCase().includes('bank') ||
@@ -138,37 +140,39 @@ export default function Banking() {
               {bankText('action.importStatementButton', 'Import statement')}
             </button>
             {!canImport && <p id="bank-import-permission" className="w-full text-sm text-[var(--muted)]">{bankText('note.importPermission', 'Importing a statement requires a signed-in workspace owner, accountant or bookkeeper. Guest and viewer sessions cannot import bank data.')}</p>}
-            {/* money that arrives or leaves with no document behind it (BA-17) */}
-            <button
-              onClick={() => setCashMovement('in')}
-              className="min-h-11 px-4 py-2 bg-[var(--panel)] hover:bg-[var(--surface)] text-[var(--text)] text-xs font-bold rounded-xl border border-[var(--line)] transition-all flex items-center gap-2 shadow-xs cursor-pointer"
-            >
-              <ArrowDownToLine className="h-4 w-4 text-[var(--pos)]" aria-hidden="true" />
-              <span>{bankText('action.moneyIn', 'Money in')}</span>
-            </button>
-            <button
-              onClick={() => setCashMovement('out')}
-              className="min-h-11 px-4 py-2 bg-[var(--panel)] hover:bg-[var(--surface)] text-[var(--text)] text-xs font-bold rounded-xl border border-[var(--line)] transition-all flex items-center gap-2 shadow-xs cursor-pointer"
-            >
-              <ArrowUpFromLine className="h-4 w-4 text-[var(--neg)]" aria-hidden="true" />
-              <span>{bankText('action.moneyOut', 'Money out')}</span>
-            </button>
-            <button
-              onClick={() => setIsTransferModalOpen(true)}
-              className="min-h-11 px-4 py-2 bg-[var(--panel)] hover:bg-[var(--surface)] text-[var(--text)] text-xs font-bold rounded-xl border border-[var(--line)] transition-all flex items-center gap-2 shadow-xs cursor-pointer"
-            >
-              <ArrowRightLeft className="w-4 h-4 text-[var(--brass-text)]" />
-              <span>{bankText('action.transfer', 'Transfer Funds')}</span>
-            </button>
-            <button type="button" onClick={() => setIsDepositOpen(true)} className="h-12 px-6 bg-[var(--surface)] hover:border-[var(--brass-line)] border border-[var(--line)] text-[var(--text)] font-black text-xs uppercase tracking-widest rounded-xl shadow-sm">
-              {bankText('action.deposit', 'Make deposit')}
-            </button>
+            {/* money that arrives or leaves with no document behind it (BA-17); a viewer does not get write controls */}
+            {canWrite && (<>
+              <button
+                onClick={() => setCashMovement('in')}
+                className="min-h-11 px-4 py-2 bg-[var(--panel)] hover:bg-[var(--surface)] text-[var(--text)] text-xs font-bold rounded-xl border border-[var(--line)] transition-all flex items-center gap-2 shadow-xs cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                <ArrowDownToLine className="h-4 w-4 text-[var(--pos)]" aria-hidden="true" />
+                <span>{bankText('action.moneyIn', 'Money in')}</span>
+              </button>
+              <button
+                onClick={() => setCashMovement('out')}
+                className="min-h-11 px-4 py-2 bg-[var(--panel)] hover:bg-[var(--surface)] text-[var(--text)] text-xs font-bold rounded-xl border border-[var(--line)] transition-all flex items-center gap-2 shadow-xs cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                <ArrowUpFromLine className="h-4 w-4 text-[var(--neg)]" aria-hidden="true" />
+                <span>{bankText('action.moneyOut', 'Money out')}</span>
+              </button>
+              <button
+                onClick={() => setIsTransferModalOpen(true)}
+                className="min-h-11 px-4 py-2 bg-[var(--panel)] hover:bg-[var(--surface)] text-[var(--text)] text-xs font-bold rounded-xl border border-[var(--line)] transition-all flex items-center gap-2 shadow-xs cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                <ArrowRightLeft className="w-4 h-4 text-[var(--brass-text)]" />
+                <span>{bankText('action.transfer', 'Transfer Funds')}</span>
+              </button>
+              <button type="button" onClick={() => setIsDepositOpen(true)} className="h-12 px-6 bg-[var(--surface)] hover:border-[var(--brass-line)] border border-[var(--line)] text-[var(--text)] font-black text-xs uppercase tracking-widest rounded-xl shadow-sm disabled:opacity-50 disabled:cursor-not-allowed">
+                {bankText('action.deposit', 'Make deposit')}
+              </button>
+            </>)}
             {/* the same control is the empty state's one action when there are no accounts yet */}
-            {accounts.length > 0 && <PlaidConnectButton onSuccessSync={handleSyncSuccess} />}
+            {canWrite && accounts.length > 0 && <PlaidConnectButton onSuccessSync={handleSyncSuccess} />}
             {needsReconnect.map(b => (
               <div key={b.bankId} role="alert" className="flex items-center gap-3 rounded-xl border border-[var(--neg)] px-3 py-2 text-xs text-[var(--text)]">
                 <span>{bankText('notice.relogin', '{bank} needs you to log in again.').replace('{bank}', b.institutionName || bankText('label.aBank', 'A bank'))}</span>
-                <PlaidConnectButton bankId={b.bankId} label={bankText('action.reconnect', 'Reconnect')} onSuccessSync={() => setNeedsReconnect(list => list.filter(x => x.bankId !== b.bankId))} />
+                {canWrite && <PlaidConnectButton bankId={b.bankId} label={bankText('action.reconnect', 'Reconnect')} onSuccessSync={() => setNeedsReconnect(list => list.filter(x => x.bankId !== b.bankId))} />}
               </div>
             ))}
           </div>
@@ -203,7 +207,7 @@ export default function Banking() {
           <EmptyState
             title={bankText('empty.title', 'No bank accounts yet')}
             description={bankText('empty.body', 'Connect a bank to bring its transactions in, or add a bank account to your chart of accounts and import a statement.')}
-            action={<PlaidConnectButton onSuccessSync={handleSyncSuccess} />}
+            action={canWrite ? <PlaidConnectButton onSuccessSync={handleSyncSuccess} /> : undefined}
           />
         ) : (
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
@@ -233,7 +237,7 @@ export default function Banking() {
                   <div className="flex gap-2">
                     <button
                       onClick={() => handleSyncNow(account.name, account.id)}
-                      disabled={syncingAccountId === account.id}
+                      disabled={!canWrite || syncingAccountId === account.id}
                       className="flex-1 min-h-11 px-3 py-2 bg-[var(--contrast-bg)] hover:brightness-95 text-[var(--contrast-fg)] text-xs font-bold rounded-xl transition-all flex items-center justify-center gap-1.5 shadow-xs disabled:opacity-50 cursor-pointer"
                     >
                       <RefreshCw className={cn("w-3.5 h-3.5", syncingAccountId === account.id && "animate-spin")} />

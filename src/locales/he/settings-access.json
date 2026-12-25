@@ -188,7 +188,6 @@
   "connectedAppsPanel.clientId": "מזהה לקוח",
   "connectedAppsPanel.clientName": "שם הלקוח",
   "connectedAppsPanel.clientVersionOptional": "גרסת הלקוח (אופציונלי)",
-  "connectedAppsPanel.connectApp": "חיבור אפליקציה",
   "connectedAppsPanel.connectedAppCouldNotBe": "לא ניתן היה לבטל את גישת האפליקציה",
   "connectedAppsPanel.connectedAppRevokedItsTokens": "גישת האפליקציה בוטלה. האסימונים, התשובות השמורות, המשימות וקישורי הסטטוס שלה הפסיקו לפעול.",
   "connectedAppsPanel.connectedApps": "אפליקציות מחוברות ({count})",

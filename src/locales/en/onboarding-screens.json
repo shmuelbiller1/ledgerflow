@@ -18,5 +18,6 @@
   "openingBalancesSetup.recordOpeningBalances": "Record opening balances",
   "openingBalancesSetup.startDate": "Start date",
   "openingBalancesSetup.whatBusinessHadOwedDay": "What the business had and owed on the day you start using {product} (from your last balance sheet or bank statements). Customers' and vendors' unpaid amounts are added as invoices and bills instead, so you know who owes what.",
-  "openingBalancesSetup.workspaceSignedAccountChanged": "The workspace or signed-in account changed"
+  "openingBalancesSetup.workspaceSignedAccountChanged": "The workspace or signed-in account changed",
+  "openingBalancesSetup.fromOldProgram": "Fill these in from your old program’s file"
 }

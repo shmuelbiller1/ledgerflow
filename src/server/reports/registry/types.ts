@@ -54,6 +54,7 @@ export interface ReportColumnSpec {
   id: string;
   header: string;
   headerHe?: string;
+  headerEs?: string;
   kind: ReportColumnKind;
   align?: 'left' | 'right';
 }
@@ -77,6 +78,7 @@ export interface ReportOutput<TMeta = Record<string, unknown>> {
   reportId: string;
   title: string;
   titleHe?: string;
+  titleEs?: string;
   category: ReportCategory;
   scope: ReportScope;
   generatedAt: string;
@@ -122,6 +124,7 @@ export interface RegisteredReportMetadata {
   id: string;
   title: string;
   titleHe?: string;
+  titleEs?: string;
   category: ReportCategory;
   description: string;
   columns: readonly ReportColumnSpec[];

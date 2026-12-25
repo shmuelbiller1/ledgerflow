@@ -68,8 +68,9 @@ export interface InvoiceCogsInput {
   inventoryAccount?: Pick<ChartAccount, 'id' | 'name'>;
   cogsAccount?: Pick<ChartAccount, 'id' | 'name'>;
   items: Array<Pick<InventoryItem, 'id' | 'name' | 'unitCostCents' | 'unitCostMicroCents' | 'standardCostCents'> & { quantityAtHand?: number }>;
-  /** what this invoice sold before it was saved again: those units come back at their cost before the new ones go out */
-  comingBack?: Array<{ itemId: string; quantity: number; valueCents: number }>;
+  /** what this invoice sold before it was saved again: those units come back at their cost before the new ones go out
+   * (null: sold at a standard, which leaves the average alone) */
+  comingBack?: Array<{ itemId: string; quantity: number; valueCents: number | null }>;
   /** ... and what the goods of each of its lines cost when they left (`costsAsPosted`): the same goods keep that */
   originalCosts?: Map<string, OriginalCost>;
   /** BF-05 phase 2: Location label values so lines from `'from-supplier'` locations skip owned Inventory COGS */
@@ -139,9 +140,10 @@ export function sameCostEntry(stored: CostEntry, planned: CostEntry): boolean {
  * shelf is empty, and the entries come in no particular order.
  */
 export function salesComingBack(live: readonly Transaction[]): NonNullable<InvoiceCogsInput['comingBack']> {
-  return live.flatMap(sale => {
+  return live.flatMap((sale): NonNullable<InvoiceCogsInput['comingBack']> => {
     const meta = sale.metadata as { type?: string; inventoryItemId?: string; quantity?: number; standard?: boolean } | undefined;
-    if (meta?.type !== INVOICE_COGS_TYPE || !meta.inventoryItemId || meta.standard) return [];
+    if (meta?.type !== INVOICE_COGS_TYPE || !meta.inventoryItemId) return [];
+    if (meta.standard) return [{ itemId: meta.inventoryItemId, quantity: Number(meta.quantity) || 0, valueCents: null }];
     const corrected = live.reduce((sum, t) => (t.metadata?.type === REPOST_COGS_TYPE && t.metadata.correctsTxId === sale.id && t.metadata.itemId === meta.inventoryItemId
       ? sum + (Number(t.metadata.stockValueCents) || 0) : sum), 0);
     return [{ itemId: meta.inventoryItemId, quantity: Number(meta.quantity) || 0, valueCents: sale.totalAmountCents - corrected }];
@@ -168,9 +170,10 @@ export function planInvoiceCogs(input: InvoiceCogsInput): InvoiceCogsPlan {
   // the count and the average as this invoice's lines leave them, one after the other: an item on two lines costs what
   // both take together, to the cent
   const shelf = new Map(input.items.map(i => [i.id, { quantity: Number(i.quantityAtHand) || 0, micro: unitCostMicroCentsOf(i) }]));
-  const move = (itemId: string, quantity: number, valueCents: number) => {
+  // (no value: units at a standard, which leave the average, the actual cost, alone: as the server books them)
+  const move = (itemId: string, quantity: number, valueCents: number | null) => {
     const now = shelf.get(itemId);
-    if (now) shelf.set(itemId, { quantity: now.quantity + quantity, micro: averageAfter(now.quantity, now.micro, quantity, valueCents) });
+    if (now) shelf.set(itemId, { quantity: now.quantity + quantity, micro: valueCents === null ? now.micro : averageAfter(now.quantity, now.micro, quantity, valueCents) });
   };
   for (const back of input.comingBack || []) move(back.itemId, back.quantity, back.valueCents);
   // INV-02: the exact unit cost in millionths of a cent: an explicit line cost wins, then the item's average
@@ -240,8 +243,10 @@ export function planInvoiceCogs(input: InvoiceCogsInput): InvoiceCogsPlan {
     if (!costKnown) { unknownCost += 1; return []; }
     const addedCost = valueOfUnits(added, currentMicro as number);
     const costCents = historicalCost + keptCost + addedCost;
-    if (atHistorical <= 0 && currentBasis === null && added > 0) move(line.itemId, -added, -addedCost);
     const standard = atHistorical > 0 ? (atHistoricalCohorts[0]?.standardCostCents ?? null) : currentBasis;
+    // the entry of a line at a standard, wholly or in part, is one move at a standard
+    if (standard !== null) move(line.itemId, -quantity, null);
+    else if (added > 0) move(line.itemId, -added, -addedCost);
     // a recorded basis only exists for lines that already had a cost-of-goods entry; a fresh sale has
     // no historical basis, and its whole quantity is at the current standard (no cohort markers)
     const hasHistoricalBasis = recordedEntry !== undefined && cohorts !== undefined && cohorts.length > 0;

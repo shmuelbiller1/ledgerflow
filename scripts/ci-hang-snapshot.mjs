@@ -9,9 +9,12 @@
  * After the given number of minutes (set below the job's `timeout-minutes`), it sends SIGUSR2 to
  * every Node process started under the given root pid (the step's shell), and nothing else. The test run is started with
  * `NODE_OPTIONS=--report-on-signal --report-signal=SIGUSR2 --report-directory=<dir>`, so each process
- * writes a diagnostic report — which works even while its JavaScript is stuck in a loop. This script
+ * writes a diagnostic report. This script
  * then prints, for each report, the command line (which test file) and its JavaScript stack, as one
  * GitHub annotation per process plus the full stacks in the log.
+ *
+ * A process that is stuck in a loop, or while closing down, writes none: for those it prints what each thread does and,
+ * for a loop, the line it is at.
  *
  * It changes nothing about the tests: no timeout is raised, nothing is skipped or retried. A shard
  * that finishes before the deadline never sees it (the job ends and the background process with it).
@@ -136,10 +139,16 @@ async function main() {
     for (const frame of summary.frames.slice(0, 40)) console.log(`    ${frame}`);
     for (const handle of waitingOn(report)) console.log(`    waiting on: ${handle}`);
   }
-  // Node writes a report only when its event loop gets a turn: a process that answered nothing is
-  // running synchronous code that never yields (a tight loop), which is itself the finding.
+  // Node writes a report only when its event loop gets a turn. A process that answered nothing either runs code that
+  // never yields, or is stuck closing down after its last test: the processor time it uses tells which.
   for (const pid of pids.filter(pid => !reported.has(pid))) {
-    console.log(busyAnnotation(pid, commandOf(pid)));
+    const command = commandOf(pid);
+    const threads = await threadsOf(pid);
+    if (!threads.length) continue; // it ended in between
+    const busy = threads[0].ticks > 0;
+    console.log(silentAnnotation(pid, command, busy));
+    for (const thread of threads) console.log(`    thread ${thread.name}: ${thread.state}, ${thread.ticks} ticks in a second, waits in ${thread.waitsIn}`);
+    if (busy) for (const frame of await pausedStack(pid, command)) console.log(`    ${frame}`);
   }
 }
 
@@ -153,11 +162,70 @@ export function waitingOn(report) {
       .join(' '));
 }
 
-/** The annotation for a process that wrote no report: it never gave the event loop a turn. */
-export function busyAnnotation(pid, command) {
+/** The annotation for a process that wrote no report: its event loop never got a turn. */
+export function silentAnnotation(pid, command, busy) {
   const testFile = testFileIn(command);
   const where = testFile ? `file=${testFile},` : '';
-  return `::error ${where}title=Unit shard hang snapshot (H-31)::process ${pid} wrote no report: it is running synchronous code that never yields (a busy loop)`;
+  const why = busy
+    ? 'it is running synchronous code that never yields (a busy loop)'
+    : 'it uses no processor time: it waits without an event loop, as when it is stuck closing down after its last test';
+  return `::error ${where}title=Unit shard hang snapshot (H-31)::process ${pid} wrote no report: ${why}`;
+}
+
+/** The threads of a process, the main one first: state, processor time used in one second, and the kernel call it waits in. */
+async function threadsOf(pid) {
+  const read = () => {
+    const threads = new Map();
+    try {
+      for (const id of readdirSync(`/proc/${pid}/task`)) {
+        const dir = `/proc/${pid}/task/${id}`;
+        const stat = readFileSync(`${dir}/stat`, 'utf8');
+        const fields = stat.slice(stat.lastIndexOf(')') + 2).split(' ');
+        let waitsIn = '?';
+        try { waitsIn = readFileSync(`${dir}/wchan`, 'utf8') || '?'; } catch { /* the kernel does not say */ }
+        threads.set(id, { name: stat.slice(stat.indexOf('(') + 1, stat.lastIndexOf(')')), state: fields[0], ticks: Number(fields[11]) + Number(fields[12]), waitsIn });
+      }
+    } catch {
+      // the process or the thread ended while we read it
+    }
+    return threads;
+  };
+  const before = read();
+  await new Promise(resolve => setTimeout(resolve, 1000));
+  return [...read()].sort(([a], [b]) => Number(b === String(pid)) - Number(a === String(pid)))
+    .map(([id, thread]) => ({ ...thread, ticks: thread.ticks - (before.get(id)?.ticks ?? 0) }));
+}
+
+/**
+ * Where a busy process is: SIGUSR1 starts Node's own debugger inside it, also in the middle of a loop, and a pause
+ * answers with the stack. The process is stuck already and its job is about to be stopped, so nothing is lost.
+ */
+async function pausedStack(pid, command) {
+  try {
+    process.kill(pid, 'SIGUSR1');
+    await new Promise(resolve => setTimeout(resolve, 1000));
+    // the debugger's fixed local address; a second busy process cannot have it as well, and then says so below
+    const [target] = await (await fetch('http://127.0.0.1:9229/json/list', { signal: AbortSignal.timeout(5000) })).json();
+    // Node titles it by the file it runs, or by its process id without one
+    if (!String(target.title).endsWith(`[${pid}]`) && !command.includes(path.basename(target.title))) return ['no stack: another process holds the debugger'];
+    return await new Promise(resolve => {
+      const socket = new WebSocket(target.webSocketDebuggerUrl);
+      const finish = frames => { clearTimeout(timer); socket.close(); resolve(frames); };
+      const timer = setTimeout(() => finish(['no stack: it did not pause, so it is busy outside JavaScript']), 10_000);
+      socket.onerror = () => finish(['no stack: the debugger did not answer']);
+      socket.onopen = () => {
+        socket.send(JSON.stringify({ id: 1, method: 'Debugger.enable' }));
+        socket.send(JSON.stringify({ id: 2, method: 'Debugger.pause' }));
+      };
+      socket.onmessage = ({ data }) => {
+        const { method, params } = JSON.parse(data);
+        if (method !== 'Debugger.paused') return;
+        finish(params.callFrames.slice(0, 40).map(frame => `at ${frame.functionName || '(anonymous)'} (${frame.url}:${frame.location.lineNumber + 1})`));
+      };
+    });
+  } catch (error) {
+    return [`no stack: ${error instanceof Error ? error.message : String(error)}`];
+  }
 }
 
 function commandOf(pid) {

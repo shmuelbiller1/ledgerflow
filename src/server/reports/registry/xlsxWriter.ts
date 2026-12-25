@@ -173,10 +173,10 @@ function stylesXml(ccy: string): string {
 export function formatRegisteredReportXlsx(output: ReportOutput, locale: Language = 'en'): Buffer {
   const rtl = isRtl(locale);
   const ccy = output.scope.baseCurrency;
-  const title = output.titleHe ? localized({ en: output.title, he: output.titleHe }, locale) : output.title;
+  const title = localized({ en: output.title, he: output.titleHe ?? output.title, es: output.titleEs ?? output.title }, locale);
 
   const rows: CellSpec[][] = [
-    output.columns.map(col => ['s', col.headerHe ? localized({ en: col.header, he: col.headerHe }, locale) : col.header, 1]),
+    output.columns.map(col => ['s', localized({ en: col.header, he: col.headerHe ?? col.header, es: col.headerEs ?? col.header }, locale), 1]),
   ];
   for (const row of output.rows) {
     const bold = row.emphasis === 'total' || row.emphasis === 'subtotal';
@@ -191,7 +191,7 @@ export function formatRegisteredReportXlsx(output: ReportOutput, locale: Languag
       output.columns.map((col, idx) => {
         const v = output.totals?.[col.id];
         if (idx === 0 && (v === undefined || v === null || v === '')) {
-          return ['s', localized({ en: 'Total', he: 'סה״כ' }, locale), 5];
+          return ['s', localized({ en: 'Total', he: 'סה״כ', es: 'Total' }, locale), 5];
         }
         return mapCell(v, col, ccy, true, 0);
       }),
@@ -239,7 +239,7 @@ export function formatRegisteredReportXlsx(output: ReportOutput, locale: Languag
     ],
     [
       'xl/workbook.xml',
-      `${XML_HEAD}<workbook xmlns="${NS}/spreadsheetml/2006/main" xmlns:r="${relNs}"><sheets><sheet name="${xmlEsc(localized({ en: 'Report', he: 'דוח' }, locale))}" sheetId="1" r:id="rId1"/><sheet name="${xmlEsc(localized({ en: 'Summary', he: 'תקציר' }, locale))}" sheetId="2" r:id="rId2"/></sheets></workbook>`,
+      `${XML_HEAD}<workbook xmlns="${NS}/spreadsheetml/2006/main" xmlns:r="${relNs}"><sheets><sheet name="${xmlEsc(localized({ en: 'Report', he: 'דוח', es: 'Informe' }, locale))}" sheetId="1" r:id="rId1"/><sheet name="${xmlEsc(localized({ en: 'Summary', he: 'תקציר', es: 'Resumen' }, locale))}" sheetId="2" r:id="rId2"/></sheets></workbook>`,
     ],
     [
       'xl/_rels/workbook.xml.rels',

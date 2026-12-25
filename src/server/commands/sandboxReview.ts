@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { withEntryOrigin, withRecordedAlone } from '../utils/entryOriginContext';
 import { markTurnDraft, type TurnExecution } from '../services/assistantTurnExecution';
-import { recordOutcome } from '../services/rememberedDecisions';
+import { decisionsIn, recordCorrections, recordOutcome, type RuleOffer } from '../services/rememberedDecisions';
 import type { Request } from 'express';
 import { assistantClaims } from '../auth/assistantToken';
 import { requestUser, type RequestUser } from '../auth/requestUser';
@@ -18,6 +18,7 @@ import { assertWorkspaceActiveForCommand, CommandRefusal, runCommandAfterCommit,
 import { commandRegistry } from './defaultRegistry';
 import type { CommandExecutionOutcome } from './types';
 import { requestPayloadHash } from '../utils/idempotency';
+import { refKey } from '../db/pg/commandStage';
 import { assertDraftOrder, rebuildDraft, saveDraftStep, saveDraftStepOrQuestion, stepFailure, type ReviewActor } from './sandboxRebuild';
 import { replayReviewedStep, safeSandboxInverse, stepCommand, stepRisk } from './sandboxStepCommands';
 import type { CommandRisk } from './types';
@@ -300,8 +301,8 @@ export async function previewSandboxSelection(req: Request, scope: Scope,
   return current;
 }
 
-async function rebuild(batch: SandboxBatch, actor: ReviewActor, steps: StoredStep[], strict: boolean) {
-  return batch.draft(actor.sandboxId, phase => rebuildDraft(phase, actor, steps, strict));
+async function rebuild(batch: SandboxBatch, actor: ReviewActor, steps: StoredStep[], strict: boolean, justMade?: ReadonlySet<string>) {
+  return batch.draft(actor.sandboxId, phase => rebuildDraft(phase, actor, steps, strict, undefined, justMade));
 }
 
 async function applySelection(batch: SandboxBatch, db: Firestore, actor: ReviewActor, all: StoredStep[], active: StoredStep[],
@@ -374,16 +375,19 @@ async function applySelection(batch: SandboxBatch, db: Firestore, actor: ReviewA
         return replay;
       });
       await saveStep(batch.runner, id, { ...step, ...value, state: 'accepted',
-        preview: { ...value.preview, allocatedIds: step.preview.allocatedIds, ...(step.preview.submittedApp ? { submittedApp: step.preview.submittedApp, ...(step.preview.submittedAppId ? { submittedAppId: step.preview.submittedAppId } : {}) } : {}), ...(step.preview.submittedDraft ? { submittedDraft: step.preview.submittedDraft } : {}) } });
+        preview: { ...value.preview, allocatedIds: step.preview.allocatedIds, ...(step.preview.beforePerson ? { changedByPerson: true as const } : {}), ...(step.preview.submittedApp ? { submittedApp: step.preview.submittedApp, ...(step.preview.submittedAppId ? { submittedAppId: step.preview.submittedAppId } : {}) } : {}), ...(step.preview.submittedDraft ? { submittedDraft: step.preview.submittedDraft } : {}) } });
     } catch (err) {
       throw stepFailure(err, step);
     }
   }
   // SBX-2 Part 3: the accepted choices join this workspace's remembered decisions, in the same transaction.
   // Work recorded by a switch is nobody's choice: an assistant must not learn from itself.
-  if (!recording) await recordOutcome(batch.runner, actor.workspaceId, rows.filter(row => accepted.has(row.id)), 'accepted');
+  const acceptedRows = rows.filter(row => accepted.has(row.id));
+  if (!recording) await recordOutcome(batch.runner, actor.workspaceId, acceptedRows, 'accepted');
+  const ruleOffers = recording ? [] : await namedOffers(batch.runner, db, actor.workspaceId, await recordCorrections(batch.runner, actor.workspaceId, acceptedRows));
   if (afterAccepted && accepted.size) await afterAccepted(batch.runner, [...accepted]);
-  if (accepted.size) await rebuild(batch, actor, rows.filter(row => !accepted.has(row.id)), false);
+  if (accepted.size) await rebuild(batch, actor, rows.filter(row => !accepted.has(row.id)), false,
+    new Set(rows.filter(row => accepted.has(row.id)).flatMap(row => row.dependencies.filter(ref => ref.written).map(refKey))));
   const skipped = intent.stepIds ? [] : rows.filter(row => !accepted.has(row.id)).map(row => row.id);
   const final = await stepsOf(batch.runner, id);
   // The receipt reads the committed accepted rows (their live replay previews), never the pre-accept draft.
@@ -403,7 +407,16 @@ async function applySelection(batch: SandboxBatch, db: Firestore, actor: ReviewA
     delivery,
     empty: accepted.size === 0,
   };
-  return response(id, final, accepted.size ? 'accepted' : 'review', [...accepted], skipped, { workspace: actor.workspace, personId: actor.user.uid, receipt });
+  return { ...response(id, final, accepted.size ? 'accepted' : 'review', [...accepted], skipped, { workspace: actor.workspace, personId: actor.user.uid, receipt }),
+    ...(ruleOffers.length ? { ruleOffers } : {}) };
+}
+
+/** The offer names the account as the person knows it. */
+async function namedOffers(runner: Runner, db: Firestore, workspaceId: string, offers: RuleOffer[]): Promise<RuleOffer[]> {
+  if (!offers.length) return offers;
+  const { rows } = await runner.query<{ id: string; name: string | null }>(`select id, data->>'name' as name from ${db.tableSource('chartAccounts')} where workspace_id = $1 and id = any($2::text[])`,
+    [workspaceId, offers.map(row => row.value)]);
+  return offers.map(row => ({ ...row, valueName: rows.find(found => found.id === row.value)?.name || row.value }));
 }
 
 function documentOf(step: Pick<StoredStep, 'command' | 'input'>): Record<string, unknown> | undefined {
@@ -435,6 +448,12 @@ function assertEditableInput(step: StoredStep, next: unknown): void {
   if (requestPayloadHash(sourceBefore) !== requestPayloadHash(sourceAfter)) refuse('the source identity');
 }
 
+/** An edit keeps the first proposal, and the choices as they were before the person's part of it. An assistant changing its own draft starts that over. */
+function editedPreview(step: StoredStep, byAssistant: boolean): StoredStep['preview'] {
+  const { beforePerson, ...preview } = step.preview;
+  return { ...preview, originalInput: preview.originalInput ?? step.input, ...(byAssistant ? {} : { beforePerson: beforePerson ?? decisionsIn(step.input) }) };
+}
+
 async function editDraft(batch: SandboxBatch, db: Firestore, actor: ReviewActor, all: StoredStep[], active: StoredStep[],
   intent: Extract<SandboxReviewIntent, { kind: 'edit' | 'edit-many' | 'reorder' | 'reject' }>, byAssistant = false): Promise<SandboxReview> {
   const id = actor.sandboxId;
@@ -451,7 +470,7 @@ async function editDraft(batch: SandboxBatch, db: Firestore, actor: ReviewActor,
     assertEditableInput(target, intent.input);
     const previous = new Map<string, unknown>([[intent.stepId, target.input]]);
     const edited = active.map(step => step.id === intent.stepId
-      ? { ...step, input: intent.input, preview: { ...step.preview, originalInput: step.preview.originalInput ?? step.input } }
+      ? { ...step, input: intent.input, preview: editedPreview(step, byAssistant) }
       : step);
     await batch.draft(id, phase => rebuildDraft(phase, actor, edited, true, previous));
   } else if (intent.kind === 'edit-many') {
@@ -484,7 +503,7 @@ async function editDraft(batch: SandboxBatch, db: Firestore, actor: ReviewActor,
       const next = withBillFields(step.input, patch);
       assertEditableInput(step, next);
       previous.set(step.id, step.input);
-      return { ...step, input: next, preview: { ...step.preview, originalInput: step.preview.originalInput ?? step.input } };
+      return { ...step, input: next, preview: editedPreview(step, byAssistant) };
     });
     await batch.draft(id, phase => rebuildDraft(phase, actor, edited, true, previous));
   } else {

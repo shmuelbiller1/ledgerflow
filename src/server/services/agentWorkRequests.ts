@@ -3,6 +3,7 @@
  * Kept beside the partner service so the saved work-request records, schedule settings and
  * status lookups share one grant-authorized path without making the partner service a monolith.
  */
+import { withDecision } from './agentDecision';
 import { z } from 'zod';
 import { getDb, type Firestore } from '../db/firestore';
 import {
@@ -394,12 +395,20 @@ export async function partnerListStatus(
   // Re-check the live grant before releasing the page: revocation stops status links too.
   await assertAgentGrantUsable(db, { grantId: context.grant.id, workspaceId: context.workspaceId, personId: context.personId, tokenVersion: context.grant.tokenVersion, now });
   return {
-    items: [...(questions ? [questions] : []), ...await Promise.all(page.map(row => row.view()))],
+    items: [...(questions ? [questions] : []), ...await Promise.all(page.map(async row => withDecision(await row.view())))],
     nextCursor: nextOffset < rows.length ? encodeAgentCursor(context.grant.id, nextOffset) : null,
   };
 }
 
 export async function partnerGetStatus(db: Firestore, context: AgentGrantContext, id: string, now = Date.now()): Promise<PartnerStatusView> {
+  const view = await statusOf(db, context, id, now);
+  // a finished request says only `completed`: the word is in the proposal behind it
+  if (view.kind !== 'work_request' || view.status !== 'completed' || !view.evidenceId) return withDecision(view, view.status === 'failed' ? 'not_prepared' : view.status);
+  const evidence = (await db.collection(AGENT_EVIDENCE_COLLECTION).doc(view.evidenceId).get()).data() as AgentEvidenceRecord | undefined;
+  return withDecision(view, evidence?.grantId === context.grant.id ? (await statusViewOf(db, evidence)).status : view.status);
+}
+
+async function statusOf(db: Firestore, context: AgentGrantContext, id: string, now: number): Promise<PartnerStatusView> {
   requireAgentOperation(context, 'status.read');
   const workRequest = ((context.grant.workRequests ?? []) as unknown as PartnerWorkRequestRecord[]).find(row => row.id === id);
   if (workRequest) {

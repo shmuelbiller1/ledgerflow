@@ -486,5 +486,6 @@
   "workspaceDimensionName.retryName": "ניסיון חוזר לשמירת השם",
   "scheduleSettings.ran": "רצה",
   "labelRoles.askOnlyWhereUsed": "לבקש את {displayDimensionName} רק ברישומים שמשתמשים בה",
-  "labelRoles.onlyOnEntriesThatUse": "רק ברישומים שמשתמשים בה"
+  "labelRoles.onlyOnEntriesThatUse": "רק ברישומים שמשתמשים בה",
+  "rememberedChoices.yourRule": "הכלל שלכם: {value}"
 }

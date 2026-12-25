@@ -31,6 +31,15 @@ import { openBooksCurrency } from '../../../lib/currencyMinorUnits';
 
 const KIND_LABEL: Record<XeroDocumentKind, string> = { get invoices() { return settingsImportWords.t('xeroDocumentsImport.salesInvoices'); }, get bills() { return settingsImportWords.t('xeroDocumentsImport.bills'); } };
 
+class PartialSaveError extends Error {
+  readonly savedNumbers: string[];
+  constructor(message: string, savedNumbers: string[]) {
+    super(message);
+    this.name = 'PartialSaveError';
+    this.savedNumbers = savedNumbers;
+  }
+}
+
 /** What one draft is saved as. Kept structural so a test can assert the exact record. */
 export interface XeroDraftPayload {
   number: string;
@@ -95,6 +104,7 @@ export default function XeroDocumentsImport({ onSave, labelsIo }: XeroDocumentsI
   const [savedCount, setSavedCount] = useState<number | null>(null);
   const [labelsAdded, setLabelsAdded] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
+  const readSeq = useRef(0);
 
   const accountByCode = useMemo(() => {
     const map = new Map<string, { id: string }>();
@@ -193,12 +203,14 @@ export default function XeroDocumentsImport({ onSave, labelsIo }: XeroDocumentsI
   });
 
   const read = async (file: File) => {
+    const mine = ++readSeq.current;
     setError('');
     setSavedCount(null);
     setParsed(null);
     if (!dateOrder) { setError(t('xeroDocumentsImport.chooseDateOrderFileBefore')); return; }
     try {
       const content = await file.text();
+      if (mine !== readSeq.current) return;
       const result = readXeroDocumentsCsv(content, {
         kind, dateOrder, currency,
         existingNumbers,
@@ -207,6 +219,7 @@ export default function XeroDocumentsImport({ onSave, labelsIo }: XeroDocumentsI
       setParsed(result);
       if (!result.documents.length) setError(t('xeroDocumentsImport.noDocumentFileCanBe'));
     } catch (err) {
+      if (mine !== readSeq.current) return;
       setFileName(file.name);
       setError(err instanceof Error ? err.message : String(err));
     }
@@ -228,6 +241,13 @@ export default function XeroDocumentsImport({ onSave, labelsIo }: XeroDocumentsI
       setParsed(null);
       toast.success(t('xeroDocumentsImport.draftSavedReviewNothingWas', { saved, kindLabel: saved === 1 ? KIND_LABEL[kind].slice(0, -1).toLowerCase() : KIND_LABEL[kind].toLowerCase() }));
     } catch (err) {
+      if (err instanceof PartialSaveError) {
+        const saved = new Set(err.savedNumbers);
+        if (saved.size > 0) {
+          setSavedCount(saved.size);
+          setParsed(prev => prev ? { ...prev, documents: prev.documents.filter(doc => !saved.has(doc.number)) } : prev);
+        }
+      }
       setError(err instanceof Error ? err.message : String(err));
     } finally {
       setSaving(false);
@@ -247,10 +267,11 @@ export default function XeroDocumentsImport({ onSave, labelsIo }: XeroDocumentsI
     });
     if (failures.length) {
       const numbers = failures.slice(0, 3).map(failure => failure.item.number).join(', ');
-      throw new Error(
+      throw new PartialSaveError(
         t('xeroDocumentsImport.draftsPartlySaved', {
           saved: done.length, total: documents.length, failed: failures.length, numbers: failures.length > 3 ? `${numbers}, …` : numbers,
         }),
+        done.map(entry => entry.item.number),
       );
     }
     return done.length;
@@ -273,13 +294,13 @@ export default function XeroDocumentsImport({ onSave, labelsIo }: XeroDocumentsI
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <label className="text-xs font-semibold text-[var(--muted)]">{t('xeroDocumentsImport.documentType')}
-          <select aria-label={t('xeroDocumentsImport.xeroDocumentType')} value={kind} onChange={e => { setKind(e.target.value as XeroDocumentKind); setParsed(null); setError(''); setSavedCount(null); }} disabled={saving} className="input-field mt-1 w-full min-h-11 px-3 bg-[var(--surface)] border border-[var(--line)] rounded-xl text-sm text-[var(--text)]">
+          <select aria-label={t('xeroDocumentsImport.xeroDocumentType')} value={kind} onChange={e => { readSeq.current++; setKind(e.target.value as XeroDocumentKind); setFileName(''); setParsed(null); setError(''); setSavedCount(null); }} disabled={saving} className="input-field mt-1 w-full min-h-11 px-3 bg-[var(--surface)] border border-[var(--line)] rounded-xl text-sm text-[var(--text)]">
             <option value="invoices">{t('xeroDocumentsImport.salesInvoices')}</option>
             <option value="bills">{t('xeroDocumentsImport.bills')}</option>
           </select>
         </label>
         <label className="text-xs font-semibold text-[var(--muted)]">{t('xeroDocumentsImport.dateOrderFile')}
-          <select aria-label={t('xeroDocumentsImport.xeroDateOrder')} value={dateOrder} onChange={e => { setDateOrder(e.target.value as XeroDateOrder | ''); setParsed(null); setError(''); }} disabled={saving} className="input-field mt-1 w-full min-h-11 px-3 bg-[var(--surface)] border border-[var(--line)] rounded-xl text-sm text-[var(--text)]">
+          <select aria-label={t('xeroDocumentsImport.xeroDateOrder')} value={dateOrder} onChange={e => { readSeq.current++; setDateOrder(e.target.value as XeroDateOrder | ''); setFileName(''); setParsed(null); setError(''); }} disabled={saving} className="input-field mt-1 w-full min-h-11 px-3 bg-[var(--surface)] border border-[var(--line)] rounded-xl text-sm text-[var(--text)]">
             <option value="">{t('xeroDocumentsImport.chooseBeforeUploading')}</option>
             <option value="dmy">{t('xeroDocumentsImport.dayMonthYear3112')}</option>
             <option value="mdy">{t('xeroDocumentsImport.monthDayYear1231')}</option>

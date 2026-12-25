@@ -18,5 +18,6 @@
   "openingBalancesSetup.recordOpeningBalances": "רישום יתרות הפתיחה",
   "openingBalancesSetup.startDate": "תאריך התחלה",
   "openingBalancesSetup.whatBusinessHadOwedDay": "מה היה לעסק ומה הוא היה חייב ביום שבו אתם מתחילים להשתמש ב־{product} (לפי המאזן האחרון או דפי הבנק). סכומים שלקוחות וספקים עוד לא שילמו נוספים כחשבוניות וכחשבונות ספק, כדי שתדעו מי חייב מה.",
-  "openingBalancesSetup.workspaceSignedAccountChanged": "סביבת העבודה או המשתמש המחובר השתנו"
+  "openingBalancesSetup.workspaceSignedAccountChanged": "סביבת העבודה או המשתמש המחובר השתנו",
+  "openingBalancesSetup.fromOldProgram": "מילוי מתוך הקובץ של התוכנה הקודמת"
 }

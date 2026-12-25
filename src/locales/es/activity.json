@@ -1,0 +1,21 @@
+{
+  "customerActivityTimeline.heading": "Cronología de actividad",
+  "customerActivityTimeline.all": "Todo",
+  "customerActivityTimeline.invoice": "Facturas",
+  "customerActivityTimeline.payment": "Pagos",
+  "customerActivityTimeline.email": "Correos",
+  "customerActivityTimeline.note": "Notas",
+  "customerActivityTimeline.empty": "Aún no hay actividad registrada para este cliente.",
+  "customerActivityTimeline.invoicePrefix": "Factura",
+  "customerActivityTimeline.open": "Abierta",
+  "customerActivityTimeline.paymentReceived": "Pago recibido",
+  "customerActivityTimeline.emailInvoice": "Factura enviada por correo",
+  "customerActivityTimeline.emailReminder": "Recordatorio enviado por correo",
+  "customerActivityTimeline.emailDunning": "Correo de reclamación",
+  "customerActivityTimeline.emailStatement": "Extracto enviado por correo",
+  "customerActivityTimeline.emailReceipt": "Justificante de pago enviado por correo",
+  "customerActivityTimeline.emailGeneric": "Correo",
+  "customerActivityTimeline.step": "Paso",
+  "customerActivityTimeline.to": "a",
+  "customerActivityTimeline.by": "por"
+}

@@ -11,7 +11,7 @@ import { useDialog, useGuardedClose } from '../../hooks/useDialog';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { computePeriodPayroll } from '../../lib/payroll-engine';
 import { DEFAULT_GARNISHMENT_PERCENT, deductionProblem, KIND_LABEL, type DeductionKind, type EmployeeDeduction } from '../../lib/payrollDeductions';
-import { formatCurrency, readAmountCents } from '../../lib/utils';
+import { amountStep, formatCurrency, readAmountCents } from '../../lib/utils';
 import type { Employee } from '../../types';
 import { saveEmployee } from '../../lib/recordWrites';
 import { hrWords } from '../../locales/areas/hr';
@@ -164,7 +164,7 @@ export function DeductionsCell({ employee, canWrite }: { employee: Employee; can
                     </select>
                   </label>
                   <label className="block">{how === 'amount' ? t('deductionsCell.amount') : t('deductionsCell.percent')}
-                    <input type="number" min="0" step={how === 'amount' ? '0.01' : '0.5'} value={value} onChange={e => setValue(e.target.value)} className="input-field mt-1 w-full rounded-lg border border-[var(--line)] p-2" />
+                    <input type="number" min="0" step={how === 'amount' ? amountStep(currency) : '0.5'} value={value} onChange={e => setValue(e.target.value)} className="input-field mt-1 w-full rounded-lg border border-[var(--line)] p-2" />
                   </label>
                   {kind === 'garnishment' && (
                     <label className="block col-span-2">{t('deductionsCell.mostOrderAllowsDisposableEarnings')}

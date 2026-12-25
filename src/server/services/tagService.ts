@@ -1,5 +1,6 @@
 import type { Firestore, DocumentReference, Transaction } from '../db/firestore';
 import { writeServerAuditLog } from './auditLogService';
+import { lockMessage, postingLock, worldValuesOfEntry, type PeriodLockSettings } from '../../lib/periodLock';
 
 /**
  * Tags as one list for the workspace (K-15): every tag in use on contacts, projects, documents and
@@ -94,12 +95,20 @@ export async function changeTag(db: Firestore, workspaceId: string, from: string
     // all reads before any write
     const snaps = [];
     for (let i = 0; i < refs.length; i += BATCH) snaps.push(...await t.getAll(...refs.slice(i, i + BATCH)));
+    const books = (await t.get(db.collection('workspaces').doc(workspaceId))).data() as PeriodLockSettings | undefined;
     let changed = 0;
     const now = new Date().toISOString();
     for (const snap of snaps) {
       const data = snap.data();
       if (!data || data.workspaceId !== workspaceId) continue;
-      t.update(snap.ref, { tags: retag(data.tags, source, target), updatedAt: now });
+      const tags = retag(data.tags, source, target);
+      // a tag such as "world:W1" says whose entry it is: it cannot bring an entry into, or take it out of, a closed month of a company
+      if (snap.ref.path.startsWith('transactions/')) {
+        const [oldWorlds, newWorlds] = [worldValuesOfEntry(data, books), worldValuesOfEntry({ ...data, tags }, books)];
+        const lock = oldWorlds.join('\n') === newWorlds.join('\n') ? null : postingLock(data.date as string | undefined, books, who.uid, [...oldWorlds, ...newWorlds]);
+        if (lock) throw new TagError(lockMessage(data.date as string | undefined, lock), 409);
+      }
+      t.update(snap.ref, { tags, updatedAt: now });
       changed++;
     }
     if (changed > 0) {

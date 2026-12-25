@@ -370,13 +370,15 @@ function EstimatesView() {
           </div>
         </div>
 
-        <button
-          onClick={() => setIsCreating(true)}
-          className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold bg-[var(--pos)] hover:bg-[var(--pos)] text-[var(--on-pos)] rounded-lg transition-colors"
-        >
-          <Plus className="w-4 h-4" />
-          {t('estimatesView.newEstimate')}
-        </button>
+        {canWrite && (
+          <button
+            onClick={() => setIsCreating(true)}
+            className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold bg-[var(--pos)] hover:bg-[var(--pos)] text-[var(--on-pos)] rounded-lg transition-colors"
+          >
+            <Plus className="w-4 h-4" />
+            {t('estimatesView.newEstimate')}
+          </button>
+        )}
       </div>
 
       {/* New Estimate Modal / Form */}
@@ -505,9 +507,9 @@ emptyState={<div className="p-4 text-center">{t('estimatesView.nothingHere')}</d
 getRowProps={() => ({ className: "hover:bg-[var(--elevated)]/30" })}
 renderDetail={({ est, attachmentKey, label }) => (filesOpen(attachmentKey) && (<AttachmentsPanel target={{ collection: 'estimates', id: est.id, label }} workspaceId={est.workspaceId} />))}
 columns={[
-{ id: 'estimate', header: t('estimatesView.estimate3'), accessorFn: ({ est }) => est.number, cell: ({ row: { original: { est, label: _label } } }) => (<><RecordInlineField collection="estimates" record={est} field="number" label={t('estimatesView.referenceEstimate', { number: String(est.number) })} display={`#${est.number}`} canEdit={est.status === 'draft'} /><div><RecordInlineField collection="estimates" record={est} field="notes" kind="textarea" label={t('estimatesView.notesEstimate', { number: String(est.number) })} canEdit={est.status === 'draft'} placeholder={t('estimatesView.addNotes')} /></div></>) },
+{ id: 'estimate', header: t('estimatesView.estimate3'), accessorFn: ({ est }) => est.number, cell: ({ row: { original: { est, label: _label } } }) => (<><RecordInlineField collection="estimates" record={est} field="number" label={t('estimatesView.referenceEstimate', { number: String(est.number) })} display={`#${est.number}`} canEdit={canWrite && est.status === 'draft'} /><div><RecordInlineField collection="estimates" record={est} field="notes" kind="textarea" label={t('estimatesView.notesEstimate', { number: String(est.number) })} canEdit={canWrite && est.status === 'draft'} placeholder={t('estimatesView.addNotes')} /></div></>) },
 { id: 'customer', header: t('estimatesView.customer2'), accessorFn: ({ est }) => est.customerName, cell: ({ row: { original: { est } } }) => (est.customerName) },
-{ id: 'date', header: t('estimatesView.date'), accessorFn: ({ est }) => est.date, cell: ({ row: { original: { est, label: _label } } }) => (<><RecordInlineField collection="estimates" record={est} field="date" kind="date" label={t('estimatesView.dateEstimate', { number: String(est.number) })} canEdit={est.status === 'draft'} /><div>{t('estimatesView.expires')} <RecordInlineField collection="estimates" record={est} field="expiryDate" kind="date" label={t('estimatesView.expiryEstimate', { number: String(est.number) })} canEdit={est.status === 'draft'} placeholder={t('estimatesView.addExpiry')} /></div></>) },
+{ id: 'date', header: t('estimatesView.date'), accessorFn: ({ est }) => est.date, cell: ({ row: { original: { est, label: _label } } }) => (<><RecordInlineField collection="estimates" record={est} field="date" kind="date" label={t('estimatesView.dateEstimate', { number: String(est.number) })} canEdit={canWrite && est.status === 'draft'} /><div>{t('estimatesView.expires')} <RecordInlineField collection="estimates" record={est} field="expiryDate" kind="date" label={t('estimatesView.expiryEstimate', { number: String(est.number) })} canEdit={canWrite && est.status === 'draft'} placeholder={t('estimatesView.addExpiry')} /></div></>) },
 { id: 'status', header: t('estimatesView.status'), accessorFn: ({ est }) => est.status, cell: ({ row: { original: { est, progress, stage } } }) => (<><span className={`px-2 py-0.5 rounded-full text-xs font-bold uppercase ${STAGE_STYLE[stage]}`}>
                       {stage}
                     </span>

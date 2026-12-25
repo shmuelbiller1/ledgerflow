@@ -13,6 +13,7 @@ import { reloadForNewVersionUnlessUnsaved } from './lib/chunkReload';
 import { applyRobotsDirective } from './lib/privacyRobots';
 import { installKeyboardSuggest } from './lib/keyboardSuggest';
 import { installFullTextOnHover } from './lib/fullTextOnHover';
+import { guardNumberFields } from './lib/numberFields';
 import { wordsReady } from './locales/load';
 import { setChosenLanguage } from './locales/table';
 import { BASE_LANGUAGE } from './locales/config';
@@ -29,6 +30,7 @@ initGlobalErrorTracking();
 // every typed field with choices (<input list>): Tab or Enter takes the highlighted choice, arrows move (owner, 8 Dec)
 installKeyboardSuggest();
 installFullTextOnHover();
+guardNumberFields();
 initPWAUpdateManager(registerSW, { isNewest: pageIsNewest });
 keepOwnFilesSoon();
 // Vite reports a screen file that could not be loaded (usually a new version went live): reload once,

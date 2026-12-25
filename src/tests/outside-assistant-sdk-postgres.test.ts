@@ -91,6 +91,16 @@ describe('an outside assistant connects with the official MCP client (PostgreSQL
     assert.match(response.headers.get('www-authenticate') ?? '', /^Bearer resource_metadata="http.+\/\.well-known\/oauth-protected-resource\/api\/v1\/agent\/v1\/mcp"$/);
   });
 
+  test('the address the owner copies in Settings is letter by letter the one the sign-in page names', async () => {
+    process.env.APP_URL = 'https://books.example/';
+    try {
+      const listed = await (await fetch(`${base}/api/v1/workspaces/${ws}/connected-apps`, { headers: { Authorization: `Bearer ${ownerToken}` } })).json() as { assistantAddress: string };
+      const named = await (await fetch(`${base}/.well-known/oauth-protected-resource/api/v1/agent/v1/mcp`)).json() as { resource: string };
+      assert.equal(listed.assistantAddress, 'https://books.example/api/v1/agent/v1/mcp');
+      assert.equal(named.resource, listed.assistantAddress);
+    } finally { process.env.APP_URL = base; }
+  });
+
   test('it finds the sign-in page, registers, signs in and reads a report', async () => {
     const waiting = new Client({ name: 'test-assistant', version: '1.0.0' });
     const first = transport();
@@ -153,5 +163,18 @@ describe('an outside assistant connects with the official MCP client (PostgreSQL
     assert.ok(await removeUnusedOAuthClients(db, later) >= 1);
     await assert.rejects(getOAuthClient(db, unused.clientId));
     assert.ok(await getOAuthClient(db, assistant.info!.client_id));
+  });
+
+  test('the long text an app sends along comes back exactly (Gemini, live on 25 Dec 2026: "Allow" answered 400)', async () => {
+    for (const state of ['A1-_.~'.repeat(240), `${'x+/= %&#?é'.repeat(790)}end`]) {
+      const back = await consent(assistant.signInPage!, { state });
+      assert.equal(back.searchParams.get('state'), state);
+      assert.ok(back.searchParams.get('code'));
+    }
+    const endless = await fetch(`${base}/api/v1/agent/v1/oauth/authorize`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${ownerToken}`, 'X-LedgerFlow-Request': '1' },
+      body: JSON.stringify({ workspaceId: ws, clientId: assistant.info!.client_id, redirectUri: REDIRECT, codeChallenge: 'a'.repeat(43), state: 'x'.repeat(8001) }),
+    });
+    assert.equal(endless.status, 400);
   });
 });
