@@ -1,6 +1,7 @@
 # Structure: one end design (AI #21, Step 1)
 
-Design only; no code moves. Waits for AI #1's agreement on this page and for #1702 to merge before Step 3 (moves).
+Design only; no code moves. AI #1 agreed with this page (comment 8051872180) and #1702 is merged. Step 3 (moves) waits
+for #1707 to merge.
 Step 2 has begun on #1707: the counted structure guard and the shared file-set helper (point 1 of AI #1's review).
 Keep behavior, figures, permissions, API answers and saved data the same.
 
@@ -70,11 +71,28 @@ the owning area's `public.ts`/`reads/` (or `src/ui/` for browser-only helpers).
 **How two areas save together (one transaction).** A document, its entry, its stock move and its history are saved in **one
 transaction**. One command owns that transaction and passes it (`tx`) to the other area's `server.ts` function. The called
 `server.ts` function uses the caller's `tx` and never opens a transaction of its own; it does not call back to the area that
-called it. Calls between areas are one way, so no circle can arise: operational areas (Sales, Purchases, Banking, Payroll,
-Assets, Work, Tax) may call **Stock**, and Stock and they may call **Accounting**; Accounting never calls another area's
-`server.ts`. For example Sales → Stock → Accounting is allowed, and never the reverse. When a lower area must tell a higher
-area that something happened (the way back), it writes an event/outbox row in the same transaction; the handler runs later in
-its own command transaction. Reads use `public.ts`/`reads/`. No forwarding files: callers move with the file.
+called it. The calling command owns the transaction and its outcome; the called area owns the rule for its own records (what
+is paid on an invoice or bill; what lines an invoice posts). Calls between areas are one way, so no circle can arise:
+
+| Direction | Allowed call | Who owns the transaction | Who owns the record change |
+| --- | --- | --- | --- |
+| Operational areas (Sales, Purchases, Banking, Payroll, Assets, Work, Tax) → Stock | Stock move, valuation, COGS via Stock `server.ts` | the calling command's `tx`; Stock never opens its own | Stock owns its move/valuation rule |
+| Operational areas and Stock → Accounting | ledger posting via Accounting's ledger door | the calling command's `tx`; Accounting never opens its own | Accounting owns the ledger door and posting |
+| **Banking → Sales** | write what is paid on the invoice and change its open balance via Sales `server.ts` | Banking payment command's `tx`; Sales never opens its own and never calls Banking back | Banking owns the payment; Sales owns the invoice and paid-field rule |
+| **Banking → Purchases** | write what is paid on the bill and change its open balance via Purchases `server.ts` | Banking payment command's `tx`; Purchases never opens its own and never calls Banking back | Banking owns the payment; Purchases owns the bill and paid-field rule |
+| **Work → Sales** | create the invoice and mark the hours or job as billed via Sales `server.ts` | Work billing command's `tx`; Sales never opens its own and never calls Work back | Work owns the hours/job; Sales owns the invoice rule |
+| **Never** | the reverse call (Sales or Purchases → Banking/Work; Stock or Accounting → an operational area) | — | a later step uses an event/outbox row, or a read through `public.ts` |
+
+So Accounting and Stock are called downward, and the two one-transaction operational calls go in one direction only: Work to
+Sales, Banking to Sales and Purchases. Sales, Purchases, Work and Banking never call each other back; if they need to know
+something later, they use the way back below. For example Sales → Stock → Accounting is allowed, and never the reverse.
+
+**What happens when a later step needs to ask something back.** A later write is an event/outbox row written in the same
+transaction as the change; its handler runs later in its own command transaction and calls only in the allowed direction.
+A later question that is only a read uses the other area's `public.ts`/`reads/` (browser-safe) or its `server.ts` read; a read
+never writes, never opens a transaction and never changes a balance. If a new need wants a synchronous call back (for
+example Sales asking Banking or Work to change something), it is not allowed; design it as an event, or as a command in the
+area that owns the change. No forwarding files: callers move with the file.
 One home per kind: rules in `domain/`, saved schemas and types in `model.ts`, writes in `commands/`, reads/reports in `reads/`,
 server work in `server/`, screens in `ui/`, text in `src/locales/<lang>/<area>.json`, help in `help.ts`, generated files in
 `src/generated/`, shared primitives in `src/kernel/`, shared UI in `src/ui/`. Tests stay in `src/tests/`.
@@ -237,5 +255,7 @@ AI #1 reviewed `74b5345c3` (comment 8050591801): direction agreed, five changes 
 shared file sets with a new-place-aware helper and counts (and #1707 starts the list), the one-transaction cross-area save rule
 with the allowed direction, a separate `kernel/` row, one home for the document-entry rule with `postingCore`/labels in
 Accounting's `public.ts`, the schema-as-one-definition rule for saved fields, the new order (generated → Assets → review → rest),
-the four outside-agent gaps in `docs/TRACKER.md`, and the content-derived assistant version pin. Step 2 work is in #1707.
-Step 3 (moves) waits for AI #1's agreement and for #1702 to merge. First area: **Assets** (small, quiet); hot areas wait.
+the four outside-agent gaps in `docs/TRACKER.md`, and the content-derived assistant version pin. AI #1 agreed with this
+design (comment 8051872180); #1702 is merged. Step 2 work is in #1707. Step 3 (moves) waits for #1707 to merge. First area:
+**Assets** (small, quiet); hot areas wait. The one-way operational calls (Work → Sales, Banking → Sales and Purchases) are
+decided in §2 above, so Banking, Sales and Work can move later without a way back.
