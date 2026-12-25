@@ -106,7 +106,7 @@ export default function Sales() {
   const { loading } = useLedgerCollections('creditNotes', 'customers', 'invoices', 'payments');
   const dataHealth = useScreenDataHealth(['creditNotes', 'customers', 'invoices', 'payments', 'accounts']);
   const { addEntity, updateEntity, lastSaveFailure, retryLastSave, dismissSaveFailure } = useEntityOperations();
-  const registerRecurringInvoice = useRegisterRecurringInvoice(addEntity);
+  const registerRecurringInvoice = useRegisterRecurringInvoice(addEntity, updateEntity);
   const canEditContacts = useCurrentRole() !== 'viewer';
   const [spreadingInvoice, setSpreadingInvoice] = useState<Invoice | null>(null);
   const [pickedInvoices, setPickedInvoices] = useState<Set<string>>(() => new Set());
@@ -285,7 +285,7 @@ export default function Sales() {
     }
 
     if (data.type === 'recurring') {
-      await registerRecurringInvoice({ ...data, id: (res as { id?: string })?.id } as Invoice);
+      await registerRecurringInvoice({ ...data, id: data.id || (res as { id?: string })?.id } as Invoice, data.id ? newInvoiceFor : undefined);
     }
     return res;
   }, [addEntity, updateEntity, afterInvoiceCreated, registerRecurringInvoice, setPendingInvoiceInput, newInvoiceFor, t]);

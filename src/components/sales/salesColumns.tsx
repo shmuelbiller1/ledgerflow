@@ -21,6 +21,7 @@ import { StageChip } from '../collaboration/StageChip';
 import { PartyDetailButton } from '../common/PartyDetailButton';
 import PartyRowActions, { ArchivedBadge } from '../common/PartyRowActions';
 import { salesWords } from '../../locales/areas/sales';
+import { freshCopy } from '../../lib/freshCopy';
 
 export type SalesTextFn = (key: string, fallback: string) => string;
 
@@ -321,14 +322,9 @@ export function buildInvoiceColumns(deps: InvoiceColumnDeps): ColumnDef<Invoice,
             <button
               type="button"
               onClick={() => {
-                const {
-                  id: _id, uid: _uid, number: _number, status: _status, amountPaidCents: _paid, depositCents: _deposit,
-                  settledByRecordsCents: _settled, writtenOffCents: _wo, writeOffTransactionId: _woTx, writeOffReason: _wr,
-                  writtenOffAt: _woAt, writeOffReversalTransactionId: _woRev, paymentDate: _pd, paidAt: _pa,
-                  posted: _posted, isLocked: _locked, lockedAt: _lockedAt, paymentToken: _token, metadata: _meta,
-                  dueDate: _due, ...fields
-                } = inv;
-                onDuplicateInvoice({ ...fields, date: getLocalDateISO(), status: 'draft' });
+                // a copy of one that repeats is an ordinary invoice until it is set to repeat itself
+                const { type: _type, recurringInterval: _interval, ...fields } = freshCopy(inv);
+                onDuplicateInvoice({ ...fields, ...(inv.type === 'recurring' ? {} : { type: inv.type }), date: getLocalDateISO(), status: 'draft' });
               }}
               className="p-2.5 bg-[var(--surface)] border border-[var(--line)] rounded-lg text-[var(--muted)] hover:text-[var(--brass-text)] transition-colors"
               title={salesWords.t('salesColumns.duplicateAsNewDraft')}

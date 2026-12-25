@@ -136,15 +136,15 @@ async function recordedMovements(db: Firestore, read: <T>(table: string, where?:
     [shift(dates[0], -SAME_MONEY_DAYS), shift(dates[dates.length - 1], SAME_MONEY_DAYS), amounts, foreign]);
   // matched at one bank, a transfer still waits for the other bank's line
   const matched = new Set((entries.length ? await read<BankStatementLine>('bankLines', `and data->>'status' = 'matched' and data->>'matchedTransactionId' = any($3::text[])`, [entries.map(entry => entry.id)]) : [])
-    .map(line => `${line.matchedTransactionId}|${line.accountId || ''}`));
+    .map(line => `${line.matchedTransactionId}|${line.accountId || Math.sign(line.amountCents)}`));
   // an entry taken back on its own day moved no money: neither it nor its reversal counts. Any other day, both did
   const day = new Map(entries.map(entry => [entry.id, String(entry.date).slice(0, 10)]));
   const takenBack = new Set(entries.flatMap(entry => {
     const of = reverses(entry);
     return of && day.get(of) === day.get(entry.id) ? [of, entry.id] : [];
   }));
-  return entries.filter(entry => isPostable(entry) && !takenBack.has(entry.id) && !matched.has(`${entry.id}|`)).flatMap(entry => {
+  return entries.filter(entry => isPostable(entry) && !takenBack.has(entry.id)).flatMap(entry => {
     const legs = cashLegsOf(entry, cash, line => lineAmount(line as TransactionLine, entry, home));
-    return [...legs.byAccount].filter(([accountId]) => !matched.has(`${entry.id}|${accountId}`)).map(([accountId, amountCents]) => ({ entryId: entry.id, date: String(entry.date).slice(0, 10), accountId, amountCents }));
+    return [...legs.byAccount].filter(([accountId, cents]) => !matched.has(`${entry.id}|${accountId}`) && !matched.has(`${entry.id}|${Math.sign(cents)}`)).map(([accountId, amountCents]) => ({ entryId: entry.id, date: String(entry.date).slice(0, 10), accountId, amountCents }));
   });
 }

@@ -1,5 +1,5 @@
 import { Transaction } from '../../types';
-import { formatCurrency } from '../../lib/moneyFormat';
+import { formatCurrency, getCurrencyDivisor } from '../../lib/moneyFormat';
 import { AlgorithmDefinition } from './types';
 import { shellWords } from '../../locales/areas/shell-words';
 
@@ -77,12 +77,13 @@ export const FIND_MY_ERROR_ALGO: AlgorithmDefinition = {
   get name() { return shellWords.t('findMyError.trialBalanceForensicsFindMy'); },
   get description() { return shellWords.t('findMyError.encodes200YearOldAccounting'); },
   inputs: [
-    { key: 'discrepancyAmount', get label() { return shellWords.t('findMyError.trialBalanceErrorCents'); }, min: 100, max: 100000, step: 100, defaultValue: 5400 } // $54.00
+    { key: 'discrepancyAmount', get label() { return shellWords.t('findMyError.trialBalanceErrorCents'); }, min: 1, max: 1000, step: 1, defaultValue: 54 }
   ],
   compute: (ctx, inputs: { "discrepancyAmount": number; [key: string]: unknown }) => {
     const { transactions } = ctx;
     
-    const errorAmt = typeof inputs?.discrepancyAmount === 'number' ? inputs.discrepancyAmount : 5400;
+    // whole units of the books' currency, held in its minor units (54 yen is 54, 54 dinars is 54,000)
+    const errorAmt = (typeof inputs?.discrepancyAmount === 'number' ? inputs.discrepancyAmount : 54) * getCurrencyDivisor(ctx.reportingCurrency);
     
     const suspects = findMyError(transactions, errorAmt, ctx.reportingCurrency);
     const totalSuspects = suspects.reduce((sum, s) => sum + s.matches.length, 0);

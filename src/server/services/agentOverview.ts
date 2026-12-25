@@ -15,6 +15,7 @@ import { partnerCapabilities, sha256 } from './agentPartner';
 import { parseIdempotencyKey } from './agentPartnerEvidence';
 import { partnerGetStatus } from './agentWorkRequests';
 import { partnerRecordingLimit, recordedTodayCents, recordingDay, type PartnerRecordingMode } from './partnerRecording';
+import { unfinishedRuns } from './agentRunsOfApps';
 import { cutLongNumbers } from './partnerRecordView';
 
 /** Values of one label in the answer; the rest are listed with ledgerflow_list_records. */
@@ -87,6 +88,7 @@ export async function partnerOverview(db: Firestore, context: AgentGrantContext,
   return {
     ...partnerCapabilities(context),
     left: leftToday(live ?? context.grant, context.workspace, now),
+    unfinished: unfinishedRuns(live ?? context.grant),
     ...(context.operations.includes('books.read') ? { books: await booksShape(db, context, now) } : {}),
   };
 }

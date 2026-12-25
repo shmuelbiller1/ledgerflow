@@ -265,7 +265,7 @@ describe('Section E: MCP translation layer', { skip: !hasDb && 'needs LF_TEST_DA
     const tokens = await exchangeAgentGrantCode(db, { grantId: consented.grant.id, clientId: 'mcp-read-only', code: consented.authorizationCode });
     const listed = await mcp(base, tokens.access_token, { jsonrpc: '2.0', id: 30, method: 'tools/list' }, { 'mcp-protocol-version': '2025-06-18' });
     const names = (rpcResult(listed).tools as Array<{ name: string }>).map(tool => tool.name);
-    assert.deepEqual(names, ['ledgerflow_capabilities', 'ledgerflow_report_profit_and_loss', 'ledgerflow_report_balance_sheet', 'ledgerflow_report_trial_balance', 'ledgerflow_report_cash_flow', 'ledgerflow_list_status', 'ledgerflow_get_status']);
+    assert.deepEqual(names, ['ledgerflow_capabilities', 'ledgerflow_report_profit_and_loss', 'ledgerflow_report_balance_sheet', 'ledgerflow_report_trial_balance', 'ledgerflow_report_cash_flow', 'ledgerflow_list_status', 'ledgerflow_get_status', 'ledgerflow_save_progress']);
     const evidence = await mcp(base, tokens.access_token, {
       jsonrpc: '2.0', id: 31, method: 'tools/call',
       params: { name: 'ledgerflow_submit_evidence', arguments: { source: 'partner-upload', sourceRef: { externalId: 'x' }, vendorName: 'X', date: '2026-03-15', amountCents: 1, currency: 'USD' } },

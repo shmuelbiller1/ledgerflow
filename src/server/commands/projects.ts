@@ -1,3 +1,5 @@
+import { booksCurrency } from '../../lib/bookCurrency';
+import { formatMoney } from '../../lib/moneyFormat';
 import { nonempty, optionalText, recordId, z } from '../../lib/validation';
 
 import { writerRoleWithoutComma } from './sharedRefusals';
@@ -192,8 +194,8 @@ export const projectCreateCommand: CommandDefinition<typeof projectCreateInput, 
     tx.create(ctx.db.collection('projects').doc(id), { ...kept, budgetCents, type: 'general', dimensions: [] });
     return { project };
   },
-  async preview(_ctx, input) {
-    return { title: `Create the project “${input.name}”`, lines: [`Budget limit: ${projectFields(input).budgetLimitCents} cents`, 'No ledger entries are posted.'] };
+  async preview(ctx, input) {
+    return { title: `Create the project “${input.name}”`, lines: [`Budget limit: ${formatMoney(projectFields(input).budgetLimitCents, booksCurrency(ctx.workspace))}`, 'No ledger entries are posted.'] };
   },
   audit(_input, { project }) {
     return {

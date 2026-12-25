@@ -351,10 +351,10 @@ export const portalLinkCreateCommand: CommandDefinition<typeof portalLinkCreateI
   name: 'portal.linkcreate', apiKeyScope: 'write:workspaces',
   input: portalLinkCreateInput,
   roles: WRITERS,
-  async handler(ctx, _tx, input) {
+  async handler(ctx, tx, input) {
     return createPortalLink(ctx.db, {
       workspaceId: ctx.workspaceId, customerId: input.customerId, uid: ctx.actor, email: ctx.email, worldId: input.worldId,
-    }) as Promise<Record<string, unknown>>;
+    }, tx) as Promise<Record<string, unknown>>;
   },
   async preview(_ctx, input) {
     return {
@@ -381,8 +381,8 @@ export const portalLinkRevokeCommand: CommandDefinition<typeof portalLinkRevokeI
   name: 'portal.linkrevoke', apiKeyScope: 'write:workspaces',
   input: portalLinkRevokeInput,
   roles: WRITERS,
-  async handler(ctx, _tx, input) {
-    await revokePortalLink(ctx.db, { workspaceId: ctx.workspaceId, customerId: input.customerId, uid: ctx.actor, email: ctx.email });
+  async handler(ctx, tx, input) {
+    await revokePortalLink(ctx.db, { workspaceId: ctx.workspaceId, customerId: input.customerId, uid: ctx.actor, email: ctx.email }, tx);
     return {};
   },
   async preview(_ctx, input) {
@@ -517,8 +517,12 @@ export const reportScheduleSendCommand: CommandDefinition<typeof reportScheduleS
   name: 'reportschedule.send', apiKeyScope: 'write:workspaces',
   input: reportScheduleSendInput,
   roles: ACCOUNTANTS,
+  // a transaction that is tried again must not send the email again: what is sent stays with the request
+  async prepare() { return {}; },
   async handler(ctx, _tx, input) {
-    return sendScheduleNow(ctx.db, { workspaceId: ctx.workspaceId, scheduleId: input.scheduleId }) as Promise<Record<string, unknown>>;
+    const once = ctx.prepared as { sent?: Promise<Record<string, unknown>> };
+    once.sent ??= sendScheduleNow(ctx.db, { workspaceId: ctx.workspaceId, scheduleId: input.scheduleId });
+    return once.sent;
   },
   async preview(_ctx, input) {
     return { title: `Send the scheduled report ${input.scheduleId} now`, lines: ['It goes to the people on the schedule, now, in addition to its usual time'] };

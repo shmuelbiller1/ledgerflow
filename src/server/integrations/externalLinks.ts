@@ -69,16 +69,21 @@ export type ClaimExternalLinkResult =
  *   with that canonical `internalId` (preventing duplicate imports on webhook/cursor replays).
  * - Otherwise claims the link to `proposedInternalId` and returns `claimed_new`.
  */
-export async function claimExternalEntityLinkInTx(
-  db: Firestore,
-  tx: Transaction,
-  input: ExternalEntityKey & {
-    proposedInternalId: string;
-    externalVersion?: string | null;
-    contentHash?: string | null;
-    now?: Date;
-  },
-): Promise<ClaimExternalLinkResult> {
+type ClaimInput = ExternalEntityKey & {
+  proposedInternalId: string;
+  externalVersion?: string | null;
+  contentHash?: string | null;
+  now?: Date;
+};
+
+export async function claimExternalEntityLinkInTx(db: Firestore, tx: Transaction, input: ClaimInput): Promise<ClaimExternalLinkResult> {
+  const { save, ...result } = await prepareExternalEntityLinkClaim(db, tx, input);
+  save();
+  return result;
+}
+
+/** The claim with its reading done and its saving still to do: a transaction reads everything before it saves anything. */
+export async function prepareExternalEntityLinkClaim(db: Firestore, tx: Transaction, input: ClaimInput): Promise<ClaimExternalLinkResult & { save: () => void }> {
   if (!input.externalId.trim() || !input.proposedInternalId.trim()) {
     throw Object.assign(new Error('externalId and proposedInternalId are required'), { status: 400, code: 'INVALID_INPUT' });
   }
@@ -93,7 +98,7 @@ export async function claimExternalEntityLinkInTx(
     const hashChanged = input.contentHash !== undefined && input.contentHash !== existing.contentHash;
     const changed = versionChanged || hashChanged;
     if (!changed) {
-      return { status: 'linked_existing', link: existing, changed: false };
+      return { status: 'linked_existing', link: existing, changed: false, save: () => undefined };
     }
     const updated: ExternalEntityLinkRecord = {
       ...existing,
@@ -103,8 +108,7 @@ export async function claimExternalEntityLinkInTx(
       syncedAt: nowIso,
       updatedAt: nowIso,
     };
-    tx.set(ref, updated);
-    return { status: 'linked_existing', link: updated, changed: true };
+    return { status: 'linked_existing', link: updated, changed: true, save: () => { tx.set(ref, updated); } };
   }
 
   const created: ExternalEntityLinkRecord = {
@@ -122,8 +126,7 @@ export async function claimExternalEntityLinkInTx(
     createdAt: nowIso,
     updatedAt: nowIso,
   };
-  tx.set(ref, created);
-  return { status: 'claimed_new', link: created };
+  return { status: 'claimed_new', link: created, save: () => { tx.set(ref, created); } };
 }
 
 export async function resolveInternalIdForExternalEntity(

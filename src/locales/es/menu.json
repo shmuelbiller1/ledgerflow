@@ -227,6 +227,7 @@
   "registry.security.label": "Seguridad",
   "registry.rule.label": "IA y copiloto",
   "registry.developer.label": "Desarrollador",
+  "registry.developer.searchWords": "aplicaciones conectadas, clave de conexión, revocar acceso, desconectar",
   "registry.import.label": "Importar datos",
   "registry.emails.label": "Correos y recordatorios",
   "registry.branding.label": "Marca y PDF",

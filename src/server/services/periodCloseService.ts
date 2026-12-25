@@ -363,13 +363,15 @@ export async function reopenPeriod(db: Firestore, input: Actor & { month: string
     const update: DocumentData = { updatedAt: now };
     if (ws.lockDate && ws.lockDate > before) update.lockDate = before;
     if (ws.softLockDate && ws.softLockDate > before) update.softLockDate = before;
+    // the months after it are open again too, so their own records say so
+    const laterMonths = (await t.get(db.collection('periods').where('workspaceId', '==', input.workspaceId))).docs
+      .filter(d => String(d.data()?.periodId || '') > input.month && ['closed', 'soft_closed'].includes(String(d.data()?.status)));
     // EG-3: a year end now after the lock is open again, so its closing document is superseded
     await supersedeClosings(db, t, { workspaceId: input.workspaceId, lockDate: (update.lockDate ?? ws.lockDate) || null, by: input.email || input.uid, reason: `Reopened ${input.month}: ${reason}`, at: now });
     t.update(ref, update);
-    t.set(periodRef(db, input.workspaceId, input.month), {
-      workspaceId: input.workspaceId, periodId: input.month, status: 'open',
-      reopenedAt: now, reopenedBy: input.email || input.uid, reopenedByUid: input.uid, reopenReason: reason, updatedAt: now,
-    }, { merge: true });
+    const reopened = { status: 'open', reopenedAt: now, reopenedBy: input.email || input.uid, reopenedByUid: input.uid, reopenReason: reason, updatedAt: now };
+    t.set(periodRef(db, input.workspaceId, input.month), { workspaceId: input.workspaceId, periodId: input.month, ...reopened }, { merge: true });
+    for (const month of laterMonths) t.update(month.ref, reopened);
     const reopenedThrough = later(ws.lockDate, ws.softLockDate);
     await audit(db, t, input, 'PERIOD_REOPENED', `Reopened ${input.month}${reopenedThrough > monthEnd(input.month) ? ` and the months after it (through ${reopenedThrough})` : ''}: ${reason}`, { month: input.month, reason, previousLockDate: ws.lockDate || null, previousSoftLockDate: ws.softLockDate || null });
     return { month: input.month, lockDate: (update.lockDate ?? ws.lockDate) || null, softLockDate: (update.softLockDate ?? ws.softLockDate) || null };

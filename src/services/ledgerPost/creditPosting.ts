@@ -2,6 +2,7 @@ import { roundConverted } from '../../lib/currencyMinorUnits';
 import { isVendorCreditAccount } from '../../lib/creditEdits';
 import { postedControl } from '../../lib/postedControl';
 import { roundCents } from '../../lib/cents';
+import { calculateDocumentTax } from '../../lib/documentMath';
 import { planReturnEntries, returnableLines, returnProblem } from '../../lib/salesReturns';
 import { isCustomersAccount, isIncomeAccount, isSuppliersAccount, resolveAccountRole, tradeFirst } from '../../lib/accountUtils';
 import { CreditNote, VendorCredit } from '../../types';
@@ -274,8 +275,10 @@ export async function postVendorCreditLedger(
   if (amount <= 0) return;
   // The credited bill's share of input tax is no longer reclaimable (L-118). It goes back the way the bill posted it:
   // tax that was part of the bill's cost comes off the cost, not off the tax owed
-  // (a bill corrected by a tax adjustment follows today's rule)
-  const billEntry = ofBill.some(t => t.metadata?.type === TAX_ADJUSTMENT_TYPE) ? undefined : ofBill.find(t => t.metadata?.type === BILL_ACCRUAL_TYPE);
+  // (a bill corrected by a tax adjustment, or one that had no tax and so shows neither way, follows today's rule)
+  const bill = (context?.bills || []).find(b => b.id === vendorCreditData.billId);
+  const untaxed = Boolean(bill) && calculateDocumentTax(bill!) === 0;
+  const billEntry = untaxed || ofBill.some(t => t.metadata?.type === TAX_ADJUSTMENT_TYPE) ? undefined : ofBill.find(t => t.metadata?.type === BILL_ACCRUAL_TYPE);
   const taxApart = billEntry ? (billEntry.lines || []).some(line => isBillTaxLine(line.description)) : purchaseTaxClaimable(currentWs, vendorCreditData);
   const vcTax = vendorCreditData.taxVersion === 2 && taxApart ? Math.min(amount, roundConverted((vendorCreditData.taxAmountCents || 0) * rate)) : 0;
   const vcTaxAccount = vcTax > 0 ? resolveAccount(
@@ -313,7 +316,6 @@ export async function postVendorCreditLedger(
   const rebate = amount - vcTax - goodsTotal;
   // the credit carries the labels of the bill it credits: goods go back from their own bill line, the rest is shared
   // over the bill's lines and their expense accounts (a stock or asset line's share uses the default expense account); the units leave the location the bill brought them to
-  const bill = (context?.bills || []).find(b => b.id === vendorCreditData.billId);
   const labelsOf = (g: { billLine?: number }) => lineLabels(bill?.splits?.[g.billLine ?? -1]);
   const received = liveDocumentPostings(getTransactions(context), t => Boolean(bill) && t.metadata?.billId === bill!.id)
     .filter(t => t.metadata?.type === BILL_ACCRUAL_TYPE).flatMap(t => (t.metadata?.stockIn as BillStockLine[] | undefined) || []);

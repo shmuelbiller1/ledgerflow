@@ -162,7 +162,7 @@
   "helpCenterArticles.howto-23-connect-assistant.titleEn": "Conecta Claude, ChatGPT u otro asistente",
   "helpCenterArticles.howto-23-connect-assistant.summaryEn": "Deja que un asistente que ya usas lea tus libros y prepare trabajo, elige lo que puede hacer y detenlo en cualquier momento.",
   "helpCenterArticles.howto-23-connect-assistant.stepsEn.1": "Como propietario, abre Ajustes → Desarrollador, busca «Conecta Claude, ChatGPT u otro asistente» y pulsa «Copiar dirección».",
-  "helpCenterArticles.howto-23-connect-assistant.stepsEn.2": "En el asistente, pega la dirección donde pida un conector personalizado o un servidor MCP. Te devolverá aquí para elegir.",
+  "helpCenterArticles.howto-23-connect-assistant.stepsEn.2": "En el asistente, pega la dirección donde pida un conector personalizado o un servidor MCP. Te devolverá aquí para elegir. Si la app solo tiene una casilla para una clave, pulsa \"Crear una clave de conexión\" en la misma pantalla y pega ambas cosas.",
   "helpCenterArticles.howto-23-connect-assistant.stepsEn.3": "Elige el conjunto de libros, pon un nombre a la conexión, marca lo que puede hacer y hasta cuándo, y pulsa «Permitir».",
   "helpCenterArticles.howto-23-connect-assistant.stepsEn.4": "Lo que prepara espera en «Borradores del asistente» hasta que una persona lo acepte. «Quién hizo qué (registro de auditoría)» muestra todo lo que hizo, con Deshacer.",
   "helpCenterArticles.howto-23-connect-assistant.stepsEn.5": "Para detenerlo, o para dejarlo registrar por su cuenta hasta un importe que indiques, vuelve a Ajustes → Desarrollador.",

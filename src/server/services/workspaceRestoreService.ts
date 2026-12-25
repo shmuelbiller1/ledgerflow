@@ -504,7 +504,7 @@ export async function verifyAndRebuildWorkspaceTransactionLines(
       if (postableNetBaseCents !== 0) {
         throw new RestoreError(
           400,
-          `Restored transaction_lines projection for ${workspaceId} is out of balance (${postableNetBaseCents} cents)`,
+          `The restored entries of ${workspaceId} do not balance: they are off by ${postableNetBaseCents} in the smallest unit of the books' currency`,
         );
       }
       return { rebuilt: true, projectedLines, postableNetBaseCents };
@@ -554,7 +554,7 @@ export async function verifyAndRebuildWorkspaceTransactionLines(
   if (postableNetBaseCents !== 0) {
     throw new RestoreError(
       400,
-      `Restored transaction_lines projection for ${workspaceId} is out of balance (${postableNetBaseCents} cents)`,
+      `The restored entries of ${workspaceId} do not balance: they are off by ${postableNetBaseCents} in the smallest unit of the books' currency`,
     );
   }
   return { rebuilt: false, projectedLines, postableNetBaseCents };

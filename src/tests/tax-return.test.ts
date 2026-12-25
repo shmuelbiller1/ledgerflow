@@ -47,6 +47,19 @@ describe('Sales Tax Liability Summary: tax by rate (J-11)', () => {
     ]);
   });
 
+  test('a credit reduces the taxes of the invoice or bill it is for, and a foreign tax is a cent off nowhere', () => {
+    const parts = [gst(500), { name: 'PST', rate: 7, taxCents: 700 }];
+    const rows = taxByRate({
+      ...input,
+      // 100.00 with 12.00; $0.25 of tax at 0.5 is 13 cents (12.5 up), of which 5/12 is 5 and 7/12 is 8, not 6 and 7 or 5 and 7
+      invoices: [doc('a', 10000, 1200, { taxBreakdown: parts }), doc('b', 208, 25, { taxBreakdown: [gst(10), { name: 'PST', rate: 7, taxCents: 15 }], currency: 'USD', exchangeRate: 0.5 })],
+      creditNotes: [doc('cn', 5000, 600, { status: 'open', invoiceId: 'a' })],
+      bills: [doc('p', 10000, 1200, { status: 'approved', taxBreakdown: parts })], vendorCredits: [doc('vc', 1000, 120, { status: 'open', billId: 'p' })],
+    });
+    // sales: GST 5.00 + 0.05 − 2.50, PST 7.00 + 0.08 − 3.50; purchases: GST 5.00 − 0.50, PST 7.00 − 0.70
+    assert.deepEqual(rows.map(r => [r.name, r.salesTaxCents, r.purchasesTaxCents]), [['GST', 255, 450], ['PST', 358, 630]]);
+  });
+
   test('the rows add up to the return\'s boxes, even when saved parts are a cent off', () => {
     const odd = { ...input, invoices: [...input.invoices, doc('odd', 9000, 1001, { taxBreakdown: [gst(333), { name: 'PST', rate: 7, taxCents: 333 }, { name: 'HST', rate: 1, taxCents: 334 }] })] };
     const rows = taxByRate(odd);

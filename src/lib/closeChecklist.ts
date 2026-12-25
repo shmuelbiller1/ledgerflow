@@ -5,6 +5,7 @@
  * trial balance means the books are wrong). The server refuses a close with drafts in it too.
  */
 import type { Bill, CreditNote, FixedAsset, Invoice, Transaction, VendorCredit } from '../types';
+import { formatMoney } from './moneyFormat';
 import { isOpenInvoice, isPostable, lineAmount } from './txFilters';
 import { addDaysYMD } from './fiscalCalendar';
 import { monthEnd } from './periodLock';
@@ -111,7 +112,7 @@ export function buildCloseChecklist(input: CloseChecklistInput): CloseItem[] {
       detail: countedBankLines === 0 ? (input.bankLines.some(l => inMonth(l.date, month)) ? booksWords.t('closeChecklist.noBankLinesLeftMatch') : booksWords.t('closeChecklist.noBankLinesMonth')) : unmatched ? (unmatched === 1 ? booksWords.t('closeChecklist.1BankLineNotMatched') : booksWords.t('closeChecklist.bankLinesNotMatchedYet', { unmatched })) : (countedBankLines === 1 ? booksWords.t('closeChecklist.all1BankLineMatched') : booksWords.t('closeChecklist.allBankLinesMatched', { countedBankLines })) },
     { id: 'trial-balance', title: title('trial-balance'), count: balance === 0 ? 0 : 1,
       status: balance === 0 ? 'done' : 'blocker',
-      detail: balance === 0 ? booksWords.t('closeChecklist.debitsEqualCreditsThroughEnd') : booksWords.t('closeChecklist.outBalanceCentsThroughEnd', { balance }) },
+      detail: balance === 0 ? booksWords.t('closeChecklist.debitsEqualCreditsThroughEnd') : booksWords.t('closeChecklist.outBalanceCentsThroughEnd', { balance: formatMoney(balance, input.baseCurrency) }) },
     { id: 'anomalies', title: title('anomalies'), count: flagged,
       status: flagged ? 'attention' : 'done',
       detail: flagged ? (flagged === 1 ? booksWords.t('closeChecklist.1FlaggedTransactionReview') : booksWords.t('closeChecklist.flaggedTransactionsReview', { flagged })) : booksWords.t('closeChecklist.noFlaggedTransactions') },

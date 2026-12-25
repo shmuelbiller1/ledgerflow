@@ -32,7 +32,7 @@
   "findMyError.signFlipDebitCreditSwapped": "Cambio de signo (debe y haber intercambiados)",
   "findMyError.slippedDecimal": "Decimal desplazado",
   "findMyError.suspectEntries": "Asientos sospechosos",
-  "findMyError.trialBalanceErrorCents": "Error del balance de sumas y saldos (céntimos)",
+  "findMyError.trialBalanceErrorCents": "Diferencia del balance de sumas y saldos",
   "findMyError.trialBalanceForensicsFindMy": "Encuentra mi error en el balance de sumas y saldos",
   "nicheTools.activeSubscriptions": "Suscripciones activas",
   "nlParser.amountParsed": "Importe interpretado",

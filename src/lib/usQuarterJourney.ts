@@ -68,6 +68,8 @@ export interface UsQuarterStateReturn {
   documentCount: number;
   /** the tax by part, as the invoices saved it ("Texas state sales tax", "Austin") */
   byJurisdiction: Array<{ name: string; taxCents: number }>;
+  /** the tax of documents that say no part */
+  unsplitTaxCents: number;
   /** the planning-calendar due date, moved off a weekend; undefined for a state with no state return */
   dueDate?: string;
   /** what the calendar row says about the frequency and the deadline */
@@ -307,6 +309,7 @@ export function usQuarterJourney(input: UsQuarterInput): UsQuarter {
       taxCollectedCents: r.taxCollectedCents,
       documentCount: r.documentCount,
       byJurisdiction: r.byJurisdiction,
+      unsplitTaxCents: r.unsplitTaxCents,
       ...(dueDate ? { dueDate } : {}),
       ...(calendar?.note ? { dueNote: calendar.note } : {}),
       filed: filed.has(permit.registration) || filed.has(quarterKey)

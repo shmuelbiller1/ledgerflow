@@ -357,7 +357,8 @@
       "ledgerflow_request_work",
       "ledgerflow_report_problem",
       "ledgerflow_list_status",
-      "ledgerflow_get_status"
+      "ledgerflow_get_status",
+      "ledgerflow_save_progress"
     ]
   }
 }

@@ -18,7 +18,7 @@ if (!url || !loopback) {
 }
 const result = spawnSync(
   process.execPath,
-  ['--no-concurrent-sparkplug', '--import', 'tsx', '--test', '--test-force-exit', '--test-timeout=300000', 'src/tests/d1-admin-grant-api-matrix.test.ts'],
+  ['--no-concurrent-sparkplug', '--no-concurrent-recompilation', '--import', 'tsx', '--test', '--test-force-exit', '--test-timeout=300000', 'src/tests/d1-admin-grant-api-matrix.test.ts'],
   {
     stdio: 'inherit',
     env: {

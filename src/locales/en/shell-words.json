@@ -32,7 +32,7 @@
   "findMyError.signFlipDebitCreditSwapped": "Entry on the wrong side",
   "findMyError.slippedDecimal": "Missing zero",
   "findMyError.suspectEntries": "Entries to check",
-  "findMyError.trialBalanceErrorCents": "Difference (cents)",
+  "findMyError.trialBalanceErrorCents": "Difference",
   "findMyError.trialBalanceForensicsFindMy": "Find my error in the trial balance",
   "nicheTools.activeSubscriptions": "Active Subscriptions",
   "nlParser.amountParsed": "Amount Parsed",
