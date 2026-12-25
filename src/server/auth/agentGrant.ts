@@ -98,6 +98,8 @@ export interface AgentGrantRecord {
   oauthFlow: 'authorization_code_pkce' | 'authorization_code' | 'connection_key';
   /** the fingerprint of a connection key; the key itself is shown once and never kept */
   keyHash?: string | null;
+  /** after Revoke: the old key's fingerprint, kept only so a refused use of that exact key can be logged for the owner */
+  revokedKeyHash?: string | null;
   expiresAt: string;
   createdAt: string;
   updatedAt: string;
@@ -454,7 +456,7 @@ export async function revokeAgentGrant(
       ...grant, status: 'revoked', revokedAt: at, revokedBy: actor.uid, updatedAt: at,
       tokenVersion: grant.tokenVersion + 1, codeHash: null, codeChallenge: null, codeChallengeMethod: null,
       codeExpiresAt: null, codeUsedAt: grant.codeUsedAt ?? null, refreshHash: null, refreshExpiresAt: null,
-      ...(grant.keyHash ? { keyHash: null } : {}),
+      ...(grant.keyHash ? { keyHash: null, revokedKeyHash: grant.keyHash } : {}),
       ...(grant.recordAlone ? { recordAlone: { ...grant.recordAlone, enabled: false } } : {}),
       ...(grant.throughApp ? { throughApp: { ...grant.throughApp, enabled: false } } : {}),
       schedules: (grant.schedules ?? []).map(schedule => ({ ...schedule, enabled: false, updatedAt: at })),
@@ -707,13 +709,16 @@ export async function consumeAgentGrantBudget(
     if (status === 'expired') throw new AgentGrantRefused('This grant has expired', 401, 'AGENT_GRANT_EXPIRED');
     const current = !grant.usage || grant.usage.day !== day ? { day, requests: 0, evidence: 0, proposals: 0 } : { ...grant.usage };
     if (current.requests + 1 > grant.budget.requestsPerDay) {
-      throw new AgentGrantRefused('This grant reached its daily request budget', 429, 'GRANT_BUDGET_EXCEEDED', { limit: grant.budget.requestsPerDay, kind: 'requestsPerDay' }, { retryable: true, retryAfter: secondsUntilUtcMidnight(now) });
+      const remaining = Math.max(0, grant.budget.requestsPerDay - current.requests);
+      throw new AgentGrantRefused(`This grant reached its daily request budget: ${remaining} of ${grant.budget.requestsPerDay} requests left today`, 429, 'GRANT_BUDGET_EXCEEDED', { limit: grant.budget.requestsPerDay, kind: 'requestsPerDay', used: current.requests, remaining }, { retryable: true, retryAfter: secondsUntilUtcMidnight(now) });
     }
     if (input.kind === 'evidence' && current.evidence + 1 > grant.budget.evidencePerDay) {
-      throw new AgentGrantRefused('This grant reached its daily evidence budget', 429, 'GRANT_BUDGET_EXCEEDED', { limit: grant.budget.evidencePerDay, kind: 'evidencePerDay' }, { retryable: true, retryAfter: secondsUntilUtcMidnight(now) });
+      const remaining = Math.max(0, grant.budget.evidencePerDay - current.evidence);
+      throw new AgentGrantRefused(`This grant reached its daily evidence budget: ${remaining} of ${grant.budget.evidencePerDay} evidence submissions left today`, 429, 'GRANT_BUDGET_EXCEEDED', { limit: grant.budget.evidencePerDay, kind: 'evidencePerDay', used: current.evidence, remaining }, { retryable: true, retryAfter: secondsUntilUtcMidnight(now) });
     }
     if (input.kind === 'proposal' && current.proposals + 1 > grant.budget.proposalsPerDay) {
-      throw new AgentGrantRefused('This grant reached its daily proposal budget', 429, 'GRANT_BUDGET_EXCEEDED', { limit: grant.budget.proposalsPerDay, kind: 'proposalsPerDay' }, { retryable: true, retryAfter: secondsUntilUtcMidnight(now) });
+      const remaining = Math.max(0, grant.budget.proposalsPerDay - current.proposals);
+      throw new AgentGrantRefused(`This grant reached its daily proposal budget: ${remaining} of ${grant.budget.proposalsPerDay} bill proposals left today`, 429, 'GRANT_BUDGET_EXCEEDED', { limit: grant.budget.proposalsPerDay, kind: 'proposalsPerDay', used: current.proposals, remaining }, { retryable: true, retryAfter: secondsUntilUtcMidnight(now) });
     }
     current.requests += 1;
     if (input.kind === 'evidence') current.evidence += 1;
@@ -735,7 +740,19 @@ export async function recordAgentGrantError(db: Firestore, grantId: string, work
     const ref = db.collection(AGENT_GRANTS_COLLECTION).doc(grantId);
     const grant = (await ref.get()).data() as AgentGrantRecord | undefined;
     if (!grant || grant.workspaceId !== workspaceId) return;
-    await ref.update({ lastError: { code, message: message.slice(0, 200), at: new Date(now).toISOString() } });
+    const at = new Date(now).toISOString();
+    const shown = message.slice(0, 200);
+    await ref.update({ lastError: { code, message: shown, at } });
+    // Every refused call is kept in the owner's audit trail with the key's name and the time.
+    await writeServerAuditLog({
+      workspaceId, uid: grant.personId, ...(grant.personEmail ? { email: grant.personEmail } : {}),
+      action: 'AGENT_REQUEST_REFUSED', entityType: 'agentGrant', entityId: grantId,
+      details: {
+        description: `Refused a request from "${grant.clientName}" (${grant.clientId}): ${code}`,
+        clientId: grant.clientId, clientName: grant.clientName, keyName: grant.clientName, code, message: shown, at,
+      },
+      timestamp: at,
+    }, { db });
   } catch { /* error reporting must never hide the original refusal */ }
 }
 
@@ -771,6 +788,15 @@ async function connectionKeyClaims(db: Firestore, key: string, now = Date.now())
   };
 }
 
+/** A revoked connection key keeps the same answer as an unknown one, but its exact former key is still logged for its owner. */
+async function recordRevokedConnectionKey(db: Firestore, key: string, now = Date.now()): Promise<void> {
+  const [, grantId] = /^lfk_(grant_[A-Za-z0-9_-]{16,64})\.[A-Za-z0-9_-]{43}$/.exec(key) ?? [];
+  if (!grantId) return;
+  const grant = (await db.collection(AGENT_GRANTS_COLLECTION).doc(grantId).get()).data() as AgentGrantRecord | undefined;
+  if (grant?.oauthFlow !== 'connection_key' || !grant.revokedKeyHash || !constantTimeEqualHex(secretDigest(key), grant.revokedKeyHash)) return;
+  await recordAgentGrantError(db, grantId, grant.workspaceId, 'AGENT_TOKEN_INVALID', 'The agent grant token is invalid or has expired', now);
+}
+
 /**
  * Accept only an `lfp_` partner token or an `lfk_` connection key. A sandbox assistant token (`lfa_`), API key (`lf_`) or
  * person sign-in JWT is refused before any lookup; this middleware is mounted on the partner
@@ -784,8 +810,20 @@ export function createAgentAuthenticate(getDb: () => Firestore): express.Request
         throw new AgentGrantRefused('This address takes an agent grant token (lfp_)', 401, 'AGENT_CREDENTIAL_REQUIRED');
       }
       const claims = token!.startsWith(PARTNER_KEY_PREFIX) ? await connectionKeyClaims(getDb(), token!) : verifyAgentAccessToken(token!);
-      if (!claims) throw new AgentGrantRefused('The agent grant token is invalid or has expired', 401, 'AGENT_TOKEN_INVALID');
-      const context = await resolveAgentGrantContext(getDb(), claims);
+      if (!claims) {
+        if (token!.startsWith(PARTNER_KEY_PREFIX)) await recordRevokedConnectionKey(getDb(), token!);
+        throw new AgentGrantRefused('The agent grant token is invalid or has expired', 401, 'AGENT_TOKEN_INVALID');
+      }
+      let context: AgentGrantContext;
+      try {
+        context = await resolveAgentGrantContext(getDb(), claims);
+      } catch (error) {
+        // Revoked, expired or disabled credentials are refused here, before a route sees them: keep the owner's log.
+        const code = error instanceof AgentGrantRefused ? error.code : 'INTERNAL_ERROR';
+        const message = error instanceof Error ? error.message : String(error);
+        await recordAgentGrantError(getDb(), claims.grantId, claims.workspaceId, code, message);
+        throw error;
+      }
       (req as AgentRequest).agentGrant = context;
       (req as AgentRequest).user = agentRequestUser(context);
       next();

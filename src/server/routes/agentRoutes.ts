@@ -118,9 +118,7 @@ export async function agentErrorHandler(error: unknown, req: express.Request, re
   if (res.headersSent) { next(error); return; }
   const normalized = normalizeAgentError(error);
   const grant = (req as AgentRequest).agentGrant;
-  if (grant && !['AGENT_GRANT_REVOKED', 'AGENT_GRANT_EXPIRED', 'AGENT_GRANT_NOT_FOUND'].includes(normalized.code)) {
-    await recordAgentGrantError(getDb(), grant.grant.id, grant.workspaceId, normalized.code, normalized.message);
-  }
+  if (grant) await recordAgentGrantError(getDb(), grant.grant.id, grant.workspaceId, normalized.code, normalized.message);
   if (normalized.status >= 500) console.error('[agent] request failed', correlationFor(req), error instanceof Error ? error.message : error);
   sendAgentError(req, res, normalized);
 }

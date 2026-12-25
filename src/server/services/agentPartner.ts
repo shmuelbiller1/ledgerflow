@@ -18,7 +18,7 @@ import type express from 'express';
 import { agentGrantKey } from '../auth/agentSecrets';
 import {
   AGENT_EVIDENCE_COLLECTION, AGENT_GRANTS_COLLECTION, AgentGrantRefused, agentGrantContext, agentRequestUser,
-  assertAgentGrantUsable, consumeAgentGrantBudget, recordAgentGrantError, requireAgentOperation,
+  assertAgentGrantUsable, consumeAgentGrantBudget, requireAgentOperation,
   type AgentGrantContext, type AgentGrantRecord,
 } from '../auth/agentGrant';
 import { parseIdempotencyKey, requirePartnerWriter, type AgentEvidenceRecord } from './agentPartnerEvidence';
@@ -133,23 +133,15 @@ export async function runPartnerOperation<T>(
   context: AgentGrantContext,
   operation: Parameters<typeof requireAgentOperation>[1],
   fn: () => Promise<T>,
-  options: { budgetKind?: 'request' | 'evidence' | 'proposal'; now?: number; recordErrors?: boolean } = {},
+  options: { budgetKind?: 'request' | 'evidence' | 'proposal'; now?: number } = {},
 ): Promise<T> {
   const now = options.now ?? Date.now();
   // Re-check live grant state before any work: a request that started before revocation must stop.
   await assertAgentGrantUsable(db, { grantId: context.grant.id, workspaceId: context.workspaceId, personId: context.personId, tokenVersion: context.grant.tokenVersion, now });
   requireAgentOperation(context, operation);
   await consumeAgentGrantBudget(db, { grantId: context.grant.id, workspaceId: context.workspaceId, kind: options.budgetKind ?? 'request', now });
-  try {
-    return await fn();
-  } catch (error) {
-    if (options.recordErrors !== false) {
-      const code = error instanceof AgentGrantRefused ? error.code : 'INTERNAL_ERROR';
-      const message = error instanceof Error ? error.message : String(error);
-      await recordAgentGrantError(db, context.grant.id, context.workspaceId, code, message, now);
-    }
-    throw error;
-  }
+  // Refusals are recorded once at the request boundary (HTTP error handler or MCP tool handler).
+  return fn();
 }
 
 // ── One report: profit-and-loss through C's tool surface ────────────────────────────────────
