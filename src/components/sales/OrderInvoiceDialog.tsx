@@ -127,7 +127,7 @@ export default function OrderInvoiceDialog({ estimate, progress, currency, onCre
           ) : (
           <fieldset className="space-y-2">
             <legend className="text-xs font-semibold text-[var(--muted)] mb-1">{t('orderInvoiceDialog.howMuchInvoiceNow')}</legend>
-            <MilestoneSchedule estimateId={estimate.id} milestones={milestones} canWrite={canWrite && !locked} onSaved={setMilestones}
+            <MilestoneSchedule estimate={estimate} milestones={milestones} canWrite={canWrite && !locked} onSaved={setMilestones}
               onPick={m => { setMilestone(m); setDirty(true); setMode('percent'); setPercent(String(m.percent)); }} />
             {choice('rest', t('orderInvoiceDialog.allLeft', { amount: money(progress.leftCents) }))}
             <div className="flex items-center gap-2">

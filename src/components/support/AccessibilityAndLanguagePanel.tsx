@@ -10,7 +10,7 @@ import type { CompactScreenTextReport } from '../../lib/i18n/screenTextCoverage'
 import ScreenTextCoverageSection from './ScreenTextCoverageSection';
 import { supportWords } from '../../locales/areas/support';
 import { useArea } from '../../locales/useArea';
-import { MENU_LANGUAGES, localized } from '../../locales/config';
+import { MENU_LANGUAGES, languageEndonym, localized } from '../../locales/config';
 import { directionOf } from '../../lib/i18n/uiLanguage';
 
 interface AccessibilityAndLanguagePanelProps {
@@ -71,7 +71,7 @@ export default function AccessibilityAndLanguagePanel({ onOpenSupport, bundles: 
                 aria-pressed={language === code}
                 className="option-state min-h-11 px-3 text-xs font-medium border border-transparent bg-[var(--surface)] text-[var(--text)] hover:bg-[var(--elevated)]"
               >
-                {localized({ en: helpHeaderRows['helpLanguagePicker.english'].en, he: helpHeaderRows['helpLanguagePicker.english'].he }, code)}
+                {localized({ en: helpHeaderRows['helpLanguagePicker.english'].en, he: helpHeaderRows['helpLanguagePicker.english'].he, es: languageEndonym('es') }, code)}
               </button>
             ))}
           </div>

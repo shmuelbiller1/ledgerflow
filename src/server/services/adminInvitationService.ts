@@ -18,6 +18,7 @@ import {
   SUPPORT_ROLE_MATRIX, isSupportRole, capabilitiesFor, type SupportRole,
 } from '../../lib/supportRoles';
 import { BRAND } from '../../config/brand';
+import { emailButton, emailFrame, emailParagraph } from '../../lib/emailFrame';
 
 export type InvitationRole = 'platform_admin' | SupportRole;
 const INVITATION_ROLES: readonly InvitationRole[] = ['platform_admin', ...Object.keys(SUPPORT_ROLE_MATRIX) as SupportRole[]];
@@ -156,10 +157,12 @@ export async function createAdminInvitation(
   };
   const link = `${appBaseUrl()}/#staff-invite?token=${encodeURIComponent(token)}`;
   const roleLabel = role === 'platform_admin' ? 'Platform administrator' : SUPPORT_ROLE_MATRIX[role].label;
-  const html = `<p>You were invited to join the ${BRAND.name} platform team as <strong>${escapeHtml(roleLabel)}</strong>.</p>`
-    + `<p>Sign up or sign in with <strong>${escapeHtml(email)}</strong>, verify your email, then open this link to accept:</p>`
-    + `<p><a href="${escapeHtml(link)}">Accept the invitation</a></p>`
-    + `<p>The invitation ends on ${escapeHtml(expiresAt)}. If you did not expect it, ignore this message.</p>`;
+  const html = emailFrame({
+    bodyHtml: emailParagraph(`You were invited to join the ${escapeHtml(BRAND.name)} platform team as <strong>${escapeHtml(roleLabel)}</strong>.`)
+      + emailParagraph(`Sign up or sign in with <strong>${escapeHtml(email)}</strong>, verify your email, then open this link to accept:`)
+      + emailButton(link, 'Accept the invitation')
+      + emailParagraph(`The invitation ends on ${escapeHtml(expiresAt)}. If you did not expect it, ignore this message.`),
+  });
   const text = `You were invited to join the ${BRAND.name} platform team as ${roleLabel}.\n\n`
     + `Sign up or sign in with ${email}, verify your email, then open this link to accept:\n${link}\n\n`
     + `The invitation ends on ${expiresAt}.`;

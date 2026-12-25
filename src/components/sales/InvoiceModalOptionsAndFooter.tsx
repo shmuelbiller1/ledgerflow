@@ -13,6 +13,8 @@ import { amountStep, minorToMajor } from '../../lib/utils';
 import { TAX_TREATMENTS, type TaxCode } from '../../lib/taxCodes';
 import { downloadDocumentPdf } from '../../services/documentDownloads';
 import type { ChartAccount, Invoice } from '../../types';
+import { useLedgerCollections } from '../../hooks/useLedgerCollections';
+import { useLedgerStore } from '../../stores/useLedgerStore';
 import { salesWords } from '../../locales/areas/sales';
 import { useArea } from '../../locales/useArea';
 
@@ -77,18 +79,24 @@ export function InvoiceMoreOptionsSection({
   fieldError,
 }: InvoiceMoreOptionsSectionProps) {
   const words = useArea(salesWords);
+  useLedgerCollections('invoices');
+  const others = useLedgerStore(state => state.invoices);
+  const written = String(invoice.number || '').trim().toLowerCase();
+  // a note and not a refusal: some businesses do write one number twice
+  const numberTaken = Boolean(written) && others.some(other => other.id !== initialId && String(other.number || '').trim().toLowerCase() === written);
   return (
     <DocumentMoreOptions kind="invoice" documentKey={initialId || 'new'} hasValues={hasInvoiceOptions(invoice, workspaceCurrency, { memo, terms, emailSubject, attachments: attachments.length }) || Boolean(fieldErrors['inv-number'])}>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div className="space-y-2">
           <label htmlFor="inv-number" className="micro-label">{words('invoiceModalOptionsAndFooter.invoiceNumber')}</label>
-          <input id="inv-number" aria-invalid={Boolean(fieldErrors['inv-number'])} aria-describedby={fieldErrors['inv-number'] ? 'inv-number-error' : undefined}
+          <input id="inv-number" aria-invalid={Boolean(fieldErrors['inv-number'])} aria-describedby={fieldErrors['inv-number'] ? 'inv-number-error' : numberTaken ? 'inv-number-taken' : undefined}
             type="text"
             required
             value={invoice.number}
             onChange={(e) => setInvoice({ ...invoice, number: e.target.value })}
             className="input-field w-full px-5 py-3 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:ring-2 focus:ring-[var(--line)] outline-none font-mono font-bold"
           />{fieldError('inv-number')}
+          {numberTaken && <p id="inv-number-taken" role="status" className="text-xs text-[var(--muted)]">{words('invoiceModalOptionsAndFooter.numberTaken')}</p>}
         </div>
         <div className="space-y-2">
           <label htmlFor="inv-status" className="micro-label">{words('invoiceModalOptionsAndFooter.status')}</label>

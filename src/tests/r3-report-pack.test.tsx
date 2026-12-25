@@ -34,7 +34,8 @@ describe('R-3: the report pack', () => {
     const pl = profitAndLossTable({ income: { total: 100, accounts: {} }, cogs: { total: 0, accounts: {} }, expense: { total: 0, accounts: {} }, grossProfit: 100, netIncome: 100 }, period, 'he');
     const aging = agingTable([{ partyName: 'Acme', buckets: { d1_30: 5 }, total: 5 }], agingLabels('he'), period, 'he');
     const html = reportEmailHtml([pl, aging], { workspaceName: 'Acme', currency: 'ILS', format: c => String(c), language: 'he' });
-    assert.match(html, /^<div dir="rtl" lang="he"><h2[^>]*>רווח והפסד, 2026-09</);
+    assert.match(html, /^<div dir="rtl" lang="he">/);
+    assert.match(html, /<h2[^>]*>רווח והפסד, 2026-09/);
     const words = html.replace(/<[^>]+>/g, ' ').replace(/Acme|ILS|LedgerFlow|CSV/g, '');
     assert.doesNotMatch(words, /[A-Za-z]{2,}/, 'no English word is left in it');
     assert.match(html, /1–30 ימים/);

@@ -1620,6 +1620,7 @@
   "documentEmailService.wholeAccountOwesLessThanEntity": "החשבון כולו חייב {currency}, פחות מ-{currency2} שבדף של הישות הזו",
   "documentEmailService.emailAddress": "אין כתובת אימייל",
   "documentEmailService.bouncedReportedSpam": "הכתובת {to} החזירה אימייל או דיווחה עליו כדואר זבל",
+  "documentChangedMeanwhile.somebodyChangedAfterOpened": "מישהו אחר שינה את זה אחרי שנפתח אצלך, ולכן דבר לא נשמר. יש לסגור, לפתוח שוב כדי לראות את השינוי, ואז לעשות את השינוי שלך",
   "documentPostService.paymentStatusChangesWhenPaymentCredit": "מצב התשלום משתנה רק כשנרשמים תשלום, זיכוי, מחיקת חוב או ביטול שלהם",
   "documentPostService.newExpenseClaimDraftSubmittedSigned": "תביעת הוצאות חדשה חייבת להיות טיוטה או להיות מוגשת על ידי האדם המחובר; רק החלטה מוסמכת יכולה לאשר או לדחות אותה",
   "documentPostService.expenseClaimDecisionsMadeThroughApproval": "החלטות על תביעות הוצאות נעשות רק בתהליך האישור",
@@ -2011,6 +2012,7 @@
   "reconciliationSessionWriteService.ownersAccountantsBookkeepersCompleteReconciliations": "רק בעלים, רואי חשבון ומנהלי חשבונות משלימים התאמות",
   "reconciliationSessionWriteService.accountFoundWorkspace": "החשבון {accountId} לא נמצא בסביבת העבודה",
   "reconciliationSessionWriteService.accountBankCashAccountCashAccounts": "החשבון {accountId} אינו חשבון בנק או קופה; מתאימים רק חשבונות כאלה",
+  "reconciliationSessionWriteService.transactionFinishedStatementAlready": "התנועה {twice} כבר נמצאת בדף בנק שהותאם בחשבון הזה",
   "reconciliationSessionWriteService.transactionFound": "התנועה {uniqueTxIds} לא נמצאה",
   "reconciliationSessionWriteService.transactionDoesBelongWorkspace": "התנועה {uniqueTxIds} אינה שייכת לסביבת העבודה הזו",
   "reconciliationSessionWriteService.reconcileTransaction": "אי אפשר להתאים את התנועה {uniqueTxIds} במצב {status}",
@@ -3014,5 +3016,6 @@
   "agentSupportReports.dayLimit": "החיבור הזה שלח היום {partnerReportsPerDay} דיווחים. ספר לאדם מה נשאר, ושלח מחר",
   "agentSupportReports.audit": "האפליקציה המחוברת {app} דיווחה משהו לתמיכה",
   "agentSupportReports.sent": "הדיווח הגיע לתמיכה. האדם רואה את הדיווח ואת התשובה תחת תמיכה",
-  "agentSupportReports.already": "הדיווח הזה כבר נמצא בתמיכה"
+  "agentSupportReports.already": "הדיווח הזה כבר נמצא בתמיכה",
+  "agentOverview.nothingWithKey": "שום דבר לא הגיע עם המפתח הזה. שלח את העבודה שוב עם אותו מפתח"
 }

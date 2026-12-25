@@ -5,7 +5,7 @@ import { useUiLanguage } from '../../lib/i18n/useUiLanguage';
 import { setupEmails } from '../../locales/areas/setup-emails';
 import { runNamedCommand } from '../../lib/commandByName';
 import { setupEmailChoice, type SetupEmailChoice } from '../../lib/onboardingEmails';
-import { isMenuLanguage, localized, MENU_LANGUAGES, type Language } from '../../locales/config';
+import { isMenuLanguage, languageEndonym, localized, MENU_LANGUAGES, type Language } from '../../locales/config';
 
 /** #1223: the owner's own choice to get the setup emails for these books. Kept on their profile; off until they ask. */
 export default function SetupEmailsSwitch() {
@@ -58,7 +58,7 @@ export default function SetupEmailsSwitch() {
         <div className="flex flex-wrap items-center gap-2">
           <label htmlFor={id} className="text-sm text-[var(--text)]">{t('language')}</label>
           <select id={id} className="input-field min-h-11 w-auto" value={now.language} disabled={busy} onChange={e => { if (isMenuLanguage(e.target.value)) void save({ on: true, language: e.target.value }); }}>
-            {MENU_LANGUAGES.map(code => <option key={code} value={code}>{localized({ en: t('english'), he: t('hebrew') }, code)}</option>)}
+            {MENU_LANGUAGES.map(code => <option key={code} value={code}>{localized({ en: t('english'), he: t('hebrew'), es: languageEndonym('es') }, code)}</option>)}
           </select>
         </div>
       )}

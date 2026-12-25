@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { toast } from 'sonner';
+import type { Estimate } from '../../types';
 import { formatDate } from '../../lib/utils';
 import { milestonesProblem, nextMilestone, type Milestone } from '../../lib/milestones';
 import { saveEstimate } from '../../lib/recordWrites';
@@ -15,8 +16,8 @@ const newId = () => globalThis.crypto.randomUUID().slice(0, 8);
  * The order's milestone schedule (V-09) in its Invoice dialog: the milestones with what is done,
  * "Invoice the next milestone" (fills its percentage), and changing the schedule (writers).
  */
-export function MilestoneSchedule({ estimateId, milestones, canWrite, onPick, onSaved }: {
-  estimateId: string;
+export function MilestoneSchedule({ estimate, milestones, canWrite, onPick, onSaved }: {
+  estimate: Pick<Estimate, 'id' | 'updatedAt'>;
   milestones: Milestone[];
   canWrite: boolean;
   onPick: (m: Milestone) => void;
@@ -35,7 +36,7 @@ export function MilestoneSchedule({ estimateId, milestones, canWrite, onPick, on
     setBusy(true);
     try {
       const list = draft.map(m => ({ id: m.id, label: m.label.trim(), percent: m.percent, ...(m.due ? { due: m.due } : {}), ...(m.invoicedAt ? { invoicedAt: m.invoicedAt } : {}) }));
-      await saveEstimate(workspaceId, { id: estimateId, milestones: list });
+      await saveEstimate(workspaceId, { id: estimate.id, milestones: list }, { updatedAt: estimate.updatedAt, milestones });
       onSaved(list);
       setEditing(null);
     } catch (err) { toast.error(err instanceof Error ? err.message : String(err)); } finally { setBusy(false); }

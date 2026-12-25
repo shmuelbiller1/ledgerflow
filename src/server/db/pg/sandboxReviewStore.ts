@@ -19,6 +19,8 @@ export interface StepPreview extends CommandPreview {
   originalInput?: unknown;
   /** The choices (account, tax code) the step had before a person's edit, to notice a correction; never set by an assistant's own edit. */
   beforePerson?: Decision[];
+  /** Kept once the step is accepted: a person changed it before. */
+  changedByPerson?: true;
   /** The connected app that sent this step, as named when the person allowed it; set by the server only. */
   submittedApp?: string;
   submittedAppId?: string;

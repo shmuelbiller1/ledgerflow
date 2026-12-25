@@ -12,20 +12,25 @@ import React from 'react';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import PurchaseOrdersView from '../components/purchases/PurchaseOrdersView';
 import { markComponentCollectionsLoaded, setComponentWorkspace } from './helpers/componentFixtures';
+import { captureToasts } from './helpers/failureHarness';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import { getSupabase } from '../lib/db/client';
 import type { PurchaseOrder, Vendor } from '../types';
+import { toast } from 'sonner';
 
-const base = { uid: 'test-user', workspaceId: 'component-workspace', vendorName: 'Paper Co', vendorId: 'paper', status: 'approved' as const, currency: 'USD', createdAt: '2026-09-01T00:00:00Z' };
+const base = { uid: 'test-user', workspaceId: 'component-workspace', vendorName: 'Paper Co', vendorId: 'paper', status: 'approved' as const, currency: 'USD', createdAt: '2026-09-01T00:00:00Z', updatedAt: '2026-09-06T00:00:00Z' };
 const open: PurchaseOrder = { ...base, id: 'po1', poNumber: 'PO-2026-001', issueDate: '2026-09-01', expectedDeliveryDate: '2026-09-20', totalAmountCents: 10000,
   items: [{ id: 'l1', description: 'Paper', quantity: 4, unitPriceCents: 2500, totalCents: 10000, receivedQuantity: 0 }] };
 const partly: PurchaseOrder = { ...base, id: 'po2', poNumber: 'PO-2026-002', issueDate: '2026-09-05', status: 'partially_received', totalAmountCents: 5000,
   items: [{ id: 'l2', description: 'Toner', quantity: 2, unitPriceCents: 2500, totalCents: 5000, receivedQuantity: 1 }], receipts: [{ id: 'r', receiptNumber: 'GR-1' } as never] };
+const CHANGED = 'Somebody changed this after you opened it, so nothing was saved. Close it, open it again to see their change, and then make yours.';
 const vendors = [{ id: 'paper', name: 'Paper Co' }, { id: 'ink', name: 'Ink Ltd' }] as Vendor[];
 
+let refuse = false;
 let writes: { fn: string; body: Record<string, unknown> }[] = [];
 beforeEach(() => {
   writes = [];
+  refuse = false;
   setComponentWorkspace('owner');
   markComponentCollectionsLoaded('bills', 'vendors');
   useLedgerStore.setState({ bills: [], vendors, accounts: [] });
@@ -36,6 +41,7 @@ beforeEach(() => {
       const body = JSON.parse(String(init?.body || '{}'));
       const name = url.split('/commands/')[1];
       writes.push({ fn: name, body: body.input });
+      if (refuse) return new Response(JSON.stringify({ status: 'error', code: 'CONFLICT', message: CHANGED }), { status: 409, headers: { 'Content-Type': 'application/json' } });
       const answer = name === 'record.save'
         ? { ok: true, data: { collection: body.input.collection, id: body.input.id, created: Boolean(body.input.create), updatedAt: new Date().toISOString() } }
         : { ok: true, data: { collection: body.input.collection, id: body.input.id, deleted: true } };
@@ -90,6 +96,29 @@ test('an open order: vendor, delivery and lines change in place, and the total f
   assert.equal(screen.queryByLabelText('New line on PO-2026-002'), null);
 });
 
+test('goods received while a colleague changed the order: the person reads why, and what was typed stays', async () => {
+  const toasts = captureToasts();
+  render(<PurchaseOrdersView />);
+  await waitFor(() => assert.equal(screen.getAllByRole('button', { name: 'Receive goods' }).length, 2));
+  fireEvent.click(screen.getAllByRole('button', { name: 'Receive goods' })[1]);
+  const quantity = screen.getByLabelText(/^(Paper|Toner) .* so far/) as HTMLInputElement;
+  fireEvent.change(quantity, { target: { value: '0.5' } });
+  refuse = true;
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Save' })); });
+  await waitFor(() => assert.equal(writes.length, 1));
+  const sent = writes[0].body as { id: string; opened: Record<string, unknown> };
+  const shown = [open, partly].find(po => po.id === sent.id)!;
+  assert.deepEqual(sent.opened, { items: shown.items, receipts: shown.receipts ?? null, status: shown.status, updatedAt: shown.updatedAt });
+  await waitFor(() => assert.ok(toasts.calls.some(call => call.text.includes(CHANGED.slice(0, -1))), JSON.stringify(toasts.calls)));
+  assert.equal(quantity.value, '0.5');
+  // the line only dropped: the same button saves it
+  refuse = false;
+  const save = screen.getByRole('button', { name: 'Save' }) as HTMLButtonElement;
+  assert.equal(save.disabled, false);
+  await act(async () => { fireEvent.click(save); });
+  await waitFor(() => assert.equal(screen.queryByLabelText(/^(Paper|Toner) .* so far/) === null, true, 'saved, so the window closes'));
+});
+
 test('delete only when nothing was received or billed; a viewer edits nothing', async () => {
   const confirm = window.confirm;
   window.confirm = () => true;
@@ -136,4 +165,28 @@ test('a line can be a stock item: its name and cost fill in, and the order keeps
   assert.equal((screen.getByLabelText('Item 1 unit price') as HTMLInputElement).value, inputMoney(45000));
   await act(async () => { fireEvent.click(screen.getByRole('button', { name: /Save purchase order/ })); });
   await waitFor(() => assert.ok(writes.some(w => JSON.stringify(w.body).includes('"itemId":"desk"')), JSON.stringify(writes)));
+});
+
+test('cancelling an order is reversible: no confirm, and Undo restores the old status (P2-28)', async () => {
+  let asked = 0;
+  const confirm = window.confirm;
+  window.confirm = () => { asked++; return false; };
+  const shown: Array<{ text: string; action?: { onClick: () => void } }> = [];
+  const realSuccess = toast.success;
+  (toast as { success: unknown }).success = (text: string, opts?: { action?: { onClick: () => void } }) => { shown.push({ text, action: opts?.action }); return 1; };
+  try {
+    render(<PurchaseOrdersView />);
+    await waitFor(() => assert.ok(screen.getByRole('button', { name: 'Cancel PO-2026-001' })));
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Cancel PO-2026-001' })); });
+    await waitFor(() => assert.equal(writes.length, 1));
+    assert.equal(asked, 0, 'cancelling is not a confirm question');
+    assert.deepEqual([writes[0].fn, writes[0].body.id, (writes[0].body.data as Record<string, unknown>).status], ['record.save', 'po1', 'cancelled']);
+    assert.match(shown[0].text, /cancelled/);
+    await act(async () => { shown[0].action!.onClick(); });
+    await waitFor(() => assert.equal(writes.length, 2));
+    assert.equal((writes[1].body.data as Record<string, unknown>).status, 'approved', 'Undo puts back the exact status it had');
+  } finally {
+    window.confirm = confirm;
+    (toast as { success: unknown }).success = realSuccess;
+  }
 });

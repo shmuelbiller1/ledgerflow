@@ -8,6 +8,7 @@
  * and by the settings screen to preview.
  */
 import { emailsRows, emailsWords } from '../locales/both/emails';
+import { emailButton, emailFrame } from './emailFrame';
 
 export const EMAIL_TEMPLATE_KEYS = ['invoice', 'reminder', 'receipt', 'statement', 'remittance'] as const;
 export type EmailTemplateKey = typeof EMAIL_TEMPLATE_KEYS[number];
@@ -142,12 +143,8 @@ export function renderEmail(template: EmailTemplate, values: TemplateValues, opt
       ? `<p>${safe.replace(escapeHtml(link), `<a href="${escapeHtml(encodeURI(link))}" style="color:#2563eb;text-decoration:underline">${escapeHtml(link)}</a>`)}</p>`
       : `<p>${safe}</p>`;
   });
-  const buttonLabel = emailsWords.t('emailTemplates.viewInvoice', undefined, language);
-  const button = link
-    ? `<p style="margin:28px 0"><a href="${escapeHtml(encodeURI(link))}" style="background:#2563eb;color:#ffffff;padding:12px 22px;border-radius:6px;text-decoration:none;font-weight:600;display:inline-block">${buttonLabel}</a></p>`
-    : '';
-  const dirAttr = rtl ? ' dir="rtl"' : '';
-  const alignStyle = rtl ? ';text-align:right' : '';
-  const html = `<div${dirAttr} style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;line-height:1.6;color:#1e293b;max-width:600px;margin:0 auto;padding:24px${alignStyle}">${paragraphs.join('')}${button}</div>`;
+  const buttonLabel = escapeHtml(emailsWords.t('emailTemplates.viewInvoice', undefined, language));
+  const button = link ? emailButton(link, buttonLabel, rtl) : '';
+  const html = emailFrame({ language, bodyHtml: `${paragraphs.join('')}${button}` });
   return { subject, text, html, dir: rtl ? 'rtl' : 'ltr' };
 }

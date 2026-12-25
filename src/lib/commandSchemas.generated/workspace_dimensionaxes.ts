@@ -50,7 +50,8 @@ export const COMMAND_INPUT_SCHEMA = {
         ],
         "additionalProperties": false
       }
-    }
+    },
+    "opened": COMMAND_SCHEMA_PARTS.part197
   },
   "required": [
     "dimensions"

@@ -38,7 +38,7 @@ export default function TimeRatesPanel({ workspaceId, rates, onSaved, people }: 
   const nameOf = (k: Kind, key: string) => names[k].find(n => n.id === key)?.name || key;
   const save = async (next: TimeRates) => {
     try {
-      const data = await runCommand<{ rates?: TimeRates }>({ path: `/api/v1/workspaces/${encodeURIComponent(workspaceId)}/time/rates`, method: 'PUT', body: { rates: next } });
+      const data = await runCommand<{ rates?: TimeRates }>({ path: `/api/v1/workspaces/${encodeURIComponent(workspaceId)}/time/rates`, method: 'PUT', body: { rates: next, opened: rates } });
       onSaved(data.rates ?? next);
       setId(''); setAmount('');
     } catch (err) { toast.error(commandErrorMessage(err, uiLanguageNow())); }

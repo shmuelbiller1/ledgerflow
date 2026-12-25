@@ -1,7 +1,7 @@
+import { roundConverted } from '../../lib/currencyMinorUnits';
 import { isSuppliersAccount, resolveAccountRole, tradeFirst } from '../../lib/accountUtils';
 import { postedControl } from '../../lib/postedControl';
 import { BookCurrencyMissingError, bookCurrencyFrom } from '../../lib/bookCurrency';
-import { roundCents } from '../../lib/cents';
 import { Bill } from '../../types';
 import { cashPostedWithDocumentCents } from '../../lib/documentMath';
 import { claimableTaxCents, purchaseTaxClaimable } from '../../lib/tax/purchaseTax';
@@ -119,7 +119,7 @@ export async function postBillLedger(
   const rawAmount = billData.amountCents || 0;
   // BM-04: minor units of the document's currency → minor units of the books' (¥ has none, KWD three)
   const rate = documentMinorRate(billData, workspaceId, context);
-  const amount = roundCents(rawAmount * rate);
+  const amount = roundConverted(rawAmount * rate);
   if (amount <= 0) { if (entityMutation) { await postTxsServerApi([], workspaceId, entityMutation, context); } return; }
 
   const billNum = billData.number || billId;
@@ -127,8 +127,8 @@ export async function postBillLedger(
 
   // 2. Transaction 1: Accrual Posting
   // tax that cannot be claimed back (United States sales tax) stays in the cost of the lines
-  const taxAmount = roundCents(claimableTaxCents(currentWs, billData) * rate);
-  const selfAssessed = roundCents((billData.selfAssessedTaxCents || 0) * rate);
+  const taxAmount = roundConverted(claimableTaxCents(currentWs, billData) * rate);
+  const selfAssessed = roundConverted((billData.selfAssessedTaxCents || 0) * rate);
 
   // only a bill with tax needs a tax account (a workspace without one could record no bill at all; L-183)
   const taxAccount = taxAmount > 0 || selfAssessed > 0 ? resolveAccount(
@@ -430,7 +430,7 @@ export async function postBillLedger(
   // 3. Transaction 2: Payment Posting (DR A/P, CR Cash)
   if (status === 'paid' || status === 'partially_paid') {
     // Only what was marked paid on the document itself; payment records and credits post their own entries
-    const paidAmtCents = roundCents(cashPostedWithDocumentCents({ ...billData, status }) * rate);
+    const paidAmtCents = roundConverted(cashPostedWithDocumentCents({ ...billData, status }) * rate);
     if (paidAmtCents > 0) {
       const paymentDate = billData.paymentDate || billData.paidAt || today;
       const paymentTx = {

@@ -35,7 +35,7 @@ describe('On screen', () => {
   test('set the milestones, invoice the next one, and it is marked invoiced', async () => {
     setComponentWorkspace('owner');
     const estimate = { id: 'est1', number: 'EST-1', customerId: 'c1', customerName: 'Acme', status: 'accepted', orderedAt: '2026-10-01', amountCents: 100000, date: '2026-10-01', lines: [{ description: 'Kitchen', quantity: 1, unitPriceCents: 100000, amountCents: 100000 }] } as unknown as Estimate;
-    const writes: Array<{ input?: { id?: string; milestones?: Milestone[] } }> = [];
+    const writes: Array<{ input?: { id?: string; milestones?: Milestone[]; invoicedMilestoneId?: string } }> = [];
     globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
       // the schedule is part of the quote's terms, so it goes through estimate.save
       if (String(input).includes('/commands/estimate.save') && typeof init?.body === 'string') writes.push(JSON.parse(init.body));
@@ -91,7 +91,7 @@ describe('On screen', () => {
     const estimate = { id: 'est1', number: 'EST-1', customerId: 'c1', customerName: 'Acme', status: 'accepted', orderedAt: '2026-10-01', amountCents: 100000, date: '2026-10-01',
       lines: [{ description: 'Kitchen', quantity: 1, unitPriceCents: 100000, amountCents: 100000 }],
       milestones: [{ id: 'm1', label: 'Signing', percent: 30 }] } as unknown as Estimate;
-    const writes: Array<{ input?: { id?: string; milestones?: Milestone[] } }> = [];
+    const writes: Array<{ input?: { id?: string; milestones?: Milestone[]; invoicedMilestoneId?: string } }> = [];
     globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
       if (String(input).includes('/commands/estimate.save') && typeof init?.body === 'string') writes.push(JSON.parse(init.body));
       return new Response('[]', { status: 200, headers: { 'Content-Type': 'application/json' } });

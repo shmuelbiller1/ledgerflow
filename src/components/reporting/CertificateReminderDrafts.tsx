@@ -1,5 +1,5 @@
 import { directionOf } from '../../lib/i18n/uiLanguage';
-import { isMenuLanguage, localized, MENU_LANGUAGES } from '../../locales/config';
+import { isMenuLanguage, languageEndonym, localized, MENU_LANGUAGES } from '../../locales/config';
 import { useMemo, useState } from 'react';
 import { Mail, Copy } from 'lucide-react';
 import { certificateReminderRows, type CertificateReminderRow, type ReminderLanguage } from '../../lib/tax/certificateReminder';
@@ -55,7 +55,7 @@ export default function CertificateReminderDrafts({ rows, today, entityName, ema
         <h2 id="certificate-reminders-title" className="text-sm font-bold">{reportText('r.reminder-drafts', 'Reminder drafts')}</h2>
         <label className="text-xs">{reportText('r.letter-language', 'Letter language')}{' '}
           <select className="input-field min-h-11 border rounded px-2 bg-[var(--panel)]" value={language} onChange={event => { if (isMenuLanguage(event.target.value)) changeLanguage(event.target.value); }}>
-            {MENU_LANGUAGES.map(code => <option key={code} value={code}>{localized({ en: reportText('r.english', 'English'), he: reportText('r.x-12', 'עברית') }, code)}</option>)}
+            {MENU_LANGUAGES.map(code => <option key={code} value={code}>{localized({ en: reportText('r.english', 'English'), he: reportText('r.x-12', 'עברית'), es: languageEndonym('es') }, code)}</option>)}
           </select>
         </label>
       </div>

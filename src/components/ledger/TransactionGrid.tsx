@@ -25,6 +25,7 @@ import { useLedgerComputation } from '../../hooks/useLedgerComputation';
 import { useTransactionActions } from '../../hooks/useTransactionActions';
 import { useCommandDispatcher } from '../../hooks/useSystemContext';
 import { useEntityOperations } from '../../hooks/useEntityOperations';
+import { useCurrentRole } from '../../hooks/useCurrentRole';
 import { MatchingEngine } from '../../lib/MatchingEngine';
 
 import { useSavedViewsStore } from '../../stores/useSavedViewsStore';
@@ -66,9 +67,15 @@ function useTransactionGridModel() {
   const { handleAction: onAction } = useCommandDispatcher();
   const txActions = useTransactionActions();
   const { updateEntity, deleteEntity } = useEntityOperations();
-  const onUpdate = useCallback((id: string, updates: Partial<Transaction>, original?: Transaction) => txActions?.handleUpdateTransaction ? txActions.handleUpdateTransaction(id, updates, original) : updateEntity('transactions', id, updates), [txActions, updateEntity]);
-  const onVoid = useCallback((id: string) => txActions?.handleVoidTransaction ? txActions.handleVoidTransaction(id) : deleteEntity('transactions', id), [txActions, deleteEntity]);
-  const onNewEntry = () => { txActions.handleQuickAdd?.({}); onAction("quick-entry"); };
+  // A viewer reads the ledger; every change (inline edit, new entry, bulk action, row action) is a writer's job.
+  const canWrite = useCurrentRole() !== 'viewer';
+  const onUpdate = useCallback((id: string, updates: Partial<Transaction>, original?: Transaction) => canWrite
+    ? (txActions?.handleUpdateTransaction ? txActions.handleUpdateTransaction(id, updates, original) : updateEntity('transactions', id, updates))
+    : Promise.resolve(false), [canWrite, txActions, updateEntity]);
+  const onVoid = useCallback((id: string) => canWrite
+    ? (txActions?.handleVoidTransaction ? txActions.handleVoidTransaction(id) : deleteEntity('transactions', id))
+    : Promise.resolve(), [canWrite, txActions, deleteEntity]);
+  const onNewEntry = () => { if (!canWrite) return; txActions.handleQuickAdd?.({}); onAction("quick-entry"); };
   const isProMode = useUIStore(s => s.isProMode);
   const isCompactMode = useUIStore(s => s.isCompactMode);
   const setProMode = useUIStore(s => s.setProMode);
@@ -313,8 +320,8 @@ function useTransactionGridModel() {
   }
   const onGridFocusChange = useCallback((next: GridFocus | null) => setFocusedCell(next), []);
   const onGridEdit = useCallback((target: GridFocus) => {
-    if (gridFieldEditable(target.field, { mobile: isMobileGrid, tablet: isTabletGrid })) setEditingCell({ id: target.id, field: target.field });
-  }, [isMobileGrid, isTabletGrid]);
+    if (canWrite && gridFieldEditable(target.field, { mobile: isMobileGrid, tablet: isTabletGrid })) setEditingCell({ id: target.id, field: target.field });
+  }, [canWrite, isMobileGrid, isTabletGrid]);
   const gridAnnouncement = useMemo(() => {
     if (!focusedCell) return '';
     const index = transactionsWithBalance.findIndex(t => t.id === focusedCell.id);
@@ -369,6 +376,7 @@ function useTransactionGridModel() {
   const { busy: bulkBusy, run: oneBulkAtATime } = useOneAtATime();
 
   const handleBulkUpdate = useCallback((updates: Partial<Transaction>) => oneBulkAtATime(async () => {
+    if (!canWrite) return;
     const ids = Array.from(selectedIds);
     if (ids.length === 0) return;
     if (txActions?.handleBulkUpdate) {
@@ -380,9 +388,10 @@ function useTransactionGridModel() {
       else toast.error(words('transactionGrid.entriesWereUpdatedWereNot', { saved, count: ids.length, count2: ids.length - saved }));
     }
     setSelectedIds(new Set());
-  }), [selectedIds, txActions, onUpdate, oneBulkAtATime, words]);
+  }), [canWrite, selectedIds, txActions, onUpdate, oneBulkAtATime, words]);
 
   const handleBulkSweep = useCallback(() => oneBulkAtATime(async () => {
+    if (!canWrite) return;
     const loaderId = toast.loading(ledgerWords.t('transactionGrid.initializingRuleTelemetryBulkResolution'));
 
     // Defer the heavy engine boot sequence to a task so UI repaints the toast first
@@ -431,7 +440,7 @@ function useTransactionGridModel() {
     } else {
       toast.info(ledgerWords.t('transactionGrid.noAutoResolvablePatternsFound'), { id: loaderId });
     }
-  }), [transactionsWithBalance, onUpdate, oneBulkAtATime]);
+  }), [canWrite, transactionsWithBalance, onUpdate, oneBulkAtATime]);
 
   const handleDrag = (e: React.DragEvent) => {
     e.preventDefault();
@@ -464,32 +473,32 @@ function useTransactionGridModel() {
     deterministicConflicts,
     onToggleSelection: toggleSelection,
     onVoid,
-    onUpdate,
-    onCreateRule,
+    onUpdate: canWrite ? onUpdate : undefined,
+    onCreateRule: canWrite ? onCreateRule : () => {},
     onProjectClick,
-    setSplittingTxId,
+    setSplittingTxId: canWrite ? setSplittingTxId : () => {},
     setFocusedCell,
-    setEditingCell,
+    setEditingCell: canWrite ? setEditingCell : () => {},
     isProMode,
     isCompactMode,
     isMobileGrid,
     isTabletGrid,
-    onToggleFlag: handleToggleFlag,
-    onEditDetails: (tx: Transaction) => {
+    onToggleFlag: canWrite ? handleToggleFlag : () => {},
+    onEditDetails: canWrite ? (tx: Transaction) => {
       setEditingDetailsTx(tx);
       setIsReverseModeModal(false);
-    },
-    onReverseAndCorrect: (tx: Transaction) => {
+    } : undefined,
+    onReverseAndCorrect: canWrite ? (tx: Transaction) => {
       setEditingDetailsTx(tx);
       setIsReverseModeModal(true);
-    },
+    } : undefined,
     dateFormat,
     formatCurrency,
     gridCols,
     hiddenColumns,
     columnLayout,
     searchTerm,
-    onDuplicate: handleDuplicateTransaction
+    onDuplicate: canWrite ? handleDuplicateTransaction : () => {}
   }), [
     transactionsWithBalance,
     selectedIds,
@@ -498,6 +507,7 @@ function useTransactionGridModel() {
     anomalyMap,
     deterministicConflicts,
     searchTerm,
+    canWrite,
     toggleSelection,
     onVoid,
     onUpdate,

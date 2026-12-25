@@ -25,6 +25,7 @@ import { BRAND } from '../../config/brand';
 import { useScreenText } from '../../lib/i18n/screenText';
 import { JOURNAL_TOOLBAR_TEXT } from '../../lib/i18n/screens/journalToolbarText';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
+import { useCurrentRole } from '../../hooks/useCurrentRole';
 import { screenLocale } from '../../lib/monthTitle';
 
 /** a key name, the same in both languages */
@@ -37,6 +38,7 @@ export function TransactionGridToolbar({ model }: { model: TransactionGridModel 
  const journalText = useScreenText(JOURNAL_TOOLBAR_TEXT);
  const { originText, label: enteredLabel } = useEntryOriginText();
  const bookCurrency = useBookCurrency();
+ const canWrite = useCurrentRole() !== 'viewer';
  // the More menu gets the shared overlay lifecycle: focus moves in, Tab stays inside, Escape closes, focus returns
  const { dialogProps: { ref: moreRef } } = useDialog<HTMLDivElement>(() => setMoreOpen(false), moreOpen);
  const btn = "min-h-11 md:min-h-0 md:h-9 px-3 inline-flex items-center gap-1.5 rounded-lg border border-[var(--line)] bg-[var(--surface)] text-xs font-semibold text-[var(--text)] hover:border-[var(--brass-line)] shrink-0 cursor-pointer disabled:opacity-50 disabled:cursor-wait";
@@ -94,7 +96,7 @@ export function TransactionGridToolbar({ model }: { model: TransactionGridModel 
             <div ref={moreRef} role="menu" tabIndex={-1} aria-label={journalText('journal.moreActions', 'More actions')} className="absolute top-full mt-1 right-0 z-[150] w-60 bg-[var(--surface)] border border-[var(--line)] rounded-xl shadow-lg p-1.5">
               <button type="button" role="menuitem" className={menuItem} onClick={() => { setMoreOpen(false); exportCsv(); }}>{journalText('journal.exportCsv', 'Export CSV')}</button>
               <button type="button" role="menuitem" className={menuItem} onClick={() => { setMoreOpen(false); handleExportCSV(); }}>{journalText('journal.exportAll', 'Export with all columns')}</button>
-              <button type="button" role="menuitem" className={menuItem} disabled={bulkBusy} onClick={() => { setMoreOpen(false); handleBulkSweep(); }}>{journalText('journal.suggest', 'Suggest categories')}</button>
+              {canWrite && <button type="button" role="menuitem" className={menuItem} disabled={bulkBusy} onClick={() => { setMoreOpen(false); handleBulkSweep(); }}>{journalText('journal.suggest', 'Suggest categories')}</button>}
               <div className="my-1 border-t border-[var(--line)]" />
               <button type="button" role="menuitemcheckbox" aria-checked={viewMode === 'pivot'} className={`${menuItem} option-state min-h-11`} onClick={() => { setViewMode(viewMode === 'pivot' ? 'grid' : 'pivot'); setMoreOpen(false); }}>{journalText('journal.pivot', 'Pivot table')} {viewMode === 'pivot' && <Check aria-hidden="true" size={14} />}</button>
               <button type="button" role="menuitemcheckbox" aria-checked={isCompactMode} className={`${menuItem} option-state min-h-11`} onClick={() => setCompactMode(!isCompactMode)}>{journalText('journal.compact', 'Compact rows')} {isCompactMode && <Check aria-hidden="true" size={14} />}</button>
@@ -104,10 +106,10 @@ export function TransactionGridToolbar({ model }: { model: TransactionGridModel 
             </div>
           )}
         </div>
-        <button type="button" onClick={onNewEntry} aria-label={journalText('journal.createEntry', 'Create new entry')}
+        {canWrite && <button type="button" onClick={onNewEntry} aria-label={journalText('journal.createEntry', 'Create new entry')}
           className="min-h-11 md:min-h-0 md:h-9 px-4 inline-flex items-center gap-1.5 rounded-lg bg-[var(--brass)] text-[var(--ink)] text-xs font-bold hover:opacity-90 shrink-0 cursor-pointer">
           <Plus aria-hidden="true" size={14} className="stroke-[3px]" /> {journalText('journal.newEntry', 'New Entry')}
-        </button>
+        </button>}
       </div>
 
       {/* saved views (second, thin line) */}
@@ -115,7 +117,7 @@ export function TransactionGridToolbar({ model }: { model: TransactionGridModel 
       <EntryOriginSelect className="w-full md:w-auto" value={model.filterCriteria?.enteredVia} onChange={enteredVia => model.onFilterApplied({ ...model.filterCriteria, enteredVia })} />
 
       {/* only while rows are ticked */}
-      {selectedIds.size > 0 && (
+      {canWrite && selectedIds.size > 0 && (
         <div className="flex flex-wrap items-center gap-2 p-1.5 bg-[var(--ink)] border border-[var(--line)] rounded-lg">
           <span className="text-xs font-semibold text-[var(--text)] px-2">{journalText('journal.selected', '{count} selected', { count: selectedIds.size })}</span>
           <button type="button" onClick={toggleSelectAll} className={btn}>{selectedIds.size === transactionsWithBalance.length ? journalText('journal.clearAll', 'Clear all') : journalText('journal.selectAll', 'Select all')}</button>

@@ -664,6 +664,7 @@ export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPrevi
                     onChange={(e) => {
                       if (!e.target.files) return;
                       const files = Array.from(e.target.files);
+                      e.target.value = '';
                       
                       files.forEach(file => {
                         const reader = new FileReader();

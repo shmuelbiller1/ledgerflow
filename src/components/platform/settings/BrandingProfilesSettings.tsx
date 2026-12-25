@@ -271,7 +271,7 @@ function Scoped() {
             <legend className="sr-only">{t('brandingProfilesSettings.ownBrandingFields')}</legend>
             <div className="space-y-2">
               <label htmlFor="branding-logo" className="block text-xs font-semibold text-[var(--text)]">{t('brandingProfilesSettings.logoPngJpegUpKb', { maxLogoBytes: MAX_LOGO_BYTES / 1000 })}</label>
-              <input id="branding-logo" type="file" accept="image/png,image/jpeg" onChange={e => pickLogo(e.target.files?.[0])} className="text-xs" />
+              <input id="branding-logo" type="file" accept="image/png,image/jpeg" onChange={e => { const file = e.target.files?.[0]; e.target.value = ''; pickLogo(file); }} className="text-xs" />
               {editing.draft.logoDataUrl && (
                 <div className="flex items-center gap-3">
                   <img src={editing.draft.logoDataUrl} alt={t('brandingProfilesSettings.logoPreview')} className="max-h-14 max-w-[160px] border border-[var(--line)] rounded bg-white p-1" />

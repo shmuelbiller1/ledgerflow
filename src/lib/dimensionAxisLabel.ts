@@ -5,7 +5,7 @@ import { recordWords } from '../locales/areas/record-words';
 export interface DimensionAxisAdapter {
  session(): InlineRecordSession | null;
  readWorkspace(id: string): Promise<{ id: string; dimensions?: DimensionDefinition[] } | undefined>;
- updateWorkspace(id: string, dimensions: DimensionDefinition[]): Promise<void>;
+ updateWorkspace(id: string, dimensions: DimensionDefinition[], opened?: DimensionDefinition[]): Promise<void>;
 }
 function guard(adapter: DimensionAxisAdapter, session: InlineRecordSession) {
  const current = adapter.session();
@@ -20,5 +20,5 @@ export async function saveDimensionAxisLabel(adapter: DimensionAxisAdapter, axis
  if (!Array.isArray(dimensions) || dimensions.some(d => !d || typeof d.id !== 'string' || typeof d.name !== 'string')) throw new Error(recordWords.t('dimensionAxisLabel.dimensionSetupInvalid'));
  const axis = dimensions.find(d => d.id === axisId);
  if (!axis || axis.name !== before) throw new Error(recordWords.t('dimensionAxisLabel.dimensionChangedReloadItsCurrent'));
- await adapter.updateWorkspace(session.workspaceId, dimensions.map(d => d.id === axisId ? { ...d, name: value.trim() } : d)); guard(adapter, session);
+ await adapter.updateWorkspace(session.workspaceId, dimensions.map(d => d.id === axisId ? { ...d, name: value.trim() } : d), dimensions); guard(adapter, session);
 }

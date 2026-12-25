@@ -78,11 +78,11 @@ export default function PriceListImportView() {
     setBusy(true);
     try {
       const sampleSession = guestSession();
-      const lists = await saveWorkspacePriceLists(workspaceWroteTo, next);
+      const saved = await saveWorkspacePriceLists(workspaceWroteTo, next, lists);
       if (guestSession() !== sampleSession) return;
       // A workspace change while the save was in flight never gets the old answer applied to it.
       if (useAuthStore.getState().currentWorkspaceId !== workspaceWroteTo) return;
-      setWorkspaces(useAuthStore.getState().workspaces.map(w => (w.id === workspaceWroteTo ? { ...w, priceLists: lists } : w)));
+      setWorkspaces(useAuthStore.getState().workspaces.map(w => (w.id === workspaceWroteTo ? { ...w, priceLists: saved } : w)));
       toast.success(done);
       if (undo) setUndoPlan(undo);
       if (undo) setRead(null); else setUndoPlan(null);
@@ -113,9 +113,13 @@ export default function PriceListImportView() {
       <input type="file" accept=".csv,text/csv,text/plain" aria-label={t('priceListImportView.chooseCsvFile')}
         className="text-sm" data-print-hide
         onChange={async event => {
-          const file = event.target.files?.[0];
+          const input = event.currentTarget;
+          const file = input.files?.[0];
+          input.value = '';
           if (!file) return;
-          setText(await file.text());
+          const text = await file.text();
+          if (!input.isConnected) return;
+          setText(text);
           setRead(null);
           setUndoPlan(null);
         }} />

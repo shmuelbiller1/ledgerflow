@@ -149,6 +149,7 @@ const stepView = (step: StoredStep): PartnerDraftStep => ({
   stepId: step.id, action: step.command, title: cutLongNumbers(step.preview.title), lines: (step.preview.lines ?? []).map(cutLongNumbers),
   status: isUnresolved(step) ? (step.state === 'pending' ? 'awaiting_person_review' : step.state === 'needs-recheck' ? 'needs_recheck' : step.preview.closedMonth ? 'closed_month' : 'failed') : step.state,
   ...(step.failureReason ? { reason: cutLongNumbers(step.failureReason) } : {}),
+  ...(step.preview.beforePerson || step.preview.changedByPerson ? { changedByPerson: true as const } : {}),
 });
 
 /** A link that works outside the app and opens exactly this work: the person may read it in their assistant. */
@@ -309,6 +310,9 @@ export async function partnerPrepareDrafts(db: Firestore, context: AgentGrantCon
     recordId: sandboxId,
   }, now);
   const view = draftView(context, keptDraft, steps, true);
+  // SF-15: a learned account is books data. It is only for a caller allowed to read the books; a caller that may
+  // only prepare gets the same draft without `suggestions`, never an account name from these books.
+  if (!context.operations.includes('books.read')) return view;
   const learned = await Promise.all(steps.map(step => (isUnresolved(step) ? learnedDifferences(db, context.workspaceId, step.command, step.input) : [])));
   return { ...view, steps: view.steps.map((step, index) => (learned[index]?.length
     ? { ...step, suggestions: learned[index].map(row => ({ field: row.field, value: row.value, name: cutLongNumbers(row.valueName), from: row.label, cases: row.cases })) } : step)) };

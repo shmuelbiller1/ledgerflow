@@ -295,7 +295,7 @@ const BankFeedImport: React.FC<BankFeedImportProps> = ({
     }
     const toImport = mappedTransactions
       .filter((_, idx) => selectedIndices.has(idx))
-      .map((t, idx) => {
+      .map(t => {
         const fallbackAcc = accounts.find(a => a.name === 'Uncategorized') || accounts.find(a => a.type === 'expense') || accounts[0];
         const accountId = t.accountId || fallbackAcc?.id || '';
         const account = accounts.find(a => a.id === accountId);
@@ -303,14 +303,15 @@ const BankFeedImport: React.FC<BankFeedImportProps> = ({
           date: t.date,
           amountCents: t.amountCents,
           description: t.description,
-          reference: t.id
-        }, idx);
+        }, 0);
         
         return {
           uid: user.uid,
           workspaceId,
           date: t.date,
           description: t.description,
+          amountCents: t.amountCents,
+          bankAccountId: bankAccount.id,
           totalAmountCents: Math.abs(t.amountCents),
           type: 'actual' as const,
           status: 'completed' as const,

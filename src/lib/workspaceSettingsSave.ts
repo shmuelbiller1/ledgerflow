@@ -44,11 +44,14 @@ function mergeNestedMaps(fields: Record<string, unknown>): Record<string, unknow
   return flat;
 }
 
-/** Save the workspace's label axes (which labels exist and what they are called), same two worlds. */
-export async function saveWorkspaceAxes(workspaceId: string, dimensions: DimensionDefinition[]): Promise<void> {
+/**
+ * Save the workspace's label axes (which labels exist and what they are called), same two worlds. `opened` is the list the
+ * screen started from: a label a colleague added meanwhile then stays.
+ */
+export async function saveWorkspaceAxes(workspaceId: string, dimensions: DimensionDefinition[], opened?: readonly DimensionDefinition[]): Promise<void> {
   if (guestSession()) {
     await localUpdate('workspaces', workspaceId, { dimensions });
     return;
   }
-  await runNamedCommand('workspace.dimensionaxes', { dimensions }, { workspaceId });
+  await runNamedCommand('workspace.dimensionaxes', { dimensions, ...(opened ? { opened } : {}) }, { workspaceId });
 }

@@ -1,3 +1,4 @@
+import { waitsForBankLine } from '../../lib/bankAgreement';
 import { runCommand } from '../../lib/runCommand';
 import { resolveAccountRole } from '../../lib/accountUtils';
 import { isPostable, lineAmount } from '../../lib/txFilters';
@@ -174,8 +175,9 @@ export function createReconcileActions(ctx: ActionContext, posting: PostingHelpe
         && (!(l as { currency?: string }).currency || String((l as { currency?: string }).currency).toUpperCase() === home.toUpperCase())
         // a Plaid line from an account not tied to a ledger account has no bank to match against (CodeRabbit on #439)
         && !((l as { source?: string }).source === 'plaid' && !l.accountId));
+      const waits = waitsForBankLine(loaded.bankLines ?? [], new Set(accounts.filter(a => resolveAccountRole(a) === 'cash').map(a => a.id)));
       const postableTransactions = (scope?.transactions ?? loaded.transactions ?? [])
-        .filter(t => t.status !== 'reconciled' && t.status !== 'void' && isPostable(t));
+        .filter(t => t.status !== 'void' && isPostable(t) && waits(t));
       
       const minHash = new MinHash(64, user?.uid);
       let matchCount = 0;

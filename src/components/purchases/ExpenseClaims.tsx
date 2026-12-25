@@ -432,7 +432,7 @@ function NewClaimDialog({ bills, vendors, accounts, currency, draft, onClose, on
             <label className="block">
               <span className="block text-xs font-semibold text-[var(--muted)] mb-1">{t('expenseClaims.importCorporateCardStatementCsv')}</span>
               <input aria-label={t('expenseClaims.corporateCardStatementCsv')} type="file" accept=".csv,text/csv" className={field}
-                onChange={e => void onCardStatementFile(e.target.files?.[0])} />
+                onChange={e => { const file = e.target.files?.[0]; e.target.value = ''; void onCardStatementFile(file); }} />
             </label>
             {cardImport ? (
               <p className="text-xs text-[var(--muted)]" role="status">
@@ -448,7 +448,7 @@ function NewClaimDialog({ bills, vendors, accounts, currency, draft, onClose, on
               <label className="block">
                 <span className="block text-xs font-semibold text-[var(--muted)] mb-1">{t('expenseClaims.usLocalityRatesGsaPer')}</span>
                 <input aria-label={t('expenseClaims.gsaPerDiemRatesCsv')} type="file" accept=".csv,text/csv" className={field}
-                  onChange={e => void onGsaFile(e.target.files?.[0])} />
+                  onChange={e => { const file = e.target.files?.[0]; e.target.value = ''; void onGsaFile(file); }} />
               </label>
               {gsa
                 ? <p className="text-xs text-[var(--muted)]" role="status">

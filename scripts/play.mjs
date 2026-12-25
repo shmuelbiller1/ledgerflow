@@ -70,7 +70,7 @@ export async function playUntil({ only, from, together }, end, clock, playOne) {
 function runTest({ name, seed }, steps) {
   return new Promise(answer => {
     const env = { SYSTEM_SALT: 'test-ledgerflow-salt-32b-deterministic', ...process.env, NODE_ENV: 'test', LF_PLAY_SEED: String(seed), ...(steps ? { LF_PLAY_STEPS: String(steps) } : {}) };
-    const child = spawn(process.execPath, ['--import', 'tsx', '--test', '--test-force-exit', '--test-reporter=tap', `src/tests/${name}-play-postgres.test.ts`], { env, timeout: LONGEST });
+    const child = spawn(process.execPath, ['--no-concurrent-sparkplug', '--import', 'tsx', '--test', '--test-force-exit', '--test-reporter=tap', `src/tests/${name}-play-postgres.test.ts`], { env, timeout: LONGEST });
     let output = '';
     for (const stream of [child.stdout, child.stderr]) stream.setEncoding('utf8').on('data', text => { output += text; });
     child.on('error', error => answer({ ok: false, output: String(error) }));

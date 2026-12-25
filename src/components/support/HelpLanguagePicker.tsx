@@ -1,5 +1,5 @@
 import { helpHeaderWords } from '../../locales/both/help-header';
-import { MENU_LANGUAGES } from '../../locales/config';
+import { MENU_LANGUAGES, languageEndonym } from '../../locales/config';
 import type { UiLanguage } from '../../lib/i18n/uiLanguage';
 
 /** Both help surfaces use screen-theme colours; --bg exists only in the print stylesheet. */
@@ -13,7 +13,7 @@ export default function HelpLanguagePicker({ language, onChange }: {
       {MENU_LANGUAGES.map(code => (
         <button key={code} type="button" lang={code} aria-pressed={language === code} onClick={() => onChange(code)}
           className="option-state min-h-11 px-3 text-xs font-medium bg-[var(--surface)] text-[var(--text)]">
-          {helpHeaderWords.t('helpLanguagePicker.english', undefined, code)}
+          {code === 'es' ? languageEndonym('es') : helpHeaderWords.t('helpLanguagePicker.english', undefined, code)}
         </button>
       ))}
     </div>

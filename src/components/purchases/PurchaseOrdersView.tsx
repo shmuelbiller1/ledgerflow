@@ -36,6 +36,7 @@ import BillModal from './BillModal';
 import AttachmentsPanel from '../common/AttachmentsPanel';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { inBackground } from '../../lib/inBackground';
+import { changeWithUndo } from '../../lib/undoableChange';
 import PurchaseOrderLines from './PurchaseOrderLines';
 import { purchases } from '../../locales/areas/purchases';
 import { useArea } from '../../locales/useArea';
@@ -209,12 +210,13 @@ export const PurchaseOrdersView: React.FC = () => {
     const items = po.items.map(item => ({ ...item, receivedQuantity: (item.receivedQuantity || 0) + accepted * (receivedQuantities[item.id] ?? 0) }));
     const complete = items.every(i => (i.receivedQuantity || 0) >= i.quantity);
     setSaving(true);
-    await updateEntity('purchaseOrders', po.id, {
-      items, receipts: [...(po.receipts || []), receipt],
+    // a save that did not go through has told the person why (a colleague was first, or the line dropped): what was typed stays
+    const saved = await updateEntity('purchaseOrders', po.id, {
+      openedAs: po, items, receipts: [...(po.receipts || []), receipt],
       status: po.status === 'billed' ? 'billed' : complete ? 'received' : 'partially_received',
-    }, t('purchaseOrdersView.goodsReceived', { poNumber: po.poNumber }));
+    }, t('purchaseOrdersView.goodsReceived', { poNumber: po.poNumber })).catch(() => false);
     setSaving(false);
-    setReceivingPO(null);
+    if (saved) setReceivingPO(null);
   };
 
   const handleBillSaved = async (bill: Partial<Bill>) => {
@@ -226,7 +228,7 @@ export const PurchaseOrdersView: React.FC = () => {
   };
 
   // edit in place (I-22): vendor, delivery date and lines while nothing was received or billed
-  const saveOrder = (po: PurchaseOrder, changes: Partial<PurchaseOrder>, message: string) => updateEntity('purchaseOrders', po.id, changes, message);
+  const saveOrder = (po: PurchaseOrder, changes: Partial<PurchaseOrder>, message: string) => updateEntity('purchaseOrders', po.id, { ...changes, openedAs: po }, message);
   const toggleOrder = (id: string) => setOpenOrders(prev => { const next = new Set(prev); if (next.has(id)) next.delete(id); else next.add(id); return next; });
   const deletePO = (po: PurchaseOrder) => {
     if (!window.confirm(t('purchaseOrdersView.deletePurchaseOrderCantBe', { poNumber: po.poNumber }))) return;
@@ -234,12 +236,19 @@ export const PurchaseOrdersView: React.FC = () => {
   };
 
   const decideOrder = (po: PurchaseOrder, approve: boolean, reason?: string) =>
-    updateEntity('purchaseOrders', po.id, { ...orderDecision(approve, myUid, new Date().toISOString(), reason), updatedAt: new Date().toISOString() },
+    updateEntity('purchaseOrders', po.id, { openedAs: po, ...orderDecision(approve, myUid, new Date().toISOString(), reason), updatedAt: new Date().toISOString() },
       approve ? t('purchaseOrdersView.approved', { poNumber: po.poNumber }) : t('purchaseOrdersView.declined', { poNumber: po.poNumber }));
 
+  // EU-B5: cancelling is reversible, so it happens at once with Undo; deleting still asks.
   const cancelPO = (po: PurchaseOrder) => {
-    if (!window.confirm(t('purchaseOrdersView.cancelPurchaseOrder', { poNumber: po.poNumber }))) return;
-    inBackground(updateEntity('purchaseOrders', po.id, { status: 'cancelled' }, t('purchaseOrdersView.cancelled', { poNumber: po.poNumber })));
+    const previousStatus = po.status;
+    inBackground(changeWithUndo({
+      done: t('purchaseOrdersView.cancelled', { poNumber: po.poNumber }),
+      undone: t('purchaseOrdersView.cancelledUndone', { poNumber: po.poNumber, status: stateWord(previousStatus) }),
+      before: previousStatus,
+      after: 'cancelled',
+      save: status => updateEntity('purchaseOrders', po.id, { status, openedAs: status === 'cancelled' ? po : { ...po, status: 'cancelled' } }),
+    }));
   };
 
   const tabs: [Tab, string][] = [

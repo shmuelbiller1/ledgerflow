@@ -185,9 +185,11 @@ export function buildInvoiceColumns(deps: InvoiceColumnDeps): ColumnDef<Invoice,
                 <span title={salesText('help.costNotRecorded', 'The cost of the items sold was not recorded: add an Inventory and a Cost of Goods Sold account, then retry.')}>
                   {salesText('status.costNotRecorded', 'Cost not recorded')}
                 </span>
-                <button type="button" onClick={() => void updateEntity('invoices', inv.id, {}, salesWords.t('salesColumns.invoiceRePosted'))} className="underline font-bold">
-                  {salesText('action.retry', 'Retry')}
-                </button>
+                {canEditContacts && (
+                  <button type="button" onClick={() => void updateEntity('invoices', inv.id, {}, salesWords.t('salesColumns.invoiceRePosted'))} className="underline font-bold">
+                    {salesText('action.retry', 'Retry')}
+                  </button>
+                )}
               </div>
             )}
           </div>
@@ -209,7 +211,7 @@ export function buildInvoiceColumns(deps: InvoiceColumnDeps): ColumnDef<Invoice,
         );
         return (
           <div className="flex items-center justify-end gap-1.5 opacity-100 lg:opacity-0 lg:group-hover:opacity-100 lg:group-focus-within:opacity-100 transition-opacity">
-            {inv.status !== 'void' && (
+            {canEditContacts && inv.status !== 'void' && (
               <button
                 type="button"
                 onClick={() => onEditInvoice(inv)}
@@ -220,7 +222,7 @@ export function buildInvoiceColumns(deps: InvoiceColumnDeps): ColumnDef<Invoice,
                 <Pencil aria-hidden="true" size={15} />
               </button>
             )}
-            {inv.status !== 'paid' && (
+            {canEditContacts && inv.status !== 'paid' && (
               <button
                 type="button"
                 onClick={() => onOpenPayment(inv)}
@@ -264,7 +266,7 @@ export function buildInvoiceColumns(deps: InvoiceColumnDeps): ColumnDef<Invoice,
                 {salesText('action.spread', 'Spread')}
               </button>
             ))}
-            {(inv.writtenOffCents || 0) > 0 && (
+            {canEditContacts && (inv.writtenOffCents || 0) > 0 && (
               <button
                 type="button"
                 onClick={() => onReverseWriteOff(inv)}
@@ -275,7 +277,7 @@ export function buildInvoiceColumns(deps: InvoiceColumnDeps): ColumnDef<Invoice,
                 <Undo2 aria-hidden="true" size={15} />
               </button>
             )}
-            {inv.status !== 'draft' && (inv.status === 'overdue' || (inv.status !== 'paid' && inv.status !== 'void' && differenceInDays(new Date(), parseLocalDate(inv.dueDate)) > 0)) && (
+            {canEditContacts && inv.status !== 'draft' && (inv.status === 'overdue' || (inv.status !== 'paid' && inv.status !== 'void' && differenceInDays(new Date(), parseLocalDate(inv.dueDate)) > 0)) && (
               <button
                 type="button"
                 onClick={() => onWriteOffInvoice(inv)}
@@ -286,7 +288,7 @@ export function buildInvoiceColumns(deps: InvoiceColumnDeps): ColumnDef<Invoice,
                 <Ban aria-hidden="true" size={15} />
               </button>
             )}
-            {inv.status !== 'draft' && inv.status !== 'void' && (
+            {canEditContacts && inv.status !== 'draft' && inv.status !== 'void' && (
               <button
                 type="button"
                 onClick={() => onEmailInvoice(inv)}
@@ -315,6 +317,7 @@ export function buildInvoiceColumns(deps: InvoiceColumnDeps): ColumnDef<Invoice,
             >
               <Download aria-hidden="true" size={15} />
             </button>
+            {canEditContacts && (
             <button
               type="button"
               onClick={() => {
@@ -333,6 +336,8 @@ export function buildInvoiceColumns(deps: InvoiceColumnDeps): ColumnDef<Invoice,
             >
               <Copy aria-hidden="true" size={15} />
             </button>
+            )}
+            {canEditContacts && (
             <button
               type="button"
               onClick={async () => {
@@ -347,6 +352,7 @@ export function buildInvoiceColumns(deps: InvoiceColumnDeps): ColumnDef<Invoice,
             >
               <Trash2 aria-hidden="true" size={15} />
             </button>
+            )}
           </div>
         );
       },
@@ -390,19 +396,21 @@ export function buildCustomerColumns(deps: CustomerColumnDeps): ColumnDef<Custom
               />
               <ArchivedBadge party={cust} />
               <PartyDetailButton id={detailOpenerId(cust.id)} side="customer" name={cust.name} onOpen={() => onSelectCustomer(cust.id)} />
-              <button
-                type="button"
-                onClick={e => {
-                  e.stopPropagation();
-                  inBackground(updateEntity('customers', cust.id, { noReminders: !cust.noReminders }, cust.noReminders ? salesWords.t('salesColumns.automaticReminders', { name: cust.name }) : salesWords.t('salesColumns.noAutomaticReminders', { name: cust.name })));
-                }}
-                className="option-state flex items-center gap-1.5 min-h-11 rounded-lg border border-transparent px-2 text-xs font-medium uppercase tracking-widest text-[var(--muted)] hover:text-[var(--text)]"
-                aria-pressed={!cust.noReminders}
-                title={salesWords.t('salesColumns.automaticPaymentRemindersSettingsEmails')}
-              >
-                {cust.noReminders ? <BellOff size={10} aria-hidden="true" /> : <Bell size={10} aria-hidden="true" />}
-                {cust.noReminders ? salesText('action.remindersOff', 'No reminders') : salesText('action.remindersOn', 'Reminders on')}
-              </button>
+              {canEditContacts && (
+                <button
+                  type="button"
+                  onClick={e => {
+                    e.stopPropagation();
+                    inBackground(updateEntity('customers', cust.id, { noReminders: !cust.noReminders }, cust.noReminders ? salesWords.t('salesColumns.automaticReminders', { name: cust.name }) : salesWords.t('salesColumns.noAutomaticReminders', { name: cust.name })));
+                  }}
+                  className="option-state flex items-center gap-1.5 min-h-11 rounded-lg border border-transparent px-2 text-xs font-medium uppercase tracking-widest text-[var(--muted)] hover:text-[var(--text)]"
+                  aria-pressed={!cust.noReminders}
+                  title={salesWords.t('salesColumns.automaticPaymentRemindersSettingsEmails')}
+                >
+                  {cust.noReminders ? <BellOff size={10} aria-hidden="true" /> : <Bell size={10} aria-hidden="true" />}
+                  {cust.noReminders ? salesText('action.remindersOff', 'No reminders') : salesText('action.remindersOn', 'Reminders on')}
+                </button>
+              )}
             </div>
           </div>
         );
@@ -458,18 +466,20 @@ export function buildCustomerColumns(deps: CustomerColumnDeps): ColumnDef<Custom
         const cust = row.original;
         return (
           <div className="flex items-center gap-1 opacity-100 lg:opacity-0 lg:group-hover:opacity-100 lg:group-focus-within:opacity-100 transition-all justify-end">
-            <button
-              type="button"
-              onClick={e => {
-                e.stopPropagation();
-                onEnterInvoice(cust);
-              }}
-              className="inline-flex items-center justify-center min-h-11 min-w-11 p-2 text-[var(--pos)] hover:bg-[var(--pos)]/10 rounded-lg"
-              title={salesWords.t('sales.enterInvoice')}
-              aria-label={salesWords.t('sales.enterInvoice2', { name: cust.name })}
-            >
-              <Plus aria-hidden="true" size={14} />
-            </button>
+            {canEditContacts && (
+              <button
+                type="button"
+                onClick={e => {
+                  e.stopPropagation();
+                  onEnterInvoice(cust);
+                }}
+                className="inline-flex items-center justify-center min-h-11 min-w-11 p-2 text-[var(--pos)] hover:bg-[var(--pos)]/10 rounded-lg"
+                title={salesWords.t('sales.enterInvoice')}
+                aria-label={salesWords.t('sales.enterInvoice2', { name: cust.name })}
+              >
+                <Plus aria-hidden="true" size={14} />
+              </button>
+            )}
             {canEditContacts && <PartyRowActions side="customer" party={cust} />}
           </div>
         );

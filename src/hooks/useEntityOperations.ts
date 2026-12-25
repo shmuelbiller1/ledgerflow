@@ -7,6 +7,7 @@ import { collection, doc } from '../lib/db/firestore';
 import { guestSession, SAMPLE_WORKSPACE_ID } from '../lib/db/guestDatabase';
 import { handleFirestoreError, OperationType } from '../lib/firebaseUtils';
 import { workspaceActor } from '../lib/guestActor';
+import { openedRecord, rememberSaved } from '../lib/openedRecord';
 import { classifySaveFailure, type SaveFailure, type SaveOperation } from '../lib/saveRetry';
 import { reportError } from '../lib/utils';
 import {
@@ -47,7 +48,7 @@ interface EntityInput {
   categoryName?: string;
   status?: string;
   forceSend?: boolean;
-  /** the invoice or bill as its form showed it when opened; sent with the save, never saved (see changedSinceOpened) */
+  /** the record as its form showed it when opened; sent with the save, never saved (see changedSinceOpened). Without it a record is compared with the list on the screen */
   openedAs?: object;
   lines?: { accountId?: string; accountName?: string }[];
 }
@@ -60,6 +61,8 @@ interface SaveAttemptIdentity {
   operationId: string;
   timestamp: string;
   postingDay: string;
+  /** What the screen showed: a retry sends the same, or the server takes it for another request. */
+  opened?: { opened?: Record<string, unknown> };
   /** Preserved across retries so a "Save & Send" whose first attempt committed before dropping still emails. */
   invoiceUpdateSnapshot?: {
     finalData: Record<string, unknown>;
@@ -114,11 +117,10 @@ function documentDataAndOverride(data: Record<string, unknown>): { document: Rec
   };
 }
 
-/** The opened document's own values of the fields this save sends, and when it was last changed. */
-function asOpened(openedAs: object | undefined, data: Record<string, unknown>): { opened?: Record<string, unknown> } {
-  const from = (openedAs || {}) as Record<string, unknown>;
-  if (!from.updatedAt) return {};
-  return { opened: Object.fromEntries([...Object.keys(data).filter(key => key !== 'updatedAt'), 'updatedAt'].map(key => [key, from[key] ?? null])) };
+/** The record as the open list has it. */
+function listedRecord(path: string, id: string): object | undefined {
+  const rows = (useLedgerStore.getState() as unknown as Record<string, unknown>)[path];
+  return Array.isArray(rows) ? (rows as { id?: string }[]).find(row => row?.id === id) : undefined;
 }
 
 export function useEntityOperations() {
@@ -542,6 +544,8 @@ export function useEntityOperations() {
         attempt.invoiceUpdateSnapshot = { finalData, previousInvoice, emailAfterSave };
       }
 
+      const shown = openedAs ?? (path === 'invoices' || path === 'bills' ? undefined : listedRecord(path, id));
+      const asOpened = (data: Record<string, unknown>) => (attempt.opened ??= openedRecord(path, id, shown, data));
       if (path === 'invoices') {
         if (!user || !currentWorkspaceId) throw new Error(t('useEntityOperations.signChooseWorkspaceBeforeUpdating'));
         const existingInvoice = previousInvoice || {};
@@ -553,7 +557,7 @@ export function useEntityOperations() {
             id,
             data: document,
             postingDay: attempt.postingDay,
-            ...asOpened(openedAs, document),
+            ...asOpened(document),
             ...(override ? { creditLimitOverride: override } : {}),
           },
           { sampleSession, localRecord: finalData, operationId: attempt.operationId },
@@ -572,7 +576,7 @@ export function useEntityOperations() {
         await runDocumentCommand(
           'bill.update',
           currentWorkspaceId,
-          { id, data: finalData, postingDay: attempt.postingDay, ...asOpened(openedAs, finalData) },
+          { id, data: finalData, postingDay: attempt.postingDay, ...asOpened(finalData) },
           { sampleSession, localRecord: finalData, operationId: attempt.operationId },
         );
         for (const vendId of new Set(
@@ -585,7 +589,7 @@ export function useEntityOperations() {
         await runDocumentCommand(
           'creditnote.update',
           currentWorkspaceId,
-          { id, data: finalData, postingDay: attempt.postingDay },
+          { id, data: finalData, postingDay: attempt.postingDay, ...asOpened(finalData) },
           { sampleSession, localRecord: finalData, operationId: attempt.operationId },
         );
       } else if (path === 'vendorCredits') {
@@ -593,7 +597,7 @@ export function useEntityOperations() {
         await runDocumentCommand(
           'vendorcredit.update',
           currentWorkspaceId,
-          { id, data: finalData, postingDay: attempt.postingDay },
+          { id, data: finalData, postingDay: attempt.postingDay, ...asOpened(finalData) },
           { sampleSession, localRecord: finalData, operationId: attempt.operationId },
         );
       } else if (path === 'customers' || path === 'vendors') {
@@ -602,7 +606,7 @@ export function useEntityOperations() {
         await runDocumentCommand(
           path === 'customers' ? 'customer.update' : 'vendor.update',
           currentWorkspaceId,
-          { id, data },
+          { id, data, ...asOpened(data) },
           { sampleSession, localRecord: finalData, operationId: attempt.operationId },
         );
       } else if (path === 'transactions' && currentWorkspaceId) {
@@ -617,8 +621,9 @@ export function useEntityOperations() {
       } else {
         const localData: Record<string, unknown> = { ...finalData };
         if (!currentWorkspaceId) throw new Error(t('useEntityOperations.signChooseWorkspaceBeforeUpdating6'));
-        await savePlainRecord(currentWorkspaceId, path, id, localData, { operationId: attempt.operationId });
+        await savePlainRecord(currentWorkspaceId, path, id, localData, { operationId: attempt.operationId, ...asOpened(localData) });
       }
+      rememberSaved(path, id, shown, finalData);
 
       if (successMsg) announceSaved(successMsg, currentWorkspaceId);
       if (emailAfterSave) await sendInvoiceEmail(id, { ...(previousInvoice || {}), ...finalData });
