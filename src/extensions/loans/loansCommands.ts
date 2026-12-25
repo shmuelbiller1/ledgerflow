@@ -1,7 +1,7 @@
 import { trimmedNonempty, trimmedText, integer, z } from '../../lib/validation';
 import { HttpError } from '../../server/auth/requestUser';
 import type { CommandContext, CommandDefinition } from '../../server/commands/types';
-import { createExtensionContext, safeExtensionKeySegment } from '../runtime';
+import { createExtensionContext, safeExtensionKeySegment, type ExtensionContext } from '../runtime';
 import { loansManifest } from './manifest';
 
 const idSchema = trimmedNonempty.max(200).refine(id => !id.includes('/'), 'Id cannot contain a slash');
@@ -24,6 +24,12 @@ type LoanRow = Record<string, unknown> & {
 };
 export type LoanPaymentRecorded = { loanId: string; installment: number; payments: number; created: boolean };
 
+/** Whether one of these payments was made. One whose entry was reversed was not: recording it again takes its place. */
+async function stillPaid(ext: Pick<ExtensionContext, 'readWorkspaceRecord'>, noted: NonNullable<LoanRow['payments']>): Promise<boolean> {
+  const entries = await Promise.all(noted.map(payment => (payment.transactionId ? ext.readWorkspaceRecord('transactions', payment.transactionId) : null)));
+  return entries.some(entry => !entry?.reversalEventId);
+}
+
 export const loanPaymentCommand: CommandDefinition<typeof loanPaymentInput, LoanPaymentRecorded> = {
   name: 'loan.payment',
   apiKeyScope: 'write:transactions',
@@ -36,14 +42,15 @@ export const loanPaymentCommand: CommandDefinition<typeof loanPaymentInput, Loan
       throw Object.assign(new HttpError('This loan is not in the selected workspace.', 404), { code: 'NOT_FOUND' });
     }
     const payments = Array.isArray(owned.data.payments) ? owned.data.payments : [];
-    if (payments.some(payment => payment.installment === input.installment)) {
+    const noted = payments.filter(payment => payment.installment === input.installment);
+    if (await stillPaid(ext, noted)) {
       throw Object.assign(new HttpError(
         `Instalment ${input.installment} of this loan is already recorded; nothing was added.`,
         409,
       ), { code: 'CONFLICT' });
     }
     const nowIso = new Date().toISOString();
-    const next = [...payments, {
+    const next = [...payments.filter(payment => !noted.includes(payment)), {
       installment: input.installment,
       date: input.date,
       ...(input.transactionId ? { transactionId: input.transactionId } : {}),
@@ -70,7 +77,7 @@ export const loanPaymentCommand: CommandDefinition<typeof loanPaymentInput, Loan
     if (!existing) {
       throw new HttpError('This loan is not in the selected workspace.', 404);
     }
-    const recorded = (existing.payments || []).some(payment => payment.installment === input.installment);
+    const recorded = await stillPaid(ext, (existing.payments || []).filter(payment => payment.installment === input.installment));
     return {
       title: `Record instalment ${input.installment}`,
       lines: [input.date, recorded ? 'This instalment is already recorded' : 'The schedule line is marked paid'],

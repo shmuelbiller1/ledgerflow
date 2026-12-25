@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-25T12:06:11.499Z",
+  "generatedAt": "2026-12-25T13:11:11.332Z",
   "issues": [
     {
       "number": 150,
@@ -3027,8 +3027,7 @@
         },
         {
           "id": "D02",
-          "checked": false,
-          "partial": true,
+          "checked": true,
           "text": "D02 Introduce versioned source identity and provenance across Gmail, direct uploads and outside assistants. Support multiple documents per bill and multiple bills per document. — partly done in #1504 (5301a6e07): Gmail Vault files get a content hash, a version and a source identity. Files people upload themselves work too since #1559 (994764063): the same file never makes a second bill or entry, also when it was uploaded twice, and an unclear scan stays open for a person. Files from outside assi"
         },
         {
@@ -3684,6 +3683,11 @@
           "id": "SF-19",
           "checked": false,
           "text": "SF-19 [P3] The same screen has two names on the way there: \"Record a payment\" opens \"Receive Customer Payment\"; \"Recurring Items\" opens \"Recurring Transactions\"; \"Edit Transaction Details\" opens \"Edit Ledger Entry details\". Where: `src/components/sales/ReceivePaymentModal.tsx`, `src/components/ledger/RecurringTransactionsView.tsx`, `src/components/transactions/TransactionRow.tsx`, `src/components/transactions/TransactionEditModalView.tsx`. From: #1747."
+        },
+        {
+          "id": "SF-21",
+          "checked": false,
+          "text": "SF-21 [P3] A document in another currency that was paid in several parts can show one smallest unit (a cent) more or less per extra part on the overview and in the packs than in the books, because a document does not say how each part was rounded. Where: `openBaseCents` in `src/server/reports/partyReports.ts`. From: #1778."
         }
       ]
     },
@@ -4201,6 +4205,10 @@
     "1685": {
       "type": "pr",
       "state": "merged"
+    },
+    "1780": {
+      "type": "pr",
+      "state": "open"
     }
   },
   "stale": []

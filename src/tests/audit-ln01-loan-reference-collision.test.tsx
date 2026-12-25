@@ -74,7 +74,7 @@ test('entries with no loanId still match by reference (backward compatible)', ()
     totalAmountCents: 50000, metadata: { loanInstallment: 1 },
     lines: [{ id: '1', accountId: 'loan', amountCents: 50000 }, { id: '2', accountId: 'bank', amountCents: -50000 }],
   });
-  assert.deepEqual(recordedInstallments(loan2 as never, [oldEntry]), [{ installment: 1 }]);
+  assert.deepEqual(recordedInstallments(loan2 as never, [oldEntry]), [{ installment: 1, date: '2026-02-01' }]);
   assert.equal(loanLedgerCents(loan2 as never, [oldEntry], 'USD'), -50000);
 });
 

@@ -266,6 +266,25 @@ describe('Postgres Firestore layer', { skip: !url && 'LF_TEST_DATABASE_URL not s
     assert.ok(executions >= 1);
   });
 
+  test('a record another save made a moment before is seen by a second run; one that stays in the way is refused', async () => {
+    const ref = db.collection('documents').doc(`${ws}_same_moment`), other = db.collection('documents').doc(`${ws}_other`);
+    let runs = 0;
+    const answer = await db.runTransaction(async t => {
+      runs++;
+      await t.get(other); // the save has begun: what others make from now on is not in its view
+      if (runs === 1) await ref.create({ workspaceId: ws, by: 'the other save' });
+      else if ((await t.get(ref)).exists) return 'it is there already';
+      t.create(ref, { workspaceId: ws, by: 'this save' });
+      return 'made';
+    });
+    assert.deepEqual([answer, runs, (await ref.get()).data()!.by], ['it is there already', 2, 'the other save']);
+
+    runs = 0;
+    await assert.rejects(db.runTransaction(async t => { runs++; await t.get(other); t.create(ref, { workspaceId: ws, by: 'never looks' }); }), (err: { code?: number }) => err.code === 6);
+    assert.equal(runs, 2, 'tried once more and not again');
+    assert.equal((await ref.get()).data()!.by, 'the other save');
+  });
+
   test('a failed statement caught inside the callback still fails the transaction', async () => {
     const ref = db.collection('documents').doc(`${ws}_swallow`);
     await assert.rejects(db.runTransaction(async t => {

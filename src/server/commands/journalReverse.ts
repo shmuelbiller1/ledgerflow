@@ -29,6 +29,7 @@ import { refusedLabels, refusedLabelsMessage } from '../../lib/requiredLabels';
 import { refundToUndo } from '../services/creditService';
 import { revaluationEntryLock } from '../services/stockRevaluationService';
 import { CONSOLIDATION_ONLY_METADATA_KEY, DOCUMENT_LINK_KEYS, documentEntryRefusal, hasConsolidationOnlyMarker, isBankDeposit, isPostedConsolidationEntry, recordEntryReverseRefusal, SERVER_OWNED_ENTRY_FIELDS } from '../services/ledgerEditGuards';
+import { LOAN_INSTALLMENT_KEY } from '../../lib/loans';
 import type { CommandDefinition } from './types';
 
 export const journalReverseInput = z.object({
@@ -225,6 +226,8 @@ export const journalReverseCommand: CommandDefinition<typeof journalReverseInput
       const replacementMetadata = { ...(replacement.metadata || {}) } as Record<string, unknown>;
       // RV2: a replacement is hand-made, so it never keeps a document link (it would be taken for that document's posting)
       for (const key of ['reversalEventId', 'reversedBy', 'reversalOf', ...DOCUMENT_LINK_KEYS, CONSOLIDATION_ONLY_METADATA_KEY]) delete replacementMetadata[key];
+      // the corrected entry of a loan's payment is still that payment (src/lib/loans.ts)
+      for (const key of ['loanId', LOAN_INSTALLMENT_KEY]) if (origData.metadata?.[key] !== undefined) replacementMetadata[key] = origData.metadata[key];
       // preserve the consolidation layer only when the replaced entry is itself an elimination journal
       if (hasConsolidationOnlyMarker(origData)) replacementMetadata[CONSOLIDATION_ONLY_METADATA_KEY] = true;
       const replPayload: Record<string, unknown> = {
