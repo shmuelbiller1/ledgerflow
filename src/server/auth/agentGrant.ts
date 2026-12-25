@@ -18,9 +18,11 @@ import type express from 'express';
 import { z } from 'zod';
 import { isWorkspaceMemberData, type DocumentReference, type Firestore } from '../db/firestore';
 import { LEDGER_WRITER_ROLES, roleInWorkspace } from '../middleware/requireLedgerWriter';
-import { writeServerAuditLog } from '../services/auditLogService';
 import type { RequestUser } from './requestUser';
+import { writeServerAuditLog } from '../services/auditLogService';
 import { agentDigest as secretDigest, agentGrantKey, constantTimeEqualHex } from './agentSecrets';
+import { AGENT_GRANTS_COLLECTION, recordAgentGrantError, recordRevokedConnectionKey } from './agentGrantRefusals';
+export { AGENT_GRANTS_COLLECTION, recordAgentGrantError } from './agentGrantRefusals';
 import {
   PARTNER_AUDIENCE, PARTNER_BUDGET, PARTNER_CODE_TTL_SECONDS, PARTNER_CONTRACT_VERSION, PARTNER_DEFAULT_OPERATIONS, PARTNER_DEFAULT_FIELDS,
   PARTNER_DEFAULT_BUDGET, PARTNER_GRANT_DEFAULT_DAYS, PARTNER_GRANT_MAX_DAYS, PARTNER_ISSUER, PARTNER_OPERATION_NAMES, PARTNER_WORK_KINDS, type PartnerWorkKind,
@@ -33,7 +35,6 @@ import { derivePartnerAllowedOperations, isPartnerOperationDeclared, needsWriter
 import { automationStopped, type RecordMatchesSwitchWithDaily } from '../../lib/scheduledWork';
 import type { RecordingGroup } from '../../lib/recordingRules';
 
-export const AGENT_GRANTS_COLLECTION = 'agentGrants';
 export const AGENT_CLIENTS_COLLECTION = 'agentClients';
 export const AGENT_EVIDENCE_COLLECTION = 'agentEvidence';
 
@@ -734,28 +735,6 @@ function secondsUntilUtcMidnight(now: number): number {
   const next = (Math.floor(now / 86_400_000) + 1) * 86_400_000;
   return Math.max(1, Math.ceil((next - now) / 1000));
 }
-
-export async function recordAgentGrantError(db: Firestore, grantId: string, workspaceId: string, code: string, message: string, now = Date.now()): Promise<void> {
-  try {
-    const ref = db.collection(AGENT_GRANTS_COLLECTION).doc(grantId);
-    const grant = (await ref.get()).data() as AgentGrantRecord | undefined;
-    if (!grant || grant.workspaceId !== workspaceId) return;
-    const at = new Date(now).toISOString();
-    const shown = message.slice(0, 200);
-    await ref.update({ lastError: { code, message: shown, at } });
-    // Every refused call is kept in the owner's audit trail with the key's name and the time.
-    await writeServerAuditLog({
-      workspaceId, uid: grant.personId, ...(grant.personEmail ? { email: grant.personEmail } : {}),
-      action: 'AGENT_REQUEST_REFUSED', entityType: 'agentGrant', entityId: grantId,
-      details: {
-        description: `Refused a request from "${grant.clientName}" (${grant.clientId}): ${code}`,
-        clientId: grant.clientId, clientName: grant.clientName, keyName: grant.clientName, code, message: shown, at,
-      },
-      timestamp: at,
-    }, { db });
-  } catch { /* error reporting must never hide the original refusal */ }
-}
-
 export function canDraftProposal(context: AgentGrantContext): boolean {
   return LEDGER_WRITER_ROLES.includes(context.role) && context.workspace.requireTwoStep !== true;
 }
@@ -788,15 +767,6 @@ async function connectionKeyClaims(db: Firestore, key: string, now = Date.now())
   };
 }
 
-/** A revoked connection key keeps the same answer as an unknown one, but its exact former key is still logged for its owner. */
-async function recordRevokedConnectionKey(db: Firestore, key: string, now = Date.now()): Promise<void> {
-  const [, grantId] = /^lfk_(grant_[A-Za-z0-9_-]{16,64})\.[A-Za-z0-9_-]{43}$/.exec(key) ?? [];
-  if (!grantId) return;
-  const grant = (await db.collection(AGENT_GRANTS_COLLECTION).doc(grantId).get()).data() as AgentGrantRecord | undefined;
-  if (grant?.oauthFlow !== 'connection_key' || !grant.revokedKeyHash || !constantTimeEqualHex(secretDigest(key), grant.revokedKeyHash)) return;
-  await recordAgentGrantError(db, grantId, grant.workspaceId, 'AGENT_TOKEN_INVALID', 'The agent grant token is invalid or has expired', now);
-}
-
 /**
  * Accept only an `lfp_` partner token or an `lfk_` connection key. A sandbox assistant token (`lfa_`), API key (`lf_`) or
  * person sign-in JWT is refused before any lookup; this middleware is mounted on the partner
@@ -815,13 +785,10 @@ export function createAgentAuthenticate(getDb: () => Firestore): express.Request
         throw new AgentGrantRefused('The agent grant token is invalid or has expired', 401, 'AGENT_TOKEN_INVALID');
       }
       let context: AgentGrantContext;
-      try {
-        context = await resolveAgentGrantContext(getDb(), claims);
-      } catch (error) {
+      try { context = await resolveAgentGrantContext(getDb(), claims); } catch (error) {
         // Revoked, expired or disabled credentials are refused here, before a route sees them: keep the owner's log.
-        const code = error instanceof AgentGrantRefused ? error.code : 'INTERNAL_ERROR';
-        const message = error instanceof Error ? error.message : String(error);
-        await recordAgentGrantError(getDb(), claims.grantId, claims.workspaceId, code, message);
+        await recordAgentGrantError(getDb(), claims.grantId, claims.workspaceId,
+          error instanceof AgentGrantRefused ? error.code : 'INTERNAL_ERROR', error instanceof Error ? error.message : String(error));
         throw error;
       }
       (req as AgentRequest).agentGrant = context;
