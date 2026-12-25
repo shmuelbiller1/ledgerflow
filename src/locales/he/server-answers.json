@@ -2072,6 +2072,7 @@
   "recurringService.scheduleCustomer": "בלוח הזמנים אין לקוח",
   "recurringService.estimateLines": "בהצעת המחיר אין שורות",
   "recurringService.estimateAlreadyRepeatsSchedule": "הצעת המחיר {source} כבר חוזרת בלוח הזמנים {id}",
+  "recurringService.invoiceAlreadyRepeatsSchedule": "החשבונית {source} כבר חוזרת בלוח הזמנים {id}",
   "recurringService.periodClosed": "התקופה של {date} סגורה",
   "recurringService.scheduleOwnerLongerHoldsWriterPermissions": "לבעל לוח הזמנים {uid} כבר אין הרשאות כתיבה בסביבת העבודה {workspaceId}",
   "recurringService.postingBlockedStrictDimensionPolicyCorrect": "הרישום נחסם לפי הכלל המחמיר של הממד {dimensionName} ({kind}). יש לתקן את התגיות או לכבות את enforceOnPost לציר הזה",
