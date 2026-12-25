@@ -1,7 +1,8 @@
+import RepeatEntryForm, { type EntryRepeat } from '../../areas/accounting/ui/RepeatEntryForm';
 import { ClearSearchButton } from '../ui/ClearSearchButton';
 import { RowTable } from '../ui/RowTable';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronDown, ChevronRight, Copy, Paperclip, Printer, Undo2 } from 'lucide-react';
+import { ChevronDown, ChevronRight, Copy, Paperclip, Printer, Repeat, Undo2 } from 'lucide-react';
 import { useKeptState } from '../../hooks/useKeptState';
 import { JournalEntry } from '../../types';
 import { getLocalDateISO } from '../../lib/utils';
@@ -27,6 +28,8 @@ export type JournalListEntry = JournalEntry & {
   isReversal?: boolean;
   reversedBy?: string;
   autoReverseOn?: string;
+  /** written in another currency than the books' */
+  foreign?: boolean;
   /** an accountant's adjusting entry (BD-03) */
   adjusting?: boolean;
 };
@@ -37,6 +40,8 @@ interface JournalViewProps {
   canEdit?: boolean;
   onReverse?: (entry: JournalListEntry, date: string, reason: string) => Promise<unknown> | unknown;
   onDuplicate?: (entry: JournalListEntry) => void;
+  /** CD-01: record the entry again on days to come; false when it was not saved */
+  onRepeat?: (entry: JournalListEntry, repeat: EntryRepeat) => Promise<boolean>;
   /** opens the journal-entry form — the empty list's "Add your first journal entry" action (A-262) */
   onAddEntry?: () => void;
   /** the entries are still loading: show that, not "no entries yet" (CodeRabbit #440) */
@@ -61,7 +66,7 @@ function keyedLines<L extends { accountId: string; debit: number; credit: number
  * opens to its lines; a manual entry can be reversed (a mirror entry on the chosen day, through the
  * server) or duplicated into a new entry. Totals are what the list shows — nothing else is claimed.
  */
-export default function JournalView({ journalEntries = [], formatCurrency, canEdit = false, onReverse, onDuplicate, onAddEntry, loading = false }: JournalViewProps) {
+export default function JournalView({ journalEntries = [], formatCurrency, canEdit = false, onReverse, onDuplicate, onRepeat, onAddEntry, loading = false }: JournalViewProps) {
   const words = useArea(ledgerWords);
   const bookCurrency = useBookCurrency();
   const reportText = useReportText();
@@ -73,6 +78,7 @@ export default function JournalView({ journalEntries = [], formatCurrency, canEd
   const [reversing, setReversing] = useState<string | null>(null);
   const [reverseOn, setReverseOn] = useState(getLocalDateISO());
   const [reason, setReason] = useState('');
+  const [repeating, setRepeating] = useState<string | null>(null);
   const [shown, setShown] = useState(PAGE);
 
   const entries = useMemo(() => {
@@ -194,11 +200,17 @@ export default function JournalView({ journalEntries = [], formatCurrency, canEd
                     <button type="button" onClick={() => onDuplicate(e)} title={words('journalView.newEntrySameLines')} aria-label={words('journalView.duplicate', { description: e.description || words('journalView.entry'), date: e.date })}
                       className="p-1 text-[var(--muted)] hover:text-[var(--text)]"><Copy className="w-4 h-4" aria-hidden="true" /></button>
                   )}
+                  {canEdit && e.kind === 'journal' && !e.isReversal && !e.reversedBy && onRepeat && (
+                    <button type="button" onClick={() => setRepeating(repeating === e.id ? null : e.id)} aria-expanded={repeating === e.id} title={words('repeatEntry.title')} aria-label={words('repeatEntry.repeat', { description: e.description || words('journalView.entry'), date: e.date })}
+                      className="p-1 text-[var(--muted)] hover:text-[var(--text)]"><Repeat className="w-4 h-4" aria-hidden="true" /></button>
+                  )}
                   {canReverse && (
                     <button type="button" onClick={() => { setReversing(e.id); setReverseOn(getLocalDateISO()); setReason(''); }} title={e.deposit ? words('journalView.undoDepositItsPaymentsWait') : e.refund ? words('journalView.undoRefundCreditOpen') : words('journalView.undoMirrorEntry')}
                       aria-label={words('journalView.reverse', { description: e.description || words('journalView.entry'), date: e.date })} className="p-1 text-[var(--muted)] hover:text-[var(--warn)]"><Undo2 className="w-4 h-4" aria-hidden="true" /></button>
                   )}
                 </div>
+                {repeating === e.id && <RepeatEntryForm foreign={Boolean(e.foreign)} onCancel={() => setRepeating(null)}
+                  onSave={async repeat => { if (await onRepeat?.(e, repeat)) setRepeating(null); }} />}
                 {reversing === e.id && (
                   <div className="px-4 pb-3 pl-12 flex flex-wrap items-center gap-2 text-xs">
                     <label className="flex items-center gap-1">{words('journalView.reverse2')}

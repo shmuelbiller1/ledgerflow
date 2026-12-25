@@ -11,6 +11,7 @@ import { addDaysYMD } from './fiscalCalendar';
 import { monthEnd } from './periodLock';
 import { depreciationThrough } from './depreciationEngine';
 import { calculateAmountDue } from './documentMath';
+import { openDueDay } from '../areas/sales/domain/heldBack';
 import { findPostingMismatches } from './postingCheck';
 import type { PostingMismatch } from './postingCheck';
 import { booksShared } from '../locales/areas/books-shared';
@@ -24,6 +25,9 @@ export const CLOSE_CHECKLIST_ITEMS = [
   { id: 'aging', get title() { return booksShared.t('closeChecklist.oldReceivablesPayablesReviewed'); } },
   { id: 'depreciation', get title() { return booksShared.t('closeChecklist.depreciationPosted'); } },
   { id: 'postings', get title() { return booksShared.t('closeChecklist.invoicesBillsCreditsMatchLedger'); } },
+  { id: 'receivables', get title() { return booksShared.t('closeChecklist.receivablesAgree'); } },
+  { id: 'payables', get title() { return booksShared.t('closeChecklist.payablesAgree'); } },
+  { id: 'stock', get title() { return booksShared.t('closeChecklist.stockAgrees'); } },
 ] as const;
 
 export type CloseItemId = typeof CLOSE_CHECKLIST_ITEMS[number]['id'];
@@ -41,6 +45,13 @@ export interface CloseItem {
 
 interface DatedDoc { date?: string; status?: string; deletedAt?: unknown }
 
+/**
+ * What the records add up to on the last day of the month beside what their account holds then: open invoices and
+ * credits, open bills and credits, the value of the stock. The server works them out (monthEndAgreements.ts), since
+ * what was open on a past day needs every settlement since.
+ */
+export interface CloseAgreement { id: 'receivables' | 'payables' | 'stock'; recordsCents: number; booksCents: number }
+
 export interface CloseChecklistInput {
   month: string;
   /** Workspace home currency, used to compare foreign-currency documents with their postings. */
@@ -54,6 +65,8 @@ export interface CloseChecklistInput {
   vendorCredits?: VendorCredit[];
   journalEntries?: DatedDoc[];
   assets?: FixedAsset[];
+  /** left out where they are not known: those steps are then not in the list */
+  agreements?: readonly CloseAgreement[];
 }
 
 const inMonth = (date: string | undefined, month: string) => !!date && date.slice(0, 7) === month;
@@ -77,7 +90,7 @@ const found = (collection: string, record: unknown): CloseRecord => {
 const MISMATCHED = { invoice: 'invoices', bill: 'bills', 'credit-note': 'creditNotes', 'vendor-credit': 'vendorCredits' } as const;
 
 /** The records that keep each item from being done: the checklist counts these, and an app or Flo is told which they are. */
-export function closeChecklistRecords(input: CloseChecklistInput): Record<Exclude<CloseItemId, 'trial-balance'>, CloseRecord[]> {
+export function closeChecklistRecords(input: CloseChecklistInput): Record<Exclude<CloseItemId, 'trial-balance' | CloseAgreement['id']>, CloseRecord[]> {
   const { month } = input;
   const end = monthEnd(month);
   const drafts = ([['transactions', input.transactions], ['invoices', input.invoices], ['bills', input.bills], ['journalEntries', input.journalEntries || []]] as const)
@@ -85,7 +98,7 @@ export function closeChecklistRecords(input: CloseChecklistInput): Record<Exclud
   const posted = input.transactions.filter(t => isPostable(t) && inMonth(t.date, month));
   const cutoff = addDaysYMD(end, -60);
   const isOld = (d: Invoice | Bill) => isOpenInvoice(d) && calculateAmountDue(d) > 0
-    && (!d.date || d.date.slice(0, 10) <= end) && !!d.dueDate && d.dueDate.slice(0, 10) < cutoff;
+    && (!d.date || d.date.slice(0, 10) <= end) && !!d.dueDate && !!openDueDay(d) && openDueDay(d) < cutoff;
   return {
     drafts,
     categorize: posted.filter(t => (t.lines || []).some(l => !l.accountId || l.accountId === 'uncategorized')).map(t => found('transactions', t)),
@@ -136,6 +149,14 @@ export function buildCloseChecklist(input: CloseChecklistInput, records = closeC
     { id: 'postings', title: title('postings'), count: mismatches.length,
       status: mismatches.length ? 'attention' : 'done',
       detail: mismatches.length ? (mismatches.length === 1 ? booksShared.t('closeChecklist.1DocumentWhoseLedgerEntry') : booksShared.t('closeChecklist.documentsWhoseLedgerEntryMissing', { count: mismatches.length })) : booksShared.t('closeChecklist.everyInvoiceBillCreditNote') },
+    ...(input.agreements ?? []).map(({ id, recordsCents, booksCents }): CloseItem => {
+      const agrees = recordsCents === booksCents, money = (cents: number) => formatMoney(cents, input.baseCurrency);
+      return {
+        id, title: title(id), count: agrees ? 0 : 1, status: agrees ? 'done' : 'attention',
+        detail: agrees ? booksShared.t('closeChecklist.bothSay', { amount: money(booksCents), end })
+          : booksShared.t(`closeChecklist.${id}Differ`, { records: money(recordsCents), books: money(booksCents), difference: money(booksCents - recordsCents), end }),
+      };
+    }),
   ];
 }
 

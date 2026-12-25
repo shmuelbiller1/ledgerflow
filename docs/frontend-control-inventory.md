@@ -62,7 +62,7 @@ These conventions identify reuse points, not a claim that every existing instanc
 | Quiet/link action | Native anchor for navigation; `AsyncButton` `ghost` for mutation | Resting-state cue, keyboard focus, no heavy filled-button treatment for links |
 | Toggle / selected option | Native checkbox/radio or button with `aria-pressed` and `.option-state` | State exposed semantically and visually; selected state has a non-color cue |
 | Tab / segmented choice | Existing tab semantics or native buttons with `aria-pressed` | Correct tablist/selected semantics, keyboard operation, persistent selected indicator |
-| Dropdown / menu | Existing menu trigger and menu primitives; native button trigger | Accessible name, expanded state, keyboard escape/focus behavior |
+| Dropdown / menu | §9.1 variants: action menu, selection listbox, filter/popover dialog, action launcher and native select; existing `useDialog`, `.btn-*`, `.input-field`, `.option-state` | Accessible name, `aria-haspopup`/`aria-expanded`, keyboard move/Enter/Escape, focus return, RTL-safe edge |
 | Inline edit | `InlineEdit` / `RecordInlineField` | Persistent edit affordance, clear read-only distinction, focus and save/error feedback |
 | Upload | Native file input with shared file-selector styling | Explicit label, filename, constraints, progress/retry and accessible keyboard activation |
 

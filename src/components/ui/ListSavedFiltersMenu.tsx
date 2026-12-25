@@ -101,7 +101,7 @@ export default function ListSavedFiltersMenu({ listId, current, onApply, classNa
         aria-expanded={open}
         aria-haspopup="dialog"
         onClick={() => (open ? requestClose() : setOpen(true))}
-        className="min-h-11 px-3 py-2 rounded-xl border border-[var(--line)] bg-[var(--surface)] text-xs font-semibold text-[var(--text)] hover:bg-[var(--elevated)] inline-flex items-center gap-2"
+        className="min-h-11 px-3 py-2 rounded-lg border border-[var(--line)] bg-[var(--surface)] text-xs font-semibold text-[var(--text)] hover:bg-[var(--elevated)] inline-flex items-center gap-2"
       >
         <Bookmark aria-hidden="true" size={14} className="text-[var(--muted)]" />
         {t('trigger')} ({filters.length})
@@ -126,7 +126,7 @@ export default function ListSavedFiltersMenu({ listId, current, onApply, classNa
               <button
                 type="button"
                 onClick={() => handleApply(filter.payload)}
-                className="flex-1 min-h-11 px-2 py-2 text-left text-xs font-medium text-[var(--text)] rounded-lg border border-[var(--line)] hover:bg-[var(--elevated)] truncate"
+                className="flex-1 min-h-11 px-2 py-2 text-start text-xs font-medium text-[var(--text)] rounded-lg border border-[var(--line)] hover:bg-[var(--elevated)] truncate"
                 title={filter.name}
               >
                 {filter.name}
@@ -152,12 +152,12 @@ export default function ListSavedFiltersMenu({ listId, current, onApply, classNa
               maxLength={60}
               onChange={event => setName(event.target.value)}
               onKeyDown={event => { if (event.key === 'Enter') handleSave(); }}
-              className="input-field w-full min-h-11 px-3 rounded-xl border border-[var(--line)] bg-[var(--panel)] text-xs text-[var(--text)]"
+              className="input-field w-full min-h-11 px-3 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-xs text-[var(--text)]"
             />
             <button
               type="button"
               onClick={handleSave}
-              className="min-h-11 w-full px-3 rounded-xl border border-[var(--line)] bg-[var(--surface)] text-xs font-semibold text-[var(--text)] hover:bg-[var(--elevated)] inline-flex items-center justify-center gap-2"
+              className="min-h-11 w-full px-3 rounded-lg border border-[var(--line)] bg-[var(--surface)] text-xs font-semibold text-[var(--text)] hover:bg-[var(--elevated)] inline-flex items-center justify-center gap-2"
             >
               <Plus aria-hidden="true" size={14} />
               {t('save')}

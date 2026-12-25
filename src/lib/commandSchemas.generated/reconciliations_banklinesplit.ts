@@ -17,11 +17,7 @@ export const COMMAND_INPUT_SCHEMA = {
           "accountId": COMMAND_SCHEMA_PARTS.part53,
           "amountCents": COMMAND_SCHEMA_PARTS.part157,
           "description": COMMAND_SCHEMA_PARTS.part68,
-          "dimensions": {
-            "type": "object",
-            "propertyNames": COMMAND_SCHEMA_PARTS.part109,
-            "additionalProperties": COMMAND_SCHEMA_PARTS.part112
-          }
+          "dimensions": COMMAND_SCHEMA_PARTS.part_c08cbff9b189b00a189d13db117257b0c4d19adbd54eb6430050c0ef6d08257e
         },
         "required": COMMAND_SCHEMA_PARTS.part47
       }

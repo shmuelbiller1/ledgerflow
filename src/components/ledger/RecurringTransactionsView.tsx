@@ -42,6 +42,7 @@ import { useReportText } from '../reporting/useReportText';
 import { ledgerWords } from '../../locales/areas/ledger';
 import { useArea } from '../../locales/useArea';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
+import { runsLeft, withEnd } from '../../areas/accounting/domain/scheduleEnd';
 
 /**
  * Recurring invoices and entries. The daily job (src/server/services/recurringService.ts) runs
@@ -49,6 +50,9 @@ import { useBookCurrency } from '../../hooks/useBookCurrency';
  * stops a schedule until it is resumed (BE-03).
  */
 const FREQUENCIES: RecurringTransaction['frequency'][] = ['daily', 'weekly', 'monthly', 'quarterly', 'yearly'];
+
+/** a schedule whose last day is over is done, not paused: a new last day starts it again */
+const statusOf = (rule: RecurringTransaction) => (rule.status === 'completed' && !rule.isActive ? 'completed' : rule.isActive ? 'active' : 'paused');
 
 export default function RecurringTransactionsView() {
   const t = useArea(ledgerWords);
@@ -151,7 +155,7 @@ export default function RecurringTransactionsView() {
           </div>
           
           <p className="text-xs text-[var(--muted)] dark:text-[var(--faint)] max-w-[220px]">
-            <Plus size={12} className="inline" aria-hidden="true" /> {t('recurringTransactionsView.newRecurringInvoiceCreateInvoice')}
+            <Plus size={12} className="inline" aria-hidden="true" /> {t('recurringTransactionsView.newRecurringInvoiceCreateInvoice')} {t('recurringTransactionsView.newRecurringEntry')}
           </p>
         </div>
       </div>
@@ -195,7 +199,7 @@ export default function RecurringTransactionsView() {
       {/* Content: nothing scheduled is said once, above, with the action that fills it */}
       {(!loading && !capped && !requestedId && recurring.length === 0) ? null : (
       <div className="flex-1 overflow-auto p-6 pt-0">
-        <div role="region" aria-label={t('recurringTransactionsView.scrollableRecurringTemplates')} tabIndex={0} className="bg-[var(--surface)] border border-[var(--line)] rounded-2xl overflow-x-auto shadow-sm">{/* NOSONAR: S6845 — tabIndex on scrollable region is the intentional axe scrollable-region-focusable pattern */}
+        <div role="region" aria-label={t('recurringTransactionsView.scrollableRecurringTemplates')} tabIndex={0} className="relative bg-[var(--surface)] border border-[var(--line)] rounded-2xl overflow-x-auto shadow-sm">{/* NOSONAR: S6845 — tabIndex on scrollable region is the intentional axe scrollable-region-focusable pattern */}
           <RowTable
 caption={t('recurringTransactionsView.recurringTransactions')}
 captionClassName={"sr-only"}
@@ -209,7 +213,7 @@ rowHeaderClassName={'font-normal text-start'}
 rowClassName={rule => cn("hover:bg-[var(--muted)]/5 transition-colors group", focusedId === rule.id && "ring-2 ring-inset ring-[var(--brass)]")}
 rowProps={rule => ({ "id": recordElementId('recurring', rule.id), "aria-current": focusedId === rule.id ? 'true' : undefined })}
 emptyRow={<tr>
-                  <td colSpan={7}>
+                  <td colSpan={8}>
                     {loading ? <LoadingState what={t('recurringTransactionsView.recurringSchedules')} /> : (
                       <div className="px-6 py-12 text-center text-[var(--muted)] dark:text-[var(--faint)]">
                         <RefreshCw aria-hidden="true" size={48} className="mx-auto mb-4 opacity-10" />
@@ -246,19 +250,28 @@ columns={[
 { header: reportText('r.col-next-occurrence', 'Next Occurrence'), headClassName: "px-6 py-4", className: "px-6 py-4", cell: rule => (<div className="flex items-center gap-2 text-sm font-medium text-[var(--brass-text)]">
                       <Calendar aria-hidden="true" size={14} />
                       {/* the next date also sets the day of the month it keeps to */}
-                      <InlineEdit kind="date" value={rule.nextOccurrence} label={t('recurringTransactionsView.nextDate', { description: rule.description })} canEdit={canEdit}
-                        display={rule.nextOccurrence ? formatDate(rule.nextOccurrence) : t('recurringTransactionsView.notScheduled')}
+                      <InlineEdit kind="date" value={rule.nextOccurrence} label={t('recurringTransactionsView.nextDate', { description: rule.description })} canEdit={canEdit && statusOf(rule) !== 'completed'}
+                        display={statusOf(rule) === 'completed' ? '—' : rule.nextOccurrence ? formatDate(rule.nextOccurrence) : t('recurringTransactionsView.notScheduled')}
                         validate={v => (!v ? t('recurringTransactionsView.enterDate') : rule.lastOccurrence && String(v) <= rule.lastOccurrence ? t('recurringTransactionsView.afterLastRun', { lastOccurrence: rule.lastOccurrence }) : null)}
-                        onSave={v => updateEntity('recurring', rule.id, { nextOccurrence: String(v), anchorDay: Number(String(v).slice(8, 10)) }, t('recurringTransactionsView.nextDateSaved'))} />
+                        onSave={v => updateEntity('recurring', rule.id, { nextOccurrence: String(v), anchorDay: Number(String(v).slice(8, 10)), ...(rule.endDate ? withEnd({ ...rule, nextOccurrence: String(v) }, rule.endDate) : {}) }, t('recurringTransactionsView.nextDateSaved'))} />
                     </div>) },
+{ header: t('recurringTransactionsView.ends'), headClassName: "px-6 py-4", className: "px-6 py-4", cell: rule => {
+                      const left = runsLeft(rule);
+                      return <div className="text-sm text-[var(--text)]">
+                        <InlineEdit kind="date" value={rule.endDate || ''} label={t('recurringTransactionsView.lastDay', { description: rule.description })} canEdit={canEdit}
+                          display={rule.endDate ? formatDate(rule.endDate) : t('recurringTransactionsView.never2')}
+                          onSave={v => updateEntity('recurring', rule.id, withEnd(rule, String(v || '')), t('chartOfAccountsView.saved'))} />
+                        {rule.status !== 'completed' && left !== null && <p className="text-xs text-[var(--muted)]">{t(left === 1 ? 'recurringTransactionsView.oneMore' : 'recurringTransactionsView.moreRuns', { count: left })}</p>}
+                      </div>;
+                    } },
 { header: reportText('r.amount', 'Amount'), headClassName: "px-6 py-4 text-right", className: "px-6 py-4 text-right", cell: rule => (<p className="text-sm font-bold text-[var(--text)]">
                       {formatCurrency(rule.amountCents || 0, scheduleMoney(rule, bookCurrency).currency)}
                     </p>) },
 { header: reportText('r.status', 'Status'), headClassName: "px-6 py-4", className: "px-6 py-4", cell: rule => (<><span className={cn(
                       "px-2.5 py-1 rounded-full text-xs font-bold uppercase tracking-wider border",
-                      getStatusColor(rule.isActive ? 'active' : 'paused')
+                      getStatusColor(statusOf(rule))
                     )}>
-                      {rule.isActive ? t('recurringTransactionsView.active') : t('recurringTransactionsView.paused2')}
+                      {statusOf(rule) === 'completed' ? t('recurringTransactionsView.completed') : rule.isActive ? t('recurringTransactionsView.active') : t('recurringTransactionsView.paused2')}
                     </span>
                     {rule.lastErrorCode && (
                       <p className="mt-1 max-w-[220px] text-xs text-[var(--neg)]" title={rule.lastErrorAt || ''}>
@@ -267,11 +280,11 @@ columns={[
                     )}</>) },
 { header: <span className="sr-only">{t('chartOfAccountsView.actions')}</span>, headClassName: "px-6 py-4 w-20", className: "px-6 py-4", cell: rule => (canEdit && (
                       <div className="flex items-center justify-end gap-2">
-                        <button type="button" onClick={() => togglePause(rule)}
+                        {statusOf(rule) !== 'completed' && <button type="button" onClick={() => togglePause(rule)}
                           className="p-1.5 text-[var(--faint)] hover:text-[var(--brass-text)] hover:bg-[var(--brass)]/10 rounded-lg transition-all"
                           aria-label={rule.isActive ? t('recurringTransactionsView.pause', { description: rule.description }) : t('recurringTransactionsView.resume', { description: rule.description })} title={rule.isActive ? t('recurringTransactionsView.pause2') : t('recurringTransactionsView.resume2')}>
                           {rule.isActive ? <Pause size={16} aria-hidden="true" /> : <Play size={16} aria-hidden="true" />}
-                        </button>
+                        </button>}
                         <button type="button" onClick={() => remove(rule)}
                           className="p-1.5 text-[var(--faint)] hover:text-[var(--neg)] hover:bg-[var(--neg)]/10 rounded-lg transition-all"
                           aria-label={t('recurringTransactionsView.delete', { description: rule.description })} title={t('chartOfAccountsView.delete')}>

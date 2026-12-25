@@ -68,6 +68,14 @@ describe('one settings list kept by two people', { skip, concurrency: false }, (
     await c.refused('time.rates', { rates: { projects: { bridge: 9900, tower: 8000 } }, opened: shown });
     await c.run('time.rates', { rates: { projects: { bridge: 9500 } }, opened: await rates() });
     assert.deepEqual(await rates(), { projects: { bridge: 9500 }, customers: {}, people: {} }, 'a rate that was taken out is gone');
+    // CF-04: the hours a week are kept with the rates
+    const before = await rates();
+    await c.run('time.rates', { rates: { ...before, weekMinutes: { ann: 2_400 } }, opened: before });
+    await c.run('time.rates', { rates: { ...before, weekMinutes: { ben: 1_200 } }, opened: before });
+    assert.deepEqual((await rates()).weekMinutes, { ann: 2_400, ben: 1_200 }, 'hours two people each typed both stay');
+    await c.run('time.rates', { rates: { projects: { bridge: 9_900 } } });
+    assert.deepEqual(await rates(), { weekMinutes: { ann: 2_400, ben: 1_200 }, projects: { bridge: 9_900 } }, 'an app that sends rates alone does not wipe the hours');
+    await c.refused('time.rates', { rates: { weekMinutes: { ann: 10_081 } } });
 
     await c.run('period.closesteps', { steps: [{ title: 'Count the stock', frequency: 'monthly' }], opened: [] });
     const steps = await saved('closeSteps');

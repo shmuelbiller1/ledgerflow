@@ -33,6 +33,7 @@ const NEEDS_OWN_PROPS: Record<string, string> = {
   'ledger/ProjectProfitabilityView.tsx': 'draws a chart that needs ResizeObserver, absent from jsdom',
   'ledger/ReconciliationView.tsx#ReconciliationView': 'the reconcile panel is given its bank lines by Reconciliation',
   'ledger/TransactionGridView.tsx#TransactionGridView': 'a grid given its rows by the transactions screen',
+  'reporting/ownPages/OwnPagePartView.tsx#OwnPagePartView': 'one part of a page a person put together, given what to show by that page',
 };
 
 afterEach(async () => {

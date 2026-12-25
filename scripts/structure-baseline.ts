@@ -373,6 +373,21 @@ function areaInfo(file: string): { area: string; layer: AreaLayer; rest: string 
   return { area, layer: 'unknown', rest };
 }
 
+/**
+ * The shared parts (money, dates, tables, stores, the database layer) still live in old folders until steps 4 to 6 of
+ * docs/design/STRUCTURE.md §5 move them, so new area code may use an old place, except the ones named here for its layer:
+ * nothing in a browser reaches the server, a pure rule needs no screen or store, and the server draws nothing. When a
+ * folder has moved, name it here for every layer.
+ */
+const SCREEN_PLACES = ['src/components', 'src/core', 'src/hooks', 'src/stores'];
+const OLD_PLACES_OUT_OF_REACH: Record<'pure' | 'ui' | 'server', readonly string[]> = {
+  pure: [...SCREEN_PLACES, 'src/plugins', 'src/server'],
+  ui: ['src/plugins', 'src/server'],
+  server: [...SCREEN_PLACES, 'src/plugins'],
+};
+const outOfReach = (layer: string, resolved: string): boolean =>
+  OLD_PLACES_OUT_OF_REACH[layer === 'pure' || layer === 'ui' ? layer : 'server'].some(root => resolved.startsWith(`${root}/`));
+
 /** Rules for a file inside one new area (docs/design/STRUCTURE.md §2). */
 export function areaViolationsForSource(file: string, source: string): string[] {
   const info = areaInfo(file);
@@ -393,8 +408,8 @@ export function areaViolationsForSource(file: string, source: string): string[] 
       }
       continue;
     }
-    if (isLegacySrcPath(resolved)) {
-      violations.push(`${file}:${line} — new area code must not import an old place (${specifier}); use src/kernel, src/ui, src/areas or another area's public.ts/server.ts`);
+    if (outOfReach(layer, resolved)) {
+      violations.push(`${file}:${line} — ${layer} area code must not import this old place (${specifier}); use src/kernel, src/ui, src/areas or another area's public.ts/server.ts`);
     }
     const ownPrefix = `src/areas/${area}/`;
     if (resolved.startsWith(ownPrefix)) {

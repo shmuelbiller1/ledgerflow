@@ -518,7 +518,7 @@ function InventoryForSession() {
                 </div>
               </div>
               <div className="flex flex-wrap items-center justify-end gap-1.5 pt-2 border-t border-[var(--line)]">
-                {item.quantityAtHand > 0 && (
+                {canChangeStock && item.quantityAtHand > 0 && (
                   <button
                     type="button"
                     onClick={() => setCogsItem(item)}
@@ -547,22 +547,26 @@ function InventoryForSession() {
                 >
                   <History aria-hidden="true" size={16} className="text-[var(--muted)]" />
                 </button>
-                <button
-                  type="button"
-                  aria-label={t('inventory.editItem', { name: item.name })}
-                  onClick={() => setEditingItem(item)}
-                  className="min-h-11 min-w-11 p-2 hover:bg-[var(--elevated)] rounded-xl border border-[var(--line)] inline-flex items-center justify-center"
-                >
-                  <Edit2 aria-hidden="true" size={16} className="text-[var(--muted)]" />
-                </button>
-                <ConfirmButton
-                  aria-label={t('inventory.delete', { name: item.name })}
-                  onConfirm={async () => handleDelete(item.id)}
-                  confirmMessage={t('inventory.youSureYouWantDelete')}
-                  className="min-h-11 min-w-11 p-2 hover:bg-[var(--neg)]/10 rounded-xl border border-[var(--line)] text-[var(--neg)] inline-flex items-center justify-center"
-                >
-                  <Trash2 aria-hidden="true" size={16} />
-                </ConfirmButton>
+                {canChangeStock && (
+                  <button
+                    type="button"
+                    aria-label={t('inventory.editItem', { name: item.name })}
+                    onClick={() => setEditingItem(item)}
+                    className="min-h-11 min-w-11 p-2 hover:bg-[var(--elevated)] rounded-xl border border-[var(--line)] inline-flex items-center justify-center"
+                  >
+                    <Edit2 aria-hidden="true" size={16} className="text-[var(--muted)]" />
+                  </button>
+                )}
+                {canChangeStock && (
+                  <ConfirmButton
+                    aria-label={t('inventory.delete', { name: item.name })}
+                    onConfirm={async () => handleDelete(item.id)}
+                    confirmMessage={t('inventory.youSureYouWantDelete')}
+                    className="min-h-11 min-w-11 p-2 hover:bg-[var(--neg)]/10 rounded-xl border border-[var(--line)] text-[var(--neg)] inline-flex items-center justify-center"
+                  >
+                    <Trash2 aria-hidden="true" size={16} />
+                  </ConfirmButton>
+                )}
               </div>
             </div>
           )}

@@ -149,13 +149,14 @@ describe('template, rates and branding sandbox with PostgreSQL', { skip: !url &&
   test('rates accept the exact reviewed replacement and cannot undo a stale snapshot', async t => {
     const f = await sandboxFixture(live, t, { prefix: 'flo15-rates-accept', tables: ['documents'] });
     const path = `documents/${f.workspaceId}_timeRates`;
-    await live.doc(path).create({ workspaceId: f.workspaceId, kind: 'timeRates', rates: { customers: { old: 100 } } });
+    await live.doc(path).create({ workspaceId: f.workspaceId, kind: 'timeRates', rates: { customers: { old: 100 }, weekMinutes: { person1: 2_400 } } });
     const rates = { projects: { project1: 9000 }, people: { person1: 7500 } };
     const draft = await f.add('time.rates', { rates });
+    assert.doesNotMatch(draft.steps[0].preview.lines.join(' '), /2400/, 'hours a week are not an amount of money');
     const done = await f.change({ kind: 'accept', revision: draft.revision });
     assert.equal(done.outcome, 'accepted');
     assert.equal(done.steps[0].inverse, null);
-    assert.deepEqual((await f.data(path))?.rates, rates);
+    assert.deepEqual((await f.data(path))?.rates, { ...rates, weekMinutes: { person1: 2_400 } }, 'the hours a week stay');
     assert.equal((await live.pool.query(`select count(*)::int as n from public."auditLogs" where workspace_id=$1 and data->>'action'='TIME_RATES_SET'`, [f.workspaceId])).rows[0].n, 1);
   });
 

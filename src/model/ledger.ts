@@ -440,6 +440,8 @@ export interface RecurringTransaction {
   exchangeRate?: number;
   frequency: 'daily' | 'weekly' | 'monthly' | 'quarterly' | 'yearly';
   nextOccurrence: string;
+  /** CD-01: its last day; after the last run on or before it the schedule is completed. Without one it goes on. */
+  endDate?: string;
   anchorDay?: number;
   isActive: boolean;
   status?: 'active' | 'paused' | 'completed';

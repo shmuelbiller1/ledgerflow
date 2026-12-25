@@ -8,6 +8,7 @@
  * (src/services/documentNumbers.ts). Pure.
  */
 import type { Estimate, RecurringTransaction } from '../types';
+import { isPastEnd } from '../areas/accounting/domain/scheduleEnd';
 import { calculateNextOccurrence } from './recurringEngine';
 import { addDaysYMD, dayNumber, getLocalDateISO } from './calendarDate';
 import { booksWords } from '../locales/areas/books-words';
@@ -78,7 +79,7 @@ export interface EstimateOccurrence {
  * occurrence carries the schedule's next date after it.
  */
 export function estimateDraftsDue(
-  schedules: Array<Pick<RecurringTransaction, 'id' | 'isActive' | 'nextOccurrence' | 'frequency' | 'anchorDay' | 'status'>>,
+  schedules: Array<Pick<RecurringTransaction, 'id' | 'isActive' | 'nextOccurrence' | 'frequency' | 'anchorDay' | 'status' | 'endDate'>>,
   today: string,
 ): EstimateOccurrence[] {
   const due: EstimateOccurrence[] = [];
@@ -87,7 +88,7 @@ export function estimateDraftsDue(
     if (schedule.status !== 'active' || schedule.isActive === false) continue;
     let next = String(schedule.nextOccurrence || '').slice(0, 10);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(next)) continue;
-    for (let steps = 0; steps < 60 && next <= day; steps += 1) {
+    for (let steps = 0; steps < 60 && next <= day && !isPastEnd(schedule, next); steps += 1) {
       const following = calculateNextOccurrence(next, schedule.frequency, schedule.anchorDay || Number(next.split('-')[2]) || 1);
       due.push({ scheduleId: schedule.id, dueDate: next, nextOccurrence: following });
       next = following;

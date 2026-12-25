@@ -8,7 +8,7 @@
 > Severity/owner/status corrections and duplicate merges: `docs/open-registry-overrides.json`, then re-run the script.
 > Every other file keeps its detail but only points here.
 
-Generated: 2026-12-25 · Rows scanned: 2895 · Open: 359 (source-stated P0–P2: 14, unrated: 326, backlog P3: 19) · Decided: 19 · Done: 1006 · Duplicates merged: 418
+Generated: 2026-12-25 · Rows scanned: 2897 · Open: 331 (source-stated P0–P2: 12, unrated: 308, backlog P3: 11) · Decided: 19 · Done: 1036 · Duplicates merged: 418
 
 ## How to read this
 
@@ -35,16 +35,16 @@ Generated: 2026-12-25 · Rows scanned: 2895 · Open: 359 (source-stated P0–P2:
 
 | Open bucket | Rows | What it means |
 |---|---|---|
-| Still open in its source | 145 | listed and unticked in the source file |
-| In progress | 102 | started, not finished ([~]) |
+| Still open in its source | 119 | listed and unticked in the source file |
+| In progress | 100 | started, not finished ([~]) |
 | Waiting for an owner | 38 | questions/decisions that need the owner first |
 | Needs re-verification | 5 | evidence may be stale — includes code-fingerprint drift |
 | Stopped / deferred | 69 | parked on purpose ([P]) |
-| **Total open** | **359** | sum of the rows above |
+| **Total open** | **331** | sum of the rows above |
 
-Severity coverage of those 359: **326 carry no severity** (no source states a grade — the check pass assigns it), 14 are source-graded P0–P2, 19 are P3 backlog.
+Severity coverage of those 331: **308 carry no severity** (no source states a grade — the check pass assigns it), 12 are source-graded P0–P2, 11 are P3 backlog.
 
-**Code check — read against the actual code, not just the citation:** 1 of 1 open rows that cite code have been read (on 2026-12-14): 0 still open in the code, 0 fixed in code (close candidates), 1 unclear; 0 cited rows not yet read. The other 358 open rows cite no code (owner questions/decisions — they are not code-checkable).
+**Code check — read against the actual code, not just the citation:** 1 of 1 open rows that cite code have been read (on 2026-12-14): 0 still open in the code, 0 fixed in code (close candidates), 1 unclear; 0 cited rows not yet read. The other 330 open rows cite no code (owner questions/decisions — they are not code-checkable).
 
 How bad the 0 code-verified-still-open rows are, judged from the code: .
 
@@ -54,28 +54,28 @@ Same-ID rows not yet reconciled (4 rows: BUG-02, N-12) — no mergeIds mapping n
 |---|---|
 | P0 | 0 |
 | P1 | 6 |
-| P2 | 8 |
-| P3 | 19 |
-| unrated | 326 |
+| P2 | 6 |
+| P3 | 11 |
+| unrated | 308 |
 
 | Owner | Open |
 |---|---|
-| AI #1 | 147 |
-| AI #3 | 75 |
-| unassigned | 63 |
+| AI #1 | 135 |
+| AI #3 | 69 |
+| unassigned | 55 |
 | Owner | 38 |
 | AI #4 | 12 |
 | AI #7 | 9 |
-| AI #6 | 7 |
 | AI #2 | 6 |
+| AI #6 | 5 |
 | AI #5 | 2 |
 
 | Status | Open |
 |---|---|
-| in-progress | 102 |
+| in-progress | 100 |
 | needs-owner | 38 |
 | needs-verification | 5 |
-| open | 145 |
+| open | 119 |
 | parked | 69 |
 
 ## Code check — 1 open rows read against the code (0 still open · 0 fixed · 1 unclear)
@@ -86,26 +86,24 @@ Each row was read at the cited location in the current code. **assessed** is how
 |---|---|---|---|---|---|
 | OPEN-199 | unclear | none | P2 | src/services/strategicEngine.ts:634 | strategicEngine:634 EOQ calc catch /* Safe fallback */ — diagnostic metric, eoq stays 0. — VERDICT STALE: src/services/strategicEngine.ts:634 beyond EOF (258 lines) — file shrank, verify |
 
-## Open — source-stated P0–P2 (14) — work these first
+## Open — source-stated P0–P2 (12) — work these first
 
 | ID | Sev | Owner | Status | Title | Source | Code check | Evidence |
 |---|---|---|---|---|---|---|---|
-| OPEN-037 | P1 | AI #3 | in-progress | P1.2 (OPEN-037) Define approved primary, secondary, destructive, icon, link/quiet, toggle, tab/segmented, dropdown/menu, inline edit and upload variants; consistent size, spacing, label, affordance, disabled/loading/focu | GitHub #1333 (P1.2) | no code cited | GitHub #1333:0 · source ID P1.2 · #1457, #1465 |
-| OPEN-040 | P1 | AI #3 | in-progress | P1.5 (OPEN-040) Standardize visible focus, keyboard operation, touch targets and loading feedback; keep reduced motion, RTL and screen-reader semantics. Use minimum AA normal text 4.5:1, large text 3:1 and applicable non | GitHub #1333 (P1.5) | no code cited | GitHub #1333:0 · source ID P1.5 · #1333 |
-| OPEN-043 | P1 | AI #3 | in-progress | P1.8 (OPEN-043) Record starting counts by area and control type: total controls, shared vs custom, native file inputs, unclassified clickable elements, selected controls, approved exceptions, and confirmed visual defects | GitHub #1333 (P1.8) | no code cited | GitHub #1333:0 · source ID P1.8 · #1457, #1465 |
-| OPEN-044 | P1 | AI #3 | in-progress | P1.9 (OPEN-044) Migrate mechanically safe repeated controls by area in batches: Sales/Purchases, Banking/Reconciliation, Journal/Accounts, Reports/Settings, Inbox/Documents/Support, Payroll/Inventory/Assets/Projects, oth | GitHub #1333 (P1.9) | no code cited | GitHub #1333:0 · source ID P1.9 · #1457, #1465 |
+| OPEN-037 | P1 | AI #3 | in-progress | P1.2 (OPEN-037) Define approved primary, secondary, destructive, icon, link/quiet, toggle, tab/segmented, dropdown/menu, inline edit and upload variants; consistent size, spacing, label, affordance, disabled/loading/focu | GitHub #1333 (P1.2) | no code cited | GitHub #1333:0 · source ID P1.2 · #1457, #1465, #1830 · GitHub #1333 closed |
+| OPEN-040 | P1 | AI #3 | in-progress | P1.5 (OPEN-040) Standardize visible focus, keyboard operation, touch targets and loading feedback; keep reduced motion, RTL and screen-reader semantics. Use minimum AA normal text 4.5:1, large text 3:1 and applicable non | GitHub #1333 (P1.5) | no code cited | GitHub #1333:0 · source ID P1.5 · #1333 · GitHub #1333 closed |
+| OPEN-043 | P1 | AI #3 | in-progress | P1.8 (OPEN-043) Record starting counts by area and control type: total controls, shared vs custom, native file inputs, unclassified clickable elements, selected controls, approved exceptions, and confirmed visual defects | GitHub #1333 (P1.8) | no code cited | GitHub #1333:0 · source ID P1.8 · #1457, #1465 · GitHub #1333 closed |
+| OPEN-044 | P1 | AI #3 | in-progress | P1.9 (OPEN-044) Migrate mechanically safe repeated controls by area in batches: Sales/Purchases, Banking/Reconciliation, Journal/Accounts, Reports/Settings, Inbox/Documents/Support, Payroll/Inventory/Assets/Projects, oth | GitHub #1333 (P1.9) | no code cited | GitHub #1333:0 · source ID P1.9 · #1457, #1465 · GitHub #1333 closed |
 | OPEN-3616 | P1 | unassigned | open | BUG-35 — `lf_` API keys and `aal1` sessions bypass `workspace.requireTwoStep === true` on normal commands (`src/server/auth/apiAuthenticate.ts`, `src/server/utils/commandExecutor.ts`) | GitHub #1671 (BUG-35) | no code cited | GitHub #1671:0 · source ID BUG-35 |
 | OPEN-3626 | P1 | AI #1 | in-progress | OR-1 (High) · checked on 25 Dec with the real Claude Code on a local server: it finds the sign-in page, registers, signs in and connects (`docs/AGENT_PROVIDER_MATRIX.md`). Claude on the web is connected to the live site  | docs/TRACKER.md (OR-1) | no code cited | docs/TRACKER.md:100 · source ID OR-1 |
 | OPEN-3466 | P2 | unassigned | in-progress | ANY-5 (medium) · Flo's test questions cover them too. Today all 104 are about one small company, with no question about a branch, stock or a group of companies (`scripts/eval/cases.ts`). Partly fixed in #1592 (16dab0637) | GitHub #1319 (ANY-5) | no code cited | GitHub #1319:0 · source ID ANY-5 · #1592 |
-| OPEN-162 | P2 | AI #3 | in-progress | P2.1 (OPEN-162) Inventory actual user-facing features from APP_TABS, report/settings registries, module definitions, help, existing screen actions and command metadata. Include enabled/disabled module status, roles, busi | GitHub #1333 (P2.1) | no code cited | GitHub #1333:0 · source ID P2.1 |
-| OPEN-163 | P2 | AI #3 | in-progress | P2.2 (OPEN-163) Establish a shared customer-facing feature catalog derived from existing registries (no divergent source of truth). Every entry has stable ID, English/Hebrew names, synonyms, user-language description, bu | GitHub #1333 (P2.2) | no code cited | GitHub #1333:0 · source ID P2.2 |
+| OPEN-162 | P2 | AI #3 | in-progress | P2.1 (OPEN-162) Inventory actual user-facing features from APP_TABS, report/settings registries, module definitions, help, existing screen actions and command metadata. Include enabled/disabled module status, roles, busi | GitHub #1333 (P2.1) | no code cited | GitHub #1333:0 · source ID P2.1 · GitHub #1333 closed |
+| OPEN-163 | P2 | AI #3 | in-progress | P2.2 (OPEN-163) Establish a shared customer-facing feature catalog derived from existing registries (no divergent source of truth). Every entry has stable ID, English/Hebrew names, synonyms, user-language description, bu | GitHub #1333 (P2.2) | no code cited | GitHub #1333:0 · source ID P2.2 · GitHub #1333 closed |
 | OPEN-199 | P2 | AI #4 | needs-verification | silent-catch src/services/strategicEngine.ts:634 — (anonymous) | docs/BUG_PATTERNS.md | unclear — needs a human | Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. safe fallback for an advisory figure, strategicEngine.ts:634 · src/services/strategicEngine.ts:634 beyond EOF (258 lines) — file shrank, verify |
 | OPEN-3555 | P2 | AI #1 | open | HARD-11 (Medium) · The screens and services that change most have no room left under the 800 lines a file may have (`Sales.tsx` 799, `estimates.ts` 799, `ReconciliationView.tsx` 787, `Purchases.tsx` 788, `BillModal.tsx`  | docs/TRACKER.md (HARD-11) | no code cited | docs/TRACKER.md:91 · source ID HARD-11 |
 | OPEN-3572 | P2 | AI #1 | open | TAX-2027-CHECK (Medium) Early in January 2027, check the tax tables that end on 31 Dec 2026 again: the US mileage rate for 2027 (not published yet on 21 Dec; `standard-mileage-rates` on irs.gov), the VAT return tables of | docs/TRACKER.md (TAX-2027) | no code cited | docs/TRACKER.md:689 · source ID TAX-2027 · #1639 |
-| OPEN-320 | P2 | AI #6 | open | #1327-b [P2] `src/server/db/pg/sandboxHousekeeping.ts:22` and `assistantTurnExecution.ts:101`: execution | docs/coordination/AI-6.md | no code cited | docs/coordination/AI-6.md:108 · #1327 |
-| OPEN-321 | P2 | AI #6 | open | #1327-c [P2] `src/server/services/assistantTurnHandler.ts:175`: confirm the JSONB size margin before keeping the | docs/coordination/AI-6.md | no code cited | docs/coordination/AI-6.md:111 · #1327 |
 
-## Open — unrated (326): the source states no severity — assign it in the check pass
+## Open — unrated (308): the source states no severity — assign it in the check pass
 
 | ID | Sev | Owner | Status | Title | Source | Code check | Evidence |
 |---|---|---|---|---|---|---|---|
@@ -141,7 +139,6 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-3213 | unrated | unassigned | in-progress | Accounting quality metrics: amount-verification failure rate, period and accounting-basis match rate, currency mismatch rate, entity-correction rate, draft acceptance/correction rate, paid-document and locked-period atte | GitHub #1456 | no code cited | GitHub #1456:0 · #1466 |
 | OPEN-3219 | unrated | unassigned | in-progress | Emergency access: reason category + ticket + justification, 5/15/30-minute expiry, fresh authentication + MFA, read-only, no exports, scoped to one workspace/resource, an alert on use, and a tamper-resistant audit record | GitHub #1456 | no code cited | GitHub #1456:0 · #1466 |
 | OPEN-3261 | unrated | unassigned | in-progress | D13 Schedule opt-in preparation with verified runtime cadence. Integrate recovery, outbox and redacted notifications. — partly done in #1504 (5301a6e07): the daily recovery and the notice. Since #1567 (998991eb7) an owne | GitHub #1470 (D13) | no code cited | GitHub #1470:0 · source ID D13 · #1504, #1567 |
-| OPEN-3262 | unrated | unassigned | in-progress | D14 Reserve and settle actual model usage once. Separate external tool consumption, storage and Flo costs. Honor current entitlements. — partly done in #1504 (5301a6e07): a run that calls no AI model uses no allowance. # | GitHub #1470 (D14) | no code cited | GitHub #1470:0 · source ID D14 · #1504, #1616 |
 | OPEN-3272 | unrated | unassigned | in-progress | E09 Maintain a tested compatibility matrix for additional clients and connectors. Offer file import where integration is unavailable. — partly done in #1523 (33213c5d1): the matrix is in `docs/AGENT_PROVIDER_MATRIX.md`,  | GitHub #1470 (E09) | no code cited | GitHub #1470:0 · source ID E09 · #1523, #1587 |
 | OPEN-3295 | unrated | unassigned | open | H07 Add each new source, model, command or partner through its shared owner. Retire redundant paths after migration evidence. | GitHub #1470 (H07) | no code cited | GitHub #1470:0 · source ID H07 |
 | OPEN-3297 | unrated | unassigned | open | H09 Link merged PRs, test evidence, release status, remaining exclusions and independent review before closing the tracker. | GitHub #1470 (H09) | no code cited | GitHub #1470:0 · source ID H09 |
@@ -159,15 +156,8 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-3649 | unrated | unassigned | open | SF-12 [P3] An account of the kind "Notes/Loan Receivable" cannot take an opening balance when books are moved in, because it counts as the customers' account. Where: `src/lib/openingFromTrialBalance.ts`. From: #1725. | GitHub #1620 (SF-12) | no code cited | GitHub #1620:0 · source ID SF-12 · #1725 |
 | OPEN-3651 | unrated | unassigned | open | SF-14 [P2] A bill of 100.00 whose lines add up to 90.00 is recorded without a word, with the difference put on the lines. A connected app should be told the two numbers. Where: `bill.create` and `invoice.create`. From: # | GitHub #1620 (SF-14) | no code cited | GitHub #1620:0 · source ID SF-14 · #1725 |
 | OPEN-3663 | unrated | unassigned | open | SF-21 [P3] A document in another currency that was paid in several parts can show one smallest unit (a cent) more or less per extra part on the overview and in the packs than in the books, because a document does not say | GitHub #1620 (SF-21) | no code cited | GitHub #1620:0 · source ID SF-21 · #1778 |
-| OPEN-3665 | unrated | unassigned | open | SF-22 [P3] On a phone, the message "Open a signed-in workspace to manage its team." that comes up when Settings opens covers the "Pin this page" button; the browser test `design-system-interactions` "phone dark" times ou | GitHub #1620 (SF-22) | no code cited | GitHub #1620:0 · source ID SF-22 · #1778 |
-| OPEN-3667 | unrated | unassigned | open | SF-23 [P3] A payment's entry is named by its internal id ("Payment 5BExUc16… (bank_transfer) - …") on Overview, Transactions and bank matching; use the payment number or the document it pays. Where: `src/server/services/ | GitHub #1620 (SF-23) | no code cited | GitHub #1620:0 · source ID SF-23 · #1803 |
-| OPEN-3668 | unrated | unassigned | open | SF-24 [P3] Bank shows "Sync Feed" and "Ready" on accounts that have no bank connection, says "Bank feed synced" when pressed, and shows no balance. Where: `src/components/banking/Banking.tsx`. From: #1803. | GitHub #1620 (SF-24) | no code cited | GitHub #1620:0 · source ID SF-24 · #1803 |
-| OPEN-3669 | unrated | unassigned | open | SF-25 [P3] A customer's own page has no way to their statement; it is only under Reports, which does not open on that customer. Where: `src/components/sales/CustomerRecordPage.tsx`, `src/components/reporting/StatementVie | GitHub #1620 (SF-25) | no code cited | GitHub #1620:0 · source ID SF-25 · #1803 |
-| OPEN-3670 | unrated | unassigned | open | SF-26 [P3] The estimate row's "Declined" and "Order" are buttons that read like the estimate's status. Where: `src/components/sales/EstimatesView.tsx`. From: #1803. | GitHub #1620 (SF-26) | no code cited | GitHub #1620:0 · source ID SF-26 · #1803 |
-| OPEN-3671 | unrated | unassigned | open | SF-27 [P3] The sign-in button reads "Sign in with Email" but is announced as "Submit Login", so voice control cannot find it. Where: `onboarding.json` `auth.aria.submitLogin`. From: #1803. | GitHub #1620 (SF-27) | no code cited | GitHub #1620:0 · source ID SF-27 · #1803 |
-| OPEN-3672 | unrated | unassigned | open | SF-28 [P3] The floating Ask Flo button covers the Save Estimate button and the cookie notice's Privacy link at some page positions. Where: the floating launcher. From: #1803. | GitHub #1620 (SF-28) | no code cited | GitHub #1620:0 · source ID SF-28 · #1803 |
 | OPEN-852 | unrated | AI #1 | in-progress | G-2 Guided first month (AI #6, this branch: truthful manually marked checklist, isolated by user/workspace; local-browser-only persistence) — a checklist for a new workspace's first month (bank, opening balances, first i | docs/COORDINATION.md (G-2) | no code cited | docs/COORDINATION.md:1028 · source ID G-2 |
-| OPEN-3666 | unrated | Owner | needs-owner | 25 Dec — Expense claims: may an approved claim still be changed? | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:18 |
+| OPEN-3675 | unrated | Owner | needs-owner | 25 Dec — May a customer see what an AI answer costs you? (#1810) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:18 · #1810 |
 | OPEN-3638 | unrated | Owner | needs-owner | 24 Dec — US use tax: is stock bought to resell? (#1672) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:35 · #1672 |
 | OPEN-3631 | unrated | Owner | needs-owner | 24 Dec — Flo sets up a new business: two settings and four answers | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:53 |
 | OPEN-3632 | unrated | Owner | needs-owner | Which model reads real people's setup? DeepSeek V4.1 Flash with thinking off (`deepseek-v4p1-flash-1214`, `none`) did as well and is a little faster. But you decided that real customers' data goes to OpenAI, not Arena, a | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:64 |
@@ -244,7 +234,6 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-1168 | unrated | AI #1 | open | T-13 Peppol / UBL (EU only) | docs/TRACKER.md (T-13) | no code cited | docs/TRACKER.md:277 · source ID T-13 |
 | OPEN-1169 | unrated | AI #1 | open | T-14 Factur-X (FR/DE only) | docs/TRACKER.md (T-14) | no code cited | docs/TRACKER.md:278 · source ID T-14 |
 | OPEN-1170 | unrated | AI #1 | parked | T-15 Avalara / TaxJar (US only) — 22 Dec check (AI #1): parked, dropped in PLAN §1; US rates come from the tax lookup already built (#1067) | docs/TRACKER.md (T-15) | no code cited | docs/TRACKER.md:279 · source ID T-15 · #1067 |
-| OPEN-1171 | unrated | AI #1 | open | V-08 WIP / POC | docs/TRACKER.md (V-08) | no code cited | docs/TRACKER.md:288 · source ID V-08 |
 | OPEN-1172 | unrated | AI #1 | parked | Y-04 TrueLayer — 22 Dec check (AI #1): parked, bank feeds stay on Plaid (owner, 8 Dec); only for a proven customer need | docs/TRACKER.md (Y-04) | no code cited | docs/TRACKER.md:300 · source ID Y-04 |
 | OPEN-1173 | unrated | AI #1 | parked | Y-05 GoCardless — 22 Dec check (AI #1): parked, bank feeds stay on Plaid (owner, 8 Dec); only for a proven customer need | docs/TRACKER.md (Y-05) | no code cited | docs/TRACKER.md:301 · source ID Y-05 |
 | OPEN-1174 | unrated | AI #1 | parked | Y-06 Salt Edge — 22 Dec check (AI #1): parked, bank feeds stay on Plaid (owner, 8 Dec); only for a proven customer need | docs/TRACKER.md (Y-06) | no code cited | docs/TRACKER.md:302 · source ID Y-06 |
@@ -265,9 +254,7 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-1191 | unrated | AI #1 | parked | BI-02 Grant tracking — 22 Dec check (AI #1): parked, single-industry add-on, dropped in PLAN §1; needs a real customer | docs/TRACKER.md (BI-02) | no code cited | docs/TRACKER.md:422 · source ID BI-02 |
 | OPEN-1192 | unrated | AI #1 | parked | BI-03 SOA / SOFP — 22 Dec check (AI #1): parked, single-industry add-on, dropped in PLAN §1; needs a real customer | docs/TRACKER.md (BI-03) | no code cited | docs/TRACKER.md:423 · source ID BI-03 |
 | OPEN-1193 | unrated | AI #1 | parked | BI-04 Form 990 — 22 Dec check (AI #1): parked, single-industry add-on, dropped in PLAN §1; needs a real customer | docs/TRACKER.md (BI-04) | no code cited | docs/TRACKER.md:424 · source ID BI-04 |
-| OPEN-1194 | unrated | AI #1 | open | BI-05 Job costing | docs/TRACKER.md (BI-05) | no code cited | docs/TRACKER.md:425 · source ID BI-05 |
 | OPEN-1195 | unrated | AI #1 | parked | BI-06 AIA G702/G703 — 22 Dec check (AI #1): parked, single-industry add-on, dropped in PLAN §1; needs a real customer | docs/TRACKER.md (BI-06) | no code cited | docs/TRACKER.md:426 · source ID BI-06 |
-| OPEN-1196 | unrated | AI #1 | open | BI-07 Retainage release | docs/TRACKER.md (BI-07) | no code cited | docs/TRACKER.md:427 · source ID BI-07 |
 | OPEN-1197 | unrated | AI #1 | parked | BI-08 Certified payroll — 22 Dec check (AI #1): parked, single-industry add-on, dropped in PLAN §1; needs a real customer | docs/TRACKER.md (BI-08) | no code cited | docs/TRACKER.md:428 · source ID BI-08 |
 | OPEN-1198 | unrated | AI #1 | parked | BI-09 IOLTA trust accounts — 22 Dec check (AI #1): parked, single-industry add-on, dropped in PLAN §1; needs a real customer | docs/TRACKER.md (BI-09) | no code cited | docs/TRACKER.md:429 · source ID BI-09 |
 | OPEN-1199 | unrated | AI #1 | parked | BI-10 Three-way trust reconciliation — 22 Dec check (AI #1): parked, single-industry add-on, dropped in PLAN §1; needs a real customer | docs/TRACKER.md (BI-10) | no code cited | docs/TRACKER.md:430 · source ID BI-10 |
@@ -315,7 +302,6 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-1245 | unrated | AI #1 | open | CC-06 Gateway tokens | docs/TRACKER.md (CC-06) | no code cited | docs/TRACKER.md:482 · source ID CC-06 |
 | OPEN-1246 | unrated | AI #1 | open | CC-07 Multiple gateways | docs/TRACKER.md (CC-07) | no code cited | docs/TRACKER.md:483 · source ID CC-07 |
 | OPEN-1247 | unrated | AI #1 | open | CC-15 E-invoicing log | docs/TRACKER.md (CC-15) | no code cited | docs/TRACKER.md:484 · source ID CC-15 |
-| OPEN-1248 | unrated | AI #1 | open | CD-01 Scheduled transactions | docs/TRACKER.md (CD-01) | no code cited | docs/TRACKER.md:485 · source ID CD-01 |
 | OPEN-1249 | unrated | AI #1 | open | CD-02 Undo / redo | docs/TRACKER.md (CD-02) | no code cited | docs/TRACKER.md:486 · source ID CD-02 |
 | OPEN-1250 | unrated | AI #1 | open | CD-03 Query language | docs/TRACKER.md (CD-03) | no code cited | docs/TRACKER.md:487 · source ID CD-03 |
 | OPEN-1251 | unrated | AI #1 | open | CD-04 Formula engine | docs/TRACKER.md (CD-04) | no code cited | docs/TRACKER.md:488 · source ID CD-04 |
@@ -325,14 +311,11 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-1255 | unrated | AI #1 | open | CE-03 Securities + prices | docs/TRACKER.md (CE-03) | no code cited | docs/TRACKER.md:492 · source ID CE-03 |
 | OPEN-1256 | unrated | AI #1 | open | CE-04 Trades with cost basis | docs/TRACKER.md (CE-04) | no code cited | docs/TRACKER.md:493 · source ID CE-04 |
 | OPEN-1257 | unrated | AI #1 | open | CE-05 Market data importer | docs/TRACKER.md (CE-05) | no code cited | docs/TRACKER.md:494 · source ID CE-05 |
-| OPEN-1258 | unrated | AI #1 | open | CE-06 Rejected-transfer detection | docs/TRACKER.md (CE-06) | no code cited | docs/TRACKER.md:495 · source ID CE-06 |
 | OPEN-1259 | unrated | AI #1 | parked | CE-07 Impersonation session — 22 Dec check (AI #1): parked, same item as P-04 | docs/TRACKER.md (CE-07) | no code cited | docs/TRACKER.md:496 · source ID CE-07 |
 | OPEN-1260 | unrated | AI #1 | open | CE-08 Invite codes | docs/TRACKER.md (CE-08) | no code cited | docs/TRACKER.md:497 · source ID CE-08 |
 | OPEN-1261 | unrated | AI #1 | in-progress | CE-09 Competitor import — 10 Oct (Claude): the customer, vendor, item and chart of accounts imports now map Xero's and Wave's own exports by themselves (Xero's ContactName, EmailAddress, ItemCode, SalesUnitPrice…; Wave's | docs/TRACKER.md (CE-09) | no code cited | docs/TRACKER.md:498 · source ID CE-09 |
 | OPEN-1262 | unrated | AI #1 | open | CE-10 Mobile device registration | docs/TRACKER.md (CE-10) | no code cited | docs/TRACKER.md:499 · source ID CE-10 |
-| OPEN-1263 | unrated | AI #1 | open | CF-02 Activity under project | docs/TRACKER.md (CF-02) | no code cited | docs/TRACKER.md:500 · source ID CF-02 |
-| OPEN-1264 | unrated | AI #1 | open | CF-03 Rate hierarchy | docs/TRACKER.md (CF-03) | no code cited | docs/TRACKER.md:501 · source ID CF-03 |
-| OPEN-1265 | unrated | AI #1 | open | CF-04 Working time / capacity | docs/TRACKER.md (CF-04) | no code cited | docs/TRACKER.md:502 · source ID CF-04 |
+| OPEN-1263 | unrated | AI #1 | open | CF-02 Activity under project (built in #1829, not merged yet) | docs/TRACKER.md (CF-02) | no code cited | docs/TRACKER.md:500 · source ID CF-02 · #1829 |
 | OPEN-1267 | unrated | AI #1 | in-progress | CF-08 Meta fields on any entity — 14 Oct (AI #3): A-36 keeps notes as meta fields on eight record kinds and A-37 defines custom fields (text/number/date/choice) on customers, vendors and items with their values in each r | docs/TRACKER.md (CF-08) | no code cited | docs/TRACKER.md:504 · source ID CF-08 |
 | OPEN-1268 | unrated | AI #1 | in-progress | CG-04 Exchange rate provider + log — 22 Dec check (AI #1): rates come from free providers (`freeFxRates.ts`). Left: a log of the rates used | docs/TRACKER.md (CG-04) | no code cited | docs/TRACKER.md:505 · source ID CG-04 |
 | OPEN-1269 | unrated | AI #1 | open | CG-05 File disk abstraction | docs/TRACKER.md (CG-05) | no code cited | docs/TRACKER.md:506 · source ID CG-05 |
@@ -343,13 +326,10 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-1274 | unrated | AI #1 | open | CG-10 Region entity | docs/TRACKER.md (CG-10) | no code cited | docs/TRACKER.md:511 · source ID CG-10 |
 | OPEN-1275 | unrated | AI #1 | open | CG-11 Sales channel | docs/TRACKER.md (CG-11) | no code cited | docs/TRACKER.md:512 · source ID CG-11 |
 | OPEN-1277 | unrated | AI #1 | parked | CG-13 Workflow engine — 22 Dec check (AI #1): parked, agreed not to build (FOR_YOU, 22 Oct) | docs/TRACKER.md (CG-13) | no code cited | docs/TRACKER.md:514 · source ID CG-13 |
-| OPEN-1278 | unrated | AI #1 | open | CG-14 Locking module | docs/TRACKER.md (CG-14) | no code cited | docs/TRACKER.md:515 · source ID CG-14 |
 | OPEN-1279 | unrated | AI #1 | open | CG-15 Translation module — *(corrected 21 Dec, AI #1)* not done: ~70 % of Hebrew text is still written inside 1,429 source files and only `en`/`he` are possible. Owner's plan (21 Dec): one table, one column per language  | docs/TRACKER.md (CG-15) | no code cited | docs/TRACKER.md:516 · source ID CG-15 |
 | OPEN-1280 | unrated | AI #1 | open | DA-10 Move a label into its own books — Research: when a company that was an Entity label outgrows it (see ROADMAP, "Can a company just be a label?"), move that label's activity into a new workspace in the same group, wi | docs/TRACKER.md (DA-10) | no code cited | docs/TRACKER.md:583 · source ID DA-10 |
 | OPEN-1281 | unrated | AI #1 | open | SL Spreadsheet Lab (GridCraft, optional, later) — see PLAN §11. Read-only analysis in an isolated iframe; never writes to the books. SL-1..SL-5. Licence default in FOR_YOU 46. | docs/TRACKER.md | no code cited | docs/TRACKER.md:587 |
 | OPEN-1282 | unrated | AI #1 | in-progress | AU-1 (17 Oct: server done — `/sync` uses `/transactions/sync` from a saved `syncCursor` per connection, all pages, cursor saved only after the last page, a mid-read change restarts from the same cursor; returns `transact | docs/TRACKER.md (AU-1) | no code cited | docs/TRACKER.md:592 · source ID AU-1 · #439, #455, #458, #458 |
-| OPEN-1288 | unrated | AI #1 | open | KBD-1 Keyboard suggestion list for every typed field with choices (owner, 8 Dec: "work just through the keyboard without a mouse … select with Tab the first, the rest with the arrows, through the whole program"). There a | docs/TRACKER.md (KBD-1) | no code cited | docs/TRACKER.md:649 · source ID KBD-1 |
-| OPEN-1289 | unrated | AI #1 | open | KBD-2 Best first in every choice list, and lists where there were none (owner, 8 Dec: "add the lists and put the best first"). Built on the KBD-1 branch (`claude/keyboard-suggest-picker`, commit 6ec13b8ac), so both go in | docs/TRACKER.md (KBD-2) | no code cited | docs/TRACKER.md:655 · source ID KBD-2 |
 | OPEN-1292 | unrated | AI #1 | in-progress | FLO-5 Full restorable archive (built 29 Nov: export, signed, new ids on import, files, Flo memory, templates, end-to-end test; next: one-click new-workspace creation during import, streaming for archives over ~4 MB): all | docs/TRACKER.md (FLO-5) | no code cited | docs/TRACKER.md:664 · source ID FLO-5 |
 | OPEN-1306 | unrated | unassigned | in-progress | H-12 Purchase order and estimate print — this batch checks multi-page A4 PDF text; Letter and clipping/device checks remain (#1222). the same for purchase orders and estimates (`data-print-root`, paper choice, nothing cl | docs/coordination/AI-10.md (H-12) | no code cited | docs/coordination/AI-10.md:23 · source ID H-12 · #1222 · also docs/COORDINATION.md:844 · retired lane AI #10 (historical) — reassign or close |
 | OPEN-1308 | unrated | unassigned | in-progress | H-14 Dark mode on bank review and reconciliation (AI #6: populated banking, selected pending, suggested-match, confirmation, matched-history and five dialog types pass axe dark contrast in mocked fixtures; other states a | docs/coordination/AI-10.md (H-14) | no code cited | docs/coordination/AI-10.md:25 · source ID H-14 · also docs/COORDINATION.md:846 · retired lane AI #10 (historical) — reassign or close |
@@ -436,21 +416,13 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-1575 | unrated | unassigned | in-progress | G-25 Check G-18 against the code — `src/components/layout/SnapReceiptDialog.tsx` already takes a photo and saves a draft bill pointing at it. Check it does what G-18 says on a phone (camera opens, draft bill, nothing pos | docs/coordination/AI-8.md (G-25) | no code cited | docs/coordination/AI-8.md:27 · source ID G-25 · #894 · also docs/COORDINATION.md:759 · retired lane AI #8 (historical) — reassign or close |
 | OPEN-1580 | unrated | unassigned | open | C-19 + L-123 (P2, after the L-123 design is reviewed) Archive tier for closed years: entries of closed years move to `transactionsArchive` with an opening balance per account at the year start, reports read both; worked  | docs/coordination/AI-9.md (C-19) | no code cited | docs/coordination/AI-9.md:22 · source ID C-19 · also docs/TRACKER.md:159, docs/COORDINATION.md:778 · retired lane AI #9 (historical) — reassign or close |
 
-## Backlog P3 (19) — source says Later/Research; do not work until a real customer needs them
+## Backlog P3 (11) — source says Later/Research; do not work until a real customer needs them
 
 | ID | Sev | Owner | Status | Title | Source | Code check | Evidence |
 |---|---|---|---|---|---|---|---|
 | OPEN-330 | P3 | AI #4 | needs-verification | PR-017: API transaction quota is a lifetime entry count against a monthly dollar figure (Low) — counting fixed in #1340 | FINDINGS.md (PR-017) | **still open** (assessed P3) | FINDINGS.md:242 · source ID PR-017 · also GitHub #1081:0 · CONFLICT: FINDINGS.md says open; GitHub #1081 says done — verify by hand before closing |
-| OPEN-458 | P3 | AI #3 | in-progress | P3.6 (OPEN-458) Record resolved-with-suggestion vs still submitted only if user explicitly indicates outcome; repeated reports about existing features should guide better default navigation, not be dismissed as user erro | GitHub #1333 (P3.6) | no code cited | GitHub #1333:0 · source ID P3.6 · #1580 |
-| OPEN-459 | P3 | AI #3 | in-progress | P3.7 (OPEN-459) Regression tests: estimate/quote misspelling suggestion, unrelated bug/no-match still sends, disabled/unauthorized destinations, pin and reopen, draft restoration, screenshot attachment and retry remain i | GitHub #1333 (P3.7) | no code cited | GitHub #1333:0 · source ID P3.7 · #1580 |
-| OPEN-460 | P3 | AI #3 | in-progress | P4.1 (OPEN-460) Extend existing axe/Playwright contrast coverage to populated screens, dialogs, menus, edit mode, selected/hover/focus/pressed/loading/disabled states. Include light/dark, desktop/mobile, English/Hebrew R | GitHub #1333 (P4.1) | no code cited | GitHub #1333:0 · source ID P4.1 · #1457, #1465 |
-| OPEN-461 | P3 | AI #3 | open | P4.2 (OPEN-461) Include actual visible picker interaction, not only programmatic upload; selected tabs, action links, inline edits, table actions, validation, successful/failed saves, keyboard and touch. Add screenshot e | GitHub #1333 (P4.2) | no code cited | GitHub #1333:0 · source ID P4.2 |
-| OPEN-463 | P3 | AI #3 | open | P4.4 (OPEN-463) Review all module/role combinations by representative coverage; include real test-account data without private customer records. No hidden/disabled capability bypass or authorization weakening. | GitHub #1333 (P4.4) | no code cited | GitHub #1333:0 · source ID P4.4 |
-| OPEN-464 | P3 | AI #3 | open | P4.5 (OPEN-464) Keep CI efficient: focused changed-area tests locally/PR batches, shared component matrix and registry-driven scans; full required CI on ready PR and broader scheduled visual sweep where appropriate. Do n | GitHub #1333 (P4.5) | no code cited | GitHub #1333:0 · source ID P4.5 |
-| OPEN-466 | P3 | AI #3 | open | P4.7 (OPEN-466) Independent review of central primitives, navigation permission boundaries, conversion accounting changes and visual/customer experience. Owner/tester acceptance of original estimates, unreadable selectio | GitHub #1333 (P4.7) | no code cited | GitHub #1333:0 · source ID P4.7 |
-| OPEN-467 | P3 | AI #3 | open | P4.8 (OPEN-467) Close only when every checklist item is evidenced or explicitly deferred by owner with a linked issue. A real blocker remains unchecked; do not mark a partially implemented feature done. | GitHub #1333 (P4.8) | no code cited | GitHub #1333:0 · source ID P4.8 |
-| OPEN-3657 | P3 | AI #1 | open | OR-11 (Low) · One saved view for every screen · One checked form for which parts, labels, periods and comparisons belong together, for a person or for the whole set of books. After the open bugs. PLAN §23 step 3. | docs/TRACKER.md (OR-11) | no code cited | docs/TRACKER.md:110 · source ID OR-11 |
-| OPEN-3658 | P3 | AI #1 | open | OR-12 (Low) · Flo and outside agents may propose a saved view · The person sees it first and keeps it or not; an agent can never change what is recorded this way. After OR-11. PLAN §23 step 4. | docs/TRACKER.md (OR-12) | no code cited | docs/TRACKER.md:111 · source ID OR-12 |
+| OPEN-460 | P3 | AI #3 | in-progress | P4.1 (OPEN-460) Extend existing axe/Playwright contrast coverage to populated screens, dialogs, menus, edit mode, selected/hover/focus/pressed/loading/disabled states. Include light/dark, desktop/mobile, English/Hebrew R | GitHub #1333 (P4.1) | no code cited | GitHub #1333:0 · source ID P4.1 · #1457, #1465 · GitHub #1333 closed |
+| OPEN-463 | P3 | AI #3 | in-progress | P4.4 (OPEN-463) Review all module/role combinations by representative coverage; include real test-account data without private customer records. No hidden/disabled capability bypass or authorization weakening. — partly d | GitHub #1333 (P4.4) | no code cited | GitHub #1333:0 · source ID P4.4 · #1784 · GitHub #1333 closed |
 | OPEN-469 | P3 | AI #1 | in-progress | Z-17 Currency translation rates — part of the Z-16 design (roadmap 7 Oct, Later P0). Done 7 Oct for the group summary (Claude): "In one currency" on Reports → Group Summary; for each other currency the closing rate at th | docs/TRACKER.md (Z-17) | no code cited | docs/TRACKER.md:338 · source ID Z-17 |
 | OPEN-470 | P3 | AI #1 | in-progress | Z-18 CTA account — part of the Z-16 design (roadmap 7 Oct, Later P0). Done 7 Oct as a line (Claude): the translation difference of each member and of the group is shown on its own line ("of which translation difference") | docs/TRACKER.md (Z-18) | no code cited | docs/TRACKER.md:339 · source ID Z-18 |
 | OPEN-471 | P3 | AI #1 | in-progress | Z-19 Intercompany matching report — part of the Z-16 design (roadmap 7 Oct, Later P0). Done 7 Oct on the group summary (Claude): "Dealings between the companies": each intercompany entry in the period (posted with its ot | docs/TRACKER.md (Z-19) | no code cited | docs/TRACKER.md:340 · source ID Z-19 |
@@ -1251,18 +1223,18 @@ Each group is one finding tracked in several files; the canonical row is the act
 
 …and 239 more groups (see `--json`).
 
-## Done (1006) — kept for audit, not counted as open
+## Done (1036) — kept for audit, not counted as open
 
 | ID | Sev | Owner | Title | Source | Evidence |
 |---|---|---|---|---|---|
 | OPEN-001 | P0 | AI #1 (reviewed #1358) | RC1 · `reconcile` → `updateTransaction` lets a bookkeeper (or a `write:transactions` API key) void, re-date or unlink any invoice or payment posting, and then rewrite its amounts · #685 (12 Nov, guard added) → #761 (16 N | GitHub #1322 (RC1) | Fixed in #1358 (merged 10c6fe6): reconciliationWriteService.ts refuses any updateTransaction field outside the reconcile allowlist (409) and only allows pending/matched→completed, completed→reconciled, and undo with a released line; reconcile-endpoint tests fail on the old code. Source box ticked on #1322. |
-| OPEN-002 | P0 | AI #3 | P0.1 (OPEN-002) Put Estimates & Quotes in the ordinary Sales workflow with a clearly labeled Estimates tab or equivalent directly visible entry, no Pro mode necessary when module enabled. Reuse existing screen, data and  | GitHub #1333 (P0.1) | GitHub #1333:0 · source ID P0.1 · #1338 |
-| OPEN-003 | P0 | AI #3 | P0.2 (OPEN-003) Make New Estimate, edit, send/preview, accept/order and Convert to invoice obvious; use understandable labels rather than only icons or “Convert”. Make the resulting draft invoice easy to open and edit. E | GitHub #1333 (P0.2) | GitHub #1333:0 · source ID P0.2 · #1338 |
-| OPEN-004 | P0 | AI #3 | P0.3 (OPEN-004) Add end-to-end fresh-account browser journey starting from ordinary Sales (not direct hash or mounting only the component), create estimate, convert to draft, open invoice, verify customer/lines/quantity/ | GitHub #1333 (P0.3) | GitHub #1333:0 · source ID P0.3 · #1338 |
-| OPEN-005 | P0 | AI #3 | P0.4 (OPEN-005) Audit existing conversion's separate invoice-create and estimate-status writes, retries/double clicks/concurrency, missing currency fallback, expiry/declined states and permission checks. Do not simply ad | GitHub #1333 (P0.4) | GitHub #1333:0 · source ID P0.4 · #1338 |
-| OPEN-006 | P0 | AI #3 | P0.5 (OPEN-006) Repair actual shared AsyncButton and CSS theme defects (light secondary hover, primary brass/foreground); verify normal, selected, hover, focus, pressed, loading, disabled in both themes. Use semantic for | GitHub #1333 (P0.5) | GitHub #1333:0 · source ID P0.5 · #1338 |
-| OPEN-007 | P0 | AI #3 | P0.6 (OPEN-007) Make InlineEdit / RecordInlineField visibly editable without hover (consistent unobtrusive pencil/border/underline or equivalent), including touch; read-only display remains noninteractive. Preserve keybo | GitHub #1333 (P0.6) | GitHub #1333:0 · source ID P0.6 · #1338 |
-| OPEN-008 | P0 | AI #3 | P0.7 (OPEN-008) Fix Send feedback screenshot picker using shared theme-aware file control or shared native ::file-selector-button style with clear label, filename, validation, preview, replace/remove and progress. Preser | GitHub #1333 (P0.7) | GitHub #1333:0 · source ID P0.7 · #1338 |
+| OPEN-002 | P0 | AI #3 | P0.1 (OPEN-002) Put Estimates & Quotes in the ordinary Sales workflow with a clearly labeled Estimates tab or equivalent directly visible entry, no Pro mode necessary when module enabled. Reuse existing screen, data and  | GitHub #1333 (P0.1) | GitHub #1333:0 · source ID P0.1 · #1338 · GitHub #1333 closed |
+| OPEN-003 | P0 | AI #3 | P0.2 (OPEN-003) Make New Estimate, edit, send/preview, accept/order and Convert to invoice obvious; use understandable labels rather than only icons or “Convert”. Make the resulting draft invoice easy to open and edit. E | GitHub #1333 (P0.2) | GitHub #1333:0 · source ID P0.2 · #1338 · GitHub #1333 closed |
+| OPEN-004 | P0 | AI #3 | P0.3 (OPEN-004) Add end-to-end fresh-account browser journey starting from ordinary Sales (not direct hash or mounting only the component), create estimate, convert to draft, open invoice, verify customer/lines/quantity/ | GitHub #1333 (P0.3) | GitHub #1333:0 · source ID P0.3 · #1338 · GitHub #1333 closed |
+| OPEN-005 | P0 | AI #3 | P0.4 (OPEN-005) Audit existing conversion's separate invoice-create and estimate-status writes, retries/double clicks/concurrency, missing currency fallback, expiry/declined states and permission checks. Do not simply ad | GitHub #1333 (P0.4) | GitHub #1333:0 · source ID P0.4 · #1338 · GitHub #1333 closed |
+| OPEN-006 | P0 | AI #3 | P0.5 (OPEN-006) Repair actual shared AsyncButton and CSS theme defects (light secondary hover, primary brass/foreground); verify normal, selected, hover, focus, pressed, loading, disabled in both themes. Use semantic for | GitHub #1333 (P0.5) | GitHub #1333:0 · source ID P0.5 · #1338 · GitHub #1333 closed |
+| OPEN-007 | P0 | AI #3 | P0.6 (OPEN-007) Make InlineEdit / RecordInlineField visibly editable without hover (consistent unobtrusive pencil/border/underline or equivalent), including touch; read-only display remains noninteractive. Preserve keybo | GitHub #1333 (P0.6) | GitHub #1333:0 · source ID P0.6 · #1338 · GitHub #1333 closed |
+| OPEN-008 | P0 | AI #3 | P0.7 (OPEN-008) Fix Send feedback screenshot picker using shared theme-aware file control or shared native ::file-selector-button style with clear label, filename, validation, preview, replace/remove and progress. Preser | GitHub #1333 (P0.7) | GitHub #1333:0 · source ID P0.7 · #1338 · GitHub #1333 closed |
 | OPEN-3586 | P0 | unassigned | BUG-05 — Standard-cost PPV and reverse-charge bill postings omit `dimensions` (`src/services/ledgerPost/billPosting.ts`) — fixed in #1691 and #1711 | GitHub #1671 (BUG-05) | GitHub #1671:0 · source ID BUG-05 · #1691, #1711 |
 | OPEN-3587 | P0 | unassigned | BUG-06 — Mixed historical/current COGS invoice skips `shelf` update (`src/services/invoiceCogs.ts`) Fixed in #1704 (e0837ccbc). | GitHub #1671 (BUG-06) | GitHub #1671:0 · source ID BUG-06 · #1704 |
 | OPEN-3590 | P0 | unassigned | BUG-09 — Delivery/return replay workspace boundary & deleted order crash (`src/server/services/deliveryService.ts`) — fixed in #1711 | GitHub #1671 (BUG-09) | GitHub #1671:0 · source ID BUG-09 · #1711 |
@@ -1296,13 +1268,13 @@ Each group is one finding tracked in several files; the canonical row is the act
 | OPEN-033 | P1 | unassigned | MA4 · `journal.batchupdate` un-posts any posted entry, reconciled ones included, by setting `metadata.isGhost` or `isYearEndClose`. The audit row says only "Updated 1 transaction(s)" · `metadata` in BATCH_FIELDS since #1 | GitHub #1329 (MA4) | Merged #1355 (989a1e945), final CI 49397352642 green; main ledgerBatchUpdate.ts BATCH_FIELDS excludes metadata and batchWrites rechecks; real-PG tests preserve posting lineage and AR, reject forged metadata. #1322 BU1 OPEN-552, #1329 MA4 OPEN-033, #1081 PR-029 source alias OPEN-095; canonical OPEN-074. |
 | OPEN-034 | P1 | unassigned | MA11 · The lender package files every FX gain or loss as an asset. The default 8999 account drops out of the income statement and inflates total assets, and the certificate still says VERIFIED · #640 7ca902de7 · fixed in | GitHub #1329 (MA11) | GitHub #1329:0 · source ID MA11 · #640, #1388 · GitHub #1329 closed |
 | OPEN-035 | P1 | unassigned | PT1 · Settings → Payment terms can never be saved by a signed-in user: the screen sends a list, but the server schema only accepts one number · screen #489 cca1a77bc (2 Nov), schema #767 173c8c111 (17 Nov) · fixed in #13 | GitHub #1332 (PT1) | GitHub #1332:0 · source ID PT1 · #489, #767, #1387 · GitHub #1332 closed |
-| OPEN-036 | P1 | AI #3 | P1.1 (OPEN-036) Inventory existing shared primitives, CSS, theme tokens and related UI tests before designing changes. Decide the single canonical approach (reuse AsyncButton/ConfirmButton, option-state, InlineEdit, etc. | GitHub #1333 (P1.1) | GitHub #1333:0 · source ID P1.1 · #1457, #1465 |
-| OPEN-038 | P1 | AI #3 | P1.3 (OPEN-038) Keep visual cues in resting state: clickable text visibly interactive, menu trigger identifiable, icon-only controls recognizable and accessibly labeled, editable vs read-only distinguishable. Do not turn | GitHub #1333 (P1.3) | GitHub #1333:0 · source ID P1.3 · #1457, #1465, #1676 |
-| OPEN-039 | P1 | AI #3 | P1.4 (OPEN-039) Fix selected-state system for tabs, filters, sidebar, segmented controls, report and settings selection, radio/checkbox and menus; selected must stay readable and distinguishable without relying on color  | GitHub #1333 (P1.4) | GitHub #1333:0 · source ID P1.4 · #1457, #1465 |
-| OPEN-041 | P1 | AI #3 | P1.6 (OPEN-041) Audit native file inputs, clickable labels, links, summaries, div/span/row onClick, role=button, dropdown triggers, custom inputs, table sort/action buttons, text edits and icon actions, not just JSX butt | GitHub #1333 (P1.6) | GitHub #1333:0 · source ID P1.6 · #1457, #1465, #1676 |
-| OPEN-042 | P1 | AI #3 | P1.7 (OPEN-042) Add a TypeScript AST-based frontend inventory tool (reuse Code Atlas infrastructure where practical), output JSON + readable report of file/line, control type, shared primitive/variant, hardcoded colors,  | GitHub #1333 (P1.7) | GitHub #1333:0 · source ID P1.7 · #1457, #1465 |
-| OPEN-045 | P1 | AI #3 | P1.10 (OPEN-045) Add architectural CI guard/ratchet for newly introduced unapproved custom control styling, missing accessible names/state semantics, theme bypasses and unsafe variants; documented narrow exceptions with  | GitHub #1333 (P1.10) | GitHub #1333:0 · source ID P1.10 · #1457, #1465 |
-| OPEN-046 | P1 | AI #3 | P1.11 (OPEN-046) Verify shared primitives do not introduce unnecessary bundle growth, duplicate libraries, repeated queries or slower screens. Reuse existing lazy loading and performance budgets; no arbitrary budget incr | GitHub #1333 (P1.11) | GitHub #1333:0 · source ID P1.11 · #1726 |
+| OPEN-036 | P1 | AI #3 | P1.1 (OPEN-036) Inventory existing shared primitives, CSS, theme tokens and related UI tests before designing changes. Decide the single canonical approach (reuse AsyncButton/ConfirmButton, option-state, InlineEdit, etc. | GitHub #1333 (P1.1) | GitHub #1333:0 · source ID P1.1 · #1457, #1465 · GitHub #1333 closed |
+| OPEN-038 | P1 | AI #3 | P1.3 (OPEN-038) Keep visual cues in resting state: clickable text visibly interactive, menu trigger identifiable, icon-only controls recognizable and accessibly labeled, editable vs read-only distinguishable. Do not turn | GitHub #1333 (P1.3) | GitHub #1333:0 · source ID P1.3 · #1457, #1465, #1676 · GitHub #1333 closed |
+| OPEN-039 | P1 | AI #3 | P1.4 (OPEN-039) Fix selected-state system for tabs, filters, sidebar, segmented controls, report and settings selection, radio/checkbox and menus; selected must stay readable and distinguishable without relying on color  | GitHub #1333 (P1.4) | GitHub #1333:0 · source ID P1.4 · #1457, #1465 · GitHub #1333 closed |
+| OPEN-041 | P1 | AI #3 | P1.6 (OPEN-041) Audit native file inputs, clickable labels, links, summaries, div/span/row onClick, role=button, dropdown triggers, custom inputs, table sort/action buttons, text edits and icon actions, not just JSX butt | GitHub #1333 (P1.6) | GitHub #1333:0 · source ID P1.6 · #1457, #1465, #1676 · GitHub #1333 closed |
+| OPEN-042 | P1 | AI #3 | P1.7 (OPEN-042) Add a TypeScript AST-based frontend inventory tool (reuse Code Atlas infrastructure where practical), output JSON + readable report of file/line, control type, shared primitive/variant, hardcoded colors,  | GitHub #1333 (P1.7) | GitHub #1333:0 · source ID P1.7 · #1457, #1465 · GitHub #1333 closed |
+| OPEN-045 | P1 | AI #3 | P1.10 (OPEN-045) Add architectural CI guard/ratchet for newly introduced unapproved custom control styling, missing accessible names/state semantics, theme bypasses and unsafe variants; documented narrow exceptions with  | GitHub #1333 (P1.10) | GitHub #1333:0 · source ID P1.10 · #1457, #1465 · GitHub #1333 closed |
+| OPEN-046 | P1 | AI #3 | P1.11 (OPEN-046) Verify shared primitives do not introduce unnecessary bundle growth, duplicate libraries, repeated queries or slower screens. Reuse existing lazy loading and performance budgets; no arbitrary budget incr | GitHub #1333 (P1.11) | GitHub #1333:0 · source ID P1.11 · #1726 · GitHub #1333 closed |
 | OPEN-3407 | P1 | unassigned | LB-01 [P1] If the bank transfer fails after the payment is saved, the bill shows paid and the supplier got nothing. Where: `paymentRoutes.ts:344`. How it moved: found 10 Dec (#1325) → checked 22 Dec, still open. — fixed  | GitHub #1513 (LB-01) | GitHub #1513:0 · source ID LB-01 · #1325, #1522 · GitHub #1513 closed |
 | OPEN-3408 | P1 | unassigned | LB-02 [P1] Running a payout again after its payment was voided still sends the real transfer. Where: `paymentRoutes.ts:326`. How it moved: found 10 Dec (#1329 MA8) → checked 22 Dec, still open. — fixed in #1522 (5c64542a | GitHub #1513 (LB-02) | GitHub #1513:0 · source ID LB-02 · #1329, #1522 · GitHub #1513 closed |
 | OPEN-3409 | P1 | unassigned | LB-04 [P1] Stripe notices about payouts and disconnects: the shared secret works, but older per-connection addresses stop working once it is set, and `payout.paid` still needs its setting. Where: `inboundWebhookGateway.t | GitHub #1513 (LB-04) | GitHub #1513:0 · source ID LB-04 · #1358, #1321, #1548 · GitHub #1513 closed |
@@ -1433,19 +1405,19 @@ Each group is one finding tracked in several files; the canonical row is the act
 | OPEN-159 | P2 | unassigned | AF1 · The decimal-comma rule only knows two-decimal currencies, so a three-decimal amount like TND/KWD "12,500" (twelve and a half) is read as 12,500 units · #438 cc286ac46 (28 Oct) — fixed in #1392 (de5ceb392) | GitHub #1332 (AF1) | GitHub #1332:0 · source ID AF1 · #438, #1392 · GitHub #1332 closed |
 | OPEN-160 | P2 | unassigned | ME1 · Quick entry refuses ordinary sentences because any three-letter word next to a number is read as a currency code: "Paid 20 top up", "Spent 30 all day parking", "Bought 2 cup of coffee for $8" · #431 a7c203852 (28 O | GitHub #1332 (ME1) | GitHub #1332:0 · source ID ME1 · #431, #1428 · GitHub #1332 closed |
 | OPEN-161 | P2 | unassigned | PP1 · Project profitability shows an archived project's activity under its raw id ("proj_1") instead of its name · b948967af (8 Nov, #547 follow-up "preserve archived status") — fixed in #1392 (de5ceb392) | GitHub #1332 (PP1) | GitHub #1332:0 · source ID PP1 · #547, #1392 · GitHub #1332 closed |
-| OPEN-164 | P2 | AI #3 | P2.3 (OPEN-164) Map ordinary features into logical business areas: Sales (invoices, estimates, orders, customers, credits, payments); Purchases (bills, vendors, POs, vendor credits, expenses); Banking (accounts, imports, | GitHub #1333 (P2.3) | GitHub #1333:0 · source ID P2.3 · #1580 |
-| OPEN-165 | P2 | AI #3 | P2.4 (OPEN-165) Ensure every enabled everyday feature is reachable from its natural area without Pro mode, exact-name knowledge or a hidden hover. Keep All tools complete for permitted enabled tools and explain disabled  | GitHub #1333 (P2.4) | GitHub #1333:0 · source ID P2.4 · #1580 |
-| OPEN-166 | P2 | AI #3 | P2.5 (OPEN-166) Preserve existing drag/reorder, saved layouts, bookmarks/pins and per-device preferences; make available tools discoverable before customization. Add clear “add to my shortcuts”/pin from the catalog, sugg | GitHub #1333 (P2.5) | GitHub #1333:0 · source ID P2.5 · #1580 |
-| OPEN-167 | P2 | AI #3 | P2.6 (OPEN-167) Provide understandable paths/breadcrumbs and clear next actions across related screens, with back/return-to-record behavior and no duplicate implementations. Test mobile and RTL navigation. — fixed in #15 | GitHub #1333 (P2.6) | GitHub #1333:0 · source ID P2.6 · #1580 |
-| OPEN-168 | P2 | AI #3 | P2.7 (OPEN-168) Create or extend one shared local feature-search matcher: normalized text, synonyms, token matching, typo tolerance, relevant context, deterministic ranked results, English/Hebrew. Examples estimates/quot | GitHub #1333 (P2.7) | GitHub #1333:0 · source ID P2.7 |
-| OPEN-169 | P2 | AI #3 | P2.8 (OPEN-169) Reuse matcher in All tools, command palette, support feedback and Flo navigation where appropriate; don't add separate competing search catalogs. Flo uses same vetted destinations and policy. — fixed in # | GitHub #1333 (P2.8) | GitHub #1333:0 · source ID P2.8 · #1580 |
-| OPEN-170 | P2 | AI #3 | P2.9 (OPEN-170) Match permissions/modules at query and click time, distinguish unavailable/disabled/permission-limited from missing; explain how authorized users enable a module or request access. Never disclose restrict | GitHub #1333 (P2.9) | GitHub #1333:0 · source ID P2.9 · #1580 |
-| OPEN-171 | P2 | AI #3 | P2.10 (OPEN-171) Add tests for synonyms, misspellings, full sentences, Hebrew, ambiguous/low-confidence terms, route validity, role/module gating, workspace switches, saved ordering and existing bookmarks. New catalog en | GitHub #1333 (P2.10) | GitHub #1333:0 · source ID P2.10 · #1580 |
-| OPEN-3471 | P2 | AI #3 | EASY-1 (medium) · Side panel: the easiest order from the start. People can drag pages higher or lower and bookmark them. Pages never reorder, appear or disappear because of use. Bookmarks can be dragged too (today only w | GitHub #1333 (EASY-1) | GitHub #1333:0 · source ID EASY-1 · #1580 |
-| OPEN-3473 | P2 | AI #3 | EASY-3 (medium) · Ask what the person wants to do first (send an invoice, record an expense, import a bank file, bring existing books, set up several companies) and open that exact action. — fixed in #1580 (e62330f00) | GitHub #1333 (EASY-3) | GitHub #1333:0 · source ID EASY-3 · #1580 |
-| OPEN-3474 | P2 | AI #3 | EASY-4 (medium) · One setup list that ticks itself from saved data, can be reopened, and does not show owner questions to invited people. It replaces separate guides instead of adding one more. — partly done in #1580 (e6 | GitHub #1333 (EASY-4) | GitHub #1333:0 · source ID EASY-4 · #1580, #1637 |
-| OPEN-3475 | P2 | AI #3 | EASY-5 (medium) · Hide a choice when there is only one (one company, one bank account, no labels), and show it when a second one exists. Never guess when the books would be affected. — partly done in #1580 (e62330f00): d | GitHub #1333 (EASY-5) | GitHub #1333:0 · source ID EASY-5 · #1580, #1619, #1637 |
-| OPEN-3476 | P2 | AI #3 | EASY-6 (medium) · Do not lose work. Unfinished forms, filters and scroll position are still there after going to another page, with one list of unfinished work, kept separate per workspace. — partly done in #1580 (e62330 | GitHub #1333 (EASY-6) | GitHub #1333:0 · source ID EASY-6 · #1580, #1619, #163 |
+| OPEN-164 | P2 | AI #3 | P2.3 (OPEN-164) Map ordinary features into logical business areas: Sales (invoices, estimates, orders, customers, credits, payments); Purchases (bills, vendors, POs, vendor credits, expenses); Banking (accounts, imports, | GitHub #1333 (P2.3) | GitHub #1333:0 · source ID P2.3 · #1580 · GitHub #1333 closed |
+| OPEN-165 | P2 | AI #3 | P2.4 (OPEN-165) Ensure every enabled everyday feature is reachable from its natural area without Pro mode, exact-name knowledge or a hidden hover. Keep All tools complete for permitted enabled tools and explain disabled  | GitHub #1333 (P2.4) | GitHub #1333:0 · source ID P2.4 · #1580 · GitHub #1333 closed |
+| OPEN-166 | P2 | AI #3 | P2.5 (OPEN-166) Preserve existing drag/reorder, saved layouts, bookmarks/pins and per-device preferences; make available tools discoverable before customization. Add clear “add to my shortcuts”/pin from the catalog, sugg | GitHub #1333 (P2.5) | GitHub #1333:0 · source ID P2.5 · #1580 · GitHub #1333 closed |
+| OPEN-167 | P2 | AI #3 | P2.6 (OPEN-167) Provide understandable paths/breadcrumbs and clear next actions across related screens, with back/return-to-record behavior and no duplicate implementations. Test mobile and RTL navigation. — fixed in #15 | GitHub #1333 (P2.6) | GitHub #1333:0 · source ID P2.6 · #1580 · GitHub #1333 closed |
+| OPEN-168 | P2 | AI #3 | P2.7 (OPEN-168) Create or extend one shared local feature-search matcher: normalized text, synonyms, token matching, typo tolerance, relevant context, deterministic ranked results, English/Hebrew. Examples estimates/quot | GitHub #1333 (P2.7) | GitHub #1333:0 · source ID P2.7 · GitHub #1333 closed |
+| OPEN-169 | P2 | AI #3 | P2.8 (OPEN-169) Reuse matcher in All tools, command palette, support feedback and Flo navigation where appropriate; don't add separate competing search catalogs. Flo uses same vetted destinations and policy. — fixed in # | GitHub #1333 (P2.8) | GitHub #1333:0 · source ID P2.8 · #1580 · GitHub #1333 closed |
+| OPEN-170 | P2 | AI #3 | P2.9 (OPEN-170) Match permissions/modules at query and click time, distinguish unavailable/disabled/permission-limited from missing; explain how authorized users enable a module or request access. Never disclose restrict | GitHub #1333 (P2.9) | GitHub #1333:0 · source ID P2.9 · #1580 · GitHub #1333 closed |
+| OPEN-171 | P2 | AI #3 | P2.10 (OPEN-171) Add tests for synonyms, misspellings, full sentences, Hebrew, ambiguous/low-confidence terms, route validity, role/module gating, workspace switches, saved ordering and existing bookmarks. New catalog en | GitHub #1333 (P2.10) | GitHub #1333:0 · source ID P2.10 · #1580 · GitHub #1333 closed |
+| OPEN-3471 | P2 | AI #3 | EASY-1 (medium) · Side panel: the easiest order from the start. People can drag pages higher or lower and bookmark them. Pages never reorder, appear or disappear because of use. Bookmarks can be dragged too (today only w | GitHub #1333 (EASY-1) | GitHub #1333:0 · source ID EASY-1 · #1580 · GitHub #1333 closed |
+| OPEN-3473 | P2 | AI #3 | EASY-3 (medium) · Ask what the person wants to do first (send an invoice, record an expense, import a bank file, bring existing books, set up several companies) and open that exact action. — fixed in #1580 (e62330f00) | GitHub #1333 (EASY-3) | GitHub #1333:0 · source ID EASY-3 · #1580 · GitHub #1333 closed |
+| OPEN-3474 | P2 | AI #3 | EASY-4 (medium) · One setup list that ticks itself from saved data, can be reopened, and does not show owner questions to invited people. It replaces separate guides instead of adding one more. — partly done in #1580 (e6 | GitHub #1333 (EASY-4) | GitHub #1333:0 · source ID EASY-4 · #1580, #1637 · GitHub #1333 closed |
+| OPEN-3475 | P2 | AI #3 | EASY-5 (medium) · Hide a choice when there is only one (one company, one bank account, no labels), and show it when a second one exists. Never guess when the books would be affected. — partly done in #1580 (e62330f00): d | GitHub #1333 (EASY-5) | GitHub #1333:0 · source ID EASY-5 · #1580, #1619, #1637 · GitHub #1333 closed |
+| OPEN-3476 | P2 | AI #3 | EASY-6 (medium) · Do not lose work. Unfinished forms, filters and scroll position are still there after going to another page, with one list of unfinished work, kept separate per workspace. — partly done in #1580 (e62330 | GitHub #1333 (EASY-6) | GitHub #1333:0 · source ID EASY-6 · #1580, #1619, #163 · GitHub #1333 closed |
 | OPEN-3486 | P2 | unassigned | H10 (medium) Saving a draft can be refused under parallel load: PostgreSQL stops one of two unrelated saves (40001) and the 16 tries in `SANDBOX_BATCH_RETRIES` can run out. Seen in CI on #1535 (one test, passed on re-run | GitHub #1470 (H10) | GitHub #1470:0 · source ID H10 · #1535, #1541 |
 | OPEN-3411 | P2 | unassigned | LB-05 [P2] Two open checkout tabs can start two subscriptions; the second replaces the first and adds credits twice. Where: `stripeWebhookRoutes.ts:74-94`. How it moved: found 10 Dec (#1325) → checked 22 Dec, still open. | GitHub #1513 (LB-05) | GitHub #1513:0 · source ID LB-05 · #1325, #1548 · GitHub #1513 closed |
 | OPEN-3412 | P2 | unassigned | LB-13 [P2] Totals and filters still fall back to US dollars when no home currency is passed. Where: `txFilters.ts:112,157`. How it moved: CUR-1, partly fixed in #1366 (#1081 CUR-1) → checked 22 Dec, still open. Fixed in  | GitHub #1513 (LB-13) | GitHub #1513:0 · source ID LB-13 · #1366, #1081, #1572 · GitHub #1513 closed |
@@ -1455,7 +1427,7 @@ Each group is one finding tracked in several files; the canonical row is the act
 | OPEN-3416 | P2 | unassigned | LB-21 [P2] A stocked item can still be switched to a service from its card while there is stock. Where: `inventoryItems.ts:76`. How it moved: found 10 Dec, half fixed in #1358, re-opened 16 Dec (#1322 IT1) → checked 22 D | GitHub #1513 (LB-21) | GitHub #1513:0 · source ID LB-21 · #1358, #1322, #1516 · GitHub #1513 closed |
 | OPEN-3417 | P2 | unassigned | LB-23 [P2] Merging accounts and renaming tags save in several separate steps, so a failure can leave them half done. Where: `accountMergeService.ts:58,160`, `tagService.ts:90`. How it moved: found 29 Nov, partly fixed, r | GitHub #1513 (LB-23) | GitHub #1513:0 · source ID LB-23 · #1081, #1516 · GitHub #1513 closed |
 | OPEN-3418 | P2 | unassigned | LB-24 [P2] The 1099 total uses the bill date when a payment date is missing, and matches suppliers by part of the name. Where: `compliance-1099.ts:82,95`. How it moved: found 29 Nov, partly fixed in #1094 (#1081 PR-049)  | GitHub #1513 (LB-24) | GitHub #1513:0 · source ID LB-24 · #1094, #1081, #1542 · GitHub #1513 closed |
-| … | | | 806 more done rows (see `--json`) | | |
+| … | | | 836 more done rows (see `--json`) | | |
 
 ## Frozen audit history (1093 rows across 85 files) — pinned to old code, not live truth
 
@@ -2563,23 +2535,23 @@ Snapshot statuses: 23 done · 12 in-progress · 1018 needs-verification · 38 op
 
 | Source file | Open rows |
 |---|---|
-| docs/TRACKER.md | 146 |
+| docs/TRACKER.md | 134 |
 | docs/coordination/AI-3.md | 45 |
 | docs/FOR_YOU.md | 35 |
 | docs/TODO_2.md | 16 |
-| GitHub #1333 | 14 |
-| GitHub #1620 | 11 |
 | GitHub #1067 | 10 |
 | docs/coordination/AI-4.md | 10 |
 | docs/coordination/AI-7.md | 9 |
+| GitHub #1333 | 8 |
 | GitHub #1335 | 8 |
-| docs/coordination/AI-6.md | 7 |
 | docs/coordination/AI-2.md | 6 |
 | GitHub #1319 | 5 |
-| GitHub #1470 | 5 |
 | GitHub #1477 | 5 |
+| docs/coordination/AI-6.md | 5 |
 | GitHub #1423 | 4 |
+| GitHub #1470 | 4 |
 | GitHub #150 | 4 |
+| GitHub #1620 | 4 |
 | GitHub #1456 | 3 |
 | docs/coordination/AI-10.md | 3 |
 | docs/coordination/AI-5.md | 2 |
@@ -2596,4 +2568,4 @@ Snapshot statuses: 23 done · 12 in-progress · 1018 needs-verification · 38 op
 | docs/coordination/AI-9.md | 1 |
 
 Frozen audit history: every `.md` under `audit/` (recursively) — checkbox rows and status tables — is its own section at the bottom. It is pinned to old code, never counted as live open, and each row keeps the audit's own wording in its evidence.
-GitHub audit issues are cached in `docs/open-registry-github.json` - cache generated: 2026-12-25T15:49:40.312Z ; refresh: `node scripts/open-registry.mjs --refresh-gh`).
+GitHub audit issues are cached in `docs/open-registry-github.json` - cache generated: 2026-12-25T22:12:23.007Z ; refresh: `node scripts/open-registry.mjs --refresh-gh`).

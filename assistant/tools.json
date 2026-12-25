@@ -6305,7 +6305,7 @@
     },
     {
       "name": "propose_invoice_create",
-      "description": "Propose invoice.create for review; never apply it to the live books. Create a invoice and let the server build its ledger entries from the saved document; do not use this command to record a payment or edit an existing invoice.\nExample input: {\"invoice\":{\"customerId\":\"customer_123\",\"customerName\":\"Acme\",\"number\":\"INV-1001\",\"date\":\"2026-11-15\",\"dueDate\":\"2026-12-15\",\"status\":\"sent\",\"amountCents\":11000,\"taxAmountCents\":1000,\"currency\":\"USD\",\"items\":[{\"description\":\"Consulting\",\"quantity\":1,\"rateCents\":10000,\"amountCents\":10000}]}}\nINVALID_INPUT: The document is missing required fields or contains an invalid amount, date, or line. Correct the document details and retry with a new operation key.\nPERIOD_LOCKED: The document date or a posting it would reverse is closed for this person. Choose an open date or ask an authorized owner to reopen the period.\nCONFLICT: Another save changed or posted this document before the command committed. Reload the document and review the current ledger before retrying.\nROLE_REQUIRED: The caller is not an owner, accountant, or bookkeeper. Ask a workspace owner to grant an appropriate role.",
+      "description": "Propose invoice.create for review; never apply it to the live books. Create an invoice and let the server build its ledger entries from the saved document; do not use this command to record a payment or edit an existing invoice.\nExample input: {\"invoice\":{\"customerId\":\"customer_123\",\"customerName\":\"Acme\",\"number\":\"INV-1001\",\"date\":\"2026-11-15\",\"dueDate\":\"2026-12-15\",\"status\":\"sent\",\"amountCents\":11000,\"taxAmountCents\":1000,\"currency\":\"USD\",\"items\":[{\"description\":\"Consulting\",\"quantity\":1,\"rateCents\":10000,\"amountCents\":10000}]}}\nINVALID_INPUT: The document is missing required fields or contains an invalid amount, date, or line. Correct the document details and retry with a new operation key.\nPERIOD_LOCKED: The document date or a posting it would reverse is closed for this person. Choose an open date or ask an authorized owner to reopen the period.\nCONFLICT: Another save changed or posted this document before the command committed. Reload the document and review the current ledger before retrying.\nROLE_REQUIRED: The caller is not an owner, accountant, or bookkeeper. Ask a workspace owner to grant an appropriate role.",
       "parametersJsonSchema": {
         "type": "object",
         "properties": {
@@ -8710,7 +8710,7 @@
     },
     {
       "name": "propose_payment_void",
-      "description": "Propose payment.void for review; never apply it to the live books. Void a payment so its entry and its ledger rows are reversed and its documents are due again; do not use it to correct one line — void and record the payment again.\nExample input: {\"paymentId\":\"payment_123\",\"date\":\"2026-07-01\",\"reason\":\"Cheque bounced\"}\nNOT_FOUND: The payment is not in this workspace. Check the payment id.\nCONFLICT: The payment is already void, is inside a bank deposit, or the void date is before the payment or in a closed period. Undo the deposit first, and choose an open date on or after the payment.\nFORBIDDEN: The caller is not an owner, accountant or bookkeeper. Ask a workspace owner for a writing role.",
+      "description": "Propose payment.void for review; never apply it to the live books. Void a payment so its entry and its ledger rows are reversed and its documents are due again; do not use it to correct one line — void and record the payment again. When the bank took the payment back (a returned check, a failed transfer), send returnedByBank with the day it came back, also when the payment is in a bank deposit.\nExample input: {\"paymentId\":\"payment_123\",\"date\":\"2026-07-01\",\"reason\":\"Check returned\",\"returnedByBank\":{\"feeCents\":1500,\"feeAccountId\":\"account_bank_fees\"}}\nNOT_FOUND: The payment is not in this workspace. Check the payment id.\nCONFLICT: The payment is already void, is inside a bank deposit, or the void date is before the payment or in a closed period. If the bank returned the payment, send returnedByBank; otherwise undo the deposit first. Choose an open date on or after the payment.\nFORBIDDEN: The caller is not an owner, accountant or bookkeeper. Ask a workspace owner for a writing role.",
       "parametersJsonSchema": {
         "type": "object",
         "properties": {
@@ -8729,6 +8729,27 @@
           "reason": {
             "type": "string",
             "maxLength": 300
+          },
+          "returnedByBank": {
+            "type": "object",
+            "properties": {
+              "feeCents": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "feeAccountId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "bankLineId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              }
+            },
+            "additionalProperties": false
           }
         },
         "required": [
@@ -9534,6 +9555,104 @@
       }
     },
     {
+      "name": "propose_reconciliations_banklinedeposit",
+      "description": "Propose reconciliations.banklinedeposit for review; never apply it to the live books. Book one bank deposit that holds the money of several customers, less a fee or refunds, such as a Stripe, Shopify or card company payout; do not use it for one customer's plain payment — that is reconciliations.banklinepay.\nExample input: {\"id\":\"bankline_123\",\"allocations\":[{\"documentId\":\"invoice_123\",\"amountCents\":5000},{\"documentId\":\"invoice_456\",\"amountCents\":3000}],\"otherLines\":[{\"accountId\":\"acc_fees\",\"amountCents\":-250,\"description\":\"Card fee\"}]}\nNOT_FOUND: The bank line is not in this workspace. Sync the feed again or check the line id.\nCONFLICT: The line is already matched, or it is in another currency. Pick a pending line in the books' currency.\nINVALID_INPUT: The payments and the other lines do not add up to the bank line, or an invoice has less left to pay. Give each invoice its full payment and the fee as an amount below zero, so together they are the bank line.",
+      "parametersJsonSchema": {
+        "type": "object",
+        "properties": {
+          "workspaceId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "bankAccountId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "allocations": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "documentId": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "amountCents": {
+                  "type": "integer",
+                  "exclusiveMinimum": 0,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "documentId",
+                "amountCents"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "paymentIds": {
+            "maxItems": 200,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "otherLines": {
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "accountId": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "amountCents": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "description": {
+                  "type": "string",
+                  "maxLength": 500
+                },
+                "dimensions": {
+                  "type": "object",
+                  "propertyNames": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  },
+                  "additionalProperties": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  }
+                }
+              },
+              "required": [
+                "accountId",
+                "amountCents"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "propose_reconciliations_banklinepay",
       "description": "Propose reconciliations.banklinepay for review; never apply it to the live books. Pay one or more invoices or bills with a deposit a bank line brought in; do not use it to spread a line over accounts — that is reconciliations.banklinesplit.\nExample input: {\"id\":\"bankline_123\",\"allocations\":[{\"documentId\":\"invoice_123\",\"amountCents\":5000}]}\nNOT_FOUND: The bank line is not in this workspace. Sync the feed again or check the line id.\nCONFLICT: The line is already matched, or it is in another currency. Pick a pending line in the books' currency.\nINVALID_INPUT: The documents are not all for the same customer or vendor, or they add up to more than the line. Allocate at most the line's amount to one party.",
       "parametersJsonSchema": {
@@ -9755,7 +9874,7 @@
     },
     {
       "name": "propose_reconciliations_reconcile",
-      "description": "Propose reconciliations.reconcile for review; never apply it to the live books. Match, unmatch or correct bank lines and entries as one reconciliation batch; do not use it to post a new bill or invoice — that is documents.post.\nExample input: {\"operations\":[{\"id\":\"bankline_123\",\"type\":\"updateBankLine\",\"data\":{\"status\":\"matched\",\"matchedTransactionId\":\"tx_123\"}}]}\nINVALID_INPUT: An operation has no id, an unknown type, or the batch is empty or over 250. Send between 1 and 250 operations, each with an id and a known type.\nNOT_FOUND: The workspace is not found. Check the workspace id.\nFORBIDDEN: The caller is not an owner, accountant or bookkeeper of the workspace. Ask an owner, accountant or bookkeeper.\nPERIOD_LOCKED: A line or entry in the batch is dated in a closed period. Use dates in an open period.",
+      "description": "Propose reconciliations.reconcile for review; never apply it to the live books. Match, unmatch or correct bank lines and entries as one reconciliation batch; do not use it to make a new bill or invoice (bill.create, invoice.create).\nExample input: {\"operations\":[{\"id\":\"bankline_123\",\"type\":\"updateBankLine\",\"data\":{\"status\":\"matched\",\"matchedTransactionId\":\"tx_123\"}}]}\nINVALID_INPUT: An operation has no id, an unknown type, or the batch is empty or over 250. Send between 1 and 250 operations, each with an id and a known type.\nNOT_FOUND: The workspace is not found. Check the workspace id.\nFORBIDDEN: The caller is not an owner, accountant or bookkeeper of the workspace. Ask an owner, accountant or bookkeeper.\nPERIOD_LOCKED: A line or entry in the batch is dated in a closed period. Use dates in an open period.",
       "parametersJsonSchema": {
         "type": "object",
         "properties": {
@@ -10981,7 +11100,7 @@
     },
     {
       "name": "propose_support_ticket",
-      "description": "Propose support.ticket for review; never apply it to the live books. Open a support ticket with the message that describes the problem, in one step; do not use it to reply — support.message does that.\nExample input: {\"id\":\"feedback-1\",\"subject\":\"Feedback: Reports\",\"body\":\"The totals do not add up\"}\nINVALID_INPUT: There is no subject or no message, or the message is over 5000 characters. Send a subject and a message of 1–5000 characters.\nCONFLICT: That ticket id already belongs to another workspace. Let the screen mint a fresh id and try again.",
+      "description": "Propose support.ticket for review; never apply it to the live books. Open a support ticket with the message that describes the problem, in one step; do not use it to reply — support.message does that.\nExample input: {\"id\":\"feedback-1\",\"subject\":\"Feedback: Reports\",\"body\":\"The totals do not add up\"}\nINVALID_INPUT: There is no subject or no message, or the message is over 6000 characters. Send a subject and a message of 1–6000 characters.\nCONFLICT: That ticket id already belongs to another workspace. Let the screen mint a fresh id and try again.",
       "parametersJsonSchema": {
         "type": "object",
         "properties": {
@@ -10998,7 +11117,7 @@
           "body": {
             "type": "string",
             "minLength": 1,
-            "maxLength": 5000
+            "maxLength": 6000
           },
           "priority": {
             "type": "string",
@@ -11019,6 +11138,10 @@
           "errorLogId": {
             "type": "string",
             "maxLength": 200
+          },
+          "solved": {
+            "type": "boolean",
+            "const": true
           }
         },
         "required": [
@@ -11187,6 +11310,7 @@
               "description": {},
               "customerId": {},
               "projectId": {},
+              "activityId": {},
               "billable": {},
               "rateCents": {},
               "person": {}
@@ -11262,6 +11386,7 @@
               "description": {},
               "customerId": {},
               "projectId": {},
+              "activityId": {},
               "billable": {},
               "rateCents": {},
               "person": {}

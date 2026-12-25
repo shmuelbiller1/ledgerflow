@@ -60,10 +60,12 @@ const schemaPart46 = ["state", "thresholdCents"] as const;
 const schemaPart47 = ["accountId", "amountCents"] as const;
 const schemaPart48 = { "type": "number", "const": 2 } as const;
 const schemaPart49 = { "type": "array", "items": schemaPart1 } as const;
+const schemaPart_00a88e112602ccd0c6b700058cad964be631e83ca1c8e2a30f93e23d17c48c5d = ["documentId", "amountCents"] as const;
 const schemaPart50 = ["monthly", "weekly", "yearly"] as const;
 const schemaPart51 = { "type": "number", "minimum": 0 } as const;
 const schemaPart_88abf8e6645cc6b637fa696b4bf9092ace282dae09450adba97bb137e9fd95a7 = ["half_up", "half_even", "down"] as const;
 const schemaPart52 = ["ws_holding", "ws_subsidiary"] as const;
+const schemaPart_a19aaf95fa40fff2540b1df2bd4164b9815c5e1200c102610c5cf1ff48427c36 = { "type": "boolean", "const": true } as const;
 const schemaPart53 = { "type": "string", "minLength": 1 } as const;
 const schemaPart54 = { "type": "string", "format": "uri" } as const;
 const schemaPart55 = { "type": "string", "maxLength": 10 } as const;
@@ -130,6 +132,7 @@ const schemaPart103 = { "type": "string", "minLength": 1, "maxLength": 40 } as c
 const schemaPart104 = { "type": "string", "minLength": 1, "maxLength": 60 } as const;
 const schemaPart_520c691f88f728d6668deec0a0defaef2a596faac395f0a4690e9e6dba2d21f6 = { "type": "string", "minLength": 1, "maxLength": 64 } as const;
 const schemaPart105 = { "type": "string", "minLength": 1, "maxLength": 80 } as const;
+const schemaPart_3d2cd64eed1da858faf465596e2d123978336ddb193d8f689a9d98fd05d9ab0f = { "documentId": "invoice_123", "amountCents": 5000 } as const;
 const schemaPart106 = { "id": "document_123", "data": schemaPart29 } as const;
 const schemaPart107 = { "default": "", "type": "string", "maxLength": 2000 } as const;
 const schemaPart108 = { "type": "string", "enum": schemaPart36 } as const;
@@ -405,16 +408,6 @@ const schemaPart208 = [
   "void",
   "cancelled"
 ] as const;
-const schemaPart209 = {
-  "date": schemaPart1,
-  "minutes": schemaPart1,
-  "description": schemaPart1,
-  "customerId": schemaPart1,
-  "projectId": schemaPart1,
-  "billable": schemaPart1,
-  "rateCents": schemaPart1,
-  "person": schemaPart1
-} as const;
 const schemaPart210 = [
   "draft",
   "pending",
@@ -525,6 +518,7 @@ const schemaPart227 = {
   "when": "The caller is not a member of the workspace.",
   "next": "Open a workspace the person belongs to."
 } as const;
+const schemaPart_418a51fdb7edd623e617f055c84633853a06941f0bfe1c6a1b2230617e526eb5 = { "documentId": schemaPart53, "amountCents": schemaPart157 } as const;
 const schemaPart228 = {
   "code": "NOT_FOUND",
   "when": "No such key, or it belongs to another workspace.",
@@ -536,6 +530,17 @@ const schemaPart229 = {
   "next": "Use items and accounts of this workspace."
 } as const;
 const schemaPart230 = { "type": "string", "enum": schemaPart198 } as const;
+const schemaPart_88542d42f3ca09db34e412641c478ca8b7f28c0322e6a724cc87ef39b76f5e57 = {
+  "date": schemaPart1,
+  "minutes": schemaPart1,
+  "description": schemaPart1,
+  "customerId": schemaPart1,
+  "projectId": schemaPart1,
+  "activityId": schemaPart1,
+  "billable": schemaPart1,
+  "rateCents": schemaPart1,
+  "person": schemaPart1
+} as const;
 const schemaPart_7d7062732cee1aee218e2234e52f9c7b74c25292f76cdd9acf591f76f2823c5f = {
   "description": "Fetch missing historical rates from the free rate service (default true); false disables lookup",
   "type": "boolean"
@@ -658,6 +663,11 @@ const schemaPart251 = {
   "when": "The rule or group is not in the selected workspace.",
   "next": "Reload the rules list and choose an existing rule or group."
 } as const;
+const schemaPart_c08cbff9b189b00a189d13db117257b0c4d19adbd54eb6430050c0ef6d08257e = {
+  "type": "object",
+  "propertyNames": schemaPart109,
+  "additionalProperties": schemaPart112
+} as const;
 const schemaPart_b7950c45de36c77acc0550e239fa57bcea9866f59640b980f48e39fb722b2be3 = {
   "code": "ROLE_REQUIRED",
   "when": "The caller cannot write in one of the requested books.",
@@ -691,11 +701,6 @@ const schemaPart256 = {
   "properties": schemaPart172,
   "required": schemaPart20,
   "additionalProperties": false
-} as const;
-const schemaPart257 = {
-  "type": "object",
-  "properties": schemaPart209,
-  "additionalProperties": schemaPart1
 } as const;
 const schemaPart258 = {
   "type": "string",
@@ -731,6 +736,11 @@ const schemaPart_b9d41042d9b4f7147533712e44d46b407441f8025a73dc0efd160099f36341a
   "type": "object",
   "propertyNames": schemaPart27,
   "additionalProperties": schemaPart83
+} as const;
+const schemaPart_6904f6c68e6c04fd144eca3bcf4a545680196c33dc4bde40abbf7a8641b44c12 = {
+  "type": "object",
+  "properties": schemaPart_88542d42f3ca09db34e412641c478ca8b7f28c0322e6a724cc87ef39b76f5e57,
+  "additionalProperties": schemaPart1
 } as const;
 const schemaPart265 = {
   "documentId": schemaPart53,
@@ -1245,10 +1255,12 @@ export const COMMAND_SCHEMA_PARTS = {
   part47: schemaPart47,
   part48: schemaPart48,
   part49: schemaPart49,
+  part_00a88e112602ccd0c6b700058cad964be631e83ca1c8e2a30f93e23d17c48c5d: schemaPart_00a88e112602ccd0c6b700058cad964be631e83ca1c8e2a30f93e23d17c48c5d,
   part50: schemaPart50,
   part51: schemaPart51,
   part_88abf8e6645cc6b637fa696b4bf9092ace282dae09450adba97bb137e9fd95a7: schemaPart_88abf8e6645cc6b637fa696b4bf9092ace282dae09450adba97bb137e9fd95a7,
   part52: schemaPart52,
+  part_a19aaf95fa40fff2540b1df2bd4164b9815c5e1200c102610c5cf1ff48427c36: schemaPart_a19aaf95fa40fff2540b1df2bd4164b9815c5e1200c102610c5cf1ff48427c36,
   part53: schemaPart53,
   part54: schemaPart54,
   part55: schemaPart55,
@@ -1309,6 +1321,7 @@ export const COMMAND_SCHEMA_PARTS = {
   part104: schemaPart104,
   part_520c691f88f728d6668deec0a0defaef2a596faac395f0a4690e9e6dba2d21f6: schemaPart_520c691f88f728d6668deec0a0defaef2a596faac395f0a4690e9e6dba2d21f6,
   part105: schemaPart105,
+  part_3d2cd64eed1da858faf465596e2d123978336ddb193d8f689a9d98fd05d9ab0f: schemaPart_3d2cd64eed1da858faf465596e2d123978336ddb193d8f689a9d98fd05d9ab0f,
   part106: schemaPart106,
   part107: schemaPart107,
   part108: schemaPart108,
@@ -1423,7 +1436,6 @@ export const COMMAND_SCHEMA_PARTS = {
   part206: schemaPart206,
   part207: schemaPart207,
   part208: schemaPart208,
-  part209: schemaPart209,
   part210: schemaPart210,
   part211: schemaPart211,
   part212: schemaPart212,
@@ -1447,9 +1459,11 @@ export const COMMAND_SCHEMA_PARTS = {
   part224: schemaPart224,
   part225: schemaPart225,
   part227: schemaPart227,
+  part_418a51fdb7edd623e617f055c84633853a06941f0bfe1c6a1b2230617e526eb5: schemaPart_418a51fdb7edd623e617f055c84633853a06941f0bfe1c6a1b2230617e526eb5,
   part228: schemaPart228,
   part229: schemaPart229,
   part230: schemaPart230,
+  part_88542d42f3ca09db34e412641c478ca8b7f28c0322e6a724cc87ef39b76f5e57: schemaPart_88542d42f3ca09db34e412641c478ca8b7f28c0322e6a724cc87ef39b76f5e57,
   part_7d7062732cee1aee218e2234e52f9c7b74c25292f76cdd9acf591f76f2823c5f: schemaPart_7d7062732cee1aee218e2234e52f9c7b74c25292f76cdd9acf591f76f2823c5f,
   part231: schemaPart231,
   part232: schemaPart232,
@@ -1476,6 +1490,7 @@ export const COMMAND_SCHEMA_PARTS = {
   part249: schemaPart249,
   part250: schemaPart250,
   part251: schemaPart251,
+  part_c08cbff9b189b00a189d13db117257b0c4d19adbd54eb6430050c0ef6d08257e: schemaPart_c08cbff9b189b00a189d13db117257b0c4d19adbd54eb6430050c0ef6d08257e,
   part_b7950c45de36c77acc0550e239fa57bcea9866f59640b980f48e39fb722b2be3: schemaPart_b7950c45de36c77acc0550e239fa57bcea9866f59640b980f48e39fb722b2be3,
   part_70d8740edd7f28da55acae60c88fc5bde332ee4c7ef58b7675a6c9d2c90865ea: schemaPart_70d8740edd7f28da55acae60c88fc5bde332ee4c7ef58b7675a6c9d2c90865ea,
   part252: schemaPart252,
@@ -1484,7 +1499,6 @@ export const COMMAND_SCHEMA_PARTS = {
   part255: schemaPart255,
   part_a46cdf04d0a282f2a85d517d5c0746a87a1b101241360b42eeafb38acb312466: schemaPart_a46cdf04d0a282f2a85d517d5c0746a87a1b101241360b42eeafb38acb312466,
   part256: schemaPart256,
-  part257: schemaPart257,
   part258: schemaPart258,
   part259: schemaPart259,
   part260: schemaPart260,
@@ -1493,6 +1507,7 @@ export const COMMAND_SCHEMA_PARTS = {
   part263: schemaPart263,
   part264: schemaPart264,
   part_b9d41042d9b4f7147533712e44d46b407441f8025a73dc0efd160099f36341ab: schemaPart_b9d41042d9b4f7147533712e44d46b407441f8025a73dc0efd160099f36341ab,
+  part_6904f6c68e6c04fd144eca3bcf4a545680196c33dc4bde40abbf7a8641b44c12: schemaPart_6904f6c68e6c04fd144eca3bcf4a545680196c33dc4bde40abbf7a8641b44c12,
   part265: schemaPart265,
   part_011d3da1d2e7333c9d1286828e9dc71bec04825d2ef5e2826923dd2ab1b7b1cc: schemaPart_011d3da1d2e7333c9d1286828e9dc71bec04825d2ef5e2826923dd2ab1b7b1cc,
   part266: schemaPart266,

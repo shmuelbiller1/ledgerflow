@@ -26,7 +26,7 @@ import { draftEffectHash, partnerRecordingGroups, partnerRecordingLimit, recorde
 import { recordInRounds, recordInsideLimits, stepsInsideLimits, type RecordingAllowance, type RecordingHolder } from './recordingAlone';
 import { CORRECTION_OWN_WORK_WAIT } from '../../lib/recordingRules';
 import { getTrustedAppUrl } from '../utils/urlHelper';
-import { draftableCommands, findAssistantCommands } from './agentOperations';
+import { configuredAssistantWorldScope, draftableCommands, findAssistantCommands } from './agentOperations';
 import { canonicalJson, chooseProposalSandbox, parseIdempotencyKey, requirePartnerWriter, sha256 } from './agentPartner';
 import { cutLongNumbers } from './partnerRecordView';
 import { learnedDifferences } from './rememberedDecisions';
@@ -107,6 +107,19 @@ export function withoutBooksId(value: unknown): unknown {
   return Object.fromEntries(Object.entries(value).filter(([key]) => key !== 'workspaceId').map(([key, inner]) => [key, withoutBooksId(inner)]));
 }
 
+/** What the books keep about a record themselves. An app that saw them in the list of fields would try to set them. */
+const KEPT_BY_THE_BOOKS = new Set(['uid', 'posted', 'isLocked', 'lockedAt', 'reversalEventId', 'paymentToken', 'amountPaidCents', 'settledByRecordsCents', 'approval']);
+/** A schema without those fields; in `required` too. Only names of fields are looked at, never a field's own description. */
+export function withoutKeptFields(schema: unknown): unknown {
+  if (Array.isArray(schema)) return schema.map(withoutKeptFields);
+  if (!schema || typeof schema !== 'object') return schema;
+  return Object.fromEntries(Object.entries(schema).map(([key, inner]) => {
+    if (key === 'required' && Array.isArray(inner)) return [key, inner.filter(name => !KEPT_BY_THE_BOOKS.has(String(name)))];
+    if (key !== 'properties' || !inner || typeof inner !== 'object') return [key, withoutKeptFields(inner)];
+    return [key, Object.fromEntries(Object.entries(inner).filter(([name]) => !KEPT_BY_THE_BOOKS.has(name)).map(([name, field]) => [name, withoutKeptFields(field)]))];
+  }));
+}
+
 export const partnerFindInput = z.object({
   words: z.string().trim().min(1).max(200),
   limit: z.number().int().min(1).max(5).optional(),
@@ -123,6 +136,11 @@ function commandsFor(context: AgentGrantContext) {
   return draftableCommands(context.workspace, agentRequestUser(context), context.role).filter(command => partnerMayPrepare(command.name, context.grant.work));
 }
 
+/** Flo is LedgerFlow's own assistant; another one reads the same sentences about itself. */
+const forAnyAssistant = (text: string): string => text.replace(/\bFlo(’s|'s)?\b/g, (_found, of) => (of ? 'an assistant’s' : 'an assistant'));
+
+export const partnerActionNames = (context: AgentGrantContext): string[] => commandsFor(context).map(command => command.name);
+
 export function partnerFindAction(context: AgentGrantContext, raw: unknown): { actions: Array<{ action: string; description: string; inputSchema: unknown }>; available?: string[] } {
   requireAgentOperation(context, 'drafts.prepare');
   const parsed = partnerFindInput.safeParse(raw ?? {});
@@ -137,8 +155,8 @@ export function partnerFindAction(context: AgentGrantContext, raw: unknown): { a
       const { sentence, example, refusals } = found.describe;
       return {
         action: command,
-        description: [sentence, `Example input: ${JSON.stringify(withoutBooksId(example))}`, ...refusals.map(row => `${row.code}: ${row.when} ${row.next}`)].join('\n'),
-        inputSchema: withoutBooksId(z.toJSONSchema(found.input, { io: 'input', unrepresentable: 'any' })),
+        description: forAnyAssistant([sentence, `Example input: ${JSON.stringify(withoutBooksId(example))}`, ...refusals.map(row => `${row.code}: ${row.when} ${row.next}`)].join('\n')),
+        inputSchema: withoutKeptFields(withoutBooksId(z.toJSONSchema(found.input, { io: 'input', unrepresentable: 'any' }))),
       };
     }),
   };
@@ -246,6 +264,53 @@ async function reserveDraft(db: Firestore, context: AgentGrantContext, draft: Ag
   return kept;
 }
 
+/** Every `accountId` in the steps is an account of these books, or one an earlier step makes. A line on an account that is not there would land on the usual one without a word. */
+async function accountsOfSteps(db: Firestore, context: AgentGrantContext, steps: ReadonlyArray<{ action: string; input: Record<string, unknown> }>): Promise<void> {
+  const { workspaceId } = context;
+  const made = new Set<string>(), used: Array<{ step: number; accountId: string; number?: true }> = [];
+  const madeBy = (action: string, input: unknown): void => {
+    if (action.startsWith('chartaccount.')) for (const [, id] of JSON.stringify(input ?? null).matchAll(/"id":"([^"]+)"/g)) made.add(id);
+  };
+  steps.forEach((step, index) => {
+    const walk = (value: unknown): void => {
+      if (Array.isArray(value)) return value.forEach(walk);
+      if (!value || typeof value !== 'object') return;
+      for (const [key, inner] of Object.entries(value)) {
+        if (key === 'accountId' && (typeof inner === 'number' || (typeof inner === 'string' && inner.trim()))) used.push({ step: index, accountId: String(inner).trim(), ...(typeof inner === 'number' ? { number: true } : {}) });
+        else walk(inner);
+      }
+    };
+    madeBy(step.action, step.input);
+    walk(step.input);
+  });
+  const isThere = async (id: string): Promise<boolean> => {
+    if (id.includes('/')) return false;
+    const row = (await db.collection('chartAccounts').doc(id).get()).data();
+    return row?.workspaceId === workspaceId && !row.isArchived;
+  };
+  const unknown = async () => {
+    const ids = [...new Set(used.filter(row => !row.number).map(row => row.accountId))].filter(id => !made.has(id));
+    const found = new Map(await Promise.all(ids.map(async id => [id, await isThere(id)] as const)));
+    // a number is never the id of an account, though it may be its number in the chart
+    return used.find(row => row.number || found.get(row.accountId) === false);
+  };
+  let missing = await unknown();
+  if (!missing) return;
+  // an account that waits for the person's approval in an open draft is as good: both are decided there
+  for (const open of await listOpenSandboxes(db.pool, workspaceId, context.personId)) for (const step of await stepsOf(db.pool, open.id)) madeBy(step.command, step.input);
+  missing = await unknown();
+  if (!missing) return;
+  const { number: _number, ...wrong } = missing;
+  // names of accounts are told only to a connection that may read them all, and matched as it sees them
+  const mayRead = context.operations.includes('books.read') && configuredAssistantWorldScope(context.workspace) === undefined;
+  const said = missing.accountId.toLowerCase();
+  const didYouMean = !mayRead ? [] : (await db.collection('chartAccounts').where('workspaceId', '==', workspaceId).get()).docs
+    .map(doc => { const row = doc.data() as { code?: unknown; name?: unknown; isArchived?: unknown }; return { id: doc.id, name: cutLongNumbers(String(row.name ?? '')), code: cutLongNumbers(String(row.code ?? '')), gone: Boolean(row.isArchived) }; })
+    .filter(row => !row.gone && (row.code.toLowerCase() === said || (said.length > 2 && row.name.toLowerCase().includes(said))))
+    .slice(0, 3).map(({ id, name, code }) => ({ id, name, ...(code ? { code } : {}) }));
+  throw new AgentGrantRefused('That account is not in these books. Read chartAccounts and send the id of the account.', 422, 'ACCOUNT_NOT_FOUND', { ...wrong, ...(didYouMean.length ? { didYouMean } : {}) });
+}
+
 export async function partnerPrepareDrafts(db: Firestore, context: AgentGrantContext, raw: unknown, idempotencyKeyHeader: unknown, now = Date.now()): Promise<PartnerDraftView> {
   requireAgentOperation(context, 'drafts.prepare');
   requirePartnerWriter(context, 'This person’s role cannot prepare drafts');
@@ -270,6 +335,8 @@ export async function partnerPrepareDrafts(db: Firestore, context: AgentGrantCon
     const steps = await stepsOfDraft(db, earlier);
     if (steps.length) return draftView(context, earlier, steps, false);
   }
+  // after the look for the same work sent before: that one is answered as it stands
+  await accountsOfSteps(db, context, parsed.data.steps);
   const personReq = { user: { uid: context.personId, ...(context.grant.personEmail ? { email: context.grant.personEmail } : {}), admin: false }, headers: {} } as unknown as express.Request;
   const open = earlier && (await listOpenSandboxes(db.pool, context.workspaceId, context.personId)).some(row => row.id === earlier.sandboxId);
   const sandboxId = open ? earlier.sandboxId : await chooseProposalSandbox(db, context, live, personReq, at);
@@ -341,6 +408,9 @@ export async function partnerRecordDraft(db: Firestore, context: AgentGrantConte
   let steps = await stepsOfDraft(db, draft);
   if (!steps.length) throw new AgentGrantRefused('Nothing was prepared under this draft id', 404, 'NOT_FOUND');
   if (steps.every(step => step.state === 'accepted')) return draftView(context, draft, steps, false);
+  // prepared before the owner took this kind of work away: it is still there for a person
+  const taken = steps.find(step => isUnresolved(step) && !partnerMayPrepare(step.command, live.work));
+  if (taken) throw new AgentGrantRefused('The owner no longer allows this app this kind of work. It waits for a person.', 403, 'OPERATION_NOT_GRANTED', { action: taken.command, reviewUrl: reviewLink(context.workspaceId, draft) });
   const currentHash = draftEffectHash(draft.id, steps);
   if (parsed.data.revision !== currentHash) {
     throw new AgentGrantRefused('The prepared work changed since it was shown. Show it again before recording.', 409, 'DRAFT_CHANGED',

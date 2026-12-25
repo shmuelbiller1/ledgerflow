@@ -7,7 +7,7 @@ import { motion } from 'motion/react';
 import { cn, getLocalDateISO, monthBoundsISO, formatCurrency as booksMoney } from '../../lib/utils';
 import { useReportMoney } from '../../hooks/useReportMoney';
 import { toast } from 'sonner';
-import { exportPlToExcel } from '../../lib/plExport';
+import { comparedAccounts, exportPlToExcel } from '../../lib/plExport';
 import { isPostable, lineAmount, calculateNetIncome, isTransactionInDateRange } from '../../lib/txFilters';
 import { isCostOfGoods } from '../../lib/costOfGoods';
 import { budgetPL } from '../../lib/budgetStatement';
@@ -22,7 +22,7 @@ import { StatementColumns } from './StatementColumns';
 import type { ReportColumnMode } from '../../lib/reportColumns';
 import DrillDownModal, { type ExplainRequest } from '../layout/DrillDownModal';
 import { accountGroupLayout, groupSubtotals, hasAccountGroups, toggleAccountGroup, visibleGroupRows } from '../../lib/accountGroups';
-import { ProfitAndLossAccountRows } from './ProfitAndLossAccountRows';
+import { ProfitAndLossSection } from './ProfitAndLossAccountRows';
 import { scopeTransactionsToLabel, sharedLabelRefusal } from '../../lib/reportLabelScope';
 import { formatLabelExpression, singleLabelExpression } from '../../lib/labelExpression';
 import { ReportProvenanceNote } from '../reporting/ReportProvenanceNote';
@@ -401,8 +401,11 @@ const ProfitAndLossView: React.FC<ProfitAndLossViewProps> = ({ startDate, endDat
       grouped: hasAccountGroups(members),
     };
   };
-  const incomeGroups = groupedSection(data?.income?.accounts, 'income');
-  const expenseGroups = groupedSection(data?.expense?.accounts, 'expense');
+  const listed = (key: 'income' | 'cogs' | 'expense') => comparedAccounts(data?.[key]?.accounts, isComparative ? prevData?.[key]?.accounts : undefined);
+  const cogsAccounts = listed('cogs');
+  const incomeGroups = groupedSection(listed('income'), 'income');
+  const cogsGroups = groupedSection(cogsAccounts, 'cost_of_goods');
+  const expenseGroups = groupedSection(listed('expense'), 'expense');
 
   // RCC-1: the file names the label filter its figures carry
   const labelScopeWords = useServer ? serverData?.labelScope?.description : labelFilter ? labelFilterWords(labelFilter, labelKinds) : undefined;
@@ -485,7 +488,7 @@ const ProfitAndLossView: React.FC<ProfitAndLossViewProps> = ({ startDate, endDat
         </div>
       </div>
 
-      {incomeGroups.rows.length === 0 && expenseGroups.rows.length === 0 && Object.keys(data.cogs?.accounts || {}).length === 0 && (
+      {incomeGroups.rows.length === 0 && expenseGroups.rows.length === 0 && cogsGroups.rows.length === 0 && (
         <ReportEmptyState title={reportText('r.no-report-rows-in-this-period', 'No report rows in this period')} description={reportText('r.add-an-entry-clear-any-label-filter-or-choose-an', 'Add an entry, clear any label filter, or choose another period.')} />
       )}
 
@@ -679,71 +682,19 @@ const ProfitAndLossView: React.FC<ProfitAndLossViewProps> = ({ startDate, endDat
         </div>
         
         <div className="p-5 space-y-8">
-          {/* Income Section */}
-          <section className="space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-[var(--line)]">
-              <div className="flex items-center gap-2">
-                 <div className="w-1 h-3.5 bg-[var(--pos)] rounded-full shrink-0" />
-                 <h3 className="font-bold text-[var(--text)] uppercase tracking-wider text-xs">{labels.revenueStreams}</h3>
-              </div>
-              <div className="flex flex-col items-end">
-                <span className="font-mono text-base font-black text-[var(--pos)] dark:text-[var(--muted)] tabular-nums"><bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(data.income?.total || 0, bookCurrency)}</bdi></span>
-                {isComparative && prevData.income?.total !== 0 && (
-                  <div className="flex items-center gap-1.5 mt-0.5">
-                     <span className="font-mono text-xs text-[var(--muted)] font-medium tabular-nums">{reportText('r.prev', 'prev: ')}<bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(prevData.income?.total, bookCurrency)}</bdi></span>
-                     <span className={cn(
-                       "text-xs font-bold", 
-                       (data.income?.total || 0) >= prevData.income?.total ? "text-[var(--pos)]" : "text-[var(--neg)]"
-                     )}>
-                       {(percentOf((data.income?.total || 0) - prevData.income.total, Math.abs(prevData.income.total))).toFixed(1)}%
-                     </span>
-                  </div>
-                )}
-              </div>
-            </div>
-            <div className={cn("grid gap-4", incomeGroups.grouped ? "grid-cols-1" : "grid-cols-1 md:grid-cols-2")}>
-              <ProfitAndLossAccountRows
-                rows={incomeGroups.rows} subtotals={incomeGroups.subtotals}
-                priorAccounts={prevData.income?.accounts} isComparative={isComparative} greenWhen="up" drillSign={-1}
-                formatCurrency={formatCurrency} collapsedGroups={collapsedGroups}
-                onToggleGroup={(accountId) => setCollapsedGroups(collapsed => toggleAccountGroup(collapsed, accountId))}
-                onDrillDown={drill} transactions={transactions}
-                startDate={dateRange.start} endDate={dateRange.end} labelFilter={labelFilter} />
-            </div>
-          </section>
-
-          {/* Expense Section */}
-          <section className="space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-[var(--line)]">
-               <div className="flex items-center gap-2">
-                  <div className="w-1 h-3.5 bg-[var(--neg)] rounded-full shrink-0" />
-                  <h3 className="font-bold text-[var(--text)] uppercase tracking-wider text-xs">{labels.expenseClusters}</h3>
-               </div>
-               <div className="flex flex-col items-end">
-                 <span className="font-mono text-base font-black text-[var(--neg)] tabular-nums"><bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(data.expense?.total || 0, bookCurrency)}</bdi></span>
-                 {isComparative && prevData.expense?.total !== 0 && (
-                   <div className="flex items-center gap-1.5 mt-0.5">
-                      <span className="font-mono text-xs text-[var(--muted)] font-medium tabular-nums">{reportText('r.prev', 'prev: ')}<bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(prevData.expense?.total, bookCurrency)}</bdi></span>
-                      <span className={cn(
-                        "text-xs font-bold", 
-                        (data.expense?.total || 0) <= prevData.expense?.total ? "text-[var(--pos)]" : "text-[var(--neg)]"
-                      )}>
-                        {(percentOf((data.expense?.total || 0) - prevData.expense.total, Math.abs(prevData.expense.total))).toFixed(1)}%
-                      </span>
-                   </div>
-                 )}
-               </div>
-            </div>
-            <div className={cn("grid gap-4", expenseGroups.grouped ? "grid-cols-1" : "grid-cols-1 md:grid-cols-2")}>
-              <ProfitAndLossAccountRows
-                rows={expenseGroups.rows} subtotals={expenseGroups.subtotals}
-                priorAccounts={prevData.expense?.accounts} isComparative={isComparative} greenWhen="down" drillSign={1}
-                formatCurrency={formatCurrency} collapsedGroups={collapsedGroups}
-                onToggleGroup={(accountId) => setCollapsedGroups(collapsed => toggleAccountGroup(collapsed, accountId))}
-                onDrillDown={drill} transactions={transactions}
-                startDate={dateRange.start} endDate={dateRange.end} labelFilter={labelFilter} />
-            </div>
-          </section>
+          {([
+            ['income', labels.revenueStreams, incomeGroups, 'up', -1],
+            ['cogs', reportText('r.section-cogs', 'Cost of goods sold'), cogsGroups, 'down', 1],
+            ['expense', labels.expenseClusters, expenseGroups, 'down', 1],
+          ] as const).filter(([key]) => key !== 'cogs' || data.cogs?.total || Object.entries(cogsAccounts).some(([id, account]) => account.balance || (isComparative && prevData.cogs?.accounts?.[id]?.balance))).map(([key, title, groups, greenWhen, drillSign]) => (
+            <ProfitAndLossSection key={key} title={title} totalCents={data[key]?.total || 0} priorTotalCents={prevData[key]?.total || 0}
+              twoColumns={!groups.grouped} rows={groups.rows} subtotals={groups.subtotals}
+              priorAccounts={prevData[key]?.accounts} isComparative={isComparative} greenWhen={greenWhen} drillSign={drillSign}
+              formatCurrency={formatCurrency} collapsedGroups={collapsedGroups}
+              onToggleGroup={(accountId) => setCollapsedGroups(collapsed => toggleAccountGroup(collapsed, accountId))}
+              onDrillDown={drill} transactions={transactions}
+              startDate={dateRange.start} endDate={dateRange.end} labelFilter={labelFilter} />
+          ))}
 
           {/* Net Income Cluster */}
           <div className="mt-6 p-4 bg-[var(--contrast-bg)] text-[var(--contrast-fg)] rounded-lg border border-[var(--line)] flex flex-col sm:flex-row items-center justify-between gap-4">

@@ -23,6 +23,8 @@ export interface OverlayCase {
   open: (page: Page, width: number) => Promise<void>;
   /** True when the case needs the small sample (owner-enabled shell actions). */
   useSmallSample?: boolean;
+  /** True when the full guest sample must belong to the guest actor so a write-only dialog can open. */
+  guestIsOwner?: boolean;
   /** Extra assertion for loading or disabled states, run in every matrix cell. */
   assertState?: (page: Page, surface: Locator, cell: OverlayCell) => Promise<void>;
 }
@@ -85,7 +87,7 @@ export function overlayTests(title: string, overlay: OverlayCase): void {
 
 async function runOverlayCase(page: Page, testInfo: TestInfo, overlay: OverlayCase, onlyWidth: number): Promise<void> {
   if (overlay.useSmallSample) await installSmallSample(page);
-  await initGuest(page, !overlay.useSmallSample);
+  await initGuest(page, !overlay.useSmallSample, overlay.guestIsOwner);
   await page.setViewportSize({ width: 1280, height: 850 });
   await page.goto('/#dashboard', { waitUntil: 'domcontentloaded' });
   await expect(page.locator('#main-content').getByRole('heading').first()).toBeVisible({ timeout: 30_000 });

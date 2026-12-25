@@ -43,6 +43,8 @@ export interface InvoiceApprovalSettings {
   poThresholdCents?: number;
   /** G-19 (#893): bills above this amount need an approver (src/lib/billApproval.ts); absent means the default. */
   billThresholdCents?: number;
+  /** An approved expense claim that goes up waits for a new approval (src/lib/billApproval.ts); absent means yes. */
+  raisedClaimsWait?: boolean;
 }
 
 export interface PoApprovalSettings {
@@ -122,6 +124,7 @@ export function normalizeInvoiceApproval(input: unknown): InvoiceApprovalSetting
     ...(po.enabled || po.thresholdCents > 0 ? { poEnabled: po.enabled, poThresholdCents: po.thresholdCents } : {}),
     // kept through every settings save, so saving the invoice or PO rule never resets the bill limit
     ...(Number(raw.billThresholdCents) > 0 ? { billThresholdCents: Math.round(Number(raw.billThresholdCents)) } : {}),
+    ...(typeof raw.raisedClaimsWait === 'boolean' ? { raisedClaimsWait: raw.raisedClaimsWait } : {}),
   };
 }
 

@@ -25,7 +25,7 @@ import { DimensionValueActions, InlineAddDimensionAxis } from './DimensionValueA
 import { LineLabels } from './LineLabels';
 import { LineSerialFields } from './LineSerialFields';
 import { LineUnitNote } from './LineUnitNote';
-import { useAccountRanking } from '../../hooks/useBestFirst';
+import { useAccountRanking, useBillLineTexts, useItemRanking } from '../../hooks/useBestFirst';
 import { commonWords } from '../../locales/areas/common';
 import { useArea } from '../../locales/useArea';
 
@@ -76,6 +76,8 @@ function isJournalLine(line: DocumentEditorLine): line is JournalEditorLine {
   return 'debit' in line && 'credit' in line;
 }
 
+const NO_ITEMS: InventoryItem[] = [];
+
 interface DocumentLineEditorProps<T extends DocumentEditorLine> {
   side: 'invoice' | 'bill' | 'journal';
   lines: T[];
@@ -94,6 +96,8 @@ interface DocumentLineEditorProps<T extends DocumentEditorLine> {
   onFieldEdit?: (lineId: string, field: string) => void;
   /** Invoice-only: lines that took their price from the catalogue (line id → item id). */
   onItemsPriced?: (lines: Record<string, string>) => void;
+  /** Bill-only: whose earlier lines are offered first. */
+  vendorId?: string;
   /** Bill-only budget conversion and duplicate-document exclusion. */
   workspaceCurrency?: string;
   exchangeRate?: number;
@@ -128,6 +132,7 @@ export default function DocumentLineEditor<T extends DocumentEditorLine>({
   inventoryItems = [],
   fieldErrors = {},
   customerId,
+  vendorId,
   taxCodeIds = [],
   onTaxCodeFill,
   fillDefaults = line => line,
@@ -146,6 +151,8 @@ export default function DocumentLineEditor<T extends DocumentEditorLine>({
   const invoice = side === 'invoice';
   const dimensionNodes = useLedgerStore(s => s.dimensionNodes || []);
   const accountRanking = useAccountRanking(accounts);
+  const itemRanking = useItemRanking(side === 'invoice' ? inventoryItems : NO_ITEMS, customerId, lines);
+  const billTexts = useBillLineTexts(vendorId, side === 'bill');
   /** Updates a single line functionally by stable `line.id` (ignoring completions for deleted lines) or fallback index. */
   const updateAt = (index: number, update: (line: T) => T, lineId?: string) => {
     onChange(prev => {
@@ -430,8 +437,8 @@ return (<MoneyInput
                   />
                   <EditorFieldError id={`inv-item-desc-${idx}`} errors={fieldErrors} />
                   <datalist id={`invoice-inventory-list-${idx}`}>
-                    {inventoryItems.map(item => (
-                      <option key={item.id} value={item.name}>{item.sku ? `[${item.sku}] ` : ''}{item.name} · {formatCurrency(item.unitPriceCents, workspaceCurrency)} {t('documentLineEditor.stock', { quantityAtHand: item.quantityAtHand })}</option>
+                    {itemRanking.items.map(item => (
+                      <option key={item.id} value={item.name} data-suggested={item.id === itemRanking.guessId ? 'true' : undefined}>{item.sku ? `[${item.sku}] ` : ''}{item.name} · {formatCurrency(item.unitPriceCents, workspaceCurrency)} {t('documentLineEditor.stock', { quantityAtHand: item.quantityAtHand })}</option>
                     ))}
                   </datalist>
                 </div>
@@ -439,6 +446,7 @@ return (<MoneyInput
                 <input
                   id={`bill-split-desc-${idx}`}
                   type="text"
+                  list={billTexts.length > 0 ? 'bill-line-texts' : undefined}
                   aria-invalid={Boolean(fieldErrors[`bill-split-desc-${idx}`])}
                   aria-describedby={fieldErrors[`bill-split-desc-${idx}`] ? `bill-split-desc-${idx}-error` : undefined}
                   value={line.description}
@@ -690,6 +698,7 @@ return (<MoneyInput
           </div>
         ))}
       </div>
+      {billTexts.length > 0 && <datalist id="bill-line-texts">{billTexts.map(text => <option key={text} value={text} />)}</datalist>}
     </div>
   );
 }

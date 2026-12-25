@@ -1,10 +1,13 @@
 import { workspaceIn } from '../db/oneSaving';
 import { isWorkspaceMemberData, type Firestore, type Transaction as FirestoreTransaction } from '../db/firestore';
 import { workspaceRole } from '../../lib/periodLock';
-import { RATES_KIND, ratesProblem, TIME_KIND, timeProblem, type TimeEntry, type TimeInput, type TimeRates, type TimeStatus } from '../../lib/timeEntries';
+import { MAX_TIME_PER_INVOICE, RATES_KIND, ratesProblem, ratesUsedBy, TIME_KIND, timeProblem, type TimeEntry, type TimeInput, type TimeRates, type TimeStatus } from '../../lib/timeEntries';
+import { activitiesOf } from '../../areas/work/domain/activities';
+import type { Project } from '../../types';
 import { currentEntryOrigin } from '../utils/entryOriginContext';
 import { writeServerAuditLog } from './auditLogService';
 import { mergeSavedList } from './savedListMerge';
+import { billsThisLong } from './timeBilling';
 import { notify } from './notificationService';
 
 /**
@@ -39,16 +42,46 @@ export async function listTime(db: Firestore, input: Actor) {
   const { role } = await roleOf(db, input);
   const all = APPROVERS.includes(role);
   const rows = await db.readRows<{ id: string; data: Omit<TimeEntry, 'id'> }>(
-    `select id, data from ${db.tableSource('documents')} where workspace_id = $1 and data->>'kind' = $2 ${all ? '' : `and data->>'person' = $3`} order by data->>'date' desc limit 5000`,
+    // the newest, and however old it is what somebody still has to approve or bill
+    `select id, data from (
+       select id, data, row_number() over (order by data->>'date' desc, id) as nth from ${db.tableSource('documents')}
+       where workspace_id = $1 and data->>'kind' = $2 ${all ? '' : `and data->>'person' = $3`}) as time
+     where nth <= 5000 or data->>'status' = 'submitted' or (data->>'status' = 'approved' and data->>'billable' = 'true')
+     order by nth`,
     all ? [input.workspaceId, TIME_KIND] : [input.workspaceId, TIME_KIND, input.uid]);
-  const rates = all ? ((await ratesRef(db, input.workspaceId).get()).data()?.rates as TimeRates | undefined) || {} : undefined;
-  return { entries: rows.map(r => ({ ...r.data, id: r.id })), ...(rates ? { rates } : {}), canApprove: all };
+  // a bookkeeper bills their own time, so they are told the rates of that time and no others: without them it would be billed at nothing
+  const set = ((await ratesRef(db, input.workspaceId).get()).data()?.rates as TimeRates | undefined) || {};
+  const kept = BILLERS.includes(role) ? set : undefined;
+  // everybody may know the hours a week they work themselves
+  const myWeekMinutes = set.weekMinutes?.[input.uid];
+  const rates = kept && !all ? ratesUsedBy(rows.map(r => r.data).filter(e => e.billable), kept) : kept;
+  return { entries: rows.map(r => ({ ...r.data, id: r.id })), ...(rates ? { rates } : {}), ...(myWeekMinutes ? { myWeekMinutes } : {}), canApprove: all };
 }
+
+/** CF-02: a kind of work has to be one of the entry's project, in these books */
+async function checkActivity(db: Firestore, workspaceId: string, entry: TimeInput, tx?: FirestoreTransaction) {
+  if (!entry.activityId) return;
+  const ref = db.collection('projects').doc(String(entry.projectId));
+  const project = (await (tx ? tx.get(ref) : ref.get())).data() as Project | undefined;
+  if (project?.workspaceId !== workspaceId || !activitiesOf(project).some(a => a.id === entry.activityId)) {
+    throw new TimeError(400, 'That kind of work is not one of this project');
+  }
+}
+
+/** What is saved when `sent` changes `entry`: its kind of work belongs to its project, so it goes when the project changes. */
+function mergedTime(entry: Omit<TimeEntry, 'id'>, sent: TimeInput) {
+  const moved = sent.projectId !== undefined && (sent.projectId || undefined) !== entry.projectId;
+  return { ...entry, ...(moved ? { activityId: undefined } : {}), ...sent };
+}
+
+/** time that named a kind of work taken off the list since can still be corrected */
+const workMoved = (was: TimeInput, is: TimeInput) => was.activityId !== is.activityId || was.projectId !== is.projectId;
 
 const fieldsOf = (input: TimeInput) => ({
   date: String(input.date), minutes: Number(input.minutes), description: String(input.description).trim(), billable: input.billable === true,
   ...(input.customerId ? { customerId: String(input.customerId) } : {}),
   ...(input.projectId ? { projectId: String(input.projectId) } : {}),
+  ...(input.activityId ? { activityId: String(input.activityId) } : {}),
   ...(input.rateCents !== undefined ? { rateCents: Number(input.rateCents) } : {}),
 });
 
@@ -59,6 +92,7 @@ export async function logTime(db: Firestore, input: Actor & { entry: TimeInput &
   const person = typeof input.entry.person === 'string' && input.entry.person ? input.entry.person : input.uid;
   if (person !== input.uid && !APPROVERS.includes(role)) throw new TimeError(403, 'Only owners and accountants log time for someone else');
   if (!people.includes(person)) throw new TimeError(400, 'That person is not in this workspace');
+  await checkActivity(db, input.workspaceId, input.entry);
   const ref = db.collection('documents').doc();
   const entry: Omit<TimeEntry, 'id'> = { kind: TIME_KIND, workspaceId: input.workspaceId, person, ...fieldsOf(input.entry), status: 'open', createdAt: new Date().toISOString(), entryOrigin: currentEntryOrigin() };
   await ref.set(entry);
@@ -78,11 +112,12 @@ const mayEdit = (e: { entry: Omit<TimeEntry, 'id'>; approver: boolean; own: bool
 export async function changeTime(db: Firestore, input: Actor & { entryId: string; entry: TimeInput }) {
   const found = await entryFor(db, input);
   if (!mayEdit(found)) throw new TimeError(found.entry.status === 'invoiced' ? 409 : 403, found.entry.status === 'invoiced' ? 'This time is on an invoice already' : 'Submitted time is changed by an owner or accountant, or sent back first');
-  const merged = { ...found.entry, ...input.entry };
+  const merged = mergedTime(found.entry, input.entry);
   const problem = timeProblem(merged);
   if (problem) throw new TimeError(400, problem);
+  if (workMoved(found.entry, merged)) await checkActivity(db, input.workspaceId, merged);
   const fields = fieldsOf(merged);
-  await found.ref.set({ ...found.entry, ...fields, ...(input.entry.customerId === '' ? { customerId: undefined } : {}), ...(input.entry.projectId === '' ? { projectId: undefined } : {}) });
+  await found.ref.set({ ...found.entry, ...fields, ...(input.entry.customerId === '' ? { customerId: undefined } : {}), ...(input.entry.projectId === '' ? { projectId: undefined } : {}), ...(merged.activityId ? {} : { activityId: undefined }) });
   return { ...found.entry, ...fields, id: input.entryId };
 }
 
@@ -147,7 +182,7 @@ export async function moveTime(db: Firestore, input: Actor & { entryIds: string[
 export async function markInvoiced(db: Firestore, input: Actor & { entryIds: unknown; invoiceId: unknown }) {
   const { role } = await roleOf(db, input);
   if (!BILLERS.includes(role)) throw new TimeError(403, 'Only owners, accountants and bookkeepers invoice time');
-  if (!Array.isArray(input.entryIds) || input.entryIds.length === 0 || input.entryIds.length > 500 || typeof input.invoiceId !== 'string') throw new TimeError(400, 'Choose the time and the invoice');
+  if (!Array.isArray(input.entryIds) || input.entryIds.length === 0 || input.entryIds.length > MAX_TIME_PER_INVOICE || typeof input.invoiceId !== 'string') throw new TimeError(400, 'Choose the time and the invoice');
   const invoice = (await db.collection('invoices').doc(input.invoiceId).get()).data();
   if (!invoice || invoice.workspaceId !== input.workspaceId) throw new TimeError(404, 'That invoice is not in this workspace', 'INVOICE_MISSING');
   // #97/#98: all checked first, all saved together; entries already on this same invoice are a
@@ -222,6 +257,7 @@ export async function logTimeInTransaction(
   const person = typeof input.entry.person === 'string' && input.entry.person ? input.entry.person : input.uid;
   if (person !== input.uid && !APPROVERS.includes(role)) throw new TimeError(403, 'Only owners and accountants log time for someone else');
   if (!people.includes(person)) throw new TimeError(400, 'That person is not in this workspace');
+  await checkActivity(db, input.workspaceId, input.entry, tx);
   const ref = db.collection('documents').doc();
   const entry: Omit<TimeEntry, 'id'> = {
     kind: TIME_KIND,
@@ -253,15 +289,16 @@ export async function changeTimeInTransaction(
     throw new TimeError(found.entry.status === 'invoiced' ? 409 : 403,
       found.entry.status === 'invoiced' ? 'This time is on an invoice already' : 'Submitted time is changed by an owner or accountant, or sent back first');
   }
-  const merged = { ...found.entry, ...input.entry };
+  const merged = mergedTime(found.entry, input.entry);
   const problem = timeProblem(merged);
   if (problem) throw new TimeError(400, problem);
+  if (workMoved(found.entry, merged)) await checkActivity(db, input.workspaceId, merged, tx);
   const fields = fieldsOf(merged);
   tx.set(ref, {
     ...found.entry,
     ...fields,
     ...(input.entry.customerId === '' ? { customerId: undefined } : {}),
-    ...(input.entry.projectId === '' ? { projectId: undefined } : {}),
+    ...(input.entry.projectId === '' ? { projectId: undefined } : {}), ...(merged.activityId ? {} : { activityId: undefined }),
   });
   return { entry: { ...found.entry, ...fields, id: input.entryId }, previous: found.entry };
 }
@@ -351,7 +388,7 @@ export async function markInvoicedInTransaction(
 ): Promise<{ invoiced: number; updated: number; invoiceId: string; entryIds: string[] }> {
   const { role } = await roleOfInTransaction(db, tx, input);
   if (!BILLERS.includes(role)) throw new TimeError(403, 'Only owners, accountants and bookkeepers invoice time');
-  if (!Array.isArray(input.entryIds) || input.entryIds.length === 0 || input.entryIds.length > 500 || typeof input.invoiceId !== 'string') {
+  if (!Array.isArray(input.entryIds) || input.entryIds.length === 0 || input.entryIds.length > MAX_TIME_PER_INVOICE || typeof input.invoiceId !== 'string') {
     throw new TimeError(400, 'Choose the time and the invoice');
   }
   const invoiceId = input.invoiceId;
@@ -374,6 +411,8 @@ export async function markInvoicedInTransaction(
     if (item.entry.status !== 'approved' || !item.entry.billable || item.entry.invoiceId) {
       throw new TimeError(409, `The ${item.entry.date} entry is not approved billable time waiting for an invoice`);
     }
+    // changed by somebody after the invoice's lines were made: marking it billed would lose the difference
+    if (!billsThisLong(invoice, item.ref.id, item.entry.minutes)) throw new TimeError(409, `The ${item.entry.date} entry was changed after this invoice was made`);
   }
   let updated = 0;
   for (const item of found) {
@@ -385,12 +424,13 @@ export async function markInvoicedInTransaction(
 }
 
 /** Set hourly rates in the command runner's transaction. */
-const RATE_KINDS = ['projects', 'customers', 'people'] as const;
+const RATE_KINDS = ['activities', 'projects', 'customers', 'people', 'weekMinutes'] as const;
 type Rate = { id: string; kind: typeof RATE_KINDS[number]; of: string; cents: number };
 const ratesList = (rates: unknown): Rate[] => RATE_KINDS.flatMap(kind =>
   Object.entries((rates as TimeRates | null)?.[kind] ?? {}).map(([of, cents]) => ({ id: `${kind}/${of}`, kind, of, cents })));
 const ratesOf = (list: Rate[]): TimeRates =>
-  Object.fromEntries(RATE_KINDS.map(kind => [kind, Object.fromEntries(list.filter(r => r.kind === kind).map(r => [r.of, r.cents]))]));
+  Object.fromEntries(RATE_KINDS.filter(kind => (kind !== 'weekMinutes' && kind !== 'activities') || list.some(r => r.kind === kind))
+    .map(kind => [kind, Object.fromEntries(list.filter(r => r.kind === kind).map(r => [r.of, r.cents]))]));
 
 /** Set the hourly rates in the command runner's transaction. */
 export async function setRatesInTransaction(
@@ -404,8 +444,11 @@ export async function setRatesInTransaction(
   if (!APPROVERS.includes(role)) throw new TimeError(403, 'Only owners and accountants keep the rates');
   const ref = ratesRef(db, input.workspaceId);
   const previous = (await tx.get(ref)).data()?.rates as TimeRates | undefined;
+  // rates sent alone, without what was shown, say nothing about the hours a week and the kinds of work
   // each rate by itself: two people who each set one keep both
-  const rates = input.opened && previous ? ratesOf(mergeSavedList(ratesList(input.opened), ratesList(previous), ratesList(input.rates))) : input.rates as TimeRates;
+  const rates = input.opened && previous ? ratesOf(mergeSavedList(ratesList(input.opened), ratesList(previous), ratesList(input.rates))) : { ...(previous?.weekMinutes ? { weekMinutes: previous.weekMinutes } : {}), ...(previous?.activities ? { activities: previous.activities } : {}), ...input.rates as TimeRates };
   tx.set(ref, { kind: RATES_KIND, workspaceId: input.workspaceId, rates, updatedAt: new Date().toISOString() });
-  return { rates, previousRates: previous || {}, ratesId: ref.id };
+  // undoing the first hours a week, or the first rate of a kind of work, takes them away again
+  const previousRates = { ...previous, ...(rates.weekMinutes && !previous?.weekMinutes ? { weekMinutes: {} } : {}), ...(rates.activities && !previous?.activities ? { activities: {} } : {}) };
+  return { rates, previousRates, ratesId: ref.id };
 }

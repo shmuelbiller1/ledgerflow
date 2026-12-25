@@ -18,7 +18,7 @@ const SERVER = '(?:src\\/server|src\\/areas\\/[^/]+\\/server)';
 const AREA = 'src\\/areas\\/[^/]+';
 const NOT_ON_A_SCREEN = new RegExp(
   `^${SERVER}\\/(?:config|db|jobs)\\/`
-  + `|^${SERVER}\\/(?:auth\\/agentOAuth|integrations\\/mcpAdapter|services\\/agent(?:Operations|Prepare|Partner\\w*|Handoff\\w*|Questions|WorkRequests))\\.ts$`
+  + `|^${SERVER}\\/(?:auth\\/agentOAuth|integrations\\/mcpAdapter|services\\/agent(?:Operations|Books|Prepare|Partner\\w*|Handoff\\w*|Questions|WorkRequests))\\.ts$`
   + `|^${SERVER}\\/(?:openapi|vite|bootstrapEnv)`
   + `|^${SERVER}\\/services\\/(?:fieldReencryption|statusService|floQuality\\w*|modelEval\\w*)\\.ts$`
   + `|^${SERVER}\\/http\\/(?:cspReport|vite)\\w*\\.ts$`

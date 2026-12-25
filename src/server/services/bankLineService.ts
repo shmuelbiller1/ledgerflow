@@ -7,9 +7,12 @@ import { ledgerCreate } from './ledgerDoor';
 import { readReplacedSuggestion, retireReplacedSuggestion } from './bankLineSuggestion';
 import type { DocumentData, Firestore } from '../db/firestore';
 import { TransactionValidator } from '../../kernel/validation/TransactionValidator';
-import { resolveAccountRole } from '../../lib/accountUtils';
+import { inChartOrder, isUndepositedFundsAccount, resolveAccountRole } from '../../lib/accountUtils';
 import type { ChartAccount } from '../../types';
-import { createPaymentInTransaction } from './paymentService';
+import { createPaymentInTransaction, planPaymentInTransaction, withPaymentRefusals } from './paymentService';
+import { planDeposit, waitingPayments, type DepositOtherLine } from './depositService';
+import { allocateSeveralInTransaction } from './numberingService';
+import { heldByLabels } from '../../services/ledgerPost/ownLabels';
 import { dayRateOf } from './dayRateService';
 import { refusedLabels, refusedLabelsMessage } from '../../lib/requiredLabels';
 import { budgetWarningsFor, enforceBudgetControl, type BudgetWarning } from './budgetGuard';
@@ -24,6 +27,7 @@ type PaymentRecord = DocumentData;
  *   becomes a payment record (Y-10 / CA-01).
  * - splitBankLine: one line spread over several accounts, e.g. a card payment that is part
  *   supplies, part fuel (Y-09).
+ * - depositFromBankLine: one deposit that holds the money of many customers, less a fee or a refund (a card company's payout).
  * Bank lines hold the amount as seen by the bank: positive = money in, negative = money out.
  */
 
@@ -153,7 +157,7 @@ export async function payFromBankLineInTransaction(
     const allocated = input.allocations.reduce((sum, a) => sum + a.amountCents, 0);
     if (allocated > Math.abs(amountCents)) throw new BankLineError(400, `The ${documentType}s add up to more than the bank line`);
 
-    const payment = await createPaymentInTransaction(db, t, {
+    const payment = await withPaymentRefusals(() => createPaymentInTransaction(db, t, {
       workspaceId: input.workspaceId,
       uid: input.uid,
       paymentDate: paidOn,
@@ -166,7 +170,7 @@ export async function payFromBankLineInTransaction(
       cashAccountId: bank.id,
       allocations: input.allocations.map(a => ({ ...a, documentType })),
       ...(dayRate ? { paymentExchangeRate: dayRate.rate, paymentRateSource: 'live' as const } : {}),
-    });
+    }));
     t.update(ref, { status: 'matched', matchedTransactionId: payment.transactionId, matchedPaymentId: payment.paymentId, accountId: bank.id, updatedAt: new Date().toISOString() });
     retireReplacedSuggestion(t, replaced);
     return {
@@ -270,5 +274,131 @@ export async function splitBankLineInTransaction(
     t.update(ref, { status: 'matched', matchedTransactionId: ledgerTx.id, accountId: bank.id, updatedAt: new Date().toISOString() });
     retireReplacedSuggestion(t, replaced);
     return { transactionId: ledgerTx.id };
+  });
+}
+
+export interface DepositFromBankLineInput {
+  workspaceId: string;
+  uid: string;
+  bankLineId: string;
+  bankAccountId?: string;
+  /** invoices this deposit pays, of any customers: a payment is recorded for each customer */
+  allocations?: { documentId: string; amountCents: number }[];
+  /** payments already recorded, waiting in Undeposited Funds */
+  paymentIds?: string[];
+  otherLines?: DepositOtherLine[];
+}
+
+export interface DepositFromBankLineResult {
+  transactionId: string;
+  payments: { paymentId: string; customerId: string; amountCents: number }[];
+  depositedPayments: number;
+  totalCents: number;
+  currency: string;
+  bankAccountId: string;
+}
+
+type Chart = (ChartAccount & { id: string })[];
+
+/** The account the money passes through: the books' own Undeposited Funds, or a new one, saved with the deposit. */
+function holdingIn(db: Firestore, chart: Chart, input: DepositFromBankLineInput, home: string): { account: ChartAccount & { id: string }; opened: boolean } {
+  const own = inChartOrder(chart.filter(a => isUndepositedFundsAccount(a) && !a.isArchived && !(a as { archived?: boolean }).archived && (code(a.currency) || home) === home))[0];
+  if (own) return { account: own, opened: false };
+  const taken = new Set(chart.map(a => String(a.code ?? '').trim()));
+  const free = Array.from({ length: 50 }, (_, i) => String(1050 + i)).find(c => !taken.has(c));
+  return {
+    opened: true,
+    account: {
+      id: db.collection('chartAccounts').doc().id, workspaceId: input.workspaceId, uid: input.uid, name: 'Undeposited Funds', ...(free ? { code: free } : {}),
+      type: 'asset', subtype: 'undeposited_funds', category: 'Undeposited Funds', balanceCents: 0, isArchived: false, createdAt: new Date().toISOString(),
+    } as unknown as ChartAccount & { id: string },
+  };
+}
+
+/**
+ * One bank line that holds the money of many customers. Each customer gets a payment into Undeposited Funds, and one
+ * entry takes them all to the bank less what was taken off, so the books show one deposit as the bank does. All of it
+ * is worked out first and saved together, or nothing is.
+ */
+export async function depositFromBankLineInTransaction(db: Firestore, t: FirebaseTx, input: DepositFromBankLineInput): Promise<DepositFromBankLineResult> {
+  return withPersonOrigin({ via: 'bank_line', from: { kind: 'bankLine', id: input.bankLineId } }, async () => {
+    const { workspaceId, uid } = input;
+    const allocations = input.allocations ?? [], waitingIds = [...new Set(input.paymentIds ?? [])], otherLines = input.otherLines ?? [];
+    if (allocations.length + waitingIds.length === 0) throw new BankLineError(400, 'Choose at least one invoice or waiting payment');
+    if (new Set(allocations.map(a => a.documentId)).size !== allocations.length) throw new BankLineError(400, 'Each invoice may appear only once');
+    const { ref, line, amountCents } = await readPendingLine(db, t, workspaceId, input.bankLineId);
+    if (amountCents < 0) throw new BankLineError(400, 'This bank line is money that went out; a deposit is money that came in');
+    const bank = await readBankAccount(db, t, workspaceId, input.bankAccountId || line.accountId);
+    if (isUndepositedFundsAccount(bank)) throw new BankLineError(400, 'Choose the bank account the money went into');
+    const replaced = await readReplacedSuggestion(db, t, workspaceId, input.bankLineId, line, 'matched', 'payment');
+    if (otherLines.some(l => l.accountId === bank.id)) throw new BankLineError(400, 'A line of the deposit cannot use the bank account itself');
+    const workspace = await workspaceIn(db, t, workspaceId) || {};
+    const home = bookCurrency(workspace), lineCurrency = moneyOf(line, bank) || home;
+    if (lineCurrency !== home) throw new BankLineError(409, `This bank line is in ${lineCurrency}, not ${home}; it can't be booked until it is converted`);
+    const date = String(line.date).slice(0, 10);
+
+    const chart = (await t.get(db.collection('chartAccounts').where('workspaceId', '==', workspaceId))).docs.map(d => ({ ...d.data(), id: d.id }) as Chart[number]);
+    if (otherLines.some(l => isUndepositedFundsAccount(chart.find(a => a.id === l.accountId)))) throw new BankLineError(400, 'Money that waits in Undeposited Funds is added by choosing its payments, not as another line');
+    const waiting = waitingIds.length
+      ? await waitingPayments(db, t, { workspaceId, baseCurrency: home, date, snaps: await t.getAll(...waitingIds.map(id => db.collection('payments').doc(id))) })
+      : undefined;
+    const existing = waiting && chart.find(a => a.id === waiting.holdingId);
+    if (waiting && !isUndepositedFundsAccount(existing)) throw new BankLineError(400, 'These payments are not waiting in an Undeposited Funds account');
+    const { account: holding, opened } = existing ? { account: existing, opened: false } : holdingIn(db, chart, input, home);
+
+    const invoices = allocations.length ? await t.getAll(...allocations.map(a => db.collection('invoices').doc(a.documentId))) : [];
+    const byCustomer = new Map<string, { name: string; allocations: { documentId: string; documentType: 'invoice'; amountCents: number }[] }>();
+    invoices.forEach((snap, i) => {
+      const invoice = snap.data();
+      if (!invoice || invoice.workspaceId !== workspaceId) throw new BankLineError(404, `Invoice ${allocations[i].documentId} not found`);
+      if (!invoice.customerId) throw new BankLineError(400, `Invoice ${invoice.number || snap.id} has no customer`);
+      const currency = code(invoice.currency) || home;
+      if (currency !== home) throw new BankLineError(409, `Invoice ${invoice.number || snap.id} is in ${currency}, not ${home}. Record its payment into Undeposited Funds on the invoice itself, with the day's rate, then add that payment to this deposit`);
+      const customerId = String(invoice.customerId);
+      const customer = byCustomer.get(customerId) ?? { name: String(invoice.customerName || ''), allocations: [] };
+      customer.allocations.push({ ...allocations[i], documentType: 'invoice' });
+      byCustomer.set(customerId, customer);
+    });
+
+    const planned = [];
+    for (const [customerId, customer] of byCustomer) {
+      const paidCents = customer.allocations.reduce((sum, a) => sum + a.amountCents, 0);
+      const plan = await withPaymentRefusals(() => planPaymentInTransaction(db, t, {
+        workspaceId, uid, paymentDate: date, amountCents: paidCents, paymentMethod: 'bank_transfer',
+        referenceNumber: String(line.description || '').slice(0, 200), customerId, entityName: customer.name,
+        cashAccountId: holding.id, allocations: customer.allocations,
+      }, opened ? { newCashAccount: { id: holding.id, workspaceId } } : undefined));
+      planned.push({ customerId, amountCents: paidCents, ...plan });
+    }
+
+    const deposit = await planDeposit(db, t, {
+      workspaceId, workspace, uid, baseCurrency: home, date, memo: String(line.description || '').slice(0, 200),
+      bank, holding, paymentIds: [...planned.map(p => p.paymentId), ...waitingIds],
+      held: [...(waiting?.held ?? []), ...planned.flatMap(p => heldByLabels([p.ledgerTransaction as Transaction], holding.id, home))],
+      sources: [...(waiting?.sources ?? []), ...planned.map(p => p.ledgerTransaction), ...invoices.map(i => i.data())],
+      otherLines, bankLineId: input.bankLineId, accountsMap: new Map([...chart, holding].map(a => [a.id, a])),
+    });
+    if (deposit.totalCents !== amountCents) {
+      throw new BankLineError(400, `The payments, less what is taken off, come to ${formatMoney(deposit.totalCents, home)}; the bank line is ${formatMoney(amountCents, home)}`);
+    }
+    // the person labels the other lines; the payments carry their invoices' own labels
+    const typed = { ...deposit.entry, metadata: { type: 'bank-line-split' }, lines: deposit.entry.lines?.filter(l => l.accountId !== bank.id && l.accountId !== holding.id) };
+    const missing = refusedLabels(typed as Transaction, workspace.dimensions);
+    if (missing.length > 0) throw new BankLineError(400, refusedLabelsMessage(missing));
+    enforceBudgetControl(workspace, await budgetWarningsFor(db, workspaceId, workspace, [deposit.entry], t));
+    const numbers = await allocateSeveralInTransaction(db, t, workspaceId, 'payment', planned.length);
+
+    if (opened) {
+      const { id, ...account } = holding;
+      t.set(db.collection('chartAccounts').doc(id), { ...account, id });
+    }
+    for (const [i, plan] of planned.entries()) await plan.save(numbers[i]);
+    deposit.save();
+    t.update(ref, { status: 'matched', matchedTransactionId: deposit.transactionId, accountId: bank.id, updatedAt: new Date().toISOString() });
+    retireReplacedSuggestion(t, replaced);
+    return {
+      transactionId: deposit.transactionId, totalCents: deposit.totalCents, currency: home, bankAccountId: bank.id, depositedPayments: planned.length + waitingIds.length,
+      payments: planned.map(p => ({ paymentId: p.paymentId, customerId: p.customerId, amountCents: p.amountCents })),
+    };
   });
 }

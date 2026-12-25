@@ -148,6 +148,21 @@ describe('saving a bill straight to approved', () => {
     assert.equal(serverBillApproval(decided, { amountCents: 700000 }, team, 'acc', now).status, 'pending');
     assert.deepEqual(serverBillApproval(decided, { amountCents: 550000 }, team, 'book', now), {}, 'lowering is fine');
   });
+  test('an approved expense claim that goes up waits again unless the owner turned that off', () => {
+    const claim = { amountCents: 1000, status: 'approved', metadata: { expenseClaim: { state: 'approved', submittedBy: 'book' } } };
+    const chosen = team, off = { ...team, invoiceApproval: { raisedClaimsWait: false } };
+    assert.deepEqual(serverBillApproval(claim, { amountCents: 400000 }, off, 'book', now), {}, 'turned off');
+    const held = serverBillApproval(claim, { amountCents: 1001 }, chosen, 'book', now);
+    assert.equal(held.status, 'pending');
+    assert.equal(approval(held)?.requestedBy, 'book');
+    const waiting = { ...claim, amountCents: 1001, status: 'pending', metadata: { ...claim.metadata, ...held.metadata } };
+    assert.equal(billAwaitsApproval(waiting, chosen), true, 'and is not paid meanwhile');
+    assert.throws(() => serverBillApproval(waiting, { status: 'approved' }, chosen, 'book', now), ApprovalRefused);
+    assert.equal(approval(serverBillApproval(waiting, { status: 'approved' }, chosen, 'acc', now))?.state, 'approved');
+    assert.deepEqual(serverBillApproval(claim, { amountCents: 900 }, chosen, 'book', now), {}, 'going down asks nobody');
+    assert.deepEqual(serverBillApproval(claim, { notes: 'x' }, chosen, 'book', now), {});
+    assert.deepEqual(serverBillApproval({ amountCents: 1000, status: 'approved' }, { amountCents: 2000 }, chosen, 'book', now), {}, 'an ordinary bill keeps its limit');
+  });
   test('an already approved bill edited again is left alone', () => {
     assert.deepEqual(serverBillApproval({ amountCents: 600000, status: 'approved' }, { notes: 'x' }, team, 'book', now), {});
   });

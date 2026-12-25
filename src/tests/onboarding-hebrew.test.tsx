@@ -145,8 +145,8 @@ describe('the sign-in screen', () => {
     assert.equal(page.getAttribute('lang'), 'he');
     assert.ok(screen.getByRole('heading', { name: 'התחברות' }));
     assert.ok(screen.getByRole('button', { name: 'המשך כאורח' }));
-    // the visible words are Hebrew; the accessible name says what pressing it does
-    assert.equal(screen.getByRole('button', { name: 'שליחת התחברות' }).textContent?.trim(), 'התחברות בדוא״ל');
+    // the spoken name is the visible one, so voice control finds the button
+    assert.equal(screen.getByRole('button', { name: 'התחברות בדוא״ל' }).textContent?.trim(), 'התחברות בדוא״ל');
     assert.ok(screen.getByLabelText('כתובת דוא״ל'));
     assert.ok(screen.getByLabelText('סיסמה'));
     // no English sentence left in the form (the brand name and the address example are not copy)
@@ -158,7 +158,7 @@ describe('the sign-in screen', () => {
     assert.equal(screen.getByRole('main').getAttribute('dir'), 'ltr');
     assert.ok(screen.getByRole('heading', { name: 'Sign in' }));
     assert.ok(screen.getByRole('button', { name: 'Continue as Guest' }));
-    assert.ok(screen.getByRole('button', { name: 'Submit Login' }));
+    assert.ok(screen.getByRole('button', { name: 'Sign in with Email' }));
     assert.ok(screen.getByRole('button', { name: 'Switch to Sign up' }));
   });
 
@@ -166,11 +166,11 @@ describe('the sign-in screen', () => {
     const signups: string[] = [];
     render(<AuthScreen {...props} onEmailSignup={async (e) => { signups.push(e); }} language="he" />);
     fireEvent.click(screen.getByRole('button', { name: 'מעבר להרשמה' }));
-    await screen.findByRole('button', { name: 'שליחת הרשמה' });
+    await screen.findByRole('button', { name: 'הרשמה בדוא״ל' });
     assert.match(screen.getByText(/לפחות 10 תווים/).textContent || '', HEBREW);
     fireEvent.change(screen.getByLabelText('כתובת דוא״ל'), { target: { value: 'dana@example.com' } });
     fireEvent.change(screen.getByLabelText('סיסמה'), { target: { value: 'password123' } });
-    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'שליחת הרשמה' })); });
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'הרשמה בדוא״ל' })); });
     assert.equal(screen.getByRole('alert').textContent, 'הסיסמה הזו נפוצה מאוד; יש לבחור אחרת');
     assert.deepEqual(signups, []);
   });
@@ -186,10 +186,10 @@ describe('the sign-in screen', () => {
     const signups: string[] = [];
     render(<AuthScreen {...props} onEmailSignup={async (e) => { signups.push(e); }} language="en" />);
     fireEvent.click(screen.getByRole('button', { name: 'Switch to Sign up' }));
-    await screen.findByRole('button', { name: 'Submit Registration' });
+    await screen.findByRole('button', { name: 'Sign up with Email' });
     fireEvent.change(screen.getByLabelText('Email address'), { target: { value: 'dana@example.com' } });
     fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'short1!' } });
-    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Submit Registration' })); });
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Sign up with Email' })); });
     const refusal = screen.getByRole('alert').textContent || '';
     assert.equal(refusal, `Use at least ${MIN_PASSWORD_LENGTH} characters`);
     assert.equal(/\{\w+\}/.test(refusal), false, `a placeholder reached the sign-up screen: ${refusal}`);

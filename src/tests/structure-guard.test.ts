@@ -166,7 +166,7 @@ test('the new-home guard catches wrong imports in every way (not vacuous)', () =
   assert.deepEqual(areaViolationsForSource('src/areas/sales/commands/save.ts', "import { x } from '../../banking/server';").length, 0);
   assert.ok(areaViolationsForSource('src/areas/sales/commands/save.ts', "import { x } from '../../banking/domain/hidden';").length > 0);
 
-  // Area ui may not import its commands, server or routes or old places.
+  // Area ui may not import its commands, server or routes, or the old server.
   const ui = 'src/areas/sales/ui/Screen.tsx';
   assert.ok(areaViolationsForSource(ui, "import { save } from '../commands/save';").length > 0);
   assert.ok(areaViolationsForSource(ui, "import { get } from '../../../server/routes/x';").length > 0);
@@ -175,6 +175,14 @@ test('the new-home guard catches wrong imports in every way (not vacuous)', () =
     "import { other } from '../../banking/public';",
     "import { own } from '../public';",
   ].join('\n')), []);
+
+  // Shared parts that have not moved yet may be used, each layer only what fits it.
+  const old = (file: string, place: string) => areaViolationsForSource(file, `import { x } from '../../../${place}';`).length;
+  const service = 'src/areas/sales/server/save.ts';
+  for (const [place, inPure, inUi, inServer] of [
+    ['lib/moneyFormat', 0, 0, 0], ['components/ui/RowTable', 1, 0, 1], ['hooks/useBookCurrency', 1, 0, 1], ['stores/useLedgerStore', 1, 0, 1],
+    ['server/services/paymentService', 1, 1, 0], ['server/reports/computeReports', 1, 1, 0],
+  ] as const) assert.deepEqual([old(pure, place), old(ui, place), old(service, place)], [inPure, inUi, inServer], place);
 
   // Area commands may not import routes or ui.
   const command = 'src/areas/sales/commands/save.ts';
@@ -251,5 +259,5 @@ test('the scan helpers are the ones the baseline counts', () => {
   assert.deepEqual(legacyFileCounts(), current.legacyFileCounts);
   assert.deepEqual(scanClientServerReportImports(), current.importExceptions.clientImportsServerReports.files);
   assert.deepEqual(scanImpureKernelFiles().map(entry => entry.file), current.importExceptions.impureKernelFiles.files);
-  assert.equal(newHomeViolationsForSource('src/areas/sales/domain/a.ts', "import { x } from '../../../lib/a';").length > 0, true);
+  assert.equal(newHomeViolationsForSource('src/areas/sales/domain/a.ts', "import { x } from '../../../server/a';").length > 0, true);
 });

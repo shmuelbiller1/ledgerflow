@@ -272,6 +272,12 @@ export interface Payment {
   /** A deposit taken for this estimate (BE-05); applied to its invoice once that is issued. */
   estimateId?: string;
   status: 'draft' | 'posted' | 'void';
+  /** the bank entry it went to the bank with, when it waited in Undeposited Funds */
+  depositTransactionId?: string;
+  depositedAt?: string;
+  voidDate?: string | null;
+  /** the bank took it back (a returned check, a failed transfer) */
+  returnedByBank?: { date: string; bankAccountId: string };
   createdAt: string;
   updatedAt?: string;
 }
