@@ -4,7 +4,7 @@ import { serverAnswerIn } from '../services/serverAnswers';
 
 /** The language an API request asks for: `?locale=`, `?lang=`, or `Accept-Language: es…`. */
 export function requestedApiLanguage(req: express.Request): Language | null {
-  for (const value of [req.query.locale, req.query.lang]) {
+  for (const value of [req.query?.locale, req.query?.lang]) {
     if (typeof value === 'string' && isLanguage(value) && value !== BASE_LANGUAGE) return value;
   }
   const header = req.get?.('accept-language') ?? req.headers?.['accept-language'];
