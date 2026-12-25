@@ -34,7 +34,7 @@ export interface CompanySetup {
   extraLabels?: DimensionDefinition[];
 }
 
-const ROWS = ['bankLines', 'reconciliations', 'payments', 'transactions', 'journalEntries', 'invoices', 'bills', 'creditNotes', 'vendorCredits', 'estimates', 'purchaseOrders',
+const ROWS = ['employees', 'payRuns', 'bankLines', 'reconciliations', 'payments', 'transactions', 'journalEntries', 'invoices', 'bills', 'creditNotes', 'vendorCredits', 'estimates', 'purchaseOrders',
   'inventory', 'stockMoves', 'customers', 'vendors', 'budgets', 'projects', 'documents', 'dimensionNodes', 'taxRates', 'periods', 'notifications', 'outboxEvents', 'idempotencyKeys', 'auditLogs', 'chartAccounts'];
 
 /** Sign-in tokens, signed as Supabase signs them now (a public key, not the shared secret). */
@@ -245,7 +245,7 @@ export async function startCompanies(label: string) {
     /** Reconcile an account to its statement with every entry up to that day ticked. */
     const reconcile = async (code: string, statementDate: string, statementBalanceCents: number) => {
       const accountId = account(code);
-      const ticked = (await rows('transactions')).filter(t => String(t.date).slice(0, 10) <= statementDate && t.lines.some((l: Row) => l.accountId === accountId));
+      const ticked = (await rows('transactions')).filter(t => t.status !== 'void' && String(t.date).slice(0, 10) <= statementDate && t.lines.some((l: Row) => l.accountId === accountId));
       await run('reconciliations.complete', { accountId, statementDate, statementBalanceCents, reconciledTransactionIds: ticked.map(t => t.id) });
     };
     const refusedAsClosed = async (date: string, lines: EntryLine[]) => {
