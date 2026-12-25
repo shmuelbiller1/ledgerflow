@@ -3064,5 +3064,14 @@
   "agentRunsOfApps.limit": "Esta conexión ya tiene {partnerRunsUnfinished} trabajos sin terminar. Termina o descarta uno primero",
   "agentOverview.nothingWithKey": "No llegó nada con esta clave. Envía el trabajo otra vez con la misma clave",
   "agentGrant.automationStopped": "El propietario detuvo todos los asistentes y el trabajo automático en estos libros",
-  "agentOperations.givesFiguresOnly": "Aquí solo se dan las cifras. La persona puede descargar el informe como archivo en Informes"
+  "agentOperations.givesFiguresOnly": "Aquí solo se dan las cifras. La persona puede descargar el informe como archivo en Informes",
+  "journalReverse.bankReturnedPaymentDeposit": "El banco devolvió un pago de este depósito, así que el depósito sí ocurrió y se queda",
+  "payments.checkReturned": "Cheque devuelto",
+  "paymentVoidService.bankCannotHaveReturned": "El banco no puede haber devuelto el pago el {date}, antes de tenerlo el {from}",
+  "paymentVoidService.returnedByBank": "devuelto por el banco",
+  "paymentVoidService.paymentReturnedByBank": "Pago {paymentId} devuelto por el banco el {date}",
+  "returnedPayment.depositNotFound": "No se encontró el depósito bancario de este pago",
+  "returnedPayment.bankAccountNotFound": "No se encontró la cuenta bancaria por la que pasó este pago",
+  "returnedPayment.notTakenToBank": "Este pago aún no se llevó al banco, así que el banco no puede haberlo devuelto. Anule el pago en su lugar",
+  "returnedPayment.chooseExpenseAccount": "Elija una cuenta de gastos para el cargo del banco"
 }

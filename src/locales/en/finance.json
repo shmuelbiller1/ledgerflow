@@ -455,5 +455,19 @@
   "creditActionDialog.applyNamed": "Apply {number}",
   "creditActionDialog.refundNamed": "Refund {number}",
   "creditActionDialog.applyCredit": "Apply credit",
-  "creditActionDialog.refundCredit": "Refund credit"
+  "creditActionDialog.refundCredit": "Refund credit",
+  "paymentsView.returnedByBank": "Returned by the bank: the payment of {contactName}",
+  "paymentsView.returnedOn": "Returned by the bank on {date}",
+  "paymentsView.undone": "Undone",
+  "returnedPaymentDialog.title": "Returned by the bank",
+  "returnedPaymentDialog.return": "the returned payment",
+  "returnedPaymentDialog.whatHappens": "Use this when a check bounced or a transfer was taken back. The money leaves the bank account on that day, and the invoices it paid are due again. The payment and its bank deposit stay in the books as they were.",
+  "returnedPaymentDialog.whatHappensPaid": "Use this when your check bounced or your transfer came back. The money is in the bank account again from that day, and the bills it paid are due again. The payment stays in the books as it was.",
+  "returnedPaymentDialog.date": "Day the bank returned it",
+  "returnedPaymentDialog.fee": "What the bank charged for it, in {currency} (optional)",
+  "returnedPaymentDialog.account": "Account for the bank’s charge",
+  "returnedPaymentDialog.chooseAccount": "Choose an expense account",
+  "returnedPaymentDialog.cancel": "Cancel",
+  "returnedPaymentDialog.save": "Record the return",
+  "returnedPaymentDialog.done": "Recorded: the bank returned {amount}, and what it paid is due again"
 }

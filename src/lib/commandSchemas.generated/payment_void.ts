@@ -7,7 +7,15 @@ export const COMMAND_INPUT_SCHEMA = {
     "workspaceId": COMMAND_SCHEMA_PARTS.part112,
     "paymentId": COMMAND_SCHEMA_PARTS.part53,
     "date": COMMAND_SCHEMA_PARTS.part27,
-    "reason": COMMAND_SCHEMA_PARTS.part65
+    "reason": COMMAND_SCHEMA_PARTS.part65,
+    "returnedByBank": {
+      "type": "object",
+      "properties": {
+        "feeCents": COMMAND_SCHEMA_PARTS.part144,
+        "feeAccountId": COMMAND_SCHEMA_PARTS.part112
+      },
+      "additionalProperties": false
+    }
   },
   "required": [
     "paymentId"

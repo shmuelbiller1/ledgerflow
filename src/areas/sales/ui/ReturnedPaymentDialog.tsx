@@ -1,0 +1,87 @@
+import React, { useState } from 'react';
+import { toast } from 'sonner';
+import { useBookCurrency } from '../../../hooks/useBookCurrency';
+import { useDialog, useGuardedClose } from '../../../hooks/useDialog';
+import { resolveAccountRole } from '../../../lib/accountUtils';
+import { parseAmountToCents } from '../../../lib/moneyFormat';
+import { runCommand, writeWasAccepted } from '../../../lib/runCommand';
+import { amountStep, formatCurrency, formatDate, getLocalDateISO } from '../../../lib/utils';
+import { financeWords } from '../../../locales/areas/finance';
+import { useArea } from '../../../locales/useArea';
+import { useAuthStore } from '../../../stores/useAuthStore';
+import { useLedgerStore } from '../../../stores/useLedgerStore';
+import type { Payment } from '../../../types';
+
+const CHARGES = /return(ed)? (check|cheque|item|payment)|bank (fee|charge|service)|service charge/i;
+
+/** CE-06: the bank took a payment back. Asks for the day, and what the bank charged for it. */
+export default function ReturnedPaymentDialog({ payment, onClose }: { payment: Payment; onClose: () => void }) {
+  const t = useArea(financeWords);
+  const home = useBookCurrency();
+  const workspaceId = useAuthStore(s => s.currentWorkspaceId);
+  const accounts = useLedgerStore(s => s.accounts);
+  const deposited = (payment as { depositedAt?: string }).depositedAt;
+  const costs = (accounts || []).filter(a => resolveAccountRole(a) === 'expense' && !a.isArchived);
+  const [usual] = useState(() => costs.find(a => CHARGES.test(a.name))?.id || '');
+  const [today] = useState(getLocalDateISO);
+  const [date, setDate] = useState(today);
+  const [fee, setFee] = useState('');
+  const [feeAccountId, setFeeAccountId] = useState(usual);
+  const [busy, setBusy] = useState(false);
+  const feeCents = fee.trim() ? parseAmountToCents(fee, { currency: home }) : 0;
+  const close = useGuardedClose(!busy && (fee !== '' || date !== today || feeAccountId !== usual), t('returnedPaymentDialog.return'), onClose);
+  const { dialogProps, titleId } = useDialog(close);
+  const amount = formatCurrency(payment.amountCents || 0, payment.currency);
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (feeCents > 0 && !feeAccountId) { toast.error(t('returnedPaymentDialog.chooseAccount')); return; }
+    setBusy(true);
+    try {
+      await runCommand({
+        path: `/api/v1/payments/${encodeURIComponent(payment.id)}/void`, method: 'POST',
+        body: { workspaceId, date, returnedByBank: feeCents > 0 ? { feeCents, feeAccountId } : {} },
+      });
+    } catch (err) {
+      // a cut-off answer to a request the server took means the return is recorded
+      if (!writeWasAccepted(err)) { toast.error(err instanceof Error ? err.message : String(err)); setBusy(false); return; }
+    }
+    toast.success(t('returnedPaymentDialog.done', { amount }));
+    onClose();
+  };
+
+
+  const label = 'block text-xs font-semibold text-[var(--text)] mb-1';
+  return (
+    <div {...dialogProps} className="fixed inset-0 z-[220] flex items-center justify-center bg-black/50 p-4">
+      <form onSubmit={submit} className="w-full max-w-md max-h-full overflow-y-auto rounded-xl bg-[var(--panel)] border border-[var(--line)] shadow-xl p-6 space-y-4">
+        <div>
+          <h2 id={titleId} className="text-lg font-bold text-[var(--text)]">{t('returnedPaymentDialog.title')}</h2>
+          <p className="text-sm text-[var(--muted)] mt-1">{payment.contactName || payment.contactId} · <bdi dir="ltr">{amount}</bdi> · {formatDate(deposited || payment.date)}</p>
+        </div>
+        <p className="text-sm text-[var(--muted)]">{t(payment.direction === 'made' ? 'returnedPaymentDialog.whatHappensPaid' : 'returnedPaymentDialog.whatHappens')}</p>
+        <div>
+          <label htmlFor="returned-date" className={label}>{t('returnedPaymentDialog.date')}</label>
+          <input id="returned-date" type="date" required min={(deposited || payment.date || '').slice(0, 10)} value={date} onChange={e => setDate(e.target.value)} className="input-field w-full px-3 py-2 text-sm bg-[var(--surface)] border border-[var(--line)] rounded-lg text-[var(--text)]" />
+        </div>
+        <div>
+          <label htmlFor="returned-fee" className={label}>{t('returnedPaymentDialog.fee', { currency: home })}</label>
+          <input id="returned-fee" type="number" inputMode="decimal" min="0" step={amountStep(home)} value={fee} onChange={e => setFee(e.target.value)} className="input-field w-full px-3 py-2 text-sm bg-[var(--surface)] border border-[var(--line)] rounded-lg text-[var(--text)]" />
+        </div>
+        {feeCents > 0 && (
+          <div>
+            <label htmlFor="returned-account" className={label}>{t('returnedPaymentDialog.account')}</label>
+            <select id="returned-account" value={feeAccountId} onChange={e => setFeeAccountId(e.target.value)} className="input-field w-full px-3 py-2 text-sm bg-[var(--surface)] border border-[var(--line)] rounded-lg text-[var(--text)]">
+              <option value="">{t('returnedPaymentDialog.chooseAccount')}</option>
+              {costs.map(a => <option key={a.id} value={a.id}>{a.code ? `${a.code} - ` : ''}{a.name}</option>)}
+            </select>
+          </div>
+        )}
+        <div className="flex justify-end gap-3 pt-2">
+          <button type="button" onClick={close} className="btn-quiet">{t('returnedPaymentDialog.cancel')}</button>
+          <button type="submit" disabled={busy} className="btn-primary">{t('returnedPaymentDialog.save')}</button>
+        </div>
+      </form>
+    </div>
+  );
+}
