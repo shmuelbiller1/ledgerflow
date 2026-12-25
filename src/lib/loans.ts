@@ -217,17 +217,39 @@ export const LOAN_INSTALLMENT_KEY = 'loanInstallment';
  * Posting the entry and noting it on the loan are two saves; when the second fails, the ledger
  * still shows the payment, so the screen never offers (and posts) that installment again.
  */
-export function recordedInstallments(loan: Pick<Loan, 'id' | 'reference' | 'payments'>, transactions: Transaction[]): Array<{ installment: number }> {
-  const recorded = (loan.payments || []).map(p => ({ installment: p.installment }));
+export function recordedInstallments(loan: Pick<Loan, 'id' | 'reference' | 'payments'>, transactions: Transaction[]): Array<{ installment: number; date: string }> {
+  // a noted payment whose entry was reversed was not paid; one whose entry is not here is taken at its word
+  const undone = new Set((transactions || []).filter(t => t.reversalEventId).map(t => t.id));
+  const recorded = (loan.payments || []).filter(p => !p.transactionId || !undone.has(p.transactionId)).map(p => ({ installment: p.installment, date: p.date }));
   const seen = new Set(recorded.map(p => p.installment));
   for (const tx of transactions || []) {
     const n = tx.metadata?.[LOAN_INSTALLMENT_KEY];
     if (!isPostable(tx) || typeof n !== 'number' || seen.has(n)) continue;
     if (!entryBelongsToLoan(loan, tx)) continue;
     seen.add(n);
-    recorded.push({ installment: n });
+    recorded.push({ installment: n, date: tx.date });
   }
   return recorded;
+}
+
+/** The entries this loan had that were reversed: of one installment, or (null) of the money arriving. */
+function reversedLoanEntries(loan: Pick<Loan, 'id'>, installment: number | null, transactions: Transaction[]): number {
+  return (transactions || []).filter(t => t.reversalEventId && t.metadata?.loanId === loan.id && (t.metadata?.[LOAN_INSTALLMENT_KEY] ?? null) === installment).length;
+}
+
+/** The money arriving was booked and taken back, and no entry of it stands: it can be recorded again. */
+export function loanArrivalUndone(loan: Pick<Loan, 'id' | 'reference'>, transactions: Transaction[]): boolean {
+  return reversedLoanEntries(loan, null, transactions) > 0
+    && !(transactions || []).some(t => entryBelongsToLoan(loan, t) && t.metadata?.[LOAN_INSTALLMENT_KEY] === undefined);
+}
+
+/**
+ * The id of the entry for one installment (or, null, for the money arriving). Everybody who records the same one gets the
+ * same id, and the server keeps an id once: two people pressing at the same time book it once. After a reversal the next
+ * entry gets the next id.
+ */
+export function loanEntryId(loan: Pick<Loan, 'id'>, installment: number | null, transactions: Transaction[]): string {
+  return `tx_${loan.id}_${installment ?? 'arrival'}_${reversedLoanEntries(loan, installment, transactions)}`;
 }
 
 /**
@@ -235,8 +257,10 @@ export function recordedInstallments(loan: Pick<Loan, 'id' | 'reference' | 'paym
  * `metadata.loanId`; the reference only matches entries that carry no loanId (entries made before
  * this fix, or by hand), so a colliding reference cannot pull in another loan's entries.
  */
-export function entryBelongsToLoan(loan: Pick<Loan, 'id' | 'reference'>, tx: { metadata?: Record<string, unknown>; reference?: string }): boolean {
+export function entryBelongsToLoan(loan: Pick<Loan, 'id' | 'reference'>, tx: { metadata?: Record<string, unknown>; reference?: string; reversalEventId?: string }): boolean {
   if (!isPostable(tx as never)) return false;
+  // reversed: its reversal takes it back and does not name the loan, so neither of the two counts
+  if (tx.reversalEventId) return false;
   const metaLoanId = typeof tx.metadata?.loanId === 'string' ? tx.metadata.loanId : undefined;
   if (metaLoanId !== undefined) return metaLoanId === loan.id;
   return tx.reference === loan.reference;

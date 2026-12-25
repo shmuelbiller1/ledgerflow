@@ -337,7 +337,7 @@ describe('DB-1: Scalar Columns, transaction_lines Projection & Restore Verificat
     });
     await assert.rejects(
       () => verifyAndRebuildWorkspaceTransactionLines(db as never, 'ws_restore_check'),
-      (err: unknown) => err instanceof RestoreError && err.status === 400 && /out of balance/.test(err.message),
+      (err: unknown) => err instanceof RestoreError && err.status === 400 && /do not balance/.test(err.message),
     );
   });
 });
