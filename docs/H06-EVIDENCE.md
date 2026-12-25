@@ -2,7 +2,7 @@
 
 Issue: #1470, item H06 — "Exercise stop switches, revoke outstanding authority, reconcile uncertain outcomes and preserve receipts during rollback."
 
-Branch: `ai3/1470-h06-stop-receipts`. It starts from current `main` (`70ae2e7ee`) and also merges the open stop-button work from PR #1780 (`51884409b`) because `workspace.automationstop` is not on `main` yet. The H06 change itself is this evidence file and `src/tests/h06-stop-receipts-postgres.test.ts`; no production code was changed.
+Branch: `ai3/1470-h06-stop-receipts`. It merges current `main` (`1563b3e6f`, which includes PR #1780's stop button) in the same push. The H06 story is this evidence file and `src/tests/h06-stop-receipts-postgres.test.ts`. To remove SonarCloud's 32 duplicated lines between the H06 test and `automation-stop-postgres.test.ts`, the shared stop-story setup and app helpers live in `src/tests/helpers/automationStopStory.ts` and both suites use them; the existing suite still passes with the same checks. No production code was changed.
 
 ## Test run
 
