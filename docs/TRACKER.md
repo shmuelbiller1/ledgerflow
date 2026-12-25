@@ -79,7 +79,7 @@ Details and how to repeat each one: `docs/eval/hard-test-2026-12-23.md`.
 - [x] HARD-7 (Medium) · A question to the chat sends about 55,000 input tokens, and the provider's limit a minute is shared by all customers. Sending less is what lets more people ask at once. **Fixed in #1614 (39feb942d).**
 - [x] HARD-8 (High) · The check of amounts in an answer saw only amounts beside a currency sign or code: "15,625.00" with the word dollars in Hebrew, for 14,625.00, was not checked (`src/lib/figureCheck.ts`). Fixed with HARD-2; tick when that pull request is merged. **Fixed in #1613 (8ce7e66bf).**
 - [x] HARD-9 (Medium) · The chat cannot say which customer was invoiced the most once there are more than 100 invoices. The app has the report (`sales-by-customer` in `src/server/services/registeredOperationalReports.ts`), but the chat may not open it; the owner has not decided whether it may. **Fixed in #1672 (fe59548dc).**
-- [ ] HARD-10 (Medium) · A supplier credit cannot be booked to an expense account the person names: the app chooses the account (`src/services/ledgerPost/creditPosting.ts`).
+- [x] HARD-10 (Medium) · A supplier credit cannot be booked to an expense account the person names: the app chooses the account (`src/services/ledgerPost/creditPosting.ts`). Fixed in #1703: the form, the list, the assistant and the API take the account.
 
 ### Before the strong models are scarce (owner, 24 Dec)
 
