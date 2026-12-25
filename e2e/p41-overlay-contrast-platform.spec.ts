@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { P41_WIDTHS, clickVisible, goTo, runOverlayCase, type OverlayCase } from './helpers/p41OverlayMatrix';
+import { clickVisible, goTo, overlayTests } from './helpers/p41OverlayMatrix';
 
 /**
  * P4.1 (OPEN-460): code-scan inventory of dialogs and menus.
@@ -64,91 +64,70 @@ export const NOT_COVERED_OVERLAYS: Array<{ component: string; reason: string }> 
 ];
 
 /** Report pack, export and inventory read-only dialogs and their disabled states. */
-const OVERLAYS: Array<{ name: string; overlay: OverlayCase }> = [
-  {
-    name: 'report pack dialog: disabled state',
-    overlay: {
-      id: 'report-pack-dialog',
-      component: 'ReportPackDialog',
-      selector: '[role="dialog"]',
-      open: async page => {
-        await goTo(page, 'reports');
-        await clickVisible(page.getByRole('button', { name: 'Report pack', exact: true }), 'report pack');
-        await expect(page.locator('[role="dialog"]').last()).toBeVisible({ timeout: 15_000 });
-      },
-      assertState: async (_page, surface) => {
-        // Guest has no signed-in user, so both prepare and print controls stay inactive.
-        await expect(surface.locator('button:disabled')).toHaveCount(2);
-      },
+test.describe('P4.1 overlay contrast: report, export and inventory dialogs', () => {
+  overlayTests('report pack dialog: disabled state', {
+    id: 'report-pack-dialog',
+    component: 'ReportPackDialog',
+    selector: '[role="dialog"]',
+    open: async page => {
+      await goTo(page, 'reports');
+      await clickVisible(page.getByRole('button', { name: 'Report pack', exact: true }), 'report pack');
+      await expect(page.locator('[role="dialog"]').last()).toBeVisible({ timeout: 15_000 });
     },
-  },
-  {
-    name: 'workspace export dialog: disabled state',
-    overlay: {
-      id: 'workspace-export-dialog',
-      component: 'WorkspaceExportDialog',
-      selector: '[role="dialog"]',
-      open: async page => {
-        await page.keyboard.press('Control+k');
-        const search = page.getByRole('textbox', { name: 'Search commands or enter a transaction' });
-        await expect(search).toBeVisible();
-        await search.fill('Export workspace data');
-        await clickVisible(page.getByRole('button', { name: /Export workspace data/ }), 'export workspace data');
-        const dialog = page.locator('[role="dialog"]').last();
-        await expect(dialog).toBeVisible();
-        await dialog.getByLabel('From', { exact: false }).fill('2024-03-01');
-        await dialog.getByLabel('Through', { exact: false }).fill('2024-02-29');
-        await expect(dialog.getByRole('button', { name: /Download export/ })).toBeDisabled();
-      },
-      assertState: async (_page, surface) => {
-        await expect(surface.locator('button:disabled').first()).toBeVisible();
-      },
+    assertState: async (_page, surface) => {
+      // Guest has no signed-in user, so both prepare and print controls stay inactive.
+      await expect(surface.locator('button:disabled')).toHaveCount(2);
     },
-  },
-  {
-    name: 'stock history dialog',
-    overlay: {
-      id: 'stock-history-dialog',
-      component: 'StockHistoryDialog',
-      selector: '[role="dialog"]',
-      open: async page => {
-        await goTo(page, 'inventory');
-        await clickVisible(page.getByRole('button', { name: /Stock history of / }), 'stock history');
-      },
-    },
-  },
-  {
-    name: 'inventory item dialog',
-    overlay: {
-      id: 'inventory-item-dialog',
-      component: 'InventoryItemDialog',
-      selector: '[role="dialog"]',
-      open: async page => {
-        await goTo(page, 'inventory');
-        await clickVisible(page.getByRole('button', { name: /^Edit item / }), 'edit item');
-      },
-    },
-  },
-  {
-    name: 'cogs dialog',
-    overlay: {
-      id: 'cogs-dialog',
-      component: 'CogsDialog',
-      selector: '[role="dialog"]',
-      open: async page => {
-        await goTo(page, 'inventory');
-        await clickVisible(page.getByRole('button', { name: /^COGS$/ }), 'cogs');
-      },
-    },
-  },
-];
-
-for (const width of P41_WIDTHS) {
-  test.describe(`P4.1 overlay contrast: report, export and inventory dialogs at ${width}px`, () => {
-    for (const { name, overlay } of OVERLAYS) {
-      test(name, async ({ page }, testInfo) => {
-        await runOverlayCase(page, testInfo, { ...overlay, widths: [width] });
-      });
-    }
   });
-}
+
+  overlayTests('workspace export dialog: disabled state', {
+    id: 'workspace-export-dialog',
+    component: 'WorkspaceExportDialog',
+    selector: '[role="dialog"]',
+    open: async page => {
+      await page.keyboard.press('Control+k');
+      const search = page.getByRole('textbox', { name: 'Search commands or enter a transaction' });
+      await expect(search).toBeVisible();
+      await search.fill('Export workspace data');
+      await clickVisible(page.getByRole('button', { name: /Export workspace data/ }), 'export workspace data');
+      const dialog = page.locator('[role="dialog"]').last();
+      await expect(dialog).toBeVisible();
+      await dialog.getByLabel('From', { exact: false }).fill('2024-03-01');
+      await dialog.getByLabel('Through', { exact: false }).fill('2024-02-29');
+      await expect(dialog.getByRole('button', { name: /Download export/ })).toBeDisabled();
+    },
+    assertState: async (_page, surface) => {
+      await expect(surface.locator('button:disabled').first()).toBeVisible();
+    },
+  });
+
+  overlayTests('stock history dialog', {
+    id: 'stock-history-dialog',
+    component: 'StockHistoryDialog',
+    selector: '[role="dialog"]',
+    open: async page => {
+      await goTo(page, 'inventory');
+      await clickVisible(page.getByRole('button', { name: /Stock history of / }), 'stock history');
+    },
+  });
+
+  overlayTests('inventory item dialog', {
+    id: 'inventory-item-dialog',
+    component: 'InventoryItemDialog',
+    selector: '[role="dialog"]',
+    open: async page => {
+      await goTo(page, 'inventory');
+      await clickVisible(page.getByRole('button', { name: /^Edit item / }), 'edit item');
+    },
+  });
+
+  overlayTests('cogs dialog', {
+    id: 'cogs-dialog',
+    component: 'CogsDialog',
+    selector: '[role="dialog"]',
+    open: async page => {
+      await goTo(page, 'inventory');
+      await clickVisible(page.getByRole('button', { name: /^COGS$/ }), 'cogs');
+    },
+  });
+});

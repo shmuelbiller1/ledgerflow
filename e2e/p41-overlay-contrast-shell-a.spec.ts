@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { clickVisible, goTo, runOverlayCase } from './helpers/p41OverlayMatrix';
+import { clickVisible, goTo, overlayTests } from './helpers/p41OverlayMatrix';
 import { words } from './helpers/words';
 
 /**
@@ -10,68 +10,58 @@ import { words } from './helpers/words';
  * The split across five spec files keeps the new matrix inside the existing five browser shards.
  */
 test.describe('P4.1 overlay contrast: shell menus and drawer (A)', () => {
-  test('command palette', async ({ page }, testInfo) => {
-    await runOverlayCase(page, testInfo, {
-      id: 'command-palette',
-      component: 'CommandPalette',
-      selector: '[role="dialog"]',
-      open: async page => {
-        await page.keyboard.press('Control+k');
-      },
-    });
+  overlayTests('command palette', {
+    id: 'command-palette',
+    component: 'CommandPalette',
+    selector: '[role="dialog"]',
+    open: async page => {
+      await page.keyboard.press('Control+k');
+    },
   });
 
-  test('quick create menu', async ({ page }, testInfo) => {
-    await runOverlayCase(page, testInfo, {
-      id: 'quick-create-menu',
-      component: 'QuickCreateMenu',
-      selector: '[role="dialog"]',
-      useSmallSample: true,
-      open: async page => {
-        const openers = page.locator('button[aria-haspopup="dialog"]').and(page.getByRole('button', { name: 'New', exact: true }));
-        await clickVisible(openers, 'quick create');
-      },
-    });
+  overlayTests('quick create menu', {
+    id: 'quick-create-menu',
+    component: 'QuickCreateMenu',
+    selector: '[role="dialog"]',
+    useSmallSample: true,
+    open: async page => {
+      const openers = page.locator('button[aria-haspopup="dialog"]').and(page.getByRole('button', { name: 'New', exact: true }));
+      await clickVisible(openers, 'quick create');
+    },
   });
 
-  test('notifications drawer', async ({ page }, testInfo) => {
-    await runOverlayCase(page, testInfo, {
-      id: 'notifications-drawer',
-      component: 'NotificationDrawer',
-      selector: '[role="dialog"]',
-      open: async page => {
-        await clickVisible(page.getByRole('button', { name: /Open Notifications/ }), 'open notifications');
-        const choose = page.getByRole('button', { name: 'Choose notifications', exact: true });
-        await expect(choose).toBeVisible({ timeout: 15_000 });
-        await choose.click();
-      },
-      assertState: async (_page, surface, cell) => {
-        // Guest has no profile row: the drawer keeps its loading state for notification choices.
-        await expect(surface.getByText(words(cell.language, 'layout', 'mainViewSwitcher.loading'), { exact: true })).toBeVisible();
-      },
-    });
+  overlayTests('notifications drawer', {
+    id: 'notifications-drawer',
+    component: 'NotificationDrawer',
+    selector: '[role="dialog"]',
+    open: async page => {
+      await clickVisible(page.getByRole('button', { name: /Open Notifications/ }), 'open notifications');
+      const choose = page.getByRole('button', { name: 'Choose notifications', exact: true });
+      await expect(choose).toBeVisible({ timeout: 15_000 });
+      await choose.click();
+    },
+    assertState: async (_page, surface, cell) => {
+      // Guest has no profile row: the drawer keeps its loading state for notification choices.
+      await expect(surface.getByText(words(cell.language, 'layout', 'mainViewSwitcher.loading'), { exact: true })).toBeVisible();
+    },
   });
 
-  test('feedback dialog', async ({ page }, testInfo) => {
-    await runOverlayCase(page, testInfo, {
-      id: 'feedback-dialog',
-      component: 'FeedbackWidget',
-      selector: '[role="dialog"]',
-      open: async page => {
-        await page.evaluate(() => window.dispatchEvent(new Event('ledgerflow:feedback')));
-      },
-    });
+  overlayTests('feedback dialog', {
+    id: 'feedback-dialog',
+    component: 'FeedbackWidget',
+    selector: '[role="dialog"]',
+    open: async page => {
+      await page.evaluate(() => window.dispatchEvent(new Event('ledgerflow:feedback')));
+    },
   });
 
-  test('saved views manager', async ({ page }, testInfo) => {
-    await runOverlayCase(page, testInfo, {
-      id: 'saved-views-manager',
-      component: 'SavedViewsManagerModal',
-      selector: '[role="dialog"]',
-      open: async page => {
-        await goTo(page, 'dashboard');
-        await clickVisible(page.getByRole('button', { name: /Manage All Views/ }), 'manage all views');
-      },
-    });
+  overlayTests('saved views manager', {
+    id: 'saved-views-manager',
+    component: 'SavedViewsManagerModal',
+    selector: '[role="dialog"]',
+    open: async page => {
+      await goTo(page, 'dashboard');
+      await clickVisible(page.getByRole('button', { name: /Manage All Views/ }), 'manage all views');
+    },
   });
 });

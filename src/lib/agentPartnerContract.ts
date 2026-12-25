@@ -127,7 +127,7 @@ export type PartnerCollection = typeof PARTNER_COLLECTIONS[number];
 /** The registered reports `books.read` can run, with every row. */
 export const PARTNER_BOOK_REPORTS = [
   'profit-and-loss', 'balance-sheet', 'trial-balance', 'cash-flow-statement', 'general-ledger', 'ar-aging-summary', 'ap-aging-summary',
-  'sales-by-customer', 'expenses-by-vendor', 'payment-ledger', 'budget-vs-actual', 'inventory-valuation', 'tax-summary',
+  'sales-by-customer', 'expenses-by-vendor', 'payment-ledger', 'budget-vs-actual', 'inventory-valuation', 'tax-summary', 'month-end-checklist',
 ] as const;
 export interface PartnerBookReport { name: typeof PARTNER_BOOK_REPORTS[number]; parameters: string[] }
 export const PARTNER_BOOK_READS = ['list', 'get', 'search', 'report'] as const;
@@ -174,7 +174,7 @@ export const PARTNER_ERROR_CODES = [
   'RATE_LIMITED', 'ROLE_REQUIRED', 'TWO_STEP_REQUIRED', 'ACCOUNT_NOT_FOUND', 'EVIDENCE_NOT_FOUND',
   'EVIDENCE_INCOMPLETE', 'EVIDENCE_ALREADY_PROPOSED', 'PROPOSAL_IN_PROGRESS', 'WORK_REQUEST_LIMIT', 'HANDOFF_ACTIVE',
   'HANDOFF_NOT_FOUND', 'HANDOFF_EXPIRED', 'HANDOFF_CLAIM_REQUIRED', 'HANDOFF_ALREADY_DECIDED',
-  'PERSON_ONLY', 'ASSISTANT_WORLD_SCOPE', 'FORBIDDEN', 'NOT_FOUND', 'DRAFT_CHANGED', 'RECORDING_NOT_ENABLED', 'OUTSIDE_LIMITS', 'CURRENCY_REQUIRED',
+  'PERSON_ONLY', 'ASSISTANT_WORLD_SCOPE', 'FORBIDDEN', 'NOT_FOUND', 'DRAFT_CHANGED', 'RECORDING_NOT_ENABLED', 'AUTOMATION_STOPPED', 'OUTSIDE_LIMITS', 'CURRENCY_REQUIRED',
   'INTERNAL_ERROR', 'METHOD_NOT_ALLOWED', 'MCP_UNSUPPORTED_VERSION', 'MCP_METHOD_NOT_FOUND',
 ] as const;
 

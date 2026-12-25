@@ -1,4 +1,3 @@
-import { booksWords } from '../locales/areas/books-words';
 import { booksShared } from '../locales/areas/books-shared';
 /**
  * A checklist per client (BD-10): the accountant's own month-end steps for one workspace ("Get the
@@ -70,6 +69,6 @@ export interface CloseStepItem {
 export function closeStepItems(steps: CloseStep[] | undefined, month: string, fiscalYearStartMonth = 1): CloseStepItem[] {
   return (steps || []).filter(s => stepDue(s, month, fiscalYearStartMonth)).map(s => ({
     id: `${STEP_PREFIX}${s.id}`, stepId: s.id, title: s.title, status: 'attention' as const, count: 0 as const,
-    detail: booksWords.t('closeSteps.clientsOwnStepSignOff', { frequencyLabel: FREQUENCY_LABEL[s.frequency].toLowerCase() }),
+    detail: booksShared.t('closeSteps.clientsOwnStepSignOff', { frequencyLabel: FREQUENCY_LABEL[s.frequency].toLowerCase() }),
   }));
 }

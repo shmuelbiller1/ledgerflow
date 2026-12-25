@@ -1,7 +1,7 @@
 import type { Bill, Invoice } from '../types';
-import { calculateAmountDue, cashPostedWithDocumentCents, depositAppliedCents } from './documentMath';
+import { cashPostedWithDocumentCents, depositAppliedCents } from './documentMath';
 import { isOpenBill, isOpenInvoice } from './txFilters';
-import { toBaseCents } from '../server/reports/partyReports';
+import { openBaseCents, toBaseCents } from '../server/reports/partyReports';
 import { tradeShared } from '../locales/areas/trade-shared';
 
 /**
@@ -51,7 +51,7 @@ export function agingBucket(days: number): AgingBucketKey {
 /** What is still owed on an open document, in cents of the base currency (0 when closed). */
 export function outstandingBaseCents(doc: Invoice | Bill, side: 'customer' | 'vendor', baseCurrency: string): number {
   if (!(side === 'customer' ? isOpenInvoice(doc) : isOpenBill(doc))) return 0;
-  return Math.max(0, toBaseCents(calculateAmountDue(doc), doc.exchangeRate, doc.currency, baseCurrency));
+  return Math.max(0, openBaseCents(doc, baseCurrency));
 }
 
 /**

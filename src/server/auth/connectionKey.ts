@@ -15,7 +15,7 @@ import { assertWorkspaceActiveForCommand } from '../utils/commandExecutor';
 import { agentDigest } from './agentSecrets';
 import {
   AGENT_CLIENTS_COLLECTION, AGENT_GRANTS_COLLECTION, AgentGrantRefused, agentClientIdFor, emptyUsage, grantEffectiveStatus,
-  partnerWorkSchema, publicGrantView, requireWorkspaceOwner, type AgentClientRecord, type AgentGrantRecord,
+  partnerWorkSchema, publicGrantView, refuseWhileStopped, requireWorkspaceOwner, type AgentClientRecord, type AgentGrantRecord,
 } from './agentGrant';
 import {
   PARTNER_DEFAULT_BUDGET, PARTNER_DEFAULT_FIELDS, PARTNER_DEFAULT_OPERATIONS, PARTNER_GRANT_DEFAULT_DAYS, PARTNER_GRANT_MAX_DAYS,
@@ -37,7 +37,9 @@ export async function createConnectionKey(
   db: Firestore, workspaceId: string, actor: { uid: string; email?: string }, input: z.infer<typeof connectionKeyInput>, now = Date.now(),
 ): Promise<{ key: string; grant: PartnerGrantPublic }> {
   // as for an API key: none for books that are suspended, being deleted or moved
-  assertWorkspaceActiveForCommand(await requireWorkspaceOwner(db, workspaceId, actor.uid), 'apikey.provision');
+  const workspace = await requireWorkspaceOwner(db, workspaceId, actor.uid);
+  assertWorkspaceActiveForCommand(workspace, 'apikey.provision');
+  refuseWhileStopped(workspace);
   const at = new Date(now).toISOString();
   const grantId = `grant_${crypto.randomBytes(16).toString('base64url')}`;
   const clientId = `key-${crypto.randomBytes(12).toString('hex')}`;
