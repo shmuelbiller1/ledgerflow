@@ -226,7 +226,7 @@ export function DataQualityReportPanel({
 
         <button
           type="button"
-          className="min-h-11 px-4 rounded border border-[var(--line)] text-sm font-medium disabled:opacity-50"
+          className="btn-tonal"
           disabled={loading || partial || filteredTotal === 0}
           onClick={() => downloadCsv(`data-quality-${report.taxYear}`, DATA_QUALITY_CSV_HEADERS, dataQualityCsvRows(filteredReport))}
         >

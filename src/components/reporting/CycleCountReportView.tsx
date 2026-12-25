@@ -181,8 +181,8 @@ export default function CycleCountReportView({ endDate = '', loadMoves = loadWor
       <div className="flex flex-wrap items-center gap-3">
         <h3 className="text-base font-semibold">{locationName(sheet.locationId)} — {dates.dateText(sheet.date)}{sheet.note ? ` — ${sheet.note}` : ''}</h3>
         <span className={`text-xs px-2 py-1 rounded ${marked ? 'bg-[var(--panel)] text-[var(--text)]' : 'bg-[var(--panel)] text-[var(--muted)]'}`}>{marked ? fill(reportText('r.ready-marked-by-0', 'Ready — marked by {0}'), { 0: sheet.markedReadyBy || t('cycleCountReportView.person') }) : reportText('r.open', 'Open')}</span>
-        <button type="button" onClick={onMarkReady} disabled={marked || Boolean(problem)} className="min-h-11 px-4 rounded border border-[var(--line)] disabled:opacity-50">{reportText('r.mark-ready-no-posting', 'Mark ready (no posting)')}</button>
-        <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]"
+        <button type="button" onClick={onMarkReady} disabled={marked || Boolean(problem)} className="btn-tonal">{reportText('r.mark-ready-no-posting', 'Mark ready (no posting)')}</button>
+        <button type="button" className="btn-tonal"
           onClick={() => downloadCsv(`cycle-count-${sheet.date}`, CSV_HEADERS, sheet.rows.map(row => {
             const divisor = getCurrencyDivisor(currency);
             return [
@@ -223,7 +223,7 @@ export default function CycleCountReportView({ endDate = '', loadMoves = loadWor
           type="button"
           onClick={onScanBarcode}
           disabled={marked}
-          className="min-h-11 px-4 rounded border border-[var(--line)] disabled:opacity-50"
+          className="btn-tonal"
         >
           {reportText('r.count-scanned-item-1', 'Count scanned item (+1)')}
         </button>

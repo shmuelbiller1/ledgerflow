@@ -275,12 +275,12 @@ export default function UniformStructureReportView({
         <div className="flex flex-wrap gap-2">
           <button type="button" disabled={!canDownload}
             onClick={() => { if (canDownload) downloadUniformText('INI.TXT', out.iniText); }}
-            className="min-h-11 rounded-xl border border-[var(--line)] px-4 py-2 text-sm font-semibold disabled:opacity-40">
+            className="btn-tonal">
             {reportText('r.uniform-download-ini', 'Download INI.TXT')}
           </button>
           <button type="button" disabled={!canDownload}
             onClick={() => { if (canDownload) downloadUniformText('BKMVDATA.TXT', out.bkmvdataText); }}
-            className="min-h-11 rounded-xl border border-[var(--line)] px-4 py-2 text-sm font-semibold disabled:opacity-40">
+            className="btn-tonal">
             {reportText('r.uniform-download-bkmvdata', 'Download BKMVDATA.TXT')}
           </button>
         </div>

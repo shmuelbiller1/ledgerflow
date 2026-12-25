@@ -47,7 +47,7 @@ export default function InventoryTurnoverReportView() {
       <label className="flex flex-col gap-1 text-sm">{reportText('r.to', 'To')}
         <input type="date" aria-label={reportText('r.period-end', 'Period end')} className="input-field min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]" value={to} onChange={e => setTo(e.target.value)} />
       </label>
-      <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]" disabled={!rows.length}
+      <button type="button" className="btn-tonal" disabled={!rows.length}
         onClick={() => downloadCsv('inventory-turnover', [...TURNOVER_CSV_HEADERS], turnoverCsvRows(rows))}>{reportText('r.export-csv', 'Export CSV')}</button>
     </div>
 
@@ -55,7 +55,7 @@ export default function InventoryTurnoverReportView() {
     {loading && <p role="status" className="text-sm text-[var(--muted)]">{reportText('r.reading-the-stock-history', 'Reading the stock history…')}</p>}
     {failed && <div className="space-y-2">
       <p role="alert" className="text-sm">{reportText('r.the-stock-history-could-not-be-read', 'The stock history could not be read:')} {error || reportText('r.missing-report-rows', 'The response did not contain report rows.')}</p>
-      <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]" onClick={retry}>{reportText('r.retry', 'Retry')}</button>
+      <button type="button" className="btn-tonal" onClick={retry}>{reportText('r.retry', 'Retry')}</button>
     </div>}
 
     {rows.length > 0 && <ReportSchedule columnControls allowDisplayedExport rows={rows} rowKey={row => row.itemId}

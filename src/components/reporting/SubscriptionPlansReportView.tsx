@@ -65,7 +65,7 @@ export function SubscriptionPlansPanel({ from = '', to = '' }: { from?: string; 
           <option value="completed">{reportText('r.stopped', 'Stopped')}</option>
         </select>
       </label>
-      <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]" onClick={() => downloadCsv('subscription-plans', SUBSCRIPTION_PLANS_CSV_HEADERS, subscriptionPlansCsvRows(report))} disabled={!report.rows.length}>{reportText('r.export-csv', 'Export CSV')}</button>
+      <button type="button" className="btn-tonal" onClick={() => downloadCsv('subscription-plans', SUBSCRIPTION_PLANS_CSV_HEADERS, subscriptionPlansCsvRows(report))} disabled={!report.rows.length}>{reportText('r.export-csv', 'Export CSV')}</button>
     </div>
 
     {loading && <p role="status" className="text-sm text-[var(--muted)]">{reportText('r.loading-recurring-rules', 'Loading recurring rules…')}</p>}

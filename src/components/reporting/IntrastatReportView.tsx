@@ -67,7 +67,7 @@ export default function IntrastatReportView() {
       : reportText('r.eu-books-not-eu', 'The books’ country (Settings → Taxes) is not an EU country, so there is no EC Sales List or Intrastat to make.')}</p>}
     {report?.status === 'ok' && <>
       {report.rows.length > 0 && <button type="button" data-print-hide disabled={report.missingExchangeRate.length > 0}
-        className="min-h-11 px-4 rounded border border-[var(--line)] text-sm font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
+        className="btn-tonal"
         onClick={() => { if (report.missingExchangeRate.length > 0) return; downloadCsv(`intrastat-${month}`, INTRASTAT_CSV_HEADERS, intrastatCsvRows(report)); }}>{reportText('r.export-csv', 'Export CSV')}</button>}
       {report.missingExchangeRate.length > 0 && <p role="alert" className="text-sm text-[var(--warn)]">{reportText('r.eu-export-disabled-missing-rate', 'CSV export is disabled until every foreign-currency document listed below has an exchange rate.')}</p>}
       <ReportTableScroll><RowTable

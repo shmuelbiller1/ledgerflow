@@ -61,7 +61,7 @@ export default function BankHolidaysReportView() {
         <input type="date" aria-label={reportText('r.due-date-to-check', 'Due date to check')} className="input-field min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]"
           value={dueDate} onChange={e => setDueDate(e.target.value)} />
       </label>
-      <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]" disabled={!rows.length}
+      <button type="button" className="btn-tonal" disabled={!rows.length}
         onClick={() => downloadCsv('bank-holidays', [...BANK_HOLIDAYS_CSV_HEADERS], bankHolidaysCsvRows(calendar, rows))}>{reportText('r.export-csv', 'Export CSV')}</button>
     </div>
 

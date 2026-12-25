@@ -102,7 +102,7 @@ export default function IsraeliBankCodesReportView() {
           {KINDS.map(k => <option key={k} value={k}>{k === 'all' ? reportText('r.all-kinds', 'All kinds') : t(KIND_ROWS[k])}</option>)}
         </select>
       </label>
-      <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]" disabled={!rows.length}
+      <button type="button" className="btn-tonal" disabled={!rows.length}
         onClick={() => downloadCsv('israeli-bank-codes', [...ISRAELI_BANK_CODES_CSV_HEADERS], israeliBankCodesCsvRows(rows))}>{reportText('r.export-csv', 'Export CSV')}</button>
     </div>
 

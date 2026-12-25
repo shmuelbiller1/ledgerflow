@@ -124,7 +124,7 @@ export default function BillRetentionReportView() {
         <button
           type="button"
           onClick={() => downloadCsv(`bill-retention-${asOfDate}.csv`, BILL_RETENTION_CSV_HEADERS, billRetentionCsvRows(report.rows))}
-          className="min-h-11 px-4 py-2 text-sm font-semibold rounded-lg border border-[var(--line)] text-[var(--text)] hover:bg-[var(--elevated)] inline-flex items-center gap-2"
+          className="btn-tonal"
         >
           <Download className="w-4 h-4" aria-hidden="true" /> {reportText('r.export-csv', 'Export CSV')}
         </button>
@@ -197,7 +197,7 @@ export default function BillRetentionReportView() {
               <label htmlFor="ret-notes" className="block text-xs font-semibold text-[var(--text)] mb-1">{reportText('r.milestone-release-condition', 'Milestone / release condition')}</label>
               <input id="ret-notes" type="text" maxLength={240} placeholder={reportText('r.10-held-until-final-inspection-certificate', '10% held until final inspection certificate')} value={notes} onChange={e => setNotes(e.target.value)} className={['input-field', field].filter(Boolean).join(' ')} />
             </div>
-            <button type="submit" className="min-h-11 px-4 py-2 text-sm font-semibold rounded-lg bg-[var(--brass)] hover:bg-[var(--brass-hover)] text-[var(--on-brass)] inline-flex items-center gap-1.5">
+            <button type="submit" className="btn-primary">
               <Plus className="w-4 h-4" aria-hidden="true" /> {reportText('r.save-holdback', 'Save holdback')}
             </button>
           </div>

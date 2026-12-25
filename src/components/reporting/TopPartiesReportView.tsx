@@ -110,7 +110,7 @@ export default function TopPartiesReportView() {
       <label className="flex flex-col gap-1 text-sm">{reportText('r.to', 'To')}
         <input type="date" aria-label={reportText('r.period-end', 'Period end')} className="input-field min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]" value={to} onChange={e => setTo(e.target.value)} />
       </label>
-      <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]" disabled={!health.ready || partial || !report.rows.length}
+      <button type="button" className="btn-tonal" disabled={!health.ready || partial || !report.rows.length}
         onClick={() => downloadCsv(kind === 'customer' ? 'top-customers' : 'top-vendors', topPartiesCsvHeaders(kind, report.months), topPartiesCsvRows(report.rows))}>{reportText('r.export-csv', 'Export CSV')}</button>
     </div>
 
