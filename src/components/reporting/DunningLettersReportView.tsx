@@ -1,4 +1,6 @@
+import { isMenuLanguage, localized, MENU_LANGUAGES } from '../../locales/config';
 import { useReportDates } from './useReportDates';
+import { useKeptState } from '../../hooks/useKeptState';
 import { RowTable } from '../ui/RowTable';
 import React, { useMemo, useState } from 'react';
 import { toast } from 'sonner';
@@ -78,7 +80,7 @@ export default function DunningLettersReportView() {
   const [sendingInvoiceId, setSendingInvoiceId] = useState<string | null>(null);
   const [actionMessage, setActionMessage] = useState('');
   const [actionError, setActionError] = useState('');
-  const [filter, setFilter] = useState<'due' | 'all'>('due');
+  const [filter, setFilter] = useKeptState<'due' | 'all'>('report.dunning-letters.filter', 'due');
   const [selectedId, setSelectedId] = useState('');
   const [language, setLanguage] = useState<DunningLanguage>('en');
 
@@ -289,9 +291,8 @@ export default function DunningLettersReportView() {
       </label>
       <label className="flex flex-col gap-1 text-sm">{reportText('r.letter-language', 'Letter language')}
         <select aria-label={reportText('r.letter-language', 'Letter language')} className="input-field min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]"
-          value={language} onChange={event => setLanguage(event.target.value as DunningLanguage)}>
-          <option value="en">{reportText('r.english', 'English')}</option>
-          <option value="he">{reportText('r.x-12', 'עברית')}</option>
+          value={language} onChange={event => { if (isMenuLanguage(event.target.value)) setLanguage(event.target.value); }}>
+          {MENU_LANGUAGES.map(code => <option key={code} value={code}>{localized({ en: reportText('r.english', 'English'), he: reportText('r.x-12', 'עברית') }, code)}</option>)}
         </select>
       </label>
       <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]" disabled={!shown.length || loading || partial}
@@ -373,7 +374,7 @@ export default function DunningLettersReportView() {
     {selected && letter && <div className="space-y-2 border rounded p-3 border-[var(--line)]">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-base font-semibold">
-          {reportText('r.letter-for', 'Letter for')} {selected.invoice.number || selected.invoice.id} {reportText('r.step-2', '— step')} {selected.stepDue} ({letter.language === 'he' ? 'עברית' : reportText('r.english', 'English')})
+          {reportText('r.letter-for', 'Letter for')} {selected.invoice.number || selected.invoice.id} {reportText('r.step-2', '— step')} {selected.stepDue} ({localized({ en: reportText('r.english', 'English'), he: 'עברית' }, letter.language)})
         </h3>
         {canSendEmail && (
           <button

@@ -1,13 +1,14 @@
 import { refusalsRows } from '../locales/both/refusals';
 import { serverWords } from '../locales/serverAnswer';
 import { describeError, errorMessage, type DescribedError } from './errorRemedies';
+import { localized } from '../locales/config';
 import type { UiLanguage } from './i18n/uiLanguage';
 
 // These messages come from createPaymentInTransaction via payment.receive and the payment route.
 // Keep their copy with the lazy Sales/Purchases screens, not in the bootstrap error dictionary.
 const PAYMENT_REFUSALS: ReadonlyArray<{ match: RegExp; en: DescribedError; he: DescribedError }> = [
   {
-    match: /^overpayment not allowed: allocation of /i,
+    match: /^overpayment not allowed: /i,
     en: {
       title: refusalsRows['paymentRefusals.title'].en,
       remedy: refusalsRows['paymentRefusals.remedy'].en,
@@ -18,7 +19,7 @@ const PAYMENT_REFUSALS: ReadonlyArray<{ match: RegExp; en: DescribedError; he: D
     },
   },
   {
-    match: /^total allocated amount \(\d+ cents\) exceeds payment amount \(\d+ cents\)$/i,
+    match: /^total allocated amount \(.+\) exceeds payment amount \(.+\)$/i,
     en: {
       title: refusalsRows['paymentRefusals.title2'].en,
       remedy: refusalsRows['paymentRefusals.remedy2'].en,
@@ -56,5 +57,5 @@ export function describePaymentRefusal(error: unknown, language: UiLanguage): De
   const message = serverWords(errorMessage(error));
   // Specific refusals win even if the message contains an internal identifier such as 'offline'.
   const result = PAYMENT_REFUSALS.find(({ match }) => match.test(message));
-  return result ? { ...result[language] } : describeError(error, 'create', language);
+  return result ? { ...localized(result, language) } : describeError(error, 'create', language);
 }

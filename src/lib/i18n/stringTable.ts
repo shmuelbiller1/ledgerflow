@@ -1,4 +1,5 @@
 import type { UiLanguage } from './uiLanguage';
+import { isLanguage, type Language } from '../../locales/config';
 
 /**
  * AI12-N10-01 (#838): one way to read a two-language string table.
@@ -14,6 +15,7 @@ export interface StringEntry {
   key: string;
   en: string;
   he: string;
+  [language: string]: unknown;
 }
 
 /** Shown in both languages: an example address, not copy. */
@@ -33,8 +35,8 @@ export function tableText(
 ): string {
   const entry = byKey.get(key);
   if (!entry) return String(key).split('.').pop() || '';
-  const candidate = language === 'he' ? entry.he : entry.en;
-  return candidate.trim() ? candidate : entry.en;
+  const candidate = entry[language] as string | undefined;
+  return typeof candidate === 'string' && candidate.trim() ? candidate : entry.en;
 }
 
 /** Fills `{name}` placeholders. Values are not translated: amounts, counts and names stay as given. */
@@ -47,13 +49,27 @@ export function fillOnboarding(
 }
 
 /** A keyed lookup over a table written as an object literal. */
-export function indexTable(strings: Readonly<Record<string, { en: string; he: string }>>): Map<string, StringEntry> {
-  return new Map(Object.entries(strings).map(([key, value]) => [key, { key, en: value.en, he: value.he }]));
+function entryRow(key: string, value: Partial<Record<Language, string>> & { en: string }): StringEntry {
+  return new Proxy({ key, en: value.en, he: value.he ?? '' } as StringEntry, {
+    get(target, prop, receiver) {
+      if (prop === 'key') return key;
+      if (typeof prop === 'string' && isLanguage(prop)) {
+        if (prop === 'en') return value.en;
+        if (prop === 'he') return value.he ?? '';
+        return (value as Record<string, string>)[prop] ?? '';
+      }
+      return Reflect.get(target, prop, receiver);
+    },
+  });
+}
+
+export function indexTable(strings: Readonly<Record<string, Partial<Record<Language, string>> & { en: string; he?: string }>>): Map<string, StringEntry> {
+  return new Map(Object.entries(strings).map(([key, value]) => [key, entryRow(key, value)]));
 }
 
 /** A table as rows, for the guard tests that check every entry has its Hebrew. */
-export function tableRows(strings: Readonly<Record<string, { en: string; he: string }>>): StringEntry[] {
-  return Object.entries(strings).map(([key, value]) => ({ key, en: value.en, he: value.he }));
+export function tableRows(strings: Readonly<Record<string, Partial<Record<Language, string>> & { en: string }>>): StringEntry[] {
+  return Object.entries(strings).map(([key, value]) => entryRow(key, value));
 }
 
 export type TranslationGap = {

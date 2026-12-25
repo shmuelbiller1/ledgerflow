@@ -424,7 +424,7 @@ export function proposeEvidenceBill(
   }
   const haystack = `${normalized.name}\n${ocr}`;
   const labelledVendor = /\b(?:vendor|supplier|from|merchant)\b\s*[:=-]\s*([^\n\r]{2,80})/i.exec(haystack)?.[1]?.trim();
-  const numbered = /\b(?:invoice|bill|receipt)\s*(?:no\.?|number|num|#)[ \t]*[:=#-]?[ \t]*([A-Z0-9][A-Z0-9._/-]{1,30})\b/i.exec(haystack)?.[1]
+  const numbered = /\b(?:invoice|bill|receipt)\s*(?:no\.?|number|num|#)[ \t]*(?:[:=#-][ \t]*)?([A-Z0-9][A-Z0-9._/-]{1,30})\b/i.exec(haystack)?.[1]
     ?? /\b(?:invoice|bill|receipt)\s*[:=#-][ \t]*([A-Z0-9][A-Z0-9._/-]{1,30})\b/i.exec(haystack)?.[1]
     ?? (() => {
       const candidate = /\b(?:invoice|bill|receipt)\s+([A-Z0-9][A-Z0-9._/-]{1,30})\b/i.exec(haystack)?.[1];
@@ -432,9 +432,9 @@ export function proposeEvidenceBill(
       return candidate;
     })();
   const number = numbered?.trim();
-  const labelledDate = /(?<!\bdue\s)\b(?:invoice\s+date|bill\s+date|date)\b[ \t]*[:=-]?[ \t]*(\d{4}-\d{2}-\d{2})/i.exec(haystack)?.[1];
+  const labelledDate = /(?<!\bdue\s)\b(?:invoice\s+date|bill\s+date|date)\b[ \t]*(?:[:=-][ \t]*)?(\d{4}-\d{2}-\d{2})/i.exec(haystack)?.[1];
   const date = labelledDate && /^\d{4}-\d{2}-\d{2}$/.test(labelledDate) ? labelledDate : isoDate(today);
-  const dueMatch = /\b(?:due\s+date|due)\b[ \t]*[:=-]?[ \t]*(\d{4}-\d{2}-\d{2})/i.exec(haystack)?.[1];
+  const dueMatch = /\b(?:due\s+date|due)\b[ \t]*(?:[:=-][ \t]*)?(\d{4}-\d{2}-\d{2})/i.exec(haystack)?.[1];
   const dueDate = dueMatch && /^\d{4}-\d{2}-\d{2}$/.test(dueMatch) ? dueMatch : date;
   const parsed = parseAmountValue(haystack);
   const { currency, cents: amountCents, needsReview } = parsed;

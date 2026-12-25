@@ -351,8 +351,9 @@ export function checkImport(rootDir: string, csvText: string, language: string):
 }
 
 /**
- * Writes the imported column into `src/locales/<language>/<area>.json`, keeping every row (a row with
- * no text stays blank and shows English) and keeping a cell the spreadsheet left empty as it is.
+ * Writes the imported column into `src/locales/<language>/<area>.json`: only translated rows are
+ * stored, a cell the spreadsheet left empty keeps the text that is already there, and an area with
+ * no translated row has no file at all (English fills its rows).
  */
 export function applyImport(rootDir: string, result: ImportResult): string[] {
   if (result.problems.length > 0) return [];
@@ -362,9 +363,19 @@ export function applyImport(rootDir: string, result: ImportResult): string[] {
     const existing = readAreaFile(rootDir, result.language, area);
     const imported = result.written[area] ?? {};
     const next: Record<string, string> = {};
-    for (const id of Object.keys(english)) next[id] = imported[id] ?? existing[id] ?? '';
+    for (const id of Object.keys(english)) {
+      const value = imported[id] ?? existing[id] ?? '';
+      if (value.trim()) next[id] = value;
+    }
     const file = areaPath(rootDir, result.language, area);
-    const before = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '';
+    const exists = fs.existsSync(file);
+    if (Object.keys(next).length === 0) {
+      if (!exists) continue;
+      fs.rmSync(file);
+      writtenFiles.push(file);
+      continue;
+    }
+    const before = exists ? fs.readFileSync(file, 'utf8') : '';
     if (before === renderAreaFile(rootDir, result.language, area, next)) continue;
     writeAreaFile(rootDir, result.language, area, next);
     writtenFiles.push(file);

@@ -48,7 +48,8 @@ describe('Database coverage guard (every collection has a table and access rules
   });
 
   test('WORKSPACE_SCOPED_COLLECTIONS covers what the browser loads, and every entry is loaded or explained', () => {
-    const ledgerContent = fs.readFileSync(path.join(process.cwd(), 'src/hooks/useLedgerData.ts'), 'utf8');
+    // what the first load reads, and the saved account templates, which are also read again after one is saved
+    const ledgerContent = ['src/hooks/useLedgerData.ts', 'src/lib/customTemplates.ts'].map(file => fs.readFileSync(path.join(process.cwd(), file), 'utf8')).join('\n');
     const loaded = new Set<string>(Object.values(LEDGER_COLLECTIONS).map(spec => spec.collection));
     for (const m of ledgerContent.matchAll(/collection\(db,\s*['"]([a-zA-Z0-9_]+)['"]\)/g)) loaded.add(m[1]);
     for (const m of ledgerContent.matchAll(/doc\(db,\s*['"]([a-zA-Z0-9_]+)['"]/g)) loaded.add(m[1]);

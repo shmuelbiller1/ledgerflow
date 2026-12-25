@@ -3,7 +3,7 @@ import Breadcrumbs from '../../components/layout/Breadcrumbs';
 import ScreenHelpHeader from '../../components/support/ScreenHelpHeader';
 import { useMostUsedTracker } from '../../hooks/useMostUsedTracker';
 import type { AppTab, FilterCriteria } from '../../types';
-import React, { Suspense } from 'react';
+import React, { Suspense, useState } from 'react';
 import { cn, getLocalDateISO } from '../../lib/utils';
 import { createRetryableLazy } from '../../lib/lazyWithRetry';
 import { LazyOverlayBoundary } from '../../components/ui/LazyOverlayBoundary';
@@ -42,6 +42,7 @@ import { useArea } from '../../locales/useArea';
 const CommandPalette = createRetryableLazy(() => import('../../components/layout/CommandPalette'));
 const ShortcutOverlay = createRetryableLazy(() => import('../../components/layout/ShortcutOverlay'));
 const DiagnosticConsole = createRetryableLazy(() => import('../../components/intelligence/DiagnosticConsole'));
+const NewWorkspaceDialog = createRetryableLazy(() => import('../../components/layout/NewWorkspaceDialog'));
 const FloatingAssistant = createRetryableLazy(() => import('../../components/intelligence/FloatingAssistant'));
 
 /** Authenticated and guest workspace shell hosting navigation, views, and global overlays. */
@@ -52,7 +53,8 @@ export function RootLayout() {
   useServerOpeningSync(); // L-123 step 3b: the server's balances behind computedAccounts
   const txActions = useTransactionActions();
   const ai = useAIActions();
-  const { handleLoginPrompt, handleLogout, handleApplyAITemplate, handleSelectTemplate, handleSaveCurrentTemplate, handleCreateWorkspace } = useSystemActions();
+  const { handleLoginPrompt, handleLogout, handleApplyAITemplate, handleSelectTemplate, handleSaveCurrentTemplate, createWorkspace } = useSystemActions();
+  const [isNewWorkspaceOpen, setNewWorkspaceOpen] = useState(false);
   const activeTab = useUIStore(state => state.activeTab);
   const setActiveTab = useUIStore(state => state.setActiveTab);
   
@@ -99,10 +101,8 @@ export function RootLayout() {
     aiBlueprint: useUIStore(state => state.isAIBlueprintOpen),
     commandCenter: useUIStore(state => state.isCommandCenterOpen),
     converter: useUIStore(state => state.isConverterOpen),
-    integrity: useUIStore(state => state.isIntegrityOpen),
     healthCheck: useUIStore(state => state.isHealthCheckOpen),
     entanglement: useUIStore(state => state.isEntanglementOpen),
-    architecture: useUIStore(state => state.isArchitectureOpen)
   };
 
   const handlers = {
@@ -114,10 +114,8 @@ export function RootLayout() {
     closeAIBlueprint: () => useUIStore.getState().setAIBlueprintOpen(false),
     closeCommandCenter: () => useUIStore.getState().setCommandCenterOpen(false),
     closeConverter: () => useUIStore.getState().setConverterOpen(false),
-    closeIntegrity: () => useUIStore.getState().setIntegrityOpen(false),
     closeHealthCheck: () => useUIStore.getState().setHealthCheckOpen(false),
     closeEntanglement: () => useUIStore.getState().setEntanglementOpen(false),
-    closeArchitecture: () => useUIStore.getState().setArchitectureOpen(false),
     handleAction,
     txActions,
     handleQuickAdd: txActions?.handleQuickAdd,
@@ -164,7 +162,7 @@ export function RootLayout() {
         workspaces={workspaces}
         currentWorkspaceId={currentWorkspaceId}
         onSelectWorkspace={(id) => useAuthStore.getState().setCurrentWorkspaceId(id)}
-        onNewWorkspace={handleCreateWorkspace}
+        onNewWorkspace={() => setNewWorkspaceOpen(true)}
         projects={projects}
         onNewProject={() => setActiveTab('projects' as unknown as string)}
         onAction={handleAction}
@@ -226,6 +224,11 @@ export function RootLayout() {
       <Suspense fallback={null}>
         <CommandPortal key={dialogScope} modals={modals} handlers={handlers as unknown as React.ComponentProps<typeof CommandPortal>['handlers']} />
       </Suspense>
+      {isNewWorkspaceOpen && (
+        <LazyOverlayBoundary label={t('newWorkspace.title')} onDismiss={() => setNewWorkspaceOpen(false)} onRetry={() => setNewWorkspaceOpen(true)}>
+          <NewWorkspaceDialog onClose={() => setNewWorkspaceOpen(false)} onCreate={createWorkspace} />
+        </LazyOverlayBoundary>
+      )}
       {isShortcutOverlayOpen && (
         <LazyOverlayBoundary
           label={t('shortcutOverlay.keyboardShortcuts')}

@@ -7,6 +7,7 @@ import {
   type ReportPreferencesSyncStatus,
 } from '../lib/reportPreferences';
 import { create } from 'zustand';
+import { isLanguage, type Language } from '../locales/config';
 import type { AppTab, FilterCriteria } from '../types';
 import { parseRecordHash, recordHash, newRecordHash, NEW_RECORD_TABS } from '../lib/recordLinks';
 import { setDateDisplayFormat } from '../lib/utils';
@@ -23,6 +24,16 @@ function storedChoice<T extends string>(key: string, allowed: readonly T[], fall
     return allowed.includes(value as T) ? (value as T) : fallback;
   } catch {
     return fallback;
+  }
+}
+
+/** The saved app language, or English when it is missing or not a language the app knows. */
+function storedLanguage(): Language {
+  try {
+    const value = localStorage.getItem('lf_language');
+    return isLanguage(value) ? value : 'en';
+  } catch {
+    return 'en';
   }
 }
 
@@ -73,18 +84,16 @@ interface UIState {
   isAIBlueprintOpen: boolean;
   isCommandCenterOpen: boolean;
   isConverterOpen: boolean;
-  isIntegrityOpen: boolean;
   isEntanglementOpen: boolean;
   isDiagnosticConsoleOpen: boolean;
   isGuideOpen: boolean;
-  isArchitectureOpen: boolean;
   isFocusMode: boolean;
   isPrivacyMode: boolean;
   isShortcutOverlayOpen: boolean;
   isOnline: boolean;
   isSyncing: boolean;
-  language: 'en' | 'he';
-  setLanguage: (language: 'en' | 'he') => void;
+  language: Language;
+  setLanguage: (language: Language) => void;
   filterCriteria: FilterCriteria | null;
   parsingQueue: ParsingItem[];
   splittingTxId: string | null;
@@ -92,7 +101,7 @@ interface UIState {
   theme: 'light' | 'dark' | 'system';
   isQuietMode: boolean;
   activeIntelChannel: string;
-  lexiconOverrides: Record<string, { en: string; he: string }>;
+  lexiconOverrides: Record<string, Partial<Record<Language, string>>>;
   
   // Customization & Accessibility Preferences
   fontSizeScale: number; // 80 - 150 (%)
@@ -143,11 +152,9 @@ interface UIState {
   setAIBlueprintOpen: (val: boolean) => void;
   setCommandCenterOpen: (val: boolean) => void;
   setConverterOpen: (val: boolean) => void;
-  setIntegrityOpen: (val: boolean) => void;
   setEntanglementOpen: (val: boolean) => void;
   setDiagnosticConsoleOpen: (val: boolean) => void;
   setGuideOpen: (val: boolean) => void;
-  setArchitectureOpen: (val: boolean) => void;
   togglePrivacyMode: () => void;
   setShortcutOverlayOpen: (val: boolean) => void;
   setFilterCriteria: (val: FilterCriteria | null) => void;
@@ -158,7 +165,7 @@ interface UIState {
   addParsingItem: (item: ParsingItem) => void;
   updateParsingItem: (id: string, updates: Partial<ParsingItem>) => void;
   setDevMode: (val: boolean) => void;
-  setLexiconOverride: (key: string, lang: 'en' | 'he', value: string) => void;
+  setLexiconOverride: (key: string, lang: Language, value: string) => void;
   resetLexiconOverrides: () => void;
   setTheme: (theme: 'light' | 'dark' | 'system') => void;
   hiddenTabs: string[];
@@ -220,17 +227,15 @@ export const useUIStore = create<UIState>((set, get) => ({
   isAIBlueprintOpen: false,
   isCommandCenterOpen: false,
   isConverterOpen: false,
-  isIntegrityOpen: false,
   isEntanglementOpen: false,
   isDiagnosticConsoleOpen: false,
   isGuideOpen: false,
-  isArchitectureOpen: false,
   isFocusMode: false,
   isPrivacyMode: false,
   isShortcutOverlayOpen: false,
   isOnline: typeof navigator !== 'undefined' ? navigator.onLine : true,
   isSyncing: false,
-  language: storedChoice('lf_language', ['en', 'he'] as const, 'en'),
+  language: storedLanguage(),
   filterCriteria: {
     startDate: `${new Date().getFullYear()}-01-01`,
     endDate: `${new Date().getFullYear()}-12-31`
@@ -261,7 +266,7 @@ export const useUIStore = create<UIState>((set, get) => ({
         'planning_5', 'valuation_3', 'ops_1', 'planning_6', 'intelligence_5', 'treasury_2',
         'intelligence_6', 'ops_6', 'ops_4', 'ops_5', 'intelligence_3',
         'ease_1', 'ease_2', 'ease_3', 'ease_4', 'ease_5',
-        'moat_1', 'moat_2', 'moat_3', 'moat_4',
+        'moat_1', 'moat_2', 'moat_3',
         'niche_1', 'niche_2', 'niche_3', 'niche_4', 'niche_5', 'niche_6',
         'gl-detail', 'budget-vs-actual', '1099_totals', 'payroll-summary', 'sales-tax-liability',
       ]);
@@ -483,11 +488,9 @@ export const useUIStore = create<UIState>((set, get) => ({
   setAIBlueprintOpen: (isAIBlueprintOpen) => set({ isAIBlueprintOpen }),
   setCommandCenterOpen: (isCommandCenterOpen) => set({ isCommandCenterOpen }),
   setConverterOpen: (isConverterOpen) => set({ isConverterOpen }),
-  setIntegrityOpen: (isIntegrityOpen) => set({ isIntegrityOpen }),
   setEntanglementOpen: (isEntanglementOpen) => set({ isEntanglementOpen }),
   setDiagnosticConsoleOpen: (isDiagnosticConsoleOpen) => set({ isDiagnosticConsoleOpen }),
   setGuideOpen: (isGuideOpen) => set({ isGuideOpen }),
-  setArchitectureOpen: (isArchitectureOpen) => set({ isArchitectureOpen }),
   togglePrivacyMode: () => set((state) => ({ isPrivacyMode: !state.isPrivacyMode })),
   setShortcutOverlayOpen: (isShortcutOverlayOpen) => set({ isShortcutOverlayOpen }),
   setFilterCriteria: (filterCriteria) => set({ filterCriteria }),
@@ -515,7 +518,7 @@ export const useUIStore = create<UIState>((set, get) => ({
     set({ language, reportPreferencesDeviceError });
   },
   setLexiconOverride: (key, lang, value) => set((state) => {
-    const existing = state.lexiconOverrides[key] || { en: '', he: '' };
+    const existing = state.lexiconOverrides[key] || {};
     const nextOverrides = {
       ...state.lexiconOverrides,
       [key]: {

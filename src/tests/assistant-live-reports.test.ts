@@ -11,6 +11,7 @@ import { checkFigures } from '../lib/figureCheck';
 import { LIVE_REPORTS, liveReadAllowed } from '../server/services/agentOperations';
 import { amountUnits, shapeAgentToolResult, withNormalAmounts } from '../server/services/assistantFieldPolicy';
 import type { ModelClient } from '../server/services/assistantTurn';
+import { stockAging, type StockMove } from '../lib/stockMoves';
 import { computeBalanceSheet } from '../server/reports/computeReports';
 import type { Transaction } from '../types';
 import { getRecord, listRecords, searchRecords } from '../server/services/sandboxTools';
@@ -31,6 +32,17 @@ describe('What the model sees of a report', () => {
       documents: [{ id: 'i', number: 'INV-1', partyId: 'c', partyName: 'Acme', dueDate: '2026-10-01', daysOverdue: 9, currency: 'EUR', amountCents: 40, openBaseCents: 50, ...extra }, { id: 'j', number: 'INV-2', daysOverdue: 0, openBaseCents: 100 }] },
     'inventory-details': { ...extra, items: [{ itemId: 'i', itemName: 'Valve', opening: { quantity: 0, valueCents: 0 }, received: 9, issued: 2, closing: { quantity: 7, valueCents: 700 }, ...extra, atLocations: [{ location: 'Hillcrest', quantity: 7, ...extra }],
       moves: [{ quantity: 9, locationId: 'Hillcrest', customerId: SECRET, purpose: SECRET }, { quantity: -2, locationId: 'Hillcrest' }] }] },
+    'registry/sales-by-customer': { ...extra, title: SECRET, rows: [{ id: SECRET, cells: { customer: 'Acme', invoiceCount: 2, grossSalesCents: 900, creditNotesCents: 100, netSalesCents: 800, shareBps: 6667, ...extra }, drilldown: { targetId: 'c', ...extra } }], totals: { invoiceCount: 2, grossSalesCents: 900, creditNotesCents: 100, netSalesCents: 800, ...extra } },
+    'registry/expenses-by-vendor': { ...extra, rows: [{ cells: { vendor: 'Pipes Ltd', billCount: 1, grossBilledCents: 500, vendorCreditsCents: 0, netExpensesCents: 500, shareBps: 10000, ...extra }, drilldown: { targetId: 'v' } }], totals: { billCount: 1, grossBilledCents: 500, vendorCreditsCents: 0, netExpensesCents: 500 } },
+    'registry/tax-summary': { ...extra, rows: [{ cells: { direction: 'Input Tax (Purchases)', taxName: 'VAT', documentCount: 1, taxableBaseCents: 1000, taxCents: -180, ...extra } }], metadata: { outputTaxCents: 360, inputTaxCents: 180, netTaxLiabilityCents: 180, ...extra } },
+    'cash-flow': { ...extra, operating: { total: 70, inflow: 100, outflow: 30, items: [{ name: SECRET, amount: 100 }], ...extra }, investing: { total: 0, inflow: 0, outflow: 0, items: [{ name: SECRET }] }, financing: { total: 0, inflow: 0, outflow: 0, items: [] }, netChange: 70, openingCashCents: 5, closingCashCents: 75, labelScope: { completeness: 'labelled-history', note: SECRET, expression: SECRET } },
+    'trial-balance': { ...extra, accounts: [{ id: 'a', name: 'Bank', code: '1000', type: 'asset', debit: 90, credit: 20, netSigned: 70, ...extra }, { id: 'z', name: 'Unused', type: 'asset', debit: 0, credit: 0, netSigned: 0 }], totalDebit: 90, totalCredit: 90, isBalanced: false, orphanedLines: [{ accountId: SECRET, transactionId: SECRET }] },
+    'general-ledger': { ...extra, accounts: [{ accountId: 'a', accountName: 'Bank', accountCode: '1000', type: 'asset', category: 'bank', openingBalanceCents: 5, periodDebitsCents: 90, periodCreditsCents: 0, endingBalanceCents: 95, ...extra,
+      entries: [{ transactionId: 't1', date: '2026-10-01', description: SECRET, reference: SECRET, debitCents: 90, creditCents: 0, runningBalanceCents: 95 }] }] },
+    'balance-sheet-by-label': { ...extra, dimensionId: 'location', value: 'Hillcrest', endDate: '2026-12-31', rows: [{ id: 'a', name: 'Bank', ...extra }], sheet: { ...extra, assets: { a: 70 }, liabilities: {}, equity: {}, totalAssets: 70, totalLiabilities: 0, totalEquity: 0, netIncome: 70, orphanedLines: [SECRET] },
+      notLabelled: { lines: 3, openings: 1, sheet: { ...extra, assets: { a: 40 }, totalAssets: 40, totalLiabilities: 10, totalEquity: 0 } } },
+    'stock-aging': { ...extra, asOf: '2026-12-31', items: [{ itemId: 'i', itemName: 'Valve', quantity: 7, valueCents: 700, buckets: { d30: 7, d90: 0, d180: 0, d365: 0, older: 0 }, unknownAge: 0, oldestDays: 12, lastSold: '2026-12-01', daysSinceSold: 30, ...extra }] },
+    'payment-methods': { ...extra, rows: [{ id: SECRET, name: 'Check', count: 2, cents: 900, undated: 1, ...extra }], previousRows: [{ name: 'Cash', count: 1, cents: 50, undated: 0 }] },
   };
 
   test('every report on the list has a reviewed shape, and nothing outside it gets through', () => {
@@ -49,6 +61,38 @@ describe('What the model sees of a report', () => {
     assert.deepEqual((shape('balance-sheet', bodies['balance-sheet'])).assets, [{ accountId: 'bank', balanceCents: 900 }]);
     assert.deepEqual((shape('budget-actual-periods', bodies['budget-actual-periods']).report as { periods: unknown[] }).periods,
       [{ startDate: '2026-10-01', endDate: '2026-10-31', budgetCents: 1000, actualCents: 1200, budgetMinusActualCents: -200, percentUsed: 120 }]);
+  });
+
+  test('the reports added on 24 December say what they are and what is missing', () => {
+    const of = (report: string) => shape(report, bodies[report]);
+    assert.deepEqual(of('registry/sales-by-customer').customers, [{ partyId: 'c', name: 'Acme', documentCount: 2, documentsCents: 900, creditsCents: 100, netCents: 800, sharePercent: 66.67 }]);
+    assert.deepEqual((of('registry/expenses-by-vendor').suppliers as unknown[]).length, 1);
+    assert.deepEqual([of('registry/tax-summary').taxOnSalesCents, of('registry/tax-summary').taxClaimedOnPurchasesCents, of('registry/tax-summary').taxOwedCents], [360, 180, 180]);
+    const cash = of('cash-flow');
+    assert.deepEqual([cash.openingCashCents, cash.operating, cash.closingCashCents], [5, { totalCents: 70, cashInCents: 100, cashOutCents: 30 }, 75]);
+    assert.match(String(cash.notCompleteBalances), /Only the lines with this label/);
+    const trial = of('trial-balance');
+    assert.deepEqual((trial.accounts as Array<{ accountId: string }>).map(a => a.accountId), ['a'], 'an account with nothing in it is left out');
+    assert.match(String(trial.incomplete), /^1 posted line/);
+    const ledger = of('general-ledger').accounts as Array<Record<string, unknown>>;
+    assert.deepEqual(ledger[0].entries, [{ transactionId: 't1', date: '2026-10-01', debitCents: 90, creditCents: 0, balanceAfterCents: 95 }]);
+    const both = shape('general-ledger', { accounts: [...bodies['general-ledger'].accounts as unknown[], { accountId: 'b', accountName: 'Sales', endingBalanceCents: 9, entries: [] }, { accountId: 'z', entries: [] }] });
+    assert.deepEqual((both.accounts as Array<Record<string, unknown>>).map(a => [a.accountId, 'entries' in a]), [['a', false], ['b', false]]);
+    assert.match(String(both.forEntries), /one accountId/);
+    const branch = of('balance-sheet-by-label');
+    assert.deepEqual([branch.assets, (branch.withoutThisLabel as Record<string, unknown>).lineCount], [[{ accountId: 'a', balanceCents: 70, name: 'Bank' }], 3]);
+    assert.match(String(branch.incomplete), /^1 posted line/);
+    assert.deepEqual(of('payment-methods').fromCustomers, [{ method: 'Check', paymentCount: 2, receivedCents: 900, withoutDateCount: 1 }]);
+  });
+
+  test('old stock: the age groups add up to what is there, and what never sold comes first', () => {
+    const move = (itemId: string, seq: number, date: string, kind: string, quantity: number, after: number) => ({ id: `${itemId}${seq}`, itemId, itemName: itemId, date, createdAt: `${date}T0${seq}:00:00.000Z`, seq, kind, quantity, valueCents: quantity * 100, quantityAfter: after }) as unknown as StockMove;
+    const items = stockAging([move('fresh', 1, '2026-12-20', 'purchase', 5, 5), move('fresh', 2, '2026-12-21', 'sale', -1, 4),
+      move('mixed', 1, '2025-01-01', 'purchase', 1, 1), move('mixed', 2, '2026-03-01', 'purchase', 2, 3), move('mixed', 3, '2026-08-01', 'purchase', 3, 6), move('mixed', 4, '2026-11-01', 'purchase', 4, 10), move('mixed', 5, '2026-12-20', 'purchase', 5, 15)], '2026-12-31');
+    const seen = shape('stock-aging', { items }).items as Array<{ itemId: string; quantity: number; unitsByDaysInStock: Record<string, number>; noSaleRecorded?: true }>;
+    assert.deepEqual(seen.map(i => [i.itemId, i.noSaleRecorded ?? false]), [['mixed', true], ['fresh', false]]);
+    assert.deepEqual(seen[0].unitsByDaysInStock, { '0-30': 5, '31-90': 4, '91-180': 3, '181-365': 2, 'over 365': 1 });
+    for (const i of seen) assert.equal(Object.values(i.unitsByDaysInStock).reduce((t, n) => t + n, 0), i.quantity, i.itemId);
   });
 
   test('a balance sheet that leaves posted lines out says so, also when the lines cancel out', () => {
@@ -156,7 +200,7 @@ describe('What the model sees of a report', () => {
 
   test('no other report opens, however it is written', () => {
     for (const report of LIVE_REPORTS) assert.equal(liveReadAllowed('run_report', { report }), true, report);
-    for (const report of ['general-ledger', 'trial-balance', 'cash-flow', 'party-balances', 'statement', 'budget-vs-actual', 'group-summary', 'registry/profit-and-loss', 'pl', '/profit-and-loss',
+    for (const report of ['registry/general-ledger', 'registry/payment-ledger', 'registry', 'registry/', 'registry/sales-by-customer/x', 'sales-by-customer', 'party-balances', 'statement', 'budget-vs-actual', 'group-summary', 'registry/profit-and-loss', 'pl', '/profit-and-loss',
       'profit-and-loss/', 'Profit-And-Loss', 'profit-and-loss?workspaceId=other', 'aging/../general-ledger', 'by-label#', '', '__proto__', 'constructor']) {
       assert.equal(liveReadAllowed('run_report', { report }), false, report);
     }
@@ -206,6 +250,34 @@ describe('Reports through the real chat', { skip: !process.env.LF_TEST_DATABASE_
     }
     assert.deepEqual(await one.fingerprint(), before);
     await workspace(one).update({ roles: { [one.teammate]: 'bookkeeper' } });
+  });
+
+  test('each report added on 24 December opens on real books, with the figures those books hold', async () => {
+    const f = two, at = (name: string) => `${f.workspaceId}-${name}`, doc = (table: string, id: string, data: Record<string, unknown>) => f.live.doc(`${table}/${at(id)}`).create({ id: at(id), workspaceId: f.workspaceId, currency: 'USD', createdAt: '2024-03-01T00:00:00.000Z', ...data });
+    await doc('vendors', 'pipes', { name: 'Pipes Ltd', taxId: SECRET, bankDetails: { iban: SECRET } });
+    await doc('customers', 'acme', { name: 'Acme Works', email: SECRET, notes: SECRET });
+    for (const [id, cents] of [['i1', 30_000], ['i2', 12_345]] as const) await doc('invoices', id, { invoiceNumber: id, customerId: at('acme'), customerName: 'Acme Works', status: 'sent', date: '2024-03-10', dueDate: '2024-04-10', amountCents: cents, notes: SECRET });
+    await doc('bills', 'b1', { billNumber: 'b1', vendorId: at('pipes'), vendorName: 'Pipes Ltd', status: 'unpaid', date: '2024-03-12', dueDate: '2024-04-12', amountCents: 7_700, notes: SECRET });
+    await doc('payments', 'p1', { customerId: at('acme'), invoiceId: at('i1'), type: 'received', method: 'check', date: '2024-03-20', amountCents: 5_500, reference: SECRET });
+    await doc('transactions', 't1', { date: '2024-03-20', type: 'journal', status: 'posted', description: SECRET, reference: SECRET, totalAmountCents: 5_500,
+      lines: [{ accountId: f.bankId, accountName: 'Bank', amountCents: 5_500, description: SECRET }, { accountId: f.salesId, accountName: 'Sales', amountCents: -5_500, description: SECRET }] });
+    const march = { startDate: '2024-03-01', endDate: '2024-03-31' };
+    const read = async (report: string, params: Record<string, unknown>) => {
+      ask = { report, params }; got = '';
+      assert.equal((await f.liveTurn('Is there anything unusual in how we are doing?')).status, 200, report);
+      assert.ok(!got.includes(SECRET), `${report}: ${got}`);
+      assert.ok(!/refused|not available|did not accept/.test(got), `${report}: ${got}`);
+      return got;
+    };
+    assert.match(await read('registry/sales-by-customer', march), /"name":"Acme Works","documentCount":2,.*"documentsMajor":423\.45.*"netMajor":423\.45/);
+    assert.match(await read('registry/expenses-by-vendor', march), /"name":"Pipes Ltd","documentCount":1,.*"netMajor":77\b/);
+    assert.match(await read('registry/tax-summary', march), /"taxOwedMajor":0\b/);
+    assert.match(await read('cash-flow', march), /"operating":\{"totalMajor":55,"cashInMajor":55,"cashOutMajor":0\}.*"closingCashMajor":/);
+    assert.match(await read('trial-balance', { asOfDate: '2024-03-31' }), /"debitMajor":55,"creditMajor":0,"balanceMajor":55\b.*"isBalanced":true/);
+    assert.match(await read('general-ledger', { ...march, accountId: f.bankId }), new RegExp(`"transactionId":"${at('t1')}","date":"2024-03-20","debitMajor":55,"creditMajor":0,"balanceAfterMajor":55\\b`));
+    assert.match(await read('balance-sheet-by-label', { dimensionId: 'location', value: 'Hillcrest', endDate: '2024-03-31' }), /"value":"Hillcrest".*"totalAssetsMajor":0,.*"withoutThisLabel":\{"lineCount":2,.*"totalAssetsMajor":55\b/);
+    assert.match(await read('payment-methods', march), /"method":"check","paymentCount":1,"receivedMajor":55\b/);
+    assert.match(await read('stock-aging', { asOf: '2024-03-31' }), /"items":\[\]/);
   });
 
   test('an entry in yen is shown in yen, and what the books keep of it in dollars', async () => {
@@ -284,6 +356,19 @@ describe('Reports through the real chat', { skip: !process.env.LF_TEST_DATABASE_
     await workspace(one).update({ uid: one.owner, members: [one.owner, one.teammate], roles: { [one.teammate]: 'bookkeeper' } });
   });
 
+  test('a bill the books already have is not drafted again without a question; another bill is', async () => {
+    const saved = (id: string, more: object) => one.live.doc(`bills/${one.workspaceId}-${id}`).create({ id: `${one.workspaceId}-${id}`, workspaceId: one.workspaceId, vendorId: 'v-twice', vendorName: 'Twice Ltd', number: `BILL-${id}`, date: '2026-11-06', dueDate: '2026-12-06', status: 'pending', currency: 'USD', amountCents: 187_500, notes: 'Supplier reference KF-1', ...more });
+    await saved('t1', { status: 'void' }); await saved('t2', {});
+    const enter = async (more: object) => {
+      got = ''; propose = { name: 'propose_bill_create', args: { bill: { vendorId: 'v-twice', vendorName: 'Twice Ltd', date: '2026-11-08', dueDate: '2026-12-08', status: 'draft', currency: 'USD', amountCents: 187_500, ...more } } };
+      assert.equal((await one.turn('Enter the Twice bill')).status, 200); return got;
+    };
+    assert.match(await enter({}), /Nothing was drafted yet: the books already have bill BILL-t2 of 2026-11-06/);
+    for (const other of [{ amountCents: 187_600 }, { date: '2026-11-20' }, { vendorId: 'v-other' }, { currency: 'EUR' }]) assert.doesNotMatch(await enter(other), /already have bill/, JSON.stringify(other));
+    const unseen = await searchRecords(one.live, one.workspaceId, { collections: ['bills'], text: 'KF-1' }, 'live-assistant');
+    assert.equal(unseen.matches.length, 0); assert.match(String((unseen as { notSearched?: string }).notSearched), /Notes are not searched/);
+  });
+
   test('a company that keeps Flo to one part of the business keeps these reports closed', async () => {
     await workspace(one).update({ assistantWorldScope: 'world-a' });
     for (const report of LIVE_REPORTS) {
@@ -296,7 +381,7 @@ describe('Reports through the real chat', { skip: !process.env.LF_TEST_DATABASE_
   });
 
   test('a report that is not on the list is refused in the chat too', async () => {
-    for (const report of ['general-ledger', 'party-balances', 'budget-vs-actual', 'registry/profit-and-loss']) {
+    for (const report of ['group-summary', 'party-balances', 'budget-vs-actual', 'registry/profit-and-loss', 'registry/general-ledger', 'registry/payment-ledger']) {
       ask = { report, params: year };
       got = '';
       await one.liveTurn('Is there anything unusual in how we are doing?');

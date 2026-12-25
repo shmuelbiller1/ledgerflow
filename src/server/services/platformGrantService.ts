@@ -15,7 +15,7 @@ import {
 } from '../../lib/entitlements';
 import { sortLongestFirst, mirrorForOutcome } from './platformGrantMirror';
 import { aiCreditsMirrorUpdate, validateGrantAiCredits } from './platformGrantCredits';
-import { grantFromDoc, readQuery } from './platformGrantRecords';
+import { grantFromDoc, readQuery, waitingRowOf } from './platformGrantRecords';
 export { mirrorForOutcome } from './platformGrantMirror';
 
 /**
@@ -386,7 +386,16 @@ export async function stagePlatformGrant(
       return activeCoveringGrants(db, workspaceOwnerUids(snap.data()!), coveredNow[i].id, now, t);
     }));
 
+    // Access given to the person ends what still waited for their address, in the same transaction:
+    // either the first sign-in turned it into theirs before this, or it is gone.
+    const waiting = input.email.trim() ? await t.get(waitingRowOf(db, input.email)) : null;
+
     t.set(db.collection('platformGrants').doc(grantId), { ...grant });
+    if (waiting?.exists) {
+      t.delete(waiting.ref);
+      if (waiting.data()?.status === 'waiting') await writeAuditLogStrict(actor.uid, actor.email, 'PLATFORM_GRANT_REVOKED',
+        `The grant waiting for ${input.email} ended: the person has an account and now holds ${grantId}`, 'system', { grant: grantFromDoc(waiting.id, waiting.data() || {}) }, { grantId }, t);
+    }
     for (const [i, snap] of snaps.entries()) {
       if (!snap.exists) continue;
       const doc = coveredNow[i];

@@ -7,6 +7,7 @@
  * supplier source tax withheld alongside Form 856.
  */
 import React, { useMemo, useState } from 'react';
+import { useKeptState } from '../../hooks/useKeptState';
 import { Download, FileSpreadsheet } from 'lucide-react';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
@@ -41,7 +42,7 @@ export default function IsraeliAnnualPartySummaryView() {
 
   const currentYear = Number(getLocalDateISO().slice(0, 4));
   const [year, setYear] = useState(currentYear);
-  const [tab, setTab] = useState<'customers' | 'vendors'>('customers');
+  const [tab, setTab] = useKeptState<'customers' | 'vendors'>('report.israeli-annual-party-summary.tab', 'customers');
 
   const summary = useMemo(
     () => computeIsraeliAnnualSummary({

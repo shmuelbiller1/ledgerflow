@@ -19,6 +19,7 @@ import {
 } from './calendarDate';
 import { startupWords } from '../locales/areas/startup';
 import { chosenLanguage } from '../locales/table';
+import { BASE_LANGUAGE, localeOf, type Language } from '../locales/config';
 
 export { roundCents, calculateFXCents } from './cents';
 export { THREE_DECIMAL_CURRENCIES, amountStep, minorToMajor } from './currencyMinorUnits';
@@ -82,8 +83,16 @@ function currentDateDisplay(): string {
   }
   return dateDisplay;
 }
-/** "5 בספט׳ 2026": the first format in Hebrew. It is given noon of the calendar day on this device, so no zone or clock change can move it. */
-const hebrewDay = /* @__PURE__ */ new Intl.DateTimeFormat('he-IL', { day: 'numeric', month: 'short', year: 'numeric' });
+/** "5 בספט׳ 2026": the first format outside English. Noon of the calendar day on this device, so no zone or clock change can move it. */
+const dayFormatters = new Map<Language, Intl.DateTimeFormat>();
+function dayIn(language: Language, year: number, monthIndex: number, dayOfMonth: number): string {
+  let formatter = dayFormatters.get(language);
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat(localeOf(language), { day: 'numeric', month: 'short', year: 'numeric' });
+    dayFormatters.set(language, formatter);
+  }
+  return formatter.format(new Date(year, monthIndex, dayOfMonth, 12));
+}
 /** Called when the user picks another format. */
 export function setDateDisplayFormat(pref: string): void {
   dateDisplay = (DATE_DISPLAY_FORMATS as readonly string[]).includes(pref) ? pref : DEFAULT_DATE_DISPLAY;
@@ -110,9 +119,11 @@ export function formatDate(dateStr: string | Date | undefined | null, pref: stri
     case 'YYYY-MM-DD': return `${y}-${m}-${day}`;
     case 'MM/DD/YYYY': return `${m}/${day}/${y}`;
     case 'DD/MM/YYYY': return `${day}/${m}/${y}`;
-    default:
-      if (chosenLanguage() === 'he') return hebrewDay.format(new Date(year, monthIndex, dayOfMonth, 12));
+    default: {
+      const language = chosenLanguage();
+      if (language !== BASE_LANGUAGE) return dayIn(language, year, monthIndex, dayOfMonth);
       return `${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][monthIndex]} ${day}, ${y}`;
+    }
   }
 }
 

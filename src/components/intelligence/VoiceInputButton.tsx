@@ -1,3 +1,4 @@
+import { localeOf } from '../../locales/config';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Mic, Square } from 'lucide-react';
 import { useAssistantText } from './assistantText';
@@ -98,7 +99,7 @@ export default function VoiceInputButton({ value, onChange, disabled = false, la
     beforeRef.current = value;
     writtenRef.current = value;
     const recognition = new ctor();
-    recognition.lang = language === 'he' ? 'he-IL' : 'en-US';
+    recognition.lang = localeOf(language);
     recognition.continuous = false;
     recognition.interimResults = true;
     recognition.onresult = (event) => {

@@ -1,5 +1,6 @@
 import { usePartialReportInputs } from '../../hooks/usePartialReportInputs';
-import { useMemo, useState } from 'react';
+import { useKeptState } from '../../hooks/useKeptState';
+import { useMemo } from 'react';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useDataNeedsStore } from '../../stores/useDataNeedsStore';
@@ -23,7 +24,7 @@ export default function InactiveItemsReportView({ asOfDate = '', endDate = '', c
   const failed = useDataNeedsStore(s => !!(s.failed.inventory || s.failed.invoices));
   const partial = usePartialReportInputs(['inventory', 'invoices']);
   const { loading } = useLedgerCollections('inventory', 'invoices');
-  const [threshold, setThreshold] = useState('90');
+  const [threshold, setThreshold] = useKeptState('report.inactive-items.threshold', '90');
   const date = asOfDate || endDate, days = Number(threshold);
   const valid = dayValid(date) && /^\d+$/.test(threshold) && Number.isInteger(days) && days >= 1 && days <= 36500;
   const compared = valid && dayValid(compareEndDate);

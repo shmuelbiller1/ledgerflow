@@ -18,15 +18,15 @@ import { businessKinds } from '../../lib/businessKinds';
 import { withLabelRole } from '../../lib/labelRoles';
 import type { DimensionDefinition } from '../../types';
 import { BusinessKindsField, ChartTemplatesField, LabelChoicesField } from './SetupChoices';
+import SetupWithFlo from './SetupWithFlo';
 import { labelChoices, namesOf, type ChosenLabel } from './setupLabels';
-import { openBooksCurrency } from '../../lib/currencyMinorUnits';
+import { WORLD_CURRENCIES, openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 /**
  * The kinds of business (as many as fit) suggest starter accounts and labels; the person ticks what they want, and any
  * label goes with any business. Opening figures live on Overview.
  */
 const STEP_KEYS = ['setup.step.business', 'setup.step.chart', 'setup.step.done'] as const;
-const CURRENCIES = ['USD', 'EUR', 'GBP', 'ILS', 'CAD', 'AUD', 'CHF', 'JPY', 'INR'];
 
 function supportedTimeZones(): string[] {
   try {
@@ -198,6 +198,8 @@ export default function SetupWizard({ onStarted, onDone }: Props) {
 
         {step === 0 && (
           <section className="space-y-4" aria-labelledby="setup-business">
+            <SetupWithFlo workspaceId={workspace.id} currency={currency} hasAccounts={accounts.length > 0} language={language} onStarted={onStarted}
+              onSaved={async () => { await call('setup-complete'); setStep(2); }} />
             <h2 id="setup-business" className="text-lg font-semibold">{t('setup.business.heading')}</h2>
             <BusinessKindsField kinds={kinds} onToggle={toggleKind} language={language} />
             {/* EU-A4: people moving from another package start with their own books, not a blank set */}
@@ -218,7 +220,7 @@ export default function SetupWizard({ onStarted, onDone }: Props) {
               <div className="space-y-1">
                 <label htmlFor="setup-currency" className="micro-label">{t('setup.field.currency')}</label>
                 <select id="setup-currency" className={['input-field', field].filter(Boolean).join(' ')} value={currency} onChange={e => setCurrency(e.target.value)}>
-                  {[...new Set([currency, ...CURRENCIES])].map(c => <option key={c} value={c}>{c}</option>)}
+                  {[...new Set<string>([currency, ...WORLD_CURRENCIES])].map(c => <option key={c} value={c}>{c}</option>)}
                 </select>
               </div>
               <div className="space-y-1">

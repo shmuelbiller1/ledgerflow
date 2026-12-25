@@ -35,7 +35,7 @@ describe('The claim form suggests the dated rate', () => {
     assert.equal((screen.getByLabelText('Rate per km, line 1') as HTMLInputElement).value, '', 'the rate is theirs to type until a country is chosen');
 
     fireEvent.change(screen.getByLabelText('Country, line 1'), { target: { value: 'GB' } });
-    assert.match(screen.getByRole('note').textContent || '', /does not fill this kilometre line/);
+    assert.match(screen.getByRole('note').textContent || '', /does not fill this kilometer line/);
     assert.equal((screen.getByLabelText('Rate per km, line 1') as HTMLInputElement).value, '', 'a per-mile row never fills a per-km line');
 
     fireEvent.change(screen.getByLabelText('Unit, line 1'), { target: { value: 'mi' } });

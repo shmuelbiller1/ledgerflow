@@ -245,7 +245,7 @@ function ScopedFxRevaluationPanel() {
                 bodyClassName=""
                 columns={[
                   { header: t('fxRevaluationPanel.document'), className: "py-1 pr-3 text-left font-normal text-[var(--text)]", headClassName: "py-1 pr-3 font-semibold", cell: (d) => (<>{d.number}<span className="block text-[var(--muted)]">{d.partyName}</span></>) },
-                  { header: t('fxRevaluationPanel.open'), className: "py-1 pr-3 text-[var(--text)] whitespace-nowrap", headClassName: "py-1 pr-3 font-semibold", cell: (d) => money(d.openCents, d.currency) },
+                  { header: t('fxRevaluationPanel.open'), className: "py-1 pr-3 text-[var(--text)] whitespace-nowrap", headClassName: "py-1 pr-3 font-semibold", align: 'right', cell: (d) => money(d.openCents, d.currency) },
                   { header: t('fxRevaluationPanel.booked'), align: 'right', className: "py-1 pr-3 text-[var(--muted)] tabular-nums", headClassName: "py-1 pr-3 font-semibold", cell: (d) => formatRate(d.bookedRate) },
                   { header: historical ? t('fxRevaluationPanel.rate', { valuationDate }) : t('fxRevaluationPanel.today'), align: 'right', className: "py-1 pr-3 text-[var(--muted)] tabular-nums", headClassName: "py-1 pr-3 font-semibold", cell: (d) => formatRate(d.todayRate) },
                   { header: (<>{t('fxRevaluationPanel.in', { base })}</>), align: 'right', className: "py-1 pr-3 text-[var(--muted)] tabular-nums whitespace-nowrap", headClassName: "py-1 pr-3 font-semibold", cell: (d) => (<>{money(d.bookedBaseCents)} → {money(d.todayBaseCents)}</>) },

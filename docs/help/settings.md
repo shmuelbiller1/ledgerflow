@@ -14,6 +14,10 @@ The Accounting group also holds **Facts**: what the rules know about these books
 
 **Get paid online** lets customers pay an invoice by card or bank from its link. Connect your own Stripe account, then choose the bank account Stripe pays into and where its fees are recorded. Until online payments are open, the page says so.
 
+**Custom fields** are your own extra fields on customers, vendors, items, invoices and bills. Each one is also a column in that list: search it, sort by it, hide it under Columns, and it is in the CSV file.
+
+**Developer** is where the owner connects Claude, ChatGPT or another assistant. The help center has the steps under "Connect Claude, ChatGPT or another assistant".
+
 ## עברית
 
 במסך ההגדרות מוצאים את האפשרויות לספרי העסק. ההרשאה שלכם קובעת אילו שינויים תוכלו לשמור.
@@ -27,6 +31,10 @@ The Accounting group also holds **Facts**: what the rules know about these books
 דף **פרטי ישויות** שומר את רישום הרישום של כל ישות — השם המשפטי שהיא פועלת תחתיו, מספרי הזיהוי שלה במס, כתובת הרישום שלה והלוגו שלה — עבור הספרים ועבור כל ערך תווית. השמירה כותבת שורת ביקורת אחת ואינה מפרסמת, מאשרת או מגישה דבר; רק בעלים ורואי חשבון יכולים לשנות פרופיל.
 
 דף **קבלת תשלומים באינטרנט** מאפשר ללקוחות לשלם חשבונית בכרטיס או מהבנק דרך הקישור שלה. מחברים את חשבון Stripe שלכם, ובוחרים לאיזה חשבון בנק הכסף עובר והיכן נרשמות העמלות. כל עוד התשלומים לא נפתחו, הדף אומר זאת.
+
+**שדות מותאמים אישית** הם שדות נוספים משלכם בלקוחות, ספקים, פריטים, חשבוניות וחשבונות ספק. כל שדה הוא גם עמודה ברשימה: אפשר לחפש בו, למיין לפיו, להסתיר אותו תחת עמודות, והוא נמצא בקובץ ה-CSV.
+
+בדף **מפתחים** הבעלים מחברים את Claude, ChatGPT או עוזר אחר. השלבים נמצאים במרכז העזרה תחת "חיבור Claude, ChatGPT או עוזר אחר".
 
 ![Search settings above Workspace, Accounting, and Documents & sales sections. · חיפוש הגדרות מעל מדורי סביבת העבודה, החשבונאות והמסמכים והמכירות.](../../public/help/settings.webp)
 

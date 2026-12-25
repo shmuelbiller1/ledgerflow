@@ -117,13 +117,13 @@ export default function IlSelfEmploymentNiReportView() {
           columns={[
             { header: reportText('r.from', 'From'), className: "py-1 px-2 whitespace-nowrap", headClassName: "text-left py-1 px-2", cell: (r) => r.validFrom },
             { header: reportText('r.until', 'Until'), className: "py-1 px-2 whitespace-nowrap", headClassName: "text-left py-1 px-2", cell: (r) => r.validTo || '—' },
-            { header: reportText('r.minimum-income', 'Minimum income'), className: "py-1 px-2 tabular-nums", headClassName: "text-left py-1 px-2", cell: (r) => money(r.minMonthlyIncomeCents) },
-            { header: reportText('r.reduced-grade', 'Reduced grade'), className: "py-1 px-2 tabular-nums", headClassName: "text-left py-1 px-2", cell: (r) => money(r.reducedBandCeilingCents) },
-            { header: reportText('r.maximum-income', 'Maximum income'), className: "py-1 px-2 tabular-nums", headClassName: "text-left py-1 px-2", cell: (r) => money(r.maxMonthlyIncomeCents) },
+            { header: reportText('r.minimum-income', 'Minimum income'), className: "text-end py-1 px-2 tabular-nums", headClassName: "text-end py-1 px-2", cell: (r) => money(r.minMonthlyIncomeCents) },
+            { header: reportText('r.reduced-grade', 'Reduced grade'), className: "text-end py-1 px-2 tabular-nums", headClassName: "text-end py-1 px-2", cell: (r) => money(r.reducedBandCeilingCents) },
+            { header: reportText('r.maximum-income', 'Maximum income'), className: "text-end py-1 px-2 tabular-nums", headClassName: "text-end py-1 px-2", cell: (r) => money(r.maxMonthlyIncomeCents) },
             { header: reportText('r.national-insurance-2', 'National insurance'), className: "py-1 px-2 tabular-nums whitespace-nowrap", headClassName: "text-left py-1 px-2", cell: (r) => (<>{pct(r.niReducedBp)} / {pct(r.niFullBp)}</>) },
             { header: reportText('r.health-insurance-2', 'Health insurance'), className: "py-1 px-2 tabular-nums whitespace-nowrap", headClassName: "text-left py-1 px-2", cell: (r) => (<>{pct(r.healthReducedBp)} / {pct(r.healthFullBp)}</>) },
-            { header: reportText('r.advance-floor', 'Advance floor'), className: "py-1 px-2 tabular-nums", headClassName: "text-left py-1 px-2", cell: (r) => money(r.publishedMinMonthlyAdvanceCents) },
-            { header: reportText('r.advance-ceiling', 'Advance ceiling'), className: "py-1 px-2 tabular-nums", headClassName: "text-left py-1 px-2", cell: (r) => money(r.publishedMaxMonthlyAdvanceCents) },
+            { header: reportText('r.advance-floor', 'Advance floor'), className: "text-end py-1 px-2 tabular-nums", headClassName: "text-end py-1 px-2", cell: (r) => money(r.publishedMinMonthlyAdvanceCents) },
+            { header: reportText('r.advance-ceiling', 'Advance ceiling'), className: "text-end py-1 px-2 tabular-nums", headClassName: "text-end py-1 px-2", cell: (r) => money(r.publishedMaxMonthlyAdvanceCents) },
             { header: reportText('r.source', 'Source'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (r) => (<><a className="underline break-all" href={r.source.url}>{r.source.authority}</a> {reportText('r.read', '· read')} {r.source.retrieved}
                   <ul className="text-xs text-[var(--muted)] mt-1">
                     {r.corroboratedBy.map(c => <li key={c.url}><a className="underline break-all" href={c.url}>{c.note}</a></li>)}

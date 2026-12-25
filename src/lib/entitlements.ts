@@ -51,7 +51,8 @@ import { planFor, type PlanId } from './plans';
 
 /** What the grant gives: complimentary access is a gift of access; tester is a labelled cohort. */
 export type PlatformGrantKind = 'complimentary' | 'tester';
-export type PlatformGrantStatus = 'active' | 'revoked' | 'expired';
+/** `waiting`: given to an address that has no account yet (services/waitingGrants.ts); it gives nothing until then. */
+export type PlatformGrantStatus = 'active' | 'revoked' | 'expired' | 'waiting';
 /** The access level a complimentary grant maps to. `full` is the historical name for enterprise. */
 export type PlatformGrantLevel = 'full' | 'growth' | 'pro';
 export type PlatformGrantScope = 'all_owned_workspaces' | 'selected_workspaces';
@@ -80,6 +81,8 @@ export interface PlatformGrantRecord {
   /** ISO timestamp, or null for a grant with no expiry. */
   expiresAt?: string | null;
   status: PlatformGrantStatus;
+  /** Waiting grants only: how many days it lasts once the person has an account. */
+  durationDays?: number;
   revokedAt?: string | null;
   revokedBy?: PlatformGrantActor | null;
   revokeReason?: string | null;

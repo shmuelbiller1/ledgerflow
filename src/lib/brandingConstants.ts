@@ -1,4 +1,5 @@
 import { tradeWords } from '../locales/areas/trade-words';
+import type { Language } from '../locales/config';
 /**
  * Pure document branding constants, types, and colour helper without Zod runtime overhead,
  * keeping client settings surfaces lightweight while server routes validate via BrandingSchema.
@@ -29,7 +30,7 @@ export interface WorkspaceBranding {
   /** Print a QR code to the invoice's payment page (default on). */
   showPaymentQr?: boolean;
   /** P-11: the language of the printed words on documents (a customer can have their own; src/lib/documentLanguage.ts) */
-  language?: 'en' | 'he';
+  language?: Language;
   /** Y-11: the page's look: classic (the default), a bold coloured band across the top, or minimal (no coloured fills) */
   style?: 'classic' | 'bold' | 'minimal';
   /** Y-11: leave out the quantity column (a service business billing amounts) */

@@ -1,6 +1,7 @@
 import { ACCOUNTANTS } from './types';
 import { workspaceMissing } from './sharedRefusals';
 import { trimmedNonempty, integer, z } from '../../lib/validation';
+import { LANGUAGES } from '../../locales/config';
 import { formatTzDate } from '../../lib/calendarDate';
 import {
   formatDocumentNumber,
@@ -18,7 +19,7 @@ import type { CommandDefinition } from './types';
 
 export const numberingTypeInput = z.enum(NUMBERED_TYPES as unknown as [NumberedType, ...NumberedType[]]);
 export const numberingEntityInput = trimmedNonempty.max(64).regex(/^[\p{L}\p{N}._:-]+$/u, 'Use letters, digits and . _ : -');
-export const numberingLanguageInput = z.enum(['en', 'he']);
+export const numberingLanguageInput = z.enum(LANGUAGES);
 
 /** The same strict series shape accepted by PUT /numbering/:type, plus optional A-131 entity & language scope. */
 export const numberingSeriesInput = z.object({

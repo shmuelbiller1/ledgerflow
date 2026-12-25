@@ -58,12 +58,12 @@ const TABLES: Record<string, [string, string[]]> = {
   inventory: ['InventoryItem', ['quantityAtHand', 'importBatchId']],
   recurring: ['RecurringTransaction', []],
   budgets: ['Budget', []],
-  fixedAssets: ['FixedAsset', []],
-  assets: ['FixedAsset', []],
+  fixedAssets: ['FixedAsset', ['dimensions']],
+  assets: ['FixedAsset', ['dimensions']],
   taxRates: ['TaxRate', []],
   dimensionNodes: ['DimensionNode', []],
   vendors: ['Vendor', ['importBatchId']],
-  employees: ['Employee', []],
+  employees: ['Employee', ['dimensions']],
   partners: ['Partner', []],
 };
 

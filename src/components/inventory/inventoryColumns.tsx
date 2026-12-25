@@ -106,7 +106,7 @@ export function buildInventoryColumns(deps: InventoryColumnDeps): ColumnDef<Inve
       cell: ({ row }) => {
         const item = row.original;
         return (
-          <div className="flex items-center gap-2">
+          <div className="flex items-center justify-end gap-2">
             <InlineEdit
               kind="number"
               value={item.quantityAtHand}
@@ -133,7 +133,7 @@ export function buildInventoryColumns(deps: InventoryColumnDeps): ColumnDef<Inve
           const integrity = item.integrityScore ?? 0;
           return (
             <div className={cn(!item.isAnalysisAccurate && 'opacity-30 grayscale')}>
-              <div className="flex items-center gap-1.5 mb-1">
+              <div className="mb-1 flex items-center justify-end gap-1.5">
                 <span className={cn('text-sm font-black font-mono tabular-nums', item.anomaly ? 'text-[var(--neg)] dark:text-[var(--neg)]' : 'text-[var(--text)]')}>
                   {formatCurrency(trueCost, currency)}
                 </span>
@@ -161,7 +161,7 @@ export function buildInventoryColumns(deps: InventoryColumnDeps): ColumnDef<Inve
           );
         }
         return (
-          <div className="flex flex-col">
+          <div className="flex flex-col items-end">
             <InlineEdit
               kind="money"
               value={item.unitCostCents}
@@ -172,7 +172,7 @@ export function buildInventoryColumns(deps: InventoryColumnDeps): ColumnDef<Inve
               className="text-sm font-bold text-[var(--muted)] font-mono tabular-nums"
             />
             {item.itemType !== 'service' && !item.bundleParts?.length && (
-              <span className="flex flex-wrap items-center gap-1 text-xs text-[var(--muted)]" title={standardCostingEnabled && item.quantityAtHand > 0 ? inventoryWords.t('inventoryColumns.standardCostLockedWhileStandard') : undefined}>
+              <span className="flex flex-wrap items-center justify-end gap-1 text-xs text-[var(--muted)]" title={standardCostingEnabled && item.quantityAtHand > 0 ? inventoryWords.t('inventoryColumns.standardCostLockedWhileStandard') : undefined}>
                 <span>{inventoryWords.t('inventoryColumns.standard')}</span>
                 <InlineEdit
                   kind="money"
@@ -257,7 +257,7 @@ export function buildInventoryColumns(deps: InventoryColumnDeps): ColumnDef<Inve
                 <span className="text-xs font-black text-[var(--muted)] uppercase">{item.confidence}</span>
               </div>
               <div className="flex items-center justify-between mt-1 pt-1 border-t border-[var(--line)]">
-                <div className="flex flex-col">
+                <div className="flex flex-col items-end">
                   <span className="text-xs font-bold text-[var(--muted)] uppercase">{inventoryWords.t('inventoryColumns.strategicValue')}</span>
                   <span className="text-xs font-black text-[var(--text)] font-mono">{(item.strategicValue ?? 0).toFixed(1)}</span>
                 </div>
@@ -279,7 +279,7 @@ export function buildInventoryColumns(deps: InventoryColumnDeps): ColumnDef<Inve
           );
         }
         return (
-          <div className="flex flex-col">
+          <div className="flex flex-col items-end">
             <InlineEdit
               kind="money"
               value={item.unitPriceCents}

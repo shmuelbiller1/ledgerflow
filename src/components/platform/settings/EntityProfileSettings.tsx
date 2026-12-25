@@ -15,6 +15,7 @@ import { useUIStore } from '../../../stores/useUIStore';
 import { runCommand, ServerCommandError } from '../../../lib/runCommand';
 import { settingsWords } from '../../../locales/areas/settings';
 import { useArea } from '../../../locales/useArea';
+import { localized } from '../../../locales/config';
 
 const field = 'min-h-11 w-full rounded border border-[var(--line)] bg-[var(--surface)] px-2';
 
@@ -90,7 +91,7 @@ function ScopedEntityProfiles() {
   const t = useArea(settingsWords);
   const workspace = useAuthStore(state => state.getCurrentWorkspace()), uid = useAuthStore(state => state.user?.uid);
   const language = useUIStore(state => state.language);
-  const copy = COPY[language === 'he' ? 1 : 0];
+  const copy = localized({ en: COPY[0], he: COPY[1] }, language);
   const nodes = useLedgerStore(state => state.dimensionNodes), truncated = useLedgerStore(state => state.truncatedCollections.dimensionNodes);
   const role = useCurrentRole(), isGuest = useAuthStore(state => state.isGuest), canEdit = !isGuest && (role === 'owner' || role === 'accountant');
   const profiles = workspace?.entityProfiles || {};
@@ -198,7 +199,7 @@ function ScopedEntityProfiles() {
   if (unreadable) return <section aria-label={copy.title} data-testid="entity-profiles" className="p-4"><h2>{copy.title}</h2><p role="alert">{copy.notReadable(unreadable)}</p></section>;
   const selected = own(target) || {};
   const addressText = selected.address ? [selected.address.line1, selected.address.line2, selected.address.city, selected.address.region, selected.address.postalCode, selected.address.country].filter(Boolean).join(', ') : '';
-  const taxIdsText = (selected.taxIds || []).map(id => `${TAX_ID_KIND_LABELS[id.kind][language === 'he' ? 'he' : 'en']} (${id.country}): ${id.value}`).join('; ');
+  const taxIdsText = (selected.taxIds || []).map(id => `${localized(TAX_ID_KIND_LABELS[id.kind], language)} (${id.country}): ${id.value}`).join('; ');
   return <section aria-label={copy.title} data-testid="entity-profiles" className="space-y-4 p-4 min-w-0"><h2>{copy.title}</h2>
     <p>{copy.short}</p>
     {truncated && <p role="status">{copy.truncated}</p>}
@@ -220,7 +221,7 @@ function ScopedEntityProfiles() {
         <fieldset className="rounded border p-2 space-y-2"><legend className="text-xs font-semibold">{copy.taxIds} ({copy.taxIdRows((editing.draft.taxIds || []).length)})</legend>
           {(editing.draft.taxIds || []).map((taxId, rowIndex) => <div key={editing.rowKeys[rowIndex]} className="grid grid-cols-1 sm:grid-cols-[100px_150px_1fr_auto] gap-2" data-testid={`entity-tax-id-row-${rowIndex}`}>
             <label className="block text-xs">{copy.country}<input className={['input-field', field].filter(Boolean).join(' ')} data-testid={`entity-tax-id-country-${rowIndex}`} value={taxId.country} maxLength={2} placeholder={t('entityProfileSettings.il')} onChange={event => setTaxId(rowIndex, { country: event.target.value.toUpperCase() })} /></label>
-            <label className="block text-xs">{copy.kind}<select className={['input-field', field].filter(Boolean).join(' ')} data-testid={`entity-tax-id-kind-${rowIndex}`} value={taxId.kind} onChange={event => setTaxId(rowIndex, { kind: event.target.value as TaxIdKind })}>{TAX_ID_KINDS.map(kind => <option key={kind} value={kind}>{TAX_ID_KIND_LABELS[kind][language === 'he' ? 'he' : 'en']}</option>)}</select></label>
+            <label className="block text-xs">{copy.kind}<select className={['input-field', field].filter(Boolean).join(' ')} data-testid={`entity-tax-id-kind-${rowIndex}`} value={taxId.kind} onChange={event => setTaxId(rowIndex, { kind: event.target.value as TaxIdKind })}>{TAX_ID_KINDS.map(kind => <option key={kind} value={kind}>{localized(TAX_ID_KIND_LABELS[kind], language)}</option>)}</select></label>
             <label className="block text-xs">{copy.value}<input className={['input-field', field].filter(Boolean).join(' ')} data-testid={`entity-tax-id-value-${rowIndex}`} value={taxId.value} maxLength={64} onChange={event => setTaxId(rowIndex, { value: event.target.value })} /></label>
             <button type="button" onClick={() => setEditing({ ...editing, draft: { ...editing.draft, taxIds: (editing.draft.taxIds || []).filter((_, i) => i !== rowIndex) }, rowKeys: editing.rowKeys.filter((_, i) => i !== rowIndex) })} data-testid={`entity-tax-id-remove-${rowIndex}`} className="min-h-11 border rounded px-3 text-xs">{copy.remove}</button>
           </div>)}

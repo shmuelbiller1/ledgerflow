@@ -7,7 +7,7 @@ import { useCurrentRole } from '../../../hooks/useCurrentRole';
 import { getIdToken } from '../../../firebase';
 import { BRANDED_DOCUMENTS, BRANDED_DOCUMENT_LABELS, DEFAULT_BRAND_COLOR, DOCUMENT_STYLES, MAX_LOGO_BYTES } from '../../../lib/brandingConstants';
 import type { WorkspaceBranding } from '../../../lib/brandingConstants';
-import { DOCUMENT_LANGUAGES } from '../../../lib/documentLanguage';
+import { DOCUMENT_LANGUAGE_CHOICES } from '../../../lib/documentLanguage';
 import { clearDirtyTracking, registerUnsavedWorkGuard } from '../../../lib/pwaUpdateManager';
 import { runCommand } from '../../../lib/runCommand';
 import FileField from '../../ui/FileField';
@@ -194,7 +194,7 @@ function BrandingSettingsContent() {
         <div>
           <label htmlFor={`${formId}-language`} className="block text-xs font-semibold mb-1 text-[var(--text)]">{t('brandingSettings.languagePrintedWordsTitlesLabels')}</label>
           <select id={`${formId}-language`} value={draft.language || 'en'} onChange={e => set({ language: e.target.value as WorkspaceBranding['language'] })} className={['input-field', inputClass].filter(Boolean).join(' ')}>
-            {DOCUMENT_LANGUAGES.map(l => <option key={l.value} value={l.value}>{l.label}</option>)}
+            {DOCUMENT_LANGUAGE_CHOICES.map(l => <option key={l.value} value={l.value}>{l.label}</option>)}
           </select>
           <p className="mt-1 text-xs text-[var(--muted)]">{t('brandingSettings.customerCanHaveTheirOwn')}</p>
         </div>

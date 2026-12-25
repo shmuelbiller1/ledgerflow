@@ -26,7 +26,7 @@ import { enforceCreditLimit } from './creditLimitGuard';
 import { refuseSecondBillFromFile, UNPOSTED_DOCUMENT_STATUSES } from './billSourceGuard';
 import { TransactionValidator } from '../../kernel/validation/TransactionValidator';
 import { budgetWarningsFor, type BudgetWarning } from './budgetGuard';
-import { canonicalJson } from '../../lib/auditHashChain';
+import { changedSinceOpened, documentChangedMeanwhile, samePostingValue } from './documentChangedMeanwhile';
 import { liveLandedCostsForBill } from './landedCostService';
 
 /**
@@ -55,6 +55,8 @@ export interface DocumentPostInput {
   postingDay?: string;
   /** EG-5: issue an invoice over the customer's credit limit anyway (owner or accountant, with a reason) */
   creditLimitOverride?: { reason: string };
+  /** the document as the form showed it when it was opened, with its `updatedAt`: a colleague's later change is then not overwritten unseen */
+  opened?: Record<string, unknown>;
 }
 
 export interface DocumentPostResult {
@@ -132,11 +134,6 @@ function assertPaymentStateMutationAllowed(
       (previousStatus && PAYMENT_MANAGED_STATUSES.has(previousStatus) && nextStatus !== undefined && nextStatus !== previousStatus)) {
     throw new BulkRefusal(409, { error: 'Payment status changes only when a payment, credit, write-off or its reversal is recorded.' });
   }
-}
-
-/** A posting field compared by value: key order, and null against absent, are not changes. */
-function postingFieldValue(value: unknown): string {
-  return canonicalJson(JSON.parse(JSON.stringify(value ?? null), (_key, v) => (v === null ? undefined : v)));
 }
 
 function stripServerManagedFields(data: Record<string, unknown> | undefined): Record<string, unknown> {
@@ -307,7 +304,7 @@ function assertDocumentMutationAllowed(
 
   // DR-02: a spread document keeps its posting until the spread is undone
   if (action === 'update' && existing && (existing.revenueSchedule || existing.prepaidSchedule)) {
-    const changed = changedJournalInputs(incoming, existing, (a, b) => postingFieldValue(a) === postingFieldValue(b));
+    const changed = changedJournalInputs(incoming, existing, samePostingValue);
     const unposting = typeof incoming.status === 'string' && UNPOSTED_DOCUMENT_STATUSES.has(incoming.status);
     if (changed.length || unposting) {
       const what = unposting ? `move it to ${incoming.status}` : `change its ${changed.join(', ')}`;
@@ -442,7 +439,7 @@ export async function prepareDocumentPost(db: Firestore, user: RequestUser, inpu
       const nextStatus = action === 'delete' ? 'deleted' : String(sanitizedData.status ?? currentExisting?.status ?? '');
       const unposting = action === 'delete' || UNPOSTED_DOCUMENT_STATUSES.has(nextStatus);
       const changed = guardAction === 'update' && currentExisting
-        ? changedJournalInputs({ ...currentExisting, ...sanitizedData }, currentExisting, (a, b) => postingFieldValue(a) === postingFieldValue(b))
+        ? changedJournalInputs({ ...currentExisting, ...sanitizedData }, currentExisting, samePostingValue)
         : [];
       if (unposting || changed.length > 0) {
         const landed = await liveLandedCostsForBill(db, workspaceId, docId, reader);
@@ -544,6 +541,12 @@ export async function prepareDocumentPost(db: Firestore, user: RequestUser, inpu
   // EG-5 + A8-005/A8-007/A8-008: re-verify settlement guards, lock dates, and credit limit against fresh
   // in-transaction workspace and entity snapshots so concurrent payments/closes cannot race.
   const beforeWrite: BeforeWrite = async (t, state) => {
+    if (changedSinceOpened(input.opened, state.existingEntity, sanitizedData).length > 0) {
+      throw new BulkRefusal(409, { error: `Somebody changed this ${NAMES[collection]} after you opened it, so nothing was saved. Close it, open it again to see their change, and then make yours.` });
+    }
+    if (documentChangedMeanwhile(existing, state.existingEntity, document)) {
+      throw new BulkRefusal(409, { error: `This ${NAMES[collection]} was changed or posted elsewhere (another tab or an earlier save). Reload it and save again.` });
+    }
     assertPaymentStateMutationAllowed(collection, guardAction, state.existingEntity, sanitizedData);
     assertDocumentMutationAllowed(collection, guardAction, state.existingEntity, sanitizedData);
     assertClaimDecision(collection, guardAction, state.existingEntity, sanitizedData, state.workspace, user.uid);

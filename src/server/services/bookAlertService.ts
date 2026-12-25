@@ -2,11 +2,11 @@ import { bookCurrencyFrom } from '../../lib/bookCurrency';
 import { requireLiveDb } from '../db/firestore';
 import type { Firestore, Transaction as FirestoreTransaction } from '../db/firestore';
 import {
-  alertSettingsProblem, budgetsOver, cashLowAction, cashPosition, closeReminderMonth,
+  alertSettingsProblem, budgetPeriodMonths, budgetsOver, cashLowAction, cashPosition, closeReminderMonth,
   type AlertSettings, type AlertsSent,
 } from '../../lib/bookAlerts';
 import { workspaceRole } from '../../lib/periodLock';
-import type { SavedBudget } from '../../lib/budgetActual';
+import { budgetAccount, type SavedBudget } from '../../lib/budgetActual';
 import { formatMoney as formatCurrency } from '../../lib/moneyFormat';
 import { formatTzDate } from '../../lib/calendarDate';
 import type { ChartAccount, Transaction } from '../../types';
@@ -91,6 +91,47 @@ const monthName = (month: string) => `${MONTHS[Number(month.slice(5, 7)) - 1]} $
 
 interface Sent extends AlertsSent { fingerprint?: string }
 
+const PAGE = 1000;
+
+/**
+ * PR-045: the whole ledger, however large, read a page at a time: the figures are the books' or there is no
+ * alert at all. Only the running cash balance and the entries that can count against a budget now are kept.
+ */
+async function readAlertLedger(db: Firestore, workspaceId: string, today: string, currency: string) {
+  const rowsOf = async <T>(table: string): Promise<T[]> => {
+    const rows: T[] = [];
+    for await (const doc of db.collection(table).where('workspaceId', '==', workspaceId).stream()) rows.push({ ...doc.data(), id: doc.id } as T);
+    return rows;
+  };
+  const [accounts, allBudgets] = await Promise.all([rowsOf<ChartAccount>('chartAccounts'), rowsOf<SavedBudget>('budgets')]);
+  const budgets = allBudgets.filter(b => b.targetType === 'account');
+  const budgeted = new Set<string>();
+  let from = today;
+  for (const budget of budgets) {
+    const account = typeof budget.targetId === 'string' ? budgetAccount(budget.targetId, accounts) : undefined;
+    const first = budgetPeriodMonths(budget, today.slice(0, 7))?.[0];
+    if (!account || !first) continue;
+    budgeted.add(account.id);
+    if (`${first}-01` < from) from = `${first}-01`;
+  }
+
+  const opening = cashPosition(accounts, [], today, currency);
+  let cash = opening;
+  let page: Transaction[] = [];
+  const spending: Transaction[] = [];
+  const count = () => {
+    cash += cashPosition(accounts, page, today, currency) - opening;
+    spending.push(...page.filter(tx => (tx.date || '').slice(0, 10) >= from && (tx.lines || []).some(l => budgeted.has(l?.accountId))));
+    page = [];
+  };
+  for await (const doc of db.collection('transactions').where('workspaceId', '==', workspaceId).stream()) {
+    page.push({ ...doc.data(), id: doc.id } as Transaction);
+    if (page.length === PAGE) count();
+  }
+  count();
+  return { accounts, budgets, cash, spending };
+}
+
 /** One workspace's alerts for today; returns how many people-notifications went out. */
 export async function checkBookAlerts(db: Firestore, workspaceId: string, now = new Date()): Promise<number> {
   requireLiveDb(db, 'Book alerts');
@@ -131,20 +172,8 @@ export async function checkBookAlerts(db: Firestore, workspaceId: string, now = 
   if (wantsCash || wantsBudgets || sent.cashLow) {
     const print = `${await fingerprint(db, workspaceId)}:${today.slice(0, 7)}`;
     if (print !== sent.fingerprint) {
-      const [accounts, transactions, budgets] = await Promise.all(['chartAccounts', 'transactions', 'budgets'].map(async table =>
-        (await db.collection(table).where('workspaceId', '==', workspaceId).limit(table === 'transactions' ? 20000 : 2000).get()).docs.map(d => ({ ...d.data(), id: d.id }))));
-      // PR-045: the read is capped and unordered, so a full page is a partial, arbitrary subset. The
-      // cash figure and the budget actuals over it would be wrong (and change as rows are added), so
-      // skip the alerts rather than report a figure that is not the books.
-      const txCap = 20000;
-      // PR-045: skip the cash and budget figures (and their alerts) when the read is capped, but still
-      // record the fingerprint so the monitor does not retry the same partial read every run.
-      const truncated = transactions.length >= txCap;
-      if (truncated) {
-        logger.warn('book alerts skipped: transactions read is capped', { workspaceId, read: transactions.length });
-      }
-      const cash = truncated ? 0 : cashPosition(accounts as ChartAccount[], transactions as Transaction[], today, currency);
-      const action = truncated ? 'reset' : cashLowAction(settings, sent, cash);
+      const { accounts, budgets, cash, spending } = await readAlertLedger(db, workspaceId, today, currency);
+      const action = cashLowAction(settings, sent, cash);
       if (action === 'tell') {
         told += await notify(db, {
           workspaceId, kind: 'cash.low', title: 'Cash is low',
@@ -155,10 +184,9 @@ export async function checkBookAlerts(db: Firestore, workspaceId: string, now = 
       } else if (action === 'reset') {
         sent.cashLow = false;
       }
-      if (wantsBudgets && !truncated) {
-        const accountBudgets = (budgets as SavedBudget[]).filter(b => b.targetType === 'account');
+      if (wantsBudgets) {
         const toldBudgets = { ...(sent.budgets || {}) };
-        for (const over of budgetsOver(accountBudgets, accounts as ChartAccount[], transactions as Transaction[], today, currency)) {
+        for (const over of budgetsOver(budgets, accounts, spending, today, currency)) {
           if (toldBudgets[over.budget.id] === over.firstMonth) continue;
           const span = over.budget.period === 'quarterly' ? `the quarter from ${monthName(over.firstMonth)}` : over.budget.period === 'yearly' || /^\d{4}$/.test(over.budget.period) ? `the year from ${monthName(over.firstMonth)}` : monthName(over.firstMonth);
           told += await notify(db, {

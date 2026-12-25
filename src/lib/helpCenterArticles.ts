@@ -1,4 +1,5 @@
 import { helpArticlesRows, helpArticlesWords } from '../locales/both/help-articles';
+import { localized, type Language } from '../locales/config';
 import { BRAND_NAME } from '../config/brand';
 import illustratedGuides from './help/illustratedGuides.json';
 export interface ScreenHelpDoc {
@@ -626,6 +627,32 @@ export const HOW_TO_ARTICLES: readonly HowToArticle[] = [
       helpArticlesRows['helpCenterArticles.howto-22-approving-bills.stepsEn.3'].he,
     ],
   },
+  {
+    id: 'howto-23-connect-assistant',
+    screenId: 'copilot',
+    target: { tab: 'settings', sub: 'developer' },
+    category: 'Assistant',
+    titleEn: helpArticlesRows['helpCenterArticles.howto-23-connect-assistant.titleEn'].en,
+    titleHe: helpArticlesRows['helpCenterArticles.howto-23-connect-assistant.titleEn'].he,
+    summaryEn: helpArticlesRows['helpCenterArticles.howto-23-connect-assistant.summaryEn'].en,
+    summaryHe: helpArticlesRows['helpCenterArticles.howto-23-connect-assistant.summaryEn'].he,
+    stepsEn: [
+      helpArticlesRows['helpCenterArticles.howto-23-connect-assistant.stepsEn.1'].en,
+      helpArticlesRows['helpCenterArticles.howto-23-connect-assistant.stepsEn.2'].en,
+      helpArticlesRows['helpCenterArticles.howto-23-connect-assistant.stepsEn.3'].en,
+      helpArticlesRows['helpCenterArticles.howto-23-connect-assistant.stepsEn.4'].en,
+      helpArticlesRows['helpCenterArticles.howto-23-connect-assistant.stepsEn.5'].en,
+    ],
+    stepsHe: [
+      helpArticlesRows['helpCenterArticles.howto-23-connect-assistant.stepsEn.1'].he,
+      helpArticlesRows['helpCenterArticles.howto-23-connect-assistant.stepsEn.2'].he,
+      helpArticlesRows['helpCenterArticles.howto-23-connect-assistant.stepsEn.3'].he,
+      helpArticlesRows['helpCenterArticles.howto-23-connect-assistant.stepsEn.4'].he,
+      helpArticlesRows['helpCenterArticles.howto-23-connect-assistant.stepsEn.5'].he,
+    ],
+    limitNoteEn: helpArticlesRows['helpCenterArticles.howto-23-connect-assistant.limitNoteEn'].en,
+    limitNoteHe: helpArticlesRows['helpCenterArticles.howto-23-connect-assistant.limitNoteEn'].he,
+  },
 ];
 
 export function normalizeHelpQuery(query: string): string {
@@ -660,8 +687,8 @@ export const HOW_TO_CATEGORY_HE: Readonly<Record<string, string>> = {
   Assistant: helpArticlesRows['category.Assistant'].he,
 };
 
-export function howToCategoryLabel(category: string, language: "en" | "he"): string {
-  return language === "he" ? HOW_TO_CATEGORY_HE[category] || category : category;
+export function howToCategoryLabel(category: string, language: Language): string {
+  return localized({ en: category, he: HOW_TO_CATEGORY_HE[category] || category }, language);
 }
 
 /** G-11: Bilingual search across all EN/HE how-to articles AND screen help docs. */

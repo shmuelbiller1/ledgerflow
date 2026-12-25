@@ -1,4 +1,5 @@
 import { RowTable } from '../ui/RowTable';
+import { useKeptState } from '../../hooks/useKeptState';
 import React, { useMemo, useState } from 'react';
 import { BarChart3 } from 'lucide-react';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
@@ -31,7 +32,7 @@ export const ProfitabilityByView: React.FC<{ selectedYear?: number }> = ({ selec
   // R-11 / #926: the same currency on screen — a JPY book must not print $ on its rows
   const money = (cents: number) => formatCurrency(cents, bookCurrency);
   const { loading } = useLedgerCollections('customers', 'invoices', 'creditNotes', 'inventory', 'transactions', 'accounts', 'projects');
-  const [by, setBy] = useState<By>('customer');
+  const [by, setBy] = useKeptState<By>('report.profitability-by.by', 'customer');
   const initial = yearRange(selectedYear ?? new Date().getFullYear());
   const [startDate, setStartDate] = useState(initial.startDate || '');
   const [endDate, setEndDate] = useState(initial.endDate || '');

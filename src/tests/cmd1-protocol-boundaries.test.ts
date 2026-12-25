@@ -353,12 +353,12 @@ describe('Invitation and protocol contracts on PostgreSQL', { skip: !url && 'LF_
     assert.equal(await credit(), 1000, 'OCR uses AI credits, not the retired fixed-weight compute balance');
     const ocrTraces = (await ws.rows('billingLedgerTraces')).docs.map(doc => doc.data()).filter(row => row.algorithmName === 'ASSISTANT_TURN');
     assert.equal(ocrTraces.length, 2);
-    assert.deepEqual(ocrTraces.map(row => row.aiCredits).toSorted((a, b) => a - b), [0, 12], 'the successful OCR call is priced with markup; the failed call is free');
+    assert.deepEqual(ocrTraces.map(row => Number(Number(row.aiCredits).toFixed(6))).toSorted((a, b) => a - b), [0, 2.4], 'the successful OCR call costs what the provider billed (0.2 cents) with markup, not our price table (1 cent); the failed call is free');
     assert.deepEqual(ocrTraces.map(row => row.calls.length), [1, 1]);
     assert.deepEqual(ocrTraces.map(row => row.calls[0].providerCostCents).toSorted((a, b) => a - b), [0.2, 0.3], 'provider-reported cost stays separate for reconciliation');
     const { assistantUsage } = await import('../server/middleware/planCapacity');
     const usage = await assistantUsage(db, ws.id, (await ws.ref.get()).data());
-    assert.equal(usage?.credits?.used, 12);
+    assert.equal(usage?.credits?.used, 2.4);
     assert.equal(usage?.costCents, 1);
 
     const localFetch = globalThis.fetch;

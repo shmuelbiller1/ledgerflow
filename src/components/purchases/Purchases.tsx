@@ -39,6 +39,8 @@ import PartyRowActions, { ArchivedBadge, ShowArchivedToggle } from '../common/Pa
 import VendorRecordPage from './VendorRecordPage';
 import BillRecordPage from './BillRecordPage';
 import { buildBillColumns } from './billColumns';
+import { useOwnFieldColumns } from '../../hooks/useOwnFieldColumns';
+import { ownFieldText } from '../../lib/customFields';
 import { billApprovalInbox, billHeldForApproval, mayDecideHeldBills } from '../../lib/billApproval';
 import BillApprovalsInbox from './BillApprovalsInbox';
 import VendorUploadsInbox from './VendorUploadsInbox';
@@ -145,9 +147,7 @@ export default function Purchases() {
   const filteredBills = useMemo(() => {
     return bills.filter(b => {
       if (heldOnly && !isHeld(b)) return false;
-      const vendorName = b.vendorName || '';
-      const billNumber = b.number || '';
-      const matchText = `${vendorName} ${billNumber}`.toLowerCase();
+      const matchText = `${b.vendorName || ''} ${b.number || ''} ${ownFieldText(b)}`.toLowerCase();
       return matchText.includes(searchTerm.toLowerCase());
     });
   }, [bills, searchTerm, heldOnly, isHeld]);
@@ -172,7 +172,7 @@ export default function Purchases() {
   const archivedVendors = useMemo(() => vendors.filter(isArchivedParty).length, [vendors]);
   const filteredVendors = useMemo(() => {
     return vendors.filter(v => {
-      const matchText = `${v.name} ${v.email || ''} ${v.phone || ''} ${v.category || ''} ${(v.tags || []).join(' ')}`.toLowerCase();
+      const matchText = `${v.name} ${v.email || ''} ${v.phone || ''} ${v.category || ''} ${(v.tags || []).join(' ')} ${ownFieldText(v)}`.toLowerCase();
       return matchText.includes(searchTerm.toLowerCase()) && hasTag(v, vendorTag) && (showArchivedVendors || !isArchivedParty(v));
     });
   }, [vendors, searchTerm, vendorTag, showArchivedVendors]);
@@ -201,7 +201,7 @@ export default function Purchases() {
     }
     if (data.id) {
       const { id, ...updates } = data;
-      if (!await updateEntity('bills', id, updates, t('purchases.billUpdated'))) throw new Error(t('purchases.billUpdateWasNotSaved'));
+      if (!await updateEntity('bills', id, { ...updates, ...(editingBill?.id === id ? { openedAs: editingBill } : {}) }, t('purchases.billUpdated'))) throw new Error(t('purchases.billUpdateWasNotSaved'));
     } else {
       const created = await addEntity('bills', data, t('purchases.billSuccessfullyRecorded'));
       if (!created) throw new Error(t('purchases.billWasNotSaved'));
@@ -444,6 +444,11 @@ export default function Purchases() {
     };
     return canEditContacts ? [...base, actionsCol] : base;
   }, [purchasesText, canEditContacts, detailOpenerId, vendorCategories, updateEntity, homeCurrency, t]);
+  // the owner's own fields are columns of the list, of its chooser and of its file
+  const billList = useOwnFieldColumns('bill', { columns: billColumns, exportConfig: billExport,
+    columnNames: [t('purchases.selection'), t('billModal.vendor'), t('purchases.bill'), t('purchases.date'), t('billModal.dueDate'), t('billModal.status'), t('purchases.amount'), t('purchases.actions')] });
+  const vendorList = useOwnFieldColumns('vendor', { columns: vendorColumns, exportConfig: vendorExport,
+    columnNames: [t('purchases.vendorName'), t('purchases.category'), t('purchases.email'), t('purchases.phone'), t('purchases.outstandingBalance'), ...(canEditContacts ? ['Actions'] : [])] }, canEditContacts);
 
   const modals = (
     <>
@@ -625,7 +630,7 @@ export default function Purchases() {
           <TanStackDataGrid
             caption={purchasesText('tab.bills', 'Bills')}
             data={visibleBills}
-            columns={billColumns}
+            columns={billList.columns} columnNames={billList.columnNames} exportConfig={billList.exportConfig}
             totalCount={bills.length}
             matchingCount={filteredBills.length}
             loading={loading}
@@ -639,7 +644,6 @@ export default function Purchases() {
             hidePaginationOnSinglePage
             columnScope="purchase-bills"
             columnLabel={t('purchases.bills2')}
-            columnNames={[t('purchases.selection'), t('billModal.vendor'), t('purchases.bill'), t('purchases.date'), t('billModal.dueDate'), t('billModal.status'), t('purchases.amount'), t('purchases.actions')]}
             selectable
             selectedIds={pickedBills}
             onSelectionChange={setPickedBills}
@@ -655,7 +659,6 @@ export default function Purchases() {
                 onClear={() => setPickedBills(new Set())}
               />
             ) : undefined}
-            exportConfig={billExport}
             toolbarExtra={
               <>
                 {heldCount > 0 || heldOnly ? (
@@ -682,7 +685,7 @@ export default function Purchases() {
               'aria-current': focusedBillId === b.id ? 'true' : undefined,
               className: focusedBillId === b.id ? 'ring-2 ring-inset ring-[var(--focus)]' : undefined,
             })}
-            footerContent={<DocumentTotalsFoot docs={filteredBills} homeCurrency={homeCurrency} colSpan={8} noun="bill" />}
+            footerContent={<DocumentTotalsFoot docs={filteredBills} homeCurrency={homeCurrency} colSpan={8 + billList.ownCount} noun="bill" />}
             afterTable={filteredBills.length > visibleBills.length ? (
               <div className="p-4 text-center">
                 <button
@@ -730,7 +733,7 @@ export default function Purchases() {
             <TanStackDataGrid
               caption={purchasesText('tab.vendors', 'Vendors')}
               data={filteredVendors}
-              columns={vendorColumns}
+              columns={vendorList.columns} columnNames={vendorList.columnNames} exportConfig={vendorList.exportConfig}
               totalCount={vendors.length}
               loading={loading}
               loadingWhat={t('purchases.vendors')}
@@ -743,8 +746,6 @@ export default function Purchases() {
               hidePaginationOnSinglePage
               columnScope="purchase-vendors"
               columnLabel={t('purchases.vendors2')}
-              columnNames={[t('purchases.vendorName'), t('purchases.category'), t('purchases.email'), t('purchases.phone'), t('purchases.outstandingBalance'), ...(canEditContacts ? ['Actions'] : [])]}
-              exportConfig={vendorExport}
               mobileLayout="cards"
               renderCard={v => (
                 <div className="space-y-3">

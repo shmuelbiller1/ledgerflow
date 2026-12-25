@@ -4,6 +4,8 @@ import { buildOnboardingEmails, setupEmailChoice, type OnboardingEmailDay } from
 import { getDateInTimezoneISO } from '../../lib/calendarDate';
 import { getTrustedAppUrl } from '../utils/urlHelper';
 import { logger } from '../utils/logger';
+import { localized } from '../../locales/config';
+import { directionOf } from '../../lib/i18n/uiLanguage';
 
 const DAY_MS = 86_400_000;
 const escapeHtml = (value: string) => value.replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]!);
@@ -65,10 +67,10 @@ export async function runDailyOnboardingEmails(db: Firestore = getDb(), now = ne
           skipped++;
           continue;
         }
-        const he = choice.language === 'he';
-        const subject = he ? template.subjectHe : template.subjectEn;
-        const body = he ? template.plainTextHe : template.plainTextEn;
-        const html = `<div dir="${he ? 'rtl' : 'ltr'}">${body.split('\n').map(line => `<p>${escapeHtml(line) || '&nbsp;'}</p>`).join('')}</div>`;
+        const language = choice.language;
+        const subject = localized({ en: template.subjectEn, he: template.subjectHe }, language);
+        const body = localized({ en: template.plainTextEn, he: template.plainTextHe }, language);
+        const html = `<div dir="${directionOf(language)}">${body.split('\n').map(line => `<p>${escapeHtml(line) || '&nbsp;'}</p>`).join('')}</div>`;
         const startedAt = now.toISOString();
         await doc.ref.update({ [`onboardingEmailDeliveries.${key}`]: { status: 'sending', startedAt, provider } });
         await sendMail({ to: email, subject, text: body, html, idempotencyKey: `onboarding:${doc.id}:${template.slug}` });

@@ -53,7 +53,8 @@ export class IntercompanyEliminationEngine {
     isExpenseLine: (l: TransactionLine) => boolean,
     homeCurrency: string
   ): ConsolidatedLedgerSummary {
-    const worldMap = new Map<string, { revenue: number; expense: number; txIds: Set<string> }>();
+    // a company is one company however its name is spelled; it shows as first written
+    const worldMap = new Map<string, { world: string; revenue: number; expense: number; txIds: Set<string> }>();
     // PR-058: only posted entries count; drafts, voids and forecasts are excluded.
     let intercompanyRevenueCents = 0;
     let intercompanyExpenseCents = 0;
@@ -70,10 +71,11 @@ export class IntercompanyEliminationEngine {
 
       (tx.lines || []).forEach(line => {
         const worldVal = getLineDimension(line, tx, 'world');
-        const worldKey = worldVal === 'Unassigned' ? booksWords.t('intercompanyElimination.defaultEntity') : worldVal;
+        const world = worldVal === 'Unassigned' ? booksWords.t('intercompanyElimination.defaultEntity') : worldVal.trim();
+        const worldKey = world.normalize('NFC').toLowerCase();
 
         if (!worldMap.has(worldKey)) {
-          worldMap.set(worldKey, { revenue: 0, expense: 0, txIds: new Set() });
+          worldMap.set(worldKey, { world, revenue: 0, expense: 0, txIds: new Set() });
         }
         const record = worldMap.get(worldKey)!;
         record.txIds.add(tx.id);
@@ -94,8 +96,8 @@ export class IntercompanyEliminationEngine {
       });
     });
 
-    const worldStatements: WorldStatement[] = Array.from(worldMap.entries()).map(([world, data]) => ({
-      world,
+    const worldStatements: WorldStatement[] = Array.from(worldMap.values()).map(data => ({
+      world: data.world,
       totalRevenueCents: data.revenue,
       totalExpenseCents: data.expense,
       netIncomeCents: data.revenue - data.expense,
@@ -107,9 +109,13 @@ export class IntercompanyEliminationEngine {
 
     // PR-058: eliminate only the matched intercompany P&L (revenue in one world = expense in the
     // other). The consolidated figures agree: net income is revenue minus expense after elimination.
-    const eliminatedTransferCents = Math.round(intercompanyRevenueCents);
+    // A sale whose cost is not in these books has nothing to cancel, so it stays: only the part both sides carry goes.
+    const sameSide = Math.sign(intercompanyRevenueCents) === Math.sign(intercompanyExpenseCents);
+    const eliminatedTransferCents = sameSide
+      ? Math.sign(intercompanyRevenueCents) * Math.min(Math.abs(intercompanyRevenueCents), Math.abs(intercompanyExpenseCents))
+      : 0;
     const consolidatedRevenueCents = rawRevenue - eliminatedTransferCents;
-    const consolidatedExpenseCents = rawExpense - Math.round(intercompanyExpenseCents);
+    const consolidatedExpenseCents = rawExpense - eliminatedTransferCents;
 
     return {
       worldStatements,

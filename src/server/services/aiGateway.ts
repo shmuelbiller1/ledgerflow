@@ -105,10 +105,13 @@ export function withModelRetry<T extends object>(client: T | null, options: Retr
   if (!client) return null;
   const inner = (client as unknown as { models: ModelsLike }).models;
   const generateContent: ModelsLike['generateContent'] = req =>
-    retryWithBackoff((_attempt, signal) => {
+    retryWithBackoff((_attempt, attemptSignal) => {
       const config = req.config && typeof req.config === 'object' ? req.config as Record<string, unknown> : {};
       // Google Gen AI's per-request abortSignal cancels an in-flight HTTP request; the retry helper
       // also races the promise against this deadline so even a transport that ignores abort cannot hang.
+      // the caller's own deadline counts as well: a retry must not outlive it
+      const own = config.abortSignal instanceof AbortSignal ? config.abortSignal : undefined;
+      const signal = own && attemptSignal ? AbortSignal.any([own, attemptSignal]) : own ?? attemptSignal;
       return inner.generateContent({ ...req, config: { ...config, abortSignal: signal } });
     }, { attempts: 3, baseDelayMs: 500, maxDelayMs: 4_000, budgetMs: 30_000, ...options });
   return new Proxy(client, { get: (target, key) => (key === 'models' ? new Proxy(inner, { get: (m, k) => (k === 'generateContent' ? generateContent : Reflect.get(m, k)) }) : Reflect.get(target, key)) });

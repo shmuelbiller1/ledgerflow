@@ -58,6 +58,6 @@
   "shortcuts.pinUnpinPagePinnedPages": "הצמדה או ביטול הצמדה של העמוד הזה (עמודים מוצמדים: Alt+1 … Alt+9)",
   "shortcuts.quickEntry": "רישום מהיר",
   "shortcuts.reports": "דוחות",
-  "shortcuts.systemArchitecture": "ארכיטקטורת המערכת",
-  "shortcuts.transactions": "תנועות"
+  "shortcuts.transactions": "תנועות",
+  "shortcuts.ledgerHealthCheck": "בדיקת תקינות הספרים"
 }

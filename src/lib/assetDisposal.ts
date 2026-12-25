@@ -31,7 +31,7 @@ export interface DisposalInput {
   proceedsCents: number;
 }
 
-export interface DisposalLine { accountId: string; accountName: string; amountCents: number }
+export interface DisposalLine { accountId: string; accountName: string; amountCents: number; dimensions?: Record<string, string> }
 
 /** Proceeds plus all depreciation minus cost: positive is a gain, negative a loss. */
 export function disposalGainLoss(input: DisposalInput): number {

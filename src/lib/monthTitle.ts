@@ -1,11 +1,14 @@
+import { BASE_LANGUAGE, localeOf } from '../locales/config';
 import { chosenLanguage } from '../locales/table';
 
 /**
- * The place whose dates and numbers match the language on the screen: Hebrew ones in Hebrew, and in English the
- * browser's own English (a UK browser keeps day/month) or US English when the browser speaks another language.
+ * The place whose dates and numbers match the language on the screen: Hebrew ones in Hebrew, Spanish
+ * ones in Spanish, and in English the browser's own English (a UK browser keeps day/month) or US
+ * English when the browser speaks another language.
  */
 export function screenLocale(): string {
-  if (chosenLanguage() === 'he') return 'he-IL';
+  const language = chosenLanguage();
+  if (language !== BASE_LANGUAGE) return localeOf(language);
   const own = typeof navigator === 'undefined' ? '' : navigator.language || '';
   return /^en(-|$)/i.test(own) ? own : 'en-US';
 }
@@ -19,8 +22,7 @@ export function monthTitle(month: string): string {
 /** "Sep", in the language the screens are showing. */
 export const shortMonth = (day: Date): string => day.toLocaleDateString(screenLocale(), { month: 'short' });
 
-/** "Sep 05" on a chart, or "Sep 05, 14:03:22" beside a log line, in the language the screens are showing. */
-export const shortDay = (day: Date): string => day.toLocaleDateString(screenLocale(), { month: 'short', day: '2-digit' });
+/** "Sep 05, 14:03:22" beside a log line, in the language the screens are showing. */
 export const shortMoment = (moment: Date, seconds = false): string => moment.toLocaleString(screenLocale(), {
   month: 'short', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', ...(seconds ? { second: '2-digit' as const } : {}),
 });

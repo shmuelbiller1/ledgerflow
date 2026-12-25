@@ -395,7 +395,8 @@ describe('Section E: one external assistant', { skip: !hasDb && 'needs LF_TEST_D
     assert.equal(notices.length, 1);
     assert.deepEqual([notices[0].uid, notices[0].recordId, notices[0].linkTab], [owner, sandboxId, 'sandbox-review']);
     assert.equal(notices[0].title, `${grantName} prepared a bill for you to check`);
-    assert.doesNotMatch(JSON.stringify(notices[0]), /Northwind|125[.,]?00/);
+    // without its ids: a random one may hold these digits
+    assert.doesNotMatch(JSON.stringify(notices[0]).replace(/[0-9a-f-]{8,}/gi, ''), /Northwind|125[.,]?00/);
 
     // No live bill or journal entry exists: a proposal is only a sandbox step.
     const liveBills = await db.collection('bills').where('workspaceId', '==', ws).get();

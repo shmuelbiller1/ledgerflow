@@ -50,6 +50,24 @@ describe('B3: GrantManagementPanel grant ledger', () => {
 
   afterEach(() => { globalThis.fetch = originalFetch; });
 
+  it('says that access waits for an address without an account, and lets it be cancelled but not extended', async () => {
+    setComponentWorkspace('owner');
+    globalThis.fetch = (async (url: string | URL | Request) => {
+      const path = String(url instanceof Request ? url.url : url);
+      const data = path.includes('/preview')
+        ? { ok: true, previewId: 'p', blockingReason: null, coversFutureWorkspaces: true, noAccountYet: true, rejectedWorkspaceIds: [], stillBilled: [], expiresAt: '2027-01-23T00:00:00.000Z', workspaces: [] }
+        : [grant({ id: 'grant_wait_1', uid: '', email: 'soon@example.com', status: 'waiting', durationDays: 30 })];
+      return new Response(JSON.stringify({ status: 'success', data, users: [] }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    }) as typeof fetch;
+    render(<GrantManagementPanel />);
+    const row = (await screen.findByText('soon@example.com')).closest('li')!;
+    assert.match(row.textContent!, /waiting.*30 days from the day they have an account/s);
+    assert.deepEqual([...row.querySelectorAll('button:not([hidden])')].map(b => b.textContent), ['Revoke']);
+    fireEvent.change(screen.getAllByRole('textbox')[0], { target: { value: 'soon2@example.com' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Preview effect' }));
+    assert.ok(await screen.findByText(/This address has no account yet/));
+  });
+
   it('lists active grants and creates one, surfacing covered workspaces and still-billed', async () => {
     setComponentWorkspace('owner');
     useAuthStore.setState(state => ({

@@ -261,8 +261,8 @@ describe('G-1, G-4, G-6, G-7, G-10, G-11, G-22: Bilingual help center, docs, cha
 
   test('provides the full set of bilingual EN/HE how-to guides searchable in both English and Hebrew', () => {
     // N-13 added howto-22-approving-bills (after howto-21-flo-can-cannot); the count is the list itself, so the heading and search stay honest
-    assert.equal(HOW_TO_ARTICLES.length, 22);
-    assert.equal(searchHowToArticles('').length, 22);
+    assert.equal(HOW_TO_ARTICLES.length, 23);
+    assert.equal(searchHowToArticles('').length, 23);
     assert.ok(searchHowToArticles('PCN874').length >= 1);
     assert.ok(searchHowToArticles('מע״מ').length >= 1);
     assert.ok(searchHowToArticles('התאמת חשבון בנק').length >= 1);

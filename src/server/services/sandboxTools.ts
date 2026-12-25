@@ -449,7 +449,9 @@ export async function searchRecords(db: Firestore, workspaceId: string, raw: unk
   if (!matches.length && some.length) {
     return { text: input.text, matches: await finish(some.sort((a, b) => b.hits - a.hits).slice(0, input.limit).map(s => s.match)), onlySomeWordsMatched: true, scannedPerCollection: SEARCH_SCAN };
   }
-  return { text: input.text, matches: await finish(matches), scannedPerCollection: SEARCH_SCAN };
+  // the assistant may not read notes, and people keep a supplier's own number there: "not found" is not "not in the books"
+  const unread = policy === 'live-assistant' && !matches.length ? { notSearched: 'Notes are not searched, and a supplier\'s own reference is often only there. Before you say that a document is not in the books, look for it by the customer or supplier, the date and the amount.' } : {};
+  return { text: input.text, matches: await finish(matches), scannedPerCollection: SEARCH_SCAN, ...unread };
 }
 
 function calculateOne(expression: string, currency?: string) {

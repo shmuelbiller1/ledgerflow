@@ -18,18 +18,22 @@ test('the owner saves the business step on a workspace the server has written to
   const owner = `${id}_owner`;
   const commands = pgWorkspaceCommands();
   const asOwner = (patch: Record<string, unknown>) => commands.run(owner, id, 'workspace.settings', patch);
-  const read = async () => (await client.query('select data from public.workspaces where id = $1', [id])).rows[0].data;
+  const read = async () => {
+    // the daily health job, run by a test beside this one, writes its result onto every workspace in the database
+    const { ledgerHealth: _writtenByTheJob, ...data } = (await client.query('select data from public.workspaces where id = $1', [id])).rows[0].data;
+    return data;
+  };
   try {
     await client.query('insert into public.workspaces (id, data) values ($1, $2)', [id, {
       uid: owner, name: 'Personal Workspace', businessType: 'personal', currency: 'USD', createdAt: '2026-10-27',
       modules: { inventory: false }, setupCompletedAt: '2026-10-27T05:00:00Z', branding: { color: '#123456' }, requireTwoStep: false,
     }]);
-    const fields = { name: 'Biller Books', currency: 'ILS', timezone: 'Asia/Jerusalem', fiscalYearStartMonth: 1, fiscalYearStartDay: 1 };
+    const fields = { name: 'Harbour Books', currency: 'ILS', timezone: 'Asia/Jerusalem', fiscalYearStartMonth: 1, fiscalYearStartDay: 1 };
     await expectBrowserPatchDenied(client, owner, 'workspaces', id, fields);
     const business = await asOwner(fields);
     assert.ok(business.ok, JSON.stringify(business));
     const saved = await read();
-    assert.equal(saved.name, 'Biller Books'); assert.equal(saved.currency, 'ILS'); assert.equal(saved.timezone, 'Asia/Jerusalem');
+    assert.equal(saved.name, 'Harbour Books'); assert.equal(saved.currency, 'ILS'); assert.equal(saved.timezone, 'Asia/Jerusalem');
     // Y-35: the tax rounding policy is a setting the owner may change
     const rounding = await asOwner({ taxRounding: 'half_even' });
     assert.ok(rounding.ok, JSON.stringify(rounding));

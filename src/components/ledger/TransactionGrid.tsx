@@ -17,7 +17,7 @@ import { resolveAccountName, formatCurrency, formatDate, getLocalDateISO } from 
 import { csvMoneyIn, downloadCsv } from '../../lib/csvExport';
 import { baseAbsoluteTotal, isCashAccount, isInflow, isPostable, lineAmount } from '../../lib/txFilters';
 
-import { useAuditTelemetry } from '../../hooks/useAuditTelemetry';
+import { farFromUsual } from '../../lib/farFromUsual';
 import { useOneAtATime } from '../../hooks/useOneAtATime';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useUIStore } from '../../stores/useUIStore';
@@ -40,8 +40,10 @@ import { VirtualRowProps } from './TransactionGridShared';
 import { byCodeUnit } from '../../lib/codeUnitOrder';
 import { ledgerWords } from '../../locales/areas/ledger';
 import { useArea } from '../../locales/useArea';
+import { useBookCurrency } from '../../hooks/useBookCurrency';
 function useTransactionGridModel() {
   const words = useArea(ledgerWords);
+  const bookCurrency = useBookCurrency();
   const formId = useId();
   useLedgerCollections('transactions');
   const transactionHealth = useScreenDataHealth(['transactions']);
@@ -169,14 +171,7 @@ function useTransactionGridModel() {
   // High-performance computation offloading
   const { smartFilteredTransactions, transactionsWithBalance, stats, conflicts: deterministicConflicts } = useLedgerComputation(safeTransactions, filterCriteria, searchTerm, accounts, sortConfig);
 
-  const telemetry = useAuditTelemetry(
-    safeTransactions,
-    accounts,
-    30
-  );
-  const anomaliesValues = telemetry.anomalies;
-
-  const anomalyMap = useMemo(() => new Map(anomaliesValues.map((a) => [a.transactionId, a])), [anomaliesValues]);
+  const anomalyMap = useMemo(() => { void words; return new Map(farFromUsual(safeTransactions, accounts, bookCurrency).map(a => [a.transactionId, a])); }, [words, safeTransactions, accounts, bookCurrency]);
 
   // High volume pre-computations
   // Debits minus credits over the listed entries: 0 when every entry balances. (It used to add up
@@ -296,11 +291,11 @@ function useTransactionGridModel() {
   // compact/Pro rows keep 44px so the shared .input-field inline editors fit inside virtualized rows
   const rowHeight = transactionRowHeight(isCompactMode, isProMode);
   // one width per cell the rows draw (desktop rows also have a running balance and actions)
-  const emptyColumns = useMemo(() => emptyLabelColumns(transactionsWithBalance), [transactionsWithBalance]);
+  const emptyColumns = useMemo(() => emptyLabelColumns(transactionsWithBalance, columnLayout.own), [transactionsWithBalance, columnLayout.own]);
   const gridCols = gridTemplate({ mobile: isMobileGrid, tablet: isTabletGrid, compact: isProMode || isCompactMode }, hiddenColumns, columnLayout, emptyColumns);
 
   const trackLayout = { mobile: isMobileGrid, tablet: isTabletGrid, compact: isProMode || isCompactMode };
-  const naturalColumnOrder = gridTracks(trackLayout, hiddenColumns).map(([id]) => id);
+  const naturalColumnOrder = gridTracks(trackLayout, hiddenColumns, columnLayout.own).map(([id]) => id);
   const columnOrder = orderedGridTracks(trackLayout, hiddenColumns, columnLayout).map(([id]) => id);
   const navigationKey = columnOrder.filter(id => ['date', 'description', 'category', 'project', 'amount', 'status'].includes(id)).join(',');
 

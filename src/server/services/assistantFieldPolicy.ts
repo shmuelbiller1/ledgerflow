@@ -35,6 +35,8 @@ export const PERSON_PARTY_POLICIES = {
     // pay, direct deposit and withholding identity
     salaryCents: 'hide', hourlyRateCents: 'hide', preTaxDeductionsCents: 'hide', deductions: 'hide',
     bankRouting: 'hide', bankAccount: 'hide', filingStatus: 'hide', allowances: 'hide', localTaxCode: 'hide',
+    // the labels of the pay: an open map of the workspace's own label kinds
+    dimensions: 'hide',
   },
   vendors: {
     id: 'read', uid: 'read', workspaceId: 'read', name: 'read', category: 'read', email: 'read', phone: 'read',
@@ -183,7 +185,18 @@ function labelledBalance(value: unknown): Row {
   const scope = row(value), left = num(scope.accountOpeningsExcluded) ?? 0;
   return scope.completeness === 'labelled-history' ? { notCompleteBalances: `Only the lines with this label, since the beginning; they need not balance.${left > 0 ? ` The opening balances of ${left} account(s) carry no label and are left out.` : ''} Tell the person.` } : {};
 }
+/** The screen warns about these; without it two lines that cancel out read as a clean report. The count only: a line names an entry. */
+const linesWithoutAccount = (d: Row): Row => (Array.isArray(d.orphanedLines) && d.orphanedLines.length > 0 ? { incomplete: `${d.orphanedLines.length} posted line(s) are on accounts that no longer exist and are in none of these totals, also when it says balanced. Tell the person.` } : {});
 const stock = (value: unknown) => ({ quantity: num(row(value).quantity), valueCents: num(row(value).valueCents) });
+
+/** Sales by customer and spending by supplier, the largest first (the report's own order). */
+function partyVolume(d: Row, side: 'customer' | 'vendor'): Row {
+  const [count, gross, credits, net] = side === 'customer' ? ['invoiceCount', 'grossSalesCents', 'creditNotesCents', 'netSalesCents'] : ['billCount', 'grossBilledCents', 'vendorCreditsCents', 'netExpensesCents'];
+  const figures = (cells: Row): Row => ({ documentCount: num(cells[count]), documentsCents: num(cells[gross]), creditsCents: num(cells[credits]), netCents: num(cells[net]) });
+  return { ...capped(side === 'customer' ? 'customers' : 'suppliers', rows(d.rows).map(r => ({ partyId: str(row(r.drilldown).targetId), name: str(row(r.cells)[side]), ...figures(row(r.cells)),
+    ...(num(row(r.cells).shareBps) === undefined ? {} : { sharePercent: (row(r.cells).shareBps as number) / 100 }) }))),
+    total: figures(row(d.totals)), amountsAre: 'whole documents, with any sales tax in them, by document date; not what was paid' };
+}
 
 /**
  * What the model sees of each report the chat may open. Rebuilt field by field, so a field added to a report later (a
@@ -200,8 +213,7 @@ const LIVE_REPORT_SHAPES: Readonly<Record<string, (data: Row) => Row>> = {
     netIncomeCents: num(d.netIncome), isBalanced: d.isBalanced === true, ...labelledBalance(d.labelScope),
     // cash basis: entries that could not be placed, and payments not applied to a document yet (inside the liabilities)
     ...(num(d.leftOut) ? { entriesLeftOut: d.leftOut } : {}), ...(num(d.notApplied) ? { paymentsNotAppliedCents: d.notApplied } : {}),
-    // the screen warns about these; without it two lines that cancel out read as a clean balance sheet. The count only: a line names an entry
-    ...(Array.isArray(d.orphanedLines) && d.orphanedLines.length > 0 ? { incomplete: `${d.orphanedLines.length} posted line(s) are on accounts that no longer exist and are in none of these totals, also when it says balanced. Tell the person.` } : {}) }),
+    ...linesWithoutAccount(d) }),
   'by-label': d => {
     const names = new Map(rows(d.rows).map(r => [str(r.id), str(r.name)]));
     const column = (c: Row) => ({ value: str(c.value), incomeCents: num(c.income), costOfGoodsCents: num(c.cogs), grossProfitCents: num(c.grossProfit), expenseCents: num(c.expense),
@@ -230,6 +242,47 @@ const LIVE_REPORT_SHAPES: Readonly<Record<string, (data: Row) => Row>> = {
       ...(Array.isArray(d.documents) ? { openDocumentCount: documents.length, openTotalCents: sum(documents), overdueDocumentCount: late.length, overdueTotalCents: sum(late),
         ...capped('documents', documents.map(x => ({ documentId: str(x.id), number: str(x.number), partyId: str(x.partyId), partyName: str(x.partyName), date: day(x.date), dueDate: day(x.dueDate), ...(x.noDueDate === true ? { noDueDateSoCountedFromItsDate: true } : {}), daysOverdue: num(x.daysOverdue),
           openCents: num(x.openBaseCents), asIssued: { currency: str(x.currency), amountCents: num(x.amountCents) } }))) } : {}) };
+  },
+  'registry/sales-by-customer': d => partyVolume(d, 'customer'),
+  'registry/expenses-by-vendor': d => partyVolume(d, 'vendor'),
+  'registry/tax-summary': d => {
+    const total = row(d.metadata);
+    return { ...capped('taxes', rows(d.rows).map(r => row(r.cells)).map(c => ({ side: c.direction === 'Output Tax (Sales)' ? 'sales' : 'purchases', taxName: str(c.taxName), documentCount: num(c.documentCount),
+      beforeTaxCents: num(c.taxableBaseCents), addsToTaxOwedCents: num(c.taxCents) }))),
+      taxOnSalesCents: num(total.outputTaxCents), taxClaimedOnPurchasesCents: num(total.inputTaxCents), taxOwedCents: num(total.netTaxLiabilityCents), amountsAre: 'tax on documents dated in the period; payments already made to the tax office are not taken off' };
+  },
+  // the sections only: an item is named by what somebody typed on the entry
+  'cash-flow': d => {
+    const section = (value: unknown) => ({ totalCents: num(row(value).total), cashInCents: num(row(value).inflow), cashOutCents: num(row(value).outflow) });
+    return { openingCashCents: num(d.openingCashCents), operating: section(d.operating), investing: section(d.investing), financing: section(d.financing), netChangeCents: num(d.netChange), closingCashCents: num(d.closingCashCents), ...labelledBalance(d.labelScope) };
+  },
+  'trial-balance': d => ({ ...capped('accounts', rows(d.accounts).filter(a => num(a.debit) || num(a.credit) || num(a.netSigned)).map(a => ({ accountId: str(a.id), code: str(a.code), name: str(a.name), type: str(a.type), debitCents: num(a.debit), creditCents: num(a.credit), balanceCents: num(a.netSigned) }))),
+    totalDebitCents: num(d.totalDebit), totalCreditCents: num(d.totalCredit), isBalanced: d.isBalanced === true, ...labelledBalance(d.labelScope), ...linesWithoutAccount(d) }),
+  // one account with its entries, or every account without them; an entry's text stays out, its id opens it
+  'general-ledger': d => {
+    const accounts = rows(d.accounts), one = accounts.length === 1;
+    return { ...capped('accounts', accounts.filter(a => one || rows(a.entries).length > 0 || num(a.openingBalanceCents) || num(a.endingBalanceCents)).map(a => ({ accountId: str(a.accountId), code: str(a.accountCode), name: str(a.accountName), type: str(a.type), openingBalanceCents: num(a.openingBalanceCents),
+      debitCents: num(a.periodDebitsCents), creditCents: num(a.periodCreditsCents), closingBalanceCents: num(a.endingBalanceCents), entryCount: rows(a.entries).length,
+      ...(one ? capped('entries', rows(a.entries).map(e => ({ transactionId: str(e.transactionId), date: day(e.date), debitCents: num(e.debitCents), creditCents: num(e.creditCents), balanceAfterCents: num(e.runningBalanceCents) }))) : {}) }))),
+      ...(one ? {} : { forEntries: 'Ask again with one accountId to get its entries.' }), ...labelledBalance(d.labelScope) };
+  },
+  'balance-sheet-by-label': d => {
+    const names = new Map(rows(d.rows).map(r => [str(r.id), str(r.name)]));
+    const part = (value: unknown) => balances(value).map(a => ({ ...a, name: names.get(a.accountId) }));
+    const sheet = row(d.sheet), rest = row(d.notLabelled), restSheet = row(rest.sheet);
+    return { dimensionId: str(d.dimensionId), value: str(d.value), ...capped('assets', part(sheet.assets)), ...capped('liabilities', part(sheet.liabilities)), ...capped('equity', part(sheet.equity)),
+      totalAssetsCents: num(sheet.totalAssets), totalLiabilitiesCents: num(sheet.totalLiabilities), totalEquityCents: num(sheet.totalEquity), netIncomeCents: num(sheet.netIncome),
+      withoutThisLabel: { lineCount: num(rest.lines), accountsWithOpeningBalanceCount: num(rest.openings), totalAssetsCents: num(restSheet.totalAssets), totalLiabilitiesCents: num(restSheet.totalLiabilities), totalEquityCents: num(restSheet.totalEquity) },
+      notCompleteBalances: 'Only the lines with this value; they need not balance. What carries no value of this label is in withoutThisLabel. Tell the person.', ...linesWithoutAccount(sheet) };
+  },
+  // what has waited longest since its last sale first; never sold before everything
+  'stock-aging': d => capped('items', rows(d.items).map(i => ({ itemId: str(i.itemId), itemName: str(i.itemName), quantity: num(i.quantity), valueCents: num(i.valueCents),
+    unitsByDaysInStock: Object.fromEntries(([['d30', '0-30'], ['d90', '31-90'], ['d180', '91-180'], ['d365', '181-365'], ['older', 'over 365']] as const).filter(([k]) => num(row(i.buckets)[k])).map(([k, name]) => [name, num(row(i.buckets)[k])])),
+    ...(num(i.unknownAge) ? { unitsOfUnknownAge: i.unknownAge } : {}), oldestDays: num(i.oldestDays), ...(day(i.lastSold) ? { lastSold: i.lastSold, daysSinceSold: num(i.daysSinceSold) } : { noSaleRecorded: true }) }))
+    .sort((a, b) => (num(row(b).daysSinceSold) ?? Infinity) === (num(row(a).daysSinceSold) ?? Infinity) ? (b.valueCents ?? 0) - (a.valueCents ?? 0) : (num(row(b).daysSinceSold) ?? Infinity) - (num(row(a).daysSinceSold) ?? Infinity))),
+  'payment-methods': d => {
+    const methods = (value: unknown) => rows(value).map(m => ({ method: str(m.name), paymentCount: num(m.count), receivedCents: num(m.cents), ...(num(m.undated) ? { withoutDateCount: m.undated } : {}) })).sort((a, b) => (b.receivedCents ?? 0) - (a.receivedCents ?? 0));
+    return { ...capped('fromCustomers', methods(d.rows)), ...(rows(d.previousRows).length ? capped('comparedPeriod', methods(d.previousRows)) : {}) };
   },
   'inventory-details': d => capped('items', rows(d.items).map(i => ({ itemId: str(i.itemId), itemName: str(i.itemName), opening: stock(i.opening), received: num(i.received), issued: num(i.issued),
     closing: stock(i.closing), ...stockByLocation(i) }))),

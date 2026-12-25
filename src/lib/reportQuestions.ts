@@ -3,7 +3,8 @@
  * "did I make money?" leads to Profit & Loss without knowing the word.
  */
 import { reportHelpRows } from '../locales/both/report-help';
-export const REPORT_QUESTIONS: Readonly<Record<string, { en: string; he: string }>> = {
+import type { Language } from '../locales/config';
+export const REPORT_QUESTIONS: Readonly<Record<string, Partial<Record<Language, string>> & { en: string; he: string }>> = {
   pnl: reportHelpRows['reportQuestions.pnl'],
   'balance-sheet': reportHelpRows['reportQuestions.balance-sheet'],
   'cash-flow': reportHelpRows['reportQuestions.cash-flow'],
@@ -23,4 +24,4 @@ export const REPORT_QUESTIONS: Readonly<Record<string, { en: string; he: string 
 };
 
 /** The question in this language, or "" for a report without one. */
-export const reportQuestion = (id: string, language: 'en' | 'he' = 'en') => REPORT_QUESTIONS[id]?.[language] || '';
+export const reportQuestion = (id: string, language: Language = 'en') => REPORT_QUESTIONS[id]?.[language] || REPORT_QUESTIONS[id]?.en || '';

@@ -140,7 +140,7 @@ export function createAppRateLimiters() {
     max: 1000, // increased to 1000 to prevent false positives in high-density SPA usage
     skipSuccessfulRequests: true,
     requestWasSuccessful: (req) => isVerifiedApiKeyRequest(req as { user?: { usedApiKeyId?: unknown } }),
-    message: { status: "error", message: "Maximum rate limit reached. Please hold for calibration." },
+    message: { status: "error", message: "Too many requests. Please wait a moment and try again." },
     standardHeaders: true,
     legacyHeaders: false,
   });
