@@ -158,11 +158,19 @@ export async function deliverOrderInTransaction(db: Firestore, t: DbTransaction,
     if (!order || order.workspaceId !== input.workspaceId) throw new DeliveryError(404, 'Order not found');
     if (!isOrder(order)) throw new DeliveryError(409, 'Deliver from an order: the customer has not accepted this quote yet');
 
-    // a retried request: its entries are there, nothing more to do
+    // a retried request: its entries are there, nothing more to do — but only for the same workspace and order
     const sending = input.lines.filter(l => l.quantity > 0);
     const ids = sending.map(l => deliveryEntryId(input.deliveryId, l.position));
     const already = ids.length ? (await t.getAll(...ids.map(id => db.collection('transactions').doc(id)))).filter(s => s.exists) : [];
-    if (already.length > 0) return { deliveryId: input.deliveryId, transactionIds: already.map(s => s.id), warnings: [] as string[], repeated: true };
+    if (already.length > 0) {
+      const mismatch = already.some(snap => {
+        const d = snap.data() || {};
+        const meta = (d.metadata as Record<string, unknown> | undefined) || {};
+        return d.workspaceId !== input.workspaceId || meta.orderId !== input.orderId || meta.deliveryId !== input.deliveryId;
+      });
+      if (mismatch) throw new DeliveryError(409, 'Delivery ID is already used by another order or workspace');
+      return { deliveryId: input.deliveryId, transactionIds: already.map(s => s.id), warnings: [] as string[], repeated: true };
+    }
 
     const entries = await orderEntries(db, t, input.workspaceId, input.orderId);
     const lines = deliveryLines(order, deliveredByLine(entries, input.orderId));
@@ -341,7 +349,15 @@ export async function returnDeliveredInTransaction(db: Firestore, t: DbTransacti
     const sending = input.lines.filter(l => l.quantity > 0);
     const ids = sending.map(l => `${input.returnId}_${l.position}`);
     const already = ids.length ? (await t.getAll(...ids.map(id => db.collection('transactions').doc(id)))).filter(s => s.exists) : [];
-    if (already.length > 0) return { returnId: input.returnId, transactionIds: already.map(s => s.id), repeated: true };
+    if (already.length > 0) {
+      const mismatch = already.some(snap => {
+        const d = snap.data() || {};
+        const meta = (d.metadata as Record<string, unknown> | undefined) || {};
+        return d.workspaceId !== input.workspaceId || meta.orderId !== input.orderId || meta.returnId !== input.returnId;
+      });
+      if (mismatch) throw new DeliveryError(409, 'Return ID is already used by another order or workspace');
+      return { returnId: input.returnId, transactionIds: already.map(s => s.id), repeated: true };
+    }
 
     const entries = await orderEntries(db, t, input.workspaceId, input.orderId);
     const lines = deliveryLines(order, deliveredByLine(entries, input.orderId));
@@ -411,7 +427,11 @@ export async function setGoodsLeaveWithInTransaction(db: Firestore, t: DbTransac
         const done = deliveredByLine(entries, orderId);
         if (done.size === 0) continue;
         const orderSnap = await t.get(db.collection('estimates').doc(orderId));
-        const order = { ...orderSnap.data(), id: orderId } as Estimate;
+        const orderData = orderSnap.exists ? orderSnap.data() : undefined;
+        if (!orderData || orderData.workspaceId !== input.workspaceId) {
+          throw new DeliveryError(409, `Cannot switch stock policy: order ${orderId} has posted deliveries but is missing`);
+        }
+        const order = { ...orderData, id: orderId } as Estimate;
         const invoices = (await t.get(db.collection('invoices').where('workspaceId', '==', input.workspaceId).where('metadata.convertedFromEstimateId', '==', orderId))).docs
           .map(d => ({ ...d.data(), id: d.id }) as Invoice);
         const fullyDelivered = deliveryLines(order, done).every(l => l.left === 0);

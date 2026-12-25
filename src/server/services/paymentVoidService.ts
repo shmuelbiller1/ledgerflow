@@ -114,14 +114,22 @@ export async function voidPayment(db: Firestore, input: { workspaceId: string; u
       paidDocuments.push(doc);
       const paid = Math.max(0, (Number(doc.amountPaidCents) || 0) - cents);
       const overdue = doc.dueDate && String(doc.dueDate).slice(0, 10) < today;
-      // a document that is not issued (void, draft, cancelled, rejected…) keeps its status: only the settled amounts go
-      const status = !ISSUED_STATUSES.has(String(doc.status)) ? String(doc.status)
+      const currentStatus = String(doc.status);
+      const metaPre = (doc.metadata as Record<string, unknown> | undefined)?.prePaymentStatus;
+      const prevStatus = typeof doc.statusBeforeSettlement === 'string' ? doc.statusBeforeSettlement : typeof metaPre === 'string' ? metaPre : undefined;
+      const restoredUnsettled = prevStatus === 'pending' || prevStatus === 'unpaid' ? prevStatus : undefined;
+      // a document that is not issued (void, draft, cancelled, rejected…) keeps its status: only the settled amounts go;
+      // a pending or unpaid document (either currently or recorded before settlement) is never promoted to sent/approved/overdue
+      const status = !ISSUED_STATUSES.has(currentStatus) ? currentStatus
         : paid > 0 ? settledStatus(doc, paid)
+        : restoredUnsettled ? restoredUnsettled
+        : (currentStatus === 'pending' || currentStatus === 'unpaid') ? currentStatus
         : overdue ? 'overdue' : documentType === 'invoice' ? 'sent' : 'approved';
       docUpdates.push({ ref, documentId, amountPaidCents: paid, status, updates: {
         amountPaidCents: paid,
         settledByRecordsCents: Math.max(0, (Number(doc.settledByRecordsCents) || 0) - cents),
         status,
+        ...(restoredUnsettled ? { statusBeforeSettlement: null } : {}),
         updatedAt: new Date().toISOString(),
       } });
     }

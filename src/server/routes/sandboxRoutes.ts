@@ -46,7 +46,7 @@ import { brainRateLimiter, floRouteLimiter } from '../middleware/rateLimiters';
 
 const revision = id200;
 const stepIds = z.array(z.string().uuid()).min(1).max(200);
-const addBody = z.object({ command: z.string().min(3).max(120), input: z.unknown() }).strict();
+const addBody = z.object({ command: z.string().min(3).max(120), input: z.unknown(), draftId: z.string().trim().min(1).max(200).optional() }).strict();
 /** FLO-12: a whole batch in one call; the review service drafts each entry as its own step. */
 const batchBody = z.object({
   steps: z.array(z.object({ command: z.string().min(3).max(120), input: z.unknown() }).strict()).min(1).max(50),
@@ -275,8 +275,8 @@ function draftRoutes(router: express.Router, live: Firestore) {
     }) });
   }));
   router.post('/:sandboxId/steps', guarded(async (req, res) => {
-    const { command, input } = parse(addBody, req.body);
-    res.status(201).json(await reviewSandbox(req, sandboxScope(req), { kind: 'add', command, input }, live));
+    const { command, input, draftId } = parse(addBody, req.body);
+    res.status(201).json(await reviewSandbox(req, sandboxScope(req), { kind: 'add', command, input, ...(draftId ? { draftId } : {}) }, live));
   }));
   // FLO-12: one batch, many reviewable steps — each accepted, edited or dropped on its own
   router.post('/:sandboxId/steps/batch', guarded(async (req, res) => {

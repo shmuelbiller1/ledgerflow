@@ -16,6 +16,8 @@ import { summarizePaymentVolume } from '../../lib/paymentVolumeFee';
 import { getStripe, type Stripe } from '../services/stripeService';
 import { PayoutTransferError, sendPayoutTransfer } from '../services/payoutTransferService';
 import { amountMoved } from '../../lib/openParts';
+import { convertMinorUnits } from '../../lib/currencyMinorUnits';
+import { bookCurrencyFrom } from '../../lib/bookCurrency';
 import { executeCommand } from '../utils/commandExecutor';
 import {
   paymentApplyCommand, paymentCreditApplyCommand, paymentCreditRefundCommand, paymentCreditsAutoApplyCommand,
@@ -264,6 +266,14 @@ export async function handlePayoutRun(
     let totalDisbursedCents = 0;
     const totalPlatformFeeCents = 0;
 
+    const bookCurrencyCode = bookCurrencyFrom(wsData as { currency?: string } | undefined);
+    const baseFallbackCents = (nativeAmountCents: number, storedCurrency?: unknown, storedRate?: unknown) => {
+      if (!bookCurrencyCode) return nativeAmountCents;
+      const nativeCurrency = typeof storedCurrency === 'string' && storedCurrency.trim() ? storedCurrency.trim() : bookCurrencyCode;
+      const rate = typeof storedRate === 'number' && Number.isFinite(storedRate) && storedRate > 0 ? storedRate : 1;
+      return convertMinorUnits(nativeAmountCents, rate, nativeCurrency, bookCurrencyCode);
+    };
+
     for (const item of payouts) {
       try {
         const fp = {
@@ -307,7 +317,8 @@ export async function handlePayoutRun(
           const stored = (storedSnap.exists ? storedSnap.data() : r.payment) || {};
           const kept = (stored.payoutTransfer as { destination?: string } | undefined)?.destination;
           const ref = await sendTransfer(pid, stored.status === 'void' || stored.referenceNumber || kept ? kept || '' : requireConnectDest());
-          recordDone(pid, ref, amountMoved(r.ledgerTransaction || {}) || item.amountCents);
+          const nativeAmount = typeof stored.amountCents === 'number' && Number.isFinite(stored.amountCents) && stored.amountCents > 0 ? stored.amountCents : item.amountCents;
+          recordDone(pid, ref, amountMoved(r.ledgerTransaction || {}) || baseFallbackCents(nativeAmount, stored.currency, stored.exchangeRate));
           continue;
         }
 
@@ -336,7 +347,7 @@ export async function handlePayoutRun(
         ) as { paymentId?: string; id?: string; ledgerTransaction?: Parameters<typeof amountMoved>[0] };
         const pid = String(created.paymentId || created.id || item.operationId);
         const ref = await sendTransfer(pid, dest);
-        recordDone(pid, ref, amountMoved(created.ledgerTransaction || {}) || item.amountCents);
+        recordDone(pid, ref, amountMoved(created.ledgerTransaction || {}) || baseFallbackCents(item.amountCents));
       } catch (itemErr) {
         failed.push({
           vendorId: item.vendorId,

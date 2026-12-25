@@ -236,6 +236,7 @@ export const paymentCreditApplyCommand: CommandDefinition<typeof creditApplyInpu
   name: 'payment.creditapply', apiKeyScope: 'write:transactions',
   input: creditApplyInput,
   roles: [...LEDGER_WRITERS],
+  implicitIdempotency: true,
   dated: 'date', checksOwnWorlds: true,
   resolveDate: todayInWorkspace,
   async handler(ctx, tx, input) {
@@ -372,6 +373,7 @@ export const paymentDepositCommand: CommandDefinition<typeof depositInput, Await
   name: 'payment.deposit', apiKeyScope: 'write:transactions',
   input: depositInput,
   roles: [...LEDGER_WRITERS],
+  implicitIdempotency: true,
   dated: 'date', checksOwnWorlds: true,
   resolveDate: todayInWorkspace,
   async handler(ctx, tx, input) {

@@ -298,6 +298,8 @@ export async function createPaymentInTransaction(rawDb: unknown, rawTx: unknown,
       const parts = takeFrom(open, alloc.amountCents);
 
       const newStatus = newPaid > 0 ? settledStatus(docData, newPaid) : docData.status;
+      const priorStatus = String(docData.status || '');
+      const preserveUnsettledStatus = (newStatus === 'paid' || newStatus === 'partially_paid') && newStatus !== priorStatus && (priorStatus === 'pending' || priorStatus === 'unpaid') && !docData.statusBeforeSettlement;
 
       docUpdates.push({
         ref: docRef,
@@ -305,6 +307,7 @@ export async function createPaymentInTransaction(rawDb: unknown, rawTx: unknown,
           amountPaidCents: newPaid,
           settledByRecordsCents: (docData.settledByRecordsCents || 0) + alloc.amountCents,
           status: newStatus,
+          ...(preserveUnsettledStatus ? { statusBeforeSettlement: priorStatus } : {}),
           updatedAt: new Date().toISOString()
         }
       });

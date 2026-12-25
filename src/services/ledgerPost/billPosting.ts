@@ -211,8 +211,8 @@ export async function postBillLedger(
         a => a.type === 'liability' && (a.name.toLowerCase().includes('tax') || a.category === 'Taxes'),
       ) || taxAccount;
       settlementLines.push(
-        { ...ownTaxLine(taxAccount), amountCents: selfAssessed, exchangeRate: rate },
-        { accountId: outputTaxAccount.id, accountName: outputTaxAccount.name, amountCents: -selfAssessed, description: `Reverse-charge tax due on Bill ${billNum}`, exchangeRate: rate },
+        { ...ownTaxLine(taxAccount), amountCents: selfAssessed, exchangeRate: rate, ...(locDims ? { dimensions: locDims } : {}) },
+        { accountId: outputTaxAccount.id, accountName: outputTaxAccount.name, amountCents: -selfAssessed, description: `Reverse-charge tax due on Bill ${billNum}`, exchangeRate: rate, ...(locDims ? { dimensions: locDims } : {}) },
       );
     }
     settlementLines.push({
@@ -383,10 +383,32 @@ export async function postBillLedger(
       ['tax payable', 'sales tax', 'tax liability'],
       a => a.type === 'liability' && (a.name.toLowerCase().includes('tax') || a.category === 'Taxes')
     ) || taxAccount;
-    accrualLines.push(
-      { ...ownTaxLine(taxAccount), amountCents: selfAssessed, exchangeRate: rate },
-      { accountId: outputTaxAccount.id, accountName: outputTaxAccount.name, amountCents: -selfAssessed, description: `Reverse-charge tax due on Bill ${billNum}`, exchangeRate: rate }
-    );
+    const rcBaseDebit = { ...ownTaxLine(taxAccount), amountCents: selfAssessed, exchangeRate: rate };
+    const rcBaseCredit = { accountId: outputTaxAccount.id, accountName: outputTaxAccount.name, amountCents: -selfAssessed, description: `Reverse-charge tax due on Bill ${billNum}`, exchangeRate: rate };
+    const labelGroups = new Map<string, { dimensions: Record<string, string>; weight: number }>();
+    for (const line of accrualLines) {
+      const dims = line.dimensions;
+      if (!dims || Object.keys(dims).length === 0) continue;
+      const key = labelKey(dims);
+      const existing = labelGroups.get(key);
+      const weight = Math.abs(Number(line.amountCents) || 0) || 1;
+      if (existing) existing.weight += weight;
+      else labelGroups.set(key, { dimensions: { ...dims }, weight });
+    }
+    const groups = [...labelGroups.values()];
+    if (groups.length === 0) {
+      accrualLines.push(rcBaseDebit, rcBaseCredit);
+    } else {
+      const parts = shareOverLines(selfAssessed, groups.map(g => g.weight));
+      groups.forEach((g, idx) => {
+        const slice = parts[idx] || 0;
+        if (slice === 0) return;
+        accrualLines.push(
+          { ...rcBaseDebit, amountCents: slice, dimensions: { ...g.dimensions } },
+          { ...rcBaseCredit, amountCents: -slice, dimensions: { ...g.dimensions } },
+        );
+      });
+    }
   }
 
   const accrualTx = {

@@ -263,8 +263,17 @@ export async function checkPublicFreeInvoiceEmailCaps(
   recipient: string,
   limits: PublicFreeInvoiceEmailLimits = {},
 ): Promise<void> {
+  await reservePublicFreeInvoiceEmailCaps(db, recipient, limits);
+}
+
+async function reservePublicFreeInvoiceEmailCaps(
+  db: Firestore,
+  recipient: string,
+  limits: PublicFreeInvoiceEmailLimits = {},
+): Promise<() => Promise<void>> {
   const recipientDaily = limits.recipientDaily ?? PUBLIC_FREE_INVOICE_RECIPIENT_DAILY_LIMIT;
   const globalDaily = limits.globalDaily ?? PUBLIC_FREE_INVOICE_GLOBAL_DAILY_LIMIT;
+  let recipientRefund: (() => Promise<void>) | undefined;
   try {
     const recipientLimiter = new SharedRateLimiter({
       keyPrefix: 'public-free-invoice-recipient',
@@ -273,13 +282,21 @@ export async function checkPublicFreeInvoiceEmailCaps(
     }, db);
     const recipientSlot = await recipientLimiter.checkAndIncrement(recipient, PUBLIC_FREE_INVOICE_CAP_SCOPE);
     if (!recipientSlot.allowed) throw capRefused();
+    recipientRefund = () => recipientLimiter.refund(recipient, recipientSlot.resetTime, PUBLIC_FREE_INVOICE_CAP_SCOPE);
     const globalLimiter = new SharedRateLimiter({
       keyPrefix: 'public-free-invoice-global',
       windowMs: PUBLIC_FREE_INVOICE_CAP_WINDOW_MS,
       max: globalDaily,
     }, db);
     const globalSlot = await globalLimiter.checkAndIncrement('global', PUBLIC_FREE_INVOICE_CAP_SCOPE);
-    if (!globalSlot.allowed) throw capRefused();
+    if (!globalSlot.allowed) {
+      await recipientRefund().catch(() => undefined);
+      throw capRefused();
+    }
+    const globalRefund = () => globalLimiter.refund('global', globalSlot.resetTime, PUBLIC_FREE_INVOICE_CAP_SCOPE);
+    return async () => {
+      await Promise.allSettled([recipientRefund!(), globalRefund()]);
+    };
   } catch (err) {
     if (err instanceof PublicFreeInvoiceError) throw err;
     throw capUnavailable();
@@ -295,6 +312,16 @@ async function claimPublicFreeInvoiceEmail(db: Firestore, recordId: string): Pro
     if (!snap.exists || !data) throw new PublicFreeInvoiceError(404, 'Invoice not found');
     if (Number(data.sendCount) >= 1 || data.lastEmailedAt) throw alreadyEmailed();
     tx.update(ref, { sendCount: 1 });
+  });
+}
+
+async function releasePublicFreeInvoiceEmailClaim(db: Firestore, recordId: string): Promise<void> {
+  const ref = db.collection(PUBLIC_FREE_INVOICE_COLLECTION).doc(recordId);
+  await db.runTransaction(async tx => {
+    const snap = await tx.get(ref);
+    const data = snap.data() as Partial<PublicFreeInvoiceRecord> | undefined;
+    if (!snap.exists || !data || data.lastEmailedAt) return;
+    tx.update(ref, { sendCount: 0 });
   });
 }
 
@@ -349,18 +376,31 @@ export async function sendPublicFreeInvoiceEmail(
   if (await isSuppressed(db, to)) {
     throw new PublicFreeInvoiceError(409, 'That email address bounced or reported an earlier email as spam.');
   }
-  await checkPublicFreeInvoiceEmailCaps(db, to, limits);
-  await claimPublicFreeInvoiceEmail(db, record.id);
   const pdfUrl = `${trimEndChar(baseUrl, '/')}/api/v1/invoices/public/free/${encodeURIComponent(token)}/pdf`;
   const message = publicFreeInvoiceEmailContent(record, pdfUrl);
   const pdf = await renderPublicFreeInvoicePdf(record, 'a4');
-  await sendMail({
-    to,
-    subject: message.subject,
-    html: message.html,
-    text: message.text,
-    attachments: [{ filename: safePublicInvoiceFilename(record), content: pdf, contentType: 'application/pdf' }],
-  });
+  const refundCaps = await reservePublicFreeInvoiceEmailCaps(db, to, limits);
+  try {
+    await claimPublicFreeInvoiceEmail(db, record.id);
+  } catch (err) {
+    await refundCaps().catch(() => undefined);
+    throw err;
+  }
+  try {
+    await sendMail({
+      to,
+      subject: message.subject,
+      html: message.html,
+      text: message.text,
+      attachments: [{ filename: safePublicInvoiceFilename(record), content: pdf, contentType: 'application/pdf' }],
+    });
+  } catch (err) {
+    await Promise.allSettled([
+      releasePublicFreeInvoiceEmailClaim(db, record.id),
+      refundCaps(),
+    ]);
+    throw err;
+  }
   const sentAt = new Date().toISOString();
   let logRecorded = true;
   try {

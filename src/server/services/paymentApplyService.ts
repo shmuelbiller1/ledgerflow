@@ -124,10 +124,14 @@ export async function applyUnappliedPayment(db: Firestore, input: {
       const paid = (Number(doc.amountPaidCents) || 0) + alloc.amountCents;
       const open = await documentOpen(db, tx, { workspaceId, type: alloc.documentType, id: alloc.documentId, document: doc, books: baseCurrency, chart, mappings: wsData.defaultAccountMappings, ledgerReady });
       cleared.push({ parts: takeFrom(open, alloc.amountCents), ...(open.accountId ? { accountId: open.accountId } : {}) });
+      const nextStatus = settledStatus(doc, paid);
+      const priorStatus = String(doc.status || '');
+      const preserveUnsettledStatus = (nextStatus === 'paid' || nextStatus === 'partially_paid') && nextStatus !== priorStatus && (priorStatus === 'pending' || priorStatus === 'unpaid') && !doc.statusBeforeSettlement;
       docUpdates.push({ ref, updates: {
         amountPaidCents: paid,
         settledByRecordsCents: (Number(doc.settledByRecordsCents) || 0) + alloc.amountCents,
-        status: settledStatus(doc, paid),
+        status: nextStatus,
+        ...(preserveUnsettledStatus ? { statusBeforeSettlement: priorStatus } : {}),
         updatedAt: new Date().toISOString(),
       } });
     }
