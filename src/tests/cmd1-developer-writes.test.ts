@@ -79,6 +79,8 @@ describe('Developer API compatibility (database)', { skip: !url && 'LF_TEST_DATA
     assert.deepEqual(first, { status: 201, body: { status: 'success', message: 'Project resource created successfully.', project: {
       id, workspaceId: ws, name: 'Fit-out', code: '', description: '', budgetLimitCents: 12300, managerEmail: '', status: 'active', createdAt,
     } } });
+    const kept = (await db.collection('projects').doc(String(id)).get()).data();
+    assert.deepEqual([kept?.budgetCents, kept?.budgetLimitCents, kept?.type], [12300, undefined, 'general'], 'the budget is in the field the screens and reports read');
     const retried = await post(path, input);
     assert.equal(retried.status, 201);
     assert.equal((retried.body.project as { id: string }).id, id, 'the same key replays the first project');

@@ -1,4 +1,5 @@
-import { minorToMajor, openBooksCurrency } from '../../lib/currencyMinorUnits';
+import { minorToMajor } from '../../lib/currencyMinorUnits';
+import { projectResults } from '../../lib/projectResults';
 import { CHANNELS } from './intelligenceChannels';
 import IntelligenceChannelGroup from './IntelligenceChannelGroup';
 import { ProjectProfitMatrix } from './ProjectProfitMatrix';
@@ -21,6 +22,7 @@ import FinancialCalculatorView from './FinancialCalculatorView';
 import { FINANCIAL_ALGORITHMS } from '../../lib/financial-algorithms';
 import { ANALYTICAL_LENSES_REGISTRY, LENS_COMPONENTS } from '../../config/registry';
 import { ViewErrorBoundary } from '../common/ViewErrorBoundary';
+import { useBookCurrency } from '../../hooks/useBookCurrency';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { percentOf } from '../../lib/percentBar';
 import { intelligenceWords } from '../../locales/areas/intelligence';
@@ -54,9 +56,10 @@ export default function AnalyticalCenter() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
 
+  const bookCurrency = useBookCurrency();
   const language = useUIStore(state => state.language);
   const isFocusMode = useUIStore(state => state.isFocusMode);
-  const runningBalances = useLedgerStore(state => state.runningBalances);
+  const dimensionNodes = useLedgerStore(state => state.dimensionNodes);
   const budgets = useLedgerStore(state => state.budgets);
   useLedgerCollections('budgets');
   
@@ -71,15 +74,13 @@ export default function AnalyticalCenter() {
 
   // Compute stats for Projects
   const projectStats = useMemo(() => {
+    const results = projectResults(projects, transactions, accounts, dimensionNodes || [], bookCurrency);
     return projects.map(p => {
-      const metric = runningBalances.projectMetrics[p.id] || { income: 0n, expense: 0n };
-      const income = Number(metric.income);
-      const expense = Number(metric.expense);
-      const profit = (income - expense);
-      const margin = income > 0 ? percentOf(profit, income) : 0;
-      return { id: p.id, name: p.name, profit: minorToMajor(profit, openBooksCurrency()), margin, expense: minorToMajor(expense, openBooksCurrency()) };
+      const { incomeCents, expenseCents, actualCents } = results[p.id];
+      const margin = incomeCents > 0 ? percentOf(actualCents, incomeCents) : 0;
+      return { id: p.id, name: p.name, profit: minorToMajor(actualCents, bookCurrency), margin, expense: minorToMajor(expenseCents, bookCurrency) };
     }).sort((a, b) => b.profit - a.profit);
-  }, [runningBalances, projects]);
+  }, [projects, transactions, accounts, dimensionNodes, bookCurrency]);
 
   const filteredChannels = useMemo(() => {
     return CHANNELS.map(g => ({
