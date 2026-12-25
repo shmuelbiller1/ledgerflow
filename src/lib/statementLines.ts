@@ -7,7 +7,7 @@ import { generateImportIdentity } from './algorithmInternals/merchantIdentity';
  * oldest or newest first, so a line is known by what it says: its bank account, day, amount and text. Two lines that say the
  * same are two payments: the second one is new when the books have only one of them.
  */
-export interface StatementLine { date?: string; amountCents?: number; description?: string; accountId?: string | null; importIdentity?: string }
+export interface StatementLine { id?: string; date?: string; amountCents?: number; description?: string; accountId?: string | null; importIdentity?: string }
 
 const says = (line: StatementLine) => JSON.stringify([String(line.date ?? '').slice(0, 10), Number(line.amountCents) || 0, String(line.description ?? '').toLowerCase().trim().replace(/\s+/g, ' ')]);
 /** A number the bank or an app gave the line itself, which is better than what the line says. Ours are only made of what it says. */
@@ -15,13 +15,18 @@ const ownNumber = (line: StatementLine) => (line.importIdentity && !/^[\w-]+:(?!
 /** A line that names no bank account may be of any. */
 const sameAccount = (a: StatementLine, b: StatementLine) => !a.accountId || !b.accountId || a.accountId === b.accountId;
 
-/** Which of `lines` (by position) are among `stored` already. Lines without an identity were not read from a statement and always count. */
-export function linesHadAlready(lines: readonly StatementLine[], stored: readonly StatementLine[]): Set<number> {
+/**
+ * Which of `lines` (by position) are among `stored` already. Lines without an identity were not read from a
+ * statement and always count, unless `allAreStatements` says the caller is importing statement lines: then the
+ * server matches them by what they say, so the check does not depend on a browser-made fingerprint. A line whose
+ * own id is already stored is left for the normal "already exists" refusal instead of being skipped here.
+ */
+export function linesHadAlready(lines: readonly StatementLine[], stored: readonly StatementLine[], allAreStatements = false): Set<number> {
   const left = new Map<string, StatementLine[]>();
   for (const line of stored) left.set(says(line), [...(left.get(says(line)) ?? []), line]);
   const numbers = stored.filter(ownNumber), had = new Set<number>();
   lines.forEach((line, i) => {
-    if (!line.importIdentity) return;
+    if (!line.importIdentity && !allAreStatements) return;
     const number = ownNumber(line);
     if (number) {
       if (numbers.some(other => other.importIdentity === number && sameAccount(line, other))) had.add(i);
@@ -29,6 +34,7 @@ export function linesHadAlready(lines: readonly StatementLine[], stored: readonl
       return;
     }
     const alike = left.get(says(line)) ?? [];
+    if (!line.importIdentity && line.id && alike.some(other => other.id === line.id)) return;
     // one that names the same account first, so that one without an account is left for a line that has no better
     const exact = alike.findIndex(other => (other.accountId || '') === (line.accountId || ''));
     const at = exact >= 0 ? exact : alike.findIndex(other => sameAccount(line, other));
