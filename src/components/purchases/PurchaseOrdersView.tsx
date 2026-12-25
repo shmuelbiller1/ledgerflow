@@ -36,6 +36,7 @@ import BillModal from './BillModal';
 import AttachmentsPanel from '../common/AttachmentsPanel';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { inBackground } from '../../lib/inBackground';
+import { changeWithUndo } from '../../lib/undoableChange';
 import PurchaseOrderLines from './PurchaseOrderLines';
 import { purchases } from '../../locales/areas/purchases';
 import { useArea } from '../../locales/useArea';
@@ -237,9 +238,16 @@ export const PurchaseOrdersView: React.FC = () => {
     updateEntity('purchaseOrders', po.id, { ...orderDecision(approve, myUid, new Date().toISOString(), reason), updatedAt: new Date().toISOString() },
       approve ? t('purchaseOrdersView.approved', { poNumber: po.poNumber }) : t('purchaseOrdersView.declined', { poNumber: po.poNumber }));
 
+  // EU-B5: cancelling is reversible, so it happens at once with Undo; deleting still asks.
   const cancelPO = (po: PurchaseOrder) => {
-    if (!window.confirm(t('purchaseOrdersView.cancelPurchaseOrder', { poNumber: po.poNumber }))) return;
-    inBackground(updateEntity('purchaseOrders', po.id, { status: 'cancelled' }, t('purchaseOrdersView.cancelled', { poNumber: po.poNumber })));
+    const previousStatus = po.status;
+    inBackground(changeWithUndo({
+      done: t('purchaseOrdersView.cancelled', { poNumber: po.poNumber }),
+      undone: t('purchaseOrdersView.cancelledUndone', { poNumber: po.poNumber, status: stateWord(previousStatus) }),
+      before: previousStatus,
+      after: 'cancelled',
+      save: status => updateEntity('purchaseOrders', po.id, { status }),
+    }));
   };
 
   const tabs: [Tab, string][] = [

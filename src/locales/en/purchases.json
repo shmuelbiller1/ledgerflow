@@ -276,6 +276,7 @@
   "purchaseOrdersView.billRecordedFrom": "Bill recorded from {poNumber}",
   "purchaseOrdersView.cancel": "Cancel {poNumber}",
   "purchaseOrdersView.cancelled": "{poNumber} cancelled",
+  "purchaseOrdersView.cancelledUndone": "{poNumber} is back to {status}",
   "purchaseOrdersView.cancelPurchaseOrder": "Cancel purchase order {poNumber}?",
   "purchaseOrdersView.chooseVendor": "Choose a vendor…",
   "purchaseOrdersView.condition": "Condition",

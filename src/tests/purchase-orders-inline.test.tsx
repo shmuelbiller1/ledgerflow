@@ -15,6 +15,7 @@ import { markComponentCollectionsLoaded, setComponentWorkspace } from './helpers
 import { useLedgerStore } from '../stores/useLedgerStore';
 import { getSupabase } from '../lib/db/client';
 import type { PurchaseOrder, Vendor } from '../types';
+import { toast } from 'sonner';
 
 const base = { uid: 'test-user', workspaceId: 'component-workspace', vendorName: 'Paper Co', vendorId: 'paper', status: 'approved' as const, currency: 'USD', createdAt: '2026-09-01T00:00:00Z' };
 const open: PurchaseOrder = { ...base, id: 'po1', poNumber: 'PO-2026-001', issueDate: '2026-09-01', expectedDeliveryDate: '2026-09-20', totalAmountCents: 10000,
@@ -136,4 +137,28 @@ test('a line can be a stock item: its name and cost fill in, and the order keeps
   assert.equal((screen.getByLabelText('Item 1 unit price') as HTMLInputElement).value, inputMoney(45000));
   await act(async () => { fireEvent.click(screen.getByRole('button', { name: /Save purchase order/ })); });
   await waitFor(() => assert.ok(writes.some(w => JSON.stringify(w.body).includes('"itemId":"desk"')), JSON.stringify(writes)));
+});
+
+test('cancelling an order is reversible: no confirm, and Undo restores the old status (P2-28)', async () => {
+  let asked = 0;
+  const confirm = window.confirm;
+  window.confirm = () => { asked++; return false; };
+  const shown: Array<{ text: string; action?: { onClick: () => void } }> = [];
+  const realSuccess = toast.success;
+  (toast as { success: unknown }).success = (text: string, opts?: { action?: { onClick: () => void } }) => { shown.push({ text, action: opts?.action }); return 1; };
+  try {
+    render(<PurchaseOrdersView />);
+    await waitFor(() => assert.ok(screen.getByRole('button', { name: 'Cancel PO-2026-001' })));
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Cancel PO-2026-001' })); });
+    await waitFor(() => assert.equal(writes.length, 1));
+    assert.equal(asked, 0, 'cancelling is not a confirm question');
+    assert.deepEqual([writes[0].fn, writes[0].body.id, (writes[0].body.data as Record<string, unknown>).status], ['record.save', 'po1', 'cancelled']);
+    assert.match(shown[0].text, /cancelled/);
+    await act(async () => { shown[0].action!.onClick(); });
+    await waitFor(() => assert.equal(writes.length, 2));
+    assert.equal((writes[1].body.data as Record<string, unknown>).status, 'approved', 'Undo puts back the exact status it had');
+  } finally {
+    window.confirm = confirm;
+    (toast as { success: unknown }).success = realSuccess;
+  }
 });

@@ -32,6 +32,7 @@ import { lineLabelText, withLineLabel } from '../../lib/dimensionUtils';
 import { transactionsWords } from '../../locales/areas/transactions';
 import { useArea } from '../../locales/useArea';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
+import { useCurrentRole } from '../../hooks/useCurrentRole';
 import { amountMoved, settles } from '../../lib/openParts';
 import { stateWord } from '../../lib/stateWord';
 
@@ -128,6 +129,7 @@ const TransactionRow = React.memo(({
   searchTerm
 }: TransactionRowProps) => {
   const t = useArea(transactionsWords);
+  const canWrite = useCurrentRole() !== 'viewer';
   const bookCurrency = useBookCurrency();
   const show = (column: string) => !hiddenColumns?.has(column);
   const layout = { mobile: isMobileGrid, tablet: isTabletGrid, compact: Boolean(isProMode || isCompactMode) };
@@ -142,7 +144,7 @@ const TransactionRow = React.memo(({
   const lineProject = (tx.lines || []).map(l => lineLabel(l, 'project')).find(Boolean);
   // edit in place (I-22): the category of a plain entry, and class / location on every line
   const choices = useLedgerStore(state => categoryChoices(state.accounts, state.transactions));
-  const canEditLines = !isLocked && !!onUpdate && tx.status !== 'void' && tx.status !== 'reconciled';
+  const canEditLines = canWrite && !isLocked && !!onUpdate && tx.status !== 'void' && tx.status !== 'reconciled';
   // an entry from an invoice, bill or payment keeps its accounts (changed through that record)
   const categoryLine = canEditLines && !isDocumentEntry(tx) ? soleCategoryLine(tx, accounts) : undefined;
   const setCategory = (accountId: string | number) => {
@@ -191,7 +193,7 @@ const TransactionRow = React.memo(({
       >
         <div className={cn("px-4 relative h-full flex items-center justify-center border-r border-[var(--line)]/50", isProMode && "px-2", isCompactMode && "px-1")}>
           {isFocused && <div className="absolute inset-y-0 left-0 w-1 bg-[var(--surface)] shadow-[0_0_10px_rgba(0,0,0,0.2)]" />}
-          <input aria-label={t('transactionRow.selectTransaction', { description: tx.description })}
+          {canWrite && <input aria-label={t('transactionRow.selectTransaction', { description: tx.description })}
             type="checkbox" 
             checked={isSelected}
             onChange={(e) => { e.stopPropagation(); onToggleSelection(tx.id); }}
@@ -199,7 +201,7 @@ const TransactionRow = React.memo(({
               "w-4 h-4 rounded border-[var(--line)] text-[var(--text)] focus:ring-[var(--line)]/20 cursor-pointer relative z-10 accent-ledger-ink transition-all group-hover/active:border-[var(--ink)]/40",
               isCompactMode && "w-3.5 h-3.5"
             )}
-          />
+          />}
         </div>
         <div className={cn(
           "px-4 text-[var(--muted)] font-mono whitespace-nowrap text-xs h-full flex items-center border-r border-[var(--line)]/50 transition-colors group-hover/active:text-[var(--ink)]/60", 
@@ -408,7 +410,7 @@ const TransactionRow = React.memo(({
         )}
         {!isMobileGrid && !isTabletGrid && (
           <div className={cn("px-4 text-right h-full flex items-center justify-end group-hover/active:text-[var(--ink)]")}>
-            {isLocked ? (
+            {!canWrite ? null : isLocked ? (
               <div className="flex items-center justify-end gap-1.5">
                 <div className="flex items-center gap-1 text-xs font-medium uppercase tracking-wider text-[var(--muted)] bg-[var(--warn-soft)] px-2 py-1 rounded border border-[var(--warn-line)]/20 shrink-0 select-none">
                   <Lock aria-hidden="true" size={10} className="text-[var(--muted)]" /> {t('transactionRow.immutable')}
@@ -508,20 +510,22 @@ const TransactionRow = React.memo(({
               <p className="text-xs text-[var(--brass-text)]/80 mt-0.5">{anomaly.reason}</p>
             </div>
           </div>
-          <div className="flex items-center gap-2">
-            <button 
-              onClick={(e) => { e.stopPropagation(); onUpdate?.(tx.id, { isFlagged: false }); /* mark reviewed */ }}
-              className="px-3 py-1.5 bg-[var(--panel)] border border-[var(--brass-line)] text-[var(--brass-text)] text-xs font-bold rounded-lg hover:bg-[var(--brass-soft)] transition-colors shadow-sm"
-            >
-              {t('transactionRow.markReviewed')}
-            </button>
-            <button 
-              onClick={(e) => { e.stopPropagation(); onUpdate?.(tx.id, { isFlagged: false }); /* dismiss */ }}
-              className="px-3 py-1.5 bg-[var(--panel)] border border-[var(--brass-line)] text-[var(--muted)] text-xs font-bold rounded-lg hover:bg-[var(--surface)] transition-colors shadow-sm"
-            >
-              {t('transactionRow.dismiss')}
-            </button>
-          </div>
+          {canWrite && (
+            <div className="flex items-center gap-2">
+              <button 
+                onClick={(e) => { e.stopPropagation(); onUpdate?.(tx.id, { isFlagged: false }); /* mark reviewed */ }}
+                className="px-3 py-1.5 bg-[var(--panel)] border border-[var(--brass-line)] text-[var(--brass-text)] text-xs font-bold rounded-lg hover:bg-[var(--brass-soft)] transition-colors shadow-sm"
+              >
+                {t('transactionRow.markReviewed')}
+              </button>
+              <button 
+                onClick={(e) => { e.stopPropagation(); onUpdate?.(tx.id, { isFlagged: false }); /* dismiss */ }}
+                className="px-3 py-1.5 bg-[var(--panel)] border border-[var(--brass-line)] text-[var(--muted)] text-xs font-bold rounded-lg hover:bg-[var(--surface)] transition-colors shadow-sm"
+              >
+                {t('transactionRow.dismiss')}
+              </button>
+            </div>
+          )}
         </div>
       )}
     </div>

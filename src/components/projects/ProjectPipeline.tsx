@@ -18,6 +18,7 @@ interface ProjectPipelineProps {
   /** what each project earned and cost, by project id */
   projectStats: Record<string, ProjectResult>;
   onUpdateProject: (id: string, updates: Partial<Project>) => Promise<void>;
+  canWrite?: boolean;
 }
 
 type PipelineStage = 'planning' | 'in_progress' | 'review' | 'completed' | 'archived';
@@ -30,7 +31,7 @@ const STAGES: { id: PipelineStage; label: string; icon: React.ElementType; color
   { id: 'archived', get label() { return projectsWords.t('projectPipeline.archived'); }, icon: Archive, color: 'bg-stone-100 text-stone-700', borderColor: 'border-stone-200' }
 ];
 
-export default function ProjectPipeline({ projects, projectStats, onUpdateProject }: ProjectPipelineProps) {
+export default function ProjectPipeline({ projects, projectStats, onUpdateProject, canWrite = true }: ProjectPipelineProps) {
   const words = useArea(projectsWords);
   const bookCurrency = useBookCurrency();
   
@@ -58,6 +59,7 @@ export default function ProjectPipeline({ projects, projectStats, onUpdateProjec
     setDragOverStage(null);
     setDraggedProjectId(null);
 
+    if (!canWrite) return;
     const proj = projects.find(p => p.id === id);
     if (!proj || proj.pipelineStage === stageId) return;
 
@@ -140,8 +142,8 @@ export default function ProjectPipeline({ projects, projectStats, onUpdateProjec
                     layout
                     layoutId={project.id}
                     key={project.id}
-                    draggable
-                    onDragStart={(e) => handleDragStart(e as unknown as React.DragEvent<HTMLDivElement>, project.id!)}
+                    draggable={canWrite}
+                    onDragStart={canWrite ? (e) => handleDragStart(e as unknown as React.DragEvent<HTMLDivElement>, project.id!) : undefined}
                     initial={{ opacity: 0, scale: 0.95 }}
                     animate={{ opacity: 1, scale: 1 }}
                     exit={{ opacity: 0, scale: 0.9 }}
@@ -153,7 +155,7 @@ export default function ProjectPipeline({ projects, projectStats, onUpdateProjec
                     <div className="flex items-start justify-between mb-4">
                       <div>
                         <p className="text-xs font-bold text-[var(--muted)] uppercase tracking-widest mb-1">{stateWord(project.type)}</p>
-                        <h3 className="font-black text-[var(--text)] leading-tight"><RecordInlineField collection="projects" record={project} field="name" label={words('projectPipeline.name', { name: project.name })} /></h3>
+                        <h3 className="font-black text-[var(--text)] leading-tight"><RecordInlineField collection="projects" record={project} field="name" canEdit={canWrite} label={words('projectPipeline.name', { name: project.name })} /></h3>
                         <ProjectInlineDetails project={project} />
                       </div>
                       <GripVertical size={14} className="text-[var(--faint)] opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity" />

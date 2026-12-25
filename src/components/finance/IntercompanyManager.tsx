@@ -200,15 +200,15 @@ export default function IntercompanyManager() {
 
       {/* Transaction Table */}
       <div className="bg-[var(--panel)] rounded-xl border-2 border-[var(--line)] overflow-hidden shadow-sm">
-        <div className="p-6 border-b border-[var(--line)] flex items-center justify-between bg-[var(--surface)]/50 dark:bg-[var(--elevated)]">
+        <div className="p-6 border-b border-[var(--line)] flex flex-wrap items-center justify-between gap-3 bg-[var(--surface)]/50 dark:bg-[var(--elevated)]">
           <h2 className="font-bold text-[var(--text)]">{words('intercompanyManager.reciprocalAuditTrail')}</h2>
-          <div className="relative">
+          <div className="relative w-full min-w-0 sm:w-auto">
             <Search aria-hidden="true" className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--muted)]" size={16} />
             <input 
               aria-label={words('intercompanyManager.filterTransfers')}
               type="text" 
               placeholder={words('intercompanyManager.filterTransfers2')} 
-              className="input-field pl-10 pr-4 py-2 bg-[var(--panel)] border border-[var(--line)] rounded-xl text-sm focus:outline-none focus:border-[var(--focus)]"
+              className="input-field w-full pl-10 pr-4 py-2 bg-[var(--panel)] border border-[var(--line)] rounded-xl text-sm focus:outline-none focus:border-[var(--focus)] sm:w-64"
             />
           </div>
         </div>

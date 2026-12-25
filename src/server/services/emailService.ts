@@ -3,6 +3,7 @@ import { sendMail } from './mailer';
 import { emailsWords } from '../../locales/both/emails';
 import { BASE_LANGUAGE, isRtl, type Language } from '../../locales/config';
 import { BRAND, BRAND_NAME } from '../../config/brand';
+import { emailButton, emailFrame, emailHeading, emailParagraph } from '../../lib/emailFrame';
 export interface EmailAttachment {
   filename: string;
   content: string | Buffer;
@@ -17,6 +18,7 @@ export interface SendInvoiceEmailParams {
   totalFormatted?: string;
   invoiceUrl: string;
   customBody?: string;
+  language?: Language;
   pdfAttachment?: EmailAttachment;
   attachments?: EmailAttachment[];
 }
@@ -55,21 +57,16 @@ export async function sendSupportNotification(params: SupportNotificationParams)
   const t: typeof emailsWords.t = (id, values) => emailsWords.t(id, values, language);
   const safeTicketSubject = escapeHtml(params.ticketSubject);
   const safeMessageBody = escapeHtml(params.messageBody).replace(/\n/g, '<br/>');
+  const rtl = isRtl(language);
 
-  const htmlContent = `
-    <div${isRtl(language) ? ` dir="rtl" lang="${language}"` : ''} style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; line-height: 1.6; color: #1e293b; max-width: 600px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 8px; padding: 24px;">
-      <h2 style="color: #0f172a; margin-top: 0;">${t('supportReply.subject', { subject: safeTicketSubject })}</h2>
-      <p>${t('supportReply.replied')}</p>
-      <div style="background-color: #f8fafc; border-${isRtl(language) ? 'right' : 'left'}: 4px solid #2563eb; padding: 16px; margin: 20px 0; font-style: italic;">
-        ${safeMessageBody}
-      </div>
-      <p>${t('supportReply.logIn')}</p>
-      <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 24px 0;" />
-      <p style="font-size: 12px; color: #64748b;">
-        ${t('supportReply.automated', { product: BRAND_NAME })}
-      </p>
-    </div>
-  `;
+  const htmlContent = emailFrame({
+    language,
+    bodyHtml: emailHeading(escapeHtml(t('supportReply.subject', { subject: safeTicketSubject })), rtl)
+      + emailParagraph(escapeHtml(t('supportReply.replied')), rtl)
+      + `<div style="background-color: #f8fafc; border-${rtl ? 'right' : 'left'}: 4px solid #2563eb; padding: 16px; margin: 20px 0; font-style: italic;">${safeMessageBody}</div>`
+      + emailParagraph(escapeHtml(t('supportReply.logIn')), rtl),
+    footerHtml: `<p style="font-size:12px;color:#64748b;margin:0">${escapeHtml(t('supportReply.automated', { product: BRAND_NAME }))}</p>`,
+  });
 
 
   return sendMail({ from: fromEmail, to: params.toEmail, subject: params.subject, html: htmlContent });
@@ -87,25 +84,19 @@ export async function deliverInvoiceEmail(params: SendInvoiceEmailParams): Promi
   const safeCustomBody = params.customBody ? escapeHtml(params.customBody) : '';
   const safeTotalFormatted = params.totalFormatted ? escapeHtml(params.totalFormatted) : '';
   const safeInvoiceUrl = encodeURI(params.invoiceUrl);
+  const language = params.language && params.language !== 'en' ? params.language : BASE_LANGUAGE;
+  const rtl = isRtl(language);
+  const t: typeof emailsWords.t = (id, values) => emailsWords.t(id, values, language);
 
-  const htmlContent = `
-    <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; line-height: 1.6; color: #1e293b; max-width: 600px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 8px; padding: 24px;">
-      <h2 style="color: #0f172a; margin-top: 0;">Invoice ${safeInvoiceNumber}</h2>
-      ${safeCustomerName ? `<p>Dear <strong>${safeCustomerName}</strong>,</p>` : ''}
-      ${safeCustomBody ? `<p>${safeCustomBody}</p>` : `<p>Your invoice has been generated and is ready for payment.</p>`}
-      ${safeTotalFormatted ? `<p style="font-size: 18px; margin: 20px 0;"><strong>Amount Due: ${safeTotalFormatted}</strong></p>` : ''}
-      <div style="margin: 32px 0;">
-        <a href="${safeInvoiceUrl}" style="background-color: #2563eb; color: #ffffff; padding: 12px 24px; text-decoration: none; border-radius: 6px; font-weight: 600; display: inline-block;">
-          View &amp; Pay Invoice
-        </a>
-      </div>
-      <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 24px 0;" />
-      <p style="font-size: 12px; color: #64748b; word-break: break-all;">
-        If the button above does not work, copy and paste this link into your browser:<br />
-        <a href="${safeInvoiceUrl}" style="color: #2563eb;">${safeInvoiceUrl}</a>
-      </p>
-    </div>
-  `;
+  const htmlContent = emailFrame({
+    language,
+    bodyHtml: emailHeading(escapeHtml(t('emailService.invoiceTitle', { number: safeInvoiceNumber })), rtl)
+      + (safeCustomerName ? emailParagraph(escapeHtml(t('emailService.dear', { customer: safeCustomerName })), rtl) : '')
+      + emailParagraph(safeCustomBody || escapeHtml(t('emailService.invoiceReady')), rtl)
+      + (safeTotalFormatted ? `<p style="font-size:18px;margin:20px 0;${rtl ? 'text-align:right;' : ''}"><strong>${escapeHtml(t('emailService.amountDue', { amount: safeTotalFormatted }))}</strong></p>` : '')
+      + emailButton(params.invoiceUrl, escapeHtml(t('emailService.viewPayInvoice')), rtl)
+      + `<p style="font-size:12px;color:#64748b;word-break:break-all;${rtl ? 'text-align:right;' : ''}">${escapeHtml(t('emailService.keepLink'))}<br /><a href="${escapeHtml(safeInvoiceUrl)}" style="color:#2563eb">${escapeHtml(safeInvoiceUrl)}</a></p>`,
+  });
 
   const attachmentsList: EmailAttachment[] = [];
   if (params.pdfAttachment) {
@@ -131,6 +122,7 @@ export interface ErrorGroupSummary {
 
 export interface ErrorDigestEmailParams {
   toEmail: string;
+  language?: Language;
   subject?: string;
   periodHours: number;
   totalErrors: number;
@@ -143,7 +135,10 @@ export interface ErrorDigestEmailParams {
  */
 export async function sendErrorDigestEmail(params: ErrorDigestEmailParams): Promise<EmailDeliveryResult> {
   const fromEmail = process.env.EMAIL_FROM || `alerts@${BRAND.domain}`;
-  const safeSubject = escapeHtml(params.subject || `[${BRAND_NAME}] Error Digest: ${params.totalErrors} error(s) in last ${params.periodHours}h`);
+  const language = params.language && params.language !== 'en' ? params.language : BASE_LANGUAGE;
+  const rtl = isRtl(language);
+  const t: typeof emailsWords.t = (id, values) => emailsWords.t(id, values, language);
+  const safeSubject = escapeHtml(params.subject || `[${BRAND_NAME}] ${t('emailService.errorDigestTitle')}: ${params.totalErrors} in ${params.periodHours}h`);
 
   const groupRowsHtml = params.groups.map(g => {
     const safeMsg = escapeHtml(g.message);
@@ -161,50 +156,32 @@ export async function sendErrorDigestEmail(params: ErrorDigestEmailParams): Prom
         <td style="padding: 10px; font-size: 12px; color: #64748b;">${safeSrc}</td>
         <td style="padding: 10px; font-size: 12px; color: #1e293b;">
           <div style="font-weight: 600; margin-bottom: 2px;">${safeMsg}</div>
-          <div style="font-size: 10px; color: #94a3b8;">Last seen: ${escapeHtml(g.lastSeen)}</div>
+          <div style="font-size: 10px; color: #94a3b8;">${escapeHtml(g.lastSeen)}</div>
           ${safeStack}
         </td>
       </tr>
     `;
   }).join('');
 
-  const htmlContent = `
-    <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; line-height: 1.6; color: #1e293b; max-width: 800px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 8px; padding: 24px;">
-      <h2 style="color: #0f172a; margin-top: 0;">🛡️ ${BRAND_NAME} Telemetry: Error Digest</h2>
-      <p style="color: #475569; font-size: 14px;">
-        Digest summary for the past <strong>${params.periodHours} hours</strong>:
-      </p>
-      <div style="display: flex; gap: 16px; margin: 16px 0;">
-        <div style="background-color: #fef2f2; border: 1px solid #fecaca; padding: 12px 20px; border-radius: 8px;">
-          <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: #991b1b;">Total Occurrences</div>
-          <div style="font-size: 24px; font-weight: 800; color: #b91c1c;">${params.totalErrors}</div>
+  const htmlContent = emailFrame({
+    language,
+    bodyHtml: emailHeading(`🛡️ ${escapeHtml(t('emailService.errorDigestTitle'))}`, rtl)
+      + emailParagraph(escapeHtml(t('emailService.errorDigestSummary', { hours: params.periodHours })), rtl)
+      + `<div style="display:flex;gap:16px;margin:16px 0;flex-wrap:wrap">
+          <div style="background-color:#fef2f2;border:1px solid #fecaca;padding:12px 20px;border-radius:8px"><div style="font-size:11px;font-weight:700;text-transform:uppercase;color:#991b1b">${escapeHtml(t('emailService.totalOccurrences'))}</div><div style="font-size:24px;font-weight:800;color:#b91c1c">${params.totalErrors}</div></div>
+          <div style="background-color:#f8fafc;border:1px solid #e2e8f0;padding:12px 20px;border-radius:8px"><div style="font-size:11px;font-weight:700;text-transform:uppercase;color:#475569">${escapeHtml(t('emailService.uniqueSignatures'))}</div><div style="font-size:24px;font-weight:800;color:#0f172a">${params.uniqueErrors}</div></div>
         </div>
-        <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; padding: 12px 20px; border-radius: 8px;">
-          <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: #475569;">Unique Signatures</div>
-          <div style="font-size: 24px; font-weight: 800; color: #0f172a;">${params.uniqueErrors}</div>
-        </div>
-      </div>
-
-      <table style="width: 100%; border-collapse: collapse; margin-top: 20px; text-align: left;">
-        <thead>
-          <tr style="background-color: #f8fafc; border-bottom: 2px solid #e2e8f0; font-size: 11px; text-transform: uppercase; color: #64748b;">
-            <th style="padding: 10px; width: 60px; text-align: center;">Count</th>
-            <th style="padding: 10px; width: 80px; text-align: center;">Severity</th>
-            <th style="padding: 10px; width: 80px;">Source</th>
-            <th style="padding: 10px;">Signature &amp; Details</th>
-          </tr>
-        </thead>
-        <tbody>
-          ${groupRowsHtml || '<tr><td colspan="4" style="padding: 16px; text-align: center; color: #64748b;">No errors recorded during this period.</td></tr>'}
-        </tbody>
-      </table>
-
-      <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 24px 0;" />
-      <p style="font-size: 11px; color: #94a3b8;">
-        This automated notification was generated by ${BRAND_NAME} Telemetry.
-      </p>
-    </div>
-  `;
+        <table style="width:100%;border-collapse:collapse;margin-top:20px;text-align:${rtl ? 'right' : 'left'}">
+          <thead><tr style="background-color:#f8fafc;border-bottom:2px solid #e2e8f0;font-size:11px;text-transform:uppercase;color:#64748b">
+            <th style="padding:10px;width:60px;text-align:center">${escapeHtml(t('emailService.count'))}</th>
+            <th style="padding:10px;width:80px;text-align:center">${escapeHtml(t('emailService.severity'))}</th>
+            <th style="padding:10px;width:80px">${escapeHtml(t('emailService.source'))}</th>
+            <th style="padding:10px">${escapeHtml(t('emailService.signatureDetails'))}</th>
+          </tr></thead>
+          <tbody>${groupRowsHtml || `<tr><td colspan="4" style="padding:16px;text-align:center;color:#64748b">${escapeHtml(t('emailService.noErrors'))}</td></tr>`}</tbody>
+        </table>`,
+    footerHtml: `<p style="font-size:11px;color:#94a3b8;margin:0">${escapeHtml(t('emailService.errorDigestFooter', { product: BRAND_NAME }))}</p>`,
+  });
 
   return sendMail({ from: fromEmail, to: params.toEmail, subject: safeSubject, html: htmlContent });
 }

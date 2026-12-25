@@ -81,5 +81,21 @@
   "supportReply.replied": "נציג תמיכה השיב לפנייה שלך:",
   "supportReply.logIn": "יש להתחבר לאפליקציה כדי לראות את כל השיחה ולהשיב.",
   "supportReply.automated": "זו הודעה אוטומטית מהתמיכה של {product}.",
-  "onboardingEmails.turnOff": "ביקשתם לקבל הודעות אלה. לביטול: עזרה, החודש הראשון: {base}/#help"
+  "onboardingEmails.turnOff": "ביקשתם לקבל הודעות אלה. לביטול: עזרה, החודש הראשון: {base}/#help",
+  "emailService.invoiceTitle": "חשבונית {number}",
+  "emailService.dear": "שלום {customer},",
+  "emailService.invoiceReady": "החשבונית הונפקה ומוכנה לתשלום.",
+  "emailService.amountDue": "סכום לתשלום: {amount}",
+  "emailService.viewPayInvoice": "צפייה ותשלום החשבונית",
+  "emailService.keepLink": "אם הכפתור למעלה אינו עובד, העתיקו את הקישור לדפדפן:",
+  "emailService.errorDigestTitle": "טלמטריה: סיכום שגיאות",
+  "emailService.errorDigestSummary": "סיכום ל־{hours} השעות האחרונות:",
+  "emailService.totalOccurrences": "סה״כ מופעים",
+  "emailService.uniqueSignatures": "חתימות ייחודיות",
+  "emailService.count": "כמות",
+  "emailService.severity": "חומרה",
+  "emailService.source": "מקור",
+  "emailService.signatureDetails": "חתימה ופרטים",
+  "emailService.noErrors": "לא נרשמו שגיאות בתקופה זו.",
+  "emailService.errorDigestFooter": "התראה אוטומטית זו נוצרה על ידי {product} Telemetry."
 }

@@ -394,14 +394,16 @@ function InventoryForSession() {
             </button>
           )}
 
-          <button
-            type="button"
-            onClick={() => setIsAdding(true)}
-            className="min-h-11 px-6 py-2.5 bg-[var(--contrast-bg)] text-[var(--contrast-fg)] rounded-2xl text-xs font-bold uppercase tracking-wider shadow-md hover:opacity-95 transition-all flex items-center gap-2 border border-white/10 active:scale-95"
-          >
-            <Plus aria-hidden="true" size={18} />
-            {t('inventory.enlistAsset')}
-          </button>
+          {canChangeStock && (
+            <button
+              type="button"
+              onClick={() => setIsAdding(true)}
+              className="min-h-11 px-6 py-2.5 bg-[var(--contrast-bg)] text-[var(--contrast-fg)] rounded-2xl text-xs font-bold uppercase tracking-wider shadow-md hover:opacity-95 transition-all flex items-center gap-2 border border-white/10 active:scale-95"
+            >
+              <Plus aria-hidden="true" size={18} />
+              {t('inventory.enlistAsset')}
+            </button>
+          )}
         </div>
       </div>
 
