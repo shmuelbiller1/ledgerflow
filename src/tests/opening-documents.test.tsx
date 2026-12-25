@@ -156,7 +156,8 @@ describe('The dialog on the EG-14 open-item import (preview, then confirm)', () 
     answers.preview = { status: 200, body: { status: 'success', cutOverDate: '2026-09-30', openTotalCents: 165500, created: [], rows } };
     answers.confirm = { status: 400, body: { status: 'error', message: '1 row has a problem: nothing was imported', rows: [rows[0], { ...rows[1], problem: 'Already in the books for this contact' }, rows[2]] } };
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Check' })); });
-    await act(async () => { fireEvent.click(await screen.findByRole('button', { name: 'Add 3 opening invoices' })); });
+    const found1 = await screen.findByRole('button', { name: 'Add 3 opening invoices' });
+    await act(async () => { fireEvent.click(found1); });
     await waitFor(() => assert.equal(screen.getByRole('alert').textContent, '1 row has a problem: nothing was imported'));
     // the server's rows replace the preview: hand-worked total stays the server's 165500 until checked again
     assert.match(screen.getByRole('table').textContent || '', /Already in the books for this contact/);

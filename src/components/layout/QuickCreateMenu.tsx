@@ -77,7 +77,7 @@ export default function QuickCreateMenu({
             {...dialogProps}
             className="fixed inset-0 z-[120] flex items-center justify-center bg-black/40 p-4"
           >
-            <div className="w-full max-w-sm rounded-2xl bg-[var(--surface)] text-[var(--text)] border border-[var(--line)] shadow-xl p-3">
+            <div className="w-full max-w-sm rounded-xl bg-[var(--surface)] text-[var(--text)] border border-[var(--line)] shadow-xl p-3">
               <div className="flex items-center justify-between gap-2 px-2">
                 <h2 id={titleId} className="font-semibold">
                   {t('quickCreateMenu.createNew')}
@@ -85,7 +85,7 @@ export default function QuickCreateMenu({
                 <button
                   type="button"
                   aria-label={t('quickCreateMenu.closeCreateMenu')}
-                  className="min-h-11 min-w-11 flex items-center justify-center"
+                  className="btn-quiet btn-icon"
                   onClick={() => setIsOpen(false)}
                 >
                   <X aria-hidden="true" size={20} />
@@ -100,7 +100,7 @@ export default function QuickCreateMenu({
                     setIsOpen(false);
                     openNewRecord(type);
                   }}
-                  className="w-full min-h-11 flex items-center gap-3 px-3 py-2 text-sm hover:bg-[var(--ink)] rounded-xl text-start disabled:opacity-50"
+                  className="w-full min-h-11 flex items-center gap-3 px-3 py-2 text-sm hover:bg-[var(--ink)] rounded-lg text-start disabled:opacity-50"
                 >
                   <Icon aria-hidden="true" size={18} />
                   {label}
@@ -113,7 +113,7 @@ export default function QuickCreateMenu({
                   setIsOpen(false);
                   setSnapping(true);
                 }}
-                className="w-full min-h-11 flex items-center gap-3 px-3 py-2 text-sm hover:bg-[var(--ink)] rounded-xl text-start disabled:opacity-50"
+                className="w-full min-h-11 flex items-center gap-3 px-3 py-2 text-sm hover:bg-[var(--ink)] rounded-lg text-start disabled:opacity-50"
               >
                 <Camera aria-hidden="true" size={18} />
                 {t('quickCreateMenu.snapReceipt')}

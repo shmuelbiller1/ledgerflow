@@ -183,6 +183,7 @@ export const PINNED_COMMAND_POLICY: Readonly<Record<string, PinnedCommandPolicy>
   "query.close": {"scope":"workspace","roles":["owner","accountant","bookkeeper","viewer"],"apiKeyScope":"write:workspaces","risk":"normal"},
   "query.reply": {"scope":"workspace","roles":["owner","accountant","bookkeeper","viewer"],"apiKeyScope":"write:workspaces","risk":"normal"},
   "reconciliations.bankline": {"scope":"workspace","roles":["owner","accountant","bookkeeper"],"apiKeyScope":"write:transactions","risk":"normal","allowPlatformAdmin":true},
+  "reconciliations.banklinedeposit": {"scope":"workspace","roles":["owner","accountant","bookkeeper"],"apiKeyScope":"write:transactions","risk":"normal"},
   "reconciliations.banklinepay": {"scope":"workspace","roles":["owner","accountant","bookkeeper"],"apiKeyScope":"write:transactions","risk":"normal"},
   "reconciliations.banklinesplit": {"scope":"workspace","roles":["owner","accountant","bookkeeper"],"apiKeyScope":"write:transactions","risk":"normal"},
   "reconciliations.bankrules": {"scope":"workspace","roles":["owner","accountant"],"apiKeyScope":"write:transactions","risk":"normal"},

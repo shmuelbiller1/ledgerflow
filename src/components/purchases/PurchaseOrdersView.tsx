@@ -26,7 +26,7 @@ import { performThreeWayMatch } from '../../lib/threeWayMatchEngine';
 import { lotExpiryProblem, lotProblem, normalizeLot, parseSerialList, serialListProblem } from '../../lib/serialNumbers';
 import { awaitingApproval, billLinesFromOrder, canChangeOrder, canDeleteOrder, canMoveDelivery, lastOrderLines, nextPoNumber, orderDecision, orderDecisionProblem, poOrderNeedsApproval, vendorsByOrders } from '../../lib/purchaseOrders';
 import { normalizePoApproval } from '../../lib/invoiceApproval';
-import { suggestionsFrom } from '../../lib/inlineEdit';
+import { pastLines, rankItems, rankLineTexts, todayKey } from '../../lib/suggestionRanking';
 import { isArchivedParty } from '../../lib/contacts';
 import { formatCurrency, formatDate, formatDecimal, formatTzDate, readAmountCents } from '../../lib/utils';
 import { typedMinorUnits } from '../../lib/typedMinorUnits';
@@ -125,9 +125,11 @@ export const PurchaseOrdersView: React.FC = () => {
   const [saving, setSaving] = useState(false);
   const [openOrders, setOpenOrders] = useState<Set<string>>(() => new Set());
   const vendorChoices = useMemo(() => vendorsByOrders(vendors.filter(v => !isArchivedParty(v)), purchaseOrders), [vendors, purchaseOrders]);
-  const itemSuggestions = useMemo(() => suggestionsFrom(purchaseOrders.flatMap(po => po.items), i => i.description), [purchaseOrders]);
-  // KBD-2: descriptions ordered before (most often first), then stock item names
-  const newLineDescriptions = useMemo(() => [...new Set([...itemSuggestions, ...stockItems.map(i => i.name).filter(Boolean)])], [itemSuggestions, stockItems]);
+  // KBD-2: what this vendor was sent before, then what was ordered from others, then stock item names
+  const orderedLines = useMemo(() => pastLines(purchaseOrders, po => po.vendorId, po => po.items), [purchaseOrders]);
+  const lineTextsFor = (vendorId: string) => rankLineTexts(orderedLines, vendorId, todayKey()).slice(0, 50);
+  const newLineDescriptions = useMemo(() => rankLineTexts(orderedLines, poVendorId, todayKey(), stockItems.map(i => i.name)), [orderedLines, poVendorId, stockItems]);
+  const rankedStock = useMemo(() => rankItems(stockItems, orderedLines, poVendorId, todayKey()).items, [stockItems, orderedLines, poVendorId]);
   const lastOrder = useMemo(() => (poVendorId ? lastOrderLines(purchaseOrders, poVendorId) : null), [purchaseOrders, poVendorId]);
   const linesEmpty = poItems.every(l => !l.desc.trim() && !l.unitPrice);
   const billFromOrder = useMemo<Partial<Bill> | undefined>(() => (billingPO
@@ -343,7 +345,7 @@ export const PurchaseOrdersView: React.FC = () => {
               openOrders.has(po.id) ? (
                 <div className="px-4 pb-4 bg-[var(--panel)]">
                   <>
-                    <PurchaseOrderLines po={po} canEdit={canEdit && canChangeOrder(po)} suggestions={itemSuggestions} onSave={saveOrder} />
+                    <PurchaseOrderLines po={po} canEdit={canEdit && canChangeOrder(po)} suggestions={lineTextsFor(po.vendorId)} onSave={saveOrder} />
                     <AttachmentsPanel
                       target={{ collection: 'purchaseOrders', id: po.id, label: t('purchaseOrdersView.purchaseOrder2', { poNumber: po.poNumber }) }}
                       workspaceId={po.workspaceId}
@@ -661,7 +663,7 @@ export const PurchaseOrdersView: React.FC = () => {
                         }}
                         className={`input-field ${inputClass} col-span-6`}>
                         <option value="">{t('purchaseOrdersView.notStockItem')}</option>
-                        {stockItems.map(it => <option key={it.id} value={it.id}>{it.name}</option>)}
+                        {rankedStock.map(it => <option key={it.id} value={it.id}>{it.name}</option>)}
                       </select>
                     )}
                     <input aria-label={t('purchaseOrdersView.itemDescription', { n: n + 1 })} list={`${ids}-new-po-descs`} placeholder={t('purchaseOrdersView.description')} value={line.desc} onChange={e => setLine(line.key, 'desc', e.target.value)} className={`input-field ${inputClass} col-span-3`} />
