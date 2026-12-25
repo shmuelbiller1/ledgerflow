@@ -5,7 +5,7 @@ const cents = (value: unknown) => Number(value) || 0;
 const day = (value: unknown) => String(value || '').slice(0, 10);
 
 /** What a refund took off the credit in the books: the line on the receivable (the first) or on the payable (after the bank's). */
-function takenByRefund(entry: DocumentData): number {
+export function takenByRefund(entry: DocumentData): number {
   const lines = (Array.isArray(entry.lines) ? entry.lines : []) as Array<{ accountId?: string; amountCents?: number }>;
   const control = lines[entry.metadata?.creditKind === 'customer' ? 0 : 1]?.accountId;
   return Math.abs(lines.filter(l => l.accountId === control).reduce((sum, l) => sum + cents(l.amountCents), 0));

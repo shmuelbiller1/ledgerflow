@@ -7,7 +7,6 @@
  */
 import type { BankStatementLine, Transaction } from '../types';
 import { isPostable, lineAmount } from './txFilters';
-import { reversedTransactionIds } from './postingCheck';
 
 export interface ClearanceRow {
   id: string;
@@ -28,21 +27,38 @@ export interface ClearanceSummary {
   bankBalanceCents: number;
 }
 
+const dayOf = (t: Transaction) => String(t.date || '').slice(0, 10);
+/** The entry this one takes back. */
+const takesBack = (t: Transaction) => {
+  const said = t.metadata as { reversesTxId?: string; reversedTransactionId?: string } | undefined;
+  return said?.reversesTxId || said?.reversedTransactionId;
+};
+
 export function bankClearance(accountId: string, transactions: Transaction[], bankLines: BankStatementLine[], from: string, to: string, homeCurrency: string | undefined): ClearanceSummary {
-  const reversed = reversedTransactionIds(transactions);
-  const clearedBy = new Map<string, string>();
+  const clearedBy = new Map<string, string>(), elsewhere = new Set<string>();
   for (const l of bankLines) {
     if (l.status !== 'matched' || !l.matchedTransactionId) continue;
+    // a transfer is on two bank accounts, and each bank shows its own side
+    if (l.accountId && l.accountId !== accountId) { elsewhere.add(l.matchedTransactionId); continue; }
     const day = String(l.date || '').slice(0, 10);
     const before = clearedBy.get(l.matchedTransactionId);
     if (!before || day < before) clearedBy.set(l.matchedTransactionId, day);
   }
-  const live = transactions.filter(t => isPostable(t) && !reversed.has(t.id) && !t.metadata?.isReversal && !t.reversalEventId);
+  const clearedDay = (t: Transaction) => clearedBy.get(t.id) ?? (t.status === 'reconciled' && !elsewhere.has(t.id) ? '' : null);
+  const posted = new Map(transactions.filter(t => isPostable(t)).map(t => [t.id, t]));
+  // An entry taken back by `to`, which the bank showed neither way, moved no money: both stay out. Before that day it still
+  // counts, and one the bank did show counts on both days, as in every other report
+  // one whose reversal is not among these entries has no known day: it stays out, as does such a reversal
+  const gone = new Set([...posted.values()].filter(t => (t.reversalEventId && !posted.has(String(t.reversalEventId))) || (t.metadata?.isReversal && !posted.has(takesBack(t) ?? ''))).map(t => t.id));
+  for (const back of posted.values()) {
+    const original = posted.get(takesBack(back) ?? '');
+    if (original && dayOf(back) <= to && clearedDay(back) === null && clearedDay(original) === null) { gone.add(back.id); gone.add(original.id); }
+  }
+  const live = [...posted.values()].filter(t => !gone.has(t.id));
   const onAccount = live.flatMap(t => {
     const cents = (t.lines || []).filter(l => l.accountId === accountId).reduce((s, l) => s + lineAmount(l, t, homeCurrency), 0);
     if (cents === 0) return [];
-    const clearedOn = clearedBy.get(t.id) ?? (t.status === 'reconciled' ? '' : null);
-    return [{ id: t.id, date: String(t.date || '').slice(0, 10), description: String(t.description || ''), amountCents: cents, clearedOn }];
+    return [{ id: t.id, date: dayOf(t), description: String(t.description || ''), amountCents: cents, clearedOn: clearedDay(t) }];
   });
   const upToEnd = onAccount.filter(r => r.date <= to);
   // outstanding at the end: not cleared, or cleared only after it

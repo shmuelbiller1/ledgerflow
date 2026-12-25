@@ -212,3 +212,16 @@ The author re-checked the reviewed associations of `workspaceHousekeeping.ts`: `
 `portal.linkrevoke` do the same work with the same role and workspace checks, now inside the command's transaction, so a try that is repeated
 starts clean. `reportschedule.send` keeps what it sent with the request, so a repeated try sends no second email. No role, scope or refusal
 changed. This is the author's re-check, not an independent security review.
+
+## An entry taken back lets go of every bank line
+
+The author re-checked the reviewed association of `journalReverse.ts`: freeing the bank line of an entry taken back is now in
+`freedBankLines.ts`, reads and writes only lines and the entry of the same books, and does so for every line matched to the entry. Who may take
+an entry back, and the check of the closed month, did not change. This is the author's re-check, not an independent security review.
+
+## Amounts in previews and in the history
+
+The author re-checked the reviewed associations of the commands whose preview or history sentence now writes an amount in its currency
+(`assets`, `documentAdjustments`, `documents`, `documentPost`, `ledger`, `payments`, `projects`, `reconciliations`, `workspaceSettings` and the
+services they call). Only sentences changed, plus one read of the books' own settings for the currency. No role, scope, amount or refusal
+changed. This is the author's re-check, not an independent security review.

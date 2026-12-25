@@ -1,3 +1,4 @@
+import { freeBankLinesOf } from './freedBankLines';
 import { inOneSaving } from '../db/oneSaving';
 import { BOOK_CURRENCY_MISSING, bookCurrencyFrom } from '../../lib/bookCurrency';
 /**
@@ -139,12 +140,7 @@ export async function voidPayment(db: Firestore, input: { workspaceId: string; u
       throw new PaymentApplyError(409, err instanceof Error ? err.message : String(err));
     }
 
-    // Undone on its own day, the payment never was: the bank line that made it waits again, or its money would be
-    // matched to nothing. Voided on a later day (a returned cheque) it did happen, and the bank has a second line for that.
-    const freedLines = date === paymentDate && !toReverse.some(e => e.status === 'reconciled')
-      ? (await tx.get(db.collection('bankLines').where('workspaceId', '==', workspaceId).where('matchedPaymentId', '==', paymentId))).docs
-        .filter(d => d.data().status === 'matched' && toReverse.some(e => e.id === d.data().matchedTransactionId))
-      : [];
+    const freeLines = date === paymentDate ? await freeBankLinesOf(db, tx, workspaceId, toReverse as never) : null;
 
     const reason = String(input.reason || '').trim().slice(0, 300);
     const { TransactionValidator } = await import('../../kernel/validation/TransactionValidator');
@@ -206,7 +202,7 @@ export async function voidPayment(db: Firestore, input: { workspaceId: string; u
       reason: reason || 'payment voided',
     }));
     for (const u of docUpdates) tx.update(u.ref, u.updates);
-    for (const line of freedLines) tx.update(line.ref, { status: 'pending', matchedTransactionId: null, matchedPaymentId: null, updatedAt: now });
+    freeLines?.();
     const result: VoidPaymentResult = {
       paymentId, date, transactionIds: reversals.flatMap(r => r.chunks.map(c => String(c.id))), reversedAllocationIds,
       documents: docUpdates.map(u => ({ documentId: u.documentId, amountPaidCents: u.amountPaidCents, status: u.status })),

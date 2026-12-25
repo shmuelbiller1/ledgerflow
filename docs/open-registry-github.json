@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-25T06:06:46.576Z",
+  "generatedAt": "2026-12-25T08:42:42.279Z",
   "issues": [
     {
       "number": 150,
@@ -1929,7 +1929,7 @@
       "number": 1333,
       "title": "Frontend unification, readable controls & feature discoverability — master customer-experience checklist",
       "state": "open",
-      "owner": "unassigned",
+      "owner": "AI #3",
       "checkboxes": [
         {
           "id": "P0.1",
@@ -3656,8 +3656,8 @@
         },
         {
           "id": "SF-13",
-          "checked": false,
-          "text": "SF-13 [P2] The list of what customers owe (and of what we owe suppliers) leaves out open credits without a word, so its total is higher than the account in the books by exactly those credits. Say it under the total, or show them as a line of their own. Where: `src/server/services/registeredOperationalReports.ts` (ar-aging-summary, ap-aging-summary). From: #1725."
+          "checked": true,
+          "text": "SF-13 [P2] The list of what customers owe (and of what we owe suppliers) leaves out open credits without a word, so its total is higher than the account in the books by exactly those credits. Say it under the total, or show them as a line of their own. Where: `src/server/services/registeredOperationalReports.ts` (ar-aging-summary, ap-aging-summary). From: #1725. Fixed in #1745 (287faae01)."
         },
         {
           "id": "SF-14",
@@ -3673,6 +3673,21 @@
           "id": "SF-16",
           "checked": false,
           "text": "SF-16 [P2] Invoicing a milestone makes the invoice first and marks the milestone in a second request. When only the second one fails, the milestone stays open, the dialog stays open without a word, and pressing Create again can make a second invoice for the same milestone. Let `estimate.convert` take the milestone and mark it in the same step (and refuse one that is already invoiced). Where: `src/components/sales/OrderInvoiceDialog.tsx`, `src/server/commands/estimates.ts`. Older than the pull re"
+        },
+        {
+          "id": "SF-17",
+          "checked": false,
+          "text": "SF-17 [P3] Transactions opens with a this-year filter, so old entries are hidden until both date chips are removed. Where: `src/stores/useUIStore.ts`. From: #1747."
+        },
+        {
+          "id": "SF-18",
+          "checked": false,
+          "text": "SF-18 [P3] A vendor bill must be approved through Edit bill before Pay appears. Where: `src/components/purchases/billColumns.tsx`. From: #1747."
+        },
+        {
+          "id": "SF-19",
+          "checked": false,
+          "text": "SF-19 [P3] The same screen has two names on the way there: \"Record a payment\" opens \"Receive Customer Payment\"; \"Recurring Items\" opens \"Recurring Transactions\"; \"Edit Transaction Details\" opens \"Edit Ledger Entry details\". Where: `src/components/sales/ReceivePaymentModal.tsx`, `src/components/ledger/RecurringTransactionsView.tsx`, `src/components/transactions/TransactionRow.tsx`, `src/components/transactions/TransactionEditModalView.tsx`. From: #1747."
         }
       ]
     },

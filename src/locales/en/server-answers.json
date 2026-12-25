@@ -2008,6 +2008,7 @@
   "reconciliationSessionWriteService.ownersAccountantsBookkeepersCompleteReconciliations": "Only owners, accountants and bookkeepers complete reconciliations",
   "reconciliationSessionWriteService.accountFoundWorkspace": "Account {accountId} not found in workspace",
   "reconciliationSessionWriteService.accountBankCashAccountCashAccounts": "Account {accountId} is not a bank or cash account; only cash accounts are reconciled",
+  "reconciliationSessionWriteService.transactionFinishedStatementAlready": "Transaction {twice} is on a finished statement of this account already",
   "reconciliationSessionWriteService.transactionFound": "Transaction {uniqueTxIds} not found",
   "reconciliationSessionWriteService.transactionDoesBelongWorkspace": "Transaction {uniqueTxIds} does not belong to this workspace",
   "reconciliationSessionWriteService.reconcileTransaction": "Cannot reconcile {status} transaction {uniqueTxIds}",

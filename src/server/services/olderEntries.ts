@@ -17,9 +17,13 @@ const MATCH: Record<OlderEntriesAsk['kind'], (db: Firestore) => string> = {
   consignment: db => withReversals(db, `o.data->'metadata'->>'type' = '${CONSIGNMENT_COGS_TYPE}'`),
   invoice: db => withReversals(db, `o.data->'metadata'->>'invoiceId' = $3`),
   order: db => withReversals(db, `o.data->'metadata'->>'orderId' = $3`),
-  uncleared: () => `data->'lines' @> jsonb_build_array(jsonb_build_object('accountId', $3::text))
-    and data->>'status' is distinct from 'reconciled' and coalesce(data->>'clearedAt', '') = ''
-    and data->'reconciled' is distinct from 'true'::jsonb and data->'isReconciled' is distinct from 'true'::jsonb`,
+  // not on a finished statement of this account (src/lib/bankAgreement.ts); a mark without any statement is from before they were kept
+  uncleared: db => {
+    const agreed = (more: string) => `exists (select 1 from ${db.tableSource('reconciliations')} r where r.workspace_id = $1 ${more} and r.data->'reconciledTransactionIds' ? "transactions".id)`;
+    return `data->'lines' @> jsonb_build_array(jsonb_build_object('accountId', $3::text))
+    and not ${agreed(`and r.data->>'accountId' = $3`)}
+    and ((data->'reconciled' is distinct from 'true'::jsonb and data->'isReconciled' is distinct from 'true'::jsonb) or ${agreed('')})`;
+  },
 };
 
 /**
