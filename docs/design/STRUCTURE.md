@@ -1,11 +1,13 @@
 # Structure: one end design (AI #21, Step 1)
 
-Design only; no code moves. Waits for AI #1's agreement before Step 2 (guard) or Step 3 (moves).
+Design only; no code moves. Waits for AI #1's agreement on this page and for #1702 to merge before Step 3 (moves).
+Step 2 has begun on #1707: the counted structure guard and the shared file-set helper (point 1 of AI #1's review).
 Keep behavior, figures, permissions, API answers and saved data the same.
-Measured on `main` (24 Dec): 686 `.ts` files in `src/lib`, 269 in `src/server/services`, 43 product files at 700–800 lines
-(limit 800), 46 write routes outside commands (all 46 have a reviewed protocol reason and test in
-`scripts/command-route-protocols.ts`), 33 `src/lib` files importing `src/server/reports` (the one allowed server exception; none
-import `components/` or other `server/`). HARD-11 is part of this work.
+
+Measured on `main` (25 Dec, `92162c6a8`): **2,467** source files in the old folders (`structure-baseline.json`),
+**51** production files outside `src/server` importing `src/server/reports` (counted list in the same file), **1**
+existing impure file in `src/kernel`, 46 write routes outside commands (all 46 have a reviewed protocol reason and test in
+`scripts/command-route-protocols.ts`), 764 screen files, 593 server source files. HARD-11 is part of this work.
 
 ## 1. Business areas and ownership
 
@@ -30,12 +32,12 @@ Shared code with no area lives in `src/kernel/` (pure primitives) or `src/ui/` (
 
 ```
 src/areas/<area>/
-  model.ts      saved shapes for records this area owns (pure types)
+  model.ts      saved record schemas (Zod) and the TypeScript types inferred from them (`z.infer`), pure
   domain/       pure rules/calculations (money with its currency; no I/O, fetch or wall-clock)
   reads/        pure read/report functions shared by screen and server; every filter applied or refused
   commands/     input schema, roles, apiKeyScope, risk, peopleOnly, preview, handler(tx), audit, inverse, describe
   server/       server-only services, DB inside commands, jobs, provider adapters
-  routes.ts     thin HTTP: auth/role middleware, validate, call command or read
+  routes.ts     thin HTTP: auth/role middleware, validate, call command or read (or routes/ when many)
   ui/           React screens/components/hooks
   public.ts     only browser-safe entry other areas/screens may import
   server.ts     only server entry other areas may import
@@ -44,23 +46,62 @@ src/areas/<area>/
 
 | Layer | May import | Must not import |
 | --- | --- | --- |
-| `kernel/`, area `domain/`, `reads/` | `kernel/`, own `domain`/`reads`, other areas' `public.ts` | `server/`, `commands/`, DB, React, fetch, `Date.now()` |
+| `kernel/` | `kernel/` and pure utility packages | **any area (including another area's `public.ts`)**, `src/ui/`, old places, `server/`, `commands/`, DB, React, fetch, wall-clock `Date` |
+| area `domain/`, `reads/` | `kernel/`, own `domain`/`reads`, other areas' `public.ts` | `server/`, `commands/`, DB, React, fetch, `Date.now()` |
 | area `ui/` | own and other areas' `public.ts`, `kernel/`, `src/ui/`, `src/ui/state/` | any `server/` or `commands/` |
 | area `commands/` | own `domain`/`reads`, platform command types/runner, posting via Accounting's ledger door | `routes.ts`, `ui/`, raw HTTP |
 | area `server/` | db/auth/platform server, own `commands`/`domain`; another area via its `server.ts` | writing another area's records or the ledger directly |
 | `routes.ts` | auth middleware, command definitions, `reads/` | business maths, direct DB writes |
 
+`kernel/` is its own row: it is shared by every area, so it may import nothing from any area. Area `domain/` and `reads/`
+are shared inside their area and may use another area's browser-safe `public.ts`; `kernel/` may not.
+
 Only **Accounting** writes ledger entries, inside its ledger door. Extensions follow the same boundary (DA-04): no database handle,
-no direct ledger door/accounting service; they use commands, the posting port and context. Cross-area writes use a command; reads use
-`reads/`/`public.ts`. No forwarding files: callers move with the file.
-One home per kind: rules in `domain/`, shapes in `model.ts`, writes in `commands/`, reads/reports in `reads/`, server work in `server/`,
-screens in `ui/`, text in `src/locales/<lang>/<area>.json`, help in `help.ts`, generated files in `src/generated/`, shared primitives
-in `src/kernel/`, shared UI in `src/ui/`. Tests stay in `src/tests/`.
+no direct ledger door/accounting service; they use commands, the posting port and context.
+
+**Where a document's entry is worked out.** Which lines a document posts is a pure rule of the area that owns the document
+(e.g. invoices in Sales; bills and vendor credits in Purchases). The shared parts every posting uses (`postingCore`, labels)
+are Accounting's `public.ts`. Writing is only the Accounting ledger door, inside the caller's transaction. Today
+`services/ledgerPost` mixes these three jobs: `creditPosting.ts` holds both a customer's credit and a supplier's; it splits by
+document owner (customer credit rule to Sales, vendor credit rule to Purchases), both call the shared parts from Accounting's
+`public.ts`, and only the ledger door writes. The existing browser callers of pure posting helpers follow the pure rules to
+the owning area's `public.ts`/`reads/` (or `src/ui/` for browser-only helpers).
+
+**How two areas save together (one transaction).** A document, its entry, its stock move and its history are saved in **one
+transaction**. One command owns that transaction and passes it (`tx`) to the other area's `server.ts` function. The called
+`server.ts` function uses the caller's `tx` and never opens a transaction of its own; it does not call back to the area that
+called it. Calls between areas are one way, so no circle can arise: operational areas (Sales, Purchases, Banking, Payroll,
+Assets, Work, Tax) may call **Stock**, and Stock and they may call **Accounting**; Accounting never calls another area's
+`server.ts`. For example Sales → Stock → Accounting is allowed, and never the reverse. When a lower area must tell a higher
+area that something happened (the way back), it writes an event/outbox row in the same transaction; the handler runs later in
+its own command transaction. Reads use `public.ts`/`reads/`. No forwarding files: callers move with the file.
+One home per kind: rules in `domain/`, saved schemas and types in `model.ts`, writes in `commands/`, reads/reports in `reads/`,
+server work in `server/`, screens in `ui/`, text in `src/locales/<lang>/<area>.json`, help in `help.ts`, generated files in
+`src/generated/`, shared primitives in `src/kernel/`, shared UI in `src/ui/`. Tests stay in `src/tests/`.
+
+**Checks must see old and new places.** `scripts/source-sets.mjs` is the one shared answer to "all server files"
+(`allServerFiles`, `allServerFilesWithEntry` with `server.ts`/`api/`), "all screens" (`allScreenFiles`) and "all shared code"
+(`allSharedCodeFiles`, plus `allSourceFiles`). It knows today's folders and the final places: `src/server` and an area's
+`server.ts`/`server/`/`commands/`/`routes.ts` are server files; `src/components`, `src/ui` and an area's `ui/` are screens;
+`src/lib`, hooks, stores, services, `src/kernel` and an area's `model.ts`/`domain/`/`reads/`/`public.ts`/`help.ts` are shared
+code. Every check that reads a folder set (62 files in `src/tests`, `scripts` and `.github` name today's folders; examples named
+in review: `scripts/quality-metrics.ts`, `security-sec5-keys-stepup-outbound.test.ts`, `aud05-job-registry.test.ts`,
+`scripts/api-ui-parity.mjs`, `scripts/i18n-server-sentences.ts`) must use this helper, never only an old folder name. The five
+named checks use it now in #1707; each move pull request switches any remaining check for the folders it moves. Record what
+each check reads before and after the move; the count may not drop. `src/tests/source-file-sets.test.ts` fails when a source
+file under `src/` belongs to none of the known places and holds the recorded read-count floors.
+
+**Generated files and merge conflicts.** `src/generated/` is output only: regenerate it (today `npm run commands:generate`
+for `src/generated/commands/*` and future tool output), never edit it by hand. Every command change moves generated
+`assistant/tools.json` and the assistant version pin, and open branches today fight over the same hand-made number. The
+version pin is worked out from the content (a hash of the generated tool/schema content), not a hand-made number, so two
+different command sets get different pins without editing the same constant. A merge conflict in generated files is resolved
+by rerunning the generator, not by merging hand edits. Generated files are skipped by the hand-written source counts.
 
 ## 3. One feature, described once
 
 A **write feature** is one command definition in its area: strict `input`, `roles`, `apiKeyScope`, `peopleOnly`, `risk`, `preview`,
-transactional `handler`, `audit`, `inverse`, `describe` (sentence, example, refusals with code/when/next). `executeCommand` is the
+transactional `handler(tx)`, `audit`, `inverse`, `describe` (sentence, example, refusals with code/when/next). `executeCommand` is the
 single gate: sign-in, role, workspace, plan/quota, period lock, idempotency, transaction, audit, events/outbox, extension bridge.
 `npm run commands:generate` produces schemas/manifests, Flo tools, API/OpenAPI docs and partner action catalog from it. Screen, Flo,
 public API and outside-agent `actions/find`/drafts all come from it; permissions come from `roles`/`apiKeyScope` and authz lists;
@@ -69,6 +110,16 @@ history from `audit` and events; undo from `inverse`; repeat-safe from the same 
 A **read feature** is one report/query contract: report id, parameter allowlist, scope/currency/basis, pure function in the owner's
 `reads/`, registered once. Screen, API route, Flo tool, outside-agent report, export and explain call that function. Unknown filters
 are refused, not dropped. No second browser calculation.
+
+**One saved field, described once (HARD-10).** Today one optional field is written by hand in several places: the type
+(`src/model/documents.ts`), the schema (`src/schemas.ts` or the area schemas), the `lf_rules` migration and its checksum,
+`src/tests/allowed-fields-guard.test.ts`, `documentChangedMeanwhile.ts`, the generated schemas and the assistant version pin.
+That is the opposite of described once. The rule: the **schema in the area's `model.ts` is the one definition**; the
+TypeScript type comes from it (`z.infer`); the allowed-fields guard, the "changed meanwhile" field list and the text of the
+`lf_rules` migration (`allowed_keys`/`immutable_keys` and checks) come from that schema through a generator or a check; the
+generated schemas and the assistant version pin follow the same content and pin rule. A person changes the schema and runs the
+generator; the checks fail if a generated or hand-written copy disagrees. The migration is still committed with its checksum
+after the generated text is reviewed.
 
 **Both languages:** each human text (screen, help, PDF/email, command `describe`, refusal message) refers to a text ID in
 `src/locales/<lang>/<area>.json`, per `docs/design/I18N-ONE-TABLE.md`. Codes/fields decide behavior, never words; saved text stays as
@@ -89,37 +140,45 @@ machinery and posting port; a pack is only off by default.
 | A person's approval | Partner never accepts/approves/posts/pays/deletes/closes; steps wait for accept/edit/drop; recording alone is off unless owner turns it on with amount/kinds; high-risk needs the person's second step; handoff gives one named accountant one claim. | General draft outcome (accepted/changed/rejected) is not one consistent next-step answer back to the agent. |
 
 The rule stays: an outside agent proposes; a person decides money, access, payroll, periods and settings.
+The four most important gaps are tracked in `docs/TRACKER.md` as OR-5 to OR-8: read back a result by the agent's own key;
+remaining limits in one answer; a run that goes on after a stop; one answer about what the person decided.
 
 ## 5. Where each present folder goes, in which order, with risk
 
 Skip a hot area while another agent has open changes there. Each move is one pull request: move first, duplicate removal in a separate
 commit, big-file splits by responsibility. Same tests pass without weakening; money areas compare USD, JPY and KWD figures; saved data
-uses a real database. Each pull request updates `RECIPES.md`, `AGENTS.md` and lowers the counted guard number.
+uses a real database. Each pull request updates `RECIPES.md`, `AGENTS.md`, switches the checks that read the moved folders to
+`scripts/source-sets.mjs`, records the before/after read counts (the count may not drop), and lowers the counted guard number.
+
+**Order of moves: 1 generated files, 2 Assets with only the shared pieces Assets needs, 3 review the results and correct the design,
+then the rest.** Wide shared moves (all of `src/kernel`, the whole design system, all of Platform) wait until after the Assets
+review because they touch nearly every open pull request. No open pull request touches the asset files now, so Assets is quiet.
 
 | Order | Present folder | Goes to | Risk |
 | --- | --- | --- | --- |
-| 1 | `commandSchemas.generated`, `commandManifests.generated` (and future tool output) | `src/generated/commands/*` (regenerate) | Low; mechanical |
-| 2 | `src/kernel` + pure `src/lib` primitives (`currencyMinorUnits`, `cents`, `moneyFormat`, `calendarDate`, `documentTotals`, `postingCheck`, `periodLock`, validation) | `src/kernel/` | Low behavior, wide imports, medium conflict |
-| 3 | `components/{ui,common,layout}`, `core/layout`, shared `hooks`, `stores` | `src/ui/` (`state/` for stores); area hooks to their area | Medium visual/conflict; UI tests as proof |
-| 4 | `server/{db,auth,middleware,http,utils,config,events,jobs,storage}`, `entitlementGate.ts`, `quotaMeter.ts`, command registry/runner; platform services/routes; `modules/billing`; `core/auth` | `src/areas/platform/` (`server/`, `commands/`, `ui/`) | Medium behavior, high auth/DB/limits sensitivity; audit |
-| 5 | **Assets**: `components/assets`, `commands/assets.ts`, asset* services, `lib` asset/depreciation rules, `accounting/depreciation.ts` | `src/areas/assets/` — **first complete area example** | Medium: money/depreciation + DB; worked figures, audit |
-| 6 | Payroll: `components/hr`, `commands/payroll.ts`, pay-run services | `src/areas/payroll/` | Medium: personal data, pay maths |
-| 7 | Tax: `accounting/tax.ts`, `lib/tax/*`, tax rules/profiles/returns, tax UI/routes/services | `src/areas/tax/` | High: tax rules/filings; unknown owner rule stays blocked |
-| 8 | Stock: `components/inventory`, inventory/stock code, `accounting/inventory.ts`, valuation rules | `src/areas/stock/` | High: valuation/COGS |
-| 9 | Banking: `components/banking`, bank/Plaid/reconciliation/payment code, `lib/banking` | `src/areas/banking/` | High: money movement/provenance |
-| 10 | Purchases: `components/purchases`, bill/PO/vendor/credit/approval/portal code | `src/areas/purchases/` | High: bills/credits/approvals |
-| 11 | Sales: `components/sales`, quote/estimate/order/invoice/credit/return/price-list code | `src/areas/sales/` | High: invoices/credits/revenue |
-| 12 | Accounting: chart/journal/periods/dimensions/consolidation, `accounting/{posting,close,allocations,fx,money}`, `kernel/ledger`, `services/ledgerPost`, `server/services/ledgerDoor` | `src/areas/accounting/` | Highest: ledger door/period locks; strictest audit |
-| 13 | Work: `components/projects`, project/task/time code | `src/areas/work/` | Medium: time billing (leave while AI #7's PRs are open) |
-| 14 | Reports: `server/reports/*`, `components/reporting`, report routes/contracts, exports | `src/areas/reports/` (pure functions in `reads/`; removes `lib → server` imports) | Medium-high: figures identical |
-| 15 | Assistant: `components/intelligence`, `ledger/AskLoop`, Flo/agent services, sandbox review, partner routes/runs | `src/areas/assistant/` | High: access/approval/evidence/idempotency |
-| 16 | Remaining `src/lib` (686 files): area rules → `domain`/`reads`; browser helpers → `src/ui`; DB/local store → platform; i18n → `src/locales`/platform | owning area/shared layer | Medium; done with each area |
-| 17 | `src/model`, `src/types.ts`, `src/domain`, `src/modules`, `src/plugins`, `src/services`, remaining `src/server/{routes,services}` | owned records → area `model.ts`; shared shapes → `src/kernel`; `TruthEngine` → reports/kernel; delete `plugins`; rest → areas | Medium; `types.ts` stays only until callers move, then deleted |
-| 18 | `src/extensions` | stays as the one extension boundary (`contract`, `runtime`, `loader`, installed packs) | Low; already guarded |
+| 1 | `commandSchemas.generated`, `commandManifests.generated` (and future tool output) | `src/generated/commands/*` (regenerate; content-derived assistant version pin) | Low; mechanical |
+| 2 | **Assets only**, plus only the shared pieces Assets needs: `components/assets`, `commands/assets.ts`, asset* services, asset/depreciation rules in `lib`, `accounting/depreciation.ts` | `src/areas/assets/` — **first complete area example**; shared primitives/UI Assets uses move only if Assets needs them now | Medium: money/depreciation + DB; worked figures, audit; quiet now |
+| 3 | **Review and correct the design** (not a move): compare read counts before/after, helper sets, guard numbers and the Asset PR lessons; update this page, `AGENTS.md`, `RECIPES.md` before the rest | this file | Low |
+| 4 | `src/kernel` + pure `src/lib` primitives (`currencyMinorUnits`, `cents`, `moneyFormat`, `calendarDate`, `documentTotals`, `postingCheck`, `periodLock`, validation) | `src/kernel/` (imports no area) | Low behavior, wide imports, medium conflict |
+| 5 | `components/{ui,common,layout}`, `core/layout`, shared `hooks`, `stores` | `src/ui/` (`state/` for stores); area hooks to their area | Medium visual/conflict; UI tests as proof |
+| 6 | `server/{db,auth,middleware,http,utils,config,events,jobs,storage}`, `entitlementGate.ts`, `quotaMeter.ts`, command registry/runner; platform services/routes; `modules/billing`; `core/auth` | `src/areas/platform/` (`server/`, `commands/`, `ui/`) | Medium behavior, high auth/DB/limits sensitivity; audit |
+| 7 | Payroll: `components/hr`, `commands/payroll.ts`, pay-run services | `src/areas/payroll/` | Medium: personal data, pay maths |
+| 8 | Tax: `accounting/tax.ts`, `lib/tax/*`, tax rules/profiles/returns, tax UI/routes/services | `src/areas/tax/` | High: tax rules/filings; unknown owner rule stays blocked |
+| 9 | Stock: `components/inventory`, inventory/stock code, `accounting/inventory.ts`, valuation rules | `src/areas/stock/` | High: valuation/COGS |
+| 10 | Banking: `components/banking`, bank/Plaid/reconciliation/payment code, `lib/banking` | `src/areas/banking/` | High: money movement/provenance |
+| 11 | Purchases: `components/purchases`, bill/PO/vendor/credit/approval/portal code | `src/areas/purchases/` | High: bills/credits/approvals |
+| 12 | Sales: `components/sales`, quote/estimate/order/invoice/credit/return/price-list code | `src/areas/sales/` | High: invoices/credits/revenue |
+| 13 | Accounting: chart/journal/periods/dimensions/consolidation, `accounting/{posting,close,allocations,fx,money}`, `kernel/ledger`, `server/services/ledgerDoor`; `services/ledgerPost` splits: shared `postingCore`/labels → Accounting `public.ts`, document-specific line rules → owning area `domain/`, writing → ledger door | `src/areas/accounting/` | Highest: ledger door/period locks; strictest audit |
+| 14 | Work: `components/projects`, project/task/time code | `src/areas/work/` | Medium: time billing (leave while AI #7's PRs are open) |
+| 15 | Reports: `server/reports/*`, `components/reporting`, report routes/contracts, exports | `src/areas/reports/` (pure functions in `reads/`; removes the 51 allowed `client → server/reports` imports) | Medium-high: figures identical |
+| 16 | Assistant: `components/intelligence`, `ledger/AskLoop`, Flo/agent services, sandbox review, partner routes/runs | `src/areas/assistant/` | High: access/approval/evidence/idempotency |
+| 17 | Remaining `src/lib`: area rules → `domain`/`reads`; browser helpers → `src/ui`; DB/local store → platform; i18n → `src/locales`/platform | owning area/shared layer | Medium; done with each area |
+| 18 | `src/model`, `src/types.ts`, `src/domain`, `src/modules`, `src/plugins`, `src/services`, remaining `src/server/{routes,services}` | owned records → area `model.ts`; shared shapes → `src/kernel`; `TruthEngine` → reports/kernel; delete `plugins`; rest → areas | Medium; `types.ts` stays only until callers move, then deleted |
+| 19 | `src/extensions` | stays as the one extension boundary (`contract`, `runtime`, `loader`, installed packs) | Low; already guarded |
 
-Step 14 moves `src/server/reports`, turning the 33 allowed `lib → server` imports into `lib/kernel → area reads`; the guard then bans
-that exception. HARD-11 files (Sales, Purchases, Reconciliation, Ledger, estimates, BillModal…) split by responsibility in their area
-move or follow-up, lowering the count each time.
+Step 15 moves `src/server/reports`, turning all 51 allowed client imports into `lib/kernel → area reads`; the guard's allowed
+list then falls to 0 and stays closed. HARD-11 files (Sales, Purchases, Reconciliation, Ledger, estimates, BillModal…) split by
+responsibility in their area move or follow-up, lowering the count each time.
 
 ## 6. Decided against, and why
 
@@ -134,16 +193,24 @@ move or follow-up, lowering the count each time.
 - **Moving tests into areas or leaving forwarding files**: no.
 - **Splitting by line count**: no; split by responsibility.
 - **Folding packs into core or moving `src/extensions` into an area**: no; it is the partner-facing boundary.
+- **Each check keeping its own folder list**: no; checks use `scripts/source-sets.mjs`, which knows old and new places.
 
 ## 7. Test on paper: three unbuilt features
 
 **A. HARD-10 — supplier credit to the expense account the person names (Purchases, Tax, Accounting).**
-`src/areas/purchases/model.ts` (named account on VendorCredit), migration under `supabase/migrations/` if the field is new plus
-`lf_rules`, `src/areas/purchases/domain/vendorCreditAccounts.ts` (pure account/tax rule), `src/areas/purchases/commands/vendorCredits.ts`
-(input, roles, preview, refusals, audit, inverse), `src/areas/purchases/server/creditPosting.ts` (ledger door; stock return via stock
-rules), `src/areas/tax/domain/purchaseTax.ts`, `src/areas/accounting/server/ledgerDoor.ts`, `src/areas/purchases/ui/VendorCreditModal.tsx`,
-`src/locales/{en,he}/purchases.json`, `src/areas/purchases/help.ts`, tests (USD/JPY/KWD, wrong role/company, real DB). No special case:
-one command serves screen, Flo, API, outside agent.
+The real change in #1703 needed one optional field in the type (`model/documents.ts`), the schema (`schemas.ts`), the
+`lf_rules` migration with its checksum, `allowed-fields-guard.test.ts`, `documentChangedMeanwhile.ts`, generated schemas and the
+assistant version pin. In the end design the schema is the one definition: `src/areas/purchases/model.ts` defines the saved
+schema and the type via `z.infer`; a generator/check derives the allowed-fields list, the changed-meanwhile field list and the
+`lf_rules` migration text (with checksum committed); generated schemas and the assistant pin follow the content. Which lines
+the credit posts is the pure rule `src/areas/purchases/domain/vendorCreditAccounts.ts` (named account/tax choice);
+`src/areas/purchases/commands/vendorCredits.ts` owns the transaction (input, roles, preview, refusals, audit, inverse) and calls
+`src/areas/purchases/domain/vendorCreditPosting.ts` for the lines; shared parts come from `src/areas/accounting/public.ts`
+(`postingCore`, labels); writing goes only through `src/areas/accounting/server/ledgerDoor.ts` using the caller's `tx`.
+Customer credits keep their own pure rule in Sales (the old `creditPosting.ts` splits by document owner). Screens:
+`src/areas/purchases/ui/VendorCreditModal.tsx`; texts `src/locales/{en,he}/purchases.json`; help
+`src/areas/purchases/help.ts`; tests (USD/JPY/KWD, wrong role/company, real DB). No special case: one command serves screen,
+Flo, API, outside agent.
 
 **B. OR-3 (left) — owner's own fields in the journal grid and reports (Platform, Accounting, Reports).**
 `src/areas/platform/domain/customFields.ts` (moved `lib/customFields.ts`), `src/areas/accounting/reads/entryQuery.ts` (own-field
@@ -166,5 +233,9 @@ settings is a command; book changes use existing commands.
 
 ## Review
 
-AI #1: please review this design. Step 2 (guard) and Step 3 (moves) do not start until you agree. First area: **Assets** (small, quiet);
-hot areas wait. Step 2–4 work is tracked in `docs/TRACKER.md`.
+AI #1 reviewed `74b5345c3` (comment 8050591801): direction agreed, five changes requested. This version addresses them:
+shared file sets with a new-place-aware helper and counts (and #1707 starts the list), the one-transaction cross-area save rule
+with the allowed direction, a separate `kernel/` row, one home for the document-entry rule with `postingCore`/labels in
+Accounting's `public.ts`, the schema-as-one-definition rule for saved fields, the new order (generated → Assets → review → rest),
+the four outside-agent gaps in `docs/TRACKER.md`, and the content-derived assistant version pin. Step 2 work is in #1707.
+Step 3 (moves) waits for AI #1's agreement and for #1702 to merge. First area: **Assets** (small, quiet); hot areas wait.
