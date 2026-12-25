@@ -394,6 +394,16 @@ describe('Outside assistant C01/C02/E03/E07/E09/E10 (PostgreSQL)', { skip: !hasD
   });
 
   test('E10: owner hands evidence to a named accountant; original step is refused, one claim decides the projection and partner sees the result', async () => {
+    type Bill = { evidenceId: string; vendorName: string; app: string; amountCents: number; currency: string; decision?: string };
+    const deskOf = async (token: string) => (await api(base, 'GET', `/api/v1/workspaces/${ws}/accountant-desk`, token)).json as unknown as {
+      handoffs: Array<{ id: string; forMe: boolean; otherPerson: string; sandboxId: string; bills: Bill[] }>; waiting: Bill[]; reviewers: Array<{ uid: string }>;
+    };
+    const before = await deskOf(ownerToken);
+    const offered = before.waiting.find(bill => bill.evidenceId === evidenceId);
+    assert.ok(offered?.app && offered.vendorName, 'the owner sees which bill of which app waits');
+    assert.deepEqual([offered.amountCents, offered.currency], [evidenceBody.amountCents, evidenceBody.currency]);
+    assert.deepEqual(before.reviewers.map(person => person.uid), [accountant], 'a viewer cannot be asked to decide');
+    assert.deepEqual(await deskOf(viewerToken).then(({ handoffs, waiting, reviewers }) => [handoffs, waiting, reviewers]), [[], [], []], 'a viewer is told nothing');
     const created = await api(base, 'POST', `/api/v1/workspaces/${ws}/accountant-handoffs`, ownerToken, { accountantId: accountant, evidenceIds: [evidenceId], grantId, expiresInHours: 4 });
     assert.equal(created.status, 201, created.text);
     const handoff = created.json.handoff as { id: string; status: string; items: Array<{ evidenceId: string; projectionSandboxId: string; stepId: string; claim: unknown }> };
@@ -402,6 +412,14 @@ describe('Outside assistant C01/C02/E03/E07/E09/E10 (PostgreSQL)', { skip: !hasD
     const item = handoff.items[0];
     assert.notEqual(item.projectionSandboxId, proposalSandboxId, 'projection is a separate sandbox');
     assert.equal(item.claim, null);
+
+    const told = (await db.collection('notifications').where('workspaceId', '==', ws).where('uid', '==', accountant).get()).docs.map(doc => doc.data());
+    assert.equal(told.filter(row => row.recordId === item.projectionSandboxId).length, 1, 'the accountant is told once, and the notice opens the copy');
+    const [mine, theirs] = await Promise.all([deskOf(ownerToken), deskOf(accountantToken)]);
+    assert.equal(mine.waiting.some(bill => bill.evidenceId === evidenceId), false);
+    assert.deepEqual([mine, theirs].map(desk => desk.handoffs.map(row => [row.id, row.forMe, row.bills[0].decision])), [[[handoff.id, false, 'pending']], [[handoff.id, true, 'pending']]]);
+    assert.equal(theirs.handoffs[0].sandboxId, item.projectionSandboxId);
+    assert.deepEqual([theirs.waiting, theirs.reviewers], [[], []], 'only an owner hands over');
 
     // The original owner step cannot be decided while the handoff is active.
     const ownerPerson = { user: { uid: owner, email: `owner_${tag}@outsideassistant.test`, admin: false }, headers: {} } as unknown as Parameters<typeof reviewSandbox>[0];
@@ -448,6 +466,7 @@ describe('Outside assistant C01/C02/E03/E07/E09/E10 (PostgreSQL)', { skip: !hasD
     const afterDecision = await api(base, 'GET', `/api/v1/workspaces/${ws}/accountant-handoffs`, ownerToken);
     const listed = (afterDecision.json.handoffs as Array<{ id: string; items: Array<{ evidenceId: string; decisionStatus: string }> }>).find(row => row.id === handoff.id)!;
     assert.equal(listed.items.find(row => row.evidenceId === evidenceId)?.decisionStatus, 'applied');
+    assert.equal((await deskOf(ownerToken)).handoffs[0].bills[0].decision, 'applied');
   });
 
   test('E10 revocation: owner revoke and grant revoke both stop handoff access', async () => {
@@ -479,6 +498,9 @@ describe('Outside assistant C01/C02/E03/E07/E09/E10 (PostgreSQL)', { skip: !hasD
     assert.equal((await openCopies(owner)).length, 1);
     assert.equal((await openCopies(accountant)).length, 0);
     const mine = (await openCopies(owner))[0];
+    const desk = (await api(base, 'GET', `/api/v1/workspaces/${ws}/accountant-desk`, ownerToken)).json as unknown as { handoffs: Array<{ id: string }>; waiting: Array<{ evidenceId: string }> };
+    assert.ok(desk.waiting.some(bill => bill.evidenceId === secondEvidenceId), 'taken back, it can be handed over again');
+    assert.equal(desk.handoffs.some(row => row.id === handoffId), false);
     const status = await api(base, 'GET', `/api/v1/agent/v1/status/${secondEvidenceId}`, partnerToken);
     assert.equal(status.json.status, 'awaiting_person_review');
     assert.equal(status.json.sandboxId, mine.sandbox);

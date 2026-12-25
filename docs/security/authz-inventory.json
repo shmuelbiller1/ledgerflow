@@ -1467,6 +1467,10 @@
     },
     {
       "method": "GET",
+      "path": "/api/v1/workspaces/:workspaceId/accountant-desk"
+    },
+    {
+      "method": "GET",
       "path": "/api/v1/workspaces/:workspaceId/accountant-handoffs"
     },
     {
@@ -21873,6 +21877,25 @@
         "guardCallCandidates": [
           "requireWorkspaceRole"
         ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/server/routes/agentRoutes.ts:app.get '/api/v1/workspaces/:workspaceId/accountant-desk'#1",
+      "kind": "express-route",
+      "source": "src/server/routes/agentRoutes.ts",
+      "operation": "app.get '/api/v1/workspaces/:workspaceId/accountant-desk'",
+      "fingerprint": "cce612d9c23abb5d7ca2853b93f321f5d185adcc6e04502612cac1a08f0ac4bd",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "GET",
+        "pathExpression": "'/api/v1/workspaces/:workspaceId/accountant-desk'",
+        "middleware": [
+          "authenticate"
+        ],
+        "guardCallCandidates": [],
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
