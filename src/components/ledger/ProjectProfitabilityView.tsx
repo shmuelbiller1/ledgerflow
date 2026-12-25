@@ -2,14 +2,11 @@ import { useMemo, useState } from 'react';
 import { ResponsiveContainer, ComposedChart, Bar, Line, XAxis, YAxis, Tooltip, CartesianGrid } from 'recharts';
 import ChartFrame, { ChartTooltip, type ChartSeries } from '../charts/ChartFrame';
 import type { Transaction } from '../../types';
-import { isPostable } from '../../lib/txFilters';
 import ReportSchedule from '../reporting/ReportSchedule';
 import { fill, useReportText } from '../reporting/useReportText';
 import { chartColor, chartColors, chartTick } from '../../lib/chartPalette';
 import { csvMoneyForBook, downloadCsv } from '../../lib/csvExport';
-import { resolveDimensionLabel } from '../../lib/dimensionUtils';
-import { UNLABELLED } from '../../lib/labelShares';
-import { resultShares } from '../../lib/projectResults';
+import { resultsByProjectName } from '../../lib/projectResults';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
 import { percentOf } from '../../lib/percentBar';
@@ -19,7 +16,7 @@ type Mode = 'all' | 'high-yield' | 'loss';
 const margin = (net: number, income: number) => income > 0 ? `${(percentOf(net, income)).toFixed(1)}%` : '0%';
 
 /** Transaction-line analysis, not the separate invoice profitability report. Income and cost are read as the profit and
- * loss reads them (`resultShares`), so this tab agrees with the project list beside it. All money stays in home minor
+ * loss reads them (`resultsByProjectName`), so this tab agrees with the project list beside it. All money stays in home minor
  * units, including in the chart; the count is matching lines, not journal entries. */
 export default function ProjectProfitabilityView({ transactions, formatCurrency, partial = false }: Props) {
   const reportText = useReportText();
@@ -30,30 +27,8 @@ export default function ProjectProfitabilityView({ transactions, formatCurrency,
   const projects = useLedgerStore(s => s.projects);
   const nodes = useLedgerStore(s => s.dimensionNodes);
   const rows = useMemo(() => {
-    const accountById = new Map((accounts || []).map(a => [a.id, a]));
-    const nameById = new Map((projects || []).map(p => [p.id, p.name]));
-    const names = new Map<string, string | null>();
-    /** one name for a project, whether a line says its id, its name or its label value */
-    const nameOf = (value: string) => {
-      let found = names.get(value);
-      if (found === undefined) {
-        const label = nameById.get(value) ?? resolveDimensionLabel(nodes || [], 'project', value);
-        names.set(value, found = value === UNLABELLED ? null : nameById.get(label) ?? label);
-      }
-      return found;
-    };
-    const groups = new Map<string | null, { project: string | null; income: number; expense: number; net: number; lines: number }>();
-    for (const tx of transactions) {
-      if (!isPostable(tx)) continue;
-      for (const { value, kind, cents } of resultShares(tx, accountById, currency)) {
-        const project = nameOf(value);
-        let row = groups.get(project);
-        if (!row) { row = { project, income: 0, expense: 0, net: 0, lines: 0 }; groups.set(project, row); }
-        if (kind === 'income') { row.income += cents; row.net += cents; } else { row.expense += cents; row.net -= cents; }
-        row.lines++;
-      }
-    }
-    return [...groups.values()].filter(r => mode === 'all' || (mode === 'loss' ? r.net < 0 : r.income > 0 && r.net / r.income > 0.4)).sort((a, b) => b.net - a.net);
+    const all = resultsByProjectName(transactions, { accounts, projects, nodes, homeCurrency: currency });
+    return all.filter(r => mode === 'all' || (mode === 'loss' ? r.net < 0 : r.income > 0 && r.net / r.income > 0.4)).sort((a, b) => b.net - a.net);
   }, [transactions, accounts, projects, nodes, mode, currency]);
   const income = rows.reduce((sum, r) => sum + r.income, 0), expense = rows.reduce((sum, r) => sum + r.expense, 0);
   const incomeLabel = reportText('r.section-income', 'Income'), expenseLabel = reportText('r.section-expense', 'Expenses');

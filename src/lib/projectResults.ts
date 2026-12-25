@@ -7,7 +7,8 @@
  */
 import type { ChartAccount, DimensionNode, Project, Transaction, TransactionLine } from '../types';
 import { isCostOfGoods } from './costOfGoods';
-import { lineLabelShares } from './labelShares';
+import { resolveDimensionLabel } from './dimensionUtils';
+import { lineLabelShares, UNLABELLED } from './labelShares';
 import { isProjectLine } from './projectLines';
 import { entriesAfter } from './serverBalances';
 import { isExpenseAccount, isPostable, isRevenueAccount, lineAmount } from './txFilters';
@@ -101,4 +102,33 @@ export function projectCostsByAccount(projects: readonly Project[], books: Proje
     own[accountId] = (own[accountId] || 0) + cents;
   });
   return costs;
+}
+
+export interface ProjectNameResult { project: string | null; income: number; expense: number; net: number; lines: number }
+
+/** The given entries' income and cost by project, one row for a project whether a line says its id, its name or its label value; null = lines without a project. */
+export function resultsByProjectName(transactions: readonly Transaction[], books: { accounts?: readonly ChartAccount[]; projects?: readonly Project[]; nodes?: readonly DimensionNode[]; homeCurrency: string | undefined }): ProjectNameResult[] {
+  const accountById = new Map((books.accounts || []).map(a => [a.id, a]));
+  const nameById = new Map((books.projects || []).map(p => [p.id, p.name]));
+  const names = new Map<string, string | null>([[UNLABELLED, null]]);
+  const nameOf = (value: string) => {
+    let found = names.get(value);
+    if (found === undefined) {
+      const label = nameById.get(value) ?? resolveDimensionLabel(books.nodes as DimensionNode[] | undefined, 'project', value);
+      names.set(value, found = nameById.get(label) ?? label);
+    }
+    return found;
+  };
+  const rows = new Map<string | null, ProjectNameResult>();
+  for (const tx of transactions) {
+    if (!isPostable(tx)) continue;
+    for (const { value, kind, cents } of resultShares(tx, accountById, books.homeCurrency)) {
+      const project = nameOf(value);
+      let row = rows.get(project);
+      if (!row) rows.set(project, row = { project, income: 0, expense: 0, net: 0, lines: 0 });
+      if (kind === 'income') { row.income += cents; row.net += cents; } else { row.expense += cents; row.net -= cents; }
+      row.lines++;
+    }
+  }
+  return [...rows.values()];
 }
