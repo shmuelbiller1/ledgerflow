@@ -1,13 +1,17 @@
 import { isReportTimeEntry } from '../../lib/reportListRows';
 import { useCurrentRole } from '../../hooks/useCurrentRole';
 import { useReportList } from '../../hooks/useReportList';
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { getLocalDateISO } from '../../lib/utils';
 import { downloadCsv } from '../../lib/csvExport';
-import { formatDuration } from '../../lib/timeEntries';
+import { formatDuration, type TimeRates } from '../../lib/timeEntries';
+import { stateWord } from '../../lib/stateWord';
+import { personLoads } from '../../areas/work/domain/capacity';
+import PeopleLoad from '../../areas/work/ui/PeopleLoad';
+import { useHandOvers } from '../collaboration/useHandOvers';
 import {
   timeByPersonProject, timeByProjectCsvRows, TIME_BY_PROJECT_CSV_HEADERS,
 } from '../../lib/timeByPersonProject';
@@ -30,16 +34,32 @@ export default function TimeByProjectReportView() {
   const ownTimeOnly = role !== 'owner' && role !== 'accountant';
   const workspaceId = workspace?.id || '';
   const [month, setMonth] = useState(getLocalDateISO().slice(0, 7));
-  const { rows: entries, loading, failed, error, retry } = useReportList(
+  const { rows: entries, body, loading, failed, error, retry } = useReportList(
     workspaceId ? `/api/v1/workspaces/${encodeURIComponent(workspaceId)}/time` : null, 'entries', isReportTimeEntry);
+  const { people } = useHandOvers();
+  const nameOf = useCallback((person: string) => {
+    const known = people.find(p => p.uid === person);
+    return known ? known.email || reportText('r.teammate-role', 'Teammate ({role})').replace('{role}', stateWord(known.role)) : person;
+  }, [people, reportText]);
   const validMonth = /^\d{4}-(0[1-9]|1[0-2])$/.test(month);
   // listTime returns at most the 5,000 newest entries visible to the reader.
   const capped = !!entries && entries.length >= 5000;
   const report = useMemo(() => timeByPersonProject({
     entries: entries?.filter(e => e.workspaceId === workspaceId && (!ownTimeOnly || (!!uid && e.person === uid))) || [],
     projects: projects.filter(p => !workspaceId || p.workspaceId === workspaceId),
-    month,
-  }), [entries, projects, workspaceId, month, ownTimeOnly, uid]);
+    month, nameOf,
+  }), [entries, projects, workspaceId, month, ownTimeOnly, uid, nameOf]);
+  // the answer to a change made here is newer than the list read before it
+  const [saved, setSaved] = useState<TimeRates | null>(null);
+  const rates = useMemo<TimeRates>(() => {
+    if (!ownTimeOnly) return saved ?? (body?.rates as TimeRates | undefined) ?? {};
+    return uid && typeof body?.myWeekMinutes === 'number' ? { weekMinutes: { [uid]: body.myWeekMinutes } } : {};
+  }, [ownTimeOnly, saved, body, uid]);
+  const loads = useMemo(() => {
+    // who keeps the hours sees everybody, or there would be nowhere to type them
+    const everybody = ownTimeOnly ? [] : people.filter(p => !report.people.some(logged => logged.person === p.uid)).map(p => ({ person: p.uid, minutes: 0, billableMinutes: 0 }));
+    return personLoads({ logged: [...report.people, ...everybody], weekMinutes: rates.weekMinutes ?? {}, month, today: getLocalDateISO() });
+  }, [report.people, people, rates.weekMinutes, ownTimeOnly, month]);
 
   return <section aria-label={reportText('r.time-by-person-and-project', 'Time by person and project')} className="p-4 space-y-4 min-w-0">
     <h2>{reportText('r.time-by-person-and-project', 'Time by person and project')}</h2>
@@ -65,18 +85,13 @@ export default function TimeByProjectReportView() {
       <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]" onClick={retry}>{reportText('r.retry', 'Retry')}</button>
     </div>}
 
-    {report.people.length > 0 && <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-sm" aria-label={reportText('r.month-totals-by-person', 'Month totals by person')}>
-      {report.people.map(person => (
-        <p key={person.person}><b><bdi>{person.person}</bdi>:</b> {hoursText(person.minutes)}
-          <span className="text-[var(--muted)]"> · {hoursText(person.billableMinutes)} {reportText('r.billable', 'billable ·')} {person.entries} {reportText('r.entries-3', 'entries')}</span></p>
-      ))}
-    </div>}
+    {entries && validMonth && !capped && loads.length > 0 && <PeopleLoad loads={loads} nameOf={nameOf} workspaceId={workspaceId} rates={rates} canSet={!ownTimeOnly} onSaved={setSaved} />}
 
     {report.rows.length > 0 && <ReportSchedule columnControls allowDisplayedExport={!capped} rows={report.rows}
       rowKey={row => JSON.stringify([row.person, row.projectId])}
       caption={<>{reportText('r.time-logged-by-person-and-project', 'Time logged by person and project,')} <bdi>{month}</bdi></>}
       columns={[
-        { header: reportText('r.person', 'Person'), cell: row => <bdi>{row.person}</bdi> },
+        { header: reportText('r.person', 'Person'), cell: row => <bdi>{row.personName}</bdi> },
         { header: reportText('r.project', 'Project'), cell: row => <bdi>{row.projectId ? row.projectName : reportText('r.unspecified-project', 'No project recorded')}</bdi> },
         { header: reportText('r.time', 'Time'), align: 'right', cell: row => hoursText(row.minutes) },
         { header: reportText('r.billable-2', 'Billable'), align: 'right', cell: row => hoursText(row.billableMinutes) },

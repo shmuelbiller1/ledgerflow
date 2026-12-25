@@ -43,8 +43,8 @@ export interface TimeEntry {
   approvedAt?: string;
 }
 
-/** V-04: hourly rates in cents by project, customer and person; the first one that applies is used. */
-export interface TimeRates { projects?: Record<string, number>; customers?: Record<string, number>; people?: Record<string, number> }
+/** V-04: hourly rates in cents by project, customer and person; the first one that applies is used. CF-04: with the minutes a week each person works. */
+export interface TimeRates { projects?: Record<string, number>; customers?: Record<string, number>; people?: Record<string, number>; weekMinutes?: Record<string, number> }
 
 export const STATUS_LABEL: Record<TimeStatus, string> = { get open() { return peopleWords.t('timeEntries.notSubmitted'); }, get submitted() { return peopleWords.t('timeEntries.waitingApproval'); }, get approved() { return peopleWords.t('timeEntries.approved'); }, get invoiced() { return peopleWords.t('timeEntries.invoiced'); } };
 
@@ -87,13 +87,17 @@ export function timeProblem(input: TimeInput): string | null {
   return null;
 }
 
+/** the minutes there are in a week */
+export const MAX_WEEK_MINUTES = 7 * 24 * 60;
+
 export function ratesProblem(rates: unknown): string | null {
   if (!rates || typeof rates !== 'object') return peopleShared.t('timeEntries.ratesMustBeList');
-  for (const key of ['projects', 'customers', 'people'] as const) {
+  for (const key of ['projects', 'customers', 'people', 'weekMinutes'] as const) {
     const map = (rates as Record<string, unknown>)[key];
     if (map === undefined) continue;
     if (!map || typeof map !== 'object' || Object.keys(map).length > 2000) return peopleShared.t('timeEntries.ratesMustBeList');
     for (const v of Object.values(map)) if (typeof v !== 'number' || !Number.isSafeInteger(v) || v < 0) return peopleShared.t('timeEntries.eachRateAmountHour0');
+    if (key === 'weekMinutes' && Object.values(map).some(v => v > MAX_WEEK_MINUTES)) return peopleShared.t('timeEntries.weekHasHours');
   }
   return null;
 }

@@ -44,5 +44,6 @@
   "accessReview.verifiedServer": "פעילה (אומת בשרת)",
   "accessReview.viewer": "צפייה",
   "accessReview.workspaceRequiresTwoStepLogin": "סביבת העבודה הזו דורשת כניסה דו־שלבית מכולם, ולכן השרת מסרב לכניסה עם סיסמה בלבד. כניסה שנרשמה אחרי הפעלת הכלל מוצגת כהוכחה; אם לא מוצגת כניסה מאוחרת יותר, אין זה מוכיח שלאותו אדם אין מאמת.",
-  "accessReview.yourAccount": "פעילה (החשבון שלכם)"
+  "accessReview.yourAccount": "פעילה (החשבון שלכם)",
+  "timeEntries.weekHasHours": "בשבוע יש לכל היותר 168 שעות"
 }

@@ -44,5 +44,6 @@
   "accessReview.verifiedServer": "On (verified on server)",
   "accessReview.viewer": "Viewer",
   "accessReview.workspaceRequiresTwoStepLogin": "This workspace requires two-step login for everyone, so the server refuses a password-only session. A sign-in recorded after the rule was turned on is shown as proof; no later sign-in shown does not prove the person lacks an authenticator.",
-  "accessReview.yourAccount": "On (your account)"
+  "accessReview.yourAccount": "On (your account)",
+  "timeEntries.weekHasHours": "A week has at most 168 hours"
 }
