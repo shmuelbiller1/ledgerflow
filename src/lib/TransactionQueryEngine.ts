@@ -144,9 +144,10 @@ export class TransactionQueryEngine {
     const viewSearch = readLabelAsks(normalizeSearchText(activeView?.filter?.searchTerm || ''), searchLabels);
 
     const lowerSearch = withoutLabels.trim();
-    // A search that is only a number is an exact amount query, the same as "= 45.50".
-    // It must not fall through to word or date matching, where a date or a document number could match it by accident.
-    const bareAmountText = /^\d[\d,]*(?:\.\d+)?$/.test(lowerSearch) ? lowerSearch : '';
+    // Only a number with decimals (45.50, 45,50) is an exact amount query, the same as "= 45.50".
+    // A whole number (1042, 2026) keeps the old text and year search; a comma with three digits (1,042)
+    // is a grouped whole number too, so it stays with the old way.
+    const bareAmountText = /^\d[\d,]*[.,]\d{1,3}$/.test(lowerSearch) && !/,\d{3}$/.test(lowerSearch) ? lowerSearch : '';
     // Fast path N-gram token search for single word queries
     if (!bareAmountText && lowerSearch && !labelAsks.length && !lowerSearch.includes(':') && !Object.values(PATTERNS).some(pattern => pattern.test(lowerSearch)) && !/(?:^|\s)(?:-|not\s)/i.test(lowerSearch)) {
       const fastMatches = searchTransactions(normalized as Transaction[], lowerSearch);
@@ -180,7 +181,7 @@ export class TransactionQueryEngine {
     const rangeMatch = queryText.match(PATTERNS.RANGE);
     if (rangeMatch) queryText = queryText.replace(PATTERNS.RANGE, ' ');
 
-    // A bare number is an amount only: clear the text so the year/date parsers and word matching do not use it.
+    // A bare decimal amount is an amount only: clear the text so the year/date parsers and word matching do not use it.
     if (bareAmountText) queryText = ' ';
 
     // Money filters have no meaning until the caller supplies the books' currency. Do not silently
