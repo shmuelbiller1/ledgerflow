@@ -24,6 +24,7 @@
  */
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import {
@@ -71,9 +72,27 @@ test('the structure baseline only holds allowed import exceptions (no stored old
   assert.equal(new Set(baseline.importExceptions.clientImportsServerReports.files).size, baseline.importExceptions.clientImportsServerReports.files.length);
   assert.equal(baseline.importExceptions.impureKernelFiles.count, baseline.importExceptions.impureKernelFiles.files.length);
   assert.equal(new Set(baseline.importExceptions.impureKernelFiles.files).size, baseline.importExceptions.impureKernelFiles.files.length);
-  assert.ok(current.legacyTotal > 0, 'the scan saw the old-folder source tree');
+  assert.deepEqual(Object.keys(current.legacyFileCounts).sort(), [...LEGACY_ROOTS].sort(),
+    'the scan reports every old folder, including when a move has emptied it');
   assert.ok(ALLOWED_ROOTS.every(root => !LEGACY_ROOTS.includes(root as (typeof LEGACY_ROOTS)[number])),
     'a final home is never also an old place');
+});
+
+test('the scanner reads source files in old folders and final homes (isolated fixture)', () => {
+  const root = fs.mkdempSync(path.join(os.tmpdir(), 'structure-guard-'));
+  try {
+    fs.mkdirSync(path.join(root, 'src/lib'), { recursive: true });
+    fs.writeFileSync(path.join(root, 'src/lib/old.ts'), 'export const old = 1;\\n');
+    fs.mkdirSync(path.join(root, 'src/kernel'), { recursive: true });
+    fs.writeFileSync(path.join(root, 'src/kernel/impure.ts'), "import React from 'react';\\nexport const x = React;\\n");
+    fs.mkdirSync(path.join(root, 'src/lib/commandSchemas.generated'), { recursive: true });
+    fs.writeFileSync(path.join(root, 'src/lib/commandSchemas.generated/generated.ts'), "import React from 'react';\\n");
+    assert.equal(legacyFileCounts(root)['src/lib'], 1, 'old-folder scan counts the old source file and skips generated output');
+    assert.deepEqual(scanImpureKernelFiles(root).map(entry => entry.file), ['src/kernel/impure.ts'],
+      'the scan reads source files in final homes too');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
 });
 
 test('the added-old-file rule reads the base diff correctly (not vacuous)', () => {
@@ -90,6 +109,7 @@ test('the added-old-file rule reads the base diff correctly (not vacuous)', () =
     assert.equal(isLegacySourcePath(generated), false);
   }
   assert.deepEqual(addedLegacySourceFilesJs(parseGitNameStatusZ('A\0src/lib/commandSchemas.generated/createCustomer.ts\0A\0src/lib/commandManifests.generated/banking.ts\0')), []);
+  // Every old-folder path is allowed once it is empty, so a completed move does not fail the coverage check above.
 });
 
 test('wrong imports are a counted list: no new file may import src/server/reports', () => {

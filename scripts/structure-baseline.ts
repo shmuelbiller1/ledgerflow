@@ -1,9 +1,11 @@
 /**
  * Structure guard (AI #21, Step 2; design in docs/design/STRUCTURE.md).
  *
- * `src/tests/structure-guard.test.ts` checks three rules:
- *  - old folders are closed: no source file may be added to an old folder. In a pull request the
- *    guard compares the changed files against the base (`git diff --name-status --no-renames`)
+ * `src/tests/structure-guard.test.ts` checks the rules on in-memory cases. In a pull request the
+ * old-folder rule runs in the `changes` job (`scripts/ci-change-scope.mjs`) and in `npm run ready`
+ * (`scripts/ready.mjs`), both using `scripts/structure-old-folders.mjs`:
+ *  - old folders are closed: no source file may be added to an old folder. The guard compares the
+ *    changed files against the base (`git diff --name-status --no-renames`)
  *    and refuses every added source file under an old root. No count is stored for old folders, so
  *    two pull requests never conflict over a number and a move needs no refresh;
  *  - the files outside src/server that still import the shared pure report functions in
@@ -122,7 +124,7 @@ export function addedLegacySourceFiles(changes: PathChange[]): string[] {
 /** Base ref for the pull-request rule. On a main push the rule does not apply; the PR run already checked the change. */
 export function structureBaseRef(): string | null {
   if (process.env.STRUCTURE_BASE_REF) return process.env.STRUCTURE_BASE_REF;
-  if (process.env.GITHUB_EVENT_NAME === 'push') return null;
+  if (process.env.GITHUB_EVENT_NAME === 'push' && process.env.GITHUB_REF === 'refs/heads/main') return null;
   if (process.env.GITHUB_BASE_REF) return `origin/${process.env.GITHUB_BASE_REF}`;
   return 'origin/main';
 }

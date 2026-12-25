@@ -14,7 +14,18 @@ import { bareSentence } from '../src/locales/serverSentence';
 import { allServerFilesWithEntry } from './source-sets.mjs';
 
 /** Nobody reads these on a screen: start-up checks, the database's own layer, and what only a log or another company's program gets. */
-const NOT_ON_A_SCREEN = /^src\/(?:server|areas\/[^/]+\/server)\/(config|db|jobs)\/|^src\/(?:server|areas\/[^/]+\/server)\/(auth\/agentOAuth|routes\/developerApiRoutes|commands\/registry|integrations\/mcpAdapter|services\/agent(Operations|Prepare|Partner\w*|Handoff\w*|Questions|WorkRequests))\.ts$|^src\/(?:server|areas\/[^/]+\/server)\/(openapi|vite|bootstrapEnv)|^src\/(?:server|areas\/[^/]+\/server)\/reports\/reportNotes\.ts$|^src\/(?:server|areas\/[^/]+\/server)\/services\/(fieldReencryption|statusService|floQuality\w*|modelEval\w*)\.ts$|^src\/(?:server|areas\/[^/]+\/server)\/http\/(cspReport|vite)\w*\.ts$/;
+const SERVER = '(?:src\\/server|src\\/areas\\/[^/]+\\/server)';
+const AREA = 'src\\/areas\\/[^/]+';
+const NOT_ON_A_SCREEN = new RegExp(
+  `^${SERVER}\\/(?:config|db|jobs)\\/`
+  + `|^${SERVER}\\/(?:auth\\/agentOAuth|integrations\\/mcpAdapter|services\\/agent(?:Operations|Prepare|Partner\\w*|Handoff\\w*|Questions|WorkRequests))\\.ts$`
+  + `|^${SERVER}\\/(?:openapi|vite|bootstrapEnv)`
+  + `|^${SERVER}\\/services\\/(?:fieldReencryption|statusService|floQuality\\w*|modelEval\\w*)\\.ts$`
+  + `|^${SERVER}\\/http\\/(?:cspReport|vite)\\w*\\.ts$`
+  + '|^src\\/server\\/(?:routes\\/developerApiRoutes|commands\\/registry|reports\\/reportNotes)\\.ts$'
+  + `|^${AREA}\\/(?:routes\\/developerApiRoutes|commands\\/registry)\\.ts$`
+  + `|^${AREA}\\/reads\\/reportNotes\\.ts$`,
+);
 /** An error the server raises for itself (a missing setting, a broken promise in its own code); the person gets a general sentence. */
 const FOR_THE_OPERATOR = /\b[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+\b|\b(?:callback|registry|command definition|transaction handle|must be registered|savepoint|serverless|[Tt]est database|requires the live database|for tests only|shared rate-limit|rate-limit counter)\b|already_eliminated|safeFetch: |=\(|coalesce\(|::text|^<\?xml|^Bearer |^vercel\.json|^You have used all your steps|^Read this receipt or invoice/;
 const REFUSES = /^(sendError|sendRefusal|sendSettingsError|fail|failure|refuse|refused|reject|refusal|deny|bad|invalid|httpError|httpErr|commandError|composioError|composioRefusal|commandFailureResponse|reportError|handleCommonError|assetAnswer|answer|paused|requireRole|requirePartnerWriter|ask|badRequest)$/;
