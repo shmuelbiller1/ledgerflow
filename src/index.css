@@ -224,6 +224,14 @@
     @apply bg-[var(--brass)] text-[var(--on-brass)] border-[var(--brass)] shadow-xs
            hover:bg-[var(--brass-hover)] active:brightness-95;
   }
+  /* Inactive buttons still announce why they cannot be used: keep their label readable (P4.1). */
+  .btn-primary:disabled, .btn-tonal:disabled, .btn-quiet:disabled, .btn-danger:disabled, .btn-icon:disabled {
+    opacity: 1;
+    background: var(--surface);
+    color: var(--muted);
+    border-color: var(--line);
+    box-shadow: none;
+  }
   .btn-tonal {
     @apply bg-[var(--surface)] border-[var(--line)] text-[var(--text)]
            hover:bg-[var(--elevated)] hover:border-[var(--brass-line)] active:brightness-95;
