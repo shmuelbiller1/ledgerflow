@@ -285,12 +285,10 @@ export const taxSummaryReport = defineReport({
       { key: string; direction: Direction; taxName: string; documentCount: number; taxableBaseCents: number; signedTaxCents: number }
     >();
     const acc = (direction: Direction, doc: TaxBearingDoc, sign: 1 | -1, liabSign: 1 | -1) => {
-      const charged = calculateDocumentTax(doc);
-      const beforeTax = docTaxableNet(doc, charged);
-      // tax that cannot be claimed back is part of the price, not input tax
-      const isCost = direction === 'Input Tax (Purchases)' && !purchaseTaxClaimable(ctx.workspaceData, doc);
-      const rawTax = isCost ? 0 : charged;
-      const rawNet = isCost && beforeTax !== null ? beforeTax + charged : beforeTax;
+      // tax that cannot be claimed back is part of the price, not input tax: such a purchase is not on this report
+      if (direction === 'Input Tax (Purchases)' && !purchaseTaxClaimable(ctx.workspaceData, doc)) return;
+      const rawTax = calculateDocumentTax(doc);
+      const rawNet = docTaxableNet(doc, rawTax);
       if (rawNet === null || (rawTax === 0 && rawNet === 0)) return;
       const baseNet = toBaseCents(rawNet, doc.exchangeRate, doc.currency, baseCurrency);
       const baseTax = toBaseCents(rawTax, doc.exchangeRate, doc.currency, baseCurrency);

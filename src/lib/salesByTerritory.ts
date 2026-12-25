@@ -3,6 +3,7 @@
  * existing Sales by Item inclusion rules and uses the existing stored-rate conversion; it does not
  * change invoice values or compare currencies without converting them to the workspace base.
  */
+import { labelIn } from './canonicalLineDimensions';
 import type { DimensionNode, Invoice } from '../types';
 import { INVOICE_IS_ISSUED } from '../server/reports/computeReports';
 import { toBaseCents } from '../server/reports/partyReports';
@@ -83,7 +84,8 @@ export function salesByTerritory(input: SalesByTerritoryInput): SalesByTerritory
     if (!inPeriod(date, input.startDate, input.endDate)) continue;
 
     for (const line of invoice.items || []) {
-      const raw = typeof line.dimensions?.[dimensionId] === 'string' ? line.dimensions[dimensionId].trim() : '';
+      const written = labelIn(line.dimensions, dimensionId);
+      const raw = typeof written === 'string' ? written.trim() : '';
       const canonical = raw && raw.toLowerCase() !== 'unassigned' ? canonicalLocationValue(raw, dimensionId, nodes) : '';
       const key = canonical || NO_LOCATION_KEY;
       const locationName = canonical ? resolveDimensionLabel(nodes as DimensionNode[], dimensionId, raw) : NO_LOCATION_LABEL;

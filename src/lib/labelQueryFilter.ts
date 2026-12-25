@@ -5,6 +5,7 @@
  * a bill whose North line is electricity and whose maintenance line is South (ARCH-5). An unknown label name
  * is refused with a message, never ignored.
  */
+import { labelIn } from './canonicalLineDimensions';
 import type { Transaction, TransactionLine } from '../types';
 import { getLineDimension } from './dimensionUtils';
 import { recordShared } from '../locales/areas/record-shared';
@@ -32,7 +33,7 @@ interface Taggable { dimensions?: Record<string, string> | null; lines?: Array<{
 
 /** The entry's own value for a label: its dimensions, else the older fields (projectId, classId, locationId). */
 function entryValue(tx: Taggable, id: string): string {
-  const own = tx.dimensions?.[id];
+  const own = labelIn(tx.dimensions, id);
   if (own) return own;
   const legacy = tx as Record<string, unknown>;
   const field = id === 'project' ? legacy.projectId ?? legacy.project : id === 'class' ? legacy.classId ?? legacy.class : id === 'location' ? legacy.locationId : undefined;
