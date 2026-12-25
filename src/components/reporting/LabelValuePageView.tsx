@@ -10,6 +10,7 @@ import { formatDate, getLocalDateISO } from '../../lib/utils';
 import { useReportMoney } from '../../hooks/useReportMoney';
 import { labelCurrency } from '../../lib/currencyDefaults';
 import { calculateAmountDue } from '../../lib/documentMath';
+import { CappedCollectionsNote } from '../common/LoadedEntriesOnlyNote';
 import { labelValueView } from '../../lib/labelValuePage';
 import { useReportText, fill } from './useReportText';
 import { reportingWords } from '../../locales/areas/reporting';
@@ -52,7 +53,7 @@ export default function LabelValuePageView() {
   // ANY-9: a label value with a currency of its own is shown in it at first
   const formatCurrency = useReportMoney({ asOf: today, suggested: node && labelCurrency(node, nodes)?.currency });
   const money = (c: number) => formatCurrency(c, currency);
-  const view = labelValueView({ label: labelId, value: valueId, transactions: transactions || [], invoices: invoices || [], bills: bills || [] });
+  const view = labelValueView({ label: labelId, value: valueId, nodes, currency, transactions: transactions || [], invoices: invoices || [], bills: bills || [] });
 
   const key = workspace && labelId && valueId ? new URLSearchParams({ workspaceId: workspace.id, dimensionId: labelId, startDate: `${today.slice(0, 4)}-01-01`, endDate: today }).toString() : '';
   const [profit, setProfit] = useState<{ key: string; valueId: string; netIncome?: number; error?: string } | null>(null);
@@ -95,6 +96,7 @@ export default function LabelValuePageView() {
               {profitNow?.error ? <span className="text-sm text-[var(--neg)]">{profitNow.error}</span> : profitNow ? money(profitNow.netIncome || 0) : reportText('r.working-it-out', 'Working it out…')}
             </div>
           </div>
+          <CappedCollectionsNote testId="label-value-capped" keys={['transactions', 'invoices', 'bills']} what={words('labelValuePageView.theseLists')} />
           <div className="grid gap-4 md:grid-cols-2">
             <RecordList title={fill(reportText('r.open-invoices-0', 'Open invoices ({0})'), { 0: view.openInvoices.length })} empty={words('labelValuePageView.noOpenInvoicesValue')}
               rows={view.openInvoices.map(inv => ({ key: inv.id, text: `${inv.number || inv.id} · ${inv.customerName || ''}`, amount: formatCurrency(calculateAmountDue(inv), inv.currency || currency), open: () => openRecord({ type: 'invoice', id: inv.id }) }))} />

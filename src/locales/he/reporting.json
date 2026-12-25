@@ -178,6 +178,7 @@
   "labelValuePageView.noOpenBillsValue": "אין חשבונות ספק פתוחים עם הערך הזה.",
   "labelValuePageView.noOpenInvoicesValue": "אין חשבוניות פתוחות עם הערך הזה.",
   "labelValuePageView.noPostedEntriesValueYet": "אין עדיין רישומים בספרים עם הערך הזה.",
+  "labelValuePageView.theseLists": "הרשימות האלה",
   "landedCostPostPanel.alreadyPostedAsNothingWas": "כבר נרשם בתור {entryId}: לא נרשם שוב.",
   "landedCostPostPanel.chooseAccountAmountComesFrom": "בחרו את החשבון שממנו מגיע הסכום.",
   "landedCostPostPanel.chooseChargeLand": "בחרו את החיוב שיתווסף לעלות.",
