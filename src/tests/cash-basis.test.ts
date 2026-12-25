@@ -183,3 +183,26 @@ test('months read alone add up when the payment and its invoice are both voided,
   assert.deepEqual(byMonth, [0, 10000, 0, 0, 0, 0]);
   assert.equal(read(corrected, pay(), '2026-01-01', '2026-06-30'), 10000);
 });
+
+test('an invoice never counts for more than it is, however it was settled, and small payments add up to the cent', () => {
+  const odd = [...accounts, account('deposits', '2400', 'Customer Deposits', 'liability')];
+  const accrual = entry('inv4', '2026-02-05', [['ar', 11000], ['sales', -10000], ['vat', -1000]], { type: 'invoice-accrual', invoiceId: 'i4' });
+  const whole = (books: Transaction[], pays: CashBasisPayment[]) => {
+    const { entries } = cashBasisEntries(odd, books, pays, 'USD', '2026-12-31');
+    return [computeProfitAndLoss(odd, entries, '2026-01-01', '2026-12-31', 'USD').income.total, entries.flatMap(tx => tx.lines || []).filter(l => l.accountId === 'vat').reduce((sum, l) => sum + l.amountCents, 0)];
+  };
+  const pay = (id: string, day: string, amountCents: number): CashBasisPayment => ({ id, paymentDate: day, allocations: [{ documentId: 'i4', documentType: 'invoice', amountCents }] });
+  assert.deepEqual(whole([accrual, entry('d', '2026-02-05', [['deposits', 3000], ['ar', -3000]], { type: 'invoice-deposit', invoiceId: 'i4' })], [pay('p', '2026-03-01', 11000)]), [10000, -1000], 'a deposit added to a paid invoice');
+  assert.deepEqual(whole([accrual, entry('m', '2026-03-01', [['bank', 11000], ['ar', -11000]], { type: 'invoice-payment', invoiceId: 'i4' })], [pay('p', '2026-03-01', 11000)]), [10000, -1000], 'the same money written twice in old books');
+  const many = Array.from({ length: 22 }, (_, i) => pay(`p${i}`, `2026-03-${String(i + 1).padStart(2, '0')}`, 500));
+  assert.deepEqual(whole([accrual], many), [10000, -1000], '22 payments of 5.00');
+});
+
+test('money that came before the invoice counts from the invoice, also when each month is read alone', () => {
+  const books = [
+    entry('early', '2026-03-05', [['ar', 10000], ['sales', -10000]], { type: 'invoice-accrual', invoiceId: 'i3b' }),
+    entry('early-paid', '2026-02-20', [['bank', 10000], ['ar', -10000]], { type: 'invoice-payment', invoiceId: 'i3b' }),
+  ];
+  const read = (from: string, to: string) => computeProfitAndLoss(accounts, cashBasisEntries(accounts, books.filter(tx => tx.date <= to), [], 'USD', to).entries, from, to, 'USD').income.total;
+  assert.deepEqual([read('2026-02-01', '2026-02-28'), read('2026-03-01', '2026-03-31'), read('2026-01-01', '2026-12-31')], [0, 10000, 10000]);
+});

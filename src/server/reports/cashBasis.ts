@@ -121,7 +121,7 @@ export function cashBasisEntries(accounts: ChartAccount[], transactions: Transac
 
   /** each document's postings: a corrected document has several, one after the other */
   const accruals = new Map<string, Array<{ tx: Transaction; until?: string }>>();
-  interface Settlement { id: string; document: string; kind: 'invoice' | 'bill'; date: string; until?: string; baseCents: number }
+  interface Settlement { document: string; kind: 'invoice' | 'bill'; date: string; until?: string; baseCents: number }
   const settlements: Settlement[] = [];
   for (const tx of transactions) {
     if (!isPostable(tx)) continue;
@@ -140,7 +140,7 @@ export function cashBasisEntries(accounts: ChartAccount[], transactions: Transac
     if (settles) {
       const baseCents = inBooks(tx).filter(onArAp).reduce((s, l) => s + (settles.kind === 'invoice' ? -l.amountCents : l.amountCents), 0);
       const until = takenBack.get(tx.id);
-      if (baseCents > 0) settlements.push({ id: tx.id, document: settles.key, kind: settles.kind, date: dayOf(tx.date), ...(until !== undefined ? { until } : {}), baseCents });
+      if (baseCents > 0) settlements.push({ document: settles.key, kind: settles.kind, date: dayOf(tx.date), ...(until !== undefined ? { until } : {}), baseCents });
     }
     // a deposit used on an invoice moves no cash, but the money is no longer owed back to the customer
     if (settles || documentOf(original, SETTLES_ITSELF)) { entries.push(tx); continue; }
@@ -190,7 +190,7 @@ export function cashBasisEntries(accounts: ChartAccount[], transactions: Transac
     for (const [allocationIndex, a] of allocations.entries()) {
       if (!(a.amountCents > 0)) continue;
       settlements.push({
-        id: p.id, document: docKey(a), kind: a.documentType,
+        document: docKey(a), kind: a.documentType,
         // RP-07: an advance applied to this document later is dated with the application, not with the original payment
         date: applicationDateOf.get(allocationIndex) ?? dayOf(p.paymentDate || p.date),
         ...(voidedOn && voidedOn <= cutoff! ? { until: voidedOn } : {}),
@@ -201,22 +201,34 @@ export function cashBasisEntries(accounts: ChartAccount[], transactions: Transac
     }
   }
 
-  // each settlement brings in its share of the posting that stood then
-  for (const settled of settlements) {
-    const versions = accruals.get(settled.document) || [];
-    for (const { tx: accrual, until } of versions) {
-      const lines = inBooks(accrual);
-      const owed = owedOn(lines, settled.kind);
+  // For each posting: how much of it was settled on each day while it stood, all settlements together and never more than it
+  // was for. What counts on a day is the difference with the day before, so many small payments add up to the whole to the cent.
+  const settledOf = new Map<string, Settlement[]>();
+  for (const settled of settlements) settledOf.set(settled.document, [...(settledOf.get(settled.document) || []), settled]);
+  for (const [document, versions] of accruals) {
+    const paid = settledOf.get(document);
+    if (!paid) continue;
+    for (const { tx: accrual, until: end } of versions) {
+      const lines = inBooks(accrual), start = dayOf(accrual.date);
+      const owed = owedOn(lines, paid[0].kind);
       if (owed === 0) continue;
-      // a posting that replaced an earlier one takes over from its own day; before it, the earlier one counted
-      const replaced = versions.some(other => other.tx !== accrual && other.until !== undefined && other.until <= dayOf(accrual.date));
-      const from = replaced && dayOf(accrual.date) > settled.date ? dayOf(accrual.date) : settled.date;
-      const ends = [settled.until, until].filter((day): day is string => day !== undefined).sort((a, b) => a.localeCompare(b));
-      if (ends.length && ends[0] <= from) continue;
-      const share = shareOfLines(lines.filter(l => !onArAp(l) && !isCash(l)), Math.min(1, settled.baseCents / owed));
-      entries.push({ ...accrual, id: `${accrual.id}:paid:${settled.id}`, date: from, exchangeRate: 1, description: `${accrual.description || ''} (paid ${from})`, lines: share } as Transaction);
-      // the exact negation of the share: sharing out a negative amount would round half a cent the other way and leave a cent behind
-      if (ends.length) entries.push({ ...accrual, id: `${accrual.id}:voided:${settled.id}`, date: ends[0], exchangeRate: 1, description: `${accrual.description || ''} (voided)`, lines: share.map(l => ({ ...l, amountCents: -l.amountCents })) } as Transaction);
+      const counted = lines.filter(l => !onArAp(l) && !isCash(l));
+      const stands = (day: string) => day >= start && (end === undefined || day < end);
+      // money settled before the posting's day counts from that day: there was nothing to count it for yet
+      const days = [...new Set([start, ...paid.flatMap(p => [p.date, ...(p.until !== undefined ? [p.until] : [])])])].filter(stands).sort((x, y) => x.localeCompare(y));
+      if (end !== undefined && end > start) days.push(end);
+      let before = 0, shown = counted.map(() => 0);
+      for (const day of days) {
+        const now = stands(day) ? Math.min(owed, paid.reduce((sum, p) => sum + (p.date <= day && (p.until === undefined || p.until > day) ? p.baseCents : 0), 0)) : 0;
+        if (now === before) continue;
+        const share = shareOfLines(counted, now / owed).map(l => l.amountCents);
+        entries.push({
+          ...accrual, id: `${accrual.id}:${now > before ? 'paid' : 'undone'}:${day}`, date: day, exchangeRate: 1,
+          description: `${accrual.description || ''} (${now > before ? 'paid' : 'voided'}${now > before ? ` ${day}` : ''})`,
+          lines: counted.map((l, i) => ({ ...l, amountCents: share[i] - shown[i] })),
+        } as Transaction);
+        before = now; shown = share;
+      }
     }
   }
   return { entries, leftOut };

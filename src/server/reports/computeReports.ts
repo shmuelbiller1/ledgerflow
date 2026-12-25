@@ -407,6 +407,9 @@ export function computeGeneralLedger(accounts: ChartAccount[], transactions: Tra
     ? accounts.filter((a) => a.id === targetAccountId)
     : accounts;
 
+  // put in order once, not again for every account
+  const periodTxs = transactions.filter((tx) => isPostable(tx) && isTransactionInDateRange(tx, start, end)).sort(byDayThenEntered);
+
   const resultAccounts = targetAccounts.map((acc) => {
     let openingBalanceCents = acc.openingBalanceCents || 0;
     const isDebitNature = ['asset', 'expense', 'cost_of_goods'].includes(acc.type);
@@ -426,10 +429,6 @@ export function computeGeneralLedger(accounts: ChartAccount[], transactions: Tra
       }
     });
 
-    const periodTxs = transactions.filter((tx) => {
-      if (!isPostable(tx)) return false;
-      return isTransactionInDateRange(tx, start, end);
-    }).sort(byDayThenEntered);
 
     let runningBalanceCents = openingBalanceCents;
     let periodDebitsCents = 0;
