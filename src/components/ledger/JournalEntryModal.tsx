@@ -519,7 +519,7 @@ export default function JournalEntryModal({ isOpen, onClose, user, accounts, wor
                   <p className="text-xs md:text-sm text-[var(--muted)] font-medium">{tx('journalEntryModal.recordManualAdjustmentsLedger')}</p>
                 </div>
               </div>
-              <button aria-label={tx('journalEntryModal.close')} onClick={requestClose} className="p-2 hover:bg-[var(--ink)] rounded-full transition-colors shrink-0 cursor-pointer"><X size={20} className="text-[var(--muted)]" /></button>
+              <button aria-label={tx('journalEntryModal.close')} onClick={requestClose} className="dialog-close p-2 hover:bg-[var(--ink)] rounded-full transition-colors shrink-0 cursor-pointer"><X size={20} className="text-[var(--muted)]" /></button>
             </div>
 
             {/* Form Content */}

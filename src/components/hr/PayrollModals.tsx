@@ -88,7 +88,7 @@ export const AddEmployeeModal: React.FC<AddEmployeeModalProps> = ({
     <div className="bg-[var(--surface)] rounded-xl shadow-xl max-w-md w-full overflow-hidden border border-[var(--line)]">
       <div className="p-4 border-b border-[var(--line)] flex items-center justify-between bg-[var(--panel)]">
         <h2 id={titleId} className="text-sm font-bold text-[var(--text)]">{t('payrollModals.addEmployeeRoster')}</h2>
-        <button disabled={employeeSaving} aria-label={t('payrollModals.closeEmployeeDialog')} onClick={onClose} className="p-1.5 text-[var(--muted)] hover:text-[var(--text)] rounded-md">
+        <button disabled={employeeSaving} aria-label={t('payrollModals.closeEmployeeDialog')} onClick={onClose} className="dialog-close p-1.5 text-[var(--muted)] hover:text-[var(--text)] rounded-md">
           <X aria-hidden="true" className="w-4 h-4" />
         </button>
       </div>
@@ -298,7 +298,7 @@ export const ExecutePayRunModal: React.FC<ExecutePayRunModalProps> = ({
             {t('payrollModals.previewWithholdingTaxesPostBalanced')}
           </p>
         </div>
-        <button aria-label={t('payrollModals.closePayrollRunDialog')} onClick={onClose} className="p-1.5 text-[var(--muted)] hover:text-[var(--text)] rounded-md">
+        <button aria-label={t('payrollModals.closePayrollRunDialog')} onClick={onClose} className="dialog-close p-1.5 text-[var(--muted)] hover:text-[var(--text)] rounded-md">
           <X aria-hidden="true" className="w-4 h-4" />
         </button>
       </div>

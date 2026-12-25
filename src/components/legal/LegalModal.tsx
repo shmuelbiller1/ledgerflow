@@ -185,7 +185,7 @@ export default function LegalModal({ isOpen, onClose, initialTab = 'terms' }: Le
             </div>
             <button
               onClick={onClose}
-              className="px-5 py-2 bg-[var(--contrast-bg)] text-[var(--contrast-fg)] hover:brightness-95 rounded-xl font-bold text-xs transition-colors"
+              className="dialog-close px-5 py-2 bg-[var(--contrast-bg)] text-[var(--contrast-fg)] hover:brightness-95 rounded-xl font-bold text-xs transition-colors"
               aria-label={t('legalModal.close')}>
               {t('legalModal.close')}
             </button>

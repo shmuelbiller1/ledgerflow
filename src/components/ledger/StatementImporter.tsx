@@ -501,7 +501,7 @@ function StatementImporterContent({
               <p className="text-xs text-[var(--muted)] font-bold uppercase tracking-wider">{words('statementImporter.reviewEachLineBeforeImporting')}</p>
             </div>
           </div>
-          <button aria-label={words('bankFeedImport.close')} onClick={onClose} className="p-2 hover:bg-[var(--ink)] rounded-full transition-all text-[var(--muted)] cursor-pointer"><X aria-hidden="true" size={24} /></button>
+          <button aria-label={words('bankFeedImport.close')} onClick={onClose} className="dialog-close p-2 hover:bg-[var(--ink)] rounded-full transition-all text-[var(--muted)] cursor-pointer"><X aria-hidden="true" size={24} /></button>
         </div>
 
         {/* Content */}

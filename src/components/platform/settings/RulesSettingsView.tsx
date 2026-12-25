@@ -365,7 +365,7 @@ columns={[
                   {t('rulesSettingsView.scannedTransactionsFoundMatchesReady', { totalScanned: dryRunResult.summary.totalScanned, totalMatched: dryRunResult.summary.totalMatched })}
                 </p>
               </div>
-              <button onClick={() => setIsTestingRule(false)} aria-label={t('rulesSettingsView.closeRuleTestResults')} className="p-1.5 text-[var(--faint)] hover:text-[var(--text)] rounded-md">
+              <button onClick={() => setIsTestingRule(false)} aria-label={t('rulesSettingsView.closeRuleTestResults')} className="dialog-close p-1.5 text-[var(--faint)] hover:text-[var(--text)] rounded-md">
                 <X aria-hidden="true" className="w-4 h-4" />
               </button>
             </div>
@@ -442,7 +442,7 @@ columns={[
               <h3 id={overlay2TitleId} className="text-base font-bold text-[var(--text)]">
                 {editingRule ? t('rulesSettingsView.editAutomationRule') : t('rulesSettingsView.createAutomationRule')}
               </h3>
-              <button onClick={closeRuleModal} aria-label={t('rulesSettingsView.closeRuleEditor')} className="p-1.5 text-[var(--faint)] hover:text-[var(--text)] rounded-md">
+              <button onClick={closeRuleModal} aria-label={t('rulesSettingsView.closeRuleEditor')} className="dialog-close p-1.5 text-[var(--faint)] hover:text-[var(--text)] rounded-md">
                 <X aria-hidden="true" className="w-4 h-4" />
               </button>
             </div>

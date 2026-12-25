@@ -388,7 +388,7 @@ columns={[
           <div className="rounded-xl shadow-xl max-w-lg w-full overflow-hidden border border-[var(--line)] bg-[var(--surface)]">
             <div className="p-4 border-b border-[var(--line)] flex items-center justify-between">
               <h2 id={addAssetTitleId} className="text-sm font-bold text-[var(--text)]">{words('fixedAssetsView.addFixedAsset')}</h2>
-              <button type="button" onClick={closeAddAsset} className="p-1.5 text-[var(--muted)] rounded-md" aria-label={words('assetLabels.close')}>
+              <button type="button" onClick={closeAddAsset} className="dialog-close p-1.5 text-[var(--muted)] rounded-md" aria-label={words('assetLabels.close')}>
                 <X className="w-4 h-4" aria-hidden="true" />
               </button>
             </div>

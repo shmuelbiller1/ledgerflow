@@ -80,7 +80,7 @@ export default function WriteOffModal({ isOpen, onClose, invoice }: WriteOffModa
               </p>
             </div>
           </div>
-          <button type="button" onClick={guardedClose} aria-label={t('customerTaxCertificatesButton.close')} className="text-[var(--muted)] hover:text-[var(--muted)] p-1 rounded-lg">
+          <button type="button" onClick={guardedClose} aria-label={t('customerTaxCertificatesButton.close')} className="dialog-close text-[var(--muted)] hover:text-[var(--muted)] p-1 rounded-lg">
             <X className="w-5 h-5" />
           </button>
         </div>

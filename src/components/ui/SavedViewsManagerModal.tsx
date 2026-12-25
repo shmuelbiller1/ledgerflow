@@ -249,7 +249,7 @@ export default function SavedViewsManagerModal({ isOpen, onClose }: SavedViewsMa
           <button
             type="button"
             onClick={requestClose}
-            className="p-2 text-[var(--muted)] hover:text-[var(--text)] rounded-lg hover:bg-[var(--line)] transition-colors cursor-pointer"
+            className="dialog-close p-2 text-[var(--muted)] hover:text-[var(--text)] rounded-lg hover:bg-[var(--line)] transition-colors cursor-pointer"
            aria-label={t('savedViewsManagerModal.closeSavedViewsDialog')}>
             <X aria-hidden="true" size={18} />
           </button>
@@ -726,7 +726,7 @@ export default function SavedViewsManagerModal({ isOpen, onClose }: SavedViewsMa
           <button
             type="button"
             onClick={requestClose}
-            className="px-4 py-1.5 font-semibold bg-[var(--surface)] border border-[var(--line)] text-[var(--text)] rounded-xl hover:bg-[var(--line)]/50 transition-all cursor-pointer"
+            className="dialog-close px-4 py-1.5 font-semibold bg-[var(--surface)] border border-[var(--line)] text-[var(--text)] rounded-xl hover:bg-[var(--line)]/50 transition-all cursor-pointer"
            aria-label={t('deepSearchBar.close')}>
             {t('deepSearchBar.close')}
           </button>

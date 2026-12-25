@@ -248,6 +248,12 @@
   .btn-icon {
     @apply px-0 min-w-11;
   }
+  /* #1333 P1.5: one 44px target for dialog close controls, using the existing control height token. */
+  .dialog-close {
+    @apply inline-flex items-center justify-center;
+    min-height: var(--lf-control-height);
+    min-width: var(--lf-control-height);
+  }
   /* #1333 P0.7: one theme-aware look for every native file picker button (Send feedback's
      screenshot, attachments, imports). The browser's default grey button was the "unclear
      screenshot upload control" a tester reported; the input keeps its native behaviour and
@@ -466,6 +472,11 @@ html.high-contrast .link-affordance { text-decoration-thickness: 2px; }
 .focus-ring-inset:focus-visible,
 :where([tabindex]):is(.overflow-auto, .overflow-x-auto, .overflow-y-auto, .overflow-scroll, [role="region"]):focus-visible {
   outline-offset: -2px;
+}
+/* P1.5: high contrast keeps the inset ring inside clipping parents instead of moving it onto the cut edge. */
+html.high-contrast .focus-ring-inset:focus-visible,
+html.high-contrast :where([tabindex]):is(.overflow-auto, .overflow-x-auto, .overflow-y-auto, .overflow-scroll, [role="region"]):focus-visible {
+  outline-offset: -3px !important;
 }
 
 /* E-28: with "reduce motion" on (system setting), CSS animations and transitions finish at once;

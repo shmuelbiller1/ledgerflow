@@ -44,7 +44,7 @@ export default function HealthCheckModal({ isOpen, onClose }: HealthCheckModalPr
                 <p className="text-sm text-[var(--muted)]">{t('healthCheckModal.myBooksRight')}</p>
               </div>
             </div>
-            <button aria-label={t('healthCheckModal.closeHealthCheckDialog')} onClick={onClose} className="p-2 text-[var(--muted)] hover:text-[var(--muted)] rounded-lg transition-colors hover:bg-[var(--elevated)]/50">
+            <button aria-label={t('healthCheckModal.closeHealthCheckDialog')} onClick={onClose} className="dialog-close p-2 text-[var(--muted)] hover:text-[var(--muted)] rounded-lg transition-colors hover:bg-[var(--elevated)]/50">
               <X aria-hidden="true" size={20} />
             </button>
           </div>

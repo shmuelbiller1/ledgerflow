@@ -460,7 +460,7 @@ const Ledger = React.memo(() => {
             panelClassName="w-full max-w-lg bg-[var(--ink)] rounded-[40px] shadow-2xl border border-[var(--line)] overflow-hidden p-4 md:p-10">
               <div className="flex items-center justify-between mb-8">
                 <h2 id={overlay1TitleId} className="text-3xl font-black text-[var(--text)] tracking-tight uppercase italic">{words('ledger.addNewAccount')}</h2>
-                <button aria-label={words('ledger.closeAddAccount')} onClick={closeAccountModal} className="p-2 hover:bg-[var(--ink)] rounded-full transition-colors">
+                <button aria-label={words('ledger.closeAddAccount')} onClick={closeAccountModal} className="dialog-close p-2 hover:bg-[var(--ink)] rounded-full transition-colors">
                   <Plus aria-hidden="true" className="rotate-45 text-[var(--muted)]" size={24} />
                 </button>
               </div>

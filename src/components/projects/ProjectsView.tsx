@@ -424,7 +424,7 @@ export function ProjectsView({ canWrite, withOccurrenceKeys, isProjectTx, formId
               <button
                 aria-label={words('projectsView.closeNewProjectDialog')}
                 onClick={closeNewProjectModal}
-                className="p-2 text-[var(--muted)] hover:text-[var(--text)] transition-colors"
+                className="dialog-close p-2 text-[var(--muted)] hover:text-[var(--text)] transition-colors"
               >
                 <Plus aria-hidden="true" size={24} className="rotate-45" />
               </button>
@@ -537,7 +537,7 @@ export function ProjectsView({ canWrite, withOccurrenceKeys, isProjectTx, formId
               <button
                 aria-label={words('projectsView.closeProjectConfigurationDialog')}
                 onClick={closeEditProjectModal}
-                className="p-2 text-[var(--muted)] hover:text-[var(--text)] transition-colors"
+                className="dialog-close p-2 text-[var(--muted)] hover:text-[var(--text)] transition-colors"
               >
                 <Plus aria-hidden="true" size={24} className="rotate-45" />
               </button>

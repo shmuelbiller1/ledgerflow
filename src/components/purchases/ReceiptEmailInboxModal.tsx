@@ -258,7 +258,7 @@ function ReceiptEmailInboxSession({ isOpen, onClose }: ReceiptEmailInboxModalPro
             type="button"
             onClick={requestClose}
             aria-label={t('billModal.close')}
-            className="rounded-lg p-1.5 text-[var(--muted)] hover:bg-[var(--surface)] dark:hover:bg-[var(--surface)]"
+            className="dialog-close rounded-lg p-1.5 text-[var(--muted)] hover:bg-[var(--surface)] dark:hover:bg-[var(--surface)]"
           >
             <X className="h-4 w-4" />
           </button>

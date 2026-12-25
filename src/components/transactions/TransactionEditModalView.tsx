@@ -97,7 +97,7 @@ export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPrevi
 
             <button aria-label={t('splitEditor.close')} 
               onClick={onClose} 
-              className="p-2 hover:bg-[var(--surface)] rounded-full transition-all text-[var(--faint)] hover:text-[var(--text)]"
+              className="dialog-close p-2 hover:bg-[var(--surface)] rounded-full transition-all text-[var(--faint)] hover:text-[var(--text)]"
             ><X aria-hidden="true" size={18} /></button>
           </div>
 

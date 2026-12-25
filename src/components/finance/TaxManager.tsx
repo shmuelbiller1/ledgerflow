@@ -525,7 +525,7 @@ function TaxManager({
             >
               <div className="flex items-center justify-between mb-6">
                  <h2 id="tax-rate-form-title" className="text-xl font-bold text-[var(--text)]">{editingRate ? words('taxManager.editTax2') : words('taxManager.newTax')}</h2>
-                 <button type="button" aria-label={words('taxManager.close')} onClick={requestCloseTaxModal} className="w-10 h-10 rounded-full flex items-center justify-center text-[var(--muted)] border border-[var(--line)]">
+                 <button type="button" aria-label={words('taxManager.close')} onClick={requestCloseTaxModal} className="dialog-close w-10 h-10 rounded-full flex items-center justify-center text-[var(--muted)] border border-[var(--line)]">
                     <Plus size={20} className="rotate-45" aria-hidden="true" />
                  </button>
               </div>

@@ -257,7 +257,7 @@ export default function RegisteredReportExplorer({
           type="button"
           onClick={onClose}
           aria-label={registeredReportScreens.t('registeredReportExplorer.closeCanonicalServerReports', undefined, locale)}
-          className="inline-flex items-center gap-1 rounded-md border border-[var(--line)] px-2.5 py-1.5 text-xs text-[var(--muted)] hover:text-[var(--text)]"
+          className="dialog-close inline-flex items-center gap-1 rounded-md border border-[var(--line)] px-2.5 py-1.5 text-xs text-[var(--muted)] hover:text-[var(--text)]"
         >
           <X className="h-3.5 w-3.5" aria-hidden="true" />
           <span>{registeredReportScreens.t('registeredReportExplorer.close', undefined, locale)}</span>

@@ -2,6 +2,7 @@ import { runCommand, commandErrorMessage } from '../../lib/runCommand';
 import { uiLanguageNow } from '../../lib/i18n/uiLanguageNow';
 import React, { useState } from 'react';
 import ExpandableSection from '../ui/ExpandableSection';
+import AsyncButton from '../ui/AsyncButton';
 import { toast } from 'sonner';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
@@ -28,6 +29,7 @@ export default function TimeRatesPanel({ workspaceId, rates, onSaved, people }: 
   const [kind, setKind] = useState<Kind>('projects');
   const [id, setId] = useState('');
   const [amount, setAmount] = useState('');
+  const [pending, setPending] = useState('');
   // MU-01: hourly rates are in the books' currency's minor units (whole yen, three-decimal dinars)
   const currency = useBookCurrency();
   const names: Record<Kind, Array<{ id: string; name: string }>> = {
@@ -36,16 +38,19 @@ export default function TimeRatesPanel({ workspaceId, rates, onSaved, people }: 
     people: people.map(p => ({ id: p.uid, name: p.email || t('handOver.teammate2', { role: p.role }) })),
   };
   const nameOf = (k: Kind, key: string) => names[k].find(n => n.id === key)?.name || key;
-  const save = async (next: TimeRates) => {
+  const save = async (next: TimeRates, key: string) => {
+    if (pending) return;
+    setPending(key);
     try {
       const data = await runCommand<{ rates?: TimeRates }>({ path: `/api/v1/workspaces/${encodeURIComponent(workspaceId)}/time/rates`, method: 'PUT', body: { rates: next, opened: rates } });
       onSaved(data.rates ?? next);
       setId(''); setAmount('');
     } catch (err) { toast.error(commandErrorMessage(err, uiLanguageNow())); }
+    finally { setPending(''); }
   };
   const cents = readAmountCents(amount.trim().replace(',', '.'), { currency }) ?? Number.NaN;
-  const set = () => save({ ...rates, [kind]: { ...(rates[kind] || {}), [id]: cents } });
-  const drop = (k: Kind, key: string) => { const { [key]: _gone, ...rest } = rates[k] || {}; void save({ ...rates, [k]: rest }); };
+  const set = () => save({ ...rates, [kind]: { ...(rates[kind] || {}), [id]: cents } }, 'set');
+  const drop = (k: Kind, key: string) => { const { [key]: _gone, ...rest } = rates[k] || {}; void save({ ...rates, [k]: rest }, `${k}:${key}`); };
 
   return (
     <ExpandableSection title={t('timeRatesPanel.hourlyRates')} className="bg-[var(--surface)] text-sm">
@@ -54,7 +59,7 @@ export default function TimeRatesPanel({ workspaceId, rates, onSaved, people }: 
         {(['projects', 'customers', 'people'] as Kind[]).flatMap(k => Object.entries(rates[k] || {}).map(([key, value]) => (
           <li key={`${k}-${key}`} className="flex items-center justify-between gap-2">
             <span>{fillNodes(t('timeRatesPanel.hour'), { kindLabel: KIND_LABEL[k], nameOf: <bdi>{nameOf(k, key)}</bdi>, amount: formatCurrency(value, currency) })}</span>
-            <button type="button" onClick={() => drop(k, key)} className="text-xs text-[var(--neg)] hover:underline">{t('tasksView.remove')}<span className="sr-only"> {t('timeRatesPanel.rate', { nameOf: nameOf(k, key) })}</span></button>
+            <AsyncButton type="button" variant="ghost" size="sm" loading={pending === `${k}:${key}`} disabled={Boolean(pending)} onClick={() => drop(k, key)} className="text-xs text-[var(--neg)] hover:underline">{t('tasksView.remove')}<span className="sr-only"> {t('timeRatesPanel.rate', { nameOf: nameOf(k, key) })}</span></AsyncButton>
           </li>
         )))}
       </ul>
@@ -71,7 +76,7 @@ export default function TimeRatesPanel({ workspaceId, rates, onSaved, people }: 
           </select>
         </label>
         <label className="flex flex-col gap-1 text-[var(--muted)]">{t('timeRatesPanel.hour2')}<input inputMode="decimal" value={amount} onChange={e => setAmount(e.target.value)} className={`input-field ${field} w-28`} /></label>
-        <button type="button" disabled={!id || !(cents >= 0) || amount.trim() === ''} onClick={() => void set()} className="rounded-lg border border-[var(--line)] px-3 py-1.5 font-semibold text-[var(--text)] disabled:opacity-50">{t('timeRatesPanel.setRate')}</button>
+        <AsyncButton type="button" variant="secondary" loading={pending === 'set'} disabled={!id || !(cents >= 0) || amount.trim() === '' || Boolean(pending)} onClick={() => set()}>{t('timeRatesPanel.setRate')}</AsyncButton>
       </div>
     </ExpandableSection>
   );

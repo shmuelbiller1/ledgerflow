@@ -215,7 +215,7 @@ export default function PartyModal({ side, isOpen, initial, onClose, onSave, sav
       <div className="bg-[var(--panel)] rounded-xl shadow-xl max-w-lg w-full max-h-[92vh] overflow-y-auto border border-[var(--line)]">
         <div className="flex items-center justify-between p-6 border-b border-[var(--line)]">
           <h2 id={titleId} className="text-lg font-bold text-[var(--text)]">{editing ? side === 'customer' ? t('partyModal.editCustomer') : t('partyModal.editVendor') : side === 'customer' ? t('partyModal.addCustomer') : t('partyModal.addVendor')}</h2>
-          <button type="button" aria-label={t('openingDocumentsDialog.close')} onClick={guardedClose} className="text-[var(--muted)] hover:text-[var(--muted)] p-1 rounded-lg">
+          <button type="button" aria-label={t('openingDocumentsDialog.close')} onClick={guardedClose} className="dialog-close text-[var(--muted)] hover:text-[var(--muted)] p-1 rounded-lg">
             <X className="w-5 h-5" />
           </button>
         </div>
