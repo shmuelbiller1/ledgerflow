@@ -190,10 +190,15 @@ export interface AssistantUsage {
   costCents: number;
   unpricedTurns: number;
   /** null when billing is not enforced for the workspace */
-  limits: { /** only when an administrator set one; the plans limit AI by credits alone (owner, 24 Dec) */ modelTurns: number | null; costCents: number } | null;
+  limits: { /** only when an administrator set one; the plans limit AI by credits alone (owner, 24 Dec) */ modelTurns: number | null; costCents: number; /** a Free business only (owner, 24 Dec) */ failedPerDay?: number } | null;
+  /** AI uses that failed today (UTC): free for the customer, but the AI company may bill them. */
+  failedToday?: number;
   /** AI credits (docs/design/AI-CREDITS.md): this month's cost plus markup against the plan's credits. */
   credits?: AiCreditBalance;
 }
+
+/** So nobody can run up our AI bill for nothing with uses that fail again and again. A paid plan has no such limit. */
+export const FREE_FAILED_AI_A_DAY = 50;
 
 type Runner = Pick<Firestore['pool'], 'query'>;
 /** How long an unsettled credit hold counts before it lapses (a turn is far shorter than this). */
@@ -226,7 +231,7 @@ export async function assistantUsage(db: Firestore, workspaceId: string, ws?: Re
   // ceilings: third-party model use is still bounded for test cohorts (#1335 A5).
   const assistantSpendBypassed = aiSpendBypassed(bypassed, isTesterGrant);
   const month = now.toISOString().slice(0, 7);
-  const { rows } = await runner.query<{ turns: number; model_turns: number; input: string; output: string; cents: string | null; unpriced: number; credits: string; legacy_cents: string }>(
+  const { rows } = await runner.query<{ turns: number; model_turns: number; input: string; output: string; cents: string | null; unpriced: number; credits: string; legacy_cents: string; failed_today: number }>(
     `select count(*)::int as turns,
             count(*) filter (where (data->'assistantTurn'->>'modelCalls')::int > 0)::int as model_turns,
             coalesce(sum((data->'assistantTurn'->>'inputTokens')::bigint), 0)::text as input,
@@ -242,10 +247,12 @@ export async function assistantUsage(db: Firestore, workspaceId: string, ws?: Re
               and not (coalesce(data->'assistantTurn'->>'reserved', '') = 'true' and data->>'timestamp' < $3)), 0)
               + coalesce(sum((data->>'creditHold')::numeric) filter (where data->>'settlementState' = 'partial'), 0))::text as credits,
             coalesce(sum((data->'assistantTurn'->>'costCents')::numeric) filter (where not data ? 'aiCredits'
-              and coalesce((data->'assistantTurn'->>'ok')::boolean, true)), 0)::text as legacy_cents
+              and coalesce((data->'assistantTurn'->>'ok')::boolean, true)), 0)::text as legacy_cents,
+            count(*) filter (where left(data->>'timestamp', 10) = $4 and (data->'assistantTurn'->>'modelCalls')::int > 0
+              and data->'assistantTurn'->>'ok' = 'false' and coalesce(data->'assistantTurn'->>'reserved', '') <> 'true')::int as failed_today
        from ${db.tableSource('billingLedgerTraces')}
       where workspace_id = $1 and data->>'algorithmName' = 'ASSISTANT_TURN' and left(data->>'timestamp', 7) = $2`,
-    [workspaceId, month, new Date(now.getTime() - ASSISTANT_HOLD_MS).toISOString()]);
+    [workspaceId, month, new Date(now.getTime() - ASSISTANT_HOLD_MS).toISOString(), now.toISOString().slice(0, 10)]);
   const row = rows[0];
   const normalizedStoredPlan = String(workspace.plan ?? 'free').toLowerCase();
   const enforcedPlan = bypassed
@@ -265,9 +272,11 @@ export async function assistantUsage(db: Firestore, workspaceId: string, ws?: Re
     outputTokens: Number(row?.output ?? 0),
     costCents: Number(row?.cents ?? 0),
     unpricedTurns: row?.unpriced ?? 0,
+    failedToday: row?.failed_today ?? 0,
     limits: assistantSpendBypassed || workspace.aiUnlimited === true ? null : {
       modelTurns: Number(workspace.maxAssistantModelTurns || 0) || null,
       costCents: Number(workspace.maxAssistantCents || 0) || limits.assistantCentsPerMonth,
+      ...(plan === 'free' ? { failedPerDay: FREE_FAILED_AI_A_DAY } : {}),
     },
     // The balance must see the ONE bypass answer (A3), not the raw mirror: a stale
     // `bypassBilling: true` left behind by an expired grant would keep credits unlimited (review).
@@ -293,7 +302,7 @@ function grantCreditsFields(workspace: Record<string, unknown>, covering: Platfo
 }
 
 /** The polite refusal when this month's assistant allowance is used up, or null while there is room. */
-export function assistantLimitRefusal(usage: AssistantUsage): { code: 'ASSISTANT_LIMIT_REACHED'; message: string; usage: AssistantUsage } | null {
+export function assistantLimitRefusal(usage: AssistantUsage): { code: 'ASSISTANT_LIMIT_REACHED' | 'ASSISTANT_FAILED_TODAY'; message: string; usage: AssistantUsage } | null {
   if (!usage.limits) return null;
   // With AI credits the credit balance replaces the cost cap, so an admin's grant really permits more
   // use. Turns arriving together cannot overspend: each holds credits before the model is called. A cap on
@@ -302,7 +311,14 @@ export function assistantLimitRefusal(usage: AssistantUsage): { code: 'ASSISTANT
   const turnsOut = usage.limits.modelTurns !== null && usage.modelTurns >= usage.limits.modelTurns;
   const centsOut = !credits && usage.costCents >= usage.limits.costCents;
   const creditsOut = !!credits && !credits.unlimited && credits.included + credits.granted - credits.used <= 0;
-  if (!turnsOut && !centsOut && !creditsOut) return null;
+  if (!turnsOut && !centsOut && !creditsOut) {
+    if (!usage.limits.failedPerDay || (usage.failedToday ?? 0) < usage.limits.failedPerDay) return null;
+    return {
+      code: 'ASSISTANT_FAILED_TODAY',
+      message: `The assistant failed ${usage.limits.failedPerDay} times today in this workspace, so it rests until tomorrow. Nothing was charged for those. Questions the books answer directly (balances, totals, an invoice by number) still work.`,
+      usage,
+    };
+  }
   const what = turnsOut ? `all ${usage.limits.modelTurns} assistant answers` : creditsOut ? 'this month’s AI credits' : 'the assistant allowance';
   return {
     code: 'ASSISTANT_LIMIT_REACHED',

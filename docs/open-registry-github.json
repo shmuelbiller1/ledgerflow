@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-25T00:49:25.071Z",
+  "generatedAt": "2026-12-25T01:41:28.971Z",
   "issues": [
     {
       "number": 150,
@@ -3695,8 +3695,8 @@
         },
         {
           "id": null,
-          "checked": false,
-          "text": "(medium) A long run. A command that plays for as many minutes as asked, and a short play (under one minute) in the normal tests."
+          "checked": true,
+          "text": "(medium) A long run. A command that plays for as many minutes as asked, and a short play (under one minute) in the normal tests. Fixed in #1700."
         }
       ]
     },

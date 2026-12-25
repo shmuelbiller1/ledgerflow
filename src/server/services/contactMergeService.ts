@@ -1,8 +1,10 @@
 import { workspaceIn } from '../db/oneSaving';
 import type { DocumentData, Firestore } from '../db/firestore';
+import { RATES_KIND } from '../../lib/timeEntries';
 import { workspaceRole } from '../../lib/periodLock';
 import { cleanContacts, MAX_NOTES, parseTags, type ContactNote, type ContactPerson } from '../../lib/contacts';
 import { writeServerAuditLog } from './auditLogService';
+import { detailsOfBoth, onOneList, REFERENCES, SCHEDULED, withContact, type PartySide, type Reference } from './contactReferences';
 import { codeFrom, linkRowRef, portalWorldFrom } from './publicLinkCodes';
 
 /**
@@ -22,43 +24,11 @@ export class ContactMergeError extends Error {
   }
 }
 
-export type PartySide = 'customer' | 'vendor';
-
-interface Reference { collection: string; path: string[]; name?: string }
+export type { PartySide } from './contactReferences';
 
 const SIDES: Record<PartySide, { party: string; label: string; refs: Reference[]; recurring: string[][] }> = {
-  customer: {
-    party: 'customers',
-    label: 'customer',
-    refs: [
-      { collection: 'invoices', path: ['customerId'], name: 'customerName' },
-      { collection: 'estimates', path: ['customerId'], name: 'customerName' },
-      { collection: 'creditNotes', path: ['customerId'], name: 'customerName' },
-      { collection: 'payments', path: ['contactId'], name: 'contactName' },
-      { collection: 'payments', path: ['customerId'] },
-      { collection: 'paymentAllocations', path: ['partyId'] },
-      { collection: 'transactions', path: ['metadata', 'customerId'] },
-      { collection: 'transactions', path: ['metadata', 'contactId'] },
-    ],
-    recurring: [['invoiceTemplate', 'customerId'], ['estimateTemplate', 'customerId'], ['template', 'customerId']],
-  },
-  vendor: {
-    party: 'vendors',
-    label: 'vendor',
-    refs: [
-      { collection: 'bills', path: ['vendorId'], name: 'vendorName' },
-      { collection: 'vendorCredits', path: ['vendorId'], name: 'vendorName' },
-      { collection: 'purchaseOrders', path: ['vendorId'], name: 'vendorName' },
-      { collection: 'payments', path: ['contactId'], name: 'contactName' },
-      { collection: 'payments', path: ['vendorId'] },
-      { collection: 'paymentAllocations', path: ['partyId'] },
-      { collection: 'transactions', path: ['metadata', 'vendorId'] },
-      { collection: 'transactions', path: ['metadata', 'contactId'] },
-      // CA-29: the customer that is the same business keeps its link to the kept vendor
-      { collection: 'customers', path: ['linkedVendorId'] },
-    ],
-    recurring: [['billTemplate', 'vendorId'], ['template', 'vendorId']],
-  },
+  customer: { party: 'customers', label: 'customer', refs: REFERENCES.customer, recurring: SCHEDULED.customer },
+  vendor: { party: 'vendors', label: 'vendor', refs: REFERENCES.vendor, recurring: SCHEDULED.vendor },
 };
 
 const ADMIN_ROLES = ['owner', 'accountant'];
@@ -66,7 +36,7 @@ const WRITER_ROLES = ['owner', 'accountant', 'bookkeeper'];
 const NOUNS: Record<string, string> = {
   invoices: 'invoice', estimates: 'estimate', creditNotes: 'credit note', payments: 'payment', transactions: 'ledger entry',
   bills: 'bill', vendorCredits: 'vendor credit', purchaseOrders: 'purchase order', recurring: 'recurring schedule',
-  customers: 'customer link',
+  customers: 'customer link', documents: 'time entry', stockMoves: 'stock movement', dimensionNodes: 'consignment location',
 };
 /** Kept as they are on the kept contact, never copied from the duplicate. */
 const OWN_FIELDS = new Set(['id', 'workspaceId', 'uid', 'createdAt', 'updatedAt', 'status', 'importBatchId', 'name', 'contacts', 'tags', 'noteLog',
@@ -94,12 +64,10 @@ export function mergedPartyFields(keep: DocumentData, dup: DocumentData, note: C
   const out: DocumentData = {};
   for (const [key, value] of Object.entries(dup)) {
     if (key === 'metadata') {
-      // PR-041: a payment's metadata can carry RMAs and other keys the kept contact does not have;
-      // combine the two maps so nothing from the removed contact is dropped when the kept one has some.
-      const keepMeta = (keep.metadata && typeof keep.metadata === 'object' && !Array.isArray(keep.metadata))
-        ? keep.metadata as DocumentData : {};
-      const dupMeta = (value && typeof value === 'object' && !Array.isArray(value)) ? value as DocumentData : {};
-      const merged = { ...keepMeta, ...dupMeta };
+      // both copies' details: the kept one's own stand, and no return, warranty or credit limit of either is lost
+      const own = (keep.metadata && typeof keep.metadata === 'object' && !Array.isArray(keep.metadata)) ? keep.metadata as DocumentData : {};
+      const theirs = (value && typeof value === 'object' && !Array.isArray(value)) ? value as DocumentData : {};
+      const merged = detailsOfBoth(own, theirs);
       if (Object.keys(merged).length) out.metadata = merged;
       continue;
     }
@@ -194,6 +162,31 @@ export async function mergeContacts(db: Firestore, input: MergeInput): Promise<{
       if (hit) updates.set(`recurring/${d.id}`, { collection: 'recurring', id: d.id, data });
     }
 
+    // a project's subcontractors name their vendor inside a list
+    if (side.party === 'vendors') {
+      for (const d of (await t.get(db.collection('projects').where('workspaceId', '==', input.workspaceId))).docs) {
+        const { subcontractCosts } = d.data();
+        if (Array.isArray(subcontractCosts) && subcontractCosts.some(c => c?.vendorId === input.mergeId)) {
+          updates.set(`projects/${d.id}`, { collection: 'projects', id: d.id, data: { ...d.data(), subcontractCosts: withContact(subcontractCosts, input.mergeId, input.keepId) } });
+        }
+      }
+    }
+    // the customer's hourly rate, price list and sales rep
+    const settings: DocumentData = {};
+    if (side.party === 'customers') {
+      const rates = await t.get(db.collection('documents').doc(`${input.workspaceId}_${RATES_KIND}`));
+      const byCustomer = rates.data()?.rates?.customers as Record<string, number> | undefined;
+      if (byCustomer && byCustomer[input.mergeId] !== undefined) {
+        const { [input.mergeId]: rate, ...others } = byCustomer;
+        const data = rates.data() as DocumentData;
+        updates.set(`documents/${rates.id}`, { collection: 'documents', id: rates.id, data: { ...data, rates: { ...data.rates, customers: { ...others, [input.keepId]: others[input.keepId] ?? rate } } } });
+      }
+      for (const field of ['priceLists', 'salesReps'] as const) {
+        const lists = workspace[field];
+        if (Array.isArray(lists) && lists.some(l => l?.customerIds?.includes(input.mergeId))) settings[field] = onOneList(lists, input.keepId, input.mergeId);
+      }
+    }
+
     const externalLinkDocs = hasExternalEntityLinks
       ? (await t.get(
           db.collection('externalEntityLinks')
@@ -215,6 +208,7 @@ export async function mergeContacts(db: Firestore, input: MergeInput): Promise<{
       t.set(db.collection(collection).doc(id), { ...data, updatedAt: now });
       moved[collection] = (moved[collection] || 0) + 1;
     }
+    if (Object.keys(settings).length) t.update(db.collection('workspaces').doc(input.workspaceId), { ...settings, updatedAt: now });
     for (const linkDoc of externalLinkDocs) {
       const linkData = linkDoc.data();
       if (linkData && linkData.workspaceId === input.workspaceId && linkData.entityType === input.side && linkData.internalId === input.mergeId) {
@@ -240,7 +234,7 @@ export async function mergeContacts(db: Firestore, input: MergeInput): Promise<{
         Object.assign(movedLink, { portalToken: null, portalTokenAt: dup.portalTokenAt || now, portalWorldId: worldId ?? null });
       }
     }
-    t.update(keepRef, { ...mergedPartyFields(keep, dup, note), ...movedLink, updatedAt: now });
+    t.update(keepRef, { ...mergedPartyFields(keep, withContact(dup, input.mergeId, input.keepId), note), ...movedLink, updatedAt: now });
     await writeServerAuditLog({
       workspaceId: input.workspaceId, uid: input.uid, email: input.email,
       action: `${input.side.toUpperCase()}_MERGED`, entityType: side.party, entityId: input.keepId,
@@ -256,7 +250,7 @@ export interface DeleteInput { workspaceId: string; uid: string; email?: string;
 /** "2 invoices and 1 payment" from counts per collection. */
 export function describeUsage(used: Record<string, number>): string {
   const parts = Object.entries(used).filter(([, n]) => n > 0)
-    .map(([c, n]) => `${n} ${NOUNS[c] || c}${n === 1 ? '' : (NOUNS[c] || c).endsWith('y') ? '' : 's'}`.replace(/ledger entrys?$/, n === 1 ? 'ledger entry' : 'ledger entries'));
+    .map(([c, n]) => `${n} ${NOUNS[c] || c}${n === 1 ? '' : (NOUNS[c] || c).endsWith('y') ? '' : 's'}`.replace(/(ledger|time) entrys?$/, n === 1 ? '$1 entry' : '$1 entries'));
   return parts.length <= 1 ? parts.join('') : `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`;
 }
 
@@ -276,6 +270,7 @@ export async function deleteContact(db: Firestore, input: DeleteInput): Promise<
     if (!party || party.workspaceId !== input.workspaceId) throw new ContactMergeError(404, `${side.label[0].toUpperCase()}${side.label.slice(1)} not found`);
     const used: Record<string, Set<string>> = {};
     for (const r of side.refs) {
+      if (r.loose) continue;
       const snap = await t.get(db.collection(r.collection).where('workspaceId', '==', input.workspaceId).where(r.path.join('.'), '==', input.id));
       for (const d of snap.docs) (used[r.collection] ||= new Set()).add(d.id);
     }
