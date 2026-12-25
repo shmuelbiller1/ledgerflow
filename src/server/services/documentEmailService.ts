@@ -168,6 +168,7 @@ export async function emailInvoice(db: Firestore, input: EmailInvoiceInput) {
   const daysOverdue = due && /^\d{4}-\d{2}-\d{2}$/.test(due) ? Math.max(0, dayNumber(today) - dayNumber(due)) : 0;
   const link = `${trimEndChar(input.baseUrl, '/')}/i/${token}`;
   const docLang = documentLanguage(labelBranding({ ...invoice, id: input.invoiceId }, workspace), customer);
+  const effectiveLanguage = input.language ?? docLang;
 
   let dunningStep: 1 | 2 | 3 | undefined;
   let existingDunningLog: DunningLogEntry[] = [];
@@ -193,7 +194,7 @@ export async function emailInvoice(db: Firestore, input: EmailInvoiceInput) {
       throw new EmailSendError(409, 'No new dunning step is due for this invoice; each step is sent only once');
     }
     dunningStep = dueStep;
-    letterLang = input.language || docLang;
+    letterLang = effectiveLanguage;
     const letter = dunningLetter({
       invoiceNumber: String(invoice.number || input.invoiceId),
       customerName: String(invoice.customerName || customer?.name || ''),
@@ -221,8 +222,8 @@ export async function emailInvoice(db: Firestore, input: EmailInvoiceInput) {
       days_overdue: String(daysOverdue),
       link,
     };
-    const template = resolveTemplate(input.template, workspace.emailTemplates as EmailTemplates | undefined);
-    message = renderEmail({ subject: input.subject?.trim() || template.subject, body: input.body?.trim() || template.body }, values);
+    const template = resolveTemplate(input.template, workspace.emailTemplates as EmailTemplates | undefined, effectiveLanguage);
+    message = renderEmail({ subject: input.subject?.trim() || template.subject, body: input.body?.trim() || template.body }, values, { language: effectiveLanguage });
   }
 
 
@@ -257,7 +258,7 @@ export async function emailInvoice(db: Firestore, input: EmailInvoiceInput) {
   let attachments;
   try {
     const copyMark = await takeCopyMark(db, 'invoice', input.invoiceId, workspace as { taxProfiles?: TaxProfiles });
-    const pdf = await generateDocumentPdf('invoice', { ...invoice, id: input.invoiceId }, workspace, { paymentUrl: link, language: letterLang || docLang, terms: contactTerms(customer), ...contactAddress(customer), ...(copyMark ? { copyMark } : {}) });
+    const pdf = await generateDocumentPdf('invoice', { ...invoice, id: input.invoiceId }, workspace, { paymentUrl: link, language: effectiveLanguage, terms: contactTerms(customer), ...contactAddress(customer), ...(copyMark ? { copyMark } : {}) });
     attachments = [{ filename: `invoice_${String(invoice.number || input.invoiceId)}.pdf`, content: pdf, contentType: 'application/pdf' }];
   } catch {
     attachments = undefined;
@@ -436,7 +437,8 @@ async function sendReceipt(
     amount: formatCurrency(amountCents, currency),
     amount_due: formatCurrency(calculateAmountDue(invoice), currency),
   };
-  const message = renderEmail(resolveTemplate('receipt', workspace.emailTemplates as EmailTemplates | undefined), values);
+  const receiptLanguage = documentLanguage(labelBranding({ ...invoice, id: invoiceId }, workspace), customer);
+  const message = renderEmail(resolveTemplate('receipt', workspace.emailTemplates as EmailTemplates | undefined, receiptLanguage), values, { language: receiptLanguage });
   await ensureEmailAllowance(db, workspaceId, workspace);
   const sent = await sendMail({ to, subject: message.subject, html: message.html, text: message.text });
   await logEmailEvent(db, {
@@ -571,7 +573,6 @@ export async function emailStatements(db: Firestore, input: { workspaceId: strin
       // are left out unless chosen by hand
       .filter(d => !isArchivedParty(d.data() as { status?: string }) && !d.data().noStatements && sendsByEmail(d.data())).map(d => d.id);
   const result: StatementBatchResult = { sent: [], skipped: [], failed: [] };
-  const template = resolveTemplate('statement', workspace.emailTemplates as EmailTemplates | undefined);
   for (const id of ids) {
     // C-78 (⚠️ AI #1 lane, strong review): with an entity, each customer's statement is that entity's, the same as
     // the screen and the PDF; a customer none of whose documents carries it is skipped, not sent an empty statement
@@ -596,7 +597,9 @@ export async function emailStatements(db: Firestore, input: { workspaceId: strin
     if (!isEmailShape(to)) { result.skipped.push({ id, name, reason: 'no email address' }); continue; }
     if (await isSuppressed(db, to)) { result.skipped.push({ id, name, reason: `${to} bounced or reported spam` }); continue; }
     const balance = formatCurrency(statement.endingBalanceCents, currency);
-    const message = renderEmail(template, { company: String(workspace.name || ''), customer: name, amount: balance, amount_due: balance, number: statement.pdf.number });
+    const statementLanguage = documentLanguage(labelBranding(statement.pdf, workspace), statement.contact);
+    const template = resolveTemplate('statement', workspace.emailTemplates as EmailTemplates | undefined, statementLanguage);
+    const message = renderEmail(template, { company: String(workspace.name || ''), customer: name, amount: balance, amount_due: balance, number: statement.pdf.number }, { language: statementLanguage });
     const paper = againstPreference(statement.contact);
     const logBase = { workspaceId: input.workspaceId, documentType: 'statement', documentId: id, customerId: id, template: 'statement', subject: message.subject, recipient: to, sentBy: input.system ? 'schedule' : input.uid, ...(paper ? { againstPreference: paper } : {}),
       // #1293 audit S2: which statement was sent, so an entity statement and a whole-account one can be told apart
@@ -657,7 +660,8 @@ export async function emailRemittance(db: Firestore, payment: DocumentData): Pro
     payment_date: String(payment.date || payment.paymentDate || '').slice(0, 10),
     paid_bills: labels.join(', ') || 'your invoice',
   };
-  const message = renderEmail(resolveTemplate('remittance', workspace.emailTemplates as EmailTemplates | undefined), values);
+  const remittanceLanguage = documentLanguage(labelBranding(payment, workspace), vendor);
+  const message = renderEmail(resolveTemplate('remittance', workspace.emailTemplates as EmailTemplates | undefined, remittanceLanguage), values, { language: remittanceLanguage });
   const paper = againstPreference(vendor);
   const logBase = { workspaceId: payment.workspaceId, documentType: 'payment', documentId: payment.id || '', template: 'remittance', subject: message.subject, recipient: to, sentBy: 'payment', ...(paper ? { againstPreference: paper } : {}) };
   try {
