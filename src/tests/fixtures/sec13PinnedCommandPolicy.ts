@@ -259,6 +259,7 @@ export const PINNED_COMMAND_POLICY: Readonly<Record<string, PinnedCommandPolicy>
   "workspace.addmember": {"scope":"workspace","roles":["owner"],"apiKeyScope":"write:workspaces","risk":"normal"},
   "workspace.apicreate": {"scope":"person","roles":["owner"],"apiKeyScope":"write:workspaces","risk":"normal","apiKeyAllowed":true,"denyWorkspaceApiKey":true},
   "workspace.applytemplate": {"scope":"workspace","roles":["owner","accountant"],"apiKeyScope":"write:workspaces","risk":"normal"},
+  "workspace.automationstop": {"scope":"workspace","roles":["owner"],"apiKeyScope":"write:workspaces","risk":"normal","peopleOnly":true},
   "workspace.branding": {"scope":"workspace","roles":["owner","accountant"],"apiKeyScope":"write:workspaces","risk":"normal"},
   "workspace.brandingprofiles": {"scope":"workspace","roles":["owner","accountant"],"apiKeyScope":"write:workspaces","risk":"normal"},
   "workspace.budgetcontrol": {"scope":"workspace","roles":["owner"],"apiKeyScope":"write:workspaces","risk":"normal"},

@@ -161,7 +161,7 @@ describe('Section F scheduled bank matching on PostgreSQL', { skip: !url && 'LF_
     assert.match(monthEndNotice.data.message, /Reconcile bank accounts/);
     assert.match(monthEndNotice.data.message, /Nothing was posted, paid, filed or emailed/);
     for (const notice of notices.rows) {
-      assert.equal(notice.data.linkTab, 'sandbox-review');
+      assert.equal(notice.data.linkTab, notice === monthEndNotice ? 'month-end-close' : 'sandbox-review');
     }
 
     // H08 safety: the workflows wrote only notifications. They did not post transactions, send

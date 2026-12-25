@@ -5,7 +5,9 @@ import { bookCurrencyFrom, BOOK_CURRENCY_MISSING } from '../../lib/bookCurrency'
 import { CommandRefusal } from '../utils/commandExecutor';
 import { getLocalDateISO } from '../../lib/calendarDate';
 import { convertEstimateToInvoice } from '../../lib/estimateConverter';
-import { orderProgress, remainingOrderQuantityProblem } from '../../lib/salesOrders';
+import { orderProgress, partCents as centsOfPart, remainingOrderQuantityProblem } from '../../lib/salesOrders';
+import { documentCurrency } from '../../lib/bookCurrency';
+import { formatMoney } from '../../lib/moneyFormat';
 import { nextPoNumber } from '../../lib/purchaseOrderNumbering';
 import { invoiceCreateCommand, invoiceCreateInput } from './documents';
 import type { CommandContext, CommandDefinition, CommandPreview } from './types';
@@ -74,7 +76,7 @@ const ROLES = ['owner', 'accountant', 'bookkeeper'] as const;
 type SaveInput = z.output<typeof estimateSaveInput>;
 type StatusInput = z.output<typeof estimateStatusInput>;
 type MilestoneRow = { id?: string; label?: string; percent?: number; due?: string; invoicedAt?: string };
-type EstimateRow = Record<string, unknown> & { id?: string; status?: string; milestones?: MilestoneRow[] };
+type EstimateRow = Record<string, unknown> & { id?: string; status?: string; currency?: string; milestones?: MilestoneRow[] };
 export type EstimateSaved = { id: string; created: boolean; status: string };
 
 /** Stages a quote can still be rewritten in: once an order is accepted, its terms are what the customer agreed to. */
@@ -441,9 +443,10 @@ function assertPartBillable(
   if (!['accepted', 'converted'].includes(String(est.status || '')) || !est.orderedAt) {
     commandError('Only an accepted order bills in parts; convert a quote, or accept the order first.', 409, 'CONFLICT');
   }
-  if (!(Number(partCents) > 0)) commandError('A part bills a positive number of cents.', 400, 'INVALID_INPUT');
+  if (!(Number(partCents) > 0)) commandError('A part bills an amount above zero.', 400, 'INVALID_INPUT');
+  const currency = documentCurrency(est, ctx.workspace);
   if (Number(partCents) > progress.leftCents) {
-    commandError(`That part is more than the order has left (${progress.leftCents} cents).`, 409, 'CONFLICT');
+    commandError(`That part is more than the order has left (${formatMoney(progress.leftCents, currency)}).`, 409, 'CONFLICT');
   }
   const quantityProblem = remainingOrderQuantityProblem(est as unknown as Estimate, invoice.items, progress, partCents);
   if (quantityProblem) commandError(quantityProblem.message, quantityProblem.code === 'CONFLICT' ? 409 : 400, quantityProblem.code);
@@ -461,13 +464,19 @@ function assertPartBillable(
 /** SF-16: the open milestone this part pays for — re-checked in the transaction so it cannot be invoiced twice. */
 function assertedMilestone(est: EstimateRow, input: ConvertInput): MilestoneRow | undefined {
   if (input.milestoneId === undefined) return undefined;
-  if (input.partCents === undefined) return commandError('A milestone is billed as a part of the order; send its part cents with the milestone.', 400, 'INVALID_INPUT');
+  if (input.partCents === undefined) return commandError('A milestone is billed as a part of the order; send the amount of the part with the milestone.', 400, 'INVALID_INPUT');
   const milestone = (Array.isArray(est.milestones) ? est.milestones : []).find(m => String(m.id) === input.milestoneId);
   if (!milestone) return commandError('This order does not have that milestone.', 404, 'NOT_FOUND');
   if (milestone.invoicedAt) return commandError(`The milestone "${String(milestone.label || milestone.id)}" was already invoiced. Open that invoice instead of making a second one.`, 409, 'CONFLICT');
-  const expectedCents = Math.round(Number(est.amountCents || 0) * Number(milestone.percent || 0) / 100);
-  if (Number(input.partCents) !== expectedCents) return commandError(`This part is not the milestone's percentage of the order (${expectedCents} cents).`, 400, 'INVALID_INPUT');
   return milestone;
+}
+
+/** The part is the milestone's percentage of the order, by the same rule the screen uses (the last share takes what rounding left). */
+function assertMilestoneShare(ctx: Pick<CommandContext, 'workspace'>, est: EstimateRow, milestone: MilestoneRow | undefined, input: ConvertInput, progress: ReturnType<typeof orderProgress>): void {
+  if (!milestone) return;
+  const expected = centsOfPart({ mode: 'percent', percent: Number(milestone.percent || 0) }, progress);
+  const currency = documentCurrency(est, ctx.workspace);
+  if (Number(input.partCents) !== expected) commandError(`This part is not the milestone's percentage of the order (${formatMoney(expected, currency)}).`, 400, 'INVALID_INPUT');
 }
 
 /**
@@ -476,10 +485,11 @@ function assertedMilestone(est: EstimateRow, input: ConvertInput): MilestoneRow 
  * is not yet marked converted but already has an invoice naming it is halfway through the legacy
  * two-write path: hand back that invoice's state, never a second one.
  */
-function wholeAlreadyBilled(est: EstimateRow, progress: { invoicedCents: number; totalCents: number }): void {
+function wholeAlreadyBilled(ctx: Pick<CommandContext, 'workspace'>, est: EstimateRow, progress: { invoicedCents: number; totalCents: number }): void {
   if (!(progress.invoicedCents > 0)) return;
+  const currency = documentCurrency(est, ctx.workspace);
   commandError(est.orderedAt
-    ? `This order already has ${progress.invoicedCents} of ${progress.totalCents} cents invoiced; bill what is left as a part instead of converting the whole thing.`
+    ? `This order already has ${formatMoney(progress.invoicedCents, currency)} of ${formatMoney(progress.totalCents, currency)} invoiced; bill what is left as a part instead of converting the whole thing.`
     : 'This quote already has an invoice that names it; open that invoice instead of making a second one.',
   409, 'CONFLICT');
 }
@@ -489,7 +499,7 @@ const whatItMade = (input: ConvertInput, result: EstimateConvertResult) => {
   const part = input.partCents !== undefined;
   return {
     description: part
-      ? `Billed ${input.partCents} cents of order ${result.estimateId} as invoice ${result.invoiceNumber}`
+      ? `Billed ${input.invoice.currency ? formatMoney(input.partCents!, input.invoice.currency) : 'a part'} of order ${result.estimateId} as invoice ${result.invoiceNumber}`
       : `Converted quote ${result.estimateId} to draft invoice ${result.invoiceNumber}`,
     details: {
       estimateId: result.estimateId,
@@ -553,18 +563,19 @@ export const estimateConvertCommand: CommandDefinition<typeof estimateConvertInp
   async prepare(ctx: Omit<CommandContext, 'prepared' | 'afterCommit'>, input: ConvertInput): Promise<ConvertPrepared> {
     const snapshot = await ctx.db.collection('estimates').doc(input.id).get();
     const est = ownQuote(ctx, snapshot);
-    assertedMilestone(est, input);
+    const milestone = assertedMilestone(est, input);
     const readInvoices = async () => invoiceDocs(await ctx.db.collection('invoices').where('workspaceId', '==', ctx.workspaceId).get());
     if (input.partCents !== undefined) {
       await assertPartOrderCanBill(ctx, est, id => ctx.db.collection('invoices').doc(id).get());
       const progress = await orderLeftCents(est, readInvoices);
+      assertMilestoneShare(ctx, est, milestone, input, progress);
       assertPartBillable(ctx, est, input.invoice, input.partCents, progress);
     } else {
       if (String(est.status || 'draft') === 'converted') {
         const invoiceId = convertedInvoiceId(est);
         return { convertedInvoiceId: invoiceId, invoiceNumber: await convertedInvoiceNumber(ctx, est, invoiceId, id => ctx.db.collection('invoices').doc(id).get()) };
       }
-      wholeAlreadyBilled(est, await orderLeftCents(est, readInvoices));
+      wholeAlreadyBilled(ctx, est, await orderLeftCents(est, readInvoices));
       assertIsQuoteConversion(ctx, est, input.invoice);
     }
     await assertNewConversionInvoiceId(input.invoice, id => ctx.db.collection('invoices').doc(id).get());
@@ -582,6 +593,7 @@ export const estimateConvertCommand: CommandDefinition<typeof estimateConvertInp
     if (input.partCents !== undefined) {
       await assertPartOrderCanBill(ctx, est, id => tx.get(ctx.db.collection('invoices').doc(id)));
       const progress = await orderLeftCents(est, readInvoices);
+      assertMilestoneShare(ctx, est, milestone, input, progress);
       assertPartBillable(ctx, est, input.invoice, input.partCents, progress);
       finished = progress.invoicedCents + Number(input.partCents) >= progress.totalCents;
     } else {
@@ -595,7 +607,7 @@ export const estimateConvertCommand: CommandDefinition<typeof estimateConvertInp
         };
       }
       // re-read inside the transaction: a part billed since prepare has already shrunk what is left
-      wholeAlreadyBilled(est, await orderLeftCents(est, readInvoices));
+      wholeAlreadyBilled(ctx, est, await orderLeftCents(est, readInvoices));
       assertIsQuoteConversion(ctx, est, input.invoice);
     }
     const prepared = ctx.prepared as ConvertPrepared | undefined;
@@ -624,15 +636,16 @@ export const estimateConvertCommand: CommandDefinition<typeof estimateConvertInp
   async preview(ctx: Omit<CommandContext, 'prepared' | 'afterCommit'>, input: ConvertInput): Promise<CommandPreview> {
     const snapshot = await ctx.db.collection('estimates').doc(input.id).get();
     const est = ownQuote(ctx, snapshot);
-    assertedMilestone(est, input);
+    const milestone = assertedMilestone(est, input);
     const quote = String(est.number || input.id);
     const readInvoices = async () => invoiceDocs(await ctx.db.collection('invoices').where('workspaceId', '==', ctx.workspaceId).get());
     if (input.partCents !== undefined) {
       await assertPartOrderCanBill(ctx, est, id => ctx.db.collection('invoices').doc(id).get());
       const progress = await orderLeftCents(est, readInvoices);
+      assertMilestoneShare(ctx, est, milestone, input, progress);
       assertPartBillable(ctx, est, input.invoice, input.partCents, progress);
       const part = await invoiceCreateCommand.preview(ctx, invoiceCreateArgs(input));
-      return { ...part, title: `Bill ${input.partCents} cents of order ${quote}`, lines: [...part.lines, `${progress.leftCents} cents left on the order`] };
+      return { ...part, title: `Bill ${formatMoney(input.partCents, documentCurrency(est, ctx.workspace))} of order ${quote}`, lines: [...part.lines, `${formatMoney(progress.leftCents, documentCurrency(est, ctx.workspace))} left on the order`] };
     }
     if (String(est.status || 'draft') === 'converted') {
       const invoiceId = String(est.convertedInvoiceId || '');
@@ -643,7 +656,7 @@ export const estimateConvertCommand: CommandDefinition<typeof estimateConvertInp
           : 'It is marked converted; nothing changes.'],
       };
     }
-    wholeAlreadyBilled(est, await orderLeftCents(est, readInvoices));
+    wholeAlreadyBilled(ctx, est, await orderLeftCents(est, readInvoices));
     assertIsQuoteConversion(ctx, est, input.invoice);
     await assertNewConversionInvoiceId(input.invoice, id => ctx.db.collection('invoices').doc(id).get());
     const preview = await invoiceCreateCommand.preview(ctx, invoiceCreateArgs(input));
@@ -764,12 +777,12 @@ export const estimateDropshipCommand: CommandDefinition<typeof estimateDropshipI
       title: `Drop-ship purchase order for order ${String(est.number || input.id)}`,
       lines: [
         `${dropLines.length} drop-ship line${dropLines.length === 1 ? '' : 's'}, no stock moves`,
-        `${dropLines.reduce((sum, l) => sum + Math.round(Number(l.amountCents) || 0), 0)} cents`,
+        formatMoney(dropLines.reduce((sum, l) => sum + Math.round(Number(l.amountCents) || 0), 0), documentCurrency(est, ctx.workspace)),
       ],
     };
   },
   audit(_input: DropshipInput, result: EstimateDropshipResult) {
-    return { action: 'ESTIMATE_DROPSHIP', entityType: 'purchaseOrders', entityId: result.id, description: `Drop-ship PO ${result.poNumber}: ${result.lines} line(s), ${result.totalAmountCents} cents` };
+    return { action: 'ESTIMATE_DROPSHIP', entityType: 'purchaseOrders', entityId: result.id, description: `Drop-ship PO ${result.poNumber}: ${result.lines} line(s)`, details: { totalAmountCents: result.totalAmountCents } };
   },
   risk: 'normal',
   describe: {

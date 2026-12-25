@@ -73,5 +73,13 @@
   "registeredReportsService.outflows": "Outflows",
   "registeredReportsService.netCashFlow": "Net Cash Flow",
   "registeredOperationalReports.grossInvoiced": "Gross Invoiced",
-  "registeredOperationalReports.grossBilled": "Gross Billed"
+  "registeredOperationalReports.grossBilled": "Gross Billed",
+  "registeredCloseReports.month-end-checklist.title": "Month-end checklist",
+  "registeredCloseReports.item": "Step",
+  "registeredCloseReports.state": "State",
+  "registeredCloseReports.count": "Left",
+  "registeredCloseReports.detail": "What is left",
+  "registeredCloseReports.kind": "Record type",
+  "registeredCloseReports.record": "Record",
+  "registeredCloseReports.date": "Date"
 }

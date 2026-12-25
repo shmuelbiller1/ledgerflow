@@ -10,23 +10,24 @@ import { createHash } from 'node:crypto';
 import type { Firestore } from '../db/firestore';
 import { getDb } from '../db/firestore';
 import { NOTIFICATION_TYPES, notificationRecipients as nr, type NotificationPrefs } from '../../lib/notifications';
-import { scheduledWorkOn, type ScheduledWork, type ScheduledWorkflows } from '../../lib/scheduledWork';
+import { automationStopped, scheduledWorkOn, type ScheduledWork, type ScheduledWorkflows } from '../../lib/scheduledWork';
+import { monthCloseState, type PeriodLockSettings } from '../../lib/periodLock';
 import { notificationId } from './notificationService';
 import { findBankLineMatches, MATCH_ROWS } from './bankLineMatchService';
+import { leftToDo, monthEndChecklist } from './monthEndChecklist';
 
 export type WorkflowKey = Exclude<ScheduledWork, 'prepareBills'>;
 
 interface Proposal { recordId: string; title: string }
 interface WorkspaceRow {
   id: string; currency?: string; uid?: string; members?: unknown; roles?: unknown; admins?: unknown;
-  lockDate?: string | null; lockedUntilDate?: string; fiscalYearStartMonth?: number;
-  closeSteps?: Array<{ id: string; title: string; frequency?: string }>;
+  lockDate?: string | null; lockedUntilDate?: string;
   scheduledWorkflows?: ScheduledWorkflows; deletedAt?: unknown;
 }
 interface DocRow { id: string; status?: string; amountCents?: number; amountPaidCents?: number; depositCents?: number; currency?: string }
 interface BillRow extends DocRow { vendorName?: string; category?: string; description?: string; isUtility?: boolean; dueDate?: string }
-/** `note` is said in the notice after the count; `tab` is the page the notice opens and `cap` how much was read, when they are not the usual ones. */
-type Plan = { proposals: Proposal[]; skipped: number; truncated?: boolean; note?: string; tab?: string; cap?: number };
+/** `note` is said in the notice after the count; `tab` is the page the notice opens and `cap` how much was read, when they are not the usual ones; `event` names what is told once. */
+type Plan = { proposals: Proposal[]; skipped: number; truncated?: boolean; note?: string; tab?: string; cap?: number; event?: string };
 
 const LABELS: Record<WorkflowKey, string> = {
   utilityBills: 'Utility bills to review', bankMatching: 'Bank lines to match',
@@ -50,7 +51,7 @@ async function sqlRows<T>(db: Firestore, table: string, workspaceId: string, whe
   return { rows: found.map(row => ({ ...(row.data || {}), id: String(row.id) } as T)), capped: found.length >= CAP };
 }
 
-async function deliver(db: Firestore, workspace: WorkspaceRow, key: WorkflowKey, { proposals, truncated, note, tab, cap = CAP }: Plan): Promise<number> {
+async function deliver(db: Firestore, workspace: WorkspaceRow, key: WorkflowKey, { proposals, truncated, note, tab, cap = CAP, event }: Plan): Promise<number> {
   const kind = 'workflow.ready' as const;
   const eligible = nr(workspace, kind, new Map());
   if (!eligible.length) return 0;
@@ -68,7 +69,7 @@ async function deliver(db: Firestore, workspace: WorkspaceRow, key: WorkflowKey,
   const prose = `${label} found ${proposals.length}${note ? ` (${note})` : ''}: ${titles}${proposals.length > 5 ? '; …' : ''}. Nothing was posted, paid, filed or emailed.`;
   const message = `${prose.slice(0, 400 - capNote.length)}${capNote}`;
   const digest = createHash('sha256').update(`${key}\n${proposals.map(row => row.recordId).sort((a, b) => a.localeCompare(b)).join('\n')}`).digest('hex').slice(0, 16);
-  const eventKey = `${key}:${digest}`;
+  const eventKey = `${key}:${event ?? digest}`;
   let sent = 0;
   for (const uid of nr(workspace, kind, prefs)) {
     try {
@@ -91,7 +92,7 @@ async function runJob(db: Firestore, key: WorkflowKey, options: { today?: string
   let checked = 0, proposals = 0, skipped = 0, notified = 0, errors = 0, truncated = 0;
   for (const doc of workspaces.docs) {
     const workspace = { ...(doc.data() as Record<string, unknown>), id: doc.id } as WorkspaceRow;
-    if (workspace.deletedAt || !scheduledWorkOn(workspace, key)) continue;
+    if (workspace.deletedAt || automationStopped(workspace) || !scheduledWorkOn(workspace, key)) continue;
     checked++;
     try {
       const plan = await collect(db, workspace, today);
@@ -146,22 +147,18 @@ async function receipts(db: Firestore, workspace: WorkspaceRow, _today: string) 
   return { proposals: found.map(row => ({ recordId: row.id, title: row.name || `Receipt ${row.id}` })), skipped: 0, truncated: found.length >= CAP };
 }
 
-function stepDue(step: { frequency?: string }, month: string, start: number): boolean {
-  if (step.frequency === 'monthly') return true;
-  const position = (Number(month.slice(5, 7)) - Math.min(Math.max(Math.trunc(start) || 1, 1), 12) + 12) % 12;
-  return step.frequency === 'quarterly' ? position % 3 === 2 : position === 11;
-}
-
-async function monthEnd(_db: Firestore, workspace: WorkspaceRow, today: string) {
-  const last = new Date(Date.parse(`${today.slice(0, 7)}-01T00:00:00.000Z`) - 86_400_000);
-  const lastDay = ymd(last);
+/** The month that ended last, until it is closed: told when it ended, and once more after a week if something is still left. */
+async function monthEnd(db: Firestore, workspace: WorkspaceRow, today: string): Promise<Plan> {
+  const lastDay = addDays(`${today.slice(0, 7)}-01`, -1);
   const month = lastDay.slice(0, 7);
-  if (String(workspace.lockDate || workspace.lockedUntilDate || '') >= lastDay) return { proposals: [], skipped: 1, truncated: false };
-  const proposals: Proposal[] = [{ recordId: `${workspace.id}:${month}`, title: `Close ${month}` }];
-  for (const step of workspace.closeSteps || []) {
-    if (stepDue(step, month, Number(workspace.fiscalYearStartMonth) || 1)) proposals.push({ recordId: step.id, title: step.title });
-  }
-  return { proposals, skipped: 0, truncated: false };
+  if (String(workspace.lockedUntilDate || '') >= lastDay || ['soft', 'hard'].includes(monthCloseState(month, workspace as PeriodLockSettings))) return { proposals: [], skipped: 1 };
+  const { items, ready } = await monthEndChecklist(db, workspace.id, workspace as unknown as Record<string, unknown>, month);
+  const left = leftToDo(items);
+  return {
+    proposals: [{ recordId: `${workspace.id}:${month}`, title: `Close ${month}` }, ...left.map(item => ({ recordId: item.id, title: item.count > 0 ? `${item.title} (${item.count} left)` : item.title }))],
+    skipped: 0, tab: 'month-end-close', event: `${month}:${Number(today.slice(8, 10)) > 7 ? 'week' : 'ended'}`,
+    note: ready ? 'nothing is left, it can be closed' : `steps left: ${left.length}`,
+  };
 }
 
 export async function runDailyUtilityBillsWorkflow(db: Firestore = getDb(), options: { today?: string } = {}) {

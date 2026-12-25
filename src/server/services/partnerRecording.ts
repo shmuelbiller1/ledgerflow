@@ -17,7 +17,7 @@ import { writeServerAuditLog } from './auditLogService';
 import type { StoredStep } from '../db/pg/sandboxReviewStore';
 import type { PartnerGrantPublic } from '../../lib/agentPartnerContract';
 import type { RecordMatchesSwitchWithDaily, RecordingLimit } from '../../lib/scheduledWork';
-import { recordingLimitOn } from '../../lib/scheduledWork';
+import { automationStopped, recordingLimitOn } from '../../lib/scheduledWork';
 import { bookCurrencyFrom } from '../../lib/bookCurrency';
 import { requestPayloadHash } from '../utils/idempotency';
 import { summarizeAmounts, type PlanAccount } from '../commands/sandboxReviewPlan';
@@ -33,6 +33,7 @@ export type PartnerRecordingMode = 'record_alone' | 'through_app';
 
 /** The live switch for one mode, or null when it is off or not whole (same rule as §20 step 3). */
 export function partnerRecordingLimit(grant: AgentGrantRecord, mode: PartnerRecordingMode, workspace: Record<string, unknown>): RecordingLimit | null {
+  if (automationStopped(workspace)) return null;
   const home = bookCurrencyFrom(workspace as never) ?? '';
   return recordingLimitOn(mode === 'record_alone' ? grant.recordAlone : grant.throughApp, home);
 }

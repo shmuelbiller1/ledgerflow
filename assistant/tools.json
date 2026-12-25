@@ -12618,6 +12618,22 @@
       }
     },
     {
+      "name": "propose_workspace_automationstop",
+      "description": "Propose workspace.automationstop for review; never apply it to the live books. Stop everything that works by itself in these books at once (connected apps, Flo recording without asking, daily work), or let it go on; do not use it to turn off one kind of work.\nExample input: {\"stopped\":true}\nROLE_REQUIRED: The caller is not the workspace owner. Ask the owner to change this setting.\nPERSON_ONLY: The call came from an API key. Sign in and change it in Settings → Schedule.",
+      "parametersJsonSchema": {
+        "type": "object",
+        "properties": {
+          "stopped": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "stopped"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "propose_workspace_branding",
       "description": "Propose workspace.branding for review; never apply it to the live books. Save the logo, colour, address, footer and payment terms printed on documents; it changes what documents look like, never what they say.\nExample input: {\"branding\":{\"color\":\"#1F6FEB\",\"footer\":\"Thank you\"}}\nINVALID_INPUT: The logo is too large or not an image, the colour is not a hex colour, or a field is not one of the branding fields. Fix the field the answer names.\nFORBIDDEN: The caller is a bookkeeper or a viewer. Ask an owner or an accountant.",
       "parametersJsonSchema": {
