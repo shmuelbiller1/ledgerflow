@@ -91,6 +91,16 @@ describe('an outside assistant connects with the official MCP client (PostgreSQL
     assert.match(response.headers.get('www-authenticate') ?? '', /^Bearer resource_metadata="http.+\/\.well-known\/oauth-protected-resource\/api\/v1\/agent\/v1\/mcp"$/);
   });
 
+  test('the address the owner copies in Settings is letter by letter the one the sign-in page names', async () => {
+    process.env.APP_URL = 'https://books.example/';
+    try {
+      const listed = await (await fetch(`${base}/api/v1/workspaces/${ws}/connected-apps`, { headers: { Authorization: `Bearer ${ownerToken}` } })).json() as { assistantAddress: string };
+      const named = await (await fetch(`${base}/.well-known/oauth-protected-resource/api/v1/agent/v1/mcp`)).json() as { resource: string };
+      assert.equal(listed.assistantAddress, 'https://books.example/api/v1/agent/v1/mcp');
+      assert.equal(named.resource, listed.assistantAddress);
+    } finally { process.env.APP_URL = base; }
+  });
+
   test('it finds the sign-in page, registers, signs in and reads a report', async () => {
     const waiting = new Client({ name: 'test-assistant', version: '1.0.0' });
     const first = transport();

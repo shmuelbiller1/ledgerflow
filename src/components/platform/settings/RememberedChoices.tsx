@@ -13,6 +13,7 @@ interface RememberedChoice {
   cases: number;
   choices: Record<string, number>;
   offered: { value: string } | null;
+  rule?: string;
 }
 
 function parseChoices(value: unknown): RememberedChoice[] {
@@ -24,7 +25,7 @@ function parseChoices(value: unknown): RememberedChoice[] {
     return typeof r.command === 'string' && typeof r.subject === 'string' && typeof r.field === 'string' &&
       Number.isSafeInteger(r.cases) && (r.cases as number) >= 0 && !!r.choices && typeof r.choices === 'object' && !Array.isArray(r.choices) &&
       Object.values(r.choices).every(n => Number.isSafeInteger(n) && n >= 0) &&
-      (r.offered === null || (!!r.offered && typeof r.offered === 'object' && typeof (r.offered as { value?: unknown }).value === 'string'));
+      (r.rule === undefined || typeof r.rule === 'string') && (r.offered === null || (!!r.offered && typeof r.offered === 'object' && typeof (r.offered as { value?: unknown }).value === 'string'));
   })) throw new Error(settingsRulesWords.t('rememberedChoices.rememberedChoicesResponseWasIncomplete'));
   return rows as RememberedChoice[];
 }
@@ -86,6 +87,7 @@ function RememberedChoicesPanel({ workspaceId, uid, available, canForget }: { wo
           {!canForget && <p>{t('rememberedChoices.onlyOwnerAccountantBookkeeperCan')}</p>}
           <ul className="space-y-3">{rows.map(row => <li key={JSON.stringify([row.command, row.subject, row.field])} className="rounded-lg border border-[var(--line)] p-3 text-sm break-words">
             <p><strong>{row.subject}</strong> · {row.field} · {row.command}</p>
+            {row.rule && <p className="font-semibold">{t('rememberedChoices.yourRule', { value: row.rule })}</p>}
             <p>{row.cases === 1 ? row.offered ? t('rememberedChoices.1CaseCurrentlySuggested', { value: row.offered.value }) : t('rememberedChoices.1CaseNotCurrentlySuggested') : row.offered ? t('rememberedChoices.casesCurrentlySuggested', { cases: row.cases, value: row.offered.value }) : t('rememberedChoices.casesNotCurrentlySuggested', { cases: row.cases })}</p>
             <p>{t('rememberedChoices.recordedChoices', { entries: Object.entries(row.choices).map(([value, count]) => `${value} (${count})`).join(', ') || t('rememberedChoices.none') })}</p>
             {canForget && <button type="button" disabled={busy} onClick={() => void forget(row)} aria-label={t('rememberedChoices.forget', { field: row.field, subject: row.subject, command: row.command })} className="min-h-11 rounded-lg border border-[var(--line)] px-3 font-semibold disabled:opacity-50">{t('rememberedChoices.forget2')}</button>}

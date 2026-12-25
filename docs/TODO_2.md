@@ -19,7 +19,7 @@ IDs: `P2-<n>`. Tier 1 before tier 2 before tier 3, unless an item blocks real us
 - [x] P2-3 Israeli business month: invoice with allocation number → VAT report → PCN874 file → close (screens exist piecemeal; make it one path). *(done — W7-GOLD; docs/verification/ai3-a152-israeli-month.md; checked 17 Nov, #766)*
 - [x] P2-4 US business quarter: sales tax per state → return screen → 1099 year-end → close. *(done — w8-gold.test.tsx (#727); W8 Verified Yes; checked 17 Nov, #766)*
 - [ ] P2-5 Payroll journey: employee → pay run → payslips → posting → tax forms, with "not for filing" until the accountant check. *(LATER — running payroll is stage C, PLAN §15; importing a provider's results, PAY-1, is what counts now)*
-- [ ] P2-6 Migration journey: QuickBooks/Xero/CSV import → the source-vs-LedgerFlow totals proof (AU-4) → "you are ready".
+- [x] P2-6 Migration journey: QuickBooks/Xero/CSV import → the source-vs-LedgerFlow totals proof (AU-4) → "you are ready". **Fixed in #1725 (88d97ccb5).**
 - [x] P2-7 (fixed in #1714, f8b28b36e) Accountant journey: invite an accountant → they see a queue of what needs them (questions, approvals, adjustments) → they sign off a period.
 - [x] P2-8 Report picker (D-44) and one consistent report frame: header (entity, period, basis), filters, export, drill-down — the same on every report. *(done — ReportPicker.tsx (D-44 done in the archive); checked 17 Nov, #766)*
 - [ ] P2-9 Navigation map: group ~160 screens into clear sections; nothing reachable only by search; dead screens removed.
@@ -35,7 +35,7 @@ IDs: `P2-<n>`. Tier 1 before tier 2 before tier 3, unless an item blocks real us
 - [ ] P2-20 One button style (primary/secondary/danger) everywhere; remove one-off colours.
 - [~] P2-21 One table component for lists (sort, filter, column chooser, sticky header, CSV) used by every list. *(partly — RowTable.tsx exists; 126 raw tables remain (`rawTables` in quality-baseline.json); 17 Nov, #766)*
 - [ ] P2-22 One date-range control on every report (the September 2026 control), no free-text dates.
-- [ ] P2-23 One money input (cents-safe, currency-aware, paste-friendly) on every form.
+- [x] P2-23 One money input (cents-safe, currency-aware, paste-friendly) on every form. **Fixed in #1725 (88d97ccb5).**
 - [ ] P2-24 Forms: the same layout, labels above fields, errors under the field, Save at the same place.
 - [x] P2-25 Dark mode: every input readable (D-45), every chart colour checked. *(done — D-45 merged in #163; checked 17 Nov, #766)*
 - [x] P2-26 Loading: skeletons on lists and reports instead of spinners. *(done — ReportSkeleton.tsx, LoadingState.tsx; checked 17 Nov, #766)*

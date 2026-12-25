@@ -8,7 +8,7 @@
  * Shared by the server (posting) and the setup wizard (the live difference).
  */
 import type { ChartAccount, TransactionLine } from '../types';
-import { resolveAccountRole } from './accountUtils';
+import { isDebitNatureType, resolveAccountRole } from './accountUtils';
 import { appShared } from '../locales/areas/app-shared';
 
 export const OPENING_BALANCE_TYPE = 'opening-balance';
@@ -25,10 +25,22 @@ export function openingBalanceAccounts(accounts: ChartAccount[]): ChartAccount[]
   });
 }
 
+/**
+ * Books moved in the middle of a year bring this year's income and expenses too, so the year's profit is whole.
+ * They come from the old program's trial balance (openingFromTrialBalance.ts); nobody is asked to type them.
+ */
+const RESULT_ROLES: readonly string[] = ['revenue', 'expense', 'cogs', 'fx_rounding'];
+export const isResultAccount = (a: ChartAccount) => RESULT_ROLES.includes(resolveAccountRole(a));
+
+/** Every account an opening entry may name: all but receivables, payables and Opening Balance Equity itself. */
+export const accountsInOpeningEntry = (accounts: ChartAccount[]): ChartAccount[] =>
+  [...openingBalanceAccounts(accounts), ...accounts.filter(a => !a.isArchived && isResultAccount(a))];
+
 /** +1 when the account's balance is a debit, −1 when it is a credit. */
 export function normalSign(account: ChartAccount): 1 | -1 {
   const role = resolveAccountRole(account);
-  const debit = role === 'cash' || role === 'asset' || role === 'inventory' || role === 'ar';
+  const debit = role === 'cash' || role === 'asset' || role === 'inventory' || role === 'ar'
+    || (isResultAccount(account) && isDebitNatureType(account.type));
   const contra = Boolean((account as ChartAccount & { isContra?: boolean }).isContra);
   return debit !== contra ? 1 : -1;
 }
@@ -46,7 +58,7 @@ export interface OpeningEntry {
  * the unusual side, e.g. an overdrawn bank). Throws on an account that can't take one.
  */
 export function openingEntry(accounts: ChartAccount[], balances: Array<{ accountId: string; amountCents: number }>, equity: ChartAccount): OpeningEntry {
-  const eligible = new Map(openingBalanceAccounts(accounts).map(a => [a.id, a]));
+  const eligible = new Map(accountsInOpeningEntry(accounts).map(a => [a.id, a]));
   const lines: TransactionLine[] = [];
   const seen = new Set<string>();
   for (const b of balances) {

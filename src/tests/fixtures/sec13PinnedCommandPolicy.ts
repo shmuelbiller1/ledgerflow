@@ -41,6 +41,7 @@ export const PINNED_COMMAND_POLICY: Readonly<Record<string, PinnedCommandPolicy>
   "asset.undotransfer": {"scope":"workspace","roles":["owner","accountant","bookkeeper"],"apiKeyScope":"write:transactions","risk":"normal"},
   "assistant.forgetmemory": {"scope":"workspace","roles":["owner","accountant","bookkeeper","viewer"],"apiKeyScope":"write:workspaces","risk":"normal","peopleOnly":true},
   "assistant.forgetremembered": {"scope":"workspace","roles":["owner","accountant","bookkeeper"],"apiKeyScope":"write:workspaces","risk":"normal","peopleOnly":true},
+  "assistant.makerule": {"scope":"workspace","roles":["owner","accountant","bookkeeper"],"apiKeyScope":"write:workspaces","risk":"normal","peopleOnly":true},
   "assistant.setmemory": {"scope":"workspace","roles":["owner","accountant","bookkeeper","viewer"],"apiKeyScope":"write:workspaces","risk":"normal","peopleOnly":true},
   "audit.deep": {"scope":"workspace","roles":["owner","accountant","bookkeeper"],"apiKeyScope":"write:transactions","risk":"normal","allowPlatformAdmin":true},
   "auditlog.append": {"scope":"workspace","roles":["owner","accountant","bookkeeper"],"apiKeyScope":"write:workspaces","risk":"normal"},

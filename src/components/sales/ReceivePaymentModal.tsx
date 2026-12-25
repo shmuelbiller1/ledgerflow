@@ -9,7 +9,7 @@ import { isUndepositedFundsAccount } from '../../lib/accountUtils';
 import { fitsPaymentAccount, paymentModeAccountId } from '../../lib/accountDefaults';
 import { normalizePaymentTypes } from '../../lib/paymentTypes';
 import { useAuthStore } from '../../stores/useAuthStore';
-import { amountStep, formatCurrency, getLocalDateISO } from '../../lib/utils';
+import { amountStep, formatCurrency, formatDecimal, getLocalDateISO } from '../../lib/utils';
 import { keepRate } from '../../lib/rateFormat';
 import { currencyDefaultText } from '../../locales/areas/currency-default';
 import { useArea } from '../../locales/useArea';
@@ -431,7 +431,7 @@ export default function ReceivePaymentModal({
                 type="number"
                 step={amountStep(payCurrency)}
                 min={amountStep(payCurrency)}
-                placeholder="0.00"
+                placeholder={formatDecimal(0, payCurrency)}
                 value={amountDollars}
                 onChange={e => { setDirty(true); patchDraft({ amountDollars: e.target.value }); }}
                 required
@@ -592,7 +592,7 @@ export default function ReceivePaymentModal({
                         step={amountStep(docItem.currency)}
                         min="0"
                         max={minorToMajor(docItem.remainingCents, docItem.currency).toFixed(currencyDigits(docItem.currency))}
-                        placeholder="0.00"
+                        placeholder={formatDecimal(0, docItem.currency)}
                         value={allocationsMap[docItem.id] || ''}
                         onChange={e => {
                           const val = e.target.value;

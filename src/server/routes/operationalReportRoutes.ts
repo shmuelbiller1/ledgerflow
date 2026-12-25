@@ -21,7 +21,7 @@ import { computeBudgetActual, type SavedBudget } from '../../lib/budgetActual';
 import { splitReportPeriods } from '../../lib/reportColumns';
 import { loadPartySettlements } from '../reports/partySettlements';
 import { serverProvenance } from '../../lib/reportProvenance';
-import { logSafe, logSafeDetail } from '../utils/logSafe';
+import { logApiError } from '../utils/logSafe';
 import type {
   Bill,
   ChartAccount,
@@ -35,7 +35,7 @@ import type {
 } from '../../types';
 
 function sendReportError(res: express.Response, message: string, status = 500, details?: unknown) {
-  console.error(`[API Error] ${status}: ${logSafe(message)}`, logSafeDetail(details));
+  logApiError(status, message, res.req?.originalUrl, details);
   res.status(status).json({ status: 'error', message, ...(details ? { details } : {}) });
 }
 

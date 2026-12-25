@@ -1,6 +1,6 @@
 import type { AnyCommandDefinition } from '../types';
 import { importArchiveCommand } from '../../services/accountArchiveService';
-import { forgetRememberedCommand } from '../../services/rememberedDecisions';
+import { forgetRememberedCommand, makeRuleCommand } from '../../services/rememberedDecisions';
 import { accountMakeRecoveryCodesCommand, accountSetNotificationEmailCommand, accountUseRecoveryCodeCommand } from '../account';
 import { alertSettingsUpdateCommand } from '../alerts';
 import {
@@ -188,6 +188,7 @@ export const WORKSPACE_AND_PLATFORM_COMMANDS: readonly AnyCommandDefinition[] = 
   workspaceUndoImportCommand,
   workspaceUpdateRoleCommand,
   forgetRememberedCommand,
+  makeRuleCommand,
   setMemoryCommand,
   forgetMemoryCommand,
   importArchiveCommand,

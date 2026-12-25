@@ -16,6 +16,8 @@ import { id200, nonempty, z } from '../../lib/validation';
 import { transactionRunner } from '../db/pg/commandStage';
 import type { CommandDefinition } from '../commands/types';
 import type { Runner } from '../db/pg/sql';
+import type { Firestore } from '../db/firestore';
+import { CommandRefusal } from '../utils/commandExecutor';
 
 export const OFFER_RATE = 0.95;
 export const OFFER_MIN_CASES = 5;
@@ -30,8 +32,8 @@ const DOCUMENT_FIELDS = new Set(['cashAccountId', 'bankAccountId']);
 
 export interface Decision { subject: string; field: string; value: string }
 export interface Observation { command: string; subject: string; field: string; value: string | null }
-export interface RememberedRow { command: string; subject: string; field: string; cases: number; choices: Record<string, number> }
-export interface Suggestion { command: string; subject: string; field: string; value: string; cases: number; rate: number; label: 'from your earlier choice' }
+export interface RememberedRow { command: string; subject: string; field: string; cases: number; choices: Record<string, number>; /** the choice a person made a rule */ rule?: string }
+export interface Suggestion { command: string; subject: string; field: string; value: string; cases: number; rate: number; label: 'from your earlier choice' | 'from your rule' }
 
 const text = (v: unknown) => (typeof v === 'string' || typeof v === 'number') && String(v).trim() ? String(v).trim().slice(0, MAX_VALUE) : undefined;
 /** Names compare without case or extra spaces; ids are kept as they are. */
@@ -85,6 +87,18 @@ export function decisionsIn(input: unknown): Decision[] {
   return [...out.values()];
 }
 
+/**
+ * What a person changed on a proposed step: the choices it had before the person touched it, against the accepted input. Only
+ * a clear swap counts (the same subject and field, one new value), so a split bill or another supplier teaches nothing.
+ */
+export function correctionsIn(before: readonly Decision[], accepted: unknown): Decision[] {
+  const now = decisionsIn(accepted);
+  return now.filter(d => {
+    const same = (row: Decision) => row.subject === d.subject && row.field === d.field;
+    return now.filter(same).length === 1 && before.some(same) && !before.some(row => same(row) && row.value === d.value);
+  });
+}
+
 /** A resolved step becomes observations: accepted keeps its values, rejected records "no choice" per field. */
 export function observe(command: string, input: unknown, outcome: 'accepted' | 'rejected'): Observation[] {
   return decisionsIn(input).map(d => ({ command, ...d, value: outcome === 'accepted' ? d.value : null }));
@@ -96,8 +110,12 @@ export function addObservation(row: RememberedRow | undefined, obs: Observation)
   return { command: obs.command, subject: obs.subject, field: obs.field, cases: (row?.cases ?? 0) + 1, choices };
 }
 
-/** The remembered choice, only when it clears the rate over enough cases. */
+/** The person's rule, or else the remembered choice when it clears the rate over enough cases. */
 export function suggestionFrom(row: RememberedRow): Suggestion | undefined {
+  if (row.rule) {
+    const cases = row.choices[row.rule] ?? 0;
+    return { command: row.command, subject: row.subject, field: row.field, value: row.rule, cases, rate: row.cases ? cases / row.cases : 1, label: 'from your rule' };
+  }
   if (row.cases < OFFER_MIN_CASES) return undefined;
   let best: [string, number] | undefined;
   for (const entry of Object.entries(row.choices)) if (!best || entry[1] > best[1]) best = entry;
@@ -150,18 +168,83 @@ export async function recordOutcome(runner: Runner, workspaceId: string, steps: 
   }
 }
 
-export async function listRemembered(runner: Runner, workspaceId: string): Promise<RememberedRow[]> {
+/**
+ * A person's corrections and the rules made from them are rows of the same table, beside the choice they are about: the field
+ * carries this prefix. So nothing else has to know them, and forgetting a choice forgets them with it.
+ */
+const CORRECTED = 'corrected:';
+const RULE = 'rule:';
+/** The same correction this many times makes the offer. */
+export const RULE_AFTER_CORRECTIONS = 2;
+
+/** Counts what a person corrected on an accepted step. Returns the ones made often enough to offer as a rule. */
+export async function recordCorrections(runner: Runner, workspaceId: string, steps: ReadonlyArray<{ command: string; input: unknown; preview: { beforePerson?: readonly Decision[] } }>): Promise<RuleOffer[]> {
+  const offers = new Map<string, RuleOffer>();
+  for (const step of steps) {
+    const document = documentOf(step.input);
+    for (const made of correctionsIn(step.preview.beforePerson ?? [], step.input)) {
+      const { rows } = await runner.query<{ times: number }>(`insert into assistant."rememberedDecisions" as r (workspace_id, command_name, subject, field, cases, choices)
+        values ($1,$2,$3,$4,1,jsonb_build_object($5::text,1)) on conflict (workspace_id, command_name, subject, field)
+        do update set cases = r.cases + 1, choices = r.choices || jsonb_build_object($5::text, coalesce((r.choices->>$5)::int, 0) + 1), updated_at = now()
+        returning (choices->>$5)::int as times`, [workspaceId, step.command, made.subject, CORRECTED + made.field, made.value]);
+      const times = rows[0]?.times ?? 0;
+      if (times < RULE_AFTER_CORRECTIONS || await ruleValue(runner, workspaceId, step.command, made) === made.value) continue;
+      const name = ['vendorName', 'customerName', 'payeeName', 'payee', 'counterparty'].map(key => text(document?.[key])).find(Boolean);
+      offers.set(JSON.stringify([step.command, made.subject, made.field]), { command: step.command, ...made, times, subjectName: name ?? made.subject.slice(made.subject.indexOf(':') + 1), valueName: made.value });
+    }
+  }
+  return [...offers.values()];
+}
+
+export interface RuleOffer extends Decision { command: string; times: number; subjectName: string; valueName: string }
+
+async function ruleValue(runner: Runner, workspaceId: string, command: string, key: Pick<Decision, 'subject' | 'field'>): Promise<string | undefined> {
+  const { rows } = await runner.query<{ choices: Record<string, number> }>(`select choices from assistant."rememberedDecisions"
+    where workspace_id = $1 and command_name = $2 and subject = $3 and field = $4`, [workspaceId, command, key.subject, RULE + key.field]);
+  return Object.keys(rows[0]?.choices ?? {})[0];
+}
+
+export async function listRemembered(runner: Runner, workspaceId: string, only?: { command: string; subjects: readonly string[] }): Promise<RememberedRow[]> {
   const { rows } = await runner.query<{ command: string; subject: string; field: string; cases: number; choices: Record<string, number> }>(
     `select command_name as command, subject, field, cases, choices from assistant."rememberedDecisions"
-     where workspace_id = $1 order by command_name, subject, field`, [workspaceId]);
-  return rows;
+     where workspace_id = $1${only ? ' and command_name = $2 and subject = any($3::text[])' : ''} order by command_name, subject, field`,
+    only ? [workspaceId, only.command, [...only.subjects]] : [workspaceId]);
+  const keyOf = (row: { command: string; subject: string }, field: string) => JSON.stringify([row.command, row.subject, field]);
+  const rules = new Map(rows.filter(row => row.field.startsWith(RULE)).map(row => [keyOf(row, row.field.slice(RULE.length)), Object.keys(row.choices)[0]]));
+  return rows.filter(row => !row.field.startsWith(RULE) && !row.field.startsWith(CORRECTED)).map(row => {
+    const rule = rules.get(keyOf(row, row.field));
+    return rule ? { ...row, rule } : row;
+  });
+}
+
+export interface LearnedDifference extends Suggestion { valueName: string }
+
+/**
+ * What a drafted step does differently from what these books learned: the draft names another account than the person's rule or
+ * their usual choice. Only ever a hint for whoever drafts; nothing is changed or refused. An account no longer in use is left out.
+ */
+export async function learnedDifferences(db: Firestore, workspaceId: string, command: string, input: unknown): Promise<LearnedDifference[]> {
+  const chosen = decisionsIn(input);
+  if (!chosen.length) return [];
+  const rows = await listRemembered(db.pool, workspaceId, { command, subjects: [...new Set(chosen.map(d => d.subject))] });
+  const out: LearnedDifference[] = [];
+  for (const row of rows) {
+    const learned = suggestionFrom(row);
+    const used = chosen.filter(d => d.subject === row.subject && d.field === row.field);
+    if (!learned || !used.length || used.some(d => d.value === learned.value)) continue;
+    if (!/accountId$/i.test(row.field)) { out.push({ ...learned, valueName: learned.value }); continue; }
+    const account = (await db.collection('chartAccounts').doc(learned.value).get()).data();
+    if (!account || account.workspaceId !== workspaceId || account.isArchived === true || account.archived === true) continue;
+    out.push({ ...learned, valueName: typeof account.name === 'string' && account.name ? account.name : learned.value });
+  }
+  return out;
 }
 
 /** Forgets one remembered decision, or all of them for the workspace when no key is given. */
 export async function forgetRemembered(runner: Runner, workspaceId: string, key?: { command: string; subject: string; field: string }): Promise<number> {
   const res = key
-    ? await runner.query(`delete from assistant."rememberedDecisions" where workspace_id = $1 and command_name = $2 and subject = $3 and field = $4`,
-      [workspaceId, key.command, key.subject, key.field])
+    ? await runner.query(`delete from assistant."rememberedDecisions" where workspace_id = $1 and command_name = $2 and subject = $3 and field = any($4::text[])`,
+      [workspaceId, key.command, key.subject, [key.field, CORRECTED + key.field, RULE + key.field]])
     : await runner.query(`delete from assistant."rememberedDecisions" where workspace_id = $1`, [workspaceId]);
   return res.rowCount ?? 0;
 }
@@ -201,6 +284,48 @@ export const forgetRememberedCommand: CommandDefinition<typeof forgetRememberedI
     example: { command: 'bill.create', subject: 'payee:ocean supplies', field: 'accountId' },
     refusals: [
       { code: 'INVALID_INPUT', when: 'Only some of command, subject and field were given.', next: 'Give all three to forget one choice, or none to forget everything.' },
+      { code: 'ROLE_REQUIRED', when: 'The caller cannot change these books.', next: 'Ask an owner, accountant or bookkeeper.' },
+    ],
+  },
+};
+
+// ---- "make it a rule": a person's one press after the same correction twice (docs/PLAN.md §22) ----
+
+export const makeRuleInput = z.object({
+  command: id200, subject: nonempty.max(260), field: z.enum(DECISION_KEYS), value: nonempty.max(MAX_VALUE),
+}).strict();
+
+export const makeRuleCommand: CommandDefinition<typeof makeRuleInput, { value: string }> = {
+  name: 'assistant.makerule', apiKeyScope: 'write:workspaces',
+  // a person decides what these books remember; never an API key, a connected app or the assistant
+  peopleOnly: true,
+  input: makeRuleInput,
+  roles: ['owner', 'accountant', 'bookkeeper'],
+  async handler(ctx, tx, input) {
+    const runner = (tx as unknown as { [transactionRunner]?: () => Runner })[transactionRunner]?.();
+    if (!runner) throw new Error('Remembered choices are not available here');
+    // only a correction people really made here becomes a rule, so the screen cannot make one up
+    const { rows } = await runner.query<{ times: number | null }>(`select (choices->>$5)::int as times from assistant."rememberedDecisions"
+      where workspace_id = $1 and command_name = $2 and subject = $3 and field = $4 for update`, [ctx.workspaceId, input.command, input.subject, CORRECTED + input.field, input.value]);
+    if ((rows[0]?.times ?? 0) < RULE_AFTER_CORRECTIONS) throw new CommandRefusal('Make the same correction twice first; then it can become a rule', 409, 'NOT_CORRECTED_TWICE');
+    await runner.query(`insert into assistant."rememberedDecisions" (workspace_id, command_name, subject, field, cases, choices)
+      values ($1,$2,$3,$4,1,jsonb_build_object($5::text,1)) on conflict (workspace_id, command_name, subject, field)
+      do update set choices = excluded.choices, updated_at = now()`, [ctx.workspaceId, input.command, input.subject, RULE + input.field, input.value]);
+    return { value: input.value };
+  },
+  async preview(_ctx, input) {
+    return { title: 'Make it a rule', lines: [`Suggest ${input.value} as ${input.field} for ${input.subject} (${input.command})`, 'A rule only suggests; every draft still waits for a person or the limits you set'] };
+  },
+  audit(input) {
+    return { action: 'assistant.rule_made', entityType: 'workspace', entityId: 'remembered-decisions', description: 'A repeated correction was made a rule for later drafts', details: { command: input.command, field: input.field, value: input.value } };
+  },
+  inverse() { return null; },
+  risk: 'normal',
+  describe: {
+    sentence: 'Make a correction people made twice the choice the assistant suggests for that supplier or customer from now on; it only suggests, and do not use it to record or change an entry.',
+    example: { command: 'bill.create', subject: 'vendorId:vendor_123', field: 'accountId', value: 'account_123' },
+    refusals: [
+      { code: 'NOT_CORRECTED_TWICE', when: 'The same correction was not made at least twice in these books.', next: 'Correct the next draft the same way; the offer then comes by itself.' },
       { code: 'ROLE_REQUIRED', when: 'The caller cannot change these books.', next: 'Ask an owner, accountant or bookkeeper.' },
     ],
   },

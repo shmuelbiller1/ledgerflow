@@ -12,7 +12,7 @@ import { StockAccountFields } from './StockAccountFields';
 import { stockFieldClass, stockLabelClass } from './stockStyles';
 import { inventoryWords } from '../../locales/areas/inventory';
 import { useArea } from '../../locales/useArea';
-import { openBooksCurrency } from '../../lib/currencyMinorUnits';
+import { amountStep, openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 interface StockRevalueDialogProps {
   item: InventoryItem;
@@ -94,7 +94,7 @@ export default function StockRevalueDialog({ item, workspaceId, accounts, curren
         <form onSubmit={submit} className="p-5 space-y-4">
           <div>
             <label htmlFor="stock-revalue-cost" className={stockLabelClass}>{t('stockRevalueDialog.newCostPerUnit')}</label>
-            <input id="stock-revalue-cost" type="number" min="0" step="0.01" required value={cost} onChange={e => setCost(e.target.value)} className={['input-field', stockFieldClass].filter(Boolean).join(' ')} />
+            <input id="stock-revalue-cost" type="number" min="0" step={amountStep(currency || openBooksCurrency())} required value={cost} onChange={e => setCost(e.target.value)} className={['input-field', stockFieldClass].filter(Boolean).join(' ')} />
           </div>
           <StockAccountFields
             inventoryChoices={inventoryChoices} offsetChoices={offsetChoices}

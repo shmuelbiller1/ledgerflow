@@ -210,3 +210,24 @@ describe('Stage 6: Serverless, Bootstrap & Bundle Footprint Invariants', () => {
     }
   });
 });
+
+// #1333 P1.11: what a screen downloads because of how the files are packed, not because it uses it.
+test('screens without reports or charts do not download every report\'s words or the chart library', t => {
+  const manifestPath = path.resolve('dist/.vite/manifest.json');
+  if (!fs.existsSync(manifestPath)) {
+    assert.notEqual(process.env.LF_ROUTE_MANIFEST, '1', 'the build was asked for a manifest and wrote none');
+    t.skip('no build with a manifest here'); return;
+  }
+  const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8')) as Record<string, { file: string; imports?: string[] }>;
+  const downloads = (key: string, seen = new Set<string>()): Set<string> => {
+    if (!seen.has(key)) { seen.add(key); for (const next of manifest[key]?.imports || []) downloads(next, seen); }
+    return seen;
+  };
+  const screens = { 'sales/Sales': /reports-text|vendor-viz/, 'purchases/Purchases': /reports-text|vendor-viz/, 'inventory/Inventory': /reports-text|vendor-viz/,
+    'ledger/TransactionGrid': /reports-text|vendor-viz/, 'ledger/MonthEndCloseView': /reports-text/ };
+  for (const [screen, unwanted] of Object.entries(screens)) {
+    const key = `src/components/${screen}.tsx`;
+    assert.ok(manifest[key], `${key} is a screen of its own in the build`);
+    assert.deepEqual([...downloads(key)].filter(file => unwanted.test(file)), [], `${screen}: see manualChunks in vite.config.ts`);
+  }
+});

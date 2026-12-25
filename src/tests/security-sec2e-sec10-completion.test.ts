@@ -458,6 +458,7 @@ describe('SEC-2e & SEC-10 completion', () => {
       { command: 'document.remove', input: { id: 'att-owner-a' }, expectedCode: 'NOT_UPLOADER' },
       // Viewer cannot delete shared workspace AI remembered facts
       { command: 'assistant.forgetremembered', input: {} },
+      { command: 'assistant.makerule', input: { command: 'bill.create', subject: 'vendorId:v1', field: 'accountId', value: 'a1' } },
       // Viewer cannot run payroll
       {
         command: 'payroll.run',

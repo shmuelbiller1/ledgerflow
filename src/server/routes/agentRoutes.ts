@@ -30,6 +30,7 @@ import {
 } from '../services/agentPartner';
 import { partnerReadBooks } from '../services/agentBooks';
 import { partnerFindAction, partnerPrepareDrafts, partnerRecordDraft } from '../services/agentPrepare';
+import { partnerReportToSupport } from '../services/agentSupportReports';
 import { answerQuestions, partnerAskQuestions, waitingQuestions } from '../services/agentQuestions';
 import {
   partnerGetStatus, partnerListStatus, partnerListWorkRequests, createPartnerWorkRequest, workRequestBudget, setPartnerScheduleEnabled, removePartnerSchedule,
@@ -78,6 +79,11 @@ function signInChallenge(req: express.Request): string | undefined {
   try {
     return `Bearer resource_metadata="${getTrustedAppUrl(req)}${PARTNER_PROTECTED_RESOURCE_METADATA_PATH}${PARTNER_API_BASE}/mcp"`;
   } catch { return undefined; }
+}
+
+/** The address a person gives an assistant: the one the sign-in page names, which the assistant compares letter by letter. */
+function assistantAddress(req: express.Request): string | undefined {
+  try { return oauthProtectedResourceMetadata(getTrustedAppUrl(req)).resource; } catch { return undefined; }
 }
 
 function sendAgentError(req: express.Request, res: express.Response, error: ReturnType<typeof normalizeAgentError>): void {
@@ -341,6 +347,12 @@ export function registerAgentRoutes(app: express.Express, _ctx?: ServerContext):
     res.status(result.created ? 201 : 200).json({ status: 'success', ...result, correlationId: correlationFor(req) });
   });
 
+  surface.post('/support-reports', async (req, res) => {
+    const context = agentGrantContext(req);
+    const result = await runPartnerOperation(db, context, 'support.report', () => partnerReportToSupport(db, context, req.body));
+    res.status(result.created ? 201 : 200).json({ status: 'success', ...result, correlationId: correlationFor(req) });
+  });
+
   surface.get('/work-requests', async (req, res) => {
     const context = agentGrantContext(req);
     const parsed = z.object({ limit: z.coerce.number().int().min(1).max(50).optional() }).strict().safeParse(req.query);
@@ -375,7 +387,7 @@ export function registerAgentRoutes(app: express.Express, _ctx?: ServerContext):
     res.setHeader('Cache-Control', 'private, no-store');
     try {
       const grants = await listAgentGrants(db, String(req.params.workspaceId));
-      res.json({ status: 'success', grants, contractVersion: PARTNER_CONTRACT_VERSION });
+      res.json({ status: 'success', grants, contractVersion: PARTNER_CONTRACT_VERSION, assistantAddress: assistantAddress(req) });
     } catch (error) {
       const normalized = normalizeAgentError(error);
       res.status(normalized.status).json({ status: 'error', code: normalized.code, message: normalized.message });

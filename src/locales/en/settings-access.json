@@ -188,7 +188,6 @@
   "connectedAppsPanel.clientId": "Client ID",
   "connectedAppsPanel.clientName": "Client name",
   "connectedAppsPanel.clientVersionOptional": "Client version (optional)",
-  "connectedAppsPanel.connectApp": "Connect an app",
   "connectedAppsPanel.connectedAppCouldNotBe": "Connected app could not be revoked",
   "connectedAppsPanel.connectedAppRevokedItsTokens": "Connected app revoked. Its tokens, cached answers, jobs and status links stop working.",
   "connectedAppsPanel.connectedApps": "Connected apps ({count})",

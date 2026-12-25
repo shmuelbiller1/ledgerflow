@@ -25,7 +25,11 @@
   "op.drafts.prepare": "Preparar facturas, asientos, pagos y otros trabajos como borradores para que los revises",
   "op.drafts.record": "Registrar el trabajo que ha preparado, solo si lo activas abajo con un importe",
   "op.work.request": "Pedirte que revises algo, una vez o según un calendario",
+  "op.support.report": "Avisar a nuestro soporte cuando algo no funciona o falta. Ves cada aviso en Soporte",
   "op.status.read": "Ver qué ha pasado con lo que ha entregado",
+  "recordUpTo": "Registrar sin preguntar, hasta ({home})",
+  "recordNote": "Déjalo vacío y preguntará siempre. Por encima de este importe, y para pagos, nóminas, envíos, borrados, datos bancarios y meses cerrados, siempre pregunta. Cada asiento queda marcado y se puede deshacer. Puedes cambiarlo en Ajustes, en Desarrollador.",
+  "recordFailed": "La app está conectada, pero preguntará siempre: no se pudo activar el registro sin preguntar ({why}). Puedes activarlo en Ajustes, en Desarrollador.",
   "work": "Qué trabajo",
   "work.sales": "Ventas: facturas, presupuestos, clientes y abonos",
   "work.purchases": "Compras: facturas de proveedor, proveedores y sus abonos",
@@ -48,5 +52,7 @@
   "address.title": "Conectar Claude, ChatGPT u otro asistente",
   "address.how": "Copia esta dirección en el asistente, donde pide un conector personalizado o un servidor MCP. Después te envía aquí para que elijas qué puede hacer.",
   "address.copy": "Copiar dirección",
-  "address.copied": "Dirección copiada"
+  "address.copied": "Dirección copiada",
+  "byHand.title": "Para programadores: conectar una app a mano",
+  "byHand.how": "No lo necesitas para Claude, ChatGPT y otras apps que usan la dirección de arriba: inician sesión por sí mismas y nunca piden un código. Esto es para una app tuya que pide un código de un solo uso."
 }

@@ -188,7 +188,6 @@
   "connectedAppsPanel.clientId": "ID de cliente",
   "connectedAppsPanel.clientName": "Nombre del cliente",
   "connectedAppsPanel.clientVersionOptional": "Versión del cliente (opcional)",
-  "connectedAppsPanel.connectApp": "Conectar una app",
   "connectedAppsPanel.connectedAppCouldNotBe": "No se pudo revocar la app conectada",
   "connectedAppsPanel.connectedAppRevokedItsTokens": "App conectada revocada. Sus tokens, respuestas en caché, trabajos y enlaces de estado dejan de funcionar.",
   "connectedAppsPanel.connectedApps": "Apps conectadas ({count})",
