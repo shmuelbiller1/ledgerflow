@@ -12,6 +12,8 @@ import CustomerRecordPage from '../components/sales/CustomerRecordPage';
 import VendorRecordPage from '../components/purchases/VendorRecordPage';
 import { markComponentCollectionsLoaded, setComponentWorkspace } from './helpers/componentFixtures';
 import { useLedgerStore } from '../stores/useLedgerStore';
+import StatementView from '../components/reporting/StatementView';
+import { useUIStore } from '../stores/useUIStore';
 import { useDataNeedsStore } from '../stores/useDataNeedsStore';
 import { addToDateISO, getLocalDateISO } from '../lib/utils';
 import { makeBill, makeCustomer, makeInvoice, makePayment, makeVendor } from './fixtures';
@@ -61,6 +63,21 @@ describe('party pages', () => {
     assert.ok(screen.getByRole('button', { name: 'Tax certificates' }));
     fireEvent.click(screen.getByRole('button', { name: 'Back to Customers' }));
     assert.equal(backs, 1);
+  });
+
+  test('a customer and a vendor each lead to their own statement', () => {
+    useLedgerStore.setState({ customers: [makeCustomer({ id: 'c0', name: 'First in the list' }), makeCustomer({ id: 'c1', name: 'Acme' })] });
+    for (const [page, name] of [[<CustomerRecordPage key="c" customerId="c1" onBack={() => {}} />, 'Acme'], [<VendorRecordPage key="v" vendorId="v1" onBack={() => {}} />, 'Power Co']] as const) {
+      render(page);
+      fireEvent.click(screen.getByRole('button', { name: 'Open statement' }));
+      assert.equal(useUIStore.getState().activeTab, 'reports');
+      assert.equal(useUIStore.getState().activeReportTab, 'statement');
+      cleanup();
+      render(<StatementView />);
+      assert.ok(screen.getAllByText(new RegExp(name)).length > 0);
+      assert.ok(screen.getAllByRole('combobox').some(box => (box as HTMLSelectElement).selectedOptions[0]?.textContent?.includes(name)), `${name} is chosen`);
+      cleanup();
+    }
   });
 
   test('a contact deep link waits for its on-demand data before saying not found', () => {

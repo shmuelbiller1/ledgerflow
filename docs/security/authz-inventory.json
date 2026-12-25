@@ -30246,7 +30246,7 @@
       "kind": "outbound-call-candidate",
       "source": "src/components/banking/Banking.tsx",
       "operation": "fetch",
-      "fingerprint": "2b9edbb8f4194d0877c55a392e3f8b26555be92e3f6b1959203df920e3cfd694",
+      "fingerprint": "82671d4600cf601688e1102a495530e788bf2cac94045fecb38397cc73c82faa",
       "policy": "outbound-unreviewed",
       "details": {
         "targetExpression": "'/api/v1/plaid/sync'",

@@ -65,14 +65,46 @@ test('no bank accounts yet: one empty state and the one control that fills it', 
   assert.deepEqual(actions.map(b => b.textContent?.trim()), ['Connect Bank'], 'exactly one action in the empty state');
 });
 
-test('with a bank account, the card shows its ledger code and the sync action', () => {
+test('with a bank account and no connection, the card shows its code and balance, and nothing pretends to sync', async () => {
   useDataNeedsStore.setState({ loaded: { accounts: true } });
-  useLedgerStore.setState({ accounts: [bankAccount({ code: '1010' })] });
+  useLedgerStore.setState({ accounts: [bankAccount({ code: '1010', openingBalanceCents: 123_456 } as Partial<ChartAccount>)] });
   render(<Banking />);
+  await act(async () => {});
   assert.ok(screen.getByText('Operating Checking'));
   assert.ok(screen.getByText('Acct 1010'));
-  assert.ok(screen.getByRole('button', { name: /Sync Feed/ }));
+  assert.ok(screen.getByText('Balance in the books'));
+  assert.ok(screen.getByText(/1,234\.56/));
+  assert.equal(screen.queryByRole('button', { name: /Sync Feed/ }), null);
+  assert.equal(screen.queryByText('Ready'), null);
   assert.equal(screen.queryByText('No bank accounts yet'), null);
+});
+
+test('a balance of entries that are only partly loaded is not shown', () => {
+  useDataNeedsStore.setState({ loaded: { accounts: true } });
+  useLedgerStore.setState({ accounts: [bankAccount()], computedAccounts: [bankAccount({ balanceCents: 5 })], truncatedCollections: { transactions: true } });
+  render(<Banking />);
+  assert.equal(screen.queryByText('Balance in the books'), null);
+  useLedgerStore.setState({ truncatedCollections: {} });
+});
+
+test('a connected bank is synced by its own id, and the list of connections is read again', async () => {
+  useDataNeedsStore.setState({ loaded: { accounts: true } });
+  useLedgerStore.setState({ accounts: [bankAccount()] });
+  const sent: unknown[] = [];
+  let listed = 0;
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    if (String(input).includes('/api/v1/plaid/sync')) { sent.push(JSON.parse(String(init?.body))); return new Response(JSON.stringify({ success: true, synced: 3 }), { status: 200 }); }
+    if (String(input).includes('/api/v1/plaid/banks')) listed++;
+    return new Response(JSON.stringify({ banks: [{ id: 'conn-1', institutionName: 'First Harbor', status: 'active' }, { id: 'conn-2', institutionName: 'Old Mill', status: 'login_required' }] }), { status: 200 });
+  }) as typeof fetch;
+  render(<Banking />);
+  const sync = await screen.findByRole('button', { name: /Sync Feed First Harbor/ });
+  assert.equal(screen.queryByRole('button', { name: /Sync Feed Old Mill/ }), null, 'one that needs a new sign-in offers that instead');
+  await act(async () => { fireEvent.click(sync); });
+  await act(async () => {});
+  assert.deepEqual(sent.map(body => (body as { bankIds?: unknown }).bankIds), [['conn-1']]);
+  assert.ok(!('accountId' in (sent[0] as object)));
+  assert.equal(listed, 2);
 });
 
 test('the connections list shows a loading state, and a failed read offers "Try again" that reads again', async () => {
@@ -122,17 +154,17 @@ test('stale-async: a bank sync that answers after the books changed says nothing
   let answer: ((r: Response) => void) | undefined;
   globalThis.fetch = (async (input: RequestInfo | URL) => String(input).includes('/api/v1/plaid/sync')
     ? new Promise<Response>(resolve => { answer = resolve; })
-    : new Response(JSON.stringify({ banks: [] }), { status: 200 })) as typeof fetch;
+    : new Response(JSON.stringify({ banks: [{ id: 'conn-1', institutionName: 'Old Books Bank', status: 'active' }] }), { status: 200 })) as typeof fetch;
   render(<Banking />);
-  await act(async () => { fireEvent.click(screen.getByRole('button', { name: /Sync Feed/ })); });
+  await act(async () => { fireEvent.click(await screen.findByRole('button', { name: /Sync Feed/ })); });
   await act(async () => {});
   assert.ok(answer, 'the sync was asked for');
   // the person moves to other books while the bank answers
   act(() => { useAuthStore.setState({ currentWorkspaceId: 'other-books' }); });
   await act(async () => {
-    answer!(new Response(JSON.stringify({ success: true, needsReconnect: [{ bankId: 'b1', institutionName: 'Old Books Bank' }], failed: ['x'] }), { status: 200 }));
+    answer!(new Response(JSON.stringify({ success: true, needsReconnect: [{ bankId: 'b1', institutionName: 'Late Answer Bank' }], failed: ['x'] }), { status: 200 }));
   });
   await act(async () => {});
-  assert.equal(screen.queryByText(/Old Books Bank/), null, 'the other books\' reconnect list is not shown here');
+  assert.equal(screen.queryByText(/Late Answer Bank/), null, 'the other books\' reconnect list is not shown here');
   assert.deepEqual(said, [], 'no toast about the other books\' sync');
 });

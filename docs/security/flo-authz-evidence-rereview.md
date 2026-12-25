@@ -231,3 +231,5 @@ changed. This is the author's re-check, not an independent security review.
 - 25 Dec, the owner's stop for everything that works by itself (`workspace.automationstop`): owners only, in person, never by an API key or an assistant draft. `agentGrant.ts`, `partnerPolicy.ts` and `connectionKey.ts` only refuse more than before; reading and revoking stay as they were. Tested on a real database (`automation-stop-postgres.test.ts`).
 
 - 25 Dec, the month-end checklist as a report (`agentOperations.ts`, one name added to the reports Flo may read): it goes through the same report route as the others, so who may open reports is unchanged. Flo and connected apps get steps, counts and record numbers, never a typed text or who signed off. Signing off and closing stay with a person (`month-end-checklist-postgres.test.ts`).
+
+- 25 Dec, syncing a bank (`Banking.tsx`): the button sends the id of the connection instead of the id of an account. The route, who may call it and its check of the books are unchanged; the server only ever looks among the connections of these books.

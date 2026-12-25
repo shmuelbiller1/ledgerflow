@@ -5,3 +5,7 @@ export const keptLists = new Map<string, string | null>();
 export function forgetKeptLists(): void {
   keptLists.clear();
 }
+
+/** Whose statement the Statements report shows; a customer's or vendor's own page sets it before going there. */
+export const STATEMENT_SIDE = 'report.statement.type';
+export const STATEMENT_CONTACT = 'report.statement.contact';

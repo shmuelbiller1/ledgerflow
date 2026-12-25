@@ -34,6 +34,8 @@ import { contactsWords } from '../../locales/areas/contacts';
 import { useArea } from '../../locales/useArea';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
 import { stateWord } from '../../lib/stateWord';
+import { STATEMENT_CONTACT, STATEMENT_SIDE } from '../../lib/keptLists';
+import { useKeptState } from '../../hooks/useKeptState';
 
 export interface PartyDetailViewProps {
   partyId: string;
@@ -59,6 +61,8 @@ export function PartyDetailView({ partyId, side, onBack, onNewDocument, scopedLi
   const bills = useLedgerStore(s => s.bills);
   const payments = useLedgerStore(s => s.payments);
   const baseCurrency = useBookCurrency();
+  const [, setStatementSide] = useKeptState<PartySide>(STATEMENT_SIDE, 'customer');
+  const [, setStatementContact] = useKeptState(STATEMENT_CONTACT, '');
   // Literal keys keep the collection-loading guard able to audit this shared, two-sided screen.
   const { loading } = useLedgerCollections('bills', 'customers', 'invoices', 'payments', 'vendors');
   const dataHealth = useScreenDataHealth(['bills', 'customers', 'invoices', 'payments', 'vendors']);
@@ -238,6 +242,13 @@ export function PartyDetailView({ partyId, side, onBack, onNewDocument, scopedLi
       }
       attachments={<AttachmentsPanel target={{ collection: side === 'customer' ? 'customers' : 'vendors', id: partyId, label: party.name }} />}
     >
+      {/* the statement's list is the loaded one: a party read on its own is not in it, and another's statement must not open instead */}
+      {listedParty && (
+        <button type="button" className="btn-tonal min-h-11 inline-flex items-center gap-2"
+          onClick={() => { setStatementSide(side); setStatementContact(partyId); useUIStore.getState().goToPage({ tab: 'reports', sub: 'statement' }); }}>
+          <FileText aria-hidden="true" size={16} />{t('partyDetailView.openStatement')}
+        </button>
+      )}
       {side === 'customer' ? <CustomerTaxCertificatesButton /> : <VendorTaxRecordsButton />}
       <PartyProfilePanel side={side} party={party} />
       <PartyLinkPanel side={side} partyId={partyId} directParty={!listedParty ? party : undefined} scopedWorkspaceId={scopedLink ? workspaceId : undefined} />
