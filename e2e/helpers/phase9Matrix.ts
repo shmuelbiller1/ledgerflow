@@ -115,8 +115,8 @@ export async function runMatrix(
   });
 }
 
-export async function initGuest(page: Page, withBooks = true): Promise<void> {
-  if (withBooks) await installFinalQueueBooks(page);
+export async function initGuest(page: Page, withBooks = true, owner = false): Promise<void> {
+  if (withBooks) await installFinalQueueBooks(page, owner);
   await page.addInitScript(() => {
     localStorage.setItem('isGuest', 'true');
     localStorage.setItem('has_seen_onboarding', 'true');

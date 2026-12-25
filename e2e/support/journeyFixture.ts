@@ -49,8 +49,8 @@ export interface JourneyOptions {
   mounts: JourneyMount[];
   /** optional: answers /api/** calls; unanswered calls get an empty object */
   api?: JourneyApiHandler;
-  /** workspace role for the signed-in test user (defaults to owner) */
-  role?: 'owner' | 'accountant' | 'bookkeeper' | 'viewer';
+  /** workspace role for the signed-in test user (defaults to owner). 'none' is a member with no role entry. */
+  role?: 'owner' | 'accountant' | 'bookkeeper' | 'viewer' | 'none';
   /** uid of the workspace's creator. Needed only for a non-owner role, because the creator is the owner. */
   ownerUid?: string;
 }
@@ -119,7 +119,7 @@ export async function mountJourney(page: Page, options: JourneyOptions): Promise
     const signedIn = { ...user, isAnonymous: false, getIdToken: async () => 'browser-fixture-token' };
     const workspace = {
       id: workspaceId, uid: ownerUid, name: 'Journey Books', currency: 'USD', fiscalYearStartMonth: 1,
-      roles: { [user.uid]: role },
+      roles: role === 'none' ? {} : { [user.uid]: role },
     };
     useAuthStore.setState({ user: signedIn, isGuest: false, currentWorkspaceId: workspaceId, workspaces: [workspace] } as never);
 
