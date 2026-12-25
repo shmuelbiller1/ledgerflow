@@ -20,6 +20,7 @@ import { isWorkspaceMemberData, type DocumentReference, type Firestore } from '.
 import { LEDGER_WRITER_ROLES, roleInWorkspace } from '../middleware/requireLedgerWriter';
 import { writeServerAuditLog } from '../services/auditLogService';
 import type { RequestUser } from './requestUser';
+import { agentDigest as secretDigest, agentGrantKey, constantTimeEqualHex } from './agentSecrets';
 import {
   PARTNER_AUDIENCE, PARTNER_BUDGET, PARTNER_CODE_TTL_SECONDS, PARTNER_CONTRACT_VERSION, PARTNER_DEFAULT_OPERATIONS, PARTNER_DEFAULT_FIELDS,
   PARTNER_DEFAULT_BUDGET, PARTNER_GRANT_DEFAULT_DAYS, PARTNER_GRANT_MAX_DAYS, PARTNER_ISSUER, PARTNER_OPERATION_NAMES, PARTNER_WORK_KINDS, type PartnerWorkKind,
@@ -171,20 +172,7 @@ export interface AgentGrantContext {
 
 // ── Signing and token helpers ────────────────────────────────────────────────────────────────
 
-export function agentGrantKey(label: string): Buffer {
-  const value = process.env.AGENT_GRANT_SECRET || process.env.SESSION_SECRET;
-  if (!value || value.length < 16) throw new Error('SESSION_SECRET (or AGENT_GRANT_SECRET) is required to sign agent grant material');
-  return crypto.createHmac('sha256', value).update(`ledgerflow:agent-grant:v1:${label}`).digest();
-}
-
 const sign = (payload: string) => crypto.createHmac('sha256', agentGrantKey('token')).update(payload).digest('base64url');
-const secretDigest = (value: string) => crypto.createHmac('sha256', agentGrantKey('secret')).update(value).digest('hex');
-
-function constantTimeEqualHex(a: string, b: string): boolean {
-  const left = Buffer.from(a, 'utf8');
-  const right = Buffer.from(b, 'utf8');
-  return left.length === right.length && left.length > 0 && crypto.timingSafeEqual(left, right);
-}
 
 export function isAgentToken(token: string | undefined): boolean {
   return typeof token === 'string' && token.startsWith(PARTNER_TOKEN_PREFIX);
@@ -799,6 +787,3 @@ export function createAgentAuthenticate(getDb: () => Firestore): express.Request
     } catch (error) { next(error); }
   };
 }
-
-/** Signing key digest helper shared by the status cursor in the partner service. */
-export const agentDigest = secretDigest;

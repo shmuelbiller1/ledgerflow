@@ -12,8 +12,9 @@ import type { Firestore } from '../db/firestore';
 import { writeServerAuditLog } from '../services/auditLogService';
 import { alertConnectionKeyCreated } from '../services/securityAlertService';
 import { assertWorkspaceActiveForCommand } from '../utils/commandExecutor';
+import { agentDigest } from './agentSecrets';
 import {
-  AGENT_CLIENTS_COLLECTION, AGENT_GRANTS_COLLECTION, AgentGrantRefused, agentClientIdFor, agentDigest, emptyUsage, grantEffectiveStatus,
+  AGENT_CLIENTS_COLLECTION, AGENT_GRANTS_COLLECTION, AgentGrantRefused, agentClientIdFor, emptyUsage, grantEffectiveStatus,
   partnerWorkSchema, publicGrantView, requireWorkspaceOwner, type AgentClientRecord, type AgentGrantRecord,
 } from './agentGrant';
 import {
