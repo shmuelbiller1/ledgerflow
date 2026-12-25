@@ -349,7 +349,7 @@ export function ProjectsView({ canWrite, withOccurrenceKeys, isProjectTx, formId
                       <h2 className="text-xs font-bold uppercase tracking-wider text-[var(--text)]">{words('projectsView.templateTasksBudgets')}</h2>
                       {canWrite && <button
                         type="button"
-                        onClick={() => handleSaveProjectTemplate(selectedProject)}
+                        onClick={() => { if (canWrite) void handleSaveProjectTemplate(selectedProject); }}
                         className="text-xs font-bold uppercase tracking-wider text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline"
                       >
                         {words('projectsView.saveAsTemplate')}
@@ -366,7 +366,7 @@ export function ProjectsView({ canWrite, withOccurrenceKeys, isProjectTx, formId
                                 type="checkbox"
                                 checked={task.done}
                                 disabled={!canWrite}
-                                onChange={() => { if (canWrite) handleToggleProjectTask(selectedProject, task.id); }}
+                                onChange={() => { if (canWrite) void handleToggleProjectTask(selectedProject, task.id); }}
                                 className="rounded border-[var(--line)]"
                               />
                               <span className={task.done ? 'line-through text-[var(--muted)]' : 'text-[var(--text)]'}>
