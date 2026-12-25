@@ -17,11 +17,10 @@ Last updated: 2026-12-24 (free and tester access rewritten as six short question
 
 ## 25 Dec — Expense claims: may an approved claim still be changed?
 
-Someone claims 10, you approve it, and then the claim can be raised to 4,000 by anyone who may write in the books, also by the person who
-asked for it. Only a bill above your approval limit (5,000 unless you changed it) then waits for a second approval.
-
-- [ ] Should a claim whose amount goes up after it was approved wait for a new approval? It can be a choice for each business.
-  *Default: no, it stays as it is today.*
+An approved claim could be raised by anyone who may write in the books, and only a bill above your approval limit then waited again. You
+answered: normally it should need a new approval, without too many extra stops. So a claim whose amount goes up waits again; going down, a new
+note or an ordinary bill ask nobody. A business that does not want it turns it off: Settings, approval rules, "An approved expense claim that
+goes up waits for a new approval".
 
 ## 25 Dec — May a customer see what an AI answer costs you? (#1810)
 

@@ -18052,7 +18052,7 @@
       "kind": "command",
       "operation": "workspace.settings",
       "source": "src/server/commands/workspaceSettingsPanel.ts",
-      "fingerprint": "3b338a80af0e5ff2e5ff251af780ec44a9d4468a25d8fb4cba052a82475ac77f",
+      "fingerprint": "fa00682d245b681db2ce246228896f63787bfb8ab7e23c26edacdcde3b218fc8",
       "policy": "command-workspace",
       "details": {
         "roles": [
