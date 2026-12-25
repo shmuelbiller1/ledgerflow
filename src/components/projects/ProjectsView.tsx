@@ -1,4 +1,5 @@
 import { Suspense } from 'react';
+import { toast } from 'sonner';
 import { screenLazy as lazy } from '../../lib/screenLazy';
 import { useReportText } from '../reporting/useReportText';
 import { usePartialReportInputs } from '../../hooks/usePartialReportInputs';
@@ -44,7 +45,7 @@ function ProfitabilityTab({ transactions }: Pick<ProjectsModel, 'transactions'>)
     <ProjectProfitability transactions={transactions.filter(t => t.workspaceId === workspace)} formatCurrency={formatCurrency} /></Suspense>;
 }
 
-export function ProjectsView({ withOccurrenceKeys, isProjectTx, formId, projects, transactions, loading, onUpdate, searchTerm, setSearchTerm, activeSubTab, setActiveSubTab, isNewProjectModalOpen, setIsNewProjectModalOpen, closeNewProjectModal, overlay1DialogProps, overlay1TitleId, editingProject, setEditingProject, closeEditProjectModal, overlay2DialogProps, overlay2TitleId, selectedProjectId, setSelectedProjectId, newProject, setNewProject, selectedTemplateId, projectTemplates, handleApplyTemplate, handleToggleProjectTask, handleSaveProjectTemplate, handleAddProject, handleUpdateProject, handleDeleteProject, filteredProjects, projectStats, resultsState, retryResults, selectedProject, projectVendors }: ProjectsModel) {
+export function ProjectsView({ canWrite, withOccurrenceKeys, isProjectTx, formId, projects, transactions, loading, onUpdate, searchTerm, setSearchTerm, activeSubTab, setActiveSubTab, isNewProjectModalOpen, setIsNewProjectModalOpen, closeNewProjectModal, overlay1DialogProps, overlay1TitleId, editingProject, setEditingProject, closeEditProjectModal, overlay2DialogProps, overlay2TitleId, selectedProjectId, setSelectedProjectId, newProject, setNewProject, selectedTemplateId, projectTemplates, handleApplyTemplate, handleToggleProjectTask, handleSaveProjectTemplate, handleAddProject, handleUpdateProject, handleDeleteProject, filteredProjects, projectStats, resultsState, retryResults, selectedProject, projectVendors }: ProjectsModel) {
   const words = useArea(projectsWords);
   const reportText = useReportText();
   const projectCurrency = useBookCurrency();
@@ -101,13 +102,15 @@ export function ProjectsView({ withOccurrenceKeys, isProjectTx, formId, projects
                 className="input-field pl-9 pr-4 py-2 bg-[var(--surface)] border border-[var(--line)] rounded-xl text-xs focus:outline-none focus:border-[var(--focus)] focus:ring-1 focus:ring-[var(--focus)] transition-all w-52 sm:w-60 text-[var(--text)] placeholder:text-[var(--faint)] font-medium"
               />
             </div>}
-            <button
-              onClick={() => setIsNewProjectModalOpen(true)}
-              className="h-9 px-4 bg-gradient-to-r from-[var(--brass)] via-[var(--brass-hover)] to-[var(--brass)] text-[var(--on-brass)] hover:opacity-95 rounded-xl text-xs font-bold transition-all active:scale-95 flex items-center gap-1.5 shadow-md hover:shadow-lg cursor-pointer"
-            >
-              <Plus aria-hidden="true" size={15} />
-              {words('projectsView.initializeProject')}
-            </button>
+            {canWrite && (
+              <button
+                onClick={() => setIsNewProjectModalOpen(true)}
+                className="h-9 px-4 bg-gradient-to-r from-[var(--brass)] via-[var(--brass-hover)] to-[var(--brass)] text-[var(--on-brass)] hover:opacity-95 rounded-xl text-xs font-bold transition-all active:scale-95 flex items-center gap-1.5 shadow-md hover:shadow-lg cursor-pointer"
+              >
+                <Plus aria-hidden="true" size={15} />
+                {words('projectsView.initializeProject')}
+              </button>
+            )}
           </div>
         </div>
       </div>
@@ -123,6 +126,7 @@ export function ProjectsView({ withOccurrenceKeys, isProjectTx, formId, projects
          <ProjectPipeline
            projects={filteredProjects}
            projectStats={projectStats}
+           canWrite={canWrite}
            onUpdateProject={async (id, data) => { if (onUpdate) await onUpdate(id, data); }}
          />
       ) : (
@@ -134,8 +138,8 @@ export function ProjectsView({ withOccurrenceKeys, isProjectTx, formId, projects
             <EmptyState
               title={projects.length ? words('projectsView.noProjectsMatchSearch') : words('projectsView.noProjectsYet')}
               description={projects.length ? words('projectsView.tryOtherWordsClearSearch') : words('projectsView.projectGroupsIncomeCostsOne')}
-              actionLabel={projects.length ? words('projectsView.clearSearch') : words('projectsView.newProject')}
-              onAction={projects.length ? () => setSearchTerm('') : () => setIsNewProjectModalOpen(true)}
+              actionLabel={projects.length ? words('projectsView.clearSearch') : (canWrite ? words('projectsView.newProject') : undefined)}
+              onAction={projects.length ? () => setSearchTerm('') : (canWrite ? () => setIsNewProjectModalOpen(true) : undefined)}
             />
           )}
           {filteredProjects.map((project) => {
@@ -166,8 +170,8 @@ export function ProjectsView({ withOccurrenceKeys, isProjectTx, formId, projects
                         <FolderKanban aria-hidden="true" size={18} />
                       </button>
                       <div dir="auto">
-                        <ProjectInlineDetails project={project} />
-                        <h2 className="font-bold text-sm tracking-tight"><RecordInlineField collection="projects" record={project} field="name" label={words('projectPipeline.name', { name: project.name })} /></h2>
+                        <ProjectInlineDetails project={project} canWrite={canWrite} />
+                        <h2 className="font-bold text-sm tracking-tight"><RecordInlineField collection="projects" record={project} field="name" canEdit={canWrite} label={words('projectPipeline.name', { name: project.name })} /></h2>
                         <div className="flex items-center gap-1.5 mt-1">
                           <span className={cn("px-1.5 py-0.5 rounded text-xs font-bold uppercase tracking-wider", selectedProjectId === project.id ? "bg-[var(--surface)]/10 text-[var(--contrast-fg)]" : "bg-[var(--elevated)] text-[var(--text)]")}>
                             {stateWord(project.type)}
@@ -179,7 +183,7 @@ export function ProjectsView({ withOccurrenceKeys, isProjectTx, formId, projects
                       </div>
                     </div>
                     <div className="flex items-center gap-4">
-                      <div className="flex items-center gap-1 bg-[var(--surface)]/5 p-0.5 rounded-lg border border-[var(--line)]/10">
+                      {canWrite && <div className="flex items-center gap-1 bg-[var(--surface)]/5 p-0.5 rounded-lg border border-[var(--line)]/10">
                         <button
                           aria-label={words('projectsView.editProject', { name: project.name })}
                           onClick={(e) => {
@@ -206,7 +210,7 @@ export function ProjectsView({ withOccurrenceKeys, isProjectTx, formId, projects
                         >
                           <Trash2 aria-hidden="true" size={12} />
                         </AsyncButton>
-                      </div>
+                      </div>}
                       <div className="text-right">
                         <p className={cn("text-xs font-bold uppercase tracking-wider mb-0.5", selectedProjectId === project.id ? "text-[var(--contrast-fg)]/75" : "text-[var(--muted)]")}>{words('projectsView.netImpact')}</p>
                         <p className={cn("text-base font-bold font-mono tracking-tight", stats.actualCents < 0 ? (selectedProjectId === project.id ? "text-[var(--neg)]" : "font-semibold text-[var(--neg)] dark:text-[var(--neg)]") : (selectedProjectId === project.id ? "text-[var(--pos)]" : "font-semibold text-[var(--pos)] dark:text-[var(--pos)]"))}>
@@ -344,13 +348,13 @@ export function ProjectsView({ withOccurrenceKeys, isProjectTx, formId, projects
                   <div className="mt-5 pt-4 border-t border-[var(--line)] space-y-2">
                     <div className="flex items-center justify-between gap-2">
                       <h2 className="text-xs font-bold uppercase tracking-wider text-[var(--text)]">{words('projectsView.templateTasksBudgets')}</h2>
-                      <button
+                      {canWrite && <button
                         type="button"
-                        onClick={() => handleSaveProjectTemplate(selectedProject)}
+                        onClick={() => { if (canWrite) void handleSaveProjectTemplate(selectedProject).catch(() => toast.error(words('projects.failedUpdateProject'))); }}
                         className="text-xs font-bold uppercase tracking-wider text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline"
                       >
                         {words('projectsView.saveAsTemplate')}
-                      </button>
+                      </button>}
                     </div>
                     {projectTasksFromProject(selectedProject).length === 0 ? (
                       <p className="text-xs text-[var(--muted)] italic">{words('projectsView.noChecklistTasksAttachedProject')}</p>
@@ -362,7 +366,8 @@ export function ProjectsView({ withOccurrenceKeys, isProjectTx, formId, projects
                               <input
                                 type="checkbox"
                                 checked={task.done}
-                                onChange={() => handleToggleProjectTask(selectedProject, task.id)}
+                                disabled={!canWrite}
+                                onChange={() => { if (canWrite) void handleToggleProjectTask(selectedProject, task.id).catch(() => toast.error(words('projects.failedUpdateProject'))); }}
                                 className="rounded border-[var(--line)]"
                               />
                               <span className={task.done ? 'line-through text-[var(--muted)]' : 'text-[var(--text)]'}>
@@ -404,7 +409,7 @@ export function ProjectsView({ withOccurrenceKeys, isProjectTx, formId, projects
       )}
 
       {/* New Project Modal */}
-      {isNewProjectModalOpen && (
+      {canWrite && isNewProjectModalOpen && (
         <div {...overlay1DialogProps} className="fixed inset-0 z-[300] flex items-center justify-center p-4 bg-[var(--surface)]/60 backdrop-blur-md">
           <motion.div
             initial={{ opacity: 0, scale: 0.95, y: 20 }}
@@ -517,7 +522,7 @@ export function ProjectsView({ withOccurrenceKeys, isProjectTx, formId, projects
       )}
 
       {/* Edit Project Modal */}
-      {editingProject && (
+      {canWrite && editingProject && (
         <div {...overlay2DialogProps} className="fixed inset-0 z-[300] flex items-center justify-center p-4 bg-[var(--surface)]/60 backdrop-blur-md">
           <motion.div
             initial={{ opacity: 0, scale: 0.95, y: 20 }}

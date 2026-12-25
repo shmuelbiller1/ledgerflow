@@ -3,7 +3,7 @@ import { X } from 'lucide-react';
 import type { PurchaseOrder } from '../../types';
 import { addOrderItem, changeOrderItem, removeOrderItem } from '../../lib/purchaseOrders';
 import { inBackground } from '../../lib/inBackground';
-import { formatCurrency, readAmountCents } from '../../lib/utils';
+import { amountStep, formatCurrency, formatDecimal, readAmountCents } from '../../lib/utils';
 import InlineEdit from '../ui/InlineEdit';
 import ReportSchedule from '../reporting/ReportSchedule';
 import { purchases } from '../../locales/areas/purchases';
@@ -81,8 +81,8 @@ export default function PurchaseOrderLines({ po, canEdit, suggestions, onSave }:
                 aria-label={t('purchaseOrderLines.unitPriceNewLine', { poNumber: po.poNumber })}
                 type="number"
                 min="0"
-                step="0.01"
-                placeholder="0.00"
+                step={amountStep(po.currency)}
+                placeholder={formatDecimal(0, po.currency)}
                 value={price}
                 onChange={(e) => setPrice(e.target.value)}
                 className="input-field w-full p-1 bg-[var(--surface)] border border-[var(--line)] rounded-md text-right font-mono"

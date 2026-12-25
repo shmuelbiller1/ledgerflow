@@ -5,10 +5,10 @@
 import { registeredReportsRows } from '../../locales/both/registered-reports';
 import { z, trimmedNonempty } from '../../lib/validation';
 import { allocations } from '../../accounting';
-import { outstandingAsOfCents } from '../../lib/aging';
+import { outstandingAsOfCents, overdueDaysOf } from '../../lib/aging';
 import { getDateInTimezoneISO } from '../../lib/calendarDate';
 import type { Bill, CreditNote, Customer, Invoice, Vendor, VendorCredit } from '../../types';
-import { loadAgingSettlements } from '../reports/agingSettlements';
+import { loadAgingSettlements, loadCreditOpenSettlements } from '../reports/agingSettlements';
 import { computeGeneralLedger } from '../reports/computeReports';
 import { documentVoidDates } from '../reports/documentVoidDates';
 import { BILL_IS_ISSUED, INVOICE_IS_ISSUED, toBaseCents } from '../reports/partyReports';
@@ -29,7 +29,7 @@ import {
 import { FULL_LABEL_SUPPORT, scopeTransactionsToExpression } from '../../lib/labelExpression';
 import { chartWithoutOpenings, historyNote, LabelFilterRefusal, labelExpressionFromParams, resolveRequestLabels, type LabelScopeNote } from '../reports/labelledReports';
 
-const { agingBucket, daysOverdue } = allocations;
+const { agingBucket } = allocations;
 
 function effectiveDocDate(doc: unknown): string | undefined {
   const rec = (doc ?? {}) as { date?: unknown; issueDate?: unknown };
@@ -52,34 +52,37 @@ function buildAgingReportDefinition(side: 'ar' | 'ap') {
     id: isAr ? 'ar-aging-summary' : 'ap-aging-summary',
     title: isAr ? registeredReportsRows['registeredOperationalReports.title'].en : registeredReportsRows['registeredOperationalReports.title2'].en,
     titleHe: isAr ? registeredReportsRows['registeredOperationalReports.title'].he : registeredReportsRows['registeredOperationalReports.title2'].he,
+    titleEs: isAr ? registeredReportsRows['registeredOperationalReports.title'].es : registeredReportsRows['registeredOperationalReports.title2'].es,
     category: isAr ? 'receivables' : 'payables',
     description: isAr
-      ? 'Open customer invoice balances grouped into Current, 1–30, 31–60, 61–90, and 90+ days overdue.'
-      : 'Open vendor bill balances grouped into Current, 1–30, 31–60, 61–90, and 90+ days overdue.',
+      ? 'Open customer invoice balances grouped into Current, 1–30, 31–60, 61–90, and 90+ days overdue, less open credit notes shown on their own line.'
+      : 'Open vendor bill balances grouped into Current, 1–30, 31–60, 61–90, and 90+ days overdue, less open vendor credits shown on their own line.',
     paramsSchema: asOfParams,
     contract: {
       dates: 'as-of', basis: ['accrual'], currency: 'workspace-base', figures: 'documents', openingBalances: 'not-applicable', labels: false,
-      notes: 'Open documents as of the date, by days overdue. Label filters are refused here; the aging screens filter documents by label in the browser.',
+      notes: 'Open documents as of the date, by days overdue, less open credits as a negative line in Current, so the total agrees with the receivables (payables) control account. Label filters are refused here; the aging screens filter documents by label in the browser.',
     },
     columns: [
-      reportCol('party', isAr ? registeredReportsRows['registeredOperationalReports.customer'].en : registeredReportsRows['registeredOperationalReports.vendor'].en, isAr ? registeredReportsRows['registeredOperationalReports.customer'].he : registeredReportsRows['registeredOperationalReports.vendor'].he, 'text'),
-      reportCol('currentCents', registeredReportsRows['registeredOperationalReports.current'].en, registeredReportsRows['registeredOperationalReports.current'].he, 'money_cents'),
-      reportCol('d1_30Cents', registeredReportsRows['registeredOperationalReports.130Days'].en, registeredReportsRows['registeredOperationalReports.130Days'].he, 'money_cents'),
-      reportCol('d31_60Cents', registeredReportsRows['registeredOperationalReports.3160Days'].en, registeredReportsRows['registeredOperationalReports.3160Days'].he, 'money_cents'),
-      reportCol('d61_90Cents', registeredReportsRows['registeredOperationalReports.6190Days'].en, registeredReportsRows['registeredOperationalReports.6190Days'].he, 'money_cents'),
-      reportCol('d90PlusCents', registeredReportsRows['registeredOperationalReports.90Days'].en, registeredReportsRows['registeredOperationalReports.90Days'].he, 'money_cents'),
-      reportCol('totalCents', registeredReportsRows['registeredOperationalReports.total'].en, registeredReportsRows['registeredOperationalReports.total'].he, 'money_cents'),
+      reportCol('party', isAr ? registeredReportsRows['registeredOperationalReports.customer'].en : registeredReportsRows['registeredOperationalReports.vendor'].en, isAr ? registeredReportsRows['registeredOperationalReports.customer'].he : registeredReportsRows['registeredOperationalReports.vendor'].he, 'text', undefined, isAr ? registeredReportsRows['registeredOperationalReports.customer'].es : registeredReportsRows['registeredOperationalReports.vendor'].es),
+      reportCol('currentCents', registeredReportsRows['registeredOperationalReports.current'].en, registeredReportsRows['registeredOperationalReports.current'].he, 'money_cents', undefined, registeredReportsRows['registeredOperationalReports.current'].es),
+      reportCol('d1_30Cents', registeredReportsRows['registeredOperationalReports.130Days'].en, registeredReportsRows['registeredOperationalReports.130Days'].he, 'money_cents', undefined, registeredReportsRows['registeredOperationalReports.130Days'].es),
+      reportCol('d31_60Cents', registeredReportsRows['registeredOperationalReports.3160Days'].en, registeredReportsRows['registeredOperationalReports.3160Days'].he, 'money_cents', undefined, registeredReportsRows['registeredOperationalReports.3160Days'].es),
+      reportCol('d61_90Cents', registeredReportsRows['registeredOperationalReports.6190Days'].en, registeredReportsRows['registeredOperationalReports.6190Days'].he, 'money_cents', undefined, registeredReportsRows['registeredOperationalReports.6190Days'].es),
+      reportCol('d90PlusCents', registeredReportsRows['registeredOperationalReports.90Days'].en, registeredReportsRows['registeredOperationalReports.90Days'].he, 'money_cents', undefined, registeredReportsRows['registeredOperationalReports.90Days'].es),
+      reportCol('totalCents', registeredReportsRows['registeredOperationalReports.total'].en, registeredReportsRows['registeredOperationalReports.total'].he, 'money_cents', undefined, registeredReportsRows['registeredOperationalReports.total'].es),
     ],
     emptyMessage: isAr ? 'No open customer receivables.' : 'No open vendor payables.',
     async compute(ctx, params) {
       const { workspaceId, baseCurrency, timezone } = ctx.scope;
       const asOfIso = params.asOfDate ?? getDateInTimezoneISO(new Date(), timezone);
-      const [docs, parties, settlements, voidDates] = await Promise.all([
+      const [docs, parties, settlements, voidDates, credits] = await Promise.all([
         loadWorkspaceCollection<Invoice | Bill>(ctx.db, isAr ? 'invoices' : 'bills', workspaceId),
         loadWorkspaceCollection<Customer | Vendor>(ctx.db, isAr ? 'customers' : 'vendors', workspaceId),
         loadAgingSettlements(ctx.db, workspaceId, docType, baseCurrency),
         documentVoidDates(ctx.db, workspaceId, docType),
+        loadWorkspaceCollection<CreditNote | VendorCredit>(ctx.db, isAr ? 'creditNotes' : 'vendorCredits', workspaceId),
       ]);
+      const creditEvents = await loadCreditOpenSettlements(ctx.db, workspaceId, isAr ? 'customer' : 'vendor', credits);
       const names = new Map(parties.map(p => [p.id, p.name || p.id]));
       const zero = () => ({ currentCents: 0, d1_30Cents: 0, d31_60Cents: 0, d61_90Cents: 0, d90PlusCents: 0, totalCents: 0 });
       const byParty = new Map<string, ReturnType<typeof zero> & { partyId: string; partyName: string }>();
@@ -92,7 +95,7 @@ function buildAgingReportDefinition(side: 'ar' | 'ap') {
         const pid = String(rec[isAr ? 'customerId' : 'vendorId'] || 'unassigned');
         const norm = { ...doc, date: docDate, ...(isAr ? { customerId: pid } : { vendorId: pid }) } as Invoice | Bill;
         const out = outstandingAsOfCents(norm, settlements, asOfIso, baseCurrency, voidDates);
-        if (out <= 0) continue;
+        if (out === 0) continue;
         let entry = byParty.get(pid);
         if (!entry) {
           entry = {
@@ -102,25 +105,68 @@ function buildAgingReportDefinition(side: 'ar' | 'ap') {
           };
           byParty.set(pid, entry);
         }
-        const k = BUCKET_COLS[agingBucket(daysOverdue(norm, asOfIso))];
+        const k = BUCKET_COLS[agingBucket(overdueDaysOf(norm, out, asOfIso))];
         entry[k] += out;
         entry.totalCents += out;
         summary[k] += out;
         summary.totalCents += out;
       }
 
-      const rows: ReportRow[] = [...byParty.values()]
+      // SF-13: open credits (issued, not void or draft) not yet used or paid back by the cutoff; a credit
+      // has no due date, so it is shown as its own negative line in Current and the total agrees with A/R (A/P).
+      const ISSUED_CREDITS = new Set(['open', 'applied', 'partially_applied']);
+      let openCreditsCents = 0;
+      let openCreditsCount = 0;
+      for (const credit of credits) {
+        if (!ISSUED_CREDITS.has(String(credit.status || ''))) continue;
+        const issuedOn = effectiveDocDate(credit);
+        if (!issuedOn || issuedOn > asOfIso) continue;
+        const rec = credit as unknown as Record<string, unknown>;
+        const mine = creditEvents.refunds.filter(r => r.creditId === credit.id);
+        const undated = Math.max(0, (Number(rec.refundedCents) || 0) - mine.reduce((sum, r) => sum + r.cents, 0));
+        const issuedBase = toBaseCents(
+          (Number(rec.amountCents) || 0) - undated,
+          typeof rec.exchangeRate === 'number' ? rec.exchangeRate : undefined,
+          typeof rec.currency === 'string' ? rec.currency : undefined,
+          baseCurrency,
+        );
+        const usedAsOf = creditEvents.uses.filter(u => u.creditId === credit.id && u.date <= asOfIso).reduce((sum, u) => sum + u.baseSettledCents, 0);
+        const refundedAsOf = mine.filter(r => r.date <= asOfIso).reduce((sum, r) => sum + r.baseTakenCents, 0);
+        const open = issuedBase - usedAsOf - refundedAsOf;
+        if (open === 0) continue;
+        openCreditsCents += open;
+        openCreditsCount += 1;
+      }
+      if (openCreditsCents !== 0) {
+        summary.currentCents -= openCreditsCents;
+        summary.totalCents -= openCreditsCents;
+      }
+
+      const partyRows: ReportRow[] = [...byParty.values()]
         .sort((a, b) => b.totalCents - a.totalCents || a.partyName.localeCompare(b.partyName))
         .map(({ partyId, partyName, ...b }) => ({
           id: `party:${partyId}`,
           cells: { party: partyName, ...b },
           drilldown: { kind: 'party', targetId: partyId, endDate: asOfIso },
         }));
+      const rows: ReportRow[] = [...partyRows];
+      if (openCreditsCents !== 0) {
+        rows.push({
+          id: 'open-credits',
+          cells: {
+            party: isAr ? 'Less: open credit notes' : 'Less: open vendor credits',
+            ...zero(),
+            currentCents: -openCreditsCents,
+            totalCents: -openCreditsCents,
+          },
+          emphasis: 'subtotal',
+        });
+      }
 
       return {
         rows,
         totals: { party: 'Total', ...summary },
-        metadata: { asOfDate: asOfIso, partyCount: rows.length, ...summary },
+        metadata: { asOfDate: asOfIso, partyCount: partyRows.length, openCreditsCents, openCreditsCount, ...summary },
         scope: { period: { asOfDate: asOfIso, endDate: asOfIso } },
       };
     },
@@ -134,6 +180,7 @@ export const generalLedgerReport = defineReport({
   id: 'general-ledger',
   title: registeredReportsRows['registeredOperationalReports.general-ledger.title'].en,
   titleHe: registeredReportsRows['registeredOperationalReports.general-ledger.title'].he,
+  titleEs: registeredReportsRows['registeredOperationalReports.general-ledger.title'].es,
   category: 'ledger',
   description: 'Posted journal activity by account with opening balances, debits, credits, and running balances.',
   paramsSchema: z
@@ -154,13 +201,13 @@ export const generalLedgerReport = defineReport({
     notes: 'Opening and running balances: with a label filter they are built from labelled entries since the beginning, without the accounts\' own opening balances (they carry no label).',
   },
   columns: [
-    reportCol('date', registeredReportsRows['registeredOperationalReports.date'].en, registeredReportsRows['registeredOperationalReports.date'].he, 'date'),
-    reportCol('account', registeredReportsRows['registeredOperationalReports.account'].en, registeredReportsRows['registeredOperationalReports.account'].he, 'text'),
-    reportCol('description', registeredReportsRows['registeredOperationalReports.description'].en, registeredReportsRows['registeredOperationalReports.description'].he, 'text'),
-    reportCol('reference', registeredReportsRows['registeredOperationalReports.reference'].en, registeredReportsRows['registeredOperationalReports.reference'].he, 'text'),
-    reportCol('debitCents', registeredReportsRows['registeredOperationalReports.debit'].en, registeredReportsRows['registeredOperationalReports.debit'].he, 'money_cents'),
-    reportCol('creditCents', registeredReportsRows['registeredOperationalReports.credit'].en, registeredReportsRows['registeredOperationalReports.credit'].he, 'money_cents'),
-    reportCol('runningBalanceCents', registeredReportsRows['registeredOperationalReports.runningBalance'].en, registeredReportsRows['registeredOperationalReports.runningBalance'].he, 'money_cents'),
+    reportCol('date', registeredReportsRows['registeredOperationalReports.date'].en, registeredReportsRows['registeredOperationalReports.date'].he, 'date', undefined, registeredReportsRows['registeredOperationalReports.date'].es),
+    reportCol('account', registeredReportsRows['registeredOperationalReports.account'].en, registeredReportsRows['registeredOperationalReports.account'].he, 'text', undefined, registeredReportsRows['registeredOperationalReports.account'].es),
+    reportCol('description', registeredReportsRows['registeredOperationalReports.description'].en, registeredReportsRows['registeredOperationalReports.description'].he, 'text', undefined, registeredReportsRows['registeredOperationalReports.description'].es),
+    reportCol('reference', registeredReportsRows['registeredOperationalReports.reference'].en, registeredReportsRows['registeredOperationalReports.reference'].he, 'text', undefined, registeredReportsRows['registeredOperationalReports.reference'].es),
+    reportCol('debitCents', registeredReportsRows['registeredOperationalReports.debit'].en, registeredReportsRows['registeredOperationalReports.debit'].he, 'money_cents', undefined, registeredReportsRows['registeredOperationalReports.debit'].es),
+    reportCol('creditCents', registeredReportsRows['registeredOperationalReports.credit'].en, registeredReportsRows['registeredOperationalReports.credit'].he, 'money_cents', undefined, registeredReportsRows['registeredOperationalReports.credit'].es),
+    reportCol('runningBalanceCents', registeredReportsRows['registeredOperationalReports.runningBalance'].en, registeredReportsRows['registeredOperationalReports.runningBalance'].he, 'money_cents', undefined, registeredReportsRows['registeredOperationalReports.runningBalance'].es),
   ],
   emptyMessage: 'No posted general ledger entries in the selected period.',
   async compute(ctx, { startDate, endDate, accountId, labels: labelText }) {
@@ -260,6 +307,7 @@ function buildPartyVolumeReport(side: 'customer' | 'vendor') {
     id: isCust ? 'sales-by-customer' : 'expenses-by-vendor',
     title: isCust ? registeredReportsRows['registeredOperationalReports.title3'].en : registeredReportsRows['registeredOperationalReports.title4'].en,
     titleHe: isCust ? registeredReportsRows['registeredOperationalReports.title3'].he : registeredReportsRows['registeredOperationalReports.title4'].he,
+    titleEs: isCust ? registeredReportsRows['registeredOperationalReports.title3'].es : registeredReportsRows['registeredOperationalReports.title4'].es,
     category: isCust ? 'receivables' : 'payables',
     description: isCust
       ? 'Issued invoice volume, credit notes, net sales in workspace base currency, and revenue share by customer.'
@@ -270,12 +318,12 @@ function buildPartyVolumeReport(side: 'customer' | 'vendor') {
       notes: 'Issued documents dated in the period, converted per document. Label filters are refused.',
     },
     columns: [
-      reportCol(partyCol, isCust ? registeredReportsRows['registeredOperationalReports.customer'].en : registeredReportsRows['registeredOperationalReports.vendor'].en, isCust ? registeredReportsRows['registeredOperationalReports.customer'].he : registeredReportsRows['registeredOperationalReports.vendor'].he, 'text'),
-      reportCol(countCol, isCust ? registeredReportsRows['registeredOperationalReports.invoices'].en : registeredReportsRows['registeredOperationalReports.bills'].en, isCust ? registeredReportsRows['registeredOperationalReports.invoices'].he : registeredReportsRows['registeredOperationalReports.bills'].he, 'integer'),
-      reportCol(grossCol, isCust ? registeredReportsRows['registeredOperationalReports.grossInvoiced'].en : registeredReportsRows['registeredOperationalReports.grossBilled'].en, registeredReportsRows['registeredOperationalReports.grossInvoiced'].he, 'money_cents'),
-      reportCol(creditCol, isCust ? registeredReportsRows['registeredOperationalReports.creditNotes'].en : registeredReportsRows['registeredOperationalReports.vendorCredits'].en, isCust ? registeredReportsRows['registeredOperationalReports.creditNotes'].he : registeredReportsRows['registeredOperationalReports.vendorCredits'].he, 'money_cents'),
-      reportCol(netCol, isCust ? registeredReportsRows['registeredOperationalReports.netSales'].en : registeredReportsRows['registeredOperationalReports.netSpend'].en, isCust ? registeredReportsRows['registeredOperationalReports.netSales'].he : registeredReportsRows['registeredOperationalReports.netSpend'].he, 'money_cents'),
-      reportCol('shareBps', registeredReportsRows['registeredOperationalReports.share'].en, registeredReportsRows['registeredOperationalReports.share'].he, 'percent_bps'),
+      reportCol(partyCol, isCust ? registeredReportsRows['registeredOperationalReports.customer'].en : registeredReportsRows['registeredOperationalReports.vendor'].en, isCust ? registeredReportsRows['registeredOperationalReports.customer'].he : registeredReportsRows['registeredOperationalReports.vendor'].he, 'text', undefined, isCust ? registeredReportsRows['registeredOperationalReports.customer'].es : registeredReportsRows['registeredOperationalReports.vendor'].es),
+      reportCol(countCol, isCust ? registeredReportsRows['registeredOperationalReports.invoices'].en : registeredReportsRows['registeredOperationalReports.bills'].en, isCust ? registeredReportsRows['registeredOperationalReports.invoices'].he : registeredReportsRows['registeredOperationalReports.bills'].he, 'integer', undefined, isCust ? registeredReportsRows['registeredOperationalReports.invoices'].es : registeredReportsRows['registeredOperationalReports.bills'].es),
+      reportCol(grossCol, isCust ? registeredReportsRows['registeredOperationalReports.grossInvoiced'].en : registeredReportsRows['registeredOperationalReports.grossBilled'].en, registeredReportsRows['registeredOperationalReports.grossInvoiced'].he, 'money_cents', undefined, registeredReportsRows['registeredOperationalReports.grossInvoiced'].es),
+      reportCol(creditCol, isCust ? registeredReportsRows['registeredOperationalReports.creditNotes'].en : registeredReportsRows['registeredOperationalReports.vendorCredits'].en, isCust ? registeredReportsRows['registeredOperationalReports.creditNotes'].he : registeredReportsRows['registeredOperationalReports.vendorCredits'].he, 'money_cents', undefined, isCust ? registeredReportsRows['registeredOperationalReports.creditNotes'].es : registeredReportsRows['registeredOperationalReports.vendorCredits'].es),
+      reportCol(netCol, isCust ? registeredReportsRows['registeredOperationalReports.netSales'].en : registeredReportsRows['registeredOperationalReports.netSpend'].en, isCust ? registeredReportsRows['registeredOperationalReports.netSales'].he : registeredReportsRows['registeredOperationalReports.netSpend'].he, 'money_cents', undefined, isCust ? registeredReportsRows['registeredOperationalReports.netSales'].es : registeredReportsRows['registeredOperationalReports.netSpend'].es),
+      reportCol('shareBps', registeredReportsRows['registeredOperationalReports.share'].en, registeredReportsRows['registeredOperationalReports.share'].he, 'percent_bps', undefined, registeredReportsRows['registeredOperationalReports.share'].es),
     ],
     emptyMessage: isCust
       ? 'No issued customer invoices or credit notes in the selected period.'

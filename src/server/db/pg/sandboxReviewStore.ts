@@ -1,3 +1,4 @@
+import type { Decision } from '../../services/rememberedDecisions';
 import type { CommandPreview } from '../../commands/types';
 import type { EffectIntent } from '../../services/sandboxEffects';
 import type { RecordRef, RecordVersion } from './commandStage';
@@ -16,6 +17,10 @@ export interface StepPreview extends CommandPreview {
   allocatedIds: Record<string, string>;
   /** The input first proposed by the assistant, kept after a person edits the step. */
   originalInput?: unknown;
+  /** The choices (account, tax code) the step had before a person's edit, to notice a correction; never set by an assistant's own edit. */
+  beforePerson?: Decision[];
+  /** Kept once the step is accepted: a person changed it before. */
+  changedByPerson?: true;
   /** The connected app that sent this step, as named when the person allowed it; set by the server only. */
   submittedApp?: string;
   submittedAppId?: string;

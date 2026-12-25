@@ -63,11 +63,13 @@ export default function PayrollImportDialog({ workspaceId, accounts, dimensions,
   const problems = [...read.problems, ...(read.problems.length ? [] : preview.problems)];
 
   const loadFile = async (file: File | undefined) => {
-    requestSeq.current++;
+    const mine = ++requestSeq.current;
     setServerProblems([]);
     if (!file) return;
+    const text = await file.text();
+    if (mine !== requestSeq.current) return;
     setFileName(file.name);
-    setCsv(await file.text());
+    setCsv(text);
   };
 
   const submit = async (e: React.FormEvent) => {
@@ -125,7 +127,7 @@ export default function PayrollImportDialog({ workspaceId, accounts, dimensions,
             </div>
             <div>
               <label htmlFor="payroll-import-file" className={label}>{t('payrollImportDialog.csvFile')}</label>
-              <input id="payroll-import-file" type="file" accept=".csv,text/csv" onChange={e => loadFile(e.target.files?.[0])} className={field} />
+              <input id="payroll-import-file" type="file" accept=".csv,text/csv" onChange={e => { const file = e.target.files?.[0]; e.target.value = ''; void loadFile(file); }} className={field} />
             </div>
             <div className="sm:col-span-2">
               <label htmlFor="payroll-import-label" className={label}>{t('payrollImportDialog.splitCostsLabelOptional')}</label>

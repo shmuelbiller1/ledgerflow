@@ -95,6 +95,8 @@
   "refusalCodeWords.ASSISTANT_MODEL_UNAVAILABLE.remedy": "יש לנסות שוב מאוחר יותר. תשובות מהספרים עדיין עובדות.",
   "refusalCodeWords.ASSISTANT_LIMIT_REACHED.title": "קרדיט ה-AI נוצל",
   "refusalCodeWords.ASSISTANT_LIMIT_REACHED.remedy": "תשובות מהספרים עדיין עובדות. בעל העסק יכול להוסיף קרדיט בהגדרות ← חיוב.",
+  "refusalCodeWords.ASSISTANT_FAILED_TODAY.title": "העוזר נכשל היום יותר מדי פעמים",
+  "refusalCodeWords.ASSISTANT_FAILED_TODAY.remedy": "יש לנסות שוב מחר. לא חויבתם על כך, ותשובות מהספרים עדיין עובדות.",
   "refusalCodeWords.ADMIN_REQUIRED.title": "רק מנהל יכול לבצע את הפעולה",
   "refusalCodeWords.ADMIN_REQUIRED.remedy": "יש לפנות לבעל העסק או למנהל.",
   "refusalCodeWords.ADMIN_STEP_UP_REQUIRED.title": "יש לאשר את הכניסה מחדש",

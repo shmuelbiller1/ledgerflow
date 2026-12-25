@@ -1,0 +1,22 @@
+{
+  "helpView.title": "Ayuda",
+  "helpView.subtitle": "Procedimientos operativos estándar, flujos de trabajo y conceptos básicos de arquitectura",
+  "helpView.notWorking": "¿Algo no funciona?",
+  "helpView.status": "Estado del sistema",
+  "helpView.searchLabel": "Buscar en la guía y los flujos de trabajo",
+  "helpView.searchPlaceholder": "Buscar en la guía y los flujos de trabajo (EN / עברית)...",
+  "helpView.feedback": "Enviar comentarios",
+  "helpView.tab.workflows": "Flujos de trabajo",
+  "helpView.tab.howTo": "Guías paso a paso ({count} EN/HE)",
+  "helpView.tab.firstMonth": "Primer mes y demo",
+  "helpView.tab.screens": "Todas las pantallas",
+  "helpView.tab.mainPath": "Ruta principal",
+  "helpView.tab.a11y": "Accesibilidad e idioma",
+  "helpView.tour": "Hacer el recorrido",
+  "helpView.steps": "Instrucciones paso a paso",
+  "helpView.tips": "Conviene saber",
+  "helpView.needHelp": "¿Necesitas más ayuda? Abre un ticket de soporte",
+  "helpView.library.title": "{count} artículos de ayuda paso a paso (en inglés y עברית)",
+  "helpView.library.count": "{shown} de {total} artículos · {screens} manuales de pantalla bilingües",
+  "helpView.library.open": "Abrir pantalla"
+}

@@ -28,6 +28,11 @@ const cases: Case[] = [
     hebrewMarker: 'העוזר',
   },
   {
+    code: 'ASSISTANT_FAILED_TODAY',
+    english: 'The assistant failed too often today in this workspace, so it rests until tomorrow. Nothing was charged for those. Questions the books answer directly (balances, totals, an invoice by number) still work.',
+    hebrewMarker: 'העוזר',
+  },
+  {
     code: 'ASSISTANT_MODEL_UNAVAILABLE',
     english: 'The assistant model is not configured. Questions the books answer directly still work.',
     hebrewMarker: 'העוזר',

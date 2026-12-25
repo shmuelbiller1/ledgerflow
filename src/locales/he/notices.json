@@ -338,6 +338,7 @@
   "notice.deleted": "{label} נמחק",
   "notice.changed": "{label} השתנה",
   "notice.workStillWaits": "עבודה מ-{clientName} עדיין ממתינה לך",
+  "notice.billsHandedToYou": "הועברו אליך חשבוניות להחלטה",
   "notice.newApiKeyCreated": "נוצר מפתח API חדש",
   "notice.someoneMadeOwner": "מישהו הוגדר כבעלים",
   "notice.twoStepLoginLongerRequired": "התחברות דו־שלבית כבר אינה נדרשת",

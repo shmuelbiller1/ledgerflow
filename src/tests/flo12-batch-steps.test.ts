@@ -92,9 +92,9 @@ describe('FLO-12 batches against PostgreSQL', { skip: !url && 'LF_TEST_DATABASE_
     const states = new Map(accepted.steps.map(step => [step.id, step.state]));
     assert.equal(states.get(first.id), 'accepted');
     assert.equal(states.get(second.id), 'accepted');
-    // accepting writes the live books, so the step the person did not pick is re-checked rather than
-    // silently applied later: it stays open and must be confirmed again against the changed books
-    assert.equal(states.get(drafted.steps[2].id), 'needs-recheck', 'the step the person did not pick is still open');
+    // the step the person did not pick is never applied by itself; only the steps they accepted changed anything, and it
+    // still does exactly what they saw, so it waits as it was
+    assert.equal(states.get(drafted.steps[2].id), 'pending', 'the step the person did not pick is still open');
     assert.equal(states.size, 3, 'all three steps are still in the review screen');
     assert.deepEqual((await f.tasks()).map(task => task.title).sort(byCodeUnit), ['Chase the March invoices', 'Review the April bank feed'],
       'only the two accepted steps reached the live books');

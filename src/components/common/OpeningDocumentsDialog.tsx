@@ -6,6 +6,8 @@ import { toast } from 'sonner';
 import { useDialog, useGuardedClose } from '../../hooks/useDialog';
 import { currentIdentity, useAuthStore } from '../../stores/useAuthStore';
 import { identityScope } from '../../lib/serverAction';
+import { readReportFile, REPORT_FILES } from '../../lib/movedReports';
+import { readUnpaidReport, type DayOrder } from '../../lib/unpaidReport';
 import { openingRowsCsv } from '../../lib/partyOpeningBalance';
 import type { OpenItemRow } from '../../lib/openItemImport';
 import { formatCurrency } from '../../lib/utils';
@@ -14,6 +16,7 @@ import { BRAND_NAME } from '../../config/brand';
 import { commandErrorMessage, runCommand, ServerCommandError } from '../../lib/runCommand';
 import { contactsWords } from '../../locales/areas/contacts';
 import { useArea } from '../../locales/useArea';
+import FileField from '../ui/FileField';
 import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 import { serverAnswer } from '../../locales/serverAnswer';
 /**
@@ -71,12 +74,33 @@ function ScopedOpeningDocumentsDialog({ side, onClose }: { side: 'customer' | 'v
   // the file the preview was made from: confirm sends exactly this, so it is the file that was checked
   const [checked, setChecked] = useState<{ csv: string; lines: number[]; rows: OpenItemRow[]; openTotalCents: number } | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // the report another program saved; kept until its dates are certain
+  const [report, setReport] = useState<{ rows: string[][]; order: DayOrder | ''; ask: boolean; credits: number } | null>(null);
   const file = useMemo(() => openingRowsCsv(text), [text]);
   const current = checked && checked.csv === file.csv ? checked : null;
   const rows = current?.rows || [];
   const ok = rows.filter(r => !r.problem);
   const problems = rows.length - ok.length;
   const pastedLine = (r: OpenItemRow) => current?.lines[r.line - 2] ?? r.line;
+
+  const fill = (cells: string[][], order: DayOrder | '') => {
+    const read = readUnpaidReport(cells, order || undefined);
+    if (!read?.lines.length) { setReport(null); setError(t('openingDocumentsDialog.reportNotRead')); return; }
+    setError(null);
+    setReport({ rows: cells, order, ask: read.askOrder, credits: read.credits });
+    // dates that fit both ways are not shown as certain: the lines come once the person has said which it is
+    setText(read.askOrder && !order ? '' : read.lines.map(line => line.join('\t')).join('\n'));
+  };
+  const openReport = async (chosen: File | undefined) => {
+    if (!chosen) return;
+    const scope = captureScope();
+    try {
+      const cells = await readReportFile(chosen);
+      if (mounted.current && scope.isCurrent()) fill(cells, '');
+    } catch (err) {
+      if (mounted.current && scope.isCurrent()) setError(err instanceof Error ? err.message : String(err));
+    }
+  };
 
   const preview = async () => {
     if (!file.csv || busy || inFlight.current || !workspace) return;
@@ -137,6 +161,21 @@ function ScopedOpeningDocumentsDialog({ side, onClose }: { side: 'customer' | 'v
           <p className="text-xs text-[var(--muted)]">
             {side === 'customer' ? t('openingDocumentsDialog.invoicesStillUnpaidWhenYou', { product: BRAND_NAME }) : t('openingDocumentsDialog.billsStillUnpaidWhenYou', { product: BRAND_NAME })}{` ${t('openingDocumentsDialog.number')}`}{` ${t('openingDocumentsDialog.date')}`}{` ${t('openingDocumentsDialog.dueDateOptional')}`}{` ${t('openingDocumentsDialog.amountStillOwed')} `}{t('openingDocumentsDialog.datesAsYyyyMmDd')}{startDate ? ` ${t('openingDocumentsDialog.datedBeforeDayBooksStart', { startDate })}` : ''}{side === 'customer' ? ` ${t('openingDocumentsDialog.eachContactMustAlreadyBe')} ` : ` ${t('openingDocumentsDialog.eachContactMustAlreadyBe2')} `}{side === 'customer' ? t('openingDocumentsDialog.theyCountTowardsWhatCustomers') : t('openingDocumentsDialog.theyCountTowardsWhatYou')}
           </p>
+          <label className="block">
+            <span className="block text-xs font-semibold text-[var(--muted)] mb-1">{side === 'customer' ? t('openingDocumentsDialog.reportOfInvoices') : t('openingDocumentsDialog.reportOfBills')}</span>
+            <FileField accept={REPORT_FILES} disabled={!!busy} onChange={e => { void openReport(e.target.files?.[0]); e.target.value = ''; }} />
+          </label>
+          {report?.ask && (
+            <label className="block">
+              <span className="block text-xs font-semibold text-[var(--muted)] mb-1">{t('openingDocumentsDialog.whichDateOrder')}</span>
+              <select value={report.order} onChange={e => fill(report.rows, e.target.value as DayOrder | '')} className="input-field min-h-11 w-full rounded-lg border border-[var(--line)] bg-[var(--panel)] px-3 text-sm text-[var(--text)]">
+                <option value="">{t('openingDocumentsDialog.chooseDateOrder')}</option>
+                <option value="month">{t('openingDocumentsDialog.monthFirst')}</option>
+                <option value="day">{t('openingDocumentsDialog.dayFirst')}</option>
+              </select>
+            </label>
+          )}
+          {!!report?.credits && <p className="text-xs text-[var(--warn)]">{t('openingDocumentsDialog.creditsLeftOut', { count: report.credits })}</p>}
           <label className="block">
             <span className="block text-xs font-semibold text-[var(--muted)] mb-1">{side === 'customer' ? t('openingDocumentsDialog.pasteInvoices') : t('openingDocumentsDialog.pasteBills')}</span>
             <textarea value={text} onChange={e => setText(e.target.value)} rows={6} dir="auto"

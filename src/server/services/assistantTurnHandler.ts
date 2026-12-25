@@ -16,6 +16,7 @@
  * (`propose_…` → the same `add` intent the assistant token uses). Nothing here accepts a step or
  * writes to the real books. The stored metric holds no question, answer, amounts or names.
  */
+import { learnedDifferences } from './rememberedDecisions';
 import { EXTERNAL_TIMEOUT_MS } from '../utils/externalTimeouts';
 import { assistantFacts, todayIn } from './assistantFacts';
 import type express from 'express';
@@ -41,8 +42,8 @@ import { CommandRefusal } from '../utils/commandExecutor';
 import { isCashAccount } from '../../lib/txFilters';
 import type { ChartAccount } from '../../types';
 import { BILL_PAID_BEFORE_APPROVAL } from './billApprovalGuard';
-import { planContext, renderHistory } from './conversationMemory';
-import { appendMessages, readMemorySettings, readMessages, readTurnResult, saveTurnResult } from './conversationStore';
+import { memoryCostRange, planContext, renderHistory } from './conversationMemory';
+import { appendMessages, askAboutMemoryOnce, MEMORY_RETENTION_DAYS, readMemorySettings, readMessages, readTurnResult, saveTurnResult } from './conversationStore';
 import type { RequestUser } from '../auth/requestUser';
 import { SCREEN_MESSAGE_LIMIT, SCREEN_MESSAGES } from '../../lib/floScreenChat';
 import { claimTurn, completeTurn, readExecution, type Claim, type TurnExecution } from './assistantTurnExecution';
@@ -444,6 +445,21 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
       }
       return null;
     };
+    let toldLearned = false;
+    /** Once a turn: a draft that differs from the person's rule or usual choice hears it first, and may still go its own way (docs/PLAN.md §22). */
+    const learnedHint = async (steps: ReadonlyArray<{ command: string; input: unknown }>): Promise<Record<string, unknown> | null> => {
+      if (toldLearned || worldScope) return null;
+      try { await stillAllowed(); } catch (err) {
+        if (err instanceof CommandRefusal) return { error: err.message };
+        throw err;
+      }
+      const found = (await Promise.all(steps.map(step => learnedDifferences(live, workspaceId, step.command, step.input)))).flat();
+      if (!found.length) return null;
+      toldLearned = true;
+      return { error: 'Nothing was drafted yet: these books learned another choice from the people who keep them.',
+        learned: found.slice(0, 20).map(row => ({ for: row.subject, field: row.field, value: row.value, name: row.valueName, from: row.label, cases: row.cases })),
+        next: 'It is a suggestion, not a permission. If the person named the other choice themselves, propose exactly the same again. If not, propose it with the learned choice and say where it comes from.' };
+    };
     const callTool = async (name: string, args: Record<string, unknown>): Promise<unknown> => {
       // One service check for every turn: world scope, read-only pruning and live collection/report rules.
       const readCaller = { user, workspaceId, workspace, policy: 'live-assistant' as const };
@@ -464,7 +480,7 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
           return { error: 'Nothing was drafted: a command in this batch is not available to the assistant.' };
         }
         const proposed = parsed.data.steps.map(step => ({ ...step, input: withWorkspaceId(commands.find(c => c.name === step.command)?.describe.example, step.input, workspaceId) }));
-        const inputs = proposed.map(step => step.input), which = await cashQuestion(inputs) ?? await sameBillQuestion(inputs);
+        const inputs = proposed.map(step => step.input), which = await cashQuestion(inputs) ?? await sameBillQuestion(inputs) ?? await learnedHint(proposed);
         if (which) return which;
         try {
           const review = await helpers.draftBatch(req, { workspaceId, sandboxId: sandbox.sandboxId }, proposed, execution);
@@ -493,7 +509,7 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
       const proposal = PROPOSE.exec(name);
       if (proposal) {
         const command = commands.find(c => c.name === `${proposal[1]}.${proposal[2]}`);
-        const which = command ? await cashQuestion([args]) ?? await sameBillQuestion([args]) : null;
+        const which = command ? await cashQuestion([args]) ?? await sameBillQuestion([args]) ?? await learnedHint([{ command: command.name, input: args }]) : null;
         if (which) return which;
         if (!command) return { error: 'Nothing was drafted: this command is not available to the assistant.' };
         // the same drafting intent the assistant token has: the step lands in the sandbox, never the books
@@ -664,6 +680,9 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
         console.warn('[assistant] recording alone stopped:', err instanceof CommandRefusal ? err.code : err instanceof Error ? err.message : String(err));
         return null;
       }) : null;
+    // the first question of a new chat is where an earlier one would have helped; a failure here only means it is asked later
+    const askMemory = metric.ok && memory !== null && !memory.enabled && !recent?.length
+      && await askAboutMemoryOnce(live, workspaceId, user.uid).catch(() => false);
     return reply({
       status: metric.ok ? 'success' : 'error', answer,
       ...(metric.ok && links.length ? { links: publicAnswerLinks(shownLinks) } : {}),
@@ -675,6 +694,7 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
       // FLO-Q Phase 1/2: the link a rating needs. It is not a secret and names no book content.
       executionId,
       ...(recording ? { recording } : {}),
+      ...(askMemory ? { memoryOffer: { settings: { ...memory, enabled: true }, maxTokens: memoryCostRange(memory).maxTokens, retentionDays: MEMORY_RETENTION_DAYS } } : {}),
     });
     };
     try { return await runTurn(); }

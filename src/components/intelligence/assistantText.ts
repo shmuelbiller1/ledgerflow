@@ -50,6 +50,7 @@ const REFUSALS: Record<string, AssistantString> = {
   ASSISTANT_BUSY: 'The assistant is busy for this workspace. Try again in a moment.',
   ASSISTANT_MODEL_UNAVAILABLE: 'The assistant model is not configured. Questions the books answer directly still work.',
   ASSISTANT_LIMIT_REACHED: 'This workspace has used its assistant allowance for this month. Questions the books answer directly (balances, totals, an invoice by number) still work. To ask the assistant more this month, upgrade the plan in Settings → Billing & Plan; the allowance resets on the 1st.',
+  ASSISTANT_FAILED_TODAY: 'The assistant failed too often today in this workspace, so it rests until tomorrow. Nothing was charged for those. Questions the books answer directly (balances, totals, an invoice by number) still work.',
   // Codex on #1163: an expired or closed draft is refused as SANDBOX_NOT_FOUND (src/server/commands/sandboxReview.ts,
   // src/server/routes/sandboxRoutes.ts); there is no separate "expired" code
   SANDBOX_NOT_FOUND: 'This draft is closed or has expired. Open it again from Assistant drafts, or start a new draft.',

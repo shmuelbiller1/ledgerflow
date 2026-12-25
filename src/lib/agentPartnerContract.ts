@@ -36,6 +36,7 @@ export const PARTNER_OPERATIONS = [
   { name: 'drafts.prepare', version: 1, method: 'POST', path: '/drafts', write: true, description: 'Find an action and prepare up to 50 of them. A person accepts, changes or drops each one; when the owner turned on recording alone for this connection, work inside the owner’s limits is recorded at once and the rest waits as a draft.' },
   { name: 'drafts.record', version: 1, method: 'POST', path: '/drafts/{draftId}/record', write: true, description: 'Record work this grant prepared, in two steps: prepare, then record that same work by its number. Only when the owner turned on recording what you approve in this app, inside the owner’s limits, and marked through the connection. If anything changed in between it is refused and shown again.' },
   { name: 'work.request', version: 1, method: 'POST', path: '/work-requests', write: true, description: 'Ask the consenting person to review evidence or prepare a draft bill; never decides it.' },
+  { name: 'support.report', version: 1, method: 'POST', path: '/support-reports', write: true, description: 'Tell support that something is wrong, missing or unclear. Opens a support ticket the person can see; changes nothing in the books.' },
   { name: 'status.read', version: 1, method: 'GET', path: '/status', write: false, description: 'Read the status of the grant’s own evidence, work requests and proposal links.' },
 ] as const;
 
@@ -51,7 +52,11 @@ export function withNeededOperations(operations: readonly PartnerOperation[]): P
   if (all.has('bills.propose')) all.add('evidence.submit');
   return PARTNER_OPERATION_NAMES.filter(name => all.has(name));
 }
-export const PARTNER_EXPLICIT_OPERATIONS: readonly PartnerOperation[] = ['books.read', 'evidence.submit', 'bills.propose', 'drafts.prepare', 'drafts.record', 'work.request'];
+export const PARTNER_EXPLICIT_OPERATIONS: readonly PartnerOperation[] = ['books.read', 'evidence.submit', 'bills.propose', 'drafts.prepare', 'drafts.record', 'work.request', 'support.report'];
+/** The Allow page ticks these at first. The person sees each one and can take it out. */
+export const PARTNER_TICKED_OPERATIONS: readonly PartnerOperation[] = ['capabilities.read', 'reports.read', 'support.report', 'status.read'];
+export const PARTNER_REPORTS_PER_DAY = 10;
+export interface PartnerSupportReportView { reportId: string; created: boolean; message: string }
 
 /** `drafts.prepare` can be kept to some kinds of work. A connection without a choice may prepare all of them. */
 export const PARTNER_WORK_KINDS = ['sales', 'purchases', 'payments', 'bank', 'entries', 'stock', 'projects', 'details'] as const;
@@ -61,7 +66,7 @@ export const PARTNER_MCP_TOOL_NAMES = [
   'ledgerflow_capabilities', 'ledgerflow_report_profit_and_loss', 'ledgerflow_report_balance_sheet',
   'ledgerflow_report_trial_balance', 'ledgerflow_report_cash_flow',
   'ledgerflow_list_records', 'ledgerflow_get_record', 'ledgerflow_search_records', 'ledgerflow_read_report',
-  'ledgerflow_submit_evidence', 'ledgerflow_propose_bill', 'ledgerflow_find_action', 'ledgerflow_prepare', 'ledgerflow_record', 'ledgerflow_ask', 'ledgerflow_request_work', 'ledgerflow_list_status', 'ledgerflow_get_status',
+  'ledgerflow_submit_evidence', 'ledgerflow_propose_bill', 'ledgerflow_find_action', 'ledgerflow_prepare', 'ledgerflow_record', 'ledgerflow_ask', 'ledgerflow_request_work', 'ledgerflow_report_problem', 'ledgerflow_list_status', 'ledgerflow_get_status',
 ] as const;
 
 export const PARTNER_PROHIBITED_OPERATIONS = [
@@ -108,6 +113,7 @@ export const PARTNER_BOOK_REPORTS = [
   'profit-and-loss', 'balance-sheet', 'trial-balance', 'cash-flow-statement', 'general-ledger', 'ar-aging-summary', 'ap-aging-summary',
   'sales-by-customer', 'expenses-by-vendor', 'payment-ledger', 'budget-vs-actual', 'inventory-valuation', 'tax-summary',
 ] as const;
+export interface PartnerBookReport { name: typeof PARTNER_BOOK_REPORTS[number]; parameters: string[] }
 export const PARTNER_BOOK_READS = ['list', 'get', 'search', 'report'] as const;
 export type PartnerBookRead = typeof PARTNER_BOOK_READS[number];
 /** One answer holds at most this many report rows; the rest is asked for with a shorter period. */
@@ -257,6 +263,10 @@ export interface PartnerDraftStep {
   /** `closed_month`: kept as a question for the owner, who alone can open the month; `reason` says which. */
   status: string;
   reason?: string;
+  /** a person changed what was sent before deciding */
+  changedByPerson?: true;
+  /** What these books learned from the people who keep them, where this step chose something else. A suggestion, never a permission. */
+  suggestions?: Array<{ field: string; value: string; name: string; from: 'from your earlier choice' | 'from your rule'; cases: number }>;
 }
 
 /** The owner's switch for recording alone or through the app, with the amount above which LedgerFlow always asks and an optional day total. */
@@ -317,6 +327,34 @@ export interface WaitingQuestions {
   }>;
 }
 
+/** One bill of a connected app that waits for a decision, as its draft stands now. */
+export interface HandoffBill {
+  evidenceId: string;
+  app: string;
+  vendorName: string;
+  number?: string;
+  date: string;
+  amountCents: number;
+  currency: string;
+}
+
+/** The drafts page: what may be handed to an accountant, and what became of what was handed over. */
+export interface HandoffDesk {
+  handoffs: Array<{
+    id: string;
+    expiresAt: string;
+    /** True for the accountant who decides, false for the owner who asked. */
+    forMe: boolean;
+    otherPerson: string;
+    sandboxId: string;
+    bills: Array<HandoffBill & { decision: 'pending' | 'applied' | 'rejected' }>;
+  }>;
+  waiting: HandoffBill[];
+  reviewers: Array<{ uid: string; email: string }>;
+}
+
+export type PartnerDecision = 'waiting' | 'accepted' | 'accepted_with_changes' | 'partly_accepted' | 'rejected' | 'undone' | 'not_prepared';
+
 export interface PartnerStatusView {
   id: string;
   kind: 'evidence' | 'proposal' | 'work_request' | 'draft' | 'questions';
@@ -328,8 +366,28 @@ export interface PartnerStatusView {
   workRequestId?: string;
   steps?: PartnerDraftStep[];
   questions?: PartnerQuestion[];
+  /** what the person decided, in one word for every kind of work, and what to do next */
+  decision?: PartnerDecision;
+  next?: string;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface PartnerRecordingLeft { upTo: number; leftToday: number | null; currency: string }
+export interface PartnerLeft {
+  day: string; startsAgainAt: string; requests: number; evidence: number; proposals: number; supportReports: number;
+  /** null = the owner has not turned it on: everything waits for a person */
+  recordAlone: PartnerRecordingLeft | null; recordThroughApp: PartnerRecordingLeft | null;
+}
+export interface PartnerBooksShape {
+  currency: string | null; currencies: string[]; timeZone: string; fiscalYearStartMonth: number;
+  /** the owner limits assistants to this one company */
+  onlyCompany?: string;
+  labels: Array<{
+    id: string; name: string; isCompany: boolean; values: Array<{ id: string; name: string; under?: string; currency?: string }>; valuesNotShown?: number;
+    requiredOnAccounts?: string[]; requiredSince?: string;
+  }>;
+  reportsByLabel: string[]; labelFilter: string; postedEntriesIn: 'transactions';
 }
 
 export interface PartnerCapabilities {
@@ -344,10 +402,16 @@ export interface PartnerCapabilities {
     plan: string; schedules: PartnerSchedule[]; recording: PartnerRecordingView;
   };
   reports: Array<typeof PARTNER_REPORTS[number]>;
+  /** with `books.read`: the books' own reports with every row, and what each one takes */
+  bookReports?: PartnerBookReport[];
   operations: Array<typeof PARTNER_OPERATIONS[number]>;
   limits: { pageSizeMax: number; maxRequestBytes: number; rateLimitPerMinute: number };
   mcp: { endpoint: string; transport: 'streamable-http'; supportedProtocolVersions: string[] };
   prohibited: readonly string[];
+  /** what this connection may still do today; amounts in minor units */
+  left?: PartnerLeft;
+  /** with `books.read`: the shape of these books */
+  books?: PartnerBooksShape;
 }
 
 export interface PartnerErrorBody {

@@ -280,5 +280,13 @@
   "partyRowActions.restoreNamed": "Restore {name}",
   "partyDetailView.customerNotInList": "Customer not in the loaded list",
   "partyDetailView.vendorNotInList": "Vendor not in the loaded list",
-  "partyDetailView.contactListIncomplete": "The contact list is incomplete, so this record could not be checked."
+  "partyDetailView.contactListIncomplete": "The contact list is incomplete, so this record could not be checked.",
+  "openingDocumentsDialog.reportOfInvoices": "The unpaid invoices from the old program (Excel or CSV; QuickBooks: Open Invoices, Xero: Aged Receivables Detail)",
+  "openingDocumentsDialog.reportOfBills": "The unpaid bills from the old program (Excel or CSV; QuickBooks: Unpaid Bills, Xero: Aged Payables Detail)",
+  "openingDocumentsDialog.reportNotRead": "No unpaid lines were found in this file. It needs a column for the date and one for the open balance.",
+  "openingDocumentsDialog.whichDateOrder": "How are the dates in this file written?",
+  "openingDocumentsDialog.chooseDateOrder": "Choose, then the lines appear below",
+  "openingDocumentsDialog.monthFirst": "Month first (12/31/2026)",
+  "openingDocumentsDialog.dayFirst": "Day first (31/12/2026)",
+  "openingDocumentsDialog.creditsLeftOut": "Lines with a credit left out: {count}. Enter them as credit notes, or the totals will differ by that amount."
 }

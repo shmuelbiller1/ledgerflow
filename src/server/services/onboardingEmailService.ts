@@ -4,11 +4,10 @@ import { buildOnboardingEmails, setupEmailChoice, type OnboardingEmailDay } from
 import { getDateInTimezoneISO } from '../../lib/calendarDate';
 import { getTrustedAppUrl } from '../utils/urlHelper';
 import { logger } from '../utils/logger';
-import { localized } from '../../locales/config';
-import { directionOf } from '../../lib/i18n/uiLanguage';
+import { BASE_LANGUAGE, isRtl } from '../../locales/config';
+import { emailFrame, emailParagraph, escapeEmailHtml } from '../../lib/emailFrame';
 
 const DAY_MS = 86_400_000;
-const escapeHtml = (value: string) => value.replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]!);
 
 /**
  * G-8: daily onboarding delivery, only to an owner who asked for it (`setupEmails` on their own profile, #1223), in the
@@ -68,9 +67,15 @@ export async function runDailyOnboardingEmails(db: Firestore = getDb(), now = ne
           continue;
         }
         const language = choice.language;
-        const subject = localized({ en: template.subjectEn, he: template.subjectHe }, language);
-        const body = localized({ en: template.plainTextEn, he: template.plainTextHe }, language);
-        const html = `<div dir="${directionOf(language)}">${body.split('\n').map(line => `<p>${escapeHtml(line) || '&nbsp;'}</p>`).join('')}</div>`;
+        const copy = template.byLanguage[language] ?? template.byLanguage[BASE_LANGUAGE];
+        const subject = copy.subject;
+        const body = copy.plainText;
+        const rtl = isRtl(language);
+        const html = emailFrame({
+          language,
+          rootLang: false,
+          bodyHtml: body.split('\n').map(line => emailParagraph(escapeEmailHtml(line) || '&nbsp;', rtl)).join(''),
+        });
         const startedAt = now.toISOString();
         await doc.ref.update({ [`onboardingEmailDeliveries.${key}`]: { status: 'sending', startedAt, provider } });
         await sendMail({ to: email, subject, text: body, html, idempotencyKey: `onboarding:${doc.id}:${template.slug}` });

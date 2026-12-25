@@ -10,10 +10,14 @@ import { z } from 'zod';
 import type { Firestore } from '../db/firestore';
 import { AgentGrantRefused, agentRequestUser, assertAgentGrantUsable, requireAgentOperation, type AgentGrantContext } from '../auth/agentGrant';
 import { CommandRefusal } from '../utils/commandExecutor';
-import { PARTNER_BOOK_REPORTS, PARTNER_REPORT_ROWS_MAX, type PartnerBookRead } from '../../lib/agentPartnerContract';
+import { PARTNER_BOOK_REPORTS, PARTNER_REPORT_ROWS_MAX, type PartnerBookRead, type PartnerBookReport } from '../../lib/agentPartnerContract';
 import { executeAgentRead } from './agentOperations';
 import { cutLongNumbers } from './partnerRecordView';
+import { reportParameterNames } from './registeredReportsService';
 import { partnerGetInput, partnerListInput, partnerSearchInput, redactLiveReport } from './sandboxTools';
+
+/** Every report `books.read` can run, with the parameters each one takes. */
+export const partnerBookReports = (): PartnerBookReport[] => PARTNER_BOOK_REPORTS.map(name => ({ name, parameters: reportParameterNames(name) }));
 
 export const partnerReportInput = z.object({
   report: z.enum(PARTNER_BOOK_REPORTS),

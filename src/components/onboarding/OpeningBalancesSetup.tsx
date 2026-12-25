@@ -14,7 +14,9 @@ import { runCommand } from '../../lib/runCommand';
 import { RowTable } from '../ui/RowTable';
 import { onboardingScreensWords } from '../../locales/areas/onboarding-screens';
 import { useArea } from '../../locales/useArea';
-import { openBooksCurrency } from '../../lib/currencyMinorUnits';
+import { amountStep, openBooksCurrency } from '../../lib/currencyMinorUnits';
+import { formatDecimal } from '../../lib/moneyFormat';
+import { useUIStore } from '../../stores/useUIStore';
 
 /** Existing opening-entry preview/API, moved out of first-run setup; no posting rules change. */
 export default function OpeningBalancesSetup({ onClose }: { onClose: () => void }) {
@@ -69,6 +71,9 @@ export default function OpeningBalancesSetup({ onClose }: { onClose: () => void 
             <p className="text-sm text-[var(--muted)]">
               {t('openingBalancesSetup.whatBusinessHadOwedDay', { product: BRAND_NAME })}
             </p>
+            <button type="button" className="btn-tonal min-h-11 px-4 text-sm" onClick={() => { useUIStore.getState().goToPage({ tab: 'settings', sub: 'import' }); onClose(); }} disabled={busy}>
+              {t('openingBalancesSetup.fromOldProgram')}
+            </button>
             <div className="space-y-1">
               <label htmlFor="setup-start" className="micro-label">{t('openingBalancesSetup.startDate')}</label>
               <input id="setup-start" type="date" className={`input-field ${field} sm:w-48`} value={startDate} onChange={e => setStartDate(e.target.value)} />
@@ -87,8 +92,8 @@ export default function OpeningBalancesSetup({ onClose }: { onClose: () => void 
                 bodyClassName=""
                 columns={[
                   { header: t('openingBalancesSetup.account'), className: "py-1.5", headClassName: "py-1", cell: (a) => <label htmlFor={`ob-${a.id}`}>{a.code ? `${a.code} · ` : ''}{a.name}</label> },
-                  { header: (<>{t('openingBalancesSetup.balance', { currency })}</>), align: 'right', className: "py-1.5", headClassName: "py-1", cell: (a) => <input id={`ob-${a.id}`} type="number" step="0.01" inputMode="decimal" className={`input-field ${field} w-36 text-right font-mono`}
-                          value={amounts[a.id] || ''} placeholder="0.00" onChange={e => setAmounts({ ...amounts, [a.id]: e.target.value })} /> },
+                  { header: (<>{t('openingBalancesSetup.balance', { currency })}</>), align: 'right', className: "py-1.5", headClassName: "py-1", cell: (a) => <input id={`ob-${a.id}`} type="number" step={amountStep(currency)} inputMode="decimal" className={`input-field ${field} w-36 text-right font-mono`}
+                          value={amounts[a.id] || ''} placeholder={formatDecimal(0, currency)} onChange={e => setAmounts({ ...amounts, [a.id]: e.target.value })} /> },
                 ]}
               />
             )}

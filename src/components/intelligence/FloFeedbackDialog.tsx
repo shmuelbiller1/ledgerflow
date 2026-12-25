@@ -18,7 +18,7 @@ import { localized, type Language } from '../../locales/config';
  * the workspace policy or this person's role cannot disclose books externally, and the dialog says why.
  * Nothing is sent until Send is pressed.
  */
-interface FeedbackCategory { id: string; label: string; he: string }
+interface FeedbackCategory { id: string; label: string; he: string; es: string }
 
 interface RetentionNotice {
   metadata: string; cleaned: string; support: string; never: string; training: string;
@@ -231,7 +231,7 @@ export function FloFeedbackDialog({ workspaceId, executionId, rating, question, 
               {(options?.categories ?? []).map(category => <label key={category.id} className="flex min-h-11 cursor-pointer items-center gap-2 text-sm text-[var(--text)]">
                 <TickBox checked={categories.includes(category.id)}
                   onChange={checked => { changeReport(); setCategories(previous => checked ? [...previous, category.id] : previous.filter(id => id !== category.id)); }} />
-                <span>{localized({ en: category.label, he: category.he }, language)}</span>
+                <span>{localized({ en: category.label, he: category.he, es: category.es }, language)}</span>
               </label>)}
             </div>
           </fieldset>

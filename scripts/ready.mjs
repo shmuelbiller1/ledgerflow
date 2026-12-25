@@ -104,7 +104,7 @@ export const followedByTheGraph = file => /^(?:src|scripts|server|api)|^(?:packa
 
 async function runTests(files, concurrency) {
   if (!files.length) return { passed: 0, failed: 0, skipped: 0, failures: [] };
-  const done = await run('node', ['--import', 'tsx', '--test', '--test-force-exit', '--test-timeout=300000', `--test-concurrency=${concurrency}`, '--test-reporter=./scripts/ready-reporter.mjs', '--test-reporter-destination=stdout', ...files]);
+  const done = await run('node', ['--no-concurrent-sparkplug', '--import', 'tsx', '--test', '--test-force-exit', '--test-timeout=300000', `--test-concurrency=${concurrency}`, '--test-reporter=./scripts/ready-reporter.mjs', '--test-reporter-destination=stdout', ...files]);
   const rows = done.out.split('\n').filter(line => line.startsWith('{')).map(line => { try { return JSON.parse(line); } catch { return null; } }).filter(Boolean);
   const totals = rows.find(row => 'passed' in row);
   const failures = rows.filter(row => 'name' in row);

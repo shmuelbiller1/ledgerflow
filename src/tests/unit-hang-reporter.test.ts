@@ -154,3 +154,12 @@ test('CI-HANG: test commands load tsx inside the test process, not through a hel
     assert.doesNotMatch(fs.readFileSync(file, 'utf8'), /(?<!--import )tsx --test|tsx\/dist\/cli/, `${file}: use node --import tsx --test`);
   }
 });
+
+test('CI-HANG: test commands keep Node from compiling in the background, which can freeze a finished test file (H-31)', () => {
+  // Node 24 compiles on a helper thread (`--concurrent-sparkplug`, off in Node 22). When that thread needs memory cleaned up while the main
+  // thread is already closing the process, each waits for the other forever. The flag reaches every test file's own process; NODE_OPTIONS refuses it.
+  for (const file of ['package.json', 'scripts/d1-admin-grant-matrix-ci.mjs', 'scripts/ready.mjs', 'scripts/play.mjs', ...fs.readdirSync('.github/workflows').map(name => `.github/workflows/${name}`)]) {
+    const text = fs.readFileSync(file, 'utf8');
+    assert.doesNotMatch(text, /(?<!--no-concurrent-sparkplug )--import tsx --test|(?<!'--no-concurrent-sparkplug', )'--import', 'tsx', '--test'/, `${file}: use node --no-concurrent-sparkplug --import tsx --test`);
+  }
+});

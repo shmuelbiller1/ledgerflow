@@ -16,7 +16,9 @@ import { assistantDate, assistantErrorText, assistantTextIn, useAssistantText, t
 import { useUiLanguage } from '../../lib/i18n/useUiLanguage';
 import { displayDimensionName } from '../../lib/dimensionUtils';
 import { uiLanguageNow } from '../../lib/i18n/uiLanguageNow';
-import { useDialog } from '../../hooks/useDialog';
+import { HighRiskDialog, StepPreviewDialog } from './SandboxStepDialogs';
+import { AccountantDesk } from './AccountantDesk';
+import RuleOffers from '../intelligence/RuleOffers';
 import SandboxStepEditor from './SandboxStepEditor';
 import SandboxManifestPanel from './SandboxManifestPanel';
 import type { ReviewManifestView } from '../../lib/reviewManifestContract';
@@ -49,7 +51,6 @@ const STATE_LABEL: Record<StepState, AssistantString> = {
 const sectionTitleClass = 'text-sm font-semibold text-[var(--text)]';
 const button = 'btn-tonal text-xs min-h-9 px-2.5';
 const primary = 'btn-primary text-sm';
-
 function parseReview(raw: unknown): Review {
   const body = raw as Review;
   if (!body || !Array.isArray(body.steps) || typeof body.revision !== 'string') throw new ServerCommandError(200, assistantTextIn(uiLanguageNow())('The sandbox could not be read'));
@@ -144,7 +145,13 @@ export default function SandboxReviewView() {
   const workspaceId = useAuthStore(s => s.currentWorkspaceId);
   const { link, leave } = useReviewLink();
   if (link?.draft && uid) return <PreparedWork key={`${uid}:${link.draft}`} link={link} onAll={leave} />;
-  return <div className="space-y-4">{uid && workspaceId && <AgentQuestions key={`questions:${uid}:${workspaceId}`} workspaceId={workspaceId} />}<DraftReview key={`${uid}:${workspaceId}`} /></div>;
+  return (
+    <div className="space-y-4">
+      {uid && workspaceId && <AgentQuestions key={`questions:${uid}:${workspaceId}`} workspaceId={workspaceId} />}
+      {uid && workspaceId && <AccountantDesk key={`desk:${uid}:${workspaceId}`} workspaceId={workspaceId} uid={uid} />}
+      <DraftReview key={`${uid}:${workspaceId}`} />
+    </div>
+  );
 }
 
 function DraftReview() {
@@ -387,6 +394,9 @@ function DraftReview() {
   };
 
   const shownBooks = books && books.revision === revision ? books : null;
+  /** The server sends an account by its id; one that is itself still a draft is known only to the books with the draft applied. */
+  const accountName = (line: { accountId: string; accountName?: string }) => line.accountName
+    || [...allAccounts, ...(shownBooks?.data?.accounts ?? [])].find(account => account.id === line.accountId)?.name || line.accountId;
   const current = open?.find(s => s.id === sandboxId);
   const toggle = (id: string, on: boolean) => setSelected(prev => { const next = new Set(prev); if (on) next.add(id); else next.delete(id); return next; });
   const categories = plan?.categories ?? {
@@ -421,13 +431,15 @@ function DraftReview() {
   const searchText = (id: string) => {
     const step = byId.get(id);
     if (!step) return '';
-    return [`${step.position}.`, step.preview.title, ...step.preview.lines, ...(step.preview.accounts ?? []).map(line => line.accountName || line.accountId),
+    return [`${step.position}.`, step.preview.title, ...step.preview.lines, ...(step.preview.accounts ?? []).map(accountName),
       step.command, sourceReferenceOf(step), propertyOf(step, projects), step.failureReason, statusOf(step)].filter(Boolean).join(' ');
   };
   const filter = useStepFilter(categories, searchText, sandboxId);
   const onPage = new Set(filter.shown);
   const shownOf = (ids: string[]) => idsOf(ids.filter(id => onPage.has(id)));
   const conflicts = shownOf([...categories.needsRecheck, ...categories.failed]);
+  /** Only those on the screen: a step on another page has not been read. */
+  const rechecks = categories.needsRecheck.filter(id => onPage.has(id));
   const receipt = shownReview?.receipt ?? null;
   const sources = [...new Set((shownReview?.steps ?? []).map(step => step.preview.submittedApp || 'Flo'))];
 
@@ -470,7 +482,7 @@ function DraftReview() {
           {plan && isActive && <p className="text-xs text-[var(--muted)]">{t('Before: no record in the books')} · {t('After: {title}', { title: step.preview.title })}</p>}
           {step.preview.accounts && step.preview.accounts.length > 0 && (
             <ul className="text-xs text-[var(--muted)] grid sm:grid-cols-2 gap-x-4">
-              {step.preview.accounts.map(line => <li key={`${line.accountId}:${line.amountCents}:${line.description ?? ''}`} className="flex justify-between gap-2"><bdi>{line.accountName || line.accountId}</bdi><span className="tabular-nums"><bdi>{formatCurrency(line.amountCents, currency)}</bdi></span></li>)}
+              {step.preview.accounts.map(line => <li key={`${line.accountId}:${line.amountCents}:${line.description ?? ''}`} className="flex justify-between gap-2"><bdi>{accountName(line)}</bdi><span className="tabular-nums"><bdi>{formatCurrency(line.amountCents, currency)}</bdi></span></li>)}
             </ul>
           )}
           {step.failureReason && <p className="text-xs text-[var(--neg)]"><AlertTriangle className="inline w-3.5 h-3.5 me-1" aria-hidden="true" />{step.failureReason}</p>}
@@ -540,17 +552,6 @@ function DraftReview() {
       )}
 
       {shownReview && (
-        <SandboxManifestPanel
-          manifest={manifest}
-          manifests={manifests}
-          busy={approvalBlocked}
-          canFreeze={readyCount > 0}
-          onSelect={id => setManifest(manifests.find(row => row.id === id) ?? null)}
-          onFreeze={() => void freezeManifest()}
-          onApprove={(groupId, confirmRechecked) => void runManifestApproval(groupId, confirmRechecked)}
-        />
-      )}
-      {shownReview && (
         <>
           <div className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-4 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -560,8 +561,10 @@ function DraftReview() {
                   <Check className="inline w-4 h-4 me-1" aria-hidden="true" />
                   {plan ? t('Accept all {count} ready · {amount}', { count: readyCount, amount: readyAmountText }) : t('Accept all ready steps')}
                 </button>
-                <button type="button" className={button} aria-label={t('Accept selected ({count})', { count: acceptIds.length })} disabled={approvalBlocked || acceptIds.length === 0 || (plan !== null && (!selectionPlan || selectionPlan.stepCount === 0))} onClick={() => void accept(acceptIds)}>{t('Accept selected ({count})', { count: acceptIds.length })}</button>
-                <button type="button" className={button} disabled={approvalBlocked || selected.size === 0} onClick={() => void reject([...selected])}>{t('Remove selected')}</button>
+                {selected.size > 0 && <>
+                  <button type="button" className={button} aria-label={t('Accept selected ({count})', { count: acceptIds.length })} disabled={approvalBlocked || acceptIds.length === 0 || (plan !== null && (!selectionPlan || selectionPlan.stepCount === 0))} onClick={() => void accept(acceptIds)}>{t('Accept selected ({count})', { count: acceptIds.length })}</button>
+                  <button type="button" className={button} disabled={approvalBlocked || selected.size === 0} onClick={() => void reject([...selected])}>{t('Remove selected')}</button>
+                </>}
                 <button type="button" className={button} disabled={approvalBlocked || activeSteps.length === 0} onClick={() => { if (window.confirm(t('Reject the whole draft? Nothing is recorded.'))) void reject(); }}><X className="inline w-3.5 h-3.5 me-1" aria-hidden="true" />{t('Reject draft')}</button>
               </div>
             </div>
@@ -570,11 +573,9 @@ function DraftReview() {
               <div className="rounded-lg border border-[var(--line)] bg-[var(--panel)] p-3 space-y-2">
                 <h3 className="text-sm font-semibold text-[var(--text)]">{t('Review summary')}</h3>
                 <p className="text-xs text-[var(--muted)] flex flex-wrap gap-x-3">
-                  <span>{t('Ready')}: {plan.categories.ready.length}</span>
-                  <span>{t('Needs your input')}: {plan.categories.needsInput.length}</span>
-                  <span>{t('Duplicates')}: {plan.categories.duplicates.length}</span>
-                  <span>{t('Separate confirmation')}: {plan.categories.separateConfirmation.length}</span>
-                  <span>{t('Completed')}: {plan.categories.completed.length}</span>
+                  {([['Ready', 'ready'], ['Needs your input', 'needsInput'], ['Duplicates', 'duplicates'], ['Separate confirmation', 'separateConfirmation'], ['Completed', 'completed']] as const)
+                    .filter(([, key]) => key === 'ready' || plan.categories[key].length > 0)
+                    .map(([label, key]) => <span key={key}>{t(label)}: {plan.categories[key].length}</span>)}
                 </p>
                 {plan.amounts.length > 0 && (
                   <dl className="grid grid-cols-1 sm:grid-cols-3 gap-x-4 gap-y-1 text-sm">
@@ -642,10 +643,8 @@ function DraftReview() {
                   <section className="space-y-2 rounded-lg border border-[var(--warn-line)] bg-[var(--surface)] p-3" aria-labelledby="sandbox-conflicts-title">
                     <h4 id="sandbox-conflicts-title" className="text-sm font-semibold text-[var(--warn)]">{t('Changed since review')}</h4>
                     <p className="text-xs text-[var(--muted)]">{t("The books moved under these steps, or the step could not be rebuilt on today's books. Each was re-run on the current books; accept it only after reading it again.")}</p>
-                    <ul className="text-sm space-y-1">
-                      {conflicts.map(step => <li key={`conflict-${step.id}`}><span className="font-medium text-[var(--text)]">{step.position}. {step.preview.title}</span>{step.failureReason ? <span className="text-[var(--muted)]"> — {step.failureReason}</span> : <span className="text-[var(--muted)]"> — {t('rebuilt; the figures above are the current ones')}</span>}</li>)}
-                    </ul>
                     <ol className="divide-y divide-[var(--line)]">{conflicts.map(renderStep)}</ol>
+                    {rechecks.length > 1 && <button type="button" className={button} disabled={approvalBlocked} onClick={() => void accept(rechecks)}>{t('I read them: accept these {count}', { count: rechecks.length })}</button>}
                   </section>
                 )}
                 {section('Duplicates', shownOf(categories.duplicates))}
@@ -659,7 +658,7 @@ function DraftReview() {
                     <h4 id="sandbox-conflicts-title" className="text-sm font-semibold text-[var(--warn)]">{t('Changed since review')}</h4>
                     <p className="text-xs text-[var(--muted)]">{t("The books moved under these steps, or the step could not be rebuilt on today's books. Each was re-run on the current books; accept it only after reading it again.")}</p>
                     <ul className="text-sm space-y-1">
-                      {conflicts.map(step => <li key={`conflict-${step.id}`}><span className="font-medium text-[var(--text)]">{step.position}. {step.preview.title}</span>{step.failureReason ? <span className="text-[var(--muted)]"> — {step.failureReason}</span> : <span className="text-[var(--muted)]"> — {t('rebuilt; the figures above are the current ones')}</span>}</li>)}
+                      {conflicts.map(step => <li key={`conflict-${step.id}`}><span className="font-medium text-[var(--text)]">{step.position}. {step.preview.title}</span>{step.failureReason ? <span className="text-[var(--muted)]"> — {step.failureReason}</span> : <span className="text-[var(--muted)]"> — {t('rebuilt; the figures below are the current ones')}</span>}</li>)}
                     </ul>
                   </div>
                 )}
@@ -668,7 +667,7 @@ function DraftReview() {
             )}
             <StepPager filter={filter} />
           </div>
-
+          <RuleOffers offers={shownReview?.ruleOffers} />
           {receipt && (
             <div className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-4 space-y-2" aria-label={t('Receipt')}>
               <h3 className={sectionTitleClass}>{t('Receipt')}</h3>
@@ -716,6 +715,18 @@ function DraftReview() {
             </div>
           )}
 
+          {(manifests.length > 0 || activeSteps.length >= FILTER_FROM) && (
+            <SandboxManifestPanel
+              manifest={manifest}
+              manifests={manifests}
+              busy={approvalBlocked}
+              canFreeze={readyCount > 0}
+              onSelect={id => setManifest(manifests.find(row => row.id === id) ?? null)}
+              onFreeze={() => void freezeManifest()}
+              onApprove={(groupId, confirmRechecked) => void runManifestApproval(groupId, confirmRechecked)}
+            />
+          )}
+
           <div className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-4 space-y-3">
             <h3 className="font-semibold text-[var(--text)]">{t('The books with this applied')}</h3>
             <p className="text-xs text-[var(--muted)]">{t("The trial balance as of today, calculated by the same report as the Reports tab, with the draft's steps included. Nothing here is recorded until you accept.")}</p>
@@ -729,7 +740,7 @@ function DraftReview() {
                     tableClassName="w-full text-sm"
                     rowClassName="border-t border-[var(--line)]"
                     columns={[
-                      { header: t('Account'), cell: row => <bdi>{[row.code, row.name].filter(Boolean).join(' ')}</bdi> },
+                      { header: t('Account'), headClassName: 'py-2 text-start font-semibold', className: 'py-1 text-start font-normal', cell: row => <bdi>{[row.code, row.name].filter(Boolean).join(' ')}</bdi> },
                       { header: t('Debit'), align: 'right', cell: row => formatCurrency(row.debit, currency) },
                       { header: t('Credit'), align: 'right', cell: row => formatCurrency(row.credit, currency) },
                     ]}
@@ -746,54 +757,8 @@ function DraftReview() {
         </>
       )}
 
-      {previewing && !confirming && <StepPreviewDialog step={previewing} currency={currency} language={language} onClose={closeDialog} />}
+      {previewing && !confirming && <StepPreviewDialog step={previewing} accountName={accountName} stateLabel={STATE_LABEL[previewing.state]} currency={currency} language={language} onClose={closeDialog} />}
       {confirming && <HighRiskDialog preview={confirming.preview} busy={busy} onKeep={closeDialog} onApply={() => void accept([confirming.stepId], confirming.stepId)} />}
     </section>
-  );
-}
-
-/** A-285: one step as it would be recorded; useDialog keeps Tab inside, closes on Escape and gives focus back. */
-function StepPreviewDialog({ step, currency, language, onClose }: { step: Step; currency: string; language: ReturnType<typeof useUiLanguage>; onClose: () => void }) {
-  const t = useAssistantText();
-  const { dialogProps, titleId } = useDialog(onClose);
-  return (
-    <div {...dialogProps} className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-      <div className="max-w-lg w-full max-h-[85vh] overflow-y-auto rounded-xl border border-[var(--line)] bg-[var(--surface)] p-5 space-y-3">
-        <h3 id={titleId} className="font-semibold text-[var(--text)]">{step.position}. {step.preview.title}</h3>
-        <p className="text-xs text-[var(--muted)]">{step.command}{step.preview.effectiveDate ? ` · ${assistantDate(step.preview.effectiveDate, language)}` : ''} · {t(STATE_LABEL[step.state])}</p>
-        {step.preview.lines.length > 0 && <ul className="text-sm text-[var(--text)] list-disc ps-5">{step.preview.lines.map(line => <li key={line}>{line}</li>)}</ul>}
-        {step.preview.accounts && step.preview.accounts.length > 0 && (
-          <ul className="text-sm text-[var(--text)] space-y-1">
-            {step.preview.accounts.map(line => <li key={`${line.accountId}:${line.amountCents}:${line.description ?? ''}`} className="flex justify-between gap-2"><bdi>{line.accountName || line.accountId}</bdi><span className="tabular-nums">{formatCurrency(line.amountCents, currency)}</span></li>)}
-          </ul>
-        )}
-        {step.failureReason && <p className="text-xs text-[var(--neg)]">{step.failureReason}</p>}
-        <div className="flex justify-end">
-          <button type="button" className={button} onClick={onClose}>{t('Close')}</button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-/** The second question for a high-risk step (SANDBOX_HIGH_RISK_CONFIRM); focus starts on "Keep in the draft". */
-function HighRiskDialog({ preview, busy, onKeep, onApply }: { preview: StepPreview; busy: boolean; onKeep: () => void; onApply: () => void }) {
-  const t = useAssistantText();
-  const { dialogProps, titleId } = useDialog(onKeep);
-  return (
-    <div {...dialogProps} role="alertdialog" aria-describedby="sandbox-confirm-body" className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-      <div className="max-w-lg w-full max-h-[85vh] overflow-y-auto rounded-xl border border-[var(--line)] bg-[var(--surface)] p-5 space-y-3">
-        <h3 id={titleId} className="font-semibold text-[var(--text)] flex items-center gap-2"><AlertTriangle className="w-4 h-4 text-[var(--warn)]" aria-hidden="true" />{t('This step is high-risk')}</h3>
-        <div id="sandbox-confirm-body" className="text-sm text-[var(--text)] space-y-1">
-          <p className="font-medium">{preview.title}</p>
-          <ul className="list-disc ps-5">{preview.lines.map(line => <li key={line}>{line}</li>)}</ul>
-          <p className="text-[var(--muted)]">{t('It is applied on its own, and only after you confirm it here.')}</p>
-        </div>
-        <div className="flex justify-end gap-2">
-          <button type="button" className={button} onClick={onKeep}>{t('Keep in the draft')}</button>
-          <button type="button" className={primary} disabled={busy} onClick={onApply}>{t('Apply this step')}</button>
-        </div>
-      </div>
-    </div>
   );
 }

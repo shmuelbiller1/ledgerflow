@@ -183,3 +183,31 @@ security review.
 The author re-checked the 271 reviewed associations of `agentOperations.ts`: main added one command to the list the assistant may not draft
 (`autorule.recordalone`), and this change adds report names to the list it may read. What may be drafted, by whom, and the workspace check
 did not change. This is the author's re-check, not an independent security review.
+
+## The search for an action moves to its own file; Settings shows the server's own address
+
+The author re-checked the reviewed associations of `agentOperations.ts`: the search that finds an action by everyday words is now in
+`actionSearch.ts` and only orders the list it is given. In `agentRoutes.ts` the owner's list of connected apps also carries the public
+address of the assistant endpoint. What may be drafted or read, by whom, and the workspace check did not change. This is the author's
+re-check, not an independent security review.
+
+## A connected app may report a problem to support
+
+The author re-checked the reviewed associations of `agentRoutes.ts`: one new route, `POST /support-reports`, behind the same grant check as its
+neighbours and a permission of its own (`support.report`), which connections made before do not have. It writes one support ticket and its first
+message in the books and name of the person who connected the app, at most ten a day. No other route changed. This is the author's re-check, not
+an independent security review.
+
+## A connected app finds a lost answer by its own key, and sees the shape of the books first
+
+The author re-checked the reviewed associations of `agentRoutes.ts` and `sandboxReview.ts`: `GET /status/by-key` looks only among the work of the
+same connection (its ids are made from books, connection and key), with the same grant check and permission as `GET /status/:id`. `GET /capabilities`
+names companies and labels only with `books.read`, after the shared read has decided that these books may be read, and only the one company the
+owner limits assistants to. An accepted step keeps a mark that a person changed it. This is the author's re-check, not an independent security
+review.
+
+## An entry taken back lets go of every bank line
+
+The author re-checked the reviewed association of `journalReverse.ts`: freeing the bank line of an entry taken back is now in
+`freedBankLines.ts`, reads and writes only lines and the entry of the same books, and does so for every line matched to the entry. Who may take
+an entry back, and the check of the closed month, did not change. This is the author's re-check, not an independent security review.

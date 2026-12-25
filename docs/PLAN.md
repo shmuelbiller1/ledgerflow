@@ -801,3 +801,37 @@ facts, and the same path above turns them into drafts. Plaid and Composio stay t
 
 **Order of work:** the page "Who did what" and full reading first (§21), then the small set of tools with the accept link, then one running
 draft for each connection, then recording from the outside app. Checklist: #1470 E11 to E16.
+
+## 23. Software that adapts to the business (owner, 25 Dec)
+
+The goal: LedgerFlow adapts to the business, and the business does not have to adapt to LedgerFlow. A person says in plain words what
+they want to see, and Flo or a connected outside agent puts it together from what the program already has. This comes after the open
+bugs and the present work; only step 1 is for now.
+
+**Saved settings, never new program code.** What a person changes for themselves is a saved and checked description: which report parts,
+which labels, which periods to compare, which figures, in which order, and when to give notice. So nobody needs their own copy of the
+program, an update breaks nothing, and every view can be opened, shared, changed and removed.
+
+| A person or an agent may change | Nobody can change this way |
+|---|---|
+| The dashboard and the order of a screen | Debits equal credits |
+| Own labels and the relations between them | What is recorded, and closed months |
+| Which reports and comparisons stand together | How tax is worked out |
+| Saved views, own calculated figures, notices | Who may see or do what |
+| | The history of who did what |
+
+**Example:** "When I open a project, show me its costs beside the same month last year, its open bills and what it earned." The answer is a
+page for projects, saved for this person, and later for everyone in these books if the owner wants that.
+
+**Steps**
+
+1. **An outside agent can tell us what is wrong or missing** (OR-9). People can do this in the app already, and an agent that works in the books
+   sees such things first. What agents ask for most tells us what to build next. Done in #1725.
+2. **An outside agent sees the shape of the books at once** (OR-10). Done in #1736: companies, labels, currencies, and which reports can be cut in which way.
+   Being built.
+3. **One saved view for every screen** (OR-11): one checked form for "this record, these parts, this period, compared with that". It joins the saved views,
+   pinned pages and links of §16 point 6.
+4. **Flo and outside agents may propose such a view** (OR-12); the person sees it first and keeps it or not.
+
+**Not now:** agents that change the program itself for one customer. For our own work a small helper would do: click on a part of the screen
+in the test version, and get its file and page for the person or agent who fixes it.

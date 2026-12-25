@@ -12,6 +12,8 @@ import { intelligenceWords } from '../../locales/areas/intelligence';
 import { useArea } from '../../locales/useArea';
 import type { FloRecordingReport } from '../../lib/floRecording';
 import FloWaitReason from './FloWaitReason';
+import RuleOffers from './RuleOffers';
+import type { RuleOffer } from '../../lib/sandboxReviewContract';
 import { serverAnswer } from '../../locales/serverAnswer';
 
 /**
@@ -24,7 +26,7 @@ type StepCategory = 'ready' | 'needsInput' | 'duplicates' | 'separateConfirmatio
 interface StepPreview { closedMonth?: true; submittedApp?: string; submittedDraft?: string; title: string; lines: string[]; accounts?: Array<{ accountId: string; accountName?: string; amountCents: number; description?: string }>; effectiveDate?: string }
 interface Step { id: string; command: string; preview: StepPreview; state: StepState; failureReason: string | null }
 interface ReviewPlan { categories: Record<StepCategory, string[]>; skipped?: Array<{ stepId: string; reason: string; message: string }> }
-interface Review { id: string; revision: string; steps: Step[]; plan?: ReviewPlan }
+interface Review { id: string; revision: string; steps: Step[]; plan?: ReviewPlan; ruleOffers?: RuleOffer[] }
 
 function parseReview(raw: unknown): Review {
   const body = raw as Review;
@@ -41,6 +43,8 @@ const OPEN: ReadonlySet<StepState> = new Set(['pending', 'needs-recheck', 'faile
 export function FloDraftSteps({ base, sandboxId, tick, onChanged, currency, locked = false, onBeforeChange, onAfterChange, draftId, waiting, onOpenRecording }: { /** why Flo did not record these by itself (#1470 E19) */ waiting?: FloRecordingReport['waiting']; onOpenRecording?: () => void; /** only the work a connected app sent together (#1470 E15) */ draftId?: string; base: string; sandboxId: string; tick: number; onChanged?: () => void; currency?: string; locked?: boolean; onBeforeChange?: () => boolean; onAfterChange?: () => void }) {
   const words = useArea(intelligenceWords);
   const [review, setReview] = useState<Review | null>(null);
+  // kept apart: the list is read again right after an accept, and that answer carries no offer
+  const [offers, setOffers] = useState<RuleOffer[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [loadFailed, setLoadFailed] = useState(false);
@@ -79,7 +83,7 @@ export function FloDraftSteps({ base, sandboxId, tick, onChanged, currency, lock
       const rechecked = (stepIds ?? []).filter(id => review.steps.find(s => s.id === id)?.state === 'needs-recheck');
       const next = await runCommand({ path: `${path}/${kind}`, method: 'POST', parse: parseReview,
         body: { revision: review.revision, ...(stepIds ? { stepIds } : {}), ...(kind === 'accept' && rechecked.length ? { confirmRechecked: rechecked } : {}), ...(confirmHighRisk ? { confirmHighRisk } : {}) } });
-      setReview(next); setConfirming(null); onChanged?.();
+      setReview(next); setConfirming(null); if (next.ruleOffers) setOffers(next.ruleOffers); onChanged?.();
       return ok(undefined);
     } catch (err) {
       const body = err instanceof ServerCommandError ? err.body as { code?: string; details?: { stepId?: string; preview?: StepPreview } } : undefined;
@@ -142,9 +146,9 @@ export function FloDraftSteps({ base, sandboxId, tick, onChanged, currency, lock
   if (draftId && (missing || (shown && !mine.length))) return <p role="status" className="text-sm text-[var(--text)]">{t('The draft you asked for is closed or has expired.')}</p>;
   if (draftId && shown && !open.length) {
     const accepted = mine.filter(s => s.state === 'accepted').length;
-    return <p role="status" className="text-sm text-[var(--text)]">{t('Done: {accepted} recorded, {removed} not. You can close this page.', { accepted, removed: mine.length - accepted })}</p>;
+    return <><p role="status" className="text-sm text-[var(--text)]">{t('Done: {accepted} recorded, {removed} not. You can close this page.', { accepted, removed: mine.length - accepted })}</p><RuleOffers offers={offers} /></>;
   }
-  if (!open.length && !confirming && !error && !reloadFailed) return null;
+  if (!open.length && !confirming && !error && !reloadFailed) return <RuleOffers offers={offers} />;
   const failedText = (step: Step): string => {
     const reason = step.failureReason;
     if (step.preview.closedMonth) return t('This month is closed, so nothing was recorded. Open the month and look here again, or change the date in Assistant drafts, or remove it.');
@@ -191,6 +195,7 @@ export function FloDraftSteps({ base, sandboxId, tick, onChanged, currency, lock
         </div>
       </li>)}
     </ul>
+    <RuleOffers offers={offers} />
     {confirming && <HighRiskConfirm preview={confirming.preview} busy={busy || locked} button={button}
       onApply={() => void act('accept', [confirming.stepId], confirming.stepId)} onClose={() => setConfirming(null)} />}
   </section>;

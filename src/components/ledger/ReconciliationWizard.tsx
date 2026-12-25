@@ -1,6 +1,6 @@
 import { useDialog } from '../../hooks/useDialog';
 import { ModalShell } from '../ui/ModalShell';
-import { isTransactionInDateRange, isPostable, lineAmount } from '../../lib/txFilters';
+import { entriesToAgree } from '../../lib/bankAgreement';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { TruthEngine } from '../../modules/integrity/TruthEngine';
 import React,
@@ -18,7 +18,7 @@ import {
   CheckSquare,
   Sparkles
 } from 'lucide-react';
-import { cn, formatDate } from '../../lib/utils';
+import { amountStep, cn, formatDate } from '../../lib/utils';
 import { format } from 'date-fns';
 import { toast } from 'sonner';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
@@ -66,13 +66,14 @@ export default function ReconciliationWizard({ isOpen, onClose, accounts, onComp
   const words = useArea(reconcileWords);
   const { dialogProps: overlayDialogProps, titleId: overlayTitleId } = useDialog(onClose, isOpen);
   const reconciliations = useLedgerStore(state => state.reconciliations || []);
-  useLedgerCollections('reconciliations');
+  const bankLines = useLedgerStore(state => state.bankLines);
+  useLedgerCollections('reconciliations', 'bankLines');
   
   const [step, setStep] = useState(1);
   const [selectedAccount, setSelectedAccount] = useState<string>('');
   const [statementDate, setStatementDate] = useState(format(new Date(), 'yyyy-MM-dd'));
   const [endingBalance, setEndingBalance] = useState<string>('0');
-  const [reconciledIds, setReconciledIds] = useState<string[]>([]);
+  const [picked, setPicked] = useState<string[] | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [, setIsFinalizing] = useState(false);
 
@@ -107,24 +108,11 @@ export default function ReconciliationWizard({ isOpen, onClose, accounts, onComp
   // BR-01: the transactions eligible for this account and statement date, with no search filter —
   // the search only hides rows from the screen, it must never change what the reconciliation adds up.
   const eligibleTransactions = useMemo(() => {
-    if (!selectedAccount || !account) return [];
-    return (transactions || []).filter(t =>
-      isPostable(t) &&
-      t.status !== 'reconciled' &&
-      !t.reconciled &&
-      !t.isReconciled &&
-      !t.clearedAt &&
-      isTransactionInDateRange(t, undefined, statementDate) &&
-      t.lines?.some(l => l.accountId === account.id || l.accountName === account.name)
-    ).map(t => {
-      const matchLine = t.lines?.find(l => l.accountId === account.id || l.accountName === account.name);
-      return {
-        ...t,
-        // For reconciliation, we care about the amount specifically for the selected account
-        relevantAmountCents: matchLine ? lineAmount(matchLine, t, reconCurrency) : 0
-      };
-    });
-  }, [selectedAccount, account, statementDate, transactions, reconCurrency]);
+    const open = account ? entriesToAgree(transactions || [], account, statementDate, reconciliations || [], bankLines || [], reconCurrency) : [];
+    return open.map(({ entry, amountCents, seen }) => ({ ...entry, relevantAmountCents: amountCents, seen }));
+  }, [account, statementDate, transactions, reconciliations, bankLines, reconCurrency]);
+  // what the bank showed already is ticked, until the person chooses
+  const reconciledIds = useMemo(() => picked ?? eligibleTransactions.filter(t => t.seen).map(t => t.id), [picked, eligibleTransactions]);
 
   const filteredTransactions = useMemo(() => {
     if (!searchTerm.trim()) return eligibleTransactions;
@@ -149,9 +137,7 @@ export default function ReconciliationWizard({ isOpen, onClose, accounts, onComp
   }, [eligibleTransactions, reconciledIds, beginningBalance, endingBalance, reconCurrency]);
 
   const handleToggle = (id: string) => {
-    setReconciledIds(prev => 
-      prev.includes(id) ? prev.filter(i => i !== id) : [...prev, id]
-    );
+    setPicked(reconciledIds.includes(id) ? reconciledIds.filter(i => i !== id) : [...reconciledIds, id]);
   };
 
   const handleAutoMatch = () => {
@@ -173,7 +159,7 @@ export default function ReconciliationWizard({ isOpen, onClose, accounts, onComp
       }
     });
 
-    setReconciledIds(matches);
+    setPicked(matches);
     toast.success(words('reconciliationWizard.autoMatchedTransactionsBasedStatement', { count: matches.length }));
   };
 
@@ -235,7 +221,7 @@ export default function ReconciliationWizard({ isOpen, onClose, accounts, onComp
                     <Labelled labelClassName="block text-xs font-black text-[var(--muted)] uppercase tracking-[0.2em] italic ms-2" label={words('bankFeedImport.bankAccount')}>
                       <select 
                         value={selectedAccount}
-                        onChange={(e) => setSelectedAccount(e.target.value)}
+                        onChange={(e) => { setSelectedAccount(e.target.value); setPicked(null); }}
                         className="input-field w-full px-8 py-5 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:outline-none focus:ring-2 focus:ring-[var(--focus)] transition-all font-black text-[var(--text)] uppercase italic tracking-tight"
                       >
                         <option value="" className="bg-[var(--ink)]">{words('reconciliationWizard.selectAccount')}</option>
@@ -252,7 +238,7 @@ export default function ReconciliationWizard({ isOpen, onClose, accounts, onComp
                         <input 
                           type="date"
                           value={statementDate}
-                          onChange={(e) => setStatementDate(e.target.value)}
+                          onChange={(e) => { setStatementDate(e.target.value); setPicked(null); }}
                           className="input-field w-full px-8 py-5 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:outline-none focus:ring-2 focus:ring-[var(--focus)] transition-all font-black text-[var(--text)] uppercase italic tracking-tight"
                         />
                       </Labelled>
@@ -261,7 +247,7 @@ export default function ReconciliationWizard({ isOpen, onClose, accounts, onComp
                       <Labelled labelClassName="block text-xs font-black text-[var(--muted)] uppercase tracking-[0.2em] italic ms-2" label={words('reconciliationWizard.statementEndingBalance')}>
                         <input 
                           type="number"
-                          step="0.01"
+                          step={amountStep(reconCurrency)}
                           value={endingBalance}
                           onChange={(e) => setEndingBalance(e.target.value)}
                           className="input-field w-full px-8 py-5 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:outline-none focus:ring-2 focus:ring-[var(--focus)] transition-all font-mono font-black text-[var(--text)] text-lg italic"

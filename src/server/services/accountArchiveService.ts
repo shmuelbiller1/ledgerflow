@@ -217,11 +217,6 @@ export function remapBackupIds(backup: Record<string, unknown>, targetWorkspaceI
   // payout account would send the new workspace's invoice payments to it
   const ws = Object.fromEntries(Object.entries(isRecord(out.workspace) ? out.workspace : {}).filter(([k]) => !CONNECTION_FIELD.test(k) && !PERMISSION_FIELD.test(k)));
   out.workspace = { ...ws, id: targetWorkspaceId };
-  // ...and its row is stored under the key the dimension command uses for the new workspace
-  if (Array.isArray(out.dimensionNodes)) {
-    out.dimensionNodes = (out.dimensionNodes as Array<Record<string, unknown>>).map(node => typeof node.id === 'string' && typeof node.dimensionId === 'string'
-      ? { ...node, __rowId: `${targetWorkspaceId}_${node.dimensionId}_${node.id}` } : node);
-  }
   if (Array.isArray(out.extensionRecords)) {
     const rawRows = Array.isArray(rest.extensionRecords)
       ? (rest.extensionRecords as Array<Record<string, unknown>>)

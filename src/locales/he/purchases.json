@@ -276,6 +276,7 @@
   "purchaseOrdersView.billRecordedFrom": "חשבון ספק נרשם מ־{poNumber}",
   "purchaseOrdersView.cancel": "ביטול {poNumber}",
   "purchaseOrdersView.cancelled": "{poNumber} בוטלה",
+  "purchaseOrdersView.cancelledUndone": "{poNumber} חזרה לסטטוס {status}",
   "purchaseOrdersView.cancelPurchaseOrder": "לבטל את הזמנת הרכש {poNumber}?",
   "purchaseOrdersView.chooseVendor": "בחרו ספק…",
   "purchaseOrdersView.condition": "תנאי",

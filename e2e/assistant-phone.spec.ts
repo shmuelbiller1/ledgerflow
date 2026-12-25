@@ -12,7 +12,8 @@ const step = (id: string, position: number, command: string, title: string, stat
   id, position, command, input: {}, state, failureReason: null, inverse: { command: 'journal.void', input: {} },
   preview: { title, lines: [`${title}: 120.00 to Accounts receivable, dated 2026-11-23`], effects: [], allocatedIds: {}, effectiveDate: '2026-11-23', accounts: [{ accountId: 'ar', accountName: 'Accounts receivable — Acme International Holdings', amountCents: 12000 }, { accountId: 'rev', accountName: 'Consulting revenue', amountCents: -12000 }] },
 });
-const review = { id: SANDBOX, revision: 'rev-1', steps: [step('s1', 1, 'invoices.create', 'Invoice Acme International Holdings for November consulting'), step('s2', 2, 'payments.receive', 'Receive the Acme payment', 'accepted'), step('s3', 3, 'customers.create', 'Create customer Acme', 'needs-recheck')], accepted: ['s2'], skipped: [], outcome: 'review' };
+const review = { id: SANDBOX, revision: 'rev-1', steps: [step('s1', 1, 'invoices.create', 'Invoice Acme International Holdings for November consulting'), step('s2', 2, 'payments.receive', 'Receive the Acme payment', 'accepted'), step('s3', 3, 'customers.create', 'Create customer Acme', 'needs-recheck')], accepted: ['s2'], skipped: [], outcome: 'review',
+  ruleOffers: [{ command: 'bill.create', subject: 'vendorId:v1', field: 'accountId', value: 'phone', times: 2, subjectName: 'Harbor International Telephone Company', valueName: 'Telephone and internet expense' }] };
 const sandboxes = [{ id: SANDBOX, createdAt: '2026-11-23T00:00:00Z', expiresAt: '2026-11-30T00:00:00Z', pendingSteps: 2 }];
 const api = ({ url, method }: { url: string; method: string }) => {
   if (url.endsWith('/sandboxes') && method === 'GET') return { json: { sandboxes } };
@@ -59,6 +60,7 @@ for (const dark of [false, true]) {
     await expect(page.getByTestId('sandbox-step')).toHaveCount(3);
     await expect(page.getByRole('table', { name: 'Trial balance with the draft applied' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Undo' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Make it a rule' })).toBeVisible();
     const sizes = await page.getByTestId('sandbox-step').first().getByRole('button').evaluateAll(els => els.map(el => Math.round(el.getBoundingClientRect().height)));
     expect(Math.min(...sizes)).toBeGreaterThanOrEqual(44);
     expect(await phoneProblems(page, '[aria-labelledby="sandbox-review-title"]')).toEqual({ small: [], clipped: [], sideways: false });
@@ -69,6 +71,26 @@ for (const dark of [false, true]) {
     await expect(dialog).toBeVisible();
     expect(await phoneProblems(page, '[role="dialog"]')).toEqual({ small: [], clipped: [], sideways: false });
     expect(await seriousAxe(page, '[role="dialog"]')).toEqual([]);
+    expect(errors).toEqual([]);
+  });
+
+  test(`handing bills to an accountant at 390 px, ${name}: the list and the choices fit and pass axe`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const bill = (id: string, vendorName: string, amountCents: number, currency = 'USD') => ({ evidenceId: id, app: 'Bills helper', vendorName, number: `N-${id}`, date: '2026-11-20', amountCents, currency });
+    const desk = {
+      handoffs: [{ id: 'ho', expiresAt: '2026-11-27T10:00:00Z', forMe: false, otherPerson: 'ledger@example.test', sandboxId: 'copy', bills: [{ ...bill('1', 'Harbor Print Shop', 12050), decision: 'pending' }, { ...bill('2', 'Northwind Tiles and Flooring Supplies', 990, 'EUR'), decision: 'applied' }] }],
+      waiting: [bill('3', 'Willow Paper', 4500), bill('4', 'Maple Freight International Logistics', 25000, 'JPY')], reviewers: [{ uid: 'a', email: 'ledger@example.test' }],
+    };
+    const { errors } = await mountJourney(page, {
+      workspaceId: 'phone', ledger: {}, mounts: [{ module: '/src/components/ledger/AccountantDesk.tsx', exportName: 'AccountantDesk', props: { workspaceId: 'phone', uid: 'owner' } }],
+      api: ({ url }) => (url.endsWith('/accountant-desk') ? { json: desk } : null),
+    });
+    await theme(page, dark);
+    await page.getByText('Let an accountant decide').click();
+    await page.getByRole('checkbox', { name: /Willow Paper/ }).check();
+    await expect(page.getByRole('button', { name: 'Hand over 1 bill' })).toBeEnabled();
+    expect(await phoneProblems(page, 'body')).toEqual({ small: [], clipped: [], sideways: false });
+    expect(await seriousAxe(page, 'body')).toEqual([]);
     expect(errors).toEqual([]);
   });
 

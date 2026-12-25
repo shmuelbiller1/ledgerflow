@@ -189,6 +189,14 @@
               "description": "Ask the consenting person to review evidence or prepare a draft bill; never decides it."
             },
             {
+              "name": "support.report",
+              "version": 1,
+              "method": "POST",
+              "path": "/support-reports",
+              "write": true,
+              "description": "Tell support that something is wrong, missing or unclear. Opens a support ticket the person can see; changes nothing in the books."
+            },
+            {
               "name": "status.read",
               "version": 1,
               "method": "GET",
@@ -345,6 +353,7 @@
             "drafts.prepare",
             "drafts.record",
             "work.request",
+            "support.report",
             "status.read"
           ],
           "correlationId": "corr-partner-fixture-0001"

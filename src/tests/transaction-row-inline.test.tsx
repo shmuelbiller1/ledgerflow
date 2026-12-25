@@ -17,6 +17,7 @@ import { amountChange, isDocumentEntry, isHandEntered } from '../lib/transaction
 import { useLedgerStore } from '../stores/useLedgerStore';
 import type { Transaction } from '../types';
 import { makeChartAccount, makeTransaction } from './fixtures';
+import { setComponentWorkspace } from './helpers/componentFixtures';
 
 const accounts = [
   makeChartAccount({ id: 'bank', code: '1000', name: 'Checking', type: 'asset', category: 'Cash' }),
@@ -36,7 +37,7 @@ const row = (tx: Transaction, onUpdate: (id: string, u: Partial<Transaction>) =>
 );
 
 describe('Transaction list: edit in place', () => {
-  beforeEach(() => useLedgerStore.setState({ accounts, transactions: [plain, split], lockDate: null, lockException: null }));
+  beforeEach(() => { setComponentWorkspace('owner'); useLedgerStore.setState({ accounts, transactions: [plain, split], lockDate: null, lockException: null }); });
   afterEach(() => cleanup());
 
   test('category choices: no bank accounts or archived ones, the most used first', () => {

@@ -44,10 +44,10 @@ const entriesOf = (ws: string): Transaction[] => {
   }) as unknown as Transaction;
   const lamps = (type: string, quantity: number, more: object = {}) => ({ metadata: { invoiceId: 'inv-1', type, quantity, ...(type === INVOICE_COGS_TYPE ? { cogsForLineId: 'l1' } : { returnForLineId: 'l1', creditNoteId: 'credit-1' }), ...more } });
   const vase = { metadata: { type: CONSIGNMENT_COGS_TYPE, consignmentLocationId: 'shelf', vendorId: 'v1', units: 1, accruedBaseCents: 3000 } };
-  const paid = { isCleared: true, clearedAt: `${P}-12-31T00:00:00.000Z` };
+  const paid = { isCleared: true, isReconciled: true, clearedAt: `${P}-12-31T00:00:00.000Z` };
   return [
     entry('borrowed', `${P}-11-01`, 'bank', 'debt', 1200000, { reference: 'LOAN-1', metadata: { loanId: 'loan-1' }, ...paid }),
-    entry('payment 1', `${P}-12-01`, 'debt', 'bank', 100000, { reference: 'LOAN-1', metadata: { loanId: 'loan-1', [LOAN_INSTALLMENT_KEY]: 1 }, status: 'reconciled' }),
+    entry('payment 1', `${P}-12-01`, 'debt', 'bank', 100000, { reference: 'LOAN-1', metadata: { loanId: 'loan-1', [LOAN_INSTALLMENT_KEY]: 1 }, status: 'reconciled', isReconciled: true }),
     entry('open cheque', `${P}-12-28`, 'rent', 'bank', 4500),
     entry('paid cheque', `${P}-12-27`, 'rent', 'bank', 6000, paid),
     entry('unposted cheque', `${P}-12-29`, 'rent', 'bank', 7000, { status: 'draft' }),

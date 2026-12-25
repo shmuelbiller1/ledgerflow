@@ -23,7 +23,7 @@ const SPLITS: Record<string, [RegExp, string][]> = {
   ],
   'components/platform/settings': [
     [named(`ImportSettings XeroDocumentsImport ImportIifTransactions ImportIifPanel PriceListImportView ContactImportQualityReview
-      ImportDuplicateChoices ImportCountsSummary MigrationTrialBalanceProof LabelImportExport BackupExportSettings WorkspaceExportDialog
+      ImportDuplicateChoices ImportCountsSummary MigrationTrialBalanceProof MoveBooksSteps LabelImportExport BackupExportSettings WorkspaceExportDialog
       YearEndArchiveExport SaftLedgerExport IifListExport WorkspaceArchiveExport AccountArchive`), 'settings-import'],
     [named(`SecuritySettings TeamSettings AccessReviewPanel ActiveSessionsSection PasskeySettings RecoveryCodesPanel RequireTwoStepPanel
       TwoPersonRulePanel ApprovalDelegatePanel roleDescriptions ConnectedAppsPanel AuditEvidencePackPanel RetentionSettingsPanel

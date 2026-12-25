@@ -1160,6 +1160,52 @@
       }
     },
     {
+      "name": "propose_assistant_makerule",
+      "description": "Propose assistant.makerule for review; never apply it to the live books. Make a correction people made twice the choice the assistant suggests for that supplier or customer from now on; it only suggests, and do not use it to record or change an entry.\nExample input: {\"command\":\"bill.create\",\"subject\":\"vendorId:vendor_123\",\"field\":\"accountId\",\"value\":\"account_123\"}\nNOT_CORRECTED_TWICE: The same correction was not made at least twice in these books. Correct the next draft the same way; the offer then comes by itself.\nROLE_REQUIRED: The caller cannot change these books. Ask an owner, accountant or bookkeeper.",
+      "parametersJsonSchema": {
+        "type": "object",
+        "properties": {
+          "command": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "subject": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 260
+          },
+          "field": {
+            "type": "string",
+            "enum": [
+              "accountId",
+              "cashAccountId",
+              "bankAccountId",
+              "expenseAccountId",
+              "incomeAccountId",
+              "categoryAccountId",
+              "taxCode",
+              "taxCodeId",
+              "taxRateId",
+              "classId"
+            ]
+          },
+          "value": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "command",
+          "subject",
+          "field",
+          "value"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "propose_assistant_setmemory",
       "description": "Propose assistant.setmemory for review; never apply it to the live books. Turn Flo’s memory of your own conversations in this workspace on or off and choose when old messages are shortened; it never changes book data.\nExample input: {\"enabled\":true,\"compressAfterDays\":1,\"budgetTokens\":16000}\nINVALID_INPUT: A choice is not one of 1/7/30 days or 8000/16000/32000 tokens. Pick one of the listed choices.\nROLE_REQUIRED: The caller is not a member of these books. Sign in to a workspace you belong to.",
       "parametersJsonSchema": {
@@ -11839,6 +11885,9 @@
                   "out_of_scope"
                 ]
               },
+              "accountId": {
+                "type": "string"
+              },
               "returnedGoods": {
                 "maxItems": 500,
                 "type": "array",
@@ -12007,6 +12056,9 @@
                   "reverse_charge",
                   "out_of_scope"
                 ]
+              },
+              "accountId": {
+                "type": "string"
               },
               "returnedGoods": {
                 "maxItems": 500,

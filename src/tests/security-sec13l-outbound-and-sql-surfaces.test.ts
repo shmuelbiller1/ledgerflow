@@ -435,7 +435,7 @@ function extractSqlFunctionAttributes(fileText: string, startLine: number): stri
 
   test('all 106 sql-function-definition surfaces resolve cleanly across migrations and 100% of final functions pin search_path', () => {
     const sqlSurfaces = ALL_SURFACES.filter((entry) => entry.kind === 'sql-function-definition');
-    assert.equal(sqlSurfaces.length, 106, `Expected 105 sql-function-definition surfaces, got ${sqlSurfaces.length}`);
+    assert.equal(sqlSurfaces.length, 106, `Expected 106 sql-function-definition surfaces, got ${sqlSurfaces.length}`);
 
     // Guard helper sanity: semicolon boundary prevents adjacent function bleed
     const syntheticAdjacent = [

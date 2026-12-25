@@ -187,7 +187,7 @@
   "Undo": "ביטול",
   "Changed since review": "השתנה מאז הבדיקה",
   "The books moved under these steps, or the step could not be rebuilt on today's books. Each was re-run on the current books; accept it only after reading it again.": "הספרים השתנו תחת הצעדים האלה, או שלא ניתן היה לבנות את הצעד מחדש על הספרים של היום. כל צעד הורץ מחדש על הספרים הנוכחיים; אשרו אותו רק אחרי שתקראו אותו שוב.",
-  "rebuilt; the figures above are the current ones": "נבנה מחדש; המספרים למעלה הם העדכניים",
+  "rebuilt; the figures below are the current ones": "נבנה מחדש; המספרים למטה הם העדכניים",
   "The books with this applied": "הספרים עם השינוי",
   "The trial balance as of today, calculated by the same report as the Reports tab, with the draft's steps included. Nothing here is recorded until you accept.": "מאזן הבוחן נכון להיום, מחושב באותו דוח כמו בלשונית הדוחות, כולל צעדי הטיוטה. שום דבר כאן לא נרשם עד שתאשרו.",
   "Calculating…": "מחשב…",
@@ -293,6 +293,7 @@
   "No eligible step was ready to accept.": "לא היה צעד מוכן לאישור.",
   "The assistant is busy for this workspace. Try again in a moment.": "העוזר עסוק כרגע בסביבת העבודה הזו. נסו שוב בעוד רגע.",
   "The assistant model is not configured. Questions the books answer directly still work.": "מודל העוזר אינו מוגדר. שאלות שהספרים עונים עליהן ישירות עדיין עובדות.",
+  "The assistant failed too often today in this workspace, so it rests until tomorrow. Nothing was charged for those. Questions the books answer directly (balances, totals, an invoice by number) still work.": "העוזר נכשל היום יותר מדי פעמים בסביבת העבודה הזו, ולכן הוא נח עד מחר. לא חויבתם על כך. שאלות שהספרים עונים עליהן ישירות (יתרות, סכומים, חשבונית לפי מספר) עדיין עובדות.",
   "This workspace has used its assistant allowance for this month. Questions the books answer directly (balances, totals, an invoice by number) still work. To ask the assistant more this month, upgrade the plan in Settings → Billing & Plan; the allowance resets on the 1st.": "סביבת העבודה ניצלה החודש את מכסת העוזר הכלולה בתוכנית. שאלות שהספרים עונים עליהן ישירות (יתרות, סכומים, חשבונית לפי מספר) עדיין עובדות. כדי לשאול את העוזר עוד החודש, שדרגו את התוכנית בהגדרות ← חיוב ותוכנית; המכסה מתחדשת ב-1 לחודש.",
   "The answer could not be confirmed. Start a new turn to get a fresh answer.": "לא ניתן לאשר שהתשובה נשמרה. יש להתחיל פעולה חדשה כדי לקבל תשובה חדשה.",
   "The turn may have drafted changes. Review the draft before starting another turn.": "ייתכן שהפעולה יצרה טיוטות לשינויים. בדקו את הטיוטה לפני שתתחילו פעולה נוספת.",
@@ -411,6 +412,7 @@
   "Prepared for you": "הוכן בשבילך",
   "In {books}": "בספרים של {books}",
   "Accept all {count}": "אישור כל {count}",
+  "I read them: accept these {count}": "קראתי אותם: אישור {count} הצעדים האלה",
   "The books changed since {name} prepared this. Check it before accepting.": "הספרים השתנו מאז ש-{name} הכין את זה. בדקו לפני שתאשרו.",
   "Nothing was applied: this change can no longer be made. Remove it, or ask {name} to prepare it again.": "דבר לא בוצע: כבר אי אפשר לבצע את השינוי הזה. הסירו אותו, או בקשו מ-{name} להכין אותו שוב.",
   "Nothing was applied: this change can no longer be made ({reason}). Remove it, or ask {name} to prepare it again.": "דבר לא בוצע: כבר אי אפשר לבצע את השינוי הזה ({reason}). הסירו אותו, או בקשו מ-{name} להכין אותו שוב.",
@@ -439,5 +441,10 @@
   "Suggest this account from now on when a bank line says “{words}”": "להציע את החשבון הזה מעכשיו כששורת בנק מכילה „{words}”",
   "Send all answers": "שליחת כל התשובות",
   "Send {count} of {total} answers": "שליחת {count} מתוך {total} תשובות",
-  "The answers were not sent. Try again.": "התשובות לא נשלחו. נסו שוב."
+  "The answers were not sent. Try again.": "התשובות לא נשלחו. נסו שוב.",
+  "Should Flo remember your conversations?": "לזכור את השיחות שלכם עם Flo?",
+  "Then you can say “continue what we did yesterday”. Only you see them, only in these books, for {days} days. Each question may use more AI credits: up to about {tokens} extra tokens.": "כך אפשר לומר “נמשיך במה שעשינו אתמול”. רק אתם רואים אותן, רק בספרים האלה, במשך {days} ימים. כל שאלה עשויה לצרוך יותר קרדיטים של AI: עד כ-{tokens} טוקנים נוספים.",
+  "Yes, remember": "כן, לזכור",
+  "No, thanks": "לא, תודה",
+  "Flo remembers your conversations from now on. You can turn this off or delete them in Flo settings.": "מעכשיו Flo זוכר את השיחות שלכם. אפשר לכבות את זה או למחוק אותן בהגדרות Flo."
 }

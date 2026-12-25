@@ -1,6 +1,7 @@
 import { BRAND_NAME } from '../config/brand';
 import { BASE_LANGUAGE, isRtl, isLanguage, type Language } from '../locales/config';
 import { emailsWords } from '../locales/both/emails';
+import { emailFrame } from './emailFrame';
 import { csvMoneyForBook, toCsv } from './csvExport';
 import type { ReportPeriod } from './scheduledReports';
 
@@ -79,10 +80,10 @@ export function reportEmailHtml(table: ReportTable | ReportTable[], meta: Report
   const tables = Array.isArray(table) ? table : [table];
   const t = wordsIn(meta.language);
   const said = t(tables.length > 1 ? 'reportEmail.footerSeveral' : 'reportEmail.footerOne', { product: BRAND_NAME });
-  const footer = `<p style="font-family:sans-serif;color:#888;font-size:12px">${said}</p>`;
-  const html = tables.map(one => reportSection(one, meta)).join('<hr style="border:none;border-top:1px solid #ddd;margin:24px 0">') + footer;
+  const footerHtml = `<p style="font-size:12px;color:#64748b;margin:0">${escape(said)}</p>`;
+  const body = tables.map(one => reportSection(one, meta)).join('<hr style="border:none;border-top:1px solid #e2e8f0;margin:24px 0">');
   const language = isLanguage(meta.language) ? meta.language : BASE_LANGUAGE;
-  return isRtl(language) ? `<div dir="rtl" lang="${language}">${html}</div>` : html;
+  return emailFrame({ language, bodyHtml: body, footerHtml });
 }
 
 function reportSection(table: ReportTable, meta: ReportEmailMeta): string {

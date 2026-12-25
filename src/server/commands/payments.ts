@@ -234,6 +234,8 @@ async function currencyOf(ctx: Pick<CommandContext, 'db' | 'workspace' | 'worksp
 
 export const paymentCreditApplyCommand: CommandDefinition<typeof creditApplyInput, Record<string, unknown>> = {
   name: 'payment.creditapply', apiKeyScope: 'write:transactions',
+  // BUG-31 (#1671): as the refund below, a headerless retry replays its first result instead of applying again (ID-01)
+  implicitIdempotency: true,
   input: creditApplyInput,
   roles: [...LEDGER_WRITERS],
   dated: 'date', checksOwnWorlds: true,
