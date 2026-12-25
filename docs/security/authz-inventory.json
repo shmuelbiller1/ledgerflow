@@ -1634,6 +1634,10 @@
       "path": "/api/v1/workspaces/:workspaceId/connected-apps/:grantId/schedules/:scheduleId"
     },
     {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/connected-apps/keys"
+    },
+    {
       "method": "DELETE",
       "path": "/api/v1/workspaces/:workspaceId/contacts/:side/:id"
     },
@@ -22203,6 +22207,28 @@
       "details": {
         "method": "POST",
         "pathExpression": "'/api/v1/workspaces/:workspaceId/connected-apps'",
+        "middleware": [
+          "authenticate",
+          "requireWorkspaceRole(['owner'])"
+        ],
+        "guardCallCandidates": [
+          "requireWorkspaceRole"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/server/routes/agentRoutes.ts:app.post '/api/v1/workspaces/:workspaceId/connected-apps/keys'#1",
+      "kind": "express-route",
+      "source": "src/server/routes/agentRoutes.ts",
+      "operation": "app.post '/api/v1/workspaces/:workspaceId/connected-apps/keys'",
+      "fingerprint": "8333fae90426aedbf5eee91f0c1be30657d2ae6f4466d9ed3c5387f1a37309aa",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "'/api/v1/workspaces/:workspaceId/connected-apps/keys'",
         "middleware": [
           "authenticate",
           "requireWorkspaceRole(['owner'])"

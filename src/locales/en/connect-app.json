@@ -48,5 +48,21 @@
   "address.title": "Connect Claude, ChatGPT or another assistant",
   "address.how": "Copy this address into the assistant, where it asks for a custom connector or an MCP server. It then sends you back here to choose what it may do.",
   "address.copy": "Copy address",
-  "address.copied": "Address copied"
+  "address.copied": "Address copied",
+  "key.title": "An app that asks for a key or a “bearer token”",
+  "key.how": "Some apps have no sign-in page: they only show a box for a key. Make a key here and paste it there, together with the address above.",
+  "key.new": "Make a connection key",
+  "key.name": "Which app is it for?",
+  "key.nameExample": "For example: Freebuff",
+  "key.make": "Make the key",
+  "key.making": "Making the key…",
+  "key.cancel": "Cancel",
+  "key.ready": "The key for {name} is ready.",
+  "key.once": "Copy it now: it is not shown again. If you lose it, revoke it below and make a new one.",
+  "key.copy": "Copy key",
+  "key.copied": "Key copied",
+  "key.done": "I copied it",
+  "key.risk": "Whoever has this key can do what you ticked, until it ends or you press Revoke below. Give it only to an app you trust, and never put it in an email or a chat.",
+  "key.failed": "The key could not be made. Please try again.",
+  "key.kind": "Connected with a key"
 }

@@ -16,6 +16,7 @@ import { connectAppWords } from '../../../locales/areas/connect-app';
 import { bookCurrencyFrom } from '../../../lib/bookCurrency';
 import WorkKindChoices from './WorkKindChoices';
 import RecordingChoice from './RecordingChoice';
+import ConnectionKeyCard from './ConnectionKeyCard';
 import {
   PARTNER_API_BASE, PARTNER_DEFAULT_OPERATIONS, PARTNER_DEFAULT_FIELDS, PARTNER_GRANT_DEFAULT_DAYS, PARTNER_GRANT_MAX_DAYS,
   PARTNER_OPERATIONS, PARTNER_SOURCES_DEFAULT, PARTNER_OPERATION_NAMES, PARTNER_WORK_KINDS,
@@ -236,6 +237,8 @@ export default function ConnectedAppsPanel() {
         </div>
       </div>
 
+      {workspaceId && <ConnectionKeyCard workspaceId={workspaceId} onMade={load} />}
+
       {error && <p role="alert" className="text-xs text-[var(--neg)]">{error}</p>}
 
       {consent && consent.workspaceId === workspaceId && consent.userId === userId && (
@@ -324,7 +327,7 @@ export default function ConnectedAppsPanel() {
                     ))}
                   </div>
                 )}
-                <RecordingRow grant={grant} workspaceId={workspaceId ?? ''} home={home} busy={busy} onSaved={load} />
+                {grant.oauthFlow === 'connection_key' ? <p className="text-xs font-bold text-[var(--text)]">{words('key.kind')}</p> : <RecordingRow grant={grant} workspaceId={workspaceId ?? ''} home={home} busy={busy} onSaved={load} />}
                 {grant.workRequests?.length > 0 && (
                   <div className="space-y-1 pt-1">
                     <p className="text-xs font-bold text-[var(--text)]">{t('connectedAppsPanel.workRequests', { count: grant.workRequests.length })}</p>
