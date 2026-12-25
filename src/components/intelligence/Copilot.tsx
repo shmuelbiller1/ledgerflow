@@ -17,6 +17,7 @@ import { assistantErrorText, useAssistantText, assistantTextIn } from './assista
 import { useUiLanguage } from '../../lib/i18n/useUiLanguage';
 import { uiLanguageNow } from '../../lib/i18n/uiLanguageNow';
 import { FloMemorySettings } from './FloMemorySettings';
+import { FloMemoryOffer, safeMemoryOffer } from './FloMemoryOffer';
 import { FloDataSettings } from './FloDataSettings';
 import { FloDraftSteps } from './FloDraftSteps';
 import FloRecordingSetting from '../platform/settings/FloRecordingSetting';
@@ -194,7 +195,7 @@ function AssistantChat({ workspaceId, uid, sessionKey, preservePage, canOpenDraf
       }
       if (!session.active) return;
       // survives a dropped connection (sleeping laptop, locked phone): the reply is fetched when the person is back
-      const result = await sendFloTurn<{ status: string; answer?: string; path?: string; links?: unknown; figures?: unknown; executionId?: string; recording?: unknown }>(
+      const result = await sendFloTurn<{ status: string; answer?: string; path?: string; links?: unknown; figures?: unknown; executionId?: string; recording?: unknown; memoryOffer?: unknown }>(
         canOpenDraft ? `${base}/${encodeURIComponent(draft)}/assistant/turn` : `${base}/assistant/turn`, requestText,
         { recent, onReconnecting: () => setError(t('The connection dropped. Flo is still answering; the answer will appear here when you are back online.')) });
       setError('');
@@ -202,7 +203,8 @@ function AssistantChat({ workspaceId, uid, sessionKey, preservePage, canOpenDraf
       const links = safeAnswerLinks(result.links);
       const figures = safeFigureScopes(result.figures);
       const recording = safeFloRecording(result.recording);
-      const reply: Message = { id: session.nextId(), role: 'assistant', text: result.answer, ...(recording ? { recording } : {}), source: answerSource(result), ...(links.length ? { links } : {}), ...(figures.length ? { figures } : {}), ...(result.executionId ? { executionId: result.executionId } : {}) };
+      const memoryOffer = safeMemoryOffer(result.memoryOffer);
+      const reply: Message = { id: session.nextId(), role: 'assistant', text: result.answer, ...(recording ? { recording } : {}), source: answerSource(result), ...(links.length ? { links } : {}), ...(figures.length ? { figures } : {}), ...(result.executionId ? { executionId: result.executionId } : {}), ...(memoryOffer ? { memoryOffer } : {}) };
       setMessages(previous => [...previous, reply]);
     } catch (err) {
       // back in the box to try again, unless the next question is being written there
@@ -237,6 +239,9 @@ function AssistantChat({ workspaceId, uid, sessionKey, preservePage, canOpenDraf
     if (sandboxId) requestDraft(workspaceId, uid, sandboxId);
     navigate('sandbox-review');
   };
+  const offered = messages.find(message => message.memoryOffer);
+  const settleOffer = (saved: boolean) => setMessages(previous => previous.map(({ memoryOffer, ...message }) =>
+    memoryOffer && saved ? { ...message, memoryOffer: { ...memoryOffer, saved: true as const } } : message));
   // why the changes Flo drafted in this chat were not recorded by itself
   const waiting = messages.flatMap(message => message.recording?.waiting ?? []);
   return <section data-assistant-exclude className={preservePage ? 'mx-auto w-full max-w-4xl space-y-3 p-3' : 'mx-auto w-full max-w-4xl space-y-5 p-4 md:p-8'} aria-labelledby={`${id}-title`}>
@@ -282,6 +287,7 @@ function AssistantChat({ workspaceId, uid, sessionKey, preservePage, canOpenDraf
           question={questionIndex >= 0 ? earlier[questionIndex].text : undefined}
           {...(previousMessages.length ? { previousMessages } : {})} workspaceId={workspaceId} />;
       })}
+      {offered?.memoryOffer && <FloMemoryOffer offer={offered.memoryOffer} workspaceId={workspaceId} onSaved={() => settleOffer(true)} onClose={() => settleOffer(false)} />}
       {busy && <AssistantThinking />}
     </div>
     {canOpenDraft && sandboxId && <FloDraftSteps base={base} sandboxId={sandboxId} tick={draftTick} currency={currency}

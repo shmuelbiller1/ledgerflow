@@ -25,6 +25,22 @@ export async function saveMemorySettings(db: Runner, workspaceId: string, userId
       budget_tokens = excluded.budget_tokens, updated_at = now()`, [workspaceId, userId, s.enabled, s.compressAfterDays, s.budgetTokens]);
 }
 
+/** A chat counts as an earlier one when it is at least this old, so a second question of the same sitting does not. */
+const EARLIER_CHAT_MS = 12 * 60 * 60_000;
+
+/**
+ * Whether to ask this person, now, if Flo should remember their conversations (`docs/PLAN.md` §22). Yes once: they came back
+ * after an earlier chat in these books and never chose. The row that keeps memory off is written by the same statement, so
+ * two questions at once, another device, or a card that was ignored never ask again.
+ */
+export async function askAboutMemoryOnce(db: Runner, tracesTable: string, workspaceId: string, userId: string, now = new Date()): Promise<boolean> {
+  const { rows } = await db.query(`insert into assistant."memorySettings" (workspace_id, user_id, enabled)
+    select $1, $2, false where exists (select 1 from ${tracesTable}
+      where workspace_id = $1 and data->>'uid' = $2 and data->>'algorithmName' = 'ASSISTANT_TURN' and data->>'timestamp' < $3)
+    on conflict (workspace_id, user_id) do nothing returning user_id`, [workspaceId, userId, new Date(now.getTime() - EARLIER_CHAT_MS).toISOString()]);
+  return rows.length > 0;
+}
+
 /** Retries for a key collision when several turns save at once (see appendMessages). */
 const MAX_APPEND_ATTEMPTS = 50;
 

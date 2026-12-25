@@ -42,8 +42,8 @@ import { CommandRefusal } from '../utils/commandExecutor';
 import { isCashAccount } from '../../lib/txFilters';
 import type { ChartAccount } from '../../types';
 import { BILL_PAID_BEFORE_APPROVAL } from './billApprovalGuard';
-import { planContext, renderHistory } from './conversationMemory';
-import { appendMessages, readMemorySettings, readMessages, readTurnResult, saveTurnResult } from './conversationStore';
+import { memoryCostRange, planContext, renderHistory } from './conversationMemory';
+import { appendMessages, askAboutMemoryOnce, MEMORY_RETENTION_DAYS, readMemorySettings, readMessages, readTurnResult, saveTurnResult } from './conversationStore';
 import type { RequestUser } from '../auth/requestUser';
 import { SCREEN_MESSAGE_LIMIT, SCREEN_MESSAGES } from '../../lib/floScreenChat';
 import { claimTurn, completeTurn, readExecution, type Claim, type TurnExecution } from './assistantTurnExecution';
@@ -680,6 +680,9 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
         console.warn('[assistant] recording alone stopped:', err instanceof CommandRefusal ? err.code : err instanceof Error ? err.message : String(err));
         return null;
       }) : null;
+    // the first question of a new chat is where an earlier one would have helped; a failure here only means it is asked later
+    const askMemory = metric.ok && memory !== null && !memory.enabled && !recent?.length
+      && await askAboutMemoryOnce(live.pool, live.tableSource('billingLedgerTraces'), workspaceId, user.uid).catch(() => false);
     return reply({
       status: metric.ok ? 'success' : 'error', answer,
       ...(metric.ok && links.length ? { links: publicAnswerLinks(shownLinks) } : {}),
@@ -691,6 +694,7 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
       // FLO-Q Phase 1/2: the link a rating needs. It is not a secret and names no book content.
       executionId,
       ...(recording ? { recording } : {}),
+      ...(askMemory ? { memoryOffer: { settings: { ...memory, enabled: true }, maxTokens: memoryCostRange(memory).maxTokens, retentionDays: MEMORY_RETENTION_DAYS } } : {}),
     });
     };
     try { return await runTurn(); }

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import pg from 'pg';
-import { appendMessages, clearMessages, countMessages, exportMessages, forgetPerson, forgetWorkspace, readMemorySettings, readMessages, saveMemorySettings } from '../server/services/conversationStore';
+import { appendMessages, askAboutMemoryOnce, clearMessages, countMessages, exportMessages, forgetPerson, forgetWorkspace, readMemorySettings, readMessages, saveMemorySettings } from '../server/services/conversationStore';
 
 const url = process.env.LF_TEST_DATABASE_URL;
 test('memory is stored per person AND workspace, in order, and removed on request', { skip: !url }, async t => {
@@ -63,4 +63,30 @@ test('memory is stored per person AND workspace, in order, and removed on reques
   await forgetPerson(pool, 'u1');
   assert.equal((await readMessages(pool, other, 'u1')).length, 0, 'account deletion clears every workspace');
   assert.equal((await readMemorySettings(pool, ws, 'u1')).enabled, false);
+});
+
+test('a person is asked about memory once: after an earlier chat in these books, and never when they chose', { skip: !url }, async t => {
+  const pool = new pg.Pool({ connectionString: url, max: 10 });
+  const ws = `ws_ask_${Date.now()}`, other = `${ws}_b`, table = 'public."billingLedgerTraces"', now = new Date('2026-12-20T09:00:00Z');
+  t.after(async () => {
+    await forgetWorkspace(pool, ws); await forgetWorkspace(pool, other);
+    await pool.query(`delete from ${table} where workspace_id = any($1)`, [[ws, other]]);
+    await pool.end();
+  });
+  const chat = (uid: string, timestamp: string, more: Record<string, unknown> = {}) => {
+    const id = `trace-${crypto.randomUUID()}`;
+    return pool.query(`insert into ${table} (id, data) values ($1, $2::jsonb)`, [id, JSON.stringify({ id, workspaceId: ws, uid, algorithmName: 'ASSISTANT_TURN', timestamp, ...more })]);
+  };
+  const ask = (uid: string, books = ws) => askAboutMemoryOnce(pool, table, books, uid, now);
+  await chat('back', '2026-12-18T15:00:00.000Z');
+  await chat('today', '2026-12-20T08:55:00.000Z');
+  await chat('setup', '2026-12-18T15:00:00.000Z', { algorithmName: 'BUSINESS_SETUP' });
+  await chat('chose', '2026-12-18T15:00:00.000Z');
+  await saveMemorySettings(pool, ws, 'chose', { enabled: false, compressAfterDays: 7, budgetTokens: 8000 });
+
+  assert.deepEqual([await ask('new'), await ask('today'), await ask('setup'), await ask('chose'), await ask('back', other)], [false, false, false, false, false]);
+  assert.deepEqual(await readMemorySettings(pool, ws, 'chose'), { enabled: false, compressAfterDays: 7, budgetTokens: 8000 }, 'a choice is not touched');
+  assert.equal((await Promise.all(Array.from({ length: 8 }, () => ask('back')))).filter(Boolean).length, 1, 'two questions at once ask once');
+  assert.equal(await ask('back'), false);
+  assert.equal((await readMemorySettings(pool, ws, 'back')).enabled, false, 'asking turns nothing on');
 });
