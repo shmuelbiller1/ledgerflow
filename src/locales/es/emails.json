@@ -81,5 +81,21 @@
   "supportReply.replied": "Un agente de soporte ha respondido a tu ticket:",
   "supportReply.logIn": "Inicia sesión en la aplicación para ver el hilo completo y responder.",
   "supportReply.automated": "Esta es una notificación automática de Soporte de {product}.",
-  "onboardingEmails.turnOff": "Tú pediste estos correos. Desactívalos en Ayuda, Primer mes: {base}/#help"
+  "onboardingEmails.turnOff": "Tú pediste estos correos. Desactívalos en Ayuda, Primer mes: {base}/#help",
+  "emailService.invoiceTitle": "Factura {number}",
+  "emailService.dear": "Hola {customer},",
+  "emailService.invoiceReady": "Tu factura fue generada y está lista para el pago.",
+  "emailService.amountDue": "Importe a pagar: {amount}",
+  "emailService.viewPayInvoice": "Ver y pagar la factura",
+  "emailService.keepLink": "Si el botón de arriba no funciona, copia y pega este enlace en tu navegador:",
+  "emailService.errorDigestTitle": "Telemetría: resumen de errores",
+  "emailService.errorDigestSummary": "Resumen de las últimas {hours} horas:",
+  "emailService.totalOccurrences": "Total de ocurrencias",
+  "emailService.uniqueSignatures": "Firmas únicas",
+  "emailService.count": "Cantidad",
+  "emailService.severity": "Gravedad",
+  "emailService.source": "Origen",
+  "emailService.signatureDetails": "Firma y detalles",
+  "emailService.noErrors": "No se registraron errores durante este período.",
+  "emailService.errorDigestFooter": "Esta notificación automática fue generada por {product} Telemetría."
 }

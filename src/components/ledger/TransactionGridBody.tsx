@@ -26,8 +26,10 @@ import type { TransactionGridModel } from './TransactionGrid';
 import { ledgerWords } from '../../locales/areas/ledger';
 import { useArea } from '../../locales/useArea';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
+import { useCurrentRole } from '../../hooks/useCurrentRole';
 export function TransactionGridBody({ model }: { model: TransactionGridModel }) {
  const words = useArea(ledgerWords);
+ const canWrite = useCurrentRole() !== 'viewer';
   const bookCurrency = useBookCurrency();
  const incomplete = useLedgerStore(state => state.isDataTruncated);
  const baseCurrency = useLedgerStore(state => state.baseCurrency);
@@ -60,7 +62,7 @@ export function TransactionGridBody({ model }: { model: TransactionGridModel }) 
           <div className="h-full flex flex-col" style={{ minWidth: gridMinWidth(gridCols) }}>
             <TransactionColumnGrid naturalOrder={naturalColumnOrder} order={columnOrder} data-testid="tx-header" className="grid sticky top-0 bg-[var(--contrast-bg)] text-[var(--contrast-fg)]/75 z-20" style={{ gridTemplateColumns: gridCols }}>
               <div className="p-4 border-r border-white/10 font-black text-xs uppercase tracking-widest truncate flex items-center justify-center">
-                <input type="checkbox" aria-label={words('transactionGridBody.selectAllTransactions')} checked={selectedIds.size === transactionsWithBalance.length && transactionsWithBalance.length > 0} onChange={(e) => setSelectedIds(e.target.checked ? new Set(transactionsWithBalance.map(t => t.id)) : new Set())} className="w-4 h-4 rounded border-white/20 bg-transparent accent-emerald-500" />
+                {canWrite && <input type="checkbox" aria-label={words('transactionGridBody.selectAllTransactions')} checked={selectedIds.size === transactionsWithBalance.length && transactionsWithBalance.length > 0} onChange={(e) => setSelectedIds(e.target.checked ? new Set(transactionsWithBalance.map(t => t.id)) : new Set())} className="w-4 h-4 rounded border-white/20 bg-transparent accent-emerald-500" />}
               </div>
               <div
                 className="p-4 border-r border-white/10 font-black text-xs uppercase tracking-widest truncate flex items-center gap-2 group cursor-pointer hover:bg-[var(--surface)]/5 transition-colors relative"
