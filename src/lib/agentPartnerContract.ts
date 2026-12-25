@@ -61,6 +61,17 @@ export const PARTNER_EXPLICIT_OPERATIONS: readonly PartnerOperation[] = ['books.
 /** The Allow page ticks these at first. The person sees each one and can take it out. */
 export const PARTNER_TICKED_OPERATIONS: readonly PartnerOperation[] = ['capabilities.read', 'reports.read', 'support.report', 'status.read'];
 export const PARTNER_REPORTS_PER_DAY = 10;
+/** OR-7: jobs an app has not finished, and how many finished ones the person still sees. */
+export const PARTNER_RUNS_UNFINISHED = 3;
+export const PARTNER_RUNS_FINISHED_KEPT = 5;
+export interface PartnerRun {
+  run: string; revision: number; title: string; state: 'working' | 'finished' | 'dropped';
+  steps: Array<{ id: string; title: string; done?: true; result?: string }>;
+  position?: string; startedAt: string; updatedAt: string;
+}
+export interface PartnerRunSaved { saved: PartnerRun; created: boolean }
+/** What the person sees of a job, as the app tells it. */
+export interface PartnerRunProgress { run: string; title: string; state: PartnerRun['state']; done: number; steps: number; updatedAt: string }
 export interface PartnerSupportReportView { reportId: string; created: boolean; message: string }
 
 /** `drafts.prepare` can be kept to some kinds of work. A connection without a choice may prepare all of them. */
@@ -71,7 +82,7 @@ export const PARTNER_MCP_TOOL_NAMES = [
   'ledgerflow_capabilities', 'ledgerflow_report_profit_and_loss', 'ledgerflow_report_balance_sheet',
   'ledgerflow_report_trial_balance', 'ledgerflow_report_cash_flow',
   'ledgerflow_list_records', 'ledgerflow_get_record', 'ledgerflow_search_records', 'ledgerflow_read_report',
-  'ledgerflow_submit_evidence', 'ledgerflow_propose_bill', 'ledgerflow_find_action', 'ledgerflow_prepare', 'ledgerflow_record', 'ledgerflow_ask', 'ledgerflow_request_work', 'ledgerflow_report_problem', 'ledgerflow_list_status', 'ledgerflow_get_status',
+  'ledgerflow_submit_evidence', 'ledgerflow_propose_bill', 'ledgerflow_find_action', 'ledgerflow_prepare', 'ledgerflow_record', 'ledgerflow_ask', 'ledgerflow_request_work', 'ledgerflow_report_problem', 'ledgerflow_list_status', 'ledgerflow_get_status', 'ledgerflow_save_progress',
 ] as const;
 
 export const PARTNER_PROHIBITED_OPERATIONS = [
@@ -218,6 +229,7 @@ export interface PartnerGrantPublic {
   sources: string[];
   purpose: string;
   budget: PartnerBudget;
+  runs: PartnerRunProgress[];
   status: 'active' | 'revoked' | 'expired';
   policyVersion: string;
   oauthFlow: 'authorization_code_pkce' | 'authorization_code' | 'connection_key';
@@ -415,6 +427,8 @@ export interface PartnerCapabilities {
   prohibited: readonly string[];
   /** what this connection may still do today; amounts in minor units */
   left?: PartnerLeft;
+  /** jobs of several steps this connection saved and has not finished: go on there */
+  unfinished?: PartnerRun[];
   /** with `books.read`: the shape of these books */
   books?: PartnerBooksShape;
 }

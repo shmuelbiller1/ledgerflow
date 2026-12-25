@@ -71,5 +71,9 @@
   "key.risk": "Quien tenga esta clave puede hacer lo que marcaste, hasta que termine o pulses Revocar abajo. Dásela solo a una app de confianza y nunca la pongas en un correo ni en un chat.",
   "key.failed": "No se pudo crear la clave. Inténtalo de nuevo.",
   "key.lost": "No recibimos la clave. Puede que se haya creado de todos modos: búscala abajo, revócala allí y después crea otra.",
-  "key.kind": "Conectada con una clave"
+  "key.kind": "Conectada con una clave",
+  "runs.title": "Sus trabajos largos, según la app",
+  "runs.working": "{done} de {steps} pasos hechos",
+  "runs.finished": "Terminado: {done} de {steps} pasos",
+  "runs.dropped": "No sigue: {done} de {steps} pasos hechos"
 }

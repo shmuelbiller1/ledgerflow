@@ -71,5 +71,9 @@
   "key.risk": "Whoever has this key can do what you ticked, until it ends or you press Revoke below. Give it only to an app you trust, and never put it in an email or a chat.",
   "key.failed": "The key could not be made. Please try again.",
   "key.lost": "We did not get the key back. It may have been made all the same: look for it below, revoke it there, then make a new one.",
-  "key.kind": "Connected with a key"
+  "key.kind": "Connected with a key",
+  "runs.title": "Its longer jobs, as the app tells it",
+  "runs.working": "{done} of {steps} steps done",
+  "runs.finished": "Finished: {done} of {steps} steps",
+  "runs.dropped": "Not going on: {done} of {steps} steps done"
 }

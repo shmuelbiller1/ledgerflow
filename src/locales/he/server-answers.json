@@ -3015,5 +3015,12 @@
   "agentSupportReports.audit": "האפליקציה המחוברת {app} דיווחה משהו לתמיכה",
   "agentSupportReports.sent": "הדיווח הגיע לתמיכה. האדם רואה את הדיווח ואת התשובה תחת תמיכה",
   "agentSupportReports.already": "הדיווח הזה כבר נמצא בתמיכה",
+  "agentRunsOfApps.whatChanged": "צריך לתת את שם העבודה ומה השתנה בה",
+  "agentRunsOfApps.sameId": "לשני שלבים יש אותו מזהה",
+  "agentRunsOfApps.noStep": "אין בעבודה הזאת שלב \"{id}\"",
+  "agentRunsOfApps.keyInPosition": "אי אפשר לשמור מפתח או אסימון בשדה המיקום",
+  "agentRunsOfApps.notSaved": "העבודה הזאת עוד לא נשמרה: צריך לתת כותרת ושלבים",
+  "agentRunsOfApps.savedMeanwhile": "העבודה הזאת נשמרה בינתיים, אולי בשיחה אחרת שלך. בדוק איפה היא עומדת עכשיו ושמור שוב",
+  "agentRunsOfApps.limit": "לחיבור הזה כבר יש {partnerRunsUnfinished} עבודות שלא הסתיימו. צריך לסיים או לוותר על אחת קודם",
   "agentOverview.nothingWithKey": "שום דבר לא הגיע עם המפתח הזה. שלח את העבודה שוב עם אותו מפתח"
 }

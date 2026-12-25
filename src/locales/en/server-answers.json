@@ -3015,5 +3015,12 @@
   "agentSupportReports.audit": "The connected app {app} reported something to support",
   "agentSupportReports.sent": "Support has it. The person sees the report and the answer under Support",
   "agentSupportReports.already": "Support already has this report",
+  "agentRunsOfApps.whatChanged": "Give the name of the job and what changed in it",
+  "agentRunsOfApps.sameId": "Two steps have the same id",
+  "agentRunsOfApps.noStep": "This job has no step \"{id}\"",
+  "agentRunsOfApps.keyInPosition": "A key or token cannot be kept in the position",
+  "agentRunsOfApps.notSaved": "This job is not saved yet: give its title and its steps",
+  "agentRunsOfApps.savedMeanwhile": "This job was saved meanwhile, perhaps by another conversation of yours. Read where it stands now, then save again",
+  "agentRunsOfApps.limit": "This connection already has {partnerRunsUnfinished} unfinished jobs. Finish or drop one first",
   "agentOverview.nothingWithKey": "Nothing arrived with this key. Send the work again with the same key"
 }

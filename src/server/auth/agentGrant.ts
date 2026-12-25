@@ -25,7 +25,7 @@ import {
   PARTNER_DEFAULT_BUDGET, PARTNER_GRANT_DEFAULT_DAYS, PARTNER_GRANT_MAX_DAYS, PARTNER_ISSUER, PARTNER_OPERATION_NAMES, PARTNER_WORK_KINDS, type PartnerWorkKind,
   PARTNER_POLICY_VERSION, PARTNER_REFRESH_TTL_SECONDS, PARTNER_REPORT_FIELDS, PARTNER_SOURCE_PATTERN,
   PARTNER_KEY_OPERATIONS, PARTNER_KEY_PREFIX, PARTNER_SOURCES_DEFAULT, PARTNER_TOKEN_PREFIX, PARTNER_TOKEN_TTL_SECONDS, type PartnerBudget, type PartnerGrantPublic,
-  type PartnerOperation, type PartnerQuestion, type PartnerReportField, type PartnerSchedule, type PartnerTokenResponse, type PartnerWorkRequestView,
+  type PartnerOperation, type PartnerQuestion, type PartnerReportField, type PartnerRun, type PartnerSchedule, type PartnerTokenResponse, type PartnerWorkRequestView,
 } from '../../lib/agentPartnerContract';
 import { effectivePlanLimits } from '../services/planLimitEnforcement';
 import { derivePartnerAllowedOperations, isPartnerOperationDeclared, needsWriterRole } from '../services/partnerPolicy';
@@ -131,6 +131,8 @@ export interface AgentGrantRecord {
   recordingDaily?: { day: string; acceptedCents: number };
   /** OR-9: reports this connection sent to support on `day` (UTC) */
   supportReports?: { day: string; count: number };
+  /** OR-7: its place in long jobs, last saved last */
+  runs?: PartnerRun[];
   /** the day (in the books' time zone) on which work arrived after that day's notice */
   untoldSince?: string | null;
   createdAtBy?: string;
@@ -304,7 +306,9 @@ export function publicGrantView(grant: AgentGrantRecord, now = Date.now()): Part
       ...(record.proposalId ? { proposalId: record.proposalId } : {}), ...(record.sandboxId ? { sandboxId: record.sandboxId } : {}),
       ...(record.reviewUrl ? { reviewUrl: record.reviewUrl } : {}), ...(record.note ? { note: record.note } : {}),
       ...(record.scheduleId ? { scheduleId: record.scheduleId } : {}), createdAt: record.createdAt, updatedAt: record.updatedAt,
-    })), tokenVersion: grant.tokenVersion,
+    })),
+    runs: (grant.runs ?? []).map(({ run, title, state, steps, updatedAt }) => ({ run, title, state, done: steps.filter(step => step.done).length, steps: steps.length, updatedAt })),
+    tokenVersion: grant.tokenVersion,
   };
 }
 
@@ -402,6 +406,7 @@ export async function consentAgentGrant(
       ...(previous?.recordingGroups ? { recordingGroups: previous.recordingGroups } : {}),
       ...(previous?.recordingDaily ? { recordingDaily: previous.recordingDaily } : {}),
       ...(previous?.supportReports ? { supportReports: previous.supportReports } : {}),
+      ...(previous?.runs ? { runs: previous.runs } : {}),
       createdAtBy: previous?.createdAtBy ?? actor.uid,
     };
     grant = nextGrant;

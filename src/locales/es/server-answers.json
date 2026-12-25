@@ -3015,5 +3015,12 @@
   "agentSupportReports.audit": "La app conectada {app} avisó de algo a soporte",
   "agentSupportReports.sent": "Soporte lo ha recibido. La persona ve el aviso y la respuesta en Soporte",
   "agentSupportReports.already": "Soporte ya tiene este aviso",
+  "agentRunsOfApps.whatChanged": "Indica el nombre del trabajo y qué ha cambiado",
+  "agentRunsOfApps.sameId": "Dos pasos tienen el mismo identificador",
+  "agentRunsOfApps.noStep": "Este trabajo no tiene ningún paso \"{id}\"",
+  "agentRunsOfApps.keyInPosition": "No se puede guardar una clave o token en la posición",
+  "agentRunsOfApps.notSaved": "Este trabajo aún no está guardado: indica su título y sus pasos",
+  "agentRunsOfApps.savedMeanwhile": "Este trabajo se guardó entretanto, quizá desde otra conversación tuya. Mira cómo está ahora y vuelve a guardar",
+  "agentRunsOfApps.limit": "Esta conexión ya tiene {partnerRunsUnfinished} trabajos sin terminar. Termina o descarta uno primero",
   "agentOverview.nothingWithKey": "No llegó nada con esta clave. Envía el trabajo otra vez con la misma clave"
 }

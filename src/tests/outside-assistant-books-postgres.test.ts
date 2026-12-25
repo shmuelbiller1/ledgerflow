@@ -8,7 +8,8 @@ import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import type { Server } from 'node:http';
 import { insertUser, makeAccount, makeWorkspace, restoreEnv, saveEnv, setTestEnv, startServer, type CreateApp, type Db } from './helpers/secHarness';
-import { consentAgentGrant, exchangeAgentGrantCode } from '../server/auth/agentGrant';
+import type { PartnerRun } from '../lib/agentPartnerContract';
+import { consentAgentGrant, publicGrantView, exchangeAgentGrantCode } from '../server/auth/agentGrant';
 import { setAgentRecording } from '../server/services/partnerRecording';
 import { reviewSandbox } from '../server/commands/sandboxReview';
 import { stepsOf } from '../server/db/pg/sandboxReviewStore';
@@ -446,6 +447,49 @@ describe('Outside assistant: read the books and prepare work (PostgreSQL)', { sk
     // connecting the app again does not start the day's count over
     const renewed = await connect('reporter-app', ['support.report']);
     if (renewed.id === reporterId) assert.equal((await post('/support-reports', { ...report, title: 'After connecting again' }, renewed.token)).status, 429);
+  });
+
+  test('OR-7: it saves its place in a long job and a new connection goes on there', async () => {
+    const { id: grantId, token: first } = await connect('closing-app', ['reports.read']);
+    const from = { 'X-Forwarded-For': '10.7.7.7' };
+    const save = async (body: object, use: string) => {
+      const answer = await post('/runs', body, use, from);
+      return { ...answer, json: answer.json as unknown as { code?: string; saved: PartnerRun; details?: { current?: PartnerRun } } };
+    };
+    const unfinished = async (use: string) => ((await (await fetch(`${base}/api/v1/agent/v1/capabilities`, { headers: { Authorization: `Bearer ${use}`, ...from } })).json()) as { unfinished: PartnerRun[] }).unfinished;
+    assert.deepEqual(await unfinished(first), []);
+    const before = await count('transactions');
+    const start = { run: 'close-2026-11', title: 'Close November', steps: [{ id: 'bank', title: 'Bank lines of 4455667788' }, { id: 'bills', title: 'Bills' }, { id: 'report', title: 'Report' }] };
+    assert.equal((await save({ run: 'close-2026-11', done: [{ id: 'bank' }] }, first)).status, 404, 'a job starts with a title and steps');
+    // the answer is lost and it is sent again, twice at the same moment: one job
+    const both = await Promise.all([save(start, first), save(start, first)]);
+    assert.deepEqual(both.map(row => row.status).sort(), [200, 201], both.map(row => row.text).join());
+    assert.equal(both[0].json.saved.revision, 1);
+    assert.doesNotMatch(both[0].text, /4455667788/);
+    const step = { run: 'close-2026-11', revision: 1, done: [{ id: 'bank', result: 'dr_1' }], position: 'cursor-2' };
+    const saved = await save(step, first);
+    assert.deepEqual([saved.status, saved.json.saved.revision, saved.json.saved.position], [200, 2, 'cursor-2'], saved.text);
+    assert.equal((await save(step, first)).json.saved.revision, 2, 'the same save again changes nothing');
+    const late = await save({ run: 'close-2026-11', revision: 1, done: [{ id: 'report' }] }, first);
+    assert.deepEqual([late.status, late.json.code, late.json.details?.current?.revision], [409, 'RUN_CHANGED', 2], late.text);
+    assert.equal((await save({ run: 'close-2026-11', revision: 2, done: [{ id: 'taxes' }] }, first)).status, 400);
+    assert.equal((await save({ run: 'close-2026-11', revision: 2, position: 'lfp_abcdefghijklmnopqrstuvwxyz' }, first)).status, 400);
+    // the app is connected again: it finds its place
+    const again = await connect('closing-app', ['reports.read']);
+    assert.equal(again.id, grantId);
+    const [found] = await unfinished(again.token);
+    assert.deepEqual([found.run, found.revision, found.position, found.steps.map(row => row.done === true), found.steps[0].result], ['close-2026-11', 2, 'cursor-2', [true, false, false], 'dr_1']);
+    // another app does not see it; the owner sees how far it is
+    assert.deepEqual(await unfinished((await connect('nosy-app', ['reports.read'])).token), []);
+    const shown = async () => publicGrantView((await db.collection('agentGrants').doc(grantId).get()).data() as unknown as Parameters<typeof publicGrantView>[0]).runs.map(({ title, state, done, steps }) => [title, state, done, steps]);
+    assert.deepEqual(await shown(), [['Close November', 'working', 1, 3]]);
+    for (const run of ['second', 'third']) assert.equal((await save({ ...start, run }, again.token)).status, 201);
+    assert.deepEqual([(await save({ ...start, run: 'fourth' }, again.token)).json.code], ['RUN_LIMIT']);
+    const ended = await save({ run: 'close-2026-11', revision: 2, done: [{ id: 'bills' }, { id: 'report' }], position: null, state: 'finished' }, again.token);
+    assert.deepEqual([ended.status, ended.json.saved.position], [200, undefined], ended.text);
+    assert.deepEqual((await unfinished(again.token)).map(row => row.run), ['second', 'third']);
+    assert.deepEqual((await shown()).at(-1), ['Close November', 'finished', 3, 3]);
+    assert.equal(await count('transactions'), before);
   });
 
   test('OR-6, OR-10: the first answer says what is left today and how these books are cut', async () => {

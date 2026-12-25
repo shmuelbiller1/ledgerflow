@@ -586,6 +586,10 @@
       "path": "/api/v1/agent/v1/reports/:report"
     },
     {
+      "method": "POST",
+      "path": "/api/v1/agent/v1/runs"
+    },
+    {
       "method": "GET",
       "path": "/api/v1/agent/v1/status"
     },
@@ -22534,6 +22538,23 @@
       "details": {
         "method": "POST",
         "pathExpression": "'/questions'",
+        "middleware": [],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/server/routes/agentRoutes.ts:surface.post '/runs'#1",
+      "kind": "express-route",
+      "source": "src/server/routes/agentRoutes.ts",
+      "operation": "surface.post '/runs'",
+      "fingerprint": "97a9b2ae296a522ffdebc81a1c73159b22e585e3ecb254424a3cba68b3c40c13",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "'/runs'",
         "middleware": [],
         "guardCallCandidates": [],
         "pathResolution": "literal-local-path",

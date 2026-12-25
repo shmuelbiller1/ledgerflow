@@ -33,6 +33,7 @@ import {
 import { partnerReadBooks } from '../services/agentBooks';
 import { partnerFindAction, partnerPrepareDrafts, partnerRecordDraft } from '../services/agentPrepare';
 import { partnerOverview, partnerStatusByKey } from '../services/agentOverview';
+import { savePartnerRun } from '../services/agentRunsOfApps';
 import { partnerReportToSupport } from '../services/agentSupportReports';
 import { answerQuestions, partnerAskQuestions, waitingQuestions } from '../services/agentQuestions';
 import {
@@ -353,6 +354,12 @@ export function registerAgentRoutes(app: express.Express, _ctx?: ServerContext):
   surface.post('/support-reports', async (req, res) => {
     const context = agentGrantContext(req);
     const result = await runPartnerOperation(db, context, 'support.report', () => partnerReportToSupport(db, context, req.body));
+    res.status(result.created ? 201 : 200).json({ status: 'success', ...result, correlationId: correlationFor(req) });
+  });
+
+  surface.post('/runs', async (req, res) => {
+    const context = agentGrantContext(req);
+    const result = await runPartnerOperation(db, context, 'status.read', () => savePartnerRun(db, context, req.body));
     res.status(result.created ? 201 : 200).json({ status: 'success', ...result, correlationId: correlationFor(req) });
   });
 
