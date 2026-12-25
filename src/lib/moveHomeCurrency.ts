@@ -9,6 +9,7 @@
  * - What was kept per label stays per label, and each label's opening entry balances by itself.
  * - No rate is ever guessed, and nothing that cannot cross exactly is left out quietly: it stops the move and says why.
  */
+import { withPlainKeys } from './canonicalLineDimensions';
 import type { Bill, ChartAccount, Invoice, Transaction, TransactionLine } from '../types';
 import { openingDebitCents, resolveAccountRole } from './accountUtils';
 import { outstandingBaseCents } from './aging';
@@ -62,7 +63,7 @@ export interface MovePlan {
 }
 
 const code = (value: unknown) => String(value ?? '').trim().toUpperCase();
-const labelsOf = (line: TransactionLine) => Object.entries(line.dimensions ?? {}).filter(([, value]) => value).sort(([a], [b]) => byCodeUnit(a, b));
+const labelsOf = (line: TransactionLine) => Object.entries(withPlainKeys(line).dimensions ?? {}).filter(([, value]) => value).sort(([a], [b]) => byCodeUnit(a, b));
 const BALANCE_SHEET = new Set(['cash', 'asset', 'inventory', 'liability', 'equity', 'ar', 'ap']);
 
 interface Held { accountId: string; labels: Array<[string, string]>; base: number; own: number }

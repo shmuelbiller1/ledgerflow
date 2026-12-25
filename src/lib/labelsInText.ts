@@ -1,3 +1,4 @@
+import { labelIn } from './canonicalLineDimensions';
 import type { DimensionDefinition, DimensionNode } from '../model/ledger';
 
 export interface NamedLabel { dimensionId: string; dimension: string; valueId: string; value: string }
@@ -42,7 +43,7 @@ export function labelsNamedIn(content: string, nodes: readonly DimensionNode[], 
 export function labelThatDiffers(record: Record<string, unknown>, named: readonly NamedLabel[], nodes: readonly DimensionNode[]): { named: NamedLabel; value: string } | undefined {
   const rows = [record, ...[record.splits, record.items, record.lines].flatMap(list => (Array.isArray(list) ? list : []))] as Array<{ dimensions?: Record<string, unknown> } | null>;
   for (const label of named) {
-    const values = rows.map(row => plain(row?.dimensions?.[label.dimensionId])).filter(value => value && value !== 'unassigned');
+    const values = rows.map(row => plain(labelIn(row?.dimensions, label.dimensionId))).filter(value => value && value !== 'unassigned');
     const nodeOf = (value: string) => nodes.find(node => node.dimensionId === label.dimensionId && namesOf(node).includes(value));
     if (values.length === 0 || values.some(value => nodeOf(value)?.id === label.valueId)) continue;
     const other = nodeOf(values[0]);

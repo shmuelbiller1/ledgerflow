@@ -77,7 +77,7 @@ export function buildRegisteredReportCsvTable(
   locale: Language = 'en',
 ): { headers: string[]; rows: string[][] } {
   const headers = output.columns.map(col =>
-    col.headerHe ? localized({ en: col.header, he: col.headerHe }, locale) : col.header,
+    localized({ en: col.header, he: col.headerHe ?? col.header, es: col.headerEs ?? col.header }, locale),
   );
   const rows: string[][] = output.rows.map(row =>
     output.columns.map((col, idx) => {
@@ -90,7 +90,7 @@ export function buildRegisteredReportCsvTable(
       output.columns.map((col, idx) => {
         const rawVal = output.totals?.[col.id];
         if (idx === 0 && (rawVal === undefined || rawVal === null || rawVal === '')) {
-          return localized({ en: 'Total', he: 'סה״כ' }, locale);
+          return localized({ en: 'Total', he: 'סה״כ', es: 'Total' }, locale);
         }
         return formatReportCellCsvValue(rawVal, col, output.scope.baseCurrency);
       }),
@@ -99,7 +99,7 @@ export function buildRegisteredReportCsvTable(
   // RCC-1: a filtered report says so in the file itself, on a row of its own after the totals (never dropped)
   if (output.scope.labelFilter) {
     const f = output.scope.labelFilter;
-    rows.push(output.columns.map((_, idx) => (idx === 0 ? localized({ en: 'Label filter', he: 'מסנן תוויות' }, locale)
+    rows.push(output.columns.map((_, idx) => (idx === 0 ? localized({ en: 'Label filter', he: 'מסנן תוויות', es: 'Filtro de etiquetas' }, locale)
       : idx === 1 ? `${f.description} [${f.expression}]${output.columns.length < 3 ? ` — ${f.note}` : ''}` : idx === 2 ? f.note : '')));
   }
   return { headers, rows };

@@ -12338,7 +12338,7 @@
       "kind": "command",
       "operation": "workspace.dimensionaxes",
       "source": "src/server/commands/dimensions.ts",
-      "fingerprint": "5e346babf3dd476afd1b67b922f74ebc301e64dc15e408e9e81e517425c7c4fd",
+      "fingerprint": "2d2ce45aa67de00fae094056d7c18cad0cecd6643d878334633924fdb342951c",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -12364,7 +12364,7 @@
       "kind": "command",
       "operation": "workspace.dimensionnode",
       "source": "src/server/commands/dimensions.ts",
-      "fingerprint": "5e346babf3dd476afd1b67b922f74ebc301e64dc15e408e9e81e517425c7c4fd",
+      "fingerprint": "2d2ce45aa67de00fae094056d7c18cad0cecd6643d878334633924fdb342951c",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -12391,7 +12391,7 @@
       "kind": "command",
       "operation": "workspace.dimensionnodes",
       "source": "src/server/commands/dimensions.ts",
-      "fingerprint": "5e346babf3dd476afd1b67b922f74ebc301e64dc15e408e9e81e517425c7c4fd",
+      "fingerprint": "2d2ce45aa67de00fae094056d7c18cad0cecd6643d878334633924fdb342951c",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -12418,7 +12418,7 @@
       "kind": "command",
       "operation": "workspace.dimensionnodesmigrate",
       "source": "src/server/commands/dimensions.ts",
-      "fingerprint": "5e346babf3dd476afd1b67b922f74ebc301e64dc15e408e9e81e517425c7c4fd",
+      "fingerprint": "2d2ce45aa67de00fae094056d7c18cad0cecd6643d878334633924fdb342951c",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14246,7 +14246,7 @@
       "kind": "command",
       "operation": "journal.delete",
       "source": "src/server/commands/journalEdit.ts",
-      "fingerprint": "e430b999f6cd8b1cfc0994243aad7eff134dcee522307f7291ee724a4039bfcc",
+      "fingerprint": "1979fecf21f7003c3b89941aa3c1752cae9573097190f6673c8b93cb3a71677c",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14273,7 +14273,7 @@
       "kind": "command",
       "operation": "journal.edit",
       "source": "src/server/commands/journalEdit.ts",
-      "fingerprint": "e430b999f6cd8b1cfc0994243aad7eff134dcee522307f7291ee724a4039bfcc",
+      "fingerprint": "1979fecf21f7003c3b89941aa3c1752cae9573097190f6673c8b93cb3a71677c",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14698,7 +14698,7 @@
       "kind": "command",
       "operation": "payroll.approval",
       "source": "src/server/commands/payroll.ts",
-      "fingerprint": "602296bc3d3989606d90786ac9c6e5fcbc4035b83bbc9ea88af9a35bdc407413",
+      "fingerprint": "7a4c6c9355b0c347da38ac2aa140c9a929eda1c519b97b84943478e0e74b44f4",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14723,7 +14723,7 @@
       "kind": "command",
       "operation": "payroll.approve",
       "source": "src/server/commands/payroll.ts",
-      "fingerprint": "602296bc3d3989606d90786ac9c6e5fcbc4035b83bbc9ea88af9a35bdc407413",
+      "fingerprint": "7a4c6c9355b0c347da38ac2aa140c9a929eda1c519b97b84943478e0e74b44f4",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14749,7 +14749,7 @@
       "kind": "command",
       "operation": "payroll.import",
       "source": "src/server/commands/payroll.ts",
-      "fingerprint": "602296bc3d3989606d90786ac9c6e5fcbc4035b83bbc9ea88af9a35bdc407413",
+      "fingerprint": "7a4c6c9355b0c347da38ac2aa140c9a929eda1c519b97b84943478e0e74b44f4",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14775,7 +14775,7 @@
       "kind": "command",
       "operation": "payroll.posting",
       "source": "src/server/commands/payroll.ts",
-      "fingerprint": "602296bc3d3989606d90786ac9c6e5fcbc4035b83bbc9ea88af9a35bdc407413",
+      "fingerprint": "7a4c6c9355b0c347da38ac2aa140c9a929eda1c519b97b84943478e0e74b44f4",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14800,7 +14800,7 @@
       "kind": "command",
       "operation": "payroll.reject",
       "source": "src/server/commands/payroll.ts",
-      "fingerprint": "602296bc3d3989606d90786ac9c6e5fcbc4035b83bbc9ea88af9a35bdc407413",
+      "fingerprint": "7a4c6c9355b0c347da38ac2aa140c9a929eda1c519b97b84943478e0e74b44f4",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14826,7 +14826,7 @@
       "kind": "command",
       "operation": "payroll.run",
       "source": "src/server/commands/payroll.ts",
-      "fingerprint": "602296bc3d3989606d90786ac9c6e5fcbc4035b83bbc9ea88af9a35bdc407413",
+      "fingerprint": "7a4c6c9355b0c347da38ac2aa140c9a929eda1c519b97b84943478e0e74b44f4",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14852,7 +14852,7 @@
       "kind": "command",
       "operation": "payroll.undo",
       "source": "src/server/commands/payroll.ts",
-      "fingerprint": "602296bc3d3989606d90786ac9c6e5fcbc4035b83bbc9ea88af9a35bdc407413",
+      "fingerprint": "7a4c6c9355b0c347da38ac2aa140c9a929eda1c519b97b84943478e0e74b44f4",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -25821,7 +25821,7 @@
       "kind": "express-route",
       "source": "src/server/routes/operationalReportRoutes.ts",
       "operation": "operationalReportRouter.get '/party-balances'",
-      "fingerprint": "02a89806e9a30a91408061323c00c28b97a6104397c01b86e07badcaaaa50ceb",
+      "fingerprint": "50cbe2bf5bba4aae49a2efa31f401a94490be2f51ef0ad06eac0df62ce9de0e9",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -26762,7 +26762,7 @@
       "kind": "express-route",
       "source": "src/server/routes/reportRoutes.ts",
       "operation": "reportRouter.get \"/aging\"",
-      "fingerprint": "ec59e04a186ec9aa2a729fa518bd5560ffebdfad99bbbf7881208313cb01b5e5",
+      "fingerprint": "65924525c03f36c780d9c734bbff6044faafdb240b85305778c2428a9d9f3d1e",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -33320,6 +33320,19 @@
       "source": "supabase/migrations/20261224050000_world_lock_names.sql",
       "operation": "private.lf_worlds_said",
       "fingerprint": "e120b2a4dbaee89cda0d5f0e0408454bc53c051ec113ee4b717b4b7db3e24272",
+      "policy": "sql-unreviewed",
+      "details": {
+        "securityDefiner": false,
+        "note": "Migration history only; later replacements, grants, RLS and applied deployment state need verification."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "sql-function-definition:supabase/migrations/20261225020000_label_ids_any_case.sql:private.lf_worlds_said#1",
+      "kind": "sql-function-definition",
+      "source": "supabase/migrations/20261225020000_label_ids_any_case.sql",
+      "operation": "private.lf_worlds_said",
+      "fingerprint": "267c05423da10472e58792ce77f5fc9d9f3aee128383c19a25c2209f221c864f",
       "policy": "sql-unreviewed",
       "details": {
         "securityDefiner": false,

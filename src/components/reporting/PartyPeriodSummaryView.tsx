@@ -1,4 +1,5 @@
 import { RowTable } from '../ui/RowTable';
+import { usePartySettlements } from '../../hooks/usePartySettlements';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
 import ReportTableScroll from './ReportTableScroll';
 import React, { useMemo, useState } from 'react';
@@ -33,10 +34,11 @@ function PartyPeriodSummaryView({kind,startDate='',endDate='',compareStartDate='
   const [search,setSearch]=useState('');
   const period={startDate,endDate},compare={startDate:compareStartDate,endDate:compareEndDate};
   const valid=validCustomReportPeriod(period),compared=validCustomReportPeriod(compare);
+  const settled=usePartySettlements(currency,creditNotes,vendorCredits,payments);
   const input=useMemo(()=>{
     const scoped=<T extends {workspaceId?:string}>(rows:T[])=>rows.filter(row=>!workspace || row.workspaceId===workspace);
-    return {customers:scoped(customers),vendors:scoped(vendors),invoices:scoped(invoices),bills:scoped(bills),payments:scoped(payments),creditNotes:scoped(creditNotes),vendorCredits:scoped(vendorCredits),baseCurrency:currency};
-  },[customers,vendors,invoices,bills,payments,creditNotes,vendorCredits,workspace,currency]);
+    return {customers:scoped(customers),vendors:scoped(vendors),invoices:scoped(invoices),bills:scoped(bills),payments:scoped(payments),creditNotes:scoped(creditNotes),vendorCredits:scoped(vendorCredits),baseCurrency:currency,settled};
+  },[customers,vendors,invoices,bills,payments,creditNotes,vendorCredits,workspace,currency,settled]);
   const rows=useMemo(()=>valid&&!loading?partyPeriodSummary(kind,input,{startDate,endDate}):[],[kind,input,valid,loading,startDate,endDate]);
   const previous=useMemo(()=>new Map(compared&&!loading?partyPeriodSummary(kind,input,{startDate:compareStartDate,endDate:compareEndDate}).map(row=>[row.id,row.closingCents]):[]),[kind,input,compared,loading,compareStartDate,compareEndDate]);
   const visible=rows.filter(row=>normalizeSearchText(row.name).includes(normalizeSearchText(search)));

@@ -9,6 +9,7 @@
  * - lockException: a partial unlock, a date range inside the closed period that is open again
  *   until it is closed again.
  */
+import { labelKey } from './canonicalLineDimensions';
 
 export interface LockException {
   fromDate: string;
@@ -104,9 +105,11 @@ function worldsSaid(record: unknown, axis: string): string[] {
   if (!record || typeof record !== 'object') return [];
   const row = record as Record<string, unknown>;
   const dims = row.dimensions as Record<string, unknown> | null | undefined;
-  const label = axis.normalize('NFC').toLowerCase().trim();
-  const tag = (Array.isArray(row.tags) ? row.tags : []).find(t => typeof t === 'string' && t.includes(':') && t.split(':')[0].normalize('NFC').toLowerCase().trim() === label) as string | undefined;
-  const own = [dims?.[axis], dims?.[label], ...(OLDER_FIELDS.includes(label) ? [row[label], row[`${label}Id`]] : []), tag?.slice(tag.indexOf(':') + 1)]
+  const label = labelKey(axis);
+  // every other spelling, so an empty one does not hide the one that says something
+  const written = Object.keys(dims ?? {}).filter(id => labelKey(id) === label && id !== label && id !== axis).map(id => dims?.[id]);
+  const tag = (Array.isArray(row.tags) ? row.tags : []).find(t => typeof t === 'string' && t.includes(':') && labelKey(t.split(':')[0]) === label) as string | undefined;
+  const own = [dims?.[axis], dims?.[label], ...written, ...(OLDER_FIELDS.includes(label) ? [row[label], row[`${label}Id`]] : []), tag?.slice(tag.indexOf(':') + 1)]
     .find((v): v is string => typeof v === 'string' && v.trim() !== '' && v.trim() !== 'Unassigned');
   const shares = Array.isArray(row.splitAllocations) ? row.splitAllocations : [];
   return [...(own ? [own.trim()] : []), ...shares.flatMap(share => worldsSaid(share, axis))];
@@ -115,7 +118,7 @@ function worldsSaid(record: unknown, axis: string): string[] {
 const inOrder = (values: Iterable<string>) => [...new Set(values)].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
 
 /** The world values an entry names on its header, lines, items or splits, as written (empty when untagged or no world axis). */
-export function worldValuesOfEntry(entry: { dimensions?: unknown; lines?: unknown; items?: unknown; splits?: unknown } | null | undefined, ws: Pick<PeriodLockSettings, 'dimensions'> | null | undefined): string[] {
+export function worldValuesOfEntry(entry: { dimensions?: unknown; tags?: unknown; lines?: unknown; items?: unknown; splits?: unknown } | null | undefined, ws: Pick<PeriodLockSettings, 'dimensions'> | null | undefined): string[] {
   // (line dimensions are the source of truth; the header map is included for header-only drafts)
   const axis = worldAxisIdOf(ws);
   if (!entry || !axis) return [];

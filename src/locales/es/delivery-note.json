@@ -1,0 +1,18 @@
+{
+  "deliveryNoteDocument.title": "Albarán",
+  "deliveryNoteDocument.number": "Número",
+  "deliveryNoteDocument.date": "Fecha",
+  "deliveryNoteDocument.customer": "Cliente",
+  "deliveryNoteDocument.order": "Pedido",
+  "deliveryNoteDocument.customerReference": "Tu referencia",
+  "deliveryNoteDocument.item": "Artículo",
+  "deliveryNoteDocument.quantity": "Cantidad",
+  "deliveryNoteDocument.unitPrice": "Precio unitario",
+  "deliveryNoteDocument.amount": "Importe",
+  "deliveryNoteDocument.total": "Total",
+  "deliveryNoteDocument.receivedBy": "Recibido por (nombre y firma)",
+  "deliveryNoteDocument.receivedDate": "Fecha de recepción",
+  "deliveryNoteDocument.noPrices": "Solo mercancía; los precios figuran en la factura.",
+  "deliveryNoteDocument.serials": "Números de serie",
+  "deliveryNoteDocument.lot": "Lote"
+}

@@ -29,7 +29,7 @@ import {
   loadWorkspaceAccountsAndTransactions,
   registerReport,
   reportParameterNames,
-  reportCol,
+  reportColsFromRows,
   ReportRegistryError,
   type RegisteredReportDefinition,
   type ReportComputationResult,
@@ -121,6 +121,7 @@ export const profitAndLossReport = defineReport({
   id: 'profit-and-loss',
   title: registeredReportsRows['registeredReportsService.profit-and-loss.title'].en,
   titleHe: registeredReportsRows['registeredReportsService.profit-and-loss.title'].he,
+  titleEs: registeredReportsRows['registeredReportsService.profit-and-loss.title'].es,
   category: 'financial_statement',
   description: 'Income, cost of goods sold, operating expenses, gross profit, and net income over a period.',
   paramsSchema: profitAndLossParams,
@@ -129,12 +130,7 @@ export const profitAndLossReport = defineReport({
     labels: { ...LEDGER_LABELS, openingBalancesWithLabels: 'not-applicable' },
     notes: 'On cash basis, invoices and bills count when paid; the label filter applies to the paid share of each line.',
   },
-  columns: [
-    reportCol('code', registeredReportsRows['registeredReportsService.code'].en, registeredReportsRows['registeredReportsService.code'].he, 'text'),
-    reportCol('account', registeredReportsRows['registeredReportsService.account'].en, registeredReportsRows['registeredReportsService.account'].he, 'text'),
-    reportCol('section', registeredReportsRows['registeredReportsService.section'].en, registeredReportsRows['registeredReportsService.section'].he, 'text'),
-    reportCol('amountCents', registeredReportsRows['registeredReportsService.amount'].en, registeredReportsRows['registeredReportsService.amount'].he, 'money_cents'),
-  ],
+  columns: reportColsFromRows(registeredReportsRows, 'registeredReportsService', [['code', 'code', 'text'], ['account', 'account', 'text'], ['section', 'section', 'text'], ['amountCents', 'amount', 'money_cents']]),
   emptyMessage: 'No posted income or expense activity in the selected period.',
   async compute(ctx, params) {
     const { workspaceId, baseCurrency } = ctx.scope;
@@ -205,6 +201,7 @@ export const balanceSheetReport = defineReport({
   id: 'balance-sheet',
   title: registeredReportsRows['registeredReportsService.balance-sheet.title'].en,
   titleHe: registeredReportsRows['registeredReportsService.balance-sheet.title'].he,
+  titleEs: registeredReportsRows['registeredReportsService.balance-sheet.title'].es,
   category: 'financial_statement',
   description: 'Assets, liabilities, equity, retained/net income, and accounting equation check as of a date.',
   paramsSchema: balanceSheetParams,
@@ -213,12 +210,7 @@ export const balanceSheetReport = defineReport({
     labels: { ...LEDGER_LABELS, openingBalancesWithLabels: 'excluded-unattributable', refusedOnBasis: ['cash'] },
     notes: 'With a label filter: every labelled entry since the beginning, without the accounts\' own opening balances (they carry no label) and without unlabelled lines of the same entries, so it need not balance (isBalanced says). On cash basis a label filter is refused: the cash-basis sheet reworks whole entries.',
   },
-  columns: [
-    reportCol('code', registeredReportsRows['registeredReportsService.code'].en, registeredReportsRows['registeredReportsService.code'].he, 'text'),
-    reportCol('account', registeredReportsRows['registeredReportsService.account'].en, registeredReportsRows['registeredReportsService.account'].he, 'text'),
-    reportCol('section', registeredReportsRows['registeredReportsService.section'].en, registeredReportsRows['registeredReportsService.section'].he, 'text'),
-    reportCol('balanceCents', registeredReportsRows['registeredReportsService.balance'].en, registeredReportsRows['registeredReportsService.balance'].he, 'money_cents'),
-  ],
+  columns: reportColsFromRows(registeredReportsRows, 'registeredReportsService', [['code', 'code', 'text'], ['account', 'account', 'text'], ['section', 'section', 'text'], ['balanceCents', 'balance', 'money_cents']]),
   emptyMessage: 'No non-zero asset, liability, or equity balances as of the selected date.',
   async compute(ctx, params) {
     const { workspaceId, baseCurrency } = ctx.scope;
@@ -307,6 +299,7 @@ export const trialBalanceReport = defineReport({
   id: 'trial-balance',
   title: registeredReportsRows['registeredReportsService.trial-balance.title'].en,
   titleHe: registeredReportsRows['registeredReportsService.trial-balance.title'].he,
+  titleEs: registeredReportsRows['registeredReportsService.trial-balance.title'].es,
   category: 'ledger',
   description: 'Gross debit and credit totals for every chart account with double-entry balance verification.',
   paramsSchema: z.object({ asOfDate: dayParam.optional(), labels: labelsParam.optional() }).strict(),
@@ -315,13 +308,7 @@ export const trialBalanceReport = defineReport({
     labels: { ...LEDGER_LABELS, openingBalancesWithLabels: 'excluded-unattributable' },
     notes: 'With a label filter: gross debits and credits of every labelled line since the beginning, without the accounts\' own opening balances; unlabelled counterpart lines are not included, so it need not balance (isBalanced says).',
   },
-  columns: [
-    reportCol('code', registeredReportsRows['registeredReportsService.code'].en, registeredReportsRows['registeredReportsService.code'].he, 'text'),
-    reportCol('account', registeredReportsRows['registeredReportsService.account'].en, registeredReportsRows['registeredReportsService.account'].he, 'text'),
-    reportCol('type', registeredReportsRows['registeredReportsService.type'].en, registeredReportsRows['registeredReportsService.type'].he, 'text'),
-    reportCol('debitCents', registeredReportsRows['registeredReportsService.debit'].en, registeredReportsRows['registeredReportsService.debit'].he, 'money_cents'),
-    reportCol('creditCents', registeredReportsRows['registeredReportsService.credit'].en, registeredReportsRows['registeredReportsService.credit'].he, 'money_cents'),
-  ],
+  columns: reportColsFromRows(registeredReportsRows, 'registeredReportsService', [['code', 'code', 'text'], ['account', 'account', 'text'], ['type', 'type', 'text'], ['debitCents', 'debit', 'money_cents'], ['creditCents', 'credit', 'money_cents']]),
   emptyMessage: 'No posted debits or credits up to the selected date.',
   async compute(ctx, { asOfDate, labels: labelText }) {
     const labels = await reportLabels(ctx, labelText);
@@ -356,6 +343,7 @@ export const cashFlowStatementReport = defineReport({
   id: 'cash-flow-statement',
   title: registeredReportsRows['registeredReportsService.cash-flow-statement.title'].en,
   titleHe: registeredReportsRows['registeredReportsService.cash-flow-statement.title'].he,
+  titleEs: registeredReportsRows['registeredReportsService.cash-flow-statement.title'].es,
   category: 'financial_statement',
   description: 'Operating, investing, and financing cash inflows, outflows, and net cash change.',
   paramsSchema: z
@@ -367,12 +355,7 @@ export const cashFlowStatementReport = defineReport({
     labels: { ...LEDGER_LABELS, openingBalancesWithLabels: 'not-applicable' },
     notes: 'With a label filter an entry keeps its matching lines plus its unlabelled lines (its bank line) unless another value of the same labels is on it; then only the matching lines.',
   },
-  columns: [
-    reportCol('section', registeredReportsRows['registeredReportsService.section2'].en, registeredReportsRows['registeredReportsService.section2'].he, 'text'),
-    reportCol('inflowCents', registeredReportsRows['registeredReportsService.inflows'].en, registeredReportsRows['registeredReportsService.inflows'].he, 'money_cents'),
-    reportCol('outflowCents', registeredReportsRows['registeredReportsService.outflows'].en, registeredReportsRows['registeredReportsService.outflows'].he, 'money_cents'),
-    reportCol('netCents', registeredReportsRows['registeredReportsService.netCashFlow'].en, registeredReportsRows['registeredReportsService.netCashFlow'].he, 'money_cents'),
-  ],
+  columns: reportColsFromRows(registeredReportsRows, 'registeredReportsService', [['section', 'section2', 'text'], ['inflowCents', 'inflows', 'money_cents'], ['outflowCents', 'outflows', 'money_cents'], ['netCents', 'netCashFlow', 'money_cents']]),
   emptyMessage: 'No cash movements recorded in the selected period.',
   async compute(ctx, { startDate, endDate, labels: labelText }) {
     const labels = await reportLabels(ctx, labelText);
@@ -461,6 +444,7 @@ export async function executeRegisteredReport(
     reportId: def.id,
     title: def.title,
     ...(def.titleHe ? { titleHe: def.titleHe } : {}),
+    ...(def.titleEs ? { titleEs: def.titleEs } : {}),
     category: def.category,
     scope: {
       ...baseScope,

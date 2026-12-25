@@ -15,6 +15,15 @@ removed from this list.
 Last updated: 2026-12-24 (free and tester access rewritten as six short questions).
 
 
+## 25 Dec — Customers and suppliers in another currency: two choices (#1685)
+
+Both work today as the default says. If you answer yes, it becomes a choice for each business.
+
+- [ ] At the end of a month the app brings unpaid invoices and bills in another currency to that day's rate. Should it do the same for credits
+  a customer has not used yet? *Default: no, only invoices and bills.*
+- [ ] When a credit in another currency is paid back, the app uses the rate of the credit. Should the person be able to type the amount that
+  really left the bank? The difference would then be an exchange gain or loss. *Default: no, the credit's own rate.*
+
 ## 24 Dec — US use tax: is stock bought to resell? (#1672)
 
 A shop that buys goods to sell them again normally owes no use tax on them, if the supplier has its resale certificate. The app cannot
@@ -87,6 +96,8 @@ You said on 23 Dec: AI #1 checks each merged database update and runs it without
   A project made through the assistant or the developer API now shows its budget. A budget typed on the screen since then stays as it is.
 - [x] `supabase/migrations/20261224110000_restored_label_values.sql` (from #1684) applied to the live database on 25 Dec.
   Names of labels that came back from a backup are found again, so closing a company's month works after a restore. Nothing is deleted.
+- [x] `supabase/migrations/20261225010000_vendor_credit_account.sql` (from #1703) applied to the live database on 25 Dec.
+  It lets the database know the cost account a person chooses for a supplier's credit. No data changed.
 - [x] `supabase/migrations/20261223120000_workspace_business_types.sql` (from #1589) applied to the live database on 23 Dec.
   session with the database connection. It lets the database know the new "kinds of business" field and keeps browsers from
   changing it. It changes no data and can run twice. Until then setup works, because it saves through the server; only a

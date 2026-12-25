@@ -8,7 +8,8 @@ const REVIEW_HASH = '#sandbox-review';
 const KEY = 'lf.pendingConnect';
 const KEEP_MS = 15 * 60 * 1000;
 const MAX_PARAM = 200;
-const MAX_STORED = 4096;
+/** An app may send thousands of characters to get back (Gemini about 1,400), up to three for each in an address. */
+const MAX_STORED = 32_768;
 
 /** `/?sandboxId=…&workspaceId=…&draft=…#sandbox-review`: a draft to review, and with `draft` only what an app sent together. */
 export interface ReviewLink { sandboxId: string; workspaceId: string; draft: string }

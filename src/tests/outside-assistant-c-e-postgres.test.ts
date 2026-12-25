@@ -298,17 +298,22 @@ describe('Outside assistant C01/C02/E03/E07/E09/E10 (PostgreSQL)', { skip: !hasD
     const usage = async () => ((await db.collection('agentGrants').doc(grantId).get()).data() as { usage: { proposals: number } }).usage.proposals;
     assert.equal(await usage(), 2, 'a drafting work request counts as a draft, like a direct one');
     const cut = `work-${tag}-cut`;
-    const failing = { kind: 'draft_bill', evidenceId, accountId: 'no_such_account' };
+    const failing = { kind: 'draft_bill', evidenceId, accountId: `${ws}_exp` };
+    const account = db.collection('chartAccounts').doc(`${ws}_exp`);
     // The bill already exists for this evidence, so first take the proposal away to act a cut-off first try.
     const evidenceRef = db.collection('agentEvidence').doc(evidenceId);
     const whole = (await evidenceRef.get()).data() as Record<string, unknown>;
     await evidenceRef.set({ ...whole, proposal: null, status: 'submitted' }, { merge: false });
+    await account.update({ archived: true });
     const firstTry = await api(base, 'POST', '/api/v1/agent/v1/work-requests', partnerToken, failing, { 'Idempotency-Key': cut });
     assert.equal(firstTry.status, 422, firstTry.text);
+    await account.update({ archived: false });
     await evidenceRef.set(whole, { merge: false });
     const secondTry = await api(base, 'POST', '/api/v1/agent/v1/work-requests', partnerToken, failing, { 'Idempotency-Key': cut });
     assert.equal(secondTry.status, 200, secondTry.text);
     assert.equal((secondTry.json.workRequest as { status: string; sandboxId?: string }).sandboxId, proposalSandboxId, 'the same request again finishes the draft');
+    const elsewhere = await api(base, 'POST', '/api/v1/agent/v1/work-requests', partnerToken, { ...failing, accountId: `${ws}_rev` }, { 'Idempotency-Key': `work-${tag}-elsewhere` });
+    assert.equal(elsewhere.status, 409, 'BUG-37: another account is not the same request');
     const conflict = await api(base, 'POST', '/api/v1/agent/v1/work-requests', partnerToken, { ...workBody, note: 'Different' }, { 'Idempotency-Key': `work-${tag}-1` });
     assert.equal(conflict.status, 409, conflict.text);
 

@@ -11,6 +11,7 @@ import crypto from 'node:crypto';
 import { z } from 'zod';
 import { BRAND } from '../../config/brand';
 import type { Firestore } from '../db/firestore';
+import { logger } from '../utils/logger';
 import {
   AGENT_CLIENTS_COLLECTION, AgentGrantRefused, agentClientIdFor, consentAgentGrant, partnerWorkSchema,
 } from './agentGrant';
@@ -152,12 +153,16 @@ export async function getOAuthClient(db: Firestore, clientId: string, redirectUr
   return record;
 }
 
+/** RFC 6749 sets no limit; this one only keeps the answer an address every browser opens. */
+const PARTNER_STATE_MAX = 8000;
+
 const authorizeSchema = z.object({
   workspaceId: z.string().trim().min(1).max(200),
   clientId: z.string().trim().min(3).max(80),
   redirectUri: z.string().trim().url().max(500),
   responseType: z.literal('code').optional(),
-  state: z.string().max(1000).optional(),
+  // the app's own text, handed back exactly as it came; Gemini's is about 1,400 characters long
+  state: z.string().max(PARTNER_STATE_MAX).optional(),
   codeChallenge: z.string().regex(/^[A-Za-z0-9_-]{43,128}$/),
   codeChallengeMethod: z.literal('S256').optional(),
   scope: z.string().trim().max(500).optional(),
@@ -176,7 +181,11 @@ export async function authorizeOAuthClient(
   now = Date.now(),
 ): Promise<{ redirectUrl: string; grantId: string; codeExpiresAt: string; contractVersion: string; mcpEndpoint: string }> {
   const parsed = authorizeSchema.safeParse(rawInput);
-  if (!parsed.success) throw new AgentGrantRefused('Invalid authorization request', 400, 'INVALID_INPUT', parsed.error.issues);
+  if (!parsed.success) {
+    // which part, never what it said: without this a refused "Allow" is only a 400 in the log
+    logger.warn('connect app refused', { fields: parsed.error.issues.map(issue => `${issue.path.join('.')}:${issue.code}`) });
+    throw new AgentGrantRefused('Invalid authorization request', 400, 'INVALID_INPUT', parsed.error.issues);
+  }
   const input = parsed.data;
   if (input.responseType && input.responseType !== 'code') throw new AgentGrantRefused('Only response_type=code is supported', 400, 'INVALID_INPUT');
   if (input.codeChallengeMethod && input.codeChallengeMethod !== 'S256') throw new AgentGrantRefused('Use PKCE S256', 400, 'INVALID_INPUT');

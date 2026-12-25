@@ -1,0 +1,23 @@
+{
+  "onboardingView.chooseYourAccountsThenWork": "Elige tus cuentas y luego trabaja con tus primeros documentos y tu extracto bancario. Los libros vacíos aún no están listos para generar informes.",
+  "onboardingView.startYourBooks": "Empieza tus libros",
+  "openingBalancesSetup.account": "Cuenta",
+  "openingBalancesSetup.addOpeningBalanceEquityAccount": "Añade primero una cuenta «Opening Balance Equity» al cuadro de cuentas o empieza desde cero.",
+  "openingBalancesSetup.balance": "Saldo ({currency})",
+  "openingBalancesSetup.cancel": "Cancelar",
+  "openingBalancesSetup.debitsCredits": "Debe {amount} = haber {amount2}.",
+  "openingBalancesSetup.done": "Hecho",
+  "openingBalancesSetup.goesOwesMoreThanHas": "{amount} va a {name} (debe más de lo que tiene).",
+  "openingBalancesSetup.goesWhatBusinessWorth": "{amount} va a {name} (lo que vale el negocio).",
+  "openingBalancesSetup.openingBalancePerAccount": "Saldo de apertura por cuenta",
+  "openingBalancesSetup.openingBalances": "Saldos de apertura",
+  "openingBalancesSetup.openingBalancesAlreadyBeingRecorded": "Los saldos de apertura ya se están registrando",
+  "openingBalancesSetup.openingBalancesRecorded": "Saldos de apertura registrados",
+  "openingBalancesSetup.openingBalancesRecordedDebitsCredits": "Saldos de apertura registrados el {startDate}: el debe y el haber suman {amount} cada uno.",
+  "openingBalancesSetup.recording": "Registrando…",
+  "openingBalancesSetup.recordOpeningBalances": "Registrar saldos de apertura",
+  "openingBalancesSetup.startDate": "Fecha de inicio",
+  "openingBalancesSetup.whatBusinessHadOwedDay": "Lo que la empresa tenía y debía el día en que empiezas a usar {product} (según tu último balance de situación o tus extractos bancarios). Los importes pendientes de clientes y proveedores se añaden como facturas y facturas de proveedor, para que sepas quién debe qué.",
+  "openingBalancesSetup.workspaceSignedAccountChanged": "El espacio de trabajo o la cuenta con la sesión iniciada ha cambiado",
+  "openingBalancesSetup.fromOldProgram": "Rellenar con el archivo de tu programa anterior"
+}
