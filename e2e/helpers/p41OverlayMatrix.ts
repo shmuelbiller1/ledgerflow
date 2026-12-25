@@ -21,6 +21,8 @@ export interface OverlayCase {
   axeSelector?: string;
   /** Opens the overlay in English; called again at a new width only if a viewport change closed it. */
   open: (page: Page, width: number) => Promise<void>;
+  /** Widths this case covers; defaults to P41_WIDTHS. */
+  widths?: readonly number[];
   /** True when the case needs the small sample (owner-enabled shell actions). */
   useSmallSample?: boolean;
   /** Extra assertion for loading or disabled states, run in every matrix cell. */
@@ -76,18 +78,13 @@ async function disabledContrastProblems(page: Page, scope: string): Promise<stri
   return failures.map(failure => `${failure.selector} ${failure.reason}`);
 }
 
-/**
- * One test per width: 2 themes x 2 languages = 4 cells, half the work of the old 8-cell test.
- * Same cells and same default 30s timeout; no test runs both 390 and 1280. Each spec calls test()
- * directly (so Playwright assigns it to that spec file), passing the width here.
- */
-export async function runOverlayCase(page: Page, testInfo: TestInfo, overlay: OverlayCase, width: number): Promise<void> {
+export async function runOverlayCase(page: Page, testInfo: TestInfo, overlay: OverlayCase): Promise<void> {
   if (overlay.useSmallSample) await installSmallSample(page);
   await initGuest(page, !overlay.useSmallSample);
-  await page.setViewportSize({ width, height: 850 });
+  await page.setViewportSize({ width: 1280, height: 850 });
   await page.goto('/#dashboard', { waitUntil: 'domcontentloaded' });
   await expect(page.locator('#main-content').getByRole('heading').first()).toBeVisible({ timeout: 30_000 });
-  await overlay.open(page, width);
+  await overlay.open(page, 1280);
   const surface = page.locator(overlay.selector).last();
   await expect(surface, `${overlay.id}: opens`).toBeVisible({ timeout: 15_000 });
   await settleAnimations(page, 200);
@@ -95,12 +92,12 @@ export async function runOverlayCase(page: Page, testInfo: TestInfo, overlay: Ov
   const axeSelector = overlay.axeSelector ?? overlay.selector;
   await runMatrix(page, testInfo, overlay.id, {
     surface,
-    widths: [width],
-    prepareCell: async (cellPage, cellWidth, theme, language) => {
+    widths: overlay.widths ?? P41_WIDTHS,
+    prepareCell: async (cellPage, width, theme, language) => {
       if (!(await surface.isVisible().catch(() => false))) {
         await setThemeAndLanguage(cellPage, 'light', 'en');
-        await overlay.open(cellPage, cellWidth);
-        await expect(surface, `${overlay.id}: reopens at ${cellWidth}`).toBeVisible({ timeout: 15_000 });
+        await overlay.open(cellPage, width);
+        await expect(surface, `${overlay.id}: reopens at ${width}`).toBeVisible({ timeout: 15_000 });
       }
       await setThemeAndLanguage(cellPage, theme, language);
     },
