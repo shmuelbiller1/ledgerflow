@@ -46,6 +46,7 @@ export interface PartnerClient {
   submitEvidence(input: PartnerEvidenceInput, idempotencyKey: string): Promise<Record<string, unknown>>;
   proposeBill(input: PartnerBillProposalInput, idempotencyKey: string): Promise<Record<string, unknown>>;
   requestWork(input: Record<string, unknown>, idempotencyKey: string): Promise<Record<string, unknown>>;
+  statusByKey(idempotencyKey: string): Promise<Record<string, unknown>>;
   reportProblem(input: { kind: "problem" | "missing" | "unclear"; title: string; details: string; expected?: string; tool?: string; correlationId?: string }): Promise<Record<string, unknown>>;
   listStatus(query?: { cursor?: string; limit?: number }): Promise<{ items: PartnerStatusView[]; nextCursor: string | null }>;
   getStatus(id: string): Promise<PartnerStatusView>;
@@ -131,6 +132,7 @@ export function createPartnerClient(options: PartnerClientOptions): PartnerClien
     proposeBill: (input, idempotencyKey) => request<Record<string, unknown>>("POST", "/proposals/bill", input, idempotencyKey),
     requestWork: (input, idempotencyKey) => request<Record<string, unknown>>("POST", "/work-requests", input, idempotencyKey),
     reportProblem: input => request<Record<string, unknown>>("POST", "/support-reports", input),
+    statusByKey: idempotencyKey => request<Record<string, unknown>>("GET", "/status/by-key", undefined, idempotencyKey),
     listStatus: (query = {}) => {
       const search = new URLSearchParams();
       if (query.cursor) search.set("cursor", query.cursor);

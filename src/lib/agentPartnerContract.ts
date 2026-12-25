@@ -263,6 +263,8 @@ export interface PartnerDraftStep {
   /** `closed_month`: kept as a question for the owner, who alone can open the month; `reason` says which. */
   status: string;
   reason?: string;
+  /** a person changed what was sent before deciding */
+  changedByPerson?: true;
   /** What these books learned from the people who keep them, where this step chose something else. A suggestion, never a permission. */
   suggestions?: Array<{ field: string; value: string; name: string; from: 'from your earlier choice' | 'from your rule'; cases: number }>;
 }
@@ -351,6 +353,8 @@ export interface HandoffDesk {
   reviewers: Array<{ uid: string; email: string }>;
 }
 
+export type PartnerDecision = 'waiting' | 'accepted' | 'accepted_with_changes' | 'partly_accepted' | 'rejected' | 'undone' | 'not_prepared';
+
 export interface PartnerStatusView {
   id: string;
   kind: 'evidence' | 'proposal' | 'work_request' | 'draft' | 'questions';
@@ -362,8 +366,28 @@ export interface PartnerStatusView {
   workRequestId?: string;
   steps?: PartnerDraftStep[];
   questions?: PartnerQuestion[];
+  /** what the person decided, in one word for every kind of work, and what to do next */
+  decision?: PartnerDecision;
+  next?: string;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface PartnerRecordingLeft { upTo: number; leftToday: number | null; currency: string }
+export interface PartnerLeft {
+  day: string; startsAgainAt: string; requests: number; evidence: number; proposals: number; supportReports: number;
+  /** null = the owner has not turned it on: everything waits for a person */
+  recordAlone: PartnerRecordingLeft | null; recordThroughApp: PartnerRecordingLeft | null;
+}
+export interface PartnerBooksShape {
+  currency: string | null; currencies: string[]; timeZone: string; fiscalYearStartMonth: number;
+  /** the owner limits assistants to this one company */
+  onlyCompany?: string;
+  labels: Array<{
+    id: string; name: string; isCompany: boolean; values: Array<{ id: string; name: string; under?: string; currency?: string }>; valuesNotShown?: number;
+    requiredOnAccounts?: string[]; requiredSince?: string;
+  }>;
+  reportsByLabel: string[]; labelFilter: string; postedEntriesIn: 'transactions';
 }
 
 export interface PartnerCapabilities {
@@ -384,6 +408,10 @@ export interface PartnerCapabilities {
   limits: { pageSizeMax: number; maxRequestBytes: number; rateLimitPerMinute: number };
   mcp: { endpoint: string; transport: 'streamable-http'; supportedProtocolVersions: string[] };
   prohibited: readonly string[];
+  /** what this connection may still do today; amounts in minor units */
+  left?: PartnerLeft;
+  /** with `books.read`: the shape of these books */
+  books?: PartnerBooksShape;
 }
 
 export interface PartnerErrorBody {

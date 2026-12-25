@@ -594,6 +594,10 @@
       "path": "/api/v1/agent/v1/status/:id"
     },
     {
+      "method": "GET",
+      "path": "/api/v1/agent/v1/status/by-key"
+    },
+    {
       "method": "POST",
       "path": "/api/v1/agent/v1/support-reports"
     },
@@ -22321,7 +22325,7 @@
       "kind": "express-route",
       "source": "src/server/routes/agentRoutes.ts",
       "operation": "surface.get '/capabilities'",
-      "fingerprint": "46c33b0c379f8a42234ff6335167acfacb403caef07a2d62ef27db2447e850e9",
+      "fingerprint": "023e2b251ecba39a3a05dcf631e1fdd357abf3557384d9e29bafe1c8e0873160",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -22377,6 +22381,23 @@
       "details": {
         "method": "GET",
         "pathExpression": "'/status/:id'",
+        "middleware": [],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/server/routes/agentRoutes.ts:surface.get '/status/by-key'#1",
+      "kind": "express-route",
+      "source": "src/server/routes/agentRoutes.ts",
+      "operation": "surface.get '/status/by-key'",
+      "fingerprint": "5c905e4bd73c3212d49e4b1a09811fc910f3cdaf8ee288c756b0ffca69edc2e6",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "GET",
+        "pathExpression": "'/status/by-key'",
         "middleware": [],
         "guardCallCandidates": [],
         "pathResolution": "literal-local-path",

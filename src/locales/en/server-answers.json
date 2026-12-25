@@ -3010,5 +3010,6 @@
   "agentSupportReports.dayLimit": "This connection sent {partnerReportsPerDay} reports today. Tell the person what is left, and send it tomorrow",
   "agentSupportReports.audit": "The connected app {app} reported something to support",
   "agentSupportReports.sent": "Support has it. The person sees the report and the answer under Support",
-  "agentSupportReports.already": "Support already has this report"
+  "agentSupportReports.already": "Support already has this report",
+  "agentOverview.nothingWithKey": "Nothing arrived with this key. Send the work again with the same key"
 }
