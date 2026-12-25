@@ -38,6 +38,15 @@ type Transport = (message: Required<Pick<MailMessage, 'from' | 'to' | 'subject' 
 
 let testTransport: Transport | null = null;
 
+/** The provider answered that it did not take the message. A 4xx is a plain no; after a 5xx nobody knows. */
+export class MailRejected extends Error {
+  readonly notSent: boolean;
+  constructor(provider: string, status: number, reason: string) {
+    super(`${provider} delivery rejected (${status}): ${reason}`);
+    this.notSent = status >= 400 && status < 500;
+  }
+}
+
 /** Tests only: capture messages instead of calling a provider (null restores the providers). */
 export function setMailTransportForTests(transport: Transport | null) {
   testTransport = transport;
@@ -92,7 +101,7 @@ export async function sendMail(input: MailMessage): Promise<MailResult> {
       }),
     });
     const body = await res.json().catch(() => ({})) as { id?: string; message?: string; name?: string };
-    if (!res.ok) throw new Error(`Resend delivery rejected (${res.status}): ${body.message || body.name || res.statusText}`);
+    if (!res.ok) throw new MailRejected('Resend', res.status, body.message || body.name || res.statusText);
     return { delivered: true, provider: 'resend', messageId: body.id, responseSummary: `Dispatched via Resend [ID: ${body.id}]` };
   }
 
@@ -108,7 +117,7 @@ export async function sendMail(input: MailMessage): Promise<MailResult> {
       }),
     });
     const body = await res.json().catch(() => ({})) as { MessageID?: string; Message?: string };
-    if (!res.ok) throw new Error(`Postmark delivery rejected (${res.status}): ${body.Message || res.statusText}`);
+    if (!res.ok) throw new MailRejected('Postmark', res.status, body.Message || res.statusText);
     return { delivered: true, provider: 'postmark', messageId: body.MessageID, responseSummary: `Dispatched via Postmark [ID: ${body.MessageID}]` };
   }
 
@@ -128,7 +137,7 @@ export async function sendMail(input: MailMessage): Promise<MailResult> {
     });
     if (!res.ok) {
       const errText = await res.text().catch(() => res.statusText);
-      throw new Error(`SendGrid delivery rejected (${res.status}): ${errText}`);
+      throw new MailRejected('SendGrid', res.status, errText);
     }
     return { delivered: true, provider: 'sendgrid', messageId: res.headers.get('x-message-id') || undefined, responseSummary: 'Dispatched via SendGrid' };
   }
