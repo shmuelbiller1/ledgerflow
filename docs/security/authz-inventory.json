@@ -14874,7 +14874,7 @@
       "kind": "command",
       "operation": "period.balancesrebuild",
       "source": "src/server/commands/periods.ts",
-      "fingerprint": "43e2bcfcbfba4efd6c0a97809174e9b59adc1b1d253ece0d63b5f662d9d942e4",
+      "fingerprint": "a02fd58da9ba7fd6b3c1231b1ac1b8187631cc11ace413d91b942dedb56fc208",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14899,7 +14899,7 @@
       "kind": "command",
       "operation": "period.close",
       "source": "src/server/commands/periods.ts",
-      "fingerprint": "43e2bcfcbfba4efd6c0a97809174e9b59adc1b1d253ece0d63b5f662d9d942e4",
+      "fingerprint": "a02fd58da9ba7fd6b3c1231b1ac1b8187631cc11ace413d91b942dedb56fc208",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14925,7 +14925,7 @@
       "kind": "command",
       "operation": "period.closesteps",
       "source": "src/server/commands/periods.ts",
-      "fingerprint": "43e2bcfcbfba4efd6c0a97809174e9b59adc1b1d253ece0d63b5f662d9d942e4",
+      "fingerprint": "a02fd58da9ba7fd6b3c1231b1ac1b8187631cc11ace413d91b942dedb56fc208",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14951,7 +14951,7 @@
       "kind": "command",
       "operation": "period.depreciation",
       "source": "src/server/commands/periods.ts",
-      "fingerprint": "43e2bcfcbfba4efd6c0a97809174e9b59adc1b1d253ece0d63b5f662d9d942e4",
+      "fingerprint": "a02fd58da9ba7fd6b3c1231b1ac1b8187631cc11ace413d91b942dedb56fc208",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14978,7 +14978,7 @@
       "kind": "command",
       "operation": "period.fxrevaluation",
       "source": "src/server/commands/periods.ts",
-      "fingerprint": "43e2bcfcbfba4efd6c0a97809174e9b59adc1b1d253ece0d63b5f662d9d942e4",
+      "fingerprint": "a02fd58da9ba7fd6b3c1231b1ac1b8187631cc11ace413d91b942dedb56fc208",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -15004,7 +15004,7 @@
       "kind": "command",
       "operation": "period.fxrevaluationundo",
       "source": "src/server/commands/periods.ts",
-      "fingerprint": "43e2bcfcbfba4efd6c0a97809174e9b59adc1b1d253ece0d63b5f662d9d942e4",
+      "fingerprint": "a02fd58da9ba7fd6b3c1231b1ac1b8187631cc11ace413d91b942dedb56fc208",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -15030,7 +15030,7 @@
       "kind": "command",
       "operation": "period.relock",
       "source": "src/server/commands/periods.ts",
-      "fingerprint": "43e2bcfcbfba4efd6c0a97809174e9b59adc1b1d253ece0d63b5f662d9d942e4",
+      "fingerprint": "a02fd58da9ba7fd6b3c1231b1ac1b8187631cc11ace413d91b942dedb56fc208",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -15056,7 +15056,7 @@
       "kind": "command",
       "operation": "period.reopen",
       "source": "src/server/commands/periods.ts",
-      "fingerprint": "43e2bcfcbfba4efd6c0a97809174e9b59adc1b1d253ece0d63b5f662d9d942e4",
+      "fingerprint": "a02fd58da9ba7fd6b3c1231b1ac1b8187631cc11ace413d91b942dedb56fc208",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -15082,7 +15082,7 @@
       "kind": "command",
       "operation": "period.signoff",
       "source": "src/server/commands/periods.ts",
-      "fingerprint": "43e2bcfcbfba4efd6c0a97809174e9b59adc1b1d253ece0d63b5f662d9d942e4",
+      "fingerprint": "a02fd58da9ba7fd6b3c1231b1ac1b8187631cc11ace413d91b942dedb56fc208",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -15109,7 +15109,7 @@
       "kind": "command",
       "operation": "period.unlock",
       "source": "src/server/commands/periods.ts",
-      "fingerprint": "43e2bcfcbfba4efd6c0a97809174e9b59adc1b1d253ece0d63b5f662d9d942e4",
+      "fingerprint": "a02fd58da9ba7fd6b3c1231b1ac1b8187631cc11ace413d91b942dedb56fc208",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -15135,7 +15135,7 @@
       "kind": "command",
       "operation": "period.yearclose",
       "source": "src/server/commands/periods.ts",
-      "fingerprint": "43e2bcfcbfba4efd6c0a97809174e9b59adc1b1d253ece0d63b5f662d9d942e4",
+      "fingerprint": "a02fd58da9ba7fd6b3c1231b1ac1b8187631cc11ace413d91b942dedb56fc208",
       "policy": "command-workspace",
       "details": {
         "roles": [
