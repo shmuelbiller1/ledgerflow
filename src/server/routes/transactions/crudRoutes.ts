@@ -1,3 +1,4 @@
+import { withLabelIds } from '../../../lib/labelIds';
 import { booksCurrency } from '../../../lib/bookCurrency';
 import { isForbidden } from '../../http/serverKit';
 import express from 'express';
@@ -171,7 +172,7 @@ export function registerTransactionCrudRoutes(transactionRouter: express.Router)
       const transactionToSave = { ...parsed.data, id: parsed.data.id || db.collection("transactions").doc().id } as Transaction;
       const wsData = (await db.collection('workspaces').doc(transactionToSave.workspaceId).get()).data();
       if (!isWorkspaceMemberData(wsData, user, transactionToSave.workspaceId)) throw new HttpError('Not a member', 403);
-      validatedTx = await TransactionValidator.validateAndPrepare(transactionToSave, { workspaceId: transactionToSave.workspaceId, user: { uid: user.uid, admin: user.admin }, wsData });
+      validatedTx = await TransactionValidator.validateAndPrepare(withLabelIds(transactionToSave, wsData), { workspaceId: transactionToSave.workspaceId, user: { uid: user.uid, admin: user.admin }, wsData });
       // Z-12: a required label whose rule refuses
       const missing = refusedLabels(validatedTx, wsData?.dimensions);
       if (missing.length > 0) throw new HttpError(refusedLabelsMessage(missing), 400);
@@ -261,7 +262,7 @@ export function registerTransactionCrudRoutes(transactionRouter: express.Router)
         if (ids.has(id)) throw new HttpError(`Entry ${index}: the id ${id} is used twice in this request`, 400);
         ids.add(id);
         try {
-          prepared.push(await TransactionValidator.validateAndPrepare({ ...parsed.data, id } as Transaction, { workspaceId, user: { uid: user.uid, admin: user.admin }, wsData }, undefined, t));
+          prepared.push(await TransactionValidator.validateAndPrepare(withLabelIds({ ...parsed.data, id } as Transaction, wsData), { workspaceId, user: { uid: user.uid, admin: user.admin }, wsData }, undefined, t));
         } catch (err) {
           throw new HttpError(`Entry ${index}: ${errorMessage(err)}`, /Period Locked/i.test(errorMessage(err)) ? 409 : 400);
         }

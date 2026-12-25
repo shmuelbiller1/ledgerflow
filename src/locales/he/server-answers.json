@@ -683,6 +683,7 @@
   "periodLock.invalidWorkspaceid": "מזהה סביבת העבודה אינו תקין",
   "periodLock.invalidDate": "התאריך אינו תקין",
   "periodLock.invalidDocumentIdentifier": "מזהה המסמך אינו תקין",
+  "dimensions.labelIdSmallLetters": "יש לכתוב את מזהה התווית באותיות קטנות: {capitals}",
   "planCapacity.missingWorkspaceidParameter": "חסר מזהה סביבת עבודה",
   "planCapacity.paymentRequiredCustomApiTransactionQuota": "נדרש תשלום: הגעתם למכסת התנועות ב-API ({txCount}/{txCap})",
   "planCapacity.paymentRequiredPlanCompanyEntityLimit": "נדרש תשלום: הגעתם למגבלת החברות במנוי ({requestedEntities}/{entityCap}). אפשר לבדוק את המנוי בהגדרות ← חיוב ומנוי",

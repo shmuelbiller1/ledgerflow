@@ -12334,7 +12334,7 @@
       "kind": "command",
       "operation": "workspace.dimensionaxes",
       "source": "src/server/commands/dimensions.ts",
-      "fingerprint": "5e346babf3dd476afd1b67b922f74ebc301e64dc15e408e9e81e517425c7c4fd",
+      "fingerprint": "9243c754438c718586f7b57f01fd793409525fa649b48538aaf90b379b87edb2",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -12360,7 +12360,7 @@
       "kind": "command",
       "operation": "workspace.dimensionnode",
       "source": "src/server/commands/dimensions.ts",
-      "fingerprint": "5e346babf3dd476afd1b67b922f74ebc301e64dc15e408e9e81e517425c7c4fd",
+      "fingerprint": "9243c754438c718586f7b57f01fd793409525fa649b48538aaf90b379b87edb2",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -12387,7 +12387,7 @@
       "kind": "command",
       "operation": "workspace.dimensionnodes",
       "source": "src/server/commands/dimensions.ts",
-      "fingerprint": "5e346babf3dd476afd1b67b922f74ebc301e64dc15e408e9e81e517425c7c4fd",
+      "fingerprint": "9243c754438c718586f7b57f01fd793409525fa649b48538aaf90b379b87edb2",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -12414,7 +12414,7 @@
       "kind": "command",
       "operation": "workspace.dimensionnodesmigrate",
       "source": "src/server/commands/dimensions.ts",
-      "fingerprint": "5e346babf3dd476afd1b67b922f74ebc301e64dc15e408e9e81e517425c7c4fd",
+      "fingerprint": "9243c754438c718586f7b57f01fd793409525fa649b48538aaf90b379b87edb2",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -28819,7 +28819,7 @@
       "kind": "express-route",
       "source": "src/server/routes/transactions/crudRoutes.ts",
       "operation": "transactionRouter.post '/'",
-      "fingerprint": "996d342be87e629b5d59378d90be900263e3c884096c28f90d7fff096e4f1bbe",
+      "fingerprint": "1675d8f477a7b2424c1f86db20fb5dbec985848a7023a2c054ca789b974bf1c3",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -28847,7 +28847,7 @@
       "kind": "express-route",
       "source": "src/server/routes/transactions/crudRoutes.ts",
       "operation": "transactionRouter.post '/batch-create'",
-      "fingerprint": "521c6e0782f32714fe564a3256bffa7b8beece6292ebc255114f7d20e40d8e73",
+      "fingerprint": "80ecadc95a322350a1df239485bbadae3fd16e2dbc8c8621aeef29d6cff0ccb5",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",

@@ -339,6 +339,10 @@ export const dimensionAxesCommand: CommandDefinition<typeof dimensionAxesInput, 
     const ref = ctx.db.collection('workspaces').doc(ctx.workspaceId);
     const snapshot = await tx.get(ref);
     if (!snapshot.exists) throw Object.assign(new HttpError('This workspace is no longer open.', 404), { code: 'NOT_FOUND' });
+    // every lookup of a label is in small letters; one that was saved otherwise before may stay
+    const saved = new Set((Array.isArray(snapshot.data()?.dimensions) ? snapshot.data()!.dimensions as Array<{ id?: string }> : []).map(label => label?.id));
+    const capitals = ids.find(id => id !== id.normalize('NFC').toLowerCase().trim() && !saved.has(id));
+    if (capitals) throw new CommandRefusal(`Write the id of a label in small letters: ${capitals}`, 400, 'INVALID_INPUT');
     tx.update(ref, { dimensions: input.dimensions });
     return { dimensions: input.dimensions.map(dimension => ({ id: dimension.id, name: dimension.name })) };
   },
