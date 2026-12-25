@@ -442,7 +442,7 @@ export interface PartnerBooksShape {
   labels: Array<{
     id: string; name: string; isCompany: boolean; values: Array<{ id: string; name: string; under?: string; currency?: string }>; valuesNotShown?: number;
     requiredOnAccounts?: string[]; requiredSince?: string;
-    /** no values are kept for this label: any text is taken, and one nobody used gives zero in a report */
+    /** no values are kept for this label, so every text is taken, and one nobody used gives zero in a report */
     anyText?: true;
     /** every line must carry a value (when `onlyIfUsed`: in entries that use the label); `refused`: work without it is not taken */
     requiredOnEveryLine?: { onlyIfUsed: boolean; eachValueMustBalance: boolean; refused: boolean };
