@@ -36,3 +36,6 @@ export const nextMilestone = (list: Milestone[] | undefined) => (list || []).fin
 
 /** Milestones not invoiced whose date has come (for the reminder on the list). */
 export const dueMilestones = (list: Milestone[] | undefined, today: string) => (list || []).filter(m => !m.invoicedAt && m.due && m.due <= today);
+
+/** The schedule with one milestone marked as invoiced; one that was marked before keeps its time. */
+export const milestoneInvoiced = (list: Milestone[] | undefined, id: string, at: string) => (list || []).map(m => (m.id === id && !m.invoicedAt ? { ...m, invoicedAt: at } : m));

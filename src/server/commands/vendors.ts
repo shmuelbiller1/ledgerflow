@@ -2,6 +2,7 @@ import { WRITERS } from './types';
 import { notify } from '../services/notificationService';
 import { id200, trimmedText, optionalBool, trimmedNonempty, optionalDict, optionalId200, trimmedId200, optionalText200, optionalText100, optionalText500, z } from '../../lib/validation';
 
+import { CHANGED_SINCE_OPENED, refuseIfChangedSinceOpened } from '../services/documentChangedMeanwhile';
 import { HttpError } from '../auth/requestUser';
 import { mergeMetadataPatch } from '../../lib/metadataPatch';
 import type { CommandDefinition } from './types';
@@ -50,7 +51,12 @@ const VendorUpdateDataSchema = VendorRecordSchema
   .partial();
 
 export const vendorCreateInput = z.object({ vendor: VendorRecordSchema }).strict();
-export const vendorUpdateInput = z.object({ id: requiredVendorId, data: VendorUpdateDataSchema }).strict();
+export const vendorUpdateInput = z.object({
+  id: requiredVendorId,
+  data: VendorUpdateDataSchema,
+  /** the record as the screen showed it, with its `updatedAt`: a colleague's later change is then not put back unseen */
+  opened: optionalDict,
+}).strict();
 
 type VendorCreateInput = z.output<typeof vendorCreateInput>;
 type VendorUpdateInput = z.output<typeof vendorUpdateInput>;
@@ -131,6 +137,7 @@ export const vendorUpdateCommand: CommandDefinition<typeof vendorUpdateInput, Ve
     const snapshot = await tx.get(ref);
     const current = snapshot.data();
     if (!current || current.workspaceId !== ctx.workspaceId) throw Object.assign(new HttpError('Vendor not found in this workspace', 404), { code: 'NOT_FOUND' });
+    refuseIfChangedSinceOpened(input.opened, current, input.data);
     const patch = {
       ...input.data,
       ...(input.data.metadata !== undefined
@@ -187,6 +194,7 @@ export const vendorUpdateCommand: CommandDefinition<typeof vendorUpdateInput, Ve
     refusals: [
       { code: 'INVALID_INPUT', when: 'The vendor id or one of the supplied fields is invalid.', next: 'Correct the vendor details and retry.' },
       { code: 'NOT_FOUND', when: 'The vendor is not in the selected workspace.', next: 'Reload the workspace and choose an existing vendor.' },
+      CHANGED_SINCE_OPENED,
     ],
   },
 };

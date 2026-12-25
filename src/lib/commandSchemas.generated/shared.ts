@@ -726,6 +726,11 @@ const schemaPart265 = {
   "documentType": schemaPart91,
   "amountCents": schemaPart157
 } as const;
+const schemaPart_011d3da1d2e7333c9d1286828e9dc71bec04825d2ef5e2826923dd2ab1b7b1cc = {
+  "code": "CONFLICT",
+  "when": "Somebody saved one of these fields after `opened` was read, and this save would put it back.",
+  "next": "Read the record again and send the change on top of it."
+} as const;
 const schemaPart266 = {
   "code": "CONFLICT",
   "when": "One of the accounts is locked, is the workspace bank account, or a record it holds is in a closed period.",
@@ -1470,6 +1475,7 @@ export const COMMAND_SCHEMA_PARTS = {
   part264: schemaPart264,
   part_b9d41042d9b4f7147533712e44d46b407441f8025a73dc0efd160099f36341ab: schemaPart_b9d41042d9b4f7147533712e44d46b407441f8025a73dc0efd160099f36341ab,
   part265: schemaPart265,
+  part_011d3da1d2e7333c9d1286828e9dc71bec04825d2ef5e2826923dd2ab1b7b1cc: schemaPart_011d3da1d2e7333c9d1286828e9dc71bec04825d2ef5e2826923dd2ab1b7b1cc,
   part266: schemaPart266,
   part267: schemaPart267,
   part268: schemaPart268,

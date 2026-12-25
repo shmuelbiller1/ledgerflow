@@ -16,7 +16,8 @@ export const COMMAND_INPUT_SCHEMA = {
       "type": "array",
       "items": COMMAND_SCHEMA_PARTS.part112
     },
-    "create": COMMAND_SCHEMA_PARTS.part30
+    "create": COMMAND_SCHEMA_PARTS.part30,
+    "opened": COMMAND_SCHEMA_PARTS.part169
   },
   "required": [
     "collection",

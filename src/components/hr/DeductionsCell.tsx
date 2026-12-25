@@ -19,7 +19,7 @@ import { useArea } from '../../locales/useArea';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 async function save(employee: Employee, deductions: EmployeeDeduction[]) {
-  await saveEmployee(employee.workspaceId, employee.id, { deductions });
+  await saveEmployee(employee.workspaceId, employee.id, { deductions }, employee);
   useLedgerStore.setState(state => ({ employees: state.employees.map(e => (e.id === employee.id ? { ...e, deductions } : e)) }));
 }
 

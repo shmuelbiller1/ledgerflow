@@ -98,8 +98,8 @@ export const invoiceUpdateInput = z.object({
 }).strict();
 
 export const billUpdateInput = z.object({ id: requiredDocumentId, data: billUpdateData, postingDay: postingDayInput, opened: openedInput }).strict();
-export const creditNoteUpdateInput = z.object({ id: requiredDocumentId, data: creditNoteUpdateData, postingDay: postingDayInput }).strict();
-export const vendorCreditUpdateInput = z.object({ id: requiredDocumentId, data: vendorCreditUpdateData, postingDay: postingDayInput }).strict();
+export const creditNoteUpdateInput = z.object({ id: requiredDocumentId, data: creditNoteUpdateData, postingDay: postingDayInput, opened: openedInput }).strict();
+export const vendorCreditUpdateInput = z.object({ id: requiredDocumentId, data: vendorCreditUpdateData, postingDay: postingDayInput, opened: openedInput }).strict();
 
 const deleteInput = z.object({ id: requiredDocumentId, postingDay: postingDayInput }).strict();
 export const invoiceDeleteInput = deleteInput;

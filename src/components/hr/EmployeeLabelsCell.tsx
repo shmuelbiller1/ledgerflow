@@ -29,7 +29,7 @@ export function EmployeeLabelsCell({ employee, canWrite }: { employee: Employee;
     setBusy(true);
     try {
       const dimensions = (await ensureDimensionNodesInMap(labels)) || {};
-      await saveEmployee(employee.workspaceId, employee.id, { dimensions });
+      await saveEmployee(employee.workspaceId, employee.id, { dimensions }, employee);
       // the list as it is now: other books may have been opened while this was saved
       setEmployees(useLedgerStore.getState().employees.map(e => (e.id === employee.id ? { ...e, dimensions, updatedAt: new Date().toISOString() } : e)));
       setOpen(false);

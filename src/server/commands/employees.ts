@@ -1,7 +1,8 @@
 import { filingStatusOf, PAY_FREQUENCIES, payFrequencyOf } from '../../lib/payFrequency';
-import { trimmedText, optionalBool, nonnegativeSafeInteger, optionalTrimmedLabel120, trimmedLabel120, z } from '../../lib/validation';
+import { trimmedText, optionalBool, optionalDict, nonnegativeSafeInteger, optionalTrimmedLabel120, trimmedLabel120, z } from '../../lib/validation';
 
 import { bankProblem } from '../../lib/nacha';
+import { CHANGED_SINCE_OPENED, refuseIfChangedSinceOpened } from '../services/documentChangedMeanwhile';
 import { HttpError } from '../auth/requestUser';
 import type { CommandContext, CommandDefinition } from './types';
 
@@ -63,6 +64,8 @@ export const employeeCreateInput = z.object({
 }).strict();
 
 export const employeeUpdateInput = z.object({
+  /** the record as the screen showed it, with its `updatedAt`: a colleague's later change is then not put back unseen */
+  opened: optionalDict,
   id: idSchema,
   /** the fields the roster's own cells write; anything else is refused, including a pay run's results */
   name: text(160).min(1).optional(),
@@ -186,7 +189,8 @@ export const employeeUpdateCommand: CommandDefinition<typeof employeeUpdateInput
   },
   async handler(ctx: CommandContext, tx, input: UpdateInput) {
     const { ref, row } = await requireEmployee(ctx, tx as never, input.id);
-    const { id: _id, ...fields } = input;
+    const { id: _id, opened, ...fields } = input;
+    refuseIfChangedSinceOpened(opened, row, fields);
     const names = Object.keys(fields);
     if (names.length === 0) return { id: input.id, created: false, fields: [] };
 
@@ -225,7 +229,7 @@ export const employeeUpdateCommand: CommandDefinition<typeof employeeUpdateInput
     }
     return {
       title: `Change ${String(row?.name || input.id)}`,
-      lines: Object.keys(input).filter(key => key !== 'id').map(key => `Sets ${key}`),
+      lines: Object.keys(input).filter(key => key !== 'id' && key !== 'opened').map(key => `Sets ${key}`),
     };
   },
   audit(_input: UpdateInput, result: EmployeeSaved & { changes?: Record<string, unknown> }) {
@@ -246,6 +250,7 @@ export const employeeUpdateCommand: CommandDefinition<typeof employeeUpdateInput
     refusals: [
       { code: 'INVALID_INPUT', when: 'A figure is not whole cents, a percentage is outside 0–100, or the payload names a field the roster does not keep (a pay run\'s net or gross is one).', next: 'Send only roster fields, with amounts in cents.' },
       { code: 'NOT_FOUND', when: 'The person is not on this workspace\'s roster.', next: 'Reload the roster and choose a person in this workspace.' },
+      CHANGED_SINCE_OPENED,
       { code: 'ROLE_REQUIRED', when: 'The caller is a viewer.', next: 'Ask an owner, accountant or bookkeeper to change the roster.' },
     ],
     next: [{ command: 'employee.create', label: 'Add a person' }],

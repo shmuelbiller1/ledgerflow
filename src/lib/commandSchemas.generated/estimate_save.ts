@@ -73,7 +73,9 @@ export const COMMAND_INPUT_SCHEMA = {
         ],
         "additionalProperties": false
       }
-    }
+    },
+    "invoicedMilestoneId": COMMAND_SCHEMA_PARTS.part109,
+    "opened": COMMAND_SCHEMA_PARTS.part169
   },
   "additionalProperties": false
 } as const;

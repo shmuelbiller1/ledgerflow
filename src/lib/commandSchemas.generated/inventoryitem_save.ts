@@ -108,7 +108,8 @@ export const COMMAND_INPUT_SCHEMA = {
         "active",
         "inactive"
       ]
-    }
+    },
+    "opened": COMMAND_SCHEMA_PARTS.part169
   },
   "additionalProperties": false
 } as const;

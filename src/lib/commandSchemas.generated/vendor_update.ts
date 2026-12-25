@@ -35,7 +35,8 @@ export const COMMAND_INPUT_SCHEMA = {
         "bankDetails": COMMAND_SCHEMA_PARTS.part275
       },
       "additionalProperties": false
-    }
+    },
+    "opened": COMMAND_SCHEMA_PARTS.part169
   },
   "required": COMMAND_SCHEMA_PARTS.part16,
   "additionalProperties": false
