@@ -35,7 +35,6 @@ const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..
 
 /** Shared test harnesses that mint HS256 tokens via `SUPABASE_JWT_SECRET` for HTTP route suites. */
 const PINNED_HS256_TEST_HELPERS = [
-  'src/tests/app-permissions-postgres.test.ts',
   'src/tests/helpers/liveApiServer.ts',
   'src/tests/helpers/secHarness.ts',
 ] as const;

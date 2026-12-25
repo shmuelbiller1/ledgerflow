@@ -8,7 +8,9 @@ import {
   type PartnerGrantPublic, type PartnerOperation, type PartnerWorkKind,
 } from '../../../lib/agentPartnerContract';
 
-interface Draft { operations: PartnerOperation[]; work: PartnerWorkKind[]; addSafe: boolean }
+interface Choices { operations: PartnerOperation[]; work: PartnerWorkKind[]; addSafe: boolean }
+/** `was`: how it stood when the form was opened. Only the difference is sent, so a list read again meanwhile gives nothing back. */
+interface Draft extends Choices { was: Choices; fresh: PartnerOperation[] }
 
 /** What one connected app may do: change the boxes without connecting it again, and allow or decline what is new. */
 export default function AppPermissions({ grant, workspaceId, busy, onSaved }: { grant: PartnerGrantPublic; workspaceId: string; busy: boolean; onSaved: () => Promise<void> }) {
@@ -21,12 +23,12 @@ export default function AppPermissions({ grant, workspaceId, busy, onSaved }: { 
   const offered = grant.oauthFlow === 'connection_key' ? PARTNER_KEY_OPERATIONS : PARTNER_OPERATION_NAMES;
   const off = busy || saving;
 
-  const send = async (change: { add?: PartnerOperation[]; remove?: PartnerOperation[]; work?: PartnerWorkKind[]; addSafe?: boolean }): Promise<{ ok: boolean }> => {
+  const send = async (change: { add?: PartnerOperation[]; remove?: PartnerOperation[]; addWork?: PartnerWorkKind[]; removeWork?: PartnerWorkKind[]; addSafe?: boolean }, shown = fresh): Promise<{ ok: boolean }> => {
     setSaving(true);
     setError('');
     setSaved(false);
     try {
-      await runCommand({ path: `/api/v1/workspaces/${workspaceId}/connected-apps`, method: 'POST', body: { permissions: { grantId: grant.id, seen: fresh, ...change } } });
+      await runCommand({ path: `/api/v1/workspaces/${workspaceId}/connected-apps`, method: 'POST', body: { permissions: { grantId: grant.id, seen: shown, ...change } } });
       setDraft(null);
       setSaved(Boolean(change.add?.length));
       await onSaved();
@@ -38,11 +40,12 @@ export default function AppPermissions({ grant, workspaceId, busy, onSaved }: { 
   };
 
   const save = (next: Draft) => {
-    const work = next.operations.includes('drafts.prepare') && next.work.join() !== (grant.work ?? PARTNER_WORK_KINDS).join();
+    const { was } = next;
     return send({
-      add: next.operations.filter(name => !grant.operations.includes(name)), remove: grant.operations.filter(name => !next.operations.includes(name)),
-      ...(work ? { work: next.work } : {}), ...(next.addSafe !== (grant.addSafe ?? false) ? { addSafe: next.addSafe } : {}),
-    });
+      add: next.operations.filter(name => !was.operations.includes(name)), remove: was.operations.filter(name => !next.operations.includes(name)),
+      addWork: next.work.filter(kind => !was.work.includes(kind)), removeWork: was.work.filter(kind => !next.work.includes(kind)),
+      ...(next.addSafe !== was.addSafe ? { addSafe: next.addSafe } : {}),
+    }, next.fresh);
   };
 
   const toggle = (operation: PartnerOperation) => setDraft(current => current && {
@@ -66,7 +69,7 @@ export default function AppPermissions({ grant, workspaceId, busy, onSaved }: { 
       )}
       {!draft && (
         <button type="button" disabled={off} className="btn-tonal min-h-11 px-4 text-sm disabled:opacity-50"
-          onClick={() => { setSaved(false); setError(''); setDraft({ operations: [...grant.operations], work: [...(grant.work ?? PARTNER_WORK_KINDS)], addSafe: grant.addSafe ?? false }); }}>
+          onClick={() => { setSaved(false); setError(''); const was = { operations: [...grant.operations], work: [...(grant.work ?? PARTNER_WORK_KINDS)], addSafe: grant.addSafe ?? false }; setDraft({ ...was, was, fresh }); }}>
           {t('change.open')}
         </button>
       )}

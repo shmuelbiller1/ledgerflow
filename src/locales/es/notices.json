@@ -360,6 +360,6 @@
   "notice.byRuleFind": "{named}. En Asientos, «Cómo se registró» los encuentra",
   "notice.appNewIfAllowed": "{clientName} puede hacer algo nuevo, si lo permites",
   "notice.appNew": "{clientName} puede hacer algo nuevo",
-  "notice.appNewChoose": "No ha cambiado nada. Mira la app en Ajustes, en Desarrollador, y elige",
+  "notice.appNewChoose": "Queda desactivado hasta que elijas. Mira la app en Ajustes, en Desarrollador",
   "notice.appNewSafe": "Es seguro: no cambia nada en tus libros. Puedes desactivarlo en Ajustes, en Desarrollador"
 }

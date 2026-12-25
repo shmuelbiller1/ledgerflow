@@ -3069,5 +3069,9 @@
   "agentPermissions.changedAdded": "Changed what \"{clientName}\" may do; added: {added}",
   "agentPermissions.changedTaken": "Changed what \"{clientName}\" may do; taken away: {taken}",
   "agentPermissions.changed": "Changed what \"{clientName}\" may do",
-  "agentPermissions.safeAdded": "\"{clientName}\" got a new safe ability by itself, as its owner chose: {added}"
+  "agentPermissions.safeAdded": "\"{clientName}\" got a new safe ability by itself, as its owner chose: {added}",
+  "agentPermissions.leaveOneKind": "Leave at least one kind of work",
+  "agentPermissions.changedWork": "Changed which kinds of work \"{clientName}\" may prepare, to: {kinds}",
+  "agentPermissions.safeOn": "Safe new abilities of \"{clientName}\" now switch on by themselves",
+  "agentPermissions.safeOff": "Safe new abilities of \"{clientName}\" no longer switch on by themselves"
 }

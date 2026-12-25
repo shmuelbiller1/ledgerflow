@@ -3069,5 +3069,9 @@
   "agentPermissions.changedAdded": "השתנה מה מותר ל\"{clientName}\"; נוסף: {added}",
   "agentPermissions.changedTaken": "השתנה מה מותר ל\"{clientName}\"; הוסר: {taken}",
   "agentPermissions.changed": "השתנה מה מותר ל\"{clientName}\"",
-  "agentPermissions.safeAdded": "\"{clientName}\" קיבלה לבד יכולת חדשה ובטוחה, כפי שבחר הבעלים: {added}"
+  "agentPermissions.safeAdded": "\"{clientName}\" קיבלה לבד יכולת חדשה ובטוחה, כפי שבחר הבעלים: {added}",
+  "agentPermissions.leaveOneKind": "השאירו לפחות סוג עבודה אחד",
+  "agentPermissions.changedWork": "השתנה אילו סוגי עבודה \"{clientName}\" יכולה להכין, ל: {kinds}",
+  "agentPermissions.safeOn": "יכולות חדשות ובטוחות של \"{clientName}\" נדלקות מעכשיו לבד",
+  "agentPermissions.safeOff": "יכולות חדשות ובטוחות של \"{clientName}\" כבר לא נדלקות לבד"
 }

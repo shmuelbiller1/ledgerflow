@@ -30,9 +30,21 @@ test('only what changed is sent, with what it needs', async () => {
   assert.equal(box(/Hand in details/).checked, true);
   fireEvent.click(box(/Switch on safe new abilities/));
   await press('Save');
-  assert.deepEqual(sent, [{ grantId: 'g1', seen: [], add: ['evidence.submit', 'bills.propose'], remove: ['reports.read'], addSafe: true }]);
+  assert.deepEqual(sent, [{ grantId: 'g1', seen: [], add: ['evidence.submit', 'bills.propose'], remove: ['reports.read'], addWork: [], removeWork: [], addSafe: true }]);
   assert.equal(listed, 1);
   assert.match(screen.getByRole('status').textContent ?? '', /within 15 minutes/);
+});
+
+test('a list read again while the form is open gives nothing back', async () => {
+  sent = [];
+  globalThis.fetch = (async (_input: RequestInfo | URL, init?: RequestInit) => { sent.push(JSON.parse(String(init?.body)).permissions as Record<string, unknown>); return answer({ status: 'success' }); }) as typeof fetch;
+  const panel = (shown: PartnerGrantPublic) => <AppPermissions grant={shown} workspaceId="w1" busy={false} onSaved={async () => undefined} />;
+  const { rerender } = render(panel(grant({ operations: ['capabilities.read', 'reports.read', 'books.read', 'status.read'], addSafe: true })));
+  await press('Change what it may do');
+  rerender(panel(grant({ operations: ['capabilities.read', 'reports.read', 'support.report', 'status.read'] })));
+  fireEvent.click(box(/Read the main reports/));
+  await press('Save');
+  assert.deepEqual(sent, [{ grantId: 'g1', seen: [], add: [], remove: ['reports.read'], addWork: [], removeWork: [] }]);
 });
 
 test('something new is offered by name: allow it, or not now', async () => {

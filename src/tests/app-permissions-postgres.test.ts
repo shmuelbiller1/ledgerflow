@@ -10,8 +10,9 @@ import { insertUser, makeApiKey, makeWorkspace, mintJwt, restoreEnv, saveEnv, se
 import { partnerApi as api, partnerErrorCode as errorCode } from './helpers/partnerApi';
 import { consentAgentGrant, exchangeAgentGrantCode, refreshAgentGrantToken, type AgentGrantRecord } from '../server/auth/agentGrant';
 import { bringNewAbilities } from '../server/services/agentPermissions';
-import { newOperationsFor, PARTNER_OPERATION_NAMES, PARTNER_OPERATION_RISK, type PartnerGrantPublic, type PartnerOperation } from '../lib/agentPartnerContract';
+import { newOperationsFor, PARTNER_OPERATION_NAMES, PARTNER_OPERATION_RISK, PARTNER_WORK_KINDS, type PartnerGrantPublic, type PartnerOperation } from '../lib/agentPartnerContract';
 
+const NOT_SALES = PARTNER_WORK_KINDS.filter(kind => kind !== 'sales');
 const BEFORE: PartnerOperation[] = ['capabilities.read', 'reports.read', 'status.read'];
 
 test('only what changes nothing in the books and shows nothing of them is called safe', () => {
@@ -88,7 +89,7 @@ describe('what a connected app may do', { skip: !process.env.LF_TEST_DATABASE_UR
   });
 
   test('taking away recording or work requests also stops what hangs on it', async () => {
-    await change({ add: ['drafts.prepare', 'drafts.record', 'work.request'], work: ['sales'] });
+    await change({ add: ['drafts.prepare', 'drafts.record', 'work.request'], removeWork: NOT_SALES });
     const at = new Date().toISOString();
     await db.collection('agentGrants').doc(grantId).update({ recordAlone: { enabled: true, byUid: owner, at, askAboveCents: 5000, currency: 'USD' },
       schedules: [{ id: 's1', workRequestId: 'w1', kind: 'draft_bill', frequency: 'daily', timeUtc: '08:00', enabled: true, createdAt: at, updatedAt: at, lastRunAt: null, nextRunAt: at }] });
@@ -114,11 +115,27 @@ describe('what a connected app may do', { skip: !process.env.LF_TEST_DATABASE_UR
     assert.equal((await change({ add: ['books.read'] })).status, 409, 'an ended connection does not come back this way');
   });
 
-  test('more kinds of work are more too: another owner cannot add them', async () => {
-    await change({ add: ['drafts.prepare'], work: ['sales'] });
-    assert.equal((await change({ work: ['sales', 'bank'] }, secondToken)).status, 403);
-    assert.equal((await change({ work: ['sales', 'bank'] })).status, 200);
+  test('kinds of work: another owner cannot add them, an old page does not, and allowing to prepare again keeps them', async () => {
+    await change({ add: ['drafts.prepare'], removeWork: NOT_SALES });
+    assert.equal((await change({ addWork: ['bank'] }, secondToken)).status, 403);
+    await change({ removeWork: ['bank'] });
+    assert.deepEqual((await row()).work, ['sales'], 'a page from before unticked one kind: the others stay away');
+    await change({ remove: ['drafts.prepare'] });
+    await change({ add: ['drafts.prepare'] });
+    assert.deepEqual((await row()).work, ['sales']);
+    assert.equal((await change({ addWork: ['bank'] })).status, 200);
     assert.deepEqual((await row()).work, ['sales', 'bank']);
+    assert.equal((await change({ removeWork: ['sales', 'bank'] })).status, 400);
+    const { rows } = await db.pool.query(`select data->'details'->>'description' as d from public."auditLogs" where workspace_id = $1 and data::text like '%kinds of work%'`, [ws]);
+    assert.ok(rows.length >= 1, 'the history says which kinds');
+  });
+
+  test('a draft schedule stops when bills may not be proposed any more', async () => {
+    await change({ add: ['bills.propose', 'work.request'] });
+    const at = new Date().toISOString();
+    await db.collection('agentGrants').doc(grantId).update({ schedules: [{ id: 's1', workRequestId: 'w1', kind: 'draft_bill', frequency: 'daily', timeUtc: '08:00', enabled: true, createdAt: at, updatedAt: at, lastRunAt: null, nextRunAt: at }] });
+    await change({ remove: ['bills.propose'] });
+    assert.equal((await row()).schedules[0].enabled, false);
   });
 
   test('a key gets more only from someone who signed in lately, and never records by itself', async () => {
@@ -141,10 +158,16 @@ describe('what a connected app may do', { skip: !process.env.LF_TEST_DATABASE_UR
 
   test('new since it was connected: told once, off until allowed; "not now" ends it', async () => {
     await connectedBefore();
+    await db.collection('workspaces').doc(ws).update({ concurrentUserLimit: 0 });
+    assert.deepEqual(await bringNewAbilities(db, Date.now(), ws), { added: 0, told: 0 }, 'suspended books: nothing moves');
+    assert.equal((await change({ add: ['books.read'] })).status, 403);
+    await db.collection('workspaces').doc(ws).update({ concurrentUserLimit: 5 });
     assert.deepEqual(await bringNewAbilities(db, Date.now(), ws), { added: 0, told: 1 });
     assert.deepEqual(await bringNewAbilities(db, Date.now() + 86_400_000, ws), { added: 0, told: 0 }, 'once, not each day');
     assert.deepEqual(await notices(), [{ title: 'Perm App can do something new, if you allow it', tab: 'settings' }]);
     assert.deepEqual((await row()).operations, BEFORE);
+    await change({ seen: ['support.report'] }, secondToken);
+    assert.deepEqual(newOperationsFor(await row()), ['support.report'], 'another owner does not answer for the person who connected it');
     const declined = await change({ seen: ['support.report'] });
     assert.deepEqual(grantOf(declined).newOperations, []);
     assert.deepEqual((await row()).operations, BEFORE);

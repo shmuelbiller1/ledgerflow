@@ -3069,5 +3069,9 @@
   "agentPermissions.changedAdded": "Se cambió lo que puede hacer \"{clientName}\"; añadido: {added}",
   "agentPermissions.changedTaken": "Se cambió lo que puede hacer \"{clientName}\"; quitado: {taken}",
   "agentPermissions.changed": "Se cambió lo que puede hacer \"{clientName}\"",
-  "agentPermissions.safeAdded": "\"{clientName}\" recibió por sí sola una función nueva y segura, como eligió su propietario: {added}"
+  "agentPermissions.safeAdded": "\"{clientName}\" recibió por sí sola una función nueva y segura, como eligió su propietario: {added}",
+  "agentPermissions.leaveOneKind": "Deja al menos un tipo de trabajo",
+  "agentPermissions.changedWork": "Se cambió qué tipos de trabajo puede preparar \"{clientName}\", a: {kinds}",
+  "agentPermissions.safeOn": "Las funciones nuevas y seguras de \"{clientName}\" ahora se activan solas",
+  "agentPermissions.safeOff": "Las funciones nuevas y seguras de \"{clientName}\" ya no se activan solas"
 }
