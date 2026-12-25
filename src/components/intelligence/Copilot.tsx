@@ -17,7 +17,8 @@ import { assistantErrorText, useAssistantText, assistantTextIn } from './assista
 import { useUiLanguage } from '../../lib/i18n/useUiLanguage';
 import { uiLanguageNow } from '../../lib/i18n/uiLanguageNow';
 import { FloMemorySettings } from './FloMemorySettings';
-import { FloMemoryOffer, safeMemoryOffer } from './FloMemoryOffer';
+import { FloMemoryOffer } from './FloMemoryOffer';
+import { safeMemoryOffer } from '../../lib/floTurn';
 import { FloDataSettings } from './FloDataSettings';
 import { FloDraftSteps } from './FloDraftSteps';
 import FloRecordingSetting from '../platform/settings/FloRecordingSetting';

@@ -3,6 +3,7 @@
  * Every read, write and delete names the workspace AND the person; nothing reaches across either.
  * Messages older than MEMORY_RETENTION_DAYS are deleted when that person's memory is next read.
  */
+import type { Firestore } from '../db/firestore';
 import type { Runner } from '../db/pg/sql';
 import { DEFAULT_MEMORY_SETTINGS, redactSecrets, type MemoryRole, type MemorySettings, type StoredMessage } from './conversationMemory';
 
@@ -33,9 +34,9 @@ const EARLIER_CHAT_MS = 12 * 60 * 60_000;
  * after an earlier chat in these books and never chose. The row that keeps memory off is written by the same statement, so
  * two questions at once, another device, or a card that was ignored never ask again.
  */
-export async function askAboutMemoryOnce(db: Runner, tracesTable: string, workspaceId: string, userId: string, now = new Date()): Promise<boolean> {
-  const { rows } = await db.query(`insert into assistant."memorySettings" (workspace_id, user_id, enabled)
-    select $1, $2, false where exists (select 1 from ${tracesTable}
+export async function askAboutMemoryOnce(db: Pick<Firestore, 'pool' | 'tableSource'>, workspaceId: string, userId: string, now = new Date()): Promise<boolean> {
+  const { rows } = await db.pool.query(`insert into assistant."memorySettings" (workspace_id, user_id, enabled)
+    select $1, $2, false where exists (select 1 from ${db.tableSource('billingLedgerTraces')}
       where workspace_id = $1 and data->>'uid' = $2 and data->>'algorithmName' = 'ASSISTANT_TURN' and data->>'timestamp' < $3)
     on conflict (workspace_id, user_id) do nothing returning user_id`, [workspaceId, userId, new Date(now.getTime() - EARLIER_CHAT_MS).toISOString()]);
   return rows.length > 0;

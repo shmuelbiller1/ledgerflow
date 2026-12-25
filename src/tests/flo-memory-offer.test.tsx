@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import React from 'react';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import Copilot from '../components/intelligence/Copilot';
-import { safeMemoryOffer } from '../components/intelligence/FloMemoryOffer';
+import { safeMemoryOffer } from '../lib/floTurn';
 import { setComponentWorkspace } from './helpers/componentFixtures';
 import { useAuthStore } from '../stores/useAuthStore';
 import { getSupabase } from '../lib/db/client';

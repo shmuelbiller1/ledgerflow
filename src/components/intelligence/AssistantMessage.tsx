@@ -13,7 +13,7 @@ import { useUiLanguage } from '../../lib/i18n/useUiLanguage';
 import { figureScopeText } from './figureScopeText';
 import { openNewTabsIn } from '../../stores/useAuthStore';
 import { FloFeedbackDialog } from './FloFeedbackDialog';
-import type { MemoryOffer } from './FloMemoryOffer';
+import type { MemoryOffer } from '../../lib/floTurn';
 
 export interface ChatMessage { id: number; role: 'user' | 'assistant'; text: string; source?: AnswerSource; page?: string; pageSub?: string; links?: AnswerLink[]; figures?: FigureScope[]; executionId?: string; recording?: FloRecordingReport; memoryOffer?: MemoryOffer }
 

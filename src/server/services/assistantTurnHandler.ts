@@ -682,7 +682,7 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
       }) : null;
     // the first question of a new chat is where an earlier one would have helped; a failure here only means it is asked later
     const askMemory = metric.ok && memory !== null && !memory.enabled && !recent?.length
-      && await askAboutMemoryOnce(live.pool, live.tableSource('billingLedgerTraces'), workspaceId, user.uid).catch(() => false);
+      && await askAboutMemoryOnce(live, workspaceId, user.uid).catch(() => false);
     return reply({
       status: metric.ok ? 'success' : 'error', answer,
       ...(metric.ok && links.length ? { links: publicAnswerLinks(shownLinks) } : {}),

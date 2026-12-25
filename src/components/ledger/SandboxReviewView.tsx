@@ -52,7 +52,6 @@ const STATE_LABEL: Record<StepState, AssistantString> = {
 const sectionTitleClass = 'text-sm font-semibold text-[var(--text)]';
 const button = 'btn-tonal text-xs min-h-9 px-2.5';
 const primary = 'btn-primary text-sm';
-
 function parseReview(raw: unknown): Review {
   const body = raw as Review;
   if (!body || !Array.isArray(body.steps) || typeof body.revision !== 'string') throw new ServerCommandError(200, assistantTextIn(uiLanguageNow())('The sandbox could not be read'));

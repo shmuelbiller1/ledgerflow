@@ -77,7 +77,7 @@ test('a person is asked about memory once: after an earlier chat in these books,
     const id = `trace-${crypto.randomUUID()}`;
     return pool.query(`insert into ${table} (id, data) values ($1, $2::jsonb)`, [id, JSON.stringify({ id, workspaceId: ws, uid, algorithmName: 'ASSISTANT_TURN', timestamp, ...more })]);
   };
-  const ask = (uid: string, books = ws) => askAboutMemoryOnce(pool, table, books, uid, now);
+  const ask = (uid: string, books = ws) => askAboutMemoryOnce({ pool, tableSource: () => table }, books, uid, now);
   await chat('back', '2026-12-18T15:00:00.000Z');
   await chat('today', '2026-12-20T08:55:00.000Z');
   await chat('setup', '2026-12-18T15:00:00.000Z', { algorithmName: 'BUSINESS_SETUP' });

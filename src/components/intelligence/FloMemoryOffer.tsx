@@ -2,15 +2,7 @@ import React, { useState } from 'react';
 import { runNamedCommand } from '../../lib/commandByName';
 import { screenLocale } from '../../lib/monthTitle';
 import { useAssistantText } from './assistantText';
-
-export interface MemoryOffer { settings: { enabled: boolean; compressAfterDays: number; budgetTokens: number }; maxTokens: number; retentionDays: number; saved?: true }
-
-/** The server's offer, or nothing when it is not whole: a half-known price is not something to agree to. */
-export function safeMemoryOffer(value: unknown): MemoryOffer | undefined {
-  const offer = value as Partial<MemoryOffer> | null | undefined;
-  return offer?.settings?.enabled === true && Number.isFinite(offer.maxTokens) && Number.isFinite(offer.retentionDays)
-    ? { settings: offer.settings, maxTokens: offer.maxTokens!, retentionDays: offer.retentionDays! } : undefined;
-}
+import type { MemoryOffer } from '../../lib/floTurn';
 
 /** Asked once, on the first question of a new chat: should Flo remember this person's conversations? Off until they say yes. */
 export function FloMemoryOffer({ offer, workspaceId, onSaved, onClose }: { offer: MemoryOffer; workspaceId: string; onSaved: () => void; onClose: () => void }) {
