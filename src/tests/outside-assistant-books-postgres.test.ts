@@ -101,6 +101,12 @@ describe('Outside assistant: read the books and prepare work (PostgreSQL)', { sk
     const vendor = await post('/books/get', { collection: 'vendors', id: `${ws}_v` });
     assert.equal(vendor.status, 200, vendor.text);
     assert.match(vendor.text, /Harbor Print Shop/);
+    const refusedDates = await post('/books/report', { report: 'balance-sheet', params: { startDate: '2026-01-01' } });
+    assert.equal(refusedDates.status, 400);
+    assert.match(refusedDates.text, /This report takes: .*endDate/, 'a refusal says what the report does take');
+    const accountsRead = await post('/books/list', { collection: 'chartAccounts' });
+    assert.equal(accountsRead.status, 200);
+    assert.doesNotMatch(accountsRead.text, /"balanceCents"/, 'the number kept on an account row is not its balance');
     const ledger = await post('/books/report', { report: 'general-ledger', params: { startDate: '2026-01-01', endDate: '2026-12-31' } });
     assert.equal(ledger.status, 200, ledger.text);
     assert.match(ledger.text, /Ink, card …1111/);

@@ -28,6 +28,7 @@ import {
   listRegisteredReportsMetadata,
   loadWorkspaceAccountsAndTransactions,
   registerReport,
+  reportParameterNames,
   reportCol,
   ReportRegistryError,
   type RegisteredReportDefinition,
@@ -60,6 +61,7 @@ export {
   listRegisteredReportsMetadata,
   paymentLedgerReport,
   registerReport,
+  reportParameterNames,
   ReportRegistryError,
   salesByCustomerReport,
   taxSummaryReport,
@@ -439,7 +441,7 @@ export async function executeRegisteredReport(
 
   const { data: wsData } = await readScope.authorize(workspaceId, user);
   const parsed = def.paramsSchema.safeParse(rawParams);
-  if (!parsed.success) throw new ReportRegistryError(400, 'INVALID_INPUT', 'Invalid report parameters', parsed.error.issues);
+  if (!parsed.success) throw new ReportRegistryError(400, 'INVALID_INPUT', `Invalid report parameters. This report takes: ${reportParameterNames(reportId).join(', ')}`, parsed.error.issues);
 
   const wsRecord = (wsData ?? {}) as Record<string, unknown>;
   const rawCcy = typeof wsRecord.currency === 'string' ? wsRecord.currency.trim().toUpperCase() : '';

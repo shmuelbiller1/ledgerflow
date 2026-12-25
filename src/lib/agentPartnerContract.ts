@@ -108,6 +108,7 @@ export const PARTNER_BOOK_REPORTS = [
   'profit-and-loss', 'balance-sheet', 'trial-balance', 'cash-flow-statement', 'general-ledger', 'ar-aging-summary', 'ap-aging-summary',
   'sales-by-customer', 'expenses-by-vendor', 'payment-ledger', 'budget-vs-actual', 'inventory-valuation', 'tax-summary',
 ] as const;
+export interface PartnerBookReport { name: typeof PARTNER_BOOK_REPORTS[number]; parameters: string[] }
 export const PARTNER_BOOK_READS = ['list', 'get', 'search', 'report'] as const;
 export type PartnerBookRead = typeof PARTNER_BOOK_READS[number];
 /** One answer holds at most this many report rows; the rest is asked for with a shorter period. */
@@ -370,6 +371,8 @@ export interface PartnerCapabilities {
     plan: string; schedules: PartnerSchedule[]; recording: PartnerRecordingView;
   };
   reports: Array<typeof PARTNER_REPORTS[number]>;
+  /** with `books.read`: the books' own reports with every row, and what each one takes */
+  bookReports?: PartnerBookReport[];
   operations: Array<typeof PARTNER_OPERATIONS[number]>;
   limits: { pageSizeMax: number; maxRequestBytes: number; rateLimitPerMinute: number };
   mcp: { endpoint: string; transport: 'streamable-http'; supportedProtocolVersions: string[] };

@@ -22,7 +22,7 @@ import {
 } from '../auth/agentGrant';
 import { parseIdempotencyKey, requirePartnerWriter, type AgentEvidenceRecord } from './agentPartnerEvidence';
 import { executeAgentRead } from './agentOperations';
-import { partnerReader } from './agentBooks';
+import { partnerBookReports, partnerReader } from './agentBooks';
 import { tellWaiting } from './agentWaiting';
 import { figureScopeOf } from '../../lib/figureScope';
 import { CommandRefusal } from '../utils/commandExecutor';
@@ -113,6 +113,7 @@ export function partnerCapabilities(context: AgentGrantContext): PartnerCapabili
         ...(context.grant.recordingGroups ? { groups: context.grant.recordingGroups } : {}) },
     },
     reports: [...PARTNER_REPORTS],
+    ...(context.operations.includes('books.read') ? { bookReports: partnerBookReports() } : {}),
     operations,
     limits: {
       pageSizeMax: PARTNER_PAGE_SIZE_MAX,
