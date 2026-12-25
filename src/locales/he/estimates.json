@@ -196,5 +196,9 @@
   "orderInvoiceDialog.allLeft": "כל מה שנותר ({amount})",
   "orderInvoiceDialog.amount": "סכום",
   "orderInvoiceDialog.line2": "שורה {position}",
-  "orderInvoiceDialog.percentageOrder2": "אחוז מההזמנה"
+  "orderInvoiceDialog.percentageOrder2": "אחוז מההזמנה",
+  "estimatesView.newCustomerName": "שם לקוח חדש",
+  "estimatesView.notListTypeName": "לקוח חדש: שם ואז Enter",
+  "estimatesView.customerAdded": "הלקוח \"{name}\" נוסף",
+  "estimatesView.severalCustomersCalled": "יש יותר מלקוח אחד בשם \"{name}\". בחרו את הלקוח מהרשימה."
 }

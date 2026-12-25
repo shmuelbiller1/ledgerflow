@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Plus } from 'lucide-react';
+import { toast } from 'sonner';
 import { cn } from '../../lib/utils';
 import { uiWords } from '../../locales/areas/ui';
 import { useArea } from '../../locales/useArea';
@@ -38,6 +39,9 @@ export default function InlineAdd({ placeholder, label, onAdd, existing, suggest
       await onAdd(name);
       setText('');
       setNotice('');
+    } catch (err) {
+      // the text stays, to correct or try again; a reason is shown, and a save that failed has already given its own
+      if (err instanceof Error && err.message) toast.error(err.message);
     } finally {
       setBusy(false);
     }
