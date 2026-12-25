@@ -117,6 +117,16 @@ describe('useLedgerComputation', () => {
     assert.deepEqual(result.current.smartFilteredTransactions.map(t => t.id), ['rent-eur', 'usd']);
   });
 
+  test('a what-if entry is paid from the bank, not from whichever asset comes first (#1671 BUG-39)', () => {
+    const van = makeChartAccount({ id: 'van', name: 'Delivery van', type: 'asset', category: 'Fixed Assets', code: '0900' });
+    useScenarioStore.setState({ activeScenarioId: 's1', scenarios: [{ id: 's1', name: 'Hire', description: '', isActive: true, ghosts: [
+      { id: 'g1', description: 'New hire', amountCents: 500000, date: '2026-04-01', frequency: 'once', isActive: true, type: 'expense' },
+    ] }] });
+    const { result } = renderHook(() => useLedgerComputation([], { includeSimulations: true }, '', [van, ...accounts]));
+    const listed = result.current.smartFilteredTransactions.filter(t => t.id.startsWith('ghost-'));
+    assert.deepEqual(listed.map(t => t.lines[1].accountId), ['bank']);
+  });
+
   test('a what-if scenario lists its entries when asked, but leaves the totals and checks alone', () => {
     useScenarioStore.setState({
       activeScenarioId: 's1',

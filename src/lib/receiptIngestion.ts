@@ -1,6 +1,6 @@
-import { ChartAccount, TransactionLine } from '../types';
+import { ChartAccount, Transaction, TransactionLine } from '../types';
 import { MatchingEngine } from './MatchingEngine';
-import { matchDeepLabel, decomposeHierarchicalLabel, setLineDimension } from './dimensionUtils';
+import { matchDeepLabel, decomposeHierarchicalLabel, setLineDimension, storedLineDimension } from './dimensionUtils';
 import { resolveAccountRole } from './accountUtils';
 import { formatMoney } from './moneyFormat';
 import { currencyDigits } from './currencyMinorUnits';
@@ -420,17 +420,6 @@ export function mapReceiptToCoordinates(
       line = setLineDimension(line, 'location', vendorName);
     }
 
-    // Coordinates 3, 4, 5: Carry world, class, project from header/context
-    if (headerDimensions?.world) {
-      line = setLineDimension(line, 'world', headerDimensions.world);
-    }
-    if (headerDimensions?.class) {
-      line = setLineDimension(line, 'class', headerDimensions.class);
-    }
-    if (headerDimensions?.project) {
-      line = setLineDimension(line, 'project', headerDimensions.project);
-    }
-
     processedLines.push(line);
   }
 
@@ -472,12 +461,10 @@ export function mapReceiptToCoordinates(
       description: 'Sales Tax',
       tags: ['tax', 'sales-tax']
     };
-    taxLine = setLineDimension(taxLine, 'category', 'Taxes');
+    // tax that cannot be claimed is part of what was bought, so it reads as that
+    taxLine = setLineDimension(taxLine, 'category', largest?.dimensions?.category || 'Taxes');
     if (vendorName) {
       taxLine = setLineDimension(taxLine, 'location', vendorName);
-    }
-    if (headerDimensions?.world) {
-      taxLine = setLineDimension(taxLine, 'world', headerDimensions.world);
     }
     processedLines.push(taxLine);
   }
@@ -573,7 +560,9 @@ export function mapReceiptToCoordinates(
     processedLines.push(roundingLine);
   }
 
-  return processedLines;
+  // Coordinates 3, 4, 5: every line carries them, also tax, tip, discount, service charge and rounding
+  const shared = (['world', 'class', 'project'] as const).flatMap(id => (headerDimensions?.[id] ? [[id, headerDimensions[id]] as const] : []));
+  return processedLines.map(line => shared.reduce((labelled, [id, value]) => setLineDimension(labelled, id, value), line));
 }
 
 /**
@@ -628,4 +617,12 @@ export function buildBalancedReceiptTransaction(
     date: data.date,
     lines: [...debitLines, creditLine]
   };
+}
+
+/** A receipt says nothing about which company bought: the entry it is put on does, when all of that entry is one company's. */
+export function keepCompany(lines: TransactionLine[], entry: Pick<Transaction, 'lines'> | undefined, companyLabel: string | null): TransactionLine[] {
+  if (!entry || !companyLabel) return lines;
+  const companies = new Set((entry.lines || []).map(line => storedLineDimension(line, undefined, companyLabel)).filter((value): value is string => Boolean(value) && value !== 'Unassigned'));
+  const [company] = companies;
+  return companies.size === 1 ? lines.map(line => setLineDimension(line, companyLabel, company)) : lines;
 }
