@@ -151,7 +151,7 @@ export const workspaceApiCreateCommand: CommandDefinition<typeof workspaceProvis
     const validation = WorkspaceSchema.safeParse({ ...input.fields, currency: asked.trim().toUpperCase(), id: undefined, uid: ctx.actor, admins: undefined, isClosed: false, lockDate: undefined, createdAt: new Date().toISOString() });
     if (!validation.success) throw new HttpError('Validation Error: ' + validation.error.issues.map(e => `${e.path.join('.')}: ${e.message}`).join(', '), 400);
     const newId = `ws_${crypto.randomUUID().replace(/-/g, '')}`;
-    const workspace = { modules: NEW_WORKSPACE_MODULES, ...validation.data, id: newId, uid: ctx.actor, createdAt: validation.data.createdAt || new Date().toISOString() };
+    const workspace = { modules: NEW_WORKSPACE_MODULES, rolloutControls: {}, ...validation.data, id: newId, uid: ctx.actor, createdAt: validation.data.createdAt || new Date().toISOString() };
     const ref = ctx.db.collection('workspaces').doc(newId);
     if ((await tx.get(ref)).exists) throw new HttpError('Workspace ID already exists', 409);
     await assertEntityCapacity(tx, ctx.db, ctx.actor, newId, new Date());

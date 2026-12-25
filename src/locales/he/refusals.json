@@ -115,6 +115,8 @@
   "refusalCodeWords.VERIFIED_EMAIL_REQUIRED.remedy": "יש לפתוח את הודעת האימות שנשלחה וללחוץ על הקישור, ואז לנסות שוב.",
   "refusalCodeWords.ASSISTANT_WORLD_SCOPE.title": "העוזר מוגבל לעולם אחד",
   "refusalCodeWords.ASSISTANT_WORLD_SCOPE.remedy": "יש לשאול רק על העולם הזה, או לבקש מבעל העסק לשנות את גבול העוזר.",
+  "refusalCodeWords.INGESTION_OFF.title": "קליטת מסמכים ונתוני בנק כבויה",
+  "refusalCodeWords.INGESTION_OFF.remedy": "בעל סביבת העבודה יכול להפעיל קליטת מסמכים ונתוני בנק בהגדרות → מודולים.",
   "paymentRefusals.title": "הסכום שהוקצה גבוה מיתרת המסמך",
   "paymentRefusals.remedy": "יש לבדוק את היתרה העדכנית בחשבונית או בחשבון הספק ולהקטין את הסכום שהוקצה למסמך.",
   "paymentRefusals.title2": "סך הסכומים שהוקצו גבוה מסכום התשלום",

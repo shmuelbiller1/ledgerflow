@@ -3059,5 +3059,11 @@
   "agentRunsOfApps.savedMeanwhile": "This job was saved meanwhile, perhaps by another conversation of yours. Read where it stands now, then save again",
   "agentRunsOfApps.limit": "This connection already has {partnerRunsUnfinished} unfinished jobs. Finish or drop one first",
   "agentOverview.nothingWithKey": "Nothing arrived with this key. Send the work again with the same key",
-  "agentGrant.automationStopped": "The owner stopped all assistants and automatic work in these books"
+  "agentGrant.automationStopped": "The owner stopped all assistants and automatic work in these books",
+  "rolloutControls.onlySignedInOwner": "Only a signed-in owner can change rollout controls",
+  "rolloutControls.couldNotSave": "Could not save the rollout control",
+  "rolloutControls.chooseOne": "Choose one rollout control",
+  "rolloutControls.sendOn": "Send whether the control is on (true or false)",
+  "rolloutControls.onlyOwner": "Only an owner can change rollout controls",
+  "rolloutControls.chooseAndSend": "Choose one rollout control and send true or false"
 }

@@ -3059,5 +3059,11 @@
   "agentRunsOfApps.savedMeanwhile": "Este trabajo se guardó entretanto, quizá desde otra conversación tuya. Mira cómo está ahora y vuelve a guardar",
   "agentRunsOfApps.limit": "Esta conexión ya tiene {partnerRunsUnfinished} trabajos sin terminar. Termina o descarta uno primero",
   "agentOverview.nothingWithKey": "No llegó nada con esta clave. Envía el trabajo otra vez con la misma clave",
-  "agentGrant.automationStopped": "El propietario detuvo todos los asistentes y el trabajo automático en estos libros"
+  "agentGrant.automationStopped": "El propietario detuvo todos los asistentes y el trabajo automático en estos libros",
+  "rolloutControls.onlySignedInOwner": "Solo un propietario con sesión iniciada puede cambiar los controles de despliegue",
+  "rolloutControls.couldNotSave": "No se pudo guardar el control de despliegue",
+  "rolloutControls.chooseOne": "Elige un control de despliegue",
+  "rolloutControls.sendOn": "Envía si el control está activado (verdadero o falso)",
+  "rolloutControls.onlyOwner": "Solo un propietario puede cambiar los controles de despliegue",
+  "rolloutControls.chooseAndSend": "Elige un control de despliegue y envía verdadero o falso"
 }

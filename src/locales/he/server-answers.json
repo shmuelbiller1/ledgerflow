@@ -3059,5 +3059,11 @@
   "agentRunsOfApps.savedMeanwhile": "העבודה הזאת נשמרה בינתיים, אולי בשיחה אחרת שלך. בדוק איפה היא עומדת עכשיו ושמור שוב",
   "agentRunsOfApps.limit": "לחיבור הזה כבר יש {partnerRunsUnfinished} עבודות שלא הסתיימו. צריך לסיים או לוותר על אחת קודם",
   "agentOverview.nothingWithKey": "שום דבר לא הגיע עם המפתח הזה. שלח את העבודה שוב עם אותו מפתח",
-  "agentGrant.automationStopped": "בעלי הספרים עצרו את כל העוזרים והפעולות האוטומטיות בספרים האלה"
+  "agentGrant.automationStopped": "בעלי הספרים עצרו את כל העוזרים והפעולות האוטומטיות בספרים האלה",
+  "rolloutControls.onlySignedInOwner": "רק בעל סביבת העבודה שמחובר יכול לשנות את בקרות ההפצה",
+  "rolloutControls.couldNotSave": "לא הצלחנו לשמור את בקרת ההפצה",
+  "rolloutControls.chooseOne": "צריך לבחור בקרת הפצה אחת",
+  "rolloutControls.sendOn": "צריך לשלוח אם הבקרה פועלת (אמת או שקר)",
+  "rolloutControls.onlyOwner": "רק בעל סביבת העבודה יכול לשנות את בקרות ההפצה",
+  "rolloutControls.chooseAndSend": "צריך לבחור בקרת הפצה אחת ולשלוח אמת או שקר"
 }

@@ -49,7 +49,7 @@ const TABLES: Record<string, [string, string[]]> = {
   // numberingSeries lives in its own collection; the field on the model is a legacy read path.
   // expensePolicy (A-74) is read by the Expense Policy Check report; the client never saves it, so the
   // workspace's allowed-field list (and the migration that carries it) stays AI #1's to add.
-  workspaces: ['Workspace', ['numberingSeries', 'retention', 'setupCompletedAt', 'openingBalanceDate', 'movedTo', 'movedFrom', 'branding', 'scheduledReportsSent', 'closeSteps', 'ledgerHealth', 'alerts', 'alertsSent', 'payrollApproval', 'payrollPosting', 'requireTwoStep', 'refuseNegativeStock', 'modules', 'goodsLeaveWith', 'stockMovesAccountId', 'allocationRules', 'priceLists', 'salesReps', 'twoPersonRule', 'roleDashboards', 'approvalDelegates', 'taxProfiles', 'factSources', 'brandingProfiles', 'expensePolicy', 'budgetControl', 'budgetEditors', 'scheduledWorkflows']],
+  workspaces: ['Workspace', ['numberingSeries', 'retention', 'setupCompletedAt', 'openingBalanceDate', 'movedTo', 'movedFrom', 'branding', 'scheduledReportsSent', 'closeSteps', 'ledgerHealth', 'alerts', 'alertsSent', 'payrollApproval', 'payrollPosting', 'requireTwoStep', 'refuseNegativeStock', 'modules', 'goodsLeaveWith', 'stockMovesAccountId', 'allocationRules', 'priceLists', 'salesReps', 'twoPersonRule', 'roleDashboards', 'approvalDelegates', 'taxProfiles', 'factSources', 'brandingProfiles', 'expensePolicy', 'budgetControl', 'budgetEditors', 'scheduledWorkflows', 'rolloutControls']],
   notifications: ['AppNotification', []],
   purchaseOrders: ['PurchaseOrder', []],
   invoices: ['Invoice', []],

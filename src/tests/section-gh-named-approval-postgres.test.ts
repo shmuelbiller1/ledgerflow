@@ -38,9 +38,10 @@ describe('#1470 F09 named-workspace bulk approval on PostgreSQL', { skip: !url &
       await live.doc(`workspaceGroups/${groupId}`).delete();
       for (const id of [wsA, wsB, wsHidden]) await live.doc(`workspaces/${id}`).delete();
     });
-    await live.doc(`workspaces/${wsA}`).create({ uid: owner.uid, name: 'Company A', members: [owner.uid], roles: { [owner.uid]: 'owner' }, currency: 'USD', timezone: 'UTC' });
-    await live.doc(`workspaces/${wsB}`).create({ uid: owner.uid, name: 'Company B', members: [owner.uid], roles: { [owner.uid]: 'owner' }, currency: 'EUR', timezone: 'UTC' });
-    await live.doc(`workspaces/${wsHidden}`).create({ uid: other.uid, name: 'Private Company', members: [other.uid], roles: { [other.uid]: 'owner' }, currency: 'USD', timezone: 'UTC' });
+    const allOn = { review: { enabled: true }, ingestion: { enabled: true }, jobs: { enabled: true }, externalClient: { enabled: true }, bulkApproval: { enabled: true } };
+    await live.doc(`workspaces/${wsA}`).create({ uid: owner.uid, name: 'Company A', members: [owner.uid], roles: { [owner.uid]: 'owner' }, currency: 'USD', timezone: 'UTC', rolloutControls: allOn });
+    await live.doc(`workspaces/${wsB}`).create({ uid: owner.uid, name: 'Company B', members: [owner.uid], roles: { [owner.uid]: 'owner' }, currency: 'EUR', timezone: 'UTC', rolloutControls: allOn });
+    await live.doc(`workspaces/${wsHidden}`).create({ uid: other.uid, name: 'Private Company', members: [other.uid], roles: { [other.uid]: 'owner' }, currency: 'USD', timezone: 'UTC', rolloutControls: allOn });
     await live.doc(`workspaceGroups/${groupId}`).create({ ownerUid: owner.uid, name: 'Two companies and one private', workspaceIds: [wsA, wsB, wsHidden], sharedWith: [] });
 
     const req = asRequest(owner as RequestUser);

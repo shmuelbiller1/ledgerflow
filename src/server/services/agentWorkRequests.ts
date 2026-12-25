@@ -7,6 +7,7 @@ import { withDecision } from './agentDecision';
 import { lastRestoreAt } from './restoreRules';
 import { z } from 'zod';
 import { getDb, type Firestore } from '../db/firestore';
+import { rolloutOn } from '../../lib/rolloutControls';
 import {
   AGENT_EVIDENCE_COLLECTION, AGENT_GRANTS_COLLECTION, AgentGrantRefused, assertAgentGrantUsable, publicGrantView,
   recordAgentGrantError, requireAgentOperation, resolveAgentGrantContext, type AgentAccessClaims,
@@ -298,6 +299,9 @@ export async function runDuePartnerWorkRequests(db: Firestore, now = Date.now())
   const results: Array<{ grantId: string; scheduleId: string; workRequestId: string; outcome: string }> = [];
   for (const doc of dueGrants.docs) {
     const grant = doc.data() as AgentGrantRecord;
+    // H04 (#1470): background preparation off stops new scheduled partner jobs; the schedule waits.
+    const workspace = (await db.collection('workspaces').doc(grant.workspaceId).get()).data();
+    if (!rolloutOn(workspace, 'jobs')) continue;
     const schedules = (grant.schedules ?? []).filter(schedule => schedule.enabled && schedule.nextRunAt <= nowIso);
     // its turn is not used up: what is due runs once after the owner's stop ends
     if (schedules.length && automationStopped((await db.collection('workspaces').doc(grant.workspaceId).get()).data())) continue;

@@ -6,6 +6,7 @@ import { logger } from '../utils/logger';
 import { fingerprintIngestInput, ingestExternalRecordViaCommand, type IngestExternalRecordInput } from './commandIngestion';
 import { bookCurrencyFrom } from '../../lib/bookCurrency';
 import { automationStopped } from '../../lib/scheduledWork';
+import { rolloutOffMessage, rolloutOn } from '../../lib/rolloutControls';
 import {
   getIntegrationCredentials,
   markConnectionReauthRequired,
@@ -454,6 +455,10 @@ export async function runIntegrationConnectionSync(
   },
 ): Promise<RunConnectionSyncOutcome> {
   if (db.sandboxId) throw new Error('runIntegrationConnectionSync requires the live database');
+  const rolloutWorkspace = (await db.collection('workspaces').doc(input.workspaceId).get()).data();
+  if (!rolloutOn(rolloutWorkspace, 'ingestion')) {
+    throw Object.assign(new Error(rolloutOffMessage('ingestion')), { status: 409, code: 'INGESTION_OFF' });
+  }
   const nowFn = input.now ?? (() => new Date());
   const lease = await claimConnectionSyncLease(db, input.workspaceId, input.connectionId, nowFn());
   if (!lease) return { kind: 'busy' };
@@ -582,6 +587,10 @@ export async function retryQuarantinedSyncException(
   if (exc.status !== 'open') {
     return { ok: false, status: 409, code: 'ALREADY_RESOLVED', message: `Sync exception ${exc.id} is already ${exc.status}.` };
   }
+  const retryWorkspace = (await db.collection('workspaces').doc(input.workspaceId).get()).data();
+  if (!rolloutOn(retryWorkspace, 'ingestion')) {
+    return { ok: false, status: 409, code: 'INGESTION_OFF', message: rolloutOffMessage('ingestion') };
+  }
 
   const lease = await claimConnectionSyncLease(db, input.workspaceId, exc.connectionId, nowFn());
   if (!lease) {
@@ -705,6 +714,8 @@ export async function sweepScheduledIntegrationSyncs(
       cursorId = conn.id || doc.id;
       if (!conn.workspaceId || !conn.id) continue;
       summary.scanned++;
+      const sweepWorkspace = (await db.collection('workspaces').doc(conn.workspaceId).get()).data();
+      if (!rolloutOn(sweepWorkspace, 'ingestion')) continue;
       try {
         // only this nightly round waits while the owner stopped automatic work; a person can still collect by hand
         if (automationStopped((await db.collection('workspaces').doc(conn.workspaceId).get()).data())) { summary.stopped++; continue; }

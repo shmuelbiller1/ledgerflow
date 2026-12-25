@@ -18,6 +18,7 @@ import type express from 'express';
 import { z } from 'zod';
 import { isWorkspaceMemberData, type DocumentReference, type Firestore } from '../db/firestore';
 import { LEDGER_WRITER_ROLES, roleInWorkspace } from '../middleware/requireLedgerWriter';
+import { rolloutOffMessage, rolloutOn } from '../../lib/rolloutControls';
 import { writeServerAuditLog } from '../services/auditLogService';
 import type { RequestUser } from './requestUser';
 import { agentDigest as secretDigest, agentGrantKey, constantTimeEqualHex } from './agentSecrets';
@@ -335,7 +336,11 @@ export async function consentAgentGrant(
   input: AgentConsentInput,
   now = Date.now(),
 ): Promise<{ grant: PartnerGrantPublic; authorizationCode: string; codeExpiresAt: string; codeChallengeRequired: boolean; tokenEndpoint: string; mcpEndpoint: string }> {
-  refuseWhileStopped(await requireWorkspaceOwner(db, workspaceId, actor.uid));
+  const workspace = await requireWorkspaceOwner(db, workspaceId, actor.uid);
+  refuseWhileStopped(workspace);
+  if (!rolloutOn(workspace, 'externalClient')) {
+    throw new AgentGrantRefused(rolloutOffMessage('externalClient'), 409, 'EXTERNAL_CLIENT_OFF');
+  }
   const at = new Date(now).toISOString();
   const candidateGrantId = `grant_${randomToken(16)}`;
   let grantId = candidateGrantId;

@@ -1,4 +1,5 @@
 import { optionalNonempty, trimmedText, trimmedNonempty, optionalTrimmedLabel120, optionalTrimmedLabel160, trimmedLabel120, z } from '../../lib/validation';
+import { rolloutOffMessage, rolloutOn } from '../../lib/rolloutControls';
 
 import { SecurityService } from '../../services/securityService';
 import type {
@@ -125,6 +126,10 @@ export const integrationSyncCommand: CommandDefinition<
     });
   },
   async handler(ctx, tx, input) {
+    const workspaceSnap = await tx.get(ctx.db.collection('workspaces').doc(ctx.workspaceId));
+    if (!input.dryRun && !rolloutOn(workspaceSnap.data(), 'ingestion')) {
+      throw new CommandRefusal(rolloutOffMessage('ingestion'), 409, 'INGESTION_OFF');
+    }
     const ref = ctx.db.collection('integrationConnections').doc(input.connectionId);
     const snap = await tx.get(ref);
     const conn = inThisWorkspace(snap.data() as IntegrationConnectionRecord | undefined, ctx.workspaceId, 'Integration connection not found in this workspace.');
