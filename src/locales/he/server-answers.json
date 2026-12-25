@@ -2848,6 +2848,7 @@
   "workspacePurgeService.workspacePermanentlyPurgedFollowing30Day": "סביבת העבודה {workspaceId} נמחקה לצמיתות אחרי תקופת שמירה של 30 יום",
   "workspaceRestoreService.workspaceRestoredSignedBackupRestorableRecord": "סביבת העבודה שוחזרה מגיבוי חתום; כל רשומה שניתנת לשחזור הוחלפה",
   "workspaceRestoreService.workspaceRestoredUnsignedBackupRestorableRecord": "סביבת העבודה שוחזרה מגיבוי לא חתום; כל רשומה שניתנת לשחזור הוחלפה",
+  "workspaceRestoreService.closedMonthOtherFigures": "החודש {changed} סגור, ובגיבוי הזה יש לו נתונים אחרים. יש להשתמש בגיבוי שנעשה אחרי הסגירה האחרונה, או לפתוח אותו מחדש קודם (סגירת חודש). דבר לא שוחזר",
   "integrations.checked": "{displayName} נבדק: {status}",
   "integrations.disconnected": "{displayName} נותק",
   "plainRecords.created": "נוצר: {collection}",
