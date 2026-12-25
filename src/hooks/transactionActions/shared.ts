@@ -14,6 +14,8 @@ export type ImportedTransaction = Partial<Omit<Transaction, 'date' | 'descriptio
   isAI?: boolean;
   importFile?: string;
   importRow?: number;
+  /** the bank account whose statement the line is of */
+  bankAccountId?: string;
 };
 export type ImportedBankLine = Omit<BankStatementLine, 'matchedTransactionId'> & { matchedTransactionId?: string | null; createdAt?: string };
 export type TransactionUpdates = Partial<Transaction> & {

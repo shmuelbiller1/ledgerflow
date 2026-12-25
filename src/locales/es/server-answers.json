@@ -2007,6 +2007,7 @@
   "reconciliationSessionWriteService.ownersAccountantsBookkeepersCompleteReconciliations": "Solo propietarios, contables y auxiliares contables completan conciliaciones",
   "reconciliationSessionWriteService.accountFoundWorkspace": "No se encontró la cuenta {accountId} en el espacio de trabajo",
   "reconciliationSessionWriteService.accountBankCashAccountCashAccounts": "La cuenta {accountId} no es una cuenta de banco o caja; solo se concilian cuentas de caja",
+  "reconciliationSessionWriteService.transactionFinishedStatementAlready": "La transacción {twice} ya está en un extracto conciliado de esta cuenta",
   "reconciliationSessionWriteService.transactionFound": "No se encontró la transacción {uniqueTxIds}",
   "reconciliationSessionWriteService.transactionDoesBelongWorkspace": "La transacción {uniqueTxIds} no pertenece a este espacio de trabajo",
   "reconciliationSessionWriteService.reconcileTransaction": "No se puede conciliar la transacción {status} {uniqueTxIds}",
