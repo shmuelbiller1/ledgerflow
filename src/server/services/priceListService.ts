@@ -49,6 +49,7 @@ export async function setPriceLists(db: Firestore, input: { workspaceId: string;
       everyone: l.everyone || undefined,
       from: l.from || undefined,
       until: l.until || undefined,
+      code: l.code?.trim() || undefined,
       steps: l.steps?.length ? l.steps.map(({ quantity, discountPercent }) => ({ quantity, discountPercent })).sort((a, b) => a.quantity - b.quantity) : undefined,
     }));
     t.update(ref, { priceLists: lists, updatedAt: new Date().toISOString() });

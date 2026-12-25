@@ -30,6 +30,8 @@ export interface PriceList {
   until?: string;
   /** CA-21: percent off when a line has at least this many of one item; the highest one reached counts, instead of the list's discount */
   steps?: PriceStep[];
+  /** CA-22: only on an invoice that has this code; capital letters, spaces and hyphens make no difference */
+  code?: string;
 }
 export interface PriceStep { quantity: number; discountPercent: number }
 
@@ -44,6 +46,9 @@ const norm = (s: string) => s.normalize('NFC').toLocaleLowerCase().replace(/\s+/
 
 /** A-48: the currency a list prices in; a list with none prices in the home currency. */
 export const listCurrency = (list: Pick<PriceList, 'currency'>, homeCurrency: string): string => list.currency || homeCurrency;
+
+/** A code as it is compared: "spring-10" is SPRING10. */
+const plainCode = (code: string | undefined) => (code || '').normalize('NFKC').replace(/[\s-]+/g, '').toLocaleUpperCase('en');
 
 const isDiscount = (d: unknown): d is number => typeof d === 'number' && Number.isFinite(d) && d > 0 && d < 100 && Math.round(d * 100) / 100 === d;
 
@@ -69,7 +74,7 @@ function limitsProblem(list: Partial<PriceList>, name: string): string | null {
 export function priceListsProblem(lists: unknown, homeCurrency: string): string | null {
   if (!Array.isArray(lists)) return tradeShared.t('priceLists.priceListsMustBeList');
   if (lists.length > MAX_PRICE_LISTS) return tradeShared.t('priceLists.priceListsMost', { maxPriceLists: MAX_PRICE_LISTS });
-  const names = new Set<string>();
+  const names = new Set<string>(), codes = new Set<string>();
   const onList = new Map<string, string>();
   for (const raw of lists) {
     const list = (raw || {}) as Partial<PriceList>;
@@ -90,11 +95,17 @@ export function priceListsProblem(lists: unknown, homeCurrency: string): string 
     }
     const limits = limitsProblem(list, name);
     if (limits) return limits;
+    if (list.code !== undefined) {
+      const code = typeof list.code === 'string' && list.code.length <= 40 ? plainCode(list.code) : '';
+      if (code.length < 3) return tradeShared.t('priceLists.codeCharacters', { name });
+      if (codes.has(code)) return tradeShared.t('priceLists.codeTwice', { name, code });
+      codes.add(code);
+    }
     if (!list.discountPercent && !list.steps?.length && Object.keys(list.prices || {}).length === 0) return tradeShared.t('priceLists.giveDiscountLeastOneItems', { name });
     if (list.customerIds !== undefined) {
       if (!Array.isArray(list.customerIds) || list.customerIds.length > MAX_LIST_CUSTOMERS || list.customerIds.some(c => typeof c !== 'string' || !c || c.length > 200)) return tradeShared.t('priceLists.chooseItsCustomers', { name });
-      // CA-21: a list for some days, or for every customer, stands beside the customer's own
-      if (list.everyone || list.from || list.until) continue;
+      // CA-21: a list for some days, for every customer or with a code stands beside the customer's own
+      if (list.everyone || list.from || list.until || list.code) continue;
       // A-48: one list per customer per currency; a customer may have a list in each currency.
       const currency = listCurrency(list, homeCurrency);
       for (const c of list.customerIds) {
@@ -109,12 +120,13 @@ export function priceListsProblem(lists: unknown, homeCurrency: string): string 
 }
 
 /** What a price is asked for: whose it is, in which currency, and the day of the document. */
-export interface PriceFor { customerId?: string; currency?: string; home: string; date?: string }
+export interface PriceFor { customerId?: string; currency?: string; home: string; date?: string; code?: string }
 
 /** The lists that hold for this customer on this day. Without a currency of its own a list prices in the home currency (A-48). */
-export function listsFor(lists: PriceList[] | undefined, { customerId, currency, home, date }: PriceFor): PriceList[] {
+export function listsFor(lists: PriceList[] | undefined, { customerId, currency, home, date, code }: PriceFor): PriceList[] {
   const day = (date || '').slice(0, 10);
   return (lists || []).filter(list => {
+    if (list.code && plainCode(list.code) !== plainCode(code)) return false;
     if (!list.everyone && !(customerId && list.customerIds?.includes(customerId))) return false;
     // a list for some days says nothing about a document without a date
     if ((list.from && !(day >= list.from)) || (list.until && !(day && day <= list.until))) return false;
@@ -151,4 +163,10 @@ export function priceFinder(lists: PriceList[] | undefined, asked: PriceFor): Pr
     }
     return found ?? { cents: item.unitPriceCents || 0 };
   };
+}
+
+/** What a typed code does on this document: the list it opens, or why it opens none. */
+export function codeAnswer(lists: PriceList[] | undefined, asked: PriceFor): { list: PriceList; holds: boolean } | undefined {
+  const list = asked.code?.trim() ? lists?.find(one => one.code && plainCode(one.code) === plainCode(asked.code)) : undefined;
+  return list && { list, holds: listsFor([list], asked).length > 0 };
 }

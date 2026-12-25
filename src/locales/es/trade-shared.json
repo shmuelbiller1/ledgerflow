@@ -36,6 +36,8 @@
   "milestones.chooseDateNone": "«{label}»: elige una fecha o ninguna",
   "milestones.percentageAbove0Most100": "«{label}»: un porcentaje mayor que 0, como máximo 100, con dos decimales como máximo",
   "priceLists.chooseItsCustomers": "«{name}»: elige sus clientes",
+  "priceLists.codeCharacters": "\"{name}\": un código tiene de 3 a 40 letras y cifras",
+  "priceLists.codeTwice": "\"{name}\": otra lista también tiene el código {code}",
   "priceLists.customerBothCustomerOnePrice": "Un cliente está en «{other}» y en «{name}»: un cliente puede estar en una sola lista de precios como máximo",
   "priceLists.discountPercentageAbove0Below": "«{name}»: el descuento es un porcentaje mayor que 0 y menor que 100, con dos decimales como máximo",
   "priceLists.eachItemsPriceAmount0": "«{name}»: el precio de cada artículo es un importe de 0 o más",

@@ -20,7 +20,7 @@ import { openBooksCurrency } from '../../../lib/currencyMinorUnits';
 const field = 'px-2 py-1.5 text-sm border border-[var(--line)] rounded bg-[var(--panel)] text-[var(--text)]';
 
 /** A list being edited: amounts as typed. */
-interface Draft { id?: string; name: string; currency: string; discount: string; prices: Array<{ key: string; itemId: string; price: string }>; customerIds: string[]; everyone: boolean; from: string; until: string; steps: Array<{ key: string; quantity: string; discount: string }> }
+interface Draft { id?: string; name: string; currency: string; discount: string; prices: Array<{ key: string; itemId: string; price: string }>; customerIds: string[]; everyone: boolean; from: string; until: string; code: string; steps: Array<{ key: string; quantity: string; discount: string }> }
 
 const newKey = () => globalThis.crypto.randomUUID();
 // MU-01: a list's prices are in its own currency's minor units (the books' when it names none): whole yen,
@@ -29,7 +29,7 @@ const toCents = (text: string, currency: string) => readAmountCents(text.replace
 const typedNumber = (text: string) => (text.trim() === '' ? Number.NaN : Number(text.trim().replace(',', '.').replace(/%$/, '')));
 const toDraft = (l: PriceList, bookCurrency: string): Draft => ({
   id: l.id, name: l.name, currency: l.currency || '', discount: l.discountPercent ? String(l.discountPercent) : '', customerIds: [...(l.customerIds || [])],
-  everyone: Boolean(l.everyone), from: l.from || '', until: l.until || '',
+  everyone: Boolean(l.everyone), from: l.from || '', until: l.until || '', code: l.code || '',
   steps: (l.steps || []).map(step => ({ key: newKey(), quantity: String(step.quantity), discount: String(step.discountPercent) })),
   prices: Object.entries(l.prices || {}).map(([itemId, cents]) => ({ key: newKey(), itemId, price: formatDecimal(cents, listCurrency(l, bookCurrency)) })),
 });
@@ -39,7 +39,7 @@ const fromDraft = (d: Draft, bookCurrency: string) => ({
   ...(d.discount.trim() ? { discountPercent: Number(d.discount.replace(',', '.')) } : {}),
   ...(d.prices.some(p => p.itemId) ? { prices: Object.fromEntries(d.prices.filter(p => p.itemId).map(p => [p.itemId, p.price.trim() === '' ? Number.NaN : toCents(p.price, d.currency.trim().toUpperCase() || bookCurrency)])) } : {}),
   ...(d.everyone ? { everyone: true as const } : d.customerIds.length ? { customerIds: d.customerIds } : {}),
-  ...(d.from ? { from: d.from } : {}), ...(d.until ? { until: d.until } : {}),
+  ...(d.from ? { from: d.from } : {}), ...(d.until ? { until: d.until } : {}), ...(d.code.trim() ? { code: d.code.trim() } : {}),
   ...(d.steps.length ? { steps: d.steps.map(step => ({ quantity: typedNumber(step.quantity), discountPercent: typedNumber(step.discount) })) } : {}),
 });
 
@@ -120,6 +120,7 @@ export default function PriceListsSettings() {
   const whoWhen = (l: PriceList) => [
     ...(l.steps || []).map(step => t('priceListsSettings.offFrom', { quantity: step.quantity, discountPercent: step.discountPercent })),
     ...(l.from && l.until ? [t('priceListsSettings.fromUntil', { from: formatDate(l.from), until: formatDate(l.until) })] : l.from ? [t('priceListsSettings.fromDay', { from: formatDate(l.from) })] : l.until ? [t('priceListsSettings.untilDay', { until: formatDate(l.until) })] : []),
+    ...(l.code ? [t('priceListsSettings.withCode', { code: l.code })] : []),
     ...(l.everyone ? [t('priceListsSettings.forEveryone')] : []),
   ].map(part => ` · ${part}`).join('');
   const shownCustomers = (customers || []).filter(c => !search.trim() || c.name.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase())).sort((a, b) => a.name.localeCompare(b.name)).slice(0, 100);
@@ -181,6 +182,7 @@ export default function PriceListsSettings() {
             <label className="flex flex-col gap-1 text-[var(--muted)]">{t('priceListsSettings.discountEveryItem')}<input inputMode="decimal" value={draft.discount} onChange={e => set({ discount: e.target.value })} placeholder={t('priceListsSettings.none')} className={`input-field ${field} w-28`} /></label>
             <label className="flex flex-col gap-1 text-[var(--muted)]">{t('priceListsSettings.firstDay')}<input type="date" value={draft.from} onChange={e => set({ from: e.target.value })} className={['input-field', field].join(' ')} /></label>
             <label className="flex flex-col gap-1 text-[var(--muted)]">{t('priceListsSettings.lastDay')}<input type="date" value={draft.until} onChange={e => set({ until: e.target.value })} className={['input-field', field].join(' ')} /></label>
+            <label className="flex flex-col gap-1 text-[var(--muted)]">{t('priceListsSettings.onlyWithCode')}<input value={draft.code} maxLength={40} autoComplete="off" onChange={e => set({ code: e.target.value })} placeholder={t('priceListsSettings.none')} className={`input-field ${field} w-40 uppercase`} /></label>
           </div>
           <div role="group" aria-label={t('priceListsSettings.lowerFromQuantity')} className="space-y-2">
             <p className="text-xs text-[var(--muted)]">{t('priceListsSettings.lowerPriceMany')}</p>
@@ -228,7 +230,7 @@ export default function PriceListsSettings() {
         </fieldset>
       )}
       {canChange && !draft && (
-        <button type="button" onClick={() => setEditing({ index: null, shown: lists, draft: { name: '', currency: '', discount: '', prices: [], customerIds: [], everyone: false, from: '', until: '', steps: [] } })}
+        <button type="button" onClick={() => setEditing({ index: null, shown: lists, draft: { name: '', currency: '', discount: '', prices: [], customerIds: [], everyone: false, from: '', until: '', code: '', steps: [] } })}
           className="rounded-lg border border-[var(--line)] px-3 py-1.5 text-sm font-semibold text-[var(--text)] hover:bg-[var(--elevated)]">{t('priceListsSettings.newPriceList')}</button>
       )}
     </section>

@@ -7,7 +7,7 @@ import test, { afterEach, beforeEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import React, { useState } from 'react';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { priceFinder, priceListsProblem, type PriceList } from '../lib/priceLists';
+import { codeAnswer, priceFinder, priceListsProblem, type PriceList } from '../lib/priceLists';
 import { cataloguePricer } from '../lib/cataloguePrice';
 import { discountMismatches } from '../lib/discountMismatch';
 import { blankEstimateLine, type EstimateLineDraft } from '../lib/estimateLines';
@@ -74,6 +74,19 @@ describe('which price', () => {
     assert.equal(priceListsProblem([trade, { ...trade, id: undefined, name: 'Other', from: '2026-05-01' }], 'USD'), null);
   });
 
+  test('a list with a code holds only with it, and beside the customer’s own list', () => {
+    const coded: PriceList = { id: 'pl_code0000', name: 'Fair', everyone: true, discountPercent: 30, code: 'Fair-26', until: '2026-05-31' };
+    const at = (code?: string, date = '2026-05-01') => told(priceFinder([trade, coded], { customerId: 'c1', home: 'USD', date, code })(lamp));
+    assert.deepEqual([at(), at('fair 26'), at('FAIR27'), at('FAIR26', '2026-06-01')], [[4400, 'Trade'], [3500, 'Fair'], [4400, 'Trade'], [4400, 'Trade']]);
+    const why = (lists: unknown[]) => String(priceListsProblem(lists, 'USD'));
+    assert.match(why([{ ...coded, code: 'a-1' }]), /3 to 40/);
+    assert.match(why([coded, { ...coded, id: undefined, name: 'Other', code: 'FAIR26' }]), /another list has the code FAIR26/);
+    assert.equal(codeAnswer([coded], { home: 'USD', code: 'nope' }), undefined);
+    assert.equal(codeAnswer([coded], { home: 'USD', code: 'fair26', date: '2026-07-01' })?.holds, false);
+    const invoice = makeInvoice({ workspaceId: 'ws-1', customerId: 'c2', date: '2026-05-10', metadata: { priceCode: 'fair26' }, items: [{ id: 'l', itemId: 'lamp', description: 'Lamp', quantity: 1, rateCents: 3500, amountCents: 3500, accountId: 'sales' }] });
+    assert.deepEqual(discountMismatches({ invoices: [invoice], items: [lamp], lists: [coded], workspaceId: 'ws-1', currency: 'USD', startDate: '2026-05-01', endDate: '2026-05-31' }).rows, []);
+  });
+
   test('the discount review compares with the price of that day and quantity', () => {
     const line = (quantity: number, rateCents: number) => ({ id: `l${quantity}`, itemId: 'lamp', description: 'Lamp', quantity, rateCents, amountCents: quantity * rateCents, accountId: 'sales' });
     const invoice = makeInvoice({ workspaceId: 'ws-1', customerId: 'c2', date: '2026-03-10', items: [line(1, 4750), line(12, 4750)] });
@@ -110,6 +123,41 @@ describe('on screen', () => {
     assert.equal(rate(), typed(3000));
   });
 
+  test('a code on an invoice: asked for only where a list has one, it changes the prices and is saved', async () => {
+    const saved: Array<Partial<Invoice>> = [];
+    const open = () => render(<InvoiceModal isOpen onClose={() => {}} onSave={inv => { saved.push(inv); }} customers={[makeCustomer({ id: 'c1', name: 'Northwind Studio' })]} accounts={[makeChartAccount({ id: 'rev', name: 'Sales', type: 'income' })]} />);
+    open();
+    assert.equal(screen.queryByLabelText('Offer code'), null);
+    cleanup();
+    const ws = useAuthStore.getState().getCurrentWorkspace()!;
+    useAuthStore.setState({ workspaces: [{ ...ws, priceLists: [{ id: 'pl_code0000', name: 'Fair', everyone: true, discountPercent: 30, code: 'FAIR26' }] }] });
+    open();
+    fireEvent.change(screen.getByLabelText('Item / Description'), { target: { value: 'Lamp' } });
+    assert.equal(rate(), typed(5000));
+    fireEvent.change(screen.getByLabelText('Offer code'), { target: { value: 'fair' } });
+    assert.ok(screen.getByText('No price list has this code.'));
+    fireEvent.change(screen.getByLabelText('Offer code'), { target: { value: 'fair26' } });
+    assert.equal(rate(), typed(3500));
+    fireEvent.change(screen.getByLabelText('Item / Description'), { target: { value: 'Rug' } });
+    assert.equal(rate(), typed(699), 'an item picked after the code');
+    fireEvent.change(screen.getByLabelText('Customer'), { target: { value: 'Northwind Studio' } });
+    fireEvent.change(screen.getByPlaceholderText('Type or select account'), { target: { value: 'Sales' } });
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: /Save.*Draft/i })); });
+    assert.equal(saved[0]?.metadata?.priceCode, 'fair26');
+    fireEvent.change(screen.getByLabelText('Offer code'), { target: { value: '' } });
+    assert.equal(rate(), typed(999), 'without the code, the item’s own price');
+  });
+
+  test('a code taken off a saved draft is taken off it, not only left out', async () => {
+    const saved: Array<Partial<Invoice>> = [];
+    const draft = makeInvoice({ status: 'draft', customerId: 'c1', customerName: 'Northwind Studio', date: '2026-03-05', dueDate: '2026-04-05', items: [{ id: 'l1', itemId: 'lamp', description: 'Lamp', quantity: 2, rateCents: 4600, amountCents: 9200, accountId: 'rev' }], metadata: { priceCode: 'gone' } });
+    render(<InvoiceModal isOpen onClose={() => {}} onSave={inv => { saved.push(inv); }} initialInvoice={draft} customers={[makeCustomer({ id: 'c1', name: 'Northwind Studio' })]} accounts={[makeChartAccount({ id: 'rev', name: 'Sales', type: 'income' })]} />);
+    fireEvent.change(screen.getByLabelText('Offer code'), { target: { value: '' } });
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: /Draft/i })); });
+    assert.equal(saved[0]?.metadata?.priceCode, null);
+    assert.equal(saved[0]?.items?.[0].rateCents, 4600, 'a price that was saved stays');
+  });
+
   test('a draft that is opened again keeps its price until its quantity makes another one', () => {
     const draft = makeInvoice({ status: 'draft', customerId: 'c1', date: '2026-03-05', items: [{ id: 'l1', itemId: 'lamp', description: 'Lamp', quantity: 2, rateCents: 4600, amountCents: 9200, accountId: 'rev' }], metadata: { catalogueLines: [['l1', 'lamp']] } });
     render(<InvoiceModal isOpen onClose={() => {}} onSave={() => {}} initialInvoice={draft} customers={[makeCustomer({ id: 'c1', name: 'Northwind Studio' })]} accounts={[makeChartAccount({ id: 'rev', name: 'Sales', type: 'income' })]} />);
@@ -138,13 +186,14 @@ describe('on screen', () => {
   test('Settings: a list for everyone with days and quantities is made, sent and read back in words', async () => {
     const ws = useAuthStore.getState().getCurrentWorkspace()!;
     useAuthStore.setState({ workspaces: [{ ...ws, priceLists: [] }] });
-    const wanted = { name: 'Spring sale', everyone: true, from: '2026-03-01', until: '2026-03-31', steps: [{ quantity: 10, discountPercent: 12.5 }] };
+    const wanted = { name: 'Spring sale', everyone: true, from: '2026-03-01', until: '2026-03-31', code: 'SPRING', steps: [{ quantity: 10, discountPercent: 12.5 }] };
     const calls = stubFetchWithBodies(200, { status: 'success', lists: [{ ...wanted, id: 'pl_spring00' }] });
     render(<PriceListsSettings />);
     fireEvent.click(screen.getByRole('button', { name: 'New price list' }));
     fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Spring sale' } });
     fireEvent.change(screen.getByLabelText(/^First day/), { target: { value: '2026-03-01' } });
     fireEvent.change(screen.getByLabelText(/^Last day/), { target: { value: '2026-02-01' } });
+    fireEvent.change(screen.getByLabelText(/^Only with this code/), { target: { value: ' SPRING ' } });
     fireEvent.click(screen.getByRole('button', { name: 'Add a quantity' }));
     assert.match(screen.getByRole('status').textContent || '', /not before the first/);
     fireEvent.change(screen.getByLabelText(/^Last day/), { target: { value: '2026-03-31' } });
@@ -155,6 +204,6 @@ describe('on screen', () => {
     assert.equal(screen.queryByRole('group', { name: 'Customers on this list' }), null);
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Save price list' })); });
     assert.deepEqual(calls.find(call => call.url.endsWith('/price-lists'))!.body, { lists: [wanted], opened: [] });
-    assert.match(screen.getByRole('listitem').textContent || '', /12\.5% off from 10 · .+2026.* to .+2026.* · for every customer/);
+    assert.match(screen.getByRole('listitem').textContent || '', /12\.5% off from 10 · .+2026.* to .+2026.* · with the code SPRING · for every customer/);
   });
 });

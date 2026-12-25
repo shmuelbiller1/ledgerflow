@@ -2,16 +2,16 @@ import { convertMinorUnits } from './currencyMinorUnits';
 import { lineAmountCents, type ItemPricer } from './invoiceLines';
 import { priceFinder, type FoundPrice, type PriceList } from './priceLists';
 
-/** The currency of a document, its rate to the books' currency (0 while it has none) and its day. */
-export interface DocumentPricing { currency: string; rate: number; date?: string }
+/** The currency of a document, its rate to the books' currency (0 while it has none), its day and the code on it. */
+export interface DocumentPricing { currency: string; rate: number; date?: string; code?: string }
 
 /**
  * The price of a catalogue item on a document. The catalogue is priced in the books' currency, so on a document in
  * another currency it is worked out at the document's rate, unless the customer has a price list in that currency.
  * While there is no rate the price is 0; it is filled in once there is one (useCataloguePrices.ts).
  */
-export function cataloguePriceFinder(lists: PriceList[] | undefined, customerId: string | undefined, home: string, { currency, rate, date }: DocumentPricing): (item: Parameters<ItemPricer>[0], quantity?: number) => FoundPrice {
-  const find = priceFinder(lists, { customerId, currency, home, date });
+export function cataloguePriceFinder(lists: PriceList[] | undefined, customerId: string | undefined, home: string, { currency, rate, date, code }: DocumentPricing): (item: Parameters<ItemPricer>[0], quantity?: number) => FoundPrice {
+  const find = priceFinder(lists, { customerId, currency, home, date, code });
   return (item, quantity) => {
     const unitPriceCents = currency === home ? item.unitPriceCents || 0
       : rate > 0 ? convertMinorUnits(item.unitPriceCents || 0, 1 / rate, home, currency) : 0;

@@ -95,9 +95,9 @@ describe('Against the database', { skip: !process.env.LF_TEST_DATABASE_URL && 'L
     const lists = (await db.collection('workspaces').doc(ws).get()).data()?.priceLists as PriceList[];
     assert.deepEqual(lists, [{ id, name: 'Trade', discountPercent: 10, prices: { chair: 4500 }, customerIds: ['c1'] }]);
     // CA-21: every field is kept; the quantities in order, and no customers beside "every customer"
-    const sale = { name: 'Spring sale', everyone: true, from: '2026-03-01', until: '2026-03-31', steps: [{ quantity: 50, discountPercent: 20 }, { quantity: 10, discountPercent: 10 }], customerIds: ['c1'] };
+    const sale = { name: 'Spring sale', everyone: true, from: '2026-03-01', until: '2026-03-31', code: 'SPRING-10', steps: [{ quantity: 50, discountPercent: 20 }, { quantity: 10, discountPercent: 10 }], customerIds: ['c1'] };
     const added = ((await put('owner-1', [...lists, sale])).body.lists as PriceList[])[1];
-    assert.deepEqual({ ...added, id: '' }, { id: '', name: 'Spring sale', everyone: true, from: '2026-03-01', until: '2026-03-31', steps: [{ quantity: 10, discountPercent: 10 }, { quantity: 50, discountPercent: 20 }] });
+    assert.deepEqual({ ...added, id: '' }, { id: '', name: 'Spring sale', everyone: true, from: '2026-03-01', until: '2026-03-31', code: 'SPRING-10', steps: [{ quantity: 10, discountPercent: 10 }, { quantity: 50, discountPercent: 20 }] });
     const audit = await db.pool.query(`select count(*)::int as n from public."auditLogs" where workspace_id = $1 and data->>'action' = 'PRICE_LISTS_SET'`, [ws]);
     assert.equal(audit.rows[0].n, 3);
   });

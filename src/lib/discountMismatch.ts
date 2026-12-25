@@ -19,7 +19,7 @@ export function discountMismatches(input: { invoices: Invoice[]; items: Inventor
   for (const invoice of input.invoices) {
     const date = (invoice.date || '').slice(0,10);
     if (invoice.workspaceId !== input.workspaceId || !INVOICE_IS_ISSUED.has(invoice.status) || isOpeningBalanceDocument(invoice) || !date || date < input.startDate || date > input.endDate) continue;
-    const currency = invoice.currency || input.currency, find = priceFinder(input.lists, { customerId: invoice.customerId, currency, home: input.currency, date });
+    const currency = invoice.currency || input.currency, find = priceFinder(input.lists, { customerId: invoice.customerId, currency, home: input.currency, date, code: String(invoice.metadata?.priceCode || '') });
     (invoice.items || []).forEach((line, index) => {
       const item = line.itemId ? items.get(line.itemId) : undefined;
       if (!item || currency !== input.currency || !Number.isSafeInteger(item.unitPriceCents) || item.unitPriceCents < 0 || !Number.isSafeInteger(line.rateCents) || line.rateCents < 0) { uncomparableLines++; return; }

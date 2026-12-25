@@ -13,8 +13,8 @@ export type CatalogueLines = Record<string, string>;
 const fromDraft = (document: { status?: string; metadata?: Record<string, unknown> } | undefined): CatalogueLines =>
   (document?.status === 'draft' && Array.isArray(document.metadata?.catalogueLines) ? Object.fromEntries(document.metadata.catalogueLines as Array<[string, string]>) : {});
 
-/** What a price on a list also depends on: the day, and how many. */
-interface Basis { date?: string; quantities: Record<string, number> }
+/** What a price on a list also depends on: the day, a code, and how many. */
+interface Basis { date?: string; code?: string; quantities: Record<string, number> }
 
 /**
  * A line picked from the catalogue stays at the catalogue's price, for this customer and in this currency at this rate,
@@ -46,11 +46,11 @@ export function useCataloguePrices<L extends Line>({ items, customerId, home, pr
     setLines(lines => lines.map(line => (lineIds.includes(line.id || '') ? atCataloguePrice(line, itemOf(line.id), priceOf) : line)));
     setWaiting(all => [...new Set([...all, ...lineIds])].filter(lineId => followed[lineId] && !itemOf(lineId)));
   };
-  const now: Basis = { date: pricing.date, quantities: Object.fromEntries(lines.map(line => [line.id || '', line.quantity || 0])) };
-  // only where the day or the quantity itself makes another price: opening an older draft changes nothing
+  const now: Basis = { date: pricing.date, code: pricing.code, quantities: Object.fromEntries(lines.map(line => [line.id || '', line.quantity || 0])) };
+  // only where the day, the code or the quantity itself makes another price: opening an older draft changes nothing
   const pricedOtherwise = () => {
     if (!basis || !lists?.length) return [];
-    const priceThen = cataloguePricer(lists, customerId, home, { ...pricing, date: basis.date }), priceNow = cataloguePricer(lists, customerId, home, pricing);
+    const priceThen = cataloguePricer(lists, customerId, home, { ...pricing, date: basis.date, code: basis.code }), priceNow = cataloguePricer(lists, customerId, home, pricing);
     return Object.keys(followed).filter(lineId => {
       const item = itemOf(lineId), before = basis.quantities[lineId], after = now.quantities[lineId];
       return item && before !== undefined && after !== undefined && priceThen(item, before) !== priceNow(item, after);

@@ -9,6 +9,7 @@ import { InvoiceModalFooter, InvoiceMoreOptionsSection } from './InvoiceModalOpt
 import { useDialog } from '../../hooks/useDialog';
 import { useSuggestedRate } from '../../hooks/useSuggestedRate';
 import { documentCurrencies } from '../../lib/exchangeRates';
+import { OfferCodeField } from '../../areas/sales/ui/OfferCodeField';
 import { useCataloguePrices } from '../../hooks/useCataloguePrices';
 import { documentInCurrency, linesInCurrency, mustAskForRate, NO_CURRENCY, rateMissing, rateWasTyped, takenAway } from '../../lib/documentCurrencyChange';
 import { latestDocumentFor } from '../../lib/repeatDocument';
@@ -226,7 +227,7 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
   const currencyParty = safeCustomers.find(c => c.id === invoice.customerId);
   const savedCurrency = initialInvoice?.currency || workspaceCurrency;
   // a line picked from the catalogue keeps the catalogue's price as the currency or the rate changes
-  const pricing = { currency, rate: rateMissing(invoice, currency, workspaceCurrency) ? 0 : invoice.exchangeRate ?? 1, date: invoice.date };
+  const pricing = { currency, rate: rateMissing(invoice, currency, workspaceCurrency) ? 0 : invoice.exchangeRate ?? 1, date: invoice.date, code: String(invoice.metadata?.priceCode || '') || undefined };
   const catalogue = useCataloguePrices<InvoiceEditorLine>({ items: inventoryItems, customerId: invoice.customerId, home: workspaceCurrency, pricing, document: initialInvoice, isOpen, lines: items, setLines: setItems });
   const setRate = (rate: number | undefined, used: Record<string, unknown> | undefined) =>
     setInvoice(prev => ({ ...prev, exchangeRate: rate ?? 1, metadata: { ...prev.metadata, rateUsed: used } }));
@@ -320,7 +321,7 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
           ...(invoice.metadata || {}),
           // a draft's catalogue lines still follow the catalogue when it is opened again (useCataloguePrices.ts)
           catalogueLines: actionStatus === 'draft' ? catalogue.forDraft : undefined,
-          ...takenAway(initialInvoice?.metadata, { rateUsed: invoice.metadata?.rateUsed, catalogueLines: actionStatus === 'draft' && catalogue.forDraft }),
+          ...takenAway(initialInvoice?.metadata, { rateUsed: invoice.metadata?.rateUsed, priceCode: invoice.metadata?.priceCode, catalogueLines: actionStatus === 'draft' && catalogue.forDraft }),
           customFields: invoiceCustomValues,
           ...(receipt ? { saleReceipt: true } : {}),
           memo,
@@ -480,11 +481,14 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
           </div>
 
           <div className="space-y-4">
+            <OfferCodeField asked={{ customerId: invoice.customerId, currency, home: workspaceCurrency, date: invoice.date, code: pricing.code }}
+              onChange={priceCode => setInvoice(prev => ({ ...prev, metadata: { ...prev.metadata, priceCode: priceCode || undefined } }))} />
             <DocumentLineEditor
               side="invoice"
               workspaceCurrency={workspaceCurrency}
               exchangeRate={pricing.rate}
               onItemsPriced={catalogue.picked}
+              priceCode={pricing.code}
               priceListOf={line => catalogue.listOf(line as InvoiceEditorLine)}
               lines={items}
               onChange={setItems}
