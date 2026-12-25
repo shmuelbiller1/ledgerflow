@@ -32,7 +32,7 @@ function isExactReversalOf(tx: Transaction, original: Transaction): boolean {
   if (tx.workspaceId !== original.workspaceId) return false;
   const lines = tx.lines || [];
   // a label on the original's heading is on the reversal's own line
-  const originals = linesWithOwnLabels(original);
+  const originals = linesWithOwnLabels(entryWithLabelKeys(original));
   if (lines.length === 0 || lines.length !== originals.length) return false;
   return lines.every((line, index) => {
     const orig = originals[index];

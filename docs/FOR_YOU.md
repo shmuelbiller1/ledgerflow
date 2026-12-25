@@ -15,6 +15,15 @@ removed from this list.
 Last updated: 2026-12-24 (free and tester access rewritten as six short questions).
 
 
+## 25 Dec — Customers and suppliers in another currency: two choices (#1685)
+
+Both work today as the default says. If you answer yes, it becomes a choice for each business.
+
+- [ ] At the end of a month the app brings unpaid invoices and bills in another currency to that day's rate. Should it do the same for credits
+  a customer has not used yet? *Default: no, only invoices and bills.*
+- [ ] When a credit in another currency is paid back, the app uses the rate of the credit. Should the person be able to type the amount that
+  really left the bank? The difference would then be an exchange gain or loss. *Default: no, the credit's own rate.*
+
 ## 24 Dec — US use tax: is stock bought to resell? (#1672)
 
 A shop that buys goods to sell them again normally owes no use tax on them, if the supplier has its resale certificate. The app cannot

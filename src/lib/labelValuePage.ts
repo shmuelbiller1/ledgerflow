@@ -3,11 +3,12 @@
  * entry belongs to the value when it, or any of its lines, carries it. The profit figure on the page is the server's
  * Profit by Label column for the value, so the page and the report always agree. Read-only.
  */
+import { labelIn } from './canonicalLineDimensions';
 import type { Bill, Invoice, Transaction } from '../types';
 import { isPostable } from './txFilters';
 
 type Dims = { dimensions?: Record<string, string> } | undefined;
-const has = (d: Dims, label: string, value: string) => d?.dimensions?.[label] === value;
+const has = (d: Dims, label: string, value: string) => labelIn(d?.dimensions, label) === value;
 
 export function labelValueView(input: { label: string; value: string; transactions: readonly Transaction[]; invoices: readonly Invoice[]; bills: readonly Bill[]; lastCount?: number }) {
   const { label, value, transactions, invoices, bills, lastCount = 10 } = input;

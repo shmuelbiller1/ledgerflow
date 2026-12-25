@@ -24,12 +24,25 @@ function plainKeys<M extends Labels | undefined>(map: M): M {
   return plain as M;
 }
 
-/** A map's value for a plain id, also on a row saved before 25 Dec 2026 under "Branch". */
-export function labelIn(map: Labels | undefined, id: string): string | undefined {
+/** Whether a map's value says something: not empty, and not the placeholder for no label. */
+const says = (value: unknown) => (typeof value === 'string' ? present(value) : Boolean(value));
+
+/**
+ * A map's value for a label, however either of them writes its id: a row saved before 25 Dec 2026 may say "Branch", and so
+ * may the books' own list of labels. As when an entry is saved, a spelling that says nothing does not hide one that does.
+ */
+export function labelIn<V>(map: Record<string, V> | null | undefined, id: string): V | undefined {
   if (!map) return undefined;
-  if (Object.hasOwn(map, id) && map[id]) return map[id];
-  for (const key in map) if (key !== id && map[key] && labelKey(key) === id) return map[key];
-  return undefined;
+  const plain = labelKey(id);
+  const own = Object.hasOwn(map, id) ? map[id] : undefined;
+  let empty = own || undefined;
+  if (says(own)) return own;
+  for (const key in map) {
+    if (key === id || labelKey(key) !== plain) continue;
+    if (says(map[key])) return map[key];
+    empty ||= map[key] || undefined;
+  }
+  return empty;
 }
 
 type Labelled = { dimensions?: Labels; splitAllocations?: Array<{ dimensions?: Labels }> };

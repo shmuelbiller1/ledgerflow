@@ -3,6 +3,7 @@
  * (src/components/ledger/GroupCloseStatus.tsx). It reads the same workspace lock fields and `monthCloseState` the
  * close itself uses, so the two cannot disagree.
  */
+import { labelIn } from './canonicalLineDimensions';
 import { byCodeUnit } from './codeUnitOrder';
 import { monthCloseState, worldLockOf, type MonthCloseState, type PeriodLockSettings } from './periodLock';
 import type { WorkspaceGroup } from './workspaceGroups';
@@ -24,10 +25,10 @@ export function groupCloseRows(group: WorkspaceGroup, month: string, workspaces:
 export function worldValues(transactions: readonly Transaction[], worldId: string, ws?: Pick<PeriodLockSettings, 'worldPeriodLocks'>): string[] {
   const values = new Set<string>();
   for (const tx of transactions) {
-    const own = tx.dimensions?.[worldId];
+    const own = labelIn(tx.dimensions, worldId);
     if (own) values.add(own);
     for (const line of tx.lines || []) {
-      const value = (line as { dimensions?: Record<string, string> }).dimensions?.[worldId];
+      const value = labelIn((line as { dimensions?: Record<string, string> }).dimensions, worldId);
       if (value) values.add(value);
     }
   }
@@ -38,8 +39,8 @@ export function worldValues(transactions: readonly Transaction[], worldId: strin
 /** How many distinct values of the world label the loaded entries use (lines included). */
 export function worldValuesInUse(transactions: readonly Transaction[], worldId: string): number {
   return new Set(transactions.flatMap(tx => {
-    const own = tx.dimensions?.[worldId];
-    const lines = (tx.lines || []).map(line => (line as { dimensions?: Record<string, string> }).dimensions?.[worldId]);
+    const own = labelIn(tx.dimensions, worldId);
+    const lines = (tx.lines || []).map(line => labelIn((line as { dimensions?: Record<string, string> }).dimensions, worldId));
     return [own, ...lines].filter(Boolean);
   })).size;
 }

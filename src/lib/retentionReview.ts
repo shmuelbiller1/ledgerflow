@@ -3,6 +3,7 @@
  * opinion or an authorization to delete. Periods are the owner-specified IL/US/UK inputs. This is
  * deliberately separate from Workspace.retention, which governs server logs and workspace recovery.
  */
+import { labelIn } from './canonicalLineDimensions';
 import type { DimensionNode } from '../types';
 import { addMonthsYMD } from './fiscalCalendar';
 import { resolveDimensionLabel, stableLabelValue } from './dimensionUtils';
@@ -116,17 +117,17 @@ const stableDimensionValue = stableLabelValue;
 
 function valuesForRecord(record: RetentionSourceRecord, dimensionId: string, nodes: readonly DimensionNode[]): Array<string | undefined> {
   const canonical = (value: string) => stableDimensionValue(value, dimensionId, nodes);
-  const header = record.dimensions?.[dimensionId];
+  const header = labelIn(record.dimensions, dimensionId);
   if (typeof header === 'string' && header.trim()) return [canonical(header)];
 
   const metadataDimensions = asObject(record.metadata?.dimensions);
-  const metadataValue = metadataDimensions?.[dimensionId];
+  const metadataValue = labelIn(metadataDimensions, dimensionId);
   if (typeof metadataValue === 'string' && metadataValue.trim()) return [canonical(metadataValue)];
 
   const values = new Set<string>();
   let hasUnassignedLine = false;
   for (const dimensions of record.lineDimensions || []) {
-    const value = dimensions?.[dimensionId];
+    const value = labelIn(dimensions, dimensionId);
     if (typeof value === 'string' && value.trim() && value.trim().toLowerCase() !== 'unassigned') values.add(canonical(value));
     else hasUnassignedLine = true;
   }

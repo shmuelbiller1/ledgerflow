@@ -1,3 +1,4 @@
+import { labelIn } from '../../lib/canonicalLineDimensions';
 import { id200, optionalBool, nonempty, optionalId200, optionalText500, optionalText300, z } from '../../lib/validation';
 /**
  * Pay runs (U-02, U-10, U-11): posting a run for a pay date, sending it for an owner's approval,
@@ -328,7 +329,7 @@ export const payrollImportCommand: CommandDefinition<typeof payrollImportInput, 
       title: `Import ${PAYROLL_COLUMN_SETS[input.provider].name}`,
       lines: journals.map(({ payDate }) => `${payDate.payDate}: ${payrollFigures(payDate.totals, currency)}`),
       accounts: journals.flatMap(({ tx }) => tx.lines.map(({ accountId, accountName, amountCents, description, dimensions }) => {
-        const label = input.labelDimensionId && dimensions?.[input.labelDimensionId];
+        const label = input.labelDimensionId && labelIn(dimensions, input.labelDimensionId);
         return { accountId, accountName, amountCents, description: label ? `${description} (${label})` : description };
       })),
     };

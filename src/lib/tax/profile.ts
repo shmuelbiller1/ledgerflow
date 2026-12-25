@@ -1,3 +1,4 @@
+import { labelIn } from '../canonicalLineDimensions';
 import { taxShared } from '../../locales/areas/tax-shared';
 /**
  * Tax profiles (docs/PLAN.md §6): tax follows the entity, not only the workspace. A profile belongs to
@@ -98,7 +99,7 @@ export function resolveSellerProfile(profiles: TaxProfiles | null | undefined, d
   const chain: Array<[string, TaxProfile]> = [];
   const labels = profiles?.labels || {};
   for (const dimensionId of order) {
-    const nodeId = dimensions?.[dimensionId];
+    const nodeId = labelIn(dimensions, dimensionId);
     if (!nodeId) continue;
     const found = nodeAncestry(nodeId).map(id => labelKey(dimensionId, id)).filter(key => labels[key]);
     if (found.length) { found.forEach(key => chain.push([key, labels[key]])); break; }
