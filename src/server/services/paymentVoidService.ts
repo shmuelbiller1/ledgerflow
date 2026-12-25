@@ -1,4 +1,3 @@
-import { backInDrawer } from './drawerDays';
 import { freeBankLinesOf } from './freedBankLines';
 import { inOneSaving } from '../db/oneSaving';
 import { BOOK_CURRENCY_MISSING, bookCurrencyFrom } from '../../lib/bookCurrency';
@@ -49,6 +48,18 @@ export function balancedChunks<L extends { amountCents: number; dimensions?: unk
   return chunks;
 }
 const DAY = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
+/**
+ * The day a payment last came back from the bank, when its deposit was undone. Voided on an earlier day, Undeposited Funds would hold
+ * less than nothing for as long as the money was in the bank.
+ */
+async function backInDrawer(db: Firestore, tx: DbTransaction, workspaceId: string, paymentId: string): Promise<string> {
+  const undone = (await tx.get(db.collection('transactions').where('workspaceId', '==', workspaceId).where('metadata.type', '==', 'bank-deposit').where('reversalEventId', '>', ''))).docs
+    .map(d => d.data() || {}).filter(deposit => ((deposit.metadata?.paymentIds || []) as string[]).includes(paymentId));
+  if (!undone.length) return '';
+  const reversals = await tx.getAll(...undone.map(deposit => db.collection('transactions').doc(String(deposit.reversalEventId))));
+  return reversals.map(r => String(r.data()?.date || '').slice(0, 10)).reduce((a, b) => (b > a ? b : a), '');
+}
+
 const laterOf = (a: string, b: string) => (a > b ? a : b);
 
 /**
@@ -57,7 +68,7 @@ const laterOf = (a: string, b: string) => (a > b ? a : b);
  * max(void date, the entry's date); each live payment-ledger row of it gets a `reversal` row through
  * allocationLedger (nothing deleted); each document's amountPaidCents / settledByRecordsCents go down by what
  * this payment put on it and its status is re-derived; the payment is `void` with nothing unapplied.
- * The void date defaults to the payment's date while open, else today (postingCore's reversalDate rule); a
+ * The void date defaults to the payment's date (or the day its deposit was undone) while open, else today (postingCore's reversalDate rule); a
  * void date in a locked period is refused (409). A payment in a bank deposit is refused (409). Voiding a
  * void payment posts nothing and returns the first result (`replayed: true`). A bank line that made the payment waits
  * again when the void is on the payment's own date.
