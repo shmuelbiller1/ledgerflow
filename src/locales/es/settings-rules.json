@@ -486,5 +486,6 @@
   "workspaceDimensionName.retryName": "Reintentar nombre",
   "scheduleSettings.ran": "se ejecutó",
   "labelRoles.askOnlyWhereUsed": "Pedir {displayDimensionName} solo en los asientos que la usan",
-  "labelRoles.onlyOnEntriesThatUse": "Solo en los asientos que la usan"
+  "labelRoles.onlyOnEntriesThatUse": "Solo en los asientos que la usan",
+  "rememberedChoices.yourRule": "Tu regla: {value}"
 }

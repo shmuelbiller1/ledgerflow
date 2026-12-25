@@ -1,5 +1,5 @@
 import { directionOf } from '../../lib/i18n/uiLanguage';
-import { localized, MENU_LANGUAGES, type Language } from '../../locales/config';
+import { languageEndonym, localized, MENU_LANGUAGES, type Language } from '../../locales/config';
 import { supportCopyRows, supportCopyWords } from '../../locales/both/support-copy';
 import { helpHeaderRows } from '../../locales/both/help-header';
 import { guestSession } from '../../lib/db/guestDatabase';
@@ -152,7 +152,7 @@ export default function GuestCountrySamplePicker() {
               aria-pressed={language === code}
               className="option-state min-h-11 px-3 text-xs font-medium border border-transparent bg-[var(--surface)] text-[var(--text)] hover:bg-[var(--elevated)]"
             >
-              {localized({ en: helpHeaderRows['helpLanguagePicker.english'].en, he: helpHeaderRows['helpLanguagePicker.english'].he }, code)}
+              {localized({ en: helpHeaderRows['helpLanguagePicker.english'].en, he: helpHeaderRows['helpLanguagePicker.english'].he, es: languageEndonym('es') }, code)}
             </button>
           ))}
         </div>

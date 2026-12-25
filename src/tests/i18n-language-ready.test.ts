@@ -14,11 +14,11 @@ import { SETTINGS_TEXT } from '../lib/i18n/screens/settingsText';
 const PSEUDO = 'qaa' as Language;
 const AREA = 'pseudo-proof';
 
-test('Spanish is configured for code and server, but not offered in menus yet', () => {
+test('Spanish is configured for code, server and menus', () => {
   assert.ok(LANGUAGES.includes('es'));
   assert.ok(isLanguage('es'));
-  assert.equal(isMenuLanguage('es'), false, 'Spanish joins the menu in PR 3');
-  assert.deepEqual([...MENU_LANGUAGES], ['en', 'he']);
+  assert.equal(isMenuLanguage('es'), true);
+  assert.deepEqual([...MENU_LANGUAGES], ['en', 'he', 'es']);
   assert.equal(localeOf('es'), 'es-ES');
   assert.equal(directionOf('es'), 'ltr');
   assert.equal(directionOf('he'), 'rtl');

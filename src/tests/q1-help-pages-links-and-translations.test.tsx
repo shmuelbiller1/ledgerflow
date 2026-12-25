@@ -71,7 +71,7 @@ function brokenLinks(
 
 /** Text a Hebrew reader would see in English: Latin words, ignoring codes such as CSV, PDF or ids. */
 function englishTextIn(root: HTMLElement): string[] {
-  const allowed = new Set(['English', BRAND_NAME]);
+  const allowed = new Set(['English', BRAND_NAME, 'Español']);
   const found: string[] = [];
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {

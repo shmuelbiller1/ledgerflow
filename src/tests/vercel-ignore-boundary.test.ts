@@ -198,6 +198,29 @@ describe('.vercelignore deployment context boundary', () => {
     assert.ok(visited.size > 1000, `Expected >1000 reachable build modules, found ${visited.size}`);
   });
 
+  it('ships every Spanish and Hebrew locale column as plain JSON', () => {
+    const ig = loadVercelIgnore();
+
+    for (const language of ['es', 'he']) {
+      const localeDir = path.join(ROOT, 'src', 'locales', language);
+      const localeFiles = fs.readdirSync(localeDir).filter(file => file.endsWith('.json'));
+      assert.ok(localeFiles.length > 100, `Expected the ${language} screen columns on disk, found ${localeFiles.length}`);
+      for (const file of localeFiles) {
+        const rel = `src/locales/${language}/${file}`;
+        assert.equal(ig.ignores(rel), false, `Locale column ${rel} must ship in the Vercel build`);
+      }
+    }
+
+    const ignoredLocale = getTrackedFiles().filter(
+      file => /^src\/locales\/(?:es|he)\/[^/]+\.json$/.test(file) && ig.ignores(file),
+    );
+    assert.deepEqual(
+      ignoredLocale,
+      [],
+      'No Spanish or Hebrew locale column may be left out of the Vercel build',
+    );
+  });
+
   it('regenerates every generated command artifact it leaves out of the context', () => {
     const ig = loadVercelIgnore();
     const files = renderCommandArtifacts();

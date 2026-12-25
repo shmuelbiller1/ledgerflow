@@ -441,5 +441,10 @@
   "Suggest this account from now on when a bank line says “{words}”": "Sugerir esta cuenta a partir de ahora cuando un movimiento bancario diga «{words}»",
   "Send all answers": "Enviar todas las respuestas",
   "Send {count} of {total} answers": "Enviar {count} de {total} respuestas",
-  "The answers were not sent. Try again.": "No se han enviado las respuestas. Inténtalo de nuevo."
+  "The answers were not sent. Try again.": "No se han enviado las respuestas. Inténtalo de nuevo.",
+  "Should Flo remember your conversations?": "¿Debe Flo recordar tus conversaciones?",
+  "Then you can say “continue what we did yesterday”. Only you see them, only in these books, for {days} days. Each question may use more AI credits: up to about {tokens} extra tokens.": "Después puedes decir «sigue con lo que hicimos ayer». Solo tú las ves, solo en estos libros, durante {days} días. Cada pregunta puede usar más créditos de IA: hasta unos {tokens} tokens más.",
+  "Yes, remember": "Sí, recordar",
+  "No, thanks": "No, gracias",
+  "Flo remembers your conversations from now on. You can turn this off or delete them in Flo settings.": "Flo recordará tus conversaciones a partir de ahora. Puedes desactivarlo o eliminarlas en los ajustes de Flo."
 }
