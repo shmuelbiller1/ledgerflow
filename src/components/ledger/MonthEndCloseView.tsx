@@ -159,20 +159,25 @@ function WorkspaceCloseView({ workspaceId }: { workspaceId: string }) {
 
   const baseCurrency = useBookCurrency();
   // what was open on a past day needs every settlement since, so the server compares it with the accounts
-  const [agreed, setAgreed] = useState<{ key: string; agreements?: CloseAgreement[]; failed?: true }>();
+  const [agreed, setAgreed] = useState<{ source: object; agreements?: CloseAgreement[]; failed?: true }>();
   const [agreementsRetry, setAgreementsRetry] = useState(0);
-  const agreementsKey = `${workspaceId}:${month}:${agreementsRetry}`;
+  // a new object whenever something it was worked out from changes: an answer to an older one is not shown
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const agreementsSource = useMemo(() => ({}), [workspaceId, month, agreementsRetry, transactions, invoices, bills, creditNotes, vendorCredits]);
   useEffect(() => {
     if (!workspaceId || isGuest || !dataReady) return;
     let live = true;
-    runCommand<{ metadata?: { agreements?: CloseAgreement[] } }>({ path: `/api/v1/reports/registry/month-end-checklist?${new URLSearchParams({ workspaceId, asOfDate: monthEnd(month) })}` })
-      .then(report => { if (live) setAgreed(Array.isArray(report?.metadata?.agreements) ? { key: agreementsKey, agreements: report.metadata.agreements } : { key: agreementsKey, failed: true }); })
-      .catch(() => { if (live) setAgreed({ key: agreementsKey, failed: true }); });
-    return () => { live = false; };
-  }, [workspaceId, isGuest, dataReady, month, agreementsKey, transactions, invoices, bills, creditNotes, vendorCredits]);
-  const agreements = agreed?.key === agreementsKey ? agreed.agreements : undefined;
+    // many changes in a row (posting again in bulk) ask once
+    const wait = setTimeout(() => {
+      runCommand<{ metadata?: { agreements?: CloseAgreement[] } }>({ path: `/api/v1/reports/registry/month-end-checklist?${new URLSearchParams({ workspaceId, asOfDate: monthEnd(month), _read: String(Date.now()) })}` })
+        .then(report => { if (live) setAgreed(Array.isArray(report?.metadata?.agreements) ? { source: agreementsSource, agreements: report.metadata.agreements } : { source: agreementsSource, failed: true }); })
+        .catch(() => { if (live) setAgreed({ source: agreementsSource, failed: true }); });
+    }, 400);
+    return () => { live = false; clearTimeout(wait); };
+  }, [workspaceId, isGuest, dataReady, month, agreementsSource]);
+  const agreements = agreed?.source === agreementsSource ? agreed.agreements : undefined;
   // a month is not closed over a difference that is still being looked for
-  const comparing = Boolean(workspaceId) && !isGuest && dataReady && agreed?.key !== agreementsKey;
+  const comparing = Boolean(workspaceId) && !isGuest && dataReady && agreed?.source !== agreementsSource;
   const items = useMemo(() => buildCloseChecklist({
     month, baseCurrency, agreements, transactions: transactions || [], bankLines: bankLines || [], invoices: invoices || [], bills: bills || [], creditNotes: creditNotes || [], vendorCredits: vendorCredits || [], journalEntries: journalEntries || [], assets: assets || [],
   }), [month, baseCurrency, agreements, transactions, bankLines, invoices, bills, creditNotes, vendorCredits, journalEntries, assets]);
@@ -375,7 +380,7 @@ function WorkspaceCloseView({ workspaceId }: { workspaceId: string }) {
               <input id="close-month" type="month" value={month} disabled={busy} onChange={e => chooseMonth(e.target.value)}
                 className="input-field px-3 py-2 rounded-lg border border-[var(--line)] bg-[var(--surface)] text-sm text-[var(--text)]" />
             </div>
-            <button type="button" onClick={exportPackage} disabled={busy || !checklistReady || partial} className="px-3 py-2 rounded-lg border border-[var(--line)] bg-[var(--surface)] text-sm text-[var(--text)] inline-flex items-center gap-2 disabled:opacity-50">
+            <button type="button" onClick={exportPackage} disabled={busy || !checklistReady || partial || comparing} className="px-3 py-2 rounded-lg border border-[var(--line)] bg-[var(--surface)] text-sm text-[var(--text)] inline-flex items-center gap-2 disabled:opacity-50">
               <BookOpen className="w-4 h-4" aria-hidden="true" /> {t('monthEndCloseView.closePackageXlsx')}
             </button>
           </div>
@@ -404,7 +409,7 @@ function WorkspaceCloseView({ workspaceId }: { workspaceId: string }) {
               <button type="button" className="underline min-h-11" onClick={() => { setPeriodRead(undefined); setPeriodRetry(attempt => attempt + 1); }}>{t('monthEndCloseView.retrySignOffs')}</button>
             </p>}
             {comparing && <p role="status">{t('monthEndCloseView.comparingAccounts')}</p>}
-            {dataReady && agreed?.key === agreementsKey && agreed.failed && <p role="status">{t('monthEndCloseView.couldntCompareAccounts')}{' '}
+            {dataReady && agreed?.source === agreementsSource && agreed.failed && <p role="status">{t('monthEndCloseView.couldntCompareAccounts')}{' '}
               <button type="button" className="underline min-h-11" onClick={() => setAgreementsRetry(attempt => attempt + 1)}>{t('monthEndCloseView.compareAgain')}</button>
             </p>}
             {dataReady && partial && <p role="status">{t('monthEndCloseView.loadedRecordsOmitSomeHistory')}</p>}

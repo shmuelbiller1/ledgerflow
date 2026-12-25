@@ -71,11 +71,12 @@ describe('Month-End Close: this client\'s own steps', () => {
   });
 
   test('what the server compared with the accounts is in the list, and a month is not closed while it is still comparing', async () => {
-    let answer!: (response: Response) => void;
+    let answer: ((response: Response) => void) | undefined;
     compared = () => new Promise(resolve => { answer = resolve; });
     open('owner');
     assert.ok(await screen.findByText(/^Comparing the open documents/));
-    await act(async () => { answer(Response.json({ metadata: { agreements: [{ id: 'receivables', recordsCents: 100_00, booksCents: 110_00 }, { id: 'payables', recordsCents: 5_00, booksCents: 5_00 }] } })); });
+    await waitFor(() => assert.ok(answer));
+    await act(async () => { answer!(Response.json({ metadata: { agreements: [{ id: 'receivables', recordsCents: 100_00, booksCents: 110_00 }, { id: 'payables', recordsCents: 5_00, booksCents: 5_00 }] } })); });
     assert.ok(screen.getByText(/the receivable accounts hold .*110/));
     assert.ok(screen.getByText('What you owe suppliers agrees with the books'));
     assert.equal(screen.queryByText(/^Comparing the open documents/), null);

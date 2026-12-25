@@ -45,4 +45,52 @@ describe('the month-end checklist beside the accounts', { skip: !process.env.LF_
     const signed = await month('2026-02-15');
     assert.deepEqual([signed.step('receivables')?.state, signed.left.includes('receivables')], ['signed off', false]);
   });
+
+  test('correct books are not called different: money waiting, wages, a loan, stock on an account alone, a refund taken back later', { timeout: 120_000 }, async () => {
+    const c = await app.company({ name: 'Moss Lane', kinds: ['hospitality'], currency: 'USD', timezone: 'UTC', labels: { location: { values: ['Mill Lane'] } } });
+    await c.importRows('customers', [{ name: 'Alder' }]);
+    await c.importRows('vendors', [{ name: 'Fern' }]);
+    const chart = await c.rows('chartAccounts');
+    // the ready-made chart has an account for deposits; many books that came from another program do not
+    for (const account of chart.filter(a => a.category !== 'Cash' && /deposit|prepay|prepaid|advance/i.test(String(a.name)))) await app.db.collection('chartAccounts').doc(account.id).delete();
+    await c.importRows('accounts', [['2290', 'Wages Payable', 'liability', 'Payables'], ['1390', 'Staff loan receivable', 'asset', 'Other']].map(([code, name, type, category]) => ({ code, name, type, category })));
+    await c.readChart();
+    const cost = String(chart.find(a => a.type === 'expense')!.code), bank = c.account('1010');
+    const pay = (input: Row) => c.run('payment.receive', { cashAccountId: bank, ...input });
+    const agreements = async (day: string) => (await c.report('registry/month-end-checklist', { asOfDate: day })).metadata.agreements as Array<{ id: string; recordsCents: number; booksCents: number }>;
+    const agree = async (day: string, expected: Record<string, number>) => {
+      const all = await agreements(day);
+      assert.deepEqual(Object.fromEntries(all.map(a => [a.id, a.recordsCents])), expected, `${day}: ${JSON.stringify(all)}`);
+      for (const one of all) assert.equal(one.booksCents, one.recordsCents, `${one.id} on ${day}`);
+    };
+
+    // customers: 100.00 invoiced and paid with 120.00, and 50.00 sent before any invoice. Suppliers: 70.00, paid with 90.00
+    const invoice = await c.invoice('INV-1', 'Alder', '2026-01-10', '2026-02-10', [['4000', 100_00]]);
+    await pay({ paymentDate: '2026-01-15', amountCents: 120_00, allocations: [{ documentId: invoice, documentType: 'invoice', amountCents: 100_00 }] });
+    const early = await pay({ paymentDate: '2026-01-20', amountCents: 50_00, customerId: await c.idOf('customers', 'Alder'), allocations: [] });
+    const bill = await c.bill('B-1', 'Fern', '2026-01-12', '2026-02-12', [[cost, 70_00]]);
+    await pay({ paymentDate: '2026-01-18', amountCents: 90_00, allocations: [{ documentId: bill, documentType: 'bill', amountCents: 70_00 }] });
+    // wages owed, a loan to a colleague, and food kept on the inventory account without items
+    await c.entry('2026-01-31', 'Wages of January', [[cost, 40_00], ['2290', -40_00]]);
+    await c.entry('2026-01-31', 'Lent to a colleague', [['1390', 15_00], ['1010', -15_00]]);
+    const food = chart.find(a => a.category === 'Inventory');
+    assert.ok(food, 'the ready-made chart of a restaurant has an inventory account');
+    await c.entry('2026-01-31', 'Food in the kitchen', [[String(food.code), 50_00], ['1010', -50_00]]);
+    await agree('2026-01-31', { receivables: -70_00, payables: -20_00 });
+
+    // in February the 50.00 pays a new invoice: January stays as it was
+    const second = await c.invoice('INV-2', 'Alder', '2026-02-03', '2026-03-03', [['4000', 80_00]]);
+    await c.run('payment.apply', { paymentId: early.paymentId, date: '2026-02-05', allocations: [{ documentId: second, documentType: 'invoice', amountCents: 50_00 }] });
+    await agree('2026-01-31', { receivables: -70_00, payables: -20_00 });
+    await agree('2026-02-28', { receivables: 10_00, payables: -20_00 });
+
+    // a credit of 40.00 in March, paid back that month; the refund is taken back in April
+    await c.run('creditnote.create', { creditNote: { customerId: await c.idOf('customers', 'Alder'), customerName: 'Alder', number: 'CN-1', date: '2026-03-02', reason: 'Broken cups', amountCents: 40_00, status: 'open', items: [{ id: 'l1', description: 'Cups', quantity: 1, rateCents: 40_00, amountCents: 40_00, accountId: c.account('4000') }] } });
+    const [credit] = await c.rows('creditNotes');
+    const refund = await c.run('payment.creditrefund', { kind: 'customer', creditId: credit.id, amountCents: 40_00, date: '2026-03-25', cashAccountId: bank });
+    await agree('2026-03-31', { receivables: 10_00, payables: -20_00 });
+    await c.run('journal.reverse', { id: refund.transactionId, reversalDate: '2026-04-10', reason: 'Not sent' });
+    await agree('2026-03-31', { receivables: 10_00, payables: -20_00 });
+    await agree('2026-04-30', { receivables: -30_00, payables: -20_00 });
+  });
 });

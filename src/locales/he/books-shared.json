@@ -265,7 +265,7 @@
   "closeChecklist.payablesAgree": "מה שחייבים לספקים תואם לספרים",
   "closeChecklist.stockAgrees": "שווי המלאי תואם לספרים",
   "closeChecklist.bothSay": "בשניהם {amount} ב־{end}.",
-  "closeChecklist.receivablesDiffer": "ב־{end} החשבוניות הפתוחות פחות הזיכויים מסתכמות ב־{records}; בחשבונות הלקוחות יש {books} (הפרש {difference}). חפשו רישומים שנעשו ישירות בחשבונות האלה.",
-  "closeChecklist.payablesDiffer": "ב־{end} החשבוניות הפתוחות של ספקים פחות הזיכויים מסתכמות ב־{records}; בחשבונות הספקים יש {books} (הפרש {difference}). חפשו רישומים שנעשו ישירות בחשבונות האלה.",
+  "closeChecklist.receivablesDiffer": "ב־{end} החשבוניות הפתוחות, פחות זיכויים ותשלומים שעוד לא שויכו, מסתכמות ב־{records}; בחשבונות הלקוחות יש {books} (הפרש {difference}). חפשו רישומים שנעשו ישירות בחשבונות האלה.",
+  "closeChecklist.payablesDiffer": "ב־{end} החשבוניות הפתוחות של ספקים, פחות זיכויים ותשלומים שעוד לא שויכו, מסתכמות ב־{records}; בחשבונות הספקים יש {books} (הפרש {difference}). חפשו רישומים שנעשו ישירות בחשבונות האלה.",
   "closeChecklist.stockDiffer": "ב־{end} המלאי שווה {records}; בחשבונות המלאי יש {books} (הפרש {difference}). מלאי ← בדיקת מלאי מראה באילו פריטים."
 }

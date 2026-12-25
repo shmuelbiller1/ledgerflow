@@ -30,7 +30,7 @@ export async function monthEndChecklist(db: Firestore, workspaceId: string, work
   ]);
   const baseCurrency = bookCurrencyFrom(workspace) || '';
   // books without a currency hold no amounts that can be compared
-  const agreements = baseCurrency ? await monthEndAgreements(db, workspaceId, workspace, baseCurrency, monthEnd(month)) : [];
+  const agreements = baseCurrency ? await monthEndAgreements({ db, workspaceId, workspace, baseCurrency, transactions, asOf: monthEnd(month) }) : [];
   const input: CloseChecklistInput = { month, baseCurrency, agreements, transactions, bankLines, invoices, bills, creditNotes, vendorCredits, journalEntries, assets };
   const records = closeChecklistRecords(input);
   const signOffs = ((period.exists ? period.data() : undefined) as { signOffs?: Record<string, SignOff> } | undefined)?.signOffs || {};

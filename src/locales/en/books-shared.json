@@ -265,7 +265,7 @@
   "closeChecklist.payablesAgree": "What you owe suppliers agrees with the books",
   "closeChecklist.stockAgrees": "The value of the stock agrees with the books",
   "closeChecklist.bothSay": "Both say {amount} on {end}.",
-  "closeChecklist.receivablesDiffer": "On {end} the open invoices less credits come to {records}; the receivable accounts hold {books} ({difference} apart). Look for entries made straight on those accounts.",
-  "closeChecklist.payablesDiffer": "On {end} the open bills less credits come to {records}; the payable accounts hold {books} ({difference} apart). Look for entries made straight on those accounts.",
+  "closeChecklist.receivablesDiffer": "On {end} the open invoices, less credits and payments not matched yet, come to {records}; the receivable accounts hold {books} ({difference} apart). Look for entries made straight on those accounts.",
+  "closeChecklist.payablesDiffer": "On {end} the open bills, less credits and payments not matched yet, come to {records}; the payable accounts hold {books} ({difference} apart). Look for entries made straight on those accounts.",
   "closeChecklist.stockDiffer": "On {end} the stock is worth {records}; the inventory accounts hold {books} ({difference} apart). Inventory → Stock check says which items."
 }

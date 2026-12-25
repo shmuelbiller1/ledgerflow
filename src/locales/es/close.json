@@ -289,7 +289,7 @@
   "timeMachine.loadingEntries": "Cargando los asientos...",
   "timeMachine.noBalanceMoved": "Ningún saldo de cuenta cambió entre estos dos días.",
   "timeMachine.secondDay": "Segundo día",
-  "monthEndCloseView.couldntCompareAccounts": "No se pudieron comparar los documentos abiertos ni las existencias con sus cuentas.",
+  "monthEndCloseView.couldntCompareAccounts": "No se pudieron comparar los documentos abiertos ni las existencias con sus cuentas. El mes se puede cerrar sin ello.",
   "monthEndCloseView.compareAgain": "Comparar de nuevo",
   "monthEndCloseView.comparingAccounts": "Comparando los documentos abiertos y las existencias con sus cuentas…"
 }

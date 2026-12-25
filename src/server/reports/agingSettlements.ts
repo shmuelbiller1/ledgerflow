@@ -1,9 +1,10 @@
 import type { Firestore } from '../db/firestore';
 import type { SettlementEvent } from '../../lib/aging';
 import { convertMinorUnits } from '../../lib/currencyMinorUnits';
+import { isPostable } from '../../lib/txFilters';
 import { takenByRefund } from './partySettlements';
 
-interface LedgerRow { documentId?: unknown; documentType?: unknown; date?: unknown; amountCents?: unknown; baseClearedCents?: unknown; kind?: unknown; sourceType?: unknown; sourceId?: unknown }
+export interface LedgerRow { documentId?: unknown; documentType?: unknown; date?: unknown; amountCents?: unknown; baseClearedCents?: unknown; kind?: unknown; sourceType?: unknown; sourceId?: unknown }
 interface PaymentRecord {
   id: string; status?: unknown; paymentDate?: unknown; date?: unknown; voidDate?: unknown; voidedAt?: unknown;
   currency?: unknown; exchangeRate?: unknown;
@@ -78,6 +79,14 @@ export interface CreditOpenSettlements {
   refunds: Array<{ creditId: string; date: string; cents: number; baseTakenCents: number }>;
 }
 
+/** What one refund entry took off its credit, and when. */
+const asRefund = (doc: { data(): unknown }) => {
+  const entry = doc.data() as Record<string, unknown>;
+  const meta = (entry.metadata || {}) as Record<string, unknown>;
+  const taken = takenByRefund(entry);
+  return { creditId: String(meta.refundOfCreditId || ''), date: String(entry.date || '').slice(0, 10), cents: Number(meta.documentAmountCents ?? taken) || 0, baseTakenCents: taken };
+};
+
 /**
  * What each credit of one side was used for and paid back, all-time, so the aging can say what was still open on a day.
  * Uses come from the `paymentAllocations` ledger (a reversal row is negative and dated with the reversal, as for
@@ -99,15 +108,16 @@ export async function loadCreditOpenSettlements(
     .filter(r => r.sourceType === sourceType && typeof r.sourceId === 'string' && r.sourceId && typeof r.date === 'string' && r.date)
     .map(r => ({ creditId: String(r.sourceId), date: String(r.date).slice(0, 10), baseSettledCents: Number(r.baseSettledCents) || 0 }));
   const standing = new Set(credits.flatMap(c => (Array.isArray(c.refundTransactionIds) ? c.refundTransactionIds : []).map(String)));
-  const refunds = refundDocs.docs
-    .filter(d => standing.has(d.id))
-    .map(d => {
-      const entry = d.data() as Record<string, unknown>;
-      const meta = (entry.metadata || {}) as Record<string, unknown>;
-      const taken = takenByRefund(entry);
-      const cents = Number(meta.documentAmountCents ?? taken) || 0;
-      return { creditId: String(meta.refundOfCreditId || ''), date: String(entry.date || '').slice(0, 10), cents, baseTakenCents: taken };
-    })
+  // a refund that was taken back later was still paid on the days between: it counts until the day it was reversed
+  const undone = refundDocs.docs.filter(d => !standing.has(d.id) && (d.data() as { reversalEventId?: unknown }).reversalEventId && isPostable(d.data() as never));
+  const reversals = undone.length ? await db.getAll(...undone.map(d => db.collection('transactions').doc(String((d.data() as { reversalEventId?: unknown }).reversalEventId)))) : [];
+  const takenBack = undone.flatMap((d, i) => {
+    const reversal = reversals[i].data();
+    if (!reversal || reversal.workspaceId !== workspaceId || !isPostable(reversal as never)) return [];
+    const back = asRefund(d);
+    return [back, { ...back, date: String(reversal.date || '').slice(0, 10), cents: -back.cents, baseTakenCents: -back.baseTakenCents }];
+  });
+  const refunds = [...refundDocs.docs.filter(d => standing.has(d.id)).map(asRefund), ...takenBack]
     .filter(r => r.creditId && r.date);
   return { uses, refunds };
 }
