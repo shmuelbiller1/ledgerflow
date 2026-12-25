@@ -62,7 +62,7 @@ export default function AppPermissions({ grant, workspaceId, busy, onSaved }: { 
           <p className="text-sm font-semibold text-[var(--text)]">{t('new.title', { name: grant.clientName })}</p>
           <ul className="list-disc ps-5 text-sm text-[var(--text)]">{fresh.map(operation => <li key={operation}>{t(`op.${operation}`)}</li>)}</ul>
           <div className="flex flex-wrap gap-2">
-            <button type="button" disabled={off} className="btn-primary min-h-11 px-4 text-sm disabled:opacity-50" onClick={() => void send({ add: fresh })}>{t('allow')}</button>
+            <button type="button" disabled={off} className="btn-tonal min-h-11 px-4 text-sm font-bold disabled:opacity-50" onClick={() => void send({ add: fresh })}>{t('allow')}</button>
             <button type="button" disabled={off} className="btn-tonal min-h-11 px-4 text-sm disabled:opacity-50" onClick={() => void send({})}>{t('new.no')}</button>
           </div>
         </div>

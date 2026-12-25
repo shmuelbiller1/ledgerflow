@@ -25,7 +25,7 @@ import {
   PARTNER_AUDIENCE, PARTNER_BUDGET, PARTNER_CODE_TTL_SECONDS, PARTNER_CONTRACT_VERSION, PARTNER_DEFAULT_OPERATIONS, PARTNER_DEFAULT_FIELDS,
   PARTNER_DEFAULT_BUDGET, PARTNER_GRANT_DEFAULT_DAYS, PARTNER_GRANT_MAX_DAYS, PARTNER_ISSUER, PARTNER_OPERATION_NAMES, PARTNER_WORK_KINDS, type PartnerWorkKind,
   PARTNER_POLICY_VERSION, PARTNER_REFRESH_TTL_SECONDS, PARTNER_REPORT_FIELDS, PARTNER_SOURCE_PATTERN,
-  newOperationsFor, PARTNER_KEY_OPERATIONS, PARTNER_KEY_PREFIX, PARTNER_SOURCES_DEFAULT, PARTNER_TOKEN_PREFIX, PARTNER_TOKEN_TTL_SECONDS, type PartnerBudget, type PartnerGrantPublic,
+  newOperationsFor, type PartnerAbilityChoices, PARTNER_KEY_OPERATIONS, PARTNER_KEY_PREFIX, PARTNER_SOURCES_DEFAULT, PARTNER_TOKEN_PREFIX, PARTNER_TOKEN_TTL_SECONDS, type PartnerBudget, type PartnerGrantPublic,
   type PartnerOperation, type PartnerQuestion, type PartnerReportField, type PartnerRun, type PartnerSchedule, type PartnerTokenResponse, type PartnerWorkRequestView,
 } from '../../lib/agentPartnerContract';
 import { effectivePlanLimits } from '../services/planLimitEnforcement';
@@ -77,7 +77,7 @@ export interface AgentPreparedDraft {
   effectHash?: string;
 }
 
-export interface AgentGrantRecord {
+export interface AgentGrantRecord extends PartnerAbilityChoices {
   id: string;
   workspaceId: string;
   clientId: string;
@@ -96,12 +96,6 @@ export interface AgentGrantRecord {
   status: 'active' | 'revoked' | 'expired';
   policyVersion: string;
   oauthFlow: 'authorization_code_pkce' | 'authorization_code' | 'connection_key';
-  /** what its owner had to choose from last time; missing on connections from before 25 Dec 2026 */
-  seenOperations?: PartnerOperation[];
-  /** the owner lets safe new abilities switch on by themselves (agentPermissions.ts) */
-  addSafe?: boolean;
-  /** new abilities the owner was told about already */
-  toldOperations?: PartnerOperation[];
   /** the fingerprint of a connection key; the key itself is shown once and never kept */
   keyHash?: string | null;
   expiresAt: string;
