@@ -46,3 +46,24 @@ test('Flo turn: memory OFF sends no history and saves nothing; ON sends fenced h
   assert.deepEqual(on.body.memory, { messages: 2, compressed: false, historyTokens: (on.body.memory as { historyTokens: number }).historyTokens });
   assert.deepEqual(inserts.map(v => [v[0], v[1], v[2]]), [['w', 'viewer', ['user', 'assistant']]], 'the question and answer are saved together');
 });
+
+test('the question about memory comes with the first answer of a new chat, not in the middle of one or with memory on', async t => {
+  const asked: unknown[][] = [];
+  const base = await startFloTurnServer(t, async (sql, values = []) => {
+    if (sql.startsWith('select now()')) return { rows: [{ t: new Date() }] };
+    if (sql.includes('"memorySettings"') && sql.startsWith('select')) return { rows: values[1] === 'viewer' ? [{ enabled: true, compress_after_days: 1, budget_tokens: 16000 }] : [] };
+    if (sql.startsWith('insert into assistant."memorySettings"')) { asked.push(values); return { rows: [{ user_id: values[1] }], rowCount: 1 }; }
+    return { rows: [], rowCount: 0 };
+  }, () => ({ models: { generateContent: async () => ({ text: 'Here you are.' }) } }));
+  const offer = async (uid: string, recent?: unknown) => {
+    const r = await fetch(`${base}/assistant/turn`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-test-uid': uid },
+      body: JSON.stringify({ question: 'Explain how the month usually goes for a small shop', ...(recent ? { recent } : {}) }) });
+    const body = await r.json() as { memoryOffer?: unknown };
+    assert.equal(r.status, 200, JSON.stringify(body));
+    return body.memoryOffer;
+  };
+  assert.deepEqual(await offer('owner'), { settings: { enabled: true, compressAfterDays: 1, budgetTokens: 16000 }, maxTokens: 8000, retentionDays: 365 });
+  assert.equal(await offer('owner', [{ role: 'person', text: 'Hello' }, { role: 'flo', text: 'Hello.' }]), undefined);
+  assert.equal(await offer('viewer'), undefined);
+  assert.equal(asked.length, 1);
+});

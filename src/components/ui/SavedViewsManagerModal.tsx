@@ -1,8 +1,7 @@
 import { useDialog, useGuardedClose } from '../../hooks/useDialog';
 import React, { useState, useMemo, useId } from 'react';
 import { useSavedViewsStore, SavedView, SavedViewFilter } from '../../stores/useSavedViewsStore';
-import { computeSavedViewMetrics } from '../../lib/savedViewMetrics';
-import { useLedgerStore } from '../../stores/useLedgerStore';
+import { useSavedViewMetrics } from '../../hooks/useSavedViewMetrics';
 import { formatCurrency, parseAmountToCents, cn } from '../../lib/utils';
 import { minorToMajor } from '../../lib/currencyMinorUnits';
 import { 
@@ -10,7 +9,6 @@ import {
   Wallet, TrendingUp, TrendingDown, Tag, Clock, ShieldAlert, Building, FolderKanban, DollarSign, Sparkles, AlertCircle
 } from 'lucide-react';
 import { toast } from 'sonner';
-import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { Labelled } from './Labelled';
 import { viewAbout, viewName } from '../../lib/savedViewWords';
 import { uiWords } from '../../locales/areas/ui';
@@ -73,11 +71,7 @@ export default function SavedViewsManagerModal({ isOpen, onClose }: SavedViewsMa
   const togglePinView = useSavedViewsStore(s => s.togglePinView);
   const resetToDefaultViews = useSavedViewsStore(s => s.resetToDefaultViews);
 
-  const transactions = useLedgerStore(s => s.transactions);
-  const accounts = useLedgerStore(s => s.accounts);
-  const invoices = useLedgerStore(s => s.invoices);
-  const bills = useLedgerStore(s => s.bills);
-  useLedgerCollections('bills', 'invoices');
+  const figures = useSavedViewMetrics(views);
 
   const [searchQuery, setSearchQuery] = useState('');
   const [editingView, setEditingView] = useState<SavedView | null>(null);
@@ -570,7 +564,7 @@ export default function SavedViewsManagerModal({ isOpen, onClose }: SavedViewsMa
               ) : (
                 filteredViews.map((view) => {
                   const IconComp = AVAILABLE_ICONS.find(i => i.name === view.icon)?.icon || Filter;
-                  const metrics = computeSavedViewMetrics(view, transactions, accounts, invoices, bills, bookCurrency, labelCatalog);
+                  const metrics = figures.get(view.id)!;
                   const isActive = activeViewId === view.id;
 
                   return (

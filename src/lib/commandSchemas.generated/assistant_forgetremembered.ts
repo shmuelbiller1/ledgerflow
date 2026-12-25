@@ -5,11 +5,7 @@ export const COMMAND_INPUT_SCHEMA = {
   "type": "object",
   "properties": {
     "command": COMMAND_SCHEMA_PARTS.part112,
-    "subject": {
-      "type": "string",
-      "minLength": 1,
-      "maxLength": 260
-    },
+    "subject": COMMAND_SCHEMA_PARTS.part_0d8ce11aea10b4365a7d22bd69ffea91c88511d28da432a3ede4c88b39fd1179,
     "field": COMMAND_SCHEMA_PARTS.part104
   },
   "additionalProperties": false

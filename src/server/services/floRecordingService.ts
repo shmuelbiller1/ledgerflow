@@ -12,7 +12,7 @@ import { reviewSandbox } from '../commands/sandboxReview';
 import { isUnresolved } from '../commands/sandboxReviewPlan';
 import { requireWorkspaceOwner, AgentGrantRefused } from '../auth/agentGrant';
 import { writeServerAuditLog } from './auditLogService';
-import { recordInsideLimits, stepsInsideLimits, type RecordingAllowance, type RecordingHolder } from './recordingAlone';
+import { recordInRounds, type RecordingAllowance, type RecordingHolder } from './recordingAlone';
 import { agentRecordingFields, nextAgentRecordingSwitch, recordingChoiceProblems, recordingDay } from './partnerRecording';
 import type { z } from '../../lib/validation';
 
@@ -52,11 +52,10 @@ export async function recordFloSteps(db: Firestore, req: express.Request, scope:
   };
   const review = await reviewSandbox(req, scope, { kind: 'review' }, db);
   const mine = review.steps.filter(step => stepIds.includes(step.id) && isUnresolved(step));
-  const inside = await stepsInsideLimits(db, holder, review, mine, { now });
-  const recorded = await recordInsideLimits(db, holder, review, inside);
+  const { recorded, waiting } = await recordInRounds(db, holder, review, step => stepIds.includes(step.id), now);
   return {
     recorded: recorded.map(stepId => ({ stepId, title: String(mine.find(step => step.id === stepId)?.preview.title ?? '') })),
-    waiting: inside.waiting,
+    waiting,
   };
 }
 

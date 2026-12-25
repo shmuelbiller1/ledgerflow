@@ -7,6 +7,7 @@ import { isAiStudioProxy } from "./origins";
 import { requestContext } from "./requestContext";
 import { localizeApiResponses } from "./localizeApiResponses";
 import { logSafeDetail } from "../utils/logSafe";
+import { guardConsole } from "../utils/logger";
 import { getStartupProblems } from "../config/assertStartupConfig";
 
 export const PERMISSIONS_POLICY = 'camera=(), microphone=(self), geolocation=(), usb=(), payment=(self)';
@@ -82,6 +83,8 @@ export function applySecurityMiddleware(app: express.Express, isAllowedOrigin: (
     res.setHeader('Cache-Control', 'private, no-store');
     next();
   });
+  // #1456: before any route can log
+  guardConsole();
   // D-21: request id + one JSON access line per /api request (replaces the morgan text line).
   app.use(requestContext());
   app.use(withoutServerFaultDetails);

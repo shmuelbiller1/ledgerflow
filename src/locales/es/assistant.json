@@ -187,7 +187,7 @@
   "Undo": "Deshacer",
   "Changed since review": "Cambiado desde la revisión",
   "The books moved under these steps, or the step could not be rebuilt on today's books. Each was re-run on the current books; accept it only after reading it again.": "Los libros han cambiado bajo estos pasos, o el paso no se ha podido reconstruir con los libros de hoy. Cada uno se volvió a ejecutar con los libros actuales; acéptalo solo después de leerlo de nuevo.",
-  "rebuilt; the figures above are the current ones": "reconstruido; las cifras de arriba son las actuales",
+  "rebuilt; the figures below are the current ones": "reconstruido; las cifras de abajo son las actuales",
   "The books with this applied": "Los libros con esto aplicado",
   "The trial balance as of today, calculated by the same report as the Reports tab, with the draft's steps included. Nothing here is recorded until you accept.": "El balance de sumas y saldos a día de hoy, calculado con el mismo informe que la pestaña Informes, con los pasos del borrador incluidos. Aquí no se registra nada hasta que aceptes.",
   "Calculating…": "Calculando…",
@@ -412,6 +412,7 @@
   "Prepared for you": "Preparado para ti",
   "In {books}": "En {books}",
   "Accept all {count}": "Aceptar los {count}",
+  "I read them: accept these {count}": "Los he leído: aceptar estos {count}",
   "The books changed since {name} prepared this. Check it before accepting.": "Los libros han cambiado desde que {name} preparó esto. Revísalo antes de aceptar.",
   "Nothing was applied: this change can no longer be made. Remove it, or ask {name} to prepare it again.": "No se ha aplicado nada: este cambio ya no se puede hacer. Quítalo o pide a {name} que lo prepare de nuevo.",
   "Nothing was applied: this change can no longer be made ({reason}). Remove it, or ask {name} to prepare it again.": "No se ha aplicado nada: este cambio ya no se puede hacer ({reason}). Quítalo o pide a {name} que lo prepare de nuevo.",
@@ -440,5 +441,10 @@
   "Suggest this account from now on when a bank line says “{words}”": "Sugerir esta cuenta a partir de ahora cuando un movimiento bancario diga «{words}»",
   "Send all answers": "Enviar todas las respuestas",
   "Send {count} of {total} answers": "Enviar {count} de {total} respuestas",
-  "The answers were not sent. Try again.": "No se han enviado las respuestas. Inténtalo de nuevo."
+  "The answers were not sent. Try again.": "No se han enviado las respuestas. Inténtalo de nuevo.",
+  "Should Flo remember your conversations?": "¿Debe Flo recordar tus conversaciones?",
+  "Then you can say “continue what we did yesterday”. Only you see them, only in these books, for {days} days. Each question may use more AI credits: up to about {tokens} extra tokens.": "Después puedes decir «sigue con lo que hicimos ayer». Solo tú las ves, solo en estos libros, durante {days} días. Cada pregunta puede usar más créditos de IA: hasta unos {tokens} tokens más.",
+  "Yes, remember": "Sí, recordar",
+  "No, thanks": "No, gracias",
+  "Flo remembers your conversations from now on. You can turn this off or delete them in Flo settings.": "Flo recordará tus conversaciones a partir de ahora. Puedes desactivarlo o eliminarlas en los ajustes de Flo."
 }

@@ -166,3 +166,30 @@ export async function recordInsideLimits(db: Firestore, holder: RecordingHolder,
   }
   return recorded;
 }
+
+/**
+ * Records what is inside the limits, and then looks once more at the rest: a payment on an invoice made just before it
+ * can only be judged (its currency, its rate) once that invoice is in the books. Every round reads the draft and the
+ * limits again and ends when a round records nothing, so a step that waits for its own reason keeps waiting.
+ */
+export async function recordInRounds(db: Firestore, holder: RecordingHolder, first: SandboxReview, mine: (step: StoredStep) => boolean, now: number):
+  Promise<{ recorded: string[]; waiting: WaitingStep[] }> {
+  let review = first;
+  let current = holder;
+  const recorded: string[] = [];
+  for (;;) {
+    const steps = review.steps.filter(step => mine(step) && isUnresolved(step));
+    const inside = await stepsInsideLimits(db, current, review, steps, { now });
+    let done: string[];
+    try { done = await recordInsideLimits(db, current, review, inside); }
+    catch (error) {
+      // the first round is refused as a whole; a later one leaves the rest as a draft
+      if (!recorded.length || !(error instanceof CommandRefusal)) throw error;
+      return { recorded, waiting: steps.map(step => ({ stepId: step.id, code: 'unsure', group: recordingGroupOf(step.command) })) };
+    }
+    recorded.push(...done);
+    if (!done.length || done.length === steps.length) return { recorded, waiting: inside.waiting };
+    current = { ...current, spentToday: current.spentToday + done.reduce((sum, id) => sum + (inside.converted.get(id) ?? 0), 0) };
+    review = await reviewSandbox(holder.request, { workspaceId: holder.workspaceId, sandboxId: holder.sandboxId }, { kind: 'review' }, db);
+  }
+}

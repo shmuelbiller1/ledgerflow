@@ -166,5 +166,11 @@
   "booksOverview.monthsTitle": "Ingresos y gastos por mes, últimos 12 meses",
   "booksOverview.standsOut": "Lo que destaca",
   "booksOverview.nothingStandsOut": "No destaca nada en estos libros.",
-  "booksOverview.nothingInDays": "No hay ingresos ni gastos en estos días"
+  "booksOverview.nothingInDays": "No hay ingresos ni gastos en estos días",
+  "ruleOffer.title": "Convertirlo en una regla",
+  "ruleOffer.question": "¿Usar siempre {choice} para {name}?",
+  "ruleOffer.why": "Has hecho esta corrección más de una vez. Como regla, Flo y las aplicaciones conectadas la reciben primero. Solo la sugiere: no se registra nada por ella. Puedes quitarla en Ajustes, en Asistente de IA.",
+  "ruleOffer.make": "Convertirlo en una regla",
+  "ruleOffer.notNow": "Ahora no",
+  "ruleOffer.saved": "Regla guardada: {choice} para {name}."
 }

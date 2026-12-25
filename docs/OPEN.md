@@ -8,7 +8,7 @@
 > Severity/owner/status corrections and duplicate merges: `docs/open-registry-overrides.json`, then re-run the script.
 > Every other file keeps its detail but only points here.
 
-Generated: 2026-12-25 · Rows scanned: 2878 · Open: 389 (source-stated P0–P2: 35, unrated: 335, backlog P3: 19) · Decided: 9 · Done: 969 · Duplicates merged: 418
+Generated: 2026-12-25 · Rows scanned: 2882 · Open: 381 (source-stated P0–P2: 30, unrated: 330, backlog P3: 21) · Decided: 10 · Done: 980 · Duplicates merged: 418
 
 ## How to read this
 
@@ -35,16 +35,16 @@ Generated: 2026-12-25 · Rows scanned: 2878 · Open: 389 (source-stated P0–P2:
 
 | Open bucket | Rows | What it means |
 |---|---|---|
-| Still open in its source | 168 | listed and unticked in the source file |
-| In progress | 110 | started, not finished ([~]) |
+| Still open in its source | 161 | listed and unticked in the source file |
+| In progress | 109 | started, not finished ([~]) |
 | Waiting for an owner | 37 | questions/decisions that need the owner first |
 | Needs re-verification | 5 | evidence may be stale — includes code-fingerprint drift |
 | Stopped / deferred | 69 | parked on purpose ([P]) |
-| **Total open** | **389** | sum of the rows above |
+| **Total open** | **381** | sum of the rows above |
 
-Severity coverage of those 389: **335 carry no severity** (no source states a grade — the check pass assigns it), 35 are source-graded P0–P2, 19 are P3 backlog.
+Severity coverage of those 381: **330 carry no severity** (no source states a grade — the check pass assigns it), 30 are source-graded P0–P2, 21 are P3 backlog.
 
-**Code check — read against the actual code, not just the citation:** 1 of 1 open rows that cite code have been read (on 2026-12-14): 0 still open in the code, 0 fixed in code (close candidates), 1 unclear; 0 cited rows not yet read. The other 388 open rows cite no code (owner questions/decisions — they are not code-checkable).
+**Code check — read against the actual code, not just the citation:** 1 of 1 open rows that cite code have been read (on 2026-12-14): 0 still open in the code, 0 fixed in code (close candidates), 1 unclear; 0 cited rows not yet read. The other 380 open rows cite no code (owner questions/decisions — they are not code-checkable).
 
 How bad the 0 code-verified-still-open rows are, judged from the code: .
 
@@ -52,19 +52,19 @@ Same-ID rows not yet reconciled (4 rows: BUG-02, N-12) — no mergeIds mapping n
 
 | Severity | Open |
 |---|---|
-| P0 | 7 |
-| P1 | 17 |
-| P2 | 11 |
-| P3 | 19 |
-| unrated | 335 |
+| P0 | 4 |
+| P1 | 14 |
+| P2 | 12 |
+| P3 | 21 |
+| unrated | 330 |
 
 | Owner | Open |
 |---|---|
-| AI #1 | 149 |
-| unassigned | 89 |
-| AI #3 | 63 |
+| AI #1 | 152 |
+| unassigned | 85 |
+| AI #3 | 61 |
 | Owner | 37 |
-| AI #7 | 24 |
+| AI #7 | 19 |
 | AI #4 | 12 |
 | AI #6 | 7 |
 | AI #2 | 6 |
@@ -72,10 +72,10 @@ Same-ID rows not yet reconciled (4 rows: BUG-02, N-12) — no mergeIds mapping n
 
 | Status | Open |
 |---|---|
-| in-progress | 110 |
+| in-progress | 109 |
 | needs-owner | 37 |
 | needs-verification | 5 |
-| open | 168 |
+| open | 161 |
 | parked | 69 |
 
 ## Code check — 1 open rows read against the code (0 still open · 0 fixed · 1 unclear)
@@ -86,28 +86,22 @@ Each row was read at the cited location in the current code. **assessed** is how
 |---|---|---|---|---|---|
 | OPEN-199 | unclear | none | P2 | src/services/strategicEngine.ts:634 | strategicEngine:634 EOQ calc catch /* Safe fallback */ — diagnostic metric, eoq stays 0. — VERDICT STALE: src/services/strategicEngine.ts:634 beyond EOF (258 lines) — file shrank, verify |
 
-## Open — source-stated P0–P2 (35) — work these first
+## Open — source-stated P0–P2 (30) — work these first
 
 | ID | Sev | Owner | Status | Title | Source | Code check | Evidence |
 |---|---|---|---|---|---|---|---|
-| OPEN-3584 | P0 | AI #7 | open | BUG-03 — Voiding a payment/deposit turns `'pending'`/`'unpaid'` bill into `'approved'` (`src/server/services/paymentVoidService.ts`) | GitHub #1671 (BUG-03) | no code cited | GitHub #1671:0 · source ID BUG-03 |
 | OPEN-3585 | P0 | AI #7 | open | BUG-04 — `payoutRun` mixes foreign-currency amounts into base-currency total (`src/server/routes/paymentRoutes.ts`) | GitHub #1671 (BUG-04) | no code cited | GitHub #1671:0 · source ID BUG-04 |
-| OPEN-3587 | P0 | AI #7 | open | BUG-06 — Mixed historical/current COGS invoice skips `shelf` update (`src/services/invoiceCogs.ts`) | GitHub #1671 (BUG-06) | no code cited | GitHub #1671:0 · source ID BUG-06 |
 | OPEN-3589 | P0 | AI #7 | open | BUG-08 — `itemCards.fromHistory` uses non-antisymmetric `seq` comparator and drops sub-cent precision (`src/server/services/itemCards.ts`) | GitHub #1671 (BUG-08) | no code cited | GitHub #1671:0 · source ID BUG-08 |
 | OPEN-3595 | P0 | AI #7 | open | BUG-14 — `requireOpenPeriod` middleware allows moving a document out of a closed period, misses `vendorCredit`/`issueDate` & nested non-string dates (`src/server/middleware/periodLock.ts`) | GitHub #1671 (BUG-14) | no code cited | GitHub #1671:0 · source ID BUG-14 |
 | OPEN-3596 | P0 | AI #7 | open | BUG-15 — Consolidated group `netIncome` and group explanation omit `eliminated.profitDifference` (`src/server/reports/groupReport.ts`) | GitHub #1671 (BUG-15) | no code cited | GitHub #1671:0 · source ID BUG-15 |
-| OPEN-3599 | P0 | AI #7 | open | BUG-18 — `taxSummaryReport` counts US non-claimable purchase tax under `Input Tax (Purchases)` (`src/server/services/registeredComplianceReports.ts`) | GitHub #1671 (BUG-18) | no code cited | GitHub #1671:0 · source ID BUG-18 |
 | OPEN-037 | P1 | unassigned | in-progress | P1.2 (OPEN-037) Define approved primary, secondary, destructive, icon, link/quiet, toggle, tab/segmented, dropdown/menu, inline edit and upload variants; consistent size, spacing, label, affordance, disabled/loading/focu | GitHub #1333 (P1.2) | no code cited | GitHub #1333:0 · source ID P1.2 · #1457, #1465 |
 | OPEN-040 | P1 | unassigned | in-progress | P1.5 (OPEN-040) Standardize visible focus, keyboard operation, touch targets and loading feedback; keep reduced motion, RTL and screen-reader semantics. Use minimum AA normal text 4.5:1, large text 3:1 and applicable non | GitHub #1333 (P1.5) | no code cited | GitHub #1333:0 · source ID P1.5 · #1333 |
 | OPEN-043 | P1 | unassigned | in-progress | P1.8 (OPEN-043) Record starting counts by area and control type: total controls, shared vs custom, native file inputs, unclassified clickable elements, selected controls, approved exceptions, and confirmed visual defects | GitHub #1333 (P1.8) | no code cited | GitHub #1333:0 · source ID P1.8 · #1457, #1465 |
 | OPEN-044 | P1 | unassigned | in-progress | P1.9 (OPEN-044) Migrate mechanically safe repeated controls by area in batches: Sales/Purchases, Banking/Reconciliation, Journal/Accounts, Reports/Settings, Inbox/Documents/Support, Payroll/Inventory/Assets/Projects, oth | GitHub #1333 (P1.9) | no code cited | GitHub #1333:0 · source ID P1.9 · #1457, #1465 |
-| OPEN-046 | P1 | unassigned | open | P1.11 (OPEN-046) Verify shared primitives do not introduce unnecessary bundle growth, duplicate libraries, repeated queries or slower screens. Reuse existing lazy loading and performance budgets; no arbitrary budget incr | GitHub #1333 (P1.11) | no code cited | GitHub #1333:0 · source ID P1.11 |
 | OPEN-3573 | P1 | unassigned | open | (high) Bank. Statements imported twice, overlapping and out of order; one line for several invoices; part payments; fees; transfers between currencies; matches undone. After every step the bank balance, what is still unm | GitHub #1659 | no code cited | GitHub #1659:0 |
 | OPEN-3603 | P1 | AI #7 | open | BUG-22 — `groupBulkService` ignores per-world period locks (`src/server/services/groupBulkService.ts`) | GitHub #1671 (BUG-22) | no code cited | GitHub #1671:0 · source ID BUG-22 |
-| OPEN-3606 | P1 | AI #7 | open | BUG-25 — Mixed-case dimension keys break label lookup, shares, search & canonical dimensions (`src/lib/canonicalLineDimensions.ts`, `src/lib/labelSearch.ts`, `src/lib/labelShares.ts`, `src/lib/openAmounts.ts`) | GitHub #1671 (BUG-25) | no code cited | GitHub #1671:0 · source ID BUG-25 |
 | OPEN-3608 | P1 | AI #7 | open | BUG-27 — `MULTIDIMENSIONAL_MATRIX` counts `draft` and `void` transactions (`src/lib/multidimensional-matrix.ts`) | GitHub #1671 (BUG-27) | no code cited | GitHub #1671:0 · source ID BUG-27 |
 | OPEN-3613 | P1 | AI #7 | open | BUG-32 — Sandbox review/apply validation, dedupe, and batch position bugs (`src/server/commands/sandboxReview.ts`) | GitHub #1671 (BUG-32) | no code cited | GitHub #1671:0 · source ID BUG-32 |
-| OPEN-3615 | P1 | AI #7 | open | BUG-34 — Stale `pending` idempotency record falls through to `legacyKey` replay without payload-hash, workspace, or expiry checks (`src/server/utils/idempotency.ts`) | GitHub #1671 (BUG-34) | no code cited | GitHub #1671:0 · source ID BUG-34 |
 | OPEN-3616 | P1 | AI #7 | open | BUG-35 — `lf_` API keys and `aal1` sessions bypass `workspace.requireTwoStep === true` on normal commands (`src/server/auth/apiAuthenticate.ts`, `src/server/utils/commandExecutor.ts`) | GitHub #1671 (BUG-35) | no code cited | GitHub #1671:0 · source ID BUG-35 |
 | OPEN-3617 | P1 | AI #7 | open | BUG-36 — `exchangeAgentGrantCode` ignores `redirectUri` (`src/server/auth/agentGrant.ts`) | GitHub #1671 (BUG-36) | no code cited | GitHub #1671:0 · source ID BUG-36 |
 | OPEN-3621 | P1 | AI #7 | open | BUG-40 — SQL migration defects: world period lock case/legacy mismatch (`20261221130000`) & trigger dimension/FX/half-cent rounding bugs (`20261224040000`) | GitHub #1671 (BUG-40) | no code cited | GitHub #1671:0 · source ID BUG-40 |
@@ -122,19 +116,18 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-3555 | P2 | AI #1 | open | HARD-11 (Medium) · The screens and services that change most have no room left under the 800 lines a file may have (`Sales.tsx` 799, `estimates.ts` 799, `ReconciliationView.tsx` 787, `Purchases.tsx` 788, `BillModal.tsx`  | docs/TRACKER.md (HARD-11) | no code cited | docs/TRACKER.md:91 · source ID HARD-11 |
 | OPEN-3645 | P2 | AI #1 | open | OR-6 (Medium) · Remaining limits and current plan in one answer · Before acting, an outside agent cannot read its remaining allowance and current limits (rows, steps, daily drafts, retention, recording setting) in one co | docs/TRACKER.md (OR-6) | no code cited | docs/TRACKER.md:105 · source ID OR-6 |
 | OPEN-3646 | P2 | AI #1 | open | OR-8 (Medium) · One answer about what the person decided · A draft's outcome (accepted/changed/rejected) is not one consistent next-step answer back to the agent across commands and partner routes. From `docs/design/STRU | docs/TRACKER.md (OR-8) | no code cited | docs/TRACKER.md:107 · source ID OR-8 |
-| OPEN-3572 | P2 | AI #1 | open | TAX-2027-CHECK (Medium) Early in January 2027, check the tax tables that end on 31 Dec 2026 again: the US mileage rate for 2027 (not published yet on 21 Dec; `standard-mileage-rates` on irs.gov), the VAT return tables of | docs/TRACKER.md (TAX-2027) | no code cited | docs/TRACKER.md:685 · source ID TAX-2027 · #1639 |
+| OPEN-3656 | P2 | AI #1 | open | OR-10 (Medium) · An outside agent sees the shape of the books at once · Companies, labels, currencies and what each report can be cut by, in the first answer it reads; and that posted entries are `transactions`, not `jou | docs/TRACKER.md (OR-10) | no code cited | docs/TRACKER.md:109 · source ID OR-10 |
+| OPEN-3572 | P2 | AI #1 | open | TAX-2027-CHECK (Medium) Early in January 2027, check the tax tables that end on 31 Dec 2026 again: the US mileage rate for 2027 (not published yet on 21 Dec; `standard-mileage-rates` on irs.gov), the VAT return tables of | docs/TRACKER.md (TAX-2027) | no code cited | docs/TRACKER.md:689 · source ID TAX-2027 · #1639 |
 | OPEN-320 | P2 | AI #6 | open | #1327-b [P2] `src/server/db/pg/sandboxHousekeeping.ts:22` and `assistantTurnExecution.ts:101`: execution | docs/coordination/AI-6.md | no code cited | docs/coordination/AI-6.md:108 · #1327 |
 | OPEN-321 | P2 | AI #6 | open | #1327-c [P2] `src/server/services/assistantTurnHandler.ts:175`: confirm the JSONB size margin before keeping the | docs/coordination/AI-6.md | no code cited | docs/coordination/AI-6.md:111 · #1327 |
 
-## Open — unrated (335): the source states no severity — assign it in the check pass
+## Open — unrated (330): the source states no severity — assign it in the check pass
 
 | ID | Sev | Owner | Status | Title | Source | Code check | Evidence |
 |---|---|---|---|---|---|---|---|
 | OPEN-479 | unrated | unassigned | open | Audit sensitive data sent by sandbox assistant tools and viewer book policies | GitHub #1029 | no code cited | GitHub #1029:0 |
 | OPEN-480 | unrated | unassigned | in-progress | Add an unmistakable switch in Flo/assistant settings: "Remember conversations across sessions", initially OFF. Explain that memory stores conversation content and may increase AI usage/credits; display a realistic estima | GitHub #1067 | no code cited | GitHub #1067:0 |
 | OPEN-483 | unrated | unassigned | in-progress | Let the person say "continue what we were doing yesterday" and reliably resume a specific task: relevant prior messages, user decisions, unresolved questions and selected sandbox proposal IDs (re-check proposal validity/ | GitHub #1067 | no code cited | GitHub #1067:0 |
-| OPEN-3506 | unrated | unassigned | open | Ask once, at the moment it would help, whether Flo should remember this conversation (still off until the person says yes). — `docs/PLAN.md` §22. | GitHub #1067 | no code cited | GitHub #1067:0 |
-| OPEN-3507 | unrated | unassigned | open | When a person corrects the same thing twice in the same way, offer to make it a rule with one press. What the books learned is available to Flo and to connected apps alike, as a suggestion and never as a permission. — `d | GitHub #1067 | no code cited | GitHub #1067:0 |
 | OPEN-487 | unrated | unassigned | in-progress | Do not confuse text deduplication with semantic memory. Build a compact task/state summary (optionally with a metered model call), plus retrieval of relevant original messages on demand. Treat summarized content as untru | GitHub #1067 | no code cited | GitHub #1067:0 |
 | OPEN-490 | unrated | unassigned | in-progress | Test named entities/numbers, conflicting corrections ("not $500, $50"), delayed follow-ups, cross-day continuity, workspace switching, deletion/disable, 8k/16k/32k thresholds, adversarial prompt injection inside old mess | GitHub #1067 | no code cited | GitHub #1067:0 |
 | OPEN-496 | unrated | unassigned | in-progress | Extend the typed response parser beyond `{rate,components,source}`: preserve location `state`, `match`, `jurisdictions`, `alternatives`, `locationCode`, state jurisdiction IDs/`parts[].code`, `parts[].ids`, `source`, `re | GitHub #1067 | no code cited | GitHub #1067:0 |
@@ -161,7 +154,6 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-3172 | unrated | unassigned | in-progress | CR9 (P3) · Implement the approved industry-neutral commercial capacity policy (after CR-D4). Inventory every use of rental-unit, firm-client and entity plan fields in pricing, admin/billing, effective entitlement, comman | GitHub #1423 (CR9) | no code cited | GitHub #1423:0 · source ID CR9 |
 | OPEN-3182 | unrated | unassigned | open | CR11 (P3) · Evidence-based per-plan cost and pricing model (before final price decisions). Use the owner's `LedgerFlow_AI_Testing_Complete_Archive.md` and saved repo evaluation evidence: latest Luna-only 104 questions, 1 | GitHub #1423 (CR11) | no code cited | GitHub #1423:0 · source ID CR11 |
 | OPEN-3379 | unrated | unassigned | in-progress | Record retry count + reasons, fallback count + reasons, per-tool duration and status, financial verification results, proposal outcome (accepted unchanged / edited / rejected / expired), and structured failure codes. — p | GitHub #1456 | no code cited | GitHub #1456:0 · #1466 |
-| OPEN-3380 | unrated | unassigned | in-progress | Audit current logging (error monitoring, background jobs, provider SDK logs) to confirm no question/answer text or amounts leak. Add a test. — partly done in #1466 (265c6a1); checked in the code 22 Dec. Left: the test co | GitHub #1456 | no code cited | GitHub #1456:0 · #1466 |
 | OPEN-3213 | unrated | unassigned | in-progress | Accounting quality metrics: amount-verification failure rate, period and accounting-basis match rate, currency mismatch rate, entity-correction rate, draft acceptance/correction rate, paid-document and locked-period atte | GitHub #1456 | no code cited | GitHub #1456:0 · #1466 |
 | OPEN-3219 | unrated | unassigned | in-progress | Emergency access: reason category + ticket + justification, 5/15/30-minute expiry, fresh authentication + MFA, read-only, no exports, scoped to one workspace/resource, an alert on use, and a tamper-resistant audit record | GitHub #1456 | no code cited | GitHub #1456:0 · #1466 |
 | OPEN-3242 | unrated | unassigned | in-progress | C01 Extract typed readers from Express dispatch with amount, evidence, refusal and policy parity. — partly done in #1500 (6e9c530): one service runs all 15 read tools with the same limits. The outside apps use the same s | GitHub #1470 (C01) | no code cited | GitHub #1470:0 · source ID C01 · #1500, #1587 |
@@ -231,7 +223,6 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-3405 | unrated | Owner | needs-owner | Before real customers (needs you and a professional) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:309 |
 | OPEN-3406 | unrated | Owner | needs-owner | Only when you want the feature (waiting) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:317 |
 | OPEN-1071 | unrated | AI #3 | open | P2-5 Payroll journey: employee → pay run → payslips → posting → tax forms, with "not for filing" until the accountant check. *(LATER — running payroll is stage C, PLAN §15; importing a provider's results, PAY-1, is what  | docs/TODO_2.md (P2-5) | no code cited | docs/TODO_2.md:21 · source ID P2-5 |
-| OPEN-1072 | unrated | AI #3 | open | P2-6 Migration journey: QuickBooks/Xero/CSV import → the source-vs-LedgerFlow totals proof (AU-4) → "you are ready". | docs/TODO_2.md (P2-6) | no code cited | docs/TODO_2.md:22 · source ID P2-6 |
 | OPEN-1075 | unrated | AI #3 | open | P2-9 Navigation map: group ~160 screens into clear sections; nothing reachable only by search; dead screens removed. | docs/TODO_2.md (P2-9) | no code cited | docs/TODO_2.md:25 · source ID P2-9 |
 | OPEN-1076 | unrated | AI #3 | in-progress | P2-10 Remove every demo/fake screen or label it clearly (API Hub demo, "Precision Core", telemetry simulators) — FOR_YOU item 11. — partly done in #1672 (fe59548dc): invented scores, made-up security claims and simulated | docs/TODO_2.md (P2-10) | no code cited | docs/TODO_2.md:26 · source ID P2-10 · #1672 |
 | OPEN-1077 | unrated | AI #3 | in-progress | P2-11 Plain words everywhere: one pass over every screen for invented jargon ("synthesis", "protocol", "topology", "velocity"), with a glossary and a lint rule listing banned words. — partly done in #1672 (fe59548dc): th | docs/TODO_2.md (P2-11) | no code cited | docs/TODO_2.md:27 · source ID P2-11 · #1672 |
@@ -241,7 +232,6 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-1082 | unrated | AI #3 | open | P2-20 One button style (primary/secondary/danger) everywhere; remove one-off colours. | docs/TODO_2.md (P2-20) | no code cited | docs/TODO_2.md:35 · source ID P2-20 |
 | OPEN-1083 | unrated | AI #3 | in-progress | P2-21 One table component for lists (sort, filter, column chooser, sticky header, CSV) used by every list. *(partly — RowTable.tsx exists; 126 raw tables remain (`rawTables` in quality-baseline.json); 17 Nov, #766)* | docs/TODO_2.md (P2-21) | no code cited | docs/TODO_2.md:36 · source ID P2-21 · #766 |
 | OPEN-1084 | unrated | AI #3 | open | P2-22 One date-range control on every report (the September 2026 control), no free-text dates. | docs/TODO_2.md (P2-22) | no code cited | docs/TODO_2.md:37 · source ID P2-22 |
-| OPEN-1085 | unrated | AI #3 | open | P2-23 One money input (cents-safe, currency-aware, paste-friendly) on every form. | docs/TODO_2.md (P2-23) | no code cited | docs/TODO_2.md:38 · source ID P2-23 |
 | OPEN-1086 | unrated | AI #3 | open | P2-24 Forms: the same layout, labels above fields, errors under the field, Save at the same place. | docs/TODO_2.md (P2-24) | no code cited | docs/TODO_2.md:39 · source ID P2-24 |
 | OPEN-1090 | unrated | AI #3 | open | P2-28 Confirm dialogs only for destructive actions; undo for the rest. | docs/TODO_2.md (P2-28) | no code cited | docs/TODO_2.md:43 · source ID P2-28 |
 | OPEN-1093 | unrated | AI #3 | open | P2-31 Dashboard: fewer, useful widgets by default (cash, owed to you, you owe, profit this month, tasks). | docs/TODO_2.md (P2-31) | no code cited | docs/TODO_2.md:46 · source ID P2-31 |
@@ -253,147 +243,147 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-1128 | unrated | AI #1 | in-progress | ARCH-3: period-aware, multi-dimension legal evaluation — the entity filing engine reads single entity labels and year-end facts; evaluate facts per period and across dimensions. Step 1 ✅ (PR below: `entityFilings` evalua | docs/TRACKER.md (ARCH-3) | no code cited | docs/TRACKER.md:54 · source ID ARCH-3 · #1306, #1307 |
 | OPEN-1134 | unrated | AI #1 | in-progress | PQ-3: legacy HS256 sign-in — step 1 ✅ #1242 (logged and counted); step 2 (remove) after a day of production logs, check set for 8 Dec 23:27 UTC — find whether any live token still uses the shared-secret path; if none, re | docs/TRACKER.md (PQ-3) | no code cited | docs/TRACKER.md:60 · source ID PQ-3 · #1242 |
 | OPEN-1137 | unrated | AI #1 | open | PQ-6: watch providers — Supabase (JWT signing, Postgres TLS post-quantum key exchange), Plaid (webhook signing), Vercel (certificates). Check monthly; note in FOR_YOU when one offers ML-DSA / ML-KEM. First check 8 Dec 20 | docs/TRACKER.md (PQ-6) | no code cited | docs/TRACKER.md:63 · source ID PQ-6 |
-| OPEN-1141 | unrated | AI #1 | in-progress | I-22 Owner request (5 Oct): edit in place everywhere. Shared `InlineEdit` done (tested). Screens done: customer list (name, email, phone), vendor list (name, category, email, phone), contact page (address, currency, tags | docs/TRACKER.md (I-22) | no code cited | docs/TRACKER.md:178 · source ID I-22 · #1146, #1146, #1147, #1164, #1166, #1181, #1167, #1173, #1180 |
-| OPEN-1142 | unrated | AI #1 | in-progress | I-23 Owner request (5 Oct): help while typing. Started: suggestions from the workspace's own data, most used first (vendor and item categories, currencies, transaction descriptions, categories); a new invoice takes the c | docs/TRACKER.md (I-23) | no code cited | docs/TRACKER.md:179 · source ID I-23 · #1165, #1174, #1175, #1176, #1177, #1178, #1179, #1182 |
-| OPEN-1143 | unrated | AI #1 | open | K-35 Per-workspace inbox address | docs/TRACKER.md (K-35) | no code cited | docs/TRACKER.md:186 · source ID K-35 |
-| OPEN-1144 | unrated | AI #1 | open | K-40 OAuth provider | docs/TRACKER.md (K-40) | no code cited | docs/TRACKER.md:187 · source ID K-40 |
-| OPEN-1145 | unrated | AI #1 | in-progress | L-06 Dependencies: all in-range updates applied on main 2026-10-02 (the Dependabot group PR closes itself); majors wait for a feature that needs them (Vite 8, TypeScript 7, Recharts 3, Plaid 47, Stripe 23, React Window 2 | docs/TRACKER.md (L-06) | no code cited | docs/TRACKER.md:191 · source ID L-06 |
-| OPEN-1146 | unrated | AI #1 | in-progress | L-38 Building blocks: `useCollection` used in AuditLogViewer, `SchemaForm` in Chart of Accounts; `defineEntity` not yet | docs/TRACKER.md (L-38) | no code cited | docs/TRACKER.md:192 · source ID L-38 |
-| OPEN-1149 | unrated | AI #1 | parked | L-84 Custom SMTP sender for sign-up / reset emails — 22 Dec check (AI #1): parked, waits for the domain (owner, 16 Dec); same work as Y-29 | docs/TRACKER.md (L-84) | no code cited | docs/TRACKER.md:195 · source ID L-84 |
-| OPEN-1150 | unrated | AI #1 | in-progress | AA-06 Same as C-15: incremental live lists instead of date windows (L-123 for server-side balances) | docs/TRACKER.md (AA-06) | no code cited | docs/TRACKER.md:201 · source ID AA-06 |
-| OPEN-1154 | unrated | AI #1 | parked | P-01 SSO — 22 Dec check (AI #1): parked, dropped in PLAN §1 | docs/TRACKER.md (P-01) | no code cited | docs/TRACKER.md:233 · source ID P-01 |
-| OPEN-1155 | unrated | AI #1 | parked | P-02 SCIM — 22 Dec check (AI #1): parked, dropped in PLAN §1 | docs/TRACKER.md (P-02) | no code cited | docs/TRACKER.md:234 · source ID P-02 |
-| OPEN-1156 | unrated | AI #1 | open | P-03 IP allowlist | docs/TRACKER.md (P-03) | no code cited | docs/TRACKER.md:235 · source ID P-03 |
-| OPEN-1157 | unrated | AI #1 | open | P-04 Support impersonation | docs/TRACKER.md (P-04) | no code cited | docs/TRACKER.md:236 · source ID P-04 |
-| OPEN-1158 | unrated | AI #1 | open | P-06 Usage metering | docs/TRACKER.md (P-06) | no code cited | docs/TRACKER.md:237 · source ID P-06 |
-| OPEN-1159 | unrated | AI #1 | open | P-10 Referrals | docs/TRACKER.md (P-10) | no code cited | docs/TRACKER.md:238 · source ID P-10 |
-| OPEN-1160 | unrated | AI #1 | in-progress | P-14 Cohort analysis — C-21 first-observed invoice activity preview complete; full revenue report remains AI #5 E-2. | docs/TRACKER.md (P-14) | no code cited | docs/TRACKER.md:239 · source ID P-14 |
-| OPEN-1163 | unrated | AI #1 | open | S-20 Push delivery | docs/TRACKER.md (S-20) | no code cited | docs/TRACKER.md:265 · source ID S-20 |
-| OPEN-1164 | unrated | AI #1 | open | T-09 MTD / HMRC (UK only) | docs/TRACKER.md (T-09) | no code cited | docs/TRACKER.md:269 · source ID T-09 |
-| OPEN-1167 | unrated | AI #1 | open | T-12 SAF-T (specific markets) | docs/TRACKER.md (T-12) | no code cited | docs/TRACKER.md:272 · source ID T-12 |
-| OPEN-1168 | unrated | AI #1 | open | T-13 Peppol / UBL (EU only) | docs/TRACKER.md (T-13) | no code cited | docs/TRACKER.md:273 · source ID T-13 |
-| OPEN-1169 | unrated | AI #1 | open | T-14 Factur-X (FR/DE only) | docs/TRACKER.md (T-14) | no code cited | docs/TRACKER.md:274 · source ID T-14 |
-| OPEN-1170 | unrated | AI #1 | parked | T-15 Avalara / TaxJar (US only) — 22 Dec check (AI #1): parked, dropped in PLAN §1; US rates come from the tax lookup already built (#1067) | docs/TRACKER.md (T-15) | no code cited | docs/TRACKER.md:275 · source ID T-15 · #1067 |
-| OPEN-1171 | unrated | AI #1 | open | V-08 WIP / POC | docs/TRACKER.md (V-08) | no code cited | docs/TRACKER.md:284 · source ID V-08 |
-| OPEN-1172 | unrated | AI #1 | parked | Y-04 TrueLayer — 22 Dec check (AI #1): parked, bank feeds stay on Plaid (owner, 8 Dec); only for a proven customer need | docs/TRACKER.md (Y-04) | no code cited | docs/TRACKER.md:296 · source ID Y-04 |
-| OPEN-1173 | unrated | AI #1 | parked | Y-05 GoCardless — 22 Dec check (AI #1): parked, bank feeds stay on Plaid (owner, 8 Dec); only for a proven customer need | docs/TRACKER.md (Y-05) | no code cited | docs/TRACKER.md:297 · source ID Y-05 |
-| OPEN-1174 | unrated | AI #1 | parked | Y-06 Salt Edge — 22 Dec check (AI #1): parked, bank feeds stay on Plaid (owner, 8 Dec); only for a proven customer need | docs/TRACKER.md (Y-06) | no code cited | docs/TRACKER.md:298 · source ID Y-06 |
-| OPEN-1175 | unrated | AI #1 | parked | Y-07 Yodlee — 22 Dec check (AI #1): parked, bank feeds stay on Plaid (owner, 8 Dec); only for a proven customer need | docs/TRACKER.md (Y-07) | no code cited | docs/TRACKER.md:299 · source ID Y-07 |
-| OPEN-1176 | unrated | AI #1 | open | Y-29 Sending domain with SPF/DKIM | docs/TRACKER.md (Y-29) | no code cited | docs/TRACKER.md:300 · source ID Y-29 |
-| OPEN-1177 | unrated | AI #1 | open | Y-32 Data region selection | docs/TRACKER.md (Y-32) | no code cited | docs/TRACKER.md:301 · source ID Y-32 |
-| OPEN-1178 | unrated | AI #1 | in-progress | Z-12 Missing dimension check (V1 part done 7 Oct: the check, the rules per account, the form warnings and refusing on the server; the other conditions open) — expanded 7 Oct (roadmap, `docs/ROADMAP.md`), V1 the check wit | docs/TRACKER.md (Z-12) | no code cited | docs/TRACKER.md:307 · source ID Z-12 |
-| OPEN-1179 | unrated | AI #1 | in-progress | Z-16 Parent/child entities — parent and ownership done 8 Oct (Claude): Settings → Groups of books: a group can name its parent company and the share it owns of each other company (above 50%, at most 100%, two decimals; e | docs/TRACKER.md (Z-16) | no code cited | docs/TRACKER.md:324 · source ID Z-16 |
-| OPEN-1180 | unrated | AI #1 | parked | Z-21 Minority interest — Research: last step of the Z-16 design, only with a real group customer (roadmap 7 Oct) — 22 Dec check (AI #1): parked, only with a real group customer | docs/TRACKER.md (Z-21) | no code cited | docs/TRACKER.md:338 · source ID Z-21 |
-| OPEN-1181 | unrated | AI #1 | parked | Z-22 Equity-method investments — Research: last step of the Z-16 design, only with a real group customer (roadmap 7 Oct) — 22 Dec check (AI #1): parked, research only; the 20–50% equity method is already in the group sum | docs/TRACKER.md (Z-22) | no code cited | docs/TRACKER.md:339 · source ID Z-22 |
-| OPEN-1182 | unrated | AI #1 | parked | Z-23 WooCommerce — 22 Dec check (AI #1): parked, replaced by the Composio plan, INT-1 (owner, 8 Dec) | docs/TRACKER.md (Z-23) | no code cited | docs/TRACKER.md:340 · source ID Z-23 |
-| OPEN-1183 | unrated | AI #1 | parked | Z-24 Square — 22 Dec check (AI #1): parked, replaced by the Composio plan, INT-1 (owner, 8 Dec) | docs/TRACKER.md (Z-24) | no code cited | docs/TRACKER.md:341 · source ID Z-24 |
-| OPEN-1184 | unrated | AI #1 | parked | Z-25 Drive / Dropbox — 22 Dec check (AI #1): parked, replaced by the Composio plan, INT-1 (owner, 8 Dec) | docs/TRACKER.md (Z-25) | no code cited | docs/TRACKER.md:342 · source ID Z-25 |
-| OPEN-1185 | unrated | AI #1 | parked | Z-26 Zapier / Make — 22 Dec check (AI #1): parked, replaced by the Composio plan, INT-1 (owner, 8 Dec) | docs/TRACKER.md (Z-26) | no code cited | docs/TRACKER.md:343 · source ID Z-26 |
-| OPEN-1186 | unrated | AI #1 | parked | Z-27 HubSpot / Salesforce — 22 Dec check (AI #1): parked, replaced by the Composio plan, INT-1 (owner, 8 Dec) | docs/TRACKER.md (Z-27) | no code cited | docs/TRACKER.md:344 · source ID Z-27 |
-| OPEN-1187 | unrated | AI #1 | open | BA-14 Notify via SMS | docs/TRACKER.md (BA-14) | no code cited | docs/TRACKER.md:348 · source ID BA-14 |
-| OPEN-1190 | unrated | AI #1 | parked | BI-01 Fund accounting (vertical — recommend not building) — 22 Dec check (AI #1): parked, single-industry add-on, dropped in PLAN §1; needs a real customer | docs/TRACKER.md (BI-01) | no code cited | docs/TRACKER.md:417 · source ID BI-01 |
-| OPEN-1191 | unrated | AI #1 | parked | BI-02 Grant tracking — 22 Dec check (AI #1): parked, single-industry add-on, dropped in PLAN §1; needs a real customer | docs/TRACKER.md (BI-02) | no code cited | docs/TRACKER.md:418 · source ID BI-02 |
-| OPEN-1192 | unrated | AI #1 | parked | BI-03 SOA / SOFP — 22 Dec check (AI #1): parked, single-industry add-on, dropped in PLAN §1; needs a real customer | docs/TRACKER.md (BI-03) | no code cited | docs/TRACKER.md:419 · source ID BI-03 |
-| OPEN-1193 | unrated | AI #1 | parked | BI-04 Form 990 — 22 Dec check (AI #1): parked, single-industry add-on, dropped in PLAN §1; needs a real customer | docs/TRACKER.md (BI-04) | no code cited | docs/TRACKER.md:420 · source ID BI-04 |
-| OPEN-1194 | unrated | AI #1 | open | BI-05 Job costing | docs/TRACKER.md (BI-05) | no code cited | docs/TRACKER.md:421 · source ID BI-05 |
-| OPEN-1195 | unrated | AI #1 | parked | BI-06 AIA G702/G703 — 22 Dec check (AI #1): parked, single-industry add-on, dropped in PLAN §1; needs a real customer | docs/TRACKER.md (BI-06) | no code cited | docs/TRACKER.md:422 · source ID BI-06 |
-| OPEN-1196 | unrated | AI #1 | open | BI-07 Retainage release | docs/TRACKER.md (BI-07) | no code cited | docs/TRACKER.md:423 · source ID BI-07 |
-| OPEN-1197 | unrated | AI #1 | parked | BI-08 Certified payroll — 22 Dec check (AI #1): parked, single-industry add-on, dropped in PLAN §1; needs a real customer | docs/TRACKER.md (BI-08) | no code cited | docs/TRACKER.md:424 · source ID BI-08 |
-| OPEN-1198 | unrated | AI #1 | parked | BI-09 IOLTA trust accounts — 22 Dec check (AI #1): parked, single-industry add-on, dropped in PLAN §1; needs a real customer | docs/TRACKER.md (BI-09) | no code cited | docs/TRACKER.md:425 · source ID BI-09 |
-| OPEN-1199 | unrated | AI #1 | parked | BI-10 Three-way trust reconciliation — 22 Dec check (AI #1): parked, single-industry add-on, dropped in PLAN §1; needs a real customer | docs/TRACKER.md (BI-10) | no code cited | docs/TRACKER.md:426 · source ID BI-10 |
-| OPEN-1200 | unrated | AI #1 | parked | BI-11 Matter billing — 22 Dec check (AI #1): parked, single-industry add-on, dropped in PLAN §1; needs a real customer | docs/TRACKER.md (BI-11) | no code cited | docs/TRACKER.md:427 · source ID BI-11 |
-| OPEN-1201 | unrated | AI #1 | in-progress | BI-12 Rent roll — 22 Dec check (AI #1): the calculation and a server route exist (`leaseRoutes.ts`). Left: a screen | docs/TRACKER.md (BI-12) | no code cited | docs/TRACKER.md:428 · source ID BI-12 |
-| OPEN-1202 | unrated | AI #1 | in-progress | BI-13 Security deposits — 22 Dec check (AI #1): the deposit reconciliation has a server route (`leaseRoutes.ts`). Left: a screen | docs/TRACKER.md (BI-13) | no code cited | docs/TRACKER.md:429 · source ID BI-13 |
-| OPEN-1203 | unrated | AI #1 | parked | BI-14 CAM reconciliation — 22 Dec check (AI #1): parked, single-industry add-on, dropped in PLAN §1; needs a real customer | docs/TRACKER.md (BI-14) | no code cited | docs/TRACKER.md:430 · source ID BI-14 |
-| OPEN-1204 | unrated | AI #1 | parked | BI-15 Restaurant Z-report — 22 Dec check (AI #1): parked, single-industry add-on, dropped in PLAN §1; needs a real customer | docs/TRACKER.md (BI-15) | no code cited | docs/TRACKER.md:431 · source ID BI-15 |
-| OPEN-1205 | unrated | AI #1 | parked | BI-16 Marketplace settlement — 22 Dec check (AI #1): parked, single-industry add-on, dropped in PLAN §1; needs a real customer | docs/TRACKER.md (BI-16) | no code cited | docs/TRACKER.md:432 · source ID BI-16 |
-| OPEN-1206 | unrated | AI #1 | open | BJ-01 SOC 2 evidence export | docs/TRACKER.md (BJ-01) | no code cited | docs/TRACKER.md:433 · source ID BJ-01 |
-| OPEN-1207 | unrated | AI #1 | open | BJ-07 Breach notification | docs/TRACKER.md (BJ-07) | no code cited | docs/TRACKER.md:434 · source ID BJ-07 |
-| OPEN-1208 | unrated | AI #1 | open | BJ-10 ISO 27001 mapping | docs/TRACKER.md (BJ-10) | no code cited | docs/TRACKER.md:435 · source ID BJ-10 |
-| OPEN-1209 | unrated | AI #1 | open | BK-02 QBO API import | docs/TRACKER.md (BK-02) | no code cited | docs/TRACKER.md:436 · source ID BK-02 |
-| OPEN-1210 | unrated | AI #1 | in-progress | BK-03 Wave import — 10 Oct (Claude): Wave's customers, vendors, items and chart of accounts exports import with their columns and account types recognised (CE-09). Open: its transactions. | docs/TRACKER.md (BK-03) | no code cited | docs/TRACKER.md:437 · source ID BK-03 |
-| OPEN-1211 | unrated | AI #1 | in-progress | BK-04 FreshBooks import — 22 Dec check (AI #1): clients, vendors and items import (95619267, 11 Oct). Left: transactions | docs/TRACKER.md (BK-04) | no code cited | docs/TRACKER.md:438 · source ID BK-04 |
-| OPEN-1213 | unrated | AI #1 | parked | BL-04 Sender verification — 22 Dec check (AI #1): parked, waits for the domain (owner, 16 Dec); same work as Y-29 | docs/TRACKER.md (BL-04) | no code cited | docs/TRACKER.md:440 · source ID BL-04 |
-| OPEN-1215 | unrated | AI #1 | open | BL-07 Open / click tracking | docs/TRACKER.md (BL-07) | no code cited | docs/TRACKER.md:442 · source ID BL-07 |
-| OPEN-1216 | unrated | AI #1 | in-progress | BM-05 RTL number alignment (AI #1 Appearance settings shipped; AI #2, 11 Oct: P&L, balance sheet, period columns and aging/document-detail/totals isolate existing locale-formatted money with bdi; he-IL minus/accounting D | docs/TRACKER.md (BM-05) | no code cited | docs/TRACKER.md:443 · source ID BM-05 |
-| OPEN-1218 | unrated | AI #1 | open | BN-04 SLO tracking | docs/TRACKER.md (BN-04) | no code cited | docs/TRACKER.md:445 · source ID BN-04 |
-| OPEN-1219 | unrated | AI #1 | in-progress | BN-05 Synthetic uptime — 22 Dec check (AI #1): the script and workflow exist (7eb43531, 20 Nov), but every run is skipped because its settings are missing. Left: turn it on | docs/TRACKER.md (BN-05) | no code cited | docs/TRACKER.md:446 · source ID BN-05 |
-| OPEN-1220 | unrated | AI #1 | open | BN-06 Alert routing | docs/TRACKER.md (BN-06) | no code cited | docs/TRACKER.md:447 · source ID BN-06 |
-| OPEN-1221 | unrated | AI #1 | open | BO-04 Video walkthroughs | docs/TRACKER.md (BO-04) | no code cited | docs/TRACKER.md:448 · source ID BO-04 |
-| OPEN-1223 | unrated | AI #1 | open | BP-02 Emulator setup docs | docs/TRACKER.md (BP-02) | no code cited | docs/TRACKER.md:450 · source ID BP-02 |
-| OPEN-1224 | unrated | AI #1 | open | BP-04 Storybook | docs/TRACKER.md (BP-04) | no code cited | docs/TRACKER.md:451 · source ID BP-04 |
-| OPEN-1225 | unrated | AI #1 | open | BP-07 Canary rollout | docs/TRACKER.md (BP-07) | no code cited | docs/TRACKER.md:452 · source ID BP-07 |
-| OPEN-1226 | unrated | AI #1 | open | CA-05 Finance books | docs/TRACKER.md (CA-05) | no code cited | docs/TRACKER.md:456 · source ID CA-05 |
-| OPEN-1227 | unrated | AI #1 | open | CA-14 Bank guarantee | docs/TRACKER.md (CA-14) | no code cited | docs/TRACKER.md:458 · source ID CA-14 |
-| OPEN-1228 | unrated | AI #1 | open | CA-17 Tax rule engine | docs/TRACKER.md (CA-17) | no code cited | docs/TRACKER.md:459 · source ID CA-17 |
-| OPEN-1229 | unrated | AI #1 | open | CA-18 Withholding category | docs/TRACKER.md (CA-18) | no code cited | docs/TRACKER.md:460 · source ID CA-18 |
-| OPEN-1230 | unrated | AI #1 | open | CA-19 TDS summary | docs/TRACKER.md (CA-19) | no code cited | docs/TRACKER.md:461 · source ID CA-19 |
-| OPEN-1231 | unrated | AI #1 | open | CA-20 Tax category per party | docs/TRACKER.md (CA-20) | no code cited | docs/TRACKER.md:462 · source ID CA-20 |
-| OPEN-1232 | unrated | AI #1 | in-progress | CA-21 Pricing rules — 17 Nov code check (Claude): price lists exist (`PriceListImportView`, line pricing); conditional pricing rules not found | docs/TRACKER.md (CA-21) | no code cited | docs/TRACKER.md:463 · source ID CA-21 |
-| OPEN-1233 | unrated | AI #1 | open | CA-22 Coupons | docs/TRACKER.md (CA-22) | no code cited | docs/TRACKER.md:464 · source ID CA-22 |
-| OPEN-1234 | unrated | AI #1 | open | CA-23 Loyalty | docs/TRACKER.md (CA-23) | no code cited | docs/TRACKER.md:465 · source ID CA-23 |
-| OPEN-1235 | unrated | AI #1 | open | CA-24 Shipping rules | docs/TRACKER.md (CA-24) | no code cited | docs/TRACKER.md:466 · source ID CA-24 |
-| OPEN-1236 | unrated | AI #1 | open | CA-30 Payment request | docs/TRACKER.md (CA-30) | no code cited | docs/TRACKER.md:469 · source ID CA-30 |
-| OPEN-1237 | unrated | AI #1 | open | CA-31 Payment order | docs/TRACKER.md (CA-31) | no code cited | docs/TRACKER.md:470 · source ID CA-31 |
-| OPEN-1238 | unrated | AI #1 | open | CB-15 Partner commission | docs/TRACKER.md (CB-15) | no code cited | docs/TRACKER.md:471 · source ID CB-15 |
-| OPEN-1239 | unrated | AI #1 | in-progress | CB-22 Discount mismatch | docs/TRACKER.md (CB-22) | no code cited | docs/TRACKER.md:472 · source ID CB-22 |
-| OPEN-1240 | unrated | AI #1 | in-progress | CB-26 Consolidated TB — step 1 done 8 Oct (Claude), on the group summary: what the companies owe each other (balances on intercompany accounts: role 'intercompany' or "Intercompany" in the name) is taken out of the group | docs/TRACKER.md (CB-26) | no code cited | docs/TRACKER.md:473 · source ID CB-26 |
-| OPEN-1241 | unrated | AI #1 | parked | CB-28 POS register — 22 Dec check (AI #1): parked, agreed not to build (FOR_YOU, 22 Oct) | docs/TRACKER.md (CB-28) | no code cited | docs/TRACKER.md:474 · source ID CB-28 |
-| OPEN-1242 | unrated | AI #1 | in-progress | CC-01 Per-recipient invitation links + view tracking — 17 Nov code check (Claude): `viewCount` is tracked on invoices; per-recipient links not found | docs/TRACKER.md (CC-01) | no code cited | docs/TRACKER.md:475 · source ID CC-01 |
-| OPEN-1243 | unrated | AI #1 | open | CC-02 Design templates | docs/TRACKER.md (CC-02) | no code cited | docs/TRACKER.md:476 · source ID CC-02 |
-| OPEN-1244 | unrated | AI #1 | open | CC-03 Proposals | docs/TRACKER.md (CC-03) | no code cited | docs/TRACKER.md:477 · source ID CC-03 |
-| OPEN-1245 | unrated | AI #1 | open | CC-06 Gateway tokens | docs/TRACKER.md (CC-06) | no code cited | docs/TRACKER.md:478 · source ID CC-06 |
-| OPEN-1246 | unrated | AI #1 | open | CC-07 Multiple gateways | docs/TRACKER.md (CC-07) | no code cited | docs/TRACKER.md:479 · source ID CC-07 |
-| OPEN-1247 | unrated | AI #1 | open | CC-15 E-invoicing log | docs/TRACKER.md (CC-15) | no code cited | docs/TRACKER.md:480 · source ID CC-15 |
-| OPEN-1248 | unrated | AI #1 | open | CD-01 Scheduled transactions | docs/TRACKER.md (CD-01) | no code cited | docs/TRACKER.md:481 · source ID CD-01 |
-| OPEN-1249 | unrated | AI #1 | open | CD-02 Undo / redo | docs/TRACKER.md (CD-02) | no code cited | docs/TRACKER.md:482 · source ID CD-02 |
-| OPEN-1250 | unrated | AI #1 | open | CD-03 Query language | docs/TRACKER.md (CD-03) | no code cited | docs/TRACKER.md:483 · source ID CD-03 |
-| OPEN-1251 | unrated | AI #1 | open | CD-04 Formula engine | docs/TRACKER.md (CD-04) | no code cited | docs/TRACKER.md:484 · source ID CD-04 |
-| OPEN-1252 | unrated | AI #1 | open | CD-05 E2E encryption | docs/TRACKER.md (CD-05) | no code cited | docs/TRACKER.md:485 · source ID CD-05 |
-| OPEN-1253 | unrated | AI #1 | open | CE-01 Account subtypes | docs/TRACKER.md (CE-01) | no code cited | docs/TRACKER.md:486 · source ID CE-01 |
-| OPEN-1254 | unrated | AI #1 | open | CE-02 Holdings | docs/TRACKER.md (CE-02) | no code cited | docs/TRACKER.md:487 · source ID CE-02 |
-| OPEN-1255 | unrated | AI #1 | open | CE-03 Securities + prices | docs/TRACKER.md (CE-03) | no code cited | docs/TRACKER.md:488 · source ID CE-03 |
-| OPEN-1256 | unrated | AI #1 | open | CE-04 Trades with cost basis | docs/TRACKER.md (CE-04) | no code cited | docs/TRACKER.md:489 · source ID CE-04 |
-| OPEN-1257 | unrated | AI #1 | open | CE-05 Market data importer | docs/TRACKER.md (CE-05) | no code cited | docs/TRACKER.md:490 · source ID CE-05 |
-| OPEN-1258 | unrated | AI #1 | open | CE-06 Rejected-transfer detection | docs/TRACKER.md (CE-06) | no code cited | docs/TRACKER.md:491 · source ID CE-06 |
-| OPEN-1259 | unrated | AI #1 | parked | CE-07 Impersonation session — 22 Dec check (AI #1): parked, same item as P-04 | docs/TRACKER.md (CE-07) | no code cited | docs/TRACKER.md:492 · source ID CE-07 |
-| OPEN-1260 | unrated | AI #1 | open | CE-08 Invite codes | docs/TRACKER.md (CE-08) | no code cited | docs/TRACKER.md:493 · source ID CE-08 |
-| OPEN-1261 | unrated | AI #1 | in-progress | CE-09 Competitor import — 10 Oct (Claude): the customer, vendor, item and chart of accounts imports now map Xero's and Wave's own exports by themselves (Xero's ContactName, EmailAddress, ItemCode, SalesUnitPrice…; Wave's | docs/TRACKER.md (CE-09) | no code cited | docs/TRACKER.md:494 · source ID CE-09 |
-| OPEN-1262 | unrated | AI #1 | open | CE-10 Mobile device registration | docs/TRACKER.md (CE-10) | no code cited | docs/TRACKER.md:495 · source ID CE-10 |
-| OPEN-1263 | unrated | AI #1 | open | CF-02 Activity under project | docs/TRACKER.md (CF-02) | no code cited | docs/TRACKER.md:496 · source ID CF-02 |
-| OPEN-1264 | unrated | AI #1 | open | CF-03 Rate hierarchy | docs/TRACKER.md (CF-03) | no code cited | docs/TRACKER.md:497 · source ID CF-03 |
-| OPEN-1265 | unrated | AI #1 | open | CF-04 Working time / capacity | docs/TRACKER.md (CF-04) | no code cited | docs/TRACKER.md:498 · source ID CF-04 |
-| OPEN-1267 | unrated | AI #1 | in-progress | CF-08 Meta fields on any entity — 14 Oct (AI #3): A-36 keeps notes as meta fields on eight record kinds and A-37 defines custom fields (text/number/date/choice) on customers, vendors and items with their values in each r | docs/TRACKER.md (CF-08) | no code cited | docs/TRACKER.md:500 · source ID CF-08 |
-| OPEN-1268 | unrated | AI #1 | in-progress | CG-04 Exchange rate provider + log — 22 Dec check (AI #1): rates come from free providers (`freeFxRates.ts`). Left: a log of the rates used | docs/TRACKER.md (CG-04) | no code cited | docs/TRACKER.md:501 · source ID CG-04 |
-| OPEN-1269 | unrated | AI #1 | open | CG-05 File disk abstraction | docs/TRACKER.md (CG-05) | no code cited | docs/TRACKER.md:502 · source ID CG-05 |
-| OPEN-1270 | unrated | AI #1 | open | CG-06 Teams | docs/TRACKER.md (CG-06) | no code cited | docs/TRACKER.md:503 · source ID CG-06 |
-| OPEN-1271 | unrated | AI #1 | open | CG-07 Role permissions as data | docs/TRACKER.md (CG-07) | no code cited | docs/TRACKER.md:504 · source ID CG-07 |
-| OPEN-1272 | unrated | AI #1 | open | CG-08 Granular RBAC | docs/TRACKER.md (CG-08) | no code cited | docs/TRACKER.md:505 · source ID CG-08 |
-| OPEN-1273 | unrated | AI #1 | open | CG-09 Promotion engine | docs/TRACKER.md (CG-09) | no code cited | docs/TRACKER.md:506 · source ID CG-09 |
-| OPEN-1274 | unrated | AI #1 | open | CG-10 Region entity | docs/TRACKER.md (CG-10) | no code cited | docs/TRACKER.md:507 · source ID CG-10 |
-| OPEN-1275 | unrated | AI #1 | open | CG-11 Sales channel | docs/TRACKER.md (CG-11) | no code cited | docs/TRACKER.md:508 · source ID CG-11 |
-| OPEN-1277 | unrated | AI #1 | parked | CG-13 Workflow engine — 22 Dec check (AI #1): parked, agreed not to build (FOR_YOU, 22 Oct) | docs/TRACKER.md (CG-13) | no code cited | docs/TRACKER.md:510 · source ID CG-13 |
-| OPEN-1278 | unrated | AI #1 | open | CG-14 Locking module | docs/TRACKER.md (CG-14) | no code cited | docs/TRACKER.md:511 · source ID CG-14 |
-| OPEN-1279 | unrated | AI #1 | open | CG-15 Translation module — *(corrected 21 Dec, AI #1)* not done: ~70 % of Hebrew text is still written inside 1,429 source files and only `en`/`he` are possible. Owner's plan (21 Dec): one table, one column per language  | docs/TRACKER.md (CG-15) | no code cited | docs/TRACKER.md:512 · source ID CG-15 |
-| OPEN-1280 | unrated | AI #1 | open | DA-10 Move a label into its own books — Research: when a company that was an Entity label outgrows it (see ROADMAP, "Can a company just be a label?"), move that label's activity into a new workspace in the same group, wi | docs/TRACKER.md (DA-10) | no code cited | docs/TRACKER.md:579 · source ID DA-10 |
-| OPEN-1281 | unrated | AI #1 | open | SL Spreadsheet Lab (GridCraft, optional, later) — see PLAN §11. Read-only analysis in an isolated iframe; never writes to the books. SL-1..SL-5. Licence default in FOR_YOU 46. | docs/TRACKER.md | no code cited | docs/TRACKER.md:583 |
-| OPEN-1282 | unrated | AI #1 | in-progress | AU-1 (17 Oct: server done — `/sync` uses `/transactions/sync` from a saved `syncCursor` per connection, all pages, cursor saved only after the last page, a mid-read change restarts from the same cursor; returns `transact | docs/TRACKER.md (AU-1) | no code cited | docs/TRACKER.md:588 · source ID AU-1 · #439, #455, #458, #458 |
-| OPEN-1288 | unrated | AI #1 | open | KBD-1 Keyboard suggestion list for every typed field with choices (owner, 8 Dec: "work just through the keyboard without a mouse … select with Tab the first, the rest with the arrows, through the whole program"). There a | docs/TRACKER.md (KBD-1) | no code cited | docs/TRACKER.md:645 · source ID KBD-1 |
-| OPEN-1289 | unrated | AI #1 | open | KBD-2 Best first in every choice list, and lists where there were none (owner, 8 Dec: "add the lists and put the best first"). Built on the KBD-1 branch (`claude/keyboard-suggest-picker`, commit 6ec13b8ac), so both go in | docs/TRACKER.md (KBD-2) | no code cited | docs/TRACKER.md:651 · source ID KBD-2 |
-| OPEN-1292 | unrated | AI #1 | in-progress | FLO-5 Full restorable archive (built 29 Nov: export, signed, new ids on import, files, Flo memory, templates, end-to-end test; next: one-click new-workspace creation during import, streaming for archives over ~4 MB): all | docs/TRACKER.md (FLO-5) | no code cited | docs/TRACKER.md:660 · source ID FLO-5 |
+| OPEN-1141 | unrated | AI #1 | in-progress | I-22 Owner request (5 Oct): edit in place everywhere. Shared `InlineEdit` done (tested). Screens done: customer list (name, email, phone), vendor list (name, category, email, phone), contact page (address, currency, tags | docs/TRACKER.md (I-22) | no code cited | docs/TRACKER.md:182 · source ID I-22 · #1146, #1146, #1147, #1164, #1166, #1181, #1167, #1173, #1180 |
+| OPEN-1142 | unrated | AI #1 | in-progress | I-23 Owner request (5 Oct): help while typing. Started: suggestions from the workspace's own data, most used first (vendor and item categories, currencies, transaction descriptions, categories); a new invoice takes the c | docs/TRACKER.md (I-23) | no code cited | docs/TRACKER.md:183 · source ID I-23 · #1165, #1174, #1175, #1176, #1177, #1178, #1179, #1182 |
+| OPEN-1143 | unrated | AI #1 | open | K-35 Per-workspace inbox address | docs/TRACKER.md (K-35) | no code cited | docs/TRACKER.md:190 · source ID K-35 |
+| OPEN-1144 | unrated | AI #1 | open | K-40 OAuth provider | docs/TRACKER.md (K-40) | no code cited | docs/TRACKER.md:191 · source ID K-40 |
+| OPEN-1145 | unrated | AI #1 | in-progress | L-06 Dependencies: all in-range updates applied on main 2026-10-02 (the Dependabot group PR closes itself); majors wait for a feature that needs them (Vite 8, TypeScript 7, Recharts 3, Plaid 47, Stripe 23, React Window 2 | docs/TRACKER.md (L-06) | no code cited | docs/TRACKER.md:195 · source ID L-06 |
+| OPEN-1146 | unrated | AI #1 | in-progress | L-38 Building blocks: `useCollection` used in AuditLogViewer, `SchemaForm` in Chart of Accounts; `defineEntity` not yet | docs/TRACKER.md (L-38) | no code cited | docs/TRACKER.md:196 · source ID L-38 |
+| OPEN-1149 | unrated | AI #1 | parked | L-84 Custom SMTP sender for sign-up / reset emails — 22 Dec check (AI #1): parked, waits for the domain (owner, 16 Dec); same work as Y-29 | docs/TRACKER.md (L-84) | no code cited | docs/TRACKER.md:199 · source ID L-84 |
+| OPEN-1150 | unrated | AI #1 | in-progress | AA-06 Same as C-15: incremental live lists instead of date windows (L-123 for server-side balances) | docs/TRACKER.md (AA-06) | no code cited | docs/TRACKER.md:205 · source ID AA-06 |
+| OPEN-1154 | unrated | AI #1 | parked | P-01 SSO — 22 Dec check (AI #1): parked, dropped in PLAN §1 | docs/TRACKER.md (P-01) | no code cited | docs/TRACKER.md:237 · source ID P-01 |
+| OPEN-1155 | unrated | AI #1 | parked | P-02 SCIM — 22 Dec check (AI #1): parked, dropped in PLAN §1 | docs/TRACKER.md (P-02) | no code cited | docs/TRACKER.md:238 · source ID P-02 |
+| OPEN-1156 | unrated | AI #1 | open | P-03 IP allowlist | docs/TRACKER.md (P-03) | no code cited | docs/TRACKER.md:239 · source ID P-03 |
+| OPEN-1157 | unrated | AI #1 | open | P-04 Support impersonation | docs/TRACKER.md (P-04) | no code cited | docs/TRACKER.md:240 · source ID P-04 |
+| OPEN-1158 | unrated | AI #1 | open | P-06 Usage metering | docs/TRACKER.md (P-06) | no code cited | docs/TRACKER.md:241 · source ID P-06 |
+| OPEN-1159 | unrated | AI #1 | open | P-10 Referrals | docs/TRACKER.md (P-10) | no code cited | docs/TRACKER.md:242 · source ID P-10 |
+| OPEN-1160 | unrated | AI #1 | in-progress | P-14 Cohort analysis — C-21 first-observed invoice activity preview complete; full revenue report remains AI #5 E-2. | docs/TRACKER.md (P-14) | no code cited | docs/TRACKER.md:243 · source ID P-14 |
+| OPEN-1163 | unrated | AI #1 | open | S-20 Push delivery | docs/TRACKER.md (S-20) | no code cited | docs/TRACKER.md:269 · source ID S-20 |
+| OPEN-1164 | unrated | AI #1 | open | T-09 MTD / HMRC (UK only) | docs/TRACKER.md (T-09) | no code cited | docs/TRACKER.md:273 · source ID T-09 |
+| OPEN-1167 | unrated | AI #1 | open | T-12 SAF-T (specific markets) | docs/TRACKER.md (T-12) | no code cited | docs/TRACKER.md:276 · source ID T-12 |
+| OPEN-1168 | unrated | AI #1 | open | T-13 Peppol / UBL (EU only) | docs/TRACKER.md (T-13) | no code cited | docs/TRACKER.md:277 · source ID T-13 |
+| OPEN-1169 | unrated | AI #1 | open | T-14 Factur-X (FR/DE only) | docs/TRACKER.md (T-14) | no code cited | docs/TRACKER.md:278 · source ID T-14 |
+| OPEN-1170 | unrated | AI #1 | parked | T-15 Avalara / TaxJar (US only) — 22 Dec check (AI #1): parked, dropped in PLAN §1; US rates come from the tax lookup already built (#1067) | docs/TRACKER.md (T-15) | no code cited | docs/TRACKER.md:279 · source ID T-15 · #1067 |
+| OPEN-1171 | unrated | AI #1 | open | V-08 WIP / POC | docs/TRACKER.md (V-08) | no code cited | docs/TRACKER.md:288 · source ID V-08 |
+| OPEN-1172 | unrated | AI #1 | parked | Y-04 TrueLayer — 22 Dec check (AI #1): parked, bank feeds stay on Plaid (owner, 8 Dec); only for a proven customer need | docs/TRACKER.md (Y-04) | no code cited | docs/TRACKER.md:300 · source ID Y-04 |
+| OPEN-1173 | unrated | AI #1 | parked | Y-05 GoCardless — 22 Dec check (AI #1): parked, bank feeds stay on Plaid (owner, 8 Dec); only for a proven customer need | docs/TRACKER.md (Y-05) | no code cited | docs/TRACKER.md:301 · source ID Y-05 |
+| OPEN-1174 | unrated | AI #1 | parked | Y-06 Salt Edge — 22 Dec check (AI #1): parked, bank feeds stay on Plaid (owner, 8 Dec); only for a proven customer need | docs/TRACKER.md (Y-06) | no code cited | docs/TRACKER.md:302 · source ID Y-06 |
+| OPEN-1175 | unrated | AI #1 | parked | Y-07 Yodlee — 22 Dec check (AI #1): parked, bank feeds stay on Plaid (owner, 8 Dec); only for a proven customer need | docs/TRACKER.md (Y-07) | no code cited | docs/TRACKER.md:303 · source ID Y-07 |
+| OPEN-1176 | unrated | AI #1 | open | Y-29 Sending domain with SPF/DKIM | docs/TRACKER.md (Y-29) | no code cited | docs/TRACKER.md:304 · source ID Y-29 |
+| OPEN-1177 | unrated | AI #1 | open | Y-32 Data region selection | docs/TRACKER.md (Y-32) | no code cited | docs/TRACKER.md:305 · source ID Y-32 |
+| OPEN-1178 | unrated | AI #1 | in-progress | Z-12 Missing dimension check (V1 part done 7 Oct: the check, the rules per account, the form warnings and refusing on the server; the other conditions open) — expanded 7 Oct (roadmap, `docs/ROADMAP.md`), V1 the check wit | docs/TRACKER.md (Z-12) | no code cited | docs/TRACKER.md:311 · source ID Z-12 |
+| OPEN-1179 | unrated | AI #1 | in-progress | Z-16 Parent/child entities — parent and ownership done 8 Oct (Claude): Settings → Groups of books: a group can name its parent company and the share it owns of each other company (above 50%, at most 100%, two decimals; e | docs/TRACKER.md (Z-16) | no code cited | docs/TRACKER.md:328 · source ID Z-16 |
+| OPEN-1180 | unrated | AI #1 | parked | Z-21 Minority interest — Research: last step of the Z-16 design, only with a real group customer (roadmap 7 Oct) — 22 Dec check (AI #1): parked, only with a real group customer | docs/TRACKER.md (Z-21) | no code cited | docs/TRACKER.md:342 · source ID Z-21 |
+| OPEN-1181 | unrated | AI #1 | parked | Z-22 Equity-method investments — Research: last step of the Z-16 design, only with a real group customer (roadmap 7 Oct) — 22 Dec check (AI #1): parked, research only; the 20–50% equity method is already in the group sum | docs/TRACKER.md (Z-22) | no code cited | docs/TRACKER.md:343 · source ID Z-22 |
+| OPEN-1182 | unrated | AI #1 | parked | Z-23 WooCommerce — 22 Dec check (AI #1): parked, replaced by the Composio plan, INT-1 (owner, 8 Dec) | docs/TRACKER.md (Z-23) | no code cited | docs/TRACKER.md:344 · source ID Z-23 |
+| OPEN-1183 | unrated | AI #1 | parked | Z-24 Square — 22 Dec check (AI #1): parked, replaced by the Composio plan, INT-1 (owner, 8 Dec) | docs/TRACKER.md (Z-24) | no code cited | docs/TRACKER.md:345 · source ID Z-24 |
+| OPEN-1184 | unrated | AI #1 | parked | Z-25 Drive / Dropbox — 22 Dec check (AI #1): parked, replaced by the Composio plan, INT-1 (owner, 8 Dec) | docs/TRACKER.md (Z-25) | no code cited | docs/TRACKER.md:346 · source ID Z-25 |
+| OPEN-1185 | unrated | AI #1 | parked | Z-26 Zapier / Make — 22 Dec check (AI #1): parked, replaced by the Composio plan, INT-1 (owner, 8 Dec) | docs/TRACKER.md (Z-26) | no code cited | docs/TRACKER.md:347 · source ID Z-26 |
+| OPEN-1186 | unrated | AI #1 | parked | Z-27 HubSpot / Salesforce — 22 Dec check (AI #1): parked, replaced by the Composio plan, INT-1 (owner, 8 Dec) | docs/TRACKER.md (Z-27) | no code cited | docs/TRACKER.md:348 · source ID Z-27 |
+| OPEN-1187 | unrated | AI #1 | open | BA-14 Notify via SMS | docs/TRACKER.md (BA-14) | no code cited | docs/TRACKER.md:352 · source ID BA-14 |
+| OPEN-1190 | unrated | AI #1 | parked | BI-01 Fund accounting (vertical — recommend not building) — 22 Dec check (AI #1): parked, single-industry add-on, dropped in PLAN §1; needs a real customer | docs/TRACKER.md (BI-01) | no code cited | docs/TRACKER.md:421 · source ID BI-01 |
+| OPEN-1191 | unrated | AI #1 | parked | BI-02 Grant tracking — 22 Dec check (AI #1): parked, single-industry add-on, dropped in PLAN §1; needs a real customer | docs/TRACKER.md (BI-02) | no code cited | docs/TRACKER.md:422 · source ID BI-02 |
+| OPEN-1192 | unrated | AI #1 | parked | BI-03 SOA / SOFP — 22 Dec check (AI #1): parked, single-industry add-on, dropped in PLAN §1; needs a real customer | docs/TRACKER.md (BI-03) | no code cited | docs/TRACKER.md:423 · source ID BI-03 |
+| OPEN-1193 | unrated | AI #1 | parked | BI-04 Form 990 — 22 Dec check (AI #1): parked, single-industry add-on, dropped in PLAN §1; needs a real customer | docs/TRACKER.md (BI-04) | no code cited | docs/TRACKER.md:424 · source ID BI-04 |
+| OPEN-1194 | unrated | AI #1 | open | BI-05 Job costing | docs/TRACKER.md (BI-05) | no code cited | docs/TRACKER.md:425 · source ID BI-05 |
+| OPEN-1195 | unrated | AI #1 | parked | BI-06 AIA G702/G703 — 22 Dec check (AI #1): parked, single-industry add-on, dropped in PLAN §1; needs a real customer | docs/TRACKER.md (BI-06) | no code cited | docs/TRACKER.md:426 · source ID BI-06 |
+| OPEN-1196 | unrated | AI #1 | open | BI-07 Retainage release | docs/TRACKER.md (BI-07) | no code cited | docs/TRACKER.md:427 · source ID BI-07 |
+| OPEN-1197 | unrated | AI #1 | parked | BI-08 Certified payroll — 22 Dec check (AI #1): parked, single-industry add-on, dropped in PLAN §1; needs a real customer | docs/TRACKER.md (BI-08) | no code cited | docs/TRACKER.md:428 · source ID BI-08 |
+| OPEN-1198 | unrated | AI #1 | parked | BI-09 IOLTA trust accounts — 22 Dec check (AI #1): parked, single-industry add-on, dropped in PLAN §1; needs a real customer | docs/TRACKER.md (BI-09) | no code cited | docs/TRACKER.md:429 · source ID BI-09 |
+| OPEN-1199 | unrated | AI #1 | parked | BI-10 Three-way trust reconciliation — 22 Dec check (AI #1): parked, single-industry add-on, dropped in PLAN §1; needs a real customer | docs/TRACKER.md (BI-10) | no code cited | docs/TRACKER.md:430 · source ID BI-10 |
+| OPEN-1200 | unrated | AI #1 | parked | BI-11 Matter billing — 22 Dec check (AI #1): parked, single-industry add-on, dropped in PLAN §1; needs a real customer | docs/TRACKER.md (BI-11) | no code cited | docs/TRACKER.md:431 · source ID BI-11 |
+| OPEN-1201 | unrated | AI #1 | in-progress | BI-12 Rent roll — 22 Dec check (AI #1): the calculation and a server route exist (`leaseRoutes.ts`). Left: a screen | docs/TRACKER.md (BI-12) | no code cited | docs/TRACKER.md:432 · source ID BI-12 |
+| OPEN-1202 | unrated | AI #1 | in-progress | BI-13 Security deposits — 22 Dec check (AI #1): the deposit reconciliation has a server route (`leaseRoutes.ts`). Left: a screen | docs/TRACKER.md (BI-13) | no code cited | docs/TRACKER.md:433 · source ID BI-13 |
+| OPEN-1203 | unrated | AI #1 | parked | BI-14 CAM reconciliation — 22 Dec check (AI #1): parked, single-industry add-on, dropped in PLAN §1; needs a real customer | docs/TRACKER.md (BI-14) | no code cited | docs/TRACKER.md:434 · source ID BI-14 |
+| OPEN-1204 | unrated | AI #1 | parked | BI-15 Restaurant Z-report — 22 Dec check (AI #1): parked, single-industry add-on, dropped in PLAN §1; needs a real customer | docs/TRACKER.md (BI-15) | no code cited | docs/TRACKER.md:435 · source ID BI-15 |
+| OPEN-1205 | unrated | AI #1 | parked | BI-16 Marketplace settlement — 22 Dec check (AI #1): parked, single-industry add-on, dropped in PLAN §1; needs a real customer | docs/TRACKER.md (BI-16) | no code cited | docs/TRACKER.md:436 · source ID BI-16 |
+| OPEN-1206 | unrated | AI #1 | open | BJ-01 SOC 2 evidence export | docs/TRACKER.md (BJ-01) | no code cited | docs/TRACKER.md:437 · source ID BJ-01 |
+| OPEN-1207 | unrated | AI #1 | open | BJ-07 Breach notification | docs/TRACKER.md (BJ-07) | no code cited | docs/TRACKER.md:438 · source ID BJ-07 |
+| OPEN-1208 | unrated | AI #1 | open | BJ-10 ISO 27001 mapping | docs/TRACKER.md (BJ-10) | no code cited | docs/TRACKER.md:439 · source ID BJ-10 |
+| OPEN-1209 | unrated | AI #1 | open | BK-02 QBO API import | docs/TRACKER.md (BK-02) | no code cited | docs/TRACKER.md:440 · source ID BK-02 |
+| OPEN-1210 | unrated | AI #1 | in-progress | BK-03 Wave import — 10 Oct (Claude): Wave's customers, vendors, items and chart of accounts exports import with their columns and account types recognised (CE-09). Open: its transactions. | docs/TRACKER.md (BK-03) | no code cited | docs/TRACKER.md:441 · source ID BK-03 |
+| OPEN-1211 | unrated | AI #1 | in-progress | BK-04 FreshBooks import — 22 Dec check (AI #1): clients, vendors and items import (95619267, 11 Oct). Left: transactions | docs/TRACKER.md (BK-04) | no code cited | docs/TRACKER.md:442 · source ID BK-04 |
+| OPEN-1213 | unrated | AI #1 | parked | BL-04 Sender verification — 22 Dec check (AI #1): parked, waits for the domain (owner, 16 Dec); same work as Y-29 | docs/TRACKER.md (BL-04) | no code cited | docs/TRACKER.md:444 · source ID BL-04 |
+| OPEN-1215 | unrated | AI #1 | open | BL-07 Open / click tracking | docs/TRACKER.md (BL-07) | no code cited | docs/TRACKER.md:446 · source ID BL-07 |
+| OPEN-1216 | unrated | AI #1 | in-progress | BM-05 RTL number alignment (AI #1 Appearance settings shipped; AI #2, 11 Oct: P&L, balance sheet, period columns and aging/document-detail/totals isolate existing locale-formatted money with bdi; he-IL minus/accounting D | docs/TRACKER.md (BM-05) | no code cited | docs/TRACKER.md:447 · source ID BM-05 |
+| OPEN-1218 | unrated | AI #1 | open | BN-04 SLO tracking | docs/TRACKER.md (BN-04) | no code cited | docs/TRACKER.md:449 · source ID BN-04 |
+| OPEN-1219 | unrated | AI #1 | in-progress | BN-05 Synthetic uptime — 22 Dec check (AI #1): the script and workflow exist (7eb43531, 20 Nov), but every run is skipped because its settings are missing. Left: turn it on | docs/TRACKER.md (BN-05) | no code cited | docs/TRACKER.md:450 · source ID BN-05 |
+| OPEN-1220 | unrated | AI #1 | open | BN-06 Alert routing | docs/TRACKER.md (BN-06) | no code cited | docs/TRACKER.md:451 · source ID BN-06 |
+| OPEN-1221 | unrated | AI #1 | open | BO-04 Video walkthroughs | docs/TRACKER.md (BO-04) | no code cited | docs/TRACKER.md:452 · source ID BO-04 |
+| OPEN-1223 | unrated | AI #1 | open | BP-02 Emulator setup docs | docs/TRACKER.md (BP-02) | no code cited | docs/TRACKER.md:454 · source ID BP-02 |
+| OPEN-1224 | unrated | AI #1 | open | BP-04 Storybook | docs/TRACKER.md (BP-04) | no code cited | docs/TRACKER.md:455 · source ID BP-04 |
+| OPEN-1225 | unrated | AI #1 | open | BP-07 Canary rollout | docs/TRACKER.md (BP-07) | no code cited | docs/TRACKER.md:456 · source ID BP-07 |
+| OPEN-1226 | unrated | AI #1 | open | CA-05 Finance books | docs/TRACKER.md (CA-05) | no code cited | docs/TRACKER.md:460 · source ID CA-05 |
+| OPEN-1227 | unrated | AI #1 | open | CA-14 Bank guarantee | docs/TRACKER.md (CA-14) | no code cited | docs/TRACKER.md:462 · source ID CA-14 |
+| OPEN-1228 | unrated | AI #1 | open | CA-17 Tax rule engine | docs/TRACKER.md (CA-17) | no code cited | docs/TRACKER.md:463 · source ID CA-17 |
+| OPEN-1229 | unrated | AI #1 | open | CA-18 Withholding category | docs/TRACKER.md (CA-18) | no code cited | docs/TRACKER.md:464 · source ID CA-18 |
+| OPEN-1230 | unrated | AI #1 | open | CA-19 TDS summary | docs/TRACKER.md (CA-19) | no code cited | docs/TRACKER.md:465 · source ID CA-19 |
+| OPEN-1231 | unrated | AI #1 | open | CA-20 Tax category per party | docs/TRACKER.md (CA-20) | no code cited | docs/TRACKER.md:466 · source ID CA-20 |
+| OPEN-1232 | unrated | AI #1 | in-progress | CA-21 Pricing rules — 17 Nov code check (Claude): price lists exist (`PriceListImportView`, line pricing); conditional pricing rules not found | docs/TRACKER.md (CA-21) | no code cited | docs/TRACKER.md:467 · source ID CA-21 |
+| OPEN-1233 | unrated | AI #1 | open | CA-22 Coupons | docs/TRACKER.md (CA-22) | no code cited | docs/TRACKER.md:468 · source ID CA-22 |
+| OPEN-1234 | unrated | AI #1 | open | CA-23 Loyalty | docs/TRACKER.md (CA-23) | no code cited | docs/TRACKER.md:469 · source ID CA-23 |
+| OPEN-1235 | unrated | AI #1 | open | CA-24 Shipping rules | docs/TRACKER.md (CA-24) | no code cited | docs/TRACKER.md:470 · source ID CA-24 |
+| OPEN-1236 | unrated | AI #1 | open | CA-30 Payment request | docs/TRACKER.md (CA-30) | no code cited | docs/TRACKER.md:473 · source ID CA-30 |
+| OPEN-1237 | unrated | AI #1 | open | CA-31 Payment order | docs/TRACKER.md (CA-31) | no code cited | docs/TRACKER.md:474 · source ID CA-31 |
+| OPEN-1238 | unrated | AI #1 | open | CB-15 Partner commission | docs/TRACKER.md (CB-15) | no code cited | docs/TRACKER.md:475 · source ID CB-15 |
+| OPEN-1239 | unrated | AI #1 | in-progress | CB-22 Discount mismatch | docs/TRACKER.md (CB-22) | no code cited | docs/TRACKER.md:476 · source ID CB-22 |
+| OPEN-1240 | unrated | AI #1 | in-progress | CB-26 Consolidated TB — step 1 done 8 Oct (Claude), on the group summary: what the companies owe each other (balances on intercompany accounts: role 'intercompany' or "Intercompany" in the name) is taken out of the group | docs/TRACKER.md (CB-26) | no code cited | docs/TRACKER.md:477 · source ID CB-26 |
+| OPEN-1241 | unrated | AI #1 | parked | CB-28 POS register — 22 Dec check (AI #1): parked, agreed not to build (FOR_YOU, 22 Oct) | docs/TRACKER.md (CB-28) | no code cited | docs/TRACKER.md:478 · source ID CB-28 |
+| OPEN-1242 | unrated | AI #1 | in-progress | CC-01 Per-recipient invitation links + view tracking — 17 Nov code check (Claude): `viewCount` is tracked on invoices; per-recipient links not found | docs/TRACKER.md (CC-01) | no code cited | docs/TRACKER.md:479 · source ID CC-01 |
+| OPEN-1243 | unrated | AI #1 | open | CC-02 Design templates | docs/TRACKER.md (CC-02) | no code cited | docs/TRACKER.md:480 · source ID CC-02 |
+| OPEN-1244 | unrated | AI #1 | open | CC-03 Proposals | docs/TRACKER.md (CC-03) | no code cited | docs/TRACKER.md:481 · source ID CC-03 |
+| OPEN-1245 | unrated | AI #1 | open | CC-06 Gateway tokens | docs/TRACKER.md (CC-06) | no code cited | docs/TRACKER.md:482 · source ID CC-06 |
+| OPEN-1246 | unrated | AI #1 | open | CC-07 Multiple gateways | docs/TRACKER.md (CC-07) | no code cited | docs/TRACKER.md:483 · source ID CC-07 |
+| OPEN-1247 | unrated | AI #1 | open | CC-15 E-invoicing log | docs/TRACKER.md (CC-15) | no code cited | docs/TRACKER.md:484 · source ID CC-15 |
+| OPEN-1248 | unrated | AI #1 | open | CD-01 Scheduled transactions | docs/TRACKER.md (CD-01) | no code cited | docs/TRACKER.md:485 · source ID CD-01 |
+| OPEN-1249 | unrated | AI #1 | open | CD-02 Undo / redo | docs/TRACKER.md (CD-02) | no code cited | docs/TRACKER.md:486 · source ID CD-02 |
+| OPEN-1250 | unrated | AI #1 | open | CD-03 Query language | docs/TRACKER.md (CD-03) | no code cited | docs/TRACKER.md:487 · source ID CD-03 |
+| OPEN-1251 | unrated | AI #1 | open | CD-04 Formula engine | docs/TRACKER.md (CD-04) | no code cited | docs/TRACKER.md:488 · source ID CD-04 |
+| OPEN-1252 | unrated | AI #1 | open | CD-05 E2E encryption | docs/TRACKER.md (CD-05) | no code cited | docs/TRACKER.md:489 · source ID CD-05 |
+| OPEN-1253 | unrated | AI #1 | open | CE-01 Account subtypes | docs/TRACKER.md (CE-01) | no code cited | docs/TRACKER.md:490 · source ID CE-01 |
+| OPEN-1254 | unrated | AI #1 | open | CE-02 Holdings | docs/TRACKER.md (CE-02) | no code cited | docs/TRACKER.md:491 · source ID CE-02 |
+| OPEN-1255 | unrated | AI #1 | open | CE-03 Securities + prices | docs/TRACKER.md (CE-03) | no code cited | docs/TRACKER.md:492 · source ID CE-03 |
+| OPEN-1256 | unrated | AI #1 | open | CE-04 Trades with cost basis | docs/TRACKER.md (CE-04) | no code cited | docs/TRACKER.md:493 · source ID CE-04 |
+| OPEN-1257 | unrated | AI #1 | open | CE-05 Market data importer | docs/TRACKER.md (CE-05) | no code cited | docs/TRACKER.md:494 · source ID CE-05 |
+| OPEN-1258 | unrated | AI #1 | open | CE-06 Rejected-transfer detection | docs/TRACKER.md (CE-06) | no code cited | docs/TRACKER.md:495 · source ID CE-06 |
+| OPEN-1259 | unrated | AI #1 | parked | CE-07 Impersonation session — 22 Dec check (AI #1): parked, same item as P-04 | docs/TRACKER.md (CE-07) | no code cited | docs/TRACKER.md:496 · source ID CE-07 |
+| OPEN-1260 | unrated | AI #1 | open | CE-08 Invite codes | docs/TRACKER.md (CE-08) | no code cited | docs/TRACKER.md:497 · source ID CE-08 |
+| OPEN-1261 | unrated | AI #1 | in-progress | CE-09 Competitor import — 10 Oct (Claude): the customer, vendor, item and chart of accounts imports now map Xero's and Wave's own exports by themselves (Xero's ContactName, EmailAddress, ItemCode, SalesUnitPrice…; Wave's | docs/TRACKER.md (CE-09) | no code cited | docs/TRACKER.md:498 · source ID CE-09 |
+| OPEN-1262 | unrated | AI #1 | open | CE-10 Mobile device registration | docs/TRACKER.md (CE-10) | no code cited | docs/TRACKER.md:499 · source ID CE-10 |
+| OPEN-1263 | unrated | AI #1 | open | CF-02 Activity under project | docs/TRACKER.md (CF-02) | no code cited | docs/TRACKER.md:500 · source ID CF-02 |
+| OPEN-1264 | unrated | AI #1 | open | CF-03 Rate hierarchy | docs/TRACKER.md (CF-03) | no code cited | docs/TRACKER.md:501 · source ID CF-03 |
+| OPEN-1265 | unrated | AI #1 | open | CF-04 Working time / capacity | docs/TRACKER.md (CF-04) | no code cited | docs/TRACKER.md:502 · source ID CF-04 |
+| OPEN-1267 | unrated | AI #1 | in-progress | CF-08 Meta fields on any entity — 14 Oct (AI #3): A-36 keeps notes as meta fields on eight record kinds and A-37 defines custom fields (text/number/date/choice) on customers, vendors and items with their values in each r | docs/TRACKER.md (CF-08) | no code cited | docs/TRACKER.md:504 · source ID CF-08 |
+| OPEN-1268 | unrated | AI #1 | in-progress | CG-04 Exchange rate provider + log — 22 Dec check (AI #1): rates come from free providers (`freeFxRates.ts`). Left: a log of the rates used | docs/TRACKER.md (CG-04) | no code cited | docs/TRACKER.md:505 · source ID CG-04 |
+| OPEN-1269 | unrated | AI #1 | open | CG-05 File disk abstraction | docs/TRACKER.md (CG-05) | no code cited | docs/TRACKER.md:506 · source ID CG-05 |
+| OPEN-1270 | unrated | AI #1 | open | CG-06 Teams | docs/TRACKER.md (CG-06) | no code cited | docs/TRACKER.md:507 · source ID CG-06 |
+| OPEN-1271 | unrated | AI #1 | open | CG-07 Role permissions as data | docs/TRACKER.md (CG-07) | no code cited | docs/TRACKER.md:508 · source ID CG-07 |
+| OPEN-1272 | unrated | AI #1 | open | CG-08 Granular RBAC | docs/TRACKER.md (CG-08) | no code cited | docs/TRACKER.md:509 · source ID CG-08 |
+| OPEN-1273 | unrated | AI #1 | open | CG-09 Promotion engine | docs/TRACKER.md (CG-09) | no code cited | docs/TRACKER.md:510 · source ID CG-09 |
+| OPEN-1274 | unrated | AI #1 | open | CG-10 Region entity | docs/TRACKER.md (CG-10) | no code cited | docs/TRACKER.md:511 · source ID CG-10 |
+| OPEN-1275 | unrated | AI #1 | open | CG-11 Sales channel | docs/TRACKER.md (CG-11) | no code cited | docs/TRACKER.md:512 · source ID CG-11 |
+| OPEN-1277 | unrated | AI #1 | parked | CG-13 Workflow engine — 22 Dec check (AI #1): parked, agreed not to build (FOR_YOU, 22 Oct) | docs/TRACKER.md (CG-13) | no code cited | docs/TRACKER.md:514 · source ID CG-13 |
+| OPEN-1278 | unrated | AI #1 | open | CG-14 Locking module | docs/TRACKER.md (CG-14) | no code cited | docs/TRACKER.md:515 · source ID CG-14 |
+| OPEN-1279 | unrated | AI #1 | open | CG-15 Translation module — *(corrected 21 Dec, AI #1)* not done: ~70 % of Hebrew text is still written inside 1,429 source files and only `en`/`he` are possible. Owner's plan (21 Dec): one table, one column per language  | docs/TRACKER.md (CG-15) | no code cited | docs/TRACKER.md:516 · source ID CG-15 |
+| OPEN-1280 | unrated | AI #1 | open | DA-10 Move a label into its own books — Research: when a company that was an Entity label outgrows it (see ROADMAP, "Can a company just be a label?"), move that label's activity into a new workspace in the same group, wi | docs/TRACKER.md (DA-10) | no code cited | docs/TRACKER.md:583 · source ID DA-10 |
+| OPEN-1281 | unrated | AI #1 | open | SL Spreadsheet Lab (GridCraft, optional, later) — see PLAN §11. Read-only analysis in an isolated iframe; never writes to the books. SL-1..SL-5. Licence default in FOR_YOU 46. | docs/TRACKER.md | no code cited | docs/TRACKER.md:587 |
+| OPEN-1282 | unrated | AI #1 | in-progress | AU-1 (17 Oct: server done — `/sync` uses `/transactions/sync` from a saved `syncCursor` per connection, all pages, cursor saved only after the last page, a mid-read change restarts from the same cursor; returns `transact | docs/TRACKER.md (AU-1) | no code cited | docs/TRACKER.md:592 · source ID AU-1 · #439, #455, #458, #458 |
+| OPEN-1288 | unrated | AI #1 | open | KBD-1 Keyboard suggestion list for every typed field with choices (owner, 8 Dec: "work just through the keyboard without a mouse … select with Tab the first, the rest with the arrows, through the whole program"). There a | docs/TRACKER.md (KBD-1) | no code cited | docs/TRACKER.md:649 · source ID KBD-1 |
+| OPEN-1289 | unrated | AI #1 | open | KBD-2 Best first in every choice list, and lists where there were none (owner, 8 Dec: "add the lists and put the best first"). Built on the KBD-1 branch (`claude/keyboard-suggest-picker`, commit 6ec13b8ac), so both go in | docs/TRACKER.md (KBD-2) | no code cited | docs/TRACKER.md:655 · source ID KBD-2 |
+| OPEN-1292 | unrated | AI #1 | in-progress | FLO-5 Full restorable archive (built 29 Nov: export, signed, new ids on import, files, Flo memory, templates, end-to-end test; next: one-click new-workspace creation during import, streaming for archives over ~4 MB): all | docs/TRACKER.md (FLO-5) | no code cited | docs/TRACKER.md:664 · source ID FLO-5 |
 | OPEN-1306 | unrated | unassigned | in-progress | H-12 Purchase order and estimate print — this batch checks multi-page A4 PDF text; Letter and clipping/device checks remain (#1222). the same for purchase orders and estimates (`data-print-root`, paper choice, nothing cl | docs/coordination/AI-10.md (H-12) | no code cited | docs/coordination/AI-10.md:23 · source ID H-12 · #1222 · also docs/COORDINATION.md:844 · retired lane AI #10 (historical) — reassign or close |
 | OPEN-1308 | unrated | unassigned | in-progress | H-14 Dark mode on bank review and reconciliation (AI #6: populated banking, selected pending, suggested-match, confirmation, matched-history and five dialog types pass axe dark contrast in mocked fixtures; other states a | docs/coordination/AI-10.md (H-14) | no code cited | docs/coordination/AI-10.md:25 · source ID H-14 · also docs/COORDINATION.md:846 · retired lane AI #10 (historical) — reassign or close |
 | OPEN-1309 | unrated | unassigned | in-progress | H-15 Phone pass on Settings → Approvals and the held bill (AI #6: 390px mocked fixtures verify the bill limit, Save, Approve and Reject/reason controls, in light/dark and the held-bill controls in Hebrew; other controls/ | docs/coordination/AI-10.md (H-15) | no code cited | docs/coordination/AI-10.md:26 · source ID H-15 · also docs/COORDINATION.md:847 · retired lane AI #10 (historical) — reassign or close |
 | OPEN-1332 | unrated | unassigned | open | EU-A4b Importers for this market (§A-4): Odoo, and the Israeli packages (Hashavshevet, Rivhit, Priority) — start with whichever has a documented export format; each ends on the trial-balance proof. *(AI #9, 16 Nov: Odoo  | docs/coordination/AI-14.md (EU-A4b) | no code cited | docs/coordination/AI-14.md:48 · source ID EU-A4b · also docs/COORDINATION.md:1004 · retired lane AI #14 (historical) — reassign or close |
-| OPEN-1350 | unrated | unassigned | in-progress | FLO-6 Customer address on the server — a Flo tool resolves the customer's billing (later ship-to) address on the server instead of Flo passing it; the drafted invoice uses it. Tests. 2 Dec, lane B agent #b: `lookup_us_sa | docs/coordination/AI-18.md (FLO-6) | no code cited | docs/coordination/AI-18.md:17 · source ID FLO-6 · #1122, #890, #1134 · also docs/TRACKER.md:661, docs/COORDINATION.md:956 · retired lane AI #18 (historical) — reassign or close |
+| OPEN-1350 | unrated | unassigned | in-progress | FLO-6 Customer address on the server — a Flo tool resolves the customer's billing (later ship-to) address on the server instead of Flo passing it; the drafted invoice uses it. Tests. 2 Dec, lane B agent #b: `lookup_us_sa | docs/coordination/AI-18.md (FLO-6) | no code cited | docs/coordination/AI-18.md:17 · source ID FLO-6 · #1122, #890, #1134 · also docs/TRACKER.md:665, docs/COORDINATION.md:956 · retired lane AI #18 (historical) — reassign or close |
 | OPEN-1358 | unrated | AI #2 | open | Behaviour tests (untouched closes, dirty prompts, decline keeps data) for FixedAssets, CreditNotes, Intercompany, HourlyPay, TimeOff, Ledger account, MagicEntry, QueryView, Projects, PurchaseOrders receive. | docs/coordination/AI-2.md | no code cited | docs/coordination/AI-2.md:47 |
 | OPEN-1359 | unrated | AI #2 | open | `unsaved-changes-dialog-completeness.test.ts:138` ratchet counts per file, not per dialog → compare counts or classify each extra unguarded `useDialog(`. | docs/coordination/AI-2.md | no code cited | docs/coordination/AI-2.md:48 |
 | OPEN-1591 | unrated | AI #2 | open | Nits: dead `useDialog` in `useApiHubModel.ts:51`; FixedAssets defaults carry-over; guard test for stubbed realtime-js private names (`dom.ts:55`); doc command names (`savedlist.entityprofiles`, `vendor.portallinkcreate/r | docs/coordination/AI-2.md | no code cited | docs/coordination/AI-2.md:49 |
 | OPEN-1361 | unrated | AI #2 | parked | C-42 Payroll forms layouts (PLAN US-5, IL-7): 941, 940, W-2/W-3 data and Israel 102/106 as printable screens and *(LATER — parked 18 Oct, stage 3: build only for a verified customer need; see PLAN §15)* | docs/coordination/AI-2.md (C-42) | no code cited | docs/coordination/AI-2.md:120 · source ID C-42 · also docs/COORDINATION.md:322 |
 | OPEN-1365 | unrated | AI #2 | parked | C-49 Payroll tax calendar the deposit and filing dates per registration (941 quarterly, 940 yearly, Israel 102 monthly by the 15th), from a dated table with sources; a card on the dashboard. *(LATER — parked 18 Oct, stag | docs/coordination/AI-2.md (C-49) | no code cited | docs/coordination/AI-2.md:128 · source ID C-49 · also docs/COORDINATION.md:330 |
-| OPEN-1380 | unrated | AI #2 | needs-verification | C-71 Empty states everywhere every list and report says what to do when there is no data yet. | docs/coordination/AI-2.md (C-71) | no code cited | docs/coordination/AI-2.md:150 · source ID C-71 · also docs/coordination/AI-3.md:41, docs/TRACKER.md:630, docs/COORDINATION.md:352, docs/COORDINATION.md:1185 · CONFLICT: docs/coordination/AI-2.md says done; docs/coordination/AI-3.md says open; docs/TRACKER.md says partial — verify by hand before closing |
+| OPEN-1380 | unrated | AI #2 | needs-verification | C-71 Empty states everywhere every list and report says what to do when there is no data yet. | docs/coordination/AI-2.md (C-71) | no code cited | docs/coordination/AI-2.md:150 · source ID C-71 · also docs/coordination/AI-3.md:41, docs/TRACKER.md:634, docs/COORDINATION.md:352, docs/COORDINATION.md:1185 · CONFLICT: docs/coordination/AI-2.md says done; docs/coordination/AI-3.md says open; docs/TRACKER.md says partial — verify by hand before closing |
 | OPEN-1410 | unrated | AI #3 | open | #1146 due date: changing a draft invoice's date in place keeps the old `dueDate` (`InvoiceRecordPage.tsx:370`). Recompute it from the terms; refuse a due date before the invoice date. | docs/coordination/AI-3.md | no code cited | docs/coordination/AI-3.md:35 · #1146 |
-| OPEN-1415 | unrated | AI #3 | open | N-12 the rest: drill-down from dashboard figures, project and label totals, reconciliation and consolidation. | docs/coordination/AI-3.md (N-12) | no code cited | docs/coordination/AI-3.md:42 · source ID N-12 · also docs/TRACKER.md:212, docs/COORDINATION.md:875 |
+| OPEN-1415 | unrated | AI #3 | open | N-12 the rest: drill-down from dashboard figures, project and label totals, reconciliation and consolidation. | docs/coordination/AI-3.md (N-12) | no code cited | docs/coordination/AI-3.md:42 · source ID N-12 · also docs/TRACKER.md:216, docs/COORDINATION.md:875 |
 | OPEN-1419 | unrated | AI #3 | parked | A-81 US state sales-tax rate packs: the next 10 states by population not yet covered (one Rule pack each, official source, golden test from the state's examples) *(LATER — parked 18 Oct, stage 3: build only for a verifie | docs/coordination/AI-3.md (A-81) | no code cited | docs/coordination/AI-3.md:106 · source ID A-81 · also docs/COORDINATION.md:432 |
 | OPEN-1420 | unrated | AI #3 | parked | A-82 US state sales-tax rate packs: the following 10 states *(LATER — parked 18 Oct, stage 3: build only for a verified customer need; see PLAN §15)* | docs/coordination/AI-3.md (A-82) | no code cited | docs/coordination/AI-3.md:107 · source ID A-82 · also docs/COORDINATION.md:433 |
 | OPEN-1421 | unrated | AI #3 | parked | A-83 US state sales-tax rate packs: the remaining states and DC *(LATER — parked 18 Oct, stage 3: build only for a verified customer need; see PLAN §15)* | docs/coordination/AI-3.md (A-83) | no code cited | docs/coordination/AI-3.md:108 · source ID A-83 · also docs/COORDINATION.md:434 |
@@ -449,10 +439,10 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-3138 | unrated | AI #4 | in-progress | DC2 expression precision author repair: existing exact evaluator scales before its only currency-digit round; fixes lost KWD fils/JPY double rounding, defaults preserve cents-only callers. Numeric+actualPG cash pinned9FA | docs/coordination/AI-4.md | no code cited | docs/coordination/AI-4.md:173 |
 | OPEN-1514 | unrated | AI #5 | open | #1094 statement upload date order: `dateOrder: 'auto'` refuses files that are not ambiguous (`logsUploadRoutes.ts:124`). Resolve to US order when any second part is above 12. | docs/coordination/AI-5.md | no code cited | docs/coordination/AI-5.md:32 · #1094 |
 | OPEN-1516 | unrated | AI #5 | in-progress | E-33 Uniform file (Israel קובץ אחיד) the 'open format' export Israeli software must produce (BKMVDATA/INI) from the books; tests against the spec's field widths (calculation status). — merged in PR #1037 (`58b91bb04`) (` | docs/coordination/AI-5.md (E-33) | no code cited | docs/coordination/AI-5.md:59 · source ID E-33 · #1037 · also docs/COORDINATION.md:625 |
-| OPEN-1521 | unrated | AI #6 | needs-verification | FLO-11 — record links and navigation (done). #1278 merged: accounts, items, recurring schedules and exact scoped lookup for contacts, invoices, bills, transactions and schedules. #1284 merged with capped account/item nav | docs/coordination/AI-6.md (FLO-11) | no code cited | Merged #1352; active AI-6 queue records the completed scoped navigation contract for 23 supported types, phone/desktop and isolation/identity tests. OPEN-1521. Intentionally excluded bankLine and distinct record contracts remain outside this completion. · also docs/coordination/AI-18.md:14, docs/TRACKER.md:37, docs/TRACKER.md:668, docs/COORDINATION.md:953 · CONFLICT: docs/coordination/AI-6.md says done; docs/coordination/AI-18.md says partial; docs/TRACKER.md says done; docs/TRACKER.md says done — verify by hand before closing |
+| OPEN-1521 | unrated | AI #6 | needs-verification | FLO-11 — record links and navigation (done). #1278 merged: accounts, items, recurring schedules and exact scoped lookup for contacts, invoices, bills, transactions and schedules. #1284 merged with capped account/item nav | docs/coordination/AI-6.md (FLO-11) | no code cited | Merged #1352; active AI-6 queue records the completed scoped navigation contract for 23 supported types, phone/desktop and isolation/identity tests. OPEN-1521. Intentionally excluded bankLine and distinct record contracts remain outside this completion. · also docs/coordination/AI-18.md:14, docs/TRACKER.md:37, docs/TRACKER.md:672, docs/COORDINATION.md:953 · CONFLICT: docs/coordination/AI-6.md says done; docs/coordination/AI-18.md says partial; docs/TRACKER.md says done; docs/TRACKER.md says done — verify by hand before closing |
 | OPEN-1522 | unrated | AI #6 | in-progress | FLO-12 — batch workflows (partial). #1225 merged the atomic add-batch backend; #1291 connected chat proposals and exposed the batch in the Gemini adapter and default catalog. Delivered: 12 USD/JPY bank-line batch runs ag | docs/coordination/AI-6.md (FLO-12) | no code cited | Merged #1352 (a53257c3), CI 49398793615 green: unmocked browser-to-PostgreSQL uncertain-turn recovery delivered. OPEN-1522 remains partial: live provider compatibility and independent SEC-1 review/repin not established. |
 | OPEN-1523 | unrated | AI #6 | in-progress | FLO-15 — safe command expansion and replay/undo. #1204 lead-review work closed in #1272; not the entire feature. Read the current `docs/security/flo-command-inventory.json` and `docs/security/flo-allowed-commands.json` b | docs/coordination/AI-6.md (FLO-15) | no code cited | Merged #1352 candidate review: 8 denied, 2 read-tool conversions, 11 preparation candidates; no new admissions. OPEN-1523 remains partial; per-command independent review/admission work is outstanding. |
-| OPEN-1528 | unrated | AI #6 | needs-verification | S-13 Login anomaly alerts Done on main (#945 closed by #994, #1097, #1156): `POST /api/v1/auth/password-sign-in` records server-attributed `failed_login` events and `authAuditService` fires `security.failed_login_burst`  | docs/coordination/AI-6.md (S-13) | no code cited | docs/coordination/AI-6.md:72 · source ID S-13 · #945, #994, #1097, #1156 · also docs/TRACKER.md:264, docs/COORDINATION.md:672 · CONFLICT: docs/coordination/AI-6.md says done; docs/TRACKER.md says open — verify by hand before closing |
+| OPEN-1528 | unrated | AI #6 | needs-verification | S-13 Login anomaly alerts Done on main (#945 closed by #994, #1097, #1156): `POST /api/v1/auth/password-sign-in` records server-attributed `failed_login` events and `authAuditService` fires `security.failed_login_burst`  | docs/coordination/AI-6.md (S-13) | no code cited | docs/coordination/AI-6.md:72 · source ID S-13 · #945, #994, #1097, #1156 · also docs/TRACKER.md:268, docs/COORDINATION.md:672 · CONFLICT: docs/coordination/AI-6.md says done; docs/TRACKER.md says open — verify by hand before closing |
 | OPEN-1593 | unrated | AI #6 | in-progress | #1298-2 FLO-12 Deduplicate `POST /assistant/turn` execution by `turnId` or a request key, stored transactionally, before any create-type batch workflow is admitted. Dedup mechanism implemented for both scopes (draft-capa | docs/coordination/AI-6.md | no code cited | docs/coordination/AI-6.md:100 · #1298 |
 | OPEN-1541 | unrated | AI #7 | in-progress | B-6 — receipts without a matched bank line. #1225 already supplies the authoritative receipt → bill → payment → bank-line read model/contract. Build the reachable receipt-inbox UI for receipts older than 14 days without  | docs/coordination/AI-7.md (B-6) | no code cited | docs/coordination/AI-7.md:13 · source ID B-6 · #1225 · also docs/coordination/AI-15.md:15, docs/TRACKER.md:45, docs/COORDINATION.md:897 |
 | OPEN-1542 | unrated | AI #7 | in-progress | G-18/G-25 — mobile receipt capture to draft. #894's owner decision is settled: a personal out-of-pocket receipt is a separate reimbursement claim draft, not a vendor payable. PR #1410 (merged 17 Dec as 3c74c9dd6; #1323 c | docs/coordination/AI-7.md (G-18) | no code cited | docs/coordination/AI-7.md:14 · source ID G-18 · #894, #1410, #1323, #1410 · also docs/coordination/AI-8.md:21, docs/COORDINATION.md:753 |
@@ -464,9 +454,9 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-1549 | unrated | AI #7 | in-progress | H-11/H-12 — print/PDF remaining verification. #1214 Hebrew statement and #1225 A4/Letter automated PDF checks already landed. Inspect those tests before doing more; cover only remaining clipping/RTL/real-print gaps and r | docs/coordination/AI-7.md (H-11) | no code cited | docs/coordination/AI-7.md:21 · source ID H-11 · #1214, #1225 · also docs/coordination/AI-10.md:22, docs/TRACKER.md:64, docs/COORDINATION.md:843 |
 | OPEN-1550 | unrated | AI #7 | in-progress | G-17 — vendor portal stage 4 only. No longer blocked: #1279, #1281, #1282 (upload, accept/reject), #1304 (30-day deletion) and #1305 (inbox) are merged and the migration is live. Finish the link dialog on the vendor page | docs/coordination/AI-7.md (G-17) | no code cited | docs/coordination/AI-7.md:22 · source ID G-17 · #1279, #1281, #1282, #1304, #1305 · also docs/coordination/AI-8.md:20, docs/TRACKER.md:47, docs/COORDINATION.md:752 |
 | OPEN-1575 | unrated | unassigned | in-progress | G-25 Check G-18 against the code — `src/components/layout/SnapReceiptDialog.tsx` already takes a photo and saves a draft bill pointing at it. Check it does what G-18 says on a phone (camera opens, draft bill, nothing pos | docs/coordination/AI-8.md (G-25) | no code cited | docs/coordination/AI-8.md:27 · source ID G-25 · #894 · also docs/COORDINATION.md:759 · retired lane AI #8 (historical) — reassign or close |
-| OPEN-1580 | unrated | unassigned | open | C-19 + L-123 (P2, after the L-123 design is reviewed) Archive tier for closed years: entries of closed years move to `transactionsArchive` with an opening balance per account at the year start, reports read both; worked  | docs/coordination/AI-9.md (C-19) | no code cited | docs/coordination/AI-9.md:22 · source ID C-19 · also docs/TRACKER.md:155, docs/COORDINATION.md:778 · retired lane AI #9 (historical) — reassign or close |
+| OPEN-1580 | unrated | unassigned | open | C-19 + L-123 (P2, after the L-123 design is reviewed) Archive tier for closed years: entries of closed years move to `transactionsArchive` with an opening balance per account at the year start, reports read both; worked  | docs/coordination/AI-9.md (C-19) | no code cited | docs/coordination/AI-9.md:22 · source ID C-19 · also docs/TRACKER.md:159, docs/COORDINATION.md:778 · retired lane AI #9 (historical) — reassign or close |
 
-## Backlog P3 (19) — source says Later/Research; do not work until a real customer needs them
+## Backlog P3 (21) — source says Later/Research; do not work until a real customer needs them
 
 | ID | Sev | Owner | Status | Title | Source | Code check | Evidence |
 |---|---|---|---|---|---|---|---|
@@ -481,21 +471,24 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-465 | P3 | unassigned | in-progress | P4.6 (OPEN-465) Publish before/after inventory counts, confirmed fixes, remaining exceptions and explicit untested states, links to PRs and CI evidence. Measure actual improvement rather than claiming 100% from a green t | GitHub #1333 (P4.6) | no code cited | GitHub #1333:0 · source ID P4.6 · #1457, #1465 |
 | OPEN-466 | P3 | unassigned | open | P4.7 (OPEN-466) Independent review of central primitives, navigation permission boundaries, conversion accounting changes and visual/customer experience. Owner/tester acceptance of original estimates, unreadable selectio | GitHub #1333 (P4.7) | no code cited | GitHub #1333:0 · source ID P4.7 |
 | OPEN-467 | P3 | unassigned | open | P4.8 (OPEN-467) Close only when every checklist item is evidenced or explicitly deferred by owner with a linked issue. A real blocker remains unchecked; do not mark a partially implemented feature done. | GitHub #1333 (P4.8) | no code cited | GitHub #1333:0 · source ID P4.8 |
-| OPEN-469 | P3 | AI #1 | in-progress | Z-17 Currency translation rates — part of the Z-16 design (roadmap 7 Oct, Later P0). Done 7 Oct for the group summary (Claude): "In one currency" on Reports → Group Summary; for each other currency the closing rate at th | docs/TRACKER.md (Z-17) | no code cited | docs/TRACKER.md:334 · source ID Z-17 |
-| OPEN-470 | P3 | AI #1 | in-progress | Z-18 CTA account — part of the Z-16 design (roadmap 7 Oct, Later P0). Done 7 Oct as a line (Claude): the translation difference of each member and of the group is shown on its own line ("of which translation difference") | docs/TRACKER.md (Z-18) | no code cited | docs/TRACKER.md:335 · source ID Z-18 |
-| OPEN-471 | P3 | AI #1 | in-progress | Z-19 Intercompany matching report — part of the Z-16 design (roadmap 7 Oct, Later P0). Done 7 Oct on the group summary (Claude): "Dealings between the companies": each intercompany entry in the period (posted with its ot | docs/TRACKER.md (Z-19) | no code cited | docs/TRACKER.md:336 · source ID Z-19 |
-| OPEN-472 | P3 | AI #1 | in-progress | Z-20 Entity selector on reports — part of the Z-16 design (roadmap 7 Oct, Later P0). Step 1 done 7 Oct (Claude): Reports → Group Summary: choose one of your groups of books (DA-01) and a period; each company's income, co | docs/TRACKER.md (Z-20) | no code cited | docs/TRACKER.md:337 · source ID Z-20 · #1199 |
-| OPEN-473 | P3 | AI #1 | in-progress | BB-07 Modules — expanded 7 Oct (roadmap, Later P0): simple until needed. There is one app that grows, never a "simple" and an "advanced" version. | docs/TRACKER.md (BB-07) | no code cited | docs/TRACKER.md:352 · source ID BB-07 |
-| OPEN-474 | P3 | AI #1 | in-progress | BF-08 Partial fulfilment (step 1 done 7 Oct; step 2 mostly done 7 Oct, see below) — expanded 7 Oct (roadmap, `docs/ROADMAP.md`); step 1 V1, step 2 Later P0). | docs/TRACKER.md (BF-08) | no code cited | docs/TRACKER.md:377 · source ID BF-08 |
-| OPEN-476 | P3 | AI #1 | in-progress | DA-01 Group of books (portfolio) — Later P0 (step 1 done 7 Oct: your own groups, Settings → Groups of books; shared groups done 8 Oct; the switcher filter (AI #5's E-1) open): a layer above workspaces, for anyone with ac | docs/TRACKER.md (DA-01) | no code cited | docs/TRACKER.md:520 · source ID DA-01 |
-| OPEN-477 | P3 | AI #1 | open | DA-04 Extension contract — Later P2: before any marketplace, a formal manifest (`ledgerflow.plugin.json`, building on the auto-discovered `src/plugins/*.tsx`, `FINANCIAL_ALGORITHMS`, the report and plugin scaffolds, API  | docs/TRACKER.md (DA-04) | no code cited | docs/TRACKER.md:550 · source ID DA-04 |
+| OPEN-3657 | P3 | AI #1 | open | OR-11 (Low) · One saved view for every screen · One checked form for which parts, labels, periods and comparisons belong together, for a person or for the whole set of books. After the open bugs. PLAN §23 step 3. | docs/TRACKER.md (OR-11) | no code cited | docs/TRACKER.md:110 · source ID OR-11 |
+| OPEN-3658 | P3 | AI #1 | open | OR-12 (Low) · Flo and outside agents may propose a saved view · The person sees it first and keeps it or not; an agent can never change what is recorded this way. After OR-11. PLAN §23 step 4. | docs/TRACKER.md (OR-12) | no code cited | docs/TRACKER.md:111 · source ID OR-12 |
+| OPEN-469 | P3 | AI #1 | in-progress | Z-17 Currency translation rates — part of the Z-16 design (roadmap 7 Oct, Later P0). Done 7 Oct for the group summary (Claude): "In one currency" on Reports → Group Summary; for each other currency the closing rate at th | docs/TRACKER.md (Z-17) | no code cited | docs/TRACKER.md:338 · source ID Z-17 |
+| OPEN-470 | P3 | AI #1 | in-progress | Z-18 CTA account — part of the Z-16 design (roadmap 7 Oct, Later P0). Done 7 Oct as a line (Claude): the translation difference of each member and of the group is shown on its own line ("of which translation difference") | docs/TRACKER.md (Z-18) | no code cited | docs/TRACKER.md:339 · source ID Z-18 |
+| OPEN-471 | P3 | AI #1 | in-progress | Z-19 Intercompany matching report — part of the Z-16 design (roadmap 7 Oct, Later P0). Done 7 Oct on the group summary (Claude): "Dealings between the companies": each intercompany entry in the period (posted with its ot | docs/TRACKER.md (Z-19) | no code cited | docs/TRACKER.md:340 · source ID Z-19 |
+| OPEN-472 | P3 | AI #1 | in-progress | Z-20 Entity selector on reports — part of the Z-16 design (roadmap 7 Oct, Later P0). Step 1 done 7 Oct (Claude): Reports → Group Summary: choose one of your groups of books (DA-01) and a period; each company's income, co | docs/TRACKER.md (Z-20) | no code cited | docs/TRACKER.md:341 · source ID Z-20 · #1199 |
+| OPEN-473 | P3 | AI #1 | in-progress | BB-07 Modules — expanded 7 Oct (roadmap, Later P0): simple until needed. There is one app that grows, never a "simple" and an "advanced" version. | docs/TRACKER.md (BB-07) | no code cited | docs/TRACKER.md:356 · source ID BB-07 |
+| OPEN-474 | P3 | AI #1 | in-progress | BF-08 Partial fulfilment (step 1 done 7 Oct; step 2 mostly done 7 Oct, see below) — expanded 7 Oct (roadmap, `docs/ROADMAP.md`); step 1 V1, step 2 Later P0). | docs/TRACKER.md (BF-08) | no code cited | docs/TRACKER.md:381 · source ID BF-08 |
+| OPEN-476 | P3 | AI #1 | in-progress | DA-01 Group of books (portfolio) — Later P0 (step 1 done 7 Oct: your own groups, Settings → Groups of books; shared groups done 8 Oct; the switcher filter (AI #5's E-1) open): a layer above workspaces, for anyone with ac | docs/TRACKER.md (DA-01) | no code cited | docs/TRACKER.md:524 · source ID DA-01 |
+| OPEN-477 | P3 | AI #1 | open | DA-04 Extension contract — Later P2: before any marketplace, a formal manifest (`ledgerflow.plugin.json`, building on the auto-discovered `src/plugins/*.tsx`, `FINANCIAL_ALGORITHMS`, the report and plugin scaffolds, API  | docs/TRACKER.md (DA-04) | no code cited | docs/TRACKER.md:554 · source ID DA-04 |
 
-## Decided (9) — the source records the decision/default as taken; not verified against code
+## Decided (10) — the source records the decision/default as taken; not verified against code
 
 | ID | Sev | Owner | Status | Title | Source | Code check | Evidence |
 |---|---|---|---|---|---|---|---|
 | OPEN-3582 | P0 | AI #7 | decided | BUG-01 — `shareOverLines` misallocates mixed-sign lines (`src/lib/TransactionTemplates.ts`) | GitHub #1671 (BUG-01) | no code cited | Checked 24 Dec in the code of main, written out in the comments of GitHub #1671: not a defect. Each part is within one cent and the parts add up; the proposed fix would make them stop adding up. |
 | OPEN-3583 | P0 | AI #7 | decided | BUG-02 — `createPaymentInTransaction` lacks positive safe-integer & allocation-sum checks (`src/server/services/paymentService.ts`) | GitHub #1671 (BUG-02) | no code cited | Checked 24 Dec in the code of main, written out in the comments of GitHub #1671: not a defect. The sum of the parts is checked inside the service, and the command accepts only positive whole amounts. |
+| OPEN-3584 | P0 | AI #7 | decided | BUG-03 — Voiding a payment/deposit turns `'pending'`/`'unpaid'` bill into `'approved'` (`src/server/services/paymentVoidService.ts`) | GitHub #1671 (BUG-03) | no code cited | Checked in #1704 (e0837ccbc): not a defect. A payment is only accepted on a bill that was approved or needs no approval, so the bill had that state before the payment. |
 | OPEN-3588 | P0 | AI #7 | decided | BUG-07 — COGS recognition & stock revaluation guard gaps (`src/server/services/cogsRecognitionService.ts`, `src/server/commands/inventoryStock.ts`) | GitHub #1671 (BUG-07) | no code cited | Checked 24 Dec in the code of main, written out in the comments of GitHub #1671: not a defect. The command runner checks the closed month and the schema refuses a quantity of 0 or less; two equal sales are two real sales. |
 | OPEN-3593 | P0 | AI #7 | decided | BUG-12 — `planCurrencyCorrection` misses `movedTo`, Plaid `banks`, and active Stripe connections (`src/lib/homeCurrencyCorrection.ts`) | GitHub #1671 (BUG-12) | no code cited | Checked 24 Dec in the code of main, written out in the comments of GitHub #1671: not a defect. Books that moved refuse the command (movedBooks.ts); a connection alone has recorded nothing, and its lines and payments already block. |
 | OPEN-3602 | P1 | AI #7 | decided | BUG-21 — `bankLineMatches` treats `homeCents === null` as matching every same-direction movement (`src/lib/bankLineMatches.ts`) | GitHub #1671 (BUG-21) | no code cited | Checked 24 Dec in the code of main, written out in the comments of GitHub #1671: not a defect. Without an exchange rate the program asks the person; the proposed fix would take that warning away. |
@@ -885,19 +878,19 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-1122 | G-17 (#1207) — *(step 1 of 4, 9 Dec: link and inbox tables, `vendor.portallinkcreate` / `vendor.portallinkrevoke`, ✅ #1279; step 2, the public upload route with tests 1–7 and 10 ✅ #1281; step 3, `vendorupload.accept` (dr | docs/TRACKER.md:47 | docs/coordination/AI-7.md:22 |
 | OPEN-1138 | H-11/H-12 (#1222) ✅ #1225 — server PDFs: choose A4 or US Letter; check pagination, repeated headers, totals, Hebrew, on both sizes. | docs/TRACKER.md:64 | docs/coordination/AI-7.md:21 |
 | OPEN-1139 | G-8 (#1223) — onboarding emails day 1/3/7. Built: the daily job, one send each, provider failure. Left (checked 22 Dec): consent and a way to stop them, Hebrew, time zone. | docs/TRACKER.md:65 | docs/coordination/AI-7.md:20 |
-| OPEN-1140 | C-19 `transactionsArchive` tier for closed years — paused on purpose (10 Nov, FOR_YOU "C-19"; AI #1 confirmed 3 Dec): skip it. Since L-123 step 4 the browser no longer loads closed years. Closed-year reports open from th | docs/TRACKER.md:155 | docs/coordination/AI-9.md:22 |
-| OPEN-1153 | N-12 Full drill-down (V1 part done 8 Oct: P&L, balance sheet, trial balance, budget vs actual and aging; later: dashboard figures, project and label totals, reconciliation, consolidation) — expanded 7 Oct (roadmap, `docs | docs/TRACKER.md:212 | docs/coordination/AI-3.md:42 |
-| OPEN-1162 | S-13 export.ready — waits: every export today (document zips, CSVs, the close package, backups) is made while you wait and downloaded at once, so there is nothing to tell about later; the notice comes with the first expo | docs/TRACKER.md:264 | docs/coordination/AI-6.md:72 |
-| OPEN-1165 | T-10 EC Sales List (EU only) — 22 Dec check (AI #1): built in #1135 (3 Dec): Reports → EC Sales List | docs/TRACKER.md:270 | docs/coordination/AI-9.md:52 |
-| OPEN-1166 | T-11 Intrastat (EU only) — 22 Dec check (AI #1): built in #1135 (3 Dec): Reports → Intrastat | docs/TRACKER.md:271 | docs/coordination/AI-9.md:53 |
-| OPEN-1189 | BF-05 Consignment stock — 22 Dec check (AI #1): built: consignment moves on the server and the Consignment stock panel (0cc405a8, 9 Dec) | docs/TRACKER.md:376 | docs/coordination/AI-9.md:54 |
-| OPEN-1286 | C-71 empty states everywhere: main lists and registered reports are covered; auxiliary settings/admin lists remain unaudited. | docs/TRACKER.md:630 | docs/coordination/AI-2.md:150 |
-| OPEN-1287 | C-88 PDF consistency: Reports and report packs share their heading/cover, and every server PDF (invoice, statement, report, payslip, delivery note) uses one frame, `src/server/services/pdfFrame.ts`; a cheque is printed o | docs/TRACKER.md:631 | docs/coordination/AI-2.md:161 |
-| OPEN-1293 | FLO-6 Flo tool: resolve a customer's billing address on the server instead of Flo passing it — #1122/#1134; ship-to and invoice address snapshot decision remain. | docs/TRACKER.md:661 | docs/coordination/AI-18.md:17 |
-| OPEN-1297 | FLO-11 Flo opens screens and records with answer links — OPEN-1521, #1352 merged. AI-6 documents 23 supported record types with scoped lookup and phone/desktop, identity and workspace tests. Deliberate excluded record ty | docs/TRACKER.md:668 | docs/coordination/AI-6.md:11 |
-| OPEN-1298 | FLO-12 Batch work in one turn — OPEN-1522, #1225 batch backend and #1352 real browser-to-PG recovery merged; live-provider compatibility and independent SEC-1 review/repin remain. | docs/TRACKER.md:669 | docs/coordination/AI-6.md:12 |
-| OPEN-1299 | FLO-13 Flo on every page shares the conversation and drafts with the full page (session scoped; not cross-tab persistence), #1209. | docs/TRACKER.md:670 | docs/coordination/AI-18.md:16 |
-| OPEN-1300 | FLO-14 Voice input on phones — browser speech recognition with text review, #1163; hidden when unsupported. | docs/TRACKER.md:671 | docs/coordination/AI-18.md:18 |
+| OPEN-1140 | C-19 `transactionsArchive` tier for closed years — paused on purpose (10 Nov, FOR_YOU "C-19"; AI #1 confirmed 3 Dec): skip it. Since L-123 step 4 the browser no longer loads closed years. Closed-year reports open from th | docs/TRACKER.md:159 | docs/coordination/AI-9.md:22 |
+| OPEN-1153 | N-12 Full drill-down (V1 part done 8 Oct: P&L, balance sheet, trial balance, budget vs actual and aging; later: dashboard figures, project and label totals, reconciliation, consolidation) — expanded 7 Oct (roadmap, `docs | docs/TRACKER.md:216 | docs/coordination/AI-3.md:42 |
+| OPEN-1162 | S-13 export.ready — waits: every export today (document zips, CSVs, the close package, backups) is made while you wait and downloaded at once, so there is nothing to tell about later; the notice comes with the first expo | docs/TRACKER.md:268 | docs/coordination/AI-6.md:72 |
+| OPEN-1165 | T-10 EC Sales List (EU only) — 22 Dec check (AI #1): built in #1135 (3 Dec): Reports → EC Sales List | docs/TRACKER.md:274 | docs/coordination/AI-9.md:52 |
+| OPEN-1166 | T-11 Intrastat (EU only) — 22 Dec check (AI #1): built in #1135 (3 Dec): Reports → Intrastat | docs/TRACKER.md:275 | docs/coordination/AI-9.md:53 |
+| OPEN-1189 | BF-05 Consignment stock — 22 Dec check (AI #1): built: consignment moves on the server and the Consignment stock panel (0cc405a8, 9 Dec) | docs/TRACKER.md:380 | docs/coordination/AI-9.md:54 |
+| OPEN-1286 | C-71 empty states everywhere: main lists and registered reports are covered; auxiliary settings/admin lists remain unaudited. | docs/TRACKER.md:634 | docs/coordination/AI-2.md:150 |
+| OPEN-1287 | C-88 PDF consistency: Reports and report packs share their heading/cover, and every server PDF (invoice, statement, report, payslip, delivery note) uses one frame, `src/server/services/pdfFrame.ts`; a cheque is printed o | docs/TRACKER.md:635 | docs/coordination/AI-2.md:161 |
+| OPEN-1293 | FLO-6 Flo tool: resolve a customer's billing address on the server instead of Flo passing it — #1122/#1134; ship-to and invoice address snapshot decision remain. | docs/TRACKER.md:665 | docs/coordination/AI-18.md:17 |
+| OPEN-1297 | FLO-11 Flo opens screens and records with answer links — OPEN-1521, #1352 merged. AI-6 documents 23 supported record types with scoped lookup and phone/desktop, identity and workspace tests. Deliberate excluded record ty | docs/TRACKER.md:672 | docs/coordination/AI-6.md:11 |
+| OPEN-1298 | FLO-12 Batch work in one turn — OPEN-1522, #1225 batch backend and #1352 real browser-to-PG recovery merged; live-provider compatibility and independent SEC-1 review/repin remain. | docs/TRACKER.md:673 | docs/coordination/AI-6.md:12 |
+| OPEN-1299 | FLO-13 Flo on every page shares the conversation and drafts with the full page (session scoped; not cross-tab persistence), #1209. | docs/TRACKER.md:674 | docs/coordination/AI-18.md:16 |
+| OPEN-1300 | FLO-14 Voice input on phones — browser speech recognition with text review, #1163; hidden when unsupported. | docs/TRACKER.md:675 | docs/coordination/AI-18.md:18 |
 | OPEN-1305 | H-11 Customer statement print — #1214 Hebrew layout and this batch’s A4 multi-page PDF text tests are partial; Letter and clipping/device checks remain (#1222). the customer statement PDF/print at A4 and Letter: header,  | docs/coordination/AI-10.md:22 | docs/coordination/AI-7.md:21 |
 | OPEN-1319 | R-8 Report empty and partial states — every report says plainly when there is no data for the period, or when the loaded entries are capped and the figure may be incomplete (the wording the Inventory Valuation screen use | docs/coordination/AI-13.md:14 | docs/coordination/AI-7.md:19 |
 | OPEN-1334 | B-3 Unmatched bank lines by age — finished in #1391 (waiting time counts from arrival) — the bank screen shows unmatched lines grouped by how long they have waited (under 7 days, 7–30, over 30), oldest first; tests. — AI | docs/coordination/AI-15.md:13 | docs/coordination/AI-7.md:16 |
@@ -940,7 +933,7 @@ Each group is one finding tracked in several files; the canonical row is the act
 ### Group 2: same source ID FLO-11
 
 - OPEN-1297 docs/TRACKER.md:37 — FLO-11 (#1207) ✅ #1217 — a workspace-scoped read tool for Flo: find a record by number or name and return a safe link.
-- OPEN-1297 docs/TRACKER.md:668 — FLO-11 Flo opens screens and records with answer links — OPEN-1521, #1352 merged. AI-6 documents 23 supported record types with scoped looku
+- OPEN-1297 docs/TRACKER.md:672 — FLO-11 Flo opens screens and records with answer links — OPEN-1521, #1352 merged. AI-6 documents 23 supported record types with scoped looku
 - OPEN-834 docs/COORDINATION.md:953 — FLO-11 Open any screen or record from an answer — #1217 adds links for invoices, bills and transactions; this batch adds workspace-guarded c
 - OPEN-1347 docs/coordination/AI-18.md:14 — FLO-11 Open any screen or record from an answer — #1217 adds links for invoices, bills and transactions; this batch adds workspace-guarded c
 - OPEN-1521 docs/coordination/AI-6.md:11 — FLO-11 — record links and navigation (done). #1278 merged: accounts, items, recurring schedules and exact scoped lookup for contacts, invoic
@@ -960,7 +953,7 @@ Each group is one finding tracked in several files; the canonical row is the act
 ### Group 5: same source ID FLO-12
 
 - OPEN-1298 docs/TRACKER.md:43 — FLO-12 (#1207; OPEN-1522) — #1225 real-database batch step expansion complete; #1352 browser-to-PG uncertain-turn recovery merged, full CI g
-- OPEN-1298 docs/TRACKER.md:669 — FLO-12 Batch work in one turn — OPEN-1522, #1225 batch backend and #1352 real browser-to-PG recovery merged; live-provider compatibility and
+- OPEN-1298 docs/TRACKER.md:673 — FLO-12 Batch work in one turn — OPEN-1522, #1225 batch backend and #1352 real browser-to-PG recovery merged; live-provider compatibility and
 - OPEN-835 docs/COORDINATION.md:954 — FLO-12 Batch work in one turn — "match these 12 bank lines", "send all overdue reminders" become one draft with one step per item, each acce
 - OPEN-1348 docs/coordination/AI-18.md:15 — FLO-12 Batch work in one turn — "match these 12 bank lines", "send all overdue reminders" become one draft with one step per item, each acce
 - OPEN-1522 docs/coordination/AI-6.md:12 — FLO-12 — batch workflows (partial). #1225 merged the atomic add-batch backend; #1291 connected chat proposals and exposed the batch in the G
@@ -1009,37 +1002,37 @@ Each group is one finding tracked in several files; the canonical row is the act
 
 ### Group 13: same source ID C-19
 
-- OPEN-1140 docs/TRACKER.md:155 — C-19 `transactionsArchive` tier for closed years — paused on purpose (10 Nov, FOR_YOU "C-19"; AI #1 confirmed 3 Dec): skip it. Since L-123 s
+- OPEN-1140 docs/TRACKER.md:159 — C-19 `transactionsArchive` tier for closed years — paused on purpose (10 Nov, FOR_YOU "C-19"; AI #1 confirmed 3 Dec): skip it. Since L-123 s
 - OPEN-775 docs/COORDINATION.md:778 — C-19 + L-123 (P2, after the L-123 design is reviewed) Archive tier for closed years: entries of closed years move to `transactionsArchive` w
 - OPEN-1580 docs/coordination/AI-9.md:22 — C-19 + L-123 (P2, after the L-123 design is reviewed) Archive tier for closed years: entries of closed years move to `transactionsArchive` w
 
 ### Group 14: same source ID N-12
 
-- OPEN-1153 docs/TRACKER.md:212 — N-12 Full drill-down (V1 part done 8 Oct: P&L, balance sheet, trial balance, budget vs actual and aging; later: dashboard figures, project a
+- OPEN-1153 docs/TRACKER.md:216 — N-12 Full drill-down (V1 part done 8 Oct: P&L, balance sheet, trial balance, budget vs actual and aging; later: dashboard figures, project a
 - OPEN-799 docs/COORDINATION.md:875 — N-12 "Held for approval" says who and why — a bill the server holds shows, on its record page, "Waiting for approval: over the {limit} limit
 - OPEN-1415 docs/coordination/AI-3.md:42 — N-12 the rest: drill-down from dashboard figures, project and label totals, reconciliation and consolidation.
 
 ### Group 15: same source ID S-13
 
-- OPEN-1162 docs/TRACKER.md:264 — S-13 export.ready — waits: every export today (document zips, CSVs, the close package, backups) is made while you wait and downloaded at onc
+- OPEN-1162 docs/TRACKER.md:268 — S-13 export.ready — waits: every export today (document zips, CSVs, the close package, backups) is made while you wait and downloaded at onc
 - OPEN-735 docs/COORDINATION.md:672 — S-13 Login anomaly alerts Done on main (#945 closed by #994, #1097, #1156): `POST /api/v1/auth/password-sign-in` records server-attributed `
 - OPEN-1528 docs/coordination/AI-6.md:72 — S-13 Login anomaly alerts Done on main (#945 closed by #994, #1097, #1156): `POST /api/v1/auth/password-sign-in` records server-attributed `
 
 ### Group 16: same source ID T-10
 
-- OPEN-1165 docs/TRACKER.md:270 — T-10 EC Sales List (EU only) — 22 Dec check (AI #1): built in #1135 (3 Dec): Reports → EC Sales List
+- OPEN-1165 docs/TRACKER.md:274 — T-10 EC Sales List (EU only) — 22 Dec check (AI #1): built in #1135 (3 Dec): Reports → EC Sales List
 - OPEN-776 docs/COORDINATION.md:808 — T-10 EC Sales List (read-only report) — merged in #1135 (plain CSV; authority layout waits for the owner to name a country, FOR_YOU) — per E
 - OPEN-1581 docs/coordination/AI-9.md:52 — T-10 EC Sales List (read-only report) — merged in #1135 (plain CSV; authority layout waits for the owner to name a country, FOR_YOU) — per E
 
 ### Group 17: same source ID T-11
 
-- OPEN-1166 docs/TRACKER.md:271 — T-11 Intrastat (EU only) — 22 Dec check (AI #1): built in #1135 (3 Dec): Reports → Intrastat
+- OPEN-1166 docs/TRACKER.md:275 — T-11 Intrastat (EU only) — 22 Dec check (AI #1): built in #1135 (3 Dec): Reports → Intrastat
 - OPEN-777 docs/COORDINATION.md:809 — T-11 Intrastat (read-only report) — merged in #1135 — monthly arrivals and dispatches of goods by commodity code, partner country, value and
 - OPEN-1582 docs/coordination/AI-9.md:53 — T-11 Intrastat (read-only report) — merged in #1135 — monthly arrivals and dispatches of goods by commodity code, partner country, value and
 
 ### Group 18: same source ID BF-05
 
-- OPEN-1189 docs/TRACKER.md:376 — BF-05 Consignment stock — 22 Dec check (AI #1): built: consignment moves on the server and the Consignment stock panel (0cc405a8, 9 Dec)
+- OPEN-1189 docs/TRACKER.md:380 — BF-05 Consignment stock — 22 Dec check (AI #1): built: consignment moves on the server and the Consignment stock panel (0cc405a8, 9 Dec)
 - OPEN-782 docs/COORDINATION.md:810 — BF-05 Consignment stock — design first — reviewed by AI #1, 3 Dec: approved with one change (consignment-in cost posts at the sale against a
 - OPEN-782 docs/COORDINATION.md:813 — BF-05 phase 1: consignee locations (ours at a customer). No posting changes. (AI #4, PR #1171): `DimensionNode.consignment` (`{ kind: 'at-cu
 - OPEN-782 docs/COORDINATION.md:819 — BF-05 phase 2: consignor locations (theirs here). (AI #4): `DimensionNode.consignment` supports `{ kind: 'from-vendor', vendorId }`; `invent
@@ -1053,7 +1046,7 @@ Each group is one finding tracked in several files; the canonical row is the act
 
 ### Group 19: same source ID C-71
 
-- OPEN-1286 docs/TRACKER.md:630 — C-71 empty states everywhere: main lists and registered reports are covered; auxiliary settings/admin lists remain unaudited.
+- OPEN-1286 docs/TRACKER.md:634 — C-71 empty states everywhere: main lists and registered reports are covered; auxiliary settings/admin lists remain unaudited.
 - OPEN-861 docs/COORDINATION.md:352 — C-71 Empty states everywhere every list and report says what to do when there is no data yet.
 - OPEN-861 docs/COORDINATION.md:1185 — C-71 Empty states everywhere every list and report says what to do when there is no data yet. ✅ PR #1229 — audited all 70 settings screens +
 - OPEN-1380 docs/coordination/AI-2.md:150 — C-71 Empty states everywhere every list and report says what to do when there is no data yet.
@@ -1061,26 +1054,26 @@ Each group is one finding tracked in several files; the canonical row is the act
 
 ### Group 20: same source ID C-88
 
-- OPEN-1287 docs/TRACKER.md:631 — C-88 PDF consistency: Reports and report packs share their heading/cover, and every server PDF (invoice, statement, report, payslip, deliver
+- OPEN-1287 docs/TRACKER.md:635 — C-88 PDF consistency: Reports and report packs share their heading/cover, and every server PDF (invoice, statement, report, payslip, deliver
 - OPEN-637 docs/COORDINATION.md:363 — C-88 PDF export consistency: same header/footer on every report PDF, Hebrew right-to-left checked
 - OPEN-1382 docs/coordination/AI-2.md:161 — C-88 PDF export consistency: same header/footer on every report PDF, Hebrew right-to-left checked
 - OPEN-1400 docs/coordination/AI-3.md:15 — C-88 one header/footer frame for every server report PDF (`src/server/services/pdfFrame.ts`), Hebrew RTL mirrored;
 
 ### Group 21: same source ID FLO-6
 
-- OPEN-1293 docs/TRACKER.md:661 — FLO-6 Flo tool: resolve a customer's billing address on the server instead of Flo passing it — #1122/#1134; ship-to and invoice address snap
+- OPEN-1293 docs/TRACKER.md:665 — FLO-6 Flo tool: resolve a customer's billing address on the server instead of Flo passing it — #1122/#1134; ship-to and invoice address snap
 - OPEN-837 docs/COORDINATION.md:956 — FLO-6 Customer address on the server — a Flo tool resolves the customer's billing (later ship-to) address on the server instead of Flo passi
 - OPEN-1350 docs/coordination/AI-18.md:17 — FLO-6 Customer address on the server — a Flo tool resolves the customer's billing (later ship-to) address on the server instead of Flo passi
 
 ### Group 22: same source ID FLO-13
 
-- OPEN-1299 docs/TRACKER.md:670 — FLO-13 Flo on every page shares the conversation and drafts with the full page (session scoped; not cross-tab persistence), #1209.
+- OPEN-1299 docs/TRACKER.md:674 — FLO-13 Flo on every page shares the conversation and drafts with the full page (session scoped; not cross-tab persistence), #1209.
 - OPEN-836 docs/COORDINATION.md:955 — FLO-13 One conversation everywhere — AI #6: shared in-memory tab session joins floating/full chat, selected draft, input, in-flight turn and
 - OPEN-1349 docs/coordination/AI-18.md:16 — FLO-13 One conversation everywhere — AI #6: shared in-memory tab session joins floating/full chat, selected draft, input, in-flight turn and
 
 ### Group 23: same source ID FLO-14
 
-- OPEN-1300 docs/TRACKER.md:671 — FLO-14 Voice input on phones — browser speech recognition with text review, #1163; hidden when unsupported.
+- OPEN-1300 docs/TRACKER.md:675 — FLO-14 Voice input on phones — browser speech recognition with text review, #1163; hidden when unsupported.
 - OPEN-838 docs/COORDINATION.md:957 — FLO-14 Voice input on phones (#1163) — a microphone button in the question box using the browser's speech recognition where available (hidde
 - OPEN-1351 docs/coordination/AI-18.md:18 — FLO-14 Voice input on phones (#1163) — a microphone button in the question box using the browser's speech recognition where available (hidde
 
@@ -1271,7 +1264,7 @@ Each group is one finding tracked in several files; the canonical row is the act
 
 …and 239 more groups (see `--json`).
 
-## Done (969) — kept for audit, not counted as open
+## Done (980) — kept for audit, not counted as open
 
 | ID | Sev | Owner | Title | Source | Evidence |
 |---|---|---|---|---|---|
@@ -1284,12 +1277,14 @@ Each group is one finding tracked in several files; the canonical row is the act
 | OPEN-007 | P0 | unassigned | P0.6 (OPEN-007) Make InlineEdit / RecordInlineField visibly editable without hover (consistent unobtrusive pencil/border/underline or equivalent), including touch; read-only display remains noninteractive. Preserve keybo | GitHub #1333 (P0.6) | GitHub #1333:0 · source ID P0.6 · #1338 |
 | OPEN-008 | P0 | unassigned | P0.7 (OPEN-008) Fix Send feedback screenshot picker using shared theme-aware file control or shared native ::file-selector-button style with clear label, filename, validation, preview, replace/remove and progress. Preser | GitHub #1333 (P0.7) | GitHub #1333:0 · source ID P0.7 · #1338 |
 | OPEN-3586 | P0 | AI #7 | BUG-05 — Standard-cost PPV and reverse-charge bill postings omit `dimensions` (`src/services/ledgerPost/billPosting.ts`) — fixed in #1691 and #1711 | GitHub #1671 (BUG-05) | GitHub #1671:0 · source ID BUG-05 · #1691, #1711 |
+| OPEN-3587 | P0 | AI #7 | BUG-06 — Mixed historical/current COGS invoice skips `shelf` update (`src/services/invoiceCogs.ts`) Fixed in #1704 (e0837ccbc). | GitHub #1671 (BUG-06) | GitHub #1671:0 · source ID BUG-06 · #1704 |
 | OPEN-3590 | P0 | AI #7 | BUG-09 — Delivery/return replay workspace boundary & deleted order crash (`src/server/services/deliveryService.ts`) — fixed in #1711 | GitHub #1671 (BUG-09) | GitHub #1671:0 · source ID BUG-09 · #1711 |
 | OPEN-3591 | P0 | AI #7 | BUG-10 — World elimination void replay, FX `totalAmountCents`/currency, and unbalanced per-world P&L (`src/server/services/worldEliminationService.ts`, `src/server/commands/worldEliminations.ts`) Fixed in #1687 (09ada678 | GitHub #1671 (BUG-10) | GitHub #1671:0 · source ID BUG-10 · #1687 |
 | OPEN-3592 | P0 | AI #7 | BUG-11 — `IntercompanyEliminationEngine.generateConsolidatedSummary` splits world case & eliminates unmatched P&L (`src/lib/intercompanyElimination.ts`) Fixed in #1687 (09ada6782). | GitHub #1671 (BUG-11) | GitHub #1671:0 · source ID BUG-11 · #1687 |
 | OPEN-3594 | P0 | AI #7 | BUG-13 — `planCurrencyMove` skips future open docs, mixes AR/AP gap tolerance, and `moveCurrency` omits `issueDate` (`src/lib/moveHomeCurrency.ts`, `src/server/commands/moveCurrency.ts`) Fixed in #1679 (b) and #1691 (c). | GitHub #1671 (BUG-13) | GitHub #1671:0 · source ID BUG-13 · #1679, #1691 |
 | OPEN-3597 | P0 | AI #7 | BUG-16 — Tax recompute strips `dimensions` from adjusted ledger entries (`src/lib/taxRecompute.ts`, `src/server/services/taxRecomputeService.ts`) Fixed in #1687 (09ada6782). | GitHub #1671 (BUG-16) | GitHub #1671:0 · source ID BUG-16 · #1687 |
 | OPEN-3598 | P0 | AI #7 | BUG-17 — Receipt ingestion overwrites `taxIsCost` category dimension, drops `world` on extra lines, and breaks JPY tolerance (`src/lib/receiptIngestion.ts`) Fixed in #1687 (09ada6782). (c) was not a fault. | GitHub #1671 (BUG-17) | GitHub #1671:0 · source ID BUG-17 · #1687 |
+| OPEN-3599 | P0 | AI #7 | BUG-18 — `taxSummaryReport` counts US non-claimable purchase tax under `Input Tax (Purchases)` (`src/server/services/registeredComplianceReports.ts`) Fixed in #1704 (e0837ccbc). | GitHub #1671 (BUG-18) | GitHub #1671:0 · source ID BUG-18 · #1704 |
 | OPEN-009 | P1 | AI #4 | PR-034: vendor payout run sends money before the payment is validated (High) — fixed in #1094 | FINDINGS.md (PR-034) | AI #1 code check 14 Dec on main 4221813d: fixed by #1094 (merged, c98dfb9cb). paymentRoutes.ts:340 books the payment with createPaymentIdempotent first; sendTransfer (:288) runs only after, with idempotency key payout_<ws>_<operationId> (no date), and a replay resends only when no reference is stored. · code file paymentRoutes.ts not found — moved or deleted, verify by hand · also GitHub #1081:0 |
 | OPEN-010 | P1 | AI #4 | PR-035: a viewer's backup export contains payroll and employee bank details (High) — fixed in #1094 | FINDINGS.md (PR-035) | AI #1 code check 14 Dec on main 4221813d: fixed by #1094 (merged, c98dfb9cb). workspaceApiRoutes.ts:150-155 refuses the backup export (403) unless the caller has a ledger-writer role, so a viewer no longer gets employees/payRuns. · code file workspaceApiRoutes.ts not found — moved or deleted, verify by hand · also GitHub #1081:0 |
 | OPEN-011 | P1 | AI #4 | PR-057: the payment-run bank file scales yen and dinar payments by 100 (High) — fixed in #1094 | FINDINGS.md (PR-057) | AI #1 code check 14 Dec on main 4221813d: fixed by #1094 (merged, c98dfb9cb). paymentRun.ts:80 uses csvMoneyForCurrency; run on main: 1234 minor units → USD 12.34, JPY 1234, KWD 1.234. · code check FAILED: src/lib/paymentRun.ts:77 changed since 2026-12-14 — the cited code moved; re-verify (it may already be fixed) · also GitHub #1081:0 |
@@ -1320,6 +1315,7 @@ Each group is one finding tracked in several files; the canonical row is the act
 | OPEN-041 | P1 | unassigned | P1.6 (OPEN-041) Audit native file inputs, clickable labels, links, summaries, div/span/row onClick, role=button, dropdown triggers, custom inputs, table sort/action buttons, text edits and icon actions, not just JSX butt | GitHub #1333 (P1.6) | GitHub #1333:0 · source ID P1.6 · #1457, #1465, #1676 |
 | OPEN-042 | P1 | unassigned | P1.7 (OPEN-042) Add a TypeScript AST-based frontend inventory tool (reuse Code Atlas infrastructure where practical), output JSON + readable report of file/line, control type, shared primitive/variant, hardcoded colors,  | GitHub #1333 (P1.7) | GitHub #1333:0 · source ID P1.7 · #1457, #1465 |
 | OPEN-045 | P1 | unassigned | P1.10 (OPEN-045) Add architectural CI guard/ratchet for newly introduced unapproved custom control styling, missing accessible names/state semantics, theme bypasses and unsafe variants; documented narrow exceptions with  | GitHub #1333 (P1.10) | GitHub #1333:0 · source ID P1.10 · #1457, #1465 |
+| OPEN-046 | P1 | unassigned | P1.11 (OPEN-046) Verify shared primitives do not introduce unnecessary bundle growth, duplicate libraries, repeated queries or slower screens. Reuse existing lazy loading and performance budgets; no arbitrary budget incr | GitHub #1333 (P1.11) | GitHub #1333:0 · source ID P1.11 · #1726 |
 | OPEN-3407 | P1 | unassigned | LB-01 [P1] If the bank transfer fails after the payment is saved, the bill shows paid and the supplier got nothing. Where: `paymentRoutes.ts:344`. How it moved: found 10 Dec (#1325) → checked 22 Dec, still open. — fixed  | GitHub #1513 (LB-01) | GitHub #1513:0 · source ID LB-01 · #1325, #1522 · GitHub #1513 closed |
 | OPEN-3408 | P1 | unassigned | LB-02 [P1] Running a payout again after its payment was voided still sends the real transfer. Where: `paymentRoutes.ts:326`. How it moved: found 10 Dec (#1329 MA8) → checked 22 Dec, still open. — fixed in #1522 (5c64542a | GitHub #1513 (LB-02) | GitHub #1513:0 · source ID LB-02 · #1329, #1522 · GitHub #1513 closed |
 | OPEN-3409 | P1 | unassigned | LB-04 [P1] Stripe notices about payouts and disconnects: the shared secret works, but older per-connection addresses stop working once it is set, and `payout.paid` still needs its setting. Where: `inboundWebhookGateway.t | GitHub #1513 (LB-04) | GitHub #1513:0 · source ID LB-04 · #1358, #1321, #1548 · GitHub #1513 closed |
@@ -1331,11 +1327,13 @@ Each group is one finding tracked in several files; the canonical row is the act
 | OPEN-3648 | P1 | unassigned | (high) Backup. In the middle of a play the books are backed up and restored into new books. Every report is the same, and the play goes on in the restored books. Fixed in #1684. | GitHub #1659 | GitHub #1659:0 · #1684 |
 | OPEN-3600 | P1 | AI #7 | BUG-19 — Plaid modification changing `currency` leaves stale `accountId` (`src/server/services/plaidIngest.ts`) Fixed in #1687 (09ada6782). | GitHub #1671 (BUG-19) | GitHub #1671:0 · source ID BUG-19 · #1687 |
 | OPEN-3601 | P1 | AI #7 | BUG-20 — `syncAllSteps` drops `storedLines` and aborts early on `!answer.synced` while `more` is non-empty (`src/lib/bankSyncSteps.ts`) — fixed in #1703 | GitHub #1671 (BUG-20) | GitHub #1671:0 · source ID BUG-20 · #1703 |
+| OPEN-3606 | P1 | AI #7 | BUG-25 — Mixed-case dimension keys break label lookup, shares, search & canonical dimensions (`src/lib/canonicalLineDimensions.ts`, `src/lib/labelSearch.ts`, `src/lib/labelShares.ts`, `src/lib/openAmounts.ts`) Fixed in # | GitHub #1671 (BUG-25) | GitHub #1671:0 · source ID BUG-25 · #1704 |
 | OPEN-3607 | P1 | AI #7 | BUG-26 — `computeBudgetActual` returns `0` for `YYYY-Q[1-4]` quarterly budgets & flips COGS variance sign (`src/lib/budgetActual.ts`) Fixed in #1687 (09ada6782). (b) was not a fault. | GitHub #1671 (BUG-26) | GitHub #1671:0 · source ID BUG-26 · #1687 |
 | OPEN-3609 | P1 | AI #7 | BUG-28 — `dataChecks` `overpaid` ignores `depositAppliedCents` & non-posted docs; `payment-ledger` misses `reversalEventId`-only reversals (`src/lib/dataChecks.ts`) Fixed in #1679 (6e2648d05). | GitHub #1671 (BUG-28) | GitHub #1671:0 · source ID BUG-28 · #1679 |
 | OPEN-3611 | P1 | AI #7 | BUG-30 — `DOCUMENT_KEYS` omits server-owned settlement & document linkage fields (`src/server/services/ledgerBulkCommit.ts`, `src/server/commands/workspaceRows.ts`) Fixed in #1687 (09ada6782). For `paymentId`, the only f | GitHub #1671 (BUG-30) | GitHub #1671:0 · source ID BUG-30 · #1687 |
 | OPEN-3612 | P1 | AI #7 | BUG-31 — `creditapply`, `creditsautoapply`, and `deposit` commands lack `implicitIdempotency: true` (`src/server/commands/payments.ts`) — fixed in #1711 | GitHub #1671 (BUG-31) | GitHub #1671:0 · source ID BUG-31 · #1711 |
 | OPEN-3614 | P1 | AI #7 | BUG-33 — `reviewManifest` cross-collection ID collision & untrimmed `workspaceId` (`src/server/commands/reviewManifest.ts`) Fixed in #1687 (09ada6782). For the first half; the second half was not a fault. | GitHub #1671 (BUG-33) | GitHub #1671:0 · source ID BUG-33 · #1687 |
+| OPEN-3615 | P1 | AI #7 | BUG-34 — Stale `pending` idempotency record falls through to `legacyKey` replay without payload-hash, workspace, or expiry checks (`src/server/utils/idempotency.ts`) Fixed in #1704 (e0837ccbc). | GitHub #1671 (BUG-34) | GitHub #1671:0 · source ID BUG-34 · #1704 |
 | OPEN-3618 | P1 | AI #7 | BUG-37 — `proposePartnerBill` discards parsed `Idempotency-Key` (`src/server/services/agentPartner.ts`) — fixed in #1703 | GitHub #1671 (BUG-37) | GitHub #1671:0 · source ID BUG-37 · #1703 |
 | OPEN-3619 | P1 | AI #7 | BUG-38 — `claimPublicFreeInvoiceEmail` locks out retries on transient PDF/mail failure (`src/server/services/freeInvoiceService.ts`) — fixed in #1711 | GitHub #1671 (BUG-38) | GitHub #1671:0 · source ID BUG-38 · #1711 |
 | OPEN-3620 | P1 | AI #7 | BUG-39 — `LedgerEngine.computeDimensionalBalances` crashes on zero/negative split weights; `useLedgerComputation` picks first asset as simulated cash offset (`src/kernel/ledger/LedgerEngine.ts`, `src/hooks/useLedgerCompu | GitHub #1671 (BUG-39) | GitHub #1671:0 · source ID BUG-39 · #1687 |
@@ -1364,7 +1362,7 @@ Each group is one finding tracked in several files; the canonical row is the act
 | OPEN-3552 | P1 | AI #1 | HARD-8 (High) · The check of amounts in an answer saw only amounts beside a currency sign or code: "15,625.00" with the word dollars in Hebrew, for 14,625.00, was not checked (`src/lib/figureCheck.ts`). Fixed with HARD-2 | docs/TRACKER.md (HARD-8) | docs/TRACKER.md:80 · source ID HARD-8 · #1613 · also docs/TRACKER.md:88 |
 | OPEN-3553 | P1 | AI #1 | HARD-9 (Medium) · The chat cannot say which customer was invoiced the most once there are more than 100 invoices. The app has the report (`sales-by-customer` in `src/server/services/registeredOperationalReports.ts`), but | docs/TRACKER.md (HARD-9) | docs/TRACKER.md:81 · source ID HARD-9 · #1672 · also docs/TRACKER.md:89 |
 | OPEN-3554 | P1 | AI #1 | HARD-10 (Medium) · A supplier credit cannot be booked to an expense account the person names: the app chooses the account (`src/services/ledgerPost/creditPosting.ts`). Fixed in #1703: the form, the list, the assistant an | docs/TRACKER.md (HARD-10) | docs/TRACKER.md:82 · source ID HARD-10 · #1703 · also docs/TRACKER.md:90 |
-| OPEN-067 | P1 | AI #1 | FLO-8 Drafted changes are accepted or removed inside the chat (high-risk ones asked twice), no trip to the drafts screen. — fixed in #1075; 22 Dec check (AI #1): `FloDraftSteps.tsx` | docs/TRACKER.md (FLO-8) | docs/TRACKER.md:665 · source ID FLO-8 · #1075 |
+| OPEN-067 | P1 | AI #1 | FLO-8 Drafted changes are accepted or removed inside the chat (high-risk ones asked twice), no trip to the drafts screen. — fixed in #1075; 22 Dec check (AI #1): `FloDraftSteps.tsx` | docs/TRACKER.md (FLO-8) | docs/TRACKER.md:669 · source ID FLO-8 · #1075 |
 | OPEN-3149 | P1 | AI #6 | #1327-a [P1] `src/components/intelligence/assistantText.ts:233`: live and sandbox `TURN_UNCERTAIN` both map to · fixed in #1388 (6582c8d6d) | docs/coordination/AI-6.md | docs/coordination/AI-6.md:105 · #1327, #1388 |
 | OPEN-069 | P2 | AI #4 | PR-001: Streamlined Sales Tax member list is wrong (Medium) — fixed in #1094 | FINDINGS.md (PR-001) | FINDINGS.md:104 · source ID PR-001 · #1094 · src/lib/tax/usExemptionCertificates.ts:95-98 · code check FAILED: src/lib/tax/usExemptionCertificates.ts:95 changed since 2026-12-14 — the cited code moved; re-verify (it may already be fixed) · also GitHub #1081:0 |
 | OPEN-070 | P2 | AI #4 | PR-013: Quebec QST filing bands and annual due date (Medium) — fixed in #1094 | FINDINGS.md (PR-013) | FINDINGS.md:182 · source ID PR-013 · #1094 · caFilingCalendar.ts:70-90 · code file caFilingCalendar.ts not found — moved or deleted, verify by hand · also GitHub #1081:0 |
@@ -1470,12 +1468,7 @@ Each group is one finding tracked in several files; the canonical row is the act
 | OPEN-3420 | P2 | unassigned | LB-28 [P2] Payment and portal link codes can still be read by every member. The estimate-signing code is fixed (migration of 16 Dec). Where: `invoices.paymentToken`, `portalToken`. How it moved: found 29 Nov, partly fixe | GitHub #1513 (LB-28) | GitHub #1513:0 · source ID LB-28 · #1094, #1081, #1551, #1551, #1560 · GitHub #1513 closed |
 | OPEN-3421 | P2 | unassigned | LB-29 [P2] When someone deletes their account, approvals they had handed to others keep working. Where: `accountDeletionService.ts`. How it moved: found 29 Nov, partly fixed in #1094 (#1081 PR-037) → checked 22 Dec, stil | GitHub #1513 (LB-29) | GitHub #1513:0 · source ID LB-29 · #1094, #1081, #1390 · GitHub #1513 closed |
 | OPEN-3647 | P2 | unassigned | (medium) A long run. A command that plays for as many minutes as asked, and a short play (under one minute) in the normal tests. Fixed in #1700. | GitHub #1659 | GitHub #1659:0 · #1700 |
-| OPEN-172 | P2 | AI #4 | silent-catch src/components/assets/MaintenanceLog.tsx:60 — save | docs/BUG_PATTERNS.md | Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. flagged catch only parses the message; the real error shows "Not saved", MaintenanceLog.tsx:56-61 · code check FAILED: src/components/assets/MaintenanceLog.tsx:60 changed since 2026-12-14 — the cited code moved; re-verify (it may already be fixed) |
-| OPEN-173 | P2 | AI #4 | silent-catch src/components/collaboration/TimeTimer.tsx:30 — start | docs/BUG_PATTERNS.md | Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. intentional localStorage best-effort catch, TimeTimer.tsx:30 · code check FAILED: src/components/collaboration/TimeTimer.tsx:30 changed since 2026-12-14 — the cited code moved; re-verify (it may already be fixed) |
-| OPEN-174 | P2 | AI #4 | silent-catch src/components/collaboration/TimeTimer.tsx:36 — stop | docs/BUG_PATTERNS.md | Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. intentional localStorage best-effort catch, TimeTimer.tsx:36 · code check FAILED: src/components/collaboration/TimeTimer.tsx:36 changed since 2026-12-14 — the cited code moved; re-verify (it may already be fixed) |
-| OPEN-175 | P2 | AI #4 | silent-catch src/components/dashboard/DashboardWidgets.tsx:111 — resetLayout | docs/BUG_PATTERNS.md | Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. localStorage removeItem only, DashboardWidgets.tsx:111 · code check FAILED: src/components/dashboard/DashboardWidgets.tsx:111 changed since 2026-12-14 — the cited code moved; re-verify (it may already be fixed) |
-| OPEN-176 | P2 | AI #4 | silent-catch src/components/finance/CreditNotesView.tsx:95 — (anonymous) | docs/BUG_PATTERNS.md | Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. comment says save already reported the error; form stays open, CreditNotesView.tsx:97 · code check FAILED: src/components/finance/CreditNotesView.tsx:95 changed since 2026-12-14 — the cited code moved; re-verify (it may already be fixed) |
-| … | | | 769 more done rows (see `--json`) | | |
+| … | | | 780 more done rows (see `--json`) | | |
 
 ## Frozen audit history (1093 rows across 85 files) — pinned to old code, not live truth
 
@@ -2583,14 +2576,14 @@ Snapshot statuses: 23 done · 12 in-progress · 1018 needs-verification · 38 op
 
 | Source file | Open rows |
 |---|---|
-| docs/TRACKER.md | 148 |
+| docs/TRACKER.md | 151 |
 | docs/coordination/AI-3.md | 45 |
 | docs/FOR_YOU.md | 34 |
-| docs/TODO_2.md | 18 |
-| GitHub #1333 | 17 |
-| GitHub #1671 | 15 |
+| GitHub #1333 | 16 |
+| docs/TODO_2.md | 16 |
 | GitHub #1470 | 15 |
-| GitHub #1067 | 12 |
+| GitHub #1671 | 10 |
+| GitHub #1067 | 10 |
 | docs/coordination/AI-4.md | 10 |
 | docs/coordination/AI-7.md | 9 |
 | GitHub #1335 | 8 |
@@ -2600,8 +2593,8 @@ Snapshot statuses: 23 done · 12 in-progress · 1018 needs-verification · 38 op
 | GitHub #1319 | 5 |
 | GitHub #1477 | 5 |
 | GitHub #1423 | 4 |
-| GitHub #1456 | 4 |
 | GitHub #150 | 4 |
+| GitHub #1456 | 3 |
 | docs/coordination/AI-10.md | 3 |
 | GitHub #1659 | 2 |
 | docs/coordination/AI-5.md | 2 |
@@ -2617,4 +2610,4 @@ Snapshot statuses: 23 done · 12 in-progress · 1018 needs-verification · 38 op
 | docs/coordination/AI-9.md | 1 |
 
 Frozen audit history: every `.md` under `audit/` (recursively) — checkbox rows and status tables — is its own section at the bottom. It is pinned to old code, never counted as live open, and each row keeps the audit's own wording in its evidence.
-GitHub audit issues are cached in `docs/open-registry-github.json` - cache generated: 2026-12-25T05:22:31.851Z ; refresh: `node scripts/open-registry.mjs --refresh-gh`).
+GitHub audit issues are cached in `docs/open-registry-github.json` - cache generated: 2026-12-25T06:06:46.576Z ; refresh: `node scripts/open-registry.mjs --refresh-gh`).

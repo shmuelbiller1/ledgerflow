@@ -193,8 +193,12 @@ function sandboxField(field: string, collection: string) {
 function shownRecord(record: Record<string, unknown>, collection: string, policy: ReadPolicy): Record<string, unknown> {
   if (policy === 'live-assistant') return liveRecord(record, collection);
   if (policy === 'sandbox') return sandboxRecord(record, collection);
+  if (collection === 'chartAccounts') return cutTypedText(withoutStoredBalance(sandboxRecord(record, collection)));
   return cutTypedText(collection === 'bankLines' ? applyFieldPolicy(record, BANK_LINE_POLICY) : sandboxRecord(record, collection));
 }
+/** The balance kept on an account's own row is not its balance in the ledger (it starts at 0 and stays there): a report has that. */
+function withoutStoredBalance({ balanceCents: _stored, ...record }: Record<string, unknown>): Record<string, unknown> { return record; }
+
 /**
  * What the live assistant is shown, with every amount beside the currency it is in. A picked amount keeps its record's
  * currency. The stored total of a ledger entry in a foreign currency is in the books' currency, not the entry's (20,000 yen

@@ -14,7 +14,7 @@ import { StockAccountFields } from './StockAccountFields';
 import { stockFieldClass, stockLabelClass } from './stockStyles';
 import { inventoryWords } from '../../locales/areas/inventory';
 import { useArea } from '../../locales/useArea';
-import { openBooksCurrency } from '../../lib/currencyMinorUnits';
+import { amountStep, openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 type AdjustKind = keyof typeof STOCK_CHANGE_LABELS;
 
@@ -152,7 +152,7 @@ export default function StockAdjustDialog({ item, workspaceId, accounts, currenc
             {kind === 'purchase' && (
               <div>
                 <label htmlFor="stock-adjust-cost" className={stockLabelClass}>{t('stockAdjustDialog.costPerUnit')}</label>
-                <input id="stock-adjust-cost" type="number" min="0" step="0.01" required value={unitCost} onChange={e => setUnitCost(e.target.value)} className={['input-field', stockFieldClass].filter(Boolean).join(' ')} />
+                <input id="stock-adjust-cost" type="number" min="0" step={amountStep(currency || openBooksCurrency())} required value={unitCost} onChange={e => setUnitCost(e.target.value)} className={['input-field', stockFieldClass].filter(Boolean).join(' ')} />
               </div>
             )}
           </div>

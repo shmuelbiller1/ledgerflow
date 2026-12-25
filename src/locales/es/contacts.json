@@ -280,5 +280,13 @@
   "partyRowActions.restoreNamed": "Restaurar {name}",
   "partyDetailView.customerNotInList": "El cliente no está en la lista cargada",
   "partyDetailView.vendorNotInList": "El proveedor no está en la lista cargada",
-  "partyDetailView.contactListIncomplete": "La lista de contactos está incompleta, así que no se pudo comprobar este registro."
+  "partyDetailView.contactListIncomplete": "La lista de contactos está incompleta, así que no se pudo comprobar este registro.",
+  "openingDocumentsDialog.reportOfInvoices": "Las facturas sin cobrar del programa anterior (Excel o CSV; QuickBooks: Open Invoices, Xero: Aged Receivables Detail)",
+  "openingDocumentsDialog.reportOfBills": "Las facturas de proveedores sin pagar del programa anterior (Excel o CSV; QuickBooks: Unpaid Bills, Xero: Aged Payables Detail)",
+  "openingDocumentsDialog.reportNotRead": "No se encontraron líneas pendientes en este archivo. Necesita una columna con la fecha y otra con el saldo pendiente.",
+  "openingDocumentsDialog.whichDateOrder": "¿Cómo están escritas las fechas en este archivo?",
+  "openingDocumentsDialog.chooseDateOrder": "Elige y las líneas aparecerán abajo",
+  "openingDocumentsDialog.monthFirst": "Primero el mes (12/31/2026)",
+  "openingDocumentsDialog.dayFirst": "Primero el día (31/12/2026)",
+  "openingDocumentsDialog.creditsLeftOut": "Líneas con saldo a favor omitidas: {count}. Introdúcelas como notas de crédito o los totales diferirán en ese importe."
 }

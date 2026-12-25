@@ -4,6 +4,7 @@ import { after, before, describe, test, type TestContext } from 'node:test';
 import type { UserRequest } from '../server/auth/requestUser';
 import { openSandbox, reviewSandbox, type SandboxReviewIntent } from '../server/commands/sandboxReview';
 import { Firestore } from '../server/db/firestore';
+import { forgetRemembered, learnedDifferences, listRemembered, makeRuleCommand } from '../server/services/rememberedDecisions';
 import { quoteIdent } from '../server/db/pg/sql';
 
 const url = process.env.LF_TEST_DATABASE_URL;
@@ -21,6 +22,7 @@ describe('Correcting drafted steps: labels on many bills, and payments (PostgreS
     const req = { user: { uid: id('owner'), email: 'owner@example.test' } } as UserRequest;
     t.after(async () => {
       await live.pool.query('delete from sandbox.sandboxes where workspace_id = $1', [workspaceId]);
+      await live.pool.query('delete from assistant."rememberedDecisions" where workspace_id = $1', [workspaceId]);
       for (const table of tables) await live.pool.query(`delete from public.${quoteIdent(table)} where workspace_id = $1`, [workspaceId]);
       await live.doc(`workspaces/${workspaceId}`).delete();
     });
@@ -108,5 +110,61 @@ describe('Correcting drafted steps: labels on many bills, and payments (PostgreS
     const kept = await edit([{ ...allocation, amountCents: 400 }]);
     assert.equal(kept.steps[2].state, 'needs-recheck');
     assert.equal((await f.draft.doc(`payments/${paymentId}`).get()).data()?.currency, 'JPY');
+  });
+
+  test('OPEN-3507: the same correction twice offers a rule; the rule then only suggests', { timeout: 40_000 }, async t => {
+    const f = await setup(t);
+    const ws = f.scope.workspaceId;
+    await live.doc(`chartAccounts/${f.id('phone')}`).create({ id: f.id('phone'), workspaceId: ws, name: 'Phone expense', type: 'expense', category: 'Operating' });
+    const key = { command: 'bill.create', subject: `vendorId:${f.id('vendor')}`, field: 'accountId' as const };
+    const input = { ...key, value: f.id('phone') };
+    const make = () => live.runTransaction(tx => makeRuleCommand.handler({ db: live, workspaceId: ws } as never, tx as never, input));
+    const enter = async (number: string, edit?: (step: { id: string; input: unknown }, revision: string) => Promise<{ revision: string }>) => {
+      const added = await f.add('bill.create', billStep(f, number, 5_000, number).input);
+      const step = added.steps.find(row => row.state === 'pending')!;
+      const { revision } = edit ? await edit(step, added.revision) : added;
+      // an edited step is looked at once more before it is accepted, as on the screen
+      return f.change({ kind: 'accept', revision, stepIds: [step.id], ...(edit ? { confirmRechecked: [step.id] } : {}) });
+    };
+    const toPhone = (step: { id: string }, revision: string) => f.change({ kind: 'edit-many', revision, stepIds: [step.id], patch: { accountId: f.id('phone') } });
+
+    assert.equal((await enter('R-1')).ruleOffers, undefined, 'an untouched draft is no correction');
+    assert.equal((await enter('R-2', toPhone)).ruleOffers, undefined, 'once is not a habit');
+    await assert.rejects(make(), /same correction twice/, 'nobody can make a rule of something corrected once');
+    // an edit that ends where it started, and one of the amount only, teach nothing
+    await enter('R-3', async (step, revision) => { const there = await toPhone(step, revision);
+      return f.change({ kind: 'edit-many', revision: there.revision, stepIds: [step.id], patch: { accountId: f.id('exp') } }); });
+    const second = await enter('R-4', toPhone);
+    assert.deepEqual(second.ruleOffers, [{ ...input, times: 2, subjectName: 'Northwind Supplies', valueName: 'Phone expense' }]);
+
+    // an assistant that changes its own draft corrects nothing, also when the person then edits another field
+    const byItself = { user: { uid: f.id('owner'), email: 'owner@example.test', assistantSandboxId: f.scope.sandboxId }, assistant: { role: 'owner' } } as unknown as UserRequest;
+    const alone = await enter('R-8', async (step, revision) => {
+      const input = structuredClone(step.input) as { bill: { dueDate: string; splits: Array<{ accountId: string }> } };
+      input.bill.splits[0].accountId = f.id('phone');
+      const changed = await reviewSandbox(byItself, f.scope, { kind: 'edit', revision, stepId: step.id, input }, live);
+      input.bill.dueDate = '2027-01-15';
+      return f.change({ kind: 'edit', revision: changed.revision, stepId: step.id, input });
+    });
+    assert.equal(alone.accepted.length, 1); assert.equal(alone.ruleOffers, undefined);
+
+    const draft = billStep(f, 'R-5', 5_000, 'R-5').input;
+    assert.deepEqual(await learnedDifferences(live, ws, 'bill.create', draft), [], 'an offer nobody took suggests nothing');
+    await make();
+    const [told] = await learnedDifferences(live, ws, 'bill.create', draft);
+    assert.deepEqual([told.value, told.valueName, told.label], [f.id('phone'), 'Phone expense', 'from your rule']);
+    assert.equal((await enter('R-6', toPhone)).ruleOffers, undefined, 'what is a rule already is not offered again');
+    // it only suggests: a draft that goes its own way is accepted as it is
+    const own = await enter('R-7');
+    const splits = (own.steps.find(step => own.accepted.includes(step.id))?.input as { bill: { splits: Array<{ accountId: string }> } }).bill.splits;
+    assert.equal(splits[0].accountId, f.id('exp'));
+    // the person's list shows one line with the rule, and an account out of use is not suggested
+    const rows = await listRemembered(live.pool, ws);
+    assert.deepEqual(rows.map(row => [row.field, row.rule]), [['accountId', f.id('phone')]]);
+    await live.doc(`chartAccounts/${f.id('phone')}`).update({ isArchived: true });
+    assert.deepEqual(await learnedDifferences(live, ws, 'bill.create', draft), []);
+    // forgetting the choice forgets the rule and the count behind it
+    await forgetRemembered(live.pool, ws, key);
+    assert.equal((await live.pool.query('select 1 from assistant."rememberedDecisions" where workspace_id = $1', [ws])).rowCount, 0);
   });
 });

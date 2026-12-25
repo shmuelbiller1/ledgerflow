@@ -901,6 +901,10 @@
     "GitHub #1671:BUG-29": {
       "status": "decided",
       "evidence": "Checked 24 Dec in the code of main, written out in the comments of GitHub #1671: not a defect. It rounds the way the posting of the document does, on purpose; the proposed fix would create the cent it wants to remove."
+    },
+    "GitHub #1671:BUG-03": {
+      "status": "decided",
+      "evidence": "Checked in #1704 (e0837ccbc): not a defect. A payment is only accepted on a bill that was approved or needs no approval, so the bill had that state before the payment."
     }
   },
   "mergeIds": {

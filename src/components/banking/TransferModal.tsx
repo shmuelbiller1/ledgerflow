@@ -8,7 +8,7 @@ import React, { useState, useMemo, useId, useRef } from 'react';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { createAccountTransfer, detectPotentialTransfers, TransferMatchCandidate } from '../../lib/transferEngine';
-import { getLocalDateISO, formatCurrency } from '../../lib/utils';
+import { amountStep, getLocalDateISO, formatCurrency, formatDecimal } from '../../lib/utils';
 import { isCashAccount } from '../../lib/txFilters';
 import { useTimeout } from '../../hooks/useTimeout';
 import { ArrowRightLeft, Check, X, Sparkles, HelpCircle } from 'lucide-react';
@@ -263,9 +263,9 @@ export const TransferModal: React.FC<TransferModalProps> = ({
                     <input
                       id={amountId}
                       type="number"
-                      step="0.01"
-                      min="0.01"
-                      placeholder="0.00"
+                      step={amountStep(currentWorkspace?.currency)}
+                      min={amountStep(currentWorkspace?.currency)}
+                      placeholder={formatDecimal(0, currentWorkspace?.currency)}
                       value={amount}
                       onChange={e => setAmount(e.target.value)}
                       className="input-field w-full px-3 py-2 bg-[var(--panel)] border border-[var(--line)] rounded-lg text-xs focus:ring-1 focus:ring-[var(--line)] focus:outline-hidden font-mono"

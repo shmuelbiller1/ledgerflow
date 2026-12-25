@@ -486,5 +486,6 @@
   "workspaceDimensionName.retryName": "Retry name",
   "scheduleSettings.ran": "ran",
   "labelRoles.askOnlyWhereUsed": "Ask for {displayDimensionName} only on entries that use it",
-  "labelRoles.onlyOnEntriesThatUse": "Only on entries that use it"
+  "labelRoles.onlyOnEntriesThatUse": "Only on entries that use it",
+  "rememberedChoices.yourRule": "Your rule: {value}"
 }

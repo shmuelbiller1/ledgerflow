@@ -187,7 +187,7 @@
   "Undo": "Undo",
   "Changed since review": "Changed since review",
   "The books moved under these steps, or the step could not be rebuilt on today's books. Each was re-run on the current books; accept it only after reading it again.": "The books moved under these steps, or the step could not be rebuilt on today's books. Each was re-run on the current books; accept it only after reading it again.",
-  "rebuilt; the figures above are the current ones": "rebuilt; the figures above are the current ones",
+  "rebuilt; the figures below are the current ones": "rebuilt; the figures below are the current ones",
   "The books with this applied": "The books with this applied",
   "The trial balance as of today, calculated by the same report as the Reports tab, with the draft's steps included. Nothing here is recorded until you accept.": "The trial balance as of today, calculated by the same report as the Reports tab, with the draft's steps included. Nothing here is recorded until you accept.",
   "Calculating…": "Calculating…",
@@ -412,6 +412,7 @@
   "Prepared for you": "Prepared for you",
   "In {books}": "In {books}",
   "Accept all {count}": "Accept all {count}",
+  "I read them: accept these {count}": "I read them: accept these {count}",
   "The books changed since {name} prepared this. Check it before accepting.": "The books changed since {name} prepared this. Check it before accepting.",
   "Nothing was applied: this change can no longer be made. Remove it, or ask {name} to prepare it again.": "Nothing was applied: this change can no longer be made. Remove it, or ask {name} to prepare it again.",
   "Nothing was applied: this change can no longer be made ({reason}). Remove it, or ask {name} to prepare it again.": "Nothing was applied: this change can no longer be made ({reason}). Remove it, or ask {name} to prepare it again.",
@@ -440,5 +441,10 @@
   "Suggest this account from now on when a bank line says “{words}”": "Suggest this account from now on when a bank line says “{words}”",
   "Send all answers": "Send all answers",
   "Send {count} of {total} answers": "Send {count} of {total} answers",
-  "The answers were not sent. Try again.": "The answers were not sent. Try again."
+  "The answers were not sent. Try again.": "The answers were not sent. Try again.",
+  "Should Flo remember your conversations?": "Should Flo remember your conversations?",
+  "Then you can say “continue what we did yesterday”. Only you see them, only in these books, for {days} days. Each question may use more AI credits: up to about {tokens} extra tokens.": "Then you can say “continue what we did yesterday”. Only you see them, only in these books, for {days} days. Each question may use more AI credits: up to about {tokens} extra tokens.",
+  "Yes, remember": "Yes, remember",
+  "No, thanks": "No, thanks",
+  "Flo remembers your conversations from now on. You can turn this off or delete them in Flo settings.": "Flo remembers your conversations from now on. You can turn this off or delete them in Flo settings."
 }

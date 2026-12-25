@@ -9,13 +9,14 @@ import crypto from 'node:crypto';
 import type { Server } from 'node:http';
 import { insertUser, makeAccount, makeWorkspace, restoreEnv, saveEnv, setTestEnv, startServer, type CreateApp, type Db } from './helpers/secHarness';
 import { consentAgentGrant, exchangeAgentGrantCode } from '../server/auth/agentGrant';
+import { setAgentRecording } from '../server/services/partnerRecording';
 import { reviewSandbox } from '../server/commands/sandboxReview';
 import { stepsOf } from '../server/db/pg/sandboxReviewStore';
 import { PARTNER_OPERATION_NAMES } from '../lib/agentPartnerContract';
 import { withJournalFields } from '../lib/sandboxReviewContract';
 
 const hasDb = Boolean(process.env.LF_TEST_DATABASE_URL);
-interface Step { stepId: string; action: string; status: string }
+interface Step { title?: string; stepId: string; action: string; status: string }
 interface Answer {
   code?: string; kind?: string; draftId: string; sandboxId: string; reviewUrl: string; created: boolean; recorded: boolean; steps: Step[];
   details: { step?: number; field?: string }; result: { booksCurrency?: string };
@@ -26,7 +27,7 @@ describe('Outside assistant: read the books and prepare work (PostgreSQL)', { sk
   const tag = crypto.randomBytes(4).toString('hex');
   const ws = `ws_ob_${tag}`; const otherWs = `ws_ox_${tag}`;
   const owner = crypto.randomUUID();
-  let db: Db; let server: Server | undefined; let base = ''; let token = ''; let readerless = ''; let grantId = '';
+  let db: Db; let server: Server | undefined; let base = ''; let token = ''; let readerless = ''; let grantId = ''; let chainWs = '';
   let savedEnv: Record<string, string | undefined> = {};
 
   const post = async (path: string, body: unknown, use = token, headers: Record<string, string> = {}) => {
@@ -85,9 +86,9 @@ describe('Outside assistant: read the books and prepare work (PostgreSQL)', { sk
     if (server) await new Promise<void>(resolve => server!.close(() => resolve()));
     restoreEnv(savedEnv);
     if (!db) return;
-    await db.pool.query('delete from sandbox.sandboxes where workspace_id = any($1)', [[ws, otherWs]]).catch(() => {});
-    for (const table of ['agentGrants', 'agentClients', 'chartAccounts', 'transactions', 'journalEntries', 'vendors', 'customers', 'invoices', 'bankLines', 'notifications', 'auditLogs', 'workspaces']) {
-      await db.pool.query(`delete from public."${table}" where workspace_id = any($1) or id = any($1)`, [[ws, otherWs]]).catch(() => {});
+    await db.pool.query('delete from sandbox.sandboxes where workspace_id = any($1)', [[ws, otherWs, chainWs]]).catch(() => {});
+    for (const table of ['agentGrants', 'agentClients', 'chartAccounts', 'transactions', 'journalEntries', 'vendors', 'customers', 'invoices', 'payments', 'paymentAllocations', 'numberingSeries', 'bankLines', 'notifications', 'supportMessages', 'supportTickets', 'auditLogs', 'workspaces']) {
+      await db.pool.query(`delete from public."${table}" where workspace_id = any($1) or id = any($1)`, [[ws, otherWs, chainWs]]).catch(() => {});
     }
     await db.terminate().catch(() => {});
   });
@@ -100,6 +101,12 @@ describe('Outside assistant: read the books and prepare work (PostgreSQL)', { sk
     const vendor = await post('/books/get', { collection: 'vendors', id: `${ws}_v` });
     assert.equal(vendor.status, 200, vendor.text);
     assert.match(vendor.text, /Harbor Print Shop/);
+    const refusedDates = await post('/books/report', { report: 'balance-sheet', params: { startDate: '2026-01-01' } });
+    assert.equal(refusedDates.status, 400);
+    assert.match(refusedDates.text, /This report takes: .*endDate/, 'a refusal says what the report does take');
+    const accountsRead = await post('/books/list', { collection: 'chartAccounts' });
+    assert.equal(accountsRead.status, 200);
+    assert.doesNotMatch(accountsRead.text, /"balanceCents"/, 'the number kept on an account row is not its balance');
     const ledger = await post('/books/report', { report: 'general-ledger', params: { startDate: '2026-01-01', endDate: '2026-12-31' } });
     assert.equal(ledger.status, 200, ledger.text);
     assert.match(ledger.text, /Ink, card …1111/);
@@ -179,7 +186,7 @@ describe('Outside assistant: read the books and prepare work (PostgreSQL)', { sk
     const both = await Promise.all([prepare([entry(777)], 'prepare-race'), prepare([entry(777)], 'prepare-race')]);
     for (const answer of both.filter(row => row.status < 300)) assert.equal(answer.json.draftId, both.find(row => row.status < 300)!.json.draftId);
     assert.ok(both.some(row => row.status < 300), both.map(row => row.text).join('\n'));
-    const { rows } = await db.pool.query(`select count(*)::int as n from sandbox."sandboxSteps" t join sandbox.sandboxes s on s.id = t.sandbox_id where s.workspace_id = $1 and t.input::text like '%777%'`, [ws]);
+    const { rows } = await db.pool.query(`select count(*)::int as n from sandbox."sandboxSteps" t join sandbox.sandboxes s on s.id = t.sandbox_id where s.workspace_id = $1 and t.input::text ~ '"amountCents": 777[,}]'`, [ws]);
     assert.equal(rows[0].n, 1);
     const notices = await db.pool.query(`select count(*)::int as n from public."notifications" where workspace_id = $1 and data->>'kind' = 'draft.ready'`, [ws]);
     assert.equal(notices.rows[0].n, 1, 'one notice a day, however often it adds');
@@ -219,6 +226,64 @@ describe('Outside assistant: read the books and prepare work (PostgreSQL)', { sk
     const view = await status(first.draftId);
     assert.equal(view.kind, 'draft');
     assert.deepEqual(view.steps.map(step => step.status), ['awaiting_person_review', 'accepted']);
+  });
+
+  test('drafts that build on each other are accepted one after the other, without a question about nothing', async () => {
+    const id = `ws_oc_${tag}`;
+    await makeWorkspace(db, id, 'Cycle workshop', owner, { [owner]: 'owner' });
+    chainWs = id;
+    const { token: chain } = await connect('chain-app', PARTNER_OPERATION_NAMES, id);
+    const asPerson = { user: { uid: owner, email: `owner_${tag}@outsidebooks.test`, admin: false }, headers: {} } as never;
+    const account = (code: string, name: string, type: string) => ({ action: 'chartaccount.create', input: { code, name, type } });
+    const accounts = await prepare([account('1010', 'Checking', 'asset'), account('1100', 'Accounts Receivable', 'asset'),
+      account('4000', 'Repair Income', 'revenue')], 'chain-accounts', chain);
+    assert.equal(accounts.status, 201, accounts.text);
+    const checking = (await stepsOf(db.pool, accounts.json.sandboxId))[0].preview.entityId;
+    const invoice = { id: `${id}_inv`, customerId: `${id}_c`, customerName: 'Bluebird Cycling Club', number: 'INV-1001', date: '2026-03-02', dueDate: '2026-04-01', status: 'sent', currency: 'USD', amountCents: 48050 };
+    const sale = await prepare([{ action: 'customer.create', input: { customer: { id: `${id}_c`, name: 'Bluebird Cycling Club' } } }, { action: 'invoice.create', input: { invoice } }], 'chain-sale', chain);
+    assert.equal(sale.status, 201, sale.text);
+    const paid = await prepare([{ action: 'payment.receive', input: { amountCents: 20000, paymentDate: '2026-03-05', cashAccountId: checking, customerId: `${id}_c`, allocations: [{ documentId: `${id}_inv`, documentType: 'invoice', amountCents: 20000 }] } }], 'chain-paid', chain);
+    assert.equal(paid.status, 201, paid.text);
+    assert.match(paid.text, /recorded for Bluebird Cycling Club/, 'the payment says who paid, although only the id was given');
+
+    const scope = { workspaceId: id, sandboxId: accounts.json.sandboxId };
+    let review = await reviewSandbox(asPerson, scope, { kind: 'review' }, db);
+    const state = (stepId: string) => review.steps.find(step => step.id === stepId)?.state;
+    const accept = async (stepIds: string[]) => { review = await reviewSandbox(asPerson, scope, { kind: 'accept', stepIds, revision: review.revision }, db); assert.equal(review.outcome, 'accepted'); };
+    const [customerStep, invoiceStep] = sale.json.steps.map(step => step.stepId); const payment = paid.json.steps[0].stepId;
+    await accept(accounts.json.steps.map(step => step.stepId));
+    assert.deepEqual([customerStep, invoiceStep, payment].map(state), ['pending', 'pending', 'pending'], 'the accounts are the ones the draft was made with');
+    await accept([customerStep]);
+    assert.equal(state(invoiceStep), 'pending', 'so is the customer');
+
+    // a real change does ask, and accepting what builds on it says which step to open
+    await db.collection('customers').doc(`${id}_c`).update({ notes: 'Pays by card' });
+    review = await reviewSandbox(asPerson, scope, { kind: 'review' }, db);
+    assert.equal(state(invoiceStep), 'needs-recheck');
+    await assert.rejects(reviewSandbox(asPerson, scope, { kind: 'accept', stepIds: [payment], confirmRechecked: [payment], revision: review.revision }, db),
+      { code: 'SANDBOX_RECHECK_REQUIRED', message: /This needs step 5 first \(Create invoice INV-1001\)/ });
+    review = await reviewSandbox(asPerson, scope, { kind: 'accept', stepIds: [invoiceStep, payment], confirmRechecked: [invoiceStep, payment], revision: review.revision }, db);
+    assert.equal(review.outcome, 'accepted');
+    const { rows } = await db.pool.query(`select data->>'entityName' as name from public."payments" where workspace_id = $1`, [id]);
+    assert.deepEqual(rows, [{ name: 'Bluebird Cycling Club' }]);
+
+    // recording alone, all in one go: an invoice, its income over three months, and the two payments that settle it (live test, 25 Dec)
+    const grants = await db.collection('agentGrants').where('workspaceId', '==', id).get();
+    await setAgentRecording(db, id, grants.docs[0].id, { uid: owner }, { mode: 'record_alone', enabled: true, askAboveCents: 1_000_000 });
+    const deferred = await prepare([account('2300', 'Deferred Revenue', 'liability')], 'chain-deferred', chain);
+    review = await reviewSandbox(asPerson, scope, { kind: 'review' }, db);
+    await accept(deferred.json.steps.filter(step => state(step.stepId) === 'pending').map(step => step.stepId));
+    const { rows: [income] } = await db.pool.query(`select id from public."chartAccounts" where workspace_id = $1 and data->>'code' = '4000'`, [id]);
+    const plan = { ...invoice, id: `${id}_plan`, number: 'INV-1002', amountCents: 90000 };
+    const settle = (amountCents: number, paymentDate: string) => ({ action: 'payment.receive', input: { amountCents, paymentDate, cashAccountId: checking, customerId: `${id}_c`, allocations: [{ documentId: plan.id, documentType: 'invoice', amountCents }] } });
+    const whole = await prepare([{ action: 'invoice.create', input: { invoice: plan } },
+      { action: 'invoice.spread', input: { invoiceId: plan.id, revenueAccountId: income.id, amountCents: 90000, months: 3, startMonth: '2026-03' } },
+      settle(30001, '2026-03-10'), settle(59999, '2026-04-10')], 'chain-whole', chain);
+    assert.equal(whole.status, 201, whole.text);
+    assert.deepEqual(whole.json.steps.map(step => step.status), ['accepted', 'accepted', 'accepted', 'accepted'], whole.text);
+    assert.match(String(whole.json.steps[1].title), /^Spread \$900\.00 of .*INV-1002.* over 3 months from 2026-03$/);
+    const { rows: [settled] } = await db.pool.query(`select data->>'status' as status from public."invoices" where id = $1`, [plan.id]);
+    assert.equal(settled.status, 'paid');
   });
 
   test('a change to a closed month is kept as a question, and works once the month is open or the date is changed', async () => {
@@ -353,6 +418,34 @@ describe('Outside assistant: read the books and prepare work (PostgreSQL)', { sk
     assert.ok(Date.parse(running.expiresAt) - Date.now() > 6 * 86_400_000, 'new work has its full time');
     assert.ok(own.every(id => open.find(row => row.id === id)?.app === undefined));
     await db.pool.query('delete from sandbox.sandboxes where id = any($1)', [own]);
+  });
+
+  test('OR-9: it tells support what is wrong, once, without secrets, and only when it may', async () => {
+    const report = { kind: 'missing', title: 'No way to split a payment', details: 'I looked for "split payment" and found nothing. Key _lfp_abcdefghijklmnop1234_ and account 4455667788.', tool: 'ledgerflow_find_action' };
+    const none = await post('/support-reports', report, readerless);
+    assert.equal(none.status, 403, 'a connection from before, or without the tick, may not');
+    const { id: reporterId, token: reporter } = await connect('reporter-app', ['reports.read', 'support.report']);
+    const before = await count('transactions');
+    // two at the same moment, and once more later: one ticket
+    const both = await Promise.all([post('/support-reports', report, reporter), post('/support-reports', report, reporter)]);
+    assert.deepEqual(both.map(row => row.status).sort(), [200, 201], both.map(row => row.text).join());
+    const again = await post('/support-reports', { ...report, title: 'No way to  SPLIT a payment' }, reporter);
+    assert.equal(again.json.created, false);
+    const { rows } = await db.pool.query(`select t.data as ticket, m.data as message from public."supportTickets" t join public."supportMessages" m on m.data->>'ticketId' = t.id where t.workspace_id = $1`, [ws]);
+    assert.equal(rows.length, 1);
+    assert.equal(rows[0].ticket.subject, 'App reporter-app: No way to split a payment');
+    assert.equal(rows[0].ticket.uid, owner, 'the person who connected it sees the ticket and gets the answer');
+    assert.deepEqual([rows[0].ticket.status, rows[0].ticket.unreadForAdmin, rows[0].ticket.tags], ['open', true, ['connected app', 'missing']]);
+    assert.match(rows[0].message.body, /connected app "App reporter-app"/);
+    assert.doesNotMatch(rows[0].message.body, /abcdefghijklmnop1234|4455667788/);
+    assert.equal(await count('transactions'), before);
+    assert.equal((await post('/support-reports', { kind: 'praise', title: 'Nice', details: 'x' }, reporter)).status, 400);
+    for (let n = 2; n <= 10; n++) assert.equal((await post('/support-reports', { ...report, title: `Another thing, number ${n}` }, reporter)).status, 201);
+    const tooMany = await post('/support-reports', { ...report, title: 'One too many today' }, reporter);
+    assert.deepEqual([tooMany.status, tooMany.json.code], [429, 'SUPPORT_REPORT_LIMIT'], tooMany.text);
+    // connecting the app again does not start the day's count over
+    const renewed = await connect('reporter-app', ['support.report']);
+    if (renewed.id === reporterId) assert.equal((await post('/support-reports', { ...report, title: 'After connecting again' }, renewed.token)).status, 429);
   });
 
   test('losing the role or the connection stops reading and preparing at once', async () => {

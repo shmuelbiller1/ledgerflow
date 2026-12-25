@@ -156,7 +156,7 @@ export async function createPaymentInTransaction(rawDb: unknown, rawTx: unknown,
     memo = '',
     customerId,
     vendorId,
-    entityName,
+    entityName: givenName,
     cashAccountId,
     offsetAccountId,
     estimateId,
@@ -181,6 +181,14 @@ export async function createPaymentInTransaction(rawDb: unknown, rawTx: unknown,
     }
     // Whole-book precheck before reading documents; the entry is checked with its own worlds before the writes.
     assertPostingOpen(paymentDate, wsData, uid, namedWorlds(payload, wsData));
+
+    // An assistant or an app often names the customer or supplier by id only: the payment still says who it is.
+    const partyId = customerId || vendorId;
+    let entityName = givenName;
+    if (!entityName && partyId) {
+      const party = (await tx.get(db.collection(customerId ? 'customers' : 'vendors').doc(partyId))).data();
+      if (party?.workspaceId === workspaceId && typeof party.name === 'string') entityName = party.name;
+    }
 
     // 2. Validate cash account exists and belongs to workspace
     const cashAccRef = db.collection('chartAccounts').doc(cashAccountId);

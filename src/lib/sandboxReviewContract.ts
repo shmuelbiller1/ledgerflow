@@ -141,6 +141,18 @@ export interface SandboxReview {
   plan?: ReviewPlan;
   receipt?: ReviewReceipt;
   context?: ReviewContext;
+  /** The same correction made twice: the person may make it a rule with one press. */
+  ruleOffers?: RuleOffer[];
+}
+
+export interface RuleOffer {
+  command: string;
+  subject: string;
+  field: string;
+  value: string;
+  times: number;
+  subjectName: string;
+  valueName: string;
 }
 
 export interface ReviewBulkPatch {

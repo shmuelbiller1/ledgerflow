@@ -280,5 +280,13 @@
   "partyRowActions.restoreNamed": "שחזור {name}",
   "partyDetailView.customerNotInList": "הרשומה אינה ברשימה שנטענה",
   "partyDetailView.vendorNotInList": "הרשומה אינה ברשימה שנטענה",
-  "partyDetailView.contactListIncomplete": "רשימת אנשי הקשר חלקית, ולכן לא ניתן היה לבדוק את הרשומה."
+  "partyDetailView.contactListIncomplete": "רשימת אנשי הקשר חלקית, ולכן לא ניתן היה לבדוק את הרשומה.",
+  "openingDocumentsDialog.reportOfInvoices": "החשבוניות שלא שולמו מהתוכנה הקודמת (Excel או CSV; ב־QuickBooks: Open Invoices, ב־Xero: Aged Receivables Detail)",
+  "openingDocumentsDialog.reportOfBills": "חשבונות הספקים שלא שולמו מהתוכנה הקודמת (Excel או CSV; ב־QuickBooks: Unpaid Bills, ב־Xero: Aged Payables Detail)",
+  "openingDocumentsDialog.reportNotRead": "לא נמצאו בקובץ שורות שלא שולמו. דרושות עמודה לתאריך ועמודה ליתרה הפתוחה.",
+  "openingDocumentsDialog.whichDateOrder": "איך כתובים התאריכים בקובץ?",
+  "openingDocumentsDialog.chooseDateOrder": "בחרו, ואז השורות יופיעו למטה",
+  "openingDocumentsDialog.monthFirst": "חודש קודם (12/31/2026)",
+  "openingDocumentsDialog.dayFirst": "יום קודם (31/12/2026)",
+  "openingDocumentsDialog.creditsLeftOut": "שורות עם יתרת זכות שלא נכללו: {count}. הזינו אותן כהודעות זיכוי, אחרת הסכומים יהיו שונים."
 }

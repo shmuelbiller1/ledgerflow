@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-25T05:22:31.851Z",
+  "generatedAt": "2026-12-25T06:06:46.576Z",
   "issues": [
     {
       "number": 150,
@@ -93,13 +93,13 @@
         },
         {
           "id": null,
-          "checked": false,
-          "text": "Ask once, at the moment it would help, whether Flo should remember this conversation (still off until the person says yes). — `docs/PLAN.md` §22."
+          "checked": true,
+          "text": "Ask once, at the moment it would help, whether Flo should remember this conversation (still off until the person says yes). — `docs/PLAN.md` §22. — fixed in #1726"
         },
         {
           "id": null,
-          "checked": false,
-          "text": "When a person corrects the same thing twice in the same way, offer to make it a rule with one press. What the books learned is available to Flo and to connected apps alike, as a suggestion and never as a permission. — `docs/PLAN.md` §22."
+          "checked": true,
+          "text": "When a person corrects the same thing twice in the same way, offer to make it a rule with one press. What the books learned is available to Flo and to connected apps alike, as a suggestion and never as a permission. — `docs/PLAN.md` §22. — fixed in #1726"
         },
         {
           "id": null,
@@ -2039,8 +2039,8 @@
         },
         {
           "id": "P1.11",
-          "checked": false,
-          "text": "P1.11 (OPEN-046) Verify shared primitives do not introduce unnecessary bundle growth, duplicate libraries, repeated queries or slower screens. Reuse existing lazy loading and performance budgets; no arbitrary budget increases.",
+          "checked": true,
+          "text": "P1.11 (OPEN-046) Verify shared primitives do not introduce unnecessary bundle growth, duplicate libraries, repeated queries or slower screens. Reuse existing lazy loading and performance budgets; no arbitrary budget increases. — fixed in #1726",
           "grade": "P1"
         },
         {
@@ -2762,9 +2762,8 @@
         },
         {
           "id": null,
-          "checked": false,
-          "partial": true,
-          "text": "Audit current logging (error monitoring, background jobs, provider SDK logs) to confirm no question/answer text or amounts leak. Add a test. — partly done in #1466 (265c6a1); checked in the code 22 Dec. Left: the test covers the four assistant files and the redacted provider error; error monitoring and background jobs are not audited"
+          "checked": true,
+          "text": "Audit current logging (error monitoring, background jobs, provider SDK logs) to confirm no question/answer text or amounts leak. Add a test. — partly done in #1466 (265c6a1); checked in the code 22 Dec. Left: the test covers the four assistant files and the redacted provider error; error monitoring and background jobs are not audited — fixed in #1726. Every console and logger line of the server, background jobs included, goes through one filter; no outside error monitor is in use"
         },
         {
           "id": null,
@@ -3763,8 +3762,8 @@
         },
         {
           "id": "BUG-06",
-          "checked": false,
-          "text": "BUG-06 — Mixed historical/current COGS invoice skips `shelf` update (`src/services/invoiceCogs.ts`)",
+          "checked": true,
+          "text": "BUG-06 — Mixed historical/current COGS invoice skips `shelf` update (`src/services/invoiceCogs.ts`) Fixed in #1704 (e0837ccbc).",
           "grade": "P0"
         },
         {
@@ -3835,8 +3834,8 @@
         },
         {
           "id": "BUG-18",
-          "checked": false,
-          "text": "BUG-18 — `taxSummaryReport` counts US non-claimable purchase tax under `Input Tax (Purchases)` (`src/server/services/registeredComplianceReports.ts`)",
+          "checked": true,
+          "text": "BUG-18 — `taxSummaryReport` counts US non-claimable purchase tax under `Input Tax (Purchases)` (`src/server/services/registeredComplianceReports.ts`) Fixed in #1704 (e0837ccbc).",
           "grade": "P0"
         },
         {
@@ -3877,8 +3876,8 @@
         },
         {
           "id": "BUG-25",
-          "checked": false,
-          "text": "BUG-25 — Mixed-case dimension keys break label lookup, shares, search & canonical dimensions (`src/lib/canonicalLineDimensions.ts`, `src/lib/labelSearch.ts`, `src/lib/labelShares.ts`, `src/lib/openAmounts.ts`)",
+          "checked": true,
+          "text": "BUG-25 — Mixed-case dimension keys break label lookup, shares, search & canonical dimensions (`src/lib/canonicalLineDimensions.ts`, `src/lib/labelSearch.ts`, `src/lib/labelShares.ts`, `src/lib/openAmounts.ts`) Fixed in #1704 (e0837ccbc).",
           "grade": "P1"
         },
         {
@@ -3931,8 +3930,8 @@
         },
         {
           "id": "BUG-34",
-          "checked": false,
-          "text": "BUG-34 — Stale `pending` idempotency record falls through to `legacyKey` replay without payload-hash, workspace, or expiry checks (`src/server/utils/idempotency.ts`)",
+          "checked": true,
+          "text": "BUG-34 — Stale `pending` idempotency record falls through to `legacyKey` replay without payload-hash, workspace, or expiry checks (`src/server/utils/idempotency.ts`) Fixed in #1704 (e0837ccbc).",
           "grade": "P1"
         },
         {

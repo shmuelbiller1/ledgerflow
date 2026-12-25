@@ -10,7 +10,7 @@ const button = 'btn-tonal text-xs min-h-9 px-2.5';
 const primary = 'btn-primary text-sm';
 
 /** A-285: one step as it would be recorded; useDialog keeps Tab inside, closes on Escape and gives focus back. */
-export function StepPreviewDialog({ step, stateLabel, currency, language, onClose }: { step: ReviewStep; stateLabel: AssistantString; currency: string; language: ReturnType<typeof useUiLanguage>; onClose: () => void }) {
+export function StepPreviewDialog({ step, accountName, stateLabel, currency, language, onClose }: { step: ReviewStep; accountName: (line: { accountId: string; accountName?: string }) => string; stateLabel: AssistantString; currency: string; language: ReturnType<typeof useUiLanguage>; onClose: () => void }) {
   const t = useAssistantText();
   const { dialogProps, titleId } = useDialog(onClose);
   return (
@@ -21,7 +21,7 @@ export function StepPreviewDialog({ step, stateLabel, currency, language, onClos
         {step.preview.lines.length > 0 && <ul className="text-sm text-[var(--text)] list-disc ps-5">{step.preview.lines.map(line => <li key={line}>{line}</li>)}</ul>}
         {step.preview.accounts && step.preview.accounts.length > 0 && (
           <ul className="text-sm text-[var(--text)] space-y-1">
-            {step.preview.accounts.map(line => <li key={`${line.accountId}:${line.amountCents}:${line.description ?? ''}`} className="flex justify-between gap-2"><bdi>{line.accountName || line.accountId}</bdi><span className="tabular-nums">{formatCurrency(line.amountCents, currency)}</span></li>)}
+            {step.preview.accounts.map(line => <li key={`${line.accountId}:${line.amountCents}:${line.description ?? ''}`} className="flex justify-between gap-2"><bdi>{accountName(line)}</bdi><span className="tabular-nums">{formatCurrency(line.amountCents, currency)}</span></li>)}
           </ul>
         )}
         {step.failureReason && <p className="text-xs text-[var(--neg)]">{step.failureReason}</p>}
