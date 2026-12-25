@@ -1,3 +1,4 @@
+import { isVendorCreditAccount } from '../../lib/creditEdits';
 import { postedControl } from '../../lib/postedControl';
 import { roundCents } from '../../lib/cents';
 import { planReturnEntries, returnableLines, returnProblem } from '../../lib/salesReturns';
@@ -231,7 +232,8 @@ export async function postVendorCreditLedger(
     'Accounts Payable (A/P)'
   );
 
-  const expenseAccount = resolveAccount(
+  const chosen = vendorCreditData.accountId ? accounts.find(a => a.id === vendorCreditData.accountId) : undefined;
+  const expenseAccount = chosen ?? resolveAccount(
     accounts,
     mappings,
     ['expense', 'purchase rebates', 'cogs'],
@@ -261,6 +263,8 @@ export async function postVendorCreditLedger(
     }
     return;
   }
+
+  if (vendorCreditData.accountId && (!chosen || !isVendorCreditAccount(chosen))) throw new Error('Choose an expense or cost of goods account of these books for the vendor credit.');
 
   const rawAmount = vendorCreditData.amountCents || 0;
   // BM-04: minor units of the document's currency → minor units of the books'
@@ -314,7 +318,7 @@ export async function postVendorCreditLedger(
     .filter(t => t.metadata?.type === BILL_ACCRUAL_TYPE).flatMap(t => (t.metadata?.stockIn as BillStockLine[] | undefined) || []);
   const placeOf = (g: { billLine?: number }) => received.find(r => r.line === g.billLine)?.locationId;
   const rebatesTo = findAccount(accounts, mappings, ['purchase rebates'], () => false);
-  const rebateShares = rebate !== 0 ? sharesOver(bill?.splits?.map(s => ({ amountCents: s.amountCents, dimensions: s.dimensions, account: rebatesTo ?? (s.itemId || s.landedCost ? undefined : accountOf(s, accounts, a => a.type === 'expense')) })), rebate) : [];
+  const rebateShares = rebate !== 0 ? sharesOver(bill?.splits?.map(s => ({ amountCents: s.amountCents, dimensions: s.dimensions, account: chosen ?? rebatesTo ?? (s.itemId || s.landedCost ? undefined : accountOf(s, accounts, a => a.type === 'expense')) })), rebate) : [];
   const minus = (shares: LabelShare[]) => shares.map(s => ({ ...s, cents: -s.cents }));
 
   const vcTx = {

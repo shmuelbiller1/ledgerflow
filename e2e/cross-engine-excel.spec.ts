@@ -13,6 +13,11 @@ test.setTimeout(120_000);
 // requests answered from the plain-HTTP server below must not be taken over by the app's service worker
 test.use({ serviceWorkers: 'block' });
 
+test.afterEach(async ({ page }) => {
+  // WebKit can still have an upgraded asset request in flight when a test ends; ignore its late error.
+  await page.unrouteAll({ behavior: 'ignoreErrors' });
+});
+
 test.beforeEach(async ({ page, baseURL }) => {
   // CI serves the production build over plain HTTP on 127.0.0.1. Its CSP has `upgrade-insecure-requests`, and WebKit
   // applies that to 127.0.0.1 too (Chromium and Firefox treat it as trustworthy), so WebKit asks for every file over

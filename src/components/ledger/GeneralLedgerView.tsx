@@ -23,7 +23,10 @@ import { useReportText } from '../reporting/useReportText';
 import { ledgerWords } from '../../locales/areas/ledger';
 import { useArea } from '../../locales/useArea';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
+import { ownFieldValue, type CustomFieldDef } from '../../lib/customFields';
 import { stateWord } from '../../lib/stateWord';
+
+const NO_FIELDS: CustomFieldDef[] = [];
 
 function keyedLedgerEntries(entries: ReturnType<typeof computeGeneralLedger>['accounts'][number]['entries']) {
   const occurrences = new Map<string, number>();
@@ -44,6 +47,9 @@ function AccountLedgerCard({ acc, resetKey, dateText }: { acc: LedgerAccount; re
   const words = useArea(ledgerWords);
   const bookCurrency = useBookCurrency();
   const reportText = useReportText();
+  const defs = useAuthStore(s => (s.getCurrentWorkspace()?.customFields as CustomFieldDef[] | undefined) ?? NO_FIELDS);
+  // OR-3: the owner's own fields of an entry, each one that a line of this account fills in
+  const own = useMemo(() => defs.filter(def => def.entityType === 'journal' && acc.entries.some(entry => ownFieldValue(def, entry.own) !== undefined)), [defs, acc.entries]);
   const keyed = useMemo(() => keyedLedgerEntries(acc.entries), [acc.entries]);
   // fifty lines per account at first: a ledger of forty accounts would otherwise draw thousands of rows at once
   const paged = usePagedRows(keyed, resetKey, undefined, 50);
@@ -126,6 +132,15 @@ function AccountLedgerCard({ acc, resetKey, dateText }: { acc: LedgerAccount; re
                 headClassName: 'py-2.5 px-4', className: 'py-2 px-4 text-[var(--muted)]',
                 cell: ({ entry }) => entry.reference || '-',
               },
+              ...own.map(def => ({
+                key: `own:${def.key}`,
+                header: def.label,
+                headClassName: 'py-2.5 px-4', className: 'py-2 px-4 text-[var(--text)] font-sans',
+                cell: ({ entry }: (typeof keyed)[number]) => {
+                  const value = ownFieldValue(def, entry.own);
+                  return <bdi>{value === undefined ? '-' : def.type === 'date' ? dateText(String(value)) : String(value)}</bdi>;
+                },
+              })),
               {
                 header: reportText('r.debit', 'Debit'),
                 headClassName: 'py-2.5 px-4 text-right', className: 'py-2 px-4 text-right text-[var(--pos)]',

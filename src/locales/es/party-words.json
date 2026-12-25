@@ -1,0 +1,20 @@
+{
+  "partySides.creditMemo": "Factura rectificativa",
+  "partySides.creditMemos": "Facturas rectificativas",
+  "partySides.lifetimePurchases": "Compras totales",
+  "partySides.lifetimeSales": "Ventas totales",
+  "partySides.noBillsRecordedVendorYet": "Aún no hay facturas de proveedor registradas para este proveedor.",
+  "partySides.noInvoicesRecordedCustomerYet": "Aún no hay facturas registradas para este cliente.",
+  "partySides.noPaymentsMadeVendorYet": "Aún no se han hecho pagos a este proveedor.",
+  "partySides.noPaymentsReceivedFromCustomer": "Aún no se han recibido pagos de este cliente.",
+  "partySides.outstandingBalance": "Saldo pendiente",
+  "partySides.outstandingPayable": "Deuda pendiente",
+  "partySides.overdueAmount": "Importe vencido",
+  "partySides.overdueBalance": "Saldo vencido",
+  "partySides.paymentsMade": "Pagos realizados",
+  "partySides.paymentsReceived": "Pagos recibidos",
+  "partySides.totalDisbursements": "Total de pagos",
+  "partySides.totalReceivedPayments": "Total de cobros",
+  "partySides.vendorCredit": "Abono de proveedor",
+  "partySides.vendorCredits": "Abonos de proveedor"
+}

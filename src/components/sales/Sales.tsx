@@ -45,6 +45,7 @@ import { useUIStore } from '../../stores/useUIStore';
 import { translateScreenString } from '../../lib/i18n/screenTranslations';
 import { clearFreeInvoice, readFreeInvoice } from '../../lib/freeInvoice';
 import FreeInvoiceDraftBanner from './FreeInvoiceDraftBanner';
+import { usePartySettlements } from '../../hooks/usePartySettlements';
 import { computeCustomerBalanceSummary, toBaseCents } from '../../server/reports/partyReports';
 import { useEntityOperations } from '../../hooks/useEntityOperations';
 import { useRegisterRecurringInvoice } from './useRegisterRecurringInvoice';
@@ -176,13 +177,11 @@ export default function Sales() {
   const [emailInvoice, setEmailInvoice] = useState<Invoice | null>(null);
   const [searchTerm, setSearchTerm] = useKeptState('sales.search', '');
   const [customerSearchTerm, setCustomerSearchTerm] = useKeptState('customers.search', '');
+  const settled = usePartySettlements(homeCurrency, creditNotes || [], payments || []);
   const customerBalances = useMemo(() => {
-    const map: Record<string, number> = {};
-    for (const row of computeCustomerBalanceSummary(customers || [], invoices || [], payments || [], creditNotes || [], homeCurrency)) {
-      map[row.customerId] = row.balanceCents;
-    }
-    return map;
-  }, [customers, invoices, payments, creditNotes, homeCurrency]);
+    const rows = computeCustomerBalanceSummary(customers || [], invoices || [], payments || [], creditNotes || [], homeCurrency, undefined, undefined, undefined, settled);
+    return Object.fromEntries(rows.map(row => [row.customerId, row.balanceCents])) as Record<string, number>;
+  }, [customers, invoices, payments, creditNotes, homeCurrency, settled]);
 
   // J-15: the lists' "Export CSV" — shown rows in the shown order, hidden columns left out, money in its currency's decimals
   const invoiceExport = useMemo(() => invoiceListExport(homeCurrency, salesText('action.exportCsv', 'Export CSV')), [homeCurrency, salesText]);

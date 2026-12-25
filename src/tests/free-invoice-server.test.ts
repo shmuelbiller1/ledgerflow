@@ -27,7 +27,7 @@ import {
 } from '../server/services/freeInvoiceService';
 import { createPublicFreeInvoiceRouter } from '../server/routes/publicFreeInvoiceRoutes';
 import { generateDocumentPdf } from '../server/services/pdfService';
-import { setMailTransportForTests } from '../server/services/mailer';
+import { MailRejected, setMailTransportForTests } from '../server/services/mailer';
 import type { MailMessage } from '../server/services/mailer';
 import { resolveTemplate, renderEmail } from '../lib/emailTemplates';
 
@@ -426,6 +426,23 @@ describe('public free invoice email abuse caps', () => {
       assert.equal(h.outbox.length, 1, 'no second message leaves');
       const stored = [...(h.db.tables.get(PUBLIC_FREE_INVOICE_COLLECTION) || new Map()).values()][0];
       assert.equal(stored.sendCount, 1);
+    } finally { await h.close(); }
+  });
+
+  test('BUG-38: a refused message can be sent again; one nobody answered for cannot', async () => {
+    const h = await start({ recipientDaily: 20 });
+    try {
+      const outcome = async (failure: Error) => {
+        const { token } = await h.save(VALID);
+        const send = () => h.post(`/api/v1/invoices/public/free/${token}/email`);
+        setMailTransportForTests(async () => { throw failure; });
+        assert.ok((await send()).status >= 500);
+        setMailTransportForTests(async message => { h.outbox.push(message); return { delivered: true, provider: 'test', messageId: 'again' }; });
+        return [(await send()).status, (await send()).status, h.outbox.splice(0).length];
+      };
+      assert.deepEqual(await outcome(new MailRejected('Resend', 422, 'bad sender')), [200, 409, 1], 'refused: sent on the next try, and only once');
+      assert.deepEqual(await outcome(new MailRejected('Resend', 502, 'bad gateway')), [409, 409, 0], 'it may have gone out');
+      assert.deepEqual(await outcome(new Error('timeout')), [409, 409, 0], 'it may have gone out');
     } finally { await h.close(); }
   });
 

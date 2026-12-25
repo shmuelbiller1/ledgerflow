@@ -608,6 +608,7 @@ export const VendorCreditSchema = /* @__PURE__ */ (() => z.object({
   tags: optionalTags,
   metadata: optionalMetadata,
   ...creditTaxFields,
+  accountId: optionalText,
   // BF-07: stock sent back to the vendor, by line of the credited bill
   returnedGoods: z.array(z.object({
     billLine: nonnegativeCents, itemId: id200,

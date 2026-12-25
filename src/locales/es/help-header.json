@@ -1,0 +1,12 @@
+{
+  "screenHelpHeader.relatedMetadataCanBeEdited": "Los metadatos relacionados se pueden editar en el panel lateral compartido cuando está disponible. Usa el control de fijar de la cabecera para tener una página a mano mientras visitas otra pantalla.",
+  "screenHelpHeader.closeHelp": "Cerrar ayuda",
+  "screenHelpHeader.relatedHowGuides": "Guías prácticas relacionadas",
+  "screenHelpHeader.openHelpGuide": "Abrir Ayuda y guía",
+  "screenManual.guide": "Guía: {title}",
+  "screenManual.whatCanIDoHere": "¿Qué puedo hacer aquí?",
+  "screenManual.enlargeSampleScreenshotNewTab": "Ampliar captura de ejemplo (pestaña nueva)",
+  "helpLanguagePicker.helpLanguage": "Idioma de la ayuda",
+  "helpLanguagePicker.english": "Inglés",
+  "screenHelpHeader.helpFor": "Ayuda para {label}"
+}

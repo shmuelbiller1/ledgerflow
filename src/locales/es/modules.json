@@ -1,0 +1,23 @@
+{
+  "contract.unknownCustomFieldExtension": "Campo personalizado desconocido «{key}» para la extensión «{id}» en {target}",
+  "loader.commandExtensionAlreadyOwned": "El comando «{name}» de la extensión «{id}» ya pertenece a «{id2}»",
+  "loader.duplicateExtensionId": "ID de extensión duplicado: {id}",
+  "loader.extensionCannotDependItself": "La extensión «{id}» no puede depender de sí misma",
+  "manifest.annualInterest": "Interés anual %",
+  "manifest.estimatesNextInstallmentPrincipalVs": "Estima, para préstamos con amortización, el capital frente a los intereses de la próxima cuota en unidades menores.",
+  "manifest.installment": "Cuota",
+  "manifest.interest": "Intereses",
+  "manifest.loanInstallmentPrincipalInterestSplit": "Desglose de capital e intereses de la cuota del préstamo",
+  "manifest.principal": "Capital",
+  "manifest.remainingMonths": "Meses restantes",
+  "manifest.remainingPrincipal": "Capital pendiente",
+  "runtime.extensionCannotMutateOutsideCommand": "La extensión «{id}» no puede modificar «{collectionName}» fuera de una transacción de comando",
+  "runtime.extensionCannotPostLedgerEntries": "La extensión «{id}» no puede contabilizar asientos fuera de una transacción de comando",
+  "runtime.extensionDoesNotOwnCollection": "La extensión «{id}» no es dueña de la colección «{collectionName}»",
+  "runtime.extensionMayNotReadCollection": "La extensión «{id}» no puede leer la colección «{collectionName}»",
+  "runtime.extensionpostingportHasNotBeenInitialized": "ExtensionPostingPort no se ha inicializado",
+  "runtime.extensionRecordValueMustBe": "El valor del registro de la extensión debe ser un objeto plano",
+  "runtime.invalidExtensionStorage": "{label} no válido para el almacenamiento de la extensión",
+  "runtime.invalidKeyExtensionStorage": "Clave no válida para el almacenamiento de la extensión",
+  "manifest.closingPrincipalAfterPayment": "Capital final tras el pago: {amount}"
+}

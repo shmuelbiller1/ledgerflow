@@ -8,7 +8,9 @@
  * Packages (`import('@google/genai')`) and Node's own modules are left as they are.
  */
 import fs from 'node:fs';
+import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import zlib from 'node:zlib';
 import esbuild from 'esbuild';
 
 const HERE = /\bimport\(\s*["'](\.[^'"]+)["']\s*\)/g;
@@ -42,6 +44,36 @@ export function importsAtStartPlugin({ serverless = false } = {}) {
   };
 }
 
+const SERVER_ANSWER_AREAS = [
+  'server-answers', 'notices', 'app-shared', 'books-shared', 'record-shared', 'trade-shared',
+  'stock-shared', 'import-shared', 'tax-shared', 'insight-shared', 'people-shared', 'startup',
+];
+
+/** Ships the server-answer en/es columns compressed, so the bundle holds them within its size ceiling. */
+function serverAnswerColumnsPlugin() {
+  return {
+    name: 'server-answer-columns',
+    setup(build) {
+      build.onLoad({ filter: /[\\/]serverAnswersData\.ts$/ }, args => {
+        if (!args.path.replace(/\\/g, '/').endsWith('/src/server/services/serverAnswersData.ts')) return undefined;
+        const root = path.dirname(path.dirname(path.dirname(path.dirname(args.path))));
+        const columns = {};
+        for (const area of SERVER_ANSWER_AREAS) {
+          const read = language => JSON.parse(fs.readFileSync(path.join(root, 'src/locales', language, `${area}.json`), 'utf8'));
+          columns[area] = { en: read('en'), es: read('es') };
+        }
+        const compressed = zlib.brotliCompressSync(Buffer.from(JSON.stringify(columns)), {
+          params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 11 },
+        }).toString('base64');
+        return {
+          contents: `import { brotliDecompressSync } from 'node:zlib';\nexport const SERVER_ANSWER_COLUMNS = JSON.parse(brotliDecompressSync(Buffer.from(${JSON.stringify(compressed)}, 'base64')).toString('utf8'));`,
+          loader: 'js',
+        };
+      });
+    },
+  };
+}
+
 /** What production builds; the size and boundary checks (src/tests/server-bundle-boundary.test.ts) read the same. */
 export function serverBuild({ serverless = false } = {}) {
   return {
@@ -55,7 +87,7 @@ export function serverBuild({ serverless = false } = {}) {
     minifySyntax: true,
     minifyWhitespace: true,
     define: { __PRODUCTION_BUNDLE__: 'true', ...(serverless ? { __SERVERLESS_BUILD__: 'true' } : {}) },
-    plugins: [importsAtStartPlugin({ serverless })],
+    plugins: [importsAtStartPlugin({ serverless }), serverAnswerColumnsPlugin()],
   };
 }
 

@@ -1,0 +1,16 @@
+{
+  "catalog.loans.meta.label": "Préstamos",
+  "catalog.loans.meta.description": "Préstamos con su calendario de devolución, contabilizados mes a mes.",
+  "catalog.loans.views.sidebarTabs.loans.label": "Préstamos",
+  "catalog.loans.views.recordActions.record-loan-installment.label": "Registrar cuota",
+  "catalog.vertical-accounting.meta.label": "Cumplimiento de arrendamientos e ingresos",
+  "catalog.vertical-accounting.meta.description": "Capitalización de arrendamientos por derecho de uso según ASC 842 y reconocimiento de ingresos anticipados según ASC 606.",
+  "catalog.vertical-accounting.views.recordTabs.compliance-schedule.label": "Calendario de ingresos",
+  "catalog.vertical-accounting.views.recordActions.recognize-deferred-revenue.label": "Reconocer ingresos anticipados",
+  "manifest.customFields.lenderReference.label": "Referencia del prestamista",
+  "manifest.customFields.collateralNote.label": "Nota de garantía",
+  "manifest.customFields.leaseContractRef.label": "Referencia del contrato de arrendamiento",
+  "manifest.customFields.performanceObligationCode.label": "Código de obligación de rendimiento",
+  "manifest.reports.ext-lease-schedule-preview.label": "Calendario del pasivo por arrendamiento ASC 842",
+  "manifest.reports.ext-deferred-revenue-slice.label": "Tramo de ingresos anticipados ASC 606"
+}

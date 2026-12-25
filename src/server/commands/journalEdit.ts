@@ -1,3 +1,4 @@
+import { labelsAreText, withPartialLabels } from '../../lib/partialLabels';
 import { WRITERS } from './types';
 import { id200, optionalDict, optionalAny, optionalBool, z } from '../../lib/validation';
 import { TransactionValidator, strictPostingRefusal } from '../../kernel/validation/TransactionValidator';
@@ -90,7 +91,10 @@ export const journalEditCommand: CommandDefinition<typeof editInput, EditResult,
       // RV2: who reversed or corrected the entry is the server's to record; a partial update can't set or clear it
       // (a dotted key such as `parentEventId.x` included: it would write a nested value under the field)
       for (const key of Object.keys(safe)) if ((SERVER_OWNED_ENTRY_FIELDS as readonly string[]).includes(key.split('.')[0])) delete safe[key];
-      const merged = { ...current, ...safe } as Partial<Entry>;
+      const merged = withPartialLabels(current, safe) as Partial<Entry>;
+      if (!labelsAreText(safe)) fail('A label holds the name of one value, as text.');
+      // a new label must not move the entry into another company's closed month either (as the batch edit checks it)
+      if (current.date) assertPostingOpen(current.date, ws, ctx.actor, [...worldValuesOfEntry(current as never, ws), ...worldValuesOfEntry(merged, ws)]);
       // Strict dimension gates apply whenever a partial update turns a draft into a postable entry.
       if (!isPostable(current as Entry) && isPostable(merged as Entry)) {
         const strict = strictPostingRefusal(merged as Entry, ws?.dimensions as DimensionDefinition[] | undefined);

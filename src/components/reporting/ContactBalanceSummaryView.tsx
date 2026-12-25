@@ -19,6 +19,7 @@ import {
 import { useReportText } from './useReportText';
 import { reportingWords } from '../../locales/areas/reporting';
 import { useArea } from '../../locales/useArea';
+import { usePartySettlements } from '../../hooks/usePartySettlements';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 /**
@@ -63,10 +64,11 @@ export const ContactBalanceSummaryView: React.FC<{ asOfDate?: string }> = ({ asO
     body => (Array.isArray(body.contactRows) ? (body.contactRows as ContactBalanceSummaryRow[]) : undefined),
   );
 
+  const settled = usePartySettlements(currency, creditNotes, vendorCredits, payments);
   const localRows = useMemo(() => computeContactBalanceSummary(
-    computeCustomerBalanceSummary(customers, invoices, payments, creditNotes, currency, asOfDate),
-    computeVendorBalanceSummary(vendors, bills, payments, vendorCredits, currency, asOfDate),
-  ), [customers, vendors, invoices, bills, payments, creditNotes, vendorCredits, asOfDate, currency]);
+    computeCustomerBalanceSummary(customers, invoices, payments, creditNotes, currency, asOfDate, undefined, undefined, settled),
+    computeVendorBalanceSummary(vendors, bills, payments, vendorCredits, currency, asOfDate, undefined, undefined, settled),
+  ), [customers, vendors, invoices, bills, payments, creditNotes, vendorCredits, asOfDate, currency, settled]);
   const rows = serverRows || localRows;
 
   const shown = useMemo(() => {

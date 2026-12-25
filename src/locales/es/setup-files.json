@@ -1,0 +1,13 @@
+{
+  "columnName": "cuenta|nombre de cuenta|nombre|cuenta contable|cuenta del mayor",
+  "columnType": "tipo|tipo de cuenta|clase",
+  "columnFigure": "saldo|debe|haber|importe",
+  "columnDate": "fecha|datum",
+  "columnPrivate": "paciente|nombre del paciente|estudiante|nombre del estudiante|alumno|nombre del alumno|residente|nombre del residente|niño|nombre del niño|donante|nombre del donante|huésped|nombre del huésped|socio|nombre del socio",
+  "typeAsset": "activo|activos|banco|caja|clientes?|cuentas? por cobrar|(otro )?(corriente|fijo|no corriente) activos?|otros activos?|existencias|anticipo",
+  "typeLiability": "pasivo|pasivos|proveedores?|cuentas? por pagar|tarjeta de crédito|(otro )?(corriente|a largo plazo|no corriente) pasivos?|otros pasivos?|préstamo",
+  "typeEquity": "patrimonio neto|capital",
+  "typeRevenue": "ingresos|ventas|otros ingresos",
+  "typeExpense": "gasto|gastos|coste|costes|costo|costos|coste de las ventas|coste de ventas|costes directos|gastos generales|otros gastos?",
+  "totalRow": "total|totales"
+}

@@ -13,7 +13,7 @@ import { emailButton, emailFrame } from './emailFrame';
 export const EMAIL_TEMPLATE_KEYS = ['invoice', 'reminder', 'receipt', 'statement', 'remittance'] as const;
 export type EmailTemplateKey = typeof EMAIL_TEMPLATE_KEYS[number];
 
-import { BASE_LANGUAGE, isLanguage, LANGUAGE_LABELS, LANGUAGES, localized, MENU_LANGUAGES, type Language } from '../locales/config';
+import { BASE_LANGUAGE, isLanguage, LANGUAGE_LABELS, LANGUAGES, MENU_LANGUAGES, type Language } from '../locales/config';
 import { directionOf } from './i18n/uiLanguage';
 
 export type TemplateLanguage = Language;
@@ -50,57 +50,34 @@ export const TEMPLATE_LANGUAGE_LABELS: Record<TemplateLanguage, string> = Object
       : LANGUAGE_LABELS[language]]),
 ) as Record<TemplateLanguage, string>;
 
-export const DEFAULT_TEMPLATES: Record<EmailTemplateKey, EmailTemplate> = {
-  invoice: {
-    subject: emailsRows['emailTemplates.invoice.subject'].en,
-    body: emailsRows['emailTemplates.invoice.body'].en,
-  },
-  reminder: {
-    subject: emailsRows['emailTemplates.reminder.subject'].en,
-    body: emailsRows['emailTemplates.reminder.body'].en,
-  },
-  receipt: {
-    subject: emailsRows['emailTemplates.receipt.subject'].en,
-    body: emailsRows['emailTemplates.receipt.body'].en,
-  },
-  statement: {
-    subject: emailsRows['emailTemplates.statement.subject'].en,
-    body: emailsRows['emailTemplates.statement.body'].en,
-  },
-  remittance: {
-    subject: emailsRows['emailTemplates.remittance.subject'].en,
-    body: emailsRows['emailTemplates.remittance.body'].en,
-  },
-};
+function templatesIn(language: TemplateLanguage): Record<EmailTemplateKey, EmailTemplate> {
+  const text = (id: string): string => {
+    const row = emailsRows[id as keyof typeof emailsRows];
+    const value = row?.[language];
+    return value?.trim() ? value : (row?.en ?? '');
+  };
+  return Object.fromEntries(EMAIL_TEMPLATE_KEYS.map(key => [key, {
+    subject: text(`emailTemplates.${key}.subject`),
+    body: text(`emailTemplates.${key}.body`),
+  }])) as Record<EmailTemplateKey, EmailTemplate>;
+}
 
-export const DEFAULT_HE_TEMPLATES: Record<EmailTemplateKey, EmailTemplate> = {
-  invoice: {
-    subject: emailsRows['emailTemplates.invoice.subject'].he,
-    body: emailsRows['emailTemplates.invoice.body'].he,
-  },
-  reminder: {
-    subject: emailsRows['emailTemplates.reminder.subject'].he,
-    body: emailsRows['emailTemplates.reminder.body'].he,
-  },
-  receipt: {
-    subject: emailsRows['emailTemplates.receipt.subject'].he,
-    body: emailsRows['emailTemplates.receipt.body'].he,
-  },
-  statement: {
-    subject: emailsRows['emailTemplates.statement.subject'].he,
-    body: emailsRows['emailTemplates.statement.body'].he,
-  },
-  remittance: {
-    subject: emailsRows['emailTemplates.remittance.subject'].he,
-    body: emailsRows['emailTemplates.remittance.body'].he,
-  },
-};
+export const DEFAULT_TEMPLATES: Record<EmailTemplateKey, EmailTemplate> = templatesIn(BASE_LANGUAGE);
+
+export const DEFAULT_HE_TEMPLATES: Record<EmailTemplateKey, EmailTemplate> = templatesIn('he');
+
+export const DEFAULT_ES_TEMPLATES: Record<EmailTemplateKey, EmailTemplate> = templatesIn('es');
+
+const DEFAULT_TEMPLATES_BY_LANGUAGE: Record<TemplateLanguage, Record<EmailTemplateKey, EmailTemplate>> = Object.fromEntries(
+  LANGUAGES.map(language => [language, templatesIn(language)]),
+) as Record<TemplateLanguage, Record<EmailTemplateKey, EmailTemplate>>;
 
 export const MAX_SUBJECT = 200;
 export const MAX_BODY = 5000;
 
 export function defaultTemplateForLanguage(key: EmailTemplateKey, language: TemplateLanguage = BASE_LANGUAGE): EmailTemplate {
-  return localized({ en: DEFAULT_TEMPLATES[key], he: DEFAULT_HE_TEMPLATES[key] }, language);
+  const lang = isLanguage(language) ? language : BASE_LANGUAGE;
+  return (DEFAULT_TEMPLATES_BY_LANGUAGE[lang] ?? DEFAULT_TEMPLATES_BY_LANGUAGE[BASE_LANGUAGE])[key] ?? DEFAULT_TEMPLATES[key];
 }
 
 /** The languages offered in the template picker today (a language joins when its templates are translated). */
@@ -110,17 +87,21 @@ export const TEMPLATE_LANGUAGE_CHOICES = MENU_LANGUAGES;
  * Resolve a template key.
  * - Without `language` (or `language === 'en'`): prefers `byLanguage.en[key]`, then top-level
  *   `custom[key]`, then `DEFAULT_TEMPLATES[key]`.
- * - With `language === 'he'`: prefers `byLanguage.he[key]`, then `DEFAULT_HE_TEMPLATES[key]`
- *   (falling back field-by-field so partial overrides always render complete wording).
+ * - With another language (such as `'he'` or `'es'`): prefers `byLanguage[language][key]`, then the
+ *   owner's main wording `custom[key]`, then that language's default template, falling back to
+ *   English for a missing row (field-by-field so partial overrides always render complete wording).
+ * - `options.useMainWording: false` skips the owner's main wording, so the settings preview of an
+ *   empty language tab still shows that language's default.
  */
 export function resolveTemplate(
   key: EmailTemplateKey,
   custom?: EmailTemplates | null,
   language?: TemplateLanguage,
+  options?: { useMainWording?: boolean },
 ): EmailTemplate {
   const lang: TemplateLanguage = isLanguage(language) ? language : BASE_LANGUAGE;
   const langOwn = custom?.byLanguage?.[lang]?.[key];
-  const baseOwn = lang === BASE_LANGUAGE ? custom?.[key] : undefined;
+  const baseOwn = lang === BASE_LANGUAGE || options?.useMainWording !== false ? custom?.[key] : undefined;
   const fallback = defaultTemplateForLanguage(key, lang);
   return {
     subject: (langOwn?.subject || '').trim() || (baseOwn?.subject || '').trim() || fallback.subject,
