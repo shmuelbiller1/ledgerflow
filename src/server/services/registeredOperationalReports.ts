@@ -5,7 +5,7 @@
 import { registeredReportsRows } from '../../locales/both/registered-reports';
 import { z, trimmedNonempty } from '../../lib/validation';
 import { allocations } from '../../accounting';
-import { outstandingAsOfCents } from '../../lib/aging';
+import { outstandingAsOfCents, overdueDaysOf } from '../../lib/aging';
 import { getDateInTimezoneISO } from '../../lib/calendarDate';
 import type { Bill, CreditNote, Customer, Invoice, Vendor, VendorCredit } from '../../types';
 import { loadAgingSettlements } from '../reports/agingSettlements';
@@ -29,7 +29,7 @@ import {
 import { FULL_LABEL_SUPPORT, scopeTransactionsToExpression } from '../../lib/labelExpression';
 import { chartWithoutOpenings, historyNote, LabelFilterRefusal, labelExpressionFromParams, resolveRequestLabels, type LabelScopeNote } from '../reports/labelledReports';
 
-const { agingBucket, daysOverdue } = allocations;
+const { agingBucket } = allocations;
 
 function effectiveDocDate(doc: unknown): string | undefined {
   const rec = (doc ?? {}) as { date?: unknown; issueDate?: unknown };
@@ -92,7 +92,7 @@ function buildAgingReportDefinition(side: 'ar' | 'ap') {
         const pid = String(rec[isAr ? 'customerId' : 'vendorId'] || 'unassigned');
         const norm = { ...doc, date: docDate, ...(isAr ? { customerId: pid } : { vendorId: pid }) } as Invoice | Bill;
         const out = outstandingAsOfCents(norm, settlements, asOfIso, baseCurrency, voidDates);
-        if (out <= 0) continue;
+        if (out === 0) continue;
         let entry = byParty.get(pid);
         if (!entry) {
           entry = {
@@ -102,7 +102,7 @@ function buildAgingReportDefinition(side: 'ar' | 'ap') {
           };
           byParty.set(pid, entry);
         }
-        const k = BUCKET_COLS[agingBucket(daysOverdue(norm, asOfIso))];
+        const k = BUCKET_COLS[agingBucket(overdueDaysOf(norm, out, asOfIso))];
         entry[k] += out;
         entry.totalCents += out;
         summary[k] += out;

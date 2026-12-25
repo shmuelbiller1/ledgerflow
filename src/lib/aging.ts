@@ -37,6 +37,9 @@ export function daysOverdue(doc: { dueDate?: string; date?: string }, today: str
   return dayNumber(today) - dayNumber(due);
 }
 
+/** What is owed is overdue by its due date; what was paid too much is not overdue. */
+export const overdueDaysOf = (doc: { dueDate?: string; date?: string }, open: number, today: string): number => (open < 0 ? 0 : daysOverdue(doc, today));
+
 export function agingBucket(days: number): AgingBucketKey {
   if (days <= 0) return 'current';
   if (days <= 30) return 'd1_30';
@@ -88,6 +91,9 @@ const UNPOSTED = new Set(['void', 'cancelled']);
  * A document marked paid in its own editor posts its cash without a `paymentAllocations` row
  * (cashPostedWithDocumentCents); that settlement counts from its payment date too, and never twice
  * (the amount already excludes what payment records settled).
+ *
+ * Below zero when more had settled by then than was owed: a payment that was taken back later still stood, next to the
+ * one that replaced it. The books hold it so on that day, and a report that said 0 would not add up to them.
  */
 export function outstandingAsOfCents(
   doc: Invoice | Bill,
@@ -125,7 +131,9 @@ export function outstandingAsOfCents(
     : 0;
   const due = Math.max(0, toBaseCents(doc.amountCents || 0, doc.exchangeRate, doc.currency, baseCurrency)
     - toBaseCents(depositAppliedCents(doc), doc.exchangeRate, doc.currency, baseCurrency));
-  return Math.max(0, due - settled - documentSettled - undatedSettled);
+  const open = due - settled - documentSettled - undatedSettled;
+  // a cent or two per event is rounding here too, not an overpayment
+  return open < 0 && -open <= own.length + 2 ? 0 : open;
 }
 
 function sideOf(doc: Invoice | Bill): 'customer' | 'vendor' {
@@ -163,11 +171,11 @@ export function computePartyAging(
     const owed = settlements
       ? outstandingAsOfCents(doc, settlements, today, baseCurrency, voidDates)
       : outstandingBaseCents(doc, side, baseCurrency);
-    if (!row || owed <= 0) continue;
-    row.buckets[agingBucket(daysOverdue(doc, today))] += owed;
+    if (!row || owed === 0) continue;
+    row.buckets[agingBucket(overdueDaysOf(doc, owed, today))] += owed;
     row.total += owed;
   }
-  return [...rows.values()].filter(r => r.total > 0).sort((a, b) => a.partyName.localeCompare(b.partyName));
+  return [...rows.values()].filter(r => r.total !== 0 || Object.values(r.buckets).some(cents => cents !== 0)).sort((a, b) => a.partyName.localeCompare(b.partyName));
 }
 
 export interface OpenDocumentRow { id: string; number: string; partyId: string; partyName: string; date: string; dueDate: string; noDueDate?: true; daysOverdue: number; currency: string; amountCents: number; openBaseCents: number }
@@ -179,11 +187,11 @@ export function openDocuments(parties: Array<{ id: string; name: string }>, docu
   return documents.flatMap(doc => {
     const partyId = (side === 'customer' ? (doc as Invoice).customerId : (doc as Bill).vendorId) || '';
     const openBaseCents = outstandingAsOfCents(doc, settlements, today, baseCurrency, voidDates);
-    if (!names.has(partyId) || openBaseCents <= 0) return [];
+    if (!names.has(partyId) || openBaseCents === 0) return [];
     return [{ id: doc.id, number: String(doc.number || ''), partyId, partyName: names.get(partyId)!, date: String(doc.date || '').slice(0, 10), 
       // without a due date it is due the day it is dated, as `daysOverdue` counts it
       dueDate: String(doc.dueDate || doc.date || '').slice(0, 10), ...(doc.dueDate ? {} : { noDueDate: true as const }),
-      daysOverdue: Math.max(0, daysOverdue(doc, today)), currency: doc.currency || baseCurrency, amountCents: doc.amountCents || 0, openBaseCents }];
+      daysOverdue: Math.max(0, overdueDaysOf(doc, openBaseCents, today)), currency: doc.currency || baseCurrency, amountCents: doc.amountCents || 0, openBaseCents }];
   }).sort((a, b) => b.daysOverdue - a.daysOverdue || b.openBaseCents - a.openBaseCents);
 }
 
