@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-25T05:22:31.851Z",
+  "generatedAt": "2026-12-25T05:54:34.981Z",
   "issues": [
     {
       "number": 150,
@@ -3763,8 +3763,8 @@
         },
         {
           "id": "BUG-06",
-          "checked": false,
-          "text": "BUG-06 — Mixed historical/current COGS invoice skips `shelf` update (`src/services/invoiceCogs.ts`)",
+          "checked": true,
+          "text": "BUG-06 — Mixed historical/current COGS invoice skips `shelf` update (`src/services/invoiceCogs.ts`) Fixed in #1704 (e0837ccbc).",
           "grade": "P0"
         },
         {
@@ -3835,8 +3835,8 @@
         },
         {
           "id": "BUG-18",
-          "checked": false,
-          "text": "BUG-18 — `taxSummaryReport` counts US non-claimable purchase tax under `Input Tax (Purchases)` (`src/server/services/registeredComplianceReports.ts`)",
+          "checked": true,
+          "text": "BUG-18 — `taxSummaryReport` counts US non-claimable purchase tax under `Input Tax (Purchases)` (`src/server/services/registeredComplianceReports.ts`) Fixed in #1704 (e0837ccbc).",
           "grade": "P0"
         },
         {
@@ -3877,8 +3877,8 @@
         },
         {
           "id": "BUG-25",
-          "checked": false,
-          "text": "BUG-25 — Mixed-case dimension keys break label lookup, shares, search & canonical dimensions (`src/lib/canonicalLineDimensions.ts`, `src/lib/labelSearch.ts`, `src/lib/labelShares.ts`, `src/lib/openAmounts.ts`)",
+          "checked": true,
+          "text": "BUG-25 — Mixed-case dimension keys break label lookup, shares, search & canonical dimensions (`src/lib/canonicalLineDimensions.ts`, `src/lib/labelSearch.ts`, `src/lib/labelShares.ts`, `src/lib/openAmounts.ts`) Fixed in #1704 (e0837ccbc).",
           "grade": "P1"
         },
         {
@@ -3931,8 +3931,8 @@
         },
         {
           "id": "BUG-34",
-          "checked": false,
-          "text": "BUG-34 — Stale `pending` idempotency record falls through to `legacyKey` replay without payload-hash, workspace, or expiry checks (`src/server/utils/idempotency.ts`)",
+          "checked": true,
+          "text": "BUG-34 — Stale `pending` idempotency record falls through to `legacyKey` replay without payload-hash, workspace, or expiry checks (`src/server/utils/idempotency.ts`) Fixed in #1704 (e0837ccbc).",
           "grade": "P1"
         },
         {
