@@ -3059,5 +3059,6 @@
   "agentRunsOfApps.savedMeanwhile": "This job was saved meanwhile, perhaps by another conversation of yours. Read where it stands now, then save again",
   "agentRunsOfApps.limit": "This connection already has {partnerRunsUnfinished} unfinished jobs. Finish or drop one first",
   "agentOverview.nothingWithKey": "Nothing arrived with this key. Send the work again with the same key",
-  "agentGrant.automationStopped": "The owner stopped all assistants and automatic work in these books"
+  "agentGrant.automationStopped": "The owner stopped all assistants and automatic work in these books",
+  "agentOperations.givesFiguresOnly": "This gives the figures only. The person can download the report as a file under Reports"
 }
