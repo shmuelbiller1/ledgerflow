@@ -12,7 +12,9 @@ import { loadAgingSettlements } from '../reports/agingSettlements';
 import { computeGeneralLedger } from '../reports/computeReports';
 import { documentVoidDates } from '../reports/documentVoidDates';
 import { BILL_IS_ISSUED, INVOICE_IS_ISSUED, toBaseCents } from '../reports/partyReports';
-import type { ReportRow } from '../reports/registry';
+import type { ReportNote, ReportRow } from '../reports/registry';
+import type { DocumentData } from '../db/firestore';
+import { loadAgingCreditMovements, openAgingCreditsCents } from '../reports/agingCredits';
 import { openingBefore } from '../reports/reportOpening';
 import {
   asOfParams,
@@ -74,11 +76,13 @@ function buildAgingReportDefinition(side: 'ar' | 'ap') {
     async compute(ctx, params) {
       const { workspaceId, baseCurrency, timezone } = ctx.scope;
       const asOfIso = params.asOfDate ?? getDateInTimezoneISO(new Date(), timezone);
-      const [docs, parties, settlements, voidDates] = await Promise.all([
+      const [docs, parties, settlements, voidDates, credits, creditMovements] = await Promise.all([
         loadWorkspaceCollection<Invoice | Bill>(ctx.db, isAr ? 'invoices' : 'bills', workspaceId),
         loadWorkspaceCollection<Customer | Vendor>(ctx.db, isAr ? 'customers' : 'vendors', workspaceId),
         loadAgingSettlements(ctx.db, workspaceId, docType, baseCurrency),
         documentVoidDates(ctx.db, workspaceId, docType),
+        loadWorkspaceCollection<DocumentData>(ctx.db, isAr ? 'creditNotes' : 'vendorCredits', workspaceId),
+        loadAgingCreditMovements(ctx.db, workspaceId),
       ]);
       const names = new Map(parties.map(p => [p.id, p.name || p.id]));
       const zero = () => ({ currentCents: 0, d1_30Cents: 0, d31_60Cents: 0, d61_90Cents: 0, d90PlusCents: 0, totalCents: 0 });
@@ -117,10 +121,15 @@ function buildAgingReportDefinition(side: 'ar' | 'ap') {
           drilldown: { kind: 'party', targetId: partyId, endDate: asOfIso },
         }));
 
+      const openCreditsCents = openAgingCreditsCents(credits, side, asOfIso, baseCurrency, creditMovements.allocations, creditMovements.transactions);
+      const netTotalCents = summary.totalCents - openCreditsCents;
+      const note: ReportNote = { kind: 'aging-open-credits', side, openCreditsCents, netTotalCents };
+
       return {
         rows,
         totals: { party: 'Total', ...summary },
-        metadata: { asOfDate: asOfIso, partyCount: rows.length, ...summary },
+        ...(openCreditsCents > 0 ? { notes: [note] } : {}),
+        metadata: { asOfDate: asOfIso, partyCount: rows.length, ...summary, openCreditsCents, netTotalCents },
         scope: { period: { asOfDate: asOfIso, endDate: asOfIso } },
       };
     },

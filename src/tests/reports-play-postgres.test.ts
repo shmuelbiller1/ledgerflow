@@ -25,7 +25,11 @@ async function owedAgrees({ report, owedOn, story, today }: PlayedBooks, day: st
     const aging = await report('party-aging', { side, asOfDate: day, detail: 'documents' });
     assert.equal(sum(aging.rows, 'total'), cents, `the aging of ${side}s ${when}`);
     assert.equal(sum(aging.documents, 'openBaseCents'), cents, `the documents behind the aging of ${side}s ${when}`);
-    assert.equal((await report(`registry/${side === 'customer' ? 'ar' : 'ap'}-aging-summary`, { asOfDate: day })).metadata.totalCents, cents, `the aging of ${side}s as a file ${when}`);
+    const filed = await report(`registry/${side === 'customer' ? 'ar' : 'ap'}-aging-summary`, { asOfDate: day });
+    assert.equal(filed.metadata.totalCents, cents, `the aging of ${side}s as a file ${when}`);
+    const expectedCredits = side === 'customer' ? owed.credits : 0;
+    assert.equal(filed.metadata.openCreditsCents, expectedCredits, `the open credits disclosed by the ${side} aging ${when}`);
+    assert.equal(filed.metadata.netTotalCents, cents - expectedCredits, `the net after open credits in the ${side} aging ${when}`);
     if (day === today) assert.equal((await report('aging', { type: side === 'customer' ? 'ar' : 'ap' })).total, cents, `the aging of ${side}s as one figure ${when}`);
   }
 }

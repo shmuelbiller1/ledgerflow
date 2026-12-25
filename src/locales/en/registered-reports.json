@@ -73,5 +73,7 @@
   "registeredReportsService.outflows": "Outflows",
   "registeredReportsService.netCashFlow": "Net Cash Flow",
   "registeredOperationalReports.grossInvoiced": "Gross Invoiced",
-  "registeredOperationalReports.grossBilled": "Gross Billed"
+  "registeredOperationalReports.grossBilled": "Gross Billed",
+  "registeredOperationalReports.openCustomerCredits": "Open customer credits of {credits} are not included in this total. Total less open credits: {net}.",
+  "registeredOperationalReports.openSupplierCredits": "Open supplier credits of {credits} are not included in this total. Total less open credits: {net}."
 }

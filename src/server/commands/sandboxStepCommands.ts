@@ -15,6 +15,7 @@ import { importMapRestoreInput } from './importMaps';
 import { requestPayloadHash } from '../utils/idempotency';
 import { pendingEntries, withMonthlyQuota } from '../quotaMeter';
 import { formatMoney } from '../../lib/moneyFormat';
+import { documentLineTotalWarning } from '../../lib/documentItemsCheck';
 import type { AnyCommandDefinition, CommandAuditSummary } from './types';
 
 /**
@@ -271,8 +272,18 @@ async function checkExplicitLinks(command: string, input: unknown, db: Firestore
 }
 
 function describeStep(command: string, input: unknown, result: unknown, beforeQuery: unknown, beforeSettings: unknown, costingAccount: unknown, summary: CommandAuditSummary | null,
-  effects: EffectIntent[], date: string | undefined, draft: boolean, payroll?: PayrollView): Omit<StepPreview, 'allocatedIds'> {
+  effects: EffectIntent[], date: string | undefined, draft: boolean, workspace: Record<string, unknown>, payroll?: PayrollView): Omit<StepPreview, 'allocatedIds'> {
   const saved = object(result);
+  const documentBody = object(saved?.body);
+  const documentCommand = command === 'invoice.create' || command === 'invoice.update' || command === 'bill.create' || command === 'bill.update';
+  const documentTotal = documentBody?.documentTotalCents;
+  const lineTotal = documentBody?.lineTotalCents;
+  const documentTotalCents = documentCommand && typeof documentTotal === 'number' && Number.isSafeInteger(documentTotal) ? documentTotal : undefined;
+  const lineTotalCents = documentCommand && typeof lineTotal === 'number' && Number.isSafeInteger(lineTotal) ? lineTotal : undefined;
+  const documentMismatch = documentTotalCents !== undefined && lineTotalCents !== undefined
+    ? { documentTotalCents, lineTotalCents } : undefined;
+  const documentWarning = documentMismatch
+    ? [documentLineTotalWarning(command.startsWith('invoice') ? 'invoices' : 'bills', documentMismatch, workspace.currency)] : [];
   const number = command === 'payment.receive' ? object(saved?.payment)?.number : undefined;
   const provisionalNumber = draft && typeof number === 'string' && number ? number : undefined;
   // Unlike the audit summary (which contains only the signature), the chat review must expose the
@@ -476,8 +487,9 @@ function describeStep(command: string, input: unknown, result: unknown, beforeQu
     : payroll ? requestPayloadHash({ lines: payLines, awaiting: payroll.run.awaitingApproval === true, withdrawn: payroll.run.withdrawn === true }) : undefined;
   return {
     title: summary?.description || command,
-    lines: provisionalNumber ? [`Provisional number ${provisionalNumber}; the real series assigns the number when accepted.`] : [...mapLines, ...restoreLines, ...budgetLines, ...stageLines, ...settingsLines, ...nodeLines, ...axesLines, ...batchNodeLines, ...queryLines, ...sendQueryLines, ...templateLines, ...rateLines, ...brandingLines, ...openingLines, ...costingLines, ...payLines],
+    lines: provisionalNumber ? [`Provisional number ${provisionalNumber}; the real series assigns the number when accepted.`] : [...documentWarning, ...mapLines, ...restoreLines, ...budgetLines, ...stageLines, ...settingsLines, ...nodeLines, ...axesLines, ...batchNodeLines, ...queryLines, ...sendQueryLines, ...templateLines, ...rateLines, ...brandingLines, ...openingLines, ...costingLines, ...payLines],
     effects,
+    ...(documentMismatch ? documentMismatch : {}),
     ...(summary?.entityId ? { entityId: summary.entityId } : {}),
     ...(ledger.length ? { ledgerHash: requestPayloadHash(ledger) } : {}),
     ...(postingBasis ? { postingBasis } : {}),
@@ -492,7 +504,7 @@ export async function prepareDraftStep(actor: StepActor, db: Firestore, tx: Tran
   const { value, intents } = await captureEffects(db, () => executeStep(actor, db, tx, command, input, () => {
     refuseSandboxEffect('Draft commands must describe effects rather than queue arbitrary callbacks');
   }));
-  return { input: value.input, preview: describeStep(command.name, value.input, value.result, value.beforeQuery, value.beforeSettings, value.costingAccount, value.summary, intents, value.date, true, value.payroll) };
+  return { input: value.input, preview: describeStep(command.name, value.input, value.result, value.beforeQuery, value.beforeSettings, value.costingAccount, value.summary, intents, value.date, true, actor.workspace, value.payroll) };
 }
 
 export async function replayReviewedStep(actor: StepActor, db: Firestore, tx: Transaction, command: AnyCommandDefinition,
@@ -510,7 +522,7 @@ export async function replayReviewedStep(actor: StepActor, db: Firestore, tx: Tr
   }
   if (command.capacity !== 'transactions') {
     const { value, intents } = await captureEffects(db, () => executeStep(actor, db, tx, command, input, callback => { callbacks.push(callback); }));
-    return { preview: describeStep(command.name, value.input, value.result, value.beforeQuery, value.beforeSettings, value.costingAccount, value.summary, intents, value.date, false, value.payroll), inverse: value.inverse };
+    return { preview: describeStep(command.name, value.input, value.result, value.beforeQuery, value.beforeSettings, value.costingAccount, value.summary, intents, value.date, false, actor.workspace, value.payroll), inverse: value.inverse };
   }
   // QT1: the slot is taken in this step's own transaction, like any other save of the command. The counter's read
   // happens before the step's reads; the helper hands back the write so it lands after the reviewed writes.
@@ -525,7 +537,7 @@ export async function replayReviewedStep(actor: StepActor, db: Firestore, tx: Tr
   let spend: (() => void) | undefined;
   const replay = await withMonthlyQuota(tx as never, getDb(), actor.workspaceId, latest, pendingEntries(input), async () => {
     const { value, intents } = await captureEffects(db, () => executeStep(actor, db, tx, command, input, callback => { callbacks.push(callback); }));
-    return { preview: describeStep(command.name, value.input, value.result, value.beforeQuery, value.beforeSettings, value.costingAccount, value.summary, intents, value.date, false, value.payroll), inverse: value.inverse };
+    return { preview: describeStep(command.name, value.input, value.result, value.beforeQuery, value.beforeSettings, value.costingAccount, value.summary, intents, value.date, false, actor.workspace, value.payroll), inverse: value.inverse };
   }, new Date(), reserve => { spend = reserve; });
   // the stage above validated and recorded the reviewed writes; the meter's row is the gate's own record, so it
   // is written after them, still inside this transaction

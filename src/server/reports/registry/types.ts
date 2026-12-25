@@ -73,6 +73,15 @@ export interface ReportRow {
   drilldown?: ReportDrilldownTarget;
 }
 
+/** A structured disclosure that can be rendered by the screen and every export without losing its figures. */
+export type ReportNote =
+  | {
+      kind: 'aging-open-credits';
+      side: 'ar' | 'ap';
+      openCreditsCents: number;
+      netTotalCents: number;
+    };
+
 export interface ReportOutput<TMeta = Record<string, unknown>> {
   reportId: string;
   title: string;
@@ -84,6 +93,8 @@ export interface ReportOutput<TMeta = Record<string, unknown>> {
   rows: readonly ReportRow[];
   totals?: Record<string, string | number | null>;
   emptyMessage: string;
+  /** Notes after the table/total, shared by the screen, CSV, XLSX and connected consumers. */
+  notes?: readonly ReportNote[];
   metadata?: TMeta;
   provenance: ReportProvenance;
 }

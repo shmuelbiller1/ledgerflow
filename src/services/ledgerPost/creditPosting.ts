@@ -264,7 +264,7 @@ export async function postVendorCreditLedger(
     return;
   }
 
-  if (vendorCreditData.accountId && (!chosen || !isVendorCreditAccount(chosen))) throw new Error('Choose an expense or cost of goods account of these books for the vendor credit.');
+  if (vendorCreditData.accountId && (!chosen || !isVendorCreditAccount(chosen))) throw new Error('Choose an expense or cost of goods account of these books for the vendor credit; a non-trade asset account is also allowed.');
 
   const rawAmount = vendorCreditData.amountCents || 0;
   // BM-04: minor units of the document's currency → minor units of the books'

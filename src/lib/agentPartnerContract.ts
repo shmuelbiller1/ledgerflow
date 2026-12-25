@@ -254,6 +254,9 @@ export interface PartnerDraftStep {
   action: string;
   title: string;
   lines: string[];
+  /** The two figures when an invoice or bill header and its lines disagree; the warning is also in `lines`. */
+  documentTotalCents?: number;
+  lineTotalCents?: number;
   /** `closed_month`: kept as a question for the owner, who alone can open the month; `reason` says which. */
   status: string;
   reason?: string;

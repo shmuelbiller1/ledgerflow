@@ -7,6 +7,7 @@ import { describeProvenance } from '../../lib/reportProvenance';
 import {
   buildRegisteredReportCsvTable,
   formatRegisteredReportCsv,
+  formatRegisteredReportNote,
   formatReportCellText,
   type ReportDrilldownTarget,
   type ReportOutput,
@@ -243,6 +244,16 @@ export function RegisteredReportView({
           </p>
         }
       />
+
+      {output.notes?.length ? (
+        <div className="space-y-1 text-xs text-[var(--muted)]">
+          {output.notes.map(note => (
+            <p key={`${note.kind}:${note.side}:${note.openCreditsCents}:${note.netTotalCents}`}>
+              {formatRegisteredReportNote(note, locale, output.scope.baseCurrency)}
+            </p>
+          ))}
+        </div>
+      ) : null}
     </section>
   );
 }

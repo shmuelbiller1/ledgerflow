@@ -5,6 +5,7 @@ import { crc32, deflateRawSync } from 'node:zlib';
 import { currencyDigits, minorToMajor } from '../../../lib/currencyMinorUnits';
 import { describeProvenance } from '../../../lib/reportProvenance';
 import type { ReportColumnSpec, ReportOutput } from './types';
+import { formatRegisteredReportNote } from './formatters';
 import { isRtl, localized, type Language } from '../../../locales/config';
 
 const XML_HEAD = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
@@ -196,6 +197,11 @@ export function formatRegisteredReportXlsx(output: ReportOutput, locale: Languag
         return mapCell(v, col, ccy, true, 0);
       }),
     );
+  }
+
+  for (const note of output.notes || []) {
+    const text = formatRegisteredReportNote(note, locale, ccy);
+    rows.push(output.columns.map((_, idx): CellSpec => (idx === 0 ? ['s', text, 0] : ['e', '', 0])));
   }
 
   if (rows.length > 1_048_576) {

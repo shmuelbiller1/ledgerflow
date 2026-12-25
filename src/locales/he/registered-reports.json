@@ -73,5 +73,7 @@
   "registeredReportsService.outflows": "תשלומים",
   "registeredReportsService.netCashFlow": "תזרים נטו",
   "registeredOperationalReports.grossInvoiced": "חיובים ברוטו",
-  "registeredOperationalReports.grossBilled": "חיובים ברוטו"
+  "registeredOperationalReports.grossBilled": "חיובים ברוטו",
+  "registeredOperationalReports.openCustomerCredits": "זיכויי לקוחות פתוחים בסך {credits} אינם כלולים בסכום זה. סך הכול פחות זיכויים פתוחים: {net}.",
+  "registeredOperationalReports.openSupplierCredits": "זיכויי ספקים פתוחים בסך {credits} אינם כלולים בסכום זה. סך הכול פחות זיכויים פתוחים: {net}."
 }

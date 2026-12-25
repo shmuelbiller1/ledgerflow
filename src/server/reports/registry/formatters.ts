@@ -4,10 +4,24 @@
  * Ensures screen cells, CSV downloads, and scheduled email digests format minor-unit
  * money and percentages from the exact same `columns` + `rows` + `totals` structure.
  */
-import { formatMoney } from '../../../lib/moneyFormat';
+import { formatMoney, formatMoneyCode } from '../../../lib/moneyFormat';
 import { currencyDigits } from '../../../lib/currencyMinorUnits';
-import type { ReportColumnSpec, ReportOutput } from './types';
-import { localized, type Language } from '../../../locales/config';
+import type { ReportColumnSpec, ReportNote, ReportOutput } from './types';
+import { localeOf, localized, type Language } from '../../../locales/config';
+import { registeredReportsWords } from '../../../locales/both/registered-reports';
+
+/** One note in the reader's language, with amounts formatted in the report's base currency. */
+export function formatRegisteredReportNote(note: ReportNote, locale: Language, baseCurrency: string): string {
+  const settings = { locale: localeOf(locale) };
+  return registeredReportsWords.t(
+    note.side === 'ar' ? 'registeredOperationalReports.openCustomerCredits' : 'registeredOperationalReports.openSupplierCredits',
+    {
+      credits: formatMoneyCode(note.openCreditsCents, baseCurrency, settings),
+      net: formatMoneyCode(note.netTotalCents, baseCurrency, settings),
+    },
+    locale,
+  );
+}
 
 /** Neutralize spreadsheet formula triggers while keeping signed numeric values intact. */
 function escapeCsvFormula(value: string): string {
@@ -96,6 +110,10 @@ export function buildRegisteredReportCsvTable(
       }),
     );
   }
+  for (const note of output.notes || []) {
+    const text = formatRegisteredReportNote(note, locale, output.scope.baseCurrency);
+    rows.push(output.columns.map((_, idx) => (idx === 0 ? text : '')));
+  }
   // RCC-1: a filtered report says so in the file itself, on a row of its own after the totals (never dropped)
   if (output.scope.labelFilter) {
     const f = output.scope.labelFilter;
@@ -125,7 +143,7 @@ export function summarizeRegisteredReportForSchedule(output: ReportOutput): {
   rowCount: number;
   headlineLines: string[];
 } {
-  const headlineLines: string[] = [];
+  const headlineLines: string[] = (output.notes || []).map(note => formatRegisteredReportNote(note, 'en', output.scope.baseCurrency));
   if (output.scope.labelFilter) headlineLines.push(`Label filter: ${output.scope.labelFilter.description} — ${output.scope.labelFilter.note}`);
   if (output.totals) {
     for (const col of output.columns) {

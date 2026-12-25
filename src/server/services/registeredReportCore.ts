@@ -12,6 +12,7 @@ import type {
   ReportColumnSpec,
   ReportContract,
   ReportExportFormat,
+  ReportNote,
   ReportRow,
   ReportScope,
 } from '../reports/registry';
@@ -82,6 +83,7 @@ export interface ReportComputeContext {
 export interface ReportComputationResult<TMeta = Record<string, unknown>> {
   rows: ReportRow[];
   totals?: Record<string, string | number | null>;
+  notes?: readonly ReportNote[];
   metadata?: TMeta;
   scope?: Partial<Pick<ReportScope, 'basis' | 'period' | 'labelFilter'>>;
 }

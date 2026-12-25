@@ -35,6 +35,9 @@ export interface StepPreview {
   submittedDraft?: string;
   /** The month this change belongs to is closed: kept as a question for the owner, never recorded until it is opened. */
   closedMonth?: true;
+  /** When an invoice or bill header and its lines disagree, the two figures the command returned. */
+  documentTotalCents?: number;
+  lineTotalCents?: number;
 }
 
 export interface ReviewStep {

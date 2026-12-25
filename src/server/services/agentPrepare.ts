@@ -143,6 +143,8 @@ export function partnerFindAction(context: AgentGrantContext, raw: unknown): { a
 const DRAFTS_KEPT = 100;
 const stepView = (step: StoredStep): PartnerDraftStep => ({
   stepId: step.id, action: step.command, title: cutLongNumbers(step.preview.title), lines: (step.preview.lines ?? []).map(cutLongNumbers),
+  ...(typeof step.preview.documentTotalCents === 'number' && typeof step.preview.lineTotalCents === 'number'
+    ? { documentTotalCents: step.preview.documentTotalCents, lineTotalCents: step.preview.lineTotalCents } : {}),
   status: isUnresolved(step) ? (step.state === 'pending' ? 'awaiting_person_review' : step.state === 'needs-recheck' ? 'needs_recheck' : step.preview.closedMonth ? 'closed_month' : 'failed') : step.state,
   ...(step.failureReason ? { reason: cutLongNumbers(step.failureReason) } : {}),
 });

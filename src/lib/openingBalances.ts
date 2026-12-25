@@ -16,12 +16,22 @@ export const MAX_OPENING_CENTS = 1e13;
 
 export const isOpeningBalanceEquity = (a: ChartAccount) => resolveAccountRole(a) === 'equity' && /opening balance/i.test(a.name || '');
 
-/** Accounts that take an opening balance in the wizard: the balance sheet, less receivables/payables. */
+/**
+ * A note or loan receivable is an asset owed by a borrower, not a customer's unpaid invoice.
+ * The generic role resolver quite rightly reads "receivable" as trade A/R; this exception is
+ * only for opening balances, where those invoices do not supply the balance.
+ */
+const isNotesOrLoanReceivable = (a: ChartAccount): boolean =>
+  String(a.type || '').toLowerCase() === 'asset'
+  && /\breceivable\b/i.test(a.name || '')
+  && /\b(?:notes?|loans?)\b/i.test(a.name || '');
+
+/** Accounts that take an opening balance in the wizard: the balance sheet, less trade receivables/payables. */
 export function openingBalanceAccounts(accounts: ChartAccount[]): ChartAccount[] {
   return accounts.filter(a => {
     if (a.isArchived || isOpeningBalanceEquity(a)) return false;
     const role = resolveAccountRole(a);
-    return role === 'cash' || role === 'asset' || role === 'inventory' || role === 'liability' || role === 'equity';
+    return role === 'cash' || role === 'asset' || role === 'inventory' || role === 'liability' || role === 'equity' || isNotesOrLoanReceivable(a);
   });
 }
 

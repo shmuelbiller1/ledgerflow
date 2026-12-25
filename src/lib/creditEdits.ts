@@ -1,4 +1,6 @@
 import { tradeWords } from '../locales/areas/trade-words';
+import { isBetweenCompanies, resolveAccountRole } from './accountUtils';
+import type { ChartAccount } from '../types';
 /**
  * What can change on a credit note or vendor credit from its row (I-22). The number and reason
  * always; the date only while none of it was applied or refunded (moving it would split the
@@ -15,6 +17,18 @@ export function duplicateNumber(credits: { id: string; number?: string }[], id: 
   return credits.some(c => c.id !== id && (c.number || '').trim().toLowerCase() === wanted) ? tradeWords.t('creditEdits.alreadyUsed', { number: number.trim() }) : null;
 }
 
-/** An account a supplier's credit may lower: an expense or a cost of goods (HARD-10). The posting asks the same. */
-export const isVendorCreditAccount = (a: { type?: string; category?: string }): boolean =>
-  a.type === 'expense' || a.type === 'cost_of_goods' || a.category === 'Expense' || a.category === 'COGS';
+type VendorCreditAccount = Pick<ChartAccount, 'type' | 'category' | 'name' | 'subtype' | 'role'>;
+const STATUTORY_ASSET = /\b(?:tax(?:es)?|vat|gst|withh\w*)\b/i;
+
+/**
+ * An account a supplier's credit may lower. Expense and cost-of-goods accounts remain the usual
+ * choice (HARD-10). A bill can also be for a non-trade asset, such as equipment: its credit must
+ * reduce that asset, not an unrelated cost. Cash, receivables, inventory, statutory and
+ * intercompany accounts keep their own posting rules and are not offered here.
+ */
+export const isVendorCreditAccount = (a: VendorCreditAccount): boolean => {
+  if (a.type === 'expense' || a.type === 'cost_of_goods' || a.category === 'Expense' || a.category === 'COGS') return true;
+  if (a.type !== 'asset' || isBetweenCompanies(a)) return false;
+  if (resolveAccountRole(a as ChartAccount) !== 'asset') return false;
+  return !STATUTORY_ASSET.test(`${a.category || ''} ${a.name || ''}`);
+};

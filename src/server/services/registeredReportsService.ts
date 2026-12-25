@@ -470,6 +470,7 @@ export async function executeRegisteredReport(
     columns: def.columns,
     rows: computed.rows,
     ...(computed.totals ? { totals: computed.totals } : {}),
+    ...(computed.notes ? { notes: computed.notes } : {}),
     emptyMessage: def.emptyMessage,
     ...(computed.metadata ? { metadata: computed.metadata as Record<string, unknown> } : {}),
     provenance: serverProvenance(),

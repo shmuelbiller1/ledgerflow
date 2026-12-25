@@ -15,7 +15,10 @@ import { PARTNER_OPERATION_NAMES } from '../lib/agentPartnerContract';
 import { withJournalFields } from '../lib/sandboxReviewContract';
 
 const hasDb = Boolean(process.env.LF_TEST_DATABASE_URL);
-interface Step { stepId: string; action: string; status: string }
+interface Step {
+  stepId: string; action: string; status: string; lines?: string[];
+  documentTotalCents?: number; lineTotalCents?: number;
+}
 interface Answer {
   code?: string; kind?: string; draftId: string; sandboxId: string; reviewUrl: string; created: boolean; recorded: boolean; steps: Step[];
   details: { step?: number; field?: string }; result: { booksCurrency?: string };
@@ -353,6 +356,26 @@ describe('Outside assistant: read the books and prepare work (PostgreSQL)', { sk
     assert.ok(Date.parse(running.expiresAt) - Date.now() > 6 * 86_400_000, 'new work has its full time');
     assert.ok(own.every(id => open.find(row => row.id === id)?.app === undefined));
     await db.pool.query('delete from sandbox.sandboxes where id = any($1)', [own]);
+  });
+
+  test('SF-14: a connected app is told both document figures and the review warning', async () => {
+    const { token: app } = await connect('total-lines-app', PARTNER_OPERATION_NAMES);
+    await makeAccount(db, `${ws}_ap`, ws, '2000', 'Accounts Payable', 'liability', 'Payables');
+    const vendorId = `${ws}_total_v`;
+    await db.collection('vendors').doc(vendorId).set({
+      id: vendorId, workspaceId: ws, name: 'Total Lines Vendor', status: 'active',
+    });
+    const made = await prepare([{ action: 'bill.create', input: { bill: {
+      id: `${ws}_sf14_bill`, vendorId, vendorName: 'Total Lines Vendor', number: 'B-SF14-PARTNER',
+      date: '2026-03-20', dueDate: '2026-04-20', status: 'approved', currency: 'USD', amountCents: 10_000,
+      splits: [{ accountId: `${ws}_exp`, amountCents: 9_000, description: 'Paper' }],
+    } } }], 'sf14-partner-0001', app);
+    assert.equal(made.status, 201, made.text);
+    const step = made.json.steps.find(row => row.action === 'bill.create');
+    assert.ok(step, made.text);
+    assert.equal(step.documentTotalCents, 10_000);
+    assert.equal(step.lineTotalCents, 9_000);
+    assert.match(step.lines?.join(' ') || '', /USD 100\.00.*USD 90\.00/);
   });
 
   test('losing the role or the connection stops reading and preparing at once', async () => {

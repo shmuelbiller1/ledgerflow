@@ -6,6 +6,7 @@ import { assertStorableFile, assertStorableName, StoredFileRefused } from '../se
 import { CommandRefusal } from '../utils/commandExecutor';
 import { assertStorageCapacity, storedFileBytes, writeStorageBytesCache, type StorageBytesUpdate } from '../services/planLimitEnforcement';
 import { BillSchema, CreditNoteSchema, InvoiceSchema, VendorCreditSchema } from '../../schemas';
+import { documentLineTotalMismatch, documentLineTotalWarning } from '../../lib/documentItemsCheck';
 import { isIsoDate } from '../../lib/warehouseRecordUtils';
 import { agreedPostingDay, todayIn } from '../services/postingContextLoader';
 import {
@@ -243,12 +244,27 @@ async function previewPrepared(ctx: ReadContext, prepared: PreparedDocumentComma
 async function commitPrepared(ctx: CommandContext, transaction: Transaction): Promise<DocumentCommandResult> {
   const prepared = ctx.prepared as PreparedDocumentCommand;
   const result = await commitPreparedDocumentPost(ctx.db, ctx.user, prepared.plan, { transaction, afterCommit: ctx.afterCommit });
+  const mismatch = result.transactions.length > 0 && (prepared.collection === 'invoices' || prepared.collection === 'bills')
+    ? documentLineTotalMismatch(prepared.document, prepared.collection)
+    : null;
+  let body = result.body;
+  if (mismatch) {
+    const message = documentLineTotalWarning(prepared.collection, mismatch, prepared.document.currency || ctx.workspace.currency);
+    const warnings = Array.isArray(result.body.warnings) ? [...result.body.warnings] : [];
+    if (!warnings.includes(message)) warnings.push(message);
+    body = {
+      ...result.body,
+      warnings,
+      documentTotalCents: mismatch.documentTotalCents,
+      lineTotalCents: mismatch.lineTotalCents,
+    };
+  }
   return {
     collection: prepared.collection,
     action: prepared.action,
     documentId: prepared.documentId,
     documentNumber: String(prepared.document.number || prepared.documentId),
-    body: result.body,
+    body,
     transactions: result.transactions,
     ...(result.cogsPendingReason ? { cogsPendingReason: result.cogsPendingReason } : {}),
     ...(result.approvalNotice ? { approvalNotice: result.approvalNotice } : {}),
