@@ -79,14 +79,14 @@ test('the structure baseline only holds allowed import exceptions (no stored old
 });
 
 test('the scanner reads source files in old folders and final homes (isolated fixture)', () => {
-  const root = fs.mkdempSync(path.join(os.tmpdir(), 'structure-guard-'));
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'structure-guard-'));
   try {
     fs.mkdirSync(path.join(root, 'src/lib'), { recursive: true });
-    fs.writeFileSync(path.join(root, 'src/lib/old.ts'), 'export const old = 1;\\n');
+    fs.writeFileSync(path.join(root, 'src/lib/old.ts'), 'export const old = 1;\n');
     fs.mkdirSync(path.join(root, 'src/kernel'), { recursive: true });
-    fs.writeFileSync(path.join(root, 'src/kernel/impure.ts'), "import React from 'react';\\nexport const x = React;\\n");
+    fs.writeFileSync(path.join(root, 'src/kernel/impure.ts'), "import React from 'react';\nexport const x = React;\n");
     fs.mkdirSync(path.join(root, 'src/lib/commandSchemas.generated'), { recursive: true });
-    fs.writeFileSync(path.join(root, 'src/lib/commandSchemas.generated/generated.ts'), "import React from 'react';\\n");
+    fs.writeFileSync(path.join(root, 'src/lib/commandSchemas.generated/generated.ts'), "import React from 'react';\n");
     assert.equal(legacyFileCounts(root)['src/lib'], 1, 'old-folder scan counts the old source file and skips generated output');
     assert.deepEqual(scanImpureKernelFiles(root).map(entry => entry.file), ['src/kernel/impure.ts'],
       'the scan reads source files in final homes too');
