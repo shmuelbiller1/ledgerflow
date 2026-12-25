@@ -499,7 +499,7 @@ Measured at `origin/main` @ `936add6` · tsc 0 real errors · 293 tests (291 pas
 - [ ] CE-10 Mobile device registration
 - [ ] CF-02 Activity under project
 - [x] CF-03 Rate hierarchy — built before (V-04), checked by AI #1 on 25 Dec: `rateFor` in `src/lib/timeEntries.ts` takes the rate of the entry, then project, customer, person
-- [ ] CF-04 Working time / capacity
+- [x] CF-04 Working time / capacity — fixed in #1824 (fcdbafcd8): hours a week per person, on "Time by person and project"
 - [x] CF-05 Per-user bookmarks — 22 Dec check (AI #1): built: sidebar bookmarks per person and workspace, kept in that browser (f046fd74, 12 Oct)
 - [~] CF-08 Meta fields on any entity — **14 Oct (AI #3)**: A-36 keeps notes as meta fields on eight record kinds and A-37 defines custom fields (text/number/date/choice) on customers, vendors and items with their values in each record's metadata; “any entity” beyond those kinds waits on the reserved document forms.
 - [~] CG-04 Exchange rate provider + log — 22 Dec check (AI #1): rates come from free providers (`freeFxRates.ts`). Left: a log of the rates used
