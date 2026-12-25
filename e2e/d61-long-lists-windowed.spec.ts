@@ -17,7 +17,8 @@ const transactions = Array.from({ length: LINES }, (_, i) => {
   const n = String(i + 1).padStart(4, '0');
   return {
     id: `tx-${n}`, uid: 'journey-user', workspaceId, date: today, description: `Receipt ${n}`, reference: `R-${n}`,
-    totalAmountCents: 100, currency: 'USD', status: 'posted', createdAt: `${today}T00:00:${String(i % 60).padStart(2, '0')}Z`,
+    totalAmountCents: 100, currency: 'USD', status: 'posted', // entered one after another: lines of one day stand in that order
+    createdAt: `${today}T00:${String(Math.floor(i / 60)).padStart(2, '0')}:${String(i % 60).padStart(2, '0')}Z`,
     lines: [{ accountId: bank.id, amountCents: 100 }, { accountId: income.id, amountCents: -100 }],
   };
 });
