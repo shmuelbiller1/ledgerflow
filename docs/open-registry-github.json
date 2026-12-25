@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-25T11:33:43.790Z",
+  "generatedAt": "2026-12-25T12:06:11.499Z",
   "issues": [
     {
       "number": 150,
@@ -3135,15 +3135,14 @@
         },
         {
           "id": "E08",
-          "checked": false,
-          "partial": true,
-          "text": "E08 Prove a real partner can submit and track work while approval, live posting and payment remain unavailable to its credentials. — partly done in #1523 (33213c5d1): the sample client and the MCP test client can send and follow work, and cannot approve, post or pay. Left: the same proof with a real outside app."
+          "checked": true,
+          "text": "E08 Prove a real partner can submit and track work while approval, live posting and payment remain unavailable to its credentials. — partly done in #1523 (33213c5d1): the sample client and the MCP test client can send and follow work, and cannot approve, post or pay. Left: the same proof with a real outside app. Done on 25 Dec with Claude on the web and test books on the live site: it prepared three drafts of 11 steps, each waited until the owner accepted it, and it has no way to approve, post o"
         },
         {
           "id": "E09",
           "checked": false,
           "partial": true,
-          "text": "E09 Maintain a tested compatibility matrix for additional clients and connectors. Offer file import where integration is unavailable. — partly done in #1523 (33213c5d1): the matrix is in `docs/AGENT_PROVIDER_MATRIX.md`, with file import as the fallback. An app can now find the sign-in and register by itself, checked with the official MCP client (#1587, 1c94fef5c). Left: no real app (Claude, ChatGPT, Cursor) has been tested."
+          "text": "E09 Maintain a tested compatibility matrix for additional clients and connectors. Offer file import where integration is unavailable. — partly done in #1523 (33213c5d1): the matrix is in `docs/AGENT_PROVIDER_MATRIX.md`, with file import as the fallback. An app can now find the sign-in and register by itself, checked with the official MCP client (#1587, 1c94fef5c). Claude Code and Claude on the web are tested since 25 Dec. Left: ChatGPT and Cursor."
         },
         {
           "id": "E10",

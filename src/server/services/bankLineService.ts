@@ -1,3 +1,4 @@
+import { formatMoney } from '../../lib/moneyFormat';
 import { workspaceIn } from '../db/oneSaving';
 import { withPersonOrigin } from '../utils/entryOriginContext';
 import { BOOK_CURRENCY_MISSING, bookCurrencyFrom } from '../../lib/bookCurrency';
@@ -229,15 +230,15 @@ export async function splitBankLineInTransaction(
     const bank = await readBankAccount(db, t, input.workspaceId, input.bankAccountId || line.accountId);
     // BL1c: the line's suggested draft, read before anything is written; voided with the match
     const replaced = await readReplacedSuggestion(db, t, input.workspaceId, input.bankLineId, line, 'matched', 'split');
-    const total = input.splits.reduce((sum, s) => sum + s.amountCents, 0);
-    if (total !== Math.abs(amountCents)) {
-      throw new BankLineError(400, `The lines add up to ${total} cents; the bank line is ${Math.abs(amountCents)} cents`);
-    }
     if (input.splits.some(s => s.accountId === bank.id)) throw new BankLineError(400, 'A split line cannot use the bank account itself');
     const workspace = await workspaceIn(db, t, input.workspaceId) || {};
     // a line without a currency of its own is its account's money
     const home = bookCurrency(workspace), lineCurrency = moneyOf(line, bank) || home;
     if (lineCurrency !== home) throw new BankLineError(409, `This bank line is in ${lineCurrency}, not ${home}; it can't be booked until it is converted`);
+    const total = input.splits.reduce((sum, s) => sum + s.amountCents, 0);
+    if (total !== Math.abs(amountCents)) {
+      throw new BankLineError(400, `The lines add up to ${formatMoney(total, home)}; the bank line is ${formatMoney(Math.abs(amountCents), home)}`);
+    }
     const sign = amountCents > 0 ? 1 : -1; // money in: DR bank, CR each split; money out: the reverse
     const description = String(line.description || 'Bank line');
     const ledgerTx = await TransactionValidator.validateAndPrepare({

@@ -84,15 +84,15 @@ test('the monthly agreement: a matched entry is offered and ticked, and a transf
 
 test('an entry waits for a bank line until each bank it moved money at has one', () => {
   const all = [transfer, matched, open];
-  const waiting = (accounts: string[]) => all.filter(waitsForBankLine(lines, new Set(accounts))).map(e => e.id);
+  const waiting = (accounts: string[]) => all.filter(waitsForBankLine(lines, new Set(accounts), [])).map(e => e.id);
   assert.deepEqual([waiting(['b1', 'b2']), waiting(['b1']), waiting(['b2'])], [['transfer', 'open'], ['open'], ['transfer', 'open']]);
 });
 
 test('the clearance report: a transfer is cleared only at the bank that showed it, and a payment counts until the day it was taken back', () => {
-  assert.deepEqual(bankClearance('b2', [transfer], lines, '2026-05-01', '2026-05-31', 'USD').rows.map(r => r.clearedOn), [null]);
+  assert.deepEqual(bankClearance('b2', [transfer], lines, '2026-05-01', '2026-05-31', 'USD', []).rows.map(r => r.clearedOn), [null]);
   const back = entry('back', '2026-06-10', [['b1', 100], ['cost', -100]], { metadata: { isReversal: true, reversesTxId: 'paid' } } as never), paid = entry('paid', '2026-05-10', [['b1', -100], ['cost', 100]], { reversalEventId: 'back' } as never);
-  assert.equal(bankClearance('b1', [paid, back], [], '2026-05-01', '2026-05-31', 'USD').bookBalanceCents, -100);
-  assert.deepEqual(bankClearance('b1', [paid, back], [], '2026-05-01', '2026-06-30', 'USD').rows, []);
+  assert.equal(bankClearance('b1', [paid, back], [], '2026-05-01', '2026-05-31', 'USD', []).bookBalanceCents, -100);
+  assert.deepEqual(bankClearance('b1', [paid, back], [], '2026-05-01', '2026-06-30', 'USD', []).rows, []);
 });
 
 test('the wizard finishes a statement whose lines were matched before, with nothing left to tick', async () => {

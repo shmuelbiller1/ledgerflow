@@ -6,7 +6,7 @@
 import crypto from 'node:crypto';
 import { z } from 'zod';
 import type { Firestore, Transaction } from '../db/firestore';
-import { claimExternalEntityLinkInTx, externalEntityLinkDocId, type ExternalEntityLinkRecord } from '../integrations/externalLinks';
+import { prepareExternalEntityLinkClaim, externalEntityLinkDocId, type ExternalEntityLinkRecord } from '../integrations/externalLinks';
 import { evidenceCanonicalDocumentId } from '../integrations/evidenceIntake';
 import { evidenceSourceVersion } from '../integrations/evidenceIdentity';
 import {
@@ -17,6 +17,8 @@ import {
   PARTNER_API_BASE, PARTNER_EVIDENCE_RETENTION_DAYS, PARTNER_SOURCE_PATTERN, type PartnerEvidenceInput,
 } from '../../lib/agentPartnerContract';
 
+type PartnerFile = NonNullable<PartnerEvidenceInput['moreFiles']>[number];
+
 export interface AgentEvidenceRecord {
   id: string;
   workspaceId: string;
@@ -24,6 +26,8 @@ export interface AgentEvidenceRecord {
   clientId: string;
   source: string;
   sourceRef: { externalId: string; version?: string; contentHash?: string; subdocumentId?: string };
+  /** The other files of this bill, each with the document it is known as. */
+  moreFiles?: Array<PartnerFile & { canonicalDocumentId: string }>;
   vendorName: string;
   invoiceNumber?: string;
   date: string;
@@ -74,12 +78,16 @@ const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use YYYY-MM-DD').refine
   return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
 }, 'Use a real calendar date');
 
+const partnerFileSchema = z.object({
+  externalId: z.string().trim().min(1).max(200),
+  version: z.string().trim().min(1).max(80).optional(),
+  contentHash: z.string().regex(/^[a-f0-9]{64}$/, 'Use a lowercase SHA-256 hex digest').optional(),
+}).strict();
+
 export const partnerEvidenceSchema = z.object({
   source: z.string().regex(PARTNER_SOURCE_PATTERN),
-  sourceRef: z.object({
-    externalId: z.string().trim().min(1).max(200),
-    version: z.string().trim().min(1).max(80).optional(),
-    contentHash: z.string().regex(/^[a-f0-9]{64}$/, 'Use a lowercase SHA-256 hex digest').optional(),
+  moreFiles: z.array(partnerFileSchema).min(1).max(20).optional(),
+  sourceRef: partnerFileSchema.extend({
     subdocumentId: z.string().trim().min(1).max(120).regex(/^[A-Za-z0-9._:-]+$/, 'Use letters, digits and . _ : -').optional(),
   }).strict(),
   vendorName: z.string().trim().min(1).max(120),
@@ -112,7 +120,7 @@ export function requirePartnerWriter(context: AgentGrantContext, roleMessage: st
   }
 }
 
-/** Resolve and claim the canonical document identity for one partner evidence record inside its transaction. */
+/** Resolve the canonical document identity for one file inside its transaction; `save` claims it once all reading is done. */
 async function canonicalPartnerDocument(
   db: Firestore,
   tx: Transaction,
@@ -121,7 +129,7 @@ async function canonicalPartnerDocument(
     sourceRef: { externalId: string; version?: string; contentHash?: string; subdocumentId?: string };
     documentContentHash: string; sourceVersion: string; at: string;
   },
-): Promise<{ canonicalDocumentId: string; externalLinkId: string }> {
+): Promise<{ canonicalDocumentId: string; externalLinkId: string; save: () => void }> {
   const snap = await tx.get(db.collection('externalEntityLinks')
     .where('workspaceId', '==', input.workspaceId)
     .where('entityType', '==', 'document')
@@ -141,14 +149,53 @@ async function canonicalPartnerDocument(
     entityType: 'document' as const,
     externalId: `${input.source}:${input.sourceRef.externalId}${input.sourceRef.subdocumentId ? `#${input.sourceRef.subdocumentId}` : ''}`,
   };
-  const claimed = await claimExternalEntityLinkInTx(db, tx, {
+  const claimed = await prepareExternalEntityLinkClaim(db, tx, {
     ...externalKey, proposedInternalId, externalVersion: input.sourceVersion,
     contentHash: input.documentContentHash, now: new Date(input.at),
   });
   return {
     canonicalDocumentId: claimed.link.internalId,
     externalLinkId: externalEntityLinkDocId(externalKey),
+    save: claimed.save,
   };
+}
+
+const sameFile = (a: PartnerFile, b: PartnerFile) => a.externalId === b.externalId || (a.contentHash !== undefined && a.contentHash === b.contentHash);
+
+/**
+ * The other files of a bill, each known as one document of these books. A file without a digest is known by the name the
+ * app gave it, so the same page sent again is the same document.
+ */
+async function canonicalMoreFiles(db: Firestore, tx: Transaction, context: AgentGrantContext, input: PartnerEvidenceInput, at: string): Promise<{ files: { moreFiles?: AgentEvidenceRecord['moreFiles'] }; save: () => void }> {
+  const moreFiles: NonNullable<AgentEvidenceRecord['moreFiles']> = [];
+  const saves: Array<() => void> = [];
+  for (const file of input.moreFiles ?? []) {
+    // the same file named twice is one file
+    if ([input.sourceRef, ...moreFiles].some(known => sameFile(known, file))) continue;
+    const documentContentHash = file.contentHash ?? sha256(canonicalJson({ source: input.source, externalId: file.externalId, version: file.version ?? null }));
+    const { canonicalDocumentId, save } = await canonicalPartnerDocument(db, tx, {
+      workspaceId: context.workspaceId, clientId: context.grant.clientId, source: input.source, sourceRef: file,
+      documentContentHash, sourceVersion: evidenceSourceVersion(documentContentHash), at,
+    });
+    saves.push(save);
+    moreFiles.push({ ...file, canonicalDocumentId });
+  }
+  return { files: moreFiles.length ? { moreFiles } : {}, save: () => { for (const save of saves) save(); } };
+}
+
+/**
+ * A page of a bill sent again as a bill of its own, or the bill sent again with its pages in another order. Two bills may
+ * share a page (one delivery note for both), so it is the same bill only with the same number, or the same amount when one has none.
+ */
+function billWithOneOfTheseFiles(records: AgentEvidenceRecord[], input: PartnerEvidenceInput, clientId: string): AgentEvidenceRecord | undefined {
+  return records.find(record => {
+    const mine = record.clientId === clientId && record.source === input.source;
+    const same = (a: PartnerFile, b: PartnerFile) => (mine && a.externalId === b.externalId) || (a.contentHash !== undefined && a.contentHash === b.contentHash);
+    const theirs = record.moreFiles ?? [], ours = input.moreFiles ?? [];
+    const shared = ours.some(file => [record.sourceRef, ...theirs].some(other => same(file, other))) || theirs.some(file => same(file, input.sourceRef));
+    if (!shared || record.currency !== input.currency) return false;
+    return record.invoiceNumber && input.invoiceNumber ? record.invoiceNumber === input.invoiceNumber : record.amountCents === input.amountCents;
+  });
 }
 
 /** A second submission for the same file or source id must not silently drop corrected figures. A note is not a figure. */
@@ -228,7 +275,9 @@ export async function submitPartnerEvidence(
           workspaceId: context.workspaceId, clientId: context.grant.clientId, source: input.source,
           sourceRef: input.sourceRef, documentContentHash, sourceVersion, at,
         });
+        const more = await canonicalMoreFiles(db, tx, context, input, at);
         const owned: AgentEvidenceRecord = {
+          ...more.files,
           id: recordId, workspaceId: context.workspaceId, grantId: context.grant.id, clientId: context.grant.clientId,
           source: input.source, sourceRef: input.sourceRef, vendorName: input.vendorName,
           ...(input.invoiceNumber ? { invoiceNumber: input.invoiceNumber } : {}),
@@ -240,20 +289,37 @@ export async function submitPartnerEvidence(
           status: 'submitted', createdBy: context.personId, createdAt: at, updatedAt: at, retainUntil, proposal: null,
           ...(input.accountId ? { accountId: input.accountId } : {}),
         };
+        identity.save(); more.save();
         tx.set(collection.doc(recordId), owned);
         return { evidence: owned, created: false, duplicateStatus: 'duplicate' as const };
       }
+      const added = (input.moreFiles ?? []).filter(file => !(duplicate.moreFiles ?? []).some(known => sameFile(known, file)));
+      if (added.length && duplicate.proposal) {
+        throw new AgentGrantRefused('The bill for this evidence is already prepared, so no more files can be added to it', 409, 'EVIDENCE_CONFLICT',
+          { existingEvidenceId: duplicate.id, statusUrl: `${PARTNER_API_BASE}/status/${duplicate.id}` });
+      }
+      const more = await canonicalMoreFiles(db, tx, context, { ...input, moreFiles: added }, at);
+      const files = more.files.moreFiles ? { moreFiles: [...(duplicate.moreFiles ?? []), ...more.files.moreFiles], updatedAt: at } : {};
+      more.save();
+      if (more.files.moreFiles) tx.update(collection.doc(duplicate.id), files);
       const evidence: AgentEvidenceRecord = {
-        ...duplicate, duplicateStatus: 'duplicate', duplicateOfId: duplicate.id,
+        ...duplicate, ...files, duplicateStatus: 'duplicate', duplicateOfId: duplicate.id,
       };
       return { evidence, created: false, duplicateStatus: 'duplicate' as const };
     }
 
+    const known = billWithOneOfTheseFiles(records, input, context.grant.clientId);
+    if (known) {
+      throw new AgentGrantRefused('One of these files was already sent for the same bill. Send all files of one bill together, the others under moreFiles', 409, 'EVIDENCE_CONFLICT',
+        known.grantId === context.grant.id ? { existingEvidenceId: known.id, statusUrl: `${PARTNER_API_BASE}/status/${known.id}` } : undefined);
+    }
     const identity = await canonicalPartnerDocument(db, tx, {
       workspaceId: context.workspaceId, clientId: context.grant.clientId, source: input.source,
       sourceRef: input.sourceRef, documentContentHash, sourceVersion, at,
     });
+    const more = await canonicalMoreFiles(db, tx, context, input, at);
     const evidence: AgentEvidenceRecord = {
+      ...more.files,
       id: recordId, workspaceId: context.workspaceId, grantId: context.grant.id, clientId: context.grant.clientId,
       source: input.source, sourceRef: input.sourceRef, vendorName: input.vendorName,
       ...(input.invoiceNumber ? { invoiceNumber: input.invoiceNumber } : {}),
@@ -265,6 +331,7 @@ export async function submitPartnerEvidence(
       status: 'submitted', createdBy: context.personId, createdAt: at, updatedAt: at, retainUntil, proposal: null,
       ...(input.accountId ? { accountId: input.accountId } : {}),
     };
+    identity.save(); more.save();
     tx.set(collection.doc(recordId), evidence);
     return { evidence, created: true, duplicateStatus: 'new' as const };
   });

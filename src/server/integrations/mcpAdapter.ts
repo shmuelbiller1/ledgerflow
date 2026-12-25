@@ -47,7 +47,15 @@ const evidenceToolSchema = {
       properties: {
         externalId: { type: 'string', maxLength: 200 },
         version: { type: 'string', maxLength: 80 },
-        contentHash: { type: 'string', pattern: '^[a-f0-9]{64}$' },
+        contentHash: { type: 'string', pattern: '^[a-f0-9]{64}$', description: 'SHA-256 of the file. With it the same file is known again, whoever sends it.' },
+        subdocumentId: { type: 'string', maxLength: 120, pattern: '^[A-Za-z0-9._:-]+$', description: 'When one file holds several bills: a name for this bill inside the file. Send each bill with its own.' },
+      },
+    },
+    moreFiles: {
+      type: 'array', minItems: 1, maxItems: 20, description: 'Other files of this same bill (a second page, a delivery note). Send them here, not as evidence of their own, so that one bill is not recorded twice.',
+      items: {
+        type: 'object', additionalProperties: false, required: ['externalId'],
+        properties: { externalId: { type: 'string', maxLength: 200 }, version: { type: 'string', maxLength: 80 }, contentHash: { type: 'string', pattern: '^[a-f0-9]{64}$' } },
       },
     },
     vendorName: { type: 'string', maxLength: 120 },
