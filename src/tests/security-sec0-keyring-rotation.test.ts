@@ -1,7 +1,8 @@
 import { describe, it, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
-import { readdirSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
+import { sourceFilesForLegacyRoots } from '../../scripts/source-sets.mjs';
 import { readDoc, restoreEnv, saveEnv, setTestEnv, type Db } from './helpers/secHarness';
 import { SecurityService } from '../services/securityService';
 import {
@@ -155,19 +156,11 @@ describe('SEC-0(d): the field-encryption keyring splits SYSTEM_SALT from field k
     // Files that route sensitive fields through SecurityService.encryptSensitiveField. A new
     // call site (or a deleted one) turns this red, so ENCRYPTED_FIELD_TARGETS gets updated in
     // the same change — otherwise the re-encryption job silently misses fields forever.
-    const repoRoot = new URL('../..', import.meta.url).pathname; // ends with '/'
     const roots = ['src/server', 'src/services', 'src/kernel', 'src/lib'];
     const callSiteFiles = new Set<string>();
-    const walk = (dir: string): void => {
-      for (const entry of readdirSync(dir, { withFileTypes: true })) {
-        const full = `${dir}/${entry.name}`;
-        if (entry.isDirectory()) walk(full);
-        else if (entry.name.endsWith('.ts') && readFileSync(full, 'utf8').includes('encryptSensitiveField(')) {
-          callSiteFiles.add(full.slice(repoRoot.length)); // repo-relative with a leading '/'
-        }
-      }
-    };
-    for (const root of roots) walk(`${repoRoot}${root}`);
+    for (const file of sourceFilesForLegacyRoots(process.cwd(), roots, { includeTests: true, includeGenerated: true, includeDeclarations: false })) {
+      if (file.endsWith('.ts') && readFileSync(file, 'utf8').includes('encryptSensitiveField(')) callSiteFiles.add(file);
+    }
     callSiteFiles.delete('src/services/securityService.ts'); // the definition itself
     callSiteFiles.delete('src/server/services/fieldReencryption.ts'); // the re-encryption engine
 

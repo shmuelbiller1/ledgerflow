@@ -13,6 +13,7 @@ import path from 'node:path';
 import { postInvoiceLedger } from '../services/ledgerPost/invoicePosting';
 import { postTxsServerApi, postingToday, type LedgerPostContext } from '../services/ledgerPost/postingCore';
 import type { ChartAccount, Invoice, Workspace } from '../types';
+import { sourceFilesForLegacyRoots } from '../../scripts/source-sets.mjs';
 
 const accounts = [
   { id: 'ar', name: 'Accounts Receivable', type: 'asset', category: 'Receivables', code: '1100' },
@@ -45,6 +46,10 @@ test('L-94: without a host and without capture, sending fails loudly (never sile
   assert.match(postingToday(), /^\d{4}-\d{2}-\d{2}$/);
 });
 
+const POSTING_BUILDERS = ['invoicePosting', 'billPosting', 'creditPosting', 'deletePostings'];
+const postingFiles = () => sourceFilesForLegacyRoots(process.cwd(), ['src/services/ledgerPost'], { includeTests: false, includeGenerated: false, includeDeclarations: false })
+  .filter(file => file.endsWith('.ts') && POSTING_BUILDERS.some(name => file.endsWith(`/${name}.ts`)));
+
 test('L-94 guard: nothing the entry builders import reaches browser-only code', () => {
   const browserOnly = /firebase|\/stores\/|^sonner$|^react(-dom)?(\/|$)/;
   const seen = new Set<string>();
@@ -67,15 +72,14 @@ test('L-94 guard: nothing the entry builders import reaches browser-only code', 
       if (spec.startsWith('.')) { const next = resolve(file, spec); if (next) walk(next); }
     }
   };
-  for (const builder of ['invoicePosting', 'billPosting', 'creditPosting', 'deletePostings']) walk(`src/services/ledgerPost/${builder}.ts`);
+  for (const file of postingFiles()) walk(file);
   assert.deepEqual(offenders, []);
   assert.ok(seen.size > 5, 'the walk followed the imports');
 });
 
 test('L-94 guard: every builder passes its context when it sends (or the server rebuild would post for real)', () => {
   const missing: string[] = [];
-  for (const builder of ['invoicePosting', 'billPosting', 'creditPosting', 'deletePostings']) {
-    const file = `src/services/ledgerPost/${builder}.ts`;
+  for (const file of postingFiles()) {
     fs.readFileSync(file, 'utf8').split('\n').forEach((line, i) => {
       if (/postTxsServerApi\(/.test(line) && !/,\s*context\s*\)/.test(line)) missing.push(`${file}:${i + 1}`);
     });

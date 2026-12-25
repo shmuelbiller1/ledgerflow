@@ -9,6 +9,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { allCommandFiles } from '../../scripts/source-sets.mjs';
 
 const ROOT = process.cwd();
 
@@ -189,9 +190,8 @@ test('every posting lock call passes entry world values (or WORLDS_UNKNOWN) and 
 test('a command that leaves the company to its service is one whose service checks the entry', () => {
   // each of these is refused and allowed, company by company, in closed-company-payments-postgres.test.ts. Add one only
   // with its lines there: without the check in its service, a closed month of one company would be open to it
-  const commands = path.join(ROOT, 'src/server/commands');
-  const found = fs.readdirSync(commands, { recursive: true, encoding: 'utf8' }).filter(f => f.endsWith('.ts')).flatMap(f =>
-    fs.readFileSync(path.join(commands, f), 'utf8').split(/\n {2}name: '/).slice(1).filter(part => /checksOwnWorlds: true/.test(part)).map(part => part.slice(0, part.indexOf("'"))));
+  const found = allCommandFiles(ROOT, { includeTests: true, includeGenerated: true, includeDeclarations: false }).filter(f => f.endsWith('.ts')).flatMap(f =>
+    fs.readFileSync(path.join(ROOT, f), 'utf8').split(/\n {2}name: '/).slice(1).filter(part => /checksOwnWorlds: true/.test(part)).map(part => part.slice(0, part.indexOf("'"))));
   assert.deepEqual(found.sort(), ['payment.apply', 'payment.creditapply', 'payment.creditrefund', 'payment.deposit', 'payment.receive', 'payment.void']);
 });
 

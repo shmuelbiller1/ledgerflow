@@ -1,0 +1,71 @@
+{
+  "description": "Allowed import exceptions for the structure guard (AI #21, Step 2). Old folders are closed by the pull-request base diff, not by stored counts. These two exception lists may only go down; lower them with: npm run structure:scan -- --write-baseline. Do not raise by hand.",
+  "importExceptions": {
+    "clientImportsServerReports": {
+      "count": 55,
+      "files": [
+        "src/components/charts/AccountBalanceChart.tsx",
+        "src/components/ledger/CashFlowView.tsx",
+        "src/components/ledger/GeneralLedgerView.tsx",
+        "src/components/ledger/StatementChangeReview.tsx",
+        "src/components/platform/settings/WorkspaceExportDialog.tsx",
+        "src/components/reporting/ContactBalanceSummaryView.tsx",
+        "src/components/reporting/CustomerBalanceSummaryView.tsx",
+        "src/components/reporting/InventoryValuationReportView.tsx",
+        "src/components/reporting/JournalSheetReportView.tsx",
+        "src/components/reporting/ProfitabilityByView.tsx",
+        "src/components/reporting/RegisteredReportView.tsx",
+        "src/components/reporting/SalesByItemReportView.tsx",
+        "src/components/reporting/StatementView.tsx",
+        "src/components/reporting/TransactionsByCustomerView.tsx",
+        "src/components/reporting/TransactionsByVendorView.tsx",
+        "src/components/reporting/VendorBalanceSummaryView.tsx",
+        "src/components/reporting/partyTransactionsShared.tsx",
+        "src/components/sales/Sales.tsx",
+        "src/hooks/useServerGeneralLedger.ts",
+        "src/hooks/useServerSalesByItem.ts",
+        "src/hooks/useServerTransactionsByReference.ts",
+        "src/lib/accountantExportPack.ts",
+        "src/lib/aging.ts",
+        "src/lib/algorithms/working-capital-aging.ts",
+        "src/lib/balanceBreak.ts",
+        "src/lib/billApproval.ts",
+        "src/lib/budgetActual.ts",
+        "src/lib/chartExploration.ts",
+        "src/lib/closeComparison.ts",
+        "src/lib/customerCohortReport.ts",
+        "src/lib/customerGrossProfit.ts",
+        "src/lib/customerLifetimeValue.ts",
+        "src/lib/dashboardOverview.ts",
+        "src/lib/dataChecks.ts",
+        "src/lib/discountMismatch.ts",
+        "src/lib/documentTrends.ts",
+        "src/lib/everydayReports.ts",
+        "src/lib/financialRatiosReport.ts",
+        "src/lib/grossMarginByGroup.ts",
+        "src/lib/inactiveItemsReport.ts",
+        "src/lib/invoiceApproval.ts",
+        "src/lib/israeliAnnualPartySummary.ts",
+        "src/lib/labelBreakdown.ts",
+        "src/lib/partyLinkedTrialBalance.ts",
+        "src/lib/partyPeriodSummary.ts",
+        "src/lib/paymentMethodSummary.ts",
+        "src/lib/profitabilityLines.ts",
+        "src/lib/projectProfitability.ts",
+        "src/lib/receiptBillLinkage.ts",
+        "src/lib/reportColumns.ts",
+        "src/lib/salesByTerritory.ts",
+        "src/lib/workpapers.ts",
+        "src/lib/yearEndPack.ts",
+        "src/modules/integrity/TruthEngine.ts",
+        "src/services/commandTransportService.ts"
+      ]
+    },
+    "impureKernelFiles": {
+      "count": 1,
+      "files": [
+        "src/kernel/validation/TransactionValidator.ts"
+      ]
+    }
+  }
+}

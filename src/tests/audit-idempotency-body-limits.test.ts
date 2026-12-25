@@ -6,6 +6,7 @@ import express from 'express';
 import { applyJsonBodyParser, isIngestJsonRoute, isLargeJsonRoute } from '../server/http/securityMiddleware';
 import { recordAuthEvent } from '../server/services/authAuditService';
 import type { Firestore } from '../server/db/firestore';
+import { allRouteFiles } from '../../scripts/source-sets.mjs';
 
 describe('C-3 / F-09 / F-10 / M-8: Audit coverage, shared idempotency, and JSON body limits', () => {
   it('F-10: inventory and vertical journal routes use the command runner and retain request fingerprints', () => {
@@ -36,7 +37,6 @@ describe('C-3 / F-09 / F-10 / M-8: Audit coverage, shared idempotency, and JSON 
   });
 
   it('C-3 / F-09a: persisting write handlers in src/server/routes/ maintain >= 70% audit coverage and 100% on money/GL/key routes', () => {
-    const routesDir = path.join(process.cwd(), 'src/server/routes');
     const REG = /\b(?:app|router|workspaceRouter|emailWebhookRouter|[a-zA-Z]+Router)\s*\.\s*(post|put|patch|delete)\s*\(\s*(['"`])(.*?)\2/g;
     const WRITE = /\.doc\([^)]*\)\s*\.\s*(?:set|update|delete)\(|\.add\(|batch\.commit|\.commit\(\)|runTransaction|FieldValue\.(?:serverTimestamp|arrayUnion|increment)|insert into|UPDATE /i;
     // Registered-command routes delegate persistence and transactional auditing to the shared runner.
@@ -54,8 +54,9 @@ describe('C-3 / F-09 / F-10 / M-8: Audit coverage, shared idempotency, and JSON 
       .join('\n');
 
     const all: { file: string; method: string; route: string; audited: boolean }[] = [];
-    for (const file of fs.readdirSync(routesDir).filter(f => f.endsWith('.ts') && !f.endsWith('.test.ts'))) {
-      const src = fs.readFileSync(path.join(routesDir, file), 'utf8');
+    for (const rel of allRouteFiles(process.cwd(), { includeTests: true, includeGenerated: true, includeDeclarations: false }).filter(f => f.endsWith('.ts') && !f.endsWith('.test.ts'))) {
+      const file = rel.startsWith('src/server/routes/') ? rel.slice('src/server/routes/'.length) : rel;
+      const src = fs.readFileSync(path.join(process.cwd(), rel), 'utf8');
       const starts = [...src.matchAll(REG)];
       starts.forEach((m, i) => {
         const handler = src.slice(m.index! + m[0].length, i + 1 < starts.length ? starts[i + 1].index! : src.length);

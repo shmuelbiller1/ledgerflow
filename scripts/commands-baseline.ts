@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import ts from 'typescript';
+import { allRouteFiles } from './source-sets.mjs';
 
 export interface CommandWriteCounts {
   writeRoutes: number;
@@ -17,7 +18,6 @@ export interface CommandWriteCounts {
 }
 
 const ROOT = process.cwd();
-const ROUTE_ROOT = path.join(ROOT, 'src/server/routes');
 const SOURCE_ROOT = path.join(ROOT, 'src');
 const WRITE_METHODS = new Set(['post', 'put', 'patch', 'delete']);
 const BROWSER_WRITE_CALLS = new Set(['setDoc', 'updateDoc', 'deleteDoc', 'addDoc', 'writeBatch', 'runTransaction']);
@@ -325,7 +325,7 @@ export interface NonCommandRegistration {
 
 /** Keep raw sites visible even when a protocol has a reviewed reason to stay outside CMD-1. */
 export function scanNonCommandRegistrations(): NonCommandRegistration[] {
-  return walk(ROUTE_ROOT).flatMap(file => {
+  return allRouteFiles(ROOT).map(file => path.join(ROOT, file)).flatMap(file => {
     const relativeFile = path.relative(ROOT, file).split(path.sep).join('/');
     const exceptions = postExceptions.filter(e => e.file === relativeFile);
     return routeRegistrations(file).flatMap(node => {

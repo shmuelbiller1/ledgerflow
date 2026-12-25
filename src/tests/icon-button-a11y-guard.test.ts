@@ -7,21 +7,12 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { allSourceFiles } from '../../scripts/source-sets.mjs';
 
-function walkTsx(dir: string): string[] {
-  const entries = fs.readdirSync(dir, { withFileTypes: true });
-  const files: string[] = [];
-  for (const entry of entries) {
-    const fullPath = path.join(dir, entry.name);
-    if (entry.isDirectory()) {
-      if (entry.name !== 'node_modules' && entry.name !== 'dist' && entry.name !== 'tests') {
-        files.push(...walkTsx(fullPath));
-      }
-    } else if (entry.isFile() && entry.name.endsWith('.tsx')) {
-      files.push(fullPath);
-    }
-  }
-  return files;
+function walkTsx(): string[] {
+  return allSourceFiles(process.cwd(), { includeTests: false, includeGenerated: false, includeDeclarations: false })
+    .filter(file => file.endsWith('.tsx') && !file.startsWith('src/tests/') && !file.includes('/tests/'))
+    .map(file => path.join(process.cwd(), file));
 }
 
 export interface ParsedButton {
@@ -124,8 +115,7 @@ export function isUnlabeledIconButton(btn: ParsedButton): boolean {
 }
 
 describe('Icon Button Accessibility Guard (D-91)', () => {
-  const componentsDir = path.join(process.cwd(), 'src/components');
-  const files = walkTsx(componentsDir);
+  const files = walkTsx();
 
   it('rejects an unlabeled icon button even with inline arrow function handlers (negative test fixture)', () => {
     const sampleWithArrowHandler = `<button type="button" onClick={() => removeItem(id)} className="p-1"><Trash2 className="w-4 h-4" /></button>`;
