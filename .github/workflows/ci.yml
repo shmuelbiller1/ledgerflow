@@ -304,7 +304,7 @@ jobs:
           if [ "$status" -ne 1 ]; then exit "$status"; fi
           echo "Regression suite required: checking the approved suite files and regression tests."
           npm run eval:regression
-          NODE_ENV=test SYSTEM_SALT=test-ledgerflow-salt-32b-deterministic node --import tsx --test --test-force-exit src/tests/flo-quality-regression.test.ts
+          NODE_ENV=test SYSTEM_SALT=test-ledgerflow-salt-32b-deterministic node --no-concurrent-sparkplug --import tsx --test --test-force-exit src/tests/flo-quality-regression.test.ts
 
   # Docs-only pull requests: just the tests that read a doc file.
   docs_checks:
@@ -337,7 +337,7 @@ jobs:
           # than on a document and requires one on CI.
           tests="$(node scripts/ci-doc-tests.mjs)"
           echo "$tests"
-          node --import tsx --test --test-force-exit $tests
+          node --no-concurrent-sparkplug --import tsx --test --test-force-exit $tests
       - name: OPEN.md is the one list (red only if this PR edited it wrongly)
         # Owner rule (13 Dec 2026): every open finding has a row in docs/OPEN.md. Structure is
         # always red-worthy (missing/mangled file). Freshness never blocks a branch that merely
@@ -438,22 +438,22 @@ jobs:
 
       - name: Drive backup and restore regressions
         # Credential-free fixtures only: no Drive/Storage connection or recovery claim.
-        run: node --import tsx --test src/tests/drive-backup.test.ts src/tests/drive-backup-format.test.ts src/tests/security-s19-backup-verification.test.ts
+        run: node --no-concurrent-sparkplug --import tsx --test src/tests/drive-backup.test.ts src/tests/drive-backup-format.test.ts src/tests/security-s19-backup-verification.test.ts
 
       - name: Browser diagnostic contracts
-        run: node --test scripts/playwright-ci-feedback.test.mjs
+        run: node --no-concurrent-sparkplug --test scripts/playwright-ci-feedback.test.mjs
 
       - name: Type check
         run: npm run lint:types
 
       - name: Test ESLint warning ratchet
-        run: node --test scripts/eslint-warning-ratchet.test.mjs
+        run: node --no-concurrent-sparkplug --test scripts/eslint-warning-ratchet.test.mjs
 
       - name: Test source and CI utilities
         run: |
           set +e
           set -o pipefail
-          node --test scripts/import-edges.test.mjs scripts/code-atlas.test.mjs scripts/receipt-fixtures.test.mjs scripts/ci-cancellation.test.mjs scripts/ci-change-scope.test.mjs scripts/ci-affected-tests.test.mjs scripts/e2e-shard-plan.test.mjs scripts/ci-doc-tests.test.mjs scripts/ci-build-inputs.test.mjs scripts/ci-timing.test.mjs scripts/watch-hung-tests.test.mjs scripts/ci-hang-snapshot.test.mjs scripts/archive-llama-probe.test.mjs scripts/archive-fixers.test.mjs scripts/api-ui-parity.test.mjs scripts/kev-check.test.mjs scripts/open-registry.test.mjs scripts/ready.test.mjs scripts/play.test.mjs 2>&1 | tee test-shard.log
+          node --no-concurrent-sparkplug --test scripts/import-edges.test.mjs scripts/code-atlas.test.mjs scripts/receipt-fixtures.test.mjs scripts/ci-cancellation.test.mjs scripts/ci-change-scope.test.mjs scripts/ci-affected-tests.test.mjs scripts/e2e-shard-plan.test.mjs scripts/ci-doc-tests.test.mjs scripts/ci-build-inputs.test.mjs scripts/ci-timing.test.mjs scripts/watch-hung-tests.test.mjs scripts/ci-hang-snapshot.test.mjs scripts/archive-llama-probe.test.mjs scripts/archive-fixers.test.mjs scripts/api-ui-parity.test.mjs scripts/kev-check.test.mjs scripts/open-registry.test.mjs scripts/ready.test.mjs scripts/play.test.mjs 2>&1 | tee test-shard.log
           status=$?
           if [ "$status" -ne 0 ]; then
             node scripts/ci-annotate-test-failures.mjs
@@ -461,7 +461,7 @@ jobs:
           exit "$status"
 
       - name: Test the coverage merge of the unit shards
-        run: node --test scripts/coverage-merge.test.mjs
+        run: node --no-concurrent-sparkplug --test scripts/coverage-merge.test.mjs
 
       - name: ESLint (errors fail; warnings may not exceed --max-warnings in package.json)
         run: npm run lint:eslint
@@ -488,7 +488,7 @@ jobs:
         run: npm run db:test-setup
 
       - name: Test cost and resource probes against PostgreSQL
-        run: NODE_ENV=test SYSTEM_SALT=test-ledgerflow-salt-32b-deterministic node --import tsx --test --test-force-exit scripts/cr1-duplicate-session-audit.test.mjs scripts/cr6-storage-probe.test.mjs scripts/cr6-bank-item-probe.test.mjs scripts/cr6-email-activity-probe.test.mjs scripts/cr7-provider-cost-report.test.mjs scripts/cr11-cost-sensitivity.test.mjs scripts/cr11-pricing-model.test.mjs scripts/grant-migration-report.test.mjs
+        run: NODE_ENV=test SYSTEM_SALT=test-ledgerflow-salt-32b-deterministic node --no-concurrent-sparkplug --import tsx --test --test-force-exit scripts/cr1-duplicate-session-audit.test.mjs scripts/cr6-storage-probe.test.mjs scripts/cr6-bank-item-probe.test.mjs scripts/cr6-email-activity-probe.test.mjs scripts/cr7-provider-cost-report.test.mjs scripts/cr11-cost-sensitivity.test.mjs scripts/cr11-pricing-model.test.mjs scripts/grant-migration-report.test.mjs
 
       - name: Database security rules tests
         run: npm run test:rules
@@ -798,7 +798,7 @@ jobs:
           if [ -n "$UNIT_FILES" ]; then
             # only the tests that reach the changed code (job `changes`); the USD/UTC shards run them all
             # shellcheck disable=SC2086
-            NODE_ENV=test SYSTEM_SALT=test-ledgerflow-salt-32b-deterministic node --import tsx --test --test-force-exit --test-timeout=300000 --test-shard="$TEST_SHARD" $UNIT_FILES 2>&1 | tee test-shard.log
+            NODE_ENV=test SYSTEM_SALT=test-ledgerflow-salt-32b-deterministic node --no-concurrent-sparkplug --import tsx --test --test-force-exit --test-timeout=300000 --test-shard="$TEST_SHARD" $UNIT_FILES 2>&1 | tee test-shard.log
           else
             npm run test:shard 2>&1 | tee test-shard.log
           fi
@@ -872,7 +872,7 @@ jobs:
             # only the tests that reach the changed code (job `changes`); listed tests that did not run are ignored
             set +e
             # shellcheck disable=SC2086
-            NODE_ENV=test SYSTEM_SALT=test-ledgerflow-salt-32b-deterministic node --import tsx --test --test-force-exit --test-timeout=300000 --test-shard="$TEST_SHARD" --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/currency-reporter.mjs --test-reporter-destination="$CURRENCY_REPORT" $UNIT_FILES
+            NODE_ENV=test SYSTEM_SALT=test-ledgerflow-salt-32b-deterministic node --no-concurrent-sparkplug --import tsx --test --test-force-exit --test-timeout=300000 --test-shard="$TEST_SHARD" --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/currency-reporter.mjs --test-reporter-destination="$CURRENCY_REPORT" $UNIT_FILES
             code=$?
             set -e
             npx tsx scripts/currency-run-check.ts "$CURRENCY_REPORT" --runner-exit=$code

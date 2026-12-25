@@ -92,6 +92,8 @@ test('a process in a busy loop is named as one, and only processes under the roo
 test('a process that waits without an event loop is not called busy (H-31: stuck after its last test)', { timeout: 60_000 }, async () => {
   const out = await snapshotOf("process.on('exit', () => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0))");
   assert.match(out, /process \d+ wrote no report: it uses no processor time/);
+  assert.match(out, /Known cause \(H-31\): Node 24 background compiling \(ConcurrentBaselineCompiler\) and process shutdown wait on each other/);
+  assert.match(out, /--no-concurrent-sparkplug/);
   assert.match(out, /thread \S+: S, 0 ticks/);
   assert.doesNotMatch(out, /busy loop/);
 });

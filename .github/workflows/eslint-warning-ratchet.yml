@@ -45,7 +45,7 @@ jobs:
           NODE_ENV: development
           npm_config_production: false
       - name: Test the ratchet
-        run: node --test scripts/eslint-warning-ratchet.test.mjs
+        run: node --no-concurrent-sparkplug --test scripts/eslint-warning-ratchet.test.mjs
       - name: Lower ceiling only if fewer warnings are present
         run: node scripts/eslint-warning-ratchet.mjs --update
       - name: Propose change in a reviewable PR

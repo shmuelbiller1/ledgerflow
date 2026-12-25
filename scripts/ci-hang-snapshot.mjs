@@ -162,13 +162,18 @@ export function waitingOn(report) {
       .join(' '));
 }
 
-/** The annotation for a process that wrote no report: its event loop never got a turn. */
+/**
+ * The annotation for a process that wrote no report: its event loop never got a turn. A process that
+ * uses no processor time and still writes no report is waiting inside a native call, which after a
+ * finished test file is the H-31 shutdown wait: Node 24's background compiling thread
+ * (ConcurrentBaselineCompiler) and the closing main thread wait on each other forever.
+ */
 export function silentAnnotation(pid, command, busy) {
   const testFile = testFileIn(command);
   const where = testFile ? `file=${testFile},` : '';
   const why = busy
     ? 'it is running synchronous code that never yields (a busy loop)'
-    : 'it uses no processor time: it waits without an event loop, as when it is stuck closing down after its last test';
+    : 'it uses no processor time: it waits without an event loop, as when it is stuck closing down after its last test. Known cause (H-31): Node 24 background compiling (ConcurrentBaselineCompiler) and process shutdown wait on each other; test commands run with --no-concurrent-sparkplug';
   return `::error ${where}title=Unit shard hang snapshot (H-31)::process ${pid} wrote no report: ${why}`;
 }
 

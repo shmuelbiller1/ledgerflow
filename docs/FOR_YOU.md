@@ -12,7 +12,14 @@ is needed, it takes the default written below and moves on. When you have time, 
 as you like in one message, e.g. **"1 done, 4 yes, 11 hide, 10 keep Hebrew"**. Answered items are
 removed from this list.
 
-Last updated: 2026-12-24 (free and tester access rewritten as six short questions).
+Last updated: 2026-12-25 (one open question on a voided or cancelled milestone invoice).
+
+
+## 25 Dec — A voided or cancelled milestone invoice leaves its milestone invoiced (SF-16 follow-up)
+
+Invoicing an order milestone now marks it invoiced in the same step as its invoice (PR #1740). If that invoice is later voided or cancelled, the milestone stays marked invoiced, so the order's milestone schedule does not offer it again. This is how it worked before too.
+
+- [ ] Should voiding or cancelling a milestone's invoice reopen that milestone, so it can be invoiced again? *Default: no change; the milestone stays invoiced and a person changes the schedule if they need to invoice it again.*
 
 
 ## 25 Dec — Customers and suppliers in another currency: two choices (#1685)

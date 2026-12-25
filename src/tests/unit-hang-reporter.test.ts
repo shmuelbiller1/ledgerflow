@@ -154,3 +154,20 @@ test('CI-HANG: test commands load tsx inside the test process, not through a hel
     assert.doesNotMatch(fs.readFileSync(file, 'utf8'), /(?<!--import )tsx --test|tsx\/dist\/cli/, `${file}: use node --import tsx --test`);
   }
 });
+
+test('H-31: every test command turns Node 24 background compiling off with --no-concurrent-sparkplug', () => {
+  // Node 24 compiles on a helper thread (ConcurrentBaselineCompiler). When that thread needs memory
+  // cleaned up while the main thread is already closing the process, each waits for the other forever.
+  // The flag keeps the compiling on the main thread, and the runner passes it to each test file's process.
+  const workflows = fs.readdirSync('.github/workflows').map(name => `.github/workflows/${name}`);
+  for (const file of ['package.json', 'scripts/d1-admin-grant-matrix-ci.mjs', 'scripts/ready.mjs', 'scripts/play.mjs', ...workflows]) {
+    const text = fs.readFileSync(file, 'utf8');
+    assert.doesNotMatch(text, /(?<!--no-concurrent-sparkplug )--import tsx --test|(?<!'--no-concurrent-sparkplug', )'--import', 'tsx', '--test'/, `${file}: use node --no-concurrent-sparkplug --import tsx --test`);
+    if (!workflows.includes(file)) continue;
+    for (const line of text.split('\n')) {
+      if (line.trim().startsWith('#')) continue;
+      if (!/node\s+(?:--\S+\s+)*--test\b/.test(line)) continue;
+      assert.match(line, /--no-concurrent-sparkplug\b/, `${file}: plain node --test runs also need --no-concurrent-sparkplug: ${line.trim()}`);
+    }
+  }
+});
