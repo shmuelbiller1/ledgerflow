@@ -1,4 +1,4 @@
-import React, { lazy, useId, useMemo, useState } from 'react';
+import React, { useId, useMemo, useState } from 'react';
 import { useSavedViewsStore, type SavedView } from '../../stores/useSavedViewsStore';
 import { useSavedViewMetrics } from '../../hooks/useSavedViewMetrics';
 import { formatCurrency, cn } from '../../lib/utils';
@@ -6,6 +6,7 @@ import {
   Wallet, TrendingUp, TrendingDown, Tag, Clock, ShieldAlert, 
   Building, FolderKanban, DollarSign, Sparkles, Filter, Plus, Star, SlidersHorizontal, ChevronDown, ChevronUp
 } from 'lucide-react';
+import { screenLazy as lazy } from '../../lib/screenLazy';
 import { LazyOverlayBoundary } from './LazyOverlayBoundary';
 import { focusOnMount } from '../../lib/focusOnMount';
 import { viewName } from '../../lib/savedViewWords';
