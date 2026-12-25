@@ -39,3 +39,26 @@ describe('search in large books', { skip: !process.env.LF_TEST_DATABASE_URL && '
     assert.deepEqual([none.matches, none.notAllSearched], [[], undefined]);
   });
 });
+
+/** Only what a search asks of the database: the records of a kind in the order of their ids. */
+function booksOf(sizes: Record<string, number>, names: Record<string, string>) {
+  const query = (kind: string, after = -1, limit = Infinity): unknown => ({
+    where: () => query(kind, after, limit), orderBy: () => query(kind, after, limit),
+    startAfter: (id: string) => query(kind, Number(id), limit), limit: (n: number) => query(kind, after, n),
+    get: () => {
+      const count = Math.max(0, Math.min(limit, (sizes[kind] ?? 0) - after - 1));
+      const docs = Array.from({ length: count }, (_, i) => ({ id: String(after + 1 + i).padStart(6, '0'), data: () => ({ workspaceId: ws, name: names[kind] ?? 'Other' }) }));
+      return Promise.resolve({ docs, empty: docs.length === 0 });
+    },
+  });
+  return { collection: (kind: string) => query(kind) } as unknown as Firestore;
+}
+
+describe('search in books larger than one search', () => {
+  test('long lists leave room for the short ones after them, and only lists that were cut are named', async () => {
+    const books = booksOf({ invoices: 12_000, bills: 10_000, payments: 11_000, transactions: 40_000, chartAccounts: 1 }, { chartAccounts: 'Zennor rent' });
+    const found = await searchRecords(books, ws, { text: 'zennor rent', collections: ['invoices', 'bills', 'payments', 'transactions', 'chartAccounts'] }, 'partner');
+    assert.deepEqual(found.matches.map(m => m.collection), ['chartAccounts']);
+    assert.deepEqual(found.notAllSearched, ['invoices', 'payments', 'transactions'], 'exactly 10,000 bills were all read');
+  });
+});

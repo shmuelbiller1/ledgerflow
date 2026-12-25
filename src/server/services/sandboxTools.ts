@@ -426,7 +426,10 @@ async function* recordsOfKind(db: Firestore, workspaceId: string, collection: st
   let last: string | undefined;
   for (let read = 0; ;) {
     const page = Math.min(SEARCH_PAGE, most - read);
-    if (page <= 0) return cutShort();
+    if (page <= 0) {
+      const more = last === undefined || !(await all.orderBy(FieldPath.documentId()).startAfter(last).limit(1).get()).empty;
+      return more ? cutShort() : undefined;
+    }
     const { docs } = await (last === undefined ? all : all.orderBy(FieldPath.documentId()).startAfter(last)).limit(page).get();
     yield* docs;
     read += docs.length;
@@ -456,13 +459,15 @@ export async function searchRecords(db: Firestore, workspaceId: string, raw: unk
   const cut: string[] = [];
   const notAll = (): { notAllSearched?: string[]; next?: string } => (cut.length ? { notAllSearched: cut, next: 'These hold more records than one search reads. Before you say something is not there, list them with a filter on date, name or number.' } : {});
   let read = 0;
-  for (const collection of input.collections) {
+  for (const [at, collection] of input.collections.entries()) {
     if (matches.length >= input.limit) break;
+    // the long lists never use up what the kinds after them need: each of those keeps a page of its own
+    const most = Math.min(SEARCH_SCAN, SEARCH_SCAN_ALL - read - SEARCH_PAGE * (input.collections.length - at - 1));
     // matching a hidden field would say what is in it, so only readable fields are searched
     const availableFields = policy === 'live-assistant' ? liveFields(collection) : null;
     const fieldPolicy = fieldPolicyFor(collection);
     const searchFields = SEARCH_FIELDS.filter(field => (availableFields ? availableFields.has(field) : !fieldPolicy || isReadablePath(field, fieldPolicy)));
-    for await (const doc of recordsOfKind(db, workspaceId, collection, Math.min(SEARCH_SCAN, SEARCH_SCAN_ALL - read), () => cut.push(collection))) {
+    for await (const doc of recordsOfKind(db, workspaceId, collection, most, () => cut.push(collection))) {
       read++;
       const data = doc.data() as Record<string, unknown>;
       if (policy === 'live-assistant' && worldScope && !hasExplicitWorld(data, worldScope, collection)) continue;
