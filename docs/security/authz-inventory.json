@@ -14404,7 +14404,7 @@
       "kind": "command",
       "operation": "workspace.movecurrency",
       "source": "src/server/commands/moveCurrency.ts",
-      "fingerprint": "bd0d4cc0c14803b50a794088041556e01d896517d9b5ad7ab27421e3a57a3676",
+      "fingerprint": "be6535882db88c4c8491b0e5a99ce0537d98e7e81792773859000cb3208adeeb",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14429,7 +14429,7 @@
       "kind": "command",
       "operation": "workspace.reopenmoved",
       "source": "src/server/commands/moveCurrency.ts",
-      "fingerprint": "bd0d4cc0c14803b50a794088041556e01d896517d9b5ad7ab27421e3a57a3676",
+      "fingerprint": "be6535882db88c4c8491b0e5a99ce0537d98e7e81792773859000cb3208adeeb",
       "policy": "command-workspace",
       "details": {
         "roles": [
