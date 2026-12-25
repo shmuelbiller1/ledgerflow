@@ -19,7 +19,7 @@ import {
 } from './agentGrant';
 import {
   PARTNER_DEFAULT_BUDGET, PARTNER_DEFAULT_FIELDS, PARTNER_DEFAULT_OPERATIONS, PARTNER_GRANT_DEFAULT_DAYS, PARTNER_GRANT_MAX_DAYS,
-  PARTNER_KEYS_PER_WORKSPACE, PARTNER_KEY_OPERATIONS, PARTNER_KEY_PREFIX, PARTNER_POLICY_VERSION, PARTNER_SOURCES_DEFAULT, PARTNER_WORK_KINDS,
+  PARTNER_OPERATION_NAMES, PARTNER_KEYS_PER_WORKSPACE, PARTNER_KEY_OPERATIONS, PARTNER_KEY_PREFIX, PARTNER_POLICY_VERSION, PARTNER_SOURCES_DEFAULT, PARTNER_WORK_KINDS,
   withNeededOperations, type PartnerGrantPublic, type PartnerOperation,
 } from '../../lib/agentPartnerContract';
 
@@ -48,6 +48,7 @@ export async function createConnectionKey(
   const grant: AgentGrantRecord = {
     id: grantId, workspaceId, clientId, clientName: input.name, personId: actor.uid, ...(actor.email ? { personEmail: actor.email } : {}),
     operations, ...(input.work && operations.includes('drafts.prepare') ? { work: PARTNER_WORK_KINDS.filter(kind => input.work!.includes(kind)) } : {}),
+    seenOperations: [...PARTNER_OPERATION_NAMES],
     fields: [...PARTNER_DEFAULT_FIELDS], sources: [...PARTNER_SOURCES_DEFAULT], purpose: 'Connection key', budget: { ...PARTNER_DEFAULT_BUDGET },
     status: 'active', policyVersion: PARTNER_POLICY_VERSION, oauthFlow: 'connection_key', keyHash: agentDigest(key),
     expiresAt: new Date(now + (input.expiresInDays ?? PARTNER_GRANT_DEFAULT_DAYS) * 86_400_000).toISOString(),

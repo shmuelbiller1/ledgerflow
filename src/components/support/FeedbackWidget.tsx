@@ -124,9 +124,14 @@ function FeedbackForm({ workspaceId, uid }: { workspaceId: string | null; uid?: 
   };
   /** The person says this one was the answer: nothing they typed is sent, and support has nothing to answer. */
   const foundIt = async (entry: FeatureEntry) => {
-    const screenThen = origin;
-    finish(ft('feedback.resolvedNote'));
-    if (uid && workspaceId) await keepFoundFeature(workspaceId, screenThen, entry.labels.en || entry.id);
+    if (!uid || !workspaceId || pending.current || !current()) return;
+    pending.current = true; setBusy(true); setError('');
+    try {
+      const kept = await keepFoundFeature(workspaceId, origin, entry.labels.en || entry.id, entry.id);
+      if (!current()) return;
+      if (!kept) { setError(ft('feedback.couldNotNoteFeature')); return; }
+      finish(ft('feedback.resolvedNote'));
+    } finally { pending.current = false; if (current()) setBusy(false); }
   };
   const finish = (message: string) => {
     if (uid && workspaceId) removeDraft(uid, workspaceId, 'feedback');
@@ -141,7 +146,7 @@ function FeedbackForm({ workspaceId, uid }: { workspaceId: string | null; uid?: 
     }
     pending.current = true; setBusy(true); setError('');
     try {
-      const ticketId = ticketRef.current || await sendFeedback(workspaceId, uid, origin, body, kind, suggestions.map(result => result.entry.labels.en || result.entry.id));
+      const ticketId = ticketRef.current || await sendFeedback(workspaceId, uid, origin, body, kind, suggestions.map(result => result.entry.labels.en || result.entry.id), suggestions.map(result => result.entry.id));
       if (!current()) return;
       ticketRef.current = ticketId; setSavedTicket(ticketId);
       if (screenshot) {
@@ -183,7 +188,7 @@ function FeedbackForm({ workspaceId, uid }: { workspaceId: string | null; uid?: 
                     {!available && <p className="text-xs text-[var(--warn)]">{entry.availability === 'module-off' ? ft('guidance.moduleOff') : entry.availability === 'permission-limited' ? ft('guidance.permission') : ft('guidance.developer')}</p>}
                     <div className="flex flex-wrap gap-2">
                       <button type="button" className="btn-tonal min-h-11" onClick={() => openSuggestion(result)}>{ft('feedback.openFeature')}</button>
-                      <button type="button" className="btn-quiet min-h-11" onClick={() => void foundIt(entry)}>{ft('feedback.thatWasIt')}</button>
+                      {uid && workspaceId && <button type="button" className="btn-quiet min-h-11" disabled={busy} onClick={() => void foundIt(entry)}>{ft('feedback.thatWasIt')}</button>}
                       {entry.page && available && (
                         <button type="button" className="btn-tonal min-h-11 option-state" aria-pressed={pinnedHere} onClick={() => pinSuggestion(entry)}>
                           {pinnedHere ? ft('search.pinned') : ft('feedback.addShortcut')}

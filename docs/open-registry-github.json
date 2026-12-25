@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-25T19:23:03.434Z",
+  "generatedAt": "2026-12-25T22:12:23.007Z",
   "issues": [
     {
       "number": 150,
@@ -1928,7 +1928,7 @@
     {
       "number": 1333,
       "title": "Frontend unification, readable controls & feature discoverability — master customer-experience checklist",
-      "state": "open",
+      "state": "closed",
       "owner": "AI #3",
       "checkboxes": [
         {
@@ -1983,7 +1983,7 @@
           "id": "P1.2",
           "checked": false,
           "partial": true,
-          "text": "P1.2 (OPEN-037) Define approved primary, secondary, destructive, icon, link/quiet, toggle, tab/segmented, dropdown/menu, inline edit and upload variants; consistent size, spacing, label, affordance, disabled/loading/focus and semantic color rules. — partly done in #1457 (d0964a8) and #1465 (9a4ddce). Left: a written rule for dropdown/menu variants",
+          "text": "P1.2 (OPEN-037) Define approved primary, secondary, destructive, icon, link/quiet, toggle, tab/segmented, dropdown/menu, inline edit and upload variants; consistent size, spacing, label, affordance, disabled/loading/focus and semantic color rules. — partly done in #1457 (d0964a8) and #1465 (9a4ddce). Left: a written rule for dropdown/menu variants; menus and lists: rule and repairs in #1830 (0c69b443a), 8 column-filter windows and 1 info window left",
           "grade": "P1"
         },
         {
