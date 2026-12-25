@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-25T08:33:41.689Z",
+  "generatedAt": "2026-12-25T08:42:42.279Z",
   "issues": [
     {
       "number": 150,
@@ -1929,7 +1929,7 @@
       "number": 1333,
       "title": "Frontend unification, readable controls & feature discoverability — master customer-experience checklist",
       "state": "open",
-      "owner": "unassigned",
+      "owner": "AI #3",
       "checkboxes": [
         {
           "id": "P0.1",
@@ -3656,8 +3656,8 @@
         },
         {
           "id": "SF-13",
-          "checked": false,
-          "text": "SF-13 [P2] The list of what customers owe (and of what we owe suppliers) leaves out open credits without a word, so its total is higher than the account in the books by exactly those credits. Say it under the total, or show them as a line of their own. Where: `src/server/services/registeredOperationalReports.ts` (ar-aging-summary, ap-aging-summary). From: #1725."
+          "checked": true,
+          "text": "SF-13 [P2] The list of what customers owe (and of what we owe suppliers) leaves out open credits without a word, so its total is higher than the account in the books by exactly those credits. Say it under the total, or show them as a line of their own. Where: `src/server/services/registeredOperationalReports.ts` (ar-aging-summary, ap-aging-summary). From: #1725. Fixed in #1745 (287faae01)."
         },
         {
           "id": "SF-14",
