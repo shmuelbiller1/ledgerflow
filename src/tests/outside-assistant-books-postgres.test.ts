@@ -87,7 +87,7 @@ describe('Outside assistant: read the books and prepare work (PostgreSQL)', { sk
     restoreEnv(savedEnv);
     if (!db) return;
     await db.pool.query('delete from sandbox.sandboxes where workspace_id = any($1)', [[ws, otherWs, chainWs]]).catch(() => {});
-    for (const table of ['agentGrants', 'agentClients', 'chartAccounts', 'transactions', 'journalEntries', 'vendors', 'customers', 'invoices', 'payments', 'paymentAllocations', 'numberingSeries', 'bankLines', 'notifications', 'auditLogs', 'workspaces']) {
+    for (const table of ['agentGrants', 'agentClients', 'chartAccounts', 'transactions', 'journalEntries', 'vendors', 'customers', 'invoices', 'payments', 'paymentAllocations', 'numberingSeries', 'bankLines', 'notifications', 'supportMessages', 'supportTickets', 'auditLogs', 'workspaces']) {
       await db.pool.query(`delete from public."${table}" where workspace_id = any($1) or id = any($1)`, [[ws, otherWs, chainWs]]).catch(() => {});
     }
     await db.terminate().catch(() => {});
@@ -186,7 +186,7 @@ describe('Outside assistant: read the books and prepare work (PostgreSQL)', { sk
     const both = await Promise.all([prepare([entry(777)], 'prepare-race'), prepare([entry(777)], 'prepare-race')]);
     for (const answer of both.filter(row => row.status < 300)) assert.equal(answer.json.draftId, both.find(row => row.status < 300)!.json.draftId);
     assert.ok(both.some(row => row.status < 300), both.map(row => row.text).join('\n'));
-    const { rows } = await db.pool.query(`select count(*)::int as n from sandbox."sandboxSteps" t join sandbox.sandboxes s on s.id = t.sandbox_id where s.workspace_id = $1 and t.input::text like '%777%'`, [ws]);
+    const { rows } = await db.pool.query(`select count(*)::int as n from sandbox."sandboxSteps" t join sandbox.sandboxes s on s.id = t.sandbox_id where s.workspace_id = $1 and t.input::text like '%"amountCents": 777%'`, [ws]);
     assert.equal(rows[0].n, 1);
     const notices = await db.pool.query(`select count(*)::int as n from public."notifications" where workspace_id = $1 and data->>'kind' = 'draft.ready'`, [ws]);
     assert.equal(notices.rows[0].n, 1, 'one notice a day, however often it adds');
@@ -418,6 +418,34 @@ describe('Outside assistant: read the books and prepare work (PostgreSQL)', { sk
     assert.ok(Date.parse(running.expiresAt) - Date.now() > 6 * 86_400_000, 'new work has its full time');
     assert.ok(own.every(id => open.find(row => row.id === id)?.app === undefined));
     await db.pool.query('delete from sandbox.sandboxes where id = any($1)', [own]);
+  });
+
+  test('OR-9: it tells support what is wrong, once, without secrets, and only when it may', async () => {
+    const report = { kind: 'missing', title: 'No way to split a payment', details: 'I looked for "split payment" and found nothing. Key _lfp_abcdefghijklmnop1234_ and account 4455667788.', tool: 'ledgerflow_find_action' };
+    const none = await post('/support-reports', report, readerless);
+    assert.equal(none.status, 403, 'a connection from before, or without the tick, may not');
+    const { id: reporterId, token: reporter } = await connect('reporter-app', ['reports.read', 'support.report']);
+    const before = await count('transactions');
+    // two at the same moment, and once more later: one ticket
+    const both = await Promise.all([post('/support-reports', report, reporter), post('/support-reports', report, reporter)]);
+    assert.deepEqual(both.map(row => row.status).sort(), [200, 201], both.map(row => row.text).join());
+    const again = await post('/support-reports', { ...report, title: 'No way to  SPLIT a payment' }, reporter);
+    assert.equal(again.json.created, false);
+    const { rows } = await db.pool.query(`select t.data as ticket, m.data as message from public."supportTickets" t join public."supportMessages" m on m.data->>'ticketId' = t.id where t.workspace_id = $1`, [ws]);
+    assert.equal(rows.length, 1);
+    assert.equal(rows[0].ticket.subject, 'App reporter-app: No way to split a payment');
+    assert.equal(rows[0].ticket.uid, owner, 'the person who connected it sees the ticket and gets the answer');
+    assert.deepEqual([rows[0].ticket.status, rows[0].ticket.unreadForAdmin, rows[0].ticket.tags], ['open', true, ['connected app', 'missing']]);
+    assert.match(rows[0].message.body, /connected app "App reporter-app"/);
+    assert.doesNotMatch(rows[0].message.body, /abcdefghijklmnop1234|4455667788/);
+    assert.equal(await count('transactions'), before);
+    assert.equal((await post('/support-reports', { kind: 'praise', title: 'Nice', details: 'x' }, reporter)).status, 400);
+    for (let n = 2; n <= 10; n++) assert.equal((await post('/support-reports', { ...report, title: `Another thing, number ${n}` }, reporter)).status, 201);
+    const tooMany = await post('/support-reports', { ...report, title: 'One too many today' }, reporter);
+    assert.deepEqual([tooMany.status, tooMany.json.code], [429, 'SUPPORT_REPORT_LIMIT'], tooMany.text);
+    // connecting the app again does not start the day's count over
+    const renewed = await connect('reporter-app', ['support.report']);
+    if (renewed.id === reporterId) assert.equal((await post('/support-reports', { ...report, title: 'After connecting again' }, renewed.token)).status, 429);
   });
 
   test('losing the role or the connection stops reading and preparing at once', async () => {

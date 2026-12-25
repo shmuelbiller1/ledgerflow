@@ -11,7 +11,7 @@ import { forgetConnectLink, rememberConnectLink, takeConnectLink } from '../lib/
 
 const LINK = `/oauth/authorize?${new URLSearchParams({
   client_id: 'lfapp_abcdefghijklmnop1234', redirect_uri: 'https://assistant.example/callback', response_type: 'code', state: 's1',
-  code_challenge: 'a'.repeat(43), code_challenge_method: 'S256', scope: 'capabilities.read reports.read evidence.submit bills.propose status.read',
+  code_challenge: 'a'.repeat(43), code_challenge_method: 'S256', scope: 'capabilities.read reports.read evidence.submit bills.propose support.report status.read',
 })}`;
 const savedFetch = globalThis.fetch;
 let sent: Record<string, unknown> | undefined;
@@ -107,7 +107,7 @@ describe('connecting an outside assistant', () => {
     await waitFor(() => assert.ok(sent));
     assert.equal(sent!.workspaceId, 'w1');
     assert.equal(sent!.expiresInDays, 7);
-    assert.equal(sent!.scope, 'capabilities.read reports.read evidence.submit bills.propose status.read');
+    assert.equal(sent!.scope, 'capabilities.read reports.read evidence.submit bills.propose support.report status.read');
     await screen.findByText(/stopped here by the test/);
   });
 

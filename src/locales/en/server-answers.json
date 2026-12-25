@@ -3001,5 +3001,10 @@
   "setupPlanRoutes.failedTooOften": "Making a plan failed several times today. Try again tomorrow, or set up the books yourself",
   "setupPlanRoutes.noPlan": "No usable plan came back. Nothing was charged. Please try again",
   "setupPlanRoutes.noTime": "The plan could not be made in time. Nothing was charged. Please try again, or with less text",
-  "deliveries.idUsedForAnotherOrder": "This id was already used for another order. Try again with a new one"
+  "deliveries.idUsedForAnotherOrder": "This id was already used for another order. Try again with a new one",
+  "agentSupportReports.whatHappened": "Give the kind, a title and the details of what happened",
+  "agentSupportReports.dayLimit": "This connection sent {partnerReportsPerDay} reports today. Tell the person what is left, and send it tomorrow",
+  "agentSupportReports.audit": "The connected app {app} reported something to support",
+  "agentSupportReports.sent": "Support has it. The person sees the report and the answer under Support",
+  "agentSupportReports.already": "Support already has this report"
 }

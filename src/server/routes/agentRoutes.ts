@@ -30,6 +30,7 @@ import {
 } from '../services/agentPartner';
 import { partnerReadBooks } from '../services/agentBooks';
 import { partnerFindAction, partnerPrepareDrafts, partnerRecordDraft } from '../services/agentPrepare';
+import { partnerReportToSupport } from '../services/agentSupportReports';
 import { answerQuestions, partnerAskQuestions, waitingQuestions } from '../services/agentQuestions';
 import {
   partnerGetStatus, partnerListStatus, partnerListWorkRequests, createPartnerWorkRequest, workRequestBudget, setPartnerScheduleEnabled, removePartnerSchedule,
@@ -343,6 +344,12 @@ export function registerAgentRoutes(app: express.Express, _ctx?: ServerContext):
     const context = agentGrantContext(req);
     const key = req.headers['idempotency-key'];
     const result = await runPartnerOperation(db, context, 'work.request', async () => createPartnerWorkRequest(db, context, req.body, key), { budgetKind: workRequestBudget(req.body) });
+    res.status(result.created ? 201 : 200).json({ status: 'success', ...result, correlationId: correlationFor(req) });
+  });
+
+  surface.post('/support-reports', async (req, res) => {
+    const context = agentGrantContext(req);
+    const result = await runPartnerOperation(db, context, 'support.report', () => partnerReportToSupport(db, context, req.body));
     res.status(result.created ? 201 : 200).json({ status: 'success', ...result, correlationId: correlationFor(req) });
   });
 

@@ -190,3 +190,10 @@ The author re-checked the reviewed associations of `agentOperations.ts`: the sea
 `actionSearch.ts` and only orders the list it is given. In `agentRoutes.ts` the owner's list of connected apps also carries the public
 address of the assistant endpoint. What may be drafted or read, by whom, and the workspace check did not change. This is the author's
 re-check, not an independent security review.
+
+## A connected app may report a problem to support
+
+The author re-checked the reviewed associations of `agentRoutes.ts`: one new route, `POST /support-reports`, behind the same grant check as its
+neighbours and a permission of its own (`support.report`), which connections made before do not have. It writes one support ticket and its first
+message in the books and name of the person who connected the app, at most ten a day. No other route changed. This is the author's re-check, not
+an independent security review.

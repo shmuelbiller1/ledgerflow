@@ -25,6 +25,7 @@
   "op.drafts.prepare": "Prepare invoices, entries, payments and other work as drafts for you to check",
   "op.drafts.record": "Record the work it prepared by itself, up to an amount you set",
   "op.work.request": "Ask you to look at something, once or on a schedule",
+  "op.support.report": "Tell our support when something does not work or is missing. You see each report under Support",
   "op.status.read": "See what happened to what it handed in",
   "recordUpTo": "Record without asking, up to ({home})",
   "recordNote": "Leave it empty and it asks every time. Above this amount, and for paying, payroll, sending, deleting, bank details and closed months, it always asks. Every entry is marked and can be undone. You can change it in Settings, under Developer.",

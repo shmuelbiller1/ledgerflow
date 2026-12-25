@@ -25,6 +25,7 @@
   "op.drafts.prepare": "Preparar facturas, asientos, pagos y otros trabajos como borradores para que los revises",
   "op.drafts.record": "Registrar el trabajo que ha preparado, solo si lo activas abajo con un importe",
   "op.work.request": "Pedirte que revises algo, una vez o según un calendario",
+  "op.support.report": "Avisar a nuestro soporte cuando algo no funciona o falta. Ves cada aviso en Soporte",
   "op.status.read": "Ver qué ha pasado con lo que ha entregado",
   "recordUpTo": "Registrar sin preguntar, hasta ({home})",
   "recordNote": "Déjalo vacío y preguntará siempre. Por encima de este importe, y para pagos, nóminas, envíos, borrados, datos bancarios y meses cerrados, siempre pregunta. Cada asiento queda marcado y se puede deshacer. Puedes cambiarlo en Ajustes, en Desarrollador.",

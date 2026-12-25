@@ -3001,5 +3001,10 @@
   "setupPlanRoutes.failedTooOften": "הכנת התוכנית נכשלה כמה פעמים היום. נסו שוב מחר, או הקימו את הספרים לבד",
   "setupPlanRoutes.noPlan": "לא התקבלה תוכנית שאפשר להשתמש בה. לא חויבתם. נסו שוב",
   "setupPlanRoutes.noTime": "לא הספקנו להכין את התוכנית בזמן. לא חויבתם. נסו שוב, או עם פחות טקסט",
-  "deliveries.idUsedForAnotherOrder": "המזהה הזה כבר שימש להזמנה אחרת. נסו שוב עם מזהה חדש"
+  "deliveries.idUsedForAnotherOrder": "המזהה הזה כבר שימש להזמנה אחרת. נסו שוב עם מזהה חדש",
+  "agentSupportReports.whatHappened": "צריך לתת סוג, כותרת ופירוט של מה שקרה",
+  "agentSupportReports.dayLimit": "החיבור הזה שלח היום {partnerReportsPerDay} דיווחים. ספר לאדם מה נשאר, ושלח מחר",
+  "agentSupportReports.audit": "האפליקציה המחוברת {app} דיווחה משהו לתמיכה",
+  "agentSupportReports.sent": "הדיווח הגיע לתמיכה. האדם רואה את הדיווח ואת התשובה תחת תמיכה",
+  "agentSupportReports.already": "הדיווח הזה כבר נמצא בתמיכה"
 }

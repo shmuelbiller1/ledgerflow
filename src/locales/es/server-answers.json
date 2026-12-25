@@ -3001,5 +3001,10 @@
   "setupPlanRoutes.failedTooOften": "Hacer un plan falló varias veces hoy. Inténtalo de nuevo mañana o configura los libros tú mismo",
   "setupPlanRoutes.noPlan": "No se recibió ningún plan utilizable. No se cobró nada. Inténtalo de nuevo",
   "setupPlanRoutes.noTime": "El plan no se pudo hacer a tiempo. No se cobró nada. Inténtalo de nuevo, o con menos texto",
-  "deliveries.idUsedForAnotherOrder": "Este id ya se usó para otro pedido. Inténtalo de nuevo con uno nuevo"
+  "deliveries.idUsedForAnotherOrder": "Este id ya se usó para otro pedido. Inténtalo de nuevo con uno nuevo",
+  "agentSupportReports.whatHappened": "Indica el tipo, un título y los detalles de lo ocurrido",
+  "agentSupportReports.dayLimit": "Esta conexión ha enviado hoy {partnerReportsPerDay} avisos. Cuéntale a la persona lo que queda y envíalo mañana",
+  "agentSupportReports.audit": "La app conectada {app} avisó de algo a soporte",
+  "agentSupportReports.sent": "Soporte lo ha recibido. La persona ve el aviso y la respuesta en Soporte",
+  "agentSupportReports.already": "Soporte ya tiene este aviso"
 }

@@ -15,7 +15,7 @@ import { bookCurrencyFrom } from '../lib/bookCurrency';
 import { MoneyInput } from './ui/MoneyInput';
 import WorkKindChoices from './platform/settings/WorkKindChoices';
 import {
-  PARTNER_ALWAYS_OPERATIONS, PARTNER_DEFAULT_OPERATIONS, PARTNER_GRANT_DEFAULT_DAYS, PARTNER_OPERATION_NAMES, PARTNER_WORK_KINDS, withNeededOperations,
+  PARTNER_ALWAYS_OPERATIONS, PARTNER_GRANT_DEFAULT_DAYS, PARTNER_OPERATION_NAMES, PARTNER_TICKED_OPERATIONS, PARTNER_WORK_KINDS, withNeededOperations,
   type PartnerOAuthClientMetadata, type PartnerOperation, type PartnerWorkKind,
 } from '../lib/agentPartnerContract';
 
@@ -63,7 +63,7 @@ export default function OAuthAuthorizePage() {
     return known.length ? withNeededOperations(known) : PARTNER_OPERATION_NAMES;
   }, [client]);
   const [picked, setPicked] = useState('');
-  const [operations, setOperations] = useState<PartnerOperation[]>([...PARTNER_DEFAULT_OPERATIONS]);
+  const [operations, setOperations] = useState<PartnerOperation[]>([...PARTNER_TICKED_OPERATIONS]);
   const [work, setWork] = useState<PartnerWorkKind[]>([...PARTNER_WORK_KINDS]);
   const [days, setDays] = useState<number>(PARTNER_GRANT_DEFAULT_DAYS);
   const [purpose, setPurpose] = useState('');
@@ -178,7 +178,7 @@ export default function OAuthAuthorizePage() {
               <legend className="text-sm font-semibold">{t('may')}</legend>
               {offered.map(operation => {
                 const locked = PARTNER_ALWAYS_OPERATIONS.includes(operation);
-                const note = locked ? t('always') : asked.has(operation) && !PARTNER_DEFAULT_OPERATIONS.includes(operation) ? t('asked') : '';
+                const note = locked ? t('always') : asked.has(operation) && !PARTNER_TICKED_OPERATIONS.includes(operation) ? t('asked') : '';
                 return (
                   <label key={operation} className="flex min-h-11 items-center gap-3 text-sm">
                     <input type="checkbox" checked={locked || operations.includes(operation)} disabled={locked || busy} onChange={() => toggle(operation)} className="h-5 w-5 shrink-0" />
