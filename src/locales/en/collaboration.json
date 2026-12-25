@@ -127,5 +127,18 @@
   "timeView.yourTimeTitle": "Your time",
   "timeView.everyonesTime": "Everyone's time ({hours} h)",
   "timeView.yourTime": "Your time ({hours} h)",
-  "timeView.restOnNextInvoice": "One invoice takes 500 entries, the oldest first; {count} more go on the next one."
+  "timeView.restOnNextInvoice": "One invoice takes 500 entries, the oldest first; {count} more go on the next one.",
+  "peopleLoad.title": "Hours by person",
+  "peopleLoad.person": "Person",
+  "peopleLoad.week": "Hours a week",
+  "peopleLoad.weekOf": "Hours a week of {name}",
+  "peopleLoad.capacity": "Time there was",
+  "peopleLoad.logged": "Logged",
+  "peopleLoad.billable": "Billable",
+  "peopleLoad.free": "Not logged",
+  "peopleLoad.used": "Used",
+  "peopleLoad.over": "{time} over",
+  "peopleLoad.explain": "A week's hours are spread over all its days, and a month that is still going counts up to today. Holidays and days off are not taken out.",
+  "peopleLoad.howToSet": "Type how many hours a week a person works to see how much of their time was used.",
+  "peopleLoad.badHours": "Type the hours of a week, from 0 to 168"
 }

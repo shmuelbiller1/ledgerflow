@@ -23,7 +23,8 @@ afterEach(() => { cleanup(); globalThis.fetch = originalFetch; });
 const stock = { itemId: 'i', itemName: 'Valve', opening: { quantity: 1.25, valueCents: 750 }, closing: { quantity: 1.25, valueCents: 750 }, moves: [], received: 0, issued: 0 };
 function deferredReads() {
   const reads: ((response: Response) => void)[] = [];
-  globalThis.fetch = async () => new Promise<Response>(resolve => reads.push(resolve));
+  // who the people are is a read of its own and not what these tests hold back
+  globalThis.fetch = async url => (String(url).endsWith('/tasks') ? Response.json({}) : new Promise<Response>(resolve => reads.push(resolve)));
   const sent = (index: number) => waitFor(() => assert.ok(reads[index]));
   const reply = async (index: number, body: unknown, status = 200) => {
     await sent(index);
@@ -64,12 +65,12 @@ test('time export follows reader, workspace and server limit, never the previous
   const ws = setComponentWorkspace('accountant'), { reply } = deferredReads();
   const entry = { workspaceId: ws.id, date: getLocalDateISO(), minutes: 17, billable: true, status: 'submitted', person: 'Coworker' };
   render(<TimeByProjectReportView />); const csv = screen.getByRole<HTMLButtonElement>('button', { name: 'Export CSV' });
-  await reply(0, { entries: [entry] }); assert.ok(screen.getByRole('rowheader', { name: 'Coworker' }));
+  await reply(0, { entries: [entry] }); assert.equal(screen.getAllByRole('rowheader', { name: 'Coworker' }).length, 2, 'by project, and the hours by person');
   await act(async () => useAuthStore.setState({ workspaces: [{ ...ws, roles: { 'test-user': 'viewer' } }] }));
   assert.equal(screen.queryByText('Coworker'), null); assert.ok(csv.disabled);
   const own = { ...entry, person: 'test-user' }, otherBook = { ...own, workspaceId: 'other', minutes: 100 };
   await reply(1, { entries: [entry, own, otherBook] });
-  assert.equal(screen.queryByText('Coworker'), null); assert.match(screen.getByRole('table').textContent!, /0:17 h/); assert.ok(!csv.disabled);
+  assert.equal(screen.queryByText('Coworker'), null); assert.match(screen.getAllByRole('table').at(-1)!.textContent!, /0:17 h/); assert.ok(!csv.disabled);
   await act(async () => useAuthStore.setState({ workspaces: [ws] })); assert.ok(csv.disabled);
   await reply(2, { entries: Array.from({ length: 5000 }, () => own) });
   assert.ok(csv.disabled); assert.match(screen.getByRole('alert').textContent!, /5,000/);

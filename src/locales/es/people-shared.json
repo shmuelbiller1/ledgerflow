@@ -44,5 +44,6 @@
   "accessReview.verifiedServer": "Activado (verificado en el servidor)",
   "accessReview.viewer": "Lector",
   "accessReview.workspaceRequiresTwoStepLogin": "Este espacio de trabajo exige inicio de sesión en dos pasos para todos, así que el servidor rechaza una sesión solo con contraseña. Un inicio de sesión registrado después de activar la regla se muestra como prueba; que no se muestre un inicio de sesión posterior no prueba que la persona carezca de autenticador.",
-  "accessReview.yourAccount": "Activado (tu cuenta)"
+  "accessReview.yourAccount": "Activado (tu cuenta)",
+  "timeEntries.weekHasHours": "Una semana tiene como máximo 168 horas"
 }

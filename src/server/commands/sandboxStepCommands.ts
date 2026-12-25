@@ -35,6 +35,11 @@ import type { AnyCommandDefinition, CommandAuditSummary } from './types';
  */
 import { floBranding, floMoneyDisplay, floOpening, floRates, parseAgentStepInput, safeSandboxInverse, stepRisk } from '../services/agentOperations';
 export { floBranding, floMoneyDisplay, floOpening, floRates, safeSandboxInverse, stepCommand, stepCommandNames, stepRisk } from '../services/agentOperations';
+const hourlyOnly = (rates: unknown) => {
+  if (!rates || typeof rates !== 'object') return rates;
+  const { weekMinutes: _hours, ...hourly } = rates as Record<string, unknown>;
+  return hourly;
+};
 const storedMoneyDisplay = floMoneyDisplay.partial();
 const templateLine = z.object({ accountId: z.string(), debitCents: integer.nonnegative().safe(), creditCents: integer.nonnegative().safe(), dimensions: z.record(z.string(), z.string()).optional() }).strict();
 const storedTemplate = z.object({ id: z.string(), workspaceId: z.string(), kind: z.literal('journalTemplate'), name: z.string(), description: optionalText, adjusting: optionalBool, lines: z.array(templateLine).max(100), createdBy: optionalText, createdAt: optionalText, updatedAt: optionalText }).strict();
@@ -141,7 +146,8 @@ async function executeStep(actor: StepActor, db: Firestore, tx: Transaction, com
     throw new CommandRefusal('Flo can review up to 50 unique, nonzero opening balances', 409, 'SANDBOX_COMMAND_UNAVAILABLE');
   }
   if (command.name === 'time.rates') {
-    const old = (await tx.get(db.collection('documents').doc(`${workspaceId}_timeRates`))).data()?.rates;
+    // the hours a week kept beside them are not rates, and stay when rates are replaced (CF-04)
+    const old = hourlyOnly((await tx.get(db.collection('documents').doc(`${workspaceId}_timeRates`))).data()?.rates);
     if (!floRates.safeParse(fields?.rates).success || (old !== undefined && !floRates.safeParse(old).success)) {
       throw new CommandRefusal('Flo can replace up to 50 supported rates; inspect larger or unknown rate lists in settings', 409, 'SANDBOX_COMMAND_UNAVAILABLE');
     }
@@ -356,7 +362,7 @@ function describeStep(command: string, input: unknown, result: unknown, beforeQu
     `Line amounts are in ${String(object(beforeSettings)?.currency ?? 'workspace currency')} minor units. Removing this template does not delete or post journal entries.`,
   ] : [];
   const rateLines = command === 'time.rates' ? [
-    `Replace hourly rate list (${String(object(beforeSettings)?.currency ?? 'workspace currency')} minor units per hour): before ${shown(saved?.previousRates)}; after ${shown(saved?.rates)}.`,
+    `Replace hourly rate list (${String(object(beforeSettings)?.currency ?? 'workspace currency')} minor units per hour): before ${shown(hourlyOnly(saved?.previousRates))}; after ${shown(hourlyOnly(saved?.rates))}.`,
     'Values of existing uninvoiced time without an individual rate and future calculations may change; stored entries are not rewritten. Later invoice drafts may use the new rates.',
   ] : [];
   const brandingBefore = object(beforeSettings);
