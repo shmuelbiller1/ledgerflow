@@ -10147,7 +10147,7 @@
     },
     {
       "name": "propose_savedlist_allocationrules",
-      "description": "Propose savedlist.allocationrules for review; never apply it to the live books. Replace the workspace's split rules, which decide how an expense is spread over accounts; do not use it to change one bill — set its lines instead.\nExample input: {\"rules\":[{\"id\":\"ar_1\",\"name\":\"Half and half\",\"match\":\"rent\",\"shares\":[{\"percent\":50},{\"percent\":50}]}]}\nINVALID_INPUT: A rule has no name or match, or its shares do not add up. Fix the named rule; shares add up to 100.\nNOT_FOUND: The workspace is not found. Check the workspace.\nFORBIDDEN: The caller is not an owner or an accountant. Ask an owner or an accountant.",
+      "description": "Propose savedlist.allocationrules for review; never apply it to the live books. Replace the workspace's split rules, which decide how an expense is spread over accounts; do not use it to change one bill — set its lines instead.\nExample input: {\"rules\":[{\"id\":\"ar_1\",\"name\":\"Half and half\",\"match\":\"rent\",\"shares\":[{\"percent\":50},{\"percent\":50}]}]}\nINVALID_INPUT: A rule has no name or match, or its shares do not add up. Fix the named rule; shares add up to 100.\nCONFLICT: Somebody saved one of these entries after `opened` was read, and this save changes the same entry. Read the list again and send the change on top of it.\nNOT_FOUND: The workspace is not found. Check the workspace.\nFORBIDDEN: The caller is not an owner or an accountant. Ask an owner or an accountant.",
       "parametersJsonSchema": {
         "type": "object",
         "properties": {
@@ -10242,7 +10242,7 @@
     },
     {
       "name": "propose_savedlist_pricelists",
-      "description": "Propose savedlist.pricelists for review; never apply it to the live books. Replace the workspace's price lists, which set an item's price for a customer group or currency; do not use it to change one invoice line.\nExample input: {\"lists\":[{\"id\":\"pl_1\",\"name\":\"Wholesale\",\"currency\":\"USD\",\"items\":[{\"itemId\":\"item_1\",\"unitPriceCents\":900}]}]}\nINVALID_INPUT: A list has no name, or an entry has no price. Fix the named list.\nNOT_FOUND: The workspace is not found. Check the workspace.\nFORBIDDEN: The caller is not an owner or an accountant. Ask an owner or an accountant.",
+      "description": "Propose savedlist.pricelists for review; never apply it to the live books. Replace the workspace's price lists, which set an item's price for a customer group or currency; do not use it to change one invoice line.\nExample input: {\"lists\":[{\"id\":\"pl_1\",\"name\":\"Wholesale\",\"currency\":\"USD\",\"items\":[{\"itemId\":\"item_1\",\"unitPriceCents\":900}]}]}\nINVALID_INPUT: A list has no name, or an entry has no price. Fix the named list.\nCONFLICT: Somebody saved one of these entries after `opened` was read, and this save changes the same entry. Read the list again and send the change on top of it.\nNOT_FOUND: The workspace is not found. Check the workspace.\nFORBIDDEN: The caller is not an owner or an accountant. Ask an owner or an accountant.",
       "parametersJsonSchema": {
         "type": "object",
         "properties": {
@@ -10272,7 +10272,7 @@
     },
     {
       "name": "propose_savedlist_salesreps",
-      "description": "Propose savedlist.salesreps for review; never apply it to the live books. Replace the workspace's sales reps, whom an invoice can credit; do not use it to change a person's sign-in — that is a workspace role.\nExample input: {\"reps\":[{\"id\":\"rep_1\",\"name\":\"Dana Levi\"}]}\nINVALID_INPUT: A rep has no name. Give each rep a name.\nNOT_FOUND: The workspace is not found. Check the workspace.\nFORBIDDEN: The caller is not an owner or an accountant. Ask an owner or an accountant.",
+      "description": "Propose savedlist.salesreps for review; never apply it to the live books. Replace the workspace's sales reps, whom an invoice can credit; do not use it to change a person's sign-in — that is a workspace role.\nExample input: {\"reps\":[{\"id\":\"rep_1\",\"name\":\"Dana Levi\"}]}\nINVALID_INPUT: A rep has no name. Give each rep a name.\nCONFLICT: Somebody saved one of these entries after `opened` was read, and this save changes the same entry. Read the list again and send the change on top of it.\nNOT_FOUND: The workspace is not found. Check the workspace.\nFORBIDDEN: The caller is not an owner or an accountant. Ask an owner or an accountant.",
       "parametersJsonSchema": {
         "type": "object",
         "properties": {
@@ -12695,7 +12695,7 @@
     },
     {
       "name": "propose_workspace_dimensionaxes",
-      "description": "Propose workspace.dimensionaxes for review; never apply it to the live books. Replace the list of labels the workspace groups by (project, class, location, …); existing values and the transactions that carry them are untouched.\nExample input: {\"dimensions\":[{\"id\":\"brand\",\"name\":\"Brand\"},{\"id\":\"class\",\"name\":\"Class\"}]}\nCONFLICT: A label id appears twice in the list. Send one entry per label.\nNOT_FOUND: The workspace is no longer open. Reload the workspace and try again.\nROLE_REQUIRED: The caller is not an owner or accountant. Ask a workspace owner to grant an appropriate role.",
+      "description": "Propose workspace.dimensionaxes for review; never apply it to the live books. Replace the list of labels the workspace groups by (project, class, location, …); existing values and the transactions that carry them are untouched.\nExample input: {\"dimensions\":[{\"id\":\"brand\",\"name\":\"Brand\"},{\"id\":\"class\",\"name\":\"Class\"}]}\nCONFLICT: A label id appears twice in the list, or somebody saved one of these labels after `opened` was read. Send one entry per label; read the labels again and send the change on top of them.\nNOT_FOUND: The workspace is no longer open. Reload the workspace and try again.\nROLE_REQUIRED: The caller is not an owner or accountant. Ask a workspace owner to grant an appropriate role.",
       "parametersJsonSchema": {
         "type": "object",
         "properties": {
@@ -12773,6 +12773,16 @@
                 "name"
               ],
               "additionalProperties": false
+            }
+          },
+          "opened": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string"
+              },
+              "additionalProperties": {}
             }
           }
         },

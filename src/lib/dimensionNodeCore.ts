@@ -93,7 +93,7 @@ export interface DimensionNodeActionAdapter {
   readNode(workspaceId: string, dimensionId: string, nodeId: string): Promise<Record<string, unknown> | undefined>;
   updateNode(workspaceId: string, dimensionId: string, nodeId: string, fields: Record<string, unknown>): Promise<void>;
   readWorkspace(workspaceId: string): Promise<{ dimensions?: DimensionDefinition[] } | undefined>;
-  updateWorkspace(workspaceId: string, dimensions: DimensionDefinition[]): Promise<void>;
+  updateWorkspace(workspaceId: string, dimensions: DimensionDefinition[], opened?: DimensionDefinition[]): Promise<void>;
 }
 
 const nodeDocId = (workspaceId: string, dimensionId: string, nodeId: string) =>
@@ -165,12 +165,12 @@ export const defaultDimensionNodeAdapter: DimensionNodeActionAdapter = {
     const snap = await getDoc(doc(db, 'workspaces', workspaceId));
     return snap.exists() ? (snap.data() as { dimensions?: DimensionDefinition[] }) : undefined;
   },
-  updateWorkspace: async (workspaceId, dimensions) => {
+  updateWorkspace: async (workspaceId, dimensions, opened) => {
     if (guestSession()) {
       await localUpdate('workspaces', workspaceId, { dimensions });
       return;
     }
-    await runNamedCommand('workspace.dimensionaxes', { dimensions }, { workspaceId });
+    await runNamedCommand('workspace.dimensionaxes', { dimensions, ...(opened ? { opened } : {}) }, { workspaceId });
   },
 };
 

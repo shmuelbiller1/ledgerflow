@@ -8,6 +8,7 @@ import type { Firestore, Transaction } from '../db/firestore';
 import { inTransaction } from '../db/inTransaction';
 import { workspaceRole } from '../../lib/periodLock';
 import { allocationRulesProblem, type AllocationRule } from '../../lib/allocationRules';
+import { mergeSavedList } from './savedListMerge';
 import { writeServerAuditLog } from './auditLogService';
 
 export class AllocationRuleError extends Error {
@@ -17,9 +18,9 @@ export class AllocationRuleError extends Error {
   }
 }
 
-export async function setAllocationRules(db: Firestore, input: { workspaceId: string; uid: string; email?: string; rules: unknown }, tx?: Transaction) {
-  const problem = allocationRulesProblem(input.rules);
-  if (problem) throw new AllocationRuleError(400, problem);
+export async function setAllocationRules(db: Firestore, input: { workspaceId: string; uid: string; email?: string; rules: unknown; opened?: unknown }, tx?: Transaction) {
+  const invalid = allocationRulesProblem(input.rules);
+  if (invalid) throw new AllocationRuleError(400, invalid);
   // FLO-15: inside a command (a drafted step, or its replay at accept) the write joins that transaction
   return inTransaction(db, tx, async t => {
     const ref = db.collection('workspaces').doc(input.workspaceId);
@@ -28,8 +29,11 @@ export async function setAllocationRules(db: Firestore, input: { workspaceId: st
     const role = workspaceRole(workspace, input.uid);
     if (role !== 'owner' && role !== 'accountant') throw new AllocationRuleError(403, 'Only owners and accountants keep the split rules');
     const before = Array.isArray(workspace.allocationRules) ? workspace.allocationRules as AllocationRule[] : [];
+    const next = mergeSavedList(input.opened, before, input.rules as AllocationRule[]);
+    const problem = allocationRulesProblem(next);
+    if (problem) throw new AllocationRuleError(400, problem);
     const known = new Set(before.map(r => r.id));
-    const rules: AllocationRule[] = (input.rules as AllocationRule[]).map(r => ({
+    const rules: AllocationRule[] = next.map(r => ({
       // an id that is not one of this workspace's rules gets a new one
       id: r.id && known.has(r.id) ? r.id : `ar_${crypto.randomBytes(6).toString('hex')}`,
       name: r.name.trim(),

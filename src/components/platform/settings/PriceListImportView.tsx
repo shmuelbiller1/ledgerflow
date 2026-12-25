@@ -78,11 +78,11 @@ export default function PriceListImportView() {
     setBusy(true);
     try {
       const sampleSession = guestSession();
-      const lists = await saveWorkspacePriceLists(workspaceWroteTo, next);
+      const saved = await saveWorkspacePriceLists(workspaceWroteTo, next, lists);
       if (guestSession() !== sampleSession) return;
       // A workspace change while the save was in flight never gets the old answer applied to it.
       if (useAuthStore.getState().currentWorkspaceId !== workspaceWroteTo) return;
-      setWorkspaces(useAuthStore.getState().workspaces.map(w => (w.id === workspaceWroteTo ? { ...w, priceLists: lists } : w)));
+      setWorkspaces(useAuthStore.getState().workspaces.map(w => (w.id === workspaceWroteTo ? { ...w, priceLists: saved } : w)));
       toast.success(done);
       if (undo) setUndoPlan(undo);
       if (undo) setRead(null); else setUndoPlan(null);

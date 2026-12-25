@@ -68,7 +68,9 @@ export function changedSinceOpened(opened: Stored, now: Stored, written: Record<
  */
 export function refuseIfChangedSinceOpened(opened: Stored, now: Stored, written: Record<string, unknown>, metadata: 'merged' | 'replaced' = 'merged'): void {
   if (changedSinceOpened(opened, now, written, metadata).length === 0) return;
-  throw Object.assign(new HttpError('Somebody changed this after you opened it, so nothing was saved. Close it, open it again to see their change, and then make yours.', 409), { code: 'CONFLICT' });
+  throw changedAfterOpenedError();
 }
+export const changedAfterOpenedError = () =>
+  Object.assign(new HttpError('Somebody changed this after you opened it, so nothing was saved. Close it, open it again to see their change, and then make yours.', 409), { code: 'CONFLICT' });
 /** The refusal above, for the description of a command that takes `opened`. */
 export const CHANGED_SINCE_OPENED = { code: 'CONFLICT', when: 'Somebody saved one of these fields after `opened` was read, and this save would put it back.', next: 'Read the record again and send the change on top of it.' } as const;

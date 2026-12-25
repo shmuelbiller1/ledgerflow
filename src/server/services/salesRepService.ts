@@ -8,6 +8,7 @@ import type { Firestore, Transaction } from '../db/firestore';
 import { inTransaction } from '../db/inTransaction';
 import { workspaceRole } from '../../lib/periodLock';
 import { salesRepsProblem, type SalesRep } from '../../lib/salesReps';
+import { mergeSavedList } from './savedListMerge';
 import { writeServerAuditLog } from './auditLogService';
 
 export class SalesRepError extends Error {
@@ -17,9 +18,9 @@ export class SalesRepError extends Error {
   }
 }
 
-export async function setSalesReps(db: Firestore, input: { workspaceId: string; uid: string; email?: string; reps: unknown }, tx?: Transaction) {
-  const problem = salesRepsProblem(input.reps);
-  if (problem) throw new SalesRepError(400, problem);
+export async function setSalesReps(db: Firestore, input: { workspaceId: string; uid: string; email?: string; reps: unknown; opened?: unknown }, tx?: Transaction) {
+  const invalid = salesRepsProblem(input.reps);
+  if (invalid) throw new SalesRepError(400, invalid);
   // FLO-15: inside a command (a drafted step, or its replay at accept) the write joins that transaction
   return inTransaction(db, tx, async t => {
     const ref = db.collection('workspaces').doc(input.workspaceId);
@@ -27,8 +28,12 @@ export async function setSalesReps(db: Firestore, input: { workspaceId: string; 
     if (!workspace) throw new SalesRepError(404, 'Workspace not found');
     const role = workspaceRole(workspace, input.uid);
     if (role !== 'owner' && role !== 'accountant') throw new SalesRepError(403, 'Only owners and accountants keep the sales reps');
-    const known = new Set((Array.isArray(workspace.salesReps) ? workspace.salesReps as SalesRep[] : []).map(r => r.id));
-    const reps: SalesRep[] = (input.reps as SalesRep[]).map(r => {
+    const before = Array.isArray(workspace.salesReps) ? workspace.salesReps as SalesRep[] : [];
+    const next = mergeSavedList(input.opened, before, input.reps as SalesRep[]);
+    const problem = salesRepsProblem(next);
+    if (problem) throw new SalesRepError(400, problem);
+    const known = new Set(before.map(r => r.id));
+    const reps: SalesRep[] = next.map(r => {
       const groupEntries = r.groupRates ? Object.entries(r.groupRates) : [];
       const groupRates = groupEntries.length > 0
         ? Object.fromEntries(groupEntries.map(([g, rate]) => [g.trim(), rate]))

@@ -72,6 +72,9 @@ function savedListCommand<Result>(spec: SavedListSpec<Result>): CommandDefinitio
   };
 }
 
+/** For the lists that take `opened`, the list as the caller read it (`mergeSavedList`). */
+const changedByBoth = { code: 'CONFLICT', when: 'Somebody saved one of these entries after `opened` was read, and this save changes the same entry.', next: 'Read the list again and send the change on top of it.' } as const;
+
 const count = (value: unknown) => (Array.isArray(value) ? value.length : 0);
 
 // --------------------------------------------------------------------------- split rules (Q-05)
@@ -79,7 +82,7 @@ const count = (value: unknown) => (Array.isArray(value) ? value.length : 0);
 export const allocationRulesSaveCommand = savedListCommand({
   name: 'savedlist.allocationrules', apiKeyScope: 'write:workspaces',
   run: (ctx, body, tx) => setAllocationRules(ctx.db, {
-    workspaceId: ctx.workspaceId, uid: ctx.actor, email: ctx.email, rules: body.rules,
+    workspaceId: ctx.workspaceId, uid: ctx.actor, email: ctx.email, rules: body.rules, opened: body.opened,
   }, tx) as Promise<{ rules: unknown }>,
   preview(body) {
     return {
@@ -92,6 +95,7 @@ export const allocationRulesSaveCommand = savedListCommand({
     example: { rules: [{ id: 'ar_1', name: 'Half and half', match: 'rent', shares: [{ percent: 50 }, { percent: 50 }] }] },
     refusals: [
       { code: 'INVALID_INPUT', when: 'A rule has no name or match, or its shares do not add up.', next: 'Fix the named rule; shares add up to 100.' },
+      changedByBoth,
       workspaceNotFound,
       ownerOrAccountantRequired,
     ],
@@ -103,7 +107,7 @@ export const allocationRulesSaveCommand = savedListCommand({
 export const priceListsSaveCommand = savedListCommand({
   name: 'savedlist.pricelists', apiKeyScope: 'write:workspaces',
   run: (ctx, body, tx) => setPriceLists(ctx.db, {
-    workspaceId: ctx.workspaceId, uid: ctx.actor, email: ctx.email, lists: body.lists,
+    workspaceId: ctx.workspaceId, uid: ctx.actor, email: ctx.email, lists: body.lists, opened: body.opened,
   }, tx) as Promise<{ lists: unknown }>,
   preview(body) {
     return {
@@ -116,6 +120,7 @@ export const priceListsSaveCommand = savedListCommand({
     example: { lists: [{ id: 'pl_1', name: 'Wholesale', currency: 'USD', items: [{ itemId: 'item_1', unitPriceCents: 900 }] }] },
     refusals: [
       { code: 'INVALID_INPUT', when: 'A list has no name, or an entry has no price.', next: 'Fix the named list.' },
+      changedByBoth,
       workspaceNotFound,
       ownerOrAccountantRequired,
     ],
@@ -127,7 +132,7 @@ export const priceListsSaveCommand = savedListCommand({
 export const salesRepsSaveCommand = savedListCommand({
   name: 'savedlist.salesreps', apiKeyScope: 'write:workspaces',
   run: (ctx, body, tx) => setSalesReps(ctx.db, {
-    workspaceId: ctx.workspaceId, uid: ctx.actor, email: ctx.email, reps: body.reps,
+    workspaceId: ctx.workspaceId, uid: ctx.actor, email: ctx.email, reps: body.reps, opened: body.opened,
   }, tx) as Promise<{ reps: unknown }>,
   preview(body) {
     return {
@@ -140,6 +145,7 @@ export const salesRepsSaveCommand = savedListCommand({
     example: { reps: [{ id: 'rep_1', name: 'Dana Levi' }] },
     refusals: [
       { code: 'INVALID_INPUT', when: 'A rep has no name.', next: 'Give each rep a name.' },
+      changedByBoth,
       workspaceNotFound,
       ownerOrAccountantRequired,
     ],

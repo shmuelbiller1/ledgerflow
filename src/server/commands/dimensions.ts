@@ -6,6 +6,7 @@ import type { StockMove } from '../../lib/stockMoves';
 import type { DimensionNode } from '../../types';
 import { formerNameMoveImpact, type FormerNameImpact } from '../services/worldLockNames';
 import { keepLockNames } from '../services/lockedCompanyNames';
+import { mergeSavedList } from '../services/savedListMerge';
 import { HttpError } from '../auth/requestUser';
 import { FieldValue } from '../db/firestore';
 import { CommandRefusal } from '../utils/commandExecutor';
@@ -104,6 +105,8 @@ export const dimensionNodeInput = z.object({
 // limit (securityMiddleware) is what bounds one save.
 export const dimensionAxesInput = z.object({
   dimensions: z.array(axisSchema).min(1),
+  /** the labels as the screen showed them: a label somebody else added or changed meanwhile then stays */
+  opened: z.array(z.record(z.string(), z.unknown())).optional(),
 }).strict();
 
 const NODE_ROLES = ['owner', 'accountant', 'bookkeeper'] as const;
@@ -339,8 +342,9 @@ export const dimensionAxesCommand: CommandDefinition<typeof dimensionAxesInput, 
     const ref = ctx.db.collection('workspaces').doc(ctx.workspaceId);
     const snapshot = await tx.get(ref);
     if (!snapshot.exists) throw Object.assign(new HttpError('This workspace is no longer open.', 404), { code: 'NOT_FOUND' });
-    tx.update(ref, { dimensions: input.dimensions });
-    return { dimensions: input.dimensions.map(dimension => ({ id: dimension.id, name: dimension.name })) };
+    const dimensions = mergeSavedList(input.opened, snapshot.data()?.dimensions, input.dimensions);
+    tx.update(ref, { dimensions });
+    return { dimensions: dimensions.map(dimension => ({ id: dimension.id, name: dimension.name })) };
   },
   async preview(ctx: CommandContext, input: AxesInput) {
     const snapshot = await ctx.db.collection('workspaces').doc(ctx.workspaceId).get();
@@ -361,7 +365,7 @@ export const dimensionAxesCommand: CommandDefinition<typeof dimensionAxesInput, 
     sentence: 'Replace the list of labels the workspace groups by (project, class, location, …); existing values and the transactions that carry them are untouched.',
     example: { dimensions: [{ id: 'brand', name: 'Brand' }, { id: 'class', name: 'Class' }] },
     refusals: [
-      { code: 'CONFLICT', when: 'A label id appears twice in the list.', next: 'Send one entry per label.' },
+      { code: 'CONFLICT', when: 'A label id appears twice in the list, or somebody saved one of these labels after `opened` was read.', next: 'Send one entry per label; read the labels again and send the change on top of them.' },
       workspaceClosed,
       { code: 'ROLE_REQUIRED', when: 'The caller is not an owner or accountant.', next: 'Ask a workspace owner to grant an appropriate role.' },
     ],

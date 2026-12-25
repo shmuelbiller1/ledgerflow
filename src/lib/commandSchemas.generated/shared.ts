@@ -748,6 +748,11 @@ const schemaPart268 = {
   "required": schemaPart2,
   "additionalProperties": false
 } as const;
+const schemaPart_78cdbbfde06a2ddce50eb1f55f5f3cffe0915df9765a27ffabe4be408434da2f = {
+  "code": "CONFLICT",
+  "when": "Somebody saved one of these entries after `opened` was read, and this save changes the same entry.",
+  "next": "Read the list again and send the change on top of it."
+} as const;
 const schemaPart269 = {
   "code": "NOT_FOUND",
   "when": "The target integration connection or sync exception does not exist in this workspace.",
@@ -1479,6 +1484,7 @@ export const COMMAND_SCHEMA_PARTS = {
   part266: schemaPart266,
   part267: schemaPart267,
   part268: schemaPart268,
+  part_78cdbbfde06a2ddce50eb1f55f5f3cffe0915df9765a27ffabe4be408434da2f: schemaPart_78cdbbfde06a2ddce50eb1f55f5f3cffe0915df9765a27ffabe4be408434da2f,
   part269: schemaPart269,
   part270: schemaPart270,
   part271: schemaPart271,
