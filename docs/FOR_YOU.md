@@ -15,6 +15,12 @@ removed from this list.
 Last updated: 2026-12-24 (free and tester access rewritten as six short questions).
 
 
+## 25 Dec — A bill or invoice whose lines do not add up to its total (SF-14, #1620, from #1725)
+
+`bill.create` and `invoice.create` accept a bill of 100.00 whose lines add up to 90.00. The document is saved as sent, and the ledger posting spreads the 100.00 over the lines, so the entry matches the header total. The command answer now reports the difference (the header total and line sum, as sent and as stored). Should the server refuse the document instead of saving it?
+
+- [ ] Should a bill or invoice whose header total does not match its lines be refused, rather than saved and posted with the difference spread over the lines? *Until you answer: it is saved as today and the ledger still posts the header total, while the answer reports the gap in `totalDifference`.*
+
 ## 25 Dec — Customers and suppliers in another currency: two choices (#1685)
 
 Both work today as the default says. If you answer yes, it becomes a choice for each business.

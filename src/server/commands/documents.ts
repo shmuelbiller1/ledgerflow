@@ -1,5 +1,6 @@
 import { id200, trimmedNonempty, positiveInt, optionalText, optionalId200, trimmedId200, optionalText500, optionalDict, z } from '../../lib/validation';
 import { writerRoleRequired } from './sharedRefusals';
+import { documentTotalDifference, type DocumentTotalDifference } from '../../lib/documentItemsCheck';
 
 import { createHash } from 'node:crypto';
 import { assertStorableFile, assertStorableName, StoredFileRefused } from '../services/storedFileCheck';
@@ -115,6 +116,7 @@ type PreparedDocumentCommand = {
   documentId: string;
   document: Record<string, unknown>;
   plan: PreparedDocumentPost;
+  totalDifference?: DocumentTotalDifference;
 };
 
 type DocumentCommandResult = {
@@ -124,6 +126,7 @@ type DocumentCommandResult = {
   documentNumber: string;
   body: Record<string, unknown>;
   transactions: LedgerTransaction[];
+  totalDifference?: DocumentTotalDifference;
   cogsPendingReason?: string;
   approvalNotice?: {
     invoiceId: string;
@@ -207,7 +210,10 @@ function prepareCreate(
   assertWorkspaceId(typeof data.workspaceId === 'string' ? data.workspaceId : undefined, ctx.workspaceId);
   const id = typeof data.id === 'string' && data.id ? data.id : ctx.db.collection(collection).doc().id;
   const document = { ...data, id, workspaceId: ctx.workspaceId };
-  return preparePost(ctx, collection, id, 'create', document, postingDay, creditLimitOverride);
+  return preparePost(ctx, collection, id, 'create', document, postingDay, creditLimitOverride).then(prepared => {
+    const totalDifference = documentTotalDifference(data, prepared.document, collection === 'bills' ? 'splits' : 'items');
+    return totalDifference ? { ...prepared, totalDifference } : prepared;
+  });
 }
 
 function previewLines(prepared: PreparedDocumentCommand): string[] {
@@ -250,6 +256,7 @@ async function commitPrepared(ctx: CommandContext, transaction: Transaction): Pr
     documentNumber: String(prepared.document.number || prepared.documentId),
     body: result.body,
     transactions: result.transactions,
+    ...(prepared.totalDifference ? { totalDifference: prepared.totalDifference } : {}),
     ...(result.cogsPendingReason ? { cogsPendingReason: result.cogsPendingReason } : {}),
     ...(result.approvalNotice ? { approvalNotice: result.approvalNotice } : {}),
   };
@@ -265,6 +272,7 @@ function auditFor(result: DocumentCommandResult) {
     details: {
       ...(typeof result.body.count === 'number' ? { postingCount: result.body.count } : {}),
       transactionIds: result.transactions.map(transaction => transaction.id),
+      ...(result.totalDifference ? { totalDifference: result.totalDifference } : {}),
       ...(result.cogsPendingReason ? { cogsPendingReason: result.cogsPendingReason } : {}),
     },
   };
