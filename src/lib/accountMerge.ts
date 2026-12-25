@@ -14,7 +14,7 @@ import { booksShared } from '../locales/areas/books-shared';
 export function mergeProblem(from: ChartAccount | undefined, into: ChartAccount | undefined): string | null {
   if (!from || !into) return booksShared.t('accountMerge.bothAccountsMustBeWorkspace');
   if (from.id === into.id) return booksShared.t('accountMerge.chooseTwoDifferentAccounts');
-  if (from.type !== into.type) return booksShared.t('accountMerge.onlyAccountsSameKindCan', { name: from.name, article: article(from.type), name2: into.name, article2: article(into.type) });
+  if (kindOf(from) !== kindOf(into)) return booksShared.t('accountMerge.onlyAccountsSameKindCan', { name: from.name, article: article(from.type), name2: into.name, article2: article(into.type) });
   if (from.currency && into.currency && from.currency !== into.currency) return booksShared.t('accountMerge.isInAndIn', { name: from.name, currency: from.currency, name2: into.name, currency2: into.currency });
   if (from.isSystem || from.role) return booksShared.t('accountMerge.usedItselfCannotBeMerged', { name: from.name, product: BRAND_NAME });
   if (from.asOfDate && into.asOfDate && from.asOfDate.slice(0, 10) !== into.asOfDate.slice(0, 10) && (from.openingBalanceCents || 0) !== 0 && (into.openingBalanceCents || 0) !== 0) {
@@ -22,6 +22,9 @@ export function mergeProblem(from: ChartAccount | undefined, into: ChartAccount 
   }
   return null;
 }
+
+/** An account of income may be kept as "revenue", its older name. */
+const kindOf = (account: ChartAccount) => (account.type === 'revenue' ? 'income' : account.type);
 
 function article(type: string): string {
   return /^[aeiou]/i.test(type) ? booksShared.t('accountMerge.account', { type }) : booksShared.t('accountMerge.account2', { type });

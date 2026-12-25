@@ -24,6 +24,8 @@ const workspaceClosed = { code: 'NOT_FOUND', when: 'The workspace is no longer o
  * what may be written belongs with the rows rather than with whichever tab pressed save: a patch cannot arrive
  * with a different workspace on it, an axis cannot be deleted while lines still carry it, and both are audited.
  */
+/** other names one value may have */
+const MAX_ALIASES = 50;
 const idSchema = trimmedLabel120.refine(id => !id.includes('/'), 'Id cannot contain a slash');
 const text = (max: number) => trimmedText.max(max);
 
@@ -52,7 +54,7 @@ const nodeSchema = z.object({
   id: idSchema,
   dimensionId: idSchema,
   description: text(300),
-  aliases: z.array(text(300)).max(50).optional(),
+  aliases: z.array(text(300)).max(MAX_ALIASES).optional(),
   status: z.enum(['active', 'archived']).optional(),
   parentId: idSchema.optional(),
   consignment: consignmentMarkSchema.nullable().optional(),
@@ -89,7 +91,7 @@ export const dimensionNodeInput = z.object({
   nodeId: idSchema.optional(),
   fields: z.object({
     description: text(300).optional(),
-    aliases: z.array(text(300)).max(50).optional(),
+    aliases: z.array(text(300)).max(MAX_ALIASES).optional(),
     status: z.enum(['active', 'archived']).optional(),
     parentId: idSchema.nullable().optional(),
     consignment: consignmentMarkSchema.nullable().optional(),
@@ -146,6 +148,18 @@ function refuseFormerNameImpact(impact: FormerNameImpact | null, confirmed?: boo
   if (impact && !confirmed) {
     throw new CommandRefusal(formerNameWarningText(impact), 409, 'CONFIRM_REQUIRED', { confirmFormerName: true, ...impact });
   }
+}
+
+type Named = { id?: string; description?: string; aliases?: string[] };
+/**
+ * A value that gets a new name keeps the old one as another name, whoever renames it: entries written with the old name stay
+ * with it in every report. Not when the other names are given with it, or another value saved at the same time takes that name.
+ */
+function aliasesAfterRename(before: Named | undefined, after: Named, saved: readonly Named[] = []): string[] | undefined {
+  const old = before?.description?.trim(), aliases = before?.aliases ?? [];
+  if (after.aliases || !old || !after.description || labelKey(old) === labelKey(after.description)) return after.aliases;
+  const taken = saved.some(other => other.id !== after.id && [other.id, other.description, ...(other.aliases ?? [])].some(name => name && labelKey(name) === labelKey(old)));
+  return taken || aliases.length >= MAX_ALIASES || aliases.some(a => labelKey(a) === labelKey(old)) ? aliases : [...aliases, old];
 }
 
 type StockCache = { nodes?: DimensionNode[]; moves?: StockMove[] };
@@ -259,6 +273,10 @@ async function saveNodeBatch(
   for (const n of nodes) byId.set(nodeRowId(ctx.workspaceId, n.dimensionId, n.id), n);
   const entries = [...byId.entries()];
   const snaps = await Promise.all(entries.map(([id]) => tx.get(ctx.db.collection('dimensionNodes').doc(id))));
+  entries.forEach(([, n], i) => {
+    const aliases = aliasesAfterRename(snaps[i].data(), n, nodes.filter(other => other.dimensionId === n.dimensionId));
+    if (aliases) n.aliases = aliases;
+  });
   const cache: StockCache = {};
   for (let i = 0; i < entries.length; i++) {
     const [, n] = entries[i];
@@ -293,7 +311,8 @@ export const dimensionNodeCommand: CommandDefinition<typeof dimensionNodeInput, 
       throw Object.assign(new HttpError('This label is not in the selected workspace.', 404), { code: 'NOT_FOUND' });
     }
     const { updatedAt: _sentAt, ...named } = input.fields || {};
-    const patch = Object.fromEntries(Object.entries(named).filter(([, value]) => value !== undefined));
+    const aliases = aliasesAfterRename(current, { ...named, id: input.nodeId });
+    const patch = Object.fromEntries(Object.entries({ ...named, ...(aliases ? { aliases } : {}) }).filter(([, value]) => value !== undefined));
     if (Object.keys(patch).length === 0) return { id: input.nodeId!, dimensionId };
     await checkConsignee(ctx, tx, dimensionId, input.nodeId!, current, input.fields?.consignment, input.fields?.status);
     refuseFormerNameImpact(await formerNameMoveImpact(ctx.db, ctx.workspaceId, ctx.workspace, [{ ...current, ...patch } as unknown as DimensionNode], tx), input.confirmFormerName);
