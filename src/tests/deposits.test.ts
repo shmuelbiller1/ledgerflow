@@ -96,6 +96,11 @@ describe('Make deposit', { skip: !url && 'LF_TEST_DATABASE_URL not set' }, () =>
     assert.equal((await deposit('owner-1', { paymentIds: paymentIds.slice(0, 2), bankAccountId: id('udf') })).status, 400);
   });
 
+  test('refused: money goes to the bank before it came in', async () => {
+    const early = await deposit('owner-1', { paymentIds: paymentIds.slice(0, 2), date: '2026-01-01' });
+    assert.deepEqual([early.status, /choose that day or a later one/.test(String(early.body.message))], [409, true], JSON.stringify(early.body));
+  });
+
   test('two waiting payments become one deposit: DR bank 7500, CR Undeposited Funds 7500', async () => {
     const res = await deposit('owner-1', { paymentIds: paymentIds.slice(0, 2) });
     assert.equal(res.status, 200, JSON.stringify(res.body));

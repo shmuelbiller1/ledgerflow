@@ -9,8 +9,9 @@ import ExchangeRateInput from '../common/ExchangeRateInput';
 import { hasInvoiceOptions } from '../../lib/documentOptions';
 import { calculateDueDate, isFixedTerm, termOptions } from '../../lib/paymentTerms';
 import { TruthEngine } from '../../modules/integrity/TruthEngine';
+import { unappliedPayments } from '../../lib/advancePayments';
 import { HELD_BACK_DAY, heldBackDay } from '../../areas/sales/domain/heldBack';
-import { amountStep, minorToMajor } from '../../lib/utils';
+import { amountStep, formatCurrency, minorToMajor } from '../../lib/utils';
 import { TAX_TREATMENTS, type TaxCode } from '../../lib/taxCodes';
 import { downloadDocumentPdf } from '../../services/documentDownloads';
 import type { ChartAccount, Invoice } from '../../types';
@@ -80,8 +81,12 @@ export function InvoiceMoreOptionsSection({
   fieldError,
 }: InvoiceMoreOptionsSectionProps) {
   const words = useArea(salesWords);
-  useLedgerCollections('invoices');
+  useLedgerCollections('invoices', 'payments');
   const others = useLedgerStore(state => state.invoices);
+  // money of this customer that still waits as a payment: typed here as well, it would leave Customer Deposits twice
+  const received = useLedgerStore(state => state.payments);
+  const waitingCents = unappliedPayments(received || [], invoice.customerId || '', 'received')
+    .filter(p => (p.currency || workspaceCurrency) === currency).reduce((sum, p) => sum + (Number(p.unappliedCents) || 0), 0);
   const written = String(invoice.number || '').trim().toLowerCase();
   // a note and not a refusal: some businesses do write one number twice
   const numberTaken = Boolean(written) && others.some(other => other.id !== initialId && String(other.number || '').trim().toLowerCase() === written);
@@ -188,6 +193,9 @@ export function InvoiceMoreOptionsSection({
             className="input-field w-full px-4 py-3 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:ring-2 focus:ring-[var(--line)] outline-none font-mono"
           />{fieldError('inv-deposit')}
           <p id="inv-deposit-help" className="text-xs text-[var(--muted)]">{words('invoiceModalOptionsAndFooter.paidAdvanceBookedCustomerDeposits')}</p>
+          {waitingCents > 0 && <p id="inv-deposit-waiting" role="status" className={`text-xs ${invoice.depositCents ? 'text-[var(--warn)]' : 'text-[var(--muted)]'}`}>
+            {words('invoiceModalOptionsAndFooter.paymentWaiting', { amount: formatCurrency(waitingCents, currency) })}
+          </p>}
         </div>
         <div className="space-y-2">
           <label htmlFor="inv-retainage" className="micro-label">{words('invoiceModalOptionsAndFooter.retainage', { currency })}</label>

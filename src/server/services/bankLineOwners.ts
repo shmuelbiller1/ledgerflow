@@ -46,9 +46,9 @@ export function currencyRefusal(lineId: string, line: DocumentData, home: string
 }
 
 /** The finished statements of one account. */
-export async function statementsInTransaction(db: Firestore, t: Tx, workspaceId: string, accountId: string): Promise<FinishedAgreement[]> {
+export async function statementsInTransaction(db: Firestore, t: Tx, workspaceId: string, accountId: string): Promise<Array<FinishedAgreement & { id: string }>> {
   const rows = await t.get(db.collection('reconciliations').where('workspaceId', '==', workspaceId).where('accountId', '==', accountId).where('status', '==', 'completed'));
-  return rows.docs.map(d => d.data() as FinishedAgreement);
+  return rows.docs.map(d => ({ ...d.data() as FinishedAgreement, id: d.id }));
 }
 
 /** Of these entries, those on a finished statement of any account. */

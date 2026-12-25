@@ -150,6 +150,7 @@
   "invoiceModalOptionsAndFooter.other": "Otro",
   "invoiceModalOptionsAndFooter.overdue": "Vencida",
   "invoiceModalOptionsAndFooter.paidAdvanceBookedCustomerDeposits": "Pagado por adelantado (contabilizado en Depósitos de clientes). El impuesto se calcula sobre el total completo; el depósito reduce el importe a pagar.",
+  "invoiceModalOptionsAndFooter.paymentWaiting": "{amount} de los pagos de este cliente todavía está sin usar. Para usarlo, deja esta casilla en 0 y aplícalo desde la página del cliente cuando la factura esté emitida. Rellena la casilla solo si se trata de otro dinero: el mismo dinero en ambos sitios se cuenta dos veces.",
   "invoiceModalOptionsAndFooter.paidInto": "Pagado en",
   "invoiceModalOptionsAndFooter.paidRecordedPayment": "Pagado (pago registrado)",
   "invoiceModalOptionsAndFooter.paymentMethod": "Forma de pago",
