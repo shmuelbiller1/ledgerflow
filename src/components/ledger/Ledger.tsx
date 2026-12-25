@@ -68,6 +68,9 @@ const TabButton = ({ label, icon: Icon, active, onClick }: { id: SubTab, label: 
 
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
+import { useEntityOperations } from '../../hooks/useEntityOperations';
+import { repeatingEntry } from '../../areas/accounting/domain/scheduleEnd';
+import type { EntryRepeat } from '../../areas/accounting/ui/RepeatEntryForm';
 import { useTransactionActions } from '../../hooks/useTransactionActions';
 import { useCommandDispatcher } from '../../hooks/useSystemContext';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
@@ -109,6 +112,7 @@ const Ledger = React.memo(() => {
     reversedBy: (tx as { reversalEventId?: string }).reversalEventId || undefined,
     autoReverseOn: typeof tx.metadata?.autoReverseOn === 'string' ? tx.metadata.autoReverseOn : undefined,
     adjusting: tx.metadata?.adjusting === true,
+    foreign: Boolean(tx.currency && tx.currency !== bookCurrency),
     uid: tx.uid || 'system',
     workspaceId: tx.workspaceId || '',
     date: tx.date || '',
@@ -136,6 +140,11 @@ const Ledger = React.memo(() => {
   const { loading: transactionsLoading } = useLedgerCollections('transactions');
   const { handleAction: onAction } = useCommandDispatcher();
   const txActions = useTransactionActions();
+  const { addEntity } = useEntityOperations();
+  const repeatEntry = async (entry: JournalListEntry, repeat: EntryRepeat) => {
+    const recorded = transactions.find(tx => tx.id === entry.id);
+    return Boolean(recorded && await addEntity('recurring', repeatingEntry(recorded, repeat), words('repeatEntry.saved', { date: repeat.first })));
+  };
 
   const onCompleteReconciliation = async (data: ReconciliationResult) => {
     if (!workspaceId) throw new Error(words('ledger.workspaceContextRequired'));
@@ -426,6 +435,7 @@ const Ledger = React.memo(() => {
               canEdit={ledgerRole !== 'viewer'}
               onAddEntry={() => setActiveModal('journal')}
               onReverse={(entry, date, reason) => txActions.handleReverseTransaction(entry.id, date, reason)}
+              onRepeat={repeatEntry}
               onDuplicate={entry => { setDuplicateOf(entry); setActiveModal('journal'); }} />
           )}
           {activeSubTab === 'trial' && (
