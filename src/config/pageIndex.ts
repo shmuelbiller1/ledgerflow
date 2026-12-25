@@ -2,6 +2,7 @@ import { APP_TABS, REPORT_TABS_REGISTRY, SCREEN_TABS_REGISTRY, SETTINGS_TABS_REG
 import type { PinnedPage } from '../lib/pinnedPages';
 import { isModuleOn, MODULES, moduleOfTab, type Modules } from '../lib/modules';
 import { searchFeatures } from '../lib/featureSearch';
+import { isLanguage, localized } from '../locales/config';
 
 /** Words people type when looking for a setting (BB-09 settings search). */
 const SETTINGS_KEYWORDS_HE: Record<string, string> = {
@@ -55,6 +56,10 @@ const REPORT_KEYWORDS_HE: Record<string, string> = {
   'ap-aging': 'למי אני חייב חובות ספקים',
   'cash-flow': 'כסף נכנס כסף יוצא תנועת מזומנים',
 };
+
+/** Extra search words per language, each language in its own column. */
+const REPORT_KEYWORDS_BY_LANGUAGE: Partial<Record<'he', Record<string, string>>> = { he: REPORT_KEYWORDS_HE };
+const SETTINGS_KEYWORDS_BY_LANGUAGE: Partial<Record<'he', Record<string, string>>> = { he: SETTINGS_KEYWORDS_HE };
 
 const REPORT_KEYWORDS: Record<string, string> = {
   pnl: 'profit and loss income statement earnings revenue expenses results',
@@ -113,12 +118,12 @@ export function pageIndex(language = 'en', opts: { developerMode?: boolean; modu
   const reports = (REPORT_TABS_REGISTRY as Labelled[]).map(r => ({
     page: { tab: 'reports', sub: r.id },
     label: `Report: ${name(r, language)}`,
-    keywords: foldForSearch(`report ${r.id.replace(/-/g, ' ')} ${name(r, 'en')} ${REPORT_KEYWORDS[r.id] || ''} ${language === 'he' ? REPORT_KEYWORDS_HE[r.id] || '' : ''}`),
+    keywords: foldForSearch(`report ${r.id.replace(/-/g, ' ')} ${name(r, 'en')} ${REPORT_KEYWORDS[r.id] || ''} ${(language === 'he' ? REPORT_KEYWORDS_BY_LANGUAGE.he?.[r.id] : '') || ''}`),
   }));
   const settings = (SETTINGS_TABS_REGISTRY as Labelled[]).map(s => ({
     page: { tab: 'settings', sub: s.id },
     label: `Settings: ${name(s, language)}`,
-    keywords: foldForSearch(`settings ${s.id.replace(/-/g, ' ')} ${SETTINGS_KEYWORDS[s.id] || ''} ${language === 'he' ? SETTINGS_KEYWORDS_HE[s.id] || '' : ''}`),
+    keywords: foldForSearch(`settings ${s.id.replace(/-/g, ' ')} ${SETTINGS_KEYWORDS[s.id] || ''} ${(language === 'he' ? SETTINGS_KEYWORDS_BY_LANGUAGE.he?.[s.id] : '') || ''}`),
   }));
   const allScreens = [...main, ...extras];
   const disabledModules: PageEntry[] = opts.modules
@@ -126,10 +131,11 @@ export function pageIndex(language = 'en', opts: { developerMode?: boolean; modu
       const localTabNames = (APP_TABS as Labelled[]).filter(t => m.tabs.includes(t.id)).map(t => name(t, language)).join(' ');
       return {
         page: { tab: 'settings', sub: 'modules' },
-        label: language === 'he'
-          ? `${localTabNames || m.name} (כבוי) — להפעלה בהגדרות → מודולים`
-          : `${m.name} (off) — turn on in Settings → Modules`,
-        keywords: `${m.id} ${m.name} ${m.about} ${m.tabs.join(' ')} module turn on enable settings ${localTabNames} ${language === 'he' ? 'להפעיל להדליק הפעלה' : ''}`,
+        label: localized({
+          en: `${m.name} (off) — turn on in Settings → Modules`,
+          he: `${localTabNames || m.name} (כבוי) — להפעלה בהגדרות → מודולים`,
+        }, isLanguage(language) ? language : 'en'),
+        keywords: `${m.id} ${m.name} ${m.about} ${m.tabs.join(' ')} module turn on enable settings ${localTabNames} ${localized({ en: '', he: 'להפעיל להדליק הפעלה' }, isLanguage(language) ? language : 'en')}`,
         disabledModuleId: m.id,
       };
     })

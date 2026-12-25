@@ -1918,6 +1918,7 @@
   "periodCloseService.worldClosed": "{month} for world {world} is not closed",
   "periodCloseService.closed": "{month} is not closed",
   "periodCloseService.ownerReopenHardClosedPeriod": "Only the owner can reopen a hard-closed period",
+  "periodCloseService.monthClosedWholeBooks": "{month} is closed for the whole books, not for world {world} alone. Reopen it for the whole books",
   "periodCloseService.thoseDatesClosed": "Those dates are not closed",
   "periodCloseService.ownerUnlockHardClosedDates": "Only the owner can unlock hard-closed dates",
   "periodCloseService.unlockMostThreeMonthsTime": "Unlock at most three months at a time",

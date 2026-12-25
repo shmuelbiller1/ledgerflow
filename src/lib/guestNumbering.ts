@@ -2,6 +2,7 @@ import { assertGuestSession, guestRows, guestSession, SAMPLE_WORKSPACE_ID, write
 import { previewNumber } from './documentNumbers';
 import type { NumberedDocument, NumberingScopeOption } from '../services/documentNumbers';
 import { appHelpWords } from '../locales/areas/app-help';
+import { BASE_LANGUAGE, isLanguage, localized, type Language } from '../locales/config';
 
 const tables: Record<NumberedDocument, string> = {
   invoice: 'invoices',
@@ -24,7 +25,7 @@ const hebrewPrefixes: Record<NumberedDocument, string> = {
 export interface GuestSeries {
   type: NumberedDocument;
   entityId?: string;
-  language?: 'en' | 'he';
+  language?: Language;
   prefix: string;
   nextNumber: number;
   padding: number;
@@ -39,9 +40,9 @@ function scope(workspaceId: string) {
   return session!;
 }
 
-function cleanScope(opt?: NumberingScopeOption): { entityId?: string; language?: 'en' | 'he' } {
+function cleanScope(opt?: NumberingScopeOption): { entityId?: string; language?: Language } {
   const ent = typeof opt?.entityId === 'string' && opt.entityId.trim() ? opt.entityId.trim() : undefined;
-  const lang = opt?.language === 'en' || opt?.language === 'he' ? opt.language : undefined;
+  const lang = isLanguage(opt?.language) ? opt.language : undefined;
   return {
     ...(ent ? { entityId: ent } : {}),
     ...(lang ? { language: lang } : {}),
@@ -57,7 +58,7 @@ function counterId(type: NumberedDocument, opt?: NumberingScopeOption): string {
 function defaultSamplePrefix(type: NumberedDocument, opt?: NumberingScopeOption): string {
   const clean = cleanScope(opt);
   if (!clean.entityId && !clean.language) return `SAMPLE-${type.toUpperCase()}-`;
-  const code = clean.language === 'he' ? hebrewPrefixes[type] : `SAMPLE-${type.toUpperCase()}`;
+  const code = localized({ en: `SAMPLE-${type.toUpperCase()}`, he: hebrewPrefixes[type] }, clean.language ?? BASE_LANGUAGE);
   if (!clean.entityId) return `${code}-`;
   const slug = clean.entityId.replace(/[^\p{L}\p{N}_-]/gu, '').slice(0, 8);
   return (slug ? `${code}-${slug}-` : `${code}-`).slice(0, 20);
@@ -101,7 +102,7 @@ export function readGuestNumbering(workspaceId: string, opt?: NumberingScopeOpti
 export function saveGuestNumbering(
   workspaceId: string,
   type: NumberedDocument,
-  input: { prefix: string; nextNumber: number; padding: number; entityId?: string; language?: 'en' | 'he' },
+  input: { prefix: string; nextNumber: number; padding: number; entityId?: string; language?: Language },
   opt?: NumberingScopeOption,
 ) {
   const session = scope(workspaceId);

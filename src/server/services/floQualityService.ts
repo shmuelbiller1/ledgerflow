@@ -31,6 +31,7 @@ import type {
   FloConsent, FloDiagnostics, FloExecutionRecord, FloSignal, FloVersions, FloTurnFacts,
 } from '../../lib/floQuality/types';
 import type { FloQualityWriteInput } from '../../lib/floQuality/types';
+import { BASE_LANGUAGE, isLanguage, type Language } from '../../locales/config';
 
 export const FLO_COLLECTIONS = {
   executions: 'floExecutions',
@@ -349,12 +350,12 @@ async function prepareFeedback(db: Firestore, user: RequestUser, request: Feedba
  * Build the preview the report dialog shows before Send. It applies the same membership, sharing policy and
  * cleaner as a real report, and writes nothing: no feedback row, support case, access log or quality record.
  */
-export async function previewFloFeedback(db: Firestore, user: RequestUser, request: FeedbackRequest & { language?: 'en' | 'he' }): Promise<{
+export async function previewFloFeedback(db: Firestore, user: RequestUser, request: FeedbackRequest & { language?: Language }): Promise<{
   share: ShareOptions; decision: ReturnType<typeof contentSharingDecision>;
   preview: ReturnType<typeof feedbackPreview>; cleaned: Record<string, string | undefined>;
 }> {
   const { decision, share, cleanedShared, note, diagnostics } = await prepareFeedback(db, user, request);
-  const language = request.language === 'he' ? 'he' : 'en';
+  const language: Language = isLanguage(request.language) ? request.language : BASE_LANGUAGE;
   const cleaned = { ...cleanedShared, diagnostics };
   return {
     share, decision,

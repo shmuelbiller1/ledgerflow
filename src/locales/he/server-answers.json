@@ -1918,6 +1918,7 @@
   "periodCloseService.worldClosed": "{month} בעולם {world} אינו סגור",
   "periodCloseService.closed": "{month} אינו סגור",
   "periodCloseService.ownerReopenHardClosedPeriod": "רק הבעלים יכולים לפתוח מחדש תקופה שנסגרה סופית",
+  "periodCloseService.monthClosedWholeBooks": "החודש {month} סגור לכל הספרים, ולא רק עבור {world}. יש לפתוח אותו מחדש לכל הספרים",
   "periodCloseService.thoseDatesClosed": "התאריכים האלה אינם סגורים",
   "periodCloseService.ownerUnlockHardClosedDates": "רק הבעלים יכולים לפתוח תאריכים שנסגרו סופית",
   "periodCloseService.unlockMostThreeMonthsTime": "אפשר לפתוח עד שלושה חודשים בכל פעם",

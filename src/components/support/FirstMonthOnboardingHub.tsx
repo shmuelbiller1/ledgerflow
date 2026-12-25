@@ -1,3 +1,5 @@
+import { directionOf } from '../../lib/i18n/uiLanguage';
+import { localized, MENU_LANGUAGES, type Language } from '../../locales/config';
 import { supportCopyWords } from '../../locales/both/support-copy';
 import { helpHeaderRows } from '../../locales/both/help-header';
 import React, { useMemo, useState } from 'react';
@@ -30,7 +32,7 @@ function FirstMonthOnboardingContent() {
   const currentWorkspace = useAuthStore(s => s.getCurrentWorkspace());
   const goToPage = useUIStore(s => s.goToPage);
 
-  const [language, setLanguage] = useState<'en' | 'he'>(() => useUIStore.getState().language === 'he' ? 'he' : 'en');
+  const [language, setLanguage] = useState<Language>(() => useUIStore.getState().language);
   // #1226: the marks live on the person's own profile, so they come back on a new device; the browser
   // copy is written too, as the offline fallback when the profile has none for this book yet.
   const [manual, setManual] = useState(() => firstMonthManualState(userProfile, user?.uid, currentWorkspaceId));
@@ -93,7 +95,7 @@ function FirstMonthOnboardingContent() {
   };
 
   return (
-    <div dir={language === 'he' ? 'rtl' : 'ltr'} className="space-y-6">
+    <div dir={directionOf(language)} className="space-y-6">
       <section
         aria-labelledby="first-month-checklist-heading"
         className="rounded-xl border border-[var(--line)] bg-[var(--panel)] p-5 space-y-4"
@@ -108,22 +110,18 @@ function FirstMonthOnboardingContent() {
             </p>
           </div>
           <div className="inline-flex rounded-lg border border-[var(--line)] overflow-hidden" role="group" aria-label={t('firstMonthOnboardingHub.firstMonthChecklistLanguage')}>
-            <button
-              type="button"
-              onClick={() => setLanguage('en')}
-              aria-pressed={language === 'en'}
-              className="option-state min-h-11 px-3 text-xs font-medium border border-transparent bg-[var(--surface)] text-[var(--text)] hover:bg-[var(--elevated)]"
-            >
-              {helpHeaderRows['helpLanguagePicker.english'].en}
-            </button>
-            <button
-              type="button"
-              onClick={() => setLanguage('he')}
-              aria-pressed={language === 'he'}
-              className="option-state min-h-11 px-3 text-xs font-medium border border-transparent bg-[var(--surface)] text-[var(--text)] hover:bg-[var(--elevated)]"
-            >
-              {helpHeaderRows['helpLanguagePicker.english'].he}
-            </button>
+            {MENU_LANGUAGES.map(code => (
+              <button
+                key={code}
+                type="button"
+                lang={code}
+                onClick={() => setLanguage(code)}
+                aria-pressed={language === code}
+                className="option-state min-h-11 px-3 text-xs font-medium border border-transparent bg-[var(--surface)] text-[var(--text)] hover:bg-[var(--elevated)]"
+              >
+                {localized({ en: helpHeaderRows['helpLanguagePicker.english'].en, he: helpHeaderRows['helpLanguagePicker.english'].he }, code)}
+              </button>
+            ))}
           </div>
         </div>
 
@@ -137,7 +135,7 @@ function FirstMonthOnboardingContent() {
                 <button
                   type="button"
                   onClick={() => handleToggleManual(step.id, step.manualDone)}
-                  aria-label={supportCopyWords.t('firstMonthOnboardingHub.markComplete', { title: language === 'he' ? step.titleHe : step.titleEn }, language)}
+                  aria-label={supportCopyWords.t('firstMonthOnboardingHub.markComplete', { title: localized({ en: step.titleEn, he: step.titleHe }, language) }, language)}
                   aria-pressed={step.manualDone}
                   className="option-state min-h-11 min-w-11 inline-flex items-center justify-center rounded-lg border border-[var(--line)] bg-[var(--surface)] text-[var(--text)] shrink-0"
                 >
@@ -149,10 +147,10 @@ function FirstMonthOnboardingContent() {
                 </button>
                 <div>
                   <div className="font-semibold text-sm text-[var(--text)]">
-                    {language === 'he' ? step.titleHe : step.titleEn}
+                    {localized({ en: step.titleEn, he: step.titleHe }, language)}
                   </div>
                   <p className="text-xs text-[var(--muted)] mt-0.5">
-                    {language === 'he' ? step.summaryHe : step.summaryEn}
+                    {localized({ en: step.summaryEn, he: step.summaryHe }, language)}
                   </p>
                 </div>
               </div>
@@ -162,7 +160,7 @@ function FirstMonthOnboardingContent() {
                 onClick={() => goToPage({ tab: step.target.tab, ...(step.target.sub ? { sub: step.target.sub } : {}) })}
                 className="btn-tonal min-h-11 px-3 rounded-lg text-xs font-medium inline-flex items-center gap-1.5"
               >
-                {language === 'he' ? step.actionLabelHe : step.actionLabelEn}
+                {localized({ en: step.actionLabelEn, he: step.actionLabelHe }, language)}
                 <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
               </button>
             </li>
@@ -200,10 +198,10 @@ function FirstMonthOnboardingContent() {
 
         <div className="rounded-lg border border-[var(--line)] bg-[var(--surface)] p-4 space-y-2 text-xs">
           <div className="font-semibold text-sm text-[var(--text)]">
-            {language === 'he' ? activeEmail.subjectHe : activeEmail.subjectEn}
+            {localized({ en: activeEmail.subjectEn, he: activeEmail.subjectHe }, language)}
           </div>
           <pre className="whitespace-pre-wrap font-sans text-xs text-[var(--text)] leading-relaxed pt-2 border-t border-[var(--line)]">
-            {language === 'he' ? activeEmail.plainTextHe : activeEmail.plainTextEn}
+            {localized({ en: activeEmail.plainTextEn, he: activeEmail.plainTextHe }, language)}
           </pre>
         </div>
       </section>

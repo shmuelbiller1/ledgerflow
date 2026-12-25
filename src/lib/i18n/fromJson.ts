@@ -1,6 +1,6 @@
 import type { Area } from '../../locales/area';
-import type { Language } from '../../locales/config';
-import { registerAreaText, type TextTable } from '../../locales/table';
+import { BASE_LANGUAGE, isLanguage, type Language } from '../../locales/config';
+import { readText, registerAreaText, type TextTable } from '../../locales/table';
 
 /**
  * I18N-2: the tables that were written in TypeScript, read from the one text table's files.
@@ -30,12 +30,31 @@ export function areaRows<Keys extends string>(
   area: Area<Keys>,
   en: Record<Keys, string>,
   he: Record<Keys, string>,
-): { key: Keys; en: string; he: string }[] {
+): { key: Keys; en: string; he: string; [language: string]: unknown }[] {
   register(area, en, he);
-  return (Object.keys(en) as Keys[]).map(key => ({ key, en: en[key], he: he[key] ?? '' }));
+  return (Object.keys(en) as Keys[]).map(key => {
+    const english = en[key] ?? '';
+    const hebrew = he[key] ?? '';
+    return new Proxy({ key, en: english, he: hebrew } as { key: Keys; en: string; he: string }, {
+      get(target, prop, receiver) {
+        if (prop === 'key') return key;
+        if (typeof prop === 'string' && isLanguage(prop)) {
+          if (prop === BASE_LANGUAGE) return english;
+          if (prop === 'he') return hebrew;
+          return readText(area.name, key, undefined, prop);
+        }
+        return Reflect.get(target, prop, receiver);
+      },
+    }) as unknown as { key: Keys; en: string; he: string; [language: string]: unknown };
+  });
 }
 
-/** One area's rows as the keyed map the onboarding-style tables use: `{ key: { en, he } }`. */
+/**
+ * One area's rows as the keyed map the onboarding-style tables use: `{ key: { en, he, es, … } }`.
+ * Each row answers every configured language (`Language`), reading the column from the one text
+ * table (`readText`) and falling back to English when that language has not been loaded or has a
+ * blank cell. So `row[language]` is enough in a screen, a server message or a PDF, for any language.
+ */
 export function areaMap<Keys extends string>(
   area: Area<Keys>,
   en: Record<Keys, string>,
@@ -43,6 +62,18 @@ export function areaMap<Keys extends string>(
 ): Record<Keys, ColumnPair> {
   register(area, en, he);
   const byKey = {} as Record<Keys, ColumnPair>;
-  for (const key of Object.keys(en) as Keys[]) byKey[key] = { en: en[key], he: he[key] ?? '' };
+  for (const key of Object.keys(en) as Keys[]) {
+    const english = en[key] ?? '';
+    const hebrew = he[key] ?? '';
+    byKey[key] = new Proxy({ en: english, he: hebrew } as TextTable, {
+      get(target, prop, receiver) {
+        if (typeof prop === 'string' && isLanguage(prop)) {
+          if (prop === BASE_LANGUAGE) return english;
+          return readText(area.name, key, undefined, prop);
+        }
+        return Reflect.get(target, prop, receiver);
+      },
+    }) as unknown as ColumnPair;
+  }
   return byKey;
 }

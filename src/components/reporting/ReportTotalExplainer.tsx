@@ -1,4 +1,6 @@
+import { directionOf } from '../../lib/i18n/uiLanguage';
 import { reportHelpRows } from '../../locales/both/report-help';
+import { localized } from '../../locales/config';
 import React from 'react';
 import { useUIStore } from '../../stores/useUIStore';
 import { explanationsForReport } from '../../lib/reportTotalExplanations';
@@ -15,36 +17,25 @@ import ExpandableSection from '../ui/ExpandableSection';
  */
 export default function ReportTotalExplainer({ reportId }: { reportId: string }) {
   const reportText = useReportText();
-  const language = useUIStore((state) => (state.language === 'he' ? 'he' : 'en'));
+  const language = useUIStore((state) => state.language);
   const explanations = explanationsForReport(reportId);
   if (!explanations.length) return null;
 
-  const text = language === 'he'
-    ? {
-        summary: reportHelpRows['reportTotalExplainer.summary'].he,
-        intro:
-          reportHelpRows['reportTotalExplainer.intro'].he,
-        what: 'מה זה',
-        includes: reportHelpRows['reportTotalExplainer.includes'].he,
-        leavesOut: reportHelpRows['reportTotalExplainer.leavesOut'].he,
-        notProves: reportHelpRows['reportTotalExplainer.notProves'].he,
-      }
-    : {
-        summary: reportHelpRows['reportTotalExplainer.summary'].en,
-        intro:
-          reportHelpRows['reportTotalExplainer.intro'].en,
-        what: reportText('r.what-it-is', 'What it is'),
-        includes: reportHelpRows['reportTotalExplainer.includes'].en,
-        leavesOut: reportHelpRows['reportTotalExplainer.leavesOut'].en,
-        notProves: reportHelpRows['reportTotalExplainer.notProves'].en,
-      };
+  const text = {
+    summary: localized(reportHelpRows['reportTotalExplainer.summary'], language),
+    intro: localized(reportHelpRows['reportTotalExplainer.intro'], language),
+    what: reportText('r.what-it-is', 'What it is'),
+    includes: localized(reportHelpRows['reportTotalExplainer.includes'], language),
+    leavesOut: localized(reportHelpRows['reportTotalExplainer.leavesOut'], language),
+    notProves: localized(reportHelpRows['reportTotalExplainer.notProves'], language),
+  };
 
   return (
     <ExpandableSection
       printHide
       dataTestId="report-total-explainer"
       title={text.summary}
-      dir={language === 'he' ? 'rtl' : 'ltr'}
+      dir={directionOf(language)}
       lang={language}
     >
       <p className="text-sm text-[var(--muted)] pb-2">{text.intro}</p>
@@ -52,24 +43,24 @@ export default function ReportTotalExplainer({ reportId }: { reportId: string })
         {explanations.map((explanation) => (
           <div key={explanation.id} className="border-t border-[var(--line)] pt-3">
             <dt className="text-sm font-semibold">
-              <bdi>{explanation.total[language]}</bdi>
+              <bdi>{localized(explanation.total, language)}</bdi>
             </dt>
             <dd className="mt-1 space-y-1 text-sm">
               <p>
                 <span className="font-medium">{text.what}: </span>
-                <bdi>{explanation.what[language]}</bdi>
+                <bdi>{localized(explanation.what, language)}</bdi>
               </p>
               <p>
                 <span className="font-medium">{text.includes}: </span>
-                <bdi>{explanation.includes[language]}</bdi>
+                <bdi>{localized(explanation.includes, language)}</bdi>
               </p>
               <p>
                 <span className="font-medium">{text.leavesOut}: </span>
-                <bdi>{explanation.leavesOut[language]}</bdi>
+                <bdi>{localized(explanation.leavesOut, language)}</bdi>
               </p>
               <p>
                 <span className="font-medium">{text.notProves}: </span>
-                <bdi>{explanation.notProves[language]}</bdi>
+                <bdi>{localized(explanation.notProves, language)}</bdi>
               </p>
             </dd>
           </div>
