@@ -8,7 +8,7 @@
 > Severity/owner/status corrections and duplicate merges: `docs/open-registry-overrides.json`, then re-run the script.
 > Every other file keeps its detail but only points here.
 
-Generated: 2026-12-25 · Rows scanned: 2882 · Open: 384 (source-stated P0–P2: 31, unrated: 332, backlog P3: 21) · Decided: 10 · Done: 977 · Duplicates merged: 418
+Generated: 2026-12-25 · Rows scanned: 2882 · Open: 381 (source-stated P0–P2: 30, unrated: 330, backlog P3: 21) · Decided: 10 · Done: 980 · Duplicates merged: 418
 
 ## How to read this
 
@@ -35,16 +35,16 @@ Generated: 2026-12-25 · Rows scanned: 2882 · Open: 384 (source-stated P0–P2:
 
 | Open bucket | Rows | What it means |
 |---|---|---|
-| Still open in its source | 164 | listed and unticked in the source file |
+| Still open in its source | 161 | listed and unticked in the source file |
 | In progress | 109 | started, not finished ([~]) |
 | Waiting for an owner | 37 | questions/decisions that need the owner first |
 | Needs re-verification | 5 | evidence may be stale — includes code-fingerprint drift |
 | Stopped / deferred | 69 | parked on purpose ([P]) |
-| **Total open** | **384** | sum of the rows above |
+| **Total open** | **381** | sum of the rows above |
 
-Severity coverage of those 384: **332 carry no severity** (no source states a grade — the check pass assigns it), 31 are source-graded P0–P2, 21 are P3 backlog.
+Severity coverage of those 381: **330 carry no severity** (no source states a grade — the check pass assigns it), 30 are source-graded P0–P2, 21 are P3 backlog.
 
-**Code check — read against the actual code, not just the citation:** 1 of 1 open rows that cite code have been read (on 2026-12-14): 0 still open in the code, 0 fixed in code (close candidates), 1 unclear; 0 cited rows not yet read. The other 383 open rows cite no code (owner questions/decisions — they are not code-checkable).
+**Code check — read against the actual code, not just the citation:** 1 of 1 open rows that cite code have been read (on 2026-12-14): 0 still open in the code, 0 fixed in code (close candidates), 1 unclear; 0 cited rows not yet read. The other 380 open rows cite no code (owner questions/decisions — they are not code-checkable).
 
 How bad the 0 code-verified-still-open rows are, judged from the code: .
 
@@ -54,15 +54,15 @@ Same-ID rows not yet reconciled (4 rows: BUG-02, N-12) — no mergeIds mapping n
 |---|---|
 | P0 | 4 |
 | P1 | 14 |
-| P2 | 13 |
+| P2 | 12 |
 | P3 | 21 |
-| unrated | 332 |
+| unrated | 330 |
 
 | Owner | Open |
 |---|---|
-| AI #1 | 153 |
+| AI #1 | 152 |
 | unassigned | 85 |
-| AI #3 | 63 |
+| AI #3 | 61 |
 | Owner | 37 |
 | AI #7 | 19 |
 | AI #4 | 12 |
@@ -75,7 +75,7 @@ Same-ID rows not yet reconciled (4 rows: BUG-02, N-12) — no mergeIds mapping n
 | in-progress | 109 |
 | needs-owner | 37 |
 | needs-verification | 5 |
-| open | 164 |
+| open | 161 |
 | parked | 69 |
 
 ## Code check — 1 open rows read against the code (0 still open · 0 fixed · 1 unclear)
@@ -86,7 +86,7 @@ Each row was read at the cited location in the current code. **assessed** is how
 |---|---|---|---|---|---|
 | OPEN-199 | unclear | none | P2 | src/services/strategicEngine.ts:634 | strategicEngine:634 EOQ calc catch /* Safe fallback */ — diagnostic metric, eoq stays 0. — VERDICT STALE: src/services/strategicEngine.ts:634 beyond EOF (258 lines) — file shrank, verify |
 
-## Open — source-stated P0–P2 (31) — work these first
+## Open — source-stated P0–P2 (30) — work these first
 
 | ID | Sev | Owner | Status | Title | Source | Code check | Evidence |
 |---|---|---|---|---|---|---|---|
@@ -116,13 +116,12 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-3555 | P2 | AI #1 | open | HARD-11 (Medium) · The screens and services that change most have no room left under the 800 lines a file may have (`Sales.tsx` 799, `estimates.ts` 799, `ReconciliationView.tsx` 787, `Purchases.tsx` 788, `BillModal.tsx`  | docs/TRACKER.md (HARD-11) | no code cited | docs/TRACKER.md:91 · source ID HARD-11 |
 | OPEN-3645 | P2 | AI #1 | open | OR-6 (Medium) · Remaining limits and current plan in one answer · Before acting, an outside agent cannot read its remaining allowance and current limits (rows, steps, daily drafts, retention, recording setting) in one co | docs/TRACKER.md (OR-6) | no code cited | docs/TRACKER.md:105 · source ID OR-6 |
 | OPEN-3646 | P2 | AI #1 | open | OR-8 (Medium) · One answer about what the person decided · A draft's outcome (accepted/changed/rejected) is not one consistent next-step answer back to the agent across commands and partner routes. From `docs/design/STRU | docs/TRACKER.md (OR-8) | no code cited | docs/TRACKER.md:107 · source ID OR-8 |
-| OPEN-3655 | P2 | AI #1 | open | OR-9 (Medium) · An outside agent can report a problem or a missing feature · Flo's users and people in the app can (`support.ticket`, `FeedbackWidget.tsx`); a connected agent has no way, so what it finds is lost. It beco | docs/TRACKER.md (OR-9) | no code cited | docs/TRACKER.md:108 · source ID OR-9 |
 | OPEN-3656 | P2 | AI #1 | open | OR-10 (Medium) · An outside agent sees the shape of the books at once · Companies, labels, currencies and what each report can be cut by, in the first answer it reads; and that posted entries are `transactions`, not `jou | docs/TRACKER.md (OR-10) | no code cited | docs/TRACKER.md:109 · source ID OR-10 |
 | OPEN-3572 | P2 | AI #1 | open | TAX-2027-CHECK (Medium) Early in January 2027, check the tax tables that end on 31 Dec 2026 again: the US mileage rate for 2027 (not published yet on 21 Dec; `standard-mileage-rates` on irs.gov), the VAT return tables of | docs/TRACKER.md (TAX-2027) | no code cited | docs/TRACKER.md:689 · source ID TAX-2027 · #1639 |
 | OPEN-320 | P2 | AI #6 | open | #1327-b [P2] `src/server/db/pg/sandboxHousekeeping.ts:22` and `assistantTurnExecution.ts:101`: execution | docs/coordination/AI-6.md | no code cited | docs/coordination/AI-6.md:108 · #1327 |
 | OPEN-321 | P2 | AI #6 | open | #1327-c [P2] `src/server/services/assistantTurnHandler.ts:175`: confirm the JSONB size margin before keeping the | docs/coordination/AI-6.md | no code cited | docs/coordination/AI-6.md:111 · #1327 |
 
-## Open — unrated (332): the source states no severity — assign it in the check pass
+## Open — unrated (330): the source states no severity — assign it in the check pass
 
 | ID | Sev | Owner | Status | Title | Source | Code check | Evidence |
 |---|---|---|---|---|---|---|---|
@@ -224,7 +223,6 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-3405 | unrated | Owner | needs-owner | Before real customers (needs you and a professional) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:309 |
 | OPEN-3406 | unrated | Owner | needs-owner | Only when you want the feature (waiting) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:317 |
 | OPEN-1071 | unrated | AI #3 | open | P2-5 Payroll journey: employee → pay run → payslips → posting → tax forms, with "not for filing" until the accountant check. *(LATER — running payroll is stage C, PLAN §15; importing a provider's results, PAY-1, is what  | docs/TODO_2.md (P2-5) | no code cited | docs/TODO_2.md:21 · source ID P2-5 |
-| OPEN-1072 | unrated | AI #3 | open | P2-6 Migration journey: QuickBooks/Xero/CSV import → the source-vs-LedgerFlow totals proof (AU-4) → "you are ready". | docs/TODO_2.md (P2-6) | no code cited | docs/TODO_2.md:22 · source ID P2-6 |
 | OPEN-1075 | unrated | AI #3 | open | P2-9 Navigation map: group ~160 screens into clear sections; nothing reachable only by search; dead screens removed. | docs/TODO_2.md (P2-9) | no code cited | docs/TODO_2.md:25 · source ID P2-9 |
 | OPEN-1076 | unrated | AI #3 | in-progress | P2-10 Remove every demo/fake screen or label it clearly (API Hub demo, "Precision Core", telemetry simulators) — FOR_YOU item 11. — partly done in #1672 (fe59548dc): invented scores, made-up security claims and simulated | docs/TODO_2.md (P2-10) | no code cited | docs/TODO_2.md:26 · source ID P2-10 · #1672 |
 | OPEN-1077 | unrated | AI #3 | in-progress | P2-11 Plain words everywhere: one pass over every screen for invented jargon ("synthesis", "protocol", "topology", "velocity"), with a glossary and a lint rule listing banned words. — partly done in #1672 (fe59548dc): th | docs/TODO_2.md (P2-11) | no code cited | docs/TODO_2.md:27 · source ID P2-11 · #1672 |
@@ -234,7 +232,6 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-1082 | unrated | AI #3 | open | P2-20 One button style (primary/secondary/danger) everywhere; remove one-off colours. | docs/TODO_2.md (P2-20) | no code cited | docs/TODO_2.md:35 · source ID P2-20 |
 | OPEN-1083 | unrated | AI #3 | in-progress | P2-21 One table component for lists (sort, filter, column chooser, sticky header, CSV) used by every list. *(partly — RowTable.tsx exists; 126 raw tables remain (`rawTables` in quality-baseline.json); 17 Nov, #766)* | docs/TODO_2.md (P2-21) | no code cited | docs/TODO_2.md:36 · source ID P2-21 · #766 |
 | OPEN-1084 | unrated | AI #3 | open | P2-22 One date-range control on every report (the September 2026 control), no free-text dates. | docs/TODO_2.md (P2-22) | no code cited | docs/TODO_2.md:37 · source ID P2-22 |
-| OPEN-1085 | unrated | AI #3 | open | P2-23 One money input (cents-safe, currency-aware, paste-friendly) on every form. | docs/TODO_2.md (P2-23) | no code cited | docs/TODO_2.md:38 · source ID P2-23 |
 | OPEN-1086 | unrated | AI #3 | open | P2-24 Forms: the same layout, labels above fields, errors under the field, Save at the same place. | docs/TODO_2.md (P2-24) | no code cited | docs/TODO_2.md:39 · source ID P2-24 |
 | OPEN-1090 | unrated | AI #3 | open | P2-28 Confirm dialogs only for destructive actions; undo for the rest. | docs/TODO_2.md (P2-28) | no code cited | docs/TODO_2.md:43 · source ID P2-28 |
 | OPEN-1093 | unrated | AI #3 | open | P2-31 Dashboard: fewer, useful widgets by default (cash, owed to you, you owe, profit this month, tasks). | docs/TODO_2.md (P2-31) | no code cited | docs/TODO_2.md:46 · source ID P2-31 |
@@ -1267,7 +1264,7 @@ Each group is one finding tracked in several files; the canonical row is the act
 
 …and 239 more groups (see `--json`).
 
-## Done (977) — kept for audit, not counted as open
+## Done (980) — kept for audit, not counted as open
 
 | ID | Sev | Owner | Title | Source | Evidence |
 |---|---|---|---|---|---|
@@ -1471,7 +1468,7 @@ Each group is one finding tracked in several files; the canonical row is the act
 | OPEN-3420 | P2 | unassigned | LB-28 [P2] Payment and portal link codes can still be read by every member. The estimate-signing code is fixed (migration of 16 Dec). Where: `invoices.paymentToken`, `portalToken`. How it moved: found 29 Nov, partly fixe | GitHub #1513 (LB-28) | GitHub #1513:0 · source ID LB-28 · #1094, #1081, #1551, #1551, #1560 · GitHub #1513 closed |
 | OPEN-3421 | P2 | unassigned | LB-29 [P2] When someone deletes their account, approvals they had handed to others keep working. Where: `accountDeletionService.ts`. How it moved: found 29 Nov, partly fixed in #1094 (#1081 PR-037) → checked 22 Dec, stil | GitHub #1513 (LB-29) | GitHub #1513:0 · source ID LB-29 · #1094, #1081, #1390 · GitHub #1513 closed |
 | OPEN-3647 | P2 | unassigned | (medium) A long run. A command that plays for as many minutes as asked, and a short play (under one minute) in the normal tests. Fixed in #1700. | GitHub #1659 | GitHub #1659:0 · #1700 |
-| … | | | 777 more done rows (see `--json`) | | |
+| … | | | 780 more done rows (see `--json`) | | |
 
 ## Frozen audit history (1093 rows across 85 files) — pinned to old code, not live truth
 
@@ -2579,11 +2576,11 @@ Snapshot statuses: 23 done · 12 in-progress · 1018 needs-verification · 38 op
 
 | Source file | Open rows |
 |---|---|
-| docs/TRACKER.md | 152 |
+| docs/TRACKER.md | 151 |
 | docs/coordination/AI-3.md | 45 |
 | docs/FOR_YOU.md | 34 |
-| docs/TODO_2.md | 18 |
 | GitHub #1333 | 16 |
+| docs/TODO_2.md | 16 |
 | GitHub #1470 | 15 |
 | GitHub #1671 | 10 |
 | GitHub #1067 | 10 |
