@@ -8,7 +8,7 @@
 > Severity/owner/status corrections and duplicate merges: `docs/open-registry-overrides.json`, then re-run the script.
 > Every other file keeps its detail but only points here.
 
-Generated: 2026-12-25 · Rows scanned: 2885 · Open: 370 (source-stated P0–P2: 17, unrated: 332, backlog P3: 21) · Decided: 18 · Done: 986 · Duplicates merged: 418
+Generated: 2026-12-25 · Rows scanned: 2885 · Open: 368 (source-stated P0–P2: 17, unrated: 332, backlog P3: 19) · Decided: 18 · Done: 988 · Duplicates merged: 418
 
 ## How to read this
 
@@ -35,16 +35,16 @@ Generated: 2026-12-25 · Rows scanned: 2885 · Open: 370 (source-stated P0–P2:
 
 | Open bucket | Rows | What it means |
 |---|---|---|
-| Still open in its source | 150 | listed and unticked in the source file |
-| In progress | 109 | started, not finished ([~]) |
+| Still open in its source | 149 | listed and unticked in the source file |
+| In progress | 108 | started, not finished ([~]) |
 | Waiting for an owner | 37 | questions/decisions that need the owner first |
 | Needs re-verification | 5 | evidence may be stale — includes code-fingerprint drift |
 | Stopped / deferred | 69 | parked on purpose ([P]) |
-| **Total open** | **370** | sum of the rows above |
+| **Total open** | **368** | sum of the rows above |
 
-Severity coverage of those 370: **332 carry no severity** (no source states a grade — the check pass assigns it), 17 are source-graded P0–P2, 21 are P3 backlog.
+Severity coverage of those 368: **332 carry no severity** (no source states a grade — the check pass assigns it), 17 are source-graded P0–P2, 19 are P3 backlog.
 
-**Code check — read against the actual code, not just the citation:** 1 of 1 open rows that cite code have been read (on 2026-12-14): 0 still open in the code, 0 fixed in code (close candidates), 1 unclear; 0 cited rows not yet read. The other 369 open rows cite no code (owner questions/decisions — they are not code-checkable).
+**Code check — read against the actual code, not just the citation:** 1 of 1 open rows that cite code have been read (on 2026-12-14): 0 still open in the code, 0 fixed in code (close candidates), 1 unclear; 0 cited rows not yet read. The other 367 open rows cite no code (owner questions/decisions — they are not code-checkable).
 
 How bad the 0 code-verified-still-open rows are, judged from the code: .
 
@@ -55,13 +55,13 @@ Same-ID rows not yet reconciled (4 rows: BUG-02, N-12) — no mergeIds mapping n
 | P0 | 0 |
 | P1 | 8 |
 | P2 | 9 |
-| P3 | 21 |
+| P3 | 19 |
 | unrated | 332 |
 
 | Owner | Open |
 |---|---|
 | AI #1 | 148 |
-| AI #3 | 77 |
+| AI #3 | 75 |
 | unassigned | 72 |
 | Owner | 37 |
 | AI #4 | 12 |
@@ -72,10 +72,10 @@ Same-ID rows not yet reconciled (4 rows: BUG-02, N-12) — no mergeIds mapping n
 
 | Status | Open |
 |---|---|
-| in-progress | 109 |
+| in-progress | 108 |
 | needs-owner | 37 |
 | needs-verification | 5 |
-| open | 150 |
+| open | 149 |
 | parked | 69 |
 
 ## Code check — 1 open rows read against the code (0 still open · 0 fixed · 1 unclear)
@@ -445,7 +445,7 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-1575 | unrated | unassigned | in-progress | G-25 Check G-18 against the code — `src/components/layout/SnapReceiptDialog.tsx` already takes a photo and saves a draft bill pointing at it. Check it does what G-18 says on a phone (camera opens, draft bill, nothing pos | docs/coordination/AI-8.md (G-25) | no code cited | docs/coordination/AI-8.md:27 · source ID G-25 · #894 · also docs/COORDINATION.md:759 · retired lane AI #8 (historical) — reassign or close |
 | OPEN-1580 | unrated | unassigned | open | C-19 + L-123 (P2, after the L-123 design is reviewed) Archive tier for closed years: entries of closed years move to `transactionsArchive` with an opening balance per account at the year start, reports read both; worked  | docs/coordination/AI-9.md (C-19) | no code cited | docs/coordination/AI-9.md:22 · source ID C-19 · also docs/TRACKER.md:159, docs/COORDINATION.md:778 · retired lane AI #9 (historical) — reassign or close |
 
-## Backlog P3 (21) — source says Later/Research; do not work until a real customer needs them
+## Backlog P3 (19) — source says Later/Research; do not work until a real customer needs them
 
 | ID | Sev | Owner | Status | Title | Source | Code check | Evidence |
 |---|---|---|---|---|---|---|---|
@@ -454,10 +454,8 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-459 | P3 | AI #3 | in-progress | P3.7 (OPEN-459) Regression tests: estimate/quote misspelling suggestion, unrelated bug/no-match still sends, disabled/unauthorized destinations, pin and reopen, draft restoration, screenshot attachment and retry remain i | GitHub #1333 (P3.7) | no code cited | GitHub #1333:0 · source ID P3.7 · #1580 |
 | OPEN-460 | P3 | AI #3 | in-progress | P4.1 (OPEN-460) Extend existing axe/Playwright contrast coverage to populated screens, dialogs, menus, edit mode, selected/hover/focus/pressed/loading/disabled states. Include light/dark, desktop/mobile, English/Hebrew R | GitHub #1333 (P4.1) | no code cited | GitHub #1333:0 · source ID P4.1 · #1457, #1465 |
 | OPEN-461 | P3 | AI #3 | open | P4.2 (OPEN-461) Include actual visible picker interaction, not only programmatic upload; selected tabs, action links, inline edits, table actions, validation, successful/failed saves, keyboard and touch. Add screenshot e | GitHub #1333 (P4.2) | no code cited | GitHub #1333:0 · source ID P4.2 |
-| OPEN-462 | P3 | AI #3 | open | P4.3 (OPEN-462) Fresh user journeys using visible UI only: estimate to invoice to payment; partial payment/bank reconciliation; vendor bill/upload/payment; correct entry; customer statement; find an old transaction; find | GitHub #1333 (P4.3) | no code cited | GitHub #1333:0 · source ID P4.3 |
 | OPEN-463 | P3 | AI #3 | open | P4.4 (OPEN-463) Review all module/role combinations by representative coverage; include real test-account data without private customer records. No hidden/disabled capability bypass or authorization weakening. | GitHub #1333 (P4.4) | no code cited | GitHub #1333:0 · source ID P4.4 |
 | OPEN-464 | P3 | AI #3 | open | P4.5 (OPEN-464) Keep CI efficient: focused changed-area tests locally/PR batches, shared component matrix and registry-driven scans; full required CI on ready PR and broader scheduled visual sweep where appropriate. Do n | GitHub #1333 (P4.5) | no code cited | GitHub #1333:0 · source ID P4.5 |
-| OPEN-465 | P3 | AI #3 | in-progress | P4.6 (OPEN-465) Publish before/after inventory counts, confirmed fixes, remaining exceptions and explicit untested states, links to PRs and CI evidence. Measure actual improvement rather than claiming 100% from a green t | GitHub #1333 (P4.6) | no code cited | GitHub #1333:0 · source ID P4.6 · #1457, #1465 |
 | OPEN-466 | P3 | AI #3 | open | P4.7 (OPEN-466) Independent review of central primitives, navigation permission boundaries, conversion accounting changes and visual/customer experience. Owner/tester acceptance of original estimates, unreadable selectio | GitHub #1333 (P4.7) | no code cited | GitHub #1333:0 · source ID P4.7 |
 | OPEN-467 | P3 | AI #3 | open | P4.8 (OPEN-467) Close only when every checklist item is evidenced or explicitly deferred by owner with a linked issue. A real blocker remains unchecked; do not mark a partially implemented feature done. | GitHub #1333 (P4.8) | no code cited | GitHub #1333:0 · source ID P4.8 |
 | OPEN-3657 | P3 | AI #1 | open | OR-11 (Low) · One saved view for every screen · One checked form for which parts, labels, periods and comparisons belong together, for a person or for the whole set of books. After the open bugs. PLAN §23 step 3. | docs/TRACKER.md (OR-11) | no code cited | docs/TRACKER.md:110 · source ID OR-11 |
@@ -1261,7 +1259,7 @@ Each group is one finding tracked in several files; the canonical row is the act
 
 …and 239 more groups (see `--json`).
 
-## Done (986) — kept for audit, not counted as open
+## Done (988) — kept for audit, not counted as open
 
 | ID | Sev | Owner | Title | Source | Evidence |
 |---|---|---|---|---|---|
@@ -1465,7 +1463,7 @@ Each group is one finding tracked in several files; the canonical row is the act
 | OPEN-3418 | P2 | unassigned | LB-24 [P2] The 1099 total uses the bill date when a payment date is missing, and matches suppliers by part of the name. Where: `compliance-1099.ts:82,95`. How it moved: found 29 Nov, partly fixed in #1094 (#1081 PR-049)  | GitHub #1513 (LB-24) | GitHub #1513:0 · source ID LB-24 · #1094, #1081, #1542 · GitHub #1513 closed |
 | OPEN-3419 | P2 | unassigned | LB-27 [P2] Changing a supplier's bank details keeps no "before" value, writes the full number in the log and alerts nobody. Where: `vendors.ts:141`. How it moved: found 29 Nov, partly fixed, re-opened 16 Dec (#1081 PR-03 | GitHub #1513 (LB-27) | GitHub #1513:0 · source ID LB-27 · #1081, #1516 · GitHub #1513 closed |
 | OPEN-3420 | P2 | unassigned | LB-28 [P2] Payment and portal link codes can still be read by every member. The estimate-signing code is fixed (migration of 16 Dec). Where: `invoices.paymentToken`, `portalToken`. How it moved: found 29 Nov, partly fixe | GitHub #1513 (LB-28) | GitHub #1513:0 · source ID LB-28 · #1094, #1081, #1551, #1551, #1560 · GitHub #1513 closed |
-| … | | | 786 more done rows (see `--json`) | | |
+| … | | | 788 more done rows (see `--json`) | | |
 
 ## Frozen audit history (1093 rows across 85 files) — pinned to old code, not live truth
 
@@ -2576,9 +2574,9 @@ Snapshot statuses: 23 done · 12 in-progress · 1018 needs-verification · 38 op
 | docs/TRACKER.md | 147 |
 | docs/coordination/AI-3.md | 45 |
 | docs/FOR_YOU.md | 34 |
-| GitHub #1333 | 16 |
 | docs/TODO_2.md | 16 |
 | GitHub #1470 | 15 |
+| GitHub #1333 | 14 |
 | GitHub #1067 | 10 |
 | docs/coordination/AI-4.md | 10 |
 | docs/coordination/AI-7.md | 9 |
@@ -2607,4 +2605,4 @@ Snapshot statuses: 23 done · 12 in-progress · 1018 needs-verification · 38 op
 | docs/coordination/AI-9.md | 1 |
 
 Frozen audit history: every `.md` under `audit/` (recursively) — checkbox rows and status tables — is its own section at the bottom. It is pinned to old code, never counted as live open, and each row keeps the audit's own wording in its evidence.
-GitHub audit issues are cached in `docs/open-registry-github.json` - cache generated: 2026-12-25T08:59:25.505Z ; refresh: `node scripts/open-registry.mjs --refresh-gh`).
+GitHub audit issues are cached in `docs/open-registry-github.json` - cache generated: 2026-12-25T09:36:06.737Z ; refresh: `node scripts/open-registry.mjs --refresh-gh`).
