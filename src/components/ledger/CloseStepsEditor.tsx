@@ -19,8 +19,8 @@ type Draft = Omit<CloseStep, 'id'> & { id?: string };
 
 const FREQUENCIES = Object.keys(FREQUENCY_LABEL) as CloseStepFrequency[];
 
-async function saveSteps(workspaceId: string, steps: Draft[]): Promise<CloseStep[]> {
-  const data = await runCommand<CommandBody>({ path: `/api/v1/workspaces/${encodeURIComponent(workspaceId)}/periods/close-steps`, method: 'PUT', body: { steps } }) ?? {};
+async function saveSteps(workspaceId: string, steps: Draft[], opened: CloseStep[]): Promise<CloseStep[]> {
+  const data = await runCommand<CommandBody>({ path: `/api/v1/workspaces/${encodeURIComponent(workspaceId)}/periods/close-steps`, method: 'PUT', body: { steps, opened } }) ?? {};
   return data.closeSteps as CloseStep[];
 }
 
@@ -36,6 +36,8 @@ export default function CloseStepsEditor({ workspace, workspaces, onSaved }: Pro
   const saved = useMemo(() => workspace.closeSteps || [], [workspace.closeSteps]);
   const [open, setOpen] = useState(false);
   const [steps, setSteps] = useState<Draft[]>(saved);
+  /** the saved steps this draft started from */
+  const [opened, setOpened] = useState<CloseStep[]>(saved);
   const [title, setTitle] = useState('');
   const [frequency, setFrequency] = useState<CloseStepFrequency>('monthly');
   const [busy, setBusy] = useState(false);
@@ -45,7 +47,7 @@ export default function CloseStepsEditor({ workspace, workspaces, onSaved }: Pro
   const sources = workspaces.filter(w => w.id !== workspace.id && (w.closeSteps || []).length > 0
     && ['owner', 'accountant'].includes(workspaceRole(w as never, uid)));
 
-  const start = () => { setSteps(saved); setOpen(true); };
+  const start = () => { setSteps(saved); setOpened(saved); setOpen(true); };
   const add = () => {
     const next = [...steps, { title: title.trim(), frequency }];
     const problem = closeStepsProblem(next);
@@ -67,7 +69,7 @@ export default function CloseStepsEditor({ workspace, workspaces, onSaved }: Pro
     if (problem) { toast.error(problem); return; }
     setBusy(true);
     try {
-      onSaved(await saveSteps(workspace.id, steps));
+      onSaved(await saveSteps(workspace.id, steps, opened));
       setOpen(false);
       toast.success(t('closeStepsEditor.monthEndStepsSaved'));
     } catch (err) {

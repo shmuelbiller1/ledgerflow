@@ -29,7 +29,8 @@ export const COMMAND_INPUT_SCHEMA = {
         "returnedGoods": COMMAND_SCHEMA_PARTS.part302
       }
     },
-    "postingDay": COMMAND_SCHEMA_PARTS.part27
+    "postingDay": COMMAND_SCHEMA_PARTS.part27,
+    "opened": COMMAND_SCHEMA_PARTS.part169
   },
   "required": COMMAND_SCHEMA_PARTS.part16,
   "additionalProperties": false

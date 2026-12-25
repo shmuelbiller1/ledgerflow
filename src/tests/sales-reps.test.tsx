@@ -127,7 +127,7 @@ describe('On screen', () => {
     fireEvent.click(screen.getByRole('checkbox', { name: 'Acme Ltd' }));
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Save sales rep' })); });
     const sent = calls.find(c => c.url === `/api/v1/workspaces/${ws.id}/sales-reps`)!;
-    assert.deepEqual(sent.body, { reps: [omer, { name: 'Dana', commissionPercent: 5, customerIds: ['c1'] }] });
+    assert.deepEqual(sent.body, { reps: [omer, { name: 'Dana', commissionPercent: 5, customerIds: ['c1'] }], opened: [omer] });
     await waitFor(() => assert.ok(screen.getByText(/for Acme Ltd/)));
   });
 
@@ -150,13 +150,13 @@ describe('On screen', () => {
     test('an owner renames a rep; the other rep and the customers are sent unchanged', async () => {
       const { calls } = open('owner', { status: 'success', reps: [omer, { ...dana, name: 'Dana Levi' }] });
       await edit('Click to edit name of sales rep dana', 'Name of sales rep Dana', 'Dana Levi');
-      assert.deepEqual(calls()[0].body, { reps: [omer, { ...dana, name: 'Dana Levi' }] });
+      assert.deepEqual(calls()[0].body, { reps: [omer, { ...dana, name: 'Dana Levi' }], opened: [omer, dana] });
     });
 
     test('an accountant changes a commission; "7,5%" is read as 7.5', async () => {
       const { calls } = open('accountant', { status: 'success', reps: [omer, { ...dana, commissionPercent: 7.5 }] });
       await edit('Click to edit commission of dana, %', 'Commission of Dana, %', '7,5%');
-      assert.deepEqual(calls()[0].body, { reps: [omer, { ...dana, commissionPercent: 7.5 }] });
+      assert.deepEqual(calls()[0].body, { reps: [omer, { ...dana, commissionPercent: 7.5 }], opened: [omer, dana] });
     });
 
     test('a commission above 100 or of three decimals, an empty one, or a name another rep has is refused before anything is sent', async () => {

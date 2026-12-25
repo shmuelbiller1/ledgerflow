@@ -102,6 +102,13 @@ function DimensionsSettingsContent() {
   const [dimensions, setDimensions] = useState<DimensionDefinition[]>(() => {
     return currentWorkspace?.dimensions || DEFAULT_WORKSPACE_DIMENSIONS;
   });
+  // the saved labels this draft started from: sent with the save, so that a label a colleague added meanwhile stays
+  const openedAxes = useRef(dimensions);
+  /** What a part of this page saved itself: in the draft, and in what the draft started from. */
+  const alsoSaved = (change: (axes: DimensionDefinition[]) => DimensionDefinition[]) => {
+    openedAxes.current = change(openedAxes.current);
+    setDimensions(change);
+  };
 
   const [dimensionNodes, setDimensionNodes] = useState<DimensionNode[]>(storeDimensionNodes);
 
@@ -276,7 +283,8 @@ function DimensionsSettingsContent() {
         return false;
       }
       const updatedDims = useAuthStore.getState().getCurrentWorkspace()?.dimensions;
-      setDimensions(updatedDims || [...dimensions, res.value]);
+      openedAxes.current = updatedDims || [...dimensions, res.value];
+      setDimensions(openedAxes.current);
       setNewAxisId('');
       setNewAxisName('');
       setShowAddAxis(false);
@@ -293,7 +301,8 @@ function DimensionsSettingsContent() {
     setIsSaving(true);
     try {
       if (db) {
-        await saveWorkspaceAxes(currentWorkspaceId, dimensions);
+        await saveWorkspaceAxes(currentWorkspaceId, dimensions, openedAxes.current);
+        openedAxes.current = dimensions;
 
         // one command for the values: the batch was atomic inside this tab and nothing more — no workspace check
         // on each row, no audit line, and `updatedAt` from the browser's clock
@@ -741,13 +750,13 @@ columns={[
       </div>
 
       <RequiredLabelRules dimensions={dimensions}
-        onSaved={saved => setDimensions(prev => prev.map(d => ({ ...d, requiredOn: saved.find(x => x.id === d.id)?.requiredOn })))} />
-      <LabelRoles dimensions={dimensions} onSaved={saved => setDimensions(prev => prev.map(d => {
+        onSaved={saved => alsoSaved(axes => axes.map(d => ({ ...d, requiredOn: saved.find(x => x.id === d.id)?.requiredOn })))} />
+      <LabelRoles dimensions={dimensions} onSaved={saved => alsoSaved(axes => axes.map(d => {
         const next = saved.find(x => x.id === d.id);
-        return next ? { ...d, role: next.role, ...(next.enforceOnPost !== undefined ? { enforceOnPost: next.enforceOnPost } : {}) } : d;
+        return next ? { ...d, role: next.role, enforceOnPost: next.enforceOnPost ?? d.enforceOnPost, onlyWhereUsed: next.onlyWhereUsed } : d;
       }))} />
       {/* labels in and out: the import saves label types itself, so the list here follows it, keeping edits not yet saved */}
-      <LabelImportExport onAxesChanged={next => setDimensions(prev => next.map(axis => prev.find(d => d.id === axis.id) ?? axis))} />
+      <LabelImportExport onAxesChanged={next => alsoSaved(axes => next.map(axis => axes.find(d => d.id === axis.id) ?? axis))} />
 
       {/* Save Button Bar — saving the label axes is workspace.dimensionaxes, which only owners and accountants may run */}
       {canAdmin && (

@@ -34,7 +34,7 @@ export function LabelRoles({ dimensions, onSaved }: { dimensions: DimensionDefin
     setError('');
     try {
       const updated = withLabelRole(saved, axis.id, next).map(d => d.id === axis.id ? { ...d, ...change } : d);
-      await saveWorkspaceAxes(workspace.id, updated);
+      await saveWorkspaceAxes(workspace.id, updated, saved);
       setWorkspaces(useAuthStore.getState().workspaces.map(w => (w.id === workspace.id ? { ...w, dimensions: updated } : w)));
       onSaved(updated);
       toast.success(t('labelRoles.now', { displayDimensionName: displayDimensionName(axis), name: LABEL_ROLES[next].name.toLowerCase() }));

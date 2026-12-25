@@ -1,4 +1,5 @@
-import { trimmedText, optionalBool, positiveNumber, recordId, nonnegativeSafeInteger, trimmedLabel120, z } from '../../lib/validation';
+import { trimmedText, optionalDict, recordId, nonnegativeSafeInteger, trimmedLabel120, z } from '../../lib/validation';
+import { refuseIfChangedSinceOpened } from '../services/documentChangedMeanwhile';
 import { HttpError } from '../auth/requestUser';
 import { bookCurrencyFrom, BOOK_CURRENCY_MISSING } from '../../lib/bookCurrency';
 import { CommandRefusal } from '../utils/commandExecutor';
@@ -9,6 +10,8 @@ import { nextPoNumber } from '../../lib/purchaseOrderNumbering';
 import { invoiceCreateCommand, invoiceCreateInput } from './documents';
 import type { CommandContext, CommandDefinition, CommandPreview } from './types';
 import type { Estimate, Invoice } from '../../types';
+import { milestoneInvoiced, type Milestone } from '../../lib/milestones';
+import { lineSchema, milestoneSchema } from './estimateLineSchemas';
 import { estimateStatusTransitionProblem } from './estimateStatusRules';
 
 const quoteMissing = { code: 'NOT_FOUND', when: 'The quote is not in the selected workspace.', next: 'Reload the quotes and choose one in this workspace.' };
@@ -34,25 +37,6 @@ const cents = nonnegativeSafeInteger;
 const text = (max: number) => trimmedText.max(max);
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'A date is YYYY-MM-DD');
 
-const lineSchema = z.object({
-  itemId: text(200).optional(),
-  /** W-08: the vendor buys the units and ships them straight to the customer (no stock moves) */
-  dropShip: optionalBool,
-  description: text(300).min(1),
-  quantity: positiveNumber.max(1_000_000),
-  unitPriceCents: cents,
-  amountCents: cents,
-}).strict();
-
-/** A milestone is a share of the order with an optional date; invoicing one writes `invoicedAt`. */
-const milestoneSchema = z.object({
-  id: trimmedLabel120,
-  label: text(80).min(1),
-  percent: positiveNumber.max(100),
-  due: day.optional(),
-  invoicedAt: trimmedText.max(40).optional(),
-}).strict();
-
 const STATUSES = ['draft', 'sent', 'accepted', 'declined', 'converted', 'expired'] as const;
 
 export const estimateSaveInput = z.object({
@@ -71,6 +55,10 @@ export const estimateSaveInput = z.object({
   status: z.enum(STATUSES).optional(),
   lines: z.array(lineSchema).max(500).optional(),
   milestones: z.array(milestoneSchema).max(20).optional(),
+  /** the milestone an invoice was just made for: only that one is marked, whatever happened to the others meanwhile */
+  invoicedMilestoneId: trimmedLabel120.optional(),
+  /** the record as the screen showed it, with its `updatedAt`: a colleague's later change is then not put back unseen */
+  opened: optionalDict,
 }).strict();
 
 export const estimateStatusInput = z.object({
@@ -117,7 +105,7 @@ export const estimateSaveCommand: CommandDefinition<typeof estimateSaveInput, Es
       }
       const ref = ctx.db.collection('estimates').doc();
       const id = (ref as unknown as { id: string }).id;
-      const { id: _id, ...fields } = input;
+      const { id: _id, opened: _opened, invoicedMilestoneId: _invoiced, ...fields } = input;
       tx.set(ref, {
         ...fields,
         id,
@@ -146,8 +134,10 @@ export const estimateSaveCommand: CommandDefinition<typeof estimateSaveInput, Es
         409,
       ), { code: 'CONFLICT' });
     }
-    const { id: _id, number: _number, ...fields } = input;
-    tx.update(ref, { ...fields, updatedAt: now });
+    const { id: _id, number: _number, opened, invoicedMilestoneId, ...fields } = input;
+    refuseIfChangedSinceOpened(opened, existing, fields);
+    const milestones = invoicedMilestoneId ? { milestones: milestoneInvoiced(fields.milestones ?? (existing.milestones as Milestone[] | undefined), invoicedMilestoneId, now) } : {};
+    tx.update(ref, { ...fields, ...milestones, updatedAt: now });
     return { id: input.id, created: false, status: String(fields.status || existing.status || 'draft') };
   },
   async preview(ctx: CommandContext, input: SaveInput) {
@@ -173,7 +163,7 @@ export const estimateSaveCommand: CommandDefinition<typeof estimateSaveInput, Es
     example: { number: 'EST-1042', customerId: 'cust_1', customerName: 'Acme', date: '2026-11-16', expiryDate: '2026-12-16', amountCents: 250000, currency: 'USD' },
     refusals: [
       { code: 'INVALID_INPUT', when: 'A line, a milestone (>20, adding past 100%) or a date is not one the screen could have produced, or a new quote has no number.', next: 'Send the number the series gave it, whole cents, and dates as YYYY-MM-DD.' },
-      { code: 'CONFLICT', when: 'The quote is already accepted, declined or converted and the change touches its lines or total.', next: 'Write a new quote; an accepted order\'s terms are what the customer agreed to.' },
+      { code: 'CONFLICT', when: 'The quote is already accepted, declined or converted and the change touches its lines or total, or somebody saved one of these fields after `opened` was read.', next: 'Write a new quote; an accepted order\'s terms are what the customer agreed to.' },
       quoteMissing,
       { code: 'ROLE_REQUIRED', when: 'The caller is a viewer.', next: 'Ask an owner, accountant or bookkeeper to write the quote.' },
     ],

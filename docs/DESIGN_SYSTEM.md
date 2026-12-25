@@ -274,7 +274,9 @@ New exceptions must be narrow, documented here, and marked in source with
 - `src/tests/d25-component-gallery.test.tsx` — gallery coverage in both themes.
 - `e2e/` Playwright suites — rendered behaviour and visual baselines (run in CI with Chromium).
 
-## 15. Migration status (21 Dec 2026)
+## 15. Migration status (updated 25 Dec 2026)
+
+See [P4.6 evidence](P4-6-EVIDENCE.md) for the 25 Dec before/after inventory counts, PR and CI evidence, and untested states.
 
 ### Completed / verified
 
@@ -284,14 +286,14 @@ Source-level consolidation and focused unit verification in this batch:
   `.lf-expandable-summary` and balanced `.option-state` live in `src/index.css`. `.btn-danger`
   uses the semantic `--neg` token. The undefined legacy `btn-secondary` class appeared 30 times
   in 16 files and is now `btn-tonal` (0 remain).
-- **Selected states**: all 108 selected-state controls use `.option-state` except 3 documented
-  `role=\"switch\"` exceptions. Undocumented controls without `.option-state` fell from 51 → 0
+- **Selected states**: 118 of 123 selected-state candidates use `.option-state`; 5 documented
+  `role=\"switch\"` exceptions remain. Undocumented controls without `.option-state` fell from 51 → 0
   across Saved views, sidebar/bottom/module navigation, settings tabs, import kinds, project
   status, finance periods, intelligence channels, inbox guesses, stock adjustments, rules,
   receipts, reports, customer portal/activity, support/onboarding pickers, release notes, data
   health and others.
 - **Expandable sections**: every section-level `<details>` in `src/components/` now uses
-  `ExpandableSection` (46 files directly import it); no raw `<details>` remain outside the
+  `ExpandableSection` (61 files directly import it); no raw `<details>` remain outside the
   primitive. Helpers preserve open state, refs, print hiding, test ids and invalid-field reveal.
 - **Radii and colors**: 365 legacy `rounded-[32px]` values became 12px `rounded-xl`; 862
   light/dark and indigo/blue utility classes across 178 files moved to theme tokens
@@ -307,9 +309,10 @@ Source-level consolidation and focused unit verification in this batch:
   `--paper`/`--paper-ink`. Hardcoded-color candidates fell from 460 → 0, and
   `scripts/hardcoded-color-candidates.mjs` now detects foreground black/white with opacity so the
   inventory scanner cannot miss those cases again.
-- **Custom clickable elements (24 Dec, #1676)**: all 116 candidates of the scan were read one by one. Rows and cards that
+- **Custom clickable elements (24 Dec, #1676)**: all 116 candidates in that scan were read one by one. Rows and cards that
   open something also hold a real button or link for the same thing; backdrops and wrappers that only stop a click are not
-  controls. The pivot table and the project cards could not be used with the keyboard and now can.
+  controls. The pivot table and the project cards could not be used with the keyboard and now can. The 25 Dec scan finds
+  109 candidates; the reviewed ceiling remains 116.
 - **Fields**: 1,216 remaining text-like inputs, selects and textareas across 360 files now
   carry `.input-field`, preserving their existing utility classes. Shared `InlineEdit` merges the
   class without overriding its field styling.
@@ -318,9 +321,10 @@ Source-level consolidation and focused unit verification in this batch:
   per-collection snapshot refs, the read-only `/api/v1/balances/dashboard-snapshot` endpoint,
   opening-balance cut-off plus opening-day fingerprint, loading recovery and refresh while widgets
   are hidden; the design work only consumes that behavior and does not change its accounting logic.
-- **Inventory (source candidates)**: 4,442 total; 108 selected-state candidates (0 undocumented
-  gap); 0 hardcoded-color nodes; 1,220 text-like fields (1,220 use `.input-field`, 0 remain);
-  314 files outside `src/components/ui/` directly import a shared primitive.
+- **Inventory (source candidates, 25 Dec)**: 4,891 total; 123 selected-state candidates
+  (118 use `.option-state`, 5 documented `role=\"switch\"` exceptions, 0 undocumented gap);
+  0 hardcoded-color nodes; 1,343 text-like fields (all 1,343 use `.input-field`, 0 remain);
+  349 files outside `src/components/ui/` directly import a shared primitive.
 
 Additional completed enforcement and verification in this batch:
 
@@ -355,7 +359,7 @@ Additional completed enforcement and verification in this batch:
   811px wide inside a clipped card.
 - **Phase-9 matrix**: `e2e/phase9-viewport-matrix.spec.ts` and
   `e2e/phase9-remaining-matrix.spec.ts` cover every registered `APP_TABS` route (44), every
-  registered Settings section (34) and the shell overlays above across 7 widths × light/dark ×
+  registered Settings section (35) and the shell overlays above across 7 widths × light/dark ×
   English/Hebrew RTL in GitHub CI (§11).
 
 ### Status matrix
@@ -366,13 +370,13 @@ Additional completed enforcement and verification in this batch:
 | Dashboard Refresh correctness and PR #1455 review findings | **Completed** | `dashboard-refresh-snapshot.test.tsx` (14 tests) and CI; merge order #1455 → #1457. |
 | PR #1457 review findings (barcode, Why? badges, saved-view colours, virtual row height, P&L badge) | **Completed** | `bot-review-regressions.test.tsx`, `r2-budget-compare-view.test.tsx`, `theme-contrast-pairs.test.ts`, `design-system-contract.test.ts`. |
 | F-6 slow-screen gate and R-5 report-speed gate stability | **Completed** | Best-of-3 warm samples for F-6, up to 3 mounts for R-5, existing product ceilings unchanged; documented in `docs/perf.md`; CI green on both PRs. |
-| Phase-9 module and settings matrix | **Completed (automated matrix)** | `e2e/phase9-viewport-matrix.spec.ts` plus `e2e/phase9-remaining-matrix.spec.ts`: all 44 `APP_TABS` routes, all 34 Settings sections, 2 financial statements, onboarding/auth/portal and 10 shell overlays (including command palette, pinned pages, workspace switcher) at 7 widths × 2 themes × 2 languages. Checks visibility, theme/lang/dir, overflow, scroll boxes, page errors and phone targets. |
+| Phase-9 module and settings matrix | **Completed (automated matrix)** | `e2e/phase9-viewport-matrix.spec.ts` plus `e2e/phase9-remaining-matrix.spec.ts`: all 44 `APP_TABS` routes, all 35 Settings sections, 2 financial statements, and 10 extra public/onboarding/shell surfaces (onboarding, authentication, customer portal, feedback dialog, notifications drawer, quick-create menu, mobile navigation drawer, command palette, pinned pages bar, workspace switcher listbox) at 7 widths × 2 themes × 2 languages. Checks visibility, theme/lang/dir, overflow, scroll boxes, page errors and phone targets. |
 | Selection, hover, focus, icon-pressed and RTL behaviour (Phases 3/4) | **Completed (automated)** | Gallery pieces and interactions in `d25-component-gallery.test.tsx`; rendered `e2e/design-system-interactions.spec.ts` verifies selected/hover/focus/aria-current/aria-pressed in light/dark at 390/1280, parent+subsection together, top module tabs (`aria-current` and 600/500 weight move together in both themes and Hebrew RTL with unclipped labels), fixed-size pin control dimensions, and Hebrew RTL selection. |
 | Logged-out auth/public contrast and hover-only controls | **Completed (rendered)** | `e2e/public-auth-contrast.spec.ts` computes rendered foreground/background (composited through transparent ancestors) before/after hover and focus at 390/1280/1920 light/dark EN/HE for AuthScreen sign-in/sign-up/errors/legal modal/reset prompt, guest Dashboard, `/make-invoice`, `/status`, `/c/`, `/e/`, `/i/` and the transient InitializationScreen, and flags controls invisible until hover; `public-auth-contrast-guards.test.ts` guards the source token pairs. |
 | Shell RTL, token and 44px target cleanup (Phase 5) | **Completed (automated)** | Logical/semantic fixes in `CommandPalette`, `NotificationDrawer`, `WorkspaceSwitcher`, `BookmarksGroup`, `Header`, `PinnedPagesBar`, `RootLayout`; `design-system-contract.test.ts` guards the classes/tokens; header/pinned/overlay measurements in `e2e/phone-targets.spec.ts` and the phase-9 matrices. |
 | Permitted exceptions and add-component procedure | **Completed** | §12 complete exception list; §13 six-step procedure; gallery/test requirements included. |
-| All 34 registered Settings sections at every matrix cell | **Completed (automated matrix)** | 5 sections in `e2e/phase9-viewport-matrix.spec.ts` + 29 in `e2e/phase9-remaining-matrix.spec.ts` (all 28 cells); axe for all 34 at 1280/390 in `e2e/settings-subpages-a280.spec.ts`; dark contrast for all in `e2e/d72-contrast-every-screen.spec.ts`. |
-| All 187 report variants at every matrix cell | **Partial** | Matrix covers the two financial statements and reports landing across 28 cells; `view-registry-coverage.spec.ts` mounts every report tab, `phone-report-registry.spec.ts` checks all reports at 390 light/dark, and `d72-contrast-every-screen.spec.ts` checks dark contrast at 1280. Full 28-cell geometry coverage of every one of the 187 report variants is not automated because it would add a very large browser shard; it remains a recorded limit below. |
+| All 35 registered Settings sections at every matrix cell | **Completed (automated matrix)** | 5 sections in `e2e/phase9-viewport-matrix.spec.ts` + 30 in `e2e/phase9-remaining-matrix.spec.ts` (all 28 cells); axe for all 35 at 1280/390 in `e2e/settings-subpages-a280.spec.ts`; dark contrast for all in `e2e/d72-contrast-every-screen.spec.ts`. |
+| All 143 registered report tabs at every matrix cell | **Partial** | Matrix covers the two financial statements and reports landing across 28 cells; `view-registry-coverage.spec.ts` mounts every report tab, `phone-report-registry.spec.ts` checks all reports at 390 light/dark, and `d72-contrast-every-screen.spec.ts` checks dark contrast at 1280. Full 28-cell geometry coverage of every one of the 143 registered report tabs is not automated because it would add a very large browser shard; it remains a recorded limit below. |
 | High contrast, user font scaling and reduced motion (Phase 11) | **Completed (representative rendered checks)** | `e2e/design-system-interactions.spec.ts` tests high-contrast tokens/focus ring in light/dark and text-size presets 90/130% at 320/390/1280; `reduced-motion.spec.ts` and the matrix cover reduced motion; contrast floors are unit-tested. Full 28-cell coverage of every module in high contrast/130% text is not automated (see recorded limits). |
 | Browser zoom 200%/400% (Phase 11) | **Partial - recorded limit** | Headless Playwright has no API for browser UI zoom. 320px reflow plus user text scaling up to 130% approximate the layout effect and are automated; a person must still check real browser 200%/400% zoom (see recorded limits). |
 | Exhaustive empty/loading/error/restricted states on every module | **Partial** | Onboarding empty guest, guest admin refusal, signed-in label-report boundary, empty/failed-load retry journey tests and shared Error/Loading/Empty primitives are covered; not every module has each state in the 28-cell matrix. |
@@ -388,7 +392,7 @@ These are real limits, not waived gates. Existing ceilings and assertions stay u
 1. **Browser UI zoom (200%/400%)**: headless Chromium cannot set browser zoom through
    Playwright. Reflow is covered by the 320px matrix cells and user text scaling up to 130% by
    `e2e/design-system-interactions.spec.ts`; a human must still inspect real browser zoom.
-2. **Every report variant at 28 cells**: all 187 report variants are mounted by
+2. **Every report tab at 28 cells**: all 143 registered report tabs are mounted by
    `e2e/view-registry-coverage.spec.ts`, phone geometry is checked for all at 390 light/dark
    (`e2e/phone-report-registry.spec.ts`), and dark contrast at 1280
    (`e2e/d72-contrast-every-screen.spec.ts`). Repeating the full 28-cell matrix for every report
