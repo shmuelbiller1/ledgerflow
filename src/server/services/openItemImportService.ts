@@ -1,3 +1,4 @@
+import { formatMoney } from '../../lib/moneyFormat';
 import crypto from 'crypto';
 import { withPersonOrigin } from '../utils/entryOriginContext';
 import type { Firestore } from '../db/firestore';
@@ -135,7 +136,7 @@ export async function importOpenItems(db: Firestore, user: RequestUser, input: O
   }
   await writeServerAuditLog({
     workspaceId, uid: user.uid, email: user.email || '', action: 'OPEN_ITEMS_IMPORTED', entityType: 'workspace', entityId: workspaceId,
-    details: { description: `${result.created.length} opening ${side === 'customer' ? 'invoices' : 'bills'} imported as of ${cutOverDate}: ${read.openTotalCents} cents open`, side },
+    details: { description: `${result.created.length} opening ${side === 'customer' ? 'invoices' : 'bills'} imported as of ${cutOverDate}: ${formatMoney(read.openTotalCents, currency)} open`, side },
   }, { db });
   return result;
 }

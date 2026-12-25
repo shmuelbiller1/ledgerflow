@@ -152,6 +152,7 @@
   "purchases.title.preview": "תצוגה / הורדת PDF",
   "purchases.title.edit": "עריכת החשבונית",
   "purchases.title.spread": "הוצאה מראש: פריסת העלות על פני החודשים שהיא מכסה",
+  "purchases.aria.approve": "בדיקה ואישור של חשבון ספק {n}",
   "purchases.title.deleteDraft": "מחיקת הטיוטה",
   "purchases.label.nameOf": "השם של",
   "purchases.label.categoryOf": "הקטגוריה של",

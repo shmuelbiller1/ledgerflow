@@ -1,3 +1,5 @@
+import { booksCurrency } from '../../lib/bookCurrency';
+import { formatMoney } from '../../lib/moneyFormat';
 import { id200, optionalText, positiveInt, integer, optionalId200, optionalText300, z } from '../../lib/validation';
 import { ownerOrAccountantRequired, viewerForbidden } from './sharedRefusals';
 /**
@@ -119,10 +121,10 @@ export const billSpreadCommand: CommandDefinition<typeof billSpreadInput, Record
     const { workspaceId: _bodyWorkspaceId, ...rest } = input;
     return spreadBillExpense(ctx.db, { ...rest, workspaceId: ctx.workspaceId, uid: ctx.actor, email: ctx.email }, tx) as Promise<Record<string, unknown>>;
   },
-  async preview(_ctx, input) {
+  async preview(ctx, input) {
     return {
       title: 'Spread the bill over months',
-      lines: [`${input.amountCents} cents over ${input.months} months from ${input.startMonth || 'its month'}`, 'One entry moves it to Prepaid; a share comes back to the expense at each month end'],
+      lines: [`${formatMoney(input.amountCents, booksCurrency(ctx.workspace))} over ${input.months} months from ${input.startMonth || 'its month'}`, 'One entry moves it to Prepaid; a share comes back to the expense at each month end'],
     };
   },
   audit() { return null; },
@@ -180,10 +182,10 @@ export const invoiceSpreadCommand: CommandDefinition<typeof invoiceSpreadInput, 
     const { workspaceId: _bodyWorkspaceId, ...rest } = input;
     return spreadInvoiceRevenue(ctx.db, { ...rest, workspaceId: ctx.workspaceId, uid: ctx.actor, email: ctx.email }, tx) as Promise<Record<string, unknown>>;
   },
-  async preview(_ctx, input) {
+  async preview(ctx, input) {
     return {
       title: 'Spread the income over months',
-      lines: [`${input.amountCents} cents over ${input.months} months from ${input.startMonth || 'its month'}`, 'The income waits in Deferred Revenue and is earned a share at each month end'],
+      lines: [`${formatMoney(input.amountCents, booksCurrency(ctx.workspace))} over ${input.months} months from ${input.startMonth || 'its month'}`, 'The income waits in Deferred Revenue and is earned a share at each month end'],
     };
   },
   audit() { return null; },

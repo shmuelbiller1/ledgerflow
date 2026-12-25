@@ -22,6 +22,7 @@
  * Open-question defaults of the design are used: run on request only; the entry's day; leave below-zero sales;
  * move to today unless strictLock; adjustment entries; owners and accountants.
  */
+import { formatMoney } from '../../lib/moneyFormat';
 import { workspaceIn } from '../db/oneSaving';
 import type { Firestore, Transaction as DbTransaction } from '../db/firestore';
 import { FieldValue } from '../db/firestore';
@@ -378,7 +379,7 @@ async function repostStockCost(db: Firestore, t: DbTransaction, input: RepostRun
     const keep = Object.fromEntries(['invoiceId', 'deliveryId', 'creditNoteId', 'customerId', 'locationId'].filter(k => text(meta[k])).map(k => [k, meta[k]]));
     const tx = await TransactionValidator.validateAndPrepare({
       id: c.entryId, workspaceId, uid: user.uid, date: c.date, currency, exchangeRate: 1, type: 'journal', status: 'completed',
-      description: `Cost of goods corrected after a backdated change: ${result.name} (${c.beforeCents} → ${c.afterCents} cents)`,
+      description: `Cost of goods corrected after a backdated change: ${result.name} (${formatMoney(c.beforeCents, currency)} → ${formatMoney(c.afterCents, currency)})`,
       totalAmountCents: Math.abs(c.deltaCents), createdAt: new Date().toISOString(),
       metadata: {
         type: REPOST_COGS_TYPE, repostRunId: input.runId, repostKind: STOCK_COST_KIND, repostKey: itemId, correctsTxId: c.correctsTxId, correctsKind: c.of,
@@ -410,7 +411,7 @@ async function repostStockCost(db: Firestore, t: DbTransaction, input: RepostRun
   await writeServerAuditLog({
     workspaceId, uid: user.uid, email: user.email, action: 'repost', entityType: STOCK_COST_KIND, entityId: itemId,
     details: {
-      description: `Repost of ${result.name} from ${row.fromDate}: ${prepared.length} cost of goods correction(s), cost ${oldCost} → ${replayed.cost} cents`,
+      description: `Repost of ${result.name} from ${row.fromDate}: ${prepared.length} cost of goods correction(s), cost ${formatMoney(oldCost, currency)} → ${formatMoney(replayed.cost, currency)}`,
       runId: input.runId, fromDate: row.fromDate, cause: row.cause || [], lockDate, movedToOpenDay: result.movedToOpenDay,
       corrections: result.corrections.map(c => ({ entryId: c.entryId, correctsTxId: c.correctsTxId, of: c.of, date: c.date, account: c.account, beforeCents: c.beforeCents, afterCents: c.afterCents, deltaCents: c.deltaCents })),
       notCorrected: result.notCorrected, state: result.state,

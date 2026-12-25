@@ -16,15 +16,15 @@
 import { auditTime } from './auditTime';
 import { BRAND } from '../config/brand';
 import type { ApprovalDelegate } from './approvalDelegation';
-import { appHelpWords } from '../locales/areas/app-help';
+import { peopleShared } from '../locales/areas/people-shared';
 
 export type AccessRole = 'owner' | 'accountant' | 'bookkeeper' | 'viewer';
 
 export const ACCESS_ROLE_LABELS: Record<AccessRole, string> = {
-  get owner() { return appHelpWords.t('accessReview.owner'); },
-  get accountant() { return appHelpWords.t('accessReview.accountant'); },
-  get bookkeeper() { return appHelpWords.t('accessReview.bookkeeper'); },
-  get viewer() { return appHelpWords.t('accessReview.viewer'); },
+  get owner() { return peopleShared.t('accessReview.owner'); },
+  get accountant() { return peopleShared.t('accessReview.accountant'); },
+  get bookkeeper() { return peopleShared.t('accessReview.bookkeeper'); },
+  get viewer() { return peopleShared.t('accessReview.viewer'); },
 };
 
 /** Anything stored in the roles map that is not one of the four roles gets no more than read-only. */
@@ -70,14 +70,14 @@ export type TwoStepState =
   | 'not-visible';
 
 export const TWO_STEP_LABELS: Record<TwoStepState, string> = {
-  get 'required-on'() { return appHelpWords.t('accessReview.signedSinceWorkspaceRequired'); },
-  get 'required-no-signin'() { return appHelpWords.t('accessReview.requiredWorkspaceNoLaterSign'); },
-  get 'self-on'() { return appHelpWords.t('accessReview.yourAccount'); },
-  get 'self-off'() { return appHelpWords.t('accessReview.offYourAccount'); },
-  get 'self-unknown'() { return appHelpWords.t('accessReview.couldNotReadYourAccount'); },
-  get 'member-on'() { return appHelpWords.t('accessReview.verifiedServer'); },
-  get 'member-off'() { return appHelpWords.t('accessReview.offCheckedServer'); },
-  get 'not-visible'() { return appHelpWords.t('accessReview.onlyPersonCanSee'); },
+  get 'required-on'() { return peopleShared.t('accessReview.signedSinceWorkspaceRequired'); },
+  get 'required-no-signin'() { return peopleShared.t('accessReview.requiredWorkspaceNoLaterSign'); },
+  get 'self-on'() { return peopleShared.t('accessReview.yourAccount'); },
+  get 'self-off'() { return peopleShared.t('accessReview.offYourAccount'); },
+  get 'self-unknown'() { return peopleShared.t('accessReview.couldNotReadYourAccount'); },
+  get 'member-on'() { return peopleShared.t('accessReview.verifiedServer'); },
+  get 'member-off'() { return peopleShared.t('accessReview.offCheckedServer'); },
+  get 'not-visible'() { return peopleShared.t('accessReview.onlyPersonCanSee'); },
 };
 
 export interface MemberSecurityOverride {
@@ -280,11 +280,11 @@ function delegationInactiveReason(
   if (!/^\d{4}-\d{2}-\d{2}$/.test(delegate.until) || delegate.until < asOfDate) return 'expired';
   const fromRow = byUid.get(delegate.from);
   if (!fromRow || fromRow.roleOnly || (fromRow.role !== 'owner' && fromRow.role !== 'accountant')) {
-    return appHelpWords.t('accessReview.delegatorNotActiveOwnerAccountant');
+    return peopleShared.t('accessReview.delegatorNotActiveOwnerAccountant');
   }
   const toRow = byUid.get(delegate.to);
   if (!toRow || toRow.roleOnly || toRow.role === 'viewer') {
-    return appHelpWords.t('accessReview.delegateNotEligibleWriter');
+    return peopleShared.t('accessReview.delegateNotEligibleWriter');
   }
   return null;
 }
@@ -324,17 +324,17 @@ export function auditorApprovalSummary(
     else inactiveCount++;
   }
   const soleApprover = countEffectiveApprovers(rows, delegates, byUid, options.asOfDate) <= 1;
-  let ruleLabel = appHelpWords.t('accessReview.twoPersonRuleOff');
+  let ruleLabel = peopleShared.t('accessReview.twoPersonRuleOff');
   if (options.twoPersonRule) {
     ruleLabel = soleApprover
-      ? appHelpWords.t('accessReview.twoPersonRulePreparersCannot')
-      : appHelpWords.t('accessReview.twoPersonRulePreparersCannot2');
+      ? peopleShared.t('accessReview.twoPersonRulePreparersCannot')
+      : peopleShared.t('accessReview.twoPersonRulePreparersCannot2');
   }
   const delLabel = activeCount > 0
-    ? (activeCount === 1 ? appHelpWords.t('accessReview.1ActiveApprovalDelegationAs', { asOfDate: options.asOfDate }) : appHelpWords.t('accessReview.activeApprovalDelegationsAs', { activeCount, asOfDate: options.asOfDate }))
-    : appHelpWords.t('accessReview.noActiveApprovalDelegationsAs', { asOfDate: options.asOfDate });
+    ? (activeCount === 1 ? peopleShared.t('accessReview.1ActiveApprovalDelegationAs', { asOfDate: options.asOfDate }) : peopleShared.t('accessReview.activeApprovalDelegationsAs', { activeCount, asOfDate: options.asOfDate }))
+    : peopleShared.t('accessReview.noActiveApprovalDelegationsAs', { asOfDate: options.asOfDate });
   const staleLabel = inactiveCount > 0
-    ? ` ${appHelpWords.t('accessReview.expiredInactiveRecord', { inactiveCount })}`
+    ? ` ${peopleShared.t('accessReview.expiredInactiveRecord', { inactiveCount })}`
     : '';
   return { activeCount, inactiveCount, summary: `${ruleLabel} · ${delLabel}${staleLabel}.` };
 }
@@ -380,14 +380,14 @@ export function auditorAccessReviewCsvRows(
     if (twoPersonOn) {
       if (nativeApprover) {
         twoPersonCell = soleApprover
-          ? appHelpWords.t('accessReview.soleApproverMayApproveOthers')
-          : appHelpWords.t('accessReview.mayApproveOthersNeverOwn');
+          ? peopleShared.t('accessReview.soleApproverMayApproveOthers')
+          : peopleShared.t('accessReview.mayApproveOthersNeverOwn');
       } else if (delegatedApprover) {
         twoPersonCell = soleApprover
-          ? appHelpWords.t('accessReview.soleDelegatedApproverMayApprove')
-          : appHelpWords.t('accessReview.delegatedApproverOthersInvoicesBills');
+          ? peopleShared.t('accessReview.soleDelegatedApproverMayApprove')
+          : peopleShared.t('accessReview.delegatedApproverOthersInvoicesBills');
       } else {
-        twoPersonCell = appHelpWords.t('accessReview.cannotApprove');
+        twoPersonCell = peopleShared.t('accessReview.cannotApprove');
       }
     }
 
@@ -410,8 +410,8 @@ export const TWO_STEP_CHANGED = 'ledgerflow:two-step-changed';
 /** The one sentence the screen and the CSV share about what the two-step column can and cannot say. */
 export function twoStepLimitNote(requireTwoStep: boolean): string {
   return requireTwoStep
-    ? appHelpWords.t('accessReview.workspaceRequiresTwoStepLogin')
-    : appHelpWords.t('accessReview.noWorkspaceRuleRequiresTwo');
+    ? peopleShared.t('accessReview.workspaceRequiresTwoStepLogin')
+    : peopleShared.t('accessReview.noWorkspaceRuleRequiresTwo');
 }
 
 /** S-21: monthly (30-day) access-review cadence tracking and RFC 5545 calendar reminder export. */
@@ -445,7 +445,7 @@ export function accessReviewReminderState(
       lastReviewedAt: null,
       daysSinceReview: null,
       nextDueDate: localDay(now),
-      summary: appHelpWords.t('accessReview.noMonthlyAccessReviewHas'),
+      summary: peopleShared.t('accessReview.noMonthlyAccessReviewHas'),
     };
   }
 
@@ -460,7 +460,7 @@ export function accessReviewReminderState(
       lastReviewedAt: isoLast,
       daysSinceReview: diffDays,
       nextDueDate: localDay(now),
-      summary: appHelpWords.t('accessReview.monthlyAccessReviewDueLast', { diffDays, localDay: localDay(validLast) }),
+      summary: peopleShared.t('accessReview.monthlyAccessReviewDueLast', { diffDays, localDay: localDay(validLast) }),
     };
   }
 
@@ -470,7 +470,7 @@ export function accessReviewReminderState(
     lastReviewedAt: isoLast,
     daysSinceReview: diffDays,
     nextDueDate,
-    summary: appHelpWords.t('accessReview.lastReviewedDAgoNext', { localDay: localDay(validLast), diffDays, nextDueDate, daysRemaining }),
+    summary: peopleShared.t('accessReview.lastReviewedDAgoNext', { localDay: localDay(validLast), diffDays, nextDueDate, daysRemaining }),
   };
 }
 

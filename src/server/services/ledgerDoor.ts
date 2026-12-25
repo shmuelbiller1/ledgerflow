@@ -6,6 +6,7 @@
  * (`server-direct-ledger-write`), and `src/tests/bug-patterns.test.ts` refuses any new one, so the
  * count only goes down as writers move here.
  */
+import { formatMoney } from '../../lib/moneyFormat';
 import { DoubleEntryValidator } from '../../kernel/validation/DoubleEntryValidator';
 import type { Transaction, TransactionLine } from '../../types';
 import { isPostable, lineAmount } from '../../lib/txFilters';
@@ -41,7 +42,7 @@ export function checkLedgerEntry(entry: Record<string, unknown>, homeCurrency: s
   // carries them must balance in them too, not only in the document currency (BUG-07 writes them so it does)
   if (lines.some(l => Number.isInteger(l.baseAmountCents))) {
     const home = lines.reduce((sum, l) => sum + lineAmount(l as TransactionLine, entry as unknown as Transaction, homeCurrency), 0);
-    if (home !== 0) throw new LedgerDoorError(`The entry does not balance in the home currency (${home} cents over)`);
+    if (home !== 0) throw new LedgerDoorError(`The entry does not balance in the home currency (${formatMoney(home, homeCurrency)} over)`);
   }
   DoubleEntryValidator.validateJournalEntry(entry as unknown as Transaction);
   const debits = lines.reduce((sum, l) => sum + Math.max(0, Number(l.amountCents)), 0);

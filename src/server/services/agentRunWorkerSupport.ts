@@ -306,11 +306,13 @@ export async function handleJobFailure(
 ): Promise<void> {
   const failed = await failBackgroundJob(db, { jobId: job.id, leaseToken: job.leaseToken!, error, progress, now });
   if (!failed.ok) return;
-  const runId = String(job.payload.runId || '');
+  // a row without its payload fails alone: a throw here would end the drain, and with it the work behind this row
+  const payload = job.payload ?? {};
+  const runId = String(payload.runId || '');
   const run = await findRun(db, job.workspaceId, runId);
   if (!run) {
     // A row without its run still releases the usage hold it was created with.
-    const reservationId = typeof job.payload.reservationId === 'string' ? job.payload.reservationId : '';
+    const reservationId = typeof payload.reservationId === 'string' ? payload.reservationId : '';
     if (reservationId) await recordAssistantTurn(db, job.workspaceId, job.actorUid, settleMetric(false, 0), reservationId);
     return;
   }

@@ -113,7 +113,7 @@ describe('Who did what (PostgreSQL)', { skip: !hasDb && 'needs LF_TEST_DATABASE_
       assert.equal(row.record?.type, 'transaction');
     }
     const [first, second] = apps.map(app => who.find(actor => actor.key === `app:${app.id}`)!);
-    assert.deepEqual([first.name, first.count, first.waiting], ['Claude', 2, 1]);
+    assert.deepEqual([first.name, first.count, first.waiting, first.accepted, first.corrected], ['Claude', 2, 1, 2, 0]);
     assert.deepEqual([second.name, second.count], ['Claude', 0]);
     assert.ok(first.colour && second.colour && first.colour !== second.colour, 'two connections with one name are told apart');
     const person = who.find(actor => actor.key === `person:${keeper}`)!;

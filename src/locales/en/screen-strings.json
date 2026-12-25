@@ -152,6 +152,7 @@
   "purchases.title.preview": "Preview / download PDF",
   "purchases.title.edit": "Edit bill",
   "purchases.title.spread": "A prepaid expense: spread the cost over the months it covers",
+  "purchases.aria.approve": "Review and approve bill {n}",
   "purchases.title.deleteDraft": "Delete draft",
   "purchases.label.nameOf": "Name of",
   "purchases.label.categoryOf": "Category of",

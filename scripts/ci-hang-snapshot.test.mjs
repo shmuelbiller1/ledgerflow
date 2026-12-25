@@ -93,5 +93,6 @@ test('a process that waits without an event loop is not called busy (H-31: stuck
   const out = await snapshotOf("process.on('exit', () => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0))");
   assert.match(out, /process \d+ wrote no report: it uses no processor time/);
   assert.match(out, /thread \S+: S, 0 ticks/);
+  assert.match(out, /Thread \d+ [\s\S]*#\d|no native stack: gdb is missing/, 'and it says what each thread waits for, where gdb is there');
   assert.doesNotMatch(out, /busy loop/);
 });

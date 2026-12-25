@@ -491,6 +491,8 @@
   "transactionGridBody.customRange": "Rango personalizado",
   "transactionGridBody.dateSelection": "Selección de fecha",
   "transactionGridBody.nothingMatches": "Ningún asiento coincide con tu búsqueda y filtros.",
+  "searchedDates.onlyBetween": "Solo se buscan asientos del {from} al {to}.",
+  "searchedDates.allDates": "Buscar en todas las fechas",
   "transactionGridBody.noEntriesYet": "Aún no hay asientos. «Nuevo asiento» arriba registra el primero.",
   "transactionGridBody.clearSearchAndFilters": "Borrar búsqueda y filtros",
   "transactionGridBody.ends": "Termina en...",
