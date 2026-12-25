@@ -269,6 +269,9 @@ export class CommitOutcomeUnknown extends Error {
   }
 }
 
+/** A record to be made was there already (or another one with a value that only one may have). */
+export const isAlreadyThere = (err: unknown): boolean => (err instanceof FirestoreError ? err.code === 6 : err instanceof pg.DatabaseError && err.code === '23505');
+
 export function isRetryable(err: unknown): boolean {
   // A transaction we do not know the fate of is never replayed: a retry could commit the work twice.
   if (err instanceof CommitOutcomeUnknown || (err instanceof FirestoreError && err.cause instanceof CommitOutcomeUnknown)) return false;

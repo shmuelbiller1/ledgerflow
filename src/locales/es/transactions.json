@@ -138,7 +138,7 @@
   "transactionEditModalView.customProjectCode": "Código de proyecto personalizado",
   "transactionEditModalView.description": "Descripción",
   "transactionEditModalView.document": "Documento",
-  "transactionEditModalView.editLedgerEntryDetails": "Editar detalles del asiento",
+  "transactionEditModalView.editLedgerEntryDetails": "Editar detalles de la transacción",
   "transactionEditModalView.eGAmazonWebServices": "p. ej. Amazon Web Services",
   "transactionEditModalView.eGAwsProductionVirtual": "p. ej. Servidores virtuales de producción de AWS",
   "transactionEditModalView.eGPrjMetrics": "p. ej. PRY-METRICS",
