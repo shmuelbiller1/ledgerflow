@@ -29,12 +29,14 @@ const NOT_HERE = /LF_REQUIRE_BUILT_DIST|-speed|report-loading/;
 const ALSO = /(?:ci-doc-tests\.test\.mjs|(?:security-sweep|aud05-job-registry|flo-quality-versions|sandbox-assistant-token-routes|schema-drift|allowed-fields-guard)\.test\.tsx?)$/;
 
 /** The tests that compare the whole code with a list or a baseline: any change can break them. */
-export function guardTests(files, readText, hasDatabase = false) {
+export function guardTests(files, readText, hasDatabase = false, includeSlow = false) {
   return files.filter(file => {
     if (/^scripts\//.test(file) && !ALSO.test(file)) return false; // those of a script run when it changes
     if (ALSO.test(file)) return true;
     const text = readText(file);
-    return READS_THE_CODE.test(text) && !NOT_HERE.test(file) && !NOT_HERE.test(text) && (hasDatabase || !text.includes('LF_TEST_DATABASE_URL'));
+    return READS_THE_CODE.test(text)
+      && (includeSlow || (!NOT_HERE.test(file) && !NOT_HERE.test(text)))
+      && (hasDatabase || !text.includes('LF_TEST_DATABASE_URL'));
   }).sort();
 }
 

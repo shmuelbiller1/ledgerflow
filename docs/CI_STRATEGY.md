@@ -23,7 +23,7 @@ on the same commit, and every later push to a ready pull request runs the full t
 | | Draft (quick) | Ready, `main`, by hand (full) |
 |---|---|---|
 | Lint, typecheck, database rules | yes | yes |
-| Unit suite (4 shards) and coverage gate | yes | yes |
+| Unit tests | changed area: import-reached tests, whole-code guards and tests naming a changed file (1, 2 or 4 shards) | the whole suite in four shards with the merged coverage gate |
 | Production build | when a bundle input changed | when a bundle input changed |
 | Browser tests | only the specs the change touched | all five shards (or the changed specs for a spec-only change) |
 | Time-zone and currency runs (12 jobs) | no | the unit tests the change reaches |
@@ -46,6 +46,28 @@ do not wait: they start at once. A push is a new commit, so it never reuses anyt
 GitHub cannot merge a draft, so every merge has passed the full tier. `scripts/ci-change-scope.mjs`
 (`applyTier`, `CI_TIER=quick`) decides; `node scripts/ci-change-scope.mjs --explain <files>` with
 `CI_TIER=quick` shows the quick plan.
+
+The draft's unit selection comes from `scripts/ci-affected-tests.mjs` (`selectDraftUnitTests`): the
+import graph from the changed files plus the whole-code guards from `scripts/ready.mjs` and the tests
+that name a changed file. A setup change, a deletion or an unreadable diff fails closed to the whole
+suite. Draft unit job names carry `(draft)` so a ready run never reuses a partial draft unit result for
+its four-shard coverage gate; a ready run always runs the whole unit suite and the coverage gate.
+
+### P4.5 (OPEN-464) CI efficiency, 25 Dec 2026
+
+Measured before this change: successful ready run `51786510284` (27 jobs) had its slowest jobs in the
+unit suite and time-zone matrix — `Unit tests 4/4` 15.3 min, `Unit tests in America/Los_Angeles (1/3)`
+14.3 min, `Unit tests 1/4` 14.1 min — then `Browser shard 3/5` 11.8 min and `Browser shard 1/5` 11.1 min.
+Draft runs still paid for all four full unit shards. The failing browser run `51784598903` showed
+`p41-overlay-contrast-platform.spec.ts` timing out at 30 s in shard 2 (cogs, inventory item and stock
+history) because each test ran both widths (8 cells) in one test. Each P4.1 overlay case now runs one
+test per width (4 cells; the same light/dark x EN/HE cells and the same 30 s timeout), so 24 overlay
+tests become 48 narrower tests with no cell dropped. Draft PRs run the changed-area unit tests; ready
+PRs, main and the nightly run the full four-shard suite and coverage gate.
+
+Not done, because it would weaken a gate: running only a changed-area subset on ready PRs, skipping any
+whole-code guard, or lowering the coverage gate, pixel threshold or timeout. The split keeps the same
+cells and timeout; no job is deleted or marked optional.
 
 Why (measured 8 Dec, PR runs of CI): 72 runs, of which **38 were cancelled** by the next push to the same pull
 request, 12 failed and 22 passed. Every one of them started 27 jobs, about 140 runner-minutes, on a public

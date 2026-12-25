@@ -5,9 +5,10 @@ name: CI
 #  - a pull request runs it on the PR merged with the latest main (what will actually land);
 #  - a push to main checks the newest merged result; obsolete main runs cancel;
 #  - a push to a branch with no PR does NOT run it (helper AIs open a draft PR to get CI);
-#  - a DRAFT pull request runs the quick tier (owner, 9 Dec): validate, the unit suite, the build and
-#    the browser specs it changed. Marking it ready for review starts the full tier, which is all of
-#    this; GitHub cannot merge a draft, so every merge passes the full tier. Measured 8 Dec: 72 PR runs,
+#  - a DRAFT pull request runs the quick tier (owner, 9 Dec): validate, the changed-area unit tests
+#    (scripts/ci-affected-tests.mjs), the build and the browser specs it changed. Marking it ready for
+#    review starts the full tier, which runs the whole unit suite, coverage gate and all of this; GitHub
+#    cannot merge a draft, so every merge passes the full tier. Measured 8 Dec: 72 PR runs,
 #    38 cancelled by the next push, each holding up to 27 runners (docs/CI_STRATEGY.md "Draft tier");
 #  - a push to MAIN runs the quick set too (owner, 9 Dec): validate, the whole unit suite and the build.
 #    The merged pull request already passed the full tier on itself merged with main; what main adds is
@@ -92,9 +93,10 @@ jobs:
   #    runs the production build; the three tests that assert on dist/ (BUNDLE_INVARIANT_TESTS) count
   #    as build inputs, because those assertions only execute in the build job;
   #  - the browser mode is full (five shards), targeted (only the changed specs) or skipped.
-  # Source, workflow, dependency and migration changes always run the full test matrix. Pushes to main
-  # and runs by hand always run everything (one exception: the robot's refresh of docs/OPEN.md, below). The two gate checks below still report for every mode, so
-  # the required checks resolve whatever a change needed.
+# A draft runs only the changed-area unit tests; a ready PR, main and manual runs run the full matrix.
+# Pushes to main and runs by hand always run everything (one exception: the robot's refresh of docs/OPEN.md,
+# below). The two gate checks below still report for every mode, so the required checks resolve whatever a
+# change needed.
   # The full table and the measurements behind it: docs/CI_STRATEGY.md "What a change runs".
   changes:
     name: What changed
@@ -112,6 +114,9 @@ jobs:
       unit_selection: ${{ steps.affected.outputs.unit_selection || 'all' }}
       unit_files: ${{ steps.affected.outputs.unit_files }}
       unit_shards: ${{ steps.affected.outputs.unit_shards || '[1,2,3]' }}
+      draft_unit_selection: ${{ steps.affected.outputs.draft_unit_selection || 'all' }}
+      draft_unit_files: ${{ steps.affected.outputs.draft_unit_files }}
+      draft_unit_shards: ${{ steps.affected.outputs.draft_unit_shards || '[1,2,3,4]' }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         if: ${{ github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/automation/open-registry-refresh') }}
@@ -190,12 +195,12 @@ jobs:
             echo "Draft pull request: quick tier. Time-zone, currency and full browser runs start when it is marked ready for review."
             echo "### Draft: quick tier. Mark the pull request ready for review to run the full tier." >> "$GITHUB_STEP_SUMMARY"
           fi
-      # Which unit tests the time-zone and currency runs need: the ones that reach a changed file through
-      # imports (scripts/ci-affected-tests.mjs; owner, 8 Dec). Only TypeScript is fetched here, for the parser:
-      # the exact tarball package-lock.json names, checked against its integrity hash before it is unpacked.
-      # Anything that fails leaves the outputs empty, which means "all".
+      # Which unit tests the time-zone and currency runs need (full tier) and the draft quick tier's changed-area
+      # unit tests: scripts/ci-affected-tests.mjs. Only TypeScript is fetched here, for the parser: the exact
+      # tarball package-lock.json names, checked against its integrity hash before it is unpacked. Anything that
+      # fails leaves the outputs empty, which means "all".
       - id: affected
-        if: ${{ github.event_name == 'pull_request' && !github.event.pull_request.draft }}
+        if: ${{ github.event_name == 'pull_request' }}
         continue-on-error: true
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
@@ -246,6 +251,13 @@ jobs:
           }
           read -r RUN STATUS <<< "$(find_run)" || true
           [ -n "${RUN:-}" ] || { echo "No draft run of $HEAD: running everything."; exit 0; }
+          # A quick-tier draft ran only the changed-area unit tests (job names carry "(draft)"), so the
+          # full tier on this ready commit must run everything; do not wait for that draft to finish.
+          NAMES="$(gh api "repos/$REPO/actions/runs/$RUN/jobs?per_page=100" --jq '.jobs[].name' 2>/dev/null || true)"
+          if printf '%s\n' "$NAMES" | grep -q '^Unit tests (draft) '; then
+            echo "Run $RUN is a quick-tier draft (changed-area unit tests): the ready run tests everything."
+            exit 0
+          fi
           # wait up to 35 minutes for it; the full-tier jobs that do not depend on it are already running
           for _ in $(seq 1 70); do
             [ "$STATUS" = completed ] && break
@@ -253,6 +265,11 @@ jobs:
             read -r RUN STATUS <<< "$(find_run)"
           done
           [ "$STATUS" = completed ] || { echo "Run $RUN of $HEAD did not finish in time: running everything."; exit 0; }
+          NAMES="$(gh api "repos/$REPO/actions/runs/$RUN/jobs?per_page=100" --jq '.jobs[].name' 2>/dev/null || true)"
+          if printf '%s\n' "$NAMES" | grep -q '^Unit tests (draft) '; then
+            echo "Run $RUN is a quick-tier draft (changed-area unit tests): the ready run tests everything."
+            exit 0
+          fi
           JOBS="$(gh api "repos/$REPO/actions/runs/$RUN/jobs?per_page=100" --jq '[.jobs[] | {name, conclusion}]')"
           PASSED="$(jq '[.[] | select(.conclusion == "success") | .name | select(test("^(Lint, Typecheck, and Database rules|Unit tests [1-4]/4)$"))] | length' <<< "$JOBS")"
           BUILD="$(jq -r '[.[] | select(.name == "Production build") | .conclusion][0] // "absent"' <<< "$JOBS")"
@@ -504,15 +521,17 @@ jobs:
   # The unit suite in four parallel parts (audit 22 Oct, §7.1: the single run was 14 of the 16 minutes every change
   # waited for). Each part writes its coverage; the next job merges them and applies the same thresholds.
   unit:
-    name: Unit tests ${{ matrix.shard }}/4
+    # The quick tier runs only the changed-area files with 1, 2 or 4 shards; its names carry "(draft)" so the
+    # ready run never reuses a partial unit result for its full four-shard coverage gate.
+    name: Unit tests ${{ needs.changes.outputs.tier == 'quick' && '(draft) ' || '' }}${{ matrix.shard }}/4
     needs: [changes, reuse]
-    if: ${{ !cancelled() && needs.changes.result == 'success' && (needs.reuse.result == 'success' || needs.reuse.result == 'skipped') && needs.changes.outputs.docs_only != 'true' && needs.reuse.outputs.reuse_run == '' }}
+    if: ${{ !cancelled() && needs.changes.result == 'success' && (needs.reuse.result == 'success' || needs.reuse.result == 'skipped') && needs.changes.outputs.docs_only != 'true' && needs.reuse.outputs.reuse_run == '' && (needs.changes.outputs.tier != 'quick' || needs.changes.outputs.draft_unit_selection != 'none') }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: ${{ fromJSON(needs.changes.outputs.tier == 'quick' && needs.changes.outputs.draft_unit_shards || '[1,2,3,4]') }}
 
     services:
       postgres:
@@ -557,13 +576,22 @@ jobs:
         env:
           TEST_SHARD: ${{ matrix.shard }}/4
           TEST_SHARD_INDEX: ${{ matrix.shard }}
+          TIER: ${{ needs.changes.outputs.tier }}
+          DRAFT_UNIT_SELECTION: ${{ needs.changes.outputs.draft_unit_selection }}
+          DRAFT_UNIT_FILES: ${{ needs.changes.outputs.draft_unit_files }}
           # Read-scoped run token: security-repo-settings (DEF-118) asks the API whether main is
           # still branch-protected on every run. Same-repo pull_request code only; forks keep the skip.
           GITHUB_TOKEN: ${{ github.token }}
         run: |
           set +e
           set -o pipefail
-          npm run test:shard:cov 2>&1 | tee test-shard.log
+          if [ "$TIER" = quick ] && [ "$DRAFT_UNIT_SELECTION" = some ] && [ -n "$DRAFT_UNIT_FILES" ]; then
+            mkdir -p coverage
+            # shellcheck disable=SC2086
+            NODE_ENV=test SYSTEM_SALT=test-ledgerflow-salt-32b-deterministic node --no-concurrent-sparkplug --no-concurrent-recompilation --import tsx --test --test-force-exit --test-timeout=300000 --test-shard="$TEST_SHARD" --experimental-test-coverage --test-coverage-include='src/**' --test-coverage-exclude='src/tests/**' --test-coverage-exclude='src/**/*.test.ts' --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination="coverage/shard-$TEST_SHARD_INDEX.lcov" $DRAFT_UNIT_FILES 2>&1 | tee test-shard.log
+          else
+            npm run test:shard:cov 2>&1 | tee test-shard.log
+          fi
           status=$?
           if [ "$status" -ne 0 ]; then
             node scripts/ci-annotate-test-failures.mjs
@@ -590,6 +618,7 @@ jobs:
       - name: Require every part to pass (docs-only PRs, the docs checks)
         env:
           DOCS_ONLY: ${{ needs.changes.outputs.docs_only }}
+          TIER: ${{ needs.changes.outputs.tier }}
           UNIT_RESULT: ${{ needs.unit.result }}
           DOCS_RESULT: ${{ needs.docs_checks.result }}
           REUSE_RUN: ${{ needs.reuse.outputs.reuse_run }}
@@ -598,16 +627,23 @@ jobs:
             echo "The four unit parts and their coverage gate passed on this commit in run $REUSE_RUN." | tee -a "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
-          if [ "$DOCS_ONLY" = true ]; then test "$DOCS_RESULT" = success; else test "$UNIT_RESULT" = success; fi
+          if [ "$DOCS_ONLY" = true ]; then
+            test "$DOCS_RESULT" = success
+          elif [ "$TIER" = quick ]; then
+            # A draft's changed-area run does not claim the whole-suite coverage gate; ready runs it.
+            test "$UNIT_RESULT" = success || test "$UNIT_RESULT" = skipped
+          else
+            test "$UNIT_RESULT" = success
+          fi
 
       - name: Checkout repository
-        if: ${{ needs.changes.outputs.docs_only != 'true' && needs.reuse.outputs.reuse_run == '' }}
+        if: ${{ needs.changes.outputs.docs_only != 'true' && needs.changes.outputs.tier != 'quick' && needs.reuse.outputs.reuse_run == '' }}
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
 
       - name: Collect the coverage of the four parts
-        if: ${{ needs.changes.outputs.docs_only != 'true' && needs.reuse.outputs.reuse_run == '' }}
+        if: ${{ needs.changes.outputs.docs_only != 'true' && needs.changes.outputs.tier != 'quick' && needs.reuse.outputs.reuse_run == '' }}
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           pattern: coverage-shard-*
@@ -615,18 +651,18 @@ jobs:
           merge-multiple: true
 
       - name: Coverage gate (all parts merged)
-        if: ${{ needs.changes.outputs.docs_only != 'true' && needs.reuse.outputs.reuse_run == '' }}
+        if: ${{ needs.changes.outputs.docs_only != 'true' && needs.changes.outputs.tier != 'quick' && needs.reuse.outputs.reuse_run == '' }}
         run: |
           test "$(ls coverage/shard-*.lcov | wc -l)" -eq 4
           npm run coverage:gate
 
       # D-40: coverage per folder (every folder with its own files and everything under it), on the run page and kept
       - name: Coverage per folder (summary)
-        if: ${{ !cancelled() && needs.changes.outputs.docs_only != 'true' && needs.reuse.outputs.reuse_run == '' && hashFiles('coverage/folders.md') != '' }}
+        if: ${{ !cancelled() && needs.changes.outputs.docs_only != 'true' && needs.changes.outputs.tier != 'quick' && needs.reuse.outputs.reuse_run == '' && hashFiles('coverage/folders.md') != '' }}
         run: cat coverage/folders.md >> "$GITHUB_STEP_SUMMARY"
 
       - name: Keep the coverage per folder
-        if: ${{ !cancelled() && needs.changes.outputs.docs_only != 'true' && needs.reuse.outputs.reuse_run == '' && hashFiles('coverage/folders.md') != '' }}
+        if: ${{ !cancelled() && needs.changes.outputs.docs_only != 'true' && needs.changes.outputs.tier != 'quick' && needs.reuse.outputs.reuse_run == '' && hashFiles('coverage/folders.md') != '' }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: coverage-per-folder

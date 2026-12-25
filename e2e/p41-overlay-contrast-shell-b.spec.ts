@@ -1,9 +1,9 @@
 import { expect, test } from '@playwright/test';
-import { clickVisible, goTo, openWorkspaceSwitcher, runOverlayCase } from './helpers/p41OverlayMatrix';
+import { clickVisible, goTo, openWorkspaceSwitcher, P41_WIDTHS, runOverlayCase } from './helpers/p41OverlayMatrix';
 
 /** P4.1 (OPEN-460): shell listboxes, help, shortcut help and the new-books dialog. */
 test.describe('P4.1 overlay contrast: shell menus and help (B)', () => {
-  test('workspace switcher listbox', async ({ page }, testInfo) => {
+  for (const width of P41_WIDTHS) test(`workspace switcher listbox (${width}px)`, async ({ page }, testInfo) => {
     await runOverlayCase(page, testInfo, {
       id: 'workspace-switcher',
       component: 'WorkspaceSwitcher',
@@ -12,10 +12,10 @@ test.describe('P4.1 overlay contrast: shell menus and help (B)', () => {
         await goTo(page, 'dashboard');
         await openWorkspaceSwitcher(page, width);
       },
-    });
+    }, width);
   });
 
-  test('keyboard shortcuts overlay', async ({ page }, testInfo) => {
+  for (const width of P41_WIDTHS) test(`keyboard shortcuts overlay (${width}px)`, async ({ page }, testInfo) => {
     await runOverlayCase(page, testInfo, {
       id: 'shortcut-overlay',
       component: 'ShortcutOverlay',
@@ -27,10 +27,10 @@ test.describe('P4.1 overlay contrast: shell menus and help (B)', () => {
           useUIStore.getState().setShortcutOverlayOpen(true);
         });
       },
-    });
+    }, width);
   });
 
-  test('screen help dialog', async ({ page }, testInfo) => {
+  for (const width of P41_WIDTHS) test(`screen help dialog (${width}px)`, async ({ page }, testInfo) => {
     await runOverlayCase(page, testInfo, {
       id: 'screen-help-dialog',
       component: 'ScreenHelpDialog',
@@ -39,10 +39,10 @@ test.describe('P4.1 overlay contrast: shell menus and help (B)', () => {
         await goTo(page, 'reports', 'financial-ratios');
         await clickVisible(page.getByRole('button', { name: 'Help for Financial Ratios', exact: true }), 'screen help');
       },
-    });
+    }, width);
   });
 
-  test('snap receipt dialog: disabled state', async ({ page }, testInfo) => {
+  for (const width of P41_WIDTHS) test(`snap receipt dialog: disabled state (${width}px)`, async ({ page }, testInfo) => {
     await runOverlayCase(page, testInfo, {
       id: 'snap-receipt-dialog',
       component: 'SnapReceiptDialog',
@@ -58,10 +58,10 @@ test.describe('P4.1 overlay contrast: shell menus and help (B)', () => {
       assertState: async (_page, surface) => {
         await expect(surface.locator('button:disabled').first()).toBeVisible();
       },
-    });
+    }, width);
   });
 
-  test('new workspace dialog', async ({ page }, testInfo) => {
+  for (const width of P41_WIDTHS) test(`new workspace dialog (${width}px)`, async ({ page }, testInfo) => {
     await runOverlayCase(page, testInfo, {
       id: 'new-workspace-dialog',
       component: 'NewWorkspaceDialog',
@@ -74,6 +74,6 @@ test.describe('P4.1 overlay contrast: shell menus and help (B)', () => {
       assertState: async (page, surface) => {
         await expect(surface.locator('button[type="submit"]:disabled')).toHaveCount(1);
       },
-    });
+    }, width);
   });
 });

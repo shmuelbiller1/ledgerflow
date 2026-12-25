@@ -65,8 +65,9 @@ test('a docs-only pull request skips the long runs but still runs the tests that
   // `reuse` is skipped except when a draft is marked ready, so these run after a skipped `reuse` too
   const READY = String.raw`!cancelled\(\) && needs\.changes\.result == 'success' && \(needs\.reuse\.result == 'success' \|\| needs\.reuse\.result == 'skipped'\)`;
   for (const name of ['validate', 'unit']) {
-    assert.match(job(name), new RegExp(String.raw`^    if: \$\{\{ ${READY} && needs\.changes\.outputs\.docs_only != 'true' && needs\.reuse\.outputs\.reuse_run == '' \}\}$`, 'm'), name);
+    assert.match(job(name), new RegExp(String.raw`^    if: \$\{\{ ${READY} && needs\.changes\.outputs\.docs_only != 'true' && needs\.reuse\.outputs\.reuse_run == ''`, 'm'), name);
   }
+  assert.match(job('unit'), /\|\| needs\.changes\.outputs\.draft_unit_selection != 'none'\) \}\}$/m);
   // the time-zone and currency runs also skip when no unit test reaches the change (scripts/ci-affected-tests.mjs)
   for (const name of ['timezones', 'currencies']) {
     assert.match(job(name), /^    if: \$\{\{ needs\.changes\.outputs\.docs_only != 'true' && needs\.changes\.outputs\.tier == 'full' && needs\.changes\.outputs\.unit_selection != 'none' \}\}$/m, name);
@@ -80,7 +81,9 @@ test('a docs-only pull request skips the long runs but still runs the tests that
   assert.match(job('e2e_shards'), /^    if: \$\{\{ needs\.changes\.outputs\.browser_mode == 'full' \}\}$/m);
   assert.match(job('e2e_targeted'), /^    if: \$\{\{ needs\.changes\.outputs\.browser_mode == 'targeted' \}\}$/m);
   assert.match(job('docs_checks'), /^    if: \$\{\{ needs\.changes\.outputs\.docs_only == 'true' \}\}$/m);
-  assert.match(job('unit_gate'), /if \[ "\$DOCS_ONLY" = true \]; then test "\$DOCS_RESULT" = success; else test "\$UNIT_RESULT" = success; fi/);
+  assert.match(job('unit_gate'), /if \[ "\$DOCS_ONLY" = true \]; then/);
+  assert.match(job('unit_gate'), /elif \[ "\$TIER" = quick \]; then/);
+  assert.match(job('unit_gate'), /test "\$UNIT_RESULT" = success/);
 });
 
 test('browser checks never bypass a failed selected test run', () => {

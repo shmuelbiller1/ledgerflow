@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { clickVisible, goTo, runOverlayCase } from './helpers/p41OverlayMatrix';
+import { clickVisible, goTo, P41_WIDTHS, runOverlayCase } from './helpers/p41OverlayMatrix';
 import { words } from './helpers/words';
 
 /**
@@ -10,7 +10,7 @@ import { words } from './helpers/words';
  * The split across five spec files keeps the new matrix inside the existing five browser shards.
  */
 test.describe('P4.1 overlay contrast: shell menus and drawer (A)', () => {
-  test('command palette', async ({ page }, testInfo) => {
+  for (const width of P41_WIDTHS) test(`command palette (${width}px)`, async ({ page }, testInfo) => {
     await runOverlayCase(page, testInfo, {
       id: 'command-palette',
       component: 'CommandPalette',
@@ -18,10 +18,10 @@ test.describe('P4.1 overlay contrast: shell menus and drawer (A)', () => {
       open: async page => {
         await page.keyboard.press('Control+k');
       },
-    });
+    }, width);
   });
 
-  test('quick create menu', async ({ page }, testInfo) => {
+  for (const width of P41_WIDTHS) test(`quick create menu (${width}px)`, async ({ page }, testInfo) => {
     await runOverlayCase(page, testInfo, {
       id: 'quick-create-menu',
       component: 'QuickCreateMenu',
@@ -31,10 +31,10 @@ test.describe('P4.1 overlay contrast: shell menus and drawer (A)', () => {
         const openers = page.locator('button[aria-haspopup="dialog"]').and(page.getByRole('button', { name: 'New', exact: true }));
         await clickVisible(openers, 'quick create');
       },
-    });
+    }, width);
   });
 
-  test('notifications drawer', async ({ page }, testInfo) => {
+  for (const width of P41_WIDTHS) test(`notifications drawer (${width}px)`, async ({ page }, testInfo) => {
     await runOverlayCase(page, testInfo, {
       id: 'notifications-drawer',
       component: 'NotificationDrawer',
@@ -49,10 +49,10 @@ test.describe('P4.1 overlay contrast: shell menus and drawer (A)', () => {
         // Guest has no profile row: the drawer keeps its loading state for notification choices.
         await expect(surface.getByText(words(cell.language, 'layout', 'mainViewSwitcher.loading'), { exact: true })).toBeVisible();
       },
-    });
+    }, width);
   });
 
-  test('feedback dialog', async ({ page }, testInfo) => {
+  for (const width of P41_WIDTHS) test(`feedback dialog (${width}px)`, async ({ page }, testInfo) => {
     await runOverlayCase(page, testInfo, {
       id: 'feedback-dialog',
       component: 'FeedbackWidget',
@@ -60,10 +60,10 @@ test.describe('P4.1 overlay contrast: shell menus and drawer (A)', () => {
       open: async page => {
         await page.evaluate(() => window.dispatchEvent(new Event('ledgerflow:feedback')));
       },
-    });
+    }, width);
   });
 
-  test('saved views manager', async ({ page }, testInfo) => {
+  for (const width of P41_WIDTHS) test(`saved views manager (${width}px)`, async ({ page }, testInfo) => {
     await runOverlayCase(page, testInfo, {
       id: 'saved-views-manager',
       component: 'SavedViewsManagerModal',
@@ -72,6 +72,6 @@ test.describe('P4.1 overlay contrast: shell menus and drawer (A)', () => {
         await goTo(page, 'dashboard');
         await clickVisible(page.getByRole('button', { name: /Manage All Views/ }), 'manage all views');
       },
-    });
+    }, width);
   });
 });

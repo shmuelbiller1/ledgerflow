@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { resolve, posix } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { isDocumentationPath, isUnitTestPath } from './ci-change-scope.mjs';
+import { followedByTheGraph, guardTests, naming } from './ready.mjs';
 
 /**
  * Which unit tests the time-zone and currency runs of a pull request need (`.github/workflows/ci.yml`,
@@ -35,7 +36,9 @@ import { isDocumentationPath, isUnitTestPath } from './ci-change-scope.mjs';
  *
  * Output (for $GITHUB_OUTPUT): unit_selection = all | some | none, unit_files = the test files (space separated,
  * only for `some`), unit_shards = the shard list for the matrix ([1,2,3] for all or a large subset, [1] for a
- * small one).
+ * small one). The draft_unit_* outputs add the tests that read the whole code (ready.mjs guardTests) and the
+ * tests that name a changed file, so a draft pull request's quick tier can run the changed area without
+ * losing the static guards. The full tier (ready PR, main, nightly) still runs the whole suite and coverage gate.
  */
 
 const CODE = /\.(?:ts|tsx|mts|cts|js|jsx|mjs|cjs)$/;
@@ -238,20 +241,85 @@ export function outputLines(result) {
   ];
 }
 
+/**
+ * Draft quick tier: the runtime tests the import graph reaches, plus the static guards that read the
+ * whole code and the tests that name a changed file. Fail closed to the whole suite when the diff is
+ * unreadable, is a setup change, or reaches too much of the suite.
+ */
+export function selectDraftUnitTests(ts, changes, files, readText, hasDatabase = true) {
+  const all = reason => ({ selection: 'all', tests: [], reason });
+  if (!Array.isArray(changes) || changes.length === 0) return all('the diff is empty or unreadable');
+  const base = selectUnitTests(ts, changes, files, readText);
+  if (base.selection === 'all') return base;
+  const testFiles = files.filter(isUnitTestPath);
+  // Whole-code guards either match ready.mjs's scan patterns or import a helper that scans the repo
+  // (browser-wait-guard through repoScan, for example). Include both so a draft never drops them.
+  const repoReaders = files.filter(file => /^src\/tests\/helpers\//.test(file)
+    && /readFileSync|readdirSync|readFile\(|existsSync/.test(readText(file)));
+  // Follow importers only (not wildcard/opaque files) so this adds the guard helpers' callers exactly,
+  // without turning every test with a computed dynamic import into a guard.
+  const graph = importGraph(ts, files, readText);
+  const importers = new Map();
+  for (const [file, deps] of graph.imports) for (const dep of deps) {
+    if (!importers.has(dep)) importers.set(dep, []);
+    importers.get(dep).push(file);
+  }
+  const helperDependents = new Set(repoReaders);
+  const queue = [...repoReaders];
+  while (queue.length) for (const up of importers.get(queue.pop()) || []) {
+    if (!helperDependents.has(up)) { helperDependents.add(up); queue.push(up); }
+  }
+  const guards = [...new Set([
+    ...guardTests(testFiles, readText, hasDatabase, true),
+    ...testFiles.filter(file => helperDependents.has(file)),
+  ])].sort();
+  const own = changes.filter(({ status, path }) => status !== 'D' && isUnitTestPath(path)).map(({ path }) => path);
+  const changedPaths = changes.filter(({ path }) => typeof path === 'string' && path).map(({ path }) => path);
+  const gone = changes.filter(({ status }) => status === 'D').map(({ path }) => path);
+  const named = [
+    ...naming(changedPaths.filter(path => !followedByTheGraph(path)), testFiles, readText),
+    ...naming(changedPaths.filter(path => followedByTheGraph(path)), testFiles, readText),
+    ...gone.flatMap(path => dataReaders(path, files, readText)).filter(isUnitTestPath),
+  ];
+  const reached = base.selection === 'some' ? base.tests : [];
+  const tests = [...new Set([...guards, ...reached, ...own, ...named])].sort();
+  if (tests.length === 0) return { selection: 'none', tests: [], reason: 'no unit test reaches the change' };
+  if (tests.length >= testFiles.length) return all('the changed area reaches the whole unit suite');
+  const runtime = base.reason ? `; ${base.reason}` : '';
+  return { selection: 'some', tests, reason: `${tests.length} of ${testFiles.length} test files reach the changed area (including ${guards.length} whole-code guards)${runtime}` };
+}
+
+export function draftOutputLines(result) {
+  const shards = result.selection === 'all' ? '[1,2,3,4]'
+    : result.selection !== 'some' ? '[1]'
+      : result.tests.length <= ONE_SHARD_MAX ? '[1]'
+        : result.tests.length <= ONE_SHARD_MAX * 2 ? '[1,2]' : '[1,2,3,4]';
+  return [
+    `draft_unit_selection=${result.selection}`,
+    `draft_unit_files=${result.selection === 'some' ? result.tests.join(' ') : ''}`,
+    `draft_unit_shards=${shards}`,
+  ];
+}
+
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const raw = readFileSync(0, 'utf8');
   let result;
+  let draftResult;
   try {
     // the `changes` job does not install the project; it installs only TypeScript and names it here
     const tsModule = await import(process.env.LF_TYPESCRIPT ? pathToFileURL(process.env.LF_TYPESCRIPT).href : 'typescript');
     const ts = tsModule.default ?? tsModule;
     const files = execFileSync('git', ['ls-files', '-z'], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }) // NOSONAR: S4036 — CI runner's own PATH, no PATH manipulation
       .split('\0').filter(f => CODE.test(f) && !f.startsWith('node_modules/'));
-    result = selectUnitTests(ts, parseNameStatus(raw), files, f => readFileSync(f, 'utf8'));
+    const changes = parseNameStatus(raw);
+    result = selectUnitTests(ts, changes, files, f => readFileSync(f, 'utf8'));
+    draftResult = selectDraftUnitTests(ts, changes, files, f => readFileSync(f, 'utf8'));
   } catch (error) {
     result = { selection: 'all', tests: [], reason: `could not read the graph (${error instanceof Error ? error.message : error})` };
+    draftResult = { ...result, reason: `could not read the graph (${error instanceof Error ? error.message : error})` };
   }
   console.error(`time-zone and currency runs: ${result.selection} — ${result.reason}`);
   if (result.selection === 'some') console.error(result.tests.join('\n'));
-  process.stdout.write(outputLines(result).join('\n') + '\n');
+  console.error(`draft quick unit tests: ${draftResult.selection} — ${draftResult.reason}`);
+  process.stdout.write([...outputLines(result), ...draftOutputLines(draftResult)].join('\n') + '\n');
 }

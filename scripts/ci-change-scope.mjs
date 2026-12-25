@@ -15,10 +15,12 @@ import { resolve } from 'node:path';
  *                  from changed; `skip` for docs, unit tests, browser specs and screenshots.
  *
  * A fourth output, `tier`, is how much of that a pull request runs now (owner, 9 Dec). A draft pull
- * request runs the `quick` tier: validate, the unit suite, the build and the browser specs it changed.
- * The time-zone and currency runs and the five browser shards wait until the pull request is marked
- * ready for review, when the `full` tier runs everything. GitHub cannot merge a draft, so every merge
- * still passes the full tier; pushes to main and runs by hand are always `full`.
+ * request runs the `quick` tier: validate, the changed-area unit tests (scripts/ci-affected-tests.mjs:
+ * import-reached tests, whole-code guards and tests that name a changed file), the build and the
+ * browser specs it changed. The time-zone and currency runs, the full four-shard unit suite with its
+ * coverage gate, and the five browser shards wait until the pull request is marked ready for review,
+ * when the `full` tier runs everything. GitHub cannot merge a draft, so every merge still passes the
+ * full tier; pushes to main and runs by hand are always `full`.
  *
  * A documentation file is Markdown anywhere, or a non-code asset inside `docs/` or `audit/`.
  * Both trees are excluded from the deployment (`.vercelignore`: `/docs/`, `/audit/`), so nothing
@@ -131,7 +133,8 @@ export function planJobs(scope) {
     { jobs: ['validate'], runs: longRuns,
       because: 'lockfile, TypeScript, ESLint, production env, database rules, npm audit, scripts tests' },
     { jobs: ['unit', 'unit_gate'], runs: longRuns,
-      because: 'the whole unit suite in four shards with the merged coverage gate' },
+      because: scope.tier === 'quick' ? 'a draft pull request: the changed-area unit tests (1, 2 or 4 shards); the whole suite and coverage gate run when it is ready'
+        : 'the whole unit suite in four shards with the merged coverage gate' },
     { jobs: ['timezones', 'currencies'], runs: longRuns && scope.tier !== 'quick',
       because: scope.tier === 'quick' ? 'a draft pull request: they run once it is marked ready for review'
         : 'the unit tests a change reaches, in two time zones and on yen and dinar books' },

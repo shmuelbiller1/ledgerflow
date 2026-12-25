@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { clickVisible, goTo, runOverlayCase } from './helpers/p41OverlayMatrix';
+import { clickVisible, goTo, P41_WIDTHS, runOverlayCase } from './helpers/p41OverlayMatrix';
 
 /**
  * P4.1 (OPEN-460): code-scan inventory of dialogs and menus.
@@ -65,7 +65,7 @@ export const NOT_COVERED_OVERLAYS: Array<{ component: string; reason: string }> 
 
 /** Report pack, export and inventory read-only dialogs and their disabled states. */
 test.describe('P4.1 overlay contrast: report, export and inventory dialogs', () => {
-  test('report pack dialog: disabled state', async ({ page }, testInfo) => {
+  for (const width of P41_WIDTHS) test(`report pack dialog: disabled state (${width}px)`, async ({ page }, testInfo) => {
     await runOverlayCase(page, testInfo, {
       id: 'report-pack-dialog',
       component: 'ReportPackDialog',
@@ -79,10 +79,10 @@ test.describe('P4.1 overlay contrast: report, export and inventory dialogs', () 
         // Guest has no signed-in user, so both prepare and print controls stay inactive.
         await expect(surface.locator('button:disabled')).toHaveCount(2);
       },
-    });
+    }, width);
   });
 
-  test('workspace export dialog: disabled state', async ({ page }, testInfo) => {
+  for (const width of P41_WIDTHS) test(`workspace export dialog: disabled state (${width}px)`, async ({ page }, testInfo) => {
     await runOverlayCase(page, testInfo, {
       id: 'workspace-export-dialog',
       component: 'WorkspaceExportDialog',
@@ -102,10 +102,10 @@ test.describe('P4.1 overlay contrast: report, export and inventory dialogs', () 
       assertState: async (_page, surface) => {
         await expect(surface.locator('button:disabled').first()).toBeVisible();
       },
-    });
+    }, width);
   });
 
-  test('stock history dialog', async ({ page }, testInfo) => {
+  for (const width of P41_WIDTHS) test(`stock history dialog (${width}px)`, async ({ page }, testInfo) => {
     await runOverlayCase(page, testInfo, {
       id: 'stock-history-dialog',
       component: 'StockHistoryDialog',
@@ -114,10 +114,10 @@ test.describe('P4.1 overlay contrast: report, export and inventory dialogs', () 
         await goTo(page, 'inventory');
         await clickVisible(page.getByRole('button', { name: /Stock history of / }), 'stock history');
       },
-    });
+    }, width);
   });
 
-  test('inventory item dialog', async ({ page }, testInfo) => {
+  for (const width of P41_WIDTHS) test(`inventory item dialog (${width}px)`, async ({ page }, testInfo) => {
     await runOverlayCase(page, testInfo, {
       id: 'inventory-item-dialog',
       component: 'InventoryItemDialog',
@@ -126,10 +126,10 @@ test.describe('P4.1 overlay contrast: report, export and inventory dialogs', () 
         await goTo(page, 'inventory');
         await clickVisible(page.getByRole('button', { name: /^Edit item / }), 'edit item');
       },
-    });
+    }, width);
   });
 
-  test('cogs dialog', async ({ page }, testInfo) => {
+  for (const width of P41_WIDTHS) test(`cogs dialog (${width}px)`, async ({ page }, testInfo) => {
     await runOverlayCase(page, testInfo, {
       id: 'cogs-dialog',
       component: 'CogsDialog',
@@ -138,6 +138,6 @@ test.describe('P4.1 overlay contrast: report, export and inventory dialogs', () 
         await goTo(page, 'inventory');
         await clickVisible(page.getByRole('button', { name: /^COGS$/ }), 'cogs');
       },
-    });
+    }, width);
   });
 });
