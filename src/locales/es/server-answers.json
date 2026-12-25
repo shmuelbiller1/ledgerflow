@@ -3079,7 +3079,6 @@
   "agentPermissions.safeOn": "Las funciones nuevas y seguras de \"{clientName}\" ahora se activan solas",
   "agentPermissions.safeOff": "Las funciones nuevas y seguras de \"{clientName}\" ya no se activan solas",
   "agentOperations.givesFiguresOnly": "Aquí solo se dan las cifras. La persona puede descargar el informe como archivo en Informes",
-  "agentOperations.givesFiguresOnly": "Aquí solo se dan las cifras. La persona puede descargar el informe como archivo en Informes",
   "journalReverse.bankReturnedPaymentDeposit": "El banco devolvió un pago de este depósito, así que el depósito sí ocurrió y se queda",
   "payments.checkReturned": "Cheque devuelto",
   "paymentVoidService.bankCannotHaveReturned": "El banco no puede haber devuelto el pago el {date}, antes de tenerlo el {from}",

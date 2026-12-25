@@ -3079,7 +3079,6 @@
   "agentPermissions.safeOn": "Safe new abilities of \"{clientName}\" now switch on by themselves",
   "agentPermissions.safeOff": "Safe new abilities of \"{clientName}\" no longer switch on by themselves",
   "agentOperations.givesFiguresOnly": "This gives the figures only. The person can download the report as a file under Reports",
-  "agentOperations.givesFiguresOnly": "This gives the figures only. The person can download the report as a file under Reports",
   "journalReverse.bankReturnedPaymentDeposit": "The bank returned a payment of this deposit, so the deposit did happen and stays",
   "payments.checkReturned": "Check returned",
   "paymentVoidService.bankCannotHaveReturned": "The bank cannot have returned the payment on {date}, before it had it on {from}",
