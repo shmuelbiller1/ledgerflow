@@ -497,7 +497,7 @@ Measured at `origin/main` @ `936add6` · tsc 0 real errors · 293 tests (291 pas
 - [ ] CE-08 Invite codes
 - [~] CE-09 Competitor import — **10 Oct (Claude)**: the customer, vendor, item and chart of accounts imports now map Xero's and Wave's own exports by themselves (Xero's ContactName, EmailAddress, ItemCode, SalesUnitPrice…; Wave's and Xero's account types such as "Expected Payments from Customers", "Customer Prepayments", "Sales Taxes", "Business Owner Contribution", "Prepayment", "Depreciation"), as they already did QuickBooks' (`src/lib/recordImport.ts`; tests `record-import.test.ts`). **Open:** importing their invoices, bills and opening balances.
 - [ ] CE-10 Mobile device registration
-- [x] CF-02 Activity under project — fixed in #1829 (106abc3ec)
+- [ ] CF-02 Activity under project (built in #1829, not merged yet)
 - [x] CF-03 Rate hierarchy — built before (V-04), checked by AI #1 on 25 Dec: `rateFor` in `src/lib/timeEntries.ts` takes the rate of the entry, then project, customer, person
 - [x] CF-04 Working time / capacity — fixed in #1824 (fcdbafcd8): hours a week per person, on "Time by person and project"
 - [x] CF-05 Per-user bookmarks — 22 Dec check (AI #1): built: sidebar bookmarks per person and workspace, kept in that browser (f046fd74, 12 Oct)
