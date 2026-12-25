@@ -1,7 +1,8 @@
 import { Transaction, ChartAccount } from '../../types';
 import { formatCurrency } from '../../lib/moneyFormat';
 import { AlgorithmDefinition } from './types';
-import { isPostable, lineAmount, isRevenueAccount, isExpenseAccount } from '../txFilters';
+import { isPostable, lineAmount } from '../txFilters';
+import { resultKind } from '../projectResults';
 import { workspaceYearMonth } from '../utils';
 import { insightWords } from '../../locales/areas/insight-words';
 import { shellWords } from '../../locales/areas/shell-words';
@@ -27,11 +28,10 @@ export function explainNetProfit(transactions: readonly Transaction[], month: st
             const acc = accountMap?.get(l.accountId);
             const amt = lineAmount(l, t, homeCurrency);
             if (acc) {
-              if (isRevenueAccount(acc) && amt < 0) {
-                txRev += Math.abs(amt);
-              } else if (isExpenseAccount(acc) && amt > 0) {
-                txExp += amt;
-              }
+              // signed: a credit note, a refund or a reversal takes away from what it corrects
+              const kind = resultKind(l, acc);
+              if (kind === 'income') txRev -= amt;
+              else if (kind === 'cost') txExp += amt;
             } else {
               if (t.type === 'income') {
                 if (amt < 0) txRev += Math.abs(amt);
@@ -49,11 +49,11 @@ export function explainNetProfit(transactions: readonly Transaction[], month: st
           }
         }
 
-        if (txRev > 0) {
+        if (txRev !== 0) {
           revenue += txRev;
           revenueMap.set(payee, (revenueMap.get(payee) || 0) + txRev);
         }
-        if (txExp > 0) {
+        if (txExp !== 0) {
           expenses += txExp;
           expenseMap.set(payee, (expenseMap.get(payee) || 0) + txExp);
         }
