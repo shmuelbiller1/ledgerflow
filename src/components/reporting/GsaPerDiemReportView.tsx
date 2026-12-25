@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { formatCurrency, getLocalDateISO } from '../../lib/utils';
 import { downloadCsv } from '../../lib/csvExport';
 import { PER_DIEM_ROWS } from '../../lib/tax/expenseRateTables';
@@ -34,16 +34,21 @@ export default function GsaPerDiemReportView() {
   const [fileName, setFileName] = useState('');
   const [problem, setProblem] = useState('');
   const [search, setSearch] = useState('');
+  const readSeq = useRef(0);
 
   const onFile = async (file: File | undefined) => {
+    const mine = ++readSeq.current;
     if (!file) return;
     setProblem('');
     setRead(null);
     try {
       const chosen = /^\d{4}$/.test(fiscalChoice.trim()) ? Number(fiscalChoice.trim()) : undefined;
-      setRead(readGsaPerDiemCsv(await file.text(), { fiscalYear: chosen }));
+      const text = await file.text();
+      if (mine !== readSeq.current) return;
+      setRead(readGsaPerDiemCsv(text, { fiscalYear: chosen }));
       setFileName(file.name);
     } catch (err) {
+      if (mine !== readSeq.current) return;
       setProblem(err instanceof Error ? err.message : String(err));
       setFileName(file.name);
     }
@@ -74,7 +79,7 @@ export default function GsaPerDiemReportView() {
       <label className="flex flex-col gap-1 text-sm">{reportText('r.gsa-per-diem-rates-csv', 'GSA per diem rates CSV')}
         <input aria-label={reportText('r.gsa-per-diem-rates-csv', 'GSA per diem rates CSV')} type="file" accept=".csv,text/csv"
           className="min-h-11 border rounded px-3 py-2 bg-[var(--panel)] text-[var(--text)]"
-          onChange={e => void onFile(e.target.files?.[0])} />
+          onChange={e => { const file = e.target.files?.[0]; e.target.value = ''; void onFile(file); }} />
       </label>
       {read && <label className="flex flex-col gap-1 text-sm">{reportText('r.search-localities', 'Search localities')}
         <input aria-label={reportText('r.search-localities', 'Search localities')} className="input-field min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]"

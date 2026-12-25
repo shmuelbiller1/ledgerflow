@@ -238,7 +238,7 @@ function ScopedEntityProfiles() {
           {addressInput(editing.draft, 'country', copy.countryAddress, 'entity-address-country', 100)}
         </fieldset>
         <fieldset className="rounded border p-2 space-y-2"><legend className="text-xs font-semibold">{copy.logoLegend}</legend>
-          <input type="file" accept="image/png,image/jpeg" data-testid="entity-logo-input" className="text-xs" onChange={event => pickLogo(event.target.files?.[0])} />
+          <input type="file" accept="image/png,image/jpeg" data-testid="entity-logo-input" className="text-xs" onChange={event => { const file = event.target.files?.[0]; event.target.value = ''; pickLogo(file); }} />
           {editing.draft.logoDataUrl && <div className="flex items-center gap-2"><img src={editing.draft.logoDataUrl} alt={t('entityProfileSettings.preview', { logo: copy.logo })} data-testid="entity-logo-preview" className="max-h-10 max-w-[140px] border border-[var(--line)] rounded bg-[var(--panel)] p-1" /><button type="button" onClick={() => change({ ...editing.draft, logoDataUrl: undefined })} data-testid="entity-logo-remove" className="min-h-11 border rounded px-3 text-xs">{copy.removeLogo}</button></div>}
         </fieldset>
         <button type="submit" data-testid="entity-profile-save" className="min-h-11 border rounded px-3">{busy ? copy.saving : copy.save}</button>
