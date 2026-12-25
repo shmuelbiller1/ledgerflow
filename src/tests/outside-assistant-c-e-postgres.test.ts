@@ -263,7 +263,7 @@ describe('Outside assistant C01/C02/E03/E07/E09/E10 (PostgreSQL)', { skip: !hasD
       assert.equal(result.status, 200, `${name}: ${result.text}`);
       assert.equal(result.json.report, name);
       assert.equal(result.json.status, 'success');
-      assert.equal((result.json.period as { basis?: string }).basis, 'accrual');
+      assert.equal((result.json.period as { basis?: string }).basis, name === 'cash-flow' ? 'cash' : 'accrual', 'cash flow is about cash whatever the books are kept on');
     }
     const extra = await api(base, 'GET', '/api/v1/agent/v1/reports/trial-balance?asOfDate=2026-12-31&basis=accrual', partnerToken);
     assert.equal(extra.status, 400, extra.text);

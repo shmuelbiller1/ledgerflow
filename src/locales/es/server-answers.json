@@ -2141,6 +2141,7 @@
   "sandboxTools.pageNonScalarField": "No se puede paginar por un campo no escalar",
   "sandboxTools.suchRecordTheseBooks": "No existe ese registro en estos libros",
   "sandboxTools.expressionCouldCalculated": "No se pudo calcular esa expresión",
+  "sandboxTools.balanceDueNotFiltered": "balanceDueCents se calcula para cada registro, así que no se puede filtrar ni ordenar por él. Filtra por status, o lee ar-aging-summary o ap-aging-summary",
   "scheduledReportService.emailSendingSetUpYetSo": "El envío de correo aún no está configurado, así que no se puede enviar nada",
   "scheduledReportService.scheduleWorkspace": "Esa programación no está en este espacio de trabajo",
   "scheduledReportService.chooseReport": "Elige un informe",

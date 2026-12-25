@@ -2141,6 +2141,7 @@
   "sandboxTools.pageNonScalarField": "Cannot page by a non-scalar field",
   "sandboxTools.suchRecordTheseBooks": "No such record in these books",
   "sandboxTools.expressionCouldCalculated": "That expression could not be calculated",
+  "sandboxTools.balanceDueNotFiltered": "balanceDueCents is worked out for each record, so it cannot be filtered or sorted on. Filter on status, or read ar-aging-summary or ap-aging-summary",
   "scheduledReportService.emailSendingSetUpYetSo": "Email sending is not set up yet, so nothing can be sent",
   "scheduledReportService.scheduleWorkspace": "That schedule is not in this workspace",
   "scheduledReportService.chooseReport": "Choose a report",

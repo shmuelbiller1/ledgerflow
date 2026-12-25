@@ -190,6 +190,11 @@ describe('settlements in a random order leave nothing open', { skip: !process.en
     const entries = (await c.rows('transactions')).filter(t => t.status !== 'void');
     const held = (accountId: string, branch?: string, of = entries) => of.flatMap(t => (t.lines as Row[]).filter(l => l.accountId === accountId && (branch === undefined || l.dimensions?.location === branch)).map(l => lineAmount(l as never, t as never, books))).reduce((sum, cents) => sum + cents, 0);
     assert.deepEqual([control, keptBack].flatMap(account => [undefined, ...(between ? BRANCHES : [])].map(branch => held(account, branch))).filter(cents => cents !== 0), [], `what is owed and what is kept back, as a whole and for each branch\n${story()}`);
+    // the month-end checklist, for every month of the play as it was then: what is open beside what the accounts hold
+    for (const month of new Set((await c.rows('transactions')).map(t => String(t.date).slice(0, 7)))) {
+      const { metadata } = await c.report('registry/month-end-checklist', { asOfDate: `${month}-15` });
+      for (const one of metadata.agreements) assert.equal(one.recordsCents, one.booksCents, `${one.id} at the end of ${month}\n${story()}`);
+    }
     const unused = (await c.rows('payments')).filter(p => p.status !== 'void').reduce((sum, p) => sum + (p.unappliedBaseCents || 0), 0);
     const deposits = held(advances, undefined, entries.filter(t => t.metadata?.type === 'invoice-deposit'));
     assert.equal(held(advances) - deposits + side.sign * unused, 0, `the money held in advance\n${story()}`);

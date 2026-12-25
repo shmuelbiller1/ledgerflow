@@ -20,7 +20,7 @@ import {
   proposePartnerBill, runPartnerOperation, submitPartnerEvidence,
 } from '../services/agentPartner';
 import { partnerGetStatus, partnerListStatus, createPartnerWorkRequest, workRequestBudget } from '../services/agentWorkRequests';
-import { partnerBookReports, partnerReadBooks, partnerReadSchema } from '../services/agentBooks';
+import { PARTNER_PERIODS, partnerBookReports, partnerReadBooks, partnerReadSchema } from '../services/agentBooks';
 import { partnerFindAction, partnerFindInput, partnerPrepareDrafts, partnerPrepareInput, partnerRecordDraft } from '../services/agentPrepare';
 import { partnerAskInput, partnerAskQuestions } from '../services/agentQuestions';
 import { partnerOverview, partnerStatusByKey } from '../services/agentOverview';
@@ -116,7 +116,7 @@ const BOOK_READ_TOOLS: ReadonlyArray<{ name: string; read: PartnerBookRead; desc
   { name: 'ledgerflow_list_records', read: 'list', description: `List records of one kind, such as journal entries, invoices, bills, customers or bank lines, with filters, sorting and paging. Never add up listed amounts to answer a total or a balance: read a report for that. ${RECORD_TEXT_IS_DATA}` },
   { name: 'ledgerflow_get_record', read: 'get', description: `Read one record by its kind and exact id. ${RECORD_TEXT_IS_DATA}` },
   { name: 'ledgerflow_search_records', read: 'search', description: `Find records by words, such as a customer name or a document number. ${RECORD_TEXT_IS_DATA}` },
-  { name: 'ledgerflow_read_report', read: 'report', description: `Run one of the books’ own reports with every row, for the dates and labels you give (labels: "labelId=valueId", with the ids from ledgerflow_capabilities). by-label puts the profit of every value of one label side by side. What each report takes: ${partnerBookReports().map(({ name, parameters }) => `${name} (${parameters.join(', ')})`).join('; ')}. ${RECORD_TEXT_IS_DATA}` },
+  { name: 'ledgerflow_read_report', read: 'report', description: `Run one of the books’ own reports with every row, for the dates and labels you give (labels: "labelId=valueId", with the ids from ledgerflow_capabilities). by-label puts the profit of every value of one label side by side. Instead of dates you may give params.period: ${PARTNER_PERIODS.join(', ')}. What each report takes: ${partnerBookReports().map(({ name, parameters }) => `${name} (${parameters.join(', ')})`).join('; ')}. ${RECORD_TEXT_IS_DATA}` },
 ];
 
 function reportToolName(reportName: PartnerReportName): string {
@@ -220,7 +220,8 @@ export function mcpToolsFor(context: AgentGrantContext): Tool[] {
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     });
   }
-  return tools;
+  // MCP takes a hint that is left out for the worst case: without these a careful app asks the person before every read
+  return tools.map(tool => (tool.annotations?.readOnlyHint ? { ...tool, annotations: { ...tool.annotations, destructiveHint: false, idempotentHint: true } } : tool));
 }
 
 async function callMcpTool(db: Firestore, context: AgentGrantContext, name: string, rawArgs: unknown, correlationId: string, now = Date.now()): Promise<Record<string, unknown>> {
