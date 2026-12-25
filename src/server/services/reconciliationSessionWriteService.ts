@@ -12,6 +12,8 @@ import { assertPostingOpen, WORLDS_UNKNOWN, worldValuesOfEntry } from '../../lib
 import { lineAmount } from '../../lib/txFilters';
 import type { ChartAccount, Transaction } from '../../types';
 import { resolveAccountRole } from '../../lib/accountUtils';
+import { statementBefore } from '../../lib/bankAgreement';
+import { currencyRefusal, readMovementOwners, statementsInTransaction, takenMovementRefusal } from './bankLineOwners';
 import {
   cashMovementRefusal,
   unpostedEntryRefusal,
@@ -176,7 +178,8 @@ export async function updateBankLineInTransaction(
           if (snap.exists) accounts.set(snap.id, snap.data() || {});
         }
       }
-      const refusal = cashMovementRefusal(stored, entryLines, accounts, matched.data() || {}, booksCurrency(workspace));
+      const refusal = currencyRefusal(input.id, stored, booksCurrency(workspace)) ?? cashMovementRefusal(stored, entryLines, accounts, matched.data() || {}, booksCurrency(workspace))
+        ?? takenMovementRefusal(await readMovementOwners(db, t, input.workspaceId, [finalMatch]), finalMatch, stored, input.id);
       if (refusal) throw new UpdateBankLineError(400, refusal);
     }
   }
@@ -211,29 +214,11 @@ export async function prepareCompleteReconciliation(
   if (resolveAccountRole(accountData as ChartAccount) !== 'cash') {
     throw new CompleteReconciliationError(400, `Account ${input.accountId} is not a bank or cash account; only cash accounts are reconciled`);
   }
-  const priorDocs = (await db.collection('reconciliations')
-    .where('workspaceId', '==', input.workspaceId)
-    .where('accountId', '==', input.accountId)
-    .where('status', '==', 'completed')
-    .get()).docs;
-  let priorRec: { statementDate?: string; statementBalanceCents?: number } | undefined;
-  for (const doc of priorDocs) {
-    const data = doc.data() as { statementDate?: string; statementBalanceCents?: number } | undefined;
-    const date = String(data?.statementDate || '');
-    if (!data || date > input.statementDate) continue;
-    if (!priorRec || date > String(priorRec.statementDate || '')) priorRec = data;
-  }
-  const storedBalance = Number((accountData as { balanceCents?: unknown }).balanceCents);
-  const beginningBalanceCents = typeof priorRec?.statementBalanceCents === 'number'
-    ? priorRec.statementBalanceCents
-    : typeof accountData.openingBalanceCents === 'number' ? accountData.openingBalanceCents
-      : Number.isFinite(storedBalance) ? Math.round(storedBalance) : 0;
   return {
     workspace: wsDoc.data() || {},
     reconciliationId: db.collection('reconciliations').doc().id,
     uniqueTxIds: [...new Set(input.reconciledTransactionIds)],
     completedAt: new Date().toISOString(),
-    beginningBalanceCents,
   };
 }
 
@@ -245,7 +230,7 @@ export async function completeReconciliationInTransaction(
   actor: { uid: string },
 ): Promise<{ reconciliationId: string; completedAt: string; reconciledCount: number }> {
   const { workspaceId, accountId, statementDate, statementBalanceCents } = input;
-  const { reconciliationId, uniqueTxIds, completedAt, beginningBalanceCents } = prepared;
+  const { reconciliationId, uniqueTxIds, completedAt } = prepared;
 
   const homeCurrency = booksCurrency(await workspaceIn(db, t, workspaceId));
   const accountSnap = await t.get(db.collection('chartAccounts').doc(accountId));
@@ -254,8 +239,8 @@ export async function completeReconciliationInTransaction(
   }
 
   // the last statement's balance holds what it agreed already: taken again it would count twice
-  const agreed = await t.get(db.collection('reconciliations').where('workspaceId', '==', workspaceId).where('accountId', '==', accountId).where('status', '==', 'completed'));
-  const again = new Set((agreed.docs as Array<{ data(): DocumentData }>).flatMap(d => (d.data().reconciledTransactionIds as string[] | undefined) ?? []));
+  const agreed = await statementsInTransaction(db, t, workspaceId, accountId);
+  const again = new Set(agreed.flatMap(done => done.reconciledTransactionIds ?? []));
   const twice = uniqueTxIds.find(id => again.has(id));
   if (twice) throw new CompleteReconciliationError(409, `Transaction ${twice} is on a finished statement of this account already`);
 
@@ -287,6 +272,12 @@ export async function completeReconciliationInTransaction(
   } catch (error) {
     throw new CompleteReconciliationError(409, error instanceof Error ? error.message : String(error));
   }
+  // BR-02: the last statement's ending balance, or the account's recorded opening balance when this is the first one. Read here:
+  // another person may have finished one since this one was opened
+  const prior = statementBefore(agreed, statementDate);
+  const storedBalance = Number((accountData as { balanceCents?: unknown }).balanceCents);
+  const recorded = typeof accountData.openingBalanceCents === 'number' ? accountData.openingBalanceCents : storedBalance;
+  const beginningBalanceCents = typeof prior?.statementBalanceCents === 'number' ? prior.statementBalanceCents : Number.isFinite(recorded) ? Math.round(recorded) : 0;
   let selectedCents = 0;
   for (let i = 0; i < txSnaps.length; i++) {
     const snap = txSnaps[i];
