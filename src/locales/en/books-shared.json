@@ -260,5 +260,12 @@
   "closeChecklist.fixedAssetsNotDepreciatedThrough": "{undepreciated} fixed assets not depreciated through this month yet (Fixed Asset Register → Post depreciation).",
   "closeChecklist.flaggedTransactionsReview": "{flagged} flagged transactions to review.",
   "closeChecklist.invoicesBillsMoreThan60": "{old} invoices or bills more than 60 days overdue using {end} as the due-date reference and today’s unpaid balances.",
-  "closeChecklist.transactionsWithoutAccount": "{uncategorized} transactions without an account."
+  "closeChecklist.transactionsWithoutAccount": "{uncategorized} transactions without an account.",
+  "closeChecklist.receivablesAgree": "What customers owe agrees with the books",
+  "closeChecklist.payablesAgree": "What you owe suppliers agrees with the books",
+  "closeChecklist.stockAgrees": "The value of the stock agrees with the books",
+  "closeChecklist.bothSay": "Both say {amount} on {end}.",
+  "closeChecklist.receivablesDiffer": "On {end} the open invoices less credits come to {records}; the receivable accounts hold {books} ({difference} apart). Look for entries made straight on those accounts.",
+  "closeChecklist.payablesDiffer": "On {end} the open bills less credits come to {records}; the payable accounts hold {books} ({difference} apart). Look for entries made straight on those accounts.",
+  "closeChecklist.stockDiffer": "On {end} the stock is worth {records}; the inventory accounts hold {books} ({difference} apart). Inventory → Stock check says which items."
 }

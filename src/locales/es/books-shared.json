@@ -260,5 +260,12 @@
   "closeChecklist.fixedAssetsNotDepreciatedThrough": "{undepreciated} inmovilizados aún sin amortizar hasta este mes (Registro de inmovilizados → Contabilizar amortización).",
   "closeChecklist.flaggedTransactionsReview": "{flagged} transacciones marcadas por revisar.",
   "closeChecklist.invoicesBillsMoreThan60": "{old} facturas o facturas de proveedor con más de 60 días de retraso usando {end} como fecha de referencia del vencimiento y los saldos sin pagar de hoy.",
-  "closeChecklist.transactionsWithoutAccount": "{uncategorized} transacciones sin cuenta."
+  "closeChecklist.transactionsWithoutAccount": "{uncategorized} transacciones sin cuenta.",
+  "closeChecklist.receivablesAgree": "Lo que deben los clientes coincide con los libros",
+  "closeChecklist.payablesAgree": "Lo que se debe a proveedores coincide con los libros",
+  "closeChecklist.stockAgrees": "El valor de las existencias coincide con los libros",
+  "closeChecklist.bothSay": "Ambos dicen {amount} el {end}.",
+  "closeChecklist.receivablesDiffer": "El {end} las facturas abiertas menos los abonos suman {records}; las cuentas por cobrar tienen {books} (diferencia de {difference}). Busca asientos hechos directamente en esas cuentas.",
+  "closeChecklist.payablesDiffer": "El {end} las facturas de proveedores abiertas menos los abonos suman {records}; las cuentas por pagar tienen {books} (diferencia de {difference}). Busca asientos hechos directamente en esas cuentas.",
+  "closeChecklist.stockDiffer": "El {end} las existencias valen {records}; las cuentas de inventario tienen {books} (diferencia de {difference}). Inventario → Comprobación de existencias dice qué artículos."
 }

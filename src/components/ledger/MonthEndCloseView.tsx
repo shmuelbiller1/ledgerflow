@@ -14,7 +14,7 @@ import { cn, formatCurrency, getCurrencyFractionDigits, getLocalDateISO } from '
 import { downloadWorkbook, createWorkbook } from '../../lib/excelExport';
 import { buildCloseChecklist, postingMismatchesThrough, readyToClose } from '../../lib/closeChecklist';
 import { useEntityOperations } from '../../hooks/useEntityOperations';
-import type { CloseItem } from '../../lib/closeChecklist';
+import type { CloseAgreement, CloseItem } from '../../lib/closeChecklist';
 import { useBrowserProvenance } from '../../hooks/useBrowserProvenance';
 import { identityScope } from '../../lib/serverAction';
 import { useScreenDataHealth } from '../../hooks/useScreenDataHealth';
@@ -54,6 +54,8 @@ const ITEM_TABS: Partial<Record<CloseItem['id'], AppTab>> = {
   anomalies: 'audit-trail',
   depreciation: 'assets',
 };
+
+const AGREEMENT_REPORTS: Record<CloseAgreement['id'], string> = { receivables: 'ar-aging', payables: 'ap-aging', stock: 'inventory-valuation' };
 
 const STATE_LABEL = {
   open: { get text() { return closeWords.t('groupCloseStatus.open'); }, tone: 'text-[var(--muted)]' },
@@ -156,9 +158,24 @@ function WorkspaceCloseView({ workspaceId }: { workspaceId: string }) {
   });
 
   const baseCurrency = useBookCurrency();
+  // what was open on a past day needs every settlement since, so the server compares it with the accounts
+  const [agreed, setAgreed] = useState<{ key: string; agreements?: CloseAgreement[]; failed?: true }>();
+  const [agreementsRetry, setAgreementsRetry] = useState(0);
+  const agreementsKey = `${workspaceId}:${month}:${agreementsRetry}`;
+  useEffect(() => {
+    if (!workspaceId || isGuest || !dataReady) return;
+    let live = true;
+    runCommand<{ metadata?: { agreements?: CloseAgreement[] } }>({ path: `/api/v1/reports/registry/month-end-checklist?${new URLSearchParams({ workspaceId, asOfDate: monthEnd(month) })}` })
+      .then(report => { if (live) setAgreed(Array.isArray(report?.metadata?.agreements) ? { key: agreementsKey, agreements: report.metadata.agreements } : { key: agreementsKey, failed: true }); })
+      .catch(() => { if (live) setAgreed({ key: agreementsKey, failed: true }); });
+    return () => { live = false; };
+  }, [workspaceId, isGuest, dataReady, month, agreementsKey, transactions, invoices, bills, creditNotes, vendorCredits]);
+  const agreements = agreed?.key === agreementsKey ? agreed.agreements : undefined;
+  // a month is not closed over a difference that is still being looked for
+  const comparing = Boolean(workspaceId) && !isGuest && dataReady && agreed?.key !== agreementsKey;
   const items = useMemo(() => buildCloseChecklist({
-    month, baseCurrency, transactions: transactions || [], bankLines: bankLines || [], invoices: invoices || [], bills: bills || [], creditNotes: creditNotes || [], vendorCredits: vendorCredits || [], journalEntries: journalEntries || [], assets: assets || [],
-  }), [month, baseCurrency, transactions, bankLines, invoices, bills, creditNotes, vendorCredits, journalEntries, assets]);
+    month, baseCurrency, agreements, transactions: transactions || [], bankLines: bankLines || [], invoices: invoices || [], bills: bills || [], creditNotes: creditNotes || [], vendorCredits: vendorCredits || [], journalEntries: journalEntries || [], assets: assets || [],
+  }), [month, baseCurrency, agreements, transactions, bankLines, invoices, bills, creditNotes, vendorCredits, journalEntries, assets]);
   const mismatches = useMemo(() => postingMismatchesThrough({ invoices: invoices || [], bills: bills || [], creditNotes: creditNotes || [], vendorCredits: vendorCredits || [], transactions: transactions || [], baseCurrency }, monthEnd(month)), [invoices, bills, creditNotes, vendorCredits, transactions, baseCurrency, month]);
   const stepItems = useMemo(() => closeStepItems(workspace?.closeSteps, month, workspace?.fiscalYearStartMonth || 1), [workspace?.closeSteps, workspace?.fiscalYearStartMonth, month]);
   const signOffs = period?.signOffs || {};
@@ -386,6 +403,10 @@ function WorkspaceCloseView({ workspaceId }: { workspaceId: string }) {
             {currentPeriod?.failed && <p role="status">{t('monthEndCloseView.couldntLoadSignOffs', { month })}{' '}
               <button type="button" className="underline min-h-11" onClick={() => { setPeriodRead(undefined); setPeriodRetry(attempt => attempt + 1); }}>{t('monthEndCloseView.retrySignOffs')}</button>
             </p>}
+            {comparing && <p role="status">{t('monthEndCloseView.comparingAccounts')}</p>}
+            {dataReady && agreed?.key === agreementsKey && agreed.failed && <p role="status">{t('monthEndCloseView.couldntCompareAccounts')}{' '}
+              <button type="button" className="underline min-h-11" onClick={() => setAgreementsRetry(attempt => attempt + 1)}>{t('monthEndCloseView.compareAgain')}</button>
+            </p>}
             {dataReady && partial && <p role="status">{t('monthEndCloseView.loadedRecordsOmitSomeHistory')}</p>}
           </div>
           {dataReady && <ul className="divide-y divide-[var(--line)]">
@@ -410,6 +431,7 @@ function WorkspaceCloseView({ workspaceId }: { workspaceId: string }) {
                         {t('groupCloseStatus.open')} <ArrowRight className="w-3 h-3" aria-hidden="true" />
                       </button>
                     )}
+                    {item.status !== 'done' && item.id in AGREEMENT_REPORTS && <CloseReportLink report={AGREEMENT_REPORTS[item.id as CloseAgreement['id']]} label={t('groupCloseStatus.open')} endDate={end} />}
                     {item.status !== 'done' && item.id === 'trial-balance' && <CloseReportLink report="trial-balance" label={t('monthEndCloseView.openTrialBalance')} endDate={end} />}
                     {item.status === 'attention' && checklistReady && canSign && state !== 'hard' && (
                       <button type="button" disabled={busy} onClick={() => sign(item.id, !!signed)}
@@ -514,7 +536,7 @@ function WorkspaceCloseView({ workspaceId }: { workspaceId: string }) {
                     className="px-4 py-2 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-sm font-semibold text-[var(--text)] disabled:opacity-50">
                     {t('monthEndCloseView.softCloseAccountantsCanStill')}
                   </button>
-                  <button type="button" disabled={busy || !checklistReady || isFutureMonth || !readiness.ready} onClick={() => close('hard')}
+                  <button type="button" disabled={busy || !checklistReady || isFutureMonth || comparing || !readiness.ready} onClick={() => close('hard')}
                     className="px-4 py-2 rounded-lg bg-[var(--brass)] text-[var(--ink)] text-sm font-bold disabled:opacity-50 inline-flex items-center gap-2">
                     <Lock className="w-4 h-4" aria-hidden="true" /> {t('monthEndCloseView.close2', { month })}
                   </button>
@@ -530,7 +552,7 @@ function WorkspaceCloseView({ workspaceId }: { workspaceId: string }) {
             ) : (
               <div className="space-y-3">
                 {state === 'soft' && (
-                  <button type="button" disabled={busy || !checklistReady || !readiness.ready} onClick={() => close('hard')}
+                  <button type="button" disabled={busy || !checklistReady || comparing || !readiness.ready} onClick={() => close('hard')}
                     className="px-4 py-2 rounded-lg bg-[var(--brass)] text-[var(--ink)] text-sm font-bold disabled:opacity-50 inline-flex items-center gap-2">
                     <Lock className="w-4 h-4" aria-hidden="true" /> {t('monthEndCloseView.closeGood')}
                   </button>
