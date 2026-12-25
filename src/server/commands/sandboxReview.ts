@@ -46,7 +46,7 @@ function planGate(selected: readonly StoredStep[], intent: AcceptanceIntent, ris
 
 type Revision = { revision: string };
 export type SandboxReviewIntent =
-  | { kind: 'add'; command: string; input: unknown; stepId?: string }
+  | { kind: 'add'; command: string; input: unknown; stepId?: string; draftId?: string }
   /**
    * FLO-12: one turn's whole batch ("match these 12 bank lines", "send all the overdue reminders") becomes
    * separate reviewable steps, so the person accepts, edits or drops each one on its own. Each entry is
@@ -109,7 +109,7 @@ function person(req: Request, options: { allowAgentGrant?: boolean } = {}): Requ
  */
 async function assertPartnerMayDo(user: RequestUser, intent: SandboxReviewIntent, db: Firestore, workspaceId: string): Promise<{ submittedApp: string; submittedAppId: string } | undefined> {
   if (!user.agentGrantId) return undefined;
-  const prepares = intent.kind === 'add-batch' && Boolean(intent.draftId);
+  const prepares = (intent.kind === 'add-batch' || intent.kind === 'add') && Boolean(intent.draftId);
   if (!prepares && (intent.kind !== 'add' || intent.command !== 'bill.create')) {
     throw new CommandRefusal('A partner grant can only prepare drafts for the person to review', 403, 'PARTNER_CANNOT_COMMIT');
   }
@@ -136,7 +136,7 @@ async function assertPartnerMayDo(user: RequestUser, intent: SandboxReviewIntent
 }
 
 /** The intents an assistant token may send: drafting only. Nothing here reaches the real books. */
-const ASSISTANT_INTENTS: ReadonlySet<SandboxReviewIntent['kind']> = new Set(['add', 'add-batch', 'review', 'edit', 'reorder', 'reject']);
+const ASSISTANT_INTENTS: ReadonlySet<SandboxReviewIntent['kind']> = new Set(['add', 'add-batch', 'review', 'edit', 'edit-many', 'reorder', 'reject']);
 
 /** Which fields of a refused step were wrong, so an outside assistant can correct them; nothing of the books is in it. */
 function inputProblems(err: unknown): { fields?: Array<{ field: string; problem: string }> } {
@@ -543,7 +543,8 @@ export async function reviewSandbox(req: Request, scope: Scope, intent: SandboxR
     const issuedRole = assistantClaims(req)?.role;
     const draftOf = intent.kind === 'add' ? [intent.command]
       : intent.kind === 'add-batch' ? intent.steps.map(entry => entry.command)
-      : intent.kind === 'edit' ? [active.find(step => step.id === intent.stepId)?.command] : [];
+      : intent.kind === 'edit' ? [active.find(step => step.id === intent.stepId)?.command]
+      : intent.kind === 'edit-many' ? intent.stepIds.map(stepId => active.find(step => step.id === stepId)?.command) : [];
     for (const command of draftOf) {
       if (issuedRole === undefined || !command) continue;
       if (!stepCommand(command).roles.some(role => role === issuedRole)) {
@@ -552,12 +553,14 @@ export async function reviewSandbox(req: Request, scope: Scope, intent: SandboxR
     }
     let result: SandboxReview;
     if (intent.kind === 'add') {
+      const draftId = submittedApp ? intent.draftId : undefined;
+      if (draftId && all.some(step => step.preview.submittedDraft === draftId)) return { result: current, callbacks };
       if (active.length >= MAX_PENDING_STEPS) throw new CommandRefusal(`This sandbox has ${MAX_PENDING_STEPS} unresolved steps`, 409, 'SANDBOX_STEP_LIMIT');
       await batch.draft(id, async phase => {
         const step = { id: addId, position: (all.at(-1)?.position ?? 0) + 1, command: intent.command, input: intent.input, attemptId: execution?.attemptId ?? null };
         try {
           const drafted = await saveDraftStep(phase, actor, step, ids);
-          Object.assign(drafted.preview, submittedApp);
+          if (submittedApp) Object.assign(drafted.preview, submittedApp, draftId ? { submittedDraft: draftId } : {});
           await saveStep(phase.runner, id, drafted);
         }
         catch (err) { throw stepFailure(err, step); }
@@ -571,9 +574,14 @@ export async function reviewSandbox(req: Request, scope: Scope, intent: SandboxR
       // one overlay transaction for the whole batch: a step that cannot draft refuses the call and leaves
       // nothing behind, exactly like a single add
       await batch.draft(id, async phase => {
+        let nextPosition = all.at(-1)?.position ?? 0;
+        const seenIds = new Set(all.map(existing => existing.id));
         for (const [index, entry] of intent.steps.entries()) {
-          if (entry.stepId && all.some(existing => existing.id === entry.stepId)) continue;
-          const step = { id: entry.stepId ?? randomUUID(), position: (all.at(-1)?.position ?? 0) + index + 1, command: entry.command, input: entry.input, attemptId: execution?.attemptId ?? null };
+          if (entry.stepId && seenIds.has(entry.stepId)) continue;
+          const assignedId = entry.stepId ?? randomUUID();
+          seenIds.add(assignedId);
+          nextPosition += 1;
+          const step = { id: assignedId, position: nextPosition, command: entry.command, input: entry.input, attemptId: execution?.attemptId ?? null };
           // each entry allocates its own new record ids: the slot map is per step, so two entries of the
           // same command never propose the same new document id
           try {

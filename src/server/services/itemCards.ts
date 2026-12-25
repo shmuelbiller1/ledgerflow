@@ -38,14 +38,48 @@ async function fromHistory(db: Firestore, t: DbTransaction | undefined, workspac
   if (!await stockMovesReady(db, t)) return undefined;
   const query = db.collection('stockMoves').where('workspaceId', '==', workspaceId).where('itemId', '==', itemId);
   const moves = ownedStockMoves((await (t ? t.get(query) : query.get())).docs.map(d => d.data() as StockMove))
-    .sort((a, b) => (String(a.seq || '') < String(b.seq || '') ? -1 : 1));
+    .sort((a, b) => {
+      const seqA = String(a.seq || '');
+      const seqB = String(b.seq || '');
+      if (seqA !== seqB) return seqA < seqB ? -1 : 1;
+      const dateCmp = String(a.date || '').localeCompare(String(b.date || ''));
+      if (dateCmp !== 0) return dateCmp;
+      const createdCmp = String(a.createdAt || '').localeCompare(String(b.createdAt || ''));
+      if (createdCmp !== 0) return createdCmp;
+      const idA = String((a as { id?: unknown }).id || '');
+      const idB = String((b as { id?: unknown }).id || '');
+      return idA < idB ? -1 : idA > idB ? 1 : 0;
+    });
   const last = moves.at(-1);
   if (!last) return undefined;
-  // a move of value only (a corrected cost) names no unit cost
-  const unitCostCents = moves.filter(m => Number(m.unitCostCents) > 0).at(-1)?.unitCostCents || 0;
+  // Preserve exact micro-cents per unit across explicit micro costs, fractional/integer unit costs, and value-only moves.
+  let unitCostMicroCents = 0;
+  for (let i = moves.length - 1; i >= 0; i--) {
+    const m = moves[i] as StockMove & { unitCostMicroCents?: unknown; actualValueCents?: unknown };
+    const micro = Number(m.unitCostMicroCents);
+    if (Number.isFinite(micro) && micro > 0) {
+      unitCostMicroCents = Math.round(micro);
+      break;
+    }
+    const val = Number(m.actualValueCents);
+    const qty = Number(m.quantity);
+    if (Number.isFinite(val) && val > 0 && Number.isFinite(qty) && qty > 0 && val % qty !== 0) {
+      unitCostMicroCents = Math.round((val * 1_000_000) / qty);
+      break;
+    }
+    const unit = Number(m.unitCostCents);
+    if (Number.isFinite(unit) && unit > 0) {
+      unitCostMicroCents = Math.round(unit * 1_000_000);
+      break;
+    }
+    if (Number.isFinite(val) && val > 0 && Number.isFinite(qty) && qty > 0) {
+      unitCostMicroCents = Math.round((val * 1_000_000) / qty);
+      break;
+    }
+  }
   return {
     id: itemId, workspaceId, uid: String(last.uid || ''), name: String(last.itemName || itemId), sku: '', unitPriceCents: 0, reorderPoint: 0,
-    ...costFields(unitCostCents * 1_000_000), quantityAtHand: Number(last.quantityAfter) || 0, createdAt: new Date().toISOString(),
+    ...costFields(unitCostMicroCents), quantityAtHand: Number(last.quantityAfter) || 0, createdAt: new Date().toISOString(),
   };
 }
 

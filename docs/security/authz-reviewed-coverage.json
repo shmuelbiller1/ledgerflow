@@ -13936,7 +13936,7 @@
     },
     {
       "id": "command:src/server/commands/payments.ts:payment.apply#1",
-      "fingerprint": "1f8a4b08762bea5e20c6b31d39ce243c5af1e12b5b820b945dc05c147fe24460",
+      "fingerprint": "96f565bbf51803235c1beb5d71b7266f410ce88dcae9fb5d6e9fabefdd371f09",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13966,7 +13966,7 @@
     },
     {
       "id": "command:src/server/commands/payments.ts:payment.creditapply#1",
-      "fingerprint": "1f8a4b08762bea5e20c6b31d39ce243c5af1e12b5b820b945dc05c147fe24460",
+      "fingerprint": "96f565bbf51803235c1beb5d71b7266f410ce88dcae9fb5d6e9fabefdd371f09",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13997,7 +13997,7 @@
     },
     {
       "id": "command:src/server/commands/payments.ts:payment.creditrefund#1",
-      "fingerprint": "1f8a4b08762bea5e20c6b31d39ce243c5af1e12b5b820b945dc05c147fe24460",
+      "fingerprint": "96f565bbf51803235c1beb5d71b7266f410ce88dcae9fb5d6e9fabefdd371f09",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14028,7 +14028,7 @@
     },
     {
       "id": "command:src/server/commands/payments.ts:payment.creditsautoapply#1",
-      "fingerprint": "1f8a4b08762bea5e20c6b31d39ce243c5af1e12b5b820b945dc05c147fe24460",
+      "fingerprint": "96f565bbf51803235c1beb5d71b7266f410ce88dcae9fb5d6e9fabefdd371f09",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14059,7 +14059,7 @@
     },
     {
       "id": "command:src/server/commands/payments.ts:payment.deposit#1",
-      "fingerprint": "1f8a4b08762bea5e20c6b31d39ce243c5af1e12b5b820b945dc05c147fe24460",
+      "fingerprint": "96f565bbf51803235c1beb5d71b7266f410ce88dcae9fb5d6e9fabefdd371f09",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14090,7 +14090,7 @@
     },
     {
       "id": "command:src/server/commands/payments.ts:payment.receive#1",
-      "fingerprint": "1f8a4b08762bea5e20c6b31d39ce243c5af1e12b5b820b945dc05c147fe24460",
+      "fingerprint": "96f565bbf51803235c1beb5d71b7266f410ce88dcae9fb5d6e9fabefdd371f09",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14120,7 +14120,7 @@
     },
     {
       "id": "command:src/server/commands/payments.ts:payment.void#1",
-      "fingerprint": "1f8a4b08762bea5e20c6b31d39ce243c5af1e12b5b820b945dc05c147fe24460",
+      "fingerprint": "96f565bbf51803235c1beb5d71b7266f410ce88dcae9fb5d6e9fabefdd371f09",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -26155,13 +26155,13 @@
     },
     {
       "id": "express-route:src/server/routes/sandboxRoutes.ts:router.post '/:sandboxId/steps'#1",
-      "fingerprint": "3f0876ce91c3a0a77dead294f509babca738c2852f37136cbee6c49574acd152",
+      "fingerprint": "23e980305a842b17fd25f6b5d686fb0f1a48af4289fbfc999f793b649ace3bb0",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
         "pathExpression": "'/:sandboxId/steps'",
         "middleware": [
-          "guarded(async (req, res) => { const { command, input } = parse(addBody, req.body); res.status(201).json(await reviewSandbox(req, sandboxScope(req), { kind: 'add', command, input }, live)); })"
+          "guarded(async (req, res) => { const { command, input, draftId } = parse(addBody, req.body); res.status(201).json(await reviewSandbox(req, sandboxScope(req), { kind: 'add', command, input, ...(draftId ? { draftId } : {}) }, live)); })"
         ],
         "guardCallCandidates": [
           "reviewSandbox",
@@ -26171,10 +26171,11 @@
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
       "tests": [
-        "src/tests/security-sec4-sandbox-agents.test.ts"
+        "src/tests/security-sec4-sandbox-agents.test.ts",
+        "src/tests/audit-dec21-24-remaining-access.test.ts"
       ],
-      "assertions": "SEC-4 (DEF-135/DEF-134): this shared draftRoutes handler serves two doors — on the assistant door (/api/v1/sandboxes behind assistantAuthenticate) S1's token drafting in S2 is 403 ASSISTANT_SANDBOX_MISMATCH and the bookkeeper token drafting savedlist.customergroup is 403 ROLE_REQUIRED, while on the person door an assistant token is refused 403 ASSISTANT_CANNOT_COMMIT at the router guard; either way a draft applies to the overlay only (live rows unchanged).",
-      "reviewedAtRevision": "b0de0463f035df9f36fb269a5e33bdd95ca8421e"
+      "assertions": "SEC-4 (DEF-135/DEF-134): this shared draftRoutes handler serves two doors — on the assistant door (/api/v1/sandboxes behind assistantAuthenticate) S1's token drafting in S2 is 403 ASSISTANT_SANDBOX_MISMATCH and the bookkeeper token drafting savedlist.customergroup is 403 ROLE_REQUIRED, while on the person door an assistant token is refused 403 ASSISTANT_CANNOT_COMMIT at the router guard; either way a draft applies to the overlay only (live rows unchanged). Re-reviewed: optional draftId is validated against /^[A-Za-z0-9_-]{1,80}$/, forwarded only into reviewSandbox({ kind: 'add', ... }) for idempotent step dedupe, and does not alter authentication, workspace scope, or assistant/person role guards.",
+      "reviewedAtRevision": "835d3def28e0e9f4bdaa1b018e9925b917ff66b0"
     },
     {
       "id": "express-route:src/server/routes/sandboxRoutes.ts:router.post '/:sandboxId/steps/:stepId/undo'#1",
@@ -32010,6 +32011,24 @@
       "assertions": "SEC-13(l): active final SQL declaration public.lf_extract_transaction_lines_in (supabase/migrations/20261202120000_cur4_projection_minor_unit_rate.sql:15); internal/maintenance routine (SECURITY INVOKER) with EXECUTE explicitly revoked from PUBLIC, anon, and authenticated and pinned search_path. Verified against migration source and migrated test PostgreSQL pg_proc (keyed by identity_args) + live role invocation in security-sec13l; hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
       "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
       "reviewedFingerprint": "dc42029aa4f5b4e1f78334eecae79fc83c0df581d4ed2d125ea1f4e74a3e8961",
+      "reviewedPolicy": "sql-unreviewed",
+      "deploymentVerified": false
+    },
+    {
+      "id": "sql-function-definition:supabase/migrations/20261225020000_transaction_lines_fx_rounding_and_rate_parsing.sql:public.lf_extract_transaction_lines_in#1",
+      "fingerprint": "180b8764f47cc708807b33433052ad541c3366be6639e1dfb398d58a9a4a4a24",
+      "policy": "sql-unreviewed",
+      "details": {
+        "securityDefiner": false,
+        "note": "Migration history only; later replacements, grants, RLS and applied deployment state need verification."
+      },
+      "tests": [
+        "src/tests/security-sec13l-outbound-and-sql-surfaces.test.ts",
+        "src/tests/cur4-projection-minor-unit-rate.test.ts"
+      ],
+      "assertions": "SEC-13(l): active final SQL declaration public.lf_extract_transaction_lines_in (supabase/migrations/20261225020000_transaction_lines_fx_rounding_and_rate_parsing.sql:15); internal/maintenance routine (SECURITY INVOKER) with EXECUTE explicitly revoked from PUBLIC, anon, authenticated, service_role, and lf_sandbox and pinned search_path = ''. Rebuilds transaction_lines with symmetric half-away-from-zero FX rounding and safe numeric exchangeRate parsing while preserving 20261224040000 one-label-truth dimensions extraction. Hosted Supabase deployment state is tracked separately (deploymentVerified: false).",
+      "reviewedAtRevision": "835d3def28e0e9f4bdaa1b018e9925b917ff66b0",
+      "reviewedFingerprint": "180b8764f47cc708807b33433052ad541c3366be6639e1dfb398d58a9a4a4a24",
       "reviewedPolicy": "sql-unreviewed",
       "deploymentVerified": false
     },

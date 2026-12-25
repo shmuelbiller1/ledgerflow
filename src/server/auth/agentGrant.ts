@@ -533,8 +533,8 @@ export async function exchangeAgentGrantCode(db: Firestore, input: TokenExchange
   if (!constantTimeEqualHex(codeHash(input.code), pre.codeHash)) {
     throw new AgentGrantRefused('The authorization code is invalid', 400, 'INVALID_GRANT');
   }
-  // RFC 6749 section 4.1.3: the code belongs to the address it was sent to.
-  if (input.redirectUri !== undefined && pre.redirectUri && pre.redirectUri !== input.redirectUri) {
+  // RFC 6749 section 4.1.3: when a redirect_uri was bound to the authorization request, it MUST be included and match.
+  if (pre.redirectUri && pre.redirectUri !== input.redirectUri) {
     throw new AgentGrantRefused('The redirect address does not match the one that was approved', 400, 'INVALID_GRANT');
   }
   if (pre.oauthFlow === 'authorization_code_pkce') {
@@ -557,6 +557,9 @@ export async function exchangeAgentGrantCode(db: Firestore, input: TokenExchange
     }
     if (!constantTimeEqualHex(codeHash(input.code), fresh.codeHash)) {
       throw new AgentGrantRefused('The authorization code is invalid', 400, 'INVALID_GRANT');
+    }
+    if (fresh.redirectUri && fresh.redirectUri !== input.redirectUri) {
+      throw new AgentGrantRefused('The redirect address does not match the one that was approved', 400, 'INVALID_GRANT');
     }
     if (fresh.oauthFlow === 'authorization_code_pkce') {
       if (!fresh.codeChallenge || !input.codeVerifier || !verifyPkceS256(input.codeVerifier, fresh.codeChallenge)) {
