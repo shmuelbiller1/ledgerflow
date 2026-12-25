@@ -11603,7 +11603,7 @@
     },
     {
       "id": "command:src/server/commands/dimensions.ts:workspace.dimensionaxes#1",
-      "fingerprint": "9243c754438c718586f7b57f01fd793409525fa649b48538aaf90b379b87edb2",
+      "fingerprint": "5e346babf3dd476afd1b67b922f74ebc301e64dc15e408e9e81e517425c7c4fd",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -11628,12 +11628,12 @@
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant], scope: write:workspaces, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer, bookkeeper] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged. Re-reviewed for #1319 ANY-16 and the value of moved stock: optional input fields and wording only; roles, scope, risk and authorization metadata unchanged; the referenced tests were run and pass. Re-reviewed after merging main and SF-06 confirmFormerName: source fingerprint changed, but discovered policy, roles, scope, and authorization metadata are unchanged; existing referenced authorization assertions remain the applicable evidence.",
       "reviewedAtRevision": "476b5fbac85eef14e902dfb914a92945060e31d6",
-      "reviewedFingerprint": "9243c754438c718586f7b57f01fd793409525fa649b48538aaf90b379b87edb2",
+      "reviewedFingerprint": "9c59c161eb33404684dc2598a97f8890b4452af872944ee3f3aa19ebaf6dc3f4",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/dimensions.ts:workspace.dimensionnode#1",
-      "fingerprint": "9243c754438c718586f7b57f01fd793409525fa649b48538aaf90b379b87edb2",
+      "fingerprint": "5e346babf3dd476afd1b67b922f74ebc301e64dc15e408e9e81e517425c7c4fd",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -11659,12 +11659,12 @@
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:workspaces, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged. Re-reviewed for #1319 ANY-16 and the value of moved stock: optional input fields and wording only; roles, scope, risk and authorization metadata unchanged; the referenced tests were run and pass. Re-reviewed after merging main and SF-06 confirmFormerName: source fingerprint changed, but discovered policy, roles, scope, and authorization metadata are unchanged; existing referenced authorization assertions remain the applicable evidence.",
       "reviewedAtRevision": "476b5fbac85eef14e902dfb914a92945060e31d6",
-      "reviewedFingerprint": "9243c754438c718586f7b57f01fd793409525fa649b48538aaf90b379b87edb2",
+      "reviewedFingerprint": "9c59c161eb33404684dc2598a97f8890b4452af872944ee3f3aa19ebaf6dc3f4",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/dimensions.ts:workspace.dimensionnodes#1",
-      "fingerprint": "9243c754438c718586f7b57f01fd793409525fa649b48538aaf90b379b87edb2",
+      "fingerprint": "5e346babf3dd476afd1b67b922f74ebc301e64dc15e408e9e81e517425c7c4fd",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -11690,12 +11690,12 @@
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:workspaces, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged. Re-reviewed for #1319 ANY-16 and the value of moved stock: optional input fields and wording only; roles, scope, risk and authorization metadata unchanged; the referenced tests were run and pass. Re-reviewed after merging main and SF-06 confirmFormerName: source fingerprint changed, but discovered policy, roles, scope, and authorization metadata are unchanged; existing referenced authorization assertions remain the applicable evidence.",
       "reviewedAtRevision": "476b5fbac85eef14e902dfb914a92945060e31d6",
-      "reviewedFingerprint": "9243c754438c718586f7b57f01fd793409525fa649b48538aaf90b379b87edb2",
+      "reviewedFingerprint": "9c59c161eb33404684dc2598a97f8890b4452af872944ee3f3aa19ebaf6dc3f4",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/dimensions.ts:workspace.dimensionnodesmigrate#1",
-      "fingerprint": "9243c754438c718586f7b57f01fd793409525fa649b48538aaf90b379b87edb2",
+      "fingerprint": "5e346babf3dd476afd1b67b922f74ebc301e64dc15e408e9e81e517425c7c4fd",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -11721,7 +11721,7 @@
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:workspaces, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged. Re-reviewed for #1319 ANY-16 and the value of moved stock: optional input fields and wording only; roles, scope, risk and authorization metadata unchanged; the referenced tests were run and pass. Re-reviewed after merging main and SF-06 confirmFormerName: source fingerprint changed, but discovered policy, roles, scope, and authorization metadata are unchanged; existing referenced authorization assertions remain the applicable evidence.",
       "reviewedAtRevision": "476b5fbac85eef14e902dfb914a92945060e31d6",
-      "reviewedFingerprint": "9243c754438c718586f7b57f01fd793409525fa649b48538aaf90b379b87edb2",
+      "reviewedFingerprint": "9c59c161eb33404684dc2598a97f8890b4452af872944ee3f3aa19ebaf6dc3f4",
       "reviewedPolicy": "command-workspace"
     },
     {
@@ -13690,7 +13690,7 @@
     },
     {
       "id": "command:src/server/commands/journalEdit.ts:journal.delete#1",
-      "fingerprint": "af8e1f44006d89abae43897739f7272bf3d19430673019f5f1307a65e1440f14",
+      "fingerprint": "1979fecf21f7003c3b89941aa3c1752cae9573097190f6673c8b93cb3a71677c",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13716,12 +13716,12 @@
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:transactions, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged. QT1 (#1337, #1340): journal.edit keeps a stored manual-journal marker when a partial or full edit rewrites metadata, so an edit cannot drop a counted entry out of the API quota. Authorization, role gates and the document/revaluation locks are unchanged. OPEN-148 (BL1b, #1407): adds a 409 refusal when a write turns on isCleared/reconciled/isReconciled for an entry that is not posted (draft, deleted, simulation); roles, scope, risk and authorization unchanged. RV2 (#1322): an edit keeps the stored reversalEventId/parentEventId (a caller cannot set or clear them); no role, scope or authorization change. RV2 (#1322): an edit keeps the stored reversalEventId/parentEventId, dotted keys under them included; no role, scope or authorization change. Review follow-up: the shared journal command module now makes consolidationOnly server-owned across manual writes and enforces strict dimensions when a partial edit makes a draft postable; journal.delete authorization, roles and workspace checks are unchanged. Re-reviewed for #1493 per-world period locks: source fingerprint changed, policy/roles/scope/details are unchanged, and the existing authorization assertions remain the applicable evidence; new #1493 tests cover per-world lock posting, batch update world checks and relock.",
       "reviewedAtRevision": "1ba93d3f6522b649282392b8985dc2ccf9951586",
-      "reviewedFingerprint": "af8e1f44006d89abae43897739f7272bf3d19430673019f5f1307a65e1440f14",
+      "reviewedFingerprint": "1979fecf21f7003c3b89941aa3c1752cae9573097190f6673c8b93cb3a71677c",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/journalEdit.ts:journal.edit#1",
-      "fingerprint": "af8e1f44006d89abae43897739f7272bf3d19430673019f5f1307a65e1440f14",
+      "fingerprint": "1979fecf21f7003c3b89941aa3c1752cae9573097190f6673c8b93cb3a71677c",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13747,12 +13747,12 @@
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:transactions, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged. QT1 (#1337, #1340): journal.edit keeps a stored manual-journal marker when a partial or full edit rewrites metadata, so an edit cannot drop a counted entry out of the API quota. Authorization, role gates and the document/revaluation locks are unchanged. OPEN-148 (BL1b, #1407): adds a 409 refusal when a write turns on isCleared/reconciled/isReconciled for an entry that is not posted (draft, deleted, simulation); roles, scope, risk and authorization unchanged. RV2 (#1322): an edit keeps the stored reversalEventId/parentEventId (a caller cannot set or clear them); no role, scope or authorization change. RV2 (#1322): an edit keeps the stored reversalEventId/parentEventId, dotted keys under them included; no role, scope or authorization change. Review follow-up: consolidationOnly is server-owned across create/full-edit/partial-edit paths (dropped from manual edits, preserved on actual elimination journals), and a partial edit that makes a draft postable applies the strict dimension gate inside the transaction; roles, scope and authorization are unchanged. Re-reviewed for #1493 per-world period locks: source fingerprint changed, policy/roles/scope/details are unchanged, and the existing authorization assertions remain the applicable evidence; new #1493 tests cover per-world lock posting, batch update world checks and relock.",
       "reviewedAtRevision": "1ba93d3f6522b649282392b8985dc2ccf9951586",
-      "reviewedFingerprint": "af8e1f44006d89abae43897739f7272bf3d19430673019f5f1307a65e1440f14",
+      "reviewedFingerprint": "1979fecf21f7003c3b89941aa3c1752cae9573097190f6673c8b93cb3a71677c",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/journalIntercompany.ts:journal.intercompany#1",
-      "fingerprint": "3b0706ee52cadc176684407ab7578e029c47f785874a2b1926ca39e2aea43fb2",
+      "fingerprint": "3c8e5f4d649b7a3f963882e806b8e059b5e5454d650569dbdf2abe55cfcae52b",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13777,7 +13777,7 @@
       ],
       "assertions": "SEC-6 (FIN-02 + the queued implicit-key audit): a headerless retry of the same intercompany transfer REPLAYS the stored result (same transaction ids, one posting per book, `replayed: true`); the same content from another writer is 409 'already used by another user' (actor-scoped); a concurrent double-fire posts exactly one pair; distinct content posts normally (no false dedupe). SEC-6 (FIN-03): an actor who is a writer of the source but a stranger to the TARGET is 403 before any reservation, with neither book touched. IC1 (#1322): the clearing account is chosen per partner workspace and side; roles, target authorization and the in-transaction chart check are unchanged. IC1b: same caller and both-workspace writer checks; the commit now also tags a reused legacy clearing account in the two workspaces already authorised IC1b: same caller and both-workspace writer checks; the commit also tags a reused legacy clearing account in the two workspaces already authorised Review on #1428: sign-in no longer falls back to the provider when the attempt cap cannot be checked (stricter); the 503 carries a code; journal.intercompany reads intercompany entries of the two workspaces it already authorized, and tags a legacy account only on matching history. No authorization change. Re-reviewed for #1493 per-world period locks: source fingerprint changed, policy/roles/scope/details are unchanged, and the existing authorization assertions remain the applicable evidence; new #1493 tests cover per-world lock posting, batch update world checks and relock.",
       "reviewedAtRevision": "476b5fbac85eef14e902dfb914a92945060e31d6",
-      "reviewedFingerprint": "3b0706ee52cadc176684407ab7578e029c47f785874a2b1926ca39e2aea43fb2",
+      "reviewedFingerprint": "3c8e5f4d649b7a3f963882e806b8e059b5e5454d650569dbdf2abe55cfcae52b",
       "reviewedPolicy": "command-workspace"
     },
     {
@@ -16916,7 +16916,7 @@
     },
     {
       "id": "command:src/server/commands/workspaceApi.ts:workspace.addmember#1",
-      "fingerprint": "beb7e1fed2c9b5d1e48cf940cd06328a59d265700e6ec6c0f01a7bbec116d5c0",
+      "fingerprint": "66848c07f3a105691ea3e1dfadfef065db865a7a1c21bb95430e8d5012027fdf",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16941,12 +16941,12 @@
       ],
       "assertions": "Re-reviewed alongside workspaceApi.ts ownership removal: addmember behavior is unchanged. Still owner-only, write:workspaces scoped, seat-capacity checked, and no-op/idempotent adds avoid a false MEMBER_ADDED audit; command and SEC-13(j) tests cover role, workspace and API-key boundaries. Re-reviewed for the CR6 follow-up branch: plan-limit or step-up enforcement was added; caller roles and workspace scope are unchanged.",
       "reviewedAtRevision": "c50f0b9612e5a8c78213a606ce5c58336b8dbe9f",
-      "reviewedFingerprint": "beb7e1fed2c9b5d1e48cf940cd06328a59d265700e6ec6c0f01a7bbec116d5c0",
+      "reviewedFingerprint": "cd44781aa12dd624a1a62f412124c31c3c0d0a4bf0a62577bb26ff2301aa8c99",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/workspaceApi.ts:workspace.apicreate#1",
-      "fingerprint": "beb7e1fed2c9b5d1e48cf940cd06328a59d265700e6ec6c0f01a7bbec116d5c0",
+      "fingerprint": "66848c07f3a105691ea3e1dfadfef065db865a7a1c21bb95430e8d5012027fdf",
       "policy": "command-person",
       "details": {
         "roles": [
@@ -16971,12 +16971,12 @@
       ],
       "assertions": "Re-reviewed because workspaceApi.ts changed: apicreate's person scope, workspace API-key denial, own-person isolation, and run/preview checks are unchanged. SEC-13(j), person-commands-api-key and Flo boundary tests cover the gate; the OPEN-032 ownership transfer is confined to workspace.removemember. Re-reviewed for the CR6 follow-up branch: plan-limit or step-up enforcement was added; caller roles and workspace scope are unchanged.",
       "reviewedAtRevision": "c50f0b9612e5a8c78213a606ce5c58336b8dbe9f",
-      "reviewedFingerprint": "beb7e1fed2c9b5d1e48cf940cd06328a59d265700e6ec6c0f01a7bbec116d5c0",
+      "reviewedFingerprint": "cd44781aa12dd624a1a62f412124c31c3c0d0a4bf0a62577bb26ff2301aa8c99",
       "reviewedPolicy": "command-person"
     },
     {
       "id": "command:src/server/commands/workspaceApi.ts:workspace.removemember#1",
-      "fingerprint": "beb7e1fed2c9b5d1e48cf940cd06328a59d265700e6ec6c0f01a7bbec116d5c0",
+      "fingerprint": "66848c07f3a105691ea3e1dfadfef065db865a7a1c21bb95430e8d5012027fdf",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -17001,12 +17001,12 @@
       ],
       "assertions": "OPEN-032: owner-only command remains write:workspaces scoped; workspace creator removal atomically transfers authoritative uid to an existing owner, removes the old creator from members/roles/delegations, and causes subsequent membership-gated access to fail. Unit tests verify owner counts/last-owner refusal and access; DB-enabled SEC-2e exercises persisted transfer and former-creator denial. Re-reviewed for the CR6 follow-up branch: plan-limit or step-up enforcement was added; caller roles and workspace scope are unchanged.",
       "reviewedAtRevision": "c50f0b9612e5a8c78213a606ce5c58336b8dbe9f",
-      "reviewedFingerprint": "beb7e1fed2c9b5d1e48cf940cd06328a59d265700e6ec6c0f01a7bbec116d5c0",
+      "reviewedFingerprint": "cd44781aa12dd624a1a62f412124c31c3c0d0a4bf0a62577bb26ff2301aa8c99",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/workspaceApi.ts:workspace.restorebackup#1",
-      "fingerprint": "beb7e1fed2c9b5d1e48cf940cd06328a59d265700e6ec6c0f01a7bbec116d5c0",
+      "fingerprint": "66848c07f3a105691ea3e1dfadfef065db865a7a1c21bb95430e8d5012027fdf",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -17031,7 +17031,7 @@
       ],
       "assertions": "Re-reviewed because workspaceApi.ts changed: restorebackup's high-risk, owner-only, write:workspaces policy and two-step/person gate remain unchanged. Existing security SEC-5 proves API keys cannot satisfy step-up; SEC-11 and workspace command tests cover restore proof and workspace scope. Re-reviewed for the CR6 follow-up branch: plan-limit or step-up enforcement was added; caller roles and workspace scope are unchanged.",
       "reviewedAtRevision": "c50f0b9612e5a8c78213a606ce5c58336b8dbe9f",
-      "reviewedFingerprint": "beb7e1fed2c9b5d1e48cf940cd06328a59d265700e6ec6c0f01a7bbec116d5c0",
+      "reviewedFingerprint": "cd44781aa12dd624a1a62f412124c31c3c0d0a4bf0a62577bb26ff2301aa8c99",
       "reviewedPolicy": "command-workspace"
     },
     {
@@ -27344,7 +27344,7 @@
     },
     {
       "id": "express-route:src/server/routes/transactions/crudRoutes.ts:transactionRouter.post '/'#1",
-      "fingerprint": "1675d8f477a7b2424c1f86db20fb5dbec985848a7023a2c054ca789b974bf1c3",
+      "fingerprint": "996d342be87e629b5d59378d90be900263e3c884096c28f90d7fff096e4f1bbe",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -27375,12 +27375,12 @@
       ],
       "assertions": "SEC-2b: legacy journal POST with balanced lines through B account ids does not post and does not name B accounts in the answer; A transaction count unchanged; own journal posts. QT1 (#1337, #1340): the route stamps the same manual-journal marker before the ledger door; the quota middleware it runs counts this month's marked entries. Auth, period-lock and double-entry checks are unchanged. QT1 (#1337, #1340): the route takes the month's quota slot inside the same transaction that saves the entry (withMonthlyQuota: counter read, save, counter write), so two requests holding the last slot cannot both pass and a refusal writes nothing; the pre-transaction requirePlanCapacity('transactions') stays as the friendly early refusal. OPEN-148 (BL1b, #1407): adds a 409 refusal when a new entry that is not posted (draft, simulation) arrives with isCleared on; roles, scope and authorization unchanged. RV2 (#1322): a new entry drops caller-sent reversalEventId/parentEventId; no role, scope or authorization change. Re-reviewed merged handler changes: budget blocking now checks the actual plan and current period postings in the serializable writer transaction; RV2 drops caller-owned reversal/document-link metadata. Existing role/scope policy is unchanged. Re-reviewed for #1493 per-world period locks: source fingerprint changed, policy/roles/scope/details are unchanged, and the existing authorization assertions remain the applicable evidence; new #1493 tests cover per-world lock posting, batch update world checks and relock. #1559: an entry from a Vault file that already has a bill is refused inside the save (journal.create, PostgreSQL)",
       "reviewedAtRevision": "83e81fda16b24d4226ecefdc668f379045c95d1c",
-      "reviewedFingerprint": "1675d8f477a7b2424c1f86db20fb5dbec985848a7023a2c054ca789b974bf1c3",
+      "reviewedFingerprint": "996d342be87e629b5d59378d90be900263e3c884096c28f90d7fff096e4f1bbe",
       "reviewedPolicy": "route-unreviewed"
     },
     {
       "id": "express-route:src/server/routes/transactions/crudRoutes.ts:transactionRouter.post '/batch-create'#1",
-      "fingerprint": "80ecadc95a322350a1df239485bbadae3fd16e2dbc8c8621aeef29d6cff0ccb5",
+      "fingerprint": "521c6e0782f32714fe564a3256bffa7b8beece6292ebc255114f7d20e40d8e73",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -27405,7 +27405,7 @@
       ],
       "assertions": "SEC-13(h): accounting/period/ledger-CRUD/inventory/prepaid/lease/payment/consolidation/document/open-item/repost/revenue route refuses signed-out and forged-JWT callers with 401 and enforces cross-workspace 403/404 isolation and writer/accountant/owner role gates on live DB. QT1 (#1337, #1340): every entry in the batch is stamped with the same manual-journal marker and a batch still counts in full against the month's quota; the membership check inside the command transaction is unchanged. QT1 (#1337, #1340): every entry in the batch is stamped with the same manual-journal marker and the batch takes its whole length from the month's quota in the save's own transaction (withMonthlyQuota); a batch that does not fit is refused whole and writes none of its rows. The membership check inside the command transaction is unchanged. OPEN-148 (BL1b, #1407): adds a 409 refusal when a new entry that is not posted (draft, simulation) arrives with isCleared on; roles, scope and authorization unchanged. RV2 (#1322): a new entry drops caller-sent reversalEventId/parentEventId; no role, scope or authorization change.",
       "reviewedAtRevision": "d13a4bb9e91b710fca2327efd1826a1130c410f4",
-      "reviewedFingerprint": "80ecadc95a322350a1df239485bbadae3fd16e2dbc8c8621aeef29d6cff0ccb5",
+      "reviewedFingerprint": "521c6e0782f32714fe564a3256bffa7b8beece6292ebc255114f7d20e40d8e73",
       "reviewedPolicy": "route-unreviewed"
     },
     {

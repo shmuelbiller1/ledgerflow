@@ -1,4 +1,3 @@
-import { withLabelIds } from '../../lib/labelIds';
 import { commandStageId } from '../db/pg/commandStage';
 import crypto from 'crypto';
 import { itemsExceedTotal } from '../../lib/documentItemsCheck';
@@ -370,7 +369,7 @@ export async function prepareDocumentPost(db: Firestore, user: RequestUser, inpu
   // destructive edits or deletions of settled, written-off, refunded, or scheduled documents.
   const sanitizedData = action === 'delete' ? {} : stripServerManagedFields(input.data);
   assertPaymentStateMutationAllowed(collection, guardAction, existing, sanitizedData);
-  assertDocumentMutationAllowed(collection, guardAction, withLabelIds(existing, workspace), sanitizedData);
+  assertDocumentMutationAllowed(collection, guardAction, existing, sanitizedData);
   assertClaimDecision(collection, guardAction, existing, sanitizedData, workspace, user.uid);
 
   // as /transactions/bulk: the save merges into what is saved (an update of a document not saved yet makes it); a
@@ -441,7 +440,7 @@ export async function prepareDocumentPost(db: Firestore, user: RequestUser, inpu
       const nextStatus = action === 'delete' ? 'deleted' : String(sanitizedData.status ?? currentExisting?.status ?? '');
       const unposting = action === 'delete' || UNPOSTED_DOCUMENT_STATUSES.has(nextStatus);
       const changed = guardAction === 'update' && currentExisting
-        ? changedJournalInputs(sanitizedData, withLabelIds(currentExisting, wsRecord), samePostingValue)
+        ? changedJournalInputs({ ...currentExisting, ...sanitizedData }, currentExisting, samePostingValue)
         : [];
       if (unposting || changed.length > 0) {
         const landed = await liveLandedCostsForBill(db, workspaceId, docId, reader);
@@ -550,7 +549,7 @@ export async function prepareDocumentPost(db: Firestore, user: RequestUser, inpu
       throw new BulkRefusal(409, { error: `This ${NAMES[collection]} was changed or posted elsewhere (another tab or an earlier save). Reload it and save again.` });
     }
     assertPaymentStateMutationAllowed(collection, guardAction, state.existingEntity, sanitizedData);
-    assertDocumentMutationAllowed(collection, guardAction, withLabelIds(state.existingEntity, wsRecord), sanitizedData);
+    assertDocumentMutationAllowed(collection, guardAction, state.existingEntity, sanitizedData);
     assertClaimDecision(collection, guardAction, state.existingEntity, sanitizedData, state.workspace, user.uid);
     await checkConsignmentSettlement(t, state.existingEntity);
     const wasIssued = Boolean(state.existingEntity) && !UNPOSTED_DOCUMENT_STATUSES.has(String(state.existingEntity?.status));

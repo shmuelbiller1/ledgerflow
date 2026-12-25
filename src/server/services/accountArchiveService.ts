@@ -345,7 +345,7 @@ export const importArchiveInput = z.object({ archive: z.unknown(), from: id200.o
 export const importArchiveCommand: CommandDefinition<typeof importArchiveInput, ImportResult> = {
   name: 'account.importarchive', apiKeyScope: 'write:workspaces',
   peopleOnly: true,
-  input: importArchiveInput, inputAsSent: true,
+  input: importArchiveInput,
   roles: ['owner'],
   async handler(ctx, tx, input) {
     const runner = (tx as unknown as { [transactionRunner]?: () => Runner })[transactionRunner]?.();

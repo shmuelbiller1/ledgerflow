@@ -126,7 +126,7 @@ export const workspaceMemberRemoveCommand: CommandDefinition<typeof memberRemove
 
 const restoreInput = z.object({ backup: z.unknown() }).strict();
 export const workspaceRestoreBackupCommand: CommandDefinition<typeof restoreInput, RestoreResult> = {
-  name: 'workspace.restorebackup', apiKeyScope: 'write:workspaces', input: restoreInput, inputAsSent: true, roles: OWNERS, maxAttempts: 16,
+  name: 'workspace.restorebackup', apiKeyScope: 'write:workspaces', input: restoreInput, roles: OWNERS, maxAttempts: 16,
   async handler(ctx, tx, input) { return restoreWorkspaceBackup(ctx.db, ctx.workspaceId, input.backup, { uid: ctx.actor, email: ctx.email }, tx); },
   async preview() { return { title: 'Restore a workspace backup', lines: ['Replace the restorable records in this workspace; closed-period and backup integrity checks apply', 'Uploaded file bytes are not restored'] }; },
   // The restore service writes its detailed audit in the same transaction as the replacement.

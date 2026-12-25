@@ -16,7 +16,7 @@ import type { Firestore, Transaction as DbTransaction } from '../db/firestore';
 import { FieldValue, isWorkspaceMemberData } from '../db/firestore';
 import { byCodeUnit } from '../../lib/codeUnitOrder';
 import type { DimensionDefinition, Transaction } from '../../types';
-import { withPartialLabels } from '../../lib/labelIds';
+import { withPartialLabels } from '../../lib/partialLabels';
 import { assertPostingOpen, worldValuesOfEntry } from '../../lib/periodLock';
 import { entryCurrencyTotal, isPostable, lineAmount, settleHomeCurrency } from '../../lib/txFilters';
 import { booksCurrency } from '../../lib/bookCurrency';

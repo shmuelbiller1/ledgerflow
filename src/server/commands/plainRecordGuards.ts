@@ -3,7 +3,6 @@
  * `lf_inventory_cost_guard`) do not fire for server writes, so the generic record commands repeat their rules here:
  * a field the ledger owns changes only through the command that posts it.
  */
-import { withLabelIds } from '../../lib/labelIds';
 import { HttpError } from '../auth/requestUser';
 
 type Row = Record<string, unknown>;
@@ -46,9 +45,7 @@ export const assetHasAccounting = (r: Row) =>
   || ASSET_SERVER_KEYS.some((k) => k !== 'accumulatedDepreciationCents' && !empty(r[k]));
 
 /** Throws when the merged row changes something only a ledger command may change. */
-export function guardPlainRecordSave(collection: string, stored: Row | undefined, saved: Row, workspace?: unknown): void {
-  // a record saved before labels got their own ids may still hold "Branch": the same label is no change
-  const [existing, merged] = [stored, saved].map(row => withLabelIds(row, workspace as { dimensions?: unknown } | undefined)) as [Row | undefined, Row];
+export function guardPlainRecordSave(collection: string, existing: Row | undefined, merged: Row, workspace?: unknown): void {
   if (collection === 'assets') {
     if (existing && (existing.status === 'active' || assetHasAccounting(existing))) {
       for (const k of ASSET_POSTING_INPUTS) {

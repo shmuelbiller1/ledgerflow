@@ -1,9 +1,9 @@
-import { commandLabelIds } from '../../lib/labelIds';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { withCommandOrigin, isRecordedAlone } from './entryOriginContext';
 import { errorMessage, HttpError, requestUser } from '../auth/requestUser';
 import { Request, Response } from 'express';
-import { getDb, isWorkspaceMemberData, type Firestore, type Transaction as CommandTransaction } from '../db/firestore';
+import type { Firestore, Transaction as CommandTransaction } from '../db/firestore';
+import { getDb, isWorkspaceMemberData } from '../db/firestore';
 import { commandStageId } from '../db/pg/commandStage';
 import { roleInWorkspace } from '../middleware/requireLedgerWriter';
 import { requirePlanCapacity } from '../middleware/planCapacity';
@@ -507,7 +507,7 @@ export async function runRegisteredCommand(
   }
 
   let input: unknown;
-  try { input = commandLabelIds(command, parseCommandInput(command, invocation.input, workspaceId), workspace); }
+  try { input = parseCommandInput(command, invocation.input, workspaceId); }
   catch (error) { return errorOutcome(error, command.name); }
   const explicitOperationId = invocation.legacyRoute && invocation.legacyOperationId === 'ignore'
     ? undefined : extractCanonicalOperationId(req);
@@ -724,7 +724,7 @@ export async function previewCommand(
   if (isRecord(parsed.data) && typeof parsed.data.workspaceId === 'string' && parsed.data.workspaceId !== workspaceId) {
     return { ok: false, status: 400, command: command.name, message: 'Input workspaceId must match the command workspace', code: 'WORKSPACE_MISMATCH' };
   }
-  const input = commandLabelIds(command, parsed.data, workspace);
+  const input = parsed.data;
   const initialContext = {
     actor: user.uid,
     email: user.email,
