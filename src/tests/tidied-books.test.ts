@@ -6,10 +6,10 @@
  */
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import { mergeProblem } from '../lib/accountMerge';
+import { mergeProblem, replaceAccountId } from '../lib/accountMerge';
 import { entriesToAgree, statementsTogether, waitsForBankLine } from '../lib/bankAgreement';
 import { reconciliationDrift } from '../lib/reconciliationDrift';
-import { contactInPlace } from '../server/services/contactReferences';
+import { contactInPlace, meansAnother } from '../server/services/contactReferences';
 import type { ChartAccount, Transaction } from '../types';
 
 const entry = (id: string, lines: Array<[accountId: string, amountCents: number]>) => ({ id, date: '2026-03-10', status: 'completed', currency: 'EUR', lines: lines.map(([accountId, amountCents]) => ({ accountId, amountCents })) }) as unknown as Transaction;
@@ -65,5 +65,36 @@ test('a contact in the place of another: its own name beside it, amounts by cont
     customerItemCodes: [{ customerId: 'keep', customerName: 'Mill Cafe', customerCode: 'M1' }, { customerId: 'else', customerName: 'Else', customerCode: 'E1' }],
     vendorQuotes: [{ vendorId: 'dup', vendorName: 'Dup Paper' }],
     rates: { keep: 7 }, limits: { keep: 9 }, history: ['keep'], customerName: 'untouched',
+  });
+});
+
+describe('a merge of one id leaves what has the same id by chance (an import gives its own)', () => {
+  const record = { id: '1001', number: '1001', itemId: '1001', projectIds: ['1001'], lines: [{ accountId: '1001', accountName: 'Till', dimensions: { project: '1001', customer: '1001' } }], label: { dimensionId: 'project', value: '1001' }, customerId: '1001' };
+
+  test('a customer: the entry, its account, item and project stay, its own label follows', () => {
+    assert.deepEqual(contactInPlace(record, 'customer', '1001', { id: 'c2', name: 'Mill Cafe' }), {
+      ...record, lines: [{ accountId: '1001', accountName: 'Till', dimensions: { project: '1001', customer: 'c2' } }], customerId: 'c2',
+    });
+  });
+
+  test('an account: only the account of the line follows, with its name', () => {
+    assert.deepEqual(replaceAccountId(record, '1001', 'a2', 'Cash box'), { value: { ...record, lines: [{ ...record.lines[0], accountId: 'a2', accountName: 'Cash box' }] }, changes: 1 });
+    // a default account may be kept under any name, amounts by account too; shares by project are not by account
+    assert.deepEqual(replaceAccountId({ defaults: { 'customer deposits': '1001' }, amounts: { 1001: 5 }, projectShares: { 1001: 5 } }, '1001', 'a2', 'Cash box').value, { defaults: { 'customer deposits': 'a2' }, amounts: { a2: 5 }, projectShares: { 1001: 5 } });
+  });
+
+  test('a contact id says whose it is by what stands beside it', () => {
+    const asked: Array<[Record<string, unknown>, 'customer' | 'vendor' | 'both']> = [
+      [{ contactId: 'x', direction: 'received' }, 'customer'], [{ contactId: 'x', direction: 'made' }, 'vendor'],
+      // money given back to a customer is made, not received
+      [{ contactId: 'x', customerId: 'x', direction: 'made' }, 'customer'],
+      [{ partyId: 'x', side: 'payable' }, 'vendor'], [{ partyId: 'x', side: 'receivable', documentType: 'invoice' }, 'customer'],
+      [{ contactId: 'x', billId: 'b' }, 'vendor'], [{ contactId: 'x', contactKind: 'customer' }, 'customer'], [{ contactId: 'x' }, 'both'],
+    ];
+    for (const [holder, whose] of asked) {
+      const field = 'partyId' in holder ? 'partyId' : 'contactId';
+      assert.deepEqual([meansAnother(holder, field, 'customer'), meansAnother(holder, field, 'vendor')], [whose === 'vendor', whose === 'customer'], JSON.stringify(holder));
+    }
+    assert.deepEqual(['customer', 'customers', 'invoice'].map(entityType => meansAnother({ entityType, entityId: 'x' }, 'entityId', 'customer')), [false, false, true]);
   });
 });
