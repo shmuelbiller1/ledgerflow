@@ -30,6 +30,11 @@ on the same commit, and every later push to a ready pull request runs the full t
 | security-cross-engine | only when its spec changed | yes |
 | CodeQL, API fuzzing, SBOM | no | yes |
 
+One run by hand is not a full run: the robot's pull request that refreshes `docs/OPEN.md`. GitHub does not start checks for it by itself, so
+`open-registry-refresh.yml` starts them by hand, and until 25 Dec 2026 that meant all 27 jobs (218 to 240 runner-minutes) after every
+merge, 16 times in 90 minutes, while the pull requests of nine agents waited. It now runs what its files need, as any pull request:
+the documentation checks. A file that is not a document in that branch, or a comparison that fails, still runs everything.
+
 Marking a draft ready does not repeat what already passed on that commit. A draft's runs have a concurrency
 group of their own, so marking it ready does not cancel the draft's run of the same commit (before 9 Dec it
 did, and the ready run then found nothing to reuse and ran everything again). The `reuse` job waits for that
