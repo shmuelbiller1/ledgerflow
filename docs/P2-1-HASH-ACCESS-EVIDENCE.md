@@ -27,6 +27,10 @@ All tests are in `src/tests/hash-access.test.tsx`. Each test checks the refused 
 
 `the screen index matches the registry and module map` checks that `SCREEN_ACCESS_IDS`, owner/developer flags and module tabs match `SCREEN_TABS_REGISTRY` and `moduleOfTab`.
 
+## CI fixes
+- Removed the unused `currentPageAccessContext`, `checkRecordAccess` and `checkHashAccess` exports from `src/lib/pageAccess.ts`; the one render gate uses `checkPageAccess` and `checkNewRecordAccess` directly. This fixes the dead-export gate in the unit, time-zone, currency and coverage jobs.
+- `e2e/registry-smoke.spec.ts` no longer opens `system-command-center` as a guest: it now checks that a guest sees the not-allowed alert and the owner-only screen does not mount. This fixes Browser shard 3 and the E2E smoke gate.
+
 ## What was not covered
 
 - No browser or end-to-end run was made locally. `e2e/final-queue-visual.spec.ts` was updated for the new refusal but not run.

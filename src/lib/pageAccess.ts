@@ -1,10 +1,7 @@
 import { SCREEN_ACCESS_IDS, OWNER_ONLY_SCREEN_IDS, DEVELOPER_ONLY_SCREEN_IDS, SCREEN_MODULE_TABS } from '../config/screenAccess';
-import { workspaceActor } from './guestActor';
-import { RECORD_TABS, NEW_RECORD_TABS, type NewRecordType, type RecordRef } from './recordLinks';
+import { NEW_RECORD_TABS, type NewRecordType } from './recordLinks';
 import type { Modules } from './modules';
 import type { PinnedPage } from './pinnedPages';
-import type { WorkspaceRole } from '../hooks/useCurrentRole';
-import { useAuthStore } from '../stores/useAuthStore';
 import { pageAccessWords } from '../locales/areas/page-access';
 import type { Language } from '../locales/config';
 
@@ -40,24 +37,6 @@ export function canRoleEdit(role: string | null | undefined): boolean {
   return role !== 'viewer';
 }
 
-const ROLES = new Set<WorkspaceRole>(['owner', 'accountant', 'bookkeeper', 'viewer']);
-
-/** The selected workspace's role for the current actor, read directly for navigation actions. */
-export function currentPageAccessContext(developerMode: boolean): PageAccessContext {
-  const auth = useAuthStore.getState();
-  const workspace = auth.getCurrentWorkspace();
-  const actor = workspaceActor(auth);
-  let role: WorkspaceRole = 'viewer';
-  if (workspace && actor) {
-    if (workspace.uid === actor.uid) role = 'owner';
-    else {
-      const saved = workspace.roles?.[actor.uid];
-      role = saved && ROLES.has(saved as WorkspaceRole) ? (saved as WorkspaceRole) : 'viewer';
-    }
-  }
-  return { role, isAdmin: auth.isAdmin, developerMode, modules: workspace?.modules };
-}
-
 function registeredTab(tabId: string): RegisteredTab | undefined {
   if (!SCREEN_ACCESS_IDS.includes(tabId)) return undefined;
   return { id: tabId, requiresOwner: OWNER_ONLY_SCREEN_IDS.has(tabId), developerOnly: DEVELOPER_ONLY_SCREEN_IDS.has(tabId) };
@@ -88,33 +67,6 @@ export function checkNewRecordAccess(type: NewRecordType, context: PageAccessCon
   if (!pageAccess.allowed) return pageAccess;
   if (!canRoleEdit(context.role)) return { allowed: false, reason: 'role-cannot-edit', page };
   return { allowed: true, page };
-}
-
-/** A record link/action opens only when the record's own screen is visible to this role. */
-export function checkRecordAccess(record: RecordRef, context: PageAccessContext): PageAccessResult {
-  const tab = RECORD_TABS[record.type];
-  if (!tab) return { allowed: false, reason: 'unknown-page', page: { tab: record.type } };
-  return checkPageAccess({ tab }, context);
-}
-
-/** Typed hash/URL targets include the base screen, its record and its "new" creation form. */
-export function checkHashAccess(
-  tab: string,
-  record: RecordRef | undefined,
-  create: NewRecordType | undefined,
-  context: PageAccessContext,
-): PageAccessResult {
-  const pageAccess = checkPageAccess({ tab }, context);
-  if (!pageAccess.allowed) return pageAccess;
-  if (create) {
-    const createAccess = checkNewRecordAccess(create, context);
-    if (!createAccess.allowed) return createAccess;
-  }
-  if (record) {
-    const recordAccess = checkRecordAccess(record, context);
-    if (!recordAccess.allowed) return recordAccess;
-  }
-  return { allowed: true, page: { tab } };
 }
 
 const PAGE_LABEL_SUFFIXES: Readonly<Record<string, string>> = {
