@@ -276,6 +276,7 @@
   "purchaseOrdersView.billRecordedFrom": "Factura registrada desde {poNumber}",
   "purchaseOrdersView.cancel": "Cancelar {poNumber}",
   "purchaseOrdersView.cancelled": "{poNumber} cancelado",
+  "purchaseOrdersView.cancelledUndone": "{poNumber} está de nuevo en {status}",
   "purchaseOrdersView.cancelPurchaseOrder": "¿Cancelar el pedido de compra {poNumber}?",
   "purchaseOrdersView.chooseVendor": "Elige un proveedor…",
   "purchaseOrdersView.condition": "Condición",
@@ -491,6 +492,5 @@
   "purchaseOrdersView.vendorChanged": "Proveedor cambiado",
   "purchases.billNamed": "factura {number} de {vendorName} ({amount})",
   "purchases.billUnnumbered": "factura de {vendorName} ({amount})",
-  "purchases.thisVendor": "este proveedor",
-  "purchaseOrdersView.cancelledUndone": "{poNumber} está de nuevo en {status}"
+  "purchases.thisVendor": "este proveedor"
 }

@@ -1,4 +1,5 @@
 import { Suspense } from 'react';
+import { toast } from 'sonner';
 import { screenLazy as lazy } from '../../lib/screenLazy';
 import { useReportText } from '../reporting/useReportText';
 import { usePartialReportInputs } from '../../hooks/usePartialReportInputs';
@@ -349,7 +350,7 @@ export function ProjectsView({ canWrite, withOccurrenceKeys, isProjectTx, formId
                       <h2 className="text-xs font-bold uppercase tracking-wider text-[var(--text)]">{words('projectsView.templateTasksBudgets')}</h2>
                       {canWrite && <button
                         type="button"
-                        onClick={() => { if (canWrite) void handleSaveProjectTemplate(selectedProject); }}
+                        onClick={() => { if (canWrite) void handleSaveProjectTemplate(selectedProject).catch(() => toast.error(words('projects.failedUpdateProject'))); }}
                         className="text-xs font-bold uppercase tracking-wider text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline"
                       >
                         {words('projectsView.saveAsTemplate')}
@@ -366,7 +367,7 @@ export function ProjectsView({ canWrite, withOccurrenceKeys, isProjectTx, formId
                                 type="checkbox"
                                 checked={task.done}
                                 disabled={!canWrite}
-                                onChange={() => { if (canWrite) void handleToggleProjectTask(selectedProject, task.id); }}
+                                onChange={() => { if (canWrite) void handleToggleProjectTask(selectedProject, task.id).catch(() => toast.error(words('projects.failedUpdateProject'))); }}
                                 className="rounded border-[var(--line)]"
                               />
                               <span className={task.done ? 'line-through text-[var(--muted)]' : 'text-[var(--text)]'}>

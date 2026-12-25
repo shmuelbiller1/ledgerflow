@@ -132,23 +132,15 @@ function useProjectsModel() {
   const handleToggleProjectTask = async (project: Project, taskId: string) => {
     const updatedTasks = projectTasksFromProject(project).map(t =>
       t.id === taskId ? { ...t, done: !t.done } : t);
-    try {
-      await onUpdate(project.id, {
-        metadata: { ...(project.metadata || {}), tasks: updatedTasks },
-      });
-    } catch {
-      toast.error(words('projects.failedUpdateProject'));
-    }
+    await onUpdate(project.id, {
+      metadata: { ...(project.metadata || {}), tasks: updatedTasks },
+    });
   };
 
   const handleSaveProjectTemplate = async (project: Project) => {
     const nextMetadata = saveProjectAsTemplateMetadata(project, `${project.name} Template`);
-    try {
-      await onUpdate(project.id, { metadata: nextMetadata });
-      toast.success(words('projects.savedTemplateFutureProjects', { name: project.name }));
-    } catch {
-      toast.error(words('projects.failedUpdateProject'));
-    }
+    await onUpdate(project.id, { metadata: nextMetadata });
+    toast.success(words('projects.savedTemplateFutureProjects', { name: project.name }));
   };
 
   const handleAddProject = async () => {
