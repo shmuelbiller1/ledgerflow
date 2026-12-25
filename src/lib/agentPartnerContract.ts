@@ -65,6 +65,24 @@ export function withNeededOperations(operations: readonly PartnerOperation[]): P
 export const offeredOperations = (registered: readonly PartnerOperation[] | undefined): PartnerOperation[] =>
   registered?.length ? withNeededOperations([...registered, 'support.report']) : [...PARTNER_OPERATION_NAMES];
 export const PARTNER_EXPLICIT_OPERATIONS: readonly PartnerOperation[] = ['books.read', 'evidence.submit', 'bills.propose', 'drafts.prepare', 'drafts.record', 'work.request', 'support.report'];
+/**
+ * How a new ability reaches an app that is connected already (owner, 25 Dec 2026). `safe` changes nothing in the books and
+ * shows nothing new of them: it is added by itself where the owner chose so. Everything else `asks`: it stays off, the owner
+ * is told once, and allows it or not in Settings. An operation added later must be put here, or this does not compile.
+ */
+export const PARTNER_OPERATION_RISK: Readonly<Record<PartnerOperation, 'safe' | 'asks'>> = {
+  'capabilities.read': 'safe', 'status.read': 'safe', 'support.report': 'safe',
+  'reports.read': 'asks', 'books.read': 'asks', 'evidence.submit': 'asks', 'bills.propose': 'asks',
+  'drafts.prepare': 'asks', 'drafts.record': 'asks', 'work.request': 'asks',
+};
+/** The list every connection was made with before connections remembered what their owner had seen. */
+const SEEN_BEFORE: readonly PartnerOperation[] = ['capabilities.read', 'reports.read', 'books.read', 'evidence.submit', 'bills.propose',
+  'drafts.prepare', 'drafts.record', 'work.request', 'status.read'];
+/** What came after the owner last chose for this app, and it does not have. A key never gets what a key may not have. */
+export function newOperationsFor(app: { operations: readonly PartnerOperation[]; seenOperations?: readonly PartnerOperation[]; oauthFlow: string }): PartnerOperation[] {
+  const seen = app.seenOperations ?? SEEN_BEFORE;
+  return (app.oauthFlow === 'connection_key' ? PARTNER_KEY_OPERATIONS : PARTNER_OPERATION_NAMES).filter(name => !seen.includes(name) && !app.operations.includes(name));
+}
 /** The Allow page ticks these at first. The person sees each one and can take it out. */
 export const PARTNER_TICKED_OPERATIONS: readonly PartnerOperation[] = ['capabilities.read', 'reports.read', 'support.report', 'status.read'];
 export const PARTNER_REPORTS_PER_DAY = 10;
@@ -238,6 +256,10 @@ export interface PartnerGrantPublic {
   operations: PartnerOperation[];
   /** the kinds of work it may prepare; missing = all */
   work?: PartnerWorkKind[];
+  /** abilities that exist since the owner last chose, for the owner to allow or not */
+  newOperations?: PartnerOperation[];
+  /** safe new abilities switch on by themselves */
+  addSafe?: boolean;
   fields: PartnerReportField[];
   sources: string[];
   purpose: string;

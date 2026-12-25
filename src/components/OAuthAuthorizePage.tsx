@@ -65,6 +65,7 @@ export default function OAuthAuthorizePage() {
   const [operations, setOperations] = useState<PartnerOperation[]>([...PARTNER_TICKED_OPERATIONS]);
   const [work, setWork] = useState<PartnerWorkKind[]>([...PARTNER_WORK_KINDS]);
   const [days, setDays] = useState<number>(PARTNER_GRANT_DEFAULT_DAYS);
+  const [addSafe, setAddSafe] = useState(true);
   const [purpose, setPurpose] = useState('');
   const [typedName, setTypedName] = useState<string | null>(null);
   const name = typedName ?? client?.client_name ?? '';
@@ -120,7 +121,7 @@ export default function OAuthAuthorizePage() {
         path: '/api/v1/agent/v1/oauth/authorize',
         method: 'POST',
         body: {
-          workspaceId, clientId, redirectUri, responseType: 'code', codeChallenge, codeChallengeMethod: 'S256', expiresInDays: days,
+          workspaceId, clientId, redirectUri, responseType: 'code', codeChallenge, codeChallengeMethod: 'S256', expiresInDays: days, addSafe,
           scope: operations.filter(operation => offered.includes(operation)).join(' '),
           ...(prepares && work.length < PARTNER_WORK_KINDS.length ? { work } : {}), ...(state ? { state } : {}), ...(name.trim() ? { name: name.trim() } : {}), ...(purpose.trim().length >= 3 ? { purpose: purpose.trim() } : {}),
         },
@@ -194,6 +195,10 @@ export default function OAuthAuthorizePage() {
               )}
               {prepares && <WorkKindChoices value={work} onChange={setWork} disabled={busy} />}
             </fieldset>
+            <label className="flex min-h-11 items-center gap-3 text-sm">
+              <input type="checkbox" checked={addSafe} disabled={busy} onChange={e => setAddSafe(e.target.checked)} className="h-5 w-5 shrink-0" />
+              <span>{t('safe.label')} <span className="text-[var(--muted)]">{t('safe.note')}</span></span>
+            </label>
             <label className={fieldLabel}><span>{t('until')}</span>
               <select className="input-field w-full text-sm" value={days} onChange={e => setDays(Number(e.target.value))}>
                 {DAY_CHOICES.map(n => <option key={n} value={n}>{t('days', { n })}</option>)}

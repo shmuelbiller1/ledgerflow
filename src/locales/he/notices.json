@@ -357,5 +357,9 @@
   "notice.1BankLineByRule": "שורת בנק אחת נרשמה לפי כלל שאישרתם",
   "notice.bankLinesByRules": "{done} שורות בנק נרשמו לפי כללים שאישרתם",
   "notice.byRuleFindMore": "{named}; …. אפשר למצוא אותן בפקודות, לפי \"איך זה הוזן\"",
-  "notice.byRuleFind": "{named}. אפשר למצוא אותן בפקודות, לפי \"איך זה הוזן\""
+  "notice.byRuleFind": "{named}. אפשר למצוא אותן בפקודות, לפי \"איך זה הוזן\"",
+  "notice.appNewIfAllowed": "{clientName} יכולה לעשות משהו חדש, אם תאשרו",
+  "notice.appNew": "{clientName} יכולה לעשות משהו חדש",
+  "notice.appNewChoose": "שום דבר לא השתנה. פתחו את האפליקציה בהגדרות, תחת מפתחים, ובחרו",
+  "notice.appNewSafe": "זה בטוח: זה לא משנה דבר בספרים. אפשר לכבות את זה בהגדרות, תחת מפתחים"
 }

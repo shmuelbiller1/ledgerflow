@@ -3059,5 +3059,15 @@
   "agentRunsOfApps.savedMeanwhile": "This job was saved meanwhile, perhaps by another conversation of yours. Read where it stands now, then save again",
   "agentRunsOfApps.limit": "This connection already has {partnerRunsUnfinished} unfinished jobs. Finish or drop one first",
   "agentOverview.nothingWithKey": "Nothing arrived with this key. Send the work again with the same key",
-  "agentGrant.automationStopped": "The owner stopped all assistants and automatic work in these books"
+  "agentGrant.automationStopped": "The owner stopped all assistants and automatic work in these books",
+  "agentPermissions.connectionEnded": "This connection has ended. Connect the app again",
+  "agentPermissions.keyNeverRecords": "A key can never be allowed to record by itself",
+  "agentPermissions.onlyWhoConnected": "Only the person who connected this app can let it do more",
+  "agentPermissions.chooseWhatAppMay": "Choose what the app may do",
+  "agentPermissions.notAddAndTakeAway": "An ability cannot be added and taken away at once",
+  "agentPermissions.changedAddedTaken": "Changed what \"{clientName}\" may do; added: {added}; taken away: {taken}",
+  "agentPermissions.changedAdded": "Changed what \"{clientName}\" may do; added: {added}",
+  "agentPermissions.changedTaken": "Changed what \"{clientName}\" may do; taken away: {taken}",
+  "agentPermissions.changed": "Changed what \"{clientName}\" may do",
+  "agentPermissions.safeAdded": "\"{clientName}\" got a new safe ability by itself, as its owner chose: {added}"
 }

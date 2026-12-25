@@ -172,6 +172,7 @@ const authorizeSchema = z.object({
   operations: z.array(z.enum(PARTNER_OPERATION_NAMES as [PartnerOperation, ...PartnerOperation[]])).max(10).optional(),
   work: partnerWorkSchema.optional(),
   expiresInDays: z.number().int().min(1).max(90).optional(),
+  addSafe: z.boolean().optional(),
 }).strict();
 
 export async function authorizeOAuthClient(
@@ -205,7 +206,7 @@ export async function authorizeOAuthClient(
     redirectUri: input.redirectUri, purpose: input.purpose ?? `Connected app ${client.name}`,
     operations, fields: [...PARTNER_DEFAULT_FIELDS], sources: [...PARTNER_SOURCES_DEFAULT],
     ...(input.work ? { work: input.work } : {}),
-    ...(input.expiresInDays ? { expiresInDays: input.expiresInDays } : {}),
+    ...(input.expiresInDays ? { expiresInDays: input.expiresInDays } : {}), ...(input.addSafe ? { addSafe: true } : {}),
     codeChallenge: input.codeChallenge, codeChallengeMethod: 'S256',
   }, now);
   const redirect = new URL(input.redirectUri);

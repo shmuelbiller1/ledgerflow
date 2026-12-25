@@ -25,7 +25,7 @@ import {
   PARTNER_AUDIENCE, PARTNER_BUDGET, PARTNER_CODE_TTL_SECONDS, PARTNER_CONTRACT_VERSION, PARTNER_DEFAULT_OPERATIONS, PARTNER_DEFAULT_FIELDS,
   PARTNER_DEFAULT_BUDGET, PARTNER_GRANT_DEFAULT_DAYS, PARTNER_GRANT_MAX_DAYS, PARTNER_ISSUER, PARTNER_OPERATION_NAMES, PARTNER_WORK_KINDS, type PartnerWorkKind,
   PARTNER_POLICY_VERSION, PARTNER_REFRESH_TTL_SECONDS, PARTNER_REPORT_FIELDS, PARTNER_SOURCE_PATTERN,
-  PARTNER_KEY_OPERATIONS, PARTNER_KEY_PREFIX, PARTNER_SOURCES_DEFAULT, PARTNER_TOKEN_PREFIX, PARTNER_TOKEN_TTL_SECONDS, type PartnerBudget, type PartnerGrantPublic,
+  newOperationsFor, PARTNER_KEY_OPERATIONS, PARTNER_KEY_PREFIX, PARTNER_SOURCES_DEFAULT, PARTNER_TOKEN_PREFIX, PARTNER_TOKEN_TTL_SECONDS, type PartnerBudget, type PartnerGrantPublic,
   type PartnerOperation, type PartnerQuestion, type PartnerReportField, type PartnerRun, type PartnerSchedule, type PartnerTokenResponse, type PartnerWorkRequestView,
 } from '../../lib/agentPartnerContract';
 import { effectivePlanLimits } from '../services/planLimitEnforcement';
@@ -96,6 +96,12 @@ export interface AgentGrantRecord {
   status: 'active' | 'revoked' | 'expired';
   policyVersion: string;
   oauthFlow: 'authorization_code_pkce' | 'authorization_code' | 'connection_key';
+  /** what its owner had to choose from last time; missing on connections from before 25 Dec 2026 */
+  seenOperations?: PartnerOperation[];
+  /** the owner lets safe new abilities switch on by themselves (agentPermissions.ts) */
+  addSafe?: boolean;
+  /** new abilities the owner was told about already */
+  toldOperations?: PartnerOperation[];
   /** the fingerprint of a connection key; the key itself is shown once and never kept */
   keyHash?: string | null;
   expiresAt: string;
@@ -253,6 +259,7 @@ export const agentConsentSchema = z.object({
     proposalsPerDay: z.number().int().min(PARTNER_BUDGET.proposalsPerDay.min).max(PARTNER_BUDGET.proposalsPerDay.max).optional(),
   }).strict().optional(),
   expiresInDays: z.number().int().min(1).max(PARTNER_GRANT_MAX_DAYS).optional(),
+  addSafe: z.boolean().optional(),
   codeChallenge: z.string().regex(/^[A-Za-z0-9_-]{43,128}$/, 'Use a base64url S256 PKCE challenge').optional(),
   codeChallengeMethod: z.literal('S256').optional(),
 }).strict().superRefine((value, ctx) => {
@@ -283,6 +290,7 @@ export function publicGrantView(grant: AgentGrantRecord, now = Date.now()): Part
   return {
     id: grant.id, clientId: grant.clientId, clientName: grant.clientName, clientVersion: grant.clientVersion,
     personId: grant.personId, workspaceId: grant.workspaceId, operations: grant.operations, ...(grant.work ? { work: grant.work } : {}), fields: grant.fields,
+    newOperations: newOperationsFor(grant), addSafe: grant.addSafe === true,
     sources: grant.sources, purpose: grant.purpose, budget: grant.budget, status: grantEffectiveStatus(grant, now),
     policyVersion: grant.policyVersion, oauthFlow: grant.oauthFlow, expiresAt: grant.expiresAt,
     createdAt: grant.createdAt, updatedAt: grant.updatedAt, revokedAt: grant.revokedAt ?? null,
@@ -377,6 +385,7 @@ export async function consentAgentGrant(
       ...(input.redirectUri ? { redirectUri: input.redirectUri } : {}),
       personId: actor.uid, ...(actor.email ? { personEmail: actor.email } : {}),
       operations, ...(input.work && operations.includes('drafts.prepare') ? { work: PARTNER_WORK_KINDS.filter(kind => input.work!.includes(kind)) } : {}),
+      seenOperations: [...PARTNER_OPERATION_NAMES], ...(input.addSafe ? { addSafe: true } : {}),
       fields: [...new Set(input.fields ?? PARTNER_DEFAULT_FIELDS)], sources: [...new Set(input.sources ?? PARTNER_SOURCES_DEFAULT)],
       purpose: input.purpose, budget, status: 'active', policyVersion: PARTNER_POLICY_VERSION,
       oauthFlow: input.codeChallenge ? 'authorization_code_pkce' : 'authorization_code',

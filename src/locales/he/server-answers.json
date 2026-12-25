@@ -3059,5 +3059,15 @@
   "agentRunsOfApps.savedMeanwhile": "העבודה הזאת נשמרה בינתיים, אולי בשיחה אחרת שלך. בדוק איפה היא עומדת עכשיו ושמור שוב",
   "agentRunsOfApps.limit": "לחיבור הזה כבר יש {partnerRunsUnfinished} עבודות שלא הסתיימו. צריך לסיים או לוותר על אחת קודם",
   "agentOverview.nothingWithKey": "שום דבר לא הגיע עם המפתח הזה. שלח את העבודה שוב עם אותו מפתח",
-  "agentGrant.automationStopped": "בעלי הספרים עצרו את כל העוזרים והפעולות האוטומטיות בספרים האלה"
+  "agentGrant.automationStopped": "בעלי הספרים עצרו את כל העוזרים והפעולות האוטומטיות בספרים האלה",
+  "agentPermissions.connectionEnded": "החיבור הזה הסתיים. חברו את האפליקציה שוב",
+  "agentPermissions.keyNeverRecords": "אי אפשר לאשר למפתח לרשום לבד",
+  "agentPermissions.onlyWhoConnected": "רק מי שחיבר את האפליקציה יכול לאשר לה יותר",
+  "agentPermissions.chooseWhatAppMay": "בחרו מה מותר לאפליקציה לעשות",
+  "agentPermissions.notAddAndTakeAway": "אי אפשר להוסיף יכולת ולהסיר אותה באותו זמן",
+  "agentPermissions.changedAddedTaken": "השתנה מה מותר ל\"{clientName}\"; נוסף: {added}; הוסר: {taken}",
+  "agentPermissions.changedAdded": "השתנה מה מותר ל\"{clientName}\"; נוסף: {added}",
+  "agentPermissions.changedTaken": "השתנה מה מותר ל\"{clientName}\"; הוסר: {taken}",
+  "agentPermissions.changed": "השתנה מה מותר ל\"{clientName}\"",
+  "agentPermissions.safeAdded": "\"{clientName}\" קיבלה לבד יכולת חדשה ובטוחה, כפי שבחר הבעלים: {added}"
 }

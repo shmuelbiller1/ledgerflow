@@ -357,5 +357,9 @@
   "notice.1BankLineByRule": "1 bank line was recorded by a rule you approved",
   "notice.bankLinesByRules": "{done} bank lines were recorded by rules you approved",
   "notice.byRuleFindMore": "{named}; …. Under Entries, \"How it was entered\" finds them",
-  "notice.byRuleFind": "{named}. Under Entries, \"How it was entered\" finds them"
+  "notice.byRuleFind": "{named}. Under Entries, \"How it was entered\" finds them",
+  "notice.appNewIfAllowed": "{clientName} can do something new, if you allow it",
+  "notice.appNew": "{clientName} can do something new",
+  "notice.appNewChoose": "Nothing changed. Look at the app in Settings, under Developer, and choose",
+  "notice.appNewSafe": "It is safe: it changes nothing in your books. You can turn it off in Settings, under Developer"
 }
