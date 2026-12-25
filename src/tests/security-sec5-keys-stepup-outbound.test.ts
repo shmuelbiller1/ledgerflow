@@ -2,8 +2,7 @@ import http from 'node:http';
 import { Server } from 'node:http';
 import crypto from 'node:crypto';
 import { createHash } from 'node:crypto';
-import { readFileSync, readdirSync, statSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { readFileSync } from 'node:fs';
 import { describe, it, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -16,6 +15,7 @@ import {
   type SafeTarget,
 } from '../server/utils/safeFetch';
 import { verifyWebhookSignature } from '../server/events/webhookDeliveryService';
+import { allServerFiles } from '../../scripts/source-sets.mjs';
 
 /**
  * SEC-5: API keys, step-up and outbound URLs (handoff P1.1 outbound-URL safety + P1.3 API keys and
@@ -307,13 +307,8 @@ it('LF-07: the static safeFetch net covers every server network client (machine-
   assert.equal(record.boundaryFile, BOUNDARY_FILE, 'the record names the safeFetch boundary file');
 
   // Re-run the scan exactly as the generator does: every sink imports the boundary or is stamped.
-  const walk = (dir: string): string[] => readdirSync(dir).flatMap(name => {
-    const p = join(dir, name);
-    if (statSync(p).isDirectory()) return walk(p);
-    return name.endsWith('.ts') && !name.endsWith('.test.ts') && !name.endsWith('.d.ts') ? [p] : [];
-  });
-  const sinks = walk('src/server')
-    .map(f => relative(process.cwd(), f).replaceAll('\\', '/'))
+  // allServerFiles() knows both today's src/server and the new src/areas/<area>/server, commands and routes.
+  const sinks = allServerFiles()
     .filter(id => id !== BOUNDARY_FILE && CLIENT_PATTERNS.some(re => re.test(readFileSync(id, 'utf8'))));
   assert.ok(sinks.length >= 1, `the scanner is alive (found ${sinks.length} sink files)`);
   const stamped = new Map((record.entries ?? []).map(e => [e.id, e]));

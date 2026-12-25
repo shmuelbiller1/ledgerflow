@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { serverSourceFiles } from '../../../scripts/source-sets.mjs';
 
 /**
  * The text of server.ts plus what it was split into (F-01): the shared helpers
@@ -8,9 +9,6 @@ import path from 'node:path';
  */
 export function serverSource(root = process.cwd()): string {
   const server = fs.readFileSync(path.join(root, 'server.ts'), 'utf8');
-  const files = ['src/server/http/serverKit.ts'];
-  for (const m of server.matchAll(/import\s*\{\s*register\w+Routes\s*\}\s*from\s*["']\.\/(src\/server\/routes\/[\w./-]+?)(?:\.ts)?["']/g)) {
-    files.push(`${m[1]}.ts`);
-  }
+  const files = serverSourceFiles(root);
   return [server, ...files.map(f => fs.readFileSync(path.join(root, f), 'utf8'))].join('\n');
 }

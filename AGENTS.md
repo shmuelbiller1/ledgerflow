@@ -11,6 +11,11 @@ happens. This file is the reference behind it: read the part your task touches, 
 | testing, pushing, answering comments | "Fewer test runs, and review comments" (at the end) |
 | what is open | [`docs/OPEN.md`](docs/OPEN.md): generated, never edited by hand; CI warns when it is old, and that does not block you |
 
+### Structure guard (AI #21, Step 2; design in [`docs/design/STRUCTURE.md`](docs/design/STRUCTURE.md))
+
+New files go to the final homes: `src/areas/<area>/` (`model.ts`, `domain/`, `reads/`, `commands/`, `server/`, `routes.ts`, `ui/`, `public.ts`, `server.ts`, `help.ts`), `src/kernel/`, `src/ui/`, `src/generated/` or `src/extensions/`. The old folders are closed: `structure-baseline.json` counts their files and the allowed imports, and every number may only go down.
+`src/tests/structure-guard.test.ts` checks this. After moving code, lower the baseline with `npm run structure:scan -- --write-baseline`; never raise it by hand. Until Step 3 moves a folder, registration files (barrels, registry, routes) stay where they are and are edited in place.
+
 ### Owner-approved performance-size policy (10 Dec 2026, PR #1336)
 
 The owner explicitly requested a separate performance-policy change after #1334 was blocked by 3.9 KiB of total lazy-loaded JavaScript. This is not permission to loosen a failing test in a feature PR. The only size-policy changes approved here are those in [docs/perf.md](docs/perf.md): strict 360 KiB startup static closure, 300 KiB largest JavaScript chunk, 60 KiB total CSS; advisory 4096 KiB total JavaScript and review warnings for growth of at least 200 KiB against an available exact-base build; strict internal artifact ceilings of 6,000,000 B standalone source (raised by the owner from 5,000,000 B to 5,500,000 B on 22 Dec and to 6,000,000 B on 24 Dec), 10,000,000 B minified API and 30 MiB filtered deployment context. Preserve the artifact-existence, forbidden-import, dependency-isolation, package, offline, security, accounting, and latency gates. All other no-weakening rules remain in force. Further changes to these thresholds or enforcement require explicit owner approval and independent review in a dedicated policy PR.
@@ -93,7 +98,7 @@ To ensure complexity does not grow over time, all "tools" are separated into thr
 
 ### Layer 3: UI Lenses & Views (`src/components/`)
 - Views are standard React components that render data.
-- **How to Add:** Place the view in the appropriate folder (e.g., `src/components/finance/`), then register it in `src/config/registry.tsx`.
+- **How to Add:** Place the view in the appropriate folder (e.g. `src/components/finance/`), then register it in `src/config/registry.tsx`.
 
 ## 3. How to Make Changes Fast
 - **Want to add a calculation/formula?** Do NOT build a UI. Add an algorithm to `FINANCIAL_ALGORITHMS`. The `ToolSandbox` will automatically generate a UI for it.

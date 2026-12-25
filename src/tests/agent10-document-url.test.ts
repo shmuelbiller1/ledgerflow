@@ -12,6 +12,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { safeDownloadDocumentUrl, safeEmbeddedDocumentUrl, EMBEDDABLE_DATA_TYPES } from '../lib/documentUrl';
+import { allScreenFiles } from '../../scripts/source-sets.mjs';
 
 const root = process.cwd();
 const read = (relative: string) => fs.readFileSync(path.join(root, relative), 'utf8');
@@ -127,15 +128,9 @@ describe('the screens that paint a stored file use the shared rule', () => {
   }
 
   it('no component paints a raw stored fileUrl or receiptUrl into src or href', () => {
-    const files: string[] = [];
-    const walk = (dir: string) => {
-      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-        const full = path.join(dir, entry.name);
-        if (entry.isDirectory()) walk(full);
-        else if (entry.isFile() && entry.name.endsWith('.tsx')) files.push(full);
-      }
-    };
-    walk(path.join(root, 'src/components'));
+    const files = allScreenFiles(root, { includeTests: true, includeGenerated: true, includeDeclarations: false })
+      .filter(f => f.endsWith('.tsx'))
+      .map(f => path.join(root, f));
     const offenders = files.filter(file => /(src|href)=\{[^}]*((\.|\.\?\.)fileUrl|receiptUrl)\}/.test(fs.readFileSync(file, 'utf8')))
       .map(file => path.relative(root, file));
     assert.deepEqual(offenders, [], `these components paint an unchecked fileUrl/receiptUrl: ${offenders.join(', ')}`);

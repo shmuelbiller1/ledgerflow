@@ -8,6 +8,7 @@ import { TransactionTemplates } from '../kernel/templates/TransactionTemplates';
 import type { Invoice } from '../types';
 import { makeInvoice } from './fixtures';
 import { taxLineStamp } from '../services/ledgerPost/postingCore';
+import { allSourceFiles } from '../../scripts/source-sets.mjs';
 
 describe('Document Math & Tax Engine (§14 Findings AE, AF, AG, AH)', () => {
   test('normalizes tax rates cleanly', () => {
@@ -283,22 +284,9 @@ describe('Document Math & Tax Engine (§14 Findings AE, AF, AG, AH)', () => {
   });
 
   test('guard: no file except src/lib/documentMath.ts may contain "/ (1 +"', () => {
-    function getFiles(dir: string): string[] {
-      const entries = fs.readdirSync(dir, { withFileTypes: true });
-      const files: string[] = [];
-      for (const entry of entries) {
-        const fullPath = path.join(dir, entry.name);
-        if (entry.isDirectory()) {
-          files.push(...getFiles(fullPath));
-        } else if (entry.isFile() && (entry.name.endsWith('.ts') || entry.name.endsWith('.tsx'))) {
-          files.push(fullPath);
-        }
-      }
-      return files;
-    }
-
-    const srcDir = path.resolve(process.cwd(), 'src');
-    const allFiles = getFiles(srcDir);
+    const allFiles = allSourceFiles(process.cwd(), { includeTests: true, includeGenerated: true, includeDeclarations: true })
+      .filter(file => file.endsWith('.ts') || file.endsWith('.tsx'))
+      .map(file => path.resolve(process.cwd(), file));
     const violatingFiles: string[] = [];
 
     for (const filePath of allFiles) {

@@ -3,6 +3,7 @@ import { test, describe } from 'node:test';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import { allServerFiles } from '../../scripts/source-sets.mjs';
 
 // Ensure test execution has deterministic salt even if running without env wrappers
 process.env.NODE_ENV = process.env.NODE_ENV || 'test';
@@ -147,23 +148,11 @@ describe('Security and Integrity Deep Audit Test Suite', () => {
   });
 
   test('Audit logs are permanent: no server file contains .delete() on auditLogs', () => {
-    function scanDir(dir: string): string[] {
-      const files: string[] = [];
-      const entries = fs.readdirSync(dir, { withFileTypes: true });
-      for (const entry of entries) {
-        const fullPath = path.join(dir, entry.name);
-        if (entry.isDirectory()) {
-          files.push(...scanDir(fullPath));
-        } else if (entry.isFile() && (entry.name.endsWith('.ts') || entry.name.endsWith('.js'))) {
-          files.push(fullPath);
-        }
-      }
-      return files;
-    }
-
     const serverFiles = [
       path.resolve(process.cwd(), 'server.ts'),
-      ...scanDir(path.resolve(process.cwd(), 'src/server'))
+      ...allServerFiles(process.cwd(), { includeTests: true, includeGenerated: true, includeDeclarations: false })
+        .filter(file => file.endsWith('.ts') || file.endsWith('.js'))
+        .map(file => path.resolve(process.cwd(), file)),
     ];
 
     const violations: string[] = [];

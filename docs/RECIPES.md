@@ -4,6 +4,8 @@ Each recipe names the files in the order you change them, a merged change to cop
 forgotten. Read the example first: `git show <commit>`. When a step does not fit what you find in the code, the code is right:
 follow it and correct this page. The background is in [`DEVELOPER_WORKFLOWS.md`](DEVELOPER_WORKFLOWS.md).
 
+**New code goes to the final homes** ([`STRUCTURE.md`](design/STRUCTURE.md), from AI #21 Step 2): `src/areas/<area>/` (`domain/`, `reads/`, `commands/`, `server/`, `ui/`, `routes.ts`, `model.ts`, `public.ts`, `server.ts`), `src/kernel/`, `src/ui/` or `src/generated/`. The old folders are closed and their counts in `structure-baseline.json` may only go down (`src/tests/structure-guard.test.ts`). Until Step 3 moves a folder, edit the existing registration files (command barrels, `src/config/registry.tsx`, route mounts) in place; do not add new files to old folders. Lower moved counts with `npm run structure:scan -- --write-baseline`.
+
 **Before every push**, whatever the recipe: `npm run ready` (it comes with [#1623](https://github.com/shmuelbiller1/ledgerflow/pull/1623);
 until that is merged, the steps in [`AGENTS.md`](../AGENTS.md) "Fewer test runs, and review comments"). It makes the generated files,
 runs what your change reaches and says for each failure what to do. `npm run pins` (same pull request) refreshes the lists of who

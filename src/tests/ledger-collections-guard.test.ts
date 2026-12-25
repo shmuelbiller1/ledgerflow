@@ -7,8 +7,9 @@
  */
 import test, { describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
+import { allSourceFiles } from '../../scripts/source-sets.mjs';
 import { CORE_KEYS, LEDGER_COLLECTIONS, ON_DEMAND_KEYS, keysToStart } from '../lib/ledgerCollections';
 
 const ROOT = join(process.cwd(), 'src');
@@ -23,12 +24,11 @@ const GET_STATE_ALLOWED: Record<string, string> = {
   'services/ledgerPost/postingKit.ts': 'reads the loaded inventory and fetches any invoice item not loaded yet (loadInventory)',
 };
 
-function sourceFiles(dir: string): string[] {
-  return readdirSync(dir).flatMap(name => {
-    const path = join(dir, name);
-    if (statSync(path).isDirectory()) return name === 'tests' || name === 'server' ? [] : sourceFiles(path);
-    return /\.(ts|tsx)$/.test(name) ? [path] : [];
-  });
+function sourceFiles(): string[] {
+  return allSourceFiles(process.cwd(), { includeTests: true, includeGenerated: true, includeDeclarations: true })
+    .filter(file => /\.(ts|tsx)$/.test(file))
+    .filter(file => !file.includes('/tests/') && !file.includes('/server/') && !file.startsWith('src/tests/') && !file.startsWith('src/server/'))
+    .map(file => join(process.cwd(), file));
 }
 
 /** The text of each `useLedgerStore(...)` / `useScenarioStore(...)` call, parentheses balanced. */
@@ -74,7 +74,7 @@ function readsWithoutAsking(text: string): { subscribed: string[]; viaGetState: 
 describe('On-demand collections are asked for by the files that read them', () => {
   test('every file that reads an on-demand collection asks for it', () => {
     const problems: string[] = [];
-    for (const file of sourceFiles(ROOT)) {
+    for (const file of sourceFiles()) {
       const rel = relative(ROOT, file).replace(/\\/g, '/');
       if (SKIP.has(rel)) continue;
       const { subscribed, viaGetState } = readsWithoutAsking(readFileSync(file, 'utf8'));
@@ -86,7 +86,7 @@ describe('On-demand collections are asked for by the files that read them', () =
 
   test('a screen that loads data on demand and shows an empty state also shows loading (I-05)', () => {
     const problems: string[] = [];
-    for (const file of sourceFiles(ROOT)) {
+    for (const file of sourceFiles()) {
       const rel = relative(ROOT, file).replace(/\\/g, '/');
       const text = readFileSync(file, 'utf8');
       if (!/<EmptyState\b/.test(text) || !/useLedgerCollections\(/.test(text)) continue;

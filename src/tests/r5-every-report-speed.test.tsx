@@ -6,8 +6,7 @@
 import './helpers/dom';
 import test, { afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { readdirSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, relative } from 'node:path';
 import { performance } from 'node:perf_hooks';
 import React from 'react';
 import { act, cleanup, render } from '@testing-library/react';
@@ -19,12 +18,14 @@ import { useDataNeedsStore } from '../stores/useDataNeedsStore';
 import { useAuthStore } from '../stores/useAuthStore';
 import { formatCurrency } from '../lib/utils';
 import { markComponentCollectionsLoaded, setComponentWorkspace } from './helpers/componentFixtures';
+import { reportScreenPaths } from './helpers/reportScreens';
 
 const BUDGET_MS = process.env.CI ? REPORT_BUDGET_MS * 3 : REPORT_BUDGET_MS;
 // #642: the statement and register screens in ledger/ and finance/ too, not only the Reports picker's views
-const DIRS = ['reporting', 'ledger', 'finance'];
-const VIEWS = DIRS.flatMap(dir => readdirSync(join(process.cwd(), 'src/components', dir))
-  .filter(f => /(View|Register)\.tsx$/.test(f)).sort().map(f => `${dir}/${f}`));
+const VIEWS = reportScreenPaths()
+  .filter(f => /(View|Register)\.tsx$/.test(f))
+  .sort((a, b) => a.localeCompare(b))
+  .map(f => relative(join(process.cwd(), 'src/components'), f).replace(/\\/g, '/'));
 // editors and widgets that open only with props of their own (not report views), each with why; the list must stay real
 const NEEDS_OWN_PROPS: Record<string, string> = {
   'ledger/ChartOfAccountsView.tsx': 'the chart editor needs its account handlers',

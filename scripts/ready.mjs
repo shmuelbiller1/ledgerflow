@@ -16,10 +16,10 @@ import { cpus } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { isDocumentationPath, isUnitTestPath } from './ci-change-scope.mjs';
+import { allUnitTestFiles } from './source-sets.mjs';
 
 /** Above this many reached test files a change is in the middle of the program; CI runs the rest. */
 export const LIMIT = 60;
-const TEST_DIRS = ['src/tests', 'src/lib', 'src/server/utils', 'scripts'];
 /** Test files this command can run: the unit tests and the ones of the scripts. */
 export const isTestFile = file => isUnitTestPath(file) || /^scripts\/[^/]+\.test\.mjs$/.test(file);
 const READS_THE_CODE = /readdirSync|globSync|ls-files|git grep|import\.meta\.glob|collectAuthzInventory|commandRegistry\.list|REGISTERED_COMMAND|['"]\.\.\/\.\.\/scripts\/|-baseline\.json|spawnSync|execFileSync|EXPECTED_JOBS|every write route/;
@@ -142,7 +142,7 @@ async function main() {
   changed = changes();
 
   const read = file => { try { return readFileSync(file, 'utf8'); } catch { return ''; } };
-  const testFiles = TEST_DIRS.flatMap(dir => readdirSync(dir).map(name => join(dir, name))).filter(isTestFile);
+  const testFiles = [...allUnitTestFiles(process.cwd()), ...readdirSync('scripts').map(name => join('scripts', name))].filter(isTestFile);
   let guards, reached = [], more = 0;
   if (docsOnly) {
     const { docReadingTests } = await import('./ci-doc-tests.mjs');

@@ -8,10 +8,10 @@
  *   npx tsx scripts/i18n-server-sentences.ts        prints the sentences that have no row yet
  */
 import fs from 'node:fs';
-import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import ts from 'typescript';
 import { bareSentence } from '../src/locales/serverSentence';
+import { allServerFilesWithEntry } from './source-sets.mjs';
 
 /** Nobody reads these on a screen: start-up checks, the database's own layer, and what only a log or another company's program gets. */
 const NOT_ON_A_SCREEN = /^src\/server\/(config|db|jobs)\/|^src\/server\/(auth\/agentOAuth|routes\/developerApiRoutes|commands\/registry|integrations\/mcpAdapter|services\/agent(Operations|Prepare|Partner\w*|Handoff\w*|Questions|WorkRequests))\.ts$|^src\/server\/(openapi|vite|bootstrapEnv)|^src\/server\/reports\/reportNotes\.ts$|^src\/server\/services\/(fieldReencryption|statusService|floQuality\w*|modelEval\w*)\.ts$|^src\/server\/http\/(cspReport|vite)\w*\.ts$/;
@@ -168,8 +168,11 @@ export function serverSentencesIn(file: string, source: string, only?: 'notices'
 
 /** Every sentence, with the files that say it. */
 export function serverSentences(only?: 'notices'): Map<string, string[]> {
-  const inServer = fs.readdirSync('src/server', { recursive: true, encoding: 'utf8' }).map(file => `src/server/${file.split(path.sep).join('/')}`).sort((a, b) => (a < b ? -1 : 1));
-  const files = [...inServer, 'server.ts'].filter(file => file.endsWith('.ts') && !/\.test\.|\/tests?\//.test(file) && !NOT_ON_A_SCREEN.test(file));
+  // Shared file set: today's src/server plus every new area server/commands/routes and server.ts.
+  // Put server.ts last and keep declarations in, as the old scan did (548 files on main 92162c6a8).
+  const files = allServerFilesWithEntry(process.cwd(), { includeDeclarations: true })
+    .sort((a, b) => (a === 'server.ts' ? 1 : b === 'server.ts' ? -1 : a < b ? -1 : a > b ? 1 : 0))
+    .filter(file => file.endsWith('.ts') && !NOT_ON_A_SCREEN.test(file));
   const all = new Map<string, string[]>();
   for (const file of files) for (const sentence of serverSentencesIn(file, fs.readFileSync(file, 'utf8'), only)) all.set(sentence, [...(all.get(sentence) ?? []), file]);
   return all;

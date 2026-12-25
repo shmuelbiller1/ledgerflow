@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import ts from 'typescript';
+import { allServerFilesWithEntry } from './source-sets.mjs';
 
 const DYNAMIC = '__dynamic_table__';
 const SCOPED = '__scoped_table__';
@@ -10,14 +11,6 @@ const SQL_START = /^\s*(?:select|(?:insert|merge)\s+into|delete\s+from|update|tr
 const QUALIFIED = new RegExp(String.raw`\b(?:public|sandbox_read|sandbox)"?\s*\.\s*(${IDENT})`, 'gi');
 const RELATION = new RegExp(String.raw`\b(?:from\s+|join\s+|into\s+|update\s+|truncate\s+(?:table\s+)?|to_regclass\s*\(\s*')` +
   String.raw`(?:only\s+)?(?:(${IDENT})\s*\.\s*)?(${IDENT})`, 'gi');
-
-function filesIn(dir: string): string[] {
-  return fs.readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
-    const file = path.join(dir, entry.name);
-    if (entry.isDirectory()) return file === path.join('src', 'server', 'db') ? [] : filesIn(file);
-    return /\.[cm]?[jt]sx?$/.test(file) ? [file] : [];
-  });
-}
 
 function collectionsFromMigrations(): Set<string> {
   const dir = 'supabase/migrations';
@@ -90,7 +83,9 @@ export function countRawRelations(file: string, source: string, collections: Rea
 
 export function scanSandboxSql(): Record<string, number> {
   const collections = collectionsFromMigrations();
-  const files = [...filesIn('src/server'), ...filesIn('api'), 'server.ts'].sort((a, b) => a.localeCompare(b, 'en'));
+  const files = allServerFilesWithEntry(process.cwd(), { includeTests: true, includeGenerated: true, includeDeclarations: true })
+    .filter(file => !/^src\/(?:server\/db|areas\/platform\/server\/db)\//.test(file))
+    .sort((a, b) => a.localeCompare(b, 'en'));
   return Object.fromEntries(files.flatMap(file => {
     const count = countRawRelations(file, fs.readFileSync(file, 'utf8'), collections);
     return count ? [[file, count]] : [];

@@ -4,6 +4,7 @@ import ts from 'typescript';
 import fs from 'node:fs';
 import path from 'node:path';
 import { hardcodedColorCandidates } from './hardcoded-color-candidates.mjs';
+import { sourceFilesForLegacyRoots } from './source-sets.mjs';
 
 const root = process.cwd();
 const sourceRoot = path.join(root, 'src');
@@ -22,10 +23,9 @@ function walk(dir) {
 walk(sourceRoot);
 // Shared-primitive adoption (source-level heuristic): files outside src/components/ui that import
 // a shared primitive module. This counts direct imports only, not rendered instances.
-const sharedUiDir = path.join(sourceRoot, 'components', 'ui');
-const sharedPrimitiveNames = fs.existsSync(sharedUiDir)
-  ? fs.readdirSync(sharedUiDir).filter((name) => /\.[jt]sx?$/.test(name) && !/\.d\.[jt]s$/.test(name)).map((name) => name.replace(/\.[jt]sx?$/, ''))
-  : [];
+const sharedPrimitiveNames = sourceFilesForLegacyRoots(root, ['src/components/ui'])
+  .filter((file) => /\.[jt]sx?$/.test(file) && !/\.d\.[jt]s$/.test(file))
+  .map((file) => path.basename(file).replace(/\.[jt]sx?$/, ''));
 const sharedConsumers = new Set();
 const sharedPrimitiveConsumers = {};
 const rows = [];
@@ -118,7 +118,7 @@ for (const file of files) {
         const gate = gatingAttributes.map((attribute) => `${attribute.name.getText(source)}=${quotedValue(attribute) || attribute.initializer?.getText(source) || 'present'}`);
         const previousText = text.slice(Math.max(0, node.getFullStart() - 240), node.getStart(source));
         const exception = previousText.match(/ui-control-exception:\s*([^\n*]+)/)?.[1]?.trim() ?? null;
-        const isSharedDeclaration = /src[\\/]components[\\/]ui[\\/]/.test(file);
+        const isSharedDeclaration = /src[\\/](?:components[\\/]ui|ui)[\\/]/.test(file);
         const customInteractionCandidate = click && type === 'custom-clickable';
         rows.push({
           file: fileRelative, line, area: areaFor(fileRelative), type,

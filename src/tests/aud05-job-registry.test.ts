@@ -42,6 +42,7 @@ import { claimRun, nextRunAfter, startStandaloneScheduler } from '../server/jobs
 import { isJobScheduleConfigured, isStandaloneSchedulerRunning, markStandaloneScheduler } from '../server/jobs/schedulerState';
 import { cronRouter, CRON_MOUNT } from '../server/routes/cronRoutes';
 import type { Firestore } from '../server/db/firestore';
+import { allServerFilesWithEntry } from '../../scripts/source-sets.mjs';
 
 const root = path.resolve(import.meta.dirname, '../..');
 const read = (rel: string) => fs.readFileSync(path.join(root, rel), 'utf8');
@@ -65,20 +66,6 @@ const HAND_WORKED = [
   'backgroundJobs', // Section D: recover queued/expired evidence runs and prune private run records
 ].map(id => ({ id, cron: 'daily', path: `/api/cron/daily`, schedule: '10 6 * * *', standaloneBoot: id === 'recurring' || id === 'outboxSweep' || id === 'partnerWorkSchedules' || id === 'backgroundJobs' }));
 
-/** every server-side source file: server.ts, api/, src/server/ (no tests) */
-function serverFiles(): string[] {
-  const out: string[] = ['server.ts'];
-  const walk = (dir: string) => {
-    for (const entry of fs.readdirSync(path.join(root, dir), { withFileTypes: true })) {
-      const rel = path.join(dir, entry.name);
-      if (entry.isDirectory()) walk(rel);
-      else if (/\.(ts|mjs|js)$/.test(entry.name) && !/\.test\.ts$/.test(entry.name)) out.push(rel);
-    }
-  };
-  walk('api');
-  walk('src/server');
-  return out;
-}
 
 describe('the registry is the list', () => {
   test('every job, its schedule and where it is triggered, as worked out by hand', () => {
@@ -128,7 +115,9 @@ describe('the registry is the list', () => {
 });
 
 describe('no job is started from anywhere else', () => {
-  const files = serverFiles();
+  // Shared file set: server.ts, api/, today's src/server and the new area server/commands/routes.
+  // Declarations stay in, as the old scan counted them (596 files on main 92162c6a8).
+  const files = allServerFilesWithEntry(root, { includeDeclarations: true });
   const sources = new Map(files.map(f => [f, read(f)]));
   /** the by-hand admin routes; they call the job function directly, on purpose */
   const MANUAL = new Map([['src/server/routes/adminRoutes.ts', ['processAllRecurring', 'processErrorDigest']]]);
@@ -137,7 +126,7 @@ describe('no job is started from anywhere else', () => {
     const registered = new Set(BACKGROUND_JOBS.map(j => j.run.name));
     const found: string[] = [];
     for (const [file, src] of sources) {
-      if (!file.startsWith('src/server/services/')) continue;
+      if (!file.startsWith('src/server/services/') && !/^src\/areas\/[^/]+\/server\//.test(file)) continue;
       for (const m of src.matchAll(/export\s+async\s+function\s+(runDaily\w*|processAll\w*|run\w*Jobs|process\w*Digest)\s*\(/g)) found.push(m[1]);
     }
     assert.ok(found.length >= BACKGROUND_JOBS.length, `the services were read (${found.length})`);

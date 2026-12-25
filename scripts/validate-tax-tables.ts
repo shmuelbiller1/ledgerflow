@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { TAX_TABLES, NON_TABLE_MODULES } from './tax-table-catalog';
 import { normalizeRows, validateTable, type Problem } from './tax-table-validation';
+import { allTaxFiles } from './source-sets.mjs';
 
 const TAX_DIRECTORY = new URL('../src/lib/tax/', import.meta.url);
 const record = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object' && !Array.isArray(value);
@@ -12,7 +13,12 @@ export function looksLikeTaxTable(value: unknown): boolean {
   return rows.some(row => record(row) && ['validFrom', 'validTo', 'source', 'rate', 'ratePercent', 'percent', 'thresholdCents', 'from', 'socialSecurityWageBaseCents'].some(key => key in row));
 }
 export async function checkTaxTables(directory: URL = TAX_DIRECTORY) {
-  const files = (await readdir(directory, { recursive: true })).map(file => file.replaceAll('\\', '/')).filter(file => file.endsWith('.ts') && !file.endsWith('.d.ts')).sort();
+  const discovered = directory.href === TAX_DIRECTORY.href
+    ? allTaxFiles(process.cwd(), { includeTests: true, includeGenerated: true, includeDeclarations: true })
+      .filter(file => file.startsWith('src/lib/tax/'))
+      .map(file => file.slice('src/lib/tax/'.length))
+    : (await readdir(directory, { recursive: true })).map(file => file.replaceAll('\\', '/'));
+  const files = discovered.filter(file => file.endsWith('.ts') && !file.endsWith('.d.ts')).sort();
   const problems: Problem[] = [];
   const declarations = new Set([...TAX_TABLES.map(table => table.file), ...Object.keys(NON_TABLE_MODULES)]);
   for (const file of declarations) if (!files.includes(file)) problems.push({ table: file, row: 0, rule: 'discovery', message: 'Declared module no longer exists; reconcile the catalog.' });
