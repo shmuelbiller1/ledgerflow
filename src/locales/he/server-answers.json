@@ -2855,6 +2855,8 @@
   "plainRecords.saved": "נשמר: {collection}",
   "plainRecords.deleted": "נמחק: {collection}",
   "sandboxReviewPlan.choose": "יש לבחור {dimensions}",
+  "sandboxReviewPlan.needsEarlierStepFirst": "לפני כן יש לאשר את צעד {position} ({title}). הספרים השתנו אחרי שהוא הוכן: יש לבדוק ולאשר אותו, ואחר כך את הצעד הזה",
+  "sandboxReviewPlan.confirmRechecked": "יש לפתוח ולאשר את הצעד שנבדק מחדש לפני האישור",
   "stages.invoice": "חשבונית {id}: ‏{stage}",
   "stages.bill": "חשבון ספק {id}: ‏{stage}",
   "workspaceSettingsPanel.changed": "שונו {changed}",

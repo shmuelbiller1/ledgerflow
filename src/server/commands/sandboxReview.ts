@@ -18,6 +18,7 @@ import { assertWorkspaceActiveForCommand, CommandRefusal, runCommandAfterCommit,
 import { commandRegistry } from './defaultRegistry';
 import type { CommandExecutionOutcome } from './types';
 import { requestPayloadHash } from '../utils/idempotency';
+import { refKey } from '../db/pg/commandStage';
 import { assertDraftOrder, rebuildDraft, saveDraftStep, saveDraftStepOrQuestion, stepFailure, type ReviewActor } from './sandboxRebuild';
 import { replayReviewedStep, safeSandboxInverse, stepCommand, stepRisk } from './sandboxStepCommands';
 import type { CommandRisk } from './types';
@@ -300,8 +301,8 @@ export async function previewSandboxSelection(req: Request, scope: Scope,
   return current;
 }
 
-async function rebuild(batch: SandboxBatch, actor: ReviewActor, steps: StoredStep[], strict: boolean) {
-  return batch.draft(actor.sandboxId, phase => rebuildDraft(phase, actor, steps, strict));
+async function rebuild(batch: SandboxBatch, actor: ReviewActor, steps: StoredStep[], strict: boolean, justMade?: ReadonlySet<string>) {
+  return batch.draft(actor.sandboxId, phase => rebuildDraft(phase, actor, steps, strict, undefined, justMade));
 }
 
 async function applySelection(batch: SandboxBatch, db: Firestore, actor: ReviewActor, all: StoredStep[], active: StoredStep[],
@@ -383,7 +384,8 @@ async function applySelection(batch: SandboxBatch, db: Firestore, actor: ReviewA
   // Work recorded by a switch is nobody's choice: an assistant must not learn from itself.
   if (!recording) await recordOutcome(batch.runner, actor.workspaceId, rows.filter(row => accepted.has(row.id)), 'accepted');
   if (afterAccepted && accepted.size) await afterAccepted(batch.runner, [...accepted]);
-  if (accepted.size) await rebuild(batch, actor, rows.filter(row => !accepted.has(row.id)), false);
+  if (accepted.size) await rebuild(batch, actor, rows.filter(row => !accepted.has(row.id)), false,
+    new Set(rows.filter(row => accepted.has(row.id)).flatMap(row => row.recordIds.map(refKey))));
   const skipped = intent.stepIds ? [] : rows.filter(row => !accepted.has(row.id)).map(row => row.id);
   const final = await stepsOf(batch.runner, id);
   // The receipt reads the committed accepted rows (their live replay previews), never the pre-accept draft.
