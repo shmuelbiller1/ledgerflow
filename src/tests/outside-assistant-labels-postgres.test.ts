@@ -24,7 +24,7 @@ describe('Outside assistant: the books as coordinates (PostgreSQL)', { skip: !ha
   const tag = crypto.randomBytes(4).toString('hex');
   const ws = `ws_ol_${tag}`, plain = `ws_op_${tag}`;
   const owner = crypto.randomUUID();
-  let db: Db; let server: Server | undefined; let base = ''; let token = ''; let totalsOnly = ''; let salesOnly = ''; let plainToken = '';
+  let db: Db; let server: Server | undefined; let base = ''; let token = ''; let totalsOnly = ''; let salesOnly = ''; let prepareOnly = ''; let plainToken = '';
   let savedEnv: Record<string, string | undefined> = {};
   const headers = (use: string) => ({ Authorization: `Bearer ${use}`, 'Content-Type': 'application/json', 'X-LedgerFlow-Request': '1' });
   const post = async (path: string, body: unknown, use = token, key?: string) => {
@@ -80,6 +80,7 @@ describe('Outside assistant: the books as coordinates (PostgreSQL)', { skip: !ha
     token = await connect('labels-app', PARTNER_OPERATION_NAMES);
     totalsOnly = await connect('totals-app', ['reports.read']);
     salesOnly = await connect('sales-app', ['drafts.prepare'], ws, { work: ['sales'] });
+    prepareOnly = await connect('prepare-app', ['drafts.prepare']);
     plainToken = await connect('plain-app', PARTNER_OPERATION_NAMES, plain);
   });
 
@@ -249,6 +250,23 @@ describe('Outside assistant: the books as coordinates (PostgreSQL)', { skip: !ha
     await db.collection('bills').doc(`${ws}_b`).set({ id: `${ws}_b`, workspaceId: ws, vendorId: `${ws}_v`, status: 'partially_paid', amountCents: 9000, amountPaidCents: 2500, currency: 'USD', dueDate: '2026-04-01' });
     const bill = await post('/books/get', { collection: 'bills', id: `${ws}_b` });
     assert.match(bill.text, /"balanceDueCents":6500/);
+    const sorted = await post('/books/list', { collection: 'bills', where: [{ field: 'balanceDueCents', op: '>', value: 0 }] });
+    assert.equal(sorted.status, 400, sorted.text);
+    assert.match(sorted.text, /cannot be filtered/);
+  });
+
+  test('an account that waits for approval can be worked on, and the same work sent again is found though its account is gone', async () => {
+    const register = { action: 'chartaccount.register', input: { id: `${ws}_new`, name: 'Tools', code: '6100', type: 'expense', category: 'Expense' } };
+    const first = await post('/drafts', { steps: [register] }, token, 'labels-0030');
+    assert.equal(first.status, 201, first.text);
+    const onNew = cost({ accountId: `${ws}_new` });
+    const second = await post('/drafts', { steps: [onNew] }, token, 'labels-0031');
+    assert.equal(second.status, 201, second.text);
+    await makeAccount(db, `${ws}_soon_gone`, ws, '6200', 'Soon gone', 'expense', 'Expense');
+    const steps = [cost({ accountId: `${ws}_soon_gone` })];
+    assert.equal((await post('/drafts', { steps }, token, 'labels-0032')).status, 201);
+    await db.collection('chartAccounts').doc(`${ws}_soon_gone`).delete();
+    assert.equal((await post('/drafts', { steps }, token, 'labels-0032')).status, 200, 'answered as it stands');
   });
 
   test('a line on an account that is not there is refused; a field the books keep themselves is not offered', async () => {
@@ -260,6 +278,15 @@ describe('Outside assistant: the books as coordinates (PostgreSQL)', { skip: !ha
     (wrong.input.transaction.lines[0] as { accountId: string }).accountId = '6000';
     const byNumber = await post('/drafts', { steps: [wrong] }, token, 'labels-0021');
     assert.match(byNumber.text, new RegExp(`"didYouMean":\\[\\{"id":"${ws}_exp"`));
+    const line = (accountId: unknown) => { const step = cost({}); (step.input.transaction.lines[0] as { accountId: unknown }).accountId = accountId; return step; };
+    assert.equal((await post('/drafts', { steps: [line('Repairs / Materials')] }, token, 'labels-0022')).status, 422, 'a name with a slash');
+    assert.equal((await post('/drafts', { steps: [line(6000)] }, token, 'labels-0023')).status, 422, 'a number is not an id');
+    // names are told only to a connection that may read them, and a hidden number cannot be guessed
+    for (const [said, use] of [['materials', prepareOnly], ['materials 12345', token]] as const) {
+      const told = await post('/drafts', { steps: [line(said)] }, use, `labels-${said.length}-guess`);
+      assert.equal(told.status, 422, told.text);
+      assert.doesNotMatch(told.text, /didYouMean/, said);
+    }
     const found = await post('/actions/find', { words: 'new invoice' });
     assert.doesNotMatch(found.text, /"(uid|isLocked|lockedAt|paymentToken|reversalEventId|settledByRecordsCents|amountPaidCents|approval)":\{/);
     assert.match(found.text, /"customerId":\{/);
@@ -289,6 +316,8 @@ test('periods in words: month ends, a leap year and a financial year that starts
   assert.deepEqual(periodDays('last_month', '2027-01-15', january), { startDate: '2026-12-01', endDate: '2026-12-31' });
   assert.deepEqual(periodDays('last_quarter', '2027-02-10', january), { startDate: '2026-10-01', endDate: '2026-12-31' });
   assert.deepEqual(periodDays('this_quarter', '2026-12-25', january), { startDate: '2026-10-01', endDate: '2026-12-31' });
+  assert.deepEqual(periodDays('this_quarter', '2026-12-25', { month: 2, day: 1 }), { startDate: '2026-11-01', endDate: '2027-01-31' }, 'quarters of the financial year');
+  assert.deepEqual(periodDays('last_quarter', '2026-12-25', { month: 2, day: 1 }), { startDate: '2026-08-01', endDate: '2026-10-31' });
   assert.deepEqual(periodDays('year_to_date', '2027-02-10', april), { startDate: '2026-04-01', endDate: '2027-02-10' });
   assert.deepEqual(periodDays('last_year', '2027-02-10', april), { startDate: '2025-04-01', endDate: '2026-03-31' });
   assert.deepEqual(periodDays('this_year', '2027-02-10', april), { startDate: '2026-04-01', endDate: '2027-03-31' });

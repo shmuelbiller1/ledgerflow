@@ -26,7 +26,7 @@ import { draftEffectHash, partnerRecordingGroups, partnerRecordingLimit, recorde
 import { recordInRounds, recordInsideLimits, stepsInsideLimits, type RecordingAllowance, type RecordingHolder } from './recordingAlone';
 import { CORRECTION_OWN_WORK_WAIT } from '../../lib/recordingRules';
 import { getTrustedAppUrl } from '../utils/urlHelper';
-import { draftableCommands, findAssistantCommands } from './agentOperations';
+import { configuredAssistantWorldScope, draftableCommands, findAssistantCommands } from './agentOperations';
 import { canonicalJson, chooseProposalSandbox, parseIdempotencyKey, requirePartnerWriter, sha256 } from './agentPartner';
 import { cutLongNumbers } from './partnerRecordView';
 import { learnedDifferences } from './rememberedDecisions';
@@ -265,33 +265,50 @@ async function reserveDraft(db: Firestore, context: AgentGrantContext, draft: Ag
 }
 
 /** Every `accountId` in the steps is an account of these books, or one an earlier step makes. A line on an account that is not there would land on the usual one without a word. */
-async function accountsOfSteps(db: Firestore, workspaceId: string, steps: ReadonlyArray<{ action: string; input: Record<string, unknown> }>): Promise<void> {
-  const made = new Set<string>(), used: Array<{ step: number; accountId: string }> = [];
+async function accountsOfSteps(db: Firestore, context: AgentGrantContext, steps: ReadonlyArray<{ action: string; input: Record<string, unknown> }>): Promise<void> {
+  const { workspaceId } = context;
+  const made = new Set<string>(), used: Array<{ step: number; accountId: string; number?: true }> = [];
+  const madeBy = (action: string, input: unknown): void => {
+    if (action.startsWith('chartaccount.')) for (const [, id] of JSON.stringify(input ?? null).matchAll(/"id":"([^"]+)"/g)) made.add(id);
+  };
   steps.forEach((step, index) => {
     const walk = (value: unknown): void => {
       if (Array.isArray(value)) return value.forEach(walk);
       if (!value || typeof value !== 'object') return;
       for (const [key, inner] of Object.entries(value)) {
-        if (key === 'accountId' && typeof inner === 'string' && inner.trim()) used.push({ step: index, accountId: inner.trim() });
+        if (key === 'accountId' && (typeof inner === 'number' || (typeof inner === 'string' && inner.trim()))) used.push({ step: index, accountId: String(inner).trim(), ...(typeof inner === 'number' ? { number: true } : {}) });
         else walk(inner);
       }
     };
-    if (step.action.startsWith('chartaccount.')) {
-      const text = JSON.stringify(step.input);
-      for (const [, id] of text.matchAll(/"id":"([^"]+)"/g)) made.add(id);
-    }
+    madeBy(step.action, step.input);
     walk(step.input);
   });
-  const asked = new Set(used.map(row => row.accountId).filter(id => !made.has(id)));
-  const there = new Map(await Promise.all([...asked].map(async id => [id, (await db.collection('chartAccounts').doc(id).get()).data()?.workspaceId === workspaceId] as const)));
-  const missing = used.find(row => there.get(row.accountId) === false);
+  const isThere = async (id: string): Promise<boolean> => {
+    if (id.includes('/')) return false;
+    const row = (await db.collection('chartAccounts').doc(id).get()).data();
+    return row?.workspaceId === workspaceId && !row.isArchived;
+  };
+  const unknown = async () => {
+    const ids = [...new Set(used.filter(row => !row.number).map(row => row.accountId))].filter(id => !made.has(id));
+    const found = new Map(await Promise.all(ids.map(async id => [id, await isThere(id)] as const)));
+    // a number is never the id of an account, though it may be its number in the chart
+    return used.find(row => row.number || found.get(row.accountId) === false);
+  };
+  let missing = await unknown();
   if (!missing) return;
-  // people say an account by its number or its name: the id is one step away
+  // an account that waits for the person's approval in an open draft is as good: both are decided there
+  for (const open of await listOpenSandboxes(db.pool, workspaceId, context.personId)) for (const step of await stepsOf(db.pool, open.id)) madeBy(step.command, step.input);
+  missing = await unknown();
+  if (!missing) return;
+  const { number: _number, ...wrong } = missing;
+  // names of accounts are told only to a connection that may read them all, and matched as it sees them
+  const mayRead = context.operations.includes('books.read') && configuredAssistantWorldScope(context.workspace) === undefined;
   const said = missing.accountId.toLowerCase();
-  const didYouMean = (await db.collection('chartAccounts').where('workspaceId', '==', workspaceId).get()).docs.map(doc => ({ ...(doc.data() as { code?: unknown; name?: unknown; isArchived?: unknown }), id: doc.id }))
-    .filter(row => !row.isArchived && (String(row.code ?? '').toLowerCase() === said || (said.length > 2 && String(row.name ?? '').toLowerCase().includes(said))))
-    .slice(0, 3).map(row => ({ id: row.id, name: cutLongNumbers(String(row.name ?? '')), ...(row.code ? { code: String(row.code) } : {}) }));
-  throw new AgentGrantRefused('That account is not in these books. Read chartAccounts and send the id of the account.', 422, 'ACCOUNT_NOT_FOUND', { ...missing, ...(didYouMean.length ? { didYouMean } : {}) });
+  const didYouMean = !mayRead ? [] : (await db.collection('chartAccounts').where('workspaceId', '==', workspaceId).get()).docs
+    .map(doc => { const row = doc.data() as { code?: unknown; name?: unknown; isArchived?: unknown }; return { id: doc.id, name: cutLongNumbers(String(row.name ?? '')), code: cutLongNumbers(String(row.code ?? '')), gone: Boolean(row.isArchived) }; })
+    .filter(row => !row.gone && (row.code.toLowerCase() === said || (said.length > 2 && row.name.toLowerCase().includes(said))))
+    .slice(0, 3).map(({ id, name, code }) => ({ id, name, ...(code ? { code } : {}) }));
+  throw new AgentGrantRefused('That account is not in these books. Read chartAccounts and send the id of the account.', 422, 'ACCOUNT_NOT_FOUND', { ...wrong, ...(didYouMean.length ? { didYouMean } : {}) });
 }
 
 export async function partnerPrepareDrafts(db: Firestore, context: AgentGrantContext, raw: unknown, idempotencyKeyHeader: unknown, now = Date.now()): Promise<PartnerDraftView> {
@@ -309,7 +326,6 @@ export async function partnerPrepareDrafts(db: Firestore, context: AgentGrantCon
     if (books) throw new AgentGrantRefused('This connection works in one set of books only. Leave the id of the books out.', 422, 'INVALID_INPUT', { step: index, field: books });
   });
   const live = await assertAgentGrantUsable(db, { grantId: context.grant.id, workspaceId: context.workspaceId, personId: context.personId, tokenVersion: context.grant.tokenVersion, now });
-  await accountsOfSteps(db, context.workspaceId, parsed.data.steps);
   const at = new Date(now).toISOString();
   const id = `dr_${sha256(`${context.workspaceId}\u001f${context.grant.id}\u001f${key}`).slice(0, 40)}`;
   const requestHash = sha256(canonicalJson(parsed.data));
@@ -319,6 +335,8 @@ export async function partnerPrepareDrafts(db: Firestore, context: AgentGrantCon
     const steps = await stepsOfDraft(db, earlier);
     if (steps.length) return draftView(context, earlier, steps, false);
   }
+  // after the look for the same work sent before: that one is answered as it stands
+  await accountsOfSteps(db, context, parsed.data.steps);
   const personReq = { user: { uid: context.personId, ...(context.grant.personEmail ? { email: context.grant.personEmail } : {}), admin: false }, headers: {} } as unknown as express.Request;
   const open = earlier && (await listOpenSandboxes(db.pool, context.workspaceId, context.personId)).some(row => row.id === earlier.sandboxId);
   const sandboxId = open ? earlier.sandboxId : await chooseProposalSandbox(db, context, live, personReq, at);

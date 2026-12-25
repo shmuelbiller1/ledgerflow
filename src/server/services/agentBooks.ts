@@ -12,7 +12,7 @@ import { AgentGrantRefused, agentRequestUser, assertAgentGrantUsable, requireAge
 import { CommandRefusal } from '../utils/commandExecutor';
 import { isSideBySideReport, partnerBookReportPath, PARTNER_BOOK_REPORTS, PARTNER_REPORT_ROWS_MAX, type PartnerBookRead, type PartnerBookReport } from '../../lib/agentPartnerContract';
 import { LabelExpressionError, LABEL_UNASSIGNED, resolveLabelExpression } from '../../lib/labelExpression';
-import { getFiscalYearBounds } from '../../lib/fiscalCalendar';
+import { getFiscalQuarter, getFiscalYearBounds } from '../../lib/fiscalCalendar';
 import { todayIn } from './assistantFacts';
 import type { DimensionNode } from '../../types';
 import { loadLabelCatalog } from '../reports/labelledReports';
@@ -41,16 +41,16 @@ type Period = typeof PARTNER_PERIODS[number];
 export function periodDays(period: Period, today: string, fiscal: { month: number; day: number }): { startDate: string; endDate: string } {
   const [y, m] = today.split('-').map(Number);
   const months = (from: number, count: number) => ({ startDate: new Date(Date.UTC(y, from - 1, 1)).toISOString().slice(0, 10), endDate: new Date(Date.UTC(y, from - 1 + count, 0)).toISOString().slice(0, 10) });
-  const quarter = Math.floor((m - 1) / 3) * 3 + 1;
   if (period === 'this_month') return months(m, 1);
   if (period === 'last_month') return months(m - 1, 1);
-  if (period === 'this_quarter') return months(quarter, 3);
-  if (period === 'last_quarter') return months(quarter - 3, 3);
+  const quarterOf = (day: string) => { const { startDate, endDate } = getFiscalQuarter(day, fiscal.month, fiscal.day); return { startDate, endDate }; };
+  const dayBefore = (day: string) => new Date(Date.parse(`${day}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
+  if (period === 'this_quarter') return quarterOf(today);
+  if (period === 'last_quarter') return quarterOf(dayBefore(quarterOf(today).startDate));
   const year = getFiscalYearBounds(today, fiscal.month, fiscal.day);
   if (period === 'this_year') return { startDate: year.startDate, endDate: year.endDate };
   if (period === 'year_to_date') return { startDate: year.startDate, endDate: today };
-  const before = new Date(Date.parse(`${year.startDate}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
-  const last = getFiscalYearBounds(before, fiscal.month, fiscal.day);
+  const last = getFiscalYearBounds(dayBefore(year.startDate), fiscal.month, fiscal.day);
   return { startDate: last.startDate, endDate: last.endDate };
 }
 

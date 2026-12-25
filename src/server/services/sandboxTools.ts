@@ -199,7 +199,7 @@ function shownRecord(record: Record<string, unknown>, collection: string, policy
   // what is still open, so nobody has to work it out from what was paid, credited and deposited
   return collection === 'invoices' || collection === 'bills' ? { ...shown, balanceDueCents: OWES_NOTHING.has(String(record.status)) ? 0 : calculateAmountDue(record as Parameters<typeof calculateAmountDue>[0]) } : shown;
 }
-const OWES_NOTHING = new Set(['draft', 'void', 'rejected', 'cancelled']);
+const OWES_NOTHING = new Set(['draft', 'void', 'rejected', 'cancelled', 'paid']);
 /** The balance kept on an account's own row is not its balance in the ledger (it starts at 0 and stays there): a report has that. */
 function withoutStoredBalance({ balanceCents: _stored, ...record }: Record<string, unknown>): Record<string, unknown> { return record; }
 
@@ -352,6 +352,8 @@ export async function listRecords(db: Firestore, workspaceId: string, raw: unkno
   const input = (policy === 'partner' ? partnerListInput : listRecordsInput).parse(raw);
   const checkField = policy === 'live-assistant' ? liveField : policy === 'partner' ? partnerField : sandboxField;
   if (policy === 'live-assistant') liveCollection(input.collection);
+  // worked out for each answer, not stored: a filter on it would find nothing and look like a true answer
+  if (policy === 'partner' && [...(input.where ?? []).map(row => row.field), input.orderBy?.field].includes('balanceDueCents')) refuse('balanceDueCents is worked out for each record, so it cannot be filtered or sorted on. Filter on status, or read ar-aging-summary or ap-aging-summary');
   for (const filter of input.where ?? []) checkField(filter.field, input.collection);
   if (input.orderBy) checkField(input.orderBy.field, input.collection);
   // a chosen field is only shown, so cut text may be chosen
