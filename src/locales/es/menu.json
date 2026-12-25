@@ -9,7 +9,7 @@
   "registry.register.label": "Registro de cuenta",
   "registry.ledger.label": "Libro mayor y diario",
   "registry.intercompany.label": "Entre empresas",
-  "registry.recurring.label": "Elementos recurrentes",
+  "registry.recurring.label": "Transacciones recurrentes",
   "registry.query-builder.label": "Búsqueda avanzada",
   "registry.banking.label": "Conexiones bancarias",
   "registry.audit-trail.label": "Quién hizo qué (pista de auditoría)",

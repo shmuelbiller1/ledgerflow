@@ -50,6 +50,7 @@ type EstimateRow = Estimate & { currency?: string; description?: string };
 type PendingPartAttempt = {
   selection: OrderPart;
   selectionKey: string;
+  milestoneId?: string;
   cents: number;
   operationId: string;
   invoice: Record<string, unknown>;
@@ -301,11 +302,11 @@ function EstimatesView() {
 
   // Keep the exact attempt and selection while a response is uncertain, including when the dialog
   // closes/reopens or invoice subscriptions refresh. A different selection must not inherit its key.
-  const invoiceOrderPart = async (est: EstimateRow, chosen: OrderPart) => {
+  const invoiceOrderPart = async (est: EstimateRow, chosen: OrderPart, milestoneId?: string) => {
     const pendingKey = pendingPartKey(est.id);
     let attempt: PendingPartAttempt | undefined;
     try {
-      const selectionKey = orderPartSelectionKey(chosen);
+      const selectionKey = `${orderPartSelectionKey(chosen)}${milestoneId ? `|milestone:${milestoneId}` : ''}`;
       const retained = pendingParts[pendingKey];
       if (retained && retained.selectionKey !== selectionKey) {
         throw new Error(t('estimatesView.previousInvoiceRequestMayHave'));
@@ -320,10 +321,11 @@ function EstimatesView() {
         attempt = {
           selection: chosen,
           selectionKey,
+          ...(milestoneId ? { milestoneId } : {}),
           cents: freshCents,
           progress: fresh,
           // stable across tabs at this same point; retries in this dialog keep the exact key and payload
-          operationId: `estconv_${est.id}_p${freshCents}_i${fresh.invoicedCents}`,
+          operationId: `estconv_${est.id}_p${freshCents}_i${fresh.invoicedCents}${milestoneId ? `_m${milestoneId}` : ''}`,
           invoice: {
             ...orderPartInvoice(est, fresh, freshCents, partLabel(freshPart, est, fresh), freshPart),
             number: invoiceNumber,
@@ -336,6 +338,7 @@ function EstimatesView() {
       // one request; the server re-reads what is left on the order, so a repeat cannot bill past it.
       const converted = await convertEstimate(est, attempt.invoice, {
         partCents: cents,
+        ...(attempt.milestoneId ? { milestoneId: attempt.milestoneId } : {}),
         operationId: attempt.operationId,
         preparedAttempt: attempt.preparedAttempt,
         onPrepared: preparedAttempt => updatePendingPart(pendingKey, attempt!.operationId, preparedAttempt),
@@ -625,7 +628,7 @@ columns={[
       {delivering && <OrderDeliveryDialog order={delivering} canWrite={canWrite} onClose={() => setDelivering(null)} />}
       {invoicing && (
         <OrderInvoiceDialog estimate={invoicing} progress={orderProgress(invoicing, invoices || [])} currency={invoicing.currency || workspaceCurrency}
-          pendingAttempt={pendingParts[pendingPartKey(invoicing.id)]} onCreate={part => invoiceOrderPart(invoicing, part)} onClose={() => setInvoicing(null)} canWrite={canWrite} />
+          pendingAttempt={pendingParts[pendingPartKey(invoicing.id)]} onCreate={(part, milestoneId) => invoiceOrderPart(invoicing, part, milestoneId)} onClose={() => setInvoicing(null)} canWrite={canWrite} />
       )}
       {previewEstimate && (
         <PdfPreviewModal
