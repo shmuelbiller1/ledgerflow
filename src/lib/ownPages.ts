@@ -15,6 +15,7 @@ import type { ReportOutput, ReportRow } from '../server/reports/registry/types';
 /** What a report can do on a page. A test holds this table to the contracts the server declares. */
 export interface OwnPageReport { dates: 'period' | 'as-of'; labels: boolean; compare: boolean; tab?: string }
 export const OWN_PAGE_REPORTS: Readonly<Record<string, OwnPageReport>> = {
+  'books-overview': { dates: 'as-of', labels: true, compare: false },
   'profit-and-loss': { dates: 'period', labels: true, compare: true, tab: 'pnl' },
   'balance-sheet': { dates: 'as-of', labels: true, compare: true, tab: 'balance-sheet' },
   'cash-flow-statement': { dates: 'period', labels: true, compare: true, tab: 'cash-flow' },
@@ -29,6 +30,10 @@ export const OWN_PAGE_REPORTS: Readonly<Record<string, OwnPageReport>> = {
   'payment-ledger': { dates: 'period', labels: false, compare: false },
   'general-ledger': { dates: 'period', labels: true, compare: false, tab: 'general-ledger' },
   'month-end-checklist': { dates: 'as-of', labels: false, compare: false },
+  profitability: { dates: 'period', labels: false, compare: false },
+  'depreciation-ledger': { dates: 'period', labels: false, compare: false },
+  'vendor-withholding': { dates: 'period', labels: false, compare: false, tab: 'vendor-withholding' },
+  'vendor-1099-readiness': { dates: 'as-of', labels: false, compare: false },
 };
 
 export const OWN_PAGE_PERIODS = [

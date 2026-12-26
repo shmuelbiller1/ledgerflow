@@ -150,7 +150,7 @@ export function enforceRouteContract(mount: RouteContract['mount']): express.Req
  * The registered reports that take `labels` (kept equal to the registry's own contracts by
  * report-contract-coverage.test.ts; listed here so Flo's tool description needs no database code).
  */
-export const REGISTRY_LABEL_REPORT_IDS = ['profit-and-loss', 'balance-sheet', 'trial-balance', 'cash-flow-statement', 'general-ledger', 'sales-by-customer', 'expenses-by-vendor', 'ar-aging-summary', 'ap-aging-summary'] as const;
+export const REGISTRY_LABEL_REPORT_IDS = ['books-overview', 'profit-and-loss', 'balance-sheet', 'trial-balance', 'cash-flow-statement', 'general-ledger', 'sales-by-customer', 'expenses-by-vendor', 'ar-aging-summary', 'ap-aging-summary'] as const;
 
 /** Flo's `run_report` `params` description, from the contracts: where a label filter is taken and how it is written. */
 /**

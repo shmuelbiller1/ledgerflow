@@ -3117,5 +3117,20 @@
   "returnedPayment.lineOnAnotherAccount": "Esta línea del banco está en otra cuenta bancaria que el pago",
   "paymentVoidService.lineAmountNotPayment": "El importe de esta línea del banco no es el del pago",
   "chartAccounts.cannotBeThatKind": "«{name}» no puede ser de esa clase: corresponde a otro tipo de cuenta",
-  "chartAccounts.systemAccountKindFixed": "«{id}» es una cuenta del sistema: su función es fija"
+  "chartAccounts.systemAccountKindFixed": "«{id}» es una cuenta del sistema: su función es fija",
+  "goodsReceived.realDay": "Debe ser una fecha real del calendario",
+  "goodsReceived.orderNotHere": "Este pedido de compra no está en el espacio de trabajo elegido",
+  "goodsReceived.orderNotApproved": "Este pedido aún no está aprobado, así que no se puede recibir mercancía",
+  "goodsReceived.orderClosed": "Este pedido está cancelado o cerrado, así que no se puede recibir mercancía",
+  "goodsReceived.lineNotOnOrder": "Una de las líneas no es de este pedido. Usa los identificadores de sus propias líneas",
+  "goodsReceived.lineTwice": "La misma línea del pedido aparece dos veces. Indica cada línea una vez, con todo lo que llegó",
+  "goodsReceived.nothingLeft": "No queda nada por recibir en este pedido, o no se indicó cantidad",
+  "goodsReceived.deliveryMeanwhile": "Mientras tanto se registró otra entrega en este pedido. Mírala primero y luego registra lo que falta",
+  "goodsReceived.serialTwice": "El número de serie {serial} aparece dos veces en una línea",
+  "goodsReceived.received": "Mercancía recibida {receiptNumber}",
+  "goodsReceived.alreadyBilled": "Este pedido ya tiene su factura, así que no se puede anular una entrega. Corrige primero la factura",
+  "goodsReceived.deliveryGone": "Esta entrega no está en el pedido o ya se anuló",
+  "goodsReceived.tookBack": "Entrega {receiptNumber} anulada",
+  "badDebtService.writeOffEarlierThanInvoice": "La fecha de cancelación ({date}) no puede ser anterior a la fecha de la factura ({invoiceDate})",
+  "documentPostService.datedAfterWriteOff": "Esta factura se canceló como incobrable el {writeOffDate}, así que su fecha no puede ser posterior. Primero deshaga la cancelación y después cambie la fecha"
 }

@@ -85,6 +85,8 @@ export interface SettlementEvent {
   date: string;
   /** Base-currency cents, signed: a reversal is negative. */
   amountCents: number;
+  /** the same in the document's own currency, which a rate corrected later does not change; left out where it is not known */
+  documentCents?: number;
   kind?: string;
 }
 
@@ -97,8 +99,8 @@ const UNPOSTED = new Set(['void', 'cancelled']);
  * RP-01: what was still owed on a document at a cutoff, from dated settlement events:
  * the document's amount less its deposit, less every settlement event dated on or before the
  * cutoff (reversals net out; events after the cutoff are ignored, so later payments and voids
- * leave the snapshot alone). 0 when the document is draft/rejected, was issued after the cutoff,
- * or nothing is left.
+ * leave the snapshot alone). 0 when the document is draft/rejected, when nothing is left, or when it
+ * was issued after the cutoff and nothing had settled it before (else the settled part, below zero).
  *
  * A void is applied from its effective date: `voidDates` maps a document id to the date its posting
  * was reversed (the void's reversal entry), so a January invoice voided in February is still owed
@@ -127,24 +129,34 @@ export function outstandingAsOfCents(
     if (!voided || voided <= day) return 0;
   }
   const issued = String(doc.date || '').slice(0, 10);
-  if (issued && issued > day) return 0;
-  const own = settlements.filter(e => e.documentId === doc.id && e.documentType === (sideOf(doc) === 'customer' ? 'invoice' : 'bill') && e.kind !== 'deposit');
+  const markedPaidCents = cashPostedWithDocumentCents(doc);
+  // The deposit is counted from the document's own figures, and so is a part marked paid on it. Once the document is voided
+  // or written off those figures no longer say it was paid, and only the row made for it does.
+  const own = settlements.filter(e => e.documentId === doc.id && e.documentType === (sideOf(doc) === 'customer' ? 'invoice' : 'bill') && e.kind !== 'deposit' && !(e.kind === 'manual' && markedPaidCents > 0));
   const settled = own.filter(e => String(e.date).slice(0, 10) <= day).reduce((sum, e) => sum + (Number(e.amountCents) || 0), 0);
+  // the settlement posted with the document itself ("Mark as paid"), dated with its payment
+  const paidOn = String(doc.paymentDate || doc.paidAt || '').slice(0, 10);
+  const documentSettled = markedPaidCents > 0 && (!paidOn || paidOn <= day)
+    ? toBaseCents(markedPaidCents, doc.exchangeRate, doc.currency, baseCurrency)
+    : 0;
+  // re-dated to after it was paid or written off: on the days between the books hold what settled it, and not the document
+  // (of a payment without a day of its own nothing says when it was)
+  if (issued && issued > day) return 0 - settled - (paidOn ? documentSettled : 0);
   // history no dated event covers (a settlement from before the payment ledger, e.g. an old credit
   // application): the document's own counters say it was settled by records, so it still is — from the
   // day the document was last paid or changed — rather than coming back as owed. A cent or two per
   // event is foreign-rate rounding between the counters and the cleared amounts, not missing history.
-  const recordsPart = Math.max(0, (Number(doc.amountPaidCents) || 0) - cashPostedWithDocumentCents(doc));
+  const recordsPart = Math.max(0, (Number(doc.amountPaidCents) || 0) - markedPaidCents);
   const allTime = own.reduce((sum, e) => sum + (Number(e.amountCents) || 0), 0);
-  const undated = UNPOSTED.has(status) ? 0 : toBaseCents(recordsPart, doc.exchangeRate, doc.currency, baseCurrency) - allTime;
+  const inBooks = (cents: number) => toBaseCents(cents, doc.exchangeRate, doc.currency, baseCurrency);
+  // counted in the document's own currency where every event knows it: what was cleared stays at the rate of its day, so
+  // a rate corrected after a payment made the difference look like missing history. A document in the books' own currency
+  // has no rate to correct: one that still carries an old 3.65 was cleared at 1, and stays settled
+  const known = String(doc.currency || baseCurrency).toUpperCase() !== baseCurrency.toUpperCase() && own.every(e => e.documentCents !== undefined);
+  const uncovered = known ? inBooks(recordsPart - own.reduce((sum, e) => sum + e.documentCents!, 0)) : inBooks(recordsPart) - allTime;
+  const undated = UNPOSTED.has(status) ? 0 : uncovered;
   const undatedOn = String(doc.paymentDate || doc.paidAt || (doc as { updatedAt?: unknown }).updatedAt || doc.date || '').slice(0, 10);
   const undatedSettled = undated > own.length + 2 && (!undatedOn || undatedOn <= day) ? undated : 0;
-  // the settlement posted with the document itself ("Mark as paid"), dated with its payment
-  const paidOn = String(doc.paymentDate || doc.paidAt || '').slice(0, 10);
-  const postedWithDocument = UNPOSTED.has(status) ? 0 : cashPostedWithDocumentCents(doc);
-  const documentSettled = postedWithDocument > 0 && (!paidOn || paidOn <= day)
-    ? toBaseCents(postedWithDocument, doc.exchangeRate, doc.currency, baseCurrency)
-    : 0;
   const due = Math.max(0, toBaseCents(doc.amountCents || 0, doc.exchangeRate, doc.currency, baseCurrency)
     - toBaseCents(depositAppliedCents(doc), doc.exchangeRate, doc.currency, baseCurrency));
   const open = due - settled - documentSettled - undatedSettled;

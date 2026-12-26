@@ -316,7 +316,7 @@
           },
           "params": {
             "default": {},
-            "description": "The report's query parameters; workspaceId is supplied. A label filter goes in labels: label=value clauses joined by \";\" that must all hold, values joined by \"|\" (either), \"!=\" to leave values out, a trailing \"*\" for a value and the values beneath it (e.g. region=NORTH|SOUTH;department!=SALES). Reports that take labels: profit-and-loss, balance-sheet, trial-balance, cash-flow, general-ledger, explain, registry/profit-and-loss, registry/balance-sheet, registry/trial-balance, registry/cash-flow-statement, registry/general-ledger, registry/sales-by-customer, registry/expenses-by-vendor, registry/ar-aging-summary, registry/ap-aging-summary. Any parameter a report does not take is refused (400), never ignored: then ask the person, do not drop the filter. A labelled balance (labelScope.completeness \"labelled-history\") leaves out the accounts' own opening balances; say so.",
+            "description": "The report's query parameters; workspaceId is supplied. A label filter goes in labels: label=value clauses joined by \";\" that must all hold, values joined by \"|\" (either), \"!=\" to leave values out, a trailing \"*\" for a value and the values beneath it (e.g. region=NORTH|SOUTH;department!=SALES). Reports that take labels: profit-and-loss, balance-sheet, trial-balance, cash-flow, general-ledger, explain, registry/books-overview, registry/profit-and-loss, registry/balance-sheet, registry/trial-balance, registry/cash-flow-statement, registry/general-ledger, registry/sales-by-customer, registry/expenses-by-vendor, registry/ar-aging-summary, registry/ap-aging-summary. Any parameter a report does not take is refused (400), never ignored: then ask the person, do not drop the filter. A labelled balance (labelScope.completeness \"labelled-history\") leaves out the accounts' own opening balances; say so.",
             "type": "object",
             "propertyNames": {
               "type": "string",
@@ -9552,6 +9552,113 @@
         },
         "required": [
           "id"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "propose_purchaseorder_receive",
+      "description": "Propose purchaseorder.receive for review; never apply it to the live books. Record goods that arrived on an approved purchase order, before or after its bill; do not use it to bring units into stock or to owe the supplier: the bill does both.\nExample input: {\"id\":\"po_123\",\"receivedDate\":\"2026-06-30\",\"lines\":[{\"poItemId\":\"line_1\",\"quantity\":4}]}\nCONFLICT: The order is not approved, is cancelled or closed, has nothing left to receive, or got another delivery meanwhile. Read the order again and record only what is still missing.\nFORBIDDEN: More arrived than was ordered, and the larger total needs an approval. Ask an owner or an accountant to record it.\nINVALID_INPUT: A line is not on the order, is named twice, or carries a serial number twice. Use the ids of the order’s own lines, each once.\nNOT_FOUND: The order is not in this workspace. Choose an order of this workspace.",
+      "parametersJsonSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "receivedDate": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "condition": {
+            "default": "good",
+            "type": "string",
+            "enum": [
+              "good",
+              "damaged",
+              "rejected"
+            ]
+          },
+          "lines": {
+            "minItems": 1,
+            "maxItems": 500,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "poItemId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "quantity": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1000000000
+                },
+                "serialNumbers": {
+                  "maxItems": 1000,
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  }
+                },
+                "lotNumber": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 40
+                },
+                "lotExpiryDate": {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                }
+              },
+              "required": [
+                "poItemId",
+                "quantity"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "deliveriesSeen": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "propose_purchaseorder_undoreceipt",
+      "description": "Propose purchaseorder.undoreceipt for review; never apply it to the live books. Take back a delivery recorded on a purchase order by mistake; do not use it for goods returned to the supplier after they were billed.\nExample input: {\"id\":\"po_123\",\"receiptId\":\"receipt_123\"}\nCONFLICT: The order already has its bill. Correct or delete the bill first.\nNOT_FOUND: The order or the delivery is not in this workspace, or was already taken back. Read the order again.",
+      "parametersJsonSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "receiptId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          }
+        },
+        "required": [
+          "id",
+          "receiptId"
         ],
         "additionalProperties": false
       }

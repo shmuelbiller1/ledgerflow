@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-26T03:45:36.327Z",
+  "generatedAt": "2026-12-26T08:40:20.113Z",
   "issues": [
     {
       "number": 150,
@@ -2019,9 +2019,8 @@
         },
         {
           "id": "P1.8",
-          "checked": false,
-          "partial": true,
-          "text": "P1.8 (OPEN-043) Record starting counts by area and control type: total controls, shared vs custom, native file inputs, unclassified clickable elements, selected controls, approved exceptions, and confirmed visual defects. Distinguish source inventory from rendered instances. — partly done in #1457 (d0964a8) and #1465 (9a4ddce). Left: counts by area and confirmed visual defects are not written down (counts by type are)",
+          "checked": true,
+          "text": "P1.8 (OPEN-043) Record starting counts by area and control type: total controls, shared vs custom, native file inputs, unclassified clickable elements, selected controls, approved exceptions, and confirmed visual defects. Distinguish source inventory from rendered instances. — partly done in #1457 (d0964a8) and #1465 (9a4ddce). Left: counts by area and confirmed visual defects are not written down (counts by type are) — fixed in #1868 (b2ec31ab5)",
           "grade": "P1"
         },
         {

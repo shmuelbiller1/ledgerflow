@@ -48,7 +48,7 @@ import { partnerBookReportPath, PARTNER_BOOK_REPORTS, PARTNER_REPORTS, PARTNER_R
 const STEP_AREAS: ReadonlySet<string> = new Set([
   'alerts', 'asset', 'autorule', 'bill', 'budget', 'chartaccount', 'contact', 'creditnote', 'customer', 'document',
   'employee', 'entrylink', 'estimate', 'inventory', 'inventoryitem', 'invoice', 'journal', 'journaltemplate', 'loan',
-  'payment', 'payroll', 'period', 'project', 'record', 'reconciliations', 'rma', 'savedlist', 'tag', 'tasks', 'time', 'vendor',
+  'payment', 'payroll', 'period', 'project', 'purchaseorder', 'record', 'reconciliations', 'rma', 'savedlist', 'tag', 'tasks', 'time', 'vendor',
   'vendorcredit', 'warranty', 'watches',
 ]);
 const EXTRA_STEPS: ReadonlySet<string> = new Set([
@@ -357,7 +357,8 @@ export const DEFAULT_LIVE_SEARCH = ['customers', 'vendors', 'invoices', 'bills',
  * `budget-vs-actual` stays out: it sets one month against a whole year's or quarter's budget (HARD-6).
  */
 export const LIVE_REPORTS: ReadonlySet<string> = new Set(['aging', 'profit-and-loss', 'balance-sheet', 'by-label', 'budget-actual-periods', 'inventory-details', 'party-aging',
-  'registry/sales-by-customer', 'registry/expenses-by-vendor', 'registry/tax-summary', 'cash-flow', 'trial-balance', 'general-ledger', 'balance-sheet-by-label', 'stock-aging', 'payment-methods', 'registry/month-end-checklist']);
+  'registry/sales-by-customer', 'registry/expenses-by-vendor', 'registry/tax-summary', 'cash-flow', 'trial-balance', 'general-ledger', 'balance-sheet-by-label', 'stock-aging', 'payment-methods', 'registry/month-end-checklist', 'registry/books-overview',
+  'registry/ar-aging-summary', 'registry/ap-aging-summary']);
 export const LIVE_BALANCES: ReadonlySet<string> = new Set<string>();
 /** C02 plan policy for in-app assistant reads. No plan gate is added here: every current plan allows the same reads. */
 export const ASSISTANT_PLAN_READ_TOOLS: Readonly<Record<PlanId, readonly string[]>> = {
@@ -536,11 +537,12 @@ export async function executeAgentRead(caller: AgentCaller, handle: AgentBookHan
   // An outside assistant sees records through its own view (partnerRecordView.ts). With a world boundary the narrow live view
   // is used instead: it is the one that checks the boundary on every line.
   const recordReadPolicy = caller.policy === 'partner' && worldScope ? 'live-assistant' : caller.policy;
+  const reader = { uid: user.uid, role: roleInWorkspace(currentWorkspace, user.uid) };
   const compute = async (): Promise<{ status: number; body: unknown }> => {
     switch (tool) {
-      case 'list_records': return ok(await listRecords(books, workspaceId, input, recordReadPolicy, worldScope));
-      case 'get_record': return ok(await getRecord(books, workspaceId, input, recordReadPolicy, worldScope));
-      case 'search_records': return ok(await searchRecords(books, workspaceId, input, recordReadPolicy, worldScope));
+      case 'list_records': return ok(await listRecords(books, workspaceId, input, recordReadPolicy, worldScope, reader));
+      case 'get_record': return ok(await getRecord(books, workspaceId, input, recordReadPolicy, worldScope, reader));
+      case 'search_records': return ok(await searchRecords(books, workspaceId, input, recordReadPolicy, worldScope, reader));
       case 'calculate': return ok(calculate(input, typeof currentWorkspace.currency === 'string' && getIsoCurrency(currentWorkspace.currency) ? currentWorkspace.currency : undefined));
       case 'list_proposals': {
         parse(listProposalsInput, input);

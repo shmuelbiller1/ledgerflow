@@ -425,6 +425,11 @@ export async function prepareDocumentPost(db: Firestore, user: RequestUser, inpu
   } catch (err) {
     throw new BulkRefusal(409, { error: err instanceof Error ? err.message : String(err) });
   }
+  // an invoice dated after its own write-off would leave the receivables below zero on the days between
+  if (collection === 'invoices' && action !== 'delete' && asNonNegativeNumber(existing?.writtenOffCents) > 0 && document.date !== existing?.date) {
+    const writeOffDate = String((context.transactions || []).find(tx => tx.id === existing?.writeOffTransactionId)?.date || '').slice(0, 10);
+    if (writeOffDate && String(document.date).slice(0, 10) > writeOffDate) throw new BulkRefusal(409, { error: `This invoice was written off on ${writeOffDate}, so its date cannot be later. Undo the write-off first, then change the date` });
+  }
   // audit F8: a sent invoice or bill whose total is less than its items allow is refused, not posted at that total
   // (draft, rejected, void and cancelled only reverse, as the posting services treat them; a bill's lines are its splits)
   if (action !== 'delete' && (collection === 'invoices' || collection === 'bills') && !['draft', 'rejected', 'void', 'cancelled'].includes(String(document.status))) {
