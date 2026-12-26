@@ -135,5 +135,6 @@ test('the values to tick have names, and the chips say those names', () => {
   assert.equal((screen.getByLabelText('Project Kitchen (2)') as HTMLInputElement).checked, true);
   fireEvent.click(screen.getByLabelText('Project Unassigned'));
   assert.deepEqual(ticked, ['']);
-  for (const name of ['Kitchen (2)', 'Unassigned', 'Haifa', 'Vehicles']) assert.ok(screen.getByRole('button', { name: new RegExp(`Remove .*: ${name.replace(/[()]/g, '\\$&')} filter`) }), name);
+  const chips = screen.getAllByRole('button').map(button => button.getAttribute('aria-label') || '');
+  for (const name of ['Kitchen (2)', 'Unassigned', 'Haifa', 'Vehicles']) assert.ok(chips.some(text => text.startsWith('Remove ') && text.endsWith(`: ${name} filter`)), name);
 });
