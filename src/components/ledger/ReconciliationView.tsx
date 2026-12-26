@@ -112,9 +112,9 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
                aria-pressed={viewMode === 'pending'}
                onClick={() => { setViewMode('pending'); setSelectedBankId(null); setSelectedLedgerId(null); }}
                className={cn(
-                 "btn-quiet min-h-0 border-0 flex items-center gap-1.5 px-4 py-2 text-xs font-semibold transition-all",
+                 "option-state btn-quiet min-h-0 border-0 flex items-center gap-1.5 px-4 py-2 text-xs font-semibold transition-all",
                  viewMode === 'pending'
-                   ? "bg-[var(--surface)] text-[var(--text)] shadow-sm"
+                   ? "bg-[var(--surface)]! text-[var(--text)] shadow-sm! hover:bg-[var(--elevated)]!"
                    : "text-[var(--muted)] hover:text-[var(--text)]"
                )}
              >
@@ -125,9 +125,9 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
                aria-pressed={viewMode === 'history'}
                onClick={() => { setViewMode('history'); setSelectedBankId(null); setSelectedLedgerId(null); }}
                className={cn(
-                 "btn-quiet min-h-0 border-0 flex items-center gap-1.5 px-4 py-2 text-xs font-semibold transition-all",
+                 "option-state btn-quiet min-h-0 border-0 flex items-center gap-1.5 px-4 py-2 text-xs font-semibold transition-all",
                  viewMode === 'history'
-                   ? "bg-[var(--surface)] text-[var(--text)] shadow-sm"
+                   ? "bg-[var(--surface)]! text-[var(--text)] shadow-sm! hover:bg-[var(--elevated)]!"
                    : "text-[var(--muted)] hover:text-[var(--text)]"
                )}
              >
