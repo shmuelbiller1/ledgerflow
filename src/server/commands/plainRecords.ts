@@ -3,7 +3,7 @@ import { trimmedNonempty, optionalBool, optionalDict, trimmedId200, z } from '..
 import { refuseIfChangedSinceOpened } from '../services/documentChangedMeanwhile';
 import { HttpError } from '../auth/requestUser';
 import { removeItemCard } from '../../areas/stock/server/itemCards';
-import { guardPlainRecordDelete, guardPlainRecordSave } from './plainRecordGuards';
+import { guardMoneyOnRecord, guardPlainRecordDelete, guardPlainRecordSave } from './plainRecordGuards';
 import { deleteExternalEntityLinksByDocIdsInTx } from '../integrations/importerLinks';
 import { guardPurchaseOrderApproval } from './purchaseOrderApprovalGuard';
 import {
@@ -197,6 +197,7 @@ export const recordDeleteCommand: CommandDefinition<typeof recordDeleteInput, Re
       throw Object.assign(new HttpError('This record is not in the selected workspace.', 404), { code: 'NOT_FOUND' });
     }
     guardPlainRecordDelete(input.collection, record);
+    await guardMoneyOnRecord(ctx.db, tx, input.collection, { ...record, id: input.id }, ctx.workspaceId);
     const externalLinkId = record.externalLinkId;
     const externalLinkRef = typeof externalLinkId === 'string' && externalLinkId
       ? ctx.db.collection('externalEntityLinks').doc(externalLinkId)

@@ -48,9 +48,9 @@ export function findDueRecurring(recurringList: RecurringTransaction[], asOfDate
   const generatedTransactions: DueRecurringResult['generatedTransactions'] = [];
 
   for (const item of recurringList) {
-    if (!item.isActive) continue;
-    
-    const currentNextOccStr = item.nextOccurrence || item.createdAt.slice(0, 10);
+    // a schedule that names no day is never due; it must not stop the others
+    const currentNextOccStr = item.nextOccurrence || item.createdAt?.slice(0, 10);
+    if (!item.isActive || !currentNextOccStr) continue;
     let nextOccTime = parseDateStrToDayNumber(currentNextOccStr);
 
     // CD-01: nothing after its last day

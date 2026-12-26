@@ -381,3 +381,22 @@ test('LN1: a generic save cannot rewrite a loan\'s instalment list or re-price i
   assert.deepEqual(db.read('loans/l-1')?.payments, [payment]);
   assert.equal(db.read('loans/l-1')?.principalCents, 1_000_000);
 });
+
+test('a quote or a loan stays while live money points at it, and goes once that is taken back', async () => {
+  const db = seeded();
+  const named: Array<[string, string, Record<string, unknown>]> = [
+    ['estimates', 'payments/p1', { estimateId: 'x', direction: 'received', status: 'completed' }],
+    ['estimates', 'transactions/d1', { status: 'completed', metadata: { orderId: 'x', type: 'delivery' } }],
+    ['loans', 'transactions/l1', { status: 'completed', metadata: { loanId: 'x' } }],
+  ];
+  for (const [collection, path, row] of named) {
+    db.seed(`${collection}/x`, { id: 'x', workspaceId, number: 'Q-1', status: 'accepted', amountCents: 500 });
+    db.seed(path, { ...row, workspaceId });
+    const kept = await remove(db, { collection, id: 'x' });
+    assert.equal(kept.ok, false, path);
+    if (!kept.ok) assert.equal(kept.code, 'CONFLICT');
+    db.seed(path, { ...row, workspaceId, reversalEventId: 'undo' });
+    db.seed('transactions/undo', { ...row, workspaceId, metadata: { ...(row.metadata as object | undefined), isReversal: true, reversesTxId: path.split('/')[1] } });
+    assert.equal((await remove(db, { collection, id: 'x' })).ok, true, path);
+  }
+});

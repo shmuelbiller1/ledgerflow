@@ -8,6 +8,9 @@ import type { Transaction } from '../db/firestore';
 import { accountParentProblem, type AccountGroupMember } from '../../lib/accountGroups';
 import { ACCOUNT_KINDS, kindIsFixed, kindsForType, type AccountKind } from '../../areas/accounting/domain/accountKind';
 import { ChartAccountSchema } from '../../schemas';
+import { replaceAccountId } from '../../lib/accountMerge';
+import { describeUsage } from '../services/contactMergeService';
+import { rowsNaming } from '../services/namedRows';
 import { assertDeveloperUsageQuota } from '../services/developerUsageQuota';
 import type { CommandContext, CommandDefinition } from './types';
 
@@ -322,15 +325,26 @@ export const chartAccountDeleteInput = z.object({ id: idSchema }).strict();
 type DeleteInput = z.output<typeof chartAccountDeleteInput>;
 export type AccountRemoved = { id: string; name: string };
 
-/** The collections whose rows point at an account, and the field each one uses. */
-const ACCOUNT_REFERENCES: ReadonlyArray<{ collection: string; fields: readonly string[] }> = [
-  { collection: 'transactions', fields: ['accountId', 'categoryId', 'fromAccountId', 'toAccountId'] },
-  { collection: 'journalEntries', fields: ['accountId'] },
-  { collection: 'budgets', fields: ['accountId'] },
-  { collection: 'billLines', fields: ['accountId'] },
-  { collection: 'invoiceLines', fields: ['accountId'] },
-  { collection: 'bankRules', fields: ['accountId'] },
-];
+/**
+ * What still names an account, counted by kind of record: entries, documents not posted yet, repeating schedules, bank
+ * rules, products, budgets, an account inside it and the books' own settings. Looked for wherever it stands
+ * (namedRows.ts), so a field added later counts as well.
+ */
+async function whatNames(ctx: CommandContext, tx: Transaction, accountId: string, account: AccountRow): Promise<Record<string, number>> {
+  const names = (data: unknown) => replaceAccountId(data, accountId, '', '').changes > 0;
+  const found: Record<string, number> = {};
+  const count = (table: string) => { found[table] = (found[table] ?? 0) + 1; };
+  // entries are read as records, so a draft that deletes an account is checked again when they change
+  const entries = await tx.get(ctx.db.collection('transactions').where('workspaceId', '==', ctx.workspaceId));
+  entries.docs.forEach(doc => { if (names(doc.data())) count('transactions'); });
+  const others = (await rowsNaming(ctx.db, ctx.workspaceId, accountId, tx)).filter(r => r.table !== 'transactions' && !(r.table === 'chartAccounts' && r.id === accountId));
+  const rows = others.length ? await tx.getAll(...others.map(r => ctx.db.collection(r.table).doc(r.id))) : [];
+  rows.forEach((row, i) => { if (names(row.data())) count(others[i].table === 'documents' ? 'savedRecords' : others[i].table); });
+  if (names((await tx.get(ctx.db.collection('workspaces').doc(ctx.workspaceId))).data())) count('workspaces');
+  // the reports count it from the account itself, there is no entry for it
+  if (Number(account.openingBalanceCents)) count('openingBalance');
+  return found;
+}
 
 export const chartAccountDeleteCommand: CommandDefinition<typeof chartAccountDeleteInput, AccountRemoved> = {
   name: 'chartaccount.delete', apiKeyScope: 'write:ledger',
@@ -346,30 +360,10 @@ export const chartAccountDeleteCommand: CommandDefinition<typeof chartAccountDel
     if (account?.isSystem) {
       throw Object.assign(new HttpError('A system account cannot be deleted; archive it instead.', 409), { code: 'CONFLICT' });
     }
-    for (const { collection, fields } of ACCOUNT_REFERENCES) {
-      const rows = await tx.get(ctx.db.collection(collection).where('workspaceId', '==', ctx.workspaceId));
-      const named = rows.docs.find(doc => {
-        const row = doc.data() as Record<string, unknown>;
-        return fields.some(field => row[field] === input.id);
-      });
-      if (named) {
-        throw Object.assign(
-          new HttpError(`This account is named by ${collection}, so it cannot be deleted. Archive it instead.`, 409),
-          { code: 'CONFLICT' },
-        );
-      }
-    }
-    // PR-026: a posting names its accounts only in lines[].accountId (TransactionSchema has no top-level
-    // account field), so the field-level check above never sees a posted line. Refuse when any line of
-    // any posted entry names this account.
-    const txRows = await tx.get(ctx.db.collection('transactions').where('workspaceId', '==', ctx.workspaceId));
-    const namedLine = txRows.docs.find(doc => {
-      const row = doc.data() as Record<string, unknown>;
-      return Array.isArray(row.lines) && row.lines.some((l: { accountId?: unknown } | null) => Boolean(l && l.accountId === input.id));
-    });
-    if (namedLine) {
+    const collection = describeUsage(await whatNames(ctx, tx, input.id, account ?? {}));
+    if (collection) {
       throw Object.assign(
-        new HttpError('This account is named by a posted entry line, so it cannot be deleted. Archive it instead.', 409),
+        new HttpError(`This account is named by ${collection}, so it cannot be deleted. Archive it instead.`, 409),
         { code: 'CONFLICT' },
       );
     }
@@ -405,7 +399,7 @@ export const chartAccountDeleteCommand: CommandDefinition<typeof chartAccountDel
     example: { id: 'acc-1010' },
     refusals: [
       accountMissing,
-      { code: 'CONFLICT', when: 'The account is a system account, or a transaction, entry, budget, line or rule names it.', next: 'Archive the account instead — chartaccount.update with archived: true.' },
+      { code: 'CONFLICT', when: 'The account is a system account, or something names it: an entry, a document (a draft too), a schedule, a rule, a product, a budget, an account inside it or the settings.', next: 'Archive the account instead — chartaccount.update with archived: true.' },
       { code: 'ROLE_REQUIRED', when: 'The caller is not an owner or an accountant.', next: 'Ask a workspace owner or accountant to delete the account.' },
     ],
     next: [{ command: 'chartaccount.update', label: 'Archive it instead' }],

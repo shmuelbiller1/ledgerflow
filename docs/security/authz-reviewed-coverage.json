@@ -10950,7 +10950,7 @@
     },
     {
       "id": "command:src/server/commands/chartAccounts.ts:chartaccount.create#1",
-      "fingerprint": "878f6a791b48c01368a9b71085f8d4d6f158a8ffc6a4299b2ea5512f108c0f5a",
+      "fingerprint": "574dd70c3c740eb0c720e738aac5b87dbbdede6a6319be14ae228eaffa2903e8",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -10980,7 +10980,7 @@
     },
     {
       "id": "command:src/server/commands/chartAccounts.ts:chartaccount.delete#1",
-      "fingerprint": "878f6a791b48c01368a9b71085f8d4d6f158a8ffc6a4299b2ea5512f108c0f5a",
+      "fingerprint": "574dd70c3c740eb0c720e738aac5b87dbbdede6a6319be14ae228eaffa2903e8",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -11010,7 +11010,7 @@
     },
     {
       "id": "command:src/server/commands/chartAccounts.ts:chartaccount.register#1",
-      "fingerprint": "878f6a791b48c01368a9b71085f8d4d6f158a8ffc6a4299b2ea5512f108c0f5a",
+      "fingerprint": "574dd70c3c740eb0c720e738aac5b87dbbdede6a6319be14ae228eaffa2903e8",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -11041,7 +11041,7 @@
     },
     {
       "id": "command:src/server/commands/chartAccounts.ts:chartaccount.update#1",
-      "fingerprint": "878f6a791b48c01368a9b71085f8d4d6f158a8ffc6a4299b2ea5512f108c0f5a",
+      "fingerprint": "574dd70c3c740eb0c720e738aac5b87dbbdede6a6319be14ae228eaffa2903e8",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13782,7 +13782,7 @@
     },
     {
       "id": "command:src/server/commands/journalReverse.ts:journal.reverse#1",
-      "fingerprint": "e73323772a72b89e2890729a082844b3a9b766732bc49ac826f1bf92b8a5eeda",
+      "fingerprint": "d154b936a7e589b0717c45bb8c4df66fac07839ba297a868f7399f61831bd42e",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14684,7 +14684,7 @@
     },
     {
       "id": "command:src/server/commands/plainRecords.ts:record.delete#1",
-      "fingerprint": "bafcb2dd99d753402812d61e67224ee1b43162288b3e39c89a57e53cfb6e130b",
+      "fingerprint": "f427efa9deec3408ee15355c6de13a2d596caae7d65ba538c556064b925b8a4c",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14716,7 +14716,7 @@
     },
     {
       "id": "command:src/server/commands/plainRecords.ts:record.save#1",
-      "fingerprint": "bafcb2dd99d753402812d61e67224ee1b43162288b3e39c89a57e53cfb6e130b",
+      "fingerprint": "f427efa9deec3408ee15355c6de13a2d596caae7d65ba538c556064b925b8a4c",
       "policy": "command-workspace",
       "details": {
         "roles": [

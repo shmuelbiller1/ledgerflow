@@ -129,7 +129,14 @@ describe('quotes and orders in a random order', { skip: !process.env.LF_TEST_DAT
         if (draft) await ask(`delete ${draft.number}`, 'document.post', { action: 'delete', collection: 'invoices', docId: draft.id, data: {} });
       },
     };
-    const often = ['quote', 'quote', 'accept', 'accept', 'decline', 'whole', 'part', 'part', 'part', 'part', 'twice', 'milestones', 'milestones', 'send', 'send', 'send', 'void', 'delete'];
+    moves.discard = async () => {
+      const q = pick(await quotes());
+      if (!q) return;
+      const billed = live(await invoices(), q).length > 0;
+      const done = await ask(`delete the quote ${q.number}`, 'record.delete', { collection: 'estimates', id: q.id });
+      assert.equal(Boolean(done), !billed, `a quote goes only while nothing is billed of it\n${story()}`);
+    };
+    const often = ['discard', 'quote', 'quote', 'accept', 'accept', 'decline', 'whole', 'part', 'part', 'part', 'part', 'twice', 'milestones', 'milestones', 'send', 'send', 'send', 'void', 'delete'];
 
     const check = async () => {
       const all = await invoices();

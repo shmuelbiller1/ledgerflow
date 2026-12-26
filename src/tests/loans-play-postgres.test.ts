@@ -39,6 +39,7 @@ describe('loans in a random order', { skip: !process.env.LF_TEST_DATABASE_URL },
     const date = () => new Date(Date.UTC(2026, 0, day)).toISOString().slice(0, 10);
     const isOpen = (on: string) => on > closed;
     const loans: Known[] = [];
+    let borrowed = 0;
     const entries = async () => await c.rows('transactions') as unknown as Transaction[];
 
     const press = async (what: string, name: string, input: Row, headers?: string) => {
@@ -60,10 +61,10 @@ describe('loans in a random order', { skip: !process.env.LF_TEST_DATABASE_URL },
     const moves: Record<string, () => Promise<unknown>> = {
       borrow: async () => {
         if (loans.length > 2) return;
-        const id = `${c.id}_loan${loans.length + 1}`, startDate = date(), loan = {
-          id, workspaceId: c.id, lender: `Lender ${loans.length + 1}`, principalCents: 10_000 + upTo(900_000), annualRate: pick([0, 0.065, 0.12, 0.0475]), termMonths: 1 + upTo(11), startDate,
+        const nth = ++borrowed, id = `${c.id}_loan${nth}`, startDate = date(), loan = {
+          id, workspaceId: c.id, lender: `Lender ${nth}`, principalCents: 10_000 + upTo(900_000), annualRate: pick([0, 0.065, 0.12, 0.0475]), termMonths: 1 + upTo(11), startDate,
           firstPaymentDate: new Date(Date.UTC(2026, 0, day + 7 + upTo(60))).toISOString().slice(0, 10), liabilityAccountId: liability.id, interestAccountId: interest.id, bankAccountId: bank.id,
-          currency: books, reference: `LOAN-${seed}${loans.length + 1}`, payments: [],
+          currency: books, reference: `LOAN-${seed}${nth}`, payments: [],
         } as Loan;
 const { id: _, workspaceId: _w, ...data } = loan;
         assert.ok((await press(`borrow ${loan.principalCents} at ${loan.annualRate} over ${loan.termMonths}`, 'record.save', { collection: 'loans', id, create: true, data })).ok, story());
@@ -122,6 +123,13 @@ const { id: _, workspaceId: _w, ...data } = loan;
         const told = await press(`corrects the interest of payment ${number} of ${k.loan.lender} to ${interestNow}`, 'journal.reverse', { id: p.entry, reversalDate: date(), reason: 'The bank took another interest', replacement: { date: date(), description: 'Loan payment, corrected', lines } });
         if (told.ok) k.paid.set(number, { ...p, entry: String(told.body.replacement.id), interest: interestNow, date: date() });
       },
+      drop: async () => {
+        const k = pick(loans);
+        if (!k || next() > 0.3) return;
+        const told = await press(`deletes the loan of ${k.loan.lender}`, 'record.delete', { collection: 'loans', id: k.loan.id });
+        assert.equal(told.ok, !k.arrival && !k.paid.size, `a loan goes only while no money stands on it\n${story()}`);
+        if (told.ok) loans.splice(loans.indexOf(k), 1);
+      },
       close: async () => {
         const month = closed ? new Date(Date.UTC(2026, Number(closed.slice(5, 7)), 1)).toISOString().slice(0, 7) : '2026-01', end = new Date(Date.UTC(2026, Number(month.slice(5)), 0)).toISOString().slice(0, 10);
         if (end < date() && (await press(`closes ${month}`, 'period.close', { mode: 'hard', month })).ok) closed = end;
@@ -141,7 +149,7 @@ const { id: _, workspaceId: _w, ...data } = loan;
       const owed = sum(loans.filter(k => k.arrival).map(k => k.loan.principalCents)) - sum(all.map(p => p.principal)), cost = sum(all.map(p => p.interest));
       assert.deepEqual([tb['2710'] ?? 0, tb['6710'] ?? 0, tb['1010'] ?? 0], [0 - owed, cost, owed - cost], `the accounts of the loans\n${story()}`);
     };
-    const often = ['borrow', 'arrive', 'arrive', 'pay', 'pay', 'pay', 'pay', 'noteTwice', 'takeBack', 'takeBackArrival', 'correct', 'close'];
+    const often = ['drop', 'borrow', 'arrive', 'arrive', 'pay', 'pay', 'pay', 'pay', 'noteTwice', 'takeBack', 'takeBackArrival', 'correct', 'close'];
     await moves.borrow();
     for (let i = 0; i < 45; i += 1) { await moves[pick(often)](); day += upTo(9); await agree(); }
     await c.booksAgree('2026-01-01', '2027-12-31', 'location', ['Lane']);

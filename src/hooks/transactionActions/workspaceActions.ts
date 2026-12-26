@@ -98,8 +98,8 @@ export function createWorkspaceActions(ctx: ActionContext) {
     transactions.forEach(t => {
       t.lines.forEach(l => {
         const amt = lineAmount(l, t, useAuthStore.getState().getCurrentWorkspace()?.currency);
-        const debit = amt > 0 ? money(amt) : '0.00';
-        const credit = amt < 0 ? money(Math.abs(amt)) : '0.00';
+        const debit = amt > 0 ? money(amt) : money(0);
+        const credit = amt < 0 ? money(Math.abs(amt)) : money(0);
         rows.push([t.date, t.id, t.description, l.accountId, l.accountName || '', debit, credit, t.status, t.project || '', lineLabel(l, 'department') || '']);
       });
     });
@@ -151,7 +151,7 @@ export function createWorkspaceActions(ctx: ActionContext) {
       }
     } catch (e) {
       handleFirestoreError(e, OperationType.DELETE, `chartAccounts/${id}`);
-      toast.error(actionsWords.t('workspaceActions.decommissioningSequenceFailed'));
+      toast.error(actionsWords.t('workspaceActions.decommissioningSequenceFailed'), { description: errorMessage(e) });
     } finally {
       setIsSyncing(false);
     }
