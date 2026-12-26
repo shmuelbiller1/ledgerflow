@@ -83,14 +83,14 @@ export default function Settings() {
           {groups.filter(group => group.tabs.length).map(group => <section key={group.name} aria-label={group.title} className="min-w-0 rounded-xl border border-[var(--line)] bg-[var(--panel)] p-3">
             <h2 className="text-sm font-semibold mb-2">{group.title}</h2>
             <div className="flex flex-wrap gap-1">
-              {group.tabs.map(tab => <button type="button" key={tab.id} aria-current={activeSubTab === tab.id ? 'page' : undefined} onClick={() => chooseSection(tab.id)} className={cn('option-state min-h-11 max-w-full inline-flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-start border', activeSubTab === tab.id ? '' : 'border-transparent text-[var(--muted)] hover:bg-[var(--surface)] hover:text-[var(--text)]')}>
+              {group.tabs.map(tab => <button type="button" key={tab.id} aria-current={activeSubTab === tab.id ? 'page' : undefined} onClick={() => chooseSection(tab.id)} className={cn('option-state btn-quiet max-w-full justify-start px-3 text-sm text-start whitespace-normal', activeSubTab === tab.id ? '' : 'border-transparent text-[var(--muted)] hover:bg-[var(--surface)] hover:text-[var(--text)]')}>
                 <tab.icon size={16} aria-hidden="true" className="shrink-0" />
                 <span className="min-w-0 break-words">{(tab.label as Record<string, string>)[language] || tab.label.en}</span>
               </button>)}
             </div>
           </section>)}
         </div>
-        {term && <button type="button" onClick={() => setSearch('')} className="min-h-11 px-3 underline">{settingsText('settings.clearSearch', 'Clear search')}</button>}
+        {term && <button type="button" onClick={() => setSearch('')} className="btn-quiet underline">{settingsText('settings.clearSearch', 'Clear search')}</button>}
       </nav>
 
       <div className="grid grid-cols-1 gap-6">

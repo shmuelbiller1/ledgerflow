@@ -204,12 +204,12 @@ export default function ReportPicker({ activeTab, onSelect }: { activeTab: strin
       {filtered.length === 0 && query.trim() && <ClearSearchButton onClear={() => setQuery('')} />}
       {!query.trim() && pinned.length === 0 && <section aria-label={reportText('r.starred-for-your-business', 'Starred for your business')}>
         <h2 className="font-semibold">{reportText('r.starred-for-your-business', 'Starred for your business')}</h2>
-        <div className="flex flex-wrap gap-2">{starred.map(id => <button type="button" key={id} onClick={() => select(id)} className="min-h-11 px-3 border border-[var(--line)] rounded text-start">{label(id)}</button>)}</div>
+        <div className="flex flex-wrap gap-2">{starred.map(id => <button type="button" key={id} onClick={() => select(id)} className="btn-tonal justify-start px-3 text-start whitespace-normal">{label(id)}</button>)}</div>
         <p className="text-xs text-[var(--muted)]">{reportText('r.pin-your-own-with-alt-p-on-a-report-they-replace', 'Pin your own with Alt+P on a report; they replace these.')}</p>
       </section>}
       {!query.trim() && [[t('reportPicker.pinnedReports'), pinned], [t('reportPicker.recentReports'), recent]].map(([title, ids]) => <section key={title as string} aria-label={title as string}>
         <h2 className="font-semibold">{title}</h2>
-        <div className="flex flex-wrap gap-2">{(ids as string[]).length ? (ids as string[]).map(id => <button type="button" key={id} onClick={() => select(id)} className="min-h-11 px-3 border border-[var(--line)] rounded text-start">{label(id)}</button>) : <p className="text-sm">{title === t('reportPicker.pinnedReports') ? reportText('r.use-alt-p-to-pin-the-current-report', 'Use Alt+P to pin the current report.') : reportText('r.reports-selected-here-appear-here-on-this-device', 'Reports selected here appear here on this device.')}</p>}</div>
+        <div className="flex flex-wrap gap-2">{(ids as string[]).length ? (ids as string[]).map(id => <button type="button" key={id} onClick={() => select(id)} className="btn-tonal justify-start px-3 text-start whitespace-normal">{label(id)}</button>) : <p className="text-sm">{title === t('reportPicker.pinnedReports') ? reportText('r.use-alt-p-to-pin-the-current-report', 'Use Alt+P to pin the current report.') : reportText('r.reports-selected-here-appear-here-on-this-device', 'Reports selected here appear here on this device.')}</p>}</div>
       </section>)}
       {deviceError && <p role="status">{reportText('r.the-report-opened-but-this-browser-could-not-kee', 'The report opened, but this browser could not keep a device copy of your recent reports and pins.')}</p>}
       <p className="text-sm" role={syncStatus === 'error' ? 'status' : undefined}>

@@ -165,8 +165,8 @@ export default function PriceListsSettings() {
               </div>
               {canChange && (
                 <div className="flex gap-2 text-xs">
-                  <button type="button" disabled={busy} onClick={() => setEditing({ index, shown: lists, draft: toDraft(l, currency) })} className="text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline">{t('priceListsSettings.change')}<span className="sr-only"> {l.name}</span></button>
-                  <button type="button" disabled={busy} onClick={() => void save(lists.filter((_, i) => i !== index), t('priceListsSettings.priceListRemoved', { name: l.name }))} className="text-[var(--neg)] hover:underline">{t('priceListsSettings.remove')}<span className="sr-only"> {l.name}</span></button>
+                  <button type="button" disabled={busy} onClick={() => setEditing({ index, shown: lists, draft: toDraft(l, currency) })} className="btn-quiet min-h-11 px-2 text-xs font-semibold text-[var(--brass-text)] hover:text-[var(--brass-text)]">{t('priceListsSettings.change')}<span className="sr-only"> {l.name}</span></button>
+                  <button type="button" disabled={busy} onClick={() => void save(lists.filter((_, i) => i !== index), t('priceListsSettings.priceListRemoved', { name: l.name }))} className="btn-quiet min-h-11 px-2 text-xs font-semibold text-[var(--neg)] hover:text-[var(--neg)]">{t('priceListsSettings.remove')}<span className="sr-only"> {l.name}</span></button>
                 </div>
               )}
             </li>
@@ -190,10 +190,10 @@ export default function PriceListsSettings() {
               <div key={step.key} className="flex flex-wrap items-end gap-2">
                 <label className="flex flex-col gap-1 text-xs text-[var(--muted)]">{t('priceListsSettings.fromQuantity', { i: i + 1 })}<input inputMode="decimal" value={step.quantity} onChange={e => setStep(i, { quantity: e.target.value })} className={`input-field ${field} w-28`} /></label>
                 <label className="flex flex-col gap-1 text-xs text-[var(--muted)]">{t('priceListsSettings.quantityDiscount', { i: i + 1 })}<input inputMode="decimal" value={step.discount} onChange={e => setStep(i, { discount: e.target.value })} className={`input-field ${field} w-28`} /></label>
-                <button type="button" onClick={() => set({ steps: draft.steps.filter((_, j) => j !== i) })} className="py-2 text-xs text-[var(--neg)] hover:underline">{t('priceListsSettings.removeQuantity', { i: i + 1 })}</button>
+                <button type="button" onClick={() => set({ steps: draft.steps.filter((_, j) => j !== i) })} className="btn-quiet min-h-11 px-2 text-xs text-[var(--neg)] hover:text-[var(--neg)]">{t('priceListsSettings.removeQuantity', { i: i + 1 })}</button>
               </div>
             ))}
-            <button type="button" onClick={() => set({ steps: [...draft.steps, { key: newKey(), quantity: '', discount: '' }] })} className="text-xs text-[var(--brass-text)] hover:underline">{t('priceListsSettings.addQuantity')}</button>
+            <button type="button" onClick={() => set({ steps: [...draft.steps, { key: newKey(), quantity: '', discount: '' }] })} className="btn-quiet min-h-11 px-2 text-xs text-[var(--brass-text)] hover:text-[var(--brass-text)]">{t('priceListsSettings.addQuantity')}</button>
           </div>
           <div role="group" aria-label={t('priceListsSettings.pricesTheirOwn')} className="space-y-2">
             <p className="text-xs text-[var(--muted)]">{t('priceListsSettings.itemsPriceTheirOwnList')}</p>
@@ -204,10 +204,10 @@ export default function PriceListsSettings() {
                   {liveItems.map(it => <option key={it.id} value={it.id}>{it.name} ({formatCurrency(it.unitPriceCents, currency)})</option>)}
                 </select>
                 <input inputMode="decimal" aria-label={t('priceListsSettings.itemPrice', { i: i + 1 })} value={p.price} onChange={e => setPrice(i, { price: e.target.value })} className={`input-field ${field} w-28 text-right`} />
-                <button type="button" onClick={() => set({ prices: draft.prices.filter((_, j) => j !== i) })} className="text-xs text-[var(--neg)] hover:underline">{t('priceListsSettings.removeItem', { i: i + 1 })}</button>
+                <button type="button" onClick={() => set({ prices: draft.prices.filter((_, j) => j !== i) })} className="btn-quiet min-h-11 px-2 text-xs text-[var(--neg)] hover:text-[var(--neg)]">{t('priceListsSettings.removeItem', { i: i + 1 })}</button>
               </div>
             ))}
-            <button type="button" onClick={() => set({ prices: [...draft.prices, { key: newKey(), itemId: '', price: '' }] })} className="text-xs text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline">{t('priceListsSettings.addItemsPrice')}</button>
+            <button type="button" onClick={() => set({ prices: [...draft.prices, { key: newKey(), itemId: '', price: '' }] })} className="btn-quiet min-h-11 px-2 text-xs text-[var(--brass-text)] hover:text-[var(--brass-text)]">{t('priceListsSettings.addItemsPrice')}</button>
           </div>
           <label className="flex items-center gap-2 text-[var(--text)]"><input type="checkbox" checked={draft.everyone} onChange={e => set({ everyone: e.target.checked })} />{t('priceListsSettings.holdsEveryCustomer')}</label>
           {!draft.everyone && <div role="group" aria-label={t('priceListsSettings.customersList')} className="space-y-1">
@@ -224,14 +224,14 @@ export default function PriceListsSettings() {
           </div>}
           {problem && <p role="status" className="text-xs text-[var(--warn)] dark:text-[var(--warn)]">{problem}</p>}
           <div className="flex gap-2">
-            <button type="button" disabled={Boolean(problem)} onClick={() => void save(nextLists(draft), t('priceListsSettings.priceListSaved', { name: draft.name.trim() }), false, editing?.shown)} className="rounded-lg bg-[var(--brass)] px-3 py-1.5 font-semibold text-[var(--on-brass)] disabled:opacity-50">{t('priceListsSettings.savePriceList')}</button>
-            <button type="button" onClick={() => setEditing(null)} className="text-[var(--muted)] hover:underline">{t('brandingProfilesSettings.cancel')}</button>
+            <button type="button" disabled={Boolean(problem)} onClick={() => void save(nextLists(draft), t('priceListsSettings.priceListSaved', { name: draft.name.trim() }), false, editing?.shown)} className="btn-primary text-xs font-semibold">{t('priceListsSettings.savePriceList')}</button>
+            <button type="button" onClick={() => setEditing(null)} className="btn-quiet text-xs">{t('brandingProfilesSettings.cancel')}</button>
           </div>
         </fieldset>
       )}
       {canChange && !draft && (
         <button type="button" onClick={() => setEditing({ index: null, shown: lists, draft: { name: '', currency: '', discount: '', prices: [], customerIds: [], everyone: false, from: '', until: '', code: '', steps: [] } })}
-          className="rounded-lg border border-[var(--line)] px-3 py-1.5 text-sm font-semibold text-[var(--text)] hover:bg-[var(--elevated)]">{t('priceListsSettings.newPriceList')}</button>
+          className="btn-tonal text-sm font-semibold">{t('priceListsSettings.newPriceList')}</button>
       )}
     </section>
   );
