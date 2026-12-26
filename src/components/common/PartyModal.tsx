@@ -303,16 +303,22 @@ export default function PartyModal({ side, isOpen, initial, onClose, onSave, sav
             </Labelled>
           </div>
           {side === 'vendor' && (
-            <div className="grid grid-cols-3 gap-3">
-              <Labelled labelClassName={labelClass} label={t('partyModal.taxWithheldSource')}>
-                <input type="number" min="0" max="100" step="0.01" value={form.whtRate} onChange={e => set({ whtRate: e.target.value })} placeholder={t('partyModal.fromTheirCertificate')} className={['input-field', field].filter(Boolean).join(' ')} />
-              </Labelled>
-              <Labelled labelClassName={labelClass} label={t('partyModal.withholdingCertificate')}>
-                <input type="text" maxLength={40} value={form.whtNumber} onChange={e => set({ whtNumber: e.target.value })} className={['input-field', field].filter(Boolean).join(' ')} />
-              </Labelled>
-              <Labelled labelClassName={labelClass} label={t('partyModal.withholdingCertificateGoodUntil')}>
-                <input type="date" value={form.whtUntil} onChange={e => set({ whtUntil: e.target.value })} className={['input-field', field].filter(Boolean).join(' ')} />
-              </Labelled>
+            <div className="grid sm:grid-cols-3 gap-3">
+              <div>
+                <Labelled labelClassName={labelClass} label={t('partyModal.taxWithheldSource')}>
+                  <input type="number" min="0" max="100" step="0.01" value={form.whtRate} onChange={e => set({ whtRate: e.target.value })} placeholder={t('partyModal.fromTheirCertificate')} className={['input-field', field].filter(Boolean).join(' ')} />
+                </Labelled>
+              </div>
+              <div>
+                <Labelled labelClassName={labelClass} label={t('partyModal.withholdingCertificate')}>
+                  <input type="text" maxLength={40} value={form.whtNumber} onChange={e => set({ whtNumber: e.target.value })} className={['input-field', field].filter(Boolean).join(' ')} />
+                </Labelled>
+              </div>
+              <div>
+                <Labelled labelClassName={labelClass} label={t('partyModal.withholdingCertificateGoodUntil')}>
+                  <input type="date" value={form.whtUntil} onChange={e => set({ whtUntil: e.target.value })} className={['input-field', field].filter(Boolean).join(' ')} />
+                </Labelled>
+              </div>
             </div>
           )}
           {side === 'vendor' && (namedRates.length > 0 || form.whtNamed) && (
@@ -327,29 +333,41 @@ export default function PartyModal({ side, isOpen, initial, onClose, onSave, sav
             </div>
           )}
           {side === 'customer' && (
-            <div className="grid grid-cols-3 gap-3">
-              <Labelled labelClassName={labelClass} label={t('partyModal.taxCountry')}>
-                <input type="text" maxLength={2} value={form.placeCountry} onChange={e => set({ placeCountry: e.target.value })} placeholder={t('partyModal.usIl')} className={['input-field', field].filter(Boolean).join(' ')} />
-              </Labelled>
-              <Labelled labelClassName={labelClass} label={t('partyModal.taxState')}>
-                <input type="text" maxLength={3} value={form.placeState} onChange={e => set({ placeState: e.target.value })} placeholder={t('partyModal.tx')} className={['input-field', field].filter(Boolean).join(' ')} />
-              </Labelled>
-              <Labelled labelClassName={labelClass} label={t('partyModal.taxCity')}>
-                <input type="text" maxLength={80} value={form.placeCity} onChange={e => set({ placeCity: e.target.value })} className={['input-field', field].filter(Boolean).join(' ')} />
-              </Labelled>
-              <Labelled labelClassName={labelClass} label={t('partyModal.theirVatDealerNumber')}>
-                <input type="text" maxLength={20} value={form.vatNumber} onChange={e => set({ vatNumber: e.target.value })} placeholder={t('partyModal.whenTheyBusiness')} className={['input-field', field].filter(Boolean).join(' ')} />
-              </Labelled>
+            <div className="grid sm:grid-cols-3 gap-3">
+              <div>
+                <Labelled labelClassName={labelClass} label={t('partyModal.taxCountry')}>
+                  <input type="text" maxLength={2} value={form.placeCountry} onChange={e => set({ placeCountry: e.target.value })} placeholder={t('partyModal.usIl')} className={['input-field', field].filter(Boolean).join(' ')} />
+                </Labelled>
+              </div>
+              <div>
+                <Labelled labelClassName={labelClass} label={t('partyModal.taxState')}>
+                  <input type="text" maxLength={3} value={form.placeState} onChange={e => set({ placeState: e.target.value })} placeholder={t('partyModal.tx')} className={['input-field', field].filter(Boolean).join(' ')} />
+                </Labelled>
+              </div>
+              <div>
+                <Labelled labelClassName={labelClass} label={t('partyModal.taxCity')}>
+                  <input type="text" maxLength={80} value={form.placeCity} onChange={e => set({ placeCity: e.target.value })} className={['input-field', field].filter(Boolean).join(' ')} />
+                </Labelled>
+              </div>
+              <div>
+                <Labelled labelClassName={labelClass} label={t('partyModal.theirVatDealerNumber')}>
+                  <input type="text" maxLength={20} value={form.vatNumber} onChange={e => set({ vatNumber: e.target.value })} placeholder={t('partyModal.whenTheyBusiness')} className={['input-field', field].filter(Boolean).join(' ')} />
+                </Labelled>
+              </div>
             </div>
           )}
           {side === 'customer' && (
-            <div className="grid grid-cols-2 gap-3">
-              <Labelled labelClassName={labelClass} label={t('partyModal.taxExemptionCertificate')}>
-                <input type="text" maxLength={80} value={form.exemptNumber} onChange={e => set({ exemptNumber: e.target.value })} placeholder={t('partyModal.itsNumberIfTheyDont')} className={['input-field', field].filter(Boolean).join(' ')} />
-              </Labelled>
-              <Labelled labelClassName={labelClass} label={t('partyModal.certificateGoodUntil')}>
-                <input type="date" value={form.exemptUntil} disabled={!form.exemptNumber.trim()} onChange={e => set({ exemptUntil: e.target.value })} className={['input-field', field].filter(Boolean).join(' ')} />
-              </Labelled>
+            <div className="grid sm:grid-cols-2 gap-3">
+              <div>
+                <Labelled labelClassName={labelClass} label={t('partyModal.taxExemptionCertificate')}>
+                  <input type="text" maxLength={80} value={form.exemptNumber} onChange={e => set({ exemptNumber: e.target.value })} placeholder={t('partyModal.itsNumberIfTheyDont')} className={['input-field', field].filter(Boolean).join(' ')} />
+                </Labelled>
+              </div>
+              <div>
+                <Labelled labelClassName={labelClass} label={t('partyModal.certificateGoodUntil')}>
+                  <input type="date" value={form.exemptUntil} disabled={!form.exemptNumber.trim()} onChange={e => set({ exemptUntil: e.target.value })} className={['input-field', field].filter(Boolean).join(' ')} />
+                </Labelled>
+              </div>
             </div>
           )}
           <div>
