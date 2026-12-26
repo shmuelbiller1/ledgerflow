@@ -55,6 +55,14 @@ describe('party pages', () => {
     assert.match(card(/Overdue Balance/), /\$200\.00/);
   });
 
+  test('a payment with no method says not recorded instead of crashing the page', () => {
+    useLedgerStore.setState(s => ({ payments: [...s.payments, makePayment({ id: 'p2', contactId: 'c1', direction: 'received', status: 'posted', amountCents: 1000, date: ago(1), method: undefined })] }));
+    render(<CustomerRecordPage customerId="c1" onBack={() => {}} />);
+    const row = screen.getByText('Payment P2').parentElement!.parentElement!;
+    assert.match(row.textContent || '', /not recorded/);
+    assert.match(row.textContent || '', /\$10\.00/);
+  });
+
   test('customer wrapper keeps its own heading, documents and back navigation', () => {
     let backs = 0;
     render(<CustomerRecordPage customerId="c1" onBack={() => { backs += 1; }} />);

@@ -82,6 +82,18 @@ describe('The files panel', () => {
     assert.deepEqual([writes[0].input.name, writes[0].input.linkedCollection, writes[0].input.linkedId], ['drop.pdf', 'invoices', 'inv1']);
   });
 
+  test('StrictMode remount keeps the panel mounted so a picked file attaches', async () => {
+    setComponentWorkspace('bookkeeper');
+    render(<React.StrictMode><AttachmentsPanel target={target} /></React.StrictMode>);
+    await waitFor(() => assert.equal(screen.getAllByRole('listitem').length, 2));
+    const input = screen.getByLabelText('Attach files to Invoice INV-1') as HTMLInputElement;
+    await act(async () => { fireEvent.change(input, { target: { files: [new PageFile(['hello'], 'strict.pdf', { type: 'application/pdf' })] } }); });
+    await waitFor(() => assert.equal(screen.getAllByRole('listitem').length, 3), { timeout: 5_000 });
+    const writes = calls.filter(c => c.url.includes('/commands/document.save'))
+      .map(c => (c.body as { input: { name: string } }).input.name);
+    assert.deepEqual(writes, ['strict.pdf']);
+  });
+
   test('a record change while FileReader is pending cancels the file write', async () => {
     setComponentWorkspace('bookkeeper');
     let current = true;

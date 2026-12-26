@@ -225,6 +225,7 @@
   "statementImporter.readerDidNotAnswerNothing": "El lector no ha respondido. No se ha importado nada; inténtalo de nuevo o sube el archivo CSV, OFX o QIF del banco en su lugar.",
   "statementImporter.reading": "Leyendo {name}…",
   "statementImporter.readingFile": "Leyendo el archivo...",
+  "statementImporter.removeFile": "Quitar archivo",
   "statementImporter.reviewContinue": "Revisar y continuar",
   "statementImporter.reviewEachLineBeforeImporting": "Revisa cada línea antes de importar",
   "statementImporter.ruleMemory": "Memoria de reglas{suggestedAccount}",

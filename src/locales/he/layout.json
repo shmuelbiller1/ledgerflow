@@ -217,6 +217,7 @@
   "snapReceiptDialog.receiptTypeAmount": "הקבלה הזו ב־{foreign}. הקלידו את הסכום ב־{currency}.",
   "snapReceiptDialog.resumePreviousReceipt": "המשך הקבלה הקודמת",
   "snapReceiptDialog.resumingPreviousReceiptChooseOriginal": "ממשיכים עם הקבלה הקודמת. בחרו את התמונה המקורית והזינו את אותם פרטים כדי לנסות שוב בלי להתחיל טיוטה שנייה.",
+  "snapReceiptDialog.removePhoto": "הסרת התמונה",
   "snapReceiptDialog.retryDraftSave": "ניסיון חוזר לשמירת הטיוטה",
   "snapReceiptDialog.retryHereBeforeClosingRefreshing": "נסו שוב כאן לפני סגירה או רענון. אם תצאו, תצטרכו להסדיר את הקבלה הקודמת לפני שתתחילו צילום נוסף בספרים האלה.",
   "snapReceiptDialog.saveClaimDraft": "שמירת טיוטת הבקשה",
