@@ -49,7 +49,7 @@ export default function ReleaseNotes() {
                 type="button"
                 aria-pressed={selectedTag === tag}
                 onClick={() => setSelectedTag(tag)}
-                className="option-state min-h-11 px-3 rounded-lg text-xs font-medium border border-[var(--line)] bg-[var(--surface)] text-[var(--text)] hover:bg-[var(--elevated)]"
+                className="option-state btn-tonal min-h-11 px-3 text-xs"
               >
                 {t(TAG_ROWS[tag])}
               </button>

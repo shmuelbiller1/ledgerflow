@@ -46,13 +46,14 @@ export default function DocumentEntanglement({ isOpen, onClose, receiptUrl, pars
   return (
     <div {...overlayDialogProps} className="fixed inset-0 z-[300] flex items-center justify-center p-4 md:p-4 md:p-10">
       <h2 id={overlayTitleId} className="sr-only">{t('documentEntanglement.receiptEntrySideSide')}</h2>
-      <motion.div 
+      <motion.div
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
-        onClick={onClose}
         className="absolute inset-0 bg-[var(--surface)]/80 backdrop-blur-xl"
-      />
+      >
+        <div role="presentation" aria-hidden="true" onClick={onClose} className="absolute inset-0 h-full w-full cursor-default" />
+      </motion.div>
       
       <motion.div
         initial={{ opacity: 0, scale: 0.9, y: 40 }}
@@ -159,13 +160,13 @@ export default function DocumentEntanglement({ isOpen, onClose, receiptUrl, pars
           <div className="p-4 md:p-10 bg-[var(--ink)] border-t border-[var(--line)] flex gap-4">
             <button 
               onClick={onClose}
-              className="flex-1 py-4 bg-[var(--surface)] text-[var(--muted)] rounded-xl font-black hover:bg-[var(--surface)] transition-all border border-[var(--line)]"
+              className="btn-tonal flex-1 py-4"
              aria-label={t('documentEntanglement.reject')}>
               {t('documentEntanglement.reject')}
             </button>
             <button 
               onClick={onVerify}
-              className="flex-1 py-4 bg-[var(--contrast-bg)] text-[var(--contrast-fg)] rounded-xl font-black hover:brightness-95 transition-all shadow-xl shadow-zinc-900/20 flex items-center justify-center gap-2"
+              className="btn-primary flex-1 py-4"
              aria-label={t('documentEntanglement.commitLedger')}>
               {t('documentEntanglement.commitLedger')}
               <ArrowRight size={18} />

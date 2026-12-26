@@ -60,16 +60,16 @@ export default function DocumentBulkBar({ type, noun: documentKind, ids, workspa
   return (
     <div role="toolbar" aria-label={documentKind === 'invoice' ? t('documentBulkBar.selectedInvoices') : t('documentBulkBar.selectedBills')} className="flex flex-wrap items-center gap-3 px-4 py-2 rounded-xl border border-[var(--brass-line)] bg-[var(--brass-soft)] text-sm text-[var(--text)]">
       <span className="font-semibold">{documentKind === 'invoice' ? ids.length === 1 ? t('documentBulkBar.1InvoiceSelected') : t('documentBulkBar.invoicesSelected', { count: ids.length }) : ids.length === 1 ? t('documentBulkBar.1BillSelected') : t('documentBulkBar.billsSelected', { count: ids.length })}</span>
-      <button type="button" disabled={busy} onClick={download} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--surface)] border border-[var(--line)] font-semibold disabled:opacity-50">
+      <button type="button" disabled={busy} onClick={download} className="btn-tonal px-3">
         <Download aria-hidden="true" className="w-4 h-4" /> {busy ? t('documentBulkBar.preparing') : t('documentBulkBar.downloadPdfsZip')}
       </button>
       {canAct && type === 'invoice' && (
-        <button type="button" disabled={sending} onClick={email} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--surface)] border border-[var(--line)] font-semibold disabled:opacity-50">
+        <button type="button" disabled={sending} onClick={email} className="btn-tonal px-3">
           <Mail aria-hidden="true" className="w-4 h-4" /> {sending ? t('documentBulkBar.sending') : t('documentBulkBar.emailCustomers')}
         </button>
       )}
       {canAct && (
-        <button type="button" onClick={() => setPaying(true)} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--surface)] border border-[var(--line)] font-semibold">
+        <button type="button" onClick={() => setPaying(true)} className="btn-tonal px-3">
           <Banknote aria-hidden="true" className="w-4 h-4" /> {type === 'invoice' ? t('documentBulkBar.recordPayment') : t('documentBulkBar.payBills')}
         </button>
       )}
@@ -77,7 +77,7 @@ export default function DocumentBulkBar({ type, noun: documentKind, ids, workspa
         <BulkPaymentDialog side={type === 'bill' ? 'bill' : 'invoice'} documents={documents} onClose={() => setPaying(false)}
           onDone={paid => { if (paid.length) onClear(); }} />
       )}
-      <button type="button" onClick={onClear} aria-label={t('documentBulkBar.clearSelection')} className="ml-auto p-1 rounded-lg text-[var(--muted)] hover:text-[var(--text)]">
+      <button type="button" onClick={onClear} aria-label={t('documentBulkBar.clearSelection')} className="btn-quiet btn-icon ml-auto">
         <X aria-hidden="true" className="w-4 h-4" />
       </button>
     </div>

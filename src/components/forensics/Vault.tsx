@@ -4,7 +4,7 @@ import { useDialog } from '../../hooks/useDialog';
 import React, { useState, useEffect, useId } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { FileText, Upload, Search, Trash2, Download, ExternalLink, Paperclip, CheckCircle2, Clock, X, File, Brain, Sparkles } from 'lucide-react';
-import { cn, safeConfirm, formatCurrency, getLocalDateISO } from '../../lib/utils';
+import { safeConfirm, formatCurrency, getLocalDateISO } from '../../lib/utils';
 import { safeDownloadDocumentUrl, safeEmbeddedDocumentUrl } from '../../lib/documentUrl';
 import AsyncButton from '../ui/AsyncButton';
 import { collection, query, where, onSnapshot } from '../../lib/db/firestore';
@@ -363,7 +363,7 @@ function Vault() {
           <p className="text-[var(--muted)] font-black text-xs uppercase tracking-widest truncate opacity-80">{words('vault.enterpriseSecureStorageEncryptionActive')}</p>
         </div>
         <div className="flex items-center gap-4">
-          <label htmlFor={uploadId} className="h-12 px-6 bg-[var(--brass)] text-[var(--ink)] rounded-xl cursor-pointer flex items-center gap-3 font-bold text-xs uppercase tracking-wider hover:opacity-90 transition-all shadow-md group">
+          <label htmlFor={uploadId} className="btn-primary group h-12 cursor-pointer gap-3 px-6 text-xs uppercase tracking-wider shadow-md">
             <div className="w-7 h-7 bg-black/10 rounded-lg flex items-center justify-center group-hover:scale-110 transition-transform">
               <Upload aria-hidden="true" size={16} />
             </div>
@@ -391,13 +391,10 @@ function Vault() {
           {['all', ...allTags].map(tag => (
             <button
               key={tag}
+              type="button"
+              aria-pressed={filterTag === tag || (tag === 'all' && !filterTag)}
               onClick={() => setFilterTag(tag === 'all' ? null : tag)}
-              className={cn(
-                "shrink-0 px-6 h-11 rounded-xl text-xs font-black uppercase tracking-[0.2em] transition-all border",
-                (filterTag === tag || (tag === 'all' && !filterTag))
-                  ? "bg-[var(--contrast-bg)] text-[var(--contrast-fg)] border-[var(--line)] shadow-lg" 
-                  : "bg-[var(--ink)]/50 text-[var(--muted)] border-[var(--line)] hover:bg-[var(--ink)]"
-              )}
+              className="option-state btn-tonal h-11 shrink-0 rounded-xl px-6 text-xs uppercase tracking-[0.2em]"
             >
               {tag}
             </button>
@@ -438,7 +435,7 @@ function Vault() {
         </div>
         {filtersActive && (
           <button type="button" onClick={clearFilters}
-            className="h-11 px-4 rounded-lg border border-[var(--line)] text-sm font-semibold text-[var(--text)] hover:bg-[var(--panel)]">
+            className="btn-tonal h-11 px-4 text-sm font-semibold">
             {words('vault.clearFilters')}
           </button>
         )}
@@ -454,9 +451,15 @@ function Vault() {
             <motion.div
               layout
               key={docItem.uploadKey ?? docItem.id}
-              onClick={() => selectDoc(docItem)}
-              className="bg-[var(--surface)] p-4 md:p-8 rounded-xl flex flex-col gap-6 group cursor-pointer border border-[var(--line)] hover:border-[var(--line)]/20 shadow-[0_10px_30px_rgba(0,0,0,0.02)] hover:shadow-2xl hover:-translate-y-2 transition-all relative overflow-hidden"
+              className="bg-[var(--surface)] p-4 md:p-8 rounded-xl flex flex-col gap-6 group border border-[var(--line)] hover:border-[var(--line)]/20 shadow-[0_10px_30px_rgba(0,0,0,0.02)] hover:shadow-2xl hover:-translate-y-2 transition-all relative overflow-hidden"
             >
+              <button
+                type="button"
+                aria-label={words('vault.open', { name: docItem.name })}
+                title={words('vault.openFile')}
+                onClick={() => selectDoc(docItem)}
+                className="absolute inset-0 z-0 rounded-xl"
+              />
               <div className="flex items-start justify-between">
                 <div className="w-16 h-16 bg-[var(--ink)] rounded-xl flex items-center justify-center text-[var(--muted)] group-hover:brightness-95 group-hover:text-[var(--contrast-fg)] transition-all shadow-sm">
                   <FileText aria-hidden="true" size={32} />
@@ -501,20 +504,11 @@ function Vault() {
                 ))}
               </div>
 
-              <div className="absolute top-6 right-6 opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 transition-opacity flex items-center gap-2">
-                 <button
-                  type="button"
-                  aria-label={words('vault.open', { name: docItem.name })}
-                  title={words('vault.openFile')}
-                  onClick={event => { event.stopPropagation(); selectDoc(docItem); }}
-                  className="w-10 h-10 flex items-center justify-center bg-[var(--contrast-bg)] text-[var(--contrast-fg)] rounded-xl hover:brightness-95 transition-all shadow-sm"
-                >
-                  <ExternalLink aria-hidden="true" size={16} />
-                </button>
+              <div className="absolute top-6 right-6 z-10 opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 transition-opacity flex items-center gap-2">
                  <AsyncButton 
                   aria-label={words('vault.deleteDocument', { name: docItem.name })}
                   onClick={async event => { event.stopPropagation(); inBackground(handleDelete(docItem.id)); }}
-                  className="w-10 h-10 flex items-center justify-center bg-[var(--neg)]/10 text-[var(--neg)] rounded-xl hover:bg-[var(--neg)] hover:text-[var(--on-neg)] transition-all shadow-sm border border-[var(--neg)]/30"
+                  className="btn-danger btn-icon"
                 >
                   <Trash2 aria-hidden="true" size={18} />
                 </AsyncButton>
@@ -528,7 +522,7 @@ function Vault() {
               <h2 className="text-xl font-black text-[var(--text)] mb-2">{words('vault.yourDocumentsCouldNotBe')}</h2>
               <p className="text-sm text-[var(--muted)] max-w-md mx-auto mb-4">{loadError} {words('vault.nothingHasBeenDeletedRead')}</p>
               <button type="button" onClick={() => { setLoadError(''); setLoading(true); setLoadVersion(v => v + 1); }}
-                className="h-11 px-5 rounded-lg bg-[var(--brass)] text-[var(--on-brass)] font-bold text-sm">{words('vault.tryAgain')}</button>
+                className="btn-tonal">{words('vault.tryAgain')}</button>
             </div>
           )}
 
@@ -541,7 +535,7 @@ function Vault() {
                 <>
                   <h2 className="text-3xl font-black text-[var(--text)] tracking-tight mb-3">{words('vault.noFileMatchesTheseFilters')}</h2>
                   <p className="text-[var(--muted)] max-w-sm mx-auto text-xs font-black uppercase tracking-[0.2em] opacity-50"><>{documents.length === 1 ? words('vault.there1FileHere') : words('vault.thereFilesHere', { count: documents.length })}</>{' '}<>{fileType === 'all' ? month !== 'all' ? linkedTo !== 'all' ? words('vault.noneThemMatchFromAttached', { month, linkedTo }) : words('vault.noneThemMatchFrom', { month }) : linkedTo !== 'all' ? words('vault.noneThemMatchAttached', { linkedTo }) : words('vault.noneThemMatch') : words(month !== 'all' ? linkedTo !== 'all' ? 'vault.noneThemFromAttached' : 'vault.noneThemFrom' : linkedTo !== 'all' ? 'vault.noneThemAttached' : 'vault.noneThem', { fileTypeLabels: FILE_TYPE_LABELS[fileType].toLowerCase(), month, linkedTo })}</></p>
-                  <button type="button" onClick={clearFilters} className="mt-6 h-11 px-5 rounded-lg bg-[var(--brass)] text-[var(--on-brass)] font-bold text-sm">{words('vault.clearFilters2')}</button>
+                  <button type="button" onClick={clearFilters} className="btn-tonal mt-6">{words('vault.clearFilters2')}</button>
                 </>
               ) : (
                 <>
@@ -557,13 +551,14 @@ function Vault() {
       <AnimatePresence>
         {selectedDoc && (
           <div {...overlayDialogProps} className="fixed inset-0 z-[500] flex items-center justify-end">
-            <motion.div 
+            <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              onClick={() => selectDoc(null)}
               className="absolute inset-0 bg-[var(--ink)]/80 backdrop-blur-3xl"
-            />
+            >
+              <div role="presentation" aria-hidden="true" onClick={() => selectDoc(null)} className="absolute inset-0 h-full w-full cursor-default" />
+            </motion.div>
             <motion.div
               initial={{ x: '100%' }}
               animate={{ x: 0 }}
@@ -583,7 +578,7 @@ function Vault() {
                     </p>
                   </div>
                 </div>
-                <button onClick={() => selectDoc(null)} aria-label={words('vault.closeDocumentDetails')} className="w-12 h-12 flex items-center justify-center hover:bg-[var(--ink)] rounded-xl transition-all text-[var(--muted)]">
+                <button type="button" onClick={() => selectDoc(null)} aria-label={words('vault.closeDocumentDetails')} className="btn-quiet btn-icon h-12 w-12">
                   <X aria-hidden="true" size={28} />
                 </button>
               </div>
@@ -610,7 +605,7 @@ function Vault() {
                         download={selectedDoc.name}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="h-11 px-6 bg-[var(--contrast-bg)] text-[var(--contrast-fg)] rounded-xl inline-flex items-center gap-2 font-black text-xs uppercase tracking-widest hover:brightness-95 shadow-md"
+                        className="btn-tonal h-11 px-6 text-xs uppercase tracking-widest shadow-md"
                       >
                         <Download aria-hidden="true" size={16} />
                         {words('vault.exportReader')}
@@ -724,12 +719,12 @@ function Vault() {
                         {unsavedOcr?.docId === selectedDoc.id && (
                           <div className="mt-4 flex items-center justify-between gap-3 rounded-xl bg-[var(--warn-soft)] px-3 py-2 text-xs font-bold text-[var(--warn)]" role="status">
                             <span>{words('vault.searchableOcrTextNotSaved')}</span>
-                            <button type="button" onClick={async () => { if (await persistDocOcr(selectedDoc, unsavedOcr.text)) toast.success(words('vault.searchableOcrTextSaved')); }} className="underline hover:opacity-80">{words('vault.retrySavingOcrText')}</button>
+                            <button type="button" onClick={async () => { if (await persistDocOcr(selectedDoc, unsavedOcr.text)) toast.success(words('vault.searchableOcrTextSaved')); }} className="btn-quiet min-h-11 px-2 text-xs">{words('vault.retrySavingOcrText')}</button>
                           </div>
                         )}
                         <button 
                           onClick={handleInjectTransaction}
-                          className="w-full mt-6 h-12 bg-[var(--pos)] hover:bg-[var(--pos)] text-[var(--on-pos)] rounded-xl font-black text-xs uppercase tracking-[0.2em] transition-all flex items-center justify-center gap-2 shadow-sm"
+                          className="btn-tonal mt-6 h-12 w-full text-xs uppercase tracking-[0.2em] shadow-sm"
                          aria-label={words('vault.injectSyncLedger')}>
                           <CheckCircle2 aria-hidden="true" size={16} />
                           {words('vault.injectSyncLedger')}
@@ -742,7 +737,7 @@ function Vault() {
                     <button 
                       onClick={handleScanReceipt}
                       disabled={isScanning || !!selectedDoc.linkedTransactionId || !!extractedData}
-                      className="h-14 px-8 bg-[var(--contrast-bg)] text-[var(--contrast-fg)] rounded-xl flex-1 font-black text-xs uppercase tracking-[0.2em] shadow-xl hover:brightness-95 transition-all flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed">
+                      className="btn-tonal h-14 flex-1 px-8 text-xs uppercase tracking-[0.2em] shadow-xl">
                       {isScanning ? (
                         <>
                           <Sparkles aria-hidden="true" size={16} className="animate-spin-slow text-[var(--pos)]" />
@@ -760,7 +755,7 @@ function Vault() {
                         href={downloadUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="h-14 px-8 bg-[var(--surface)] border border-[var(--line)] text-[var(--text)] rounded-xl flex-[0.7] font-black text-xs uppercase tracking-[0.2em] hover:bg-[var(--ink)] transition-all flex items-center justify-center gap-3"
+                        className="btn-tonal h-14 flex-[0.7] px-8 text-xs uppercase tracking-[0.2em]"
                       >
                         <ExternalLink aria-hidden="true" size={18} />
                         {words('vault.raw')}
@@ -768,7 +763,7 @@ function Vault() {
                     ) : null}
                     <AsyncButton aria-label={words('vault.deleteDocument', { name: selectedDoc.name })}
                       onClick={async () => handleDelete(selectedDoc.id)}
-                      className="w-14 h-14 flex items-center justify-center bg-[var(--neg)]/10 text-[var(--neg)] rounded-xl hover:bg-[var(--neg)] hover:text-[var(--on-neg)] transition-all shadow-sm border border-[var(--neg)]/30"
+                      className="btn-danger btn-icon h-14 w-14"
                     >
                       <Trash2 aria-hidden="true" size={24} />
                     </AsyncButton>
