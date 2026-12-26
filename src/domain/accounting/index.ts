@@ -13,5 +13,5 @@ export * from '../../lib/periodLock';
 export * from '../../lib/allocationRules';
 export * from '../../lib/depreciationEngine';
 export * from '../../lib/fxRevaluation';
-export * from '../../lib/stockValuation';
-export * from '../../lib/stockInvariants';
+export * from '../../areas/stock/domain/stockValuation';
+export * from '../../areas/stock/domain/stockInvariants';

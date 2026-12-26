@@ -19,7 +19,7 @@ import assert from 'node:assert/strict';
 import { afterEach, beforeEach, describe, test } from 'node:test';
 import { unitCostMicroCentsOf, valueOfUnits } from '../lib/averageCost';
 import { computeInventoryValuation } from '../server/reports/itemReports';
-import { checkStockAgainstBooks } from '../lib/stockInvariants';
+import { checkStockAgainstBooks } from '../areas/stock/domain/stockInvariants';
 import { compareMoves } from '../lib/stockMoves';
 import { lineAmount } from '../lib/txFilters';
 import { startCompanies, type Companies, type Company, type DocumentLine, type Row } from './helpers/companyJourney';

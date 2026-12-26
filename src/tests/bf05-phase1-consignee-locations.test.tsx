@@ -30,7 +30,7 @@ import { stockByLocation, type StockMove } from '../lib/stockMoves';
 import { planInvoiceCogs } from '../services/invoiceCogs';
 import { dimensionNodeCommand } from '../server/commands/dimensions';
 import { runRegisteredCommand } from '../server/utils/commandExecutor';
-import ConsignmentStockPanel from '../components/inventory/ConsignmentStockPanel';
+import ConsignmentStockPanel from '../areas/stock/ui/ConsignmentStockPanel';
 import { ConsigneeInvoiceWarning } from '../components/sales/ConsigneeInvoiceWarning';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import { setComponentWorkspace } from './helpers/componentFixtures';

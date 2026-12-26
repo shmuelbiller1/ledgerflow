@@ -5,7 +5,7 @@
  */
 import type { CloseAgreement } from '../../lib/closeChecklist';
 import { isNoSupplierDebt, openingDebitCents, resolveAccountRole, taxPayableInUse } from '../../lib/accountUtils';
-import { historyStarts, movesUpTo } from '../../lib/stockInvariants';
+import { historyStarts, movesUpTo } from '../../areas/stock/domain/stockInvariants';
 import type { StockMove } from '../../lib/stockMoves';
 import { isPostable, lineAmount } from '../../lib/txFilters';
 import type { ChartAccount, Transaction } from '../../types';

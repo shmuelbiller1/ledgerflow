@@ -12,4 +12,4 @@ export * as depreciation from './depreciation';
 export * as fx from './fx';
 export * as tax from './tax';
 export * as close from './close';
-export * as inventory from './inventory';
+export * as inventory from '../areas/stock/domain/inventory';

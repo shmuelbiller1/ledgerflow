@@ -10,7 +10,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { executeCommand } from '../server/utils/commandExecutor';
 import { notificationsReadCommand, notificationsReadInput } from '../server/commands/notifications';
-import { inventoryCategoryRenameCommand, inventoryCategoryRenameInput } from '../server/commands/inventoryItems';
+import { inventoryCategoryRenameCommand, inventoryCategoryRenameInput } from '../areas/stock/commands/inventoryItems';
 import { autoRuleResetCommand, autoRuleResetInput } from '../server/commands/rulePatterns';
 import { captureResponse, fakeRequest, MemoryDb, owner, runnerDependencies, seedWorkspace, workspaceId } from './helpers/commandTestUtils';
 

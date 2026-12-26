@@ -12,7 +12,7 @@ import { collection, getDocs, limit, query, where } from './db/firestore';
 import { readSavedLabels } from './labelImportApply';
 import { saveDimensionNodes } from './recordWrites';
 import { ACCOUNT_KINDS, plainWords, usableSetupPlan, type SetupPlan } from './setupPlan';
-import { fnv64 } from './stockInvariants';
+import { fnv64 } from '../areas/stock/domain/stockInvariants';
 import { saveWorkspaceAxes, saveWorkspaceSettings } from './workspaceSettingsSave';
 
 export interface SavedAccount { id: string; name: string; code?: string; type: string; isSystem?: boolean }

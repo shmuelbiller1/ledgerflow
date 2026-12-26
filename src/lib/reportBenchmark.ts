@@ -17,8 +17,8 @@ import { salesByTerritory } from './salesByTerritory';
 import { getSampleBusinessYear, type SampleBusinessYearFixture } from './sampleBusinessYear';
 import { duplicateSerials, lotRows, serialsForItem, type SerializedLine } from './serialNumbers';
 import { itemDetails } from './stockMoves';
-import { transferPairs } from './stockTransfers';
-import { valuationByLocation, valuationByLots } from './stockValuation';
+import { transferPairs } from '../areas/stock/reads/stockTransfers';
+import { valuationByLocation, valuationByLots } from '../areas/stock/domain/stockValuation';
 import { vendor1099Readiness, type ReadinessVendor } from './vendor1099Readiness';
 import { reportWords } from '../locales/areas/report-words';
 

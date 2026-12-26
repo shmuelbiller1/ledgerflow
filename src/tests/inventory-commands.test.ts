@@ -28,7 +28,7 @@ import {
   inventoryStockPolicyCommand,
   inventoryTransferCommand,
   inventoryUndoDeliveryCommand,
-} from '../server/commands/inventory';
+} from '../areas/stock/commands/inventory';
 import { resetStockMovesReadyForTests } from '../server/services/stockMoveService';
 import { MemoryDb, ReplayOnRetryMemoryDb, runnerDependencies, fakeRequest, captureResponse, type TestCounters } from './helpers/commandTestUtils';
 
