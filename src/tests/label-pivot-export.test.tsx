@@ -220,3 +220,21 @@ test('by category: a value written by code, name or older name is one row, with 
   assert.equal(row('C1').length, 0);
   assert.equal(row('Repairs').length, 1);
 });
+
+test('by category: a renamed account is under the levels of the name it has today, and a code may be any word', async () => {
+  setComponentWorkspace('owner', 'USD');
+  useLedgerStore.setState({ projects: [], accounts: [{ id: 'a-eq', code: '5100', name: 'Equipment', type: 'expense' }], dimensionNodes: [
+    { id: 'O', dimensionId: 'category', description: 'Old group' }, { id: 'N', dimensionId: 'category', description: 'New group' },
+    { id: 'S', dimensionId: 'category', description: 'Supplies', parentId: 'O' }, { id: 'E', dimensionId: 'category', description: 'Equipment', parentId: 'N' },
+    { id: 'constructor', dimensionId: 'location', description: 'North depot' },
+  ] } as never);
+  render(<PivotSheet transactions={[{ ...base, id: 'r', date: '2026-03-01', description: 'Drill', totalAmountCents: 100, lines: [
+    { accountId: 'a-eq', accountName: 'Supplies', amountCents: 100, dimensions: { location: 'constructor' } }, { accountId: 'x', accountName: 'Cash', amountCents: -100 },
+  ] }] as unknown as Transaction[]} />);
+  const names = async () => (await csvOf((await download('Pivot CSV')).blob)).map(r => r[0]);
+  fireEvent.click(screen.getByRole('button', { name: 'Category' }));
+  const byCategory = await names();
+  assert.deepEqual(['Equipment', 'New group', 'Old group', 'Supplies'].map(name => byCategory.includes(name)), [true, true, false, false]);
+  fireEvent.click(screen.getByRole('button', { name: 'Location' }));
+  assert.ok((await names()).includes('North depot'));
+});

@@ -11,7 +11,7 @@ type Job = Pick<Project, 'id' | 'name'> & { createdAt?: string };
 type Value = Pick<DimensionNode, 'id' | 'description' | 'aliases'>;
 
 /** `name`, or the first of "name (2)", "name (3)" that nobody has. */
-export function freeName(name: string, taken: ReadonlySet<string>): string {
+export function freeName(name: string, taken: Pick<ReadonlySet<string>, 'has'>): string {
   const plain = name.trim();
   if (!taken.has(labelKey(plain))) return plain;
   let n = 2;
@@ -60,10 +60,17 @@ export function jobReader<P extends Job>(projects: readonly P[], nodes: readonly
     return known.get(value);
   };
   // what a value is or was called is its own project's: another project of that name is told apart
-  const former = nodes.filter(node => labelKey(node.dimensionId) === 'project').map(node => ({ owner: of(node.id)?.id, names: namesOf(node) }));
+  const former = new Map<string, Set<string>>();
+  for (const node of nodes) {
+    const owner = labelKey(node.dimensionId) === 'project' ? of(node.id)?.id : undefined;
+    if (owner) for (const name of namesOf(node)) former.set(name, (former.get(name) ?? new Set()).add(owner));
+  }
+  const real = new Set(projects.map(project => labelKey(project.name ?? '')));
   for (const project of [...projects].sort(oldestFirst)) {
-    const theirs = former.flatMap(value => (value.owner && value.owner !== project.id ? value.names : []));
-    const title = freeName(String(project.name ?? '').trim() || project.id, new Set([...taken, ...theirs]));
+    const name = String(project.name ?? '').trim() || project.id;
+    // nor may a number made up here be what another project is really called
+    const has = (key: string) => taken.has(key) || (key !== labelKey(name) && real.has(key)) || [...(former.get(key) ?? [])].some(owner => owner !== project.id);
+    const title = freeName(name, { has });
     taken.add(labelKey(title));
     titles.set(project.id, title);
   }
