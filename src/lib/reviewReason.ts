@@ -8,6 +8,7 @@
  */
 import type { AutoRule, ChartAccount, Transaction } from '../types';
 import type { CalibratedAutoPostDecision } from './practiceAutomation';
+import { isWaiting } from '../areas/accounting/domain/accountForEntry';
 import { suggestFromRules } from './bankRules';
 import { appHelpWords } from '../locales/areas/app-help';
 import { shellWords } from '../locales/areas/shell-words';
@@ -22,12 +23,10 @@ export interface ReviewReason {
   text: string;
 }
 
-const UNSET = new Set(['', 'uncategorized', 'unassigned']);
-
 /** The account on the entry's category line (the first line that is not money in or out of the bank), if set. */
 function lineAccount(tx: Pick<Transaction, 'lines'>, accounts: readonly ChartAccount[]): ChartAccount | undefined {
   for (const line of tx.lines || []) {
-    if (!line.accountId || UNSET.has(line.accountId)) continue;
+    if (isWaiting(line, accounts)) continue;
     const account = accounts.find(a => a.id === line.accountId);
     if (account && account.type !== 'asset' && account.type !== 'liability') return account;
   }
