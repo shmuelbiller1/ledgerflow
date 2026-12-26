@@ -18,6 +18,9 @@ interface FinancialCalculatorViewProps {
 /** How many times `whole` goes into `part`, as "2.50". */
 const ratioText = (part: number, whole: number) => (part / whole).toFixed(2);
 
+/** The return on ads is said for this much spent, not for 1: a currency without cents would round 2.5 to 3. */
+const SPENT = 100;
+
 export default function FinancialCalculatorView({ type }: FinancialCalculatorViewProps) {
   const words = useArea(intelligenceWords);
   const transactions = useLedgerStore(state => state.transactions || []);
@@ -250,8 +253,7 @@ export default function FinancialCalculatorView({ type }: FinancialCalculatorVie
               <div>
                 <span className="text-xs font-bold uppercase tracking-widest text-[var(--pos)]">{words('financialCalculatorView.roasMultiple')}</span>
                 <p className="text-4xl font-black mt-1">{roasVal}x</p>
-                {/* for 100, not for 1: a currency without cents would round 2.5 to 3 */}
-                <p className="text-xs text-[var(--muted)] mt-1">{words('financialCalculatorView.every1SpentAdsRevenue', { spent: amount(100), roasVal: amount(Number(roasVal) * 100) })}</p>
+                <p className="text-xs text-[var(--muted)] mt-1">{words('financialCalculatorView.every1SpentAdsRevenue', { spent: amount(SPENT), roasVal: amount(Number(roasVal) * SPENT) })}</p>
               </div>
               <div>
                 <span className="text-xs font-bold uppercase tracking-widest text-[var(--brass-text)]">{words('financialCalculatorView.roasPercentage')}</span>
