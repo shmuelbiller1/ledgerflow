@@ -284,7 +284,7 @@ export default function Purchases() {
       }),
       commit: async () => { await deleteEntity('bills', b.id); },
     });
-  }, [deleteEntity]);
+  }, [deleteEntity, t]);
 
   const undoSpread = useCallback((b: Bill) => undoSpreadRequest('bill', b.workspaceId, b.id), []);
 

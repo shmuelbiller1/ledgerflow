@@ -77,7 +77,7 @@ export function MoneyInput({
   const [prevProps, setPrevProps] = useState({ value, currency, emptyWhenZero });
   const [lastEmitted, setLastEmitted] = useState<number | null>(null);
   const onInvalidRef = useRef(onInvalidChange);
-  onInvalidRef.current = onInvalidChange;
+  useEffect(() => { onInvalidRef.current = onInvalidChange; }, [onInvalidChange]);
   useEffect(() => { onInvalidRef.current?.(badText); }, [badText]);
 
   // An external change (an item picked, a template loaded, the currency switched) refreshes the
