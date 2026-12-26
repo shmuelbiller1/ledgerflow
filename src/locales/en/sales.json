@@ -464,5 +464,17 @@
   "askForPart.of": "Amount asked for now on {invLabel}",
   "askForPart.tooMuch": "Enter an amount up to {amount}, which is what is due.",
   "askForPart.saved": "The amount asked for was saved",
-  "askForPart.help": "Type a part, for example a first half: the pay link then asks for that part first. Type 0 to ask for all of it again."
+  "askForPart.help": "Type a part, for example a first half: the pay link then asks for that part first. Type 0 to ask for all of it again.",
+  "howToPay.title": "How to pay",
+  "howToPay.where": "Shown on invoices that are still owed: on the PDF and on the page your customer opens.",
+  "howToPay.inherits": "Leave all of it empty to use the books’ own details.",
+  "howToPay.details": "Bank details, in your own words",
+  "howToPay.example": "Bank, account name, account number or IBAN",
+  "howToPay.detailsIn": "Details for invoices in {currency}",
+  "howToPay.remove": "Remove the {currency} details",
+  "howToPay.otherCurrency": "Another account for one currency",
+  "howToPay.choose": "Choose a currency",
+  "howToPay.add": "Add details",
+  "howToPay.link": "Payment link (optional)",
+  "howToPay.linkWrong": "Use a full address that starts with https://."
 }

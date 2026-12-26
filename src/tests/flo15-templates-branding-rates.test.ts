@@ -192,6 +192,15 @@ describe('template, rates and branding sandbox with PostgreSQL', { skip: !url &&
     assert.deepEqual((await f.data(`workspaces/${f.workspaceId}`))?.brandingProfiles, { labels: { 'property:north': { footer: 'New north' }, 'property:south': { footer: 'Keep south' } } });
   });
 
+  test('payment details stay as the owner wrote them, and Flo is not shown them', async t => {
+    const howToPay = { text: 'Kite Bank 12-345' };
+    const f = await sandboxFixture(live, t, { prefix: 'flo15-brand-pay', workspace: { branding: { footer: 'Old', howToPay } } });
+    const draft = await f.add('workspace.branding', { branding: { footer: 'New' } });
+    assert.match(JSON.stringify(draft), /payment details on invoices stay/);
+    assert.doesNotMatch(JSON.stringify(draft), /Kite Bank/);
+    assert.equal((await f.change({ kind: 'accept', revision: draft.revision })).outcome, 'accepted');
+    assert.deepEqual((await f.data(`workspaces/${f.workspaceId}`))?.branding, { footer: 'New', howToPay });
+  });
   test('unknown branding, images, unsupported rates and unauthorized users are refused', async t => {
     const f = await sandboxFixture(live, t, { prefix: 'flo15-brand-guard', tables: ['documents'], workspace: { branding: { logoDataUrl: 'data:image/png;base64,AAAA' } } });
     await assert.rejects(f.add('workspace.branding', { branding: { footer: 'No' } }), { code: 'SANDBOX_COMMAND_UNAVAILABLE' });
