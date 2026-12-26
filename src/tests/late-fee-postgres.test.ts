@@ -1,0 +1,39 @@
+/** EASE P-2: the invoice of a late fee is an ordinary one in the books, and keeps for which invoice and to which day it was counted. */
+import assert from 'node:assert/strict';
+import { after, before, describe, test } from 'node:test';
+import { feesFor, lateDaysToCharge, lateFeeCents, type LateFeeDocument } from '../areas/sales/domain/lateFee';
+import { startCompanies, type Companies, type Company } from './helpers/companyJourney';
+
+describe('late fee in the books', { skip: !process.env.LF_TEST_DATABASE_URL && 'needs LF_TEST_DATABASE_URL' }, () => {
+  let app: Companies;
+  let c: Company;
+  before(async () => {
+    app = await startCompanies('late-fee');
+    c = await app.company({ name: 'Copper Kite', kinds: ['service'], currency: 'USD', timezone: 'UTC', labels: {} });
+    await c.importRows('customers', [{ name: 'Acme' }]);
+  });
+  after(() => app?.stop());
+
+  test('the late invoice stays as it was, the fee is owed beside it, and its days are not offered again', async () => {
+    const id = await c.invoice('I-1', 'Acme', '2026-06-01', '2026-06-30', [['4000', 100_000]]);
+    const list = async () => (await c.rows('invoices')) as unknown as LateFeeDocument[];
+    const original = (await list()).find(row => row.id === id)!;
+    const late = lateDaysToCharge(original, await list(), '2026-08-29')!;
+    assert.equal(late.days, 60);
+    const amountCents = lateFeeCents(late, { yearlyBps: 1200, fixedCents: 4000 });
+    assert.equal(amountCents, 5973);
+
+    const fee = await c.invoice('F-1', 'Acme', '2026-08-29', '2026-08-29', [['4000', amountCents]]);
+    const saved = (await list()).find(row => row.id === fee)!;
+    const lateFee = { invoiceId: id, through: '2026-08-29', yearlyBps: 1200, fixedCents: 4000 };
+    await c.run('document.post', { action: 'update', collection: 'invoices', docId: fee, data: { metadata: { ...(saved.metadata as object), lateFee } } });
+
+    const after = await list();
+    assert.deepEqual(feesFor(id, after).map(row => [row.invoice.id, row.mark]), [[fee, lateFee]]);
+    assert.equal(lateDaysToCharge(original, after, '2026-09-08')?.days, 10);
+    const books = await c.trialBalance('2026-08-29');
+    assert.equal(books[c.codeOf('Receivables')], 105_973);
+    assert.equal(books['4000'], -105_973);
+    assert.deepEqual(await c.healthProblems('2026-08-29'), []);
+  });
+});

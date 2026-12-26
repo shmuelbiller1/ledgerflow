@@ -8,6 +8,7 @@ import { useDraftCreditNoteFromInvoice } from '../../hooks/useDraftCreditNoteFro
 import { calculateAmountDue } from '../../lib/documentMath';
 import { daysOverdue } from '../../lib/aging';
 import { AskForPart } from '../../areas/sales/ui/AskForPart';
+import { LateFeeOffer } from '../../areas/sales/ui/LateFeeOffer';
 import { askableCents, HELD_BACK_DAY, heldBackCents, heldBackDay } from '../../areas/sales/domain/heldBack';
 import { calculateDueDate, isFixedTerm } from '../../lib/paymentTerms';
 import { formatCurrency, formatDate, getLocalDateISO, safeConfirm } from '../../lib/utils';
@@ -43,6 +44,8 @@ interface InvoiceRecordPageProps {
   scopedLink?: boolean;
   onBack: () => void;
   onEdit: (invoice: Invoice) => void;
+  /** opens the form with a new invoice filled in, such as a late fee */
+  onPrepare?: (draft: Partial<Invoice>) => void;
   onSendEmail: (invoice: Invoice) => void;
   onReceivePayment: (invoice: Invoice) => void;
   onPreviewPdf: (invoice: Invoice) => void;
@@ -58,6 +61,7 @@ export default function InvoiceRecordPage({
   scopedLink = false,
   onBack,
   onEdit,
+  onPrepare,
   onSendEmail,
   onReceivePayment,
   onPreviewPdf,
@@ -417,6 +421,7 @@ export default function InvoiceRecordPage({
               />
             </div>}
             {isSentOrOpen && !isSettled && <AskForPart invoice={invoice} invLabel={invLabel} currency={currency} canEdit={canEditDue} />}
+            {onPrepare && <LateFeeOffer invoice={invoice} currency={currency} canEdit={canEdit} onPrepare={onPrepare} />}
             <div>
               <p className="text-xs text-[var(--muted)] mb-1">{words('invoiceRecordPage.milestoneReference')}</p>
               <InlineEdit
