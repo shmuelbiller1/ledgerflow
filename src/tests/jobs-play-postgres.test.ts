@@ -79,6 +79,16 @@ describe('jobs in a random order say the same everywhere', { skip: !process.env.
     const amountIn = (rate: Row) => Math.max(2, Math.round(price * (0.2 + next()) / (rate.exchangeRate ? rate.exchangeRate * 10 ** (digits(books) - digits(rate.currency)) : 1)));
     const open = async (table: string) => (await c.rows(table)).filter(d => d.status !== 'void' && d.status !== 'draft').sort((a, b) => String(a.number).localeCompare(String(b.number)));
 
+    /** The Projects screen. Long books: what is older than the entries in the browser comes from the server, kept by the code of each value. */
+    const screenByCode = async () => {
+      const [entries, accounts, projects] = await Promise.all(['transactions', 'chartAccounts', 'projects'].map(c.rows)) as [never[], never[], never[]];
+      const saved = (await app.db.collection('dimensionNodes').where('workspaceId', '==', c.id).get()).docs.map(d => d.data()) as never[];
+      const screen = projectResults(projects, entries, accounts, saved, books);
+      const byCode = projectResults(projects, entriesByValueCode(entries, 'project', await loadLabelValues(app.db, c.id)), accounts, saved, books);
+      for (const p of projects as Row[]) assert.deepEqual([byCode[p.id].incomeCents, byCode[p.id].expenseCents], [screen[p.id].incomeCents, screen[p.id].expenseCents], `${p.name}: by the code of its value\n${story()}`);
+      return screen;
+    };
+
     /** What must hold after every step. */
     const holds = async () => {
       const [entries, accounts, invoices, creditNotes, inventory, customerRows, projects] = await Promise.all(['transactions', 'chartAccounts', 'invoices', 'creditNotes', 'inventory', 'customers', 'projects'].map(c.rows)) as [never[], never[], Row[], Row[], never[], never[], never[]];
@@ -108,11 +118,7 @@ describe('jobs in a random order say the same everywhere', { skip: !process.env.
         assert.equal(sum(byCustomer.map(r => r.costCents)), byItem.costCents, `${at}: their cost by customer and by item\n${story()}`);
       }
       const all = profitByLabel(accounts, entries, 'project', '1970-01-01', '2099-12-31', books, nodes).columns;
-      const saved = (await app.db.collection('dimensionNodes').where('workspaceId', '==', c.id).get()).docs.map(d => d.data()) as never[];
-      const screen = projectResults(projects, entries, accounts, saved, books);
-      // long books: what is older than the entries in the browser comes from the server, kept by the code of each value
-      const byCode = projectResults(projects, entriesByValueCode(entries as never[], 'project', nodes), accounts, saved, books);
-      for (const p of projects as Row[]) assert.deepEqual([byCode[p.id].incomeCents, byCode[p.id].expenseCents], [screen[p.id].incomeCents, screen[p.id].expenseCents], `${p.name}: by the code of its value\n${story()}`);
+      const screen = await screenByCode();
       for (const p of projects as Row[]) {
         const { names } = jobs.find(j => j.id === p.id)!, column = all.find(x => x.value === p.id || names.includes(x.value));
         assert.equal(p.name, names.at(-1), `the job's name\n${story()}`);
@@ -244,7 +250,9 @@ describe('jobs in a random order say the same everywhere', { skip: !process.env.
       const name = 'Cellar', older = { id: (await c.run('project.create', { name }) as Row).project.id as string, names: [name] }, twin = `${c.id}_twin`, row = Object.fromEntries(Object.entries((await c.rows('projects')).find(p => p.id === older.id)!).filter(([field]) => !/budget/i.test(field)));
       await app.db.collection('projects').doc(twin).set({ ...row, id: twin, createdAt: '2099-01-01T00:00:00.000Z' });
       jobs.push(older);
-      assert.ok(await step(`a cost that says only ${name}`, 'journal.create', { transaction: { workspaceId: c.id, date: dateOf(day), description: 'Van hire', currency: books, status: 'completed', type: 'actual', lines: [{ accountId: c.account('5990'), amountCents: price, dimensions: { project: name } }, { accountId: bank, amountCents: -price }] } }));
+      for (const [project, amountCents] of [[name, price], [twin, price * 2]] as const) assert.ok(await step(`a cost that says ${project}`, 'journal.create', { transaction: { workspaceId: c.id, date: dateOf(day), description: 'Van hire', currency: books, status: 'completed', type: 'actual', lines: [{ accountId: c.account('5990'), amountCents, dimensions: { project } }, { accountId: bank, amountCents: -amountCents }] } }));
+      const apart = await screenByCode();
+      assert.deepEqual([apart[older.id].expenseCents, apart[twin].expenseCents], [price, price * 2], story());
       for (const [id, to] of next() < 0.5 ? [[older.id, 'Elder'], [twin, 'Younger']] : [[twin, 'Younger'], [older.id, 'Elder']]) assert.ok(await step(`two are called ${name}: rename the ${id === twin ? 'newer' : 'older'} to ${to}`, 'record.save', { collection: 'projects', id, data: { name: to } }), story());
       older.names.push('Elder');
       jobs.push({ id: twin, names: ['Younger'] });
