@@ -24,11 +24,21 @@ export function partyTitles(people: readonly Named[]): Map<string, string> {
     const key = text(person.name).toLowerCase();
     if (key) alike.set(key, [...(alike.get(key) ?? []), person]);
   }
-  const found = new Map<string, string>();
+  const found = new Map<string, string>(), taken = new Set(alike.keys());
+  /** a title made up here is never what somebody is really called, nor another's title */
+  const free = (made: (n: number) => string, n: number) => {
+    while (taken.has(made(n).toLowerCase())) n++;
+    taken.add(made(n).toLowerCase());
+    return made(n);
+  };
   for (const same of alike.values()) {
     const emails = same.map(person => text(person.email).toLowerCase()), told = emails.every(Boolean) && new Set(emails).size === same.length;
     [...same].sort((a, b) => text(a.createdAt).localeCompare(text(b.createdAt)) || a.id.localeCompare(b.id))
-      .forEach((person, i) => found.set(person.id, same.length === 1 ? text(person.name) : `${text(person.name)} (${told ? text(person.email) : i + 1})`));
+      .forEach((person, i) => {
+        const name = text(person.name);
+        if (same.length === 1) found.set(person.id, name);
+        else found.set(person.id, free(told ? n => `${name} (${text(person.email)}${n > 1 ? `, ${n}` : ''})` : n => `${name} (${n})`, told ? 1 : i + 1));
+      });
   }
   return found;
 }

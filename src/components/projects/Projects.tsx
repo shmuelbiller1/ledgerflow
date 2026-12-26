@@ -13,6 +13,7 @@ import { toast } from 'sonner';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { isProjectEntry } from '../../lib/projectLines';
+import { inlineRecordAdapter } from '../../lib/inlineRecordAdapter';
 import { jobNameOnScreen } from '../../areas/work/ui/jobNameOnScreen';
 import { jobReader } from '../../areas/work/domain/jobNames';
 import { useCommandDispatcher } from '../../hooks/useSystemContext';
@@ -69,7 +70,7 @@ function useProjectsModel() {
     const job = data.name ? jobNameOnScreen(data.name, id) : null;
     const sent = job ? { ...data, name: job.name } : data;
     const answer = await updateEntity('projects', id, openedAs ? { ...sent, openedAs } : sent);
-    if (answer) job?.saved();
+    if (answer) await job?.saved(() => inlineRecordAdapter.read({ collection: 'projects', id }));
     return answer;
   };
   const onDelete = async (id: string) => {

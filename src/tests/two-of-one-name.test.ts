@@ -24,6 +24,12 @@ test('each of the two has its own income, told apart by email or else by number;
   assert.deepEqual(rows(papers([{ email: 'same@example.test' }, { email: 'Same@example.test' }])), numbered, 'one address for both tells nothing');
 });
 
+test('a number made up for one of two is never what a third is really called', () => {
+  const third = { id: 'c4', name: 'Dana Reed (1)', createdAt: '2026-03-01' }, books = papers(), all = { ...books, customers: [...books.customers, third] };
+  const rows = computeIncomeBySource(accounts, [...entries, sale('e', 300, { customerId: 'c4' })], undefined, undefined, 'USD', all).map(r => [r.source, r.totalAmountCents]);
+  assert.deepEqual(rows.filter(([, cents]) => [100, 250, 300].includes(cents as number)).sort((a, b) => Number(a[1]) - Number(b[1])), [['Dana Reed (2)', 100], ['Dana Reed (3)', 250], ['Dana Reed (1)', 300]]);
+});
+
 test('the pivot and the customer and supplier tools name them the same way', () => {
   const of = partyOfEntries('customer', papers(), entries), payee = payeeOfEntries(papers(), entries);
   assert.deepEqual(entries.map(of), ['Dana Reed (1)', 'Dana Reed (2)', 'Fern Mill', 'Dana Reed']);
