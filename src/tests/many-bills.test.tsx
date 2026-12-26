@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import React from 'react';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { billOfRow, isEmptyRow, looksLikeRow, nextRow, rowProblem, withDate, withVendor, type BillRowBooks } from '../areas/purchases/domain/manyBills';
+import BillModal from '../components/purchases/BillModal';
 import ManyBillsDialog from '../areas/purchases/ui/ManyBillsDialog';
 import { listFormDrafts } from '../lib/formDrafts';
 import { useAuthStore } from '../stores/useAuthStore';
@@ -110,6 +111,14 @@ test('an answer that never came: the row is closed to changes and the very same 
   await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Save all' })); });
   await waitFor(() => assert.equal(closed, 1));
   assert.deepEqual(sent[before], sent[0]);
+});
+test('the empty bill window offers the list, and no longer once something is typed', () => {
+  let asked = 0;
+  render(<BillModal isOpen onClose={() => undefined} onSave={() => undefined} vendors={vendors} accounts={accounts} onSeveral={() => { asked += 1; }} />);
+  fireEvent.click(screen.getByRole('button', { name: 'Enter several bills' }));
+  assert.equal(asked, 1);
+  fireEvent.change(screen.getByLabelText('Bill Date'), { target: { value: '2026-04-02' } });
+  assert.equal(screen.queryByRole('button', { name: 'Enter several bills' }), null);
 });
 test('a row that is not finished says what is missing, and nothing is sent', async () => {
   render(<ManyBillsDialog onClose={() => undefined} />);

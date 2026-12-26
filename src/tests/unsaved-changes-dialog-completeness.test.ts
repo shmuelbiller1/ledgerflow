@@ -29,6 +29,7 @@ const DELEGATED_WRAPPERS: Record<string, string> = {
 };
 
 const READ_ONLY_OR_DEFERRED_DIALOGS = new Set<string>([
+  'src/areas/platform/ui/AskDialog.tsx',
   'src/areas/stock/ui/StockHistoryDialog.tsx',
   'src/components/layout/DrillDownModal.tsx',
   'src/components/layout/SnapReceiptDialog.tsx',
@@ -41,6 +42,7 @@ const READ_ONLY_OR_DEFERRED_DIALOGS = new Set<string>([
 ]);
 
 const CLASSIFIED_UNGUARDED_USE_DIALOG_CALLERS: Record<string, string> = {
+  'src/areas/platform/ui/AskDialog.tsx': 'one short question with one field; closing it is an answer too',
   'src/components/assets/AssetLabels.tsx': 'read-only printable QR/barcode label sheet preview',
   'src/components/common/AttachmentsPanel.tsx': 'attachment list / file upload drawer without text draft state',
   'src/components/common/RecordDetailsDrawer.tsx': 'read-only record inspector drawer',

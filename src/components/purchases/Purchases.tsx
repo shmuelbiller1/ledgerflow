@@ -369,6 +369,7 @@ export default function Purchases() {
           vendors={vendors}
           accounts={accounts}
           initialBill={editingBill}
+          onSeveral={() => { setIsBillModalOpen(false); setEditingBill(undefined); setManyOpen(true); }}
           saveFailure={lastSaveFailure}
           onRetrySave={async () => {
             const failed = lastSaveFailure;
@@ -479,7 +480,6 @@ export default function Purchases() {
             {purchasesText('action.openingBills', 'Opening bills')}
           </button>
         )}
-        {activeSubTab === 'bills' && canEditContacts && <button type="button" onClick={() => setManyOpen(true)} className="btn-tonal">{t('manyBills.title')}</button>}
         {canEditContacts && <button
           type="button"
           onClick={() => {
