@@ -62,6 +62,12 @@ test('currency exposure: a later invoice is not in it yet, and money owed to us 
   const bank = { id: 'dollar-bank', type: 'asset', role: 'cash', currency: 'USD', balanceCents: 7_000 };
   const received = { lines: [{ accountId: 'dollar-bank' }, { accountId: 'owed' }], metadata: { invoiceId: 'i1' } };
   assert.deepEqual(exposure({ accounts: [bank], invoices: [{ ...invoice, date: '2026-12-01', amountPaidCents: 2_000 }], entries: [received] }), [{ currency: 'USD', netBaseCents: 35_000 }]);
+  // 20 dollars of the 100 are held back, in an account in shekels: 80 in the dollar account (28,000) and 20 beside it (7,000)
+  const heldBack = { id: 'held', code: '1210', name: 'Retainage Receivable', type: 'asset', category: 'Receivables', currency: 'ILS', balanceCents: 7_000 };
+  const split = { lines: [{ accountId: 'dollars-owed' }, { accountId: 'held' }], metadata: { invoiceId: 'i1' } }, withHeld = { ...invoice, date: '2026-12-01', retainageCents: 2_000 };
+  assert.deepEqual(exposure({ accounts: [{ ...owed, balanceCents: 28_000 }, heldBack], invoices: [withHeld], entries: [split] }), [{ currency: 'USD', netBaseCents: 35_000 }]);
+  assert.deepEqual(exposure({ accounts: [{ ...owed, balanceCents: 28_000 }, { ...heldBack, currency: 'USD' }], invoices: [withHeld], entries: [split] }), [{ currency: 'USD', netBaseCents: 35_000 }], 'both kept in dollars: nothing beside them');
+  assert.deepEqual(exposure({ accounts: [{ ...heldBack, currency: 'USD' }], invoices: [withHeld], entries: [split] }), [{ currency: 'USD', netBaseCents: 35_000 }], 'only the part held back is kept in dollars');
 });
 
 test('Stripe gets the same money, in its own units, and it comes back the same', () => {

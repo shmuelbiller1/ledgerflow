@@ -46,3 +46,16 @@ test('renaming the newer of two that share a name leaves the older one its entri
   assert.deepEqual([first.value?.id, first.value?.description, first.value?.aliases], ['K', 'Pantry', ['Kitchen']]);
   assert.equal(jobReader([{ ...older, name: 'Pantry' }, newer], [first.value!]).of('Kitchen')?.id, 'p1', 'what was written stays with the older one');
 });
+
+test('an older name has one owner: the newer of two gets none of it, whichever is renamed first', () => {
+  const first = planJobName({ id: 'p1', name: 'Pantry', before: 'Kitchen', createdAt: older.createdAt }, [newer], []);
+  const left = jobReader([{ ...older, name: 'Pantry' }, newer], [first.value!]);
+  assert.deepEqual([left.of('Kitchen')?.id, left.title(newer as never)], ['p1', 'Kitchen (2)'], 'the one still called so is told apart from the history');
+  const second = planJobName({ id: 'p2', name: 'Garden', before: 'Kitchen', createdAt: newer.createdAt }, [{ ...older, name: 'Pantry' }], [first.value!]);
+  assert.deepEqual([second.name, second.value], ['Garden', undefined]);
+});
+
+test('a value that was called something else than its project keeps that name too', () => {
+  const plan = planJobName({ id: 'p1', name: 'Pantry', before: 'Kitchen' }, [], [value('K', 'Refit', ['Kitchen'])]);
+  assert.deepEqual([plan.value?.id, plan.value?.description, plan.value?.aliases], ['K', 'Pantry', ['Kitchen', 'Refit']]);
+});

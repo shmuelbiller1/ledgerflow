@@ -21,6 +21,8 @@ export function freeName(name: string, taken: ReadonlySet<string>): string {
 
 const oldestFirst = (a: Job, b: Job) => String(a.createdAt ?? '').localeCompare(String(b.createdAt ?? '')) || a.id.localeCompare(b.id);
 
+const namesOf = (value: Value) => [value.id, value.description, ...(value.aliases ?? [])].filter(Boolean).map(name => labelKey(name));
+
 export interface JobReader<P extends Job> {
   /** the project a stored value means, or none */
   of: (value: string) => P | undefined;
@@ -34,9 +36,6 @@ export function jobReader<P extends Job>(projects: readonly P[], nodes: readonly
     byId.set(labelKey(project.id), project);
     const name = String(project.name ?? '').trim();
     if (name && !byName.has(labelKey(name))) byName.set(labelKey(name), project);
-    const title = freeName(name || project.id, taken);
-    taken.add(labelKey(title));
-    titles.set(project.id, title);
   }
   const known = new Map<string, P | undefined>();
   const read = (value: string): P | undefined => {
@@ -48,18 +47,25 @@ export function jobReader<P extends Job>(projects: readonly P[], nodes: readonly
     const labelled = node && [node.id, node.description, ...(node.aliases ?? [])].filter(Boolean).map(name => byId.get(labelKey(name)) ?? byName.get(labelKey(name))).find(Boolean);
     return labelled ?? byName.get(labelKey(value));
   };
+  const of = (raw: string): P | undefined => {
+    const value = raw.trim();
+    if (!value || value === 'Unassigned') return undefined;
+    if (!known.has(value)) known.set(value, read(value));
+    return known.get(value);
+  };
+  // what a value is or was called is its own project's: another project of that name is told apart
+  const former = nodes.filter(node => labelKey(node.dimensionId) === 'project').map(node => ({ owner: of(node.id)?.id, names: namesOf(node) }));
+  for (const project of [...projects].sort(oldestFirst)) {
+    const theirs = former.flatMap(value => (value.owner && value.owner !== project.id ? value.names : []));
+    const title = freeName(String(project.name ?? '').trim() || project.id, new Set([...taken, ...theirs]));
+    taken.add(labelKey(title));
+    titles.set(project.id, title);
+  }
   return {
-    of: raw => {
-      const value = raw.trim();
-      if (!value || value === 'Unassigned') return undefined;
-      if (!known.has(value)) known.set(value, read(value));
-      return known.get(value);
-    },
+    of,
     title: project => titles.get(project.id) ?? project.name,
   };
 }
-
-const namesOf = (value: Value) => [value.id, value.description, ...(value.aliases ?? [])].filter(Boolean).map(name => labelKey(name));
 
 /**
  * What to save when a project gets a name. The name is made its own ("Kitchen (2)") when another project has it, or had it
@@ -71,8 +77,10 @@ export function planJobName(job: Job & { before?: string }, others: readonly Job
   const theirs = new Set(others.flatMap(other => [labelKey(other.id), labelKey(other.name)]));
   // two projects of one name from before names were kept apart: the older one has the entries that say only the name
   const sharing = others.filter(other => before && labelKey(other.name) === labelKey(before));
-  const older = sharing.some(other => oldestFirst(other, job) < 0);
-  const ofAnother = (value: Value) => value.id !== job.id && [value.id, value.description].some(name => name && theirs.has(labelKey(name)) && (older || labelKey(name) !== labelKey(before)));
+  const belongs = (value: Value) => value.id !== job.id && [value.id, value.description].some(name => name && labelKey(name) !== labelKey(before) && theirs.has(labelKey(name)));
+  // …also when the older one has another name by now and kept this one as a former name
+  const older = sharing.some(other => oldestFirst(other, job) < 0) || values.some(value => belongs(value) && namesOf(value).includes(labelKey(before)));
+  const ofAnother = (value: Value) => belongs(value) || (older && value.id !== job.id && [value.id, value.description].some(name => name && theirs.has(labelKey(name))));
   const renamed = Boolean(before) && labelKey(before) !== labelKey(job.name);
   const { byId, byName } = labelValueNodes(before, 'project', values);
   const own = before ? [values.find(value => value.id === job.id), byId, ...byName].find(value => value && !ofAnother(value)) : undefined;
@@ -80,6 +88,6 @@ export function planJobName(job: Job & { before?: string }, others: readonly Job
   const taken = new Set([...theirs, ...values.filter(value => value !== own && (renamed || ofAnother(value))).flatMap(namesOf)]);
   const name = freeName(job.name, taken);
   if (!renamed || labelKey(name) === labelKey(before) || (older && !own)) return { name };
-  const aliases = [...new Map([...(own?.aliases ?? []), ...(older ? [] : [before])].filter(alias => labelKey(alias) !== labelKey(name)).map(alias => [labelKey(alias), alias])).values()];
+  const aliases = [...new Map([...(own?.aliases ?? []), own?.description ?? '', ...(older ? [] : [before])].filter(alias => alias && labelKey(alias) !== labelKey(name)).map(alias => [labelKey(alias), alias])).values()];
   return { name, value: { ...(own ?? { id: job.id, dimensionId: 'project', status: 'active' }), description: name, aliases } as DimensionNode };
 }
