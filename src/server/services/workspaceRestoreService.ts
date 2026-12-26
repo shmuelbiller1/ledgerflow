@@ -481,7 +481,8 @@ export async function restoreWorkspaceBackup(db: Firestore, workspaceId: string,
   };
   if (transaction) await restore(transaction);
   else {
-    await db.runTransaction(restore);
+    // it reads and writes every list of the books: as patient as the command that restores for a person (workspace.restorebackup)
+    await db.runTransaction(restore, { maxAttempts: 16, mayTakeTurn: true });
     await verifyAndRebuildWorkspaceTransactionLines(db, workspaceId);
   }
 
