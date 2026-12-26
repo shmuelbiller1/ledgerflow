@@ -12,7 +12,18 @@ is needed, it takes the default written below and moves on. When you have time, 
 as you like in one message, e.g. **"1 done, 4 yes, 11 hide, 10 keep Hebrew"**. Answered items are
 removed from this list.
 
-Last updated: 2026-12-24 (free and tester access rewritten as six short questions).
+Last updated: 2026-12-26 (H09 closing tracker decisions added).
+
+
+## 26 Dec — H09 closing tracker: three decisions before #1470 can close
+
+The closing list is in `docs/H09-CLOSING-LIST.md`. These are the open items that need your decision; the rest are done or waiting on the named pull requests or issues.
+
+- [ ] **E09 — ChatGPT and Cursor.** Claude Code and Claude on the web are tested; ChatGPT and Cursor are not. Do you want live host-level tests for them before the compatibility matrix claims support? *Default: leave them untested and mark them unsupported.*
+- [ ] **D13 — watched daily run.** One watched daily preparation run on the live site is still left. Which workspace should it use, and when should it be watched? *Default: record D13 as not done and leave the live run for after testers.*
+- [ ] **Independent review.** H09 asks for independent review before closing. No separate independent sign-off for the whole H set is in `main`. Do you want an independent review pass before closing, or accept the per-PR tests and reviews as the review? *Default: do not close until independent review signs off.*
+
+H04 and D14, asked here in the older draft #1807, are ticked done in #1470 after #1780 and #1802. The question on showing our AI cost to customers is #1810 above.
 
 
 ## 25 Dec — May a customer see what an AI answer costs you? (#1810)
