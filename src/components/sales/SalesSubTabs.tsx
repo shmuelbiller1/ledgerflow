@@ -1,5 +1,4 @@
 import React from 'react';
-import { cn } from '../../lib/utils';
 
 export type SalesSubTab = 'invoices' | 'customers' | 'estimates';
 
@@ -20,12 +19,7 @@ export default function SalesSubTabs({ active, estimatesModuleOn, labels, onSele
       type="button"
       onClick={() => onSelect(id)}
       aria-pressed={active === id}
-      className={cn(
-        'option-state min-h-11 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer',
-        active === id
-          ? 'bg-[var(--elevated)] text-[var(--text)] border border-[var(--line)] font-bold shadow-2xs'
-          : 'text-[var(--muted)] hover:text-[var(--text)]',
-      )}
+      className="option-state btn-quiet min-h-11 px-3.5 py-1.5 text-xs font-semibold"
     >
       {labels[id]}
     </button>

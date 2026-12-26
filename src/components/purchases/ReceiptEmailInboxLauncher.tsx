@@ -21,7 +21,7 @@ export function ReceiptEmailInboxLauncher() {
         type="button"
         onClick={() => setOpen(true)}
         title={purchasesText('title.receiptInbox', 'Extract PDF and image attachments from forwarded receipt e-mails into draft bills')}
-        className="px-3 py-2 text-[var(--muted)] text-sm font-semibold hover:underline flex items-center gap-1.5"
+        className="btn-quiet"
       >
         <Mail className="w-4 h-4" aria-hidden="true" />
         {purchasesText('action.receiptInbox', 'Receipt inbox')}

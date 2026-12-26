@@ -63,11 +63,11 @@ export function BillApprovalDecision({ billLabel, onDecide }: BillApprovalDecisi
       {!rejecting ? (
         <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
           <button type="button" disabled={busy} onClick={() => void send('approved')}
-            className="min-h-11 px-4 py-2 rounded-xl bg-[var(--pos)] text-[var(--on-pos)] text-sm font-semibold hover:bg-[var(--pos)] disabled:opacity-60">
+            className="btn-primary">
             {t('billApproval.approve')}
           </button>
           <button type="button" disabled={busy} onClick={() => { setRejecting(true); setRefused(false); }}
-            className="min-h-11 px-4 py-2 rounded-xl border border-[var(--line)] bg-[var(--surface)] text-sm font-semibold text-[var(--neg)] hover:bg-[var(--neg)]/10 dark:hover:bg-[var(--neg)]/30 disabled:opacity-60">
+            className="btn-danger">
             {t('billApproval.reject')}
           </button>
         </div>
@@ -84,11 +84,11 @@ export function BillApprovalDecision({ billLabel, onDecide }: BillApprovalDecisi
           </p>
           <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
             <button type="button" disabled={busy} onClick={confirmReject}
-              className="min-h-11 px-4 py-2 rounded-xl border border-[var(--neg)]/30 dark:border-[var(--neg)]/30 text-sm font-semibold text-[var(--neg)] hover:bg-[var(--neg)]/10 dark:hover:bg-[var(--neg)]/30 disabled:opacity-60">
+              className="btn-danger">
               {t('billApproval.confirmReject')}
             </button>
             <button type="button" disabled={busy} onClick={() => { setRejecting(false); setReasonError(false); }}
-              className="min-h-11 px-4 py-2 rounded-xl border border-[var(--line)] text-sm font-semibold text-[var(--text)] hover:bg-[var(--elevated)] disabled:opacity-60">
+              className="btn-tonal">
               {t('billApproval.cancel')}
             </button>
           </div>
