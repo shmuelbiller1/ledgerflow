@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-26T20:16:03.763Z",
+  "generatedAt": "2026-12-26T21:29:11.597Z",
   "issues": [
     {
       "number": 150,
@@ -3702,8 +3702,8 @@
         },
         {
           "id": "SF-35",
-          "checked": false,
-          "text": "SF-35 [P3] A test forces one database retry and expects exactly that many tries, so it goes red when the database asks for one more by itself. Where: `src/tests/sandbox-review.test.ts` (\"a transactional retry reuses allocated ids…\"). From: #1920."
+          "checked": true,
+          "text": "SF-35 [P3] A test forces one database retry and expects exactly that many tries, so it goes red when the database asks for one more by itself. Where: `src/tests/sandbox-review.test.ts` (\"a transactional retry reuses allocated ids…\"). From: #1920. — fixed in #1925 (fcfa986a0)"
         },
         {
           "id": "SF-21",
