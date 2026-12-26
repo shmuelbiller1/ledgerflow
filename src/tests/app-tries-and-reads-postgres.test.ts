@@ -1,6 +1,6 @@
 /**
  * A connected app on the real database and the real routes: it can try its steps without leaving a draft, read hours,
- * automatic rules and stages (never rates or people), and ask in one call how the books are.
+ * automatic rules and stages (never rates or people), and the reports that only screens had.
  */
 import { after, before, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -18,11 +18,11 @@ interface Answer {
   actions: Array<{ action: string; description: string; inputSchema: { properties: Record<string, unknown> } }>;
 }
 
-describe('Trying out, hours and a short answer for a connected app', { skip: !hasDb && 'needs LF_TEST_DATABASE_URL' }, () => {
+describe('Trying out, hours and more reports for a connected app', { skip: !hasDb && 'needs LF_TEST_DATABASE_URL' }, () => {
   const tag = crypto.randomBytes(4).toString('hex');
   const ws = `ws_tr_${tag}`; const otherWs = `ws_ty_${tag}`;
   const owner = crypto.randomUUID();
-  let db: Db; let server: Server | undefined; let base = ''; let token = ''; let readerless = ''; let grantId = '';
+  let db: Db; let server: Server | undefined; let base = ''; let token = ''; let grantId = '';
   let savedEnv: Record<string, string | undefined> = {};
 
   const post = async (path: string, body: unknown, use = token, headers: Record<string, string> = {}) => {
@@ -73,7 +73,6 @@ describe('Trying out, hours and a short answer for a connected app', { skip: !ha
     base = `http://127.0.0.1:${(server!.address() as { port: number }).port}`;
     process.env.APP_URL = base;
     ({ id: grantId, token } = await connect('books-app', PARTNER_OPERATION_NAMES));
-    ({ token: readerless } = await connect('totals-app', ['reports.read']));
   });
 
   after(async () => {
@@ -156,22 +155,6 @@ describe('Trying out, hours and a short answer for a connected app', { skip: !ha
     } finally { await client.end(); }
   });
 
-  test('"how are my books" is one answer with the figures of the reports', async () => {
-    const day = new Date().toISOString().slice(0, 10), year = day.slice(0, 4);
-    await db.collection('chartAccounts').doc(`${ws}_ar`).set({ id: `${ws}_ar`, workspaceId: ws, code: '1100', name: 'Accounts Receivable', type: 'asset', category: 'Accounts Receivable' });
-    await db.collection('chartAccounts').doc(`${ws}_inc`).set({ id: `${ws}_inc`, workspaceId: ws, code: '4000', name: 'Sales', type: 'income', category: 'Income' });
-    await db.collection('invoices').doc(`${ws}_late`).set({ id: `${ws}_late`, workspaceId: ws, number: 'INV-1', customerId: 'c1', customerName: 'Willow Studio', date: `${Number(year) - 1}-06-01`, dueDate: `${Number(year) - 1}-07-01`, status: 'sent', amountCents: 9000, currency: 'USD', lines: [] });
-    await db.collection('transactions').doc(`${ws}_sale`).set({ id: `${ws}_sale`, workspaceId: ws, date: day, status: 'completed', description: 'Cash sale', lines: [{ accountId: `${ws}_cash`, amountCents: 50000 }, { accountId: `${ws}_inc`, amountCents: -50000 }] });
-    const answer = await post('/books/report', { report: 'books-summary' });
-    assert.equal(answer.status, 200, answer.text);
-    const { result } = answer.json as unknown as { result: { asOfDate: string; booksCurrency: string; cash: { totalCents: number; accounts: unknown[] }; customersOwe: unknown; owedToVendors: unknown; profitThisYear: { netCents: number; costsCents: number }; lastMonth: { stepsLeft: unknown[] } } };
-    assert.deepEqual([result.asOfDate, result.booksCurrency, result.cash], [day, 'USD', { totalCents: 10000, accounts: [{ accountId: `${ws}_cash`, name: 'Cash', balanceCents: 10000 }] }]);
-    assert.deepEqual([result.customersOwe, result.owedToVendors], [{ totalCents: 9000, lateCents: 9000, parties: 1 }, { totalCents: 0, lateCents: 0, parties: 0 }]);
-    assert.deepEqual([result.profitThisYear.netCents, result.profitThisYear.costsCents], year === '2026' ? [10000, 40000] : [50000, 0]);
-    assert.equal((await post('/books/report', { report: 'books-summary', params: { basis: 'cash' } })).status, 400);
-    assert.equal((await post('/books/report', { report: 'books-summary' }, readerless)).status, 403);
-  });
-
   test('profit by project, depreciation, 1099 vendors and a statement hold the figures of their screens', async () => {
     type Report = { rows: Array<{ id: string; cells: Record<string, unknown> }>; metadata: Record<string, unknown>; openingBalanceCents?: number; endingBalanceCents?: number };
     const read = async (report: string, params: object) => {
@@ -180,6 +163,7 @@ describe('Trying out, hours and a short answer for a connected app', { skip: !ha
       return { ...(answer.json as unknown as { result: Report }).result, text: answer.text };
     };
     await db.collection('projects').doc(`${ws}_p`).set({ id: `${ws}_p`, workspaceId: ws, name: 'Library shelves', status: 'active', budgetCents: 30000 });
+    await db.collection('chartAccounts').doc(`${ws}_inc`).set({ id: `${ws}_inc`, workspaceId: ws, code: '4000', name: 'Sales', type: 'income', category: 'Income' });
     const project = { project: 'Library shelves' };
     await db.collection('transactions').doc(`${ws}_job`).set({ id: `${ws}_job`, workspaceId: ws, date: '2025-04-10', status: 'completed', description: 'Job', lines: [
       { accountId: `${ws}_cash`, amountCents: 60000 }, { accountId: `${ws}_inc`, amountCents: -80000, dimensions: project }, { accountId: `${ws}_exp`, amountCents: 20000, dimensions: project },

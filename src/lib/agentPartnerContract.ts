@@ -164,9 +164,9 @@ export const PARTNER_BOOK_REPORTS = [
   'profit-and-loss', 'balance-sheet', 'trial-balance', 'cash-flow-statement', 'general-ledger', 'ar-aging-summary', 'ap-aging-summary',
   'sales-by-customer', 'expenses-by-vendor', 'payment-ledger', 'budget-vs-actual', 'inventory-valuation', 'tax-summary', 'month-end-checklist',
   'profitability', 'depreciation-ledger', 'vendor-1099-readiness', 'contact-statement',
-  'by-label', 'balance-sheet-by-label', 'books-summary',
+  'by-label', 'balance-sheet-by-label',
 ] as const;
-/** The two by label that split the books by one label; they are reports of their own, not of the registry. */
+/** The two above that split the books by one label; they are reports of their own, not of the registry. */
 export const PARTNER_SIDE_BY_SIDE_REPORTS = ['by-label', 'balance-sheet-by-label'] as const;
 export const isSideBySideReport = (report: unknown): report is typeof PARTNER_SIDE_BY_SIDE_REPORTS[number] => (PARTNER_SIDE_BY_SIDE_REPORTS as readonly unknown[]).includes(report);
 /** Where the server finds a report `books.read` may run. */
