@@ -188,7 +188,7 @@ test('by payee: a customer\'s invoices, payment and taken-back invoice are one r
 test('labels out: two values of one name stay two rows, a line may name a value by code, name or older name', async () => {
   setComponentWorkspace('owner', 'USD');
   const ws = useAuthStore.getState().getCurrentWorkspace()!;
-  useAuthStore.setState({ workspaces: [{ ...ws, dimensions: [...DEFAULT_WORKSPACE_DIMENSIONS, { id: 'property', name: 'Property', sortOrder: 5 }, { id: 'project', name: 'Project', sortOrder: 6 }] }] });
+  useAuthStore.setState({ workspaces: [{ ...ws, dimensions: [...DEFAULT_WORKSPACE_DIMENSIONS, { id: 'property', name: 'Property', sortOrder: 5 }] }] });
   useLedgerStore.setState({ accounts: [], projects: [{ id: 'p1', name: 'Kitchen', createdAt: '2026-01-01' }, { id: 'p2', name: 'Kitchen', createdAt: '2026-02-01' }], dimensionNodes: [
     { id: 'N', dimensionId: 'property', description: 'North' }, { id: 'S', dimensionId: 'property', description: 'South' },
     { id: 'N1', dimensionId: 'property', description: 'Flat 1', parentId: 'N' }, { id: 'S1', dimensionId: 'property', description: 'Flat 1', parentId: 'S' },

@@ -5,7 +5,7 @@
 import { labelKey } from '../../../lib/canonicalLineDimensions';
 import { resolveDimensionLabel } from '../../../lib/dimensionUtils';
 import type { DimensionNode, Project } from '../../../types';
-import { jobReader } from '../../work/domain/jobNames';
+import { jobReader } from '../../work/public';
 
 /** The labels' values, with each project that has no value of its own under the Project label: it is one by its name, and its id means it too. */
 export function valuesWithProjects(nodes: readonly DimensionNode[], projects: ReadonlyArray<Pick<Project, 'id' | 'name'> & { createdAt?: string }>): DimensionNode[] {
