@@ -368,17 +368,23 @@ const PayrollViewContent: React.FC = () => {
             <Plus aria-hidden="true" className="w-3.5 h-3.5" />
             {t('payrollView.addEmployee')}
           </button>
-          <button
-            onClick={openRun}
-            disabled={employees.length === 0}
-            className="px-4 py-2 text-xs font-semibold bg-[var(--contrast-bg)] hover:brightness-95 text-[var(--contrast-fg)] rounded-lg flex items-center gap-1.5 shadow-sm transition-colors disabled:opacity-50 cursor-pointer"
-            id="create-pay-run-btn"
-          >
-            <Play aria-hidden="true" className="w-3.5 h-3.5" />
-            {t('payrollView.generatePayRun')}
-          </button>
+          {canRunPayroll && (
+            <button
+              onClick={openRun}
+              disabled={employees.length === 0}
+              className="px-4 py-2 text-xs font-semibold bg-[var(--contrast-bg)] hover:brightness-95 text-[var(--contrast-fg)] rounded-lg flex items-center gap-1.5 shadow-sm transition-colors disabled:opacity-50 cursor-pointer"
+              id="create-pay-run-btn"
+            >
+              <Play aria-hidden="true" className="w-3.5 h-3.5" />
+              {t('payrollView.generatePayRun')}
+            </button>
+          )}
         </div>
       </div>
+
+      {!canRunPayroll && (
+        <p className="text-sm text-[var(--muted)]">{t('payrollView.ownersAccountantsRunPayroll')}</p>
+      )}
 
       {importOpen && currentWorkspace && (
         <PayrollImportDialog workspaceId={currentWorkspace.id} accounts={usable} dimensions={currentWorkspace.dimensions || []} currency={currentWorkspace.currency} onClose={() => setImportOpen(false)} />
@@ -436,14 +442,16 @@ const PayrollViewContent: React.FC = () => {
             <p className="text-xs text-[var(--muted)] mt-1 max-w-md mx-auto">
               {t('payrollView.addEmployeesYourRosterExecute')}
             </p>
-            <button
-              onClick={openRun}
-              disabled={employees.length === 0}
-              className="mt-4 px-4 py-2 text-xs font-semibold bg-[var(--contrast-bg)] text-[var(--contrast-fg)] rounded-lg inline-flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
-            >
-              <Play aria-hidden="true" className="w-3.5 h-3.5" />
-              {t('payrollView.generateFirstPayRun')}
-            </button>
+            {canRunPayroll && (
+              <button
+                onClick={openRun}
+                disabled={employees.length === 0}
+                className="mt-4 px-4 py-2 text-xs font-semibold bg-[var(--contrast-bg)] text-[var(--contrast-fg)] rounded-lg inline-flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
+              >
+                <Play aria-hidden="true" className="w-3.5 h-3.5" />
+                {t('payrollView.generateFirstPayRun')}
+              </button>
+            )}
           </div>
         ) : (
           <PayRunHistory payRuns={payRuns} canRunPayroll={canRunPayroll}

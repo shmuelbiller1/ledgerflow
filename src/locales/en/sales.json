@@ -20,6 +20,7 @@
   "customerPortalLink.newLink": "New link",
   "customerPortalLink.newLinkMadeCopiedOld": "New link made and copied; the old one no longer works",
   "customerPortalLink.newLinkMadeCopyBelow": "New link made (copy it below); the old one no longer works",
+  "customerPortalLink.onlyOwnersAccountantsBookkeepersShare": "Only owners, accountants and bookkeepers can share a portal link.",
   "customerPortalLink.portalLink": "Portal link",
   "customerPortalLink.portalLinkMadeCopied": "Portal link made and copied",
   "customerPortalLink.portalLinkMadeCopyBelow": "Portal link made (copy it below)",

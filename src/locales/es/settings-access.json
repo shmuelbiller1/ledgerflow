@@ -88,6 +88,8 @@
   "aISettings.on": "Activado",
   "aISettings.onlyAnswersCalculatedFromYour": "{off}: solo respuestas calculadas desde tus libros. No se usa IA y no se gastan créditos de IA.",
   "aISettings.openAiAssistant": "Abrir asistente de IA",
+  "aISettings.ownersAccountantsBookkeepersClearPatterns": "Solo los propietarios, contables y tenedores de libros pueden borrar los patrones aprendidos.",
+  "aISettings.ownersAccountantsChangeAiSettings": "Solo los propietarios y contables pueden cambiar la configuración de IA.",
   "aISettings.questionsYourBooksCannotAnswer": "{on}: las preguntas que tus libros no pueden responder directamente las responde la IA y usan créditos de IA.",
   "aISettings.saveAssistantBoundary": "Guardar límite del asistente",
   "aISettings.saveMatchingThreshold": "Guardar umbral de coincidencia",
