@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { booksCurrency, documentCurrency } from '../lib/bookCurrency';
 import { IntentResolver } from '../lib/intentResolver';
 import { findDueRecurring } from '../lib/recurringEngine';
+import { foreignPositions } from '../areas/reports/domain/bookRatios';
 import { CURRENCY_EXPOSURE_ALGO } from '../lib/algorithms/currency-exposure';
 import { chargeableFee, fromStripeAmount, toStripeAmount } from '../lib/stripeAmount';
 import { currencyDigits, WORLD_CURRENCIES } from '../lib/currencyMinorUnits';
@@ -38,6 +39,17 @@ test('shekel books are not exposed to shekels', () => {
   assert.match(run([home]), /No foreign currency/);
   assert.match(run([home, foreign]), /"currency":"USD"/);
   assert.doesNotMatch(run([home, foreign]), /"currency":"ILS"/);
+});
+
+test('currency exposure: a later invoice is not in it yet, and money owed to us without an invoice is, once', () => {
+  const invoice = { id: 'i1', status: 'sent', currency: 'USD', exchangeRate: 3.5, amountCents: 10_000 };
+  const owed = { id: 'dollars-owed', type: 'asset', role: 'ar', currency: 'USD', balanceCents: 42_000 };
+  const exposure = (books: { invoices?: unknown[]; accounts?: unknown[]; entries?: unknown[] }) => foreignPositions({ accounts: [], entries: [], ...books } as never, 'ILS', '2026-12-26');
+  assert.deepEqual(exposure({ invoices: [{ ...invoice, date: '2026-12-26' }] }), [{ currency: 'USD', netBaseCents: 35_000 }]);
+  assert.deepEqual(exposure({ invoices: [{ ...invoice, date: '2027-02-01' }] }), []);
+  assert.deepEqual(exposure({ accounts: [owed] }), [{ currency: 'USD', netBaseCents: 42_000 }], 'brought in as an opening balance, no invoice');
+  const posted = { lines: [{ accountId: 'dollars-owed' }], metadata: { invoiceId: 'i1' } };
+  assert.deepEqual(exposure({ accounts: [owed], invoices: [{ ...invoice, date: '2026-12-01' }], entries: [posted] }), [{ currency: 'USD', netBaseCents: 42_000 }], 'the invoice is inside that balance already');
 });
 
 test('Stripe gets the same money, in its own units, and it comes back the same', () => {

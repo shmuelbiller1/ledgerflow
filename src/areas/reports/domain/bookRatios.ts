@@ -4,7 +4,6 @@ import { addDaysYMD } from '../../../lib/calendarDate';
 import { convertMinorUnits } from '../../../lib/currencyMinorUnits';
 import { calculateAmountDue } from '../../../lib/documentMath';
 import { isOpenBill, isOpenInvoice } from '../../../lib/txFilters';
-import { resolveAccountRole } from '../../../lib/accountUtils';
 
 /** The entries of the last `days` days up to a day. A rate "a year" is made from a year's entries, not from all there ever were. */
 export function entriesOfLastDays<T extends Pick<Transaction, 'date'>>(entries: readonly T[], asOfDate: string, days: number): T[] {
@@ -19,26 +18,48 @@ export function profitInAccounts(accounts: readonly ChartAccount[]): number {
   return accounts.reduce((sum, account) => sum + (EARNED[account.type] ?? 0) * (account.balanceCents || 0), 0);
 }
 
-type OpenDocument = Parameters<typeof calculateAmountDue>[0] & { status?: string; currency?: string; exchangeRate?: number };
+type OpenDocument = Parameters<typeof calculateAmountDue>[0] & { id?: string; status?: string; date?: string; currency?: string; exchangeRate?: number; arAccountId?: string; apAccountId?: string };
 export interface ForeignPosition { currency: string; netBaseCents: number }
+export interface ForeignBooks {
+  accounts: readonly ChartAccount[];
+  entries: readonly Pick<Transaction, 'lines' | 'metadata'>[];
+  invoices?: readonly OpenDocument[];
+  bills?: readonly OpenDocument[];
+}
 
 /**
- * What the business holds and owes in other currencies, at the value the books carry: open invoices and bills in their own currency,
- * and accounts that are themselves kept in one (the rule the month-end revaluation uses). What we owe takes away.
+ * What the business holds and owes in other currencies, at the value the books carry: the accounts that are themselves kept in
+ * one, whatever put the money there, and the open invoices and bills dated by `asOfDate` in one that are not in such an account.
+ * What we owe takes away.
  */
-export function foreignPositions(books: { accounts: readonly ChartAccount[]; invoices?: readonly OpenDocument[]; bills?: readonly OpenDocument[] }, home: string): ForeignPosition[] {
+export function foreignPositions(books: ForeignBooks, home: string, asOfDate: string): ForeignPosition[] {
   const net = new Map<string, number>();
-  const add = (currency: string | undefined, cents: number) => {
+  const foreign = (currency: string | undefined) => {
     const code = String(currency ?? '').trim().toUpperCase();
-    if (code && code !== home.toUpperCase()) net.set(code, (net.get(code) ?? 0) + cents);
+    return code === home.toUpperCase() ? '' : code;
   };
-  const owed = (doc: OpenDocument) => convertMinorUnits(calculateAmountDue(doc), doc.exchangeRate ?? 1, doc.currency ?? home, home);
-  for (const invoice of books.invoices ?? []) if (isOpenInvoice(invoice)) add(invoice.currency, owed(invoice));
-  for (const bill of books.bills ?? []) if (isOpenBill(bill)) add(bill.currency, -owed(bill));
+  const add = (currency: string, cents: number) => net.set(currency, (net.get(currency) ?? 0) + cents);
+  const kept = new Set<string>();
   for (const account of books.accounts) {
-    if (['ar', 'ap'].includes(resolveAccountRole(account))) continue; // counted above, document by document
-    if (account.type === 'asset') add(account.currency, account.balanceCents || 0);
-    if (account.type === 'liability') add(account.currency, -(account.balanceCents || 0));
+    const currency = foreign(account.currency);
+    if (!currency || (account.type !== 'asset' && account.type !== 'liability')) continue;
+    kept.add(account.id);
+    add(currency, account.type === 'asset' ? account.balanceCents || 0 : -(account.balanceCents || 0));
   }
+  const inKeptAccount = new Set<string>();
+  for (const { lines, metadata } of books.entries) {
+    const id = metadata?.invoiceId ?? metadata?.billId;
+    if (typeof id === 'string' && lines?.some(line => kept.has(line.accountId))) inKeptAccount.add(id);
+  }
+  const addOpen = (docs: readonly OpenDocument[] | undefined, isOpen: (doc: OpenDocument) => boolean, sign: 1 | -1) => {
+    for (const doc of docs ?? []) {
+      const currency = foreign(doc.currency);
+      if (!currency || !isOpen(doc) || String(doc.date ?? '').slice(0, 10) > asOfDate) continue;
+      if (inKeptAccount.has(String(doc.id)) || kept.has(String(sign === 1 ? doc.arAccountId : doc.apAccountId))) continue;
+      add(currency, sign * convertMinorUnits(calculateAmountDue(doc), doc.exchangeRate ?? 1, currency, home));
+    }
+  };
+  addOpen(books.invoices, isOpenInvoice, 1);
+  addOpen(books.bills, isOpenBill, -1);
   return [...net].map(([currency, netBaseCents]) => ({ currency, netBaseCents }));
 }

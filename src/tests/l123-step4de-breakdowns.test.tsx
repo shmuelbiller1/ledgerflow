@@ -119,6 +119,12 @@ describe('L-123 step 4d: expense by category (no database)', () => {
     assert.match(screen.getByTestId('income-source-source').textContent || '', /read from every entry on the server/);
     cleanup();
 
+    useLedgerStore.setState({ truncatedCollections: { customers: true } } as never);
+    render(<IncomeBySourceReportView selectedYear={Y} />);
+    await waitFor(() => assert.equal(urls.length, 2, 'a customer that is not loaded cannot be named: the server is asked'), { timeout: 5000 });
+    cleanup();
+    useLedgerStore.setState({ truncatedCollections: { transactions: true } });
+
     stubFetch(500);
     render(<IncomeBySourceReportView selectedYear={Y} />);
     await waitFor(() => assert.match(screen.getByTestId('income-source-source').textContent || '', /loaded entries only and may be incomplete/));
