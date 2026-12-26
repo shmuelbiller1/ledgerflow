@@ -43,6 +43,14 @@ for (const width of [1280, 390]) {
   });
 }
 
+test('dashboard Bills due this week opens the Purchases bills screen', async ({ page }) => {
+  const { dashboard } = await openSampleDashboard(page, 1280);
+  await dashboard.getByRole('article', { name: 'Bills due this week', exact: true }).getByRole('button', { name: 'View bills', exact: true }).click();
+  await expect(page).toHaveURL(/#purchases$/);
+  await expect(page.locator('#main-content').getByRole('heading', { name: 'Purchases', exact: true })).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText('Module under construction', { exact: true })).toHaveCount(0);
+});
+
 test('dashboard details drawer traps focus and returns it to the opener', async ({ page }) => {
   const { cash } = await openSampleDashboard(page, 1280);
   const opener = cash.getByRole('button', { name: 'Open Cash details', exact: true });

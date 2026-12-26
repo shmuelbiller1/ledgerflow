@@ -460,8 +460,8 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
                 required
                 value={invoice.date}
                 onChange={(e) => {
-                  const terms = invoice.paymentTerms;
-                  const recalc = isFixedTerm(terms) && e.target.value ? { dueDate: calculateDueDate(e.target.value, terms) } : null;
+                  const terms = isFixedTerm(invoice.paymentTerms) ? invoice.paymentTerms : 'due_on_receipt';
+                  const recalc = e.target.value ? { dueDate: calculateDueDate(e.target.value, terms) } : null;
                   if (recalc) setDueDateEdited(false); // the due date follows the terms again
                   setInvoice({ ...invoice, date: e.target.value, ...recalc });
                 }}
