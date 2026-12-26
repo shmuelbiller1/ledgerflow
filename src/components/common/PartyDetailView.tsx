@@ -17,7 +17,7 @@ import { EmptyState } from '../ui/EmptyState';
 import { LoadingState } from '../ui/LoadingState';
 import { ScreenDataNotice } from '../ui/ScreenDataNotice';
 import { useScreenDataHealth } from '../../hooks/useScreenDataHealth';
-import { formatCurrency, getLocalDateISO } from '../../lib/utils';
+import { formatCurrency, formatDate, getLocalDateISO } from '../../lib/utils';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useDataNeedsStore } from '../../stores/useDataNeedsStore';
@@ -188,7 +188,7 @@ export function PartyDetailView({ partyId, side, onBack, onNewDocument, scopedLi
                       </span>
                     </div>
                     <div className="text-xs text-[var(--muted)] dark:text-[var(--faint)] mt-1">
-                      {t('partyDetailView.dateDue', { date: document.date?.slice(0, 10) ?? '', dueDate: document.dueDate?.slice(0, 10) || 'N/A' })}
+                      {t('partyDetailView.dateDue', { date: formatDate(document.date?.slice(0, 10)), dueDate: formatDate(document.dueDate?.slice(0, 10)) || 'N/A' })}
                     </div>
                   </div>
                   <div className="text-right">
@@ -223,7 +223,7 @@ export function PartyDetailView({ partyId, side, onBack, onNewDocument, scopedLi
                     {payment.reference ? t('partyDetailView.ref', { reference: payment.reference }) : t('partyDetailView.payment', { id: payment.id.slice(0, 8).toUpperCase() })}
                   </div>
                   <div className="text-xs text-[var(--muted)] dark:text-[var(--faint)] mt-1">
-                    {t('partyDetailView.dateMethod', { date: payment.date?.slice(0, 10), method: payment.method ? payment.method.replace('_', ' ') : t('partyDetailView.notRecorded') })}
+                    {t('partyDetailView.dateMethod', { date: formatDate(payment.date?.slice(0, 10)), method: payment.method ? payment.method.replace('_', ' ') : t('partyDetailView.notRecorded') })}
                   </div>
                 </div>
                 <div className="text-right">

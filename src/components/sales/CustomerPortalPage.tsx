@@ -1,7 +1,7 @@
 import { BRAND } from '../../config/brand';
 import React, { useEffect, useMemo, useState } from 'react';
 import { AlertCircle, Building2 } from 'lucide-react';
-import { formatCurrency, getLocalDateISO } from '../../lib/utils';
+import { formatCurrency, getLocalDateISO, formatDate } from '../../lib/utils';
 import { customerOpenQuotes, type CustomerQuoteItem } from '../../lib/customerQuotes';
 import type { Estimate } from '../../types';
 import { runCommand } from '../../lib/runCommand';
@@ -171,8 +171,8 @@ rowHeaderClassName={'font-normal text-start'}
 rowClassName={"border-t border-[var(--line)]"}
 columns={[
 { header: t('freeInvoiceMaker.invoice'), headClassName: "p-3", className: "p-3 font-semibold", cell: inv => (<bdi>{inv.number}</bdi>) },
-{ header: t('freeInvoiceMaker.date'), headClassName: "p-3", className: "p-3 tabular-nums", cell: inv => (inv.date) },
-{ header: t('freeInvoiceMaker.due'), headClassName: "p-3", className: "p-3 tabular-nums", cell: inv => (inv.dueDate) },
+{ header: t('freeInvoiceMaker.date'), headClassName: "p-3", className: "p-3 tabular-nums", cell: inv => (formatDate(inv.date)) },
+{ header: t('freeInvoiceMaker.due'), headClassName: "p-3", className: "p-3 tabular-nums", cell: inv => (formatDate(inv.dueDate)) },
 { header: t('freeInvoiceMaker.total'), headClassName: "p-3 text-right", className: "p-3 text-right tabular-nums", cell: inv => (formatCurrency(inv.totalCents, inv.currency)) },
 { header: t('customerPortalPage.stillDue'), headClassName: "p-3 text-right", className: "p-3 text-right tabular-nums", cell: inv => (formatCurrency(inv.dueCents, inv.currency)) },
 { header: t('customerPortalPage.status'), headClassName: "p-3", cellProps: inv => ({ "className": `p-3 ${inv.status === 'overdue' ? 'text-[var(--neg)] font-semibold' : inv.status === 'paid' ? 'text-[var(--muted)]' : ''}` }), cell: inv => (STATUS[inv.status]) },
@@ -202,7 +202,7 @@ columns={[
                     columns={[
                       { header: t('customerPortalPage.quote'), className: "p-3 font-semibold", headClassName: "p-3", cell: (q) => (<><bdi>{q.number}</bdi>{q.versionLabel ? <div className="text-xs font-normal text-[var(--muted)]"><bdi>{t('customerPortalPage.latestShown', { versionLabel: q.versionLabel })}</bdi></div> : null}</>) },
                       { header: t('customerPortalPage.title'), className: "p-3", headClassName: "p-3", cell: (q) => <bdi>{q.title}</bdi> },
-                      { header: t('customerPortalPage.validUntil'), className: "p-3 tabular-nums", headClassName: "p-3", cell: (q) => q.expiryDate || '—' },
+                      { header: t('customerPortalPage.validUntil'), className: "p-3 tabular-nums", headClassName: "p-3", cell: (q) => formatDate(q.expiryDate) || '—' },
                       { header: t('freeInvoiceMaker.amount'), align: 'right', className: "p-3 tabular-nums", headClassName: "p-3", cell: (q) => formatCurrency(q.amountCents, q.currency || data.currency) },
                       { header: t('customerPortalPage.status'), className: "p-3", headClassName: "p-3", cell: (q) => QUOTE_STATE[q.state] },
                       { header: <span className="sr-only">{t('customerPortalPage.accept')}</span>, className: "p-3", headClassName: "p-3", cell: (q) => q.canAccept && q.signToken && (

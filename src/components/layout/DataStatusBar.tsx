@@ -1,3 +1,4 @@
+import { formatDate } from '../../lib/utils';
 import React from 'react';
 import { AlertTriangle, Loader2 } from 'lucide-react';
 import { useDataNeedsStore } from '../../stores/useDataNeedsStore';
@@ -68,7 +69,7 @@ export default function DataStatusBar() {
       )}
       {closedThrough && (
         <div role="status" data-testid="closed-years-note" className="text-[var(--muted)]">
-          {t('dataStatusBar.entriesUpClosedYearsOpening', { closedThrough })}
+          {t('dataStatusBar.entriesUpClosedYearsOpening', { closedThrough: formatDate(closedThrough) })}
         </div>
       )}
       {cut.length > 0 && (

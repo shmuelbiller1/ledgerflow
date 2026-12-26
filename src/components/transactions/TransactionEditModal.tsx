@@ -340,7 +340,7 @@ function useTransactionEditModalModel({
 
     if (isReverseMode) {
       if (closed(reversalDate)) {
-        toast.error(words('transactionEditModal.reversalDateMustBeOpen', { reversalDate, lockDate: String(lockDate) }));
+        toast.error(words('transactionEditModal.reversalDateMustBeOpen', { reversalDate: formatDate(reversalDate), lockDate: formatDate(lockDate) }));
         return false;
       }
       if (closed(date)) {

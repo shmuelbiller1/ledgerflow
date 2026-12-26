@@ -147,7 +147,7 @@ describe('older entries from the server', { skip: url ? false : 'LF_TEST_DATABAS
     await waitFor(() => assert.ok(screen.getByText('In the books')), { timeout: 8000 });
     assert.equal(screen.queryAllByRole('button', { name: /arriving/ }).length, 0);
     const row = screen.getByRole('button', { name: /Record payment/ }).closest('tr');
-    assert.match(row?.textContent || '', new RegExp(`^2${Y}-01-01`));
+    assert.match(row?.textContent || '', new RegExp(`^2Jan 01, ${Y}`));
   });
 
   test('January is reconciled with the cheque of December that is still open', async () => {

@@ -224,7 +224,7 @@ describe('Settings → Billing: usage', () => {
       assistant: { month: '2026-11', turns: 10, modelTurns: 5, costCents: 100, limits: { modelTurns: 1000, costCents: 500 },
         credits: { included: 5000, granted: 1000, used: 1200, left: 4800, resetsOn: '2026-12-01', unlimited: false } } } });
     render(<UsagePanel />);
-    await waitFor(() => assert.ok(screen.getByText('AI credits (this month, reset 2026-12-01)')));
+    await waitFor(() => assert.ok(screen.getByText('AI credits (this month, reset Dec 01, 2026)')));
     assert.ok(screen.getByText('1,200 credits of 6,000 credits'));
     assert.equal(screen.queryByText('Assistant AI cost (this month)'), null);
   });
@@ -235,7 +235,7 @@ describe('Settings → Billing: usage', () => {
       assistant: { month: '2026-11', turns: 10, modelTurns: 5, costCents: 100, limits: { modelTurns: 1000, costCents: 500 },
         credits: { included: 5000, granted: 0, used: 4999.6, left: 0, resetsOn: '2026-12-01', unlimited: false } } } });
     render(<UsagePanel />);
-    await waitFor(() => assert.ok(screen.getByText('AI credits (this month, reset 2026-12-01)')));
+    await waitFor(() => assert.ok(screen.getByText('AI credits (this month, reset Dec 01, 2026)')));
     assert.ok(!screen.queryAllByRole('alert').some(a => /AI limit for this month is reached/.test(a.textContent || '')));
   });
 
@@ -245,7 +245,7 @@ describe('Settings → Billing: usage', () => {
       tester: true, hasSubscription: true, paymentStatus: 'active', unlimited: true, seats: { used: 1, limit: 10 }, storageMb: { used: 0, limit: 500 },
       assistant: { month: '2026-11', turns: 10, modelTurns: 20, costCents: 4, limits: { modelTurns: 50, costCents: 25 } } } });
     render(<UsagePanel />);
-    await waitFor(() => assert.ok(screen.getByText(/Access policy: platform grant \(tester access\).*through 2027-06-30/)));
+    await waitFor(() => assert.ok(screen.getByText(/Access policy: platform grant \(tester access\).*through Jun 30, 2027/)));
     assert.ok(screen.getByRole('note').textContent?.includes('do not cancel it or stop its charges'));
     assert.ok(screen.getByText('Assistant answers using AI (this month)'));
     assert.ok(screen.queryByText(/no limits apply to this workspace/i) === null, 'tester AI safety limits are not hidden by the complimentary access notice');

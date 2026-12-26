@@ -7,7 +7,7 @@ import { useNewRecord } from '../../hooks/useNewRecord';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { keptWith } from '../../lib/formDrafts';
 import { resolveAccountRole } from '../../lib/accountUtils';
-import { formatCurrency, formatDecimal, getLocalDateISO, readAmountCents } from '../../lib/utils';
+import { formatCurrency, formatDate, formatDecimal, getLocalDateISO, readAmountCents } from '../../lib/utils';
 import { claimOf, claimProblem, decimalNumber, decisionProblem, isClaimDraft, mileageLine, mileagePlaces, perDiemLine, rateInThousandths, workedLineProblem, type ClaimLine, type ClaimLineKind, type DistanceUnit } from '../../lib/expenseClaims';
 import { parseCorporateCardCsv, type CorporateCardImportResult } from '../../lib/corporateCardImport';
 import { mileageRateFor, perDiemRateFor, rateSuggestionText, COUNTRY_NAMES, type PerDiemRow, type RateCountry } from '../../lib/tax/expenseRateTables';
@@ -142,7 +142,7 @@ export default function ExpenseClaims({ bills, vendors, accounts, userRole: role
             {drafts.map(b => (
               <li key={b.id} className="py-2 text-sm flex flex-wrap items-center gap-3">
                 <span className="flex-1 min-w-0">
-                  <span className="font-semibold text-[var(--text)]">{t('expenseClaims.receiptFrom', { date: String(b.date || '').slice(0, 10) })}</span>
+                  <span className="font-semibold text-[var(--text)]">{t('expenseClaims.receiptFrom', { date: formatDate(String(b.date || '').slice(0, 10)) })}</span>
                   <span className="block text-xs text-[var(--muted)]">{t('expenseClaims.snappedPhoneNothingClaimedPosted')}</span>
                 </span>
                 <span className="font-mono font-bold">{formatCurrency(b.amountCents || 0, b.currency || currency)}</span>
@@ -419,7 +419,7 @@ function NewClaimDialog({ bills, vendors, accounts, currency, draft, onClose, on
                       </>
                     )}
                     <p className="text-xs text-[var(--muted)] flex-1 min-w-[12rem]" role="note">
-                      {l.kind === 'perDiem' && l.country === 'US' && gsa && l.locality.trim() && !findGsaLocality(gsa.read.localities, l.locality) ? t('expenseClaims.notLocalityImportedFyFile', { locality: l.locality.trim(), fiscalYear: gsa.read.fiscalYear }) : suggestionFor(l) ? rateSuggestionText(suggestionFor(l)!, date) : l.country ? t('expenseClaims.noTableRowTypeRate', { countryNames: COUNTRY_NAMES[l.country as RateCountry] || l.country, date }) : t('expenseClaims.chooseCountrySuggestDatedRate')}
+                      {l.kind === 'perDiem' && l.country === 'US' && gsa && l.locality.trim() && !findGsaLocality(gsa.read.localities, l.locality) ? t('expenseClaims.notLocalityImportedFyFile', { locality: l.locality.trim(), fiscalYear: gsa.read.fiscalYear }) : suggestionFor(l) ? rateSuggestionText(suggestionFor(l)!, date) : l.country ? t('expenseClaims.noTableRowTypeRate', { countryNames: COUNTRY_NAMES[l.country as RateCountry] || l.country, date: formatDate(date) }) : t('expenseClaims.chooseCountrySuggestDatedRate')}
                     </p>
                   </div>
                 )}

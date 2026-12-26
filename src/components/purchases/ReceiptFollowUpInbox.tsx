@@ -10,7 +10,7 @@ import { attachmentPreviewKind } from '../../lib/attachments';
 import type { Attachment } from '../../lib/attachments';
 import { safeDownloadDocumentUrl, safeEmbeddedDocumentUrl } from '../../lib/documentUrl';
 import { normalizeSearchText } from '../../lib/textNormalization';
-import { formatCurrency } from '../../lib/utils';
+import { formatCurrency, formatDate } from '../../lib/utils';
 import { receiptDocumentMatches, type ReceiptFollowUpResult, type ReceiptFollowUpRow } from '../../lib/receiptFollowUp';
 import { downloadCsv } from '../../lib/csvExport';
 import { RECEIPT_FOLLOW_UP_CSV_HEADERS, receiptFollowUpCsvFilename, receiptFollowUpCsvRows } from '../../lib/receiptFollowUpCsv';
@@ -288,7 +288,7 @@ function ReceiptFollowUpDialog({
                             <div className="flex flex-wrap items-center gap-2">
                               <FileText size={16} className="shrink-0 text-[var(--muted)]" aria-hidden="true" />
                               <span className="break-words font-semibold text-[var(--text)]"><bdi>{row.receiptName}</bdi></span>
-                              <span className="text-xs text-[var(--muted)]">{t('receiptFollowUpInbox.daysOldReceived', { ageDays: row.ageDays, receivedAt: row.receivedAt.slice(0, 10) })}</span>
+                              <span className="text-xs text-[var(--muted)]">{t('receiptFollowUpInbox.daysOldReceived', { ageDays: row.ageDays, receivedAt: formatDate(row.receivedAt.slice(0, 10)) })}</span>
                             </div>
                             <p className="mt-1 text-sm text-[var(--muted)]"><bdi>{row.vendorName}</bdi> {fillNodes(t('receiptFollowUpInbox.bill'), { billNumber: <bdi>{row.billNumber}</bdi>, value: row.amountCents !== null && row.currency ? ` · ${formatCurrency(row.amountCents, row.currency)}` : '' })}
                             </p>

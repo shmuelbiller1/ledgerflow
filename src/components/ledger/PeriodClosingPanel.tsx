@@ -1,3 +1,4 @@
+import { monthTitle } from '../../lib/monthTitle';
 import React, { useEffect, useState } from 'react';
 import { FileCheck2, Printer } from 'lucide-react';
 import { GroupedRowTable } from '../ui/RowTable';
@@ -130,7 +131,7 @@ export default function PeriodClosingPanel({ workspaceId, currency, onOpenMonth 
     </p>
     <p data-print-hide className="text-sm print:hidden">
       <button type="button" onClick={() => onOpenMonth?.(month)} className="text-xs font-semibold text-[var(--brass-text)] hover:underline">
-        {t('periodClosingPanel.openCloseChecklistClosePackage', { month })}
+        {t('periodClosingPanel.openCloseChecklistClosePackage', { month: monthTitle(month) })}
       </button>
       <span className="text-xs text-[var(--muted)]"> ({doc.links.closePackage.file})</span>
     </p>

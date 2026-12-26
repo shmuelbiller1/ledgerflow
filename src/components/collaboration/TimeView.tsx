@@ -394,7 +394,7 @@ export default function TimeView() {
                         {t('tasksView.remove')}
                         <span className="sr-only">
                           {' '}
-                          {t('timeView.on', { description: e.description, date: e.date })}
+                          {t('timeView.on', { description: e.description, date: formatDate(e.date) })}
                         </span>
                       </button>
                     )}

@@ -217,9 +217,9 @@ describe('the revaluation panel', () => {
     render(<FxRevaluationPanel />);
     fireEvent.change(screen.getByLabelText('Date to value balances at'), { target: { value: date } });
     fireEvent.click(screen.getByRole('button', { name: 'Show what would move' }));
-    await waitFor(() => assert.ok(screen.getByLabelText(`1 EUR in USD on ${date}`)));
-    fireEvent.change(screen.getByLabelText(`1 EUR in USD on ${date}`), { target: { value: '1.2' } });
-    fireEvent.change(screen.getByLabelText(`1 GBP in USD on ${date}`), { target: { value: '1.5' } });
+    await waitFor(() => assert.ok(screen.getByLabelText(`1 EUR in USD on ${formatDate(date)}`)));
+    fireEvent.change(screen.getByLabelText(`1 EUR in USD on ${formatDate(date)}`), { target: { value: '1.2' } });
+    fireEvent.change(screen.getByLabelText(`1 GBP in USD on ${formatDate(date)}`), { target: { value: '1.5' } });
     fireEvent.click(screen.getByRole('button', { name: 'Show what would move' }));
     await waitFor(() => assert.ok(screen.getByRole('button', { name: 'Post it' })));
     fireEvent.click(screen.getByRole('button', { name: 'Post it' }));
@@ -247,10 +247,10 @@ describe('the revaluation panel', () => {
     render(<FxRevaluationPanel />);
     fireEvent.change(screen.getByLabelText('Date to value balances at'), { target: { value: date } });
     fireEvent.click(screen.getByRole('button', { name: 'Show what would move' }));
-    await waitFor(() => assert.ok(screen.getByLabelText(`1 EUR in USD on ${date}`)));
+    await waitFor(() => assert.ok(screen.getByLabelText(`1 EUR in USD on ${formatDate(date)}`)));
     assert.ok(screen.getByText(/no partial entry can be posted/i));
-    fireEvent.change(screen.getByLabelText(`1 EUR in USD on ${date}`), { target: { value: '1.2' } });
-    fireEvent.change(screen.getByLabelText(`1 GBP in USD on ${date}`), { target: { value: '1.5' } });
+    fireEvent.change(screen.getByLabelText(`1 EUR in USD on ${formatDate(date)}`), { target: { value: '1.2' } });
+    fireEvent.change(screen.getByLabelText(`1 GBP in USD on ${formatDate(date)}`), { target: { value: '1.5' } });
     assert.ok(screen.queryByRole('button', { name: 'Post it' }) === null, 'rates must be checked again after an edit');
     fireEvent.click(screen.getByRole('button', { name: 'Show what would move' }));
     await waitFor(() => assert.ok(screen.getByRole('button', { name: 'Post it' })));
