@@ -17,6 +17,8 @@ import { useReportText } from '../reporting/useReportText';
 import { financeWords } from '../../locales/areas/finance';
 import { useArea } from '../../locales/useArea';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
+import { useEntryParties } from '../../areas/reports/ui/useEntryParties';
+import { normalizeSearchText } from '../../lib/textNormalization';
 import { stateWord } from '../../lib/stateWord';
 
 export const AccountRegisterView: React.FC = () => {
@@ -43,6 +45,7 @@ export const AccountRegisterView: React.FC = () => {
   const [selectedAccountId, setSelectedAccountId] = useState<string>(() => defaultAccount?.id || '');
   const [unclearedOnly, setUnclearedOnly] = useState<boolean>(false);
   const [searchQuery, setSearchQuery] = useState<string>('');
+  const parties = useEntryParties(transactions, Boolean(searchQuery.trim()));
 
   const selectedAccount = useMemo(() => {
     return accounts.find(a => a.id === selectedAccountId) || defaultAccount;
@@ -145,16 +148,14 @@ export const AccountRegisterView: React.FC = () => {
     }
 
     if (searchQuery.trim()) {
-      const q = searchQuery.toLowerCase().trim();
-      list = list.filter(e => 
-        e.description.toLowerCase().includes(q) ||
-        (e.reference && e.reference.toLowerCase().includes(q)) ||
-        (e.payee && e.payee.toLowerCase().includes(q))
-      );
+      const q = normalizeSearchText(searchQuery).trim();
+      // found by who the entry is with today too, and then shown by that name
+      list = list.filter(e => [e.description, e.reference, e.payee, parties?.customer(e.originalTx), parties?.vendor(e.originalTx)].some(text => normalizeSearchText(text).includes(q)))
+        .map(e => ({ ...e, payee: parties?.customer(e.originalTx) || parties?.vendor(e.originalTx) || e.payee }));
     }
 
     return list;
-  }, [entries, registerCalculation, unclearedOnly, searchQuery]);
+  }, [entries, registerCalculation, unclearedOnly, searchQuery, parties]);
   // #642: a busy account draws its first page of lines at once (printing draws them all)
   const paged = usePagedRows(displayedEntries, `${selectedAccount?.id || ''}|${unclearedOnly}|${searchQuery}`);
 

@@ -165,12 +165,26 @@ export class TransactionQueryEngine {
     const viewSearch = readLabelAsks(normalizeSearchText(activeView?.filter?.searchTerm || ''), searchLabels);
 
     const lowerSearch = withoutLabels.trim();
+    /** the accounts a word names by what they are called today, their code or their category */
+    const accountsByWord = new Map<string, Set<string>>();
+    const accountsNamed = (word: string) => {
+      const known = accountsByWord.get(word);
+      if (known) return known;
+      const ids = new Set(accounts.filter(a => [a.name, a.code, a.category].some(text => normalizeSearchText(text || '').includes(word))).map(a => a.id));
+      accountsByWord.set(word, ids);
+      return ids;
+    };
+    const isOnAccount = (t: NormalizedTransaction, word: string) => Boolean(t.lines?.some(l => accountsNamed(word).has(l.accountId)));
+    /** entries that hold the typed text as it stands; the words below add to them, never take them away */
+    let holdText = new Set<string>();
     // Fast path N-gram token search for single word queries
     if (lowerSearch && !labelAsks.length && !lowerSearch.includes(':') && !Object.values(PATTERNS).some(pattern => pattern.test(lowerSearch)) && !/(?:^|\s)(?:-|not\s)/i.test(lowerSearch)) {
       const fastMatches = searchTransactions(normalized as Transaction[], lowerSearch);
-      // found by its words alone only when no label answers them, or entries carrying the label would be left out
-      if (fastMatches.length > 0 && !hasFilter && !normalized.some(t => lowerSearch.split(/\s+/).some(word => labelSearch.finds(t, word) || isWith(t, word)))) {
-        return fastMatches as T[];
+      holdText = new Set(fastMatches.map(t => t.id));
+      // found by its text alone only when no label, party or account answers its words, or those entries would be left out;
+      // and never inside a saved view, which has its own filters
+      if (fastMatches.length > 0 && !hasFilter && !activeView && !normalized.some(t => !holdText.has(t.id) && lowerSearch.split(/\s+/).some(word => labelSearch.finds(t, word) || isWith(t, word) || isOnAccount(t, word)))) {
+        return (allowSimulations ? fastMatches : fastMatches.filter(t => !isSimulationTransaction(t))) as T[];
       }
     }
     
@@ -291,12 +305,6 @@ export class TransactionQueryEngine {
       normalizeSearchText((a.name || '')).includes(kw) || normalizeSearchText((a.category || '')).includes(kw) || looksLike(kw, normalizeSearchText((a.name || '')))
       || (kw.length >= 5 && normalizeSearchText((a.name || '')).split(/\s+/).some(word => looksLike(kw, word)))
     ).map(a => a.id))]) : []);
-    const accountsByWord = new Map<string, Set<string>>();
-    const accountsNamed = (kw: string) => {
-      let ids = accountsByWord.get(kw);
-      if (!ids) accountsByWord.set(kw, ids = new Set([...accounts.filter(a => [a.name, a.code, a.category].some(text => normalizeSearchText(text || '').includes(kw))).map(a => a.id), ...(misspeltAccounts.get(kw) || [])]));
-      return ids;
-    };
     const accountMap = new Set(accounts.map(a => a.id));
     const accountsById = new Map(accounts.map(a => [a.id, a]));
     const picked = pickedBy(filterCriteria, accounts, dimensionNodes);
@@ -324,8 +332,7 @@ export class TransactionQueryEngine {
       }
 
       // any line of the entry, by what its account is called today
-      const named = accountsNamed(kw);
-      if (t.lines?.some(l => named.has(l.accountId)) || labelSearch.finds(t, kw)) return true;
+      if (isOnAccount(t, kw) || t.lines?.some(l => misspeltAccounts.get(kw)?.has(l.accountId)) || labelSearch.finds(t, kw)) return true;
 
       if (kw.length >= 3 && sameNumbers(kw, t.description || '')) {
         const similarity = jaroWinklerSimilarity(kw, normalizeSearchText((t.description || '')), userUid, t._normalized?.sanitizedDescription);
@@ -671,7 +678,7 @@ export class TransactionQueryEngine {
 
         // G. Free-Text Keywords (all must match; "house-1 or house-2" is either)
         if (isMatch && freeTextKeywords.length > 0) {
-          isMatch = wordGroups.every(words => words.some(kw => checkKeywordMatch(t, kw)));
+          isMatch = holdText.has(t.id) || wordGroups.every(words => words.some(kw => checkKeywordMatch(t, kw)));
         }
 
         return isMatch;

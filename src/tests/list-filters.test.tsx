@@ -17,6 +17,7 @@ import { LedgerEngine } from '../kernel/ledger/LedgerEngine';
 import { ledgerComplianceStats } from '../lib/forensicChecks';
 import { IntentResolver } from '../lib/intentResolver';
 import { TransactionQueryEngine } from '../lib/TransactionQueryEngine';
+import { isSimulationTransaction } from '../lib/txFilters';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import type { ChartAccount, DimensionNode, FilterCriteria, Project, Transaction } from '../types';
 import { setComponentWorkspace } from './helpers/componentFixtures';
@@ -93,6 +94,21 @@ for (const seed of playsOf([1, 2, 3, 4, 5, 6])) test(`every filter finds the ent
   const volumes = accountVolumes(entries, accounts, 'USD');
   assert.deepEqual(new Map(volumes.map(row => [row.id, [row.value, row.count]])), new Map([...moved].map(([id, cents]) => [id, [cents, counted(has => has.account.has(id)).length]])));
   assert.equal(new Set(volumes.map(row => row.name)).size, 4, 'two accounts of one name are two rows');
+});
+
+test('a word finds every entry it answers, also when one entry holds the word as it stands', () => {
+  const entry = (id: string, accountName: string, more: object = {}) => ({ id, date: '2026-03-01', description: id, status: 'completed', type: 'actual', currency: 'USD', totalAmountCents: 100, lines: [{ accountId: 'a4', accountName: 'Cash', amountCents: -100 }, { accountId: 'a3', accountName, amountCents: 100 }], ...more }) as unknown as Transaction;
+  const entries = [entry('new', 'Vehicles'), entry('old', 'Vans'), entry('amount', 'Vans', { totalAmountCents: 502000, lines: [{ accountId: 'a4', accountName: 'Cash', amountCents: 502000 }] }),
+    entry('plan', 'Vehicles', { type: 'forecast' }), entry('other', 'Vehicles', { status: 'pending' })];
+  const found = (searchTerm: string, view: object | null = null) => TransactionQueryEngine.query({
+    normalized: LedgerEngine.normalize(entries), filterCriteria: {}, searchTerm, accounts, activeView: view as never, dimensionNodes: nodes, currency: 'USD', thresholds: { avg: 0, totalVolume: 0, percentiles: { top10: 0, top25: 0, bottom10: 0 } },
+  }).map(t => t.id).sort((a, b) => a.localeCompare(b));
+  const plans = entries.filter(tx => isSimulationTransaction(tx)).map(tx => tx.id);
+  assert.deepEqual(plans, ['plan']);
+  assert.deepEqual(found('vehicles'), ['new', 'old', 'other'], 'the entry whose line still has the old name too, and no forecast');
+  assert.deepEqual(found('5020'), ['amount', 'new', 'old', 'other'], 'an account code, and an amount with those digits');
+  assert.deepEqual(found('amount'), ['amount'], 'nothing else answers this word');
+  assert.deepEqual(found('vehicles', { id: 'v', name: 'Waiting', filter: { status: 'pending' } }), ['other'], 'inside a saved view, only its entries');
 });
 
 test('a typed question names a project by its name or an older one, the longest first, and never by a code', () => {
