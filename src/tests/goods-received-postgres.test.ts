@@ -78,6 +78,24 @@ describe('goods received on a purchase order', { skip: !process.env.LF_TEST_DATA
     assert.deepEqual([billed.status, billed.body.code], [409, 'CONFLICT']);
   });
 
+  test('taking a delivery back never makes an order live again', async () => {
+    for (const status of ['cancelled', 'closed']) {
+      const id = await order();
+      const one = await c.run('purchaseorder.receive', { id, lines: [{ poItemId: 'shade', quantity: 4 }] });
+      assert.deepEqual(one.delivery, ['4 × Paper', `Dated ${(await read(id)).receipts[0].receivedDate}. Nothing is posted: stock and cost come in with the bill`]);
+      await app.db.collection('purchaseOrders').doc(id).update({ status });
+      assert.equal((await c.run('purchaseorder.undoreceipt', { id, receiptId: one.receiptId })).status, status);
+      const row = await read(id);
+      assert.deepEqual([row.status, received(row), row.receipts], [status, [0, 0], []]);
+    }
+    // raised after a delivery and waiting for a decision: correcting the delivery is not that decision
+    const id = await order();
+    const one = await c.run('purchaseorder.receive', { id, lines: [{ poItemId: 'shade', quantity: 4 }] });
+    await app.db.collection('purchaseOrders').doc(id).update({ status: 'pending_approval', approvalStatus: 'pending' });
+    assert.equal((await c.run('purchaseorder.undoreceipt', { id, receiptId: one.receiptId })).status, 'pending_approval');
+    assert.deepEqual([(await read(id)).status, (await read(id)).approvalStatus], ['pending_approval', 'pending']);
+  });
+
   test('refused: not approved, cancelled, a line of another order, a line or a serial twice, a day that does not exist', async () => {
     for (const status of ['draft', 'cancelled']) assert.equal((await c.refused('purchaseorder.receive', { id: await order(status) })).status, 409, status);
     const id = await order();

@@ -85,6 +85,7 @@
   "analysisReports.profitability.title": "רווח לפי פרויקט, לקוח או פריט",
   "analysisReports.depreciation-ledger.title": "פחת של רכוש קבוע",
   "analysisReports.vendor-1099-readiness.title": "טופס 1099 (ארה״ב): ספקים לבדיקה",
+  "analysisReports.vendor-withholding.title": "ניכוי מס במקור מספקים",
   "analysisReports.name": "שם",
   "analysisReports.revenue": "הכנסה",
   "analysisReports.cost": "עלות",
@@ -105,5 +106,11 @@
   "analysisReports.overLimit": "מגיע לתקרה",
   "analysisReports.taxNumber": "מספר מס",
   "analysisReports.address": "כתובת",
-  "analysisReports.marked": "ברשומה"
+  "analysisReports.marked": "ברשומה",
+  "analysisReports.payments": "תשלומים",
+  "analysisReports.gross": "שולם לפני הניכוי",
+  "analysisReports.withheld": "מס שנוכה",
+  "analysisReports.rate": "שיעור",
+  "analysisReports.certificates": "אישורים",
+  "analysisReports.withoutCertificate": "ללא אישור"
 }

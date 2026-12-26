@@ -7,7 +7,7 @@ import type { MovingPeriod } from '../../../lib/ownPages';
 /** Reports whose name is kept with these pages. */
 const NAMED_HERE = {
   'month-end-checklist': 'ownPages.monthEndChecklist', profitability: 'ownPages.profitability',
-  'depreciation-ledger': 'ownPages.depreciationLedger', 'vendor-1099-readiness': 'ownPages.vendor1099',
+  'depreciation-ledger': 'ownPages.depreciationLedger', 'vendor-1099-readiness': 'ownPages.vendor1099', 'vendor-withholding': 'ownPages.vendorWithholding',
 } as const;
 
 /** The words of a person's own pages: what each report and each period is called. */

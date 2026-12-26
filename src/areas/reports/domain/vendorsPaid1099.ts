@@ -53,7 +53,7 @@ export interface VendorsPaid {
   outsideTaxYear: number;
 }
 
-function taxIdOf(vendor: ReadinessVendor | undefined): string {
+export function taxIdOf(vendor: ReadinessVendor | undefined): string {
   // the record itself first (the vendor form and imports write it there), then what older records keep beside it
   for (const place of [vendor as Record<string, unknown> | undefined, vendor?.metadata]) {
     for (const key of ['taxId', 'taxNumber', 'vatNumber', 'ein', 'businessNumber']) {

@@ -85,6 +85,7 @@
   "analysisReports.profitability.title": "Beneficio por proyecto, cliente o artículo",
   "analysisReports.depreciation-ledger.title": "Amortización de activos fijos",
   "analysisReports.vendor-1099-readiness.title": "1099 de EE. UU.: proveedores por revisar",
+  "analysisReports.vendor-withholding.title": "Retenciones a proveedores",
   "analysisReports.name": "Nombre",
   "analysisReports.revenue": "Ingresos",
   "analysisReports.cost": "Coste",
@@ -105,5 +106,11 @@
   "analysisReports.overLimit": "Alcanza el límite",
   "analysisReports.taxNumber": "Número fiscal",
   "analysisReports.address": "Dirección",
-  "analysisReports.marked": "En la ficha"
+  "analysisReports.marked": "En la ficha",
+  "analysisReports.payments": "Pagos",
+  "analysisReports.gross": "Pagado antes de la retención",
+  "analysisReports.withheld": "Retención",
+  "analysisReports.rate": "Tipo",
+  "analysisReports.certificates": "Certificados",
+  "analysisReports.withoutCertificate": "Sin certificado"
 }

@@ -163,7 +163,7 @@ export type PartnerCollection = typeof PARTNER_COLLECTIONS[number];
 export const PARTNER_BOOK_REPORTS = [
   'profit-and-loss', 'balance-sheet', 'trial-balance', 'cash-flow-statement', 'general-ledger', 'ar-aging-summary', 'ap-aging-summary',
   'sales-by-customer', 'expenses-by-vendor', 'payment-ledger', 'budget-vs-actual', 'inventory-valuation', 'tax-summary', 'month-end-checklist',
-  'profitability', 'depreciation-ledger', 'vendor-1099-readiness', 'contact-statement',
+  'profitability', 'depreciation-ledger', 'vendor-1099-readiness', 'vendor-withholding', 'contact-statement',
   'by-label', 'balance-sheet-by-label',
 ] as const;
 /** The two above that split the books by one label; they are reports of their own, not of the registry. */

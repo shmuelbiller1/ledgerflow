@@ -500,6 +500,7 @@
   "ownPages.profitability": "Profit by project, customer or item",
   "ownPages.depreciationLedger": "Depreciation of fixed assets",
   "ownPages.vendor1099": "US 1099: vendors to check",
+  "ownPages.vendorWithholding": "Tax held back from vendors",
   "ownPages.thisMonth": "This month",
   "ownPages.lastMonth": "Last month",
   "ownPages.thisQuarter": "This quarter",

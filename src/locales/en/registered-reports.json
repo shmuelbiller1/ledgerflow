@@ -85,6 +85,7 @@
   "analysisReports.profitability.title": "Profit by project, customer or item",
   "analysisReports.depreciation-ledger.title": "Depreciation of fixed assets",
   "analysisReports.vendor-1099-readiness.title": "US 1099: vendors to check",
+  "analysisReports.vendor-withholding.title": "Tax held back from vendors",
   "analysisReports.name": "Name",
   "analysisReports.revenue": "Income",
   "analysisReports.cost": "Cost",
@@ -105,5 +106,11 @@
   "analysisReports.overLimit": "Reaches the limit",
   "analysisReports.taxNumber": "Tax number",
   "analysisReports.address": "Address",
-  "analysisReports.marked": "On the record"
+  "analysisReports.marked": "On the record",
+  "analysisReports.payments": "Payments",
+  "analysisReports.gross": "Paid before the tax held back",
+  "analysisReports.withheld": "Tax held back",
+  "analysisReports.rate": "Rate",
+  "analysisReports.certificates": "Certificates",
+  "analysisReports.withoutCertificate": "Without a certificate"
 }

@@ -18,9 +18,9 @@ type OrderAfter = Pick<PurchaseOrder, 'items' | 'status'> & { receipts: GoodsRec
 const units = (n: number) => Math.round(n * 1e6) / 1e6;
 const arrived = (item: { receivedQuantity?: number }) => Number(item.receivedQuantity) || 0;
 
-/** A billed order stays so whatever arrives; else it follows what has arrived. */
+/** An approved order follows what has arrived; one that is billed, cancelled, closed or not approved (yet) stays as it is. */
 function statusAfter(order: PurchaseOrder, items: PurchaseOrder['items']): PurchaseOrder['status'] {
-  if (order.status === 'billed') return 'billed';
+  if (!['approved', 'partially_received', 'received'].includes(order.status)) return order.status;
   if (!items.some(item => arrived(item) > 0)) return 'approved';
   return items.every(item => arrived(item) >= item.quantity) ? 'received' : 'partially_received';
 }
@@ -39,6 +39,15 @@ export function deliveryProblem(order: PurchaseOrder, lines: DeliveredLine[]): '
   if (lines.some(line => !known.has(line.poItemId))) return 'unknown-line';
   if (new Set(lines.map(line => line.poItemId)).size !== lines.length) return 'line-twice';
   return lines.some(line => line.quantity > 0) ? null : 'nothing';
+}
+
+/** What a person reads before they agree to a delivery, or to taking one back. */
+export function deliveryWords(receipt: Pick<GoodsReceipt, 'items' | 'receivedDate'>): string[] {
+  const words = { good: '', damaged: ' (damaged)', rejected: ' (sent back: not counted as received)' };
+  return [
+    ...receipt.items.map(item => `${item.quantityReceived} × ${item.description}${words[item.condition]}${item.lotNumber ? `, lot ${item.lotNumber}` : ''}${item.serialNumbers?.length ? `, serials ${item.serialNumbers.join(', ')}` : ''}`),
+    `Dated ${receipt.receivedDate}. Nothing is posted: stock and cost come in with the bill`,
+  ];
 }
 
 /** The order with the delivery on it. Goods sent back at the door are written down and not counted as received. */

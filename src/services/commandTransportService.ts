@@ -28,7 +28,7 @@ import { openBaseCents } from '../server/reports/partyReports';
 import { useAuthStore } from '../stores/useAuthStore';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import type { Bill, CreditNote, Invoice, PurchaseOrder, Transaction, VendorCredit } from '../types';
-import { withDelivery, withoutDelivery, type Delivery } from '../areas/purchases/domain/goodsReceipts';
+import { deliveryWords, withDelivery, withoutDelivery, type Delivery } from '../areas/purchases/domain/goodsReceipts';
 import { serverAnswer } from '../locales/serverAnswer';
 import { LedgerPostService, type EntityMutation, type LedgerPostContext } from './LedgerPostService';
 import { shellWords } from '../locales/areas/shell-words';
@@ -306,13 +306,13 @@ export const guestCommandTransport = new GuestCommandTransport({
     const order = await samplePurchaseOrder(input, ctx);
     const { after, receipt } = withDelivery(order, input as unknown as Delivery, { id: crypto.randomUUID(), by: ctx.actorUid, at: new Date().toISOString() });
     await localUpdate('purchaseOrders', order.id, { ...after, updatedAt: receipt.createdAt });
-    return { id: order.id, receiptId: receipt.id, receiptNumber: receipt.receiptNumber, status: after.status };
+    return { id: order.id, receiptId: receipt.id, receiptNumber: receipt.receiptNumber, status: after.status, delivery: deliveryWords(receipt) };
   },
   async 'purchaseorder.undoreceipt'(input, ctx) {
     const order = await samplePurchaseOrder(input, ctx);
     const undone = withoutDelivery(order, String(input.receiptId || ''));
     if (undone) await localUpdate('purchaseOrders', order.id, { ...undone.after, updatedAt: new Date().toISOString() });
-    return { id: order.id, status: undone?.after.status ?? order.status };
+    return { id: order.id, status: undone?.after.status ?? order.status, delivery: undone ? deliveryWords(undone.receipt) : [] };
   },
 
   async 'autorule.learn'(input, ctx) {

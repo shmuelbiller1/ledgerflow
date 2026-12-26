@@ -31,6 +31,7 @@ export const OWN_PAGE_REPORTS: Readonly<Record<string, OwnPageReport>> = {
   'month-end-checklist': { dates: 'as-of', labels: false, compare: false },
   profitability: { dates: 'period', labels: false, compare: false },
   'depreciation-ledger': { dates: 'period', labels: false, compare: false },
+  'vendor-withholding': { dates: 'period', labels: false, compare: false, tab: 'vendor-withholding' },
   'vendor-1099-readiness': { dates: 'as-of', labels: false, compare: false },
 };
 

@@ -29,6 +29,7 @@ Never a filter: `workspaceId` (every route) and `_read` (cache bypass, on every 
 | `tax-summary` | `startDate`, `endDate` | period | accrual | documents | n/a | ⛔ refused |
 | `trial-balance` | `asOfDate`, `labels` | as-of | accrual | balance | included; with labels: left out (carry no label), said in labelScope | ✅ and, or, not, beneath (*), split lines |
 | `vendor-1099-readiness` | `asOfDate` | as-of | cash | documents | n/a | ⛔ refused |
+| `vendor-withholding` | `startDate`, `endDate` | period | cash | documents | n/a | ⛔ refused |
 
 ## Report routes (`/api/v1/reports/*`, also `/api/reports/*`)
 

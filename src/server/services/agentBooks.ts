@@ -24,6 +24,7 @@ import { shapeAgentToolResult } from './assistantFieldPolicy';
 import { configuredAssistantWorldScope, executeAgentRead } from './agentOperations';
 import { cutLongNumbers, cutTypedText } from './partnerRecordView';
 import { reportParameterNames } from './registeredReportsService';
+import type { StatementEntitySummary } from './statementService';
 import { partnerGetInput, partnerListInput, partnerSearchInput, redactLiveReport } from './sandboxTools';
 
 /** Every report `books.read` can run, with the parameters each one takes. */
@@ -158,9 +159,11 @@ function shownByLabel(report: string, body: unknown, values: readonly DimensionN
 function shownWhole(report: string, body: unknown, params: unknown): Record<string, unknown> {
   if (report === 'contact-statement') {
     // what it owes (or is owed) before the period, each document and payment after that, and what is left; no address or bank account
-    const { contactId, contactName, type, startDate, endDate, openingBalanceCents, entries, endingBalanceCents } = body as { contactName: string; entries: Array<Record<string, unknown>> } & Record<string, unknown>;
+    const { contactId, contactName, type, startDate, endDate, openingBalanceCents, entries, endingBalanceCents, entity } = body as { contactName: string; entity?: StatementEntitySummary; entries: Array<Record<string, unknown>> } & Record<string, unknown>;
     const shown = shownReport({ rows: entries.map(({ id, date, type: kind, amountCents, runningBalanceCents, reference }) => ({ id, cells: { date, type: kind, reference, amountCents, runningBalanceCents } })) });
-    return { reportId: report, type, contactId, contactName: cutLongNumbers(contactName), period: { startDate, endDate }, openingBalanceCents, ...shown, endingBalanceCents };
+    return { reportId: report, type, contactId, contactName: cutLongNumbers(contactName), period: { startDate, endDate }, openingBalanceCents, ...shown, endingBalanceCents,
+      // what a statement for one entity leaves out, and what the whole account owes: its own balance can be the larger one
+      ...(entity ? { entity: { ...entity, label: cutLongNumbers(entity.label), ...(entity.name ? { name: cutLongNumbers(entity.name) } : {}) } } : {}) };
   }
   const shown = shownReport(body, (params as Record<string, unknown> | undefined)?.labels);
   return report === 'month-end-checklist' && Array.isArray(shown.rows) ? withLinks(shown) : shown;

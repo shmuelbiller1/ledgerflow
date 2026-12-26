@@ -188,12 +188,32 @@ describe('Trying out, hours and more reports for a connected app', { skip: !hasD
     assert.deepEqual([forms.metadata.taxYear, forms.metadata.limitCents, forms.metadata.paymentsInOtherCurrencies], [2025, 60000, 1]);
     assert.deepEqual(forms.rows.map(row => row.cells), [{ vendor: 'Harbor Print Shop', paidCents: 90000, overLimit: 'yes', hasTaxNumber: 'recorded', address: 'missing', marked: 'not marked' }]);
 
+    await paid('tax1', { date: '2025-07-01', amountCents: 40000, withheldCents: 8000, withholdingRatePercent: 20, withholdingCertificate: 'C-1' });
+    await paid('tax2', { date: '2025-08-01', amountCents: 10000, withheldCents: 0, withholdingRatePercent: 0 });
+    await paid('tax3', { date: '2025-08-02', amountCents: 9000, withheldCents: 900, currency: 'EUR', exchangeRate: 1.1 });
+    await paid('tax4', { date: '2025-08-03', amountCents: 9000, withheldCents: 900, status: 'draft' });
+    await paid('tax5', { date: '2025-08-04', amountCents: 9000, withheldCents: 900, status: 'void' });
+    const held = await read('vendor-withholding', { startDate: '2025-01-01', endDate: '2025-12-31' });
+    assert.deepEqual(held.rows.map(row => row.cells), [{ vendor: 'Harbor Print Shop', payments: 2, paidCents: 50000, withheldCents: 8000, rateBps: 1600, certificates: 'C-1', withoutCertificate: 1, hasTaxNumber: 'recorded' }]);
+    assert.deepEqual([held.metadata.paymentsInOtherCurrencies, held.metadata.draftPayments], [1, 1]);
+    assert.doesNotMatch(held.text, /12-3456789|4455667788/);
+    for (const id of ['tax1', 'tax2', 'tax3', 'tax4', 'tax5']) await db.collection('payments').doc(`${ws}_${id}`).delete();
+
     const statement = await read('contact-statement', { type: 'vendor', contactId: `${ws}_v`, startDate: '2025-01-01', endDate: '2025-12-31' });
     assert.deepEqual([statement.openingBalanceCents, statement.rows.map(row => [row.cells.type, row.cells.amountCents, row.cells.runningBalanceCents]), statement.endingBalanceCents],
       [-7000, [['Payment', -90000, -97000], ['Payment', -5500, -102500]], -102500]);
     assert.doesNotMatch(statement.text, /12-3456789|4455667788/);
     assert.equal((await post('/books/report', { report: 'contact-statement', params: { type: 'vendor', contactId: `${otherWs}_v` } })).status, 404, 'a vendor of other books is not there');
     assert.equal((await post('/books/report', { report: 'contact-statement' })).status, 400);
+
+    // one entity's statement says what it leaves out, and what the whole account owes: less than the entity's own balance here
+    await db.collection('workspaces').doc(ws).set({ dimensions: [{ id: 'world', name: 'Branch', role: 'entity' }] }, { merge: true });
+    const billOf = (id: string, branch: string, amountCents: number) => db.collection('bills').doc(`${ws}_${id}`).set({ id: `${ws}_${id}`, workspaceId: ws, number: id, vendorId: `${ws}_v`, vendorName: 'Harbor Print Shop', status: 'approved', date: '2025-03-01', dueDate: '2025-04-01', amountCents, currency: 'USD', dimensions: { world: branch }, items: [{ description: 'Print', quantity: 1, unitPriceCents: amountCents, amountCents, dimensions: { world: branch } }] });
+    await billOf('north', 'North', 200000);
+    await billOf('south', 'South', 1000);
+    const north = await read('contact-statement', { type: 'vendor', contactId: `${ws}_v`, startDate: '2025-01-01', endDate: '2025-12-31', entity: 'North' }) as Report & { entity?: Record<string, unknown> };
+    assert.equal(north.endingBalanceCents, 200000);
+    assert.deepEqual([north.entity?.label, north.entity?.accountBalanceCents, north.entity?.paymentsWithoutScope], ['North', 98500, 2]);
   });
 
   test('an open month-end step says where to deal with it', async () => {

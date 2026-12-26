@@ -49,7 +49,7 @@ import {
   taxSummaryReport,
 } from './registeredComplianceReports';
 import { monthEndChecklistReport } from './registeredCloseReports';
-import { depreciationLedgerReport, profitabilityReport, vendor1099Report } from '../../areas/reports/server/analysisReports';
+import { depreciationLedgerReport, profitabilityReport, vendor1099Report, vendorWithholdingReport } from '../../areas/reports/server/analysisReports';
 
 export {
   apAgingSummaryReport,
@@ -416,6 +416,7 @@ registerReport(monthEndChecklistReport);
 registerReport(profitabilityReport);
 registerReport(depreciationLedgerReport);
 registerReport(vendor1099Report);
+registerReport(vendorWithholdingReport);
 
 export async function executeRegisteredReport(
   readScope: ReportReadScope,

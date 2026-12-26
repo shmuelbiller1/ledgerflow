@@ -27,10 +27,12 @@ const CHANGED = 'Somebody changed this after you opened it, so nothing was saved
 const vendors = [{ id: 'paper', name: 'Paper Co' }, { id: 'ink', name: 'Ink Ltd' }] as Vendor[];
 
 let refuse = false;
+let orders: PurchaseOrder[] = [];
 let writes: { fn: string; body: Record<string, unknown> }[] = [];
 beforeEach(() => {
   writes = [];
   refuse = false;
+  orders = [open, partly];
   setComponentWorkspace('owner');
   markComponentCollectionsLoaded('bills', 'vendors');
   useLedgerStore.setState({ bills: [], vendors, accounts: [] });
@@ -49,7 +51,7 @@ beforeEach(() => {
     }
     const rpc = url.match(/\/rpc\/(lf_\w+)/);
     if (rpc) { writes.push({ fn: rpc[1], body: JSON.parse(String(init?.body || '{}')) }); return new Response('null', { status: 200, headers: { 'Content-Type': 'application/json' } }); }
-    if (url.includes('/purchaseOrders')) return new Response(JSON.stringify([open, partly].map(po => ({ id: po.id, data: po, updated_at: po.createdAt }))), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    if (url.includes('/purchaseOrders')) return new Response(JSON.stringify(orders.map(po => ({ id: po.id, data: po, updated_at: po.createdAt }))), { status: 200, headers: { 'Content-Type': 'application/json' } });
     return new Response('[]', { status: 200, headers: { 'Content-Type': 'application/json' } });
   }) as typeof fetch;
 });
@@ -118,6 +120,26 @@ test('goods received while a colleague changed the order: the person reads why, 
   assert.equal(save.disabled, false);
   await act(async () => { fireEvent.click(save); });
   await waitFor(() => assert.equal(screen.queryByLabelText(/^(Paper|Toner) .* so far/) === null, true, 'saved, so the window closes'));
+});
+
+test('a colleague was first: the window shows their delivery, keeps what was typed, and then saves', async () => {
+  const toasts = captureToasts();
+  render(<PurchaseOrdersView />);
+  await waitFor(() => assert.equal(screen.getAllByRole('button', { name: 'Receive goods' }).length, 2));
+  fireEvent.click(screen.getAllByRole('button', { name: 'Receive goods' })[0]);
+  const quantity = screen.getByLabelText(/^(Paper|Toner) .* so far/) as HTMLInputElement;
+  fireEvent.change(quantity, { target: { value: '0.5' } });
+  const seen = (screen.getByRole('dialog').textContent ?? '').startsWith('Goods received for PO-2026-001') || /Paper/.test(quantity.labels?.[0].textContent ?? '') ? open : partly;
+  orders = orders.map(po => (po.id === seen.id ? { ...po, status: 'partially_received', receipts: [...(po.receipts ?? []), { id: 'theirs', receiptNumber: 'GR-9' } as never], items: po.items.map(item => ({ ...item, receivedQuantity: 1.25 })) } : po));
+  refuse = true;
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Save' })); });
+  await waitFor(() => assert.match(quantity.labels?.[0].textContent ?? '', /1\.25/));
+  assert.equal(quantity.value, '0.5');
+  assert.ok(toasts.calls.length > 0);
+  refuse = false;
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Save' })); });
+  await waitFor(() => assert.equal(writes.length, 2));
+  assert.deepEqual(writes.map(write => write.body.deliveriesSeen), [(seen.receipts ?? []).length, (seen.receipts ?? []).length + 1]);
 });
 
 test('delete only when nothing was received or billed; a viewer edits nothing', async () => {

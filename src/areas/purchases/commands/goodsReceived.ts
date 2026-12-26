@@ -11,7 +11,7 @@ import { CommandRefusal } from '../../../server/utils/commandExecutor';
 import { guardPurchaseOrderApproval } from '../../../server/commands/purchaseOrderApprovalGuard';
 import type { AnyCommandDefinition, CommandContext, CommandDefinition } from '../../../server/commands/types';
 import type { PurchaseOrder } from '../../../types';
-import { deliveryProblem, withDelivery, withoutDelivery, type DeliveredLine, type Delivery } from '../domain/goodsReceipts';
+import { deliveryProblem, deliveryWords, withDelivery, withoutDelivery, type DeliveredLine, type Delivery } from '../domain/goodsReceipts';
 
 const WRITERS = ['owner', 'accountant', 'bookkeeper'] as const;
 const day = isoDayShape.refine(isIsoDate, 'Must be a real calendar date');
@@ -82,7 +82,8 @@ function deliveryOf(ctx: Ctx, order: PurchaseOrder, input: ReceivedInput): Deliv
   return { receivedDate: input.receivedDate ?? workspaceToday(ctx.workspace, new Date().toISOString()), condition: input.condition, lines, notes: input.notes };
 }
 
-type Received = { id: string; receiptId: string; receiptNumber: string; status: PurchaseOrder['status'] };
+/** `delivery` says in words what was on it: a person who reviews a draft sees the goods, not only a number */
+type Received = { id: string; receiptId: string; receiptNumber: string; status: PurchaseOrder['status']; delivery: string[] };
 
 export const goodsReceivedCommand: CommandDefinition<typeof goodsReceivedInput, Received> = {
   name: 'purchaseorder.receive', apiKeyScope: 'write:transactions',
@@ -97,19 +98,12 @@ export const goodsReceivedCommand: CommandDefinition<typeof goodsReceivedInput, 
     const merged = { ...order, ...after } as unknown as Record<string, unknown>;
     guardPurchaseOrderApproval(order as unknown as Record<string, unknown>, merged, { role: ctx.role, uid: ctx.actor, workspace: ctx.workspace, now: at });
     tx.update(ref, { ...after, status: merged.status, updatedAt: at });
-    return { id: input.id, receiptId: receipt.id, receiptNumber: receipt.receiptNumber, status: merged.status as PurchaseOrder['status'] };
+    return { id: input.id, receiptId: receipt.id, receiptNumber: receipt.receiptNumber, status: merged.status as PurchaseOrder['status'], delivery: deliveryWords(receipt) };
   },
   async preview(ctx, input) {
     const order = ownOrder(ctx, input.id, await ctx.db.collection('purchaseOrders').doc(input.id).get() as unknown as Read);
     const { receipt } = withDelivery(order, deliveryOf(ctx, order, input), { id: 'preview', by: ctx.actor, at: '' });
-    return {
-      title: `Goods received for ${order.poNumber}`,
-      lines: [
-        ...receipt.items.map(item => `${item.quantityReceived} × ${item.description}`),
-        ...(input.condition === 'good' ? [] : [input.condition === 'damaged' ? 'Damaged: flagged as a difference' : 'Sent back: not counted as received']),
-        `Dated ${receipt.receivedDate}. Nothing is posted: stock and cost come in with the bill`,
-      ],
-    };
+    return { title: `Goods received for ${order.poNumber}`, lines: deliveryWords(receipt) };
   },
   audit(input, result) {
     return {
@@ -147,12 +141,12 @@ export const goodsReceivedUndoCommand: CommandDefinition<typeof goodsReceivedUnd
     const ref = ctx.db.collection('purchaseOrders').doc(input.id);
     const { after, receipt } = takenBack(ownOrder(ctx, input.id, await tx.get(ref) as unknown as Read), input.receiptId);
     tx.update(ref, { ...after, updatedAt: new Date().toISOString() });
-    return { id: input.id, receiptNumber: receipt.receiptNumber, status: after.status };
+    return { id: input.id, receiptNumber: receipt.receiptNumber, status: after.status, delivery: deliveryWords(receipt) };
   },
   async preview(ctx, input: UndoInput) {
     const order = ownOrder(ctx, input.id, await ctx.db.collection('purchaseOrders').doc(input.id).get() as unknown as Read);
     const { receipt } = takenBack(order, input.receiptId);
-    return { title: `Take back delivery ${receipt.receiptNumber}`, lines: receipt.items.map(item => `${item.quantityReceived} × ${item.description}`) };
+    return { title: `Take back delivery ${receipt.receiptNumber}`, lines: deliveryWords(receipt) };
   },
   audit(input, result) {
     return { action: 'GOODS_RECEIPT_UNDONE', entityType: 'purchaseOrders', entityId: result.id, description: `Took back delivery ${result.receiptNumber}`, details: { receiptId: input.receiptId, status: result.status } };

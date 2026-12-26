@@ -1,6 +1,6 @@
 /**
- * Three reports that only their own screens had, as registered reports: profit by project, customer or item, the depreciation
- * of the fixed assets, and which vendors are ready for a US 1099. Connected apps, a person's own pages and the exports read
+ * Four reports that only their own screens had, as registered reports: profit by project, customer or item, the depreciation
+ * of the fixed assets, tax held back from vendors, and which vendors are ready for a US 1099. Connected apps, a person's own pages and the exports read
  * the same calculation as the screens.
  */
 import { registeredReportsRows } from '../../../locales/both/registered-reports';
@@ -8,7 +8,8 @@ import { addDaysYMD, getDateInTimezoneISO } from '../../../lib/calendarDate';
 import { getFiscalYearBounds } from '../../../lib/fiscalCalendar';
 import { PROFITABILITY_BY } from '../../../lib/profitabilityLines';
 import { z } from '../../../lib/validation';
-import { vendorsPaid1099, type ReadinessPayment, type ReadinessVendor } from '../domain/vendorsPaid1099';
+import { taxIdOf, vendorsPaid1099, type ReadinessPayment, type ReadinessVendor } from '../domain/vendorsPaid1099';
+import { withheldFromVendors, type WithholdingPayment } from '../domain/withheldFromVendors';
 import type { ReportRow, ReportScope } from '../../../server/reports/registry';
 import { depreciationLedgerOver } from '../../../server/services/assetRegisterService';
 import { profitabilityOver } from '../../../server/services/balanceService';
@@ -119,6 +120,45 @@ export const vendor1099Report = defineReport<typeof asOfParams>({
     return {
       rows, scope: { period, basis: 'cash' }, totals: { vendor: 'Total', paidCents: sumOf(rows, 'paidCents') },
       metadata: { taxYear, limitCents: report.thresholdCents, overLimitCount: report.rows.filter(row => row.overThreshold).length, paymentsInOtherCurrencies: report.skippedForeignCurrencyPayments },
+    };
+  },
+});
+
+/** Drafts were not paid; a payment in another currency carries its tax in the books' own, so the two are counted and never added. */
+export const vendorWithholdingReport = defineReport({
+  id: 'vendor-withholding',
+  ...words('vendor-withholding'),
+  category: 'tax_and_compliance',
+  description: 'Tax held back from payments to vendors: what each was paid, what was held back, the rate that makes, and the certificate numbers saved with the payments. Without dates: the financial year so far.',
+  paramsSchema: dateRangeParams,
+  contract: {
+    dates: 'period', basis: ['cash'], currency: 'workspace-base', figures: 'documents', openingBalances: 'not-applicable', labels: false,
+    notes: 'Posted payments in the books’ currency with tax held back, or made under a 0% certificate; paymentsInOtherCurrencies and draftPayments say how many were left out. It never shows a tax number, only if one is recorded. A worksheet for a person, not a filing.',
+  },
+  columns: cols([['vendor', 'vendor', 'text'], ['payments', 'payments', 'integer'], ['paidCents', 'gross', 'money_cents'], ['withheldCents', 'withheld', 'money_cents'], ['rateBps', 'rate', 'percent_bps'],
+    ['certificates', 'certificates', 'text'], ['withoutCertificate', 'withoutCertificate', 'integer'], ['hasTaxNumber', 'taxNumber', 'text']]),
+  emptyMessage: 'No tax was held back from vendor payments in this period.',
+  async compute(ctx, params) {
+    const { workspaceId, baseCurrency } = ctx.scope;
+    const period = days(ctx.scope, ctx.workspaceData, params);
+    const inPeriod = (date: string) => { const day = String(date).slice(0, 10); return day >= period.startDate && day <= period.endDate; };
+    const [vendors, all] = await Promise.all([
+      loadWorkspaceCollection<ReadinessVendor>(ctx.db, 'vendors', workspaceId), loadWorkspaceCollection<WithholdingPayment & { currency?: string }>(ctx.db, 'payments', workspaceId),
+    ]);
+    const numbered = new Set(vendors.filter(vendor => taxIdOf(vendor)).map(vendor => vendor.id));
+    const posted = all.filter(payment => payment.status === 'posted');
+    const ours = posted.filter(payment => String(payment.currency || baseCurrency).toUpperCase() === baseCurrency);
+    const count = (payments: WithholdingPayment[]) => withheldFromVendors(payments, inPeriod).reduce((sum, row) => sum + row.payments, 0);
+    const rows = withheldFromVendors(ours, inPeriod).map((row): ReportRow => ({
+      id: `vendor:${row.contactId}`,
+      cells: {
+        vendor: row.name, payments: row.payments, paidCents: row.paidCents, withheldCents: row.withheldCents, rateBps: bps(row.effectiveRatePercent),
+        certificates: row.certificates.join(', '), withoutCertificate: row.missingCertificates, hasTaxNumber: row.taxId || numbered.has(row.contactId) ? 'recorded' : 'missing',
+      },
+    }));
+    return {
+      rows, scope: { period, basis: 'cash' }, totals: { vendor: 'Total', payments: sumOf(rows, 'payments'), paidCents: sumOf(rows, 'paidCents'), withheldCents: sumOf(rows, 'withheldCents'), withoutCertificate: sumOf(rows, 'withoutCertificate') },
+      metadata: { paymentsInOtherCurrencies: count(posted) - count(ours), draftPayments: count(all) - count(posted) },
     };
   },
 });

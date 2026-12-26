@@ -113,7 +113,9 @@ export const PurchaseOrdersView: React.FC = () => {
     currency: workspace?.currency || openBooksCurrency(),
     workspaceCurrency: workspace?.currency || openBooksCurrency(),
   });
-  const [receivingPO, setReceivingPO] = useState<PurchaseOrder | null>(null);
+  const [receiving, setReceiving] = useState<{ po: PurchaseOrder; refused?: boolean } | null>(null);
+  // as it was opened; after a refusal as it is now, so a colleague's delivery is seen and what was typed stays
+  const receivingPO = receiving && ((receiving.refused && purchaseOrders.find(po => po.id === receiving.po.id)) || receiving.po);
   const [receivedCondition, setReceivedCondition] = useState<GoodsReceipt['items'][number]['condition']>('good');
   const [receivedDate, setReceivedDate] = useState(today);
   const goods = useGoodsReceived(refetchOrders);
@@ -168,7 +170,7 @@ export const PurchaseOrdersView: React.FC = () => {
   };
 
   const openReceive = (po: PurchaseOrder) => {
-    setReceivingPO(po);
+    setReceiving({ po });
     setReceivedCondition('good');
     setReceivedDate(today);
     setReceivedQuantities(Object.fromEntries(po.items.map(i => [i.id, Math.max(0, i.quantity - (i.receivedQuantity || 0))])));
@@ -204,7 +206,7 @@ export const PurchaseOrdersView: React.FC = () => {
       };
     });
     // a delivery that was not saved has told the person why (a colleague was first, or the line dropped): what was typed stays
-    if (await goods.receive(po, { receivedDate, condition: receivedCondition, lines })) setReceivingPO(null);
+    setReceiving(await goods.receive(po, { receivedDate, condition: receivedCondition, lines }) ? null : { po, refused: true });
   };
 
   const handleBillSaved = async (bill: Partial<Bill>) => {
@@ -273,7 +275,7 @@ export const PurchaseOrdersView: React.FC = () => {
       Object.values(receivedExpiry).some(v => v.trim() !== '')
     ),
   );
-  const closeReceive = useGuardedClose(receiveDirty, t('purchaseOrdersView.goodsReceipt'), () => setReceivingPO(null), Boolean(receivingPO));
+  const closeReceive = useGuardedClose(receiveDirty, t('purchaseOrdersView.goodsReceipt'), () => setReceiving(null), Boolean(receivingPO));
   const { dialogProps: receiveDialogProps } = useDialog(closeReceive, !!receivingPO);
 
   return (
