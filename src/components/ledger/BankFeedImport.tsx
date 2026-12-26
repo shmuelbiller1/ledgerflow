@@ -86,6 +86,14 @@ const BankFeedImport: React.FC<BankFeedImportProps> = ({
     accept: { 'text/csv': ['.csv'] },
     multiple: false
   });
+  const dropzoneRootProps = getRootProps({
+    onClick: event => {
+      if ((event.target as HTMLElement).closest('[data-dropzone-ignore-click]')) event.stopPropagation();
+    },
+    onKeyDown: event => {
+      if ((event.target as HTMLElement).closest('[data-dropzone-ignore-click]')) event.stopPropagation();
+    },
+  });
 
   const handleUpload = async () => {
     if (!file || !user) return;
@@ -351,7 +359,7 @@ const BankFeedImport: React.FC<BankFeedImportProps> = ({
             <h2 id={overlayTitleId} className="text-xl font-black text-[var(--text)] uppercase italic tracking-tighter">{words('bankFeedImport.importBankFeed')}</h2>
             <p className="text-xs font-black text-[var(--muted)] uppercase tracking-[0.2em] mt-1 opacity-40">{words('bankFeedImport.csvImportRuleBasedCategorization')}</p>
           </div>
-          <button onClick={onClose} className="w-10 h-10 bg-[var(--ink)] hover:bg-[var(--elevated)] rounded-xl flex items-center justify-center text-[var(--muted)] transition-all" aria-label={words('bankFeedImport.close')}>
+          <button type="button" onClick={onClose} className="btn-quiet btn-icon" aria-label={words('bankFeedImport.close')}>
             <AlertCircle aria-hidden="true" className="rotate-45" size={20} />
           </button>
         </div>
@@ -368,7 +376,7 @@ const BankFeedImport: React.FC<BankFeedImportProps> = ({
           )}
           {!rawTransactions.length ? (
             <div 
-              {...getRootProps()} 
+              {...dropzoneRootProps}
               className={cn(
                 "border-2 border-dashed rounded-xl p-20 flex flex-col items-center justify-center transition-all cursor-pointer group",
                 isDragActive ? "border-[var(--brass)] bg-[var(--brass)]/5" : "border-[var(--line)] hover:border-[var(--brass)]/30 hover:bg-[var(--ink)]/20"
@@ -383,7 +391,7 @@ const BankFeedImport: React.FC<BankFeedImportProps> = ({
                   <p className="text-lg font-black text-[var(--text)] italic uppercase tracking-tight">{file.name}</p>
                   <p className="text-xs font-black text-[var(--muted)] uppercase tracking-widest mt-1">{words('bankFeedImport.kbFile', { size: (file.size / 1024).toFixed(1) })}</p>
                   {/* inside the drop area: a click on the choice must not open the file browser */}
-                  <div role="presentation" className="mt-6 text-left" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
+                  <div role="presentation" data-dropzone-ignore-click className="mt-6 text-left">
                     <label className="block text-sm font-semibold text-[var(--text)]">
                       {words('bankFeedImport.datesFile')}
                       <select
@@ -402,9 +410,10 @@ const BankFeedImport: React.FC<BankFeedImportProps> = ({
                     {dayMonthProblem && <p id="bank-date-order-problem" role="alert" className="mt-2 text-sm text-[var(--warn)] dark:text-[var(--warn)]">{dayMonthProblem}</p>}
                   </div>
                   <button 
+                    type="button"
                     onClick={(e) => { e.stopPropagation(); void handleUpload(); }}
                     disabled={isUploading}
-                    className="mt-10 px-10 py-3 bg-[var(--brass)] text-[var(--on-brass)] rounded-xl font-black uppercase tracking-[0.2em] text-xs hover:brightness-110 transition-all flex items-center gap-3 shadow-xl shadow-ledger-accent/20"
+                    className="btn-primary mt-10 px-10 py-3 font-black uppercase tracking-[0.2em] text-xs shadow-xl shadow-ledger-accent/20"
                   >
                     {isUploading ? <Loader2 aria-hidden="true" className="animate-spin" size={18} /> : <ArrowRight aria-hidden="true" size={18} />}
                     {words('bankFeedImport.uploadFile')}
@@ -415,12 +424,13 @@ const BankFeedImport: React.FC<BankFeedImportProps> = ({
                   <p className="text-lg font-black text-[var(--text)] uppercase italic tracking-tighter">{words('bankFeedImport.uploadBankStatement')}</p>
                   <p className="text-xs font-black text-[var(--muted)] uppercase tracking-[0.3em] mt-2 opacity-40 mb-8">{words('bankFeedImport.dropCsvFileHereClick')}</p>
                   
-                  <div role="presentation" className="flex gap-4 items-center mt-4" onClick={(e) => e.stopPropagation()}>
+                  <div role="presentation" data-dropzone-ignore-click className="flex gap-4 items-center mt-4">
                     <PlaidConnectButton />
                     <button 
+                      type="button"
                       onClick={(e) => { e.stopPropagation(); void fetchFromPlaid(); }}
                       disabled={isUploading}
-                      className="h-12 px-6 bg-[var(--contrast-bg)] hover:brightness-95 text-[var(--contrast-fg)] font-black text-xs uppercase tracking-widest rounded-xl transition-all shadow-sm flex items-center gap-2 active:scale-95 disabled:opacity-50"
+                      className="btn-tonal h-12 px-6 font-black text-xs uppercase tracking-widest shadow-sm"
                     >
                       {isUploading ? <Loader2 aria-hidden="true" size={14} className="animate-spin" /> : <ArrowRight aria-hidden="true" size={14} />}
                       {words('bankFeedImport.syncFromPlaid')}
@@ -440,8 +450,9 @@ const BankFeedImport: React.FC<BankFeedImportProps> = ({
                 </div>
                 {!isMapping && (
                   <button 
+                    type="button"
                     onClick={() => setSelectedIndices(new Set(mappedTransactions.keys()))}
-                    className="text-xs text-[var(--brass-text)] font-black uppercase tracking-[0.2em] hover:underline"
+                    className="btn-quiet min-h-0 px-1 py-0 text-xs font-black uppercase tracking-[0.2em] text-[var(--brass-text)] hover:text-[var(--brass-text)] hover:underline"
                   >
                     {words('bankFeedImport.selectAll')}
                   </button>
@@ -461,7 +472,7 @@ rowKey={({ tx }) => tx.id}
 rowHeaderClassName={'font-normal text-start'}
 rowClassName={({ idx }) => cn("hover:bg-[var(--ink)]/30 transition-all group", !selectedIndices.has(idx) && "opacity-30")}
 columns={[
-{ header: <span className="sr-only">{words('bankFeedImport.actions')}</span>, headClassName: "px-6 py-4 w-12", className: "px-6 py-4", cell: ({ idx }) => (<button aria-label={selectedIndices.has(idx) ? words('bankFeedImport.deselectBankStatementRow', { idx: idx + 1 }) : words('bankFeedImport.selectBankStatementRow', { idx: idx + 1 })}
+{ header: <span className="sr-only">{words('bankFeedImport.actions')}</span>, headClassName: "px-6 py-4 w-12", className: "px-6 py-4", cell: ({ idx }) => (<button aria-pressed={selectedIndices.has(idx)} aria-label={selectedIndices.has(idx) ? words('bankFeedImport.deselectBankStatementRow', { idx: idx + 1 }) : words('bankFeedImport.selectBankStatementRow', { idx: idx + 1 })}
                             onClick={() => {
                               const next = new Set(selectedIndices);
                               if (next.has(idx)) next.delete(idx);
@@ -469,8 +480,8 @@ columns={[
                               setSelectedIndices(next);
                             }}
                             className={cn(
-                              "w-6 h-6 rounded-lg border flex items-center justify-center transition-all",
-                              selectedIndices.has(idx) ? "bg-[var(--brass)] border-[var(--brass)] text-[var(--on-brass)]" : "border-[var(--line)] bg-[var(--ink)]"
+                              "btn-quiet btn-icon option-state min-h-0 min-w-0 w-6 h-6 rounded-lg border p-0",
+                              selectedIndices.has(idx) ? "" : "border-[var(--line)] bg-[var(--ink)] text-[var(--muted)]"
                             )}
                           >
                             {selectedIndices.has(idx) && <Check aria-hidden="true" size={14} />}
@@ -522,13 +533,14 @@ columns={[
               </select>
             </label>
           )}
-          <button onClick={onClose} className="px-8 py-3 text-xs font-black text-[var(--muted)] uppercase tracking-[0.2em] hover:text-[var(--text)] transition-all" aria-label={words('bankFeedImport.cancel')}>
+          <button type="button" onClick={onClose} className="btn-quiet px-8 py-3 text-xs font-black uppercase tracking-[0.2em]" aria-label={words('bankFeedImport.cancel')}>
             {words('bankFeedImport.cancel')}
           </button>
           <button 
+            type="button"
             onClick={handleConfirm}
             disabled={!selectedIndices.size || isMapping || !bankAccountId || !checkedStatement}
-            className="px-10 py-3 btn-tonal rounded-xl font-black uppercase tracking-[0.2em] text-xs hover:brightness-110 disabled:opacity-30 disabled:grayscale transition-all shadow-xl shadow-ledger-accent/20"
+            className="btn-tonal px-10 py-3 font-black uppercase tracking-[0.2em] text-xs shadow-xl shadow-ledger-accent/20"
            aria-label={words('bankFeedImport.importSelectedRows')}>
             {words('bankFeedImport.importRows', { count: selectedIndices.size })}
           </button>
