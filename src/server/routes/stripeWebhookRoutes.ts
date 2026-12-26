@@ -99,6 +99,8 @@ export function registerStripeWebhookRoutes(app: express.Express, _ctx: ServerCo
                 stripeSubscriptionId: incomingSubId,
                 subscriptionStatus: 'active',
                 planEndsAt: null,
+                // the end day of an earlier subscription says nothing about this one; Stripe's next notice brings the new one
+                ...(isNewSubscription ? { currentPeriodEnd: null } : {}),
                 lastUpgradedAt: new Date().toISOString()
               };
 
@@ -174,6 +176,7 @@ export function registerStripeWebhookRoutes(app: express.Express, _ctx: ServerCo
               // plan as a current entitlement.
               subscriptionPlan: null,
               planEndsAt: null,
+              currentPeriodEnd: null,
               // The grant baseline captured the entitlement this cancellation just removed (review
               // P1): leaving planBeforeGrant at 'pro' would restore Pro allowances once the grant
               // ends, though Stripe no longer bills for it. Downgrade it to the plan they now have,

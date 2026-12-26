@@ -22093,7 +22093,7 @@
     },
     {
       "id": "express-route:src/server/routes/billingRoutes.ts:billingRouter.post \"/verify-session\"#1",
-      "fingerprint": "da1640eda4bd03eb2eed60e0ba54b812af939b166f9a01a85d049495ba4de668",
+      "fingerprint": "7db783b04e0bc2fcbe7a077b094606589a11d6fe50ed9856ebc9c601047efe6f",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -26663,7 +26663,7 @@
     },
     {
       "id": "express-route:src/server/routes/stripeWebhookRoutes.ts:app.post '/api/webhook/stripe'#1",
-      "fingerprint": "1a6955050361d58fb6cb25aa0368bcf6de82ea49a6fbfe08d0e72b7b975448cf",
+      "fingerprint": "07a4f551d4286a87d970631d1b88571f22bf1aec6130f01d6aa501b28d1c8c76",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",

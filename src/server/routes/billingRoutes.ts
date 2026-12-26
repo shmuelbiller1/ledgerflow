@@ -182,6 +182,8 @@ billingRouter.post("/verify-session", async (req: express.Request, res: express.
           computeLimit: creditsToGrant,
           stripeCustomerId: session.customer || null,
           stripeSubscriptionId: session.subscription || null,
+          // the end day of an earlier subscription says nothing about this one
+          ...(incoming !== current ? { currentPeriodEnd: null } : {}),
           lastUpgradedAt: new Date().toISOString()
         }, { merge: true });
         return {};

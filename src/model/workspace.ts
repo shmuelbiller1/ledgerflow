@@ -189,7 +189,7 @@ export interface Workspace {
   /** A cancel booked for the end of the paid month: the plan stays until this date. Server-only. */
   planEndsAt?: string | null;
   /** The end of the month or year already paid for. Server-only. */
-  currentPeriodEnd?: string;
+  currentPeriodEnd?: string | null;
   /** When the plan's credits were last topped up. Server-only. */
   lastRenewedAt?: string;
   lastDowngradedAt?: string;

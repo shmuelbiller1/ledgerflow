@@ -138,10 +138,11 @@ export function yearlyRefillDue(books: Record<string, unknown>, today: string): 
   const paidUntil = day(books.currentPeriodEnd), upgraded = day(books.lastUpgradedAt), renewed = day(books.lastRenewedAt);
   const last = renewed > upgraded ? renewed : upgraded;
   if (!last || (paidUntil && paidUntil <= today)) return false;
-  const anchor = Number((paidUntil || upgraded || last).slice(8, 10));
+  const yearly = paidUntil || upgraded || last;
+  const anchor = Number(yearly.slice(8, 10));
   const thisMonth = addMonthsYMD(today, 0, anchor);
   const began = thisMonth <= today ? thisMonth : addMonthsYMD(today, -1, anchor);
-  return last < began && began.slice(5, 7) !== paidUntil.slice(5, 7);
+  return last < began && began.slice(5, 7) !== yearly.slice(5, 7);
 }
 
 /** The nightly run: tops up the plans paid by the year whose next month began. Returns how many. */
