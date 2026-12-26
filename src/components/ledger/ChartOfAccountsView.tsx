@@ -172,7 +172,7 @@ export default function ChartOfAccountsView({ accounts: allAccounts, searchTerm,
           <div>
             {archivedCount > 0 && (
               <button type="button" aria-pressed={showArchived} onClick={() => setShowArchived(v => !v)}
-                className="option-state inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-[var(--line)] text-xs font-semibold text-[var(--muted)] hover:text-[var(--text)]">
+                className="option-state btn-quiet rounded-full text-xs font-semibold">
                 <Archive aria-hidden="true" size={13} /> {showArchived ? t('chartOfAccountsView.hideArchivedAccounts') : t('chartOfAccountsView.showArchivedAccounts', { archivedCount })}
               </button>
             )}
@@ -185,7 +185,7 @@ export default function ChartOfAccountsView({ accounts: allAccounts, searchTerm,
                 ['Code', 'Name', 'Type', 'Category', 'Description', 'Currency', 'Balance'],
                 listed.map(a => [a.code, a.name, a.type, a.category || '', a.description || '', bookCurrency || '', csvMoneyIn(bookCurrency)(a.balanceCents || 0)]),
               )}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[var(--line)] bg-[var(--surface)] text-xs font-semibold text-[var(--text)] hover:border-[var(--brass-line)]"
+              className="btn-tonal"
             >
               <Download aria-hidden="true" size={13} /> {t('accountantQueueView.exportCsv')}
             </button>
@@ -276,7 +276,7 @@ columns={[
                 e.stopPropagation();
                 setShowOptionsId(showOptionsId === account.id ? null : account.id);
               }}
-              className="p-1.5 text-[var(--muted)] hover:text-[var(--text)] transition-colors rounded hover:bg-[var(--surface)]"
+              className="btn-quiet btn-icon"
             >
               <MoreVertical aria-hidden="true" size={14} />
             </button>}
@@ -292,7 +292,7 @@ columns={[
                   >
                     <button type="button"
                       onClick={() => { void setAccountArchived(account, !account.isArchived); setShowOptionsId(null); }}
-                      className="w-full flex items-center gap-2 px-3 py-2 text-[var(--text)] hover:bg-[var(--ink)] rounded transition-all text-xs font-bold uppercase tracking-wider"
+                      className="btn-quiet w-full justify-start text-xs font-bold uppercase tracking-wider"
                     >
                       {account.isArchived ? <ArchiveRestore aria-hidden="true" size={12} /> : <Archive aria-hidden="true" size={12} />}
                       {account.isArchived ? t('chartOfAccountsView.restore') : t('chartOfAccountsView.archive')}
@@ -300,7 +300,7 @@ columns={[
                     {canMerge && !account.isSystem && !account.role && (
                       <button type="button"
                         onClick={() => { setMerging(account); setShowOptionsId(null); }}
-                        className="w-full flex items-center gap-2 px-3 py-2 text-[var(--text)] hover:bg-[var(--ink)] rounded transition-all text-xs font-bold uppercase tracking-wider"
+                        className="btn-quiet w-full justify-start text-xs font-bold uppercase tracking-wider"
                       >
                         <GitMerge aria-hidden="true" size={12} />
                         {t('chartOfAccountsView.mergeInto')}
@@ -312,7 +312,7 @@ columns={[
                         onDeleteAccount(account.id);
                         setShowOptionsId(null);
                       }}
-                      className="w-full flex items-center gap-2 px-3 py-2 text-[var(--neg)] hover:bg-[var(--neg)]/10 rounded transition-all text-xs font-bold uppercase tracking-wider"
+                      className="btn-danger w-full justify-start text-xs font-bold uppercase tracking-wider"
                     >
                       <Trash2 aria-hidden="true" size={12} />
                       {t('chartOfAccountsView.delete')}

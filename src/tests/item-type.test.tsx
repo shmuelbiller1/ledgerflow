@@ -12,7 +12,7 @@ import { applyInventoryItem, setLineDescription, type InvoiceLineDraft } from '.
 import InvoiceModal from '../components/sales/InvoiceModal';
 import { EstimateLinesEditor } from '../components/sales/EstimateLinesEditor';
 import BillModal from '../components/purchases/BillModal';
-import InventoryItemDialog from '../components/inventory/InventoryItemDialog';
+import InventoryItemDialog from '../areas/stock/ui/InventoryItemDialog';
 import { useAuthStore } from '../stores/useAuthStore';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import { stubFetch } from './helpers/dom';

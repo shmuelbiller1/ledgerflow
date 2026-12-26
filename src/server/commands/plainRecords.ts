@@ -2,7 +2,7 @@ import { trimmedNonempty, optionalBool, optionalDict, trimmedId200, z } from '..
 
 import { refuseIfChangedSinceOpened } from '../services/documentChangedMeanwhile';
 import { HttpError } from '../auth/requestUser';
-import { removeItemCard } from '../services/itemCards';
+import { removeItemCard } from '../../areas/stock/server/itemCards';
 import { guardPlainRecordDelete, guardPlainRecordSave } from './plainRecordGuards';
 import { deleteExternalEntityLinksByDocIdsInTx } from '../integrations/importerLinks';
 import { guardPurchaseOrderApproval } from './purchaseOrderApprovalGuard';

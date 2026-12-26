@@ -137,7 +137,7 @@ export default function JournalView({ journalEntries = [], formatCurrency, canEd
           {/* A-277: the paper choice and Print, like the Reports page (both stay off the paper) */}
           <PrintLayoutControl columnCount={3} />
           <button type="button" onClick={() => window.print()} aria-label={words('journalView.printJournal')}
-            className="min-h-11 inline-flex items-center gap-1.5 px-3 py-1 rounded-lg border border-[var(--line)] font-semibold">
+            className="btn-tonal">
             <Printer className="w-4 h-4" aria-hidden="true" /> {words('journalView.print')}
           </button>
         </div>
@@ -173,7 +173,7 @@ export default function JournalView({ journalEntries = [], formatCurrency, canEd
                 <div className="flex items-center gap-3 px-4 py-2">
                   <button type="button" onClick={() => setOpen(isOpen ? null : e.id)} aria-expanded={isOpen}
                     aria-label={words(isOpen ? 'journalView.hideLines' : 'journalView.showLines', { description: e.description || words('journalView.entry'), date: e.date })}
-                    className="p-0.5 text-[var(--muted)] hover:text-[var(--text)]">
+                    className="btn-quiet btn-icon">
                     {isOpen ? <ChevronDown className="w-4 h-4" aria-hidden="true" /> : <ChevronRight className="w-4 h-4" aria-hidden="true" />}
                   </button>
                   <span className="font-mono text-xs text-[var(--muted)] w-24 shrink-0">{String(e.date).slice(0, 10)}</span>
@@ -192,21 +192,21 @@ export default function JournalView({ journalEntries = [], formatCurrency, canEd
                     aria-expanded={filesOpenId === e.id}
                     aria-label={words('journalView.files', { description: e.description || words('journalView.entry'), date: e.date })}
                     title={words('journalView.attachedFiles')}
-                    className="p-1 text-[var(--muted)] hover:text-[var(--text)]"
+                    className="btn-quiet btn-icon"
                   >
                     <Paperclip className="w-4 h-4" aria-hidden="true" />
                   </button>
                   {canEdit && e.kind === 'journal' && onDuplicate && (
                     <button type="button" onClick={() => onDuplicate(e)} title={words('journalView.newEntrySameLines')} aria-label={words('journalView.duplicate', { description: e.description || words('journalView.entry'), date: e.date })}
-                      className="p-1 text-[var(--muted)] hover:text-[var(--text)]"><Copy className="w-4 h-4" aria-hidden="true" /></button>
+                      className="btn-quiet btn-icon"><Copy className="w-4 h-4" aria-hidden="true" /></button>
                   )}
                   {canEdit && e.kind === 'journal' && !e.isReversal && !e.reversedBy && onRepeat && (
                     <button type="button" onClick={() => setRepeating(repeating === e.id ? null : e.id)} aria-expanded={repeating === e.id} title={words('repeatEntry.title')} aria-label={words('repeatEntry.repeat', { description: e.description || words('journalView.entry'), date: e.date })}
-                      className="p-1 text-[var(--muted)] hover:text-[var(--text)]"><Repeat className="w-4 h-4" aria-hidden="true" /></button>
+                      className="btn-quiet btn-icon"><Repeat className="w-4 h-4" aria-hidden="true" /></button>
                   )}
                   {canReverse && (
                     <button type="button" onClick={() => { setReversing(e.id); setReverseOn(getLocalDateISO()); setReason(''); }} title={e.deposit ? words('journalView.undoDepositItsPaymentsWait') : e.refund ? words('journalView.undoRefundCreditOpen') : words('journalView.undoMirrorEntry')}
-                      aria-label={words('journalView.reverse', { description: e.description || words('journalView.entry'), date: e.date })} className="p-1 text-[var(--muted)] hover:text-[var(--warn)]"><Undo2 className="w-4 h-4" aria-hidden="true" /></button>
+                      aria-label={words('journalView.reverse', { description: e.description || words('journalView.entry'), date: e.date })} className="btn-quiet btn-icon text-[var(--warn)]"><Undo2 className="w-4 h-4" aria-hidden="true" /></button>
                   )}
                 </div>
                 {repeating === e.id && <RepeatEntryForm foreign={Boolean(e.foreign)} onCancel={() => setRepeating(null)}
@@ -221,8 +221,8 @@ export default function JournalView({ journalEntries = [], formatCurrency, canEd
                     </label>
                     <button type="button" disabled={!reason.trim() || reverseOn < String(e.date).slice(0, 10)}
                       onClick={async () => { await onReverse?.(e, reverseOn, reason.trim()); setReversing(null); }}
-                      className="px-2 py-1 rounded bg-[var(--warn)] text-[var(--on-warn)] font-semibold disabled:opacity-50">{words('journalView.reverse3')}</button>
-                    <button type="button" onClick={() => setReversing(null)} className="text-[var(--muted)] hover:underline">{words('journalEntryModal.cancel')}</button>
+                      className="btn-danger">{words('journalView.reverse3')}</button>
+                    <button type="button" onClick={() => setReversing(null)} className="btn-quiet">{words('journalEntryModal.cancel')}</button>
                   </div>
                 )}
                 {isOpen && (
@@ -260,7 +260,7 @@ columns={[
         </ul>
       )}
       {entries.length > shown && (
-        <button type="button" onClick={() => setShown(n => n + PAGE)} className="m-3 self-center text-xs font-semibold text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline">
+        <button type="button" onClick={() => setShown(n => n + PAGE)} className="btn-quiet m-3 self-center text-[var(--brass-text)]">
           {words('journalView.showMore', { min: Math.min(PAGE, entries.length - shown), count: entries.length - shown })}
         </button>
       )}

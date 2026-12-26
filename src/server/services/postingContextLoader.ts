@@ -1,6 +1,6 @@
 import type { Firestore, Transaction as DbTransaction } from '../db/pgFirestore';
 import { effectiveLockDate } from '../../lib/periodLock';
-import { removedItemCard } from './itemCards';
+import { removedItemCard } from '../../areas/stock/server/itemCards';
 import type { LedgerPostContext } from '../../services/ledgerPost/postingCore';
 import type { Bill, ChartAccount, DimensionNode, InventoryItem, Invoice, Transaction, Workspace } from '../../types';
 

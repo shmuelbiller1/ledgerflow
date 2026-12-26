@@ -197,11 +197,11 @@ export default function BankLineActionDialog({ target, onClose }: { target: Bank
                   <div className="col-span-2">
                     <LineLabels value={x.dimensions} accountId={x.accountId} date={line.date} lineNumber={i + 1} onChange={dimensions => change({ dimensions })} />
                   </div>
-                  <button type="button" onClick={() => setOthers(rows => rows.filter(y => y.key !== x.key))} className="col-span-2 justify-self-start text-xs underline">{t('bankLineActionDialog.removeLine')}</button>
+                  <button type="button" onClick={() => setOthers(rows => rows.filter(y => y.key !== x.key))} className="btn-quiet col-span-2 justify-self-start">{t('bankLineActionDialog.removeLine')}</button>
                 </div>
               );
             })}
-            {isDeposit && lineCurrency === bookCurrency && <button type="button" onClick={() => { setOthers(rows => [...rows, { ...newSplit(), added: false }]); setAmounts(inFull); }} className="text-xs font-bold underline">{t('bankLineActionDialog.addFeeOrOther')}</button>}
+            {isDeposit && lineCurrency === bookCurrency && <button type="button" onClick={() => { setOthers(rows => [...rows, { ...newSplit(), added: false }]); setAmounts(inFull); }} className="btn-quiet">{t('bankLineActionDialog.addFeeOrOther')}</button>}
             {severalPayments && <p className="text-xs text-[var(--muted)]">{t('bankLineActionDialog.severalPaymentsNote')}</p>}
           </fieldset>
         ) : (
@@ -226,7 +226,7 @@ export default function BankLineActionDialog({ target, onClose }: { target: Bank
               <ExchangeRateInput id="bank-line-rate" rate={rate} onRate={setRate} size="px-3 py-2 text-sm font-mono" />
               <p className="text-xs text-[var(--muted)]">{rate === undefined ? t('bankLineActionDialog.rateOfDay', { date: line.date }) : `${formatCurrency(lineCents, lineCurrency)} = ${formatCurrency(convertMinorUnits(lineCents, rate, lineCurrency, bookCurrency), bookCurrency)}`}</p>
             </div>}
-            <button type="button" onClick={() => setSplits(s => [...s, newSplit()])} className="text-xs font-bold underline">{t('bankLineActionDialog.addLine')}</button>
+            <button type="button" onClick={() => setSplits(s => [...s, newSplit()])} className="btn-quiet">{t('bankLineActionDialog.addLine')}</button>
           </fieldset>
         )}
 
@@ -234,8 +234,8 @@ export default function BankLineActionDialog({ target, onClose }: { target: Bank
           {t(mode === 'pay' && !severalPayments && total < lineCents && total > 0 ? 'bankLineActionDialog.restStaysAsUnappliedPayment' : 'bankLineActionDialog.of', { amount: formatCurrency(total, lineCurrency), amount2: formatCurrency(lineCents, lineCurrency) })}
         </p>
         <div className="flex justify-end gap-2">
-          <button type="button" onClick={guardedClose} className="rounded-lg border border-[var(--line)] px-4 py-2 text-sm">{t('bankFeedImport.cancel')}</button>
-          <button type="submit" disabled={busy} className="rounded-lg bg-[var(--brass)] px-4 py-2 text-sm font-bold text-[var(--on-brass)] disabled:opacity-50">{busy ? t('bankLineActionDialog.saving') : mode === 'pay' ? t('bankLineActionDialog.recordPayment') : t('bankLineActionDialog.split')}</button>
+          <button type="button" onClick={guardedClose} className="btn-tonal">{t('bankFeedImport.cancel')}</button>
+          <button type="submit" disabled={busy} className="btn-primary">{busy ? t('bankLineActionDialog.saving') : mode === 'pay' ? t('bankLineActionDialog.recordPayment') : t('bankLineActionDialog.split')}</button>
         </div>
       </form>
     </div>
