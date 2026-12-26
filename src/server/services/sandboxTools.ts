@@ -12,7 +12,7 @@ import { CommandRefusal } from '../utils/commandExecutor';
 import { runReportNamesDescription, runReportParamsDescription } from '../reports/reportContracts';
 import { applyFieldPolicy, fieldPolicyFor, isReadablePath, RECORD_METADATA } from './assistantFieldPolicy';
 import { PAPER_LISTS, PRIVATE_PAPER_KINDS } from '../../areas/work/domain/papers';
-import { PARTNER_COLLECTIONS } from '../../lib/agentPartnerContract';
+import { PARTNER_COLLECTIONS, PARTNER_SAVED_LISTS } from '../../lib/agentPartnerContract';
 import { partnerPolicyOf, cutTypedText, isTypedText } from './partnerRecordView';
 
 /**
@@ -311,8 +311,9 @@ export const searchRecordsInput = z.object({
 
 const partnerCollection = z.enum(PARTNER_COLLECTIONS);
 /** The same three reads for an outside assistant: bank lines too, and nobody on the payroll. */
-export const partnerListInput = listRecordsInput.extend({ collection: partnerCollection });
-export const partnerGetInput = getRecordInput.extend({ collection: partnerCollection });
+const partnerReadable = z.enum([...PARTNER_COLLECTIONS, ...PARTNER_SAVED_LISTS]);
+export const partnerListInput = listRecordsInput.extend({ collection: partnerReadable });
+export const partnerGetInput = getRecordInput.extend({ collection: partnerReadable });
 export const partnerSearchInput = searchRecordsInput.extend({
   collections: z.array(partnerCollection).min(1).max(PARTNER_COLLECTIONS.length).default(['customers', 'vendors', 'invoices', 'bills', 'payments', 'transactions', 'bankLines', 'chartAccounts']),
 });
