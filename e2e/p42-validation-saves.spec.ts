@@ -11,22 +11,23 @@ import { openTool } from './support/openTool';
 
 const customerName = 'Dana דנה';
 
-type JsonBody = Record<string, unknown>;
-const jsonBody = (route: Route): JsonBody => {
-  const data = route.request().postDataJSON() as unknown;
-  return data && typeof data === 'object' ? data as JsonBody : {};
-};
+type PostedJson = Record<string, unknown>;
+function postedJson(route: Route): PostedJson {
+  const parsed: unknown = route.request().postDataJSON();
+  return parsed !== null && typeof parsed === 'object' ? parsed as PostedJson : {};
+}
 
-async function openSample(page: Page) {
-  await page.setViewportSize({ width: 1280, height: 900 });
+async function openValidationSample(page: Page) {
+  const size = { width: 1280, height: 900 };
+  await page.setViewportSize(size);
   await page.goto('/#dashboard', { waitUntil: 'domcontentloaded' });
   await expect(page.locator('#main-content').getByRole('heading').first()).toBeVisible({ timeout: 30_000 });
 }
 
-async function addToStore(page: Page, key: 'invoices' | 'estimates', record: JsonBody) {
+async function addToStore(page: Page, key: 'invoices' | 'estimates', record: PostedJson) {
   await page.evaluate(async ({ key, record }) => {
     const { useLedgerStore } = await import('/src/stores/useLedgerStore.ts');
-    const current = (useLedgerStore.getState() as unknown as Record<string, unknown>)[key] as JsonBody[] || [];
+    const current = (useLedgerStore.getState() as unknown as Record<string, unknown>)[key] as PostedJson[] || [];
     useLedgerStore.setState({ [key]: [...current, record] } as never);
   }, { key, record });
 }
@@ -36,9 +37,9 @@ test('P4.2 invoice: required field shows an inline error, valid save adds the in
   await installSampleWorkspace(page);
 
   let invoiceCalls = 0;
-  let savedInvoice: JsonBody | null = null;
+  let savedInvoice: PostedJson | null = null;
   await page.route('**/api/v1/workspaces/*/next-number', route => {
-    const body = jsonBody(route);
+    const body = postedJson(route);
     return route.fulfill({ json: { number: body.type === 'invoice' ? 'INV-9001' : 'EST-9001' } });
   });
   await page.route('**/api/v1/commands/invoice.create', async route => {
@@ -53,9 +54,9 @@ test('P4.2 invoice: required field shows an inline error, valid save adds the in
         },
       });
     }
-    const body = jsonBody(route);
-    const input = (body.input || {}) as JsonBody;
-    const invoice = (input.invoice || {}) as JsonBody;
+    const body = postedJson(route);
+    const input = (body.input || {}) as PostedJson;
+    const invoice = (input.invoice || {}) as PostedJson;
     savedInvoice = invoice;
     const stored = {
       ...invoice,
@@ -77,7 +78,7 @@ test('P4.2 invoice: required field shows an inline error, valid save adds the in
     });
   });
 
-  await openSample(page);
+  await openValidationSample(page);
   const main = page.locator('#main-content');
   await openTool(page, 'Sales');
   await expect(main.getByRole('heading', { name: 'Sales', exact: true })).toBeVisible({ timeout: 20_000 });
@@ -132,15 +133,15 @@ test('P4.2 estimate: missing and invalid fields show inline errors, valid save a
   await installSampleWorkspace(page);
 
   let estimateCalls = 0;
-  let savedEstimate: JsonBody | null = null;
+  let savedEstimate: PostedJson | null = null;
   await page.route('**/api/v1/workspaces/*/next-number', route => {
-    const body = jsonBody(route);
+    const body = postedJson(route);
     return route.fulfill({ json: { number: body.type === 'estimate' ? 'EST-9001' : 'INV-9001' } });
   });
   await page.route('**/api/v1/commands/estimate.save', async route => {
     estimateCalls += 1;
-    const body = jsonBody(route);
-    const input = (body.input || {}) as JsonBody;
+    const body = postedJson(route);
+    const input = (body.input || {}) as PostedJson;
     if (estimateCalls === 2) {
       return route.fulfill({
         status: 422,
@@ -164,7 +165,7 @@ test('P4.2 estimate: missing and invalid fields show inline errors, valid save a
     return route.fulfill({ status: 200, json: { status: 'success', command: 'estimate.save', replayed: false, data: { id: 'est-p42-validation' } } });
   });
 
-  await openSample(page);
+  await openValidationSample(page);
   const main = page.locator('#main-content');
   await openTool(page, 'Sales');
   await expect(main.getByRole('heading', { name: 'Sales', exact: true })).toBeVisible({ timeout: 20_000 });
