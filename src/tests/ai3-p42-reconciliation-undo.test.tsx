@@ -1,0 +1,72 @@
+/**
+ * AI #3 — P4.2 reconciliation walk: undoing a match made from a bank line must open the
+ * invoice or bill again exactly (the payment from the line is voided), and a line in an
+ * already reconciled period asks for confirmation before the match is changed.
+ */
+import { stubBankPageFetch as stubFetchWithBodies } from './helpers/dom';
+import test, { afterEach, beforeEach, describe } from 'node:test';
+import assert from 'node:assert/strict';
+import React from 'react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import Reconciliation from '../components/ledger/Reconciliation';
+import { useLedgerStore } from '../stores/useLedgerStore';
+import { useUIStore } from '../stores/useUIStore';
+import type { BankStatementLine } from '../types';
+import { makeChartAccount, makeTransaction } from './fixtures';
+import { markComponentCollectionsLoaded, setComponentWorkspace } from './helpers/componentFixtures';
+
+const accounts = [
+  makeChartAccount({ id: 'bank', name: 'Business Checking', type: 'asset', category: 'Cash' }),
+  makeChartAccount({ id: 'sales', name: 'Sales', type: 'revenue' }),
+];
+const payment = makeTransaction({
+  id: 't1', date: '2026-10-01', description: 'Payment from Acme Corp', totalAmountCents: 10000, status: 'completed',
+  lines: [{ id: 'l1', accountId: 'bank', amountCents: 10000 }, { id: 'l2', accountId: 'sales', amountCents: -10000 }],
+});
+const line = {
+  id: 'm1', uid: 'u1', workspaceId: 'component-workspace', date: '2026-10-01', description: 'ACME CORP DEP 4411',
+  amountCents: 10000, status: 'matched', accountId: 'bank', matchedTransactionId: 't1', matchedPaymentId: 'pay1',
+} as BankStatementLine;
+const click = (el: Element) => act(async () => { fireEvent.click(el); });
+const origConfirm = window.confirm;
+
+describe('AI #3 — undo a bank line match', () => {
+  beforeEach(() => {
+    setComponentWorkspace('owner');
+    markComponentCollectionsLoaded('bankLines', 'transactions', 'accounts', 'reconciliations');
+    useUIStore.setState({ activeTab: 'reconciliation' });
+    useLedgerStore.setState({ accounts, transactions: [payment], bankLines: [line], reconciliations: [], autoRules: [] });
+  });
+  afterEach(() => { window.confirm = origConfirm; cleanup(); });
+
+  test('a line that created a payment voids that payment, so its invoice is open again', async () => {
+    const calls = stubFetchWithBodies(200, { status: 'ok', data: { paymentId: 'pay1', documents: [{ documentId: 'inv1', amountPaidCents: 0 }] } });
+    render(<Reconciliation />);
+    await click(screen.getByRole('button', { name: /Matched \(1\)/ }));
+    await click(screen.getByText('Undo match'));
+    await waitFor(() => assert.equal(calls.length, 1));
+    assert.equal(calls[0].url, '/api/v1/commands/payment.void');
+    assert.deepEqual(calls[0].body, { workspaceId: 'component-workspace', input: { paymentId: 'pay1', reason: 'Bank line match undone' } });
+  });
+
+  test('a line in an already reconciled period warns first and sends nothing when the person cancels', async () => {
+    useLedgerStore.setState({ reconciliations: [{
+      id: 'r1', workspaceId: 'component-workspace', accountId: 'bank', accountName: 'Business Checking',
+      status: 'completed', statementDate: '2026-10-31', statementBalanceCents: 10000, reconciledTransactionIds: ['t1'],
+    } as never] });
+    const asked: string[] = [];
+    window.confirm = ((message?: string) => { asked.push(String(message)); return false; }) as typeof window.confirm;
+    const calls = stubFetchWithBodies(200, { status: 'ok' });
+    render(<Reconciliation />);
+    await click(screen.getByRole('button', { name: /Matched \(1\)/ }));
+    await click(screen.getByText('Undo match'));
+    await act(async () => { await new Promise(resolve => setTimeout(resolve, 10)); });
+    assert.equal(calls.length, 0, 'cancelling the warning changes nothing');
+    assert.equal(asked.length, 1);
+    assert.match(asked[0], /reconciled period/i);
+    window.confirm = (() => true) as typeof window.confirm;
+    await click(screen.getByText('Undo match'));
+    await waitFor(() => assert.equal(calls.length, 1));
+    assert.equal(calls[0].url, '/api/v1/transactions/reconcile');
+  });
+});

@@ -70,6 +70,7 @@
   "reconcileActions.couldNotSaveMatch": "Could not save the match: {errorMessage}",
   "reconcileActions.entryCreatedMatched": "Entry created and matched.",
   "reconcileActions.failedUndoMatch": "Failed to undo match.",
+  "reconcileActions.undoReconciledPeriod": "This line is in a reconciled period. Changing its match changes that reconciliation. Continue?",
   "reconcileActions.itemIgnored": "Item ignored",
   "reconcileActions.matchSaved": "Match saved.",
   "reconcileActions.matchUndoneLineBackReview": "Match undone. The line is back in To review.",
