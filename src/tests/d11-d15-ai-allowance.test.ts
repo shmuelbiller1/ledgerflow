@@ -70,6 +70,7 @@ describe('#1470 D11/D14/D15: AI allowance, budget expiry and exhausted-quota rec
     ]);
     const failed = await assistantUsage(db, ws, workspace, now);
     assert.equal(failed?.credits?.used, 0, 'a failed paid call is free to the customer');
+    assert.equal(failed?.providerCostCents, 21, 'the owner sees the provider cost separately even when credits charged are 0');
     const failedRows = await db.pool.query(`select data from ${db.tableSource('billingLedgerTraces')} where workspace_id = $1 and data->'assistantTurn'->>'ok' = 'false'`, [ws]);
     assert.equal(failedRows.rows[0].data.assistantTurn.providerCostCents, 21, 'the failed call keeps our provider cost in the trace');
     // 21¢ real API cost on a successful call + 20% markup = 252 credits: above the free plan's 250.
@@ -82,6 +83,7 @@ describe('#1470 D11/D14/D15: AI allowance, budget expiry and exhausted-quota rec
     ]);
     const used = await assistantUsage(db, ws, workspace, now);
     assert.equal(used?.credits?.used, 252);
+    assert.equal(used?.providerCostCents, 42, 'provider cost is 21c failed + 21c succeeded, separate from the 252 credits charged');
     assert.equal(used?.credits?.left, 0);
     const refused = await reserveAssistantModelTurn(db, ws, owner, workspace, now);
     assert.ok('refusal' in refused, 'the used-up budget refuses the next model call');

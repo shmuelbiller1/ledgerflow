@@ -345,7 +345,7 @@ describe('Part 6: two models by a written rule, priced from the provider page; O
 });
 
 describe('Part 7: assistant use against the plan', () => {
-  const usage = (over: Partial<AssistantUsage>): AssistantUsage => ({ month: '2026-11', turns: 0, modelTurns: 0, inputTokens: 0, outputTokens: 0, costCents: 0,
+  const usage = (over: Partial<AssistantUsage>): AssistantUsage => ({ month: '2026-11', turns: 0, modelTurns: 0, inputTokens: 0, outputTokens: 0, costCents: 0, providerCostCents: 0,
     unpricedTurns: 0, limits: { modelTurns: 10, costCents: 100 }, ...over });
   test('every plan has an assistant allowance; a polite refusal at either limit; none when billing is not enforced', () => {
     for (const plan of PLANS) assert.ok(plan.limits.assistantCentsPerMonth > 0, plan.id);

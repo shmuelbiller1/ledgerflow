@@ -14,24 +14,26 @@ import { getSupabase } from '../lib/db/client';
 const originalFetch = globalThis.fetch;
 afterEach(async () => { cleanup(); globalThis.fetch = originalFetch; useUIStore.setState({ language: 'en' }); useAuthStore.setState({ user: null, currentWorkspaceId: null, workspaces: [] }); getSupabase().realtime.disconnect(); await getSupabase().auth.dispose(); });
 const turns = [
-  { at: '2026-12-06T12:00:00Z', path: 'rule', model: null, steps: 0, costCents: 0, ok: false },
-  { at: '2026-12-06T11:00:00Z', path: 'model', model: 'model-b', steps: 1, costCents: null, ok: true },
-  { at: '2026-12-06T10:00:00Z', path: 'cache', model: 'model-a', steps: 2, costCents: 0.004, ok: true },
+  { at: '2026-12-06T12:00:00Z', path: 'rule', model: null, steps: 0, costCents: 0, providerCostCents: null, chargedCredits: 0, ok: false },
+  { at: '2026-12-06T11:00:00Z', path: 'model', model: 'model-b', steps: 1, costCents: null, providerCostCents: 0.5, chargedCredits: null, ok: true },
+  { at: '2026-12-06T10:00:00Z', path: 'cache', model: 'model-a', steps: 2, costCents: 0.004, providerCostCents: 0.1, chargedCredits: 1.2, ok: true },
+  { at: '2026-12-06T09:00:00Z', path: 'model', model: 'model-a', steps: 1, costCents: null, providerCostCents: 21, chargedCredits: 0, ok: false },
 ];
 
-test('G-27: owners see the server-supplied settled turns, including an unpriced and fractional-cost turn', async () => {
+test('G-27: owners see the server-supplied settled turns, including unpriced, fractional-cost and failed paid turns with 0 charged credits', async () => {
   setComponentWorkspace('owner');
   const paths: string[] = [];
   globalThis.fetch = (async input => { paths.push(String(input)); return Response.json({ turns }); }) as typeof fetch;
   render(<RecentAssistantTurns />);
   assert.equal(paths.length, 0, 'does not load before the person asks');
   fireEvent.click(screen.getByRole('button', { name: 'Show recent turns' }));
-  await screen.findByText('Not priced yet');
+  await screen.findAllByText('Not priced yet');
   assert.deepEqual(paths, ['/api/v1/workspaces/component-workspace/usage/assistant-turns?limit=20']);
   const rows = within(screen.getByRole('table', { name: 'Recent assistant turns' })).getAllByRole('row');
-  assert.match(rows[1].textContent || '', /Code.*0.*0.*Failed/);
-  assert.match(rows[2].textContent || '', /Model.*model-b.*1.*Not priced yet.*Completed/);
-  assert.match(rows[3].textContent || '', /Cache.*model-a.*2.*0\.004.*Completed/);
+  assert.match(rows[1].textContent || '', /Code.*0.*Not reported.*0.*0.*Failed/);
+  assert.match(rows[2].textContent || '', /Model.*model-b.*1.*0\.5.*Not recorded.*Not priced yet.*Completed/);
+  assert.match(rows[3].textContent || '', /Cache.*model-a.*2.*0\.1.*1\.2.*0\.004.*Completed/);
+  assert.match(rows[4].textContent || '', /Model.*model-a.*1.*21.*0.*Not priced yet.*Failed/, 'a failed paid call is logged with its provider cost and 0 charged credits');
 });
 
 test('G-27: only owner and accountant are offered the read, including after a role downgrade', async () => {
@@ -94,7 +96,7 @@ test('G-27: the recent turns screen is translated to Hebrew', async () => {
   const show = await screen.findByRole('button', { name: 'הצגת תורות אחרונים' });
   assert.ok(screen.getByRole('heading', { name: 'תורות עוזר אחרונים' }));
   fireEvent.click(show);
-  await screen.findByText('אין מחיר עדיין');
+  await screen.findAllByText('אין מחיר עדיין');
   const table = within(screen.getByRole('table', { name: 'תורות עוזר אחרונים' }));
   assert.ok(table.getAllByText('הושלם').length > 0);
   assert.ok(table.getAllByText('נכשל').length > 0);
