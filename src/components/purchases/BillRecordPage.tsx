@@ -13,7 +13,7 @@ import { useEntityOperations } from '../../hooks/useEntityOperations';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { useScopedRecord } from '../../hooks/useScopedRecord';
 import { useDataNeedsStore } from '../../stores/useDataNeedsStore';
-import { COMMAND_MANIFEST } from '../../lib/commands.generated';
+import { COMMAND_MANIFEST } from '../../generated/commands';
 import { roleMayRun } from '../../lib/paletteRoleFilter';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';

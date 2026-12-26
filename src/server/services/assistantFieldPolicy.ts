@@ -195,7 +195,8 @@ function partyVolume(d: Row, side: 'customer' | 'vendor'): Row {
   const figures = (cells: Row): Row => ({ documentCount: num(cells[count]), documentsCents: num(cells[gross]), creditsCents: num(cells[credits]), netCents: num(cells[net]) });
   return { ...capped(side === 'customer' ? 'customers' : 'suppliers', rows(d.rows).map(r => ({ partyId: str(row(r.drilldown).targetId), name: str(row(r.cells)[side]), ...figures(row(r.cells)),
     ...(num(row(r.cells).shareBps) === undefined ? {} : { sharePercent: (row(r.cells).shareBps as number) / 100 }) }))),
-    total: figures(row(d.totals)), amountsAre: 'whole documents, with any sales tax in them, by document date; not what was paid' };
+    total: figures(row(d.totals)), ...(str(row(row(d.scope).labelFilter).expression) ? { onlyFor: str(row(row(d.scope).labelFilter).expression), amountsAre: 'the part of each document under these labels, with its sales tax, by document date; not what was paid' }
+      : { amountsAre: 'whole documents, with any sales tax in them, by document date; not what was paid' }) };
 }
 
 /**

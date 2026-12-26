@@ -55,7 +55,7 @@ test('registered reports: the contract and the schema agree on labels, and the r
     assert.equal(params.includes('labels'), Boolean(def.contract.labels), `${def.id}: labels in the schema ⇔ labels in the contract`);
     assert.equal(params.includes('basis'), def.contract.basis.length > 1, `${def.id}: a basis parameter ⇔ more than one basis`);
     // a label-filtered balance must say what it leaves out
-    if (def.contract.labels && def.contract.figures !== 'activity') assert.equal(def.contract.labels.openingBalancesWithLabels, 'excluded-unattributable', def.id);
+    if (def.contract.labels && def.contract.figures !== 'activity' && def.contract.openingBalances !== 'not-applicable') assert.equal(def.contract.labels.openingBalancesWithLabels, 'excluded-unattributable', def.id);
   }
   assert.deepEqual([...REGISTRY_LABEL_REPORT_IDS].sort(), defs.filter(d => d.contract.labels).map(d => d.id).sort());
   // a note whose route was renamed or removed would vanish from the document without a word
