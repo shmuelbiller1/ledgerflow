@@ -9,6 +9,7 @@ import { doc, getDoc } from '../../../lib/db/firestore';
 import { DEFAULT_BRAND_COLOR, DOCUMENT_STYLES, MAX_LOGO_BYTES } from '../../../lib/brandingConstants';
 import { DOCUMENT_LANGUAGES } from '../../../lib/documentLanguage';
 import type { WorkspaceBranding } from '../../../lib/brandingConstants';
+import { HowToPayFields } from '../../../areas/sales/ui/HowToPayFields';
 import { brandingForLabels, brandingProfilesProblem, labelKey } from '../../../lib/entityBranding';
 import type { BrandingProfiles } from '../../../lib/entityBranding';
 import { registerUnsavedWorkGuard } from '../../../lib/pwaUpdateManager';
@@ -231,6 +232,7 @@ function Scoped() {
             [t('brandingProfilesSettings.field.color'), selected.color || DEFAULT_BRAND_COLOR, 'color' as const],
             [t('brandingProfilesSettings.field.address'), selected.address || '', 'address' as const],
             [t('brandingProfilesSettings.field.footer'), selected.footer || '', 'footer' as const],
+            [t('brandingProfilesSettings.field.howToPay'), [selected.howToPay?.text, ...Object.entries(selected.howToPay?.currencies ?? {}).map(([code, text]) => `${code}: ${text}`), selected.howToPay?.link].filter(Boolean).join('\n'), 'howToPay' as const],
             [t('brandingProfilesSettings.field.style'), DOCUMENT_STYLES.find(style => style.value === (selected.style || 'classic'))?.label ?? '', 'style' as const],
             [t('brandingProfilesSettings.field.language'), DOCUMENT_LANGUAGES.find(language => language.value === (selected.language || 'en'))?.label ?? '', 'language' as const],
           ] as Array<[string, string, keyof WorkspaceBranding]>).map(([label, value, key]) => {
@@ -297,6 +299,7 @@ function Scoped() {
               <label htmlFor="branding-footer" className="block text-xs font-semibold mb-1 text-[var(--text)]">{t('brandingProfilesSettings.footerEveryPage')}</label>
               <textarea id="branding-footer" rows={3} maxLength={300} value={editing.draft.footer || ''} onChange={e => change({ ...editing.draft, footer: e.target.value })} className={['input-field', areaField].filter(Boolean).join(' ')} placeholder={t('brandingProfilesSettings.leaveEmptyInherit')} />
             </div>
+            <HowToPayFields inherits value={editing.draft.howToPay} onChange={howToPay => change({ ...editing.draft, howToPay })} />
             <button type="submit" disabled={!canSave} className="min-h-11 border rounded px-3 text-sm font-semibold bg-[var(--brass)] text-[var(--ink)] disabled:opacity-50">{busy ? t('alertsSettings.saving') : t('brandingProfilesSettings.saveBranding')}</button>
           </fieldset>
           <button type="button" disabled={busy} onClick={() => { setEditing(null); setError(''); }} className="min-h-11 border rounded px-3 text-sm">{t('brandingProfilesSettings.cancel')}</button>

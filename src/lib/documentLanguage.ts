@@ -42,6 +42,8 @@ export interface DocumentWords {
   subtotal: string; discount: string; tax: string; included: string; total: string; balance: string; deposit: string; amountDue: string;
   description: string; quantity: string; amount: string; item: string; client: string;
   scanToPay: string; termsHeading: string;
+  /** EASE P-16 */
+  howToPay: (number: string) => string;
   page: (n: number, of: number) => string;
   watermark: Record<'DRAFT' | 'VOID' | 'PAID', string>;
   /** IL-2: Israeli documents say whether this print is the original or a copy */
@@ -102,6 +104,7 @@ export function documentWords(language: DocumentLanguage): DocumentWords {
     subtotal: t('documentLanguage.subtotal'), discount: t('documentLanguage.discount'), tax: t('documentLanguage.tax'), included: t('documentLanguage.included'), total: t('documentLanguage.total'), balance: t('documentLanguage.balance'), deposit: t('documentLanguage.deposit'), amountDue: t('documentLanguage.amountDue'),
     description: t('documentLanguage.description'), quantity: t('documentLanguage.quantity'), amount: t('documentLanguage.amount'), item: t('documentLanguage.item'), client: t('documentLanguage.client'),
     scanToPay: t('documentLanguage.scanToPay'), termsHeading: t('documentLanguage.termsHeading'),
+    howToPay: number => (number ? t('documentLanguage.howToPayNamed', { number }) : t('documentLanguage.howToPay')),
     page: (n, of) => t('documentLanguage.page', { n, of }),
     watermark: { DRAFT: t('documentLanguage.watermark.DRAFT'), VOID: t('documentLanguage.watermark.VOID'), PAID: t('documentLanguage.watermark.PAID') },
     copyMark: { original: t('documentLanguage.copyMark.original'), copy: t('documentLanguage.copyMark.copy') },

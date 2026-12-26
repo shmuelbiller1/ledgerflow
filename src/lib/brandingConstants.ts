@@ -21,12 +21,37 @@ export const DOCUMENT_STYLES = [
   { value: 'minimal', get label() { return tradeWords.t('brandingConstants.minimalNoColouredFills'); } },
 ] as const;
 
+/** Bank details in the business's own words, others for invoices in another currency, and a payment link. */
+export interface HowToPay { text?: string; link?: string; currencies?: Record<string, string> }
+
+/** A link that cannot be printed for a customer: only a plain https address, without a user name or password in it. */
+export function payLinkProblem(link: string | undefined): boolean {
+  const text = (link ?? '').trim();
+  if (!text) return false;
+  try {
+    const url = new URL(text);
+    return url.protocol !== 'https:' || url.username !== '' || url.password !== '' || /\s/.test(text);
+  } catch {
+    return true;
+  }
+}
+
+/** What one invoice says about paying: the words for its own currency when there are some, else the general ones. */
+export function howToPayFor(branding: WorkspaceBranding | undefined, currency: string): { text: string; link: string } | null {
+  const pay = branding?.howToPay;
+  const text = (pay?.currencies?.[currency]?.trim() || pay?.text?.trim() || '').slice(0, 600);
+  const link = pay?.link && !payLinkProblem(pay.link) ? pay.link.trim() : '';
+  return text || link ? { text, link } : null;
+}
+
 export interface WorkspaceBranding {
   logoDataUrl?: string;
   color?: string;
   address?: string;
   footer?: string;
   terms?: Partial<Record<BrandedDocument, string>>;
+  /** EASE P-16: how to pay, on invoices still owed */
+  howToPay?: HowToPay;
   /** Print a QR code to the invoice's payment page (default on). */
   showPaymentQr?: boolean;
   /** P-11: the language of the printed words on documents (a customer can have their own; src/lib/documentLanguage.ts) */
