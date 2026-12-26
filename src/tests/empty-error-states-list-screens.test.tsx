@@ -27,7 +27,7 @@ import type { LedgerKey } from '../lib/ledgerCollections';
 import type { Estimate } from '../types';
 import { makeChartAccount, makePayment } from './fixtures';
 import { markComponentCollectionsLoaded, setComponentWorkspace } from './helpers/componentFixtures';
-import { forgetKeptLists } from '../lib/keptLists';
+import { forgetKeptLists, keptLists } from '../lib/keptLists';
 
 const realFetch = globalThis.fetch;
 let inventoryStatus = 200;
@@ -66,19 +66,18 @@ afterEach(async () => {
   cleanup();
   globalThis.fetch = realFetch;
   inventoryStatus = 200;
-  getSupabase().realtime.disconnect();
   await getSupabase().auth.dispose();
+  getSupabase().realtime.disconnect();
 });
 
-function dataNotice(): HTMLElement | undefined {
-  return screen.queryAllByRole('status').find(el => el.matches('[data-screen-data-notice]'));
-}
+const dataNotice = (): HTMLElement | undefined =>
+  screen.queryAllByRole('status').find(el => el.getAttribute('data-screen-data-notice') !== null);
 
-async function failCollections(...keys: LedgerKey[]) {
+const failCollections = async (...keys: LedgerKey[]) => {
   await act(async () => {
-    for (const key of keys) useDataNeedsStore.getState().markFailed(key, 'Could not reach the server.', new TypeError('Failed to fetch'));
+    keys.forEach(key => useDataNeedsStore.getState().markFailed(key, 'Could not reach the server.', new TypeError('Failed to fetch')));
   });
-}
+};
 
 const money = (cents: number) => `$${(cents / 100).toFixed(2)}`;
 
@@ -105,7 +104,26 @@ describe('P4.2 list screens: empty, filtered and failed-load states', () => {
     assert.equal(dataNotice(), undefined);
   });
 
-  test('Payments: truly empty explains how to start, and a search with no matches says so and clears', async () => {
+  test('Payments: while collections load it shows loading, not an empty register; a failed first load names the failure and does not spin or show the empty register', async () => {
+    useDataNeedsStore.setState(state => ({ loaded: { ...state.loaded, bills: false, customers: false, invoices: false, payments: false, vendors: false } }));
+    render(<PaymentsView />);
+    assert.ok(document.querySelector('[data-loading-state]'), 'loading state shown while collections are loading');
+    assert.equal(screen.queryByText('No payments recorded'), null, 'no empty register before loading ends');
+    assert.equal(screen.queryByText('No payments match your search'), null, 'no filtered-empty state before loading ends');
+    cleanup();
+
+    markComponentCollectionsLoaded('bills', 'customers', 'invoices', 'payments', 'vendors');
+    useDataNeedsStore.setState(state => ({ loaded: { ...state.loaded, invoices: false, payments: false } }));
+    render(<PaymentsView />);
+    await failCollections('payments', 'invoices');
+    const notice = dataNotice();
+    assert.ok(notice, 'the failed-load notice is shown');
+    assert.match(notice!.textContent || '', /Couldn't load invoices and payments/);
+    assert.equal(document.querySelector('[data-loading-state]'), null, 'a failed load does not spin forever');
+    assert.equal(screen.queryByText('No payments recorded'), null, 'a failed load is not an empty register');
+    cleanup();
+
+    markComponentCollectionsLoaded('bills', 'customers', 'invoices', 'payments', 'vendors');
     render(<PaymentsView />);
     assert.ok(await screen.findByText('No payments recorded'));
     assert.match(screen.getByText(/Payments appear here when you receive money/).textContent || '', /pay a bill in Purchases/);
@@ -148,6 +166,39 @@ describe('P4.2 list screens: empty, filtered and failed-load states', () => {
     assert.match(screen.getByText('Try another account name or code.').textContent || '', /Try another account name or code/);
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Clear search' })); });
     assert.equal(cleared, 1);
+    cleanup();
+
+    render(<ChartOfAccountsView accounts={[account]} searchTerm="zzzz-no-match" formatCurrency={money} onDrillDown={() => {}} onDeleteAccount={() => {}} />);
+    assert.ok(await screen.findByText('No accounts match your search'));
+    assert.equal(screen.queryByRole('button', { name: 'Clear search' }), null, 'no clear action when the caller does not offer one');
+  });
+
+  test('Chart of Accounts: no empty chart is shown before accounts arrive or after a failed load', async () => {
+    useDataNeedsStore.setState(state => ({ loaded: { ...state.loaded, accounts: false } }));
+    render(<ChartOfAccountsView accounts={[]} searchTerm="" formatCurrency={money} onDrillDown={() => {}} onDeleteAccount={() => {}} />);
+    assert.equal(screen.queryByText('No accounts yet'), null, 'no empty chart while accounts load');
+    await failCollections('accounts');
+    assert.equal(screen.queryByText('No accounts yet'), null, 'a failed load is not an empty chart');
+    cleanup();
+
+    const account = makeChartAccount({ id: 'a1', workspaceId: 'component-workspace', code: '1000', name: 'Cash', type: 'asset' });
+    useDataNeedsStore.setState(state => ({ failed: {}, loaded: { ...state.loaded, accounts: false } }));
+    render(<ChartOfAccountsView accounts={[account]} searchTerm="zzzz-no-match" formatCurrency={money} onDrillDown={() => {}} onDeleteAccount={() => {}} />);
+    assert.equal(screen.queryByText('No accounts match your search'), null, 'no filtered-empty state before accounts load');
+    await failCollections('accounts');
+    assert.equal(screen.queryByText('No accounts match your search'), null, 'a failed load is not a filtered-empty search');
+  });
+
+  test('Ledger: a chart search with no matches offers Clear search, and clearing restores the account', async () => {
+    const account = makeChartAccount({ id: 'a1', workspaceId: 'component-workspace', code: '1000', name: 'Cash', type: 'asset' });
+    useLedgerStore.setState({ accounts: [account], computedAccounts: [] });
+    keptLists.set(JSON.stringify(['test-user', 'component-workspace', 'accounts.search']), 'zzzz-no-match');
+    render(<Ledger />);
+    assert.ok(await screen.findByText('No accounts match your search'));
+    assert.equal(screen.queryByText('Cash'), null);
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Clear search' })); });
+    assert.ok((await screen.findAllByText('Cash')).length >= 1, 'the account is listed again');
+    assert.equal(screen.queryByText('No accounts match your search'), null, 'the filtered-empty state is gone');
   });
 
   test('Inventory: a failed load keeps its notice and does not show the grid\'s "Nothing here yet"', async () => {

@@ -17,6 +17,7 @@ import AttachmentsPanel from '../common/AttachmentsPanel';
 import { downloadDocumentPdf } from '../../services/documentDownloads';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { EmptyState } from '../ui/EmptyState';
+import { LoadingState } from '../ui/LoadingState';
 import { ScreenDataNotice } from '../ui/ScreenDataNotice';
 import ListSavedFiltersMenu from '../ui/ListSavedFiltersMenu';
 import { useScreenDataHealth } from '../../hooks/useScreenDataHealth';
@@ -49,6 +50,8 @@ function PaymentsView() {
   const bills = useLedgerStore(s => s.bills);
   const { loading } = useLedgerCollections('bills', 'customers', 'invoices', 'payments', 'vendors');
   const dataHealth = useScreenDataHealth(['bills', 'customers', 'invoices', 'payments', 'vendors']);
+  const loadFailed = dataHealth.failedKeys.length > 0;
+  const showLoading = loading && dataHealth.loadingKeys.length > 0;
   // the paid document's number (the id's second half was shown: 'undefined' for most ids)
   // #642: the numbers are looked up from a map built once, not by searching every invoice and bill per allocation
   const numbers = useMemo(() => ({
@@ -110,13 +113,12 @@ function PaymentsView() {
         />
       </div>
 
+      {showLoading ? <LoadingState what={t('paymentsView.payments2')} /> : (
       <div className="ledger-card p-1 rounded-xl overflow-hidden">
         <TanStackDataGrid
 caption={t('paymentsView.paymentsRegister')}
 data={paged.visible}
 totalCount={payments.length}
-loading={loading}
-loadingWhat={t('paymentsView.payments2')}
 pageSize={paged.visible.length}
 getRowId={payment => payment.id}
 columnScope="payments-register"
@@ -125,13 +127,13 @@ hidePaginationOnSinglePage
 columnNames={[t('creditActionDialog.date'),t('paymentsView.entity'),t('paymentsView.methodRef'),t('creditActionDialog.amount'),t('paymentsView.allocations'),t('paymentsView.actions')]}
 columnLabel={t('paymentsView.payments')}
 enableGlobalFilter={false}
-emptyState={<EmptyState
+emptyState={loadFailed ? null : <EmptyState
                   title={t('paymentsView.noPaymentsRecorded')}
                   description={t('paymentsView.noPaymentsHint')}
                   actionLabel={t('paymentsView.goToSales')}
                   onAction={() => openSales('sales')}
                 />}
-filteredEmptyState={<EmptyState
+filteredEmptyState={loadFailed ? null : <EmptyState
                   title={t('paymentsView.noPaymentsMatchSearch')}
                   description={t('paymentsView.tryAnotherPaymentSearch')}
                   actionLabel={t('paymentsView.clearSearch')}
@@ -214,6 +216,7 @@ columns={[
 />
         <ShowMoreRows shown={paged.visible.length} total={paged.total} noun={t('paymentsView.payments2')} onMore={paged.more} onAll={paged.all} />
       </div>
+      )}
 
       {previewPayment && (
         <PdfPreviewModal

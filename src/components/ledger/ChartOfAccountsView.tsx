@@ -224,7 +224,7 @@ emptyRow={(accounts.length === 0 && !requestedAccount && !capped && !failed && (
                     onAction={onAddAccount}
                   />
                 </td>
-              </tr> : (searchTerm.trim() !== '' && accounts.length > 0 && filteredFlat.length === 0 && !failed) ? <tr>
+              </tr> : (searchTerm.trim() !== '' && accounts.length > 0 && filteredFlat.length === 0 && !failed && (loaded || guest)) ? <tr>
                 <td colSpan={6}>
                   <EmptyState
                     title={t('chartOfAccountsView.noAccountsMatchSearch')}
