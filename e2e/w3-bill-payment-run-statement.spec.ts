@@ -154,10 +154,10 @@ test('W3 browser: bills are paid in one run per vendor, the bank file is right, 
     trs.map(tr => Array.from(tr.querySelectorAll('td')).map(cell => (cell.textContent ?? '').trim())),
   );
   expect(rows).toEqual([
-    ['2026-09-01', 'Opening Balance Brought Forward', '$0.00'],
-    ['2026-09-08', 'Bill', '#9001', '$600.00', '-', '$600.00'],
-    ['2026-09-10', 'Bill', '#9002', '$250.00', '-', '$850.00'],
-    ['2026-09-28', 'Payment', '#PR-0928-01', '-', '$850.00', '$0.00'],
+    ['Sep 01, 2026', 'Opening Balance Brought Forward', '$0.00'],
+    ['Sep 08, 2026', 'Bill', '#9001', '$600.00', '-', '$600.00'],
+    ['Sep 10, 2026', 'Bill', '#9002', '$250.00', '-', '$850.00'],
+    ['Sep 28, 2026', 'Payment', '#PR-0928-01', '-', '$850.00', '$0.00'],
   ]);
   await expect(page.getByText('Ending Outstanding Balance', { exact: true }).locator('xpath=following-sibling::div[1]')).toHaveText(/^\$0\.00$/);
 
