@@ -57,7 +57,7 @@ test('lists passkeys, adds one with the chosen name and removes one after confir
   items = [{ id: 'pk-1', friendly_name: 'My phone', created_at: '2026-11-01T09:00:00Z', last_used_at: '2026-11-05T09:00:00Z' }];
   render(<PasskeySettings />);
   await waitFor(() => assert.ok(screen.getByText('1 passkey can sign in to this account.')));
-  assert.ok(screen.getByText('— added 2026-11-01, last used 2026-11-05'));
+  assert.ok(screen.getByText('— added Nov 01, 2026, last used Nov 05, 2026'));
   assert.ok(screen.getByRole('button', { name: 'Edit Passkey name: My phone' }));
 
   fireEvent.change(screen.getByLabelText('Name (optional)'), { target: { value: 'Work laptop' } });

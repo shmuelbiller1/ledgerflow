@@ -112,7 +112,7 @@ test('asset labels trap keyboard focus, retain QR, print Code 128 and bought dat
   await expect(dialog.getByRole('img', { name: 'QR code of AT-0001' })).toBeVisible();
   const barcode = dialog.getByRole('img', { name: 'Code 128 barcode of AT-0001' });
   await expect(barcode).toHaveAttribute('viewBox', '0 0 132 44');
-  await expect(dialog).toContainText('Bought 2026-01-01');
+  await expect(dialog).toContainText('Bought Jan 01, 2026');
   await dialog.getByRole('button', { name: 'Close', exact: true }).focus();
   await page.keyboard.press('Tab');
   await expect(dialog.getByRole('button', { name: 'Print', exact: true })).toBeFocused();

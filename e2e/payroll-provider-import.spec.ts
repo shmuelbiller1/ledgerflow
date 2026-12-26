@@ -65,7 +65,7 @@ test('a provider\'s payroll file is previewed as one balanced entry per pay date
 
   const preview = dialog.getByTestId('payroll-import-preview');
   await expect(preview).toHaveCount(1);
-  await expect(preview).toContainText('Pay date 2026-05-15 · 5 people');
+  await expect(preview).toContainText('Pay date May 15, 2026 · 5 people');
   await expect(preview).toContainText('Cost $16,522.50');
   await expect(preview.getByRole('row', { name: /Wages \$15,000\.00/ })).toBeVisible();
   await expect(preview.getByRole('row', { name: /Payroll clearing \$11,375\.00/ })).toBeVisible();

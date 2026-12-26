@@ -36,7 +36,7 @@ describe('the schedule tab', () => {
     assert.equal(calls.length, 1, 'one question, no polling');
     assert.match(document.body.textContent || '', /The daily run is doing its work/);
     assert.match(document.body.textContent || '', /Last ran 1 hour ago \(2026-10-05 at 06:11\)/);
-    assert.match(document.body.textContent || '', /Next run due 2026-10-06 at 06:10 UTC/, 'it is past today\'s minute, so the next one is tomorrow');
+    assert.match(document.body.textContent || '', /Next run due Oct 06, 2026 at 06:10 UTC/, 'it is past today\'s minute, so the next one is tomorrow');
     for (const job of DAILY_JOBS) {
       assert.ok(document.body.textContent?.includes(job.what), `${job.id}: what it is for is on the screen`);
     }

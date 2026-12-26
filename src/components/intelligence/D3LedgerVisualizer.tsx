@@ -3,7 +3,7 @@ import { baseAbsoluteTotal } from '../../lib/txFilters';
 import type { Transaction } from '../../types';
 import { ResponsiveContainer, ComposedChart, Bar, Line, XAxis, YAxis, CartesianGrid, Tooltip } from 'recharts';
 import { useAuthStore } from '../../stores/useAuthStore';
-import { formatCurrency } from '../../lib/utils';
+import { formatCurrency, formatDate } from '../../lib/utils';
 import ChartFrame, { ChartTooltip } from '../charts/ChartFrame';
 import { chartColor, chartColors, chartTick } from '../../lib/chartPalette';
 import { intelligenceWords } from '../../locales/areas/intelligence';
@@ -19,7 +19,7 @@ export const D3LedgerVisualizer = ({ data }: { data: (Transaction & { category?:
   const sample = data.slice(-20);
   const rows = sample.map((record, index) => ({
     id: record.id,
-    label: `${record.date || t('d3LedgerVisualizer.dateUnavailable')} — ${record.description || t('d3LedgerVisualizer.systemLedger')}`,
+    label: `${formatDate(record.date) || t('d3LedgerVisualizer.dateUnavailable')} — ${record.description || t('d3LedgerVisualizer.systemLedger')}`,
     operation: `T-${sample.length - index}`,
     cents: baseAbsoluteTotal(record, currency),
   }));
