@@ -110,6 +110,20 @@ describe('Trying out, hours and more reports for a connected app', { skip: !hasD
     assert.deepEqual(await kept(), waiting);
   });
 
+  test('an app says which goods came; the person reads them before the order changes', async () => {
+    const order = `${ws}_po`;
+    await db.collection('purchaseOrders').doc(order).set({ id: order, workspaceId: ws, uid: owner, poNumber: 'PO-7', vendorId: `${ws}_v`, vendorName: 'Harbor Print Shop', status: 'approved', currency: 'USD', totalAmountCents: 4000, receipts: [],
+      items: [{ id: 'frame', description: 'Picture frame', quantity: 4, unitPriceCents: 1000, totalCents: 4000, receivedQuantity: 0 }] });
+    const received = { action: 'purchaseorder.receive', input: { id: order, receivedDate: '2026-03-20', lines: [{ poItemId: 'frame', quantity: 3 }] } };
+    assert.equal((await post('/drafts', { steps: [received], tryOut: true })).status, 200);
+    const drafted = await prepare([received], 'goods-came-0001');
+    assert.equal(drafted.status, 201, drafted.text);
+    assert.match(drafted.text, /3 × Picture frame/);
+    assert.deepEqual((await db.collection('purchaseOrders').doc(order).get()).data()?.receipts, []);
+    const salesOnly = await connect('sales_only', ['drafts.prepare'], ws, { work: ['sales'] });
+    assert.equal((await prepare([received], 'goods-came-0002', salesOnly.token)).json.code, 'OPERATION_NOT_GRANTED');
+  });
+
   test('hours, rules and stages can be read; rates, people and other papers cannot', async () => {
     const paper = (id: string, data: object) => db.collection('documents').doc(`${ws}_${id}`).set({ workspaceId: ws, ...data });
     await paper('file', { name: 'Lease.pdf', fileUrl: 'https://files.test/x' });

@@ -38,7 +38,7 @@ import type { PartnerDraftStep, PartnerDraftView, PartnerStatusView, PartnerTryO
 /** Every area an outside assistant may prepare, and the kind of work it is. An area that is not here is not for it. */
 const KIND_OF_AREA = new Map<string, PartnerWorkKind>(Object.entries({
   invoice: 'sales', estimate: 'sales', customer: 'sales', creditnote: 'sales', rma: 'sales', warranty: 'sales', savedlist: 'sales',
-  bill: 'purchases', vendor: 'purchases', vendorcredit: 'purchases',
+  bill: 'purchases', vendor: 'purchases', vendorcredit: 'purchases', purchaseorder: 'purchases',
   payment: 'payments', loan: 'payments',
   reconciliations: 'bank', autorule: 'bank',
   journal: 'entries', journaltemplate: 'entries', chartaccount: 'entries', budget: 'entries', asset: 'entries', tag: 'entries', workspace: 'entries',
