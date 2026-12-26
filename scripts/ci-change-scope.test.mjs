@@ -277,6 +277,7 @@ test('marking a draft ready does not repeat what passed on the same commit', () 
   assert.match(reuse, /select\(\.id != \$SELF\)/);
   assert.match(reuse, /\[ "\$STATUS" = completed \] && break/);
   assert.match(reuse, /\[ "\$PASSED" = 5 \] && \{ \[ "\$BUILD" = success \]/);
+  assert.match(reuse, /reuse_validate_build_run=\$RUN/);
   assert.match(reuse, /continue-on-error: true/);
   assert.match(reuse, /permissions:\n {6}actions: read/);
   // what it stands in for; the runs the draft skipped do not wait for it
@@ -284,6 +285,9 @@ test('marking a draft ready does not repeat what passed on the same commit', () 
     assert.match(job(name), /^    needs: \[changes, reuse\]$/m, name);
     assert.match(job(name), /^    if: .*needs\.reuse\.outputs\.reuse_run == ''/m, name);
   }
+  // A quick-tier draft can still save validate and build; the ready unit shards always run in full.
+  for (const name of ['validate', 'build']) assert.match(job(name), /needs\.reuse\.outputs\.reuse_validate_build_run == ''/, name);
+  assert.doesNotMatch(job('unit'), /reuse_validate_build_run/);
   for (const name of ['timezones', 'currencies', 'e2e_shards', 'security_cross_engine']) {
     assert.doesNotMatch(job(name), /reuse/, name);
     assert.match(job(name), /^    needs: changes$/m, name);

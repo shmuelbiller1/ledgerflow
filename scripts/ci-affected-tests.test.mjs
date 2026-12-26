@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import ts from 'typescript';
-import { ONE_SHARD_MAX, dataReaders, outputLines, parseNameStatus, runtimeImports, selectUnitTests } from './ci-affected-tests.mjs';
+import { ONE_SHARD_MAX, dataReaders, draftOutputLines, outputLines, parseNameStatus, runtimeImports, selectDraftUnitTests, selectUnitTests } from './ci-affected-tests.mjs';
 
 // a small repository: two libraries, a component, a helper and four tests
 const FILES = {
@@ -97,18 +97,58 @@ test('git name-status pairs, renames included, and the outputs for the workflow'
   assert.equal(outputLines({ selection: 'none', tests: [] })[0], 'unit_selection=none');
 });
 
-test('the workflow wires the selection into the time-zone and currency runs, and nothing else', () => {
+test('the workflow wires selection into the time-zone/currency runs and the draft quick unit tier, and nowhere else', () => {
   const ci = readFileSync(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8');
   const job = name => { const i = ci.indexOf(`\n  ${name}:\n`); const rest = ci.slice(i + 1); const j = rest.search(/\n {2}[a-z0-9_]+:\n/); return rest.slice(0, j); };
   assert.match(job('changes'), /node scripts\/ci-affected-tests\.mjs > affected\.txt/);
   assert.match(job('changes'), /continue-on-error: true/);
   assert.match(job('changes'), /unit_selection: \$\{\{ steps\.affected\.outputs\.unit_selection \|\| 'all' \}\}/);
+  assert.match(job('changes'), /draft_unit_selection: \$\{\{ steps\.affected\.outputs\.draft_unit_selection \|\| 'all' \}\}/);
   for (const name of ['timezones', 'currencies']) {
     assert.match(job(name), /needs\.changes\.outputs\.unit_selection != 'none'/, name);
     assert.match(job(name), /shard: \$\{\{ fromJSON\(needs\.changes\.outputs\.unit_shards\) \}\}/, name);
     assert.match(job(name), /UNIT_FILES: \$\{\{ needs\.changes\.outputs\.unit_files \}\}/, name);
   }
-  for (const name of ['unit', 'validate', 'build']) assert.doesNotMatch(job(name), /unit_files|unit_selection/, `${name} always runs everything`);
+  // The unit job uses the draft selection only in the quick tier; ready and full still run all four shards and coverage.
+  const unit = job('unit');
+  assert.match(unit, /tier != 'quick' \|\| needs\.changes\.outputs\.draft_unit_selection != 'none'/);
+  assert.match(unit, /fromJSON\(needs\.changes\.outputs\.tier == 'quick' && needs\.changes\.outputs\.draft_unit_shards \|\| '\[1,2,3,4\]'\)/);
+  assert.match(unit, /DRAFT_UNIT_FILES: \$\{\{ needs\.changes\.outputs\.draft_unit_files \}\}/);
+  assert.match(unit, /\[ "\$TIER" = quick \] && \[ "\$DRAFT_UNIT_SELECTION" = some \]/);
+  for (const name of ['validate', 'build']) assert.doesNotMatch(job(name), /unit_files|unit_selection|draft_unit/, `${name} always runs everything`);
+});
+
+test('the draft quick tier adds whole-code guards and tests that name a changed file, and fails closed', () => {
+  const DRAFT_FILES = {
+    ...FILES,
+    'src/tests/guard.test.ts': `import { readdirSync } from 'node:fs';\nreaddirSync('src');`,
+    'src/tests/helpers/scan.ts': `import fs from 'node:fs';\nexport const files = () => fs.readdirSync('src');`,
+    'src/tests/helper-user.test.ts': `import { files } from './helpers/scan';\nexport const count = files().length;`,
+    'src/lib/posting.ts': `export const post = () => 1;`,
+    'src/tests/posting-rules.test.ts': `const source = require('node:fs').readFileSync('src/lib/posting.ts', 'utf8');\nexport const ok = source.length > 0;`,
+  };
+  const draftFiles = Object.keys(DRAFT_FILES);
+  const readDraft = f => DRAFT_FILES[f];
+  const pickDraft = changes => selectDraftUnitTests(ts, changes, draftFiles, readDraft, true);
+  const changed = pickDraft([M('src/lib/money.ts')]);
+  assert.equal(changed.selection, 'some');
+  assert.ok(changed.tests.includes('src/tests/guard.test.ts'), 'whole-code guards always run');
+  assert.ok(changed.tests.includes('src/tests/money.test.ts'), 'import-reached test runs');
+  assert.deepEqual(pickDraft([M('src/lib/posting.ts')]).tests.includes('src/tests/posting-rules.test.ts'), true, 'a test naming the changed file runs');
+  // Setup changes, deletions and unreadable diffs fail closed to the whole suite.
+  assert.equal(pickDraft([M('package.json')]).selection, 'all');
+  assert.equal(pickDraft([{ status: 'D', path: 'src/lib/money.ts' }]).selection, 'all');
+  assert.equal(pickDraft([]).selection, 'all');
+  // A browser-spec-only change still selects the whole-code guards (including the browser wait guard).
+  const specOnly = pickDraft([M('e2e/reports.spec.ts')]);
+  assert.equal(specOnly.selection, 'some');
+  assert.ok(specOnly.tests.includes('src/tests/guard.test.ts'));
+  assert.ok(specOnly.tests.includes('src/tests/helper-user.test.ts'), 'a test importing a repo-scanning helper runs');
+  assert.deepEqual(draftOutputLines({ selection: 'some', tests: ['a', 'b'] }), ['draft_unit_selection=some', 'draft_unit_files=a b', 'draft_unit_shards=[1]']);
+  const many = Array.from({ length: ONE_SHARD_MAX + 1 }, (_, i) => `t${i}`);
+  assert.equal(draftOutputLines({ selection: 'some', tests: many })[2], 'draft_unit_shards=[1,2]');
+  assert.equal(draftOutputLines({ selection: 'all', tests: [] })[2], 'draft_unit_shards=[1,2,3,4]');
+  assert.equal(draftOutputLines({ selection: 'none', tests: [] })[2], 'draft_unit_shards=[1]');
 });
 
 test('a data file selects the code that reads it, through its name or its folders', () => {
