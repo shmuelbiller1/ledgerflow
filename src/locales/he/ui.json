@@ -76,6 +76,7 @@
   "documentBulkBar.preparing": "מכין…",
   "documentBulkBar.recordPayment": "רישום תשלום",
   "documentBulkBar.selectedBills": "חשבונות הספק שנבחרו",
+  "documentBulkBar.sum": "סך הכול {total}, נותר לתשלום {owed}",
   "documentBulkBar.selectedInvoices": "החשבוניות שנבחרו",
   "documentBulkBar.sending": "שולח…",
   "documentTotalsFoot.1BillDraftsVoidedNot": "חשבון ספק אחד ב־{currency} (טיוטות ומבוטלים אינם נספרים)",

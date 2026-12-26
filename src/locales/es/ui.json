@@ -76,6 +76,7 @@
   "documentBulkBar.preparing": "Preparando…",
   "documentBulkBar.recordPayment": "Registrar pago",
   "documentBulkBar.selectedBills": "Facturas de proveedor seleccionadas",
+  "documentBulkBar.sum": "Total {total}, pendiente {owed}",
   "documentBulkBar.selectedInvoices": "Facturas seleccionadas",
   "documentBulkBar.sending": "Enviando…",
   "documentTotalsFoot.1BillDraftsVoidedNot": "1 factura de proveedor en {currency} (los borradores y las anuladas no cuentan)",

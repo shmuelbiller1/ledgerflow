@@ -529,5 +529,17 @@
   "ownPages.explain": "אפשר לבחור את הדוחות שנוח לראות יחד, למשל הרווח של החודש לצד השנה שעברה ומה שהלקוחות חייבים. לכל דוח תאריכים, השוואה ותוויות משלו, והתאריכים מתקדמים עם לוח השנה.",
   "ownPages.otherBooks": "הדף הזה מיועד לספרים אחרים: {name}.",
   "ownPages.noAccess": "הדף הזה מיועד לספרים שאין לך גישה אליהם. אפשר לבקש גישה מהבעלים.",
-  "ownPages.openBooks": "פתיחת הספרים האלה"
+  "ownPages.openBooks": "פתיחת הספרים האלה",
+  "moneyCalendar.show": "להציג את התחזית לפי",
+  "moneyCalendar.weeks": "שבועות",
+  "moneyCalendar.month": "לוח שנה",
+  "moneyCalendar.cashFromBooks": "הסכום למעלה הוא מה שיש עכשיו בספרים בחשבונות הבנק והקופה. אפשר להקליד סכום אחר אם בבנק מופיע משהו שונה.",
+  "moneyCalendar.earlier": "החודש הקודם",
+  "moneyCalendar.later": "החודש הבא",
+  "moneyCalendar.caption": "כסף נכנס ויוצא לפי יום, {month}",
+  "moneyCalendar.left": "נשאר {amount}",
+  "moneyCalendar.short": "ב-{day} הכסף נגמר: {amount}.",
+  "moneyCalendar.enough": "היתרה נשארת מעל אפס בכל 13 השבועות.",
+  "moneyCalendar.quiet": "אין תשלומים החודש.",
+  "moneyCalendar.late": "(היה אמור להיות ב-{day})"
 }

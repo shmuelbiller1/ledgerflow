@@ -69,6 +69,19 @@ export function paymentPlan(docs: BulkDocument[], side: BulkSide, workspaceCurre
   return { payments: [...byParty.values()], skipped };
 }
 
+/** What the ticked documents add up to, one line for each currency: never one sum over two of them. `owedCents` counts issued ones only. */
+export function selectionTotals(docs: BulkDocument[], home: string): Array<{ currency: string; totalCents: number; owedCents: number }> {
+  const byCurrency = new Map<string, { currency: string; totalCents: number; owedCents: number }>();
+  for (const doc of docs) {
+    const currency = doc.currency || home;
+    const sum = byCurrency.get(currency) ?? { currency, totalCents: 0, owedCents: 0 };
+    sum.totalCents += doc.amountCents || 0;
+    if (!NOT_ISSUED.has(String(doc.status))) sum.owedCents += calculateAmountDue(doc);
+    byCurrency.set(currency, sum);
+  }
+  return [...byCurrency.values()].sort((a, b) => a.currency.localeCompare(b.currency));
+}
+
 /** The invoices that can be emailed (issued ones); drafts and voided ones are skipped with the reason. */
 export function sendPlan(docs: BulkDocument[]): { send: BulkDocument[]; skipped: Skipped[] } {
   const send: BulkDocument[] = [];
