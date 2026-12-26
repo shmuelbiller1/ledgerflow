@@ -235,7 +235,7 @@ recurring entries. The normal setting is "warn", which stops nothing.
 
 ## #1423: two pricing questions left
 
-The plan table is final (you, 22 Dec) and in the code (#1518, plus the monthly email allowance in this branch). Yearly prices are not built yet.
+The plan table is final (you, 22 Dec) and in the code (#1518, plus the monthly email allowance in this branch). Yearly prices ($290, $990, $2,990) are built too: a person picks monthly or yearly.
 
 Still yours: who pays Stripe's card fee on invoices (CR-D1; online card payments stay off until then), and whether the second Supabase project is needed (CR-D2).
 
@@ -281,8 +281,8 @@ people import a bank file and upload their receipts.
    `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `customer.subscription.updated`,
    `customer.subscription.deleted`, `invoice.paid`, `invoice.payment_failed`, `refund.failed`. Put its signing secret in
    Vercel as `STRIPE_WEBHOOK_SECRET`. In Stripe, switch on the customer portal, which "Manage subscription" opens, and allow
-   changing plan and cancelling in it. For plan changes, first create one monthly US dollar price in Stripe for each paid
-   plan, with exactly the amounts in `src/lib/plans.ts`: the app recognises a changed plan by its price.
+   changing plan and cancelling in it. For plan changes, first create one monthly and one yearly US dollar price in Stripe for each
+   paid plan, with exactly the amounts in `src/lib/plans.ts`: the app recognises a changed plan by its price.
 4. **Customers paying invoices online** (can come later). Turn on Stripe Connect. Add a second webhook, for events on
    connected accounts, to `https://<your domain>/api/webhooks/stripe` with `account.updated`,
    `account.application.deauthorized`, `payout.paid` and `payout.failed`. Put its signing secret in Vercel as

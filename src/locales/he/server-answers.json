@@ -862,6 +862,7 @@
   "billingRoutes.paidPlansOpenYetNothingCharged": "התוכניות בתשלום עדיין לא נפתחו. לא בוצע חיוב והספרים ממשיכים לעבוד כרגיל",
   "billingRoutes.requiresRole": "נדרש תפקיד {roles}",
   "billingRoutes.userDoesBelongWorkspace": "המשתמש אינו שייך לסביבת העבודה הזו",
+  "billingRoutes.planPaidMonthYear": "מסלול משולם מדי חודש או מדי שנה",
   "billingRoutes.freePlanNeedsCheckout": "התוכנית החינמית אינה צריכה תשלום",
   "billingRoutes.workspaceAlreadyPaysPlanChangeCancel": "סביבת העבודה הזו כבר משלמת על תוכנית. אפשר לשנות או לבטל אותה בניהול המנוי; תוכנית שנייה לא נפתחת",
   "billingRoutes.checkoutAlreadyBeingOpenedWaitMoment": "עמוד התשלום הזה כבר נפתח. יש להמתין רגע ולנסות שוב",

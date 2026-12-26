@@ -1,5 +1,5 @@
 import { errorMessage, requestUser, type RequestUser } from '../auth/requestUser';
-import { planFor, seatLimitFor } from '../../lib/plans';
+import { billingCycleOf, planFor, planPriceCents, seatLimitFor, type PlanPeriod } from '../../lib/plans';
 import { resolveEffectiveEntitlement } from '../../lib/entitlements';
 import { workspaceGrantState, workspaceOwnerUids } from '../services/platformGrantService';
 import express from "express";
@@ -52,6 +52,9 @@ billingRouter.post("/checkout", async (req: express.Request, res: express.Respon
     if (!paymentsReady()) return refusePayments(res);
     const stripe = getStripe();
     const { plan } = req.body;
+    const period: unknown = req.body.period ?? 'month';
+    if (period !== 'month' && period !== 'year') return res.status(400).json({ status: "error", message: "A plan is paid by the month or by the year" });
+    const interval: PlanPeriod = period;
     // the price shown on both pricing pages (src/lib/plans.ts); the free plan has nothing to buy
     const chosen = planFor(plan);
     if (chosen.monthlyUsd <= 0) return res.status(400).json({ status: "error", message: "The free plan needs no checkout" });
@@ -64,8 +67,8 @@ billingRouter.post("/checkout", async (req: express.Request, res: express.Respon
       price_data: {
         currency: 'usd',
         product_data: { name: `${BRAND_NAME} ${chosen.name}`, description: chosen.description },
-        unit_amount: chosen.monthlyUsd * 100,
-        recurring: { interval: 'month' as const },
+        unit_amount: planPriceCents(chosen, interval),
+        recurring: { interval },
       },
       quantity: 1,
     };
@@ -81,12 +84,14 @@ billingRouter.post("/checkout", async (req: express.Request, res: express.Respon
       cancel_url: `${baseUrl}/?checkout=canceled`,
       metadata: {
         workspaceId,
-        plan: chosen.id
+        plan: chosen.id,
+        period: interval
       },
       subscription_data: {
         metadata: {
           workspaceId,
-          plan: plan || 'pro'
+          plan: chosen.id,
+          period: interval
         }
       }
     } satisfies Parameters<typeof stripe.checkout.sessions.create>[0];
@@ -172,7 +177,7 @@ billingRouter.post("/verify-session", async (req: express.Request, res: express.
         t.set(claimRef, { sessionId: session.id, workspaceId, source: 'verify-session', claimedAt: FieldValue.serverTimestamp() });
         t.set(db.collection("workspaces").doc(workspaceId), {
           plan: targetPlan,
-          billingCycle: "monthly",
+          billingCycle: billingCycleOf(session.metadata?.period),
           computeCreditBalance: FieldValue.increment(creditsToGrant),
           computeLimit: creditsToGrant,
           stripeCustomerId: session.customer || null,
