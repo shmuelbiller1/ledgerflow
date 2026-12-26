@@ -5,14 +5,19 @@ import { useLedgerStore } from '../../../stores/useLedgerStore';
 import type { DimensionNode } from '../../../types';
 import { labelTitles, valuesWithProjects } from '../domain/labelTitles';
 
-/** A label's values as the server's reports by label read them, projects included, and what each is called. */
-export function useLabelValues(dimensionId: string): { values: DimensionNode[]; name: (code: string) => string } {
-  const isProject = labelKey(dimensionId) === 'project';
-  useLedgerCollections(...(isProject ? ['projects'] as const : []));
+/** Every label's values, with the projects among them when a report reads a project (`wanted`), as the server's reports do. */
+export function useValuesWithProjects(wanted: boolean): DimensionNode[] {
+  useLedgerCollections(...(wanted ? ['projects'] as const : []));
   const saved = useLedgerStore(s => s.dimensionNodes);
   const projects = useLedgerStore(s => s.projects);
+  return useMemo(() => (wanted ? valuesWithProjects(saved || [], projects || []) : saved || []), [wanted, saved, projects]);
+}
+
+/** A label's values as the server's reports by label read them, projects included, and what each is called. */
+export function useLabelValues(dimensionId: string): { values: DimensionNode[]; name: (code: string) => string } {
+  const values = useValuesWithProjects(labelKey(dimensionId) === 'project');
   return useMemo(() => {
-    const values = isProject ? valuesWithProjects(saved || [], projects || []) : saved || [], title = labelTitles(values);
+    const title = labelTitles(values);
     return { values, name: code => (values.some(node => labelKey(node.dimensionId) === labelKey(dimensionId) && node.id === code) ? title(dimensionId, code) : code) };
-  }, [dimensionId, isProject, saved, projects]);
+  }, [dimensionId, values]);
 }

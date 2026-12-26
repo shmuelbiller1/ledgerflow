@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { jobReader, planJobName } from '../areas/work/domain/jobNames';
-import { valuesWithProjects } from '../areas/reports/domain/labelTitles';
+import { accountKeys, valuesWithProjects } from '../areas/reports/domain/labelTitles';
 import { entriesByValueCode, labelValueReader } from '../lib/labelShares';
 import { projectResults, resultsByProjectName } from '../lib/projectResults';
 import { computeProjectProfitability } from '../lib/projectProfitability';
@@ -105,4 +105,17 @@ test('a path is one value too when its project has a value of its own, however t
   const all = valuesWithProjects(nodes, [{ id: 'p2', name: 'Kitchen/Phase' }, { id: 'p3', name: 'Garden' }]), code = labelValueReader('project', all);
   assert.deepEqual(['K/Phase', 'V', 'p2', 'Garden'].map(code), ['V', 'V', 'V', 'p3']);
   assert.deepEqual([...new Set(all.map(node => node.dimensionId))], ['Project']);
+});
+
+test('two projects whose ids differ only in capital letters keep their own amounts', () => {
+  const two = [{ id: 'Job', name: 'Kitchen', createdAt: '2026-01-01' }, { id: 'job', name: 'Garden', createdAt: '2026-02-01' }] as unknown as Project[];
+  const entries = [{ id: 'e', date: '2026-03-01', status: 'completed', type: 'actual', currency: 'USD', lines: [cost(100, 'Job'), cost(200, 'job'), cost(-300, '')] }] as unknown as Transaction[];
+  const results = projectResults(two, entries, accounts, [], 'USD');
+  assert.deepEqual([results.Job.expenseCents, results.job.expenseCents], [100, 200]);
+});
+
+test('a category whose code looks like an account\'s key is not that account', () => {
+  const keys = accountKeys(accounts);
+  assert.notEqual(keys.of('x', ''), 'account:x');
+  assert.deepEqual([keys.title(keys.of('x', '')), keys.title('account:x')], ['Repairs', 'account:x']);
 });
