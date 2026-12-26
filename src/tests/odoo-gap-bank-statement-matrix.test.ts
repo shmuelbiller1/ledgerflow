@@ -19,6 +19,7 @@ import test, { after, before, describe } from 'node:test';
 import { bankLinePayCommand, bankLineSplitCommand } from '../server/commands/reconciliations';
 import { commandHarness, type CommandHarness } from './helpers/commandTestUtils';
 import { describePostgresEs256, seedMemoryRoleWorkspace } from './helpers/es256LiveHarness';
+import { dayRateSource } from '../server/services/dayRateService';
 import { TEST_CURRENCY } from './helpers/testCurrency';
 
 const WS = 'ws_bank_matrix';
@@ -87,8 +88,10 @@ function seedBankWorkspace(hDb: CommandHarness['db']): void {
 describe('Odoo bank-statement matrix over HTTP command routes (MemoryDb)', () => {
   let h: CommandHarness;
   const savedSalt = process.env.SYSTEM_SALT;
+  const readRate = dayRateSource.read;
 
   before(async () => {
+    dayRateSource.read = async () => undefined;
     process.env.SYSTEM_SALT ||= 'test-bank-matrix-salt-32-characters-min';
     h = await commandHarness({
       commands: [bankLinePayCommand, bankLineSplitCommand],
@@ -98,6 +101,7 @@ describe('Odoo bank-statement matrix over HTTP command routes (MemoryDb)', () =>
   });
 
   after(async () => {
+    dayRateSource.read = readRate;
     await h.close();
     if (savedSalt === undefined) delete process.env.SYSTEM_SALT;
     else process.env.SYSTEM_SALT = savedSalt;
@@ -344,10 +348,17 @@ describePostgresEs256(
       });
       assert.equal(unauth.status, 401);
 
-      const fxRes = await ctx.call('POST', `/api/v1/transactions/bank-lines/${foreignId}/split`, ctx.tokens.ownerA, {
-        workspaceId: ctx.wsA,
-        splits: [{ accountId: `${ctx.wsA}_supplies`, amountCents: 5_000 }],
-      });
+      const readRate = dayRateSource.read;
+      dayRateSource.read = async () => undefined;
+      let fxRes: { status: number };
+      try {
+        fxRes = await ctx.call('POST', `/api/v1/transactions/bank-lines/${foreignId}/split`, ctx.tokens.ownerA, {
+          workspaceId: ctx.wsA,
+          splits: [{ accountId: `${ctx.wsA}_supplies`, amountCents: 5_000 }],
+        });
+      } finally {
+        dayRateSource.read = readRate;
+      }
       assert.equal(fxRes.status, 409);
 
       const zeroRes = await ctx.call('POST', `/api/v1/transactions/bank-lines/${zeroId}/split`, ctx.tokens.ownerA, {

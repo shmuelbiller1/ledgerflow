@@ -75,13 +75,15 @@ export default function BankLineActionDialog({ target, onClose }: { target: Bank
   const categoryAccounts = useMemo(() => (accounts || []).filter(a => resolveAccountRole(a) !== 'cash'), [accounts]);
 
   const cents = (text: string) => TruthEngine.parseAmountToCents(text || '0', lineCurrency) || 0;
+  // split parts are ledger lines in the books' currency; the server compares them with the line in the line's currency
+  const splitCents = (text: string) => TruthEngine.parseAmountToCents(text || '0', bookCurrency) || 0;
   const chosen = Object.entries(amounts).map(([documentId, text]) => ({ documentId, amountCents: cents(text) })).filter(a => a.amountCents > 0);
   const chosenParties = new Set(chosen.map(a => documents.find(d => d.id === a.documentId)?.party));
   const otherLines = others.map(x => ({ accountId: x.accountId, amountCents: (x.added ? 1 : -1) * cents(x.amount), description: x.description || undefined, ...(Object.keys(x.dimensions).length ? { dimensions: x.dimensions } : {}) }));
   const waiting = usePaymentsWaiting(bookCurrency).filter(p => mode === 'pay' && isDeposit && lineCurrency === bookCurrency && (p.date || '').slice(0, 10) <= line.date.slice(0, 10));
   const waitingCents = waiting.filter(p => taken.includes(p.id)).reduce((s, p) => s + p.inBooks, 0);
   const severalPayments = mode === 'pay' && isDeposit && (chosenParties.size > 1 || others.length > 0 || taken.length > 0);
-  const total = mode === 'pay' ? chosen.reduce((s, a) => s + a.amountCents, 0) + otherLines.reduce((s, x) => s + x.amountCents, 0) + waitingCents : splits.reduce((s, x) => s + cents(x.amount), 0);
+  const total = mode === 'pay' ? chosen.reduce((s, a) => s + a.amountCents, 0) + otherLines.reduce((s, x) => s + x.amountCents, 0) + waitingCents : splits.reduce((s, x) => s + splitCents(x.amount), 0);
 
   /** The amount offered for an invoice: what the line still has, or all that is due when a fee or several customers make the invoices more than the line. */
   const partOf = (id: string) => documents.find(d => d.id === id);
@@ -108,7 +110,8 @@ export default function BankLineActionDialog({ target, onClose }: { target: Bank
     if (mode === 'pay' && !isDeposit && chosenParties.size > 1) return toast.error(t('bankLineActionDialog.chooseBillsOneVendor'));
     if (severalPayments && otherLines.some(x => !x.accountId || x.amountCents === 0)) return toast.error(t('bankLineActionDialog.otherLineNeedsAccountAmount'));
     if (severalPayments && total !== lineCents) return toast.error(t('bankLineActionDialog.depositMustAddUp', { amount: formatCurrency(lineCents, lineCurrency), amount2: formatCurrency(total, lineCurrency) }));
-    if (mode === 'split' && total !== lineCents) return toast.error(t('bankLineActionDialog.linesMustAddUp', { amount: formatCurrency(lineCents, lineCurrency) }));
+    // in another currency the server converts each part at the line's day rate and compares in the line's currency
+    if (mode === 'split' && lineCurrency === bookCurrency && total !== lineCents) return toast.error(t('bankLineActionDialog.linesMustAddUp', { amount: formatCurrency(lineCents, lineCurrency) }));
     setBusy(true);
     try {
       if (severalPayments) {
@@ -116,7 +119,7 @@ export default function BankLineActionDialog({ target, onClose }: { target: Bank
       } else {
         const body = mode === 'pay'
           ? { workspaceId, bankAccountId, allocations: chosen }
-          : { workspaceId, bankAccountId, splits: splits.map(x => ({ accountId: x.accountId, amountCents: cents(x.amount), description: x.description || undefined, ...(Object.keys(x.dimensions).length ? { dimensions: x.dimensions } : {}) })) };
+          : { workspaceId, bankAccountId, splits: splits.map(x => ({ accountId: x.accountId, amountCents: splitCents(x.amount), description: x.description || undefined, ...(Object.keys(x.dimensions).length ? { dimensions: x.dimensions } : {}) })) };
         await runCommand({
           path: `/api/v1/transactions/bank-lines/${encodeURIComponent(line.id)}/${mode}`,
           method: 'POST',
@@ -221,8 +224,8 @@ export default function BankLineActionDialog({ target, onClose }: { target: Bank
           </fieldset>
         )}
 
-        <p className={total === lineCents ? 'text-xs text-[var(--pos)]' : 'text-xs text-[var(--muted)]'}>
-          {t(mode === 'pay' && !severalPayments && total < lineCents && total > 0 ? 'bankLineActionDialog.restStaysAsUnappliedPayment' : 'bankLineActionDialog.of', { amount: formatCurrency(total, lineCurrency), amount2: formatCurrency(lineCents, lineCurrency) })}
+        <p className={total === lineCents && (mode !== 'split' || lineCurrency === bookCurrency) ? 'text-xs text-[var(--pos)]' : 'text-xs text-[var(--muted)]'}>
+          {t(mode === 'pay' && !severalPayments && total < lineCents && total > 0 ? 'bankLineActionDialog.restStaysAsUnappliedPayment' : 'bankLineActionDialog.of', { amount: formatCurrency(total, mode === 'split' ? bookCurrency : lineCurrency), amount2: formatCurrency(lineCents, lineCurrency) })}
         </p>
         <div className="flex justify-end gap-2">
           <button type="button" onClick={guardedClose} className="rounded-lg border border-[var(--line)] px-4 py-2 text-sm">{t('bankFeedImport.cancel')}</button>

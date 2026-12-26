@@ -15,6 +15,15 @@ removed from this list.
 Last updated: 2026-12-24 (free and tester access rewritten as six short questions).
 
 
+## 26 Dec — Bank lines in another currency: the split check (#1620, AF-001)
+
+A bank line can be in one currency and the books in another. A split is entered in the books' currency.
+
+- **Before:** a split of a bank line in another currency was refused outright. When the amounts were compared, they were compared as bare numbers, so a correct split in the books' currency could be refused and a split that matched only in number could be accepted.
+- **Now:** every split part is converted to the bank line's currency at the day's rate the app already uses for that line. AF-001 sums the parts in the line's currency, in its smallest unit, and compares with the line's own amount. A split that matches exactly is accepted; one off by a smallest unit or more is refused. A missing or unknown rate is refused with a message that names the missing rate; it is never treated as 1.
+- **Check:** for a foreign-currency line, check the rate for the line's date and that the split parts, in the books' currency, add up to the line's amount at that rate. The posted entry stays in the books' currency.
+
+
 ## 25 Dec — May a customer see what an AI answer costs you? (#1810)
 
 A finished change shows the owner of each set of books two numbers next to each other: what the AI company charged LedgerFlow, and the

@@ -14,6 +14,7 @@ import { planDeposit, waitingPayments, type DepositOtherLine } from './depositSe
 import { allocateSeveralInTransaction } from './numberingService';
 import { heldByLabels } from '../../services/ledgerPost/ownLabels';
 import { dayRateOf } from './dayRateService';
+import { checkBankLineParts, missingRateMessage } from '../../lib/bankLineCurrency';
 import { refusedLabels, refusedLabelsMessage } from '../../lib/requiredLabels';
 import { budgetWarningsFor, enforceBudgetControl, type BudgetWarning } from './budgetGuard';
 import type { Transaction } from '../../types';
@@ -193,9 +194,11 @@ export interface SplitBankLineInput {
 export interface SplitBankLinePrepared {
   splits: SplitBankLineInput['splits'];
   budgetWarnings?: BudgetWarning[];
+  /** the rate of the line's day, for a line in another currency than the books; the server reads it, nobody sends it */
+  dayRate?: { currency: string; home: string; date: string; rate: number };
 }
 
-/** Read budget exposure before the ledger transaction opens; policy is re-read and enforced inside it. */
+/** Read budget exposure and the line's day rate before the ledger transaction opens; policy is re-read and enforced inside it. */
 export async function prepareSplitBankLineBudget(db: Firestore, input: SplitBankLineInput): Promise<SplitBankLinePrepared> {
   const base = prepareSplitBankLine(input);
   const [lineSnap, wsSnap] = await Promise.all([db.collection('bankLines').doc(input.bankLineId).get(), db.collection('workspaces').doc(input.workspaceId).get()]);
@@ -203,12 +206,24 @@ export async function prepareSplitBankLineBudget(db: Firestore, input: SplitBank
   if (!line || line.workspaceId !== input.workspaceId || !workspace) return base;
   const amount = Number(line.amountCents);
   if (!Number.isSafeInteger(amount) || !amount) return base;
+  const bankAccountId = input.bankAccountId || line.accountId;
+  const account = bankAccountId ? (await db.collection('chartAccounts').doc(String(bankAccountId)).get()).data() : undefined;
+  const home = bookCurrencyFrom(workspace);
+  const lineCurrency = moneyOf(line, account?.workspaceId === input.workspaceId ? account : undefined);
+  const date = String(line.date).slice(0, 10);
+  const dayRate = home && lineCurrency && lineCurrency !== home ? await dayRateOf(lineCurrency, home, date) : undefined;
   const sign = amount > 0 ? 1 : -1;
-  const tx = { id: `budget-preview-${input.bankLineId}`, workspaceId: input.workspaceId, uid: input.uid, date: String(line.date).slice(0, 10), status: 'completed', type: 'actual', currency: String(workspace.currency || ''), totalAmountCents: Math.abs(amount), lines: [
-    { accountId: input.bankAccountId || String(line.accountId || ''), amountCents: sign * Math.abs(amount) },
+  // split parts are ledger lines in the books' currency, so the preview entry is in it too
+  const totalHome = input.splits.reduce((sum, split) => sum + split.amountCents, 0);
+  const tx = { id: `budget-preview-${input.bankLineId}`, workspaceId: input.workspaceId, uid: input.uid, date, status: 'completed', type: 'actual', currency: home || String(workspace.currency || ''), totalAmountCents: Math.abs(totalHome), lines: [
+    { accountId: bankAccountId || '', amountCents: sign * Math.abs(totalHome) },
     ...input.splits.map(split => ({ accountId: split.accountId, amountCents: -sign * split.amountCents })),
   ] } as unknown as Transaction;
-  return { ...base, budgetWarnings: await budgetWarningsFor(db, input.workspaceId, workspace, [tx]) };
+  return {
+    ...base,
+    budgetWarnings: await budgetWarningsFor(db, input.workspaceId, workspace, [tx]),
+    ...(dayRate && home && lineCurrency ? { dayRate: { currency: lineCurrency, home, date, rate: dayRate } } : {}),
+  };
 }
 
 /** Refuse a split with no lines before any transaction opens. */
@@ -227,10 +242,10 @@ export async function splitBankLineInTransaction(
   db: Firestore,
   t: FirebaseTx,
   input: SplitBankLineInput,
-  _prepared?: SplitBankLinePrepared,
+  prepared?: SplitBankLinePrepared,
 ): Promise<{ transactionId: string }> {
   return withPersonOrigin({ via: 'bank_line', from: { kind: 'bankLine', id: input.bankLineId } }, async () => {
-    const { ref, line, amountCents } = await readPendingLine(db, t, input.workspaceId, input.bankLineId);
+    const { ref, line, amountCents } = await readPendingLine(db, t, input.workspaceId, input.bankLineId, true);
     const bank = await readBankAccount(db, t, input.workspaceId, input.bankAccountId || line.accountId);
     // BL1c: the line's suggested draft, read before anything is written; voided with the match
     const replaced = await readReplacedSuggestion(db, t, input.workspaceId, input.bankLineId, line, 'matched', 'split');
@@ -238,20 +253,39 @@ export async function splitBankLineInTransaction(
     const workspace = await workspaceIn(db, t, input.workspaceId) || {};
     // a line without a currency of its own is its account's money
     const home = bookCurrency(workspace), lineCurrency = moneyOf(line, bank) || home;
-    if (lineCurrency !== home) throw new BankLineError(409, `This bank line is in ${lineCurrency}, not ${home}; it can't be booked until it is converted`);
-    const total = input.splits.reduce((sum, s) => sum + s.amountCents, 0);
-    if (total !== Math.abs(amountCents)) {
-      throw new BankLineError(400, `The lines add up to ${formatMoney(total, home)}; the bank line is ${formatMoney(Math.abs(amountCents), home)}`);
+    const date = String(line.date).slice(0, 10);
+    // AF-001: compare in the line's currency only. For a line in another currency the day's rate converts
+    // every part (a ledger line in the books' currency) to the line's currency before summing.
+    const preparedRate = prepared?.dayRate;
+    const lineDayRate = lineCurrency !== home && preparedRate !== undefined
+      && preparedRate.currency === lineCurrency && preparedRate.home === home && preparedRate.date === date
+      && Number.isFinite(preparedRate.rate) && preparedRate.rate > 0
+      ? preparedRate.rate : undefined;
+    if (lineCurrency !== home && lineDayRate === undefined) {
+      throw new BankLineError(409, missingRateMessage(lineCurrency, home, date));
     }
+    const checked = checkBankLineParts({
+      line: { amountCents, currency: lineCurrency },
+      parts: input.splits.map(s => ({ amountCents: s.amountCents, currency: home })),
+      booksCurrency: home,
+      ...(lineDayRate !== undefined ? { lineDayRate } : {}),
+      date,
+    });
+    if (!checked.ok) {
+      if (checked.code === 'MISSING_RATE') throw new BankLineError(409, checked.message);
+      throw new BankLineError(400, `The lines add up to ${formatMoney(checked.totalLineCents, checked.lineCurrency)}; the bank line is ${formatMoney(checked.lineCents, checked.lineCurrency)}`);
+    }
+    // the parts are already in the books' currency; the bank leg takes their total so the entry balances to the cent
+    const totalHome = input.splits.reduce((sum, s) => sum + s.amountCents, 0);
     const sign = amountCents > 0 ? 1 : -1; // money in: DR bank, CR each split; money out: the reverse
     const description = String(line.description || 'Bank line');
     const ledgerTx = await TransactionValidator.validateAndPrepare({
       id: db.collection('transactions').doc().id,
       workspaceId: input.workspaceId,
       uid: input.uid,
-      date: String(line.date).slice(0, 10),
+      date,
       description,
-      totalAmountCents: Math.abs(amountCents),
+      totalAmountCents: Math.abs(totalHome),
       currency: home,
       exchangeRate: 1,
       status: 'completed',
@@ -259,7 +293,7 @@ export async function splitBankLineInTransaction(
       ...(input.entry?.payee ? { payee: input.entry.payee } : {}), ...(input.entry?.tags?.length ? { tags: input.entry.tags } : {}),
       metadata: { ...input.entry?.metadata, type: 'bank-line-split', bankLineId: input.bankLineId },
       lines: [
-        { accountId: bank.id, accountName: bank.name, amountCents: sign * Math.abs(amountCents), description },
+        { accountId: bank.id, accountName: bank.name, amountCents: sign * Math.abs(totalHome), description },
         ...input.splits.map(s => ({ accountId: s.accountId, amountCents: -sign * s.amountCents, description: s.description || description,
           ...(s.dimensions && Object.keys(s.dimensions).length ? { dimensions: s.dimensions } : {}) })),
       ],
