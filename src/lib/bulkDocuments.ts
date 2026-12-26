@@ -7,6 +7,9 @@ import { tradeWords } from '../locales/areas/trade-words';
 
 export type BulkSide = 'invoice' | 'bill';
 
+/** A document marked paid owes nothing, also one from before the paid amount was written on it. */
+const stillOwed = (doc: BulkDocument): number => doc.status === 'paid' ? 0 : calculateAmountDue(doc);
+
 export interface BulkDocument {
   id: string;
   number?: string;
@@ -54,7 +57,7 @@ export function paymentPlan(docs: BulkDocument[], side: BulkSide, workspaceCurre
   const byParty = new Map<string, PlannedPayment>();
   for (const doc of docs) {
     const label = documentLabel(doc, side);
-    const due = calculateAmountDue(doc);
+    const due = stillOwed(doc);
     const partyId = side === 'invoice' ? doc.customerId : doc.vendorId;
     const reason = notIssued(doc, side)
       ?? (due <= 0 ? tradeWords.t('bulkDocuments.nothingDue') : null)
@@ -76,7 +79,7 @@ export function selectionTotals(docs: BulkDocument[], home: string): Array<{ cur
     const currency = doc.currency || home;
     const sum = byCurrency.get(currency) ?? { currency, totalCents: 0, owedCents: 0 };
     sum.totalCents += doc.amountCents || 0;
-    if (!NOT_ISSUED.has(String(doc.status))) sum.owedCents += calculateAmountDue(doc);
+    if (!NOT_ISSUED.has(String(doc.status))) sum.owedCents += stillOwed(doc);
     byCurrency.set(currency, sum);
   }
   return [...byCurrency.values()].sort((a, b) => a.currency.localeCompare(b.currency));
