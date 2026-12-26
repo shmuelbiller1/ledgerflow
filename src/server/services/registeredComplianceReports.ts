@@ -193,6 +193,19 @@ function isZeroRated(x: { taxTreatment?: string; taxCode?: string; taxRateName?:
   return tr === 'zero_rated' || cd === 'ZERO' || cd === 'ZERO_RATED' || Boolean(x.taxRateName && /\bzero[- ]?rated\b/i.test(x.taxRateName));
 }
 
+type TaxBearingLine = NonNullable<TaxBearingDoc['items']>[number];
+const lineTaxCents = (l: TaxBearingLine) => Math.max(0, Math.round(l.taxAmountCents ?? l.taxCents ?? 0));
+
+/** The lines of a document that are taxed. `marked`: its lines say so themselves; otherwise all of them are given, or null when it has none. */
+function taxedLinesOf(doc: TaxBearingDoc, rawTax: number): { lines: TaxBearingLine[] | null; marked: boolean } {
+  const all = Array.isArray(doc.items) && doc.items.length > 0 ? doc.items : Array.isArray(doc.splits) && doc.splits.length > 0 ? doc.splits : null;
+  const marked = Boolean(all?.some(l => l.taxExempt !== undefined || l.taxTreatment !== undefined || l.taxCode !== undefined || l.taxRate !== undefined || l.taxAmountCents !== undefined || l.taxCents !== undefined));
+  if (!all || !marked) return { lines: all, marked };
+  const taxed = (l: TaxBearingLine) => !isExempt(l)
+    && (lineTaxCents(l) > 0 || normalizeTaxRate(l.taxRate !== undefined ? l.taxRate : doc.taxRate) > 0 || isZeroRated(l) || (l.taxRate === undefined && rawTax > 0));
+  return { lines: all.filter(taxed), marked };
+}
+
 function docTaxableNet(doc: TaxBearingDoc, rawTax: number): number | null {
   if (isExempt(doc) && rawTax === 0) return null;
   const rawNet = Math.max(0, Math.max(0, Math.round(doc.amountCents || 0)) - rawTax);
@@ -219,36 +232,16 @@ function docTaxableNet(doc: TaxBearingDoc, rawTax: number): number | null {
     return seen || rawTax > 0 ? taxable : null;
   }
 
-  const lines = (Array.isArray(doc.items) && doc.items.length > 0 ? doc.items : Array.isArray(doc.splits) && doc.splits.length > 0 ? doc.splits : null);
-  if (
-    lines?.some(
-      l =>
-        l.taxExempt !== undefined ||
-        l.taxTreatment !== undefined ||
-        l.taxCode !== undefined ||
-        l.taxRate !== undefined ||
-        l.taxAmountCents !== undefined ||
-        l.taxCents !== undefined,
-    )
-  ) {
-    let sum = 0;
-    let seen = false;
-    for (const l of lines) {
-      if (isExempt(l)) continue;
-      const lTax = Math.max(0, Math.round(l.taxAmountCents ?? l.taxCents ?? 0));
-      const lRate = normalizeTaxRate(l.taxRate !== undefined ? l.taxRate : doc.taxRate);
-      const lAmt =
-        typeof l.amountCents === 'number'
-          ? Math.round(l.amountCents)
-          : typeof l.totalCents === 'number'
-            ? Math.round(l.totalCents)
-            : Math.round((l.unitPriceCents ?? 0) * (l.quantity ?? 1));
-      if (lTax > 0 || lRate > 0 || isZeroRated(l) || (l.taxRate === undefined && rawTax > 0)) {
-        seen = true;
-        sum += Math.max(0, doc.taxInclusive ? lAmt - lTax : lAmt);
-      }
-    }
-    return !seen && rawTax === 0 ? null : Math.min(rawNet, sum);
+  const { lines, marked } = taxedLinesOf(doc, rawTax);
+  if (marked && lines) {
+    const amountOf = (l: TaxBearingLine) =>
+      typeof l.amountCents === 'number'
+        ? Math.round(l.amountCents)
+        : typeof l.totalCents === 'number'
+          ? Math.round(l.totalCents)
+          : Math.round((l.unitPriceCents ?? 0) * (l.quantity ?? 1));
+    const sum = lines.reduce((total, l) => total + Math.max(0, doc.taxInclusive ? amountOf(l) - lineTaxCents(l) : amountOf(l)), 0);
+    return lines.length === 0 && rawTax === 0 ? null : Math.min(rawNet, sum);
   }
 
   if (rawTax === 0) return isZeroRated(doc) ? rawNet : null;
@@ -299,7 +292,7 @@ export const taxSummaryReport = defineReport({
       if (rawNet === null || (rawTax === 0 && rawNet === 0)) return;
       const inBooks = (cents: number) => toBaseCents(cents, doc.exchangeRate, doc.currency, baseCurrency);
       const whole = { taxableCents: inBooks(rawNet), taxCents: inBooks(rawTax) };
-      const part = shares ? shares.ofTax(kind, doc, { totalCents: inBooks(doc.amountCents || 0), ...whole }) : whole;
+      const part = shares ? shares.ofTax(kind, doc, { totalCents: inBooks(doc.amountCents || 0), ...whole }, taxedLinesOf(doc, rawTax).lines) : whole;
       if (!part) return;
       const taxName = typeof doc.taxRateName === 'string' && doc.taxRateName.trim() ? doc.taxRateName.trim() : 'Standard';
       const key = `${direction}::${taxName}`;

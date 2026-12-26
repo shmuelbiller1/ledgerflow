@@ -41,6 +41,19 @@ describe('tax by label', { skip: process.env.LF_TEST_DATABASE_URL ? false : 'LF_
     // Mill Lane: 50.00 less a third, and 40.00 of the third invoice; tax 10.00 − 3.33 + 8.00
     assert.deepEqual(parts[1].figures, [73_33, 14_67, 0, 0]);
     assert.ok(parts[1].scope.labelFilter);
+    // a branch without tax has no part of the amount that is taxed; a purchase line on the tax account itself; equal lines
+    const only = async (month: string, value?: string) => {
+      const { rows } = await c.report('registry/tax-summary', { startDate: `${month}-01`, endDate: `${month}-28`, ...(value ? { labels: `location=${value}` } : {}) });
+      return (rows as Row[]).map(r => [r.cells.taxableBaseCents, r.cells.taxCents]);
+    };
+    await c.invoice('INV-5', 'Alder', '2026-04-02', '2026-05-02', [['4000', 100_00, H, { taxTreatment: 'zero_rated' }], ['4000', 100_00, M, { taxTreatment: 'exempt' }]], { taxVersion: 2, taxAmountCents: 0 });
+    assert.deepEqual([await only('2026-04'), await only('2026-04', H.location), await only('2026-04', M.location)], [[[100_00, 0]], [[100_00, 0]], [[0, 0]]]);
+    await c.bill('B-2', 'Fern', '2026-05-02', '2026-06-02', [['5200', 100_00, H], [String(taxAccount.code), 30_00, H]], taxed(26_00));
+    assert.deepEqual([await only('2026-05'), await only('2026-05', H.location), await only('2026-05', 'Unassigned')], [[[130_00, -26_00]], [[130_00, 0]], [[0, -26_00]]], 'its tax line carries no branch in the books either');
+    await c.invoice('INV-6', 'Alder', '2026-06-02', '2026-07-02', [['4000', 50_01, H], ['4000', 50_01, M]], { taxVersion: 2, taxRate: 5, taxAmountCents: 5_05, currency: 'USD', exchangeRate: 0.7893 });
+    const [[half]] = await only('2026-06', H.location), [[other]] = await only('2026-06', M.location);
+    assert.ok(Math.abs(half - other) <= 1, `two equal lines: ${half} and ${other}`);
+
     const refused = await c.report('registry/tax-summary', { ...period, labels: 'category=Revenue' }).then(() => 'answered', (error: Error) => error.message);
     assert.match(refused, /LABEL_UN/);
   });
