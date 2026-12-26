@@ -29,7 +29,7 @@ for (const width of [1280,390]) test(`account icicle zoom and report-period drag
     ]);
     useLedgerStore.setState({accounts,transactions});
   });
-  const brush=mix.getByRole('group',{name:'Monthly Profitability & Mix drag brush',exact:true});
+  const brush=mix.getByRole('region',{name:'Monthly Profitability & Mix drag brush',exact:true});
   await expect(brush).toBeVisible();
   await brush.scrollIntoViewIfNeeded();
   const box=(await brush.boundingBox())!;
