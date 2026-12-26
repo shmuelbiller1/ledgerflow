@@ -1,3 +1,4 @@
+import { booksAtRest } from '../../lib/scheduledWork';
 import { bookCurrencyFrom } from '../../lib/bookCurrency';
 import { previewEffect } from './sandboxEffects';
 /**
@@ -146,7 +147,7 @@ export async function notifyNewlyOverdue(db: Firestore, now = new Date()): Promi
     const wsId = String(inv.workspaceId);
     if (!workspaces.has(wsId)) workspaces.set(wsId, (await db.collection('workspaces').doc(wsId).get()).data());
     const workspace = workspaces.get(wsId);
-    if (!workspace) continue;
+    if (!workspace || booksAtRest(workspace)) continue;
     const localToday = formatTzDate(now, typeof workspace.timezone === 'string' ? workspace.timezone : 'UTC');
     const daysLate = dayNumber(localToday) - dayNumber(due);
     if (daysLate < 1 || daysLate > OVERDUE_WINDOW_DAYS) continue;

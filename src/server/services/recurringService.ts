@@ -10,6 +10,7 @@
  *    workspace and balance; otherwise nothing is written and the schedule shows the problem.
  * Before this, invoice schedules wrote ledger entries with blank accounts and no workspace.
  */
+import { booksAtRest } from '../../lib/scheduledWork';
 import { withEntryOrigin } from '../utils/entryOriginContext';
 import { getDb, FieldValue, isWorkspaceMemberData } from '../db/firestore';
 import type { DocumentData, Firestore, Transaction as DbTransaction } from '../db/firestore';
@@ -367,14 +368,14 @@ export async function processRecurring(db: Firestore, asOf?: string, workspaceId
   const { generatedTransactions } = findDueRecurring([...rules.values()], asOf);
   result.totalDue = generatedTransactions.length;
   const failedRules = new Set<string>();
-  // books that moved to another home currency are read only: their schedules stop without a complaint every day
+  // books at rest are read only: their schedules stop without a complaint every day, and catch up if the books come back
   const owners = [...new Set(generatedTransactions.map(item => rules.get(item.templateId)?.workspaceId).filter((id): id is string => Boolean(id)))];
-  const moved = new Set((owners.length ? await db.getAll(...owners.map(id => db.collection('workspaces').doc(id))) : []).filter(doc => doc.data()?.movedTo).map(doc => doc.id));
+  const resting = new Set((owners.length ? await db.getAll(...owners.map(id => db.collection('workspaces').doc(id))) : []).filter(doc => booksAtRest(doc.data())).map(doc => doc.id));
 
   for (const item of generatedTransactions) {
     const rule = rules.get(item.templateId);
     const operationId = `${item.templateId}:${item.transaction.date}`;
-    if (!rule?.workspaceId || failedRules.has(item.templateId) || moved.has(rule.workspaceId)) continue; // later occurrences wait for the first
+    if (!rule?.workspaceId || failedRules.has(item.templateId) || resting.has(rule.workspaceId)) continue; // later occurrences wait for the first
     try {
       const out = await againWhenBusy<Partial<Record<'invoiceId' | 'billId' | 'estimateId' | 'txId', string>>>(() => withEntryOrigin({ via: 'recurring', from: { kind: 'recurring', id: rule.id } }, () => isInvoiceSchedule(rule)
         ? generateInvoice(db, rule, String(item.transaction.date), item.updatedNextOccurrence)
