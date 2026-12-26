@@ -45,6 +45,7 @@ const READ_ONLY_OR_DEFERRED_DIALOGS = new Set<string>([
 const CLASSIFIED_UNGUARDED_USE_DIALOG_CALLERS: Record<string, string> = {
   'src/components/assets/AssetLabels.tsx': 'read-only printable QR/barcode label sheet preview',
   'src/components/common/AttachmentsPanel.tsx': 'attachment list / file upload drawer without text draft state',
+  'src/components/common/CategoryWhyPopover.tsx': 'read-only category resolution audit trail popover with no editable draft',
   'src/components/common/RecordDetailsDrawer.tsx': 'read-only record inspector drawer',
   'src/components/common/StagedAttachmentsField.tsx': 'staged attachment preview modal',
   'src/components/dashboard/DashboardTrendChart.tsx': 'read-only chart details drawer with no editable draft',
@@ -67,6 +68,7 @@ const CLASSIFIED_UNGUARDED_USE_DIALOG_CALLERS: Record<string, string> = {
   'src/components/ledger/BankFeedImport.tsx': 'multi-step bank feed import wizard with server-persisted staging',
   'src/components/ledger/ReconciliationWizard.tsx': 'reconciliation wizard with server-persisted session state',
   'src/components/ledger/SandboxStepDialogs.tsx': 'read-only sandbox diff inspection modal',
+  'src/components/ledger/TransactionGridBody.tsx': 'column filter popovers apply filters immediately and hold no saved document draft',
   'src/components/ledger/StatementImporter.tsx': 'multi-step statement file import wizard',
   'src/components/ledger/TransactionRecordLoadDialog.tsx': 'ephemeral record-loader search picker',
   'src/components/legal/LegalModal.tsx': 'read-only legal terms / privacy viewer',
