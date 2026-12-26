@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-26T13:49:40.635Z",
+  "generatedAt": "2026-12-26T15:22:00.811Z",
   "issues": [
     {
       "number": 150,
@@ -3684,6 +3684,16 @@
           "id": "SF-32",
           "checked": true,
           "text": "SF-32 [P3] Links drawn with `btn-quiet` and a brass text colour lose that colour change when pointed at, so nothing shows that the mouse is on them. Where: `src/components/purchases/billColumns.tsx`, `src/components/sales/salesColumns.tsx`, `CustomersTab.tsx`. From: #1875. — checked, no fault: pointing at them still changes the background (`.btn-quiet` and the shared hover rule in `src/index.css`)."
+        },
+        {
+          "id": "SF-33",
+          "checked": false,
+          "text": "SF-33 [P3] While a public invoice loads, the page has no main area for a screen reader (`<main role=\"status\">`: the role replaces it). Where: `src/components/sales/PublicInvoicePage.tsx`. From: #1902."
+        },
+        {
+          "id": "SF-34",
+          "checked": false,
+          "text": "SF-34 [P3] The public invoice and estimate pages show the name of the books; when the books hold several companies by label, the PDF can print another company's name, so the customer sees two names. Where: `src/server/routes/publicInvoiceRoutes.ts`, `publicEstimateRoutes`. From: #1902."
         },
         {
           "id": "SF-31",
