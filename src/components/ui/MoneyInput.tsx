@@ -19,6 +19,8 @@ interface MoneyInputProps {
   ariaLabel?: string;
   /** Called after a finished amount is accepted (Enter or leaving the field). */
   onCommit?: () => void;
+  /** Enter on a finished amount: where a list of rows goes on. */
+  onEnter?: () => void;
   className?: string;
   disabled?: boolean;
   /** An invalid state coming from outside the field (a form's own validation). */
@@ -59,6 +61,7 @@ export function MoneyInput({
   min,
   ariaLabel,
   onCommit,
+  onEnter,
   className,
   disabled,
   invalid,
@@ -161,7 +164,8 @@ export function MoneyInput({
           if (!accept(text)) {
             setText(editText(value, currency, emptyWhenZero));
             setBadText(true);
-          } else showAnswer();
+          } else if (isSum(text)) showAnswer(); // a sum shows its answer first; the next Enter goes on
+          else if (!event.ctrlKey && !event.metaKey) onEnter?.();
         }
       }}
     />

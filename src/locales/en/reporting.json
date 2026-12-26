@@ -529,5 +529,18 @@
   "ownPages.explain": "Choose the reports you look at together, for example this month’s profit beside last year’s and what customers owe you. Each report has its own dates, comparison and labels, and the dates move along with the calendar.",
   "ownPages.otherBooks": "This page is for other books: {name}.",
   "ownPages.noAccess": "This page is for books you cannot open. Ask their owner for access.",
-  "ownPages.openBooks": "Open these books"
+  "ownPages.openBooks": "Open these books",
+  "moneyCalendar.show": "Show the forecast as",
+  "moneyCalendar.weeks": "Weeks",
+  "moneyCalendar.month": "Calendar",
+  "moneyCalendar.cashFromBooks": "The cash above is what your books hold in bank and cash accounts at the end of the assessment day. Type another amount if the bank says otherwise.",
+  "moneyCalendar.cashUnknown": "Not every entry is loaded here, so the cash in your books is not known. Type what you hold in bank and cash to see the forecast.",
+  "moneyCalendar.earlier": "Month before",
+  "moneyCalendar.later": "Month after",
+  "moneyCalendar.caption": "Money in and out by day, {month}",
+  "moneyCalendar.left": "{amount} left",
+  "moneyCalendar.short": "On {day} the money runs out: {amount}.",
+  "moneyCalendar.enough": "The balance stays above zero in these 13 weeks.",
+  "moneyCalendar.quiet": "Nothing is due this month.",
+  "moneyCalendar.late": "(was due {day})"
 }

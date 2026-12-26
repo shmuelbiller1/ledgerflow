@@ -78,16 +78,14 @@ export const TransferModal: React.FC<TransferModalProps> = ({
 
   if (!isOpen) return null;
 
+  const sameAccount = Boolean(fromAccountId) && fromAccountId === toAccountId;
   const handleCreateTransfer = async () => {
     if (saving) return;
     if (!fromAccountId || !toAccountId || !amount || Number.parseFloat(amount) <= 0) {
       return;
     }
 
-    if (fromAccountId === toAccountId) {
-      alert(t('transferModal.sourceDestinationAccountsMustBe'));
-      return;
-    }
+    if (sameAccount) return; // said under the field
 
     const fromAcc = accounts.find(a => a.id === fromAccountId);
     const toAcc = accounts.find(a => a.id === toAccountId);
@@ -243,6 +241,8 @@ export const TransferModal: React.FC<TransferModalProps> = ({
                 <Labelled labelClassName="block font-semibold text-[var(--text)] mb-1" label={bankText('transfer.to', 'To Account (Destination)')}>
                   <select
                     value={toAccountId}
+                    aria-invalid={sameAccount || undefined}
+                    aria-describedby={sameAccount ? 'transfer-same-account' : undefined}
                     onChange={e => setToAccountId(e.target.value)}
                     className="input-field w-full p-2.5 bg-[var(--panel)] border border-[var(--line)] rounded-lg text-xs focus:ring-1 focus:ring-[var(--line)] focus:outline-hidden"
                   >
@@ -254,6 +254,7 @@ export const TransferModal: React.FC<TransferModalProps> = ({
                     ))}
                   </select>
                 </Labelled>
+                {sameAccount && <p id="transfer-same-account" role="alert" className="text-xs text-[var(--neg)] mt-1">{t('transferModal.sourceDestinationAccountsMustBe')}</p>}
               </div>
 
               <div className="grid grid-cols-2 gap-3">

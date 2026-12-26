@@ -332,6 +332,7 @@
   "sales.pickCustomerTypeNewCustomers": "Elige un cliente o escribe el nombre de un cliente nuevo.",
   "sales.salePaidSpotInvoiceIts": "Una venta pagada al contado: la factura y su pago en un solo paso",
   "sales.screen": "esta pantalla",
+  "sales.sendBack": "Devolver",
   "sales.sentBackChanges": "Devuelta para cambios.",
   "sales.showCustomersTag": "Mostrar clientes con la etiqueta",
   "sales.whatShouldBeChangedInvoice": "¿Qué hay que cambiar en la factura {number}? (opcional)",

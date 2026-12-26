@@ -368,7 +368,7 @@ export function InvoiceModalFooter({
             <button
               type="button"
               onClick={() => setShowPdfPreview(true)}
-              className="px-4 py-3 bg-[var(--surface)] border border-[var(--line)] text-[var(--text)] dark:text-[var(--faint)] rounded-xl font-medium text-xs hover:bg-[var(--surface)] dark:hover:bg-[var(--surface)] transition-all flex items-center gap-1.5"
+              className="btn-tonal"
             >
               <Eye size={14} />
               {words('invoiceModalOptionsAndFooter.previewPdf')}
@@ -376,7 +376,7 @@ export function InvoiceModalFooter({
             <button
               type="button"
               onClick={() => downloadDocumentPdf('invoice', invoice.id!, currentWorkspaceId || 'default', `invoice_${invoice.number || invoice.id}.pdf`)}
-              className="px-4 py-3 bg-[var(--surface)] border border-[var(--line)] text-[var(--brass-text)] dark:text-[var(--brass-text)] rounded-xl font-medium text-xs hover:bg-[var(--brass-soft)] dark:hover:bg-[var(--brass)]/40 transition-all flex items-center gap-1.5"
+              className="btn-tonal"
             >
               <Download size={14} />
               {words('invoiceModalOptionsAndFooter.downloadPdf')}
@@ -386,7 +386,7 @@ export function InvoiceModalFooter({
         <button
           type="button"
           onClick={requestClose}
-          className="px-6 py-3 bg-[var(--surface)] border border-[var(--line)] text-[var(--text)] rounded-xl font-medium text-xs hover:bg-[var(--ink)] transition-all"
+          className="btn-tonal"
           aria-label={words('invoiceModalOptionsAndFooter.cancel')}
         >
           {words('invoiceModalOptionsAndFooter.cancel')}
