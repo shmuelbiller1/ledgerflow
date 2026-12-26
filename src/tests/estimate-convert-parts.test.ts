@@ -7,11 +7,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import type { DomainEventEnvelope } from '../server/events/domainEvents';
 import type { Estimate } from '../types';
 import { orderPartInvoice, orderProgress } from '../lib/salesOrders';
-import { buildWholeInvoice, quote, runConvert, seedBooks, SerialDb, type Row } from './helpers/estimateConvertTestUtils';
-import { MemoryDb, owner, runnerDependencies, workspaceId } from './helpers/commandTestUtils';
+import { buildWholeInvoice, captureOutbox, quote, runConvert, seedAcceptedOrder, seedBooks, SerialDb, type Row } from './helpers/estimateConvertTestUtils';
+import { MemoryDb, owner, workspaceId } from './helpers/commandTestUtils';
 
 process.env.SYSTEM_SALT ||= 'estimate-convert-test-salt-0123456789abcdef';
 
@@ -162,12 +161,8 @@ test('a committed part replays before remaining-balance checks even when it used
 test('a voided, cancelled, or deleted part can be replaced; a live retry still replays and events stay exactly once', async () => {
   for (const inactiveStatus of ['void', 'cancelled', 'deleted'] as const) {
     const db = new SerialDb();
-    seedBooks(db, workspaceId);
-    const order = quote({ status: 'accepted', orderedAt: '2026-12-01T10:00:00.000Z', orderedBy: owner.uid });
-    db.seed('estimates/est_1', order);
-    const events: DomainEventEnvelope[] = [];
-    const dependencies = runnerDependencies(db);
-    dependencies.outboxWriter = (_ctx, _tx, envelopes) => { events.push(...envelopes); return []; };
+    const order = seedAcceptedOrder(db);
+    const { events, dependencies } = captureOutbox(db);
     const operationId = `estconv_est_1_p100000_i0_${inactiveStatus}`;
     const makePart = (number: string) => {
       const progress = orderProgress(order as unknown as Estimate, db.entries('invoices').map(row => row.data as never));
@@ -223,12 +218,8 @@ test('a voided, cancelled, or deleted part can be replaced; a live retry still r
 test('a voided, cancelled, or deleted final part can be replaced without reopening the accepted order', async () => {
   for (const inactiveStatus of ['void', 'cancelled', 'deleted'] as const) {
     const db = new SerialDb();
-    seedBooks(db, workspaceId);
-    const order = quote({ status: 'accepted', orderedAt: '2026-12-01T10:00:00.000Z', orderedBy: owner.uid });
-    db.seed('estimates/est_1', order);
-    const events: DomainEventEnvelope[] = [];
-    const dependencies = runnerDependencies(db);
-    dependencies.outboxWriter = (_ctx, _tx, envelopes) => { events.push(...envelopes); return []; };
+    const order = seedAcceptedOrder(db);
+    const { events, dependencies } = captureOutbox(db);
     const operationId = `final-part-replace-${inactiveStatus}`;
     const initialProgress = orderProgress(order as unknown as Estimate, []);
     const invoiceFor = (number: string) => {

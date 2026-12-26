@@ -1,8 +1,9 @@
 import { runRegisteredCommand, type CommandRunnerDependencies } from '../../server/utils/commandExecutor';
 import { estimateConvertCommand } from '../../server/commands/estimates';
 import { convertEstimateToInvoice } from '../../lib/estimateConverter';
-import { MemoryDb, fakeRequest, owner, runnerDependencies, workspaceId } from './commandTestUtils';
+import { MemoryDb, fakeRequest, owner, runnerDependencies, seedBooks, workspaceId } from './commandTestUtils';
 import type { Estimate } from '../../types';
+import type { DomainEventEnvelope } from '../../server/events/domainEvents';
 
 export { seedBooks, SerialDb } from './commandTestUtils';
 
@@ -28,6 +29,22 @@ export function buildWholeInvoice(est: Row, number = 'INV-1001'): Record<string,
     currency: String(est.currency || 'USD'),
     metadata: { convertedFromEstimateId: est.id, convertedFromEstimateNumber: est.number },
   };
+}
+
+/** A serial database with the books seeded and one accepted order at `estimates/est_1`. */
+export function seedAcceptedOrder(db: MemoryDb): Row {
+  seedBooks(db, workspaceId);
+  const order = quote({ status: 'accepted', orderedAt: '2026-12-01T10:00:00.000Z', orderedBy: owner.uid });
+  db.seed('estimates/est_1', order);
+  return order;
+}
+
+/** Runner dependencies whose outbox records delivered events in order. */
+export function captureOutbox(db: MemoryDb) {
+  const events: DomainEventEnvelope[] = [];
+  const dependencies = runnerDependencies(db);
+  dependencies.outboxWriter = (_ctx, _tx, envelopes) => { events.push(...envelopes); return []; };
+  return { events, dependencies };
 }
 
 export function runConvert(db: MemoryDb, input: unknown, user = owner, deps?: CommandRunnerDependencies, operationId?: string) {
