@@ -31,6 +31,7 @@ import { revaluationEntryLock } from '../../areas/stock/server/stockRevaluationS
 import { CONSOLIDATION_ONLY_METADATA_KEY, DOCUMENT_LINK_KEYS, documentEntryRefusal, hasConsolidationOnlyMarker, isBankDeposit, isPostedConsolidationEntry, recordEntryReverseRefusal, SERVER_OWNED_ENTRY_FIELDS } from '../services/ledgerEditGuards';
 import { LOAN_INSTALLMENT_KEY } from '../../lib/loans';
 import type { CommandDefinition } from './types';
+import { OPENING_BALANCE_TYPE } from '../../lib/openingBalances';
 
 export const journalReverseInput = z.object({
   id: id200,
@@ -229,6 +230,8 @@ export const journalReverseCommand: CommandDefinition<typeof journalReverseInput
       for (const key of ['reversalEventId', 'reversedBy', 'reversalOf', ...DOCUMENT_LINK_KEYS, CONSOLIDATION_ONLY_METADATA_KEY]) delete replacementMetadata[key];
       // the corrected entry of a loan's payment is still that payment (src/lib/loans.ts)
       for (const key of ['loanId', LOAN_INSTALLMENT_KEY]) if (origData.metadata?.[key] !== undefined) replacementMetadata[key] = origData.metadata[key];
+      // corrected opening balances are still the opening ones, so they cannot be brought in a second time beside them
+      if (origData.metadata?.type === OPENING_BALANCE_TYPE) replacementMetadata.type = OPENING_BALANCE_TYPE;
       // preserve the consolidation layer only when the replaced entry is itself an elimination journal
       if (hasConsolidationOnlyMarker(origData)) replacementMetadata[CONSOLIDATION_ONLY_METADATA_KEY] = true;
       const replPayload: Record<string, unknown> = {
