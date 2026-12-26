@@ -215,10 +215,6 @@ async function serializeEntity<T>(
 
 export async function ingestExternalRecordViaCommand(params: IngestExternalRecordInput): Promise<IngestExternalRecordOutcome> {
   if (params.db.sandboxId) throw new Error('ingestExternalRecordViaCommand requires the live database');
-  const ingestionWorkspace = (await params.db.collection('workspaces').doc(params.workspaceId).get()).data();
-  if (!rolloutOn(ingestionWorkspace, 'ingestion')) {
-    throw Object.assign(new Error(rolloutOffMessage('ingestion')), { status: 409, code: 'INGESTION_OFF' });
-  }
   const registry = params.registry ?? (await import('../commands/defaultRegistry')).commandRegistry;
   const nowFn = params.now ?? (() => new Date());
   const entityKey = {
@@ -294,6 +290,10 @@ export async function ingestExternalRecordViaCommand(params: IngestExternalRecor
   };
 
   return serializeEntity(params.db, entityKey, nowFn, async () => {
+    const ingestionWorkspace = (await params.db.collection('workspaces').doc(params.workspaceId).get()).data();
+    if (!rolloutOn(ingestionWorkspace, 'ingestion')) {
+      throw Object.assign(new Error(rolloutOffMessage('ingestion')), { status: 409, code: 'INGESTION_OFF' });
+    }
     const existingLink = await resolveInternalIdForExternalEntity(params.db, entityKey);
     const contentHash = params.contentHash ?? fingerprintIngestInput(params.input);
 
