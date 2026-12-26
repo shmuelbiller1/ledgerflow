@@ -1,6 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { orphanFiles } from './module-graph.mjs';
+import { allBrowserApiCallerFiles, allBrowserDatabaseFiles, allScreenFiles } from './source-sets.mjs';
 
 export interface QualityMetrics {
   anyCount: number;
@@ -85,29 +86,9 @@ function computeOrphanFiles(rootDir: string): number {
   return orphanFiles(rootDir).length;
 }
 
-/**
- * Every `.ts`/`.tsx` under a directory, skipping tests, declaration files and the excluded folders.
- *
- * `.ts` as well as `.tsx` matters here: a store or hook that sits beside its screen makes API calls
- * too, and reading only `.tsx` left those sites uncounted for the whole life of the call counter.
- */
-function sourceFiles(dir: string): string[] {
-  if (!fs.existsSync(dir)) return [];
-  const out: string[] = [];
-  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) {
-      if (entry.name !== 'tests') out.push(...sourceFiles(full));
-    } else if (/\.tsx?$/.test(entry.name) && !entry.name.includes('.test.') && !entry.name.endsWith('.d.ts')) {
-      out.push(full);
-    }
-  }
-  return out;
-}
-
-/** Files under `src/components` that are screens (not tests, not the shared list itself). */
-function componentFiles(rootDir: string): string[] {
-  return sourceFiles(path.join(rootDir, 'src/components'));
+/** Every screen file, old src/components and new src/ui and src/areas/<area>/ui. */
+function screenFiles(rootDir: string): string[] {
+  return allScreenFiles(rootDir).map(file => path.join(rootDir, file));
 }
 
 /**
@@ -115,9 +96,12 @@ function componentFiles(rootDir: string): string[] {
  * place a table is allowed to be built, so it is left out of the count.
  */
 export function rawTableFiles(rootDir = process.cwd()): string[] {
-  const sharedList = path.join(rootDir, 'src/components/ui/TanStackDataGrid.tsx');
-  return componentFiles(rootDir)
-    .filter(file => path.resolve(file) !== path.resolve(sharedList))
+  const sharedLists = [
+    path.join(rootDir, 'src/components/ui/TanStackDataGrid.tsx'),
+    path.join(rootDir, 'src/ui/TanStackDataGrid.tsx'),
+  ].map(file => path.resolve(file));
+  return screenFiles(rootDir)
+    .filter(file => !sharedLists.includes(path.resolve(file)))
     .filter(file => /<table\b/.test(fs.readFileSync(file, 'utf8')))
     .map(file => path.relative(rootDir, file).split(path.sep).join('/'))
     .sort((a, b) => a.localeCompare(b, 'en'));
@@ -148,12 +132,12 @@ export function rawTableFiles(rootDir = process.cwd()): string[] {
  * hand-typed call reads it at the call site. So the count is now `fetch` sites that read a token,
  * across everything that talks to the API.
  */
-const NOT_A_SCREEN_CALL = [/^src\/lib\/runCommand\.ts$/, /^src\/components\/platform\/ApiHub(CoreDocs|AnalysisDocs)\.tsx$/];
-const API_CALLER_FILES = (rootDir: string) => [
-  ...componentFiles(rootDir),
-  ...sourceFiles(path.join(rootDir, 'src/services')),
-  ...sourceFiles(path.join(rootDir, 'src/hooks')),
+const NOT_A_SCREEN_CALL = [
+  /^src\/lib\/runCommand\.ts$/,
+  /^src\/(?:components|areas\/[^/]+\/ui)\/platform\/ApiHub(CoreDocs|AnalysisDocs)\.tsx$/,
+  /^src\/(?:ui|areas\/[^/]+\/ui)\/ApiHub(CoreDocs|AnalysisDocs)\.tsx$/,
 ];
+const API_CALLER_FILES = (rootDir: string) => allBrowserApiCallerFiles(rootDir).map(file => path.join(rootDir, file));
 
 function computeHandTypedApiCalls(rootDir: string): number {
   let count = 0;
@@ -206,24 +190,14 @@ function sendsOwnToken(text: string, at: number): boolean {
 
 /** Writes to the database from the browser: screens call the server, they do not post the books. */
 function computeDirectDbWrites(rootDir: string): number {
-  const dirs = ['src/components', 'src/hooks', 'src/stores'].map(d => path.join(rootDir, d));
   // The modular Firestore API is called bare (`await updateDoc(ref, …)`), and one call can be written
   // with a leading dot. The pattern must not capture, or `match.length` would count a group, not a call.
   const writes = /\b(?:setDoc|updateDoc|addDoc|deleteDoc|writeBatch|runTransaction)\s*\(/g;
   let count = 0;
-  const scan = (dir: string) => {
-    if (!fs.existsSync(dir)) return;
-    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-      const full = path.join(dir, entry.name);
-      if (entry.isDirectory()) {
-        if (entry.name !== 'tests') scan(full);
-      } else if (/\.(ts|tsx)$/.test(entry.name) && !entry.name.includes('.test.')) {
-        const text = fs.readFileSync(full, 'utf8');
-        count += [...text.matchAll(writes)].length;
-      }
-    }
-  };
-  dirs.forEach(scan);
+  for (const relative of allBrowserDatabaseFiles(rootDir)) {
+    const text = fs.readFileSync(path.join(rootDir, relative), 'utf8');
+    count += [...text.matchAll(writes)].length;
+  }
   return count;
 }
 
@@ -283,7 +257,7 @@ function computeScreensWithManyPrimaryButtons(rootDir: string): number {
   // "40% or more is a fill": the wash opacities are 0-39, plus bracketed fractions like [0.03]
   const faintOpacity = '\\/(?:(?:3[0-9]|[12][0-9]|[0-9])(?!\\d)|\\[0?\\.\\d+\\])';
   const filled = new RegExp('(?:\\bbtn-primary\\b|\\bbg-\\[var\\(--gold\\)\\]|\\bbg-indigo-600\\b(?!' + faintOpacity + '))');
-  return componentFiles(rootDir).filter(file => {
+  return screenFiles(rootDir).filter(file => {
     const text = fs.readFileSync(file, 'utf8');
     const perStep = new Map<string, number>();
     let step = '';

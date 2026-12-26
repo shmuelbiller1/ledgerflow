@@ -9,19 +9,17 @@
  */
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import path from 'node:path';
 import test from 'node:test';
+import { allScreenFiles } from '../../scripts/source-sets.mjs';
 
-function listComponentFiles(dir: string): string[] {
-  return fs.readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
-    const full = path.join(dir, entry.name).replace(/\\/g, '/');
-    if (entry.isDirectory()) return listComponentFiles(full);
-    return /\.(?:ts|tsx)$/.test(entry.name) ? [full] : [];
-  }).sort();
+function listComponentFiles(): string[] {
+  return allScreenFiles(process.cwd(), { includeTests: true, includeGenerated: true, includeDeclarations: false })
+    .filter(file => /\.(?:ts|tsx)$/.test(file))
+    .sort();
 }
 
-function listDialogs(dir: string): string[] {
-  return listComponentFiles(dir).filter(file => /(?:Modal|Dialog)\.tsx$/.test(file));
+function listDialogs(): string[] {
+  return listComponentFiles().filter(file => /(?:Modal|Dialog)\.tsx$/.test(file));
 }
 
 const DELEGATED_WRAPPERS: Record<string, string> = {
@@ -89,7 +87,7 @@ const CLASSIFIED_UNGUARDED_USE_DIALOG_CALLERS: Record<string, string> = {
 };
 
 test('every standalone *Modal.tsx and *Dialog.tsx in src/components guards unsaved edits or is an explicit read-only/wrapper surface', () => {
-  const discovered = listDialogs('src/components');
+  const discovered = listDialogs();
   assert.ok(discovered.length >= 45, 'sanity floor on discovered modal/dialog files');
 
   const unguarded: string[] = [];
@@ -127,7 +125,7 @@ test('every standalone *Modal.tsx and *Dialog.tsx in src/components guards unsav
 });
 
 test('every useDialog( caller in src/components either wires useGuardedClose/useUnsavedChangesGuard or has an explicit classification', () => {
-  const callers = listComponentFiles('src/components').filter(file =>
+  const callers = listComponentFiles().filter(file =>
     /\buseDialog\s*\(/.test(fs.readFileSync(file, 'utf8')),
   );
   assert.ok(callers.length >= 95, `expected >= 95 useDialog callers, found ${callers.length}`);

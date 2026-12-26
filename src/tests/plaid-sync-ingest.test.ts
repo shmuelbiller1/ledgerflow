@@ -266,12 +266,19 @@ describe('AF-001: Plaid sync stores its rows before the cursor moves', { skip: !
 
   test('a bank line in another currency is not paid or split as home-currency money (Codex on #439)', async () => {
     const { splitBankLine } = await import('../server/services/bankLineService');
+    const { dayRateSource } = await import('../server/services/dayRateService');
+    const read = dayRateSource.read;
     await db.collection('workspaces').doc(ws).update({ currency: 'USD' });
+    await db.collection('chartAccounts').doc(`eurbank_${suffix}`).set({ workspaceId: ws, name: 'Travel account', type: 'asset', category: 'Cash', code: '1099' });
     await db.collection('bankLines').doc(`eur_${suffix}`).set({ workspaceId: ws, status: 'pending', amountCents: -1050, currency: 'EUR', date: '2026-10-20', description: 'Paris' });
-    await assert.rejects(
-      splitBankLine(db, { workspaceId: ws, uid: 'owner-1', bankLineId: `eur_${suffix}`, splits: [{ accountId: 'acc-x', amountCents: 1050 }] } as never),
-      /in EUR, not USD/,
-    );
+    // it is kept in euros at the rate of its day (bank-line-other-currency-postgres.test.ts); without a rate it waits
+    dayRateSource.read = async () => undefined;
+    try {
+      await assert.rejects(
+        splitBankLine(db, { workspaceId: ws, uid: 'owner-1', bankLineId: `eur_${suffix}`, bankAccountId: `eurbank_${suffix}`, splits: [{ accountId: 'acc-x', amountCents: 1050 }] } as never),
+        /exchange rate of EUR on 2026-10-20 is not available/,
+      );
+    } finally { dayRateSource.read = read; }
     assert.equal((await db.collection('bankLines').doc(`eur_${suffix}`).get()).data()?.status, 'pending');
   });
 

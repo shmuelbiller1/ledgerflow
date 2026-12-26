@@ -14,6 +14,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import { sourceFilesForLegacyRoots } from './source-sets.mjs';
 import ts from 'typescript';
 
 const HEBREW = /\p{Script=Hebrew}/u;
@@ -313,17 +314,9 @@ export function scanPlainSource(file: string, source: string): PlainFinding[] {
 const SCREEN_ROOTS = ['src/components', 'src/core', 'src/hooks', 'src/extensions', 'src/App.tsx', 'src/main.tsx'];
 
 export function screenSourceFiles(rootDir = process.cwd()): string[] {
-  const out: string[] = [];
-  const walk = (full: string) => {
-    if (!fs.existsSync(full)) return;
-    if (fs.statSync(full).isDirectory()) {
-      const rel = path.relative(rootDir, full).split(path.sep).join('/');
-      if (rel === 'src/components/dev' || rel.endsWith('/tests')) return;
-      for (const entry of fs.readdirSync(full).sort((a, b) => (a < b ? -1 : 1))) walk(path.join(full, entry));
-    } else if (/\.tsx?$/.test(full) && !/\.(test|d)\.tsx?$/.test(full)) out.push(path.relative(rootDir, full).split(path.sep).join('/'));
-  };
-  for (const root of SCREEN_ROOTS) walk(path.join(rootDir, root));
-  return out;
+  return sourceFilesForLegacyRoots(rootDir, SCREEN_ROOTS, { includeTests: true, includeGenerated: true, includeDeclarations: false })
+    .filter(file => /\.tsx?$/.test(file) && !/\.(test|d)\.tsx?$/.test(file))
+    .filter(file => file !== 'src/components/dev' && !file.startsWith('src/components/dev/') && !file.includes('/tests/'));
 }
 
 export function plainEnglishText(rootDir = process.cwd()): { count: number; files: { file: string; count: number }[] } {

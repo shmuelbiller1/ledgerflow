@@ -3,6 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
 import ts from 'typescript';
+import { sourceFilesForLegacyRoots } from './source-sets.mjs';
 
 /**
  * The unit tests a documentation-only pull request must still run (`.github/workflows/ci.yml`, job
@@ -85,9 +86,8 @@ const byCodePoint = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 
 /** Sorted repository paths of the unit tests that read a document. */
 export function docReadingTests(root = process.cwd(), dirs = UNIT_TEST_DIRS) {
-  const files = dirs.flatMap(dir => fs.readdirSync(path.resolve(root, dir))
-    .filter(name => /\.test\.tsx?$/.test(name))
-    .map(name => `${dir}/${name}`))
+  const files = sourceFilesForLegacyRoots(root, dirs, { includeTests: true, includeGenerated: true, includeDeclarations: true })
+    .filter(file => /\.test\.tsx?$/.test(file))
     .sort(byCodePoint);
   return files.filter(file => !EXCLUDED.includes(file)
     && referencesDocumentation(file, fs.readFileSync(path.resolve(root, file), 'utf8'), root));

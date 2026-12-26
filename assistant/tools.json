@@ -9705,7 +9705,7 @@
     },
     {
       "name": "propose_reconciliations_banklinesplit",
-      "description": "Propose reconciliations.banklinesplit for review; never apply it to the live books. Spread one bank line over several accounts, such as a card payment that is part supplies and part fuel; do not use it to pay an invoice — that is reconciliations.banklinepay.\nExample input: {\"id\":\"bankline_123\",\"splits\":[{\"accountId\":\"acc_supplies\",\"amountCents\":3000},{\"accountId\":\"acc_fuel\",\"amountCents\":2000}]}\nNOT_FOUND: The bank line is not in this workspace. Sync the feed again or check the line id.\nCONFLICT: The line is already matched, or it is in another currency. Pick a pending line in the books' currency.\nINVALID_INPUT: The splits do not add up to the line, or one names the bank account itself. Make the splits add up to the line and use another account.",
+      "description": "Propose reconciliations.banklinesplit for review; never apply it to the live books. Spread one bank line over several accounts, such as a card payment that is part supplies and part fuel; do not use it to pay an invoice — that is reconciliations.banklinepay.\nExample input: {\"id\":\"bankline_123\",\"splits\":[{\"accountId\":\"acc_supplies\",\"amountCents\":3000},{\"accountId\":\"acc_fuel\",\"amountCents\":2000}]}\nNOT_FOUND: The bank line is not in this workspace. Sync the feed again or check the line id.\nCONFLICT: The line is already matched, or it is in another currency. Pick a pending line in the books' currency.\nINVALID_INPUT: The splits do not add up to the line, or one names the bank account itself. Make the splits add up to the line and use another account.\nCONFLICT: The line is in another currency and no rate of its day could be read. Send exchangeRate: what one unit of that currency was worth in the books' currency.",
       "parametersJsonSchema": {
         "type": "object",
         "properties": {
@@ -9723,6 +9723,11 @@
             "type": "string",
             "minLength": 1
           },
+          "exchangeRate": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 1000000000
+          },
           "splits": {
             "minItems": 1,
             "maxItems": 50,
@@ -9736,7 +9741,7 @@
                 },
                 "amountCents": {
                   "type": "integer",
-                  "exclusiveMinimum": 0,
+                  "minimum": -9007199254740991,
                   "maximum": 9007199254740991
                 },
                 "description": {

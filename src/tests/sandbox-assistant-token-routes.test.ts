@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { allRouteFiles } from '../../scripts/source-sets.mjs';
 import { randomUUID } from 'node:crypto';
 import type { Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
@@ -23,7 +24,7 @@ interface RouteLayer { route?: { path: string | string[]; methods: Record<string
 
 /** Mount prefixes named in server.ts and the register*Routes files (the layer itself keeps only a matcher). */
 function knownPrefixes(): string[] {
-  const sources = [fs.readFileSync('server.ts', 'utf8'), ...fs.readdirSync('src/server/routes').filter(f => f.endsWith('.ts')).map(f => fs.readFileSync(`src/server/routes/${f}`, 'utf8'))];
+  const sources = [fs.readFileSync('server.ts', 'utf8'), ...allRouteFiles(process.cwd(), { includeTests: true, includeGenerated: true, includeDeclarations: false }).filter(f => f.endsWith('.ts')).map(f => fs.readFileSync(f, 'utf8'))];
   const found = new Set<string>();
   for (const src of sources) for (const m of src.matchAll(/\.use\(\s*["'`](\/api[^"'`]*)["'`]/g)) found.add(m[1].replace(/\/$/, ''));
   found.add('/api/cron');

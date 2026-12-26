@@ -28,11 +28,10 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { withShownText } from './helpers/screenSource';
+import { sourceFilesForLegacyRoots } from '../../scripts/source-sets.mjs';
 
 const ROOT = process.cwd();
 
-/** Report surfaces where a date is read by a person. */
-const SURFACES = ['src/components/reporting', 'src/components/ledger'];
 
 /** Names that hold a stored calendar date rather than a formatted label. */
 const DATE_FIELD = /^(?:\w+\.)*(?:\w*(?:[Dd]ate|asOf)\w*)$/;
@@ -46,15 +45,6 @@ const FIXED = [
 
 /** Everything else this scan still sees, as of 11 Nov 2026. Only ever gets shorter. */
 const KNOWN_RAW_DATE_FILES = new Set<string>(JSON.parse(fs.readFileSync(path.join(ROOT, 'src/tests/fixtures/report-date-backlog.json'), 'utf8')));
-
-function walk(dir: string, found: string[] = []): string[] {
-  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) walk(full, found);
-    else if (entry.name.endsWith('.tsx') && !entry.name.includes('.test.')) found.push(full);
-  }
-  return found;
-}
 
 function codeOnly(source: string): string {
   return source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/[^\n]*/g, '$1');
@@ -107,8 +97,9 @@ function rawDates(region: string): string[] {
 test('H-8: the screens fixed here print no stored date, and the rest only shrink', () => {
   const offenders: string[] = [];
   const found = new Set<string>();
-  for (const surface of SURFACES) {
-    for (const file of walk(path.join(ROOT, surface))) {
+  for (const relativeFile of sourceFilesForLegacyRoots(ROOT, ['src/components/reporting', 'src/components/ledger'], { includeTests: true, includeGenerated: true, includeDeclarations: false }).filter(f => f.endsWith('.tsx') && !f.includes('.test.'))) {
+    {
+      const file = path.join(ROOT, relativeFile);
       const source = codeOnly(withShownText(fs.readFileSync(file, 'utf8'), file));
       const relative = path.relative(ROOT, file);
       for (const region of visibleText(source)) {

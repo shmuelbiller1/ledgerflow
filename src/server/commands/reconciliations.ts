@@ -44,6 +44,7 @@ import {
   preparePayFromBankLine,
   preparePayFromBankLineRate,
   prepareSplitBankLine,
+  bankLineMoney,
   prepareSplitBankLineBudget,
   splitBankLineInTransaction,
   type PayFromBankLinePrepared,
@@ -370,11 +371,12 @@ export const bankLinePayCommand: CommandDefinition<typeof bankLinePayInput, { pa
       allocations: input.allocations,
     });
     const total = input.allocations.reduce((sum, a) => sum + a.amountCents, 0);
+    const { currency = booksCurrency(ctx.workspace) } = await bankLineMoney(ctx.db, { workspaceId: ctx.workspaceId, bankLineId: input.id, bankAccountId: input.bankAccountId });
     return {
       title: `Pay ${input.allocations.length} document(s) with bank line ${input.id}`,
       lines: [
         `${input.allocations.map(a => a.documentId).join(', ')}`,
-        `Allocated ${formatMoney(total, booksCurrency(ctx.workspace))}`,
+        `Allocated ${formatMoney(total, currency)}`,
         'A payment entry is posted and the bank line is marked matched',
       ],
     };
@@ -476,9 +478,11 @@ export const bankLineSplitInput = z.object({
   workspaceId: optionalId200,
   id: id200,
   bankAccountId: optionalNonempty,
+  /** for a line in another currency: what one unit was worth in the books' currency; left out, the rate of the line's day is used */
+  exchangeRate: z.number().positive().finite().max(1_000_000_000).optional(),
   splits: z.array(z.object({
     accountId: nonempty,
-    amountCents: positiveInt,
+    amountCents: integer.refine(cents => cents !== 0, 'Enter an amount'),
     description: optionalText500,
     /** labels for this line, by label type: the value's own id, such as a branch */
     dimensions: z.record(nonempty.max(120), nonempty.max(200)).optional(),
@@ -496,6 +500,7 @@ export const bankLineSplitCommand: CommandDefinition<typeof bankLineSplitInput, 
       bankLineId: input.id,
       bankAccountId: input.bankAccountId,
       splits: input.splits,
+      exchangeRate: input.exchangeRate,
     });
   },
   async handler(ctx, tx, input) {
@@ -508,6 +513,7 @@ export const bankLineSplitCommand: CommandDefinition<typeof bankLineSplitInput, 
         bankLineId: input.id,
         bankAccountId: input.bankAccountId,
         splits: input.splits,
+        exchangeRate: input.exchangeRate,
       },
       ctx.prepared as SplitBankLinePrepared,
     );
@@ -521,11 +527,13 @@ export const bankLineSplitCommand: CommandDefinition<typeof bankLineSplitInput, 
       splits: input.splits,
     });
     const total = input.splits.reduce((sum, s) => sum + s.amountCents, 0);
+    const { currency = booksCurrency(ctx.workspace), dayRate } = await bankLineMoney(ctx.db, { workspaceId: ctx.workspaceId, bankLineId: input.id, bankAccountId: input.bankAccountId }, input.exchangeRate);
     return {
       title: `Split bank line ${input.id} over ${input.splits.length} account(s)`,
       lines: [
-        ...input.splits.map(s => `${s.accountId}: ${formatMoney(s.amountCents, booksCurrency(ctx.workspace))}`),
-        `Total ${formatMoney(total, booksCurrency(ctx.workspace))}`,
+        ...input.splits.map(s => `${s.accountId}: ${formatMoney(s.amountCents, currency)}`),
+        `Total ${formatMoney(total, currency)}`,
+        ...(dayRate ? [`At ${dayRate.rate} ${dayRate.home} for 1 ${dayRate.currency}, the rate of ${dayRate.date}`] : []),
         'One entry is posted and the line is marked matched',
       ],
     };
@@ -548,6 +556,7 @@ export const bankLineSplitCommand: CommandDefinition<typeof bankLineSplitInput, 
       bankLineMissing,
       lineNotMatchable,
       { code: 'INVALID_INPUT', when: 'The splits do not add up to the line, or one names the bank account itself.', next: 'Make the splits add up to the line and use another account.' },
+      { code: 'CONFLICT', when: 'The line is in another currency and no rate of its day could be read.', next: 'Send exchangeRate: what one unit of that currency was worth in the books\' currency.' },
     ],
   },
 };

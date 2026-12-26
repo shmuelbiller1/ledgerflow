@@ -4,8 +4,9 @@ import { join } from 'node:path';
 import test from 'node:test';
 import { followedByTheGraph, guardTests, isTestFile, looser, naming, refreshes, WHAT_TO_DO, whatToDo, withoutUnmerged } from './ready.mjs';
 import readyReporter from './ready-reporter.mjs';
+import { allUnitTestFiles } from './source-sets.mjs';
 
-const tests = ['src/tests', 'src/lib', 'scripts'].flatMap(dir => readdirSync(dir).map(name => join(dir, name))).filter(isTestFile);
+const tests = [...allUnitTestFiles(), ...readdirSync('scripts').map(name => join('scripts', name))].filter(isTestFile);
 const read = file => readFileSync(file, 'utf8');
 
 test('the checks that turned most runs red are among the ones it runs', () => {
