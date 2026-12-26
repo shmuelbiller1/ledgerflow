@@ -8,8 +8,8 @@ import assert from 'node:assert/strict';
 import test, { after, before, describe } from 'node:test';
 import {
   inventoryAdjustCommand, inventoryCountCommand, inventoryRevalueCommand,
-} from '../server/commands/inventoryStock';
-import { inventoryItemSaveCommand } from '../server/commands/inventoryItems';
+} from '../areas/stock/commands/inventoryStock';
+import { inventoryItemSaveCommand } from '../areas/stock/commands/inventoryItems';
 import { workspaceStandardCostingCommand } from '../server/commands/workspaceSettings';
 import { commandHarness, owner, type CommandHarness } from './helpers/commandTestUtils';
 

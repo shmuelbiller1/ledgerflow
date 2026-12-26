@@ -17,7 +17,7 @@ import type { Server } from 'node:http';
 import { postBillLedger } from '../services/ledgerPost/billPosting';
 import { postVendorCreditLedger } from '../services/ledgerPost/creditPosting';
 import type { LedgerPostContext } from '../services/ledgerPost/postingKit';
-import { stockTrail, type StockTrailDocs } from '../lib/stockTrail';
+import { stockTrail, type StockTrailDocs } from '../areas/stock/reads/stockTrail';
 import type { StockMove } from '../lib/stockMoves';
 import type { Bill, ChartAccount, Transaction, VendorCredit, Workspace } from '../types';
 // the browser's posting host (stores + upload), as LedgerPostService registers it in the app (L-94)

@@ -18,7 +18,7 @@ import crypto from 'crypto';
 import type { AddressInfo } from 'node:net';
 import type { Server } from 'node:http';
 import type { Firestore } from '../server/db/pgFirestore';
-import { revaluationValueCents } from '../lib/inventoryAccounts';
+import { revaluationValueCents } from '../areas/stock/domain/inventoryAccounts';
 
 const url = process.env.LF_TEST_DATABASE_URL;
 

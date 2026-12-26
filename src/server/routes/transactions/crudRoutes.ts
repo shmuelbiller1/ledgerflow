@@ -12,6 +12,7 @@ import { getDb, isWorkspaceMemberData } from '../../db/firestore';
 import type { DocumentData } from '../../db/firestore';
 import { getAbsoluteTotal } from '../../../lib/txFilters';
 import { executeCommand, withLegacyInputIdempotencyHash } from '../../utils/commandExecutor';
+import { executeLegacyCommand } from '../../../areas/accounting/server/legacyCommand';
 import { journalDeleteCommand, journalEditCommand } from '../../commands/journalEdit';
 import type { CommandExecutionOutcome } from '../../commands/types';
 import { deriveScopedOperationKey, extractCanonicalOperationId } from '../../utils/idempotency';
@@ -153,7 +154,7 @@ export function registerTransactionCrudRoutes(transactionRouter: express.Router)
     if (operationId) {
       const done = (await db.collection('idempotencyKeys').doc(deriveScopedOperationKey(String(workspaceId).trim(), 'TRANSACTION_CREATE', operationId)).get()).data();
       if (done?.status === 'success') {
-        return executeCommand(req, res, workspaceId, 'TRANSACTION_CREATE', async () => { throw new HttpError('The operation was not replayed', 409); });
+        return executeLegacyCommand(req, res, workspaceId, 'TRANSACTION_CREATE', async () => { throw new HttpError('The operation was not replayed', 409); });
       }
     }
     let validatedTx: Transaction;
@@ -179,13 +180,13 @@ export function registerTransactionCrudRoutes(transactionRouter: express.Router)
       const unposted = settlesUnpostedRefusal(String(validatedTx.id), null, validatedTx as unknown as DocumentData);
       if (unposted) throw new HttpError(unposted, 409);
     } catch (err) {
-      // answered as executeCommand answers a refusal (an unexpected error: 500 without its words)
+      // answered as executeLegacyCommand answers a refusal (an unexpected error: 500 without its words)
       const status = (err as { status?: number }).status || 500;
       if (status >= 500) { console.error('[TRANSACTION_CREATE] prepare failed:', err); return res.status(status).json({ status: 'error', message: 'An internal server error occurred.' }); }
       return res.status(status).json({ status: 'error', message: errorMessage(err), details: (err as { details?: unknown }).details });
     }
     let budgetWarnings: BudgetWarning[] = [];
-    return executeCommand(req, res, workspaceId, 'TRANSACTION_CREATE', async (_ctx, t) => {
+    return executeLegacyCommand(req, res, workspaceId, 'TRANSACTION_CREATE', async (_ctx, t) => {
       // the budget control as the workspace has it at commit (warn by default, 409 when it blocks)
       const wsNow = (await t.get(db.collection('workspaces').doc(validatedTx.workspaceId))).data();
       // audit F3 (5 Nov): membership and the closed period as the workspace has them now, inside the save; the
@@ -242,7 +243,7 @@ export function registerTransactionCrudRoutes(transactionRouter: express.Router)
     if (!Array.isArray(transactions) || transactions.length === 0) return res.status(400).json({ status: 'error', message: 'Send the entries as "transactions": [...]' });
     if (transactions.length > 500) return res.status(400).json({ status: 'error', message: 'At most 500 entries a request' });
 
-    return executeCommand(req, res, workspaceId, 'TRANSACTION_BATCH_CREATE', async (_ctx, t) => {
+    return executeLegacyCommand(req, res, workspaceId, 'TRANSACTION_BATCH_CREATE', async (_ctx, t) => {
       const user = requestUser(req);
       const db = getDb();
       const wsDoc = await t.get(db.collection('workspaces').doc(workspaceId));

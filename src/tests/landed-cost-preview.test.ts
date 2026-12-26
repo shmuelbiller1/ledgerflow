@@ -4,7 +4,7 @@
  */
 import test, { describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { landedCostPreview, spreadCents, type LandedCostLine } from '../lib/landedCostPreview';
+import { landedCostPreview, spreadCents, type LandedCostLine } from '../areas/stock/domain/landedCostPreview';
 
 const lines: LandedCostLine[] = [
   { id: 'a', description: 'Motor', quantity: 2, unitCostCents: 5000 },

@@ -14,7 +14,7 @@ import fs from 'node:fs';
 import { join } from 'node:path';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import PayrollView from '../components/hr/PayrollView';
-import InventoryItemDialog from '../components/inventory/InventoryItemDialog';
+import InventoryItemDialog from '../areas/stock/ui/InventoryItemDialog';
 import AssetLabels from '../components/assets/AssetLabels';
 import ProjectRecordPage from '../components/projects/ProjectRecordPage';
 import { useLedgerStore } from '../stores/useLedgerStore';
@@ -90,13 +90,13 @@ describe('P1.9 batch 5 source contracts', () => {
 
   test('Inventory controls use shared variants, pair selected filters and remove the custom backdrop', () => {
     for (const file of [
-      'src/components/inventory/ConsignmentStockPanel.tsx',
-      'src/components/inventory/ConsignorSupplierSection.tsx',
+      'src/areas/stock/ui/ConsignmentStockPanel.tsx',
+      'src/areas/stock/ui/ConsignorSupplierSection.tsx',
       'src/components/inventory/Inventory.tsx',
-      'src/components/inventory/InventoryItemDialog.tsx',
-      'src/components/inventory/ItemImagePanel.tsx',
-      'src/components/inventory/StockRevalueDialog.tsx',
-      'src/components/inventory/inventoryColumns.tsx',
+      'src/areas/stock/ui/InventoryItemDialog.tsx',
+      'src/areas/stock/ui/ItemImagePanel.tsx',
+      'src/areas/stock/ui/StockRevalueDialog.tsx',
+      'src/areas/stock/ui/inventoryColumns.tsx',
     ]) atMostOnePrimary(file);
 
     hasShared('src/components/inventory/Inventory.tsx', 'option-state', 'btn-quiet', 'btn-tonal', 'btn-primary', 'btn-icon');
@@ -105,19 +105,19 @@ describe('P1.9 batch 5 source contracts', () => {
     assert.match(source('src/components/inventory/Inventory.tsx'), /aria-pressed=\{showRuleIntel\}/);
     assert.match(source('src/components/inventory/Inventory.tsx'), /aria-pressed=\{taxCategoryFilter === id\}/);
     assert.match(source('src/components/inventory/Inventory.tsx'), /aria-pressed=\{categoryFilter === c\}/);
-    const dialog = source('src/components/inventory/InventoryItemDialog.tsx');
-    hasShared('src/components/inventory/InventoryItemDialog.tsx', 'btn-primary', 'btn-tonal', 'btn-quiet', 'btn-icon');
-    noOld('src/components/inventory/InventoryItemDialog.tsx', 'bg-[var(--surface)]/60 backdrop-blur-md\n            />', 'bg-[var(--text)] text-[var(--surface)]');
+    const dialog = source('src/areas/stock/ui/InventoryItemDialog.tsx');
+    hasShared('src/areas/stock/ui/InventoryItemDialog.tsx', 'btn-primary', 'btn-tonal', 'btn-quiet', 'btn-icon');
+    noOld('src/areas/stock/ui/InventoryItemDialog.tsx', 'bg-[var(--surface)]/60 backdrop-blur-md\n            />', 'bg-[var(--text)] text-[var(--surface)]');
     assert.match(dialog, /<motion\.button[\s\S]*?type="button"[\s\S]*?aria-hidden="true"[\s\S]*?tabIndex=\{-1\}[\s\S]*?onClick=\{requestClose\}[\s\S]*?className="absolute inset-0 bg-\[var\(--surface\)\]\/60 backdrop-blur-md"/,
       'the item dialog backdrop is a native button, out of the tab order, and still closes the dialog');
     assert.match(dialog, /<AsyncButton[\s\S]*?type="submit"[\s\S]*?variant="primary"[\s\S]*?btn-primary/,
       'the item dialog submit keeps type=submit and the primary variant');
-    hasShared('src/components/inventory/StockRevalueDialog.tsx', 'btn-quiet', 'btn-icon', 'btn-primary');
-    assert.match(source('src/components/inventory/StockRevalueDialog.tsx'), /<button type="submit"[^>]*className="btn-primary/);
-    hasShared('src/components/inventory/inventoryColumns.tsx', 'btn-tonal', 'btn-quiet', 'btn-icon', 'btn-danger');
-    hasShared('src/components/inventory/ConsignmentStockPanel.tsx', 'btn-tonal', 'btn-danger');
-    hasShared('src/components/inventory/ConsignorSupplierSection.tsx', 'btn-tonal');
-    hasShared('src/components/inventory/ItemImagePanel.tsx', 'btn-tonal');
+    hasShared('src/areas/stock/ui/StockRevalueDialog.tsx', 'btn-quiet', 'btn-icon', 'btn-primary');
+    assert.match(source('src/areas/stock/ui/StockRevalueDialog.tsx'), /<button type="submit"[^>]*className="btn-primary/);
+    hasShared('src/areas/stock/ui/inventoryColumns.tsx', 'btn-tonal', 'btn-quiet', 'btn-icon', 'btn-danger');
+    hasShared('src/areas/stock/ui/ConsignmentStockPanel.tsx', 'btn-tonal', 'btn-danger');
+    hasShared('src/areas/stock/ui/ConsignorSupplierSection.tsx', 'btn-tonal');
+    hasShared('src/areas/stock/ui/ItemImagePanel.tsx', 'btn-tonal');
   });
 
   test('Fixed Assets controls use shared variants and keep their disabled and busy gates', () => {
