@@ -86,7 +86,7 @@ export function UsW2Review({ payRuns, homeCurrency }: { payRuns: readonly PayRun
         </div>
         <button type="button" aria-expanded={expanded} aria-controls="us-w2-review-body"
           onClick={() => setExpanded(value => !value)}
-          className="min-h-11 rounded-lg border border-[var(--line)] px-3 text-xs font-semibold">
+          className="btn-tonal px-3 text-xs font-semibold">
           {expanded ? t('usW2Review.closeW2Worksheet') : t('usW2Review.reviewW2Boxes')}
         </button>
       </div>
@@ -128,7 +128,7 @@ export function UsW2Review({ payRuns, homeCurrency }: { payRuns: readonly PayRun
           <span>{t('usW2Review.iUnderstandContainsReviewedPartial')}</span>
         </label>
         <button type="button" disabled={!canDownload}
-          className="min-h-11 rounded-lg border border-[var(--line)] px-3 text-xs font-semibold disabled:opacity-40"
+          className="btn-tonal px-3 text-xs font-semibold disabled:opacity-40"
           onClick={() => { if (canDownload) downloadCsv('w2-review-' + year + '.csv', [...result.headers], result.rows); }}>
           {t('usW2Review.downloadW2ReviewCsv')}
         </button>

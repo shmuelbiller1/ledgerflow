@@ -102,7 +102,7 @@ export function DeductionsCell({ employee, canWrite }: { employee: Employee; can
   return (
     <>
       {total > 0 && <div className="text-xs text-[var(--muted)]">{t('deductionsCell.afterDeducted', { amount: formatCurrency(total, currency) })}</div>}
-      <button type="button" onClick={start} className="mt-1 text-xs font-semibold text-[var(--text)] hover:underline">
+      <button type="button" onClick={start} className="btn-quiet mt-1 min-h-0 min-w-0 px-0 py-0 text-xs font-semibold text-[var(--text)] hover:underline">
         {t('deductionsCell.deductions')}<span className="sr-only"> {t('deductionsCell.of', { name: employee.name })}</span>
       </button>
       {open && (
@@ -110,7 +110,7 @@ export function DeductionsCell({ employee, canWrite }: { employee: Employee; can
           <div className="bg-[var(--surface)] rounded-xl shadow-xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-5 space-y-4 text-xs text-left font-sans">
             <div className="flex items-start justify-between gap-3">
               <h2 id={titleId} className="text-base font-bold text-[var(--text)]">{t('deductionsCell.deductions2', { name: employee.name })}</h2>
-              <button type="button" onClick={closeDialog} className="text-[var(--muted)] hover:text-[var(--text)]">{t('deductionsCell.close')}</button>
+              <button type="button" onClick={closeDialog} className="btn-quiet text-xs font-semibold">{t('deductionsCell.close')}</button>
             </div>
             <p role="status" className="text-sm text-[var(--text)]">
               {t('deductionsCell.payPeriodGrossTaxesDeducted', { amount: formatCurrency(period.grossPayCents, currency), amount2: formatCurrency(period.totalWithholdingCents, currency), amount3: formatCurrency(total, currency), amount4: formatCurrency(period.netPayCents, currency) })}
@@ -133,7 +133,7 @@ export function DeductionsCell({ employee, canWrite }: { employee: Employee; can
                         )}
                       </span>
                       {canWrite && (
-                        <button type="button" disabled={busy} onClick={() => void store(list.filter(x => x.id !== d.id), `${d.name} removed`)} className="text-[var(--muted)] hover:underline disabled:opacity-50">
+                        <button type="button" disabled={busy} onClick={() => void store(list.filter(x => x.id !== d.id), `${d.name} removed`)} className="btn-danger px-2 text-xs font-semibold disabled:opacity-50">
                           {t('deductionsCell.remove')}<span className="sr-only"> {d.name}</span>
                         </button>
                       )}
@@ -178,7 +178,7 @@ export function DeductionsCell({ employee, canWrite }: { employee: Employee; can
                     </label>
                   )}
                 </div>
-                <button type="button" disabled={busy} onClick={() => void add()} className="min-h-9 px-3 rounded-lg bg-[var(--contrast-bg)] text-[var(--contrast-fg)] font-semibold disabled:opacity-50">{t('deductionsCell.add')}</button>
+                <button type="button" disabled={busy} onClick={() => void add()} className="btn-primary font-semibold">{t('deductionsCell.add')}</button>
               </fieldset>
             )}
           </div>
