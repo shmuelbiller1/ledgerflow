@@ -34,9 +34,10 @@ test('a loss keeps the net profit label, Loss and Entries readable on the red ca
   await act(async () => { render(<ProfitAndLossView startDate="2026-06-01" endDate="2026-06-30" />); });
   const label = screen.getAllByText('Net profit').find(el => el.tagName === 'P' && el.classList.contains('uppercase'));
   assert.ok(label, 'the net profit card label is shown');
-  assert.ok(label!.classList.contains('text-[var(--on-neg)]/80'), label!.className);
+  assert.ok(label!.classList.contains('text-[var(--on-neg)]'), label!.className);
+  assert.equal(label!.className.includes('/80'), false, 'the label uses full opacity on the red card');
   const loss = screen.getByText('Loss');
-  assert.ok(loss.classList.contains('text-[var(--on-neg)]/70'), loss.className);
+  assert.ok(loss.classList.contains('text-[var(--on-neg)]'), loss.className);
   const entries = label!.closest('div.p-5')?.querySelector('button');
-  assert.ok(entries?.classList.contains('text-[var(--on-neg)]/75'), entries?.className);
+  assert.ok(entries?.classList.contains('text-[var(--on-neg)]'), entries?.className);
 });
