@@ -267,5 +267,8 @@
   "closeChecklist.bothSay": "Ambos dicen {amount} el {end}.",
   "closeChecklist.receivablesDiffer": "El {end} las facturas abiertas, menos los abonos y los pagos sin aplicar, suman {records}; las cuentas por cobrar tienen {books} (diferencia de {difference}). Busca asientos hechos directamente en esas cuentas.",
   "closeChecklist.payablesDiffer": "El {end} las facturas de proveedores abiertas, menos los abonos y los pagos sin aplicar, suman {records}; las cuentas por pagar tienen {books} (diferencia de {difference}). Busca asientos hechos directamente en esas cuentas.",
-  "closeChecklist.stockDiffer": "El {end} las existencias valen {records}; las cuentas de inventario tienen {books} (diferencia de {difference}). Inventario → Comprobación de existencias dice qué artículos."
+  "closeChecklist.stockDiffer": "El {end} las existencias valen {records}; las cuentas de inventario tienen {books} (diferencia de {difference}). Inventario → Comprobación de existencias dice qué artículos.",
+  "closeChecklist.ratesDone": "Los tipos de cambio de fin de mes están hechos",
+  "closeChecklist.ratesPosted": "Las facturas abiertas en otras monedas están a los tipos del {end}.",
+  "closeChecklist.ratesMissing": "{count} abiertas en {currencies} el {end}: los libros aún las tienen al tipo con que se hicieron. Registra los tipos de fin de mes en Ajustes → Monedas, o da por revisado este paso."
 }

@@ -4,8 +4,9 @@
  * with a person.
  */
 import type { Bill, CreditNote, FixedAsset, Invoice, Transaction, VendorCredit } from '../../types';
+import { monthEndRates } from '../../areas/accounting/server/monthEndRates';
 import { bookCurrencyFrom } from '../../lib/bookCurrency';
-import { buildCloseChecklist, closeChecklistRecords, readyToClose, type CloseAgreement, type CloseChecklistInput, type CloseItemStatus, type CloseRecord, type SignOff } from '../../lib/closeChecklist';
+import { buildCloseChecklist, closeChecklistRecords, readyToClose, type CloseAgreement, type CloseChecklistInput, type CloseItemStatus, type CloseRates, type CloseRecord, type SignOff } from '../../lib/closeChecklist';
 import { closeStepItems, type CloseStep } from '../../lib/closeSteps';
 import { monthCloseState, monthEnd, type MonthCloseState, type PeriodLockSettings } from '../../lib/periodLock';
 import type { Firestore } from '../db/firestore';
@@ -13,7 +14,7 @@ import { monthEndAgreements } from './monthEndAgreements';
 import { loadWorkspaceCollection } from './registeredReportCore';
 
 export interface MonthEndItem { id: string; title: string; status: CloseItemStatus; signedOff: boolean; count: number; detail: string; records: CloseRecord[] }
-export interface MonthEndChecklist { month: string; state: MonthCloseState; ready: boolean; items: MonthEndItem[]; agreements: readonly CloseAgreement[] }
+export interface MonthEndChecklist { month: string; state: MonthCloseState; ready: boolean; items: MonthEndItem[]; agreements: readonly CloseAgreement[]; rates?: CloseRates }
 type Books = PeriodLockSettings & { currency?: string; closeSteps?: CloseStep[]; fiscalYearStartMonth?: number };
 
 /** What still has to happen: nothing blocks and a person signed off the rest when this is empty. */
@@ -31,15 +32,17 @@ export async function monthEndChecklist(db: Firestore, workspaceId: string, work
   const baseCurrency = bookCurrencyFrom(workspace) || '';
   // books without a currency hold no amounts that can be compared
   const agreements = baseCurrency ? await monthEndAgreements({ db, workspaceId, workspace, baseCurrency, transactions, asOf: monthEnd(month) }) : [];
-  const input: CloseChecklistInput = { month, baseCurrency, agreements, transactions, bankLines, invoices, bills, creditNotes, vendorCredits, journalEntries, assets };
-  const records = closeChecklistRecords(input);
+  const foreign = baseCurrency ? await monthEndRates({ db, workspaceId, baseCurrency, transactions, invoices, bills, asOf: monthEnd(month) }) : undefined;
+  const input: CloseChecklistInput = { month, baseCurrency, agreements, rates: foreign?.rates, transactions, bankLines, invoices, bills, creditNotes, vendorCredits, journalEntries, assets };
+  const own = closeChecklistRecords(input);
+  const records: Partial<Record<string, CloseRecord[]>> = { ...own, rates: foreign?.documents };
   const signOffs = ((period.exists ? period.data() : undefined) as { signOffs?: Record<string, SignOff> } | undefined)?.signOffs || {};
-  const found = [...buildCloseChecklist(input, records), ...closeStepItems(books.closeSteps, month, Number(books.fiscalYearStartMonth) || 1)];
+  const found = [...buildCloseChecklist(input, own), ...closeStepItems(books.closeSteps, month, Number(books.fiscalYearStartMonth) || 1)];
   return {
-    month, agreements, state: monthCloseState(month, books), ready: readyToClose(found, signOffs).ready,
+    month, agreements, rates: foreign?.rates, state: monthCloseState(month, books), ready: readyToClose(found, signOffs).ready,
     items: found.map(({ id, title, status, count, detail }) => ({
       id, title, status, count, detail, signedOff: status === 'attention' && Boolean(signOffs[id]),
-      records: id in records ? records[id as keyof typeof records] : [],
+      records: records[id] ?? [],
     })),
   };
 }

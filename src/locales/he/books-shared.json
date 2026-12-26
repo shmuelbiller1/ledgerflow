@@ -267,5 +267,8 @@
   "closeChecklist.bothSay": "בשניהם {amount} ב־{end}.",
   "closeChecklist.receivablesDiffer": "ב־{end} החשבוניות הפתוחות, פחות זיכויים ותשלומים שעוד לא שויכו, מסתכמות ב־{records}; בחשבונות הלקוחות יש {books} (הפרש {difference}). חפשו רישומים שנעשו ישירות בחשבונות האלה.",
   "closeChecklist.payablesDiffer": "ב־{end} החשבוניות הפתוחות של ספקים, פחות זיכויים ותשלומים שעוד לא שויכו, מסתכמות ב־{records}; בחשבונות הספקים יש {books} (הפרש {difference}). חפשו רישומים שנעשו ישירות בחשבונות האלה.",
-  "closeChecklist.stockDiffer": "ב־{end} המלאי שווה {records}; בחשבונות המלאי יש {books} (הפרש {difference}). מלאי ← בדיקת מלאי מראה באילו פריטים."
+  "closeChecklist.stockDiffer": "ב־{end} המלאי שווה {records}; בחשבונות המלאי יש {books} (הפרש {difference}). מלאי ← בדיקת מלאי מראה באילו פריטים.",
+  "closeChecklist.ratesDone": "שערי סוף החודש נרשמו",
+  "closeChecklist.ratesPosted": "החשבוניות הפתוחות במטבעות אחרים רשומות לפי השערים של {end}.",
+  "closeChecklist.ratesMissing": "{count} פתוחות ב־{currencies} ב־{end}: בספרים הן עדיין לפי השער שבו נוצרו. רשמו את שערי סוף החודש בהגדרות ← מטבעות, או אשרו את השלב."
 }

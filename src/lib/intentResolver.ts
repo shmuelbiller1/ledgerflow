@@ -82,8 +82,8 @@ export class IntentResolver {
     // 3. Precision Pattern Extraction
     // "5k" and "2 million" say how large their own number is; "mileage over 100" says nothing about the 100
     const parseAmt = (valStr: string, size = '') => amountWithSuffixToCents(`${valStr}${size.replace(/^(?:t|g).*/, 'k').charAt(0)}`, currency);
-    // the currency sign stands between the word and its number: "> $5k", "over €100"
-    const amounts = lowerQuery.replace(/[$€£₪¥₹]\s*/g, '');
+    // the currency sign stands between the word and its number: "> $5k", "over €100", "above US$100"
+    const amounts = lowerQuery.replace(/(?:\b(?:us|ca|au|nz|hk|sg|[acs]))?[$€£₪¥₹]\s*/g, '');
     const AMOUNT = String.raw`(\d[\d,]*(?:\.\d+)?)(?:\s*(k|thousand|grand|m|mil|millions?)(?![a-z\d]))?`;
 
     const opMatch = amounts.match(new RegExp(String.raw`([><=])\s*${AMOUNT}`));

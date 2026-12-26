@@ -250,7 +250,8 @@ export default function FinancialCalculatorView({ type }: FinancialCalculatorVie
               <div>
                 <span className="text-xs font-bold uppercase tracking-widest text-[var(--pos)]">{words('financialCalculatorView.roasMultiple')}</span>
                 <p className="text-4xl font-black mt-1">{roasVal}x</p>
-                <p className="text-xs text-[var(--muted)] mt-1">{words('financialCalculatorView.every1SpentAdsRevenue', { spent: amount(1), roasVal: amount(Number(roasVal)) })}</p>
+                {/* for 100, not for 1: a currency without cents would round 2.5 to 3 */}
+                <p className="text-xs text-[var(--muted)] mt-1">{words('financialCalculatorView.every1SpentAdsRevenue', { spent: amount(100), roasVal: amount(Number(roasVal) * 100) })}</p>
               </div>
               <div>
                 <span className="text-xs font-bold uppercase tracking-widest text-[var(--brass-text)]">{words('financialCalculatorView.roasPercentage')}</span>
