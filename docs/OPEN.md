@@ -8,7 +8,7 @@
 > Severity/owner/status corrections and duplicate merges: `docs/open-registry-overrides.json`, then re-run the script.
 > Every other file keeps its detail but only points here.
 
-Generated: 2026-12-26 · Rows scanned: 2898 · Open: 308 (source-stated P0–P2: 11, unrated: 286, backlog P3: 11) · Decided: 19 · Done: 1060 · Duplicates merged: 418
+Generated: 2026-12-26 · Rows scanned: 2899 · Open: 308 (source-stated P0–P2: 11, unrated: 286, backlog P3: 11) · Decided: 19 · Done: 1061 · Duplicates merged: 418
 
 ## How to read this
 
@@ -1200,7 +1200,7 @@ Each group is one finding tracked in several files; the canonical row is the act
 
 …and 239 more groups (see `--json`).
 
-## Done (1060) — kept for audit, not counted as open
+## Done (1061) — kept for audit, not counted as open
 
 | ID | Sev | Owner | Title | Source | Evidence |
 |---|---|---|---|---|---|
@@ -1404,7 +1404,7 @@ Each group is one finding tracked in several files; the canonical row is the act
 | OPEN-3415 | P2 | unassigned | LB-17 [P2] The cash-flow forecast divides by 100, so yen and dinar books show wrong figures. Where: `strategicEngine.ts:444`. How it moved: found 29 Nov, partly fixed in #1094 (#1081 PR-048) → checked 22 Dec, still open. | GitHub #1513 (LB-17) | GitHub #1513:0 · source ID LB-17 · #1094, #1081, #1516 · GitHub #1513 closed |
 | OPEN-3416 | P2 | unassigned | LB-21 [P2] A stocked item can still be switched to a service from its card while there is stock. Where: `inventoryItems.ts:76`. How it moved: found 10 Dec, half fixed in #1358, re-opened 16 Dec (#1322 IT1) → checked 22 D | GitHub #1513 (LB-21) | GitHub #1513:0 · source ID LB-21 · #1358, #1322, #1516 · GitHub #1513 closed |
 | OPEN-3417 | P2 | unassigned | LB-23 [P2] Merging accounts and renaming tags save in several separate steps, so a failure can leave them half done. Where: `accountMergeService.ts:58,160`, `tagService.ts:90`. How it moved: found 29 Nov, partly fixed, r | GitHub #1513 (LB-23) | GitHub #1513:0 · source ID LB-23 · #1081, #1516 · GitHub #1513 closed |
-| … | | | 860 more done rows (see `--json`) | | |
+| … | | | 861 more done rows (see `--json`) | | |
 
 ## Frozen audit history (1093 rows across 85 files) — pinned to old code, not live truth
 
@@ -2545,4 +2545,4 @@ Snapshot statuses: 23 done · 12 in-progress · 1018 needs-verification · 38 op
 | docs/coordination/AI-9.md | 1 |
 
 Frozen audit history: every `.md` under `audit/` (recursively) — checkbox rows and status tables — is its own section at the bottom. It is pinned to old code, never counted as live open, and each row keeps the audit's own wording in its evidence.
-GitHub audit issues are cached in `docs/open-registry-github.json` - cache generated: 2026-12-26T10:05:19.849Z ; refresh: `node scripts/open-registry.mjs --refresh-gh`).
+GitHub audit issues are cached in `docs/open-registry-github.json` - cache generated: 2026-12-26T13:49:40.635Z ; refresh: `node scripts/open-registry.mjs --refresh-gh`).
