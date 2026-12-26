@@ -163,7 +163,7 @@ function History({ workspaceId }: { workspaceId: string }) {
       if (!rows.length) { toast.info(t('undoDay.none')); return; }
       const rest = all.filter(row => !row.undo && !row.undone).length;
       const name = nameOf(actors.get(day.who));
-      const question = t(rows.length === 1 ? 'undoDay.ask.one' : 'undoDay.ask', { count: rows.length, name, day: date });
+      const question = t(rows.length === 1 ? 'undoDay.ask.one' : 'undoDay.ask', { count: rows.length, name, day: formatDate(date) });
       if (!safeConfirm(rest ? `${question} ${t('undoDay.rest', { count: rest })}` : question)) return;
       const { done, stayed, reason } = await undoMany(rows, undoRow, { keepGoing: true, onDone: now => setProgress({ done: now, count: rows.length }) });
       if (reason === undefined) toast.success(t('undoAll.done', { count: done }));

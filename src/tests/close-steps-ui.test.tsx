@@ -123,7 +123,7 @@ describe('Month-End Close: this client\'s own steps', () => {
     refusePeriods = true;
     open('owner');
     const retry = await screen.findByRole('button', { name: 'Retry sign-offs' });
-    assert.equal((screen.getByRole('button', { name: 'Close 2026-05' }) as HTMLButtonElement).disabled, true);
+    assert.equal((screen.getByRole('button', { name: 'Close May 2026' }) as HTMLButtonElement).disabled, true);
     assert.equal(Boolean(screen.queryByRole('button', { name: 'Sign off: Get the payroll report' })), false);
     refusePeriods = false;
     fireEvent.click(retry);

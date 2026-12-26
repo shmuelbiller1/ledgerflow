@@ -129,7 +129,7 @@ describe('L-123 step 3: browser balances from the server (screen, fetch stubbed)
     const truth = dashboardFigures(chart(ws), all, period, 'USD').cash, loadedOnly = dashboardFigures(chart(ws), loaded, period, 'USD').cash;
     assert.notEqual(truth, loadedOnly);
     await waitFor(() => assert.equal(cash(), expectedMoney(truth)), { timeout: 5000 });
-    assert.match(screen.getByTestId('dashboard-balances-source').textContent || '', /through 2020-12-15 as summed by the server/);
+    assert.match(screen.getByTestId('dashboard-balances-source').textContent || '', /through Dec 15, 2020 as summed by the server/);
     cleanup();
     // without the server: the loaded entries alone, as before (and the cap makes the summary unavailable)
     stubFetch(404);

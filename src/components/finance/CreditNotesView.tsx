@@ -520,7 +520,7 @@ columns={[
                         className="input-field w-full p-2.5 bg-[var(--surface)] dark:bg-[var(--surface)] border border-[var(--line)] dark:border-[var(--line)] rounded-lg text-sm text-[var(--text)]">
                         <option value="">{t('creditNotesView.none')}</option>
                         {bills.filter(b => b.vendorId === vendorId && !['void', 'draft', 'cancelled', 'rejected'].includes(String(b.status))).map(b => (
-                          <option key={b.id} value={b.id}>{b.number || b.id} · {b.date || ''}</option>
+                          <option key={b.id} value={b.id}>{b.number || b.id} · {formatDate(b.date) || ''}</option>
                         ))}
                       </select>
                     </Labelled>

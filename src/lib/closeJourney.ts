@@ -11,6 +11,7 @@
  * signs off or closes anything: the sign-offs, the close and the close package stay on Month-End
  * Close, and a step here that needs attention is a prompt to look, not a conclusion.
  */
+import { monthTitle } from './monthTitle';
 import { resolveAccountRole } from './accountUtils';
 import { calculateAmountDue } from './documentMath';
 import { closeBankLines, needsBankMatch, type CloseItem } from './closeChecklist';
@@ -132,8 +133,8 @@ function unpaidBills({ count, otherCurrency }: { count: number; otherCurrency: n
 }
 
 function allMatched(lines: number, banks: number, month: string): string {
-  if (lines === 1) return banks === 1 ? booksWords.t('closeJourney.all1BankLineReconcile', { month }) : booksWords.t('closeJourney.all1BankLineReconcile2', { month, banks });
-  return banks === 1 ? booksWords.t('closeJourney.allBankLinesReconcileMatched', { lines, month }) : booksWords.t('closeJourney.allBankLinesReconcileMatched2', { lines, month, banks });
+  if (lines === 1) return banks === 1 ? booksWords.t('closeJourney.all1BankLineReconcile', { month: monthTitle(month) }) : booksWords.t('closeJourney.all1BankLineReconcile2', { month: monthTitle(month), banks });
+  return banks === 1 ? booksWords.t('closeJourney.allBankLinesReconcileMatched', { lines, month: monthTitle(month) }) : booksWords.t('closeJourney.allBankLinesReconcileMatched2', { lines, month: monthTitle(month), banks });
 }
 
 export function closeJourney(input: CloseJourneyInput): CloseJourney {
@@ -188,10 +189,10 @@ export function closeJourney(input: CloseJourneyInput): CloseJourney {
       detail: !banks.length
         ? booksWords.t('closeJourney.noBankCashAccountChart')
         : unmatched
-          ? (unmatched === 1 ? booksWords.t('closeJourney.1BankLineNotMatched', { lineCount, month, filter: banks.filter(b => b.unmatched).map(b => `${b.accountName} (${b.unmatched})`).join(', ') }) : booksWords.t('closeJourney.bankLinesNotMatched', { unmatched, lineCount, month, filter: banks.filter(b => b.unmatched).map(b => `${b.accountName} (${b.unmatched})`).join(', ') }))
+          ? (unmatched === 1 ? booksWords.t('closeJourney.1BankLineNotMatched', { lineCount, month: monthTitle(month), filter: banks.filter(b => b.unmatched).map(b => `${b.accountName} (${b.unmatched})`).join(', ') }) : booksWords.t('closeJourney.bankLinesNotMatched', { unmatched, lineCount, month: monthTitle(month), filter: banks.filter(b => b.unmatched).map(b => `${b.accountName} (${b.unmatched})`).join(', ') }))
           : lineCount
             ? allMatched(lineCount, banks.length, month)
-            : booksWords.t('closeJourney.noBankLinesReconcileIgnored', { month }),
+            : booksWords.t('closeJourney.noBankLinesReconcileIgnored', { month: monthTitle(month) }),
       figures: [
         { label: booksWords.t('closeJourney.bankLinesReconcileMonth'), count: lineCount },
         { label: booksWords.t('closeJourney.notMatched'), count: unmatched },
@@ -238,7 +239,7 @@ export function closeJourney(input: CloseJourneyInput): CloseJourney {
       title: booksWords.t('closeJourney.reviewAccrualsPrepayments'),
       what: booksWords.t('closeJourney.checkCostsBelongMonthBut'),
       status: 'review',
-      detail: (journals === 1 ? booksWords.t('closeJourney.1JournalEntryDatedScreen', { month }) : booksWords.t('closeJourney.journalEntriesDatedScreenCannot', { journals, month })),
+      detail: (journals === 1 ? booksWords.t('closeJourney.1JournalEntryDatedScreen', { month: monthTitle(month) }) : booksWords.t('closeJourney.journalEntriesDatedScreenCannot', { journals, month: monthTitle(month) })),
       figures: [{ label: booksWords.t('closeJourney.journalEntriesMonth'), count: journals }],
       screen: 'ledger', tab: 'ledger', screenLabel: booksWords.t('closeJourney.ledgerJournal'), banks: [],
     },
@@ -262,8 +263,8 @@ export function closeJourney(input: CloseJourneyInput): CloseJourney {
       what: booksWords.t('closeJourney.closeMonthAfterWorkAbove'),
       status: closed ? 'done' : 'attention',
       detail: closed
-        ? booksWords.t('closeJourney.is', { month, stateText })
-        : booksWords.t('closeJourney.signOffItemsNeedThen', { month, stateText }),
+        ? booksWords.t('closeJourney.is', { month: monthTitle(month), stateText })
+        : booksWords.t('closeJourney.signOffItemsNeedThen', { month: monthTitle(month), stateText }),
       figures: [{ label: booksWords.t('closeJourney.monthsStillOpen'), count: closed ? 0 : 1 }],
       screen: 'month-end-close', tab: 'month-end-close', screenLabel: booksWords.t('closeJourney.monthEndClose'),
       banks: [],

@@ -384,7 +384,7 @@ columns={[
                     <div key={JSON.stringify([match.transactionId, match.matchedRule.id])} className="p-3 bg-[var(--panel)] text-xs hover:bg-[var(--surface)] flex items-start justify-between gap-4">
                       <div>
                         <div className="font-semibold text-[var(--text)]">
-                          {match.txOriginal.date} — {match.txOriginal.description} ({formatCurrency(baseAbsoluteTotal(match.txOriginal, bookCurrency), bookCurrency)})
+                          {formatDate(match.txOriginal.date)} — {match.txOriginal.description} ({formatCurrency(baseAbsoluteTotal(match.txOriginal, bookCurrency), bookCurrency)})
                         </div>
                         <div className="text-xs text-[var(--muted)] mt-0.5">
                           {fillNodes(t('rulesSettingsView.matchedRule'), { part: <span className="font-medium text-[var(--text)]">"{match.matchedRule.name || match.matchedRule.id}"</span> })}

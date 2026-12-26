@@ -1,3 +1,4 @@
+import { formatDate } from '../../../lib/utils';
 import { planSourceText } from '../../../lib/planSourceText';
 import { runCommand, commandErrorMessage } from '../../../lib/runCommand';
 import { uiLanguageNow } from '../../../lib/i18n/uiLanguageNow';
@@ -183,7 +184,7 @@ export default function BillingSettings() {
 
       {billingStatus?.hasSubscription && billingStatus.planEndsAt && (
         <p role="status" className="p-4 rounded-2xl border border-[var(--line)] bg-[var(--surface)] text-sm text-[var(--text)]">
-          {fillNodes(t('billingSettings.yourPlanCancelledEndsUntil'), { name: planFor(activePlan).name, planEndsAt: <bdi>{billingStatus.planEndsAt.slice(0, 10)}</bdi> })}
+          {fillNodes(t('billingSettings.yourPlanCancelledEndsUntil'), { name: planFor(activePlan).name, planEndsAt: <bdi>{formatDate(billingStatus.planEndsAt.slice(0, 10))}</bdi> })}
         </p>
       )}
 
@@ -208,7 +209,7 @@ export default function BillingSettings() {
             {planSourceLabel && (
               <span className="text-xs text-[var(--muted)] font-medium" title={t('billingSettings.whereWorkspacesPlanComesFrom')}>
                 · {planSourceLabel}{billingStatus?.effectiveTester && <> {t('billingSettings.testerAccess')}</>}
-                {grantExpiry && <> {fillNodes(t('billingSettings.until'), { grantExpiry: <bdi>{grantExpiry.slice(0, 10)}</bdi> })}</>}
+                {grantExpiry && <> {fillNodes(t('billingSettings.until'), { grantExpiry: <bdi>{formatDate(grantExpiry.slice(0, 10))}</bdi> })}</>}
               </span>
             )}
             {billingStatus?.hasSubscription && (

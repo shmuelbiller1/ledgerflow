@@ -29,10 +29,10 @@ test('E-18 panel never invents missing amounts, and separates income tax from Na
   fireEvent.change(screen.getByLabelText('Israeli payroll month'), { target: { value: '2026-10' } });
   assert.ok(screen.getByText(/not verified Israeli Form 102 components/));
   assert.ok(screen.queryByLabelText('Israeli monthly payroll review totals') === null, 'blank fields do not become zeros');
-  fireEvent.change(screen.getByLabelText('Income tax withheld (separate tax reporting) for pay run 2026-10-12'), { target: { value: '500.05' } });
-  fireEvent.change(screen.getByLabelText('National Insurance — employee for pay run 2026-10-12'), { target: { value: '100.10' } });
-  fireEvent.change(screen.getByLabelText('National Insurance — employer for pay run 2026-10-12'), { target: { value: '200.00' } });
-  fireEvent.change(screen.getByLabelText('Health insurance — employee for pay run 2026-10-12'), { target: { value: '50.50' } });
+  fireEvent.change(screen.getByLabelText('Income tax withheld (separate tax reporting) for pay run Oct 12, 2026'), { target: { value: '500.05' } });
+  fireEvent.change(screen.getByLabelText('National Insurance — employee for pay run Oct 12, 2026'), { target: { value: '100.10' } });
+  fireEvent.change(screen.getByLabelText('National Insurance — employer for pay run Oct 12, 2026'), { target: { value: '200.00' } });
+  fireEvent.change(screen.getByLabelText('Health insurance — employee for pay run Oct 12, 2026'), { target: { value: '50.50' } });
   assert.ok(screen.queryByLabelText('Israeli monthly payroll review totals') === null, 'source still unconfirmed');
   fireEvent.click(screen.getByRole('checkbox'));
   const totals = screen.getByLabelText('Israeli monthly payroll review totals');
