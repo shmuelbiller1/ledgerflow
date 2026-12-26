@@ -241,3 +241,9 @@ changed. This is the author's re-check, not an independent security review.
 - 26 Dec, optional extras on a quote and who opened an invoice: `estimate.save` and `estimate.status` take the extras a quote offers and the ones taken; roles, the check of the books and the rule that an accepted order keeps its terms are unchanged (`convert` and `dropship` share the file). `POST /:token/sign` still needs the private link; it accepts only extras the quote offers, at the total the customer saw, once (`estimate-signature.test.tsx`). `GET /:token` of an invoice also notes which email was opened: the note is written only for an email of the same invoice and books, and nothing about it is answered (`invoice-viewed.test.ts`).
 
 - 26 Dec, the reading tools know who reads: `agentOperations.ts` now passes the person and their role to list, get and search, so papers such as hourly rates and other people's hours are left out. No proposal tool changed. All eleven test files the entries name were run again and pass (174 tests with the guards), and `app-tries-and-reads-postgres.test.ts` proves the new limits on the real database. This is the author's re-check, not an independent one.
+
+## 26 Dec: goods received on a purchase order
+
+`purchaseorder` is a new area Flo may draft in: `purchaseorder.receive` and `purchaseorder.undoreceipt`, for owners, accountants and
+bookkeepers, posting nothing. No other tool changed. The test files the entries name were run again and pass (208 tests), and
+`goods-received-postgres.test.ts` proves both on the real database.
