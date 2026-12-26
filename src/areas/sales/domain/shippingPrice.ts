@@ -44,5 +44,5 @@ type Line = { id?: string; itemId?: string; description?: string; amountCents: n
  */
 export function goodsCentsOf(lines: Line[], items: InventoryItem[], except?: string): number {
   if (!items.some(isShippingMethod)) return 0;
-  return lines.reduce((sum, line) => (line.id === except || isShippingMethod(items.find(item => item.id === line.itemId) ?? findInventoryItem(items, line.description || '')) ? sum : sum + line.amountCents), 0);
+  return lines.reduce((sum, line) => ((except !== undefined && line.id === except) || isShippingMethod(items.find(item => item.id === line.itemId) ?? findInventoryItem(items, line.description || '')) ? sum : sum + line.amountCents), 0);
 }

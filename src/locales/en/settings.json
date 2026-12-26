@@ -101,6 +101,8 @@
   "appearanceSettings.utcCoordinatedUniversalTime": "UTC (Coordinated Universal Time)",
   "appearanceSettings.workspaceTimezone": "Workspace Timezone",
   "brandingProfilesSettings.addressUnderCompanyName": "Address under the company name",
+  "brandingProfilesSettings.companyName": "Company name on documents",
+  "brandingProfilesSettings.companyNameWhere": "Printed on invoices, estimates and statements, and shown in emails and on customer pages. Empty: the name of the books.",
   "brandingProfilesSettings.anotherLabelValueKey": "Another label:value key",
   "brandingProfilesSettings.books": "the books",
   "brandingProfilesSettings.booksBrandingEditedSettingsBranding": "The books branding is edited in Settings → Branding & PDFs. This screen is for per-label overrides.",

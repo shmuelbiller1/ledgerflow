@@ -153,6 +153,11 @@ function BrandingSettingsContent() {
           </div>
         </div>
 
+        <div>
+          <label htmlFor={`${formId}-company`} className="block text-xs font-semibold mb-1 text-[var(--text)]">{t('brandingProfilesSettings.companyName')}</label>
+          <input id={`${formId}-company`} type="text" dir="auto" maxLength={120} value={draft.companyName || ''} placeholder={workspace?.name || ''} onChange={e => set({ companyName: e.target.value })} className={['input-field', inputClass].filter(Boolean).join(' ')} />
+          <p className="mt-1 text-xs text-[var(--muted)]">{t('brandingProfilesSettings.companyNameWhere')}</p>
+        </div>
         <div className="grid gap-4 md:grid-cols-2">
           <div>
             <label htmlFor={`${formId}-address`} className="block text-xs font-semibold mb-1 text-[var(--text)]">{t('brandingProfilesSettings.addressUnderCompanyName')}</label>
