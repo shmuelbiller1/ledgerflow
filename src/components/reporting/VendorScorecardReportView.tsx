@@ -110,7 +110,7 @@ function VendorScorecardContent({ endDate = '', orders, ordersLoading = false }:
             <ul>{bills.filter(bill => typeof bill.date === 'string' && bill.vendorId === row.vendorId && (!workspaceId || bill.workspaceId === workspaceId) &&
               bill.date.slice(0, 10) >= from && bill.date.slice(0, 10) <= to).map(bill => <li key={bill.id}>
                 <button type="button" className="min-h-11 underline text-left" onClick={() => useUIStore.getState().openRecord({ type: 'bill', id: bill.id })}>
-                  <bdi>{bill.number || bill.id}</bdi> · <bdi>{bill.date?.slice(0, 10)}</bdi>
+                  <bdi>{bill.number || bill.id}</bdi> · <bdi>{formatDate(bill.date)}</bdi>
                 </button>
               </li>)}</ul>
           </ExpandableSection></>) },

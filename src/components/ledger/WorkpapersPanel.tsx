@@ -158,7 +158,7 @@ columns={[
                         <div className="space-y-1">
                           <p className="flex items-center gap-1.5 text-[var(--pos)]">
                             <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
-                            <span>{row.reviewedAt ? t('workpapersPanel.reviewed3', { reviewedBy: row.reviewedBy, reviewedAt: row.reviewedAt.slice(0, 10) }) : t('workpapersPanel.reviewed4', { reviewedBy: row.reviewedBy })}</span>
+                            <span>{row.reviewedAt ? t('workpapersPanel.reviewed3', { reviewedBy: row.reviewedBy, reviewedAt: formatDate(row.reviewedAt.slice(0, 10)) }) : t('workpapersPanel.reviewed4', { reviewedBy: row.reviewedBy })}</span>
                           </p>
                           {canWrite && (
                             <button type="button" onClick={() => void unmarkReview(account)()}

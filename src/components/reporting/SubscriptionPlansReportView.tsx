@@ -105,7 +105,7 @@ export function SubscriptionPlansPanel({ from = '', to = '' }: { from?: string; 
           { header: reportText('r.amount', 'Amount'), className: "text-end py-1 px-2", headClassName: "text-end py-1 px-2", cell: (row) => formatCurrency(row.amountCents, row.currency) },
           { header: reportText('r.per-month', 'Per month'), className: "text-end py-1 px-2", headClassName: "text-end py-1 px-2", cell: (row) => (<>{formatCurrency(row.monthlyCents, row.currency)}{row.approximate ? ` ${reportText('r.approx', '(approx.)')}` : ''}</>) },
           { header: reportText('r.per-year', 'Per year'), className: "text-end py-1 px-2", headClassName: "text-end py-1 px-2", cell: (row) => formatCurrency(row.annualCents, row.currency) },
-          { header: reportText('r.next-occurrence', 'Next occurrence'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => row.nextOccurrence?.slice(0, 10) || '—' },
+          { header: reportText('r.next-occurrence', 'Next occurrence'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => formatDate(row.nextOccurrence?.slice(0, 10)) || '—' },
           { header: reportText('r.drafts-generated', 'Drafts generated'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => row.generatedCount },
         ]}
       />

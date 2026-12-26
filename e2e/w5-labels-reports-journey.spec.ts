@@ -164,7 +164,7 @@ test('W5 browser: balance sheet by label shows A 8,889 and B 15,111 at 31 Jan, e
 
   // Property A — Harbour flats: cash 5,185 + A/R 3,704 = A/P 3,334 + tax 555 + profit 5,000
   const card = page.getByTestId('label-balance-sheet');
-  await expect(card.getByText('Harbour flats on 2026-01-31', { exact: false })).toBeVisible();
+  await expect(card.getByText('Harbour flats on Jan 31, 2026', { exact: false })).toBeVisible();
   let rows = await card.locator('tbody tr, tfoot tr').evaluateAll(trs => trs.map(tr => tr.textContent || ''));
   expect(rows.some(t => /^1000 Cash\$51\.85$/.test(t)), rows.join(' | ')).toBe(true);
   expect(rows.some(t => /^1100 Accounts receivable\$37\.04$/.test(t)), rows.join(' | ')).toBe(true);
@@ -177,7 +177,7 @@ test('W5 browser: balance sheet by label shows A 8,889 and B 15,111 at 31 Jan, e
 
   // Property B — Hill house: cash 8,815 + A/R 6,296 = A/P 5,666 + tax 945 + profit 8,500
   await section.getByLabel('Value').selectOption('B');
-  await expect(card.getByText('Hill house on 2026-01-31', { exact: false })).toBeVisible();
+  await expect(card.getByText('Hill house on Jan 31, 2026', { exact: false })).toBeVisible();
   rows = await card.locator('tbody tr, tfoot tr').evaluateAll(trs => trs.map(tr => tr.textContent || ''));
   expect(rows.some(t => /^1000 Cash\$88\.15$/.test(t)), rows.join(' | ')).toBe(true);
   expect(rows.some(t => /^1100 Accounts receivable\$62\.96$/.test(t)), rows.join(' | ')).toBe(true);

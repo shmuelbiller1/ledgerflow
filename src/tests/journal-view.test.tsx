@@ -36,7 +36,7 @@ describe('The journal list', () => {
     render(<JournalView journalEntries={entries} formatCurrency={money} canEdit />);
     const rows = () => screen.getAllByRole('listitem').map(li => li.textContent || '');
     assert.equal(rows().length, 4);
-    assert.match(rows()[0], /2026-10-02Fix a typo/);
+    assert.match(rows()[0], /Oct 02, 2026Fix a typo/);
     assert.match(screen.getByText(/entries ·/).textContent || '', /4 entries · \$2000\.00 in debits/);
     fireEvent.click(screen.getByLabelText('Entries typed in by hand only'));
     assert.equal(rows().length, 5);
@@ -47,7 +47,7 @@ describe('The journal list', () => {
 
   test('an entry opens to its lines; badges say how it relates to reversals', () => {
     render(<JournalView journalEntries={entries} formatCurrency={money} canEdit />);
-    assert.match(document.body.textContent || '', /September accrualreverses on 2026-10-01/);
+    assert.match(document.body.textContent || '', /September accrualreverses on Oct 01, 2026/);
     assert.match(document.body.textContent || '', /Reversal of: September accruala reversal/);
     assert.match(document.body.textContent || '', /Old mistakereversed/);
     fireEvent.click(screen.getByRole('button', { name: 'Show the lines of Fix a typo on Oct 02, 2026' }));

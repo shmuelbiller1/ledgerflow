@@ -178,14 +178,14 @@ export default function JournalView({ journalEntries = [], formatCurrency, canEd
                     className="btn-quiet btn-icon">
                     {isOpen ? <ChevronDown className="w-4 h-4" aria-hidden="true" /> : <ChevronRight className="w-4 h-4" aria-hidden="true" />}
                   </button>
-                  <span className="font-mono text-xs text-[var(--muted)] w-24 shrink-0">{String(e.date).slice(0, 10)}</span>
+                  <span className="font-mono text-xs text-[var(--muted)] w-24 shrink-0">{formatDate(e.date)}</span>
                   <span className="flex-1 basis-32 truncate text-[var(--text)]">
                     {e.description || words('journalView.journalEntry')}
                     {e.reference && e.reference !== e.id && <span className="text-[var(--muted)]"> · {e.reference}</span>}
                     {e.adjusting && <span className="ml-2 text-xs font-semibold text-[var(--brass-text)] dark:text-[var(--brass-text)]">{words('journalView.adjusting')}</span>}
                     {e.isReversal && <span className="ml-2 text-xs font-semibold text-[var(--warn)] dark:text-[var(--warn)]">{words('journalView.reversal')}</span>}
                     {e.reversedBy && <span className="ml-2 text-xs font-semibold text-[var(--muted)]">{words('journalView.reversed')}</span>}
-                    {e.autoReverseOn && !e.reversedBy && <span className="ml-2 text-xs font-semibold text-[var(--muted)]">{words('journalView.reverses', { autoReverseOn: e.autoReverseOn })}</span>}
+                    {e.autoReverseOn && !e.reversedBy && <span className="ml-2 text-xs font-semibold text-[var(--muted)]">{words('journalView.reverses', { autoReverseOn: formatDate(e.autoReverseOn) })}</span>}
                   </span>
                   <span className="font-mono font-semibold tabular-nums">{formatCurrency(debits(e), bookCurrency)}</span>
                   <span className="flex ms-auto">

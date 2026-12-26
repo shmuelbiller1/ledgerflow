@@ -3,7 +3,7 @@ import { usePageSyncedState } from '../../hooks/usePageSyncedState';
 import React, { useId, useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { getComparePeriod } from '../../lib/fiscalCalendar';
-import { cn, getLocalDateISO, monthBoundsISO } from '../../lib/utils';
+import { cn, getLocalDateISO, monthBoundsISO, formatDate } from '../../lib/utils';
 import { useReportMoney } from '../../hooks/useReportMoney';
 import { currentReportExportContext, exportToExcel } from '../../lib/excelExport';
 import { computeCashFlow, scopeCashFlowToLabels } from '../../server/reports/computeReports';
@@ -383,7 +383,7 @@ export default function CashFlowView({ startDate, endDate, compareStartDate, com
            <div className="border-b border-[var(--line)] pb-4 flex items-end justify-between">
               <div>
                 <h2 className="text-xl font-bold text-[var(--text)] tracking-tight uppercase italic">{labels.title}</h2>
-                <p className="text-xs font-bold text-[var(--muted)] uppercase tracking-widest">{reportText('r.for-period-ending', 'For period ending ')}{dateRange.end}</p>
+                <p className="text-xs font-bold text-[var(--muted)] uppercase tracking-widest">{reportText('r.for-period-ending', 'For period ending ')}{formatDate(dateRange.end)}</p>
               </div>
               <Waves aria-hidden="true" size={24} className="text-[var(--faint)]" />
            </div>

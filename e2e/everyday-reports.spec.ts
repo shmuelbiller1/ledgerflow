@@ -15,7 +15,7 @@ for(const [id,title,component] of reports){
    await expect(report.getByRole('table')).toHaveAccessibleName('Ratios and formulas: Feb 29, 2024 – Mar 31, 2024');
   }else if(id==='inactive-items'||id==='party-linked-trial-balance'){
    await expect(report.locator('h2 time')).toHaveAttribute('datetime','2024-03-31');await expect(report.locator('h2 time')).toHaveText('Mar 31, 2024');
-  }else await expect(report).toContainText('2024-03-31');
+  }else await expect(report).toContainText('Mar 31, 2024');
   if(id.endsWith('period-summary')){
    await expect(report.getByRole('columnheader',{name:'Previous closing / change'})).toBeVisible();
    await report.getByRole('button',{name:'Scroll table right',exact:true}).press('Enter');

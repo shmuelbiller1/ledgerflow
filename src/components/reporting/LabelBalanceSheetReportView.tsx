@@ -5,7 +5,7 @@ import { GroupedRowTable } from '../ui/RowTable';
 import type { BandCell, BandRow } from '../../lib/tableBands';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
-import { getLocalDateISO } from '../../lib/utils';
+import { getLocalDateISO, formatDate } from '../../lib/utils';
 import { useReportMoney } from '../../hooks/useReportMoney';
 import { labelCurrency } from '../../lib/currencyDefaults';
 import { LABEL_ROLES, labelRole } from '../../lib/labelRoles';
@@ -98,7 +98,7 @@ export default function LabelBalanceSheetReportView() {
       {report && (
         <div className="overflow-x-auto rounded-xl border border-[var(--line)] bg-[var(--surface)] p-3" data-testid="label-balance-sheet">
           <GroupedRowTable
-            caption={<>{dimensionName} <bdi>{valueName}</bdi> {reportText('r.on-2', 'on')} {endDate}{reportText('r.from-posted-lines-with-that-value-lines-with-no', ', from posted lines with that value; lines with no')} {dimensionName} {reportText('r.and-opening-balances-are-shown-apart-not-shared', 'and opening balances are shown apart, not shared out.')}</>}
+            caption={<>{dimensionName} <bdi>{valueName}</bdi> {reportText('r.on-2', 'on')} {formatDate(endDate)}{reportText('r.from-posted-lines-with-that-value-lines-with-no', ', from posted lines with that value; lines with no')} {dimensionName} {reportText('r.and-opening-balances-are-shown-apart-not-shared', 'and opening balances are shown apart, not shared out.')}</>}
             captionClassName="text-left text-xs text-[var(--muted)] pb-1"
             tableClassName="w-full text-sm"
             head={[{ className: "border-b border-[var(--line)] text-[var(--muted)]", cells: [

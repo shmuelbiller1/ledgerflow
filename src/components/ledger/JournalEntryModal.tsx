@@ -455,7 +455,7 @@ export default function JournalEntryModal({ isOpen, onClose, user, accounts, wor
 
       // PREV-5: another workspace was opened while the entry was on its way: say where it went
       if (workspaceChangedSince(workspaceId)) toast.info(savedInOtherWorkspace(tx('journalEntryModal.journalEntry2'), workspaceId));
-      else toast.success(autoReverse ? tx('journalEntryModal.journalEntryRecordedReverses', { reverseOn }) : tx('journalEntryModal.journalEntryRecorded'));
+      else toast.success(autoReverse ? tx('journalEntryModal.journalEntryRecordedReverses', { reverseOn: formatDate(reverseOn) }) : tx('journalEntryModal.journalEntryRecorded'));
       if (stagedFiles.length > 0 && workspaceId && user.uid && !useAuthStore.getState().isGuest) {
         const { ok, message } = attachSummary(
           await attachFiles(

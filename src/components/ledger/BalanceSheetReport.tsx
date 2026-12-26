@@ -117,7 +117,7 @@ export function BalanceSheetReport({ serverAsOf, columnMode, setColumnMode, show
       </div>
       {/* R-4: the note for the date on screen */}
       <ReportNote key={`balance-sheet|${asOfDate}`} report="balance-sheet" startDate={asOfDate} endDate={asOfDate} />
-      {serverAsOf && <p data-testid="bs-balances-source" className="text-xs text-[var(--muted)]">{words('balanceSheetReport.balancesIncludeEveryEntryThrough', { serverAsOf })}</p>}
+      {serverAsOf && <p data-testid="bs-balances-source" className="text-xs text-[var(--muted)]">{words('balanceSheetReport.balancesIncludeEveryEntryThrough', { serverAsOf: formatDate(serverAsOf) })}</p>}
 
 
       {/* Period navigation/actions and aligned report filters. */}

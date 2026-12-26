@@ -371,7 +371,7 @@ export default function TrialBalanceView({ accounts, formatCurrency, onDrillDown
       {/* AUD-10: where these figures come from */}
       <ReportProvenanceNote id="tb-statement-provenance" provenance={provenance} onRefresh={loadServerReport} busy={loadingStates.trialBalance} />
       {!(isServerAuthoritative && serverData) && serverAsOf && (
-        <p data-testid="tb-balances-source" className="text-xs text-[var(--muted)]">{reportText('r.balances-include-every-entry-through', 'Balances include every entry through')} {serverAsOf} {reportText('r.as-summed-by-the-server-plus-the-loaded-entries', 'as summed by the server, plus the loaded entries after it.')}</p>
+        <p data-testid="tb-balances-source" className="text-xs text-[var(--muted)]">{reportText('r.balances-include-every-entry-through', 'Balances include every entry through')} {formatDate(serverAsOf)} {reportText('r.as-summed-by-the-server-plus-the-loaded-entries', 'as summed by the server, plus the loaded entries after it.')}</p>
       )}
 
 

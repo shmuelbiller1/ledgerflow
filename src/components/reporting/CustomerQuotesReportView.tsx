@@ -495,7 +495,7 @@ function CustomerQuotesContent() {
             <div className="border border-[var(--line)] rounded p-4 space-y-3 bg-[var(--panel)]">
               <h3 className="font-semibold text-base">{reportText('r.recurring-estimate-schedule', 'Recurring estimate schedule (')}{selectedEstimate.number})</h3>
               <p className="text-xs text-[var(--muted)]">
-                {reportText('r.each-repeat-is-a-new-draft-estimate-with-the-nex', 'Each repeat is a new draft estimate with the next number, made by the daily job on its date; nothing is sent. Shown: drafts due on or before')} {today} {reportText('r.validity-window', '(validity window:')} {recurringInfo.validityDays} {reportText('r.days', 'days).')}
+                {reportText('r.each-repeat-is-a-new-draft-estimate-with-the-nex', 'Each repeat is a new draft estimate with the next number, made by the daily job on its date; nothing is sent. Shown: drafts due on or before')} {formatDate(today)} {reportText('r.validity-window', '(validity window:')} {recurringInfo.validityDays} {reportText('r.days', 'days).')}
               </p>
               <div className="flex flex-wrap gap-3">
                 <label className="flex flex-col gap-1 text-sm">

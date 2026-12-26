@@ -7,6 +7,7 @@ import { chartColors } from '../../lib/chartPalette';
 import ChartFrame, { type ChartSeries } from '../charts/ChartFrame';
 import FinancialSeriesPlot from '../charts/FinancialSeriesPlot';
 import { fill, useReportText } from '../reporting/useReportText';
+import { formatDate } from '../../lib/utils';
 
 interface ProfitAndLossTrendProps {
   accounts: ChartAccount[];
@@ -58,7 +59,7 @@ function TrendChart({ accounts, transactions, currency, onPeriodChange, anchor: 
   return (
     <div className="p-4 pt-0 space-y-2">
       <p className="text-sm text-[var(--muted)]">
-        {fill(reportText('r.pl-trend-help', 'Each month from {start} to {end}, the same figures as the month columns. Drag across months, or move the range, to show those months in the report.'), { start: first || nextAnchor, end: periods[periods.length - 1]?.endDate || nextAnchor })}
+        {fill(reportText('r.pl-trend-help', 'Each month from {start} to {end}, the same figures as the month columns. Drag across months, or move the range, to show those months in the report.'), { start: formatDate(first || nextAnchor), end: formatDate(periods[periods.length - 1]?.endDate || nextAnchor) })}
       </p>
       {report.loading
         ? <p role="status">{reportText('r.pl-trend-loading', 'Loading the monthly figures…')}</p>

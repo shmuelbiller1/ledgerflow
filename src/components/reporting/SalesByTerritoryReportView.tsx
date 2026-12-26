@@ -7,7 +7,7 @@ import { DEFAULT_WORKSPACE_DIMENSIONS } from '../../lib/dimensionUtils';
 import { salesByTerritory, salesByTerritoryCsvRows, SALES_BY_TERRITORY_CSV_HEADERS, NO_LOCATION_LABEL, type SalesByTerritoryReport } from '../../lib/salesByTerritory';
 import { normalizeSearchText } from '../../lib/textNormalization';
 import { validCustomReportPeriod } from '../../lib/reportCustomPeriod';
-import { formatCurrency } from '../../lib/utils';
+import { formatCurrency, formatDate } from '../../lib/utils';
 import { downloadCsv } from '../../lib/csvExport';
 import ReportSchedule from './ReportSchedule';
 import type { DimensionDefinition } from '../../types';
@@ -95,7 +95,7 @@ export function SalesByTerritoryPanel({ report, from = '', to = '', locationLabe
       columnControls
       allowDisplayedExport={!partial && !loading && validPeriod}
       empty={validPeriod && !loading && !partial ? <p role="status" data-report-empty-state className="text-sm text-[var(--muted)]">{reportText('r.no-issued-invoice-item-line-is-recorded-in-this', 'No issued invoice item line is recorded in this period.')}</p> : null}
-      caption={<>{reportText('r.issued-invoice-line-sales-by', 'Issued invoice line sales by')} {locationLabel}{from || to ? ` ${fill(reportText('r.from-0-to-1', 'from {0} to {1}'), { 0: from || t('expenseByEmployeeReportView.anyDate'), 1: to || t('expenseByEmployeeReportView.anyDate') })}` : ''}{reportText('r.amounts-in', '; amounts in')} {currency}</>}
+      caption={<>{reportText('r.issued-invoice-line-sales-by', 'Issued invoice line sales by')} {locationLabel}{from || to ? ` ${fill(reportText('r.from-0-to-1', 'from {0} to {1}'), { 0: formatDate(from) || t('expenseByEmployeeReportView.anyDate'), 1: formatDate(to) || t('expenseByEmployeeReportView.anyDate') })}` : ''}{reportText('r.amounts-in', '; amounts in')} {currency}</>}
       rowClassName="border-b border-[var(--line)]/50"
       bodyClassName=""
       rows={rows} rowKey={row => row.key}

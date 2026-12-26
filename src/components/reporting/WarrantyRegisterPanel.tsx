@@ -146,7 +146,7 @@ export default function WarrantyRegisterPanel() {
             cell: ({ row: { original: { candidate } } }) => (
               <>
                 {candidate.invoiceNumber}
-                <span className="block text-xs text-[var(--muted)]">{candidate.invoiceDate || reportText('r.date-not-recorded', 'date not recorded')}</span>
+                <span className="block text-xs text-[var(--muted)]">{formatDate(candidate.invoiceDate) || reportText('r.date-not-recorded', 'date not recorded')}</span>
               </>
             ),
           },

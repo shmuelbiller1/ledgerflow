@@ -49,7 +49,7 @@ describe('Period-closing document', () => {
     assert.ok(await screen.findByText(/version 2:/));
     assert.deepEqual(asked, ['/api/v1/transactions/period-closings?workspaceId=w1']);
     assert.match(screen.getByRole('row', { name: /Net profit/ }).textContent || '', /\$1,500\.00/);
-    assert.match(screen.getByRole('row', { name: /Retained earnings at 2025-12-31/ }).textContent || '', /\$1,500\.00/);
+    assert.match(screen.getByRole('row', { name: /Retained earnings at Dec 31, 2025/ }).textContent || '', /\$1,500\.00/);
     assert.ok(screen.getByText(/figures only, no entry posted/));
     assert.match(screen.getByRole('row', { name: /Total assets/ }).textContent || '', /\$11,500\.00/);
     assert.ok(screen.getByText(/The balance sheet balances\./));
@@ -65,7 +65,7 @@ describe('Period-closing document', () => {
     render(<PeriodClosingPanel workspaceId="w1" currency="USD" />);
     const select = await screen.findByRole('combobox', { name: /Document/ });
     fireEvent.change(select, { target: { value: 'w1_2025-12-31_v1' } });
-    assert.ok(await screen.findByText(/Superseded on 2026-01-10 by owner@x\.test: Reopened 2025-12: missed rent\./));
+    assert.ok(await screen.findByText(/Superseded on Jan 10, 2026 by owner@x\.test: Reopened 2025-12: missed rent\./));
     assert.match(screen.getByRole('row', { name: /Net profit/ }).textContent || '', /\$2,000\.00/);
   });
 

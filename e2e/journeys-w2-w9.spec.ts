@@ -104,7 +104,7 @@ test('F-41 W2 browser: invoice $1,000, payment $600, customer statement shows $4
   });
 
   await expect(page.getByRole('heading', { name: 'STATEMENT OF ACCOUNT' })).toBeVisible();
-  await expect(page.getByText('Period: 2026-05-01 to 2026-05-31')).toBeVisible();
+  await expect(page.getByText('Period: May 01, 2026 to May 31, 2026')).toBeVisible();
   // Opening 0.00, Total Period Billed 1,000.00, Ending Outstanding 400.00
   await expect(page.getByText('$400.00').first()).toBeVisible();
   await expect(page.getByText('$1,000.00').first()).toBeVisible();
@@ -152,7 +152,7 @@ test('F-42 W3 browser: bill $250, fully paid, vendor statement shows $0 outstand
   // Switch to vendor statement, the screen a vendor balance is checked on.
   await page.getByRole('button', { name: 'Vendor Statement' }).click();
   await expect(page.getByRole('heading', { name: 'STATEMENT OF ACCOUNT' })).toBeVisible();
-  await expect(page.getByText('Period: 2026-05-01 to 2026-05-31')).toBeVisible();
+  await expect(page.getByText('Period: May 01, 2026 to May 31, 2026')).toBeVisible();
   const table = page.locator('table');
   await expect(table).toContainText('B-77');
   await expect(table).toContainText('Bill');

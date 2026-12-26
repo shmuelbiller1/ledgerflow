@@ -171,7 +171,7 @@ export default function EntityFilingsCalendarView() {
           { header: reportText('r.entity-2', 'Entity'), className: "text-left font-normal py-1 px-2", headClassName: "text-left py-1 px-2", cell: (r) => <bdi>{r.entity}</bdi> },
           { header: reportText('r.form', 'Form'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (r) => <bdi>{r.form}</bdi> },
           { header: reportText('r.frequency', 'Frequency'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (r) => r.frequency || '—' },
-          { header: reportText('r.due-2', 'Due'), className: "py-1 px-2 whitespace-nowrap", headClassName: "text-left py-1 px-2", cell: (r) => r.due || '—' },
+          { header: reportText('r.due-2', 'Due'), className: "py-1 px-2 whitespace-nowrap", headClassName: "text-left py-1 px-2", cell: (r) => formatDate(r.due) || '—' },
           { header: reportText('r.source', 'Source'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (r) => <a href={r.source} target="_blank" rel="noopener noreferrer" className="underline break-all">{reportText('r.source-2', 'source')}</a> },
           { header: reportText('r.status', 'Status'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (r) => r.status },
           { header: reportText('r.because', 'Because'), className: "py-1 px-2 text-xs max-w-[36ch]", headClassName: "text-left py-1 px-2", cell: (r) => r.because || '—' },

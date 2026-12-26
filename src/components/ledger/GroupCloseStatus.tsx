@@ -10,6 +10,7 @@ import { TanStackDataGrid } from '../ui/TanStackDataGrid';
 import type { WorkspaceGroup } from '../../lib/workspaceGroups';
 import { closeWords } from '../../locales/areas/close';
 import { useArea } from '../../locales/useArea';
+import { formatDate } from '../../lib/utils';
 
 /**
  * #1319 Trust (line 90): the close, company by company, in a multi-entity setup.
@@ -60,7 +61,7 @@ export default function GroupCloseStatus({ workspaceId, month }: { workspaceId: 
       accessorFn: row => STATE_TEXT[row.state].text,
       cell: info => <span className={STATE_TEXT[info.row.original.state].tone}>{String(info.getValue())}</span>,
     },
-    { id: 'closedThrough', header: t('groupCloseStatus.closedThrough'), accessorFn: row => row.closedThrough || t('groupCloseStatus.nothingClosed'), cell: info => <span className="font-mono text-[var(--muted)]">{String(info.getValue())}</span> },
+    { id: 'closedThrough', header: t('groupCloseStatus.closedThrough'), accessorFn: row => row.closedThrough || t('groupCloseStatus.nothingClosed'), cell: info => <span className="font-mono text-[var(--muted)]">{formatDate(info.row.original.closedThrough) || String(info.getValue())}</span> },
   ], [month, world, t]);
   const end = monthEnd(month);
   const columns = useMemo<ColumnDef<GroupCloseRow, unknown>[]>(() => [
@@ -77,7 +78,7 @@ export default function GroupCloseStatus({ workspaceId, month }: { workspaceId: 
     {
       id: 'closedThrough', header: t('groupCloseStatus.closedThrough'),
       accessorFn: row => (row.state === null ? '—' : row.closedThrough || t('groupCloseStatus.nothingClosed')),
-      cell: info => <span className="font-mono text-[var(--muted)]">{String(info.getValue())}</span>,
+      cell: info => <span className="font-mono text-[var(--muted)]">{formatDate(info.row.original.closedThrough) || String(info.getValue())}</span>,
     },
   ], [month, workspaceId, t]);
 
@@ -94,7 +95,7 @@ export default function GroupCloseStatus({ workspaceId, month }: { workspaceId: 
             {t('groupCloseStatus.theseBooksHoldValuesEach', { worldCount, name: world?.name || t('groupCloseStatus.worldEntity') })}
           </p>
           <p role="status" className="text-xs text-[var(--text)] font-semibold">
-            {t('groupCloseStatus.worldsClosedThrough', { count: worldRows.filter(r => r.state === 'hard').length, worldCount, end })}
+            {t('groupCloseStatus.worldsClosedThrough', { count: worldRows.filter(r => r.state === 'hard').length, worldCount, end: formatDate(end) })}
           </p>
           <TanStackDataGrid
             caption={t('groupCloseStatus.closeStateEachWorld', { month })}
@@ -116,7 +117,7 @@ export default function GroupCloseStatus({ workspaceId, month }: { workspaceId: 
         return (
           <div key={group.id} className="space-y-2">
             <p role="status" className="text-xs text-[var(--text)] font-semibold">
-              {unknown ? t('groupCloseStatus.companiesClosedThroughYouCannot', { name: group.name, closed, count: rows.length, end, unknown }) : t('groupCloseStatus.companiesClosedThrough', { name: group.name, closed, count: rows.length, end })}
+              {unknown ? t('groupCloseStatus.companiesClosedThroughYouCannot', { name: group.name, closed, count: rows.length, end: formatDate(end), unknown }) : t('groupCloseStatus.companiesClosedThrough', { name: group.name, closed, count: rows.length, end: formatDate(end) })}
             </p>
             <TanStackDataGrid
               caption={t('groupCloseStatus.closeStateEachCompany', { name: group.name, month })}

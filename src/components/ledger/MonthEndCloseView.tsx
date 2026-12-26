@@ -428,7 +428,7 @@ function WorkspaceCloseView({ workspaceId }: { workspaceId: string }) {
                   <div className="flex-1 min-w-0">
                     <p className="font-medium text-[var(--text)]">{item.title}</p>
                     <p className={cn('text-sm mt-0.5', item.status === 'blocker' ? 'text-[var(--neg)]' : 'text-[var(--muted)]')}>{item.detail}</p>
-                    {signed && <p className="text-xs text-[var(--muted)] mt-1">{t('monthEndCloseView.signedOff2', { by: signed.by, at: signed.at.slice(0, 10), value: signed.note ? `: ${signed.note}` : '' })}</p>}
+                    {signed && <p className="text-xs text-[var(--muted)] mt-1">{t('monthEndCloseView.signedOff2', { by: signed.by, at: formatDate(signed.at.slice(0, 10)), value: signed.note ? `: ${signed.note}` : '' })}</p>}
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
                     {item.status !== 'done' && tab && (
@@ -458,7 +458,7 @@ function WorkspaceCloseView({ workspaceId }: { workspaceId: string }) {
                   <div className="flex-1 min-w-0">
                     <p className="font-medium text-[var(--text)]"><bdi>{item.title}</bdi></p>
                     <p className="text-sm mt-0.5 text-[var(--muted)]">{item.detail}</p>
-                    {signed && <p className="text-xs text-[var(--muted)] mt-1">{t('monthEndCloseView.signedOff2', { by: signed.by, at: signed.at.slice(0, 10), value: signed.note ? `: ${signed.note}` : '' })}</p>}
+                    {signed && <p className="text-xs text-[var(--muted)] mt-1">{t('monthEndCloseView.signedOff2', { by: signed.by, at: formatDate(signed.at.slice(0, 10)), value: signed.note ? `: ${signed.note}` : '' })}</p>}
                   </div>
                   {checklistReady && canSign && state !== 'hard' && (
                     <button type="button" disabled={busy} onClick={() => sign(item.id, !!signed)} aria-label={t(signed ? 'monthEndCloseView.removeSignOffFrom' : 'monthEndCloseView.signOffFor', { title: item.title })}

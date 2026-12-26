@@ -273,7 +273,7 @@ export default function PickPackShipPanel({ embedded = false }: { embedded?: boo
                 setTrackingNumber('');
                 setProblem('');
               }}>
-              {unshippedSources.map(source => <option key={shipmentSourceKey(source.sourceType, source.sourceId)} value={shipmentSourceKey(source.sourceType, source.sourceId)}>{source.label} · {source.date || reportText('r.date-not-recorded', 'date not recorded')}</option>)}
+              {unshippedSources.map(source => <option key={shipmentSourceKey(source.sourceType, source.sourceId)} value={shipmentSourceKey(source.sourceType, source.sourceId)}>{source.label} · {formatDate(source.date) || reportText('r.date-not-recorded', 'date not recorded')}</option>)}
               {!unshippedSources.length && <option value="">{reportText('r.all-current-fulfilments-are-marked-shipped', 'All current fulfillments are marked shipped')}</option>}
             </select>
           </label>
@@ -306,7 +306,7 @@ export default function PickPackShipPanel({ embedded = false }: { embedded?: boo
           bodyClassName=""
           columns={[
             { header: reportText('r.source', 'Source'), className: "text-left font-normal py-2 px-2", headClassName: "text-left py-2 px-2", cell: (record) => record.label || `${record.sourceType} ${record.sourceNumber}` },
-            { header: reportText('r.shipped', 'Shipped'), className: "py-2 px-2", headClassName: "text-left py-2 px-2", cell: (record) => record.shippedDate },
+            { header: reportText('r.shipped', 'Shipped'), className: "py-2 px-2", headClassName: "text-left py-2 px-2", cell: (record) => formatDate(record.shippedDate) },
             { header: reportText('r.carrier', 'Carrier'), className: "py-2 px-2", headClassName: "text-left py-2 px-2", cell: (record) => <bdi>{record.carrier}</bdi> },
             { header: reportText('r.tracking-number', 'Tracking number'), className: "py-2 px-2", headClassName: "text-left py-2 px-2", cell: (record) => <bdi>{record.trackingNumber}</bdi> },
           ]}

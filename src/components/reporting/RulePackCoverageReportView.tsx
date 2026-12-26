@@ -126,7 +126,7 @@ export default function RulePackCoverageReportView({ asOfDate = '' }: { asOfDate
         </li>)}
       </ul>
       <p className="text-xs text-[var(--muted)]">
-        {reportText('r.read-the-same-way-this-screen-reads-them-on', 'Read the same way this screen reads them on')} {asOf}: {'אילת, Eilat, eilat, Tel Aviv'.split(', ').map(name => <span key={name} className="me-3"><bdi>{name}</bdi> → <code>{ilVatAreaKeyFor(name) || reportText('r.ordinary', 'ordinary')}</code></span>)}
+        {reportText('r.read-the-same-way-this-screen-reads-them-on', 'Read the same way this screen reads them on')} {formatDate(asOf)}: {'אילת, Eilat, eilat, Tel Aviv'.split(', ').map(name => <span key={name} className="me-3"><bdi>{name}</bdi> → <code>{ilVatAreaKeyFor(name) || reportText('r.ordinary', 'ordinary')}</code></span>)}
       </p>
     </ExpandableSection>
 
