@@ -8,6 +8,8 @@
  *   at the closing, average and first rates; every column adds up, and assets are what is owed and owned.
  * A failure prints the seed and the steps: LF_PLAY_SEED=7 plays that one, LF_PLAY_STEPS sets how long, LF_PLAY_STORY=1 tells it.
  */
+import { buildGroupSummaryCsvRows } from '../lib/groupSummaryExport';
+import { currencyDigits } from '../lib/currencyMinorUnits';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { describe, test } from 'node:test';
@@ -37,6 +39,9 @@ interface Member { c: Company; name: string; currency: string }
 /** Amounts: a debit is above zero. `with`: the company of the other side; for `lent` and `owed` whose balance it is. */
 interface Entry { of: Member; date: string; amounts: Partial<Record<Kind, number>>; with?: Member }
 interface Deal { said: string; date: string; sides: Array<{ id: string; at: Entry; undone?: string }> }
+
+/** A cell of the file as minor units of its currency. */
+const readBack = (cell: string, currency: string) => (cell ? Math.round(Number(cell) * 10 ** currencyDigits(currency)) : 0);
 
 describe('a group of companies, played', { skip: !process.env.LF_TEST_DATABASE_URL && 'needs LF_TEST_DATABASE_URL' }, () => {
   for (const seed of SEEDS) test(`play ${seed}`, { timeout: 300_000 }, async t => {
@@ -169,6 +174,16 @@ describe('a group of companies, played', { skip: !process.env.LF_TEST_DATABASE_U
         assert.equal(row.netIncome, row.grossProfit - row.expense + (row.eliminated?.profitDifference ?? 0), `the column adds up in ${said}\n${story()}`);
         assert.equal(row.totalAssets, row.totalLiabilities + row.totalEquity, `assets are what is owed and owned in ${said}\n${story()}`);
       }
+      // the file: every column of figures reads back as the report's own, and what is taken out explains the total
+      const { rows: file } = buildGroupSummaryCsvRows(report as never);
+      const cell = (label: string, column: number) => { const row = file.find(r => r[0] === label); return row ? readBack(row[column], file[0][column]) : 0; };
+      const last = members.length + 1, sumOfMembers = (label: string) => members.reduce((sum, _m, i) => sum + cell(label, i + 1), 0);
+      const ofTotal = (label: string) => cell(label, last);
+      const inFile = `the file of ${said}\n${story()}`;
+      assert.deepEqual([ofTotal('Net income'), ofTotal('Total assets'), ofTotal('of which net income of other owners')], [total.netIncome, total.totalAssets, total.otherOwners.netIncome], inFile);
+      assert.equal(sumOfMembers('Income') - ofTotal('Taken out: income from each other'), total.income, inFile);
+      assert.equal(sumOfMembers('Total assets') - ofTotal('Taken out: what the companies are owed by each other') - ofTotal("Taken out: the parent's investment in the companies") + ofTotal('Goodwill kept in the total (a book-value estimate)'), total.totalAssets, inFile);
+      assert.equal(sumOfMembers('Total liabilities') - ofTotal('Taken out: what the companies owe each other'), total.totalLiabilities, inFile);
       const { groupExplanation } = await import('../server/reports/groupReport');
       const explained = await groupExplanation(app.db, { uid: app.owner, groupId: id, startDate: start, endDate: end, ...(members.includes(abroad) ? { reportCurrency: books, rates: { [other]: rates } } : {}) });
       assert.equal(explained.conclusionWithheld, false, `the explanation of ${said}: ${explained.note} ${JSON.stringify(explained.reconciliation.checks)}\n${story()}`);

@@ -10,30 +10,45 @@ import { isExpenseAccount } from '../../../lib/txFilters';
 type Side = 'customer' | 'vendor';
 interface Named { id: string; name?: string }
 interface Paper { id: string; customerId?: string; customerName?: string; vendorId?: string; vendorName?: string }
-export interface Papers { customers?: readonly Named[]; vendors?: readonly Named[]; invoices?: readonly unknown[]; bills?: readonly unknown[] }
+export interface Papers { customers?: readonly Named[]; vendors?: readonly Named[]; invoices?: readonly unknown[]; bills?: readonly unknown[]; payments?: readonly unknown[]; creditNotes?: readonly unknown[]; vendorCredits?: readonly unknown[] }
 
 const text = (value: unknown) => (typeof value === 'string' ? value.trim() : '');
 
-/** The name of the customer or supplier of each entry; an entry that names nobody is known by its payee, else by its description. */
-export function partyOfEntries(side: Side, papers: Papers | undefined, entries: readonly Transaction[]): (tx: Transaction) => string {
-  const people = (side === 'customer' ? papers?.customers : papers?.vendors) ?? [];
-  const byId = new Map(people.map(p => [p.id, text(p.name)]));
-  const byName = new Map(people.map(p => [text(p.name).toLowerCase(), text(p.name)]));
-  const paper = new Map(((side === 'customer' ? papers?.invoices : papers?.bills) as readonly Paper[] | undefined ?? []).map(p => [p.id, p]));
+/** The name an entry's own ids lead to on one side: the party's, its document's, its payment's, or those of the entry it takes back. */
+export function namedParty(side: Side, papers: Papers | undefined, entries: readonly Transaction[]): (tx: Transaction) => string {
+  const byId = new Map(((side === 'customer' ? papers?.customers : papers?.vendors) ?? []).map(p => [p.id, text(p.name)]));
+  const index = (list: readonly unknown[] | undefined) => new Map((list as readonly Paper[] | undefined ?? []).map(p => [p.id, p]));
+  const sold = index(side === 'customer' ? papers?.invoices : papers?.bills), credited = index(side === 'customer' ? papers?.creditNotes : papers?.vendorCredits);
+  const payments = index(papers?.payments);
   const entry = new Map(entries.map(tx => [tx.id, tx]));
   const named = (tx: Transaction, first = true): string => {
     const meta = (tx.metadata ?? {}) as Record<string, unknown>;
-    const document = paper.get(text(meta[side === 'customer' ? 'invoiceId' : 'billId']));
-    const found = byId.get(text(meta[`${side}Id`])) || byId.get(text(document?.[`${side}Id`])) || text(document?.[`${side}Name`]);
+    const document = sold.get(text(meta[side === 'customer' ? 'invoiceId' : 'billId'])) ?? credited.get(text(meta[side === 'customer' ? 'creditNoteId' : 'vendorCreditId']));
+    const payment = payments.get(text(meta.paymentId));
+    const found = byId.get(text(meta[`${side}Id`])) || byId.get(text(document?.[`${side}Id`])) || text(document?.[`${side}Name`]) || byId.get(text(payment?.[`${side}Id`]));
     if (found) return found;
     // what takes an entry back is with the same party
     const original = first ? entry.get(text(meta.reversesTxId)) : undefined;
     return original ? named(original, false) : '';
   };
+  return named;
+}
+
+/** The name of the customer or supplier of each entry; an entry that names nobody is known by its payee, else by its description. */
+export function partyOfEntries(side: Side, papers: Papers | undefined, entries: readonly Transaction[]): (tx: Transaction) => string {
+  const people = (side === 'customer' ? papers?.customers : papers?.vendors) ?? [];
+  const byName = new Map(people.map(p => [text(p.name).toLowerCase(), text(p.name)]));
+  const named = namedParty(side, papers, entries);
   return tx => {
     const written = named(tx) || text(tx.payee) || text(tx.description);
     return byName.get(written.toLowerCase()) ?? written;
   };
+}
+
+/** Who an entry is with, whichever side: its customer or supplier, else its payee, else its description. */
+export function payeeOfEntries(papers: Papers | undefined, entries: readonly Transaction[]): (tx: Transaction) => string {
+  const customer = namedParty('customer', papers, entries), vendor = namedParty('vendor', papers, entries);
+  return tx => customer(tx) || vendor(tx) || text(tx.payee) || text(tx.description);
 }
 
 /** Entries that were taken back, and the entries that took them back: together they are nothing. */
