@@ -502,7 +502,7 @@ Measured at `origin/main` @ `936add6` · tsc 0 real errors · 293 tests (291 pas
 - [x] CF-04 Working time / capacity — fixed in #1824 (fcdbafcd8): hours a week per person, on "Time by person and project"
 - [x] CF-05 Per-user bookmarks — 22 Dec check (AI #1): built: sidebar bookmarks per person and workspace, kept in that browser (f046fd74, 12 Oct)
 - [~] CF-08 Meta fields on any entity — **14 Oct (AI #3)**: A-36 keeps notes as meta fields on eight record kinds and A-37 defines custom fields (text/number/date/choice) on customers, vendors and items with their values in each record's metadata; “any entity” beyond those kinds waits on the reserved document forms.
-- [~] CG-04 Exchange rate provider + log — 22 Dec check (AI #1): rates come from free providers (`freeFxRates.ts`). Left: a log of the rates used
+- [x] CG-04 Exchange rate provider + log — rates come from free providers (`freeFxRates.ts`); the report "Exchange Rates Used" lists each rate, its day and how many documents used it (`ExchangeRateHistoryView.tsx`, K-29, `rate-history.test.tsx`; checked on main 26 Dec, AI #1)
 - [ ] CG-05 File disk abstraction
 - [ ] CG-06 Teams
 - [ ] CG-07 Role permissions as data
