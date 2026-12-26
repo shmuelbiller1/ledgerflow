@@ -20,7 +20,7 @@ import { ledgerWords } from '../../locales/areas/ledger';
  * The listeners are attached natively (the same pattern as useDialog) so this region is a labelled
  * `region` landmark with a tab stop, not a div pretending to be a button.
  */
-const NATIVE_CONTROL = 'button, input, select, textarea, a, [contenteditable="true"], [role="menu"], [role="listbox"]';
+const NATIVE_CONTROL = 'button, input, select, textarea, a, [contenteditable="true"], [role="menu"], [role="listbox"], [data-grid-popover]';
 
 export interface TransactionGridKeyboardRegionProps {
   rows: ReadonlyArray<{ id: string }>;
