@@ -68,7 +68,7 @@ export function buildBillColumns({
             />
             <button id={billOpenerId(b.id)} type="button" onClick={() => openRecord({ type: 'bill', id: b.id })}
               aria-label={openLabel} title={openLabel}
-              className="inline-flex min-h-11 min-w-11 items-center justify-center text-[var(--brass-text)] dark:text-[var(--brass-text)] rounded-lg hover:bg-[var(--elevated)]">
+              className="btn-quiet btn-icon text-[var(--brass-text)]">
               <ExternalLink className="w-4 h-4" aria-hidden="true" />
             </button>
           </div>
@@ -172,7 +172,7 @@ export function buildBillColumns({
             <button
               type="button"
               onClick={e => { e.stopPropagation(); onPreviewPdf(b); }}
-              className="p-1 text-[var(--muted)] hover:text-[var(--text)] rounded-lg"
+              className="btn-quiet btn-icon"
               title={purchasesText('title.preview', 'Preview / download PDF')}
               aria-label={purchasesText('aria.pdf', 'PDF of bill {n}').replace('{n}', b.number || '').trim()}
             >
@@ -182,7 +182,7 @@ export function buildBillColumns({
               <button
                 type="button"
                 onClick={e => { e.stopPropagation(); onEdit(b); }}
-                className="p-1 text-[var(--muted)] hover:text-[var(--text)] rounded-lg"
+                className="btn-quiet btn-icon"
                 title={purchasesText('title.edit', 'Edit bill')}
                 aria-label={purchasesText('aria.edit', 'Edit bill {n}').replace('{n}', b.number || '').trim()}
               >
@@ -193,7 +193,7 @@ export function buildBillColumns({
               <button
                 type="button"
                 onClick={e => { e.stopPropagation(); void onUndoSpread(b); }}
-                className="px-2 py-1 text-xs text-[var(--muted)] hover:text-[var(--text)] rounded-md"
+                className="btn-quiet"
                 aria-label={purchasesText('aria.undoSpread', 'Undo the spread of bill {n}').replace('{n}', b.number || '').trim()}
               >
                 {purchasesText('action.undoSpread', 'Undo spread')}
@@ -202,7 +202,7 @@ export function buildBillColumns({
               <button
                 type="button"
                 onClick={e => { e.stopPropagation(); onSpread(b); }}
-                className="px-2 py-1 text-xs text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline rounded-md"
+                className="btn-quiet text-[var(--brass-text)]"
                 title={purchasesText('title.spread', 'A prepaid expense: spread the cost over the months it covers')}
                 aria-label={purchasesText('aria.spread', 'Spread bill {n} over months').replace('{n}', b.number || '').replace('  ', ' ')}
               >
@@ -214,7 +214,7 @@ export function buildBillColumns({
               <button
                 type="button"
                 onClick={e => { e.stopPropagation(); onPay(b); }}
-                className="min-h-11 px-2 py-1 text-xs bg-[var(--pos)]/10 hover:bg-[var(--pos)]/10 text-[var(--pos)] font-semibold rounded-md flex items-center gap-1 shadow-xs transition-colors"
+                className="btn-primary"
               >
                 <DollarSign className="w-3.5 h-3.5" aria-hidden="true" />
                 {purchasesText('action.pay', 'Pay')}
@@ -225,7 +225,7 @@ export function buildBillColumns({
               <button
                 type="button"
                 onClick={e => { e.stopPropagation(); onEdit(b); }}
-                className="min-h-11 px-2 py-1 text-xs bg-[var(--elevated)] text-[var(--text)] font-semibold rounded-md flex items-center gap-1"
+                className="btn-tonal"
                 aria-label={purchasesText('aria.approve', 'Review and approve bill {n}').replace('{n}', b.number || '').trim()}
               >
                 <CheckCircle className="w-3.5 h-3.5" aria-hidden="true" />
@@ -236,7 +236,7 @@ export function buildBillColumns({
               <button
                 type="button"
                 onClick={e => { e.stopPropagation(); inBackground(onVoid(b)); }}
-                className="min-h-11 px-2 py-1 text-xs bg-[var(--warn-soft)] hover:bg-[var(--warn-soft)] text-[var(--warn)] font-semibold rounded-md flex items-center gap-1 shadow-xs transition-colors"
+                className="btn-danger"
               >
                 <Ban className="w-3.5 h-3.5" aria-hidden="true" />
                 {purchasesText('action.void', 'Void')}
@@ -249,7 +249,7 @@ export function buildBillColumns({
                   e.stopPropagation();
                   inBackground(onDelete(b));
                 }}
-                className="text-[var(--neg)] hover:text-[var(--neg)] p-1 rounded-lg"
+                className="btn-danger btn-icon"
                 title={purchasesText('title.deleteDraft', 'Delete draft')}
                 aria-label={purchasesText('aria.deleteDraft', 'Delete draft bill {n}').replace('{n}', b.number || '').trim()}
               >

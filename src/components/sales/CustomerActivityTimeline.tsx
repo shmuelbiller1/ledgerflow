@@ -158,7 +158,7 @@ export default function CustomerActivityTimeline({
               type="button"
               aria-pressed={filter === opt.key}
               onClick={() => setFilter(opt.key)}
-              className="option-state px-2.5 py-1 rounded-full text-xs font-medium border border-transparent text-[var(--muted)] hover:bg-[var(--elevated)] hover:text-[var(--text)]"
+              className="option-state btn-quiet px-2.5 py-1 rounded-full text-xs font-medium"
             >
               {opt.label}
             </button>

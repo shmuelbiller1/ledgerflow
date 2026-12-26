@@ -146,7 +146,7 @@ export default function CustomerPortalPage() {
                     type="button"
                     onClick={() => setFilter(key)}
                     aria-pressed={filter === key}
-                    className="option-state min-h-11 px-3 rounded-lg text-xs font-medium border border-[var(--line)] bg-[var(--surface)] text-[var(--text)] hover:bg-[var(--elevated)]"
+                    className="option-state btn-tonal min-h-11 px-3 text-xs font-medium"
                   >
                     {label}
                   </button>
