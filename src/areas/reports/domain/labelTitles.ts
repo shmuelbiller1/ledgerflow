@@ -3,9 +3,9 @@
  * ("Flat 1" in two houses); such a name says which one it is, by the value above it or else by the code.
  */
 import { labelKey } from '../../../lib/canonicalLineDimensions';
-import { labelValueNodes, resolveDimensionLabel } from '../../../lib/dimensionUtils';
+import { resolveDimensionLabel } from '../../../lib/dimensionUtils';
 import type { ChartAccount, DimensionNode, Project } from '../../../types';
-import { jobReader } from '../../work/public';
+import { jobReader, pathSpellings } from '../../work/public';
 
 /**
  * The labels' values together with the projects: a line may name a project by its id, so the project's value answers to the
@@ -14,20 +14,17 @@ import { jobReader } from '../../work/public';
 export function valuesWithProjects(nodes: readonly DimensionNode[], projects: ReadonlyArray<Pick<Project, 'id' | 'name'> & { createdAt?: string }>): DimensionNode[] {
   if (!projects.length) return [...nodes];
   const jobs = jobReader(projects, nodes), own = new Set<string>();
-  const values = nodes.map(node => {
-    const id = labelKey(node.dimensionId) === 'project' ? jobs.of(node.id)?.id : undefined;
-    if (!id || own.has(id)) return node;
-    own.add(id);
-    return labelKey(node.id) === labelKey(id) ? node : { ...node, aliases: [...(node.aliases ?? []), id] };
-  });
   // a project called "Kitchen/Phase" is also written with any other name of the value Kitchen before the "/"
-  const paths = ({ id, name }: Pick<Project, 'id' | 'name'>) => {
-    const [root, ...rest] = name.split('/');
-    if (!rest.length) return [];
-    const { byId, byName } = labelValueNodes(root.trim(), 'project', nodes), above = byId ?? byName[0];
-    return above ? [above.id, above.description, ...(above.aliases ?? [])].map(text => [text, ...rest].join('/')).filter(path => jobs.of(path)?.id === id) : [];
-  };
-  return [...values, ...projects.filter(p => !own.has(p.id)).map(p => ({ id: p.id, dimensionId: 'project', description: jobs.title(p), aliases: paths(p) }) as DimensionNode)];
+  const paths = ({ id, name }: Pick<Project, 'id' | 'name'>) => pathSpellings(name, nodes).filter(path => jobs.of(path)?.id === id);
+  const values = nodes.map(node => {
+    const job = labelKey(node.dimensionId) === 'project' ? jobs.of(node.id) : undefined;
+    if (!job || own.has(job.id)) return node;
+    own.add(job.id);
+    const more = [...(labelKey(node.id) === labelKey(job.id) ? [] : [job.id]), ...paths(job)];
+    return more.length ? { ...node, aliases: [...(node.aliases ?? []), ...more] } : node;
+  });
+  const dimensionId = nodes.find(node => labelKey(node.dimensionId) === 'project')?.dimensionId ?? 'project';
+  return [...values, ...projects.filter(p => !own.has(p.id)).map(p => ({ id: p.id, dimensionId, description: jobs.title(p), aliases: paths(p) }) as DimensionNode)];
 }
 
 export function labelTitles(nodes: readonly DimensionNode[]): (dimensionId: string, code: string) => string {
