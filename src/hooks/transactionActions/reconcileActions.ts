@@ -1,5 +1,6 @@
 import { waitsForBankLine } from '../../lib/bankAgreement';
 import { runCommand } from '../../lib/runCommand';
+import { runNamedCommand } from '../../lib/commandByName';
 import { resolveAccountRole } from '../../lib/accountUtils';
 import { isPostable, lineAmount } from '../../lib/txFilters';
 import { collection, doc } from '../../lib/db/firestore';
@@ -30,7 +31,23 @@ export function createReconcileActions(ctx: ActionContext, posting: PostingHelpe
   const postReconcile = (operations: unknown[]) =>
     runCommand({ path: '/api/v1/transactions/reconcile', method: 'POST', body: { workspaceId: currentWorkspaceId, operations } });
 
+  /** True when the line, or the entry it is tied to, is inside a finished statement of its account. */
+  const inReconciledPeriod = (line: BankStatementLine | undefined, transactionId?: string) => {
+    const state = useLedgerStore.getState();
+    const lineDay = String(line?.date || '').slice(0, 10);
+    return (state.reconciliations ?? []).some(r => {
+      const listed = (r as { reconciledTransactionIds?: string[] }).reconciledTransactionIds ?? r.reconciledTransactions ?? [];
+      return r.status === 'completed' && (
+        (!!transactionId && listed.includes(transactionId))
+        || (!!line?.accountId && r.accountId === line.accountId && !!r.statementDate && !!lineDay && lineDay <= String(r.statementDate).slice(0, 10))
+      );
+    });
+  };
+  const confirmedReconciledChange = () => window.confirm(actionsWords.t('reconcileActions.undoReconciledPeriod'));
+
   const handleReconcileMatch = async (bankLineId: string, transactionId: string) => {
+    const line = (useLedgerStore.getState().bankLines ?? []).find(l => l.id === bankLineId);
+    if (inReconciledPeriod(line, transactionId) && !confirmedReconciledChange()) return;
     setIsSyncing(true);
     try {
       await postReconcile([
@@ -141,16 +158,33 @@ export function createReconcileActions(ctx: ActionContext, posting: PostingHelpe
   };
 
   const handleReconcileUndo = async (bankLineId: string, transactionId?: string) => {
+    const line = (useLedgerStore.getState().bankLines ?? []).find(l => l.id === bankLineId);
+    // A line whose period was already reconciled is not changed until the person confirms the warning.
+    const reconciled = inReconciledPeriod(line, transactionId);
+    if (reconciled && !confirmedReconciledChange()) return;
+
     setIsSyncing(true);
     try {
+      // A payment created from this line is voided with its match, so its invoice or bill is open again exactly.
+      const paymentId = !reconciled ? line?.matchedPaymentId : undefined;
+      if (paymentId) {
+        try {
+          await runNamedCommand('payment.void', { paymentId, reason: 'Bank line match undone' }, { workspaceId: currentWorkspaceId || undefined });
+          toast.success(actionsWords.t('reconcileActions.matchUndoneLineBackReview'));
+          return;
+        } catch (error) {
+          // A payment inside a batch deposit is undone with its deposit first; keep the plain unlink for that case.
+          if (!/bank deposit/i.test(String(errorMessage(error) || ''))) throw error;
+        }
+      }
       const operations: ReconcileOperation[] = [{ type: 'updateBankLine', id: bankLineId, data: { status: 'pending', matchedTransactionId: null } }];
       if (transactionId) {
          operations.push({ type: 'updateTransaction', id: transactionId, data: { status: 'completed' } });
       }
       await postReconcile(operations);
       toast.success(actionsWords.t('reconcileActions.matchUndoneLineBackReview'));
-    } catch {
-      toast.error(actionsWords.t('reconcileActions.failedUndoMatch'));
+    } catch (error) {
+      toast.error(actionsWords.t('reconcileActions.actionFailed', { errorMessage: errorMessage(error) || actionsWords.t('reconcileActions.failedUndoMatch') }));
     } finally {
       setIsSyncing(false);
     }
