@@ -158,6 +158,7 @@ function EstimatesView() {
   // an estimate that nobody gave a date stays open for a month: one that ends today could not be signed tomorrow
   const shownExpiry = expiryDate || addCalendarDays(getLocalDateISO(), USUAL_DAYS_OPEN);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [createError, setCreateError] = useState<{ area: 'lines' | 'form'; message: string; detail?: string } | null>(null);
   const [previewEstimate, setPreviewEstimate] = useState<import("../../types").Estimate | null>(null);
   const estimateDirty = Boolean(customerId || description.trim() || amountDollars.trim() || expiryDate || lines.length > 0 || coverLetter.trim() || extras.length > 0);
   const resetCreateEstimate = () => {
@@ -169,6 +170,15 @@ function EstimatesView() {
     setLines([]);
     setCoverLetter('');
     setExtras([]);
+    setCreateError(null);
+  };
+  const changeLines = (next: EstimateLineDraft[]) => {
+    setLines(next);
+    if (createError?.area === 'lines') setCreateError(null);
+  };
+  const changeExtras = (next: EstimateLineDraft[]) => {
+    setExtras(next);
+    if (createError?.area === 'lines') setCreateError(null);
   };
   // EASY-6: a half-written estimate is still there after going to another page
   const draftValue = { customerId, customerName: customers.find(c => c.id === customerId)?.name || '', description, amountDollars, lines, coverLetter, extras, expiryDate, currency: workspaceCurrency };
@@ -184,9 +194,11 @@ function EstimatesView() {
   const handleCreateEstimate = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!currentWorkspaceId || !user) return;
+    setCreateError(null);
     const linesProblem = lines.length > 0 ? estimateLinesProblem(lines, workspaceCurrency) ?? estimateLinesProblem(extras, workspaceCurrency, true) : null;
     if (linesProblem) {
       toast.error(linesProblem);
+      setCreateError({ area: 'lines', message: linesProblem });
       return;
     }
     // MU-01: the amount is typed in the workspace currency, so its own minor units
@@ -208,7 +220,10 @@ function EstimatesView() {
       try {
         allocatedEstNumber = await nextDocumentNumber(currentWorkspaceId, 'estimate');
       } catch (e) {
-        toast.error(t('estimatesView.notSavedNoEstimateNumber'), { description: e instanceof Error ? e.message : String(e) });
+        const detail = e instanceof Error ? e.message : String(e);
+        const message = t('estimatesView.notSavedNoEstimateNumber');
+        toast.error(message, { description: detail });
+        setCreateError({ area: 'form', message, detail });
         return;
       }
 
@@ -468,14 +483,21 @@ function EstimatesView() {
           </div>
           {lines.length > 0 ? (
             <>
-              <EstimateLinesEditor lines={lines} onChange={setLines} currency={workspaceCurrency} customerId={customerId} />
-              <QuoteOffer letter={coverLetter} onLetter={setCoverLetter} lines={lines} extras={extras} onExtras={setExtras} currency={workspaceCurrency} customerId={customerId} />
+              <EstimateLinesEditor lines={lines} onChange={changeLines} currency={workspaceCurrency} customerId={customerId} />
+              <QuoteOffer letter={coverLetter} onLetter={setCoverLetter} lines={lines} extras={extras} onExtras={changeExtras} currency={workspaceCurrency} customerId={customerId} />
             </>
           ) : (
-            <button type="button" onClick={() => setLines([blankEstimateLine(description, amountDollars, workspaceCurrency)])}
+            <button type="button" onClick={() => changeLines([blankEstimateLine(description, amountDollars, workspaceCurrency)])}
               className="text-xs font-semibold text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline">
               {t('estimatesView.addLinesItemsQuantitiesPrices')}
             </button>
+          )}
+          {createError?.area === 'lines' && <p id="estimate-lines-error" role="alert" className="text-xs text-[var(--neg)]">{createError.message}</p>}
+          {createError?.area === 'form' && (
+            <p id="estimate-save-error" role="alert" className="text-xs font-semibold text-[var(--neg)]">
+              {createError.message}
+              {createError.detail && <span className="block font-normal">{createError.detail}</span>}
+            </p>
           )}
           <div className="flex justify-end gap-2">
             <button
