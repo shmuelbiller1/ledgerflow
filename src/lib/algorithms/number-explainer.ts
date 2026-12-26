@@ -2,7 +2,7 @@ import { Transaction, ChartAccount } from '../../types';
 import { formatCurrency } from '../../lib/moneyFormat';
 import { AlgorithmDefinition } from './types';
 import { isPostable, lineAmount } from '../txFilters';
-import { resultKind } from '../projectResults';
+import { resultKind } from '../../areas/reports/domain/resultKind';
 import { workspaceYearMonth } from '../utils';
 import { insightWords } from '../../locales/areas/insight-words';
 import { shellWords } from '../../locales/areas/shell-words';

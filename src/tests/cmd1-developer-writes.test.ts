@@ -89,8 +89,8 @@ describe('Developer API compatibility (database)', { skip: !url && 'LF_TEST_DATA
     assert.equal(again.status, 201);
     assert.notEqual((again.body.project as { id: string }).id, id);
     const audits = (await db.collection('auditLogs').where('workspaceId', '==', ws).where('action', '==', 'PROJECT_CREATED').get()).docs;
-    assert.equal(audits.length, 2);
-    assert.deepEqual(audits[0].data().details, { description: 'Created project "Fit-out"', code: '', budgetLimitCents: 12300 });
+    assert.equal((again.body.project as { name: string }).name, 'Fit-out (2)', 'a second project of that name gets a name of its own');
+    assert.deepEqual(audits.map(a => a.data().details as { description: string }).sort((a, b) => a.description.localeCompare(b.description)), ['Fit-out', 'Fit-out (2)'].map(name => ({ description: `Created project "${name}"`, code: '', budgetLimitCents: 12300 })).sort((a, b) => a.description.localeCompare(b.description)));
   });
 
   test('chart POST preserves its slim row shape, schema refusal, and duplicate-ID refusal on retry', async () => {

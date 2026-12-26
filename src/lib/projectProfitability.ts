@@ -17,6 +17,7 @@
 import type { ChartAccount, DimensionNode, Invoice, Transaction } from '../types';
 import { isPostable, isTransactionInDateRange } from './txFilters';
 import { resolveDimensionLabel } from './dimensionUtils';
+import { jobReader } from '../areas/work/domain/jobNames';
 import { resultShares } from './projectResults';
 import { INVOICE_IS_ISSUED } from '../server/reports/computeReports';
 import { invoiceLineNets, postedCogsByInvoiceLine } from '../server/reports/itemReports';
@@ -29,6 +30,7 @@ export interface ProjectBudgetInput {
   name: string;
   budgetCents?: number;
   status?: string;
+  createdAt?: string;
 }
 
 export interface ProjectProfitabilityRow {
@@ -80,24 +82,12 @@ export function computeProjectProfitability(input: ProjectProfitabilityInput): P
   type Accum = { project: string; revenueCents: number; invoiceCostCents: number; expenseCents: number; costIsEstimate: boolean };
   const rows = new Map<string, Accum>();
 
-  const projectNameById = new Map<string, string>();
-  if (projects) {
-    for (const p of projects) {
-      const displayName = String(p.name || '').trim();
-      if (p.id && displayName) {
-        projectNameById.set(p.id.trim().toLowerCase(), displayName);
-      }
-    }
-  }
-
+  const jobs = jobReader((projects ?? []).filter(p => String(p.name || '').trim()).map(p => ({ ...p, id: p.id || p.name })), dimensionNodes);
   const resolveProjectName = (raw: string | undefined): string => {
     const trimmed = String(raw || '').trim();
     if (!trimmed || trimmed === UNASSIGNED_PROJECT) return UNASSIGNED_PROJECT;
-    const fromId = projectNameById.get(trimmed.toLowerCase()) || trimmed;
-    const resolved = dimensionNodes && dimensionNodes.length > 0
-      ? resolveDimensionLabel(dimensionNodes, 'project', fromId)
-      : fromId;
-    return resolved.trim() || UNASSIGNED_PROJECT;
+    const job = jobs.of(trimmed);
+    return (job ? jobs.title(job) : resolveDimensionLabel(dimensionNodes, 'project', trimmed)).trim() || UNASSIGNED_PROJECT;
   };
 
   const budgetByKey = new Map<string, { displayName: string; budgetCents: number }>();
@@ -105,13 +95,11 @@ export function computeProjectProfitability(input: ProjectProfitabilityInput): P
     for (const p of projects) {
       const rawDisplayName = String(p.name || '').trim();
       if (!rawDisplayName || rawDisplayName.toLowerCase() === UNASSIGNED_PROJECT.toLowerCase() || p.status === 'archived') continue;
-      const displayName = resolveProjectName(rawDisplayName);
+      const displayName = jobs.title({ ...p, id: p.id || p.name });
       if (displayName === UNASSIGNED_PROJECT) continue;
       const b = Math.round(Number(p.budgetCents) || 0);
       if (b > 0) {
-        const entry = { displayName, budgetCents: (budgetByKey.get(displayName.toLowerCase())?.budgetCents || 0) + b };
-        budgetByKey.set(displayName.toLowerCase(), entry);
-        budgetByKey.set(rawDisplayName.toLowerCase(), entry);
+        budgetByKey.set(displayName.toLowerCase(), { displayName, budgetCents: b });
         if (!rows.has(displayName)) {
           rows.set(displayName, { project: displayName, revenueCents: 0, invoiceCostCents: 0, expenseCents: 0, costIsEstimate: false });
         }

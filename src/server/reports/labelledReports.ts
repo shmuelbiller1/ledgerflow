@@ -20,9 +20,11 @@ import {
   type LabelSupport,
   type ResolvedLabelExpression,
 } from '../../lib/labelExpression';
+import { labelKey } from '../../lib/canonicalLineDimensions';
 import { openingDebitCents } from '../../lib/accountUtils';
 import { REPORT_DEFAULT_LABELS } from '../../lib/dimensionUtils';
 import { bookCurrencyFrom } from '../../lib/bookCurrency';
+import { valuesWithProjects } from '../../areas/reports/domain/labelTitles';
 import { scopeCashFlowToLabels } from './computeReports';
 
 export interface LabelScopeNote {
@@ -44,8 +46,18 @@ export interface LabelScopeNote {
 
 /** The values of the workspace's labels. The stored row id is `${workspace}_${label}_${code}`; what lines carry is the code (`data.id`). */
 export async function loadLabelValues(db: Firestore, workspaceId: string): Promise<DimensionNode[]> {
-  const snap = await db.collection('dimensionNodes').where('workspaceId', '==', workspaceId).get();
-  return snap.docs.map(doc => ({ id: doc.id, ...doc.data() }) as DimensionNode);
+  return (await labelValues(db, workspaceId)).nodes;
+}
+
+/** A project is a value of the Project label, also when nobody added it to the list. `free`: the labels without a list of values, which take any text. */
+async function labelValues(db: Firestore, workspaceId: string): Promise<{ nodes: DimensionNode[]; free: string[] }> {
+  const own = (table: string) => db.collection(table).where('workspaceId', '==', workspaceId).get();
+  const [values, projects] = await Promise.all([own('dimensionNodes'), own('projects')]);
+  const nodes = values.docs.map(doc => ({ id: doc.id, ...doc.data() }) as DimensionNode);
+  return {
+    nodes: valuesWithProjects(nodes, projects.docs.map(doc => ({ ...(doc.data() as { name: string; createdAt?: string }), id: doc.id }))),
+    free: nodes.some(node => labelKey(node.dimensionId) === 'project') ? [] : ['project'],
+  };
 }
 
 /** The workspace's labels and their values (the node's own code is its id, not the storage row id). */
@@ -61,8 +73,8 @@ export async function loadLabelCatalog(db: Firestore, workspaceId: string, works
   const dimensions = configured.some(d => d.id !== 'category') ? configured : [...configured, ...REPORT_DEFAULT_LABELS];
   // the books' currency, as the report routes read it (bookCurrencyFrom): split lines are split after conversion in it
   const homeCurrency = bookCurrencyFrom(workspaceData);
-  const nodes = await loadLabelValues(db, workspaceId);
-  return { dimensions, nodes, ...(homeCurrency ? { homeCurrency } : {}) };
+  const { nodes, free } = await labelValues(db, workspaceId);
+  return { dimensions, nodes, free, ...(homeCurrency ? { homeCurrency } : {}) };
 }
 
 /** Thrown for a label filter a route must refuse (400), with a code the caller can show. */

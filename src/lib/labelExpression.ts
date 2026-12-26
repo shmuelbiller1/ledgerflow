@@ -156,6 +156,8 @@ export interface LabelCatalog {
    * back to the whole line's converted amount (lineAllocationParts). Without it, parts are converted one by one.
    */
   homeCurrency?: string;
+  /** labels without a list of values of their own: `nodes` may name some (the projects), and other text is a value too */
+  free?: readonly string[];
 }
 
 export interface ResolvedClause {
@@ -250,7 +252,7 @@ export function resolveLabelExpression(expr: LabelExpression, catalog: LabelCata
       const id = stableFilterValue(v, dim.id, dim.name || dim.id, own, 'filter');
       const node = own.find(n => n.id === id);
       // a label with values defined only knows those; a label kept as free text (tags) takes what is written
-      if (own.length > 0 && !node) {
+      if (own.length > 0 && !node && !catalog.free?.includes(key)) {
         throw new LabelExpressionError('LABEL_UNKNOWN', `"${v}" is not a value of ${dim.name || dim.id}`, { label: dim.id, value: v });
       }
       if (c.beneath && !node) {

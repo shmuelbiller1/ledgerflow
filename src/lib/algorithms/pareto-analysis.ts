@@ -2,7 +2,7 @@ import { AlgorithmDefinition, AlgoResult } from './types';
 import { formatCurrency } from '../../lib/moneyFormat';
 import { minorToMajor } from '../currencyMinorUnits';
 import { isPostable, lineAmount } from '../../lib/txFilters';
-import { resultKind } from '../projectResults';
+import { resultKind } from '../../areas/reports/domain/resultKind';
 import { percentOf } from '../percentBar';
 import { insightWords } from '../../locales/areas/insight-words';
 import { partyOfEntries } from '../../areas/reports/domain/partyOfEntry';
