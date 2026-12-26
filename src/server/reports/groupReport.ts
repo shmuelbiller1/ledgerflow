@@ -11,6 +11,7 @@ import { isPostable, lineAmount } from '../../lib/txFilters';
 import { convertMinorUnits, minorUnitRate } from '../../lib/currencyMinorUnits';
 import { resolveAccountRole } from '../../lib/accountUtils';
 import { isCostOfGoods } from '../../lib/costOfGoods';
+import { halfId, isIntercompanyAccount, otherHalfId } from '../../areas/reports/domain/intercompanyDeal';
 
 export class GroupReportError extends Error {
   constructor(readonly status: number, message: string) {
@@ -83,7 +84,7 @@ export interface Eliminated {
   unrealizedProfit?: number;
 }
 
-export const isIntercompanyAccount = (acc: Pick<ChartAccount, 'name'> & { role?: string }) => acc.role === 'intercompany' || /intercompany/i.test(acc.name || '');
+export { isIntercompanyAccount };
 
 export type IntercompanyReason = 'missing' | 'undone' | 'amount' | 'outside-group' | 'not-open';
 
@@ -119,14 +120,15 @@ export function matchIntercompany(members: Array<{ workspaceId: string; name: st
       if (!inForce(e) || date < startDate || date > endDate) continue;
       const meta = (e.metadata || {}) as Record<string, unknown>;
       const withWorkspaceId = String(meta.targetWorkspaceId || meta.sourceWorkspaceId || '');
-      const otherId = String(meta.targetTxId || meta.sourceTxId || '');
+      const otherId = otherHalfId(e);
       const other = byWorkspace.get(withWorkspaceId);
       const issue = (reason: IntercompanyReason, extra: Partial<IntercompanyIssue> = {}) => unmatched.push({
         workspaceId: m.workspaceId, transactionId: e.id, date, description: e.description || '', amountCents: Math.round(Number(e.totalAmountCents) || 0),
         currency: m.currency, withWorkspaceId, withName: other?.name || null, reason, ...extra,
       });
       if (!other) { issue(open.has(withWorkspaceId) ? 'outside-group' : 'not-open'); continue; }
-      const match = other.entries.find(x => x.id === otherId);
+      // a corrected half stands in the place of the one it corrects
+      const halves = other.entries.filter(x => halfId(x) === otherId), match = halves.find(inForce) ?? halves[0];
       if (!match) { issue('missing'); continue; }
       if (!inForce(match)) { issue('undone'); continue; }
       const otherAmountCents = Math.round(Number(match.totalAmountCents) || 0);
@@ -152,8 +154,6 @@ interface IntercompanyGoodsSale { id: string; pairId: string; buyer: string; dat
 interface IntercompanyGoodsPurchase { id: string; pairId: string; seller: string; date: string; undoneOn?: string; inventoryCents: number }
 
 const DOCUMENT_LINKS = ['invoiceId', 'cogsForInvoiceId', 'deliveryId', 'creditNoteId', 'billId', 'orderId'];
-
-const pairOf = (tx: Transaction) => String(tx.metadata?.targetTxId || tx.metadata?.sourceTxId || '');
 
 const otherCompany = (tx: Transaction) => String(tx.metadata?.targetWorkspaceId || tx.metadata?.sourceWorkspaceId || '');
 
@@ -200,7 +200,7 @@ async function memberFigures(db: Firestore, workspaceId: string, startDate: stri
   const used = new Set<string>();
   const linkedCost = (sale: Transaction): number => {
     const saleInvoice = typeof sale.metadata?.invoiceId === 'string' ? sale.metadata.invoiceId : undefined;
-    const explicit = costCandidates.filter(tx => !used.has(tx.id) && (tx.metadata?.intercompanyTxId === sale.id
+    const explicit = costCandidates.filter(tx => !used.has(tx.id) && (tx.metadata?.intercompanyTxId === sale.id || tx.metadata?.intercompanyTxId === halfId(sale)
       || (saleInvoice && (tx.metadata?.cogsForInvoiceId === saleInvoice || tx.metadata?.invoiceId === saleInvoice))));
     const day = String(sale.date || '').slice(0, 10);
     const plain = explicit.length > 0 ? [] : costCandidates.filter(tx => !used.has(tx.id) && String(tx.date || '').slice(0, 10) === day
@@ -216,9 +216,9 @@ async function memberFigures(db: Firestore, workspaceId: string, startDate: stri
   const icSales: IntercompanyGoodsSale[] = goodsDeals
     .map(tx => ({ tx, income: -sumWhere(tx, isIncomeAccount) }))
     .filter(x => x.income > 0)
-    .map(({ tx, income }) => ({ id: tx.id, pairId: pairOf(tx), buyer: otherCompany(tx), date: dayOf(tx), ...undoneOn(tx), incomeCents: income, costCents: costOf(tx) }));
+    .map(({ tx, income }) => ({ id: tx.id, pairId: otherHalfId(tx), buyer: otherCompany(tx), date: dayOf(tx), ...undoneOn(tx), incomeCents: income, costCents: costOf(tx) }));
   const icPurchases: IntercompanyGoodsPurchase[] = goodsDeals
-    .map(tx => ({ id: tx.id, pairId: pairOf(tx), seller: otherCompany(tx), date: dayOf(tx), ...undoneOn(tx), inventoryCents: sumWhere(tx, isInventoryAccount) }))
+    .map(tx => ({ id: halfId(tx), pairId: otherHalfId(tx), seller: otherCompany(tx), date: dayOf(tx), ...undoneOn(tx), inventoryCents: sumWhere(tx, isInventoryAccount) }))
     .filter(x => x.inventoryCents !== 0);
   /**
    * What an intercompany account holds with companies whose books are added here: what a company outside the group owes, or

@@ -542,5 +542,15 @@
   "moneyCalendar.short": "El {day} se acaba el dinero: {amount}.",
   "moneyCalendar.enough": "El saldo se mantiene por encima de cero en estas 13 semanas.",
   "moneyCalendar.quiet": "No vence nada este mes.",
-  "moneyCalendar.late": "(vencía el {day})"
+  "moneyCalendar.late": "(vencía el {day})",
+  "groupSummaryExport.currency": "Moneda",
+  "groupSummaryExport.eliminatedAssets": "Eliminado: lo que las empresas se deben entre sí, como activo",
+  "groupSummaryExport.eliminatedLiabilities": "Eliminado: lo que las empresas se deben entre sí, como pasivo",
+  "groupSummaryExport.owedDifference": "Diferencia entre ambos (se queda en el patrimonio)",
+  "groupSummaryExport.eliminatedIncome": "Eliminado: ingresos entre las empresas",
+  "groupSummaryExport.eliminatedCosts": "Eliminado: costes entre las empresas",
+  "groupSummaryExport.salesDifference": "Diferencia entre ambos (se queda en el resultado neto)",
+  "groupSummaryExport.eliminatedInvestment": "Eliminado: la inversión de la matriz en las empresas",
+  "groupSummaryExport.goodwill": "Fondo de comercio incluido en el total (estimación por valor contable)",
+  "groupSummaryExport.belowBookValue": "Pagado por debajo de la parte del valor contable (queda en el patrimonio)"
 }

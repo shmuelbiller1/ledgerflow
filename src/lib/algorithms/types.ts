@@ -49,6 +49,8 @@ export type AlgorithmCustomer = Customer & {
 
 export interface AlgorithmContext {
   readonly transactions: readonly PostableTransaction[];
+  /** everything posted by the period's last day: what an account holds began before the period */
+  readonly entriesToDate?: readonly PostableTransaction[];
   readonly accounts: readonly ChartAccount[];
   readonly period: { start: string; end: string; days: number };
   readonly asOfDate: string;
@@ -89,10 +91,9 @@ export function buildAlgorithmContext(
 ): AlgorithmContext {
   const startDate = period.start;
   const endDate = period.end || asOfDate;
-  const postableTxs = (transactions || []).filter(isPostable).filter(t => {
-    if (!startDate || !endDate) return true;
-    return isTransactionInDateRange(t, startDate, endDate);
-  }) as PostableTransaction[];
+  const posted = (transactions || []).filter(isPostable) as PostableTransaction[];
+  const between = (from: string | undefined) => posted.filter(t => !startDate || !endDate || isTransactionInDateRange(t, from, endDate));
+  const postableTxs = between(startDate), entriesToDate = between(undefined);
   let days = period.days;
   if (!days) {
     const sTime = new Date(startDate).getTime();
@@ -118,6 +119,7 @@ export function buildAlgorithmContext(
 
   return {
     transactions: postableTxs,
+    entriesToDate,
     accounts: accounts || [],
     asOfDate,
     period: {
