@@ -78,7 +78,7 @@ export default function InlineEntryRow() {
       <input id={`${id}-date`} type="date" value={date} onChange={e => setDate(e.target.value)} onKeyDown={onKeyDown} className={['input-field', field].filter(Boolean).join(' ')} />
       <label htmlFor={`${id}-desc`} className="sr-only">{t('inlineEntryRow.whatWas2')}</label>
       <input id={`${id}-desc`} ref={descriptionRef} value={description} onChange={e => describe(e.target.value)} onKeyDown={onKeyDown}
-        placeholder={t('inlineEntryRow.addEntryWhatWas')} list={`${id}-descs`} className={`input-field ${field} flex-1 min-w-[12rem]`} />
+        placeholder={t('inlineEntryRow.addEntryWhatWas')} list={`${id}-descs`} className={`input-field ${field} flex-1 min-w-[12rem] max-md:order-first max-md:basis-full`} />
       <datalist id={`${id}-descs`}>{descriptions.map(d => <option key={d} value={d} />)}</datalist>
       <label htmlFor={`${id}-amount`} className="sr-only">{t('inlineEntryRow.amount')}</label>
       <input id={`${id}-amount`} inputMode="decimal" value={amount} onChange={e => { setAmount(e.target.value); setError(''); }} onKeyDown={onKeyDown}

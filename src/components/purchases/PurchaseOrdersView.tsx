@@ -630,7 +630,7 @@ export const PurchaseOrdersView: React.FC = () => {
             </div>
             {poDraft.banner}
             <div className="p-5 space-y-4 text-xs">
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
                   <label htmlFor={`${ids}-vendor`} className="block font-semibold mb-1">{t('billModal.vendor')}</label>
                   <select id={`${ids}-vendor`} value={poVendorId} onChange={e => setPoVendorId(e.target.value)} className={['input-field', inputClass].filter(Boolean).join(' ')}>
@@ -670,9 +670,9 @@ export const PurchaseOrdersView: React.FC = () => {
                         {rankedStock.map(it => <option key={it.id} value={it.id}>{it.name}</option>)}
                       </select>
                     )}
-                    <input aria-label={t('purchaseOrdersView.itemDescription', { n: n + 1 })} list={`${ids}-new-po-descs`} placeholder={t('purchaseOrdersView.description')} value={line.desc} onChange={e => setLine(line.key, 'desc', e.target.value)} className={`input-field ${inputClass} col-span-3`} />
-                    <input aria-label={t('purchaseOrdersView.itemQuantity', { n: n + 1 })} type="number" min="0" step="any" value={line.qty} onChange={e => setLine(line.key, 'qty', e.target.value)} className={`input-field ${inputClass} col-span-1 text-center`} />
-                    <input aria-label={t('purchaseOrdersView.itemUnitPrice', { n: n + 1 })} type="number" min="0" step={amountStep(poCurrency)} placeholder={t('purchaseOrderLines.unitPrice')} value={line.unitPrice} onChange={e => setLine(line.key, 'unitPrice', e.target.value)} className={`input-field ${inputClass} col-span-2 text-right font-mono`} />
+                    <input aria-label={t('purchaseOrdersView.itemDescription', { n: n + 1 })} list={`${ids}-new-po-descs`} placeholder={t('purchaseOrdersView.description')} value={line.desc} onChange={e => setLine(line.key, 'desc', e.target.value)} className={`input-field ${inputClass} col-span-6 sm:col-span-3`} />
+                    <input aria-label={t('purchaseOrdersView.itemQuantity', { n: n + 1 })} type="number" min="0" step="any" value={line.qty} onChange={e => setLine(line.key, 'qty', e.target.value)} className={`input-field ${inputClass} col-span-2 text-center sm:col-span-1`} />
+                    <input aria-label={t('purchaseOrdersView.itemUnitPrice', { n: n + 1 })} type="number" min="0" step={amountStep(poCurrency)} placeholder={t('purchaseOrderLines.unitPrice')} value={line.unitPrice} onChange={e => setLine(line.key, 'unitPrice', e.target.value)} className={`input-field ${inputClass} col-span-4 text-end font-mono sm:col-span-2`} />
                   </div>
                 ))}
               </fieldset>
