@@ -15,7 +15,6 @@ import { BILL_IS_ISSUED, INVOICE_IS_ISSUED, toBaseCents } from '../reports/party
 import type { ReportRow } from '../reports/registry';
 import { openingBefore } from '../reports/reportOpening';
 import {
-  asOfParams,
   dayParam,
   defineReport,
   inOptionalDateRange,
@@ -27,6 +26,8 @@ import {
 } from './registeredReportCore';
 import { FULL_LABEL_SUPPORT, scopeTransactionsToExpression } from '../../lib/labelExpression';
 import { documentLabelShares, type LabelledDocuments } from '../../areas/reports/server/documentLabelShares';
+import { settledLabels } from '../../areas/reports/server/settledLabels';
+import { shareOverLines } from '../../kernel/templates/TransactionTemplates';
 import type { Firestore } from '../db/firestore';
 import { activityNote, chartWithoutOpenings, historyNote, LabelFilterRefusal, labelExpressionFromParams, resolveRequestLabels, type LabelScopeNote } from '../reports/labelledReports';
 
@@ -48,6 +49,13 @@ function effectiveDocDate(doc: unknown): string | undefined {
   return raw ? raw.slice(0, 10) : undefined;
 }
 
+/** The same for a report of documents: a document is in no category of account, only the lines of its entry are. */
+async function documentLabelsOrRefusal(ctx: Parameters<typeof labelsOrRefusal>[0], text: string | undefined) {
+  const labels = await labelsOrRefusal(ctx, text);
+  if (labels?.clauses.some(clause => clause.dimensionId === 'category')) throw new ReportRegistryError(400, 'LABEL_UNSUPPORTED', 'This report cannot filter by category; use profit-and-loss');
+  return labels;
+}
+
 const BUCKET_COLS = {
   current: 'currentCents',
   d1_30: 'd1_30Cents',
@@ -55,6 +63,8 @@ const BUCKET_COLS = {
   d61_90: 'd61_90Cents',
   d90plus: 'd90PlusCents',
 } as const;
+
+const labelledAsOfParams = z.object({ asOfDate: dayParam.optional(), labels: labelsParam.optional() }).strict();
 
 function buildAgingReportDefinition(side: 'ar' | 'ap') {
   const isAr = side === 'ar';
@@ -68,10 +78,11 @@ function buildAgingReportDefinition(side: 'ar' | 'ap') {
     description: isAr
       ? 'Open customer invoice balances grouped into Current, 1–30, 31–60, 61–90, and 90+ days overdue, less open credit notes shown on their own line.'
       : 'Open vendor bill balances grouped into Current, 1–30, 31–60, 61–90, and 90+ days overdue, less open vendor credits shown on their own line.',
-    paramsSchema: asOfParams,
+    paramsSchema: labelledAsOfParams,
     contract: {
-      dates: 'as-of', basis: ['accrual'], currency: 'workspace-base', figures: 'documents', openingBalances: 'not-applicable', labels: false,
-      notes: 'Open documents as of the date, by days overdue, less open credits as a negative line in Current, so the total agrees with the receivables (payables) control account. Label filters are refused here; the aging screens filter documents by label in the browser.',
+      dates: 'as-of', basis: ['accrual'], currency: 'workspace-base', figures: 'documents', openingBalances: 'not-applicable',
+      labels: { support: FULL_LABEL_SUPPORT, openingBalancesWithLabels: 'not-applicable' },
+      notes: 'Open documents as of the date, by days overdue, less open credits as a negative line in Current, so the total agrees with the receivables (payables) control account. With a label filter: the part of each open document under those labels, less what its settlements say they took there; a settlement from before they said so is shared as the document is.',
     },
     columns: [
       reportCol('party', isAr ? registeredReportsRows['registeredOperationalReports.customer'].en : registeredReportsRows['registeredOperationalReports.vendor'].en, isAr ? registeredReportsRows['registeredOperationalReports.customer'].he : registeredReportsRows['registeredOperationalReports.vendor'].he, 'text', undefined, isAr ? registeredReportsRows['registeredOperationalReports.customer'].es : registeredReportsRows['registeredOperationalReports.vendor'].es),
@@ -94,6 +105,9 @@ function buildAgingReportDefinition(side: 'ar' | 'ap') {
         loadWorkspaceCollection<CreditNote | VendorCredit>(ctx.db, isAr ? 'creditNotes' : 'vendorCredits', workspaceId),
       ]);
       const creditEvents = await loadCreditOpenSettlements(ctx.db, workspaceId, isAr ? 'customer' : 'vendor', credits);
+      const labels = await documentLabelsOrRefusal(ctx, params.labels);
+      const [shares, taken] = labels ? await Promise.all([documentLabelShares(ctx.db, workspaceId, { currency: baseCurrency, mappings: ctx.workspaceData.defaultAccountMappings as Record<string, string> | undefined }, labels), settledLabels(ctx.db, workspaceId, asOfIso)]) : [];
+      const inBooks = (doc: Invoice | Bill | CreditNote | VendorCredit) => toBaseCents(doc.amountCents || 0, doc.exchangeRate, doc.currency, baseCurrency);
       const names = new Map(parties.map(p => [p.id, p.name || p.id]));
       const zero = () => ({ currentCents: 0, d1_30Cents: 0, d31_60Cents: 0, d61_90Cents: 0, d90PlusCents: 0, totalCents: 0 });
       const byParty = new Map<string, ReturnType<typeof zero> & { partyId: string; partyName: string }>();
@@ -105,7 +119,9 @@ function buildAgingReportDefinition(side: 'ar' | 'ap') {
         const rec = doc as unknown as Record<string, unknown>;
         const pid = String(rec[isAr ? 'customerId' : 'vendorId'] || 'unassigned');
         const norm = { ...doc, date: docDate, ...(isAr ? { customerId: pid } : { vendorId: pid }) } as Invoice | Bill;
-        const out = outstandingAsOfCents(norm, settlements, asOfIso, baseCurrency, voidDates);
+        const open = outstandingAsOfCents(norm, settlements, asOfIso, baseCurrency, voidDates);
+        if (open === 0) continue;
+        const out = shares && taken ? shares.ofOpen(isAr ? 'invoices' : 'bills', doc, inBooks(doc), open, taken.offDocument(docType, doc.id)) ?? 0 : open;
         if (out === 0) continue;
         let entry = byParty.get(pid);
         if (!entry) {
@@ -116,11 +132,14 @@ function buildAgingReportDefinition(side: 'ar' | 'ap') {
           };
           byParty.set(pid, entry);
         }
-        for (const part of agingParts(norm, out, asOfIso, baseCurrency)) {
+        // how late each part is, is the document's; a label's share of it is spread over the same days
+        const late = agingParts(norm, open, asOfIso, baseCurrency);
+        const spread = late.length === 1 ? [out] : shareOverLines(Math.abs(out), late.map(part => Math.abs(part.cents))).map(cents => Math.sign(out) * cents);
+        late.forEach((part, i) => {
           const k = BUCKET_COLS[agingBucket(part.days)];
-          entry[k] += part.cents;
-          summary[k] += part.cents;
-        }
+          entry[k] += spread[i];
+          summary[k] += spread[i];
+        });
         entry.totalCents += out;
         summary.totalCents += out;
       }
@@ -145,7 +164,9 @@ function buildAgingReportDefinition(side: 'ar' | 'ap') {
         );
         const usedAsOf = creditEvents.uses.filter(u => u.creditId === credit.id && u.date <= asOfIso).reduce((sum, u) => sum + u.baseSettledCents, 0);
         const refundedAsOf = mine.filter(r => r.date <= asOfIso).reduce((sum, r) => sum + r.baseTakenCents, 0);
-        const open = issuedBase - usedAsOf - refundedAsOf;
+        const left = issuedBase - usedAsOf - refundedAsOf;
+        const creditType = isAr ? 'creditNote' : 'vendorCredit';
+        const open = left !== 0 && shares && taken ? shares.ofOpen(`${creditType}s`, credit, inBooks(credit), left, taken.offCredit(creditType, credit.id)) ?? 0 : left;
         if (open === 0) continue;
         openCreditsCents += open;
         openCreditsCount += 1;
@@ -180,7 +201,7 @@ function buildAgingReportDefinition(side: 'ar' | 'ap') {
         rows,
         totals: { party: 'Total', ...summary },
         metadata: { asOfDate: asOfIso, partyCount: partyRows.length, openCreditsCents, openCreditsCount, ...summary },
-        scope: { period: { asOfDate: asOfIso, endDate: asOfIso } },
+        scope: { period: { asOfDate: asOfIso, endDate: asOfIso }, ...(labels ? { labelFilter: { ...activityNote(labels), note: `Only the part of each open document where ${labels.description}, as it stood on ${asOfIso}.` } } : {}) },
       };
     },
   });
@@ -346,12 +367,10 @@ function buildPartyVolumeReport(side: 'customer' | 'vendor') {
       : 'No issued vendor bills or vendor credits in the selected period.',
     async compute(ctx, { startDate, endDate, labels: labelText }) {
       const { workspaceId, baseCurrency } = ctx.scope;
-      const labels = await labelsOrRefusal(ctx, labelText);
-      // a document is in no category of account: only the lines of its entry are
-      if (labels?.clauses.some(clause => clause.dimensionId === 'category')) throw new ReportRegistryError(400, 'LABEL_UNSUPPORTED', 'This report cannot filter by category; use profit-and-loss');
+      const labels = await documentLabelsOrRefusal(ctx, labelText);
       /** the whole document, or its part under the labels asked for; undefined when it has none */
       const partOf = labels && await documentLabelShares(ctx.db, workspaceId, { currency: baseCurrency, mappings: ctx.workspaceData.defaultAccountMappings as Record<string, string> | undefined }, labels);
-      const counted = (kind: LabelledDocuments, doc: Invoice | Bill | CreditNote | VendorCredit, cents: number) => (partOf ? partOf(kind, doc, cents) : cents);
+      const counted = (kind: LabelledDocuments, doc: Invoice | Bill | CreditNote | VendorCredit, cents: number) => (partOf ? partOf.ofTotal(kind, doc, cents) : cents);
       const [parties, docs, credits] = await Promise.all([
         loadWorkspaceCollection<Customer | Vendor>(ctx.db, isCust ? 'customers' : 'vendors', workspaceId),
         loadWorkspaceCollection<Invoice | Bill>(ctx.db, isCust ? 'invoices' : 'bills', workspaceId),
