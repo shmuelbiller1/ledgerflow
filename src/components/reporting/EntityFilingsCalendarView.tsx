@@ -136,7 +136,7 @@ export default function EntityFilingsCalendarView() {
       <label className="block text-sm">{reportText('r.year', 'Year')}
         <input type="number" className={['input-field', field + ' mt-1'].filter(Boolean).join(' ')} value={year} onChange={e => setYear(Number(e.target.value) || currentFilingYear(getLocalDateISO()))} min={2020} max={2099} />
       </label>
-      <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]" onClick={handleCsv} disabled={Boolean(error)}>{reportText('r.export-csv', 'Export CSV')}</button>
+      <button type="button" className="btn-tonal" onClick={handleCsv} disabled={Boolean(error)}>{reportText('r.export-csv', 'Export CSV')}</button>
       {labelValues.length > 1 && <fieldset className="flex flex-wrap gap-2 items-end">
         <legend className="text-sm">{reportText('r.combine-labels', 'Combine labels into one entity (one value from each)')}</legend>
         {labelValues.map(([label, values]) => <label key={label} className="block text-sm"><bdi>{label}</bdi>
@@ -145,7 +145,7 @@ export default function EntityFilingsCalendarView() {
             {values.map(v => <option key={v.value} value={v.value}>{v.text}</option>)}
           </select>
         </label>)}
-        <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]" onClick={addCombination} disabled={pickedParts < 2 || combinations.includes(pickedKey)}>{reportText('r.add-combination', 'Add combination')}</button>
+        <button type="button" className="btn-tonal" onClick={addCombination} disabled={pickedParts < 2 || combinations.includes(pickedKey)}>{reportText('r.add-combination', 'Add combination')}</button>
       </fieldset>}
       {live.length > 0 && <ul aria-label={reportText('r.combinations', 'Combinations')} className="flex flex-wrap gap-2 text-sm">
         {live.map(c => <li key={c} className="inline-flex items-center gap-1 rounded border border-[var(--line)] ps-2">

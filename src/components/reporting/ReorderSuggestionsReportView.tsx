@@ -173,11 +173,11 @@ export default function ReorderSuggestionsReportView({ loadItemMoves }: { loadIt
           <option value="location">{reportText('r.location-minimum-maximum', 'Location (minimum / maximum)')}</option>
         </select>
       </label>
-      <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]" disabled={!vendorGroups.length || busy || !canCreate || isGuest || loading || ordersLoading || movesLoading}
+      <button type="button" className="btn-tonal" disabled={!vendorGroups.length || busy || !canCreate || isGuest || loading || ordersLoading || movesLoading}
         onClick={createDrafts}>
         {busy ? reportText('r.creating-drafts', 'Creating drafts…') : (vendorGroups.length === 1 ? reportText('r.create-one-draft-po', 'Create 1 draft purchase order') : fill(reportText('r.create-n-draft-pos', 'Create {n} draft purchase orders'), { n: vendorGroups.length || '' }))}
       </button>
-      <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]" disabled={!shown.length}
+      <button type="button" className="btn-tonal" disabled={!shown.length}
         onClick={() => downloadCsv('reorder-suggestions', mode === 'location' ? LOCATION_CSV_HEADERS : CSV_HEADERS, csvRows(shown))}>{reportText('r.export-csv', 'Export CSV')}</button>
     </div>
     {!canCreate && <p className="text-sm text-[var(--muted)]">{reportText('r.a-viewer-reads-this-report-creating-drafts-takes', 'A viewer reads this report; creating drafts takes an owner, accountant or bookkeeper.')}</p>}

@@ -73,7 +73,7 @@ export default function CustomerCreditLimitReportView() {
           <option value="not-limited">{reportText('r.no-limit-recorded-only', 'No limit recorded only')}</option>
         </select>
       </label>
-      <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]" disabled={!report.length}
+      <button type="button" className="btn-tonal" disabled={!report.length}
         onClick={() => downloadCsv('customer-credit-limits', CREDIT_LIMITS_CSV_HEADERS, customerCreditLimitsCsvRows(report, home))}>{reportText('r.export-csv', 'Export CSV')}</button>
     </div>
 

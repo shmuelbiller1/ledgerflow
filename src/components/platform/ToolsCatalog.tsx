@@ -322,7 +322,9 @@ export default function ToolsCatalog({ isEmbedded }: { isEmbedded?: boolean } = 
                    </div>
 
                    <div className="mt-6 pt-6 border-t border-[var(--line)] flex items-center justify-between">
-                      <button className={cn(
+                      <button type="button" disabled={!tool.implemented}
+                        onClick={event => { event.stopPropagation(); if (tool.implemented) setActiveSandbox({ id: tool.id, name: tool.name }); }}
+                        className={cn(
                         "flex items-center gap-2 text-xs font-bold uppercase tracking-wider transition-all",
                         tool.implemented ? "text-[var(--text)] group-hover:text-[var(--brass-text)]" : "text-[var(--muted)] cursor-not-allowed"
                       )} aria-label={tool.implemented ? words('toolsCatalog.open', { name: tool.name }) : words('toolsCatalog.development', { name: tool.name })}>

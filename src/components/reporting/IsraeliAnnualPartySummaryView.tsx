@@ -104,7 +104,7 @@ export default function IsraeliAnnualPartySummaryView() {
         <button
           type="button"
           onClick={exportCsv}
-          className="min-h-11 px-4 py-2 text-sm font-semibold rounded-lg border border-[var(--line)] text-[var(--text)] hover:bg-[var(--elevated)] inline-flex items-center gap-2"
+          className="btn-tonal"
         >
           <Download className="w-4 h-4" aria-hidden="true" /> {reportText('r.export', 'Export')} {tab} {reportText('r.csv', 'CSV')}
         </button>

@@ -64,7 +64,7 @@ export default function AgedReceivablesByRepReportView() {
         <input type="date" aria-label={reportText('r.aging-date', 'Aging date')} className="input-field min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]"
           value={asOf} onChange={e => setAsOf(e.target.value)} />
       </label>
-      <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]" disabled={!rows.length}
+      <button type="button" className="btn-tonal" disabled={!rows.length}
         onClick={() => downloadCsv('aged-receivables-by-sales-rep', [...AGED_BY_REP_CSV_HEADERS], agedByRepCsvRows(rows))}>{reportText('r.export-csv', 'Export CSV')}</button>
     </div>
 

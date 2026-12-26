@@ -172,7 +172,7 @@ function ScopedVendorQuotesCompareView() {
         {visibleRows.length > 0 && <button
           type="button"
           onClick={() => downloadCsv(`vendor-quotes-${asOfDate}.csv`, VENDOR_QUOTES_CSV_HEADERS, vendorQuotesCsvRows(visibleRows))}
-          className="min-h-11 px-4 py-2 text-sm font-semibold rounded-lg border border-[var(--line)] text-[var(--text)] hover:bg-[var(--elevated)] inline-flex items-center gap-2"
+          className="btn-tonal"
         >
           <Download className="w-4 h-4" aria-hidden="true" /> {reportText('r.export-csv', 'Export CSV')}
         </button>}
@@ -255,7 +255,7 @@ function ScopedVendorQuotesCompareView() {
               <button
                 type="submit"
                 disabled={saving}
-                className="min-h-11 px-4 py-2 text-sm font-semibold rounded-lg bg-[var(--brass)] hover:bg-[var(--brass-hover)] text-[var(--on-brass)] inline-flex items-center gap-1.5 disabled:opacity-50"
+                className="btn-primary"
               >
                 <Plus className="w-4 h-4" aria-hidden="true" /> {reportText('r.save-quote', 'Save quote')}
               </button>

@@ -349,7 +349,7 @@ export default function TaxLiabilityView({ startDate: pageStartDate, endDate: pa
           </div>
           {/* EU-E4: filing records the whole period (the server recomputes it) — never offer it over a
               label-scoped preview the person cannot be filing (Codex P2 on #1160) */}
-          <button type="button" disabled={busy || !workspaceId || loading || filed === null || Boolean(filedError) || dataHealth.failedKeys.length > 0 || Boolean(effectiveFilter)} onClick={fileReturn} className="min-h-11 px-4 py-2 rounded-lg bg-[var(--brass)] text-[var(--ink)] text-sm font-bold disabled:opacity-50">
+          <button type="button" disabled={busy || !workspaceId || loading || filed === null || Boolean(filedError) || dataHealth.failedKeys.length > 0 || Boolean(effectiveFilter)} onClick={fileReturn} className="btn-primary">
             {reportText('r.file-this-return', 'File this return')}
           </button>
           <p className="text-xs text-[var(--muted)]">{effectiveFilter ? reportText('r.clear-the-label-to-file-this-return', 'Clear the label to file this return.') : reportText('r.keeps-a-copy-of-these-numbers-submitting-to-the', 'Keeps a copy of these numbers. Submitting to the tax office is done on their website.')}</p>

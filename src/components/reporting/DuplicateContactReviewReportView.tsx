@@ -99,7 +99,7 @@ export function DuplicateContactReviewPanel({ report, loading = false, partial =
       <label className="flex flex-col gap-1 text-sm">{reportText('r.find-a-contact', 'Find a contact')}
         <input aria-label={reportText('r.find-a-contact', 'Find a contact')} className={['input-field', field].filter(Boolean).join(' ')} value={search} onChange={event => setSearch(event.target.value)} placeholder={reportText('r.name-or-record-id', 'Name or record ID')} />
       </label>
-      <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]" disabled={!visible.length || loading || partial || report.truncated}
+      <button type="button" className="btn-tonal" disabled={!visible.length || loading || partial || report.truncated}
         onClick={() => downloadCsv('duplicate-contact-review', DUPLICATE_CONTACT_CSV_HEADERS, duplicateContactCsvRows(visible))}>{reportText('r.export-csv', 'Export CSV')}</button>
     </div>
 

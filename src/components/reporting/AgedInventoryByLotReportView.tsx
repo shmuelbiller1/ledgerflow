@@ -112,7 +112,7 @@ export default function AgedInventoryByLotReportView({
         <button
           type="button"
           onClick={() => downloadCsv(`aged-inventory-by-lot-${asOfDate}.csv`, AGED_INVENTORY_BY_LOT_CSV_HEADERS, agedInventoryByLotCsvRows(visible))}
-          className="min-h-11 px-4 py-2 text-sm font-semibold rounded-lg border border-[var(--line)] text-[var(--text)] hover:bg-[var(--elevated)] inline-flex items-center gap-2"
+          className="btn-tonal"
         >
           <Download className="w-4 h-4" aria-hidden="true" /> {reportText('r.export-csv', 'Export CSV')}
         </button>

@@ -116,7 +116,7 @@ export default function TaxCodeSuggestionsReportView() {
         <input inputMode="numeric" className={['input-field', field + ' w-full mt-1'].filter(Boolean).join(' ')} value={halfLife} onChange={e => setHalfLife(e.target.value)} placeholder="180" />
       </label>
       <div className="flex items-end">
-        <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]" disabled={!history.length || partial && loading} onClick={() => history.length && downloadCsv(`tax-history-${workspace?.id || 'books'}`, [...TAX_CODE_CSV_HEADERS, 'Capability'], csvRows(history).map(row => [...row, taxCapabilityCsvValue('tax-code-suggestions')]))}>{reportText('r.export-history-csv', 'Export history CSV')}</button>
+        <button type="button" className="btn-tonal" disabled={!history.length || partial && loading} onClick={() => history.length && downloadCsv(`tax-history-${workspace?.id || 'books'}`, [...TAX_CODE_CSV_HEADERS, 'Capability'], csvRows(history).map(row => [...row, taxCapabilityCsvValue('tax-code-suggestions')]))}>{reportText('r.export-history-csv', 'Export history CSV')}</button>
       </div>
     </div>
 

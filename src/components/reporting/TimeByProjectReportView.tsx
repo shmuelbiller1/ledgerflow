@@ -75,7 +75,7 @@ export default function TimeByProjectReportView() {
         <input type="month" aria-label={reportText('r.month', 'Month')} className="input-field min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]"
           value={month} onChange={e => setMonth(e.target.value)} />
       </label>
-      <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]" disabled={capped || !report.rows.length}
+      <button type="button" className="btn-tonal" disabled={capped || !report.rows.length}
         onClick={() => downloadCsv('time-by-person-and-project', [...TIME_BY_PROJECT_CSV_HEADERS], timeByProjectCsvRows(report.rows))}>{reportText('r.export-csv', 'Export CSV')}</button>
     </div>
 
@@ -85,7 +85,7 @@ export default function TimeByProjectReportView() {
     {loading && <p role="status" className="text-sm text-[var(--muted)]">{reportText('r.reading-the-time-entries', 'Reading the time entries…')}</p>}
     {failed && <div className="space-y-2">
       <p role="alert" className="text-sm">{reportText('r.the-time-entries-could-not-be-read', 'The time entries could not be read:')} {error || reportText('r.missing-report-rows', 'The response did not contain report rows.')}</p>
-      <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]" onClick={retry}>{reportText('r.retry', 'Retry')}</button>
+      <button type="button" className="btn-tonal" onClick={retry}>{reportText('r.retry', 'Retry')}</button>
     </div>}
 
     {entries && validMonth && !capped && loads.length > 0 && <PeopleLoad loads={loads} nameOf={nameOf} workspaceId={workspaceId} rates={rates} canSet={!ownTimeOnly} onSaved={setSaved} />}

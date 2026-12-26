@@ -91,7 +91,7 @@ export function DocumentNumberGapsPanel({ report, documents = 0, excludedDrafts 
         <input type="checkbox" checked={onlyGaps} onChange={event => setOnlyGaps(event.target.checked)} />
         {reportText('r.only-series-with-a-gap-or-a-repeated-number', 'Only series with a gap or a repeated number')}
       </label>
-      <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]" disabled={loading || partial || !visible.length}
+      <button type="button" className="btn-tonal" disabled={loading || partial || !visible.length}
         onClick={() => downloadCsv('document-number-gaps', DOCUMENT_NUMBER_GAP_CSV_HEADERS, documentNumberGapCsvRows(visible))}>{reportText('r.export-csv', 'Export CSV')}</button>
     </div>
 
