@@ -288,7 +288,7 @@ export default function SupportView() {
             <button 
               aria-label={supportText('supportView.create', 'Create support ticket')}
               onClick={() => { setSelectedDiagnosticId(null); setIsCreating(true); }}
-              className="btn-primary btn-icon"
+              className="btn-tonal btn-icon"
             >
               <Plus aria-hidden="true" className="w-5 h-5" />
             </button>
@@ -649,7 +649,7 @@ export default function SupportView() {
                       aria-label={supportText('supportView.send', 'Send reply')}
                       type="submit"
                       disabled={isSending || !messageInput.trim()}
-                      className="btn-primary btn-icon h-12 w-12 shadow-md"
+                      className="btn-tonal btn-icon h-12 w-12 shadow-md"
                     >
                       <Send aria-hidden="true" className="w-6 h-6" />
                     </button>

@@ -99,7 +99,7 @@ test('P1.9 source: Support controls use shared button variants and keep their ga
   assert.match(support, /\{!isAdmin && \(/);
   assert.match(support, /\{canTriage && \(/);
   assert.match(support, /type="submit"[\s\S]*?btn-primary w-full py-4/);
-  assert.match(support, /type="submit"[\s\S]*?btn-primary btn-icon h-12 w-12/);
+  assert.match(support, /type="submit"[\s\S]*?btn-tonal btn-icon h-12 w-12/);
   assert.match(support, /updateStatus\('resolved'\)/);
   assert.match(support, /updateStatus\('closed'\)/);
 });
@@ -197,7 +197,7 @@ describe('P1.9 rendering: shared primitives keep their behaviour', () => {
     fireEvent.click(open);
     assert.equal(open.getAttribute('aria-pressed'), 'true');
     const create = screen.getByRole('button', { name: 'Create support ticket' });
-    assert.match(create.className, /\bbtn-primary\b/);
+    assert.match(create.className, /\bbtn-tonal\b/);
     assert.match(create.className, /\bbtn-icon\b/);
     fireEvent.click(create);
     for (const name of ['Low', 'Normal', 'High']) {

@@ -522,7 +522,7 @@ function Vault() {
               <h2 className="text-xl font-black text-[var(--text)] mb-2">{words('vault.yourDocumentsCouldNotBe')}</h2>
               <p className="text-sm text-[var(--muted)] max-w-md mx-auto mb-4">{loadError} {words('vault.nothingHasBeenDeletedRead')}</p>
               <button type="button" onClick={() => { setLoadError(''); setLoading(true); setLoadVersion(v => v + 1); }}
-                className="btn-primary">{words('vault.tryAgain')}</button>
+                className="btn-tonal">{words('vault.tryAgain')}</button>
             </div>
           )}
 
@@ -535,7 +535,7 @@ function Vault() {
                 <>
                   <h2 className="text-3xl font-black text-[var(--text)] tracking-tight mb-3">{words('vault.noFileMatchesTheseFilters')}</h2>
                   <p className="text-[var(--muted)] max-w-sm mx-auto text-xs font-black uppercase tracking-[0.2em] opacity-50"><>{documents.length === 1 ? words('vault.there1FileHere') : words('vault.thereFilesHere', { count: documents.length })}</>{' '}<>{fileType === 'all' ? month !== 'all' ? linkedTo !== 'all' ? words('vault.noneThemMatchFromAttached', { month, linkedTo }) : words('vault.noneThemMatchFrom', { month }) : linkedTo !== 'all' ? words('vault.noneThemMatchAttached', { linkedTo }) : words('vault.noneThemMatch') : words(month !== 'all' ? linkedTo !== 'all' ? 'vault.noneThemFromAttached' : 'vault.noneThemFrom' : linkedTo !== 'all' ? 'vault.noneThemAttached' : 'vault.noneThem', { fileTypeLabels: FILE_TYPE_LABELS[fileType].toLowerCase(), month, linkedTo })}</></p>
-                  <button type="button" onClick={clearFilters} className="btn-primary mt-6">{words('vault.clearFilters2')}</button>
+                  <button type="button" onClick={clearFilters} className="btn-tonal mt-6">{words('vault.clearFilters2')}</button>
                 </>
               ) : (
                 <>
@@ -724,7 +724,7 @@ function Vault() {
                         )}
                         <button 
                           onClick={handleInjectTransaction}
-                          className="btn-primary mt-6 h-12 w-full text-xs uppercase tracking-[0.2em] shadow-sm"
+                          className="btn-tonal mt-6 h-12 w-full text-xs uppercase tracking-[0.2em] shadow-sm"
                          aria-label={words('vault.injectSyncLedger')}>
                           <CheckCircle2 aria-hidden="true" size={16} />
                           {words('vault.injectSyncLedger')}
@@ -737,7 +737,7 @@ function Vault() {
                     <button 
                       onClick={handleScanReceipt}
                       disabled={isScanning || !!selectedDoc.linkedTransactionId || !!extractedData}
-                      className="btn-primary h-14 flex-1 px-8 text-xs uppercase tracking-[0.2em] shadow-xl">
+                      className="btn-tonal h-14 flex-1 px-8 text-xs uppercase tracking-[0.2em] shadow-xl">
                       {isScanning ? (
                         <>
                           <Sparkles aria-hidden="true" size={16} className="animate-spin-slow text-[var(--pos)]" />

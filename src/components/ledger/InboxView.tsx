@@ -356,7 +356,7 @@ export default function InboxView() {
               <button
                 type="button"
                 onClick={() => inBackground(handleCalibratedAutoPost())}
-                className="btn-primary px-3 text-xs"
+                className="btn-tonal px-3 text-xs"
               >
                 {words('inboxView.autoPostCalibrated99', { count: calibratedReady.length })}
               </button>
@@ -405,7 +405,7 @@ export default function InboxView() {
               </div>
               <button 
                 onClick={handleAutoFile}
-                className="btn-primary"
+                className="btn-tonal"
                aria-label={words('inboxView.acceptAllRuleHistory')}>
                 <Check size={16} />
                 {words('inboxView.acceptAllRuleHistory2', { count: highConfidence.length })}
