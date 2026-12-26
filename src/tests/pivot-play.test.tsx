@@ -9,7 +9,7 @@ import './helpers/dom';
 import test, { afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import PivotSheet from '../components/ledger/PivotSheet';
 import { setComponentWorkspace } from './helpers/componentFixtures';
 import { dice, playsOf } from './helpers/dice';
@@ -110,6 +110,29 @@ for (const seed of playsOf([1, 2, 3, 4, 5, 6])) test(`every pivot of random book
     const sorted = (list: string[][]) => [...list].sort((a, b) => a[0].localeCompare(b[0]));
     assert.deepEqual(sorted(got), sorted([...[...expected].map(([row, cents]) => [row, money(cents)]), ['Total', money(mine.reduce((sum, p) => sum + p.cents, 0))]]), `seed ${seed}: ${axis}, ${what}`);
   };
+  /** opens a few figures of the table; the list has each entry's own share of that figure, and its total is the figure */
+  const { pick } = dice(seed + 1000);
+  const behind = (down: Axis, across: Axis, on: boolean, mine: Part[], what: string) => {
+    const [head, ...body] = within(screen.getByRole('table')).getAllByRole('row').map(row => Array.from((row as HTMLTableRowElement).cells));
+    for (let i = 0; i < 3; i += 1) {
+      const cells = pick(body), at = 1 + Math.floor(pick([0, 0.3, 0.6, 0.99]) * (cells.length - 1)), button = cells[at].querySelector('button');
+      if (!button) continue;
+      const row = cells[0].textContent!.trim().replace(/^R\d+/, ''), column = head[at].textContent!.trim(), name = `${what}: ${row} | ${column}`;
+      const isTotalRow = cells === body.at(-1), isTotalColumn = at === cells.length - 1, expected = new Map<string, number>();
+      for (const p of mine) {
+        if (!isTotalRow && !rowsOf(p[down], on).includes(row)) continue;
+        if (!isTotalColumn && !rowsOf(p[across], on).includes(column)) continue;
+        expected.set(p.words, (expected.get(p.words) ?? 0) + p.cents);
+      }
+      fireEvent.click(button);
+      const dialog = screen.getByRole('dialog'), listed = within(dialog).getAllByRole('row').slice(1).map(r => Array.from((r as HTMLTableRowElement).cells, cell => cell.textContent!));
+      const plain = (shown: string) => shown.replace(/[^\d.-]/g, '');
+      const total = listed.pop()!;
+      assert.deepEqual(listed.map(r => [r[1], plain(r[2])]).sort((a, b) => a[0].localeCompare(b[0])), [...expected].map(([entry, cents]) => [entry, money(cents)]).sort((a, b) => a[0].localeCompare(b[0])), name);
+      assert.equal(plain(total[1]), plain(button.textContent!), `${name}: the list adds up to the figure`);
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Close' }));
+    }
+  };
   for (const axis of AXES) {
     fireEvent.click(screen.getByRole('button', { name: axis }));
     for (const on of [true, false]) {
@@ -140,6 +163,7 @@ for (const seed of playsOf([1, 2, 3, 4, 5, 6])) test(`every pivot of random book
       const got = rows.flatMap(([row, ...amounts]) => amounts.map((amount, i) => [`${row} | ${columns[i]}`, amount]));
       assert.deepEqual(got, got.map(([cell]) => [cell, money(cells.get(cell) ?? 0)]), `seed ${seed}: ${down} by ${across}, levels ${on}`);
       assert.ok([...cells.keys()].every(cell => got.some(([name]) => name === cell)), `seed ${seed}: ${down} by ${across}, levels ${on}: nothing is left out`);
+      behind(down, across, on, parts, `seed ${seed}: ${down} by ${across}, levels ${on}`);
     }
   }
 });

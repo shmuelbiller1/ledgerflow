@@ -485,7 +485,7 @@ const ProfitAndLossView: React.FC<ProfitAndLossViewProps> = ({ startDate, endDat
         mode={columnMode} onModeChange={setColumnMode} showPercent={showPercent} onPercentChange={setShowPercent}
         totalData={data} previousTotalData={prevData} totalAuthoritative={useServer}
         formatMoney={cents => formatCurrency(cents, bookCurrency)} sortBy={sortBy} sortDir={sortDir} onSort={toggleSort}
-        onDrillDown={(accountName, selectedTransactions) => drill({ accountName, transactions: selectedTransactions })} />}
+        onDrillDown={(accountName, selectedTransactions, explain) => drill({ accountName, transactions: selectedTransactions, explain })} />}
       {/* D-53: the month trend, accrual and unfiltered only (its month columns carry no label filter) */}
       {basis === 'accrual' && !labelFilter && <ProfitAndLossTrend accounts={accounts} transactions={transactions} endDate={dateRange.end}
         currency={bookCurrency} onPeriodChange={setDateRange} />}
