@@ -1,5 +1,6 @@
 import test, { describe } from 'node:test';
 import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import esbuild from 'esbuild';
 import { importsAtStart, serverBuild } from '../../scripts/build-server.mjs';
@@ -140,6 +141,19 @@ describe('Server and serverless bundle boundary isolation', () => {
     // Owner-approved growth ceiling: 5.0 MB (10 Dec), 5.5 MB (22 Dec), 6.0 MB (24 Dec: all of it server code).
     console.log(`Server source bundle: ${outputBytes} / 6000000 B`);
     assert.ok(outputBytes > 0 && outputBytes < 6_000_000, `Unexpected server source bundle size: ${outputBytes} B`);
+  });
+
+  test('a word table that travels compressed says exactly what its file says, in every language', async () => {
+    const files = ['emails', 'documents', 'extensions', 'registered-reports', 'tax-both', 'flo-quality-shared', 'setup-files']
+      .flatMap(area => ['en', 'he', 'es'].map(language => `${language}/${area}`)).concat('he/notices', 'en/notices', 'en/modules', 'en/report-shared', 'es/server-answers');
+    const contents = `${files.map((file, i) => `import t${i} from './src/locales/${file}.json';`).join('')}export const tables = [${files.map((_, i) => `t${i}`).join()}];`;
+    const { entryPoints: _server, ...build } = serverBuild();
+    const result = await esbuild.build({ ...build, stdin: { contents, resolveDir: process.cwd(), loader: 'js' }, ...MEASURED });
+    const built = { exports: {} as { tables: unknown[] } };
+    new Function('module', 'exports', 'require', result.outputFiles[0].text)(built, built.exports, createRequire(import.meta.url));
+    files.forEach((file, i) => assert.deepEqual(built.exports.tables[i], JSON.parse(fs.readFileSync(`src/locales/${file}.json`, 'utf8')), file));
+    const plain = Object.entries(Object.values(result.metafile.outputs)[0].inputs).filter(([file, { bytesInOutput }]) => file.endsWith('.json') && bytesInOutput > 300);
+    assert.deepEqual(plain, [], 'none of them travels as it is');
   });
 
   test('Vercel serverless API source graph and minified self-contained bundle stay compact and isolated', async () => {

@@ -27,7 +27,6 @@ import {
 import { FULL_LABEL_SUPPORT, scopeTransactionsToExpression } from '../../lib/labelExpression';
 import { documentLabelShares, type LabelledDocuments } from '../../areas/reports/server/documentLabelShares';
 import { settledLabels } from '../../areas/reports/server/settledLabels';
-import { shareOverLines } from '../../kernel/templates/TransactionTemplates';
 import type { Firestore } from '../db/firestore';
 import { activityNote, chartWithoutOpenings, historyNote, LabelFilterRefusal, labelExpressionFromParams, resolveRequestLabels, type LabelScopeNote } from '../reports/labelledReports';
 
@@ -82,7 +81,7 @@ function buildAgingReportDefinition(side: 'ar' | 'ap') {
     contract: {
       dates: 'as-of', basis: ['accrual'], currency: 'workspace-base', figures: 'documents', openingBalances: 'not-applicable',
       labels: { support: FULL_LABEL_SUPPORT, openingBalancesWithLabels: 'not-applicable' },
-      notes: 'Open documents as of the date, by days overdue, less open credits as a negative line in Current, so the total agrees with the receivables (payables) control account. With a label filter: the part of each open document under those labels, less what its settlements say they took there; a settlement from before they said so is shared as the document is.',
+      notes: 'Open documents as of the date, by days overdue, less open credits as a negative line in Current, so the total agrees with the receivables (payables) control account. With a label filter: the part of each open document under those labels, less what its settlements say they took there; what none of them says is shared over what is left. The aging screens filter whole documents by label in the browser.',
     },
     columns: [
       reportCol('party', isAr ? registeredReportsRows['registeredOperationalReports.customer'].en : registeredReportsRows['registeredOperationalReports.vendor'].en, isAr ? registeredReportsRows['registeredOperationalReports.customer'].he : registeredReportsRows['registeredOperationalReports.vendor'].he, 'text', undefined, isAr ? registeredReportsRows['registeredOperationalReports.customer'].es : registeredReportsRows['registeredOperationalReports.vendor'].es),
@@ -121,8 +120,11 @@ function buildAgingReportDefinition(side: 'ar' | 'ap') {
         const norm = { ...doc, date: docDate, ...(isAr ? { customerId: pid } : { vendorId: pid }) } as Invoice | Bill;
         const open = outstandingAsOfCents(norm, settlements, asOfIso, baseCurrency, voidDates);
         if (open === 0) continue;
-        const out = shares && taken ? shares.ofOpen(isAr ? 'invoices' : 'bills', doc, inBooks(doc), open, taken.offDocument(docType, doc.id)) ?? 0 : open;
-        if (out === 0) continue;
+        const late = agingParts(norm, open, asOfIso, baseCurrency), due = late.map(part => part.cents);
+        // a label has its part of each amount that falls due
+        const here = shares && taken ? shares.ofOpen(isAr ? 'invoices' : 'bills', doc, inBooks(doc), due, taken(docType, doc.id)) : due;
+        if (!here?.some(cents => cents !== 0)) continue;
+        const out = here.reduce((sum, cents) => sum + cents, 0);
         let entry = byParty.get(pid);
         if (!entry) {
           entry = {
@@ -132,13 +134,10 @@ function buildAgingReportDefinition(side: 'ar' | 'ap') {
           };
           byParty.set(pid, entry);
         }
-        // how late each part is, is the document's; a label's share of it is spread over the same days
-        const late = agingParts(norm, open, asOfIso, baseCurrency);
-        const spread = late.length === 1 ? [out] : shareOverLines(Math.abs(out), late.map(part => Math.abs(part.cents))).map(cents => Math.sign(out) * cents);
         late.forEach((part, i) => {
           const k = BUCKET_COLS[agingBucket(part.days)];
-          entry[k] += spread[i];
-          summary[k] += spread[i];
+          entry[k] += here[i];
+          summary[k] += here[i];
         });
         entry.totalCents += out;
         summary.totalCents += out;
@@ -166,7 +165,7 @@ function buildAgingReportDefinition(side: 'ar' | 'ap') {
         const refundedAsOf = mine.filter(r => r.date <= asOfIso).reduce((sum, r) => sum + r.baseTakenCents, 0);
         const left = issuedBase - usedAsOf - refundedAsOf;
         const creditType = isAr ? 'creditNote' : 'vendorCredit';
-        const open = left !== 0 && shares && taken ? shares.ofOpen(`${creditType}s`, credit, inBooks(credit), left, taken.offCredit(creditType, credit.id)) ?? 0 : left;
+        const open = left !== 0 && shares && taken ? shares.ofOpen(`${creditType}s`, credit, inBooks(credit), [left], taken(creditType, credit.id))?.[0] ?? 0 : left;
         if (open === 0) continue;
         openCreditsCents += open;
         openCreditsCount += 1;

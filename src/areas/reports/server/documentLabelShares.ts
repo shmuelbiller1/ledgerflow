@@ -9,7 +9,9 @@ import { matchingParts, type ResolvedLabelExpression } from '../../../lib/labelE
 import { postedControl } from '../../../lib/postedControl';
 import { findRetainageReceivable } from '../../../lib/retainageAccount';
 import { lineAmount } from '../../../lib/txFilters';
-import { shareOverLines } from '../../../kernel/templates/TransactionTemplates';
+import { labelKey, shareOverLines } from '../../../kernel/templates/TransactionTemplates';
+import type { Settled } from './settledLabels';
+import { baseOf, takeParts, takeRecorded, type OpenPart } from '../../../lib/openParts';
 import type { Firestore } from '../../../server/db/firestore';
 import { documentLabelWeights } from '../../../server/services/openAmounts';
 import { loadWorkspaceCollection } from '../../../server/services/registeredReportCore';
@@ -30,6 +32,9 @@ interface Part { line: TransactionLine; entry?: Transaction }
 const whole = (cents: number) => ({ amountCents: cents, baseAmountCents: cents, exchangeRate: 1 });
 const asLine = (cents: number, dimensions?: Record<string, string>): Part => ({ line: { accountId: '', ...whole(cents), ...(dimensions ? { dimensions } : {}) } as TransactionLine });
 const centsOf = (part: Part) => part.line.baseAmountCents ?? part.line.amountCents;
+const withCents = ({ line, entry }: Part, cents: number): Part => ({ line: { ...line, ...whole(cents) }, ...(entry ? { entry } : {}) });
+/** A part while settlements come off it: `openParts.ts` copies what it does not know, so the line it came from stays with it. */
+type Held = OpenPart & { from: Part };
 const sum = (parts: readonly Part[]) => parts.reduce((total, part) => total + centsOf(part), 0);
 
 /** Reads the entries once; then answers for each document what part of an amount of it meets the filter, undefined when none does. */
@@ -70,19 +75,31 @@ export async function documentLabelShares(db: Firestore, workspaceId: string, bo
       return met(each.map(({ dimensions }) => asLine(1, dimensions))) === undefined ? undefined : 0;
     },
     /**
-     * Of what is still open. `taken`: what each settlement says it took, label by label. When that explains all that is
-     * settled, the rest is exact; otherwise (settled before settlements said so) what is open is shared as the document was.
+     * Of what is still open, for each amount of `due` (what falls due together; they add up to what is open). The settlements
+     * come off in their turn, as a payment works it out (`documentOpen`): first what was typed on the document itself, over
+     * all its parts; then each row under the labels it says, or over what is left where it says none. The parts are the same
+     * whichever label is asked for, so all labels add up to the whole, in every amount of `due`.
      */
-    ofOpen(kind: LabelledDocuments, document: Document, totalBaseCents: number, openBaseCents: number, taken: ReadonlyArray<{ base: number; dimensions?: Record<string, string> }>): number | undefined {
-      const parts = partsOf(kind, document, totalBaseCents);
-      if (taken.reduce((total, part) => total + part.base, 0) === totalBaseCents - openBaseCents) {
-        const settled = met(taken.map(part => asLine(part.base, part.dimensions)));
-        const own = met(parts);
-        return own === undefined && settled === undefined ? undefined : (own ?? 0) - (settled ?? 0);
+    ofOpen(kind: LabelledDocuments, document: Document, totalBaseCents: number, due: readonly number[], settled: readonly Settled[]): number[] | undefined {
+      const all = partsOf(kind, document, totalBaseCents), open = due.reduce((total, cents) => total + cents, 0);
+      let left: Held[] = all.map(part => ({ cents: centsOf(part), base: centsOf(part), ...(part.line.accountId ? { accountId: part.line.accountId } : {}), ...(labelKey(part.line.dimensions) ? { dimensions: part.line.dimensions as Record<string, string> } : {}), ...(retained !== undefined && part.line.accountId === retained ? { kept: true } : {}), from: part }));
+      const take = (cents: number) => { const most = Math.min(cents, baseOf(left)); if (most > 0) left = takeParts(left, most, most).left as Held[]; };
+      take(totalBaseCents - open - settled.reduce((total, row) => total + row.base, 0));
+      for (const row of settled) {
+        if (row.parts) left = takeRecorded(left, row.parts.map(part => ({ ...part, cents: part.base }))) as Held[];
+        else take(row.base);
       }
-      const side = openBaseCents < 0 ? -1 : 1;
-      const shares = shareOverLines(Math.abs(openBaseCents), parts.map(centsOf));
-      return met(parts.map(({ line, entry }, i) => ({ line: { ...line, ...whole(side * shares[i]) }, entry })));
+      let parts: Part[] = left.map(({ from, base }) => withCents(from, base));
+      // settled for more than it was, or for less than was said: the difference belongs to the document as a whole
+      const rest = open - sum(parts);
+      if (rest !== 0) parts = [...parts, ...shareOverLines(Math.abs(rest), all.map(centsOf)).map((cents, i) => withCents(all[i], Math.sign(rest) * cents))];
+      if (met(parts) === undefined) return undefined;
+      let remaining = parts;
+      return due.map((cents, i) => {
+        const here = i === due.length - 1 ? remaining : shareOverLines(cents, remaining.map(centsOf)).map((share, n) => withCents(remaining[n], share));
+        remaining = remaining.map((part, n) => withCents(part, centsOf(part) - centsOf(here[n])));
+        return met(here) ?? 0;
+      });
     },
   };
 }

@@ -73,4 +73,42 @@ describe('what is open, for a label', { skip: !process.env.LF_TEST_DATABASE_URL 
     const refused = await c.report('registry/ar-aging-summary', { labels: 'location' }).then(() => 'answered', (error: Error) => error.message);
     assert.match(refused, /LABEL_SYNTAX/);
   });
+
+  test('what one settlement does not say never loses what the others said; every column adds up with money held back', { timeout: 120_000 }, async () => {
+    const c = await app.company({ name: 'Tarn Joinery', kinds: ['hospitality'], currency: 'USD', timezone: 'UTC', labels: { location: { values: [H.location, M.location] } } });
+    await c.importRows('customers', [{ name: 'Alder' }]);
+    await c.addAccount('1190', 'Retainage Receivable', 'asset', 'Receivables');
+    await c.addAccount('2390', 'Customer Deposits', 'liability', 'Other');
+    const customerId = await c.idOf('customers', 'Alder'), bank = c.account('1010');
+    const part = async (asOfDate: string, value?: string) => (await c.report('registry/ar-aging-summary', { asOfDate, ...(value ? { labels: `location=${value}` } : {}) })).totals as Row;
+    const totals = async (day: string) => Object.fromEntries(await Promise.all(VALUES.map(async value => [value, (await part(day, value)).totalCents])));
+    /** a credit of one branch only, used in full on the invoice */
+    const credit = async (number: string, amountCents: number, of: string, on: string, date: string) => {
+      const creditId = `${c.id}_${number}`;
+      await c.run('document.post', { action: 'create', collection: 'creditNotes', docId: creditId, data: { number, customerId, customerName: 'Alder', invoiceId: of, date, status: 'open', currency: 'USD', amountCents, remainingCents: amountCents } });
+      await c.run('payment.creditapply', { kind: 'customer', creditId, documentId: on, amountCents, date });
+    };
+
+    // Mill 70.00 and 30.00 without a branch. A credit of Mill clears Mill; 10.00 paid afterwards is of the 30.00, and says nothing
+    const mill = await c.invoice('INV-0', 'Alder', '2025-11-01', '2025-12-01', [['4000', 200_00, M]]);
+    await c.run('payment.receive', { paymentDate: '2025-11-02', amountCents: 200_00, cashAccountId: bank, allocations: [{ documentId: mill, documentType: 'invoice', amountCents: 200_00 }] });
+    const mixed = await c.invoice('INV-1', 'Alder', '2026-01-10', '2026-02-10', [['4000', 70_00, M], ['4000', 30_00]]);
+    await credit('CN-1', 70_00, mill, mixed, '2026-01-15');
+    await c.run('payment.receive', { paymentDate: '2026-01-20', amountCents: 10_00, cashAccountId: bank, allocations: [{ documentId: mixed, documentType: 'invoice', amountCents: 10_00 }] });
+    assert.deepEqual(await totals('2026-01-16'), { 'Harbour Street': 0, 'Mill Lane': 0, Unassigned: 30_00 });
+    assert.deepEqual(await totals('2026-01-31'), { 'Harbour Street': 0, 'Mill Lane': 0, Unassigned: 20_00 });
+    await c.run('payment.receive', { paymentDate: '2026-02-01', amountCents: 20_00, cashAccountId: bank, allocations: [{ documentId: mixed, documentType: 'invoice', amountCents: 20_00 }] });
+
+    // a deposit typed on the invoice came off both branches (7.00 and 3.00) before the credit cleared the 63.00 left of Mill
+    const typed = await c.invoice('INV-2', 'Alder', '2026-02-05', '2026-03-05', [['4000', 70_00, M], ['4000', 30_00, H]], { depositCents: 10_00 });
+    await credit('CN-2', 63_00, mill, typed, '2026-02-10');
+    assert.deepEqual(await totals('2026-02-28'), { 'Harbour Street': 27_00, 'Mill Lane': 0, Unassigned: 0 });
+
+    // held back: 10.00 falls due on its own day, and three parts of 33.33, 33.33 and 33.34 share both days to the cent
+    await c.invoice('INV-3', 'Alder', '2025-12-01', '2026-01-01', [['4000', 33_33, H], ['4000', 33_33, M], ['4000', 33_34]], { retainageCents: 10_00, metadata: { retainageDueDate: '2026-03-10' } });
+    const whole = await part('2026-03-20'), added = Object.fromEntries(COLUMNS.map(column => [column, 0]));
+    for (const value of VALUES) { const one = await part('2026-03-20', value); for (const column of COLUMNS) added[column] += one[column]; }
+    assert.deepEqual(added, Object.fromEntries(COLUMNS.map(column => [column, whole[column]])));
+    assert.ok(COLUMNS.filter(column => column !== 'totalCents' && whole[column] !== 0).length >= 2, 'it falls due on two days');
+  });
 });
