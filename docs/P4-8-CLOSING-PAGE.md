@@ -123,6 +123,62 @@ repeat the tables in the existing evidence pages.
 | EASY-6 | Do not lose work: unfinished forms, filters and scroll position remain, with one list per workspace. | `[x]` Done | #1580 (`e62330f00`), #1619 (`9d2658012`), #1636 (`29fab3f0d`), #1637 (`cce917078`) | The issue names no proof. | — |
 | EASY-7 | Bookmark a record, a filtered list or an action such as "New invoice". | `[x]` Done | #1580 (`e62330f00`), #1619 (`9d2658012`) | The issue names no proof. | — |
 
+## Evidence from the older draft #1817
+
+The older draft PR [#1817](https://github.com/shmuelbiller1/ledgerflow/pull/1817)
+(`docs/P4-8-CLOSING-EVIDENCE.md`, dated 25 Dec against main `8d58a6bdb`) has a 50-row evidence
+table with per-row test file pointers. Its status column and blocker list are out of date against
+#1333 today: for example it marks P0.4 and P4.3 as waiting on a merge, P3.6 and P3.7 as not done,
+and P4.4 as having no PR; the boxes in #1333 now differ. This page keeps the statuses from #1333
+today. The table below carries over the test file pointers from #1817 that exist in
+`origin/main` and were not already named in this page's Proof column. Each file is given by
+#1817 as proof for that row. Files that exist only in unmerged PRs (for example
+`src/tests/navigation-access.test.tsx` from #1793) or only in #1817 itself are not carried.
+
+| Item | Test file pointers from #1817 |
+| --- | --- |
+| P0.1 | `e2e/estimate-lifecycle-journey.spec.ts` |
+| P0.2 | `src/tests/p0-estimates-discoverability.test.tsx`, `e2e/estimate-lifecycle-journey.spec.ts` |
+| P0.4 | `src/tests/estimate-conversion.test.ts`, `src/tests/p0-estimates-discoverability.test.tsx` |
+| P0.5 | `src/tests/theme-contrast-pairs.test.ts` |
+| P0.7 | `e2e/feedback-screenshot.spec.ts` |
+| P1.1 | `src/tests/design-system-contract.test.ts`, `src/tests/frontend-control-inventory.test.ts` |
+| P1.3 | `src/tests/frontend-control-inventory.test.ts`, `src/tests/design-system-contract.test.ts`, `e2e/design-system-interactions.spec.ts` |
+| P1.5 | `src/tests/theme-contrast-pairs.test.ts`, `e2e/button-states.spec.ts` |
+| P1.6 | `src/tests/frontend-control-inventory.test.ts` |
+| P1.7 | `src/tests/frontend-control-inventory.test.ts`, `docs/frontend-control-inventory.md` |
+| P1.8 | `docs/P4-6-EVIDENCE.md` |
+| P1.9 | `docs/P4-6-EVIDENCE.md`, `src/tests/frontend-control-inventory.test.ts` |
+| P1.11 | `src/tests/perf-budgets.test.ts`, `src/tests/pwa-bundle-optimization.test.ts`, `src/tests/server-bundle-boundary.test.ts` |
+| P2.2 | `src/lib/featureCatalog.ts`, `src/tests/feature-search.test.ts` |
+| P2.3 | `src/tests/feature-search.test.ts`, `src/tests/feature-search-ui.test.tsx` |
+| P2.4 | `src/tests/feature-search-ui.test.tsx`, `src/tests/easy-start-navigation.test.tsx` |
+| P2.5 | `src/tests/pinned-pages.test.tsx`, `src/tests/easy-start-navigation.test.tsx` |
+| P2.6 | `src/tests/easy-start-navigation.test.tsx`, `src/tests/feature-search-ui.test.tsx` |
+| P2.7 | `src/tests/feature-search.test.ts` |
+| P2.8 | `src/tests/feature-search.test.ts`, `src/tests/feature-search-ui.test.tsx`, `src/tests/feedback-widget.test.tsx` |
+| P2.9 | `src/tests/feature-search.test.ts`, `src/tests/palette-reachability-guard.test.tsx` |
+| P2.10 | `src/tests/feature-search.test.ts`, `src/tests/pinned-pages.test.tsx`, `src/tests/easy-start-navigation.test.tsx` |
+| P3.1 | `src/tests/feedback-widget.test.tsx`, `src/tests/feature-search-ui.test.tsx` |
+| P3.2 | `src/tests/feature-search-ui.test.tsx` |
+| P3.3 | `src/tests/feature-search-ui.test.tsx` |
+| P3.4 | `src/tests/feedback-widget.test.tsx`, `src/tests/easy-start-navigation.test.tsx` |
+| P3.5 | `src/tests/feature-search.test.ts` |
+| P3.6 | `src/tests/feedback-widget.test.tsx` |
+| P3.7 | `src/tests/feedback-widget.test.tsx`, `src/tests/feature-search-ui.test.tsx` |
+| P4.1 | `e2e/d72-contrast-every-screen.spec.ts`, `src/tests/theme-contrast-pairs.test.ts` |
+| P4.2 | `e2e/feedback-screenshot.spec.ts`, `e2e/design-system-interactions.spec.ts` |
+| P4.3 | `e2e/p43-fresh-user-journeys.spec.ts`, `src/tests/new-user-stuck-points.test.tsx`, `src/tests/query-engine-matrix.test.ts` |
+| P4.6 | `src/tests/design-system-contract.test.ts`, `src/tests/theme-contrast-pairs.test.ts` |
+| P4.7 | `src/tests/estimate-convert-command.test.ts`, `src/tests/estimate-conversion.test.ts`, `src/tests/p0-estimates-discoverability.test.tsx` |
+| EASY-1 | `src/tests/pinned-pages.test.tsx`, `src/tests/easy-start-navigation.test.tsx`, `src/tests/bookmarks.test.ts` |
+| EASY-2 | `src/tests/easy-start-navigation.test.tsx` |
+| EASY-3 | `src/tests/easy-start-navigation.test.tsx` |
+| EASY-4 | `src/tests/easy-start-navigation.test.tsx` |
+| EASY-5 | `src/tests/account-choice.test.tsx` |
+| EASY-6 | `src/tests/unfinished-forms.test.tsx`, `src/tests/eu-b3-form-draft.test.tsx` |
+| EASY-7 | `src/tests/bookmarks.test.ts`, `src/tests/record-bookmarks.test.tsx` |
+
 ## Closing status
 
 Counts from the 50 checklist rows in #1333 today:
