@@ -2900,6 +2900,8 @@
   "taxProfileService.taxProfilesBooks2": "Tax profiles: the books",
   "taxProfileService.taxProfilesBooksProfile": "Tax profiles: no books profile, {labels}",
   "taxProfileService.taxProfilesBooksProfile2": "Tax profiles: no books profile",
+  "withholdingRates.rates": "Withholding rates: {names}",
+  "withholdingRates.none": "Withholding rates: none",
   "taxReturnService.taxReturnFiled": "Tax return {startDate} to {endDate} for {sales_tax} filed",
   "taxReturnService.taxReturnFiled2": "Tax return {startDate} to {endDate} filed",
   "testerCohortService.recordedTesterFeedback": "Recorded tester feedback ({outcome}) for {uid}",

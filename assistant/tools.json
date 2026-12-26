@@ -10691,7 +10691,7 @@
     },
     {
       "name": "propose_savedlist_taxprofiles",
-      "description": "Propose savedlist.taxprofiles for review; never apply it to the live books. Replace the tax profiles the books and label values use, each a rate and the accounts it posts to; do not use it to re-file a tax return.\nExample input: {\"profiles\":[{\"id\":\"vat17\",\"name\":\"VAT 17%\",\"ratePercent\":17,\"liabilityAccountId\":\"acc_vat\"}]}\nINVALID_INPUT: A profile has no name or rate, or names an account that is not in the books. Fix the named profile and its account.\nNOT_FOUND: The workspace is not found. Check the workspace.\nFORBIDDEN: The caller is not an owner or an accountant. Ask an owner or an accountant.",
+      "description": "Propose savedlist.taxprofiles for review; never apply it to the live books. Replace the tax profiles of the books and of label values (where they are and what they are registered for), or, sent alone, the named withholding rates vendors use; do not use it to re-file a tax return.\nExample input: {\"withholdingRates\":[{\"name\":\"Services\",\"ratePercent\":20,\"yearlyFromCents\":500000}]}\nINVALID_INPUT: A profile or a withholding rate cannot be read, or a rate has no name of its own or no percentage from 0 to 100. Fix the named profile or rate.\nNOT_FOUND: The workspace is not found. Check the workspace.\nFORBIDDEN: The caller is not an owner or an accountant. Ask an owner or an accountant.",
       "parametersJsonSchema": {
         "type": "object",
         "properties": {
