@@ -115,6 +115,8 @@
   "refusalCodeWords.VERIFIED_EMAIL_REQUIRED.remedy": "Open the confirmation email we sent and follow its link, then try again.",
   "refusalCodeWords.ASSISTANT_WORLD_SCOPE.title": "The assistant is limited to one world",
   "refusalCodeWords.ASSISTANT_WORLD_SCOPE.remedy": "Ask about that world only, or ask a workspace owner to change the assistant boundary.",
+  "refusalCodeWords.INGESTION_OFF.title": "Ingestion is turned off",
+  "refusalCodeWords.INGESTION_OFF.remedy": "An owner can turn evidence and bank ingestion on in Settings → Modules.",
   "paymentRefusals.title": "The allocated amount is more than the document balance",
   "paymentRefusals.remedy": "Reduce the amount applied to the invoice or bill after checking its current balance.",
   "paymentRefusals.title2": "The amounts applied add up to more than the payment",

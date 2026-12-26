@@ -3,6 +3,7 @@ import type { Request } from 'express';
 import type { RequestUser } from '../auth/requestUser';
 import type { CommandRegistry } from '../commands/registry';
 import type { Firestore } from '../db/firestore';
+import { rolloutOffMessage, rolloutOn } from '../../areas/platform/domain/rolloutControls';
 import { runRegisteredCommand, type CommandRunnerDependencies } from '../utils/commandExecutor';
 import type { IntegrationProvider } from './connectionVault';
 import {
@@ -289,6 +290,10 @@ export async function ingestExternalRecordViaCommand(params: IngestExternalRecor
   };
 
   return serializeEntity(params.db, entityKey, nowFn, async () => {
+    const ingestionWorkspace = (await params.db.collection('workspaces').doc(params.workspaceId).get()).data();
+    if (!rolloutOn(ingestionWorkspace, 'ingestion')) {
+      throw Object.assign(new Error(rolloutOffMessage('ingestion')), { status: 409, code: 'INGESTION_OFF' });
+    }
     const existingLink = await resolveInternalIdForExternalEntity(params.db, entityKey);
     const contentHash = params.contentHash ?? fingerprintIngestInput(params.input);
 

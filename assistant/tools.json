@@ -14295,6 +14295,33 @@
       }
     },
     {
+      "name": "propose_workspace_rollout",
+      "description": "Propose workspace.rollout for review; never apply it to the live books. Turn one kind of workspace rollout work on or off independently; do not use it to pay, file, send, delete or change closed months.\nExample input: {\"control\":\"review\",\"on\":true}\nINVALID_INPUT: The control is not one of the five rollout kinds, or on is not true or false. Send one of review, ingestion, jobs, externalClient or bulkApproval with true or false.\nROLE_REQUIRED: The caller is not the workspace owner. Ask the workspace owner to change this setting in Settings → Modules.\nPERSON_ONLY: The call came from an API key, developer token, assistant sandbox or outside agent grant. Sign in as the workspace owner and change it in Settings → Modules.\nWORKSPACE_NOT_FOUND: The named workspace no longer exists. Choose an existing workspace.",
+      "parametersJsonSchema": {
+        "type": "object",
+        "properties": {
+          "control": {
+            "type": "string",
+            "enum": [
+              "review",
+              "ingestion",
+              "jobs",
+              "externalClient",
+              "bulkApproval"
+            ]
+          },
+          "on": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "control",
+          "on"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "propose_workspace_savetemplate",
       "description": "Propose workspace.savetemplate for review; never apply it to the live books. Capture this workspace’s active chart as a reusable template; do not use it to change the chart — saving a template writes nothing to the books.\nExample input: {\"name\":\"Signed-up clone\"}\nCONFLICT: The workspace has no active accounts to capture. Add accounts first, or start the new workspace from a built-in template.\nROLE_REQUIRED: The caller is not an owner or an accountant. Ask a workspace owner or accountant to save the template.",
       "parametersJsonSchema": {
