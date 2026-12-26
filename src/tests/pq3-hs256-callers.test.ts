@@ -118,6 +118,8 @@ const PINNED_INDIRECT_HELPER_CALLER_TESTS = [
   'src/tests/month-end-checklist-postgres.test.ts',
   // #1470 C01/C02/E03/E07/E09/E10: outside-assistant suites mint person JWTs with the test harness
   'src/tests/outside-assistant-c-e-postgres.test.ts',
+  // #1470 E09: the connection-key story mints person JWTs with the same harness
+  'src/tests/outside-assistant-e09-postgres.test.ts',
   'src/tests/outside-assistant-sdk-postgres.test.ts',
   // #1625 E19: corrections touch only the connection's own work, booting the same harness and minting person JWTs
   'src/tests/partner-correction-own-work-postgres.test.ts',
