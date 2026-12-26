@@ -8,6 +8,7 @@ import { useDraftCreditNoteFromInvoice } from '../../hooks/useDraftCreditNoteFro
 import { calculateAmountDue } from '../../lib/documentMath';
 import { daysOverdue } from '../../lib/aging';
 import { AskForPart } from '../../areas/sales/ui/AskForPart';
+import { LateFeeOffer } from '../../areas/sales/ui/LateFeeOffer';
 import { askableCents, HELD_BACK_DAY, heldBackCents, heldBackDay } from '../../areas/sales/domain/heldBack';
 import { calculateDueDate, isFixedTerm } from '../../lib/paymentTerms';
 import { formatCurrency, formatDate, getLocalDateISO, safeConfirm } from '../../lib/utils';
@@ -43,6 +44,8 @@ interface InvoiceRecordPageProps {
   scopedLink?: boolean;
   onBack: () => void;
   onEdit: (invoice: Invoice) => void;
+  /** opens the form with a new invoice filled in, such as a late fee */
+  onPrepare?: (draft: Partial<Invoice>) => void;
   onSendEmail: (invoice: Invoice) => void;
   onReceivePayment: (invoice: Invoice) => void;
   onPreviewPdf: (invoice: Invoice) => void;
@@ -58,6 +61,7 @@ export default function InvoiceRecordPage({
   scopedLink = false,
   onBack,
   onEdit,
+  onPrepare,
   onSendEmail,
   onReceivePayment,
   onPreviewPdf,
@@ -175,7 +179,7 @@ export default function InvoiceRecordPage({
   }
 
   if (!invoice && scopedLink && direct.status === 'loading') return <div className="p-4 sm:p-6"><LoadingState what={words('invoiceModal.invoice')} /></div>;
-  if (!invoice && scopedLink && direct.status === 'error') return <div className="p-4 sm:p-6 space-y-3"><EmptyState title={words('invoiceRecordPage.invoiceUnavailable')} description={words('invoiceRecordPage.invoiceCouldNotBeChecked')} actionLabel={words('invoiceRecordPage.backInvoices')} onAction={onBack} /><button type="button" onClick={direct.retry}>{words('invoiceRecordPage.tryAgain')}</button></div>;
+  if (!invoice && scopedLink && direct.status === 'error') return <div className="p-4 sm:p-6 space-y-3"><EmptyState title={words('invoiceRecordPage.invoiceUnavailable')} description={words('invoiceRecordPage.invoiceCouldNotBeChecked')} actionLabel={words('invoiceRecordPage.backInvoices')} onAction={onBack} /><button type="button" className="btn-tonal" onClick={direct.retry}>{words('invoiceRecordPage.tryAgain')}</button></div>;
   if (!invoice && scopedLink && capped && direct.status === 'idle') return <div className="p-4 sm:p-6"><EmptyState title={words('invoiceRecordPage.invoiceNotLoadedList')} description={words('invoiceRecordPage.invoiceListIncompleteSoRecord')} actionLabel={words('invoiceRecordPage.backInvoices')} onAction={onBack} /></div>;
 
   if (!invoice) {
@@ -310,7 +314,7 @@ export default function InvoiceRecordPage({
             <button
               type="button"
               onClick={() => onEdit(invoice)}
-              className="inline-flex min-h-11 items-center gap-1.5 px-3 py-2 rounded-xl border border-[var(--line)] bg-[var(--surface)] text-xs font-semibold hover:bg-[var(--elevated)]"
+              className="btn-tonal"
             >
               <Pencil aria-hidden="true" size={14} />
               <span>{words('invoiceRecordPage.editInvoice')}</span>
@@ -320,7 +324,7 @@ export default function InvoiceRecordPage({
             <button
               type="button"
               onClick={() => onSendEmail(invoice)}
-              className="inline-flex min-h-11 items-center gap-1.5 px-3 py-2 rounded-xl border border-[var(--line)] bg-[var(--surface)] text-xs font-semibold hover:bg-[var(--elevated)]"
+              className="btn-tonal"
             >
               <Mail aria-hidden="true" size={14} />
               <span>{words('invoiceEmailDialog.email2')}</span>
@@ -329,7 +333,7 @@ export default function InvoiceRecordPage({
           <button
             type="button"
             onClick={() => onPreviewPdf(invoice)}
-            className="inline-flex min-h-11 items-center gap-1.5 px-3 py-2 rounded-xl border border-[var(--line)] bg-[var(--surface)] text-xs font-semibold hover:bg-[var(--elevated)]"
+            className="btn-tonal"
           >
             <Eye aria-hidden="true" size={14} />
             <span>{words('invoiceModalOptionsAndFooter.previewPdf')}</span>
@@ -337,7 +341,7 @@ export default function InvoiceRecordPage({
           <button
             type="button"
             onClick={() => onDownloadPdf(invoice)}
-            className="inline-flex min-h-11 items-center gap-1.5 px-3 py-2 rounded-xl border border-[var(--line)] bg-[var(--surface)] text-xs font-semibold hover:bg-[var(--elevated)]"
+            className="btn-tonal"
           >
             <Download aria-hidden="true" size={14} />
             <span>{words('invoiceModalOptionsAndFooter.downloadPdf')}</span>
@@ -346,7 +350,7 @@ export default function InvoiceRecordPage({
             <button
               type="button"
               onClick={() => void draftCreditNoteFromInvoice(invoice)}
-              className="inline-flex min-h-11 items-center gap-1.5 px-3 py-2 rounded-xl border border-[var(--line)] bg-[var(--surface)] text-xs font-semibold hover:bg-[var(--elevated)]"
+              className="btn-tonal"
             >
               <RotateCcw aria-hidden="true" size={14} />
               <span>{words('invoiceRecordPage.draftCreditNote')}</span>
@@ -360,7 +364,7 @@ export default function InvoiceRecordPage({
                   onVoid(invoice);
                 }
               }}
-              className="inline-flex min-h-11 items-center gap-1.5 px-3 py-2 rounded-xl border border-[var(--line)] bg-[var(--surface)] text-xs font-semibold text-[var(--neg)] hover:bg-[var(--neg)]/10 dark:hover:bg-[var(--neg)]/30"
+              className="btn-danger"
             >
               <Trash2 aria-hidden="true" size={14} />
               <span>{words('invoiceRecordPage.void')}</span>
@@ -417,6 +421,7 @@ export default function InvoiceRecordPage({
               />
             </div>}
             {isSentOrOpen && !isSettled && <AskForPart invoice={invoice} invLabel={invLabel} currency={currency} canEdit={canEditDue} />}
+            {onPrepare && <LateFeeOffer invoice={invoice} currency={currency} canEdit={canEdit} onPrepare={onPrepare} />}
             <div>
               <p className="text-xs text-[var(--muted)] mb-1">{words('invoiceRecordPage.milestoneReference')}</p>
               <InlineEdit

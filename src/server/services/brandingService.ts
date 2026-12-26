@@ -8,10 +8,48 @@
  * It lives here rather than in `routes/brandingRoutes.ts` because the command owns the write, and a
  * service may not import from `routes/`.
  */
+import { isDeepStrictEqual } from 'node:util';
 import type { WorkspaceBranding } from '../../lib/branding';
+import type { HowToPay } from '../../lib/brandingConstants';
 import { BASE_LANGUAGE } from '../../locales/config';
 
-export function compactBranding(branding: WorkspaceBranding): WorkspaceBranding {
+type SentBranding = Omit<WorkspaceBranding, 'howToPay'> & { howToPay?: HowToPay | null };
+
+function compactPay(pay: HowToPay | null | undefined): HowToPay | undefined {
+  const currencies = Object.fromEntries(Object.entries(pay?.currencies ?? {}).map(([code, text]) => [code, text.trim()]).filter(([, text]) => text));
+  const out: HowToPay = {
+    ...(pay?.text?.trim() ? { text: pay.text.trim() } : {}),
+    ...(pay?.link?.trim() ? { link: pay.link.trim() } : {}),
+    ...(Object.keys(currencies).length ? { currencies } : {}),
+  };
+  return Object.keys(out).length ? out : undefined;
+}
+
+/**
+ * P-16: where customers send their money changes only when somebody says so. A save that does not mention it (Flo, an
+ * app, a screen opened before the field existed) keeps what is there; null or empty fields clear it.
+ */
+export function keepHowToPay(sent: unknown, next: WorkspaceBranding, stored: unknown): WorkspaceBranding {
+  const kept = (stored as WorkspaceBranding | undefined)?.howToPay;
+  const mentioned = typeof sent === 'object' && sent !== null && (sent as WorkspaceBranding).howToPay !== undefined;
+  return !mentioned && kept ? { ...next, howToPay: kept } : next;
+}
+
+/** Branding as Flo sees it: without the bank details. */
+export function withoutHowToPay(branding: unknown): unknown {
+  if (typeof branding !== 'object' || branding === null || !('howToPay' in branding)) return branding;
+  const { howToPay: _kept, ...rest } = branding;
+  return rest;
+}
+
+/** The audit's words when the payment details changed: what customers were told before and are told now. */
+export function howToPayChange(before: unknown, after: WorkspaceBranding | undefined): { howToPayBefore: HowToPay | null; howToPayAfter: HowToPay | null } | null {
+  const old = (before as WorkspaceBranding | undefined)?.howToPay ?? null;
+  const now = after?.howToPay ?? null;
+  return isDeepStrictEqual(old, now) ? null : { howToPayBefore: old, howToPayAfter: now };
+}
+
+export function compactBranding(branding: SentBranding): WorkspaceBranding {
   const terms = Object.fromEntries(
     Object.entries(branding.terms || {})
       .map(([key, value]) => [key, (value || '').trim()])
@@ -23,6 +61,8 @@ export function compactBranding(branding: WorkspaceBranding): WorkspaceBranding 
   if (branding.address?.trim()) out.address = branding.address.trim();
   if (branding.footer?.trim()) out.footer = branding.footer.trim();
   if (Object.keys(terms).length) out.terms = terms;
+  const howToPay = compactPay(branding.howToPay);
+  if (howToPay) out.howToPay = howToPay;
   if (branding.showPaymentQr === false) out.showPaymentQr = false;
   if (branding.language && branding.language !== BASE_LANGUAGE) out.language = branding.language;
   if (branding.style && branding.style !== 'classic') out.style = branding.style;

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { Sparkles } from 'lucide-react';
 import { useAuthStore } from '../stores/useAuthStore';
 import { useLedgerStore } from '../stores/useLedgerStore';
@@ -17,8 +17,8 @@ export default function SinceLastVisitCard() {
   const invoices = useLedgerStore(s => s.invoices);
   const bills = useLedgerStore(s => s.bills);
   const { loading } = useLedgerCollections('bills', 'invoices');
-  // read once per page load: the card keeps showing the same changes until the next visit
-  const [lastVisit] = useState(() => takeLastVisit(`lf_last_visit_${uid}_${workspaceId}`, new Date().toISOString()));
+  // the same answer until the page is loaded again, for each set of books
+  const lastVisit = useMemo(() => takeLastVisit(`lf_last_visit_${uid}_${workspaceId}`, new Date().toISOString()), [uid, workspaceId]);
 
   const summary = useMemo(
     () => (lastVisit ? describeChanges(changesSince(lastVisit, { transactions, invoices, bills })) : ''),

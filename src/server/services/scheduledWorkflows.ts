@@ -10,7 +10,7 @@ import { createHash } from 'node:crypto';
 import type { Firestore } from '../db/firestore';
 import { getDb } from '../db/firestore';
 import { NOTIFICATION_TYPES, notificationRecipients as nr, type NotificationPrefs } from '../../lib/notifications';
-import { automationStopped, scheduledWorkOn, type ScheduledWork, type ScheduledWorkflows } from '../../lib/scheduledWork';
+import { automationStopped, booksAtRest, scheduledWorkOn, type ScheduledWork, type ScheduledWorkflows } from '../../lib/scheduledWork';
 import { monthCloseState, type PeriodLockSettings } from '../../lib/periodLock';
 import { notificationId } from './notificationService';
 import { findBankLineMatches, MATCH_ROWS } from './bankLineMatchService';
@@ -92,7 +92,7 @@ async function runJob(db: Firestore, key: WorkflowKey, options: { today?: string
   let checked = 0, proposals = 0, skipped = 0, notified = 0, errors = 0, truncated = 0;
   for (const doc of workspaces.docs) {
     const workspace = { ...(doc.data() as Record<string, unknown>), id: doc.id } as WorkspaceRow;
-    if (workspace.deletedAt || automationStopped(workspace) || !scheduledWorkOn(workspace, key)) continue;
+    if (booksAtRest(workspace) || automationStopped(workspace) || !scheduledWorkOn(workspace, key)) continue;
     checked++;
     try {
       const plan = await collect(db, workspace, today);

@@ -6,6 +6,7 @@ import QRCode from 'qrcode';
 import { getDateInTimezoneISO } from '../../lib/calendarDate';
 import { depositAppliedCents } from '../../lib/documentMath';
 import { brandColor, LOGO_DATA_URL, MAX_LOGO_BYTES } from '../../lib/branding';
+import { howToPayFor } from '../../lib/brandingConstants';
 import type { BrandedDocument, WorkspaceBranding } from '../../lib/branding';
 import { brandingForLabels, type BrandingProfiles } from '../../lib/entityBranding';
 import { documentEntityLabels } from '../../lib/tax/ilVatReturn';
@@ -137,6 +138,8 @@ export interface PdfLayout {
   noteHeading?: string;
   /** a quote's words to the customer, above the lines */
   letter?: string;
+  /** EASE P-16: on an invoice still owed */
+  howToPay?: { heading: string; lines: string[] };
   terms?: string;
   footer?: string;
   qrUrl?: string;
@@ -297,6 +300,8 @@ export function layoutDocumentPdf(
   // a sale receipt (K-03) is an invoice paid on the spot: titled as a receipt, nothing to pay
   const saleReceipt = type === 'invoice' && Boolean(doc.metadata?.saleReceipt);
   const qrWanted = type === 'invoice' && !saleReceipt && branding.showPaymentQr !== false && /^https?:\/\//.test(options.paymentUrl || '') && totalCents - depositCents > 0;
+  const owed = type === 'invoice' && !saleReceipt && !['paid', 'void', 'cancelled', 'rejected'].includes(String(doc.status || '')) && totalCents - depositCents > 0;
+  const pay = owed ? howToPayFor(branding, documentCurrency(doc, workspace)) : null;
   return {
     title: `${saleReceipt ? words.titles.saleReceipt : salesOrder ? words.titles.salesOrder : words.titles[type]}${options.copyMark ? ` · ${words.copyMark[options.copyMark]}` : ''}`,
     company: {
@@ -315,6 +320,7 @@ export function layoutDocumentPdf(
     summary,
     ...(type === 'estimate' && doc.coverLetter ? { letter: clean(doc.coverLetter, 4000) } : {}),
     ...(entityNote.length ? { entityNote, noteHeading: type === 'estimate' ? words.optionalExtras : words.entityNoteHeading } : {}),
+    ...(pay ? { howToPay: { heading: words.howToPay(clean(doc.number, 60)), lines: [...splitTrimmedLines(clean(pay.text, 600)), ...(pay.link ? [pay.link] : [])] } } : {}),
     terms: clean(options.terms || (branding.terms as Partial<Record<PdfDocumentType, string>> | undefined)?.[type], 2000) || undefined,
     footer: clean(branding.footer, 300) || undefined,
     qrUrl: qrWanted ? options.paymentUrl : undefined,
@@ -494,6 +500,21 @@ export async function generateDocumentPdf(
       text(line, PAGE.margin, y, RIGHT - PAGE.margin); y += 12;
     }
     y += 8;
+  }
+
+  // --- how to pay
+  if (layout.howToPay) {
+    pdf.font(body).fontSize(10);
+    const lines = layout.howToPay.lines.flatMap(line => wrapText(pdf, latin(line), RIGHT - PAGE.margin));
+    // account numbers are not cut in two by a page's end
+    if (y + 16 + Math.min(lines.length, 20) * 13 > bottom) newPage();
+    pdf.font(bold).fontSize(10); ink(); text(layout.howToPay.heading, PAGE.margin, y, RIGHT - PAGE.margin); y += 16;
+    pdf.font(body).fontSize(10);
+    for (const line of lines) {
+      if (y + 13 > bottom) { newPage(); pdf.font(body).fontSize(10); ink(); }
+      text(line, PAGE.margin, y, RIGHT - PAGE.margin); y += 13;
+    }
+    y += 10;
   }
 
   // --- terms

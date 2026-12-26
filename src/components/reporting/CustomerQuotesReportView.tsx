@@ -40,7 +40,7 @@ import {
 import { csvMoneyIn, downloadCsv } from '../../lib/csvExport';
 import { runCommand } from '../../lib/runCommand';
 import { workspaceActionScope } from '../../lib/workspaceActionScope';
-import { formatCurrency, getLocalDateISO } from '../../lib/utils';
+import { formatDate, formatCurrency, getLocalDateISO } from '../../lib/utils';
 import { EstimateSignLink } from '../sales/EstimateSignLink';
 import type { Customer, Estimate, RecurringTransaction } from '../../types';
 import { fill, useReportText } from './useReportText';
@@ -360,11 +360,11 @@ function CustomerQuotesContent() {
               },
               {
                 id: 'date', header: reportText('r.date-2', 'Date'), accessorFn: ({ r }) => r.date,
-                cell: ({ row: { original: { r } } }) => <div className="tabular-nums">{r.date}</div>,
+                cell: ({ row: { original: { r } } }) => <div className="tabular-nums">{formatDate(r.date)}</div>,
               },
               {
                 id: 'expiry', header: reportText('r.valid-until-2', 'Valid Until'), accessorFn: ({ r }) => r.expiryDate,
-                cell: ({ row: { original: { r } } }) => <div className="tabular-nums">{r.expiryDate || '—'}</div>,
+                cell: ({ row: { original: { r } } }) => <div className="tabular-nums">{formatDate(r.expiryDate) || '—'}</div>,
               },
               {
                 id: 'amount', header: reportText('r.amount', 'Amount'), accessorFn: ({ r }) => r.amountCents,

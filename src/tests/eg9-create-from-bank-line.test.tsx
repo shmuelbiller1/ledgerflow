@@ -104,7 +104,9 @@ describe('EG-9 create an entry from a bank line, pre-filled from the bank rules'
     assert.equal((screen.getByLabelText('Contact') as HTMLSelectElement).value, 'vendor:v1');
     assert.equal((screen.getByLabelText('Labels') as HTMLInputElement).value, 'kept, here');
     for (const el of [screen.getByLabelText('Account'), screen.getByLabelText('Contact'), screen.getByLabelText('Labels'), screen.getByRole('button', { name: 'Create entry' }), screen.getByRole('button', { name: 'Edit details' })]) {
-      assert.match(el.className, /\bmin-h-11\b/, el.outerHTML.slice(0, 60));
+      const classes = el.className;
+      const shared = /\bbtn-(primary|tonal|quiet|danger|icon)\b/.test(classes);
+      assert.ok(/\bmin-h-11\b/.test(classes) || shared, el.outerHTML.slice(0, 60));
     }
     await click(screen.getByRole('button', { name: 'Create entry' }));
     await waitFor(() => assert.equal(calls.length, 1));

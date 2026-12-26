@@ -11,6 +11,8 @@ export interface ListSavedFilter {
 }
 
 export const MAX_SAVED_LIST_FILTERS = 20;
+/** Two browsers that were joined (layoutPreferences.ts) may hold more: all are read, and nothing is added until fewer are left. */
+const MAX_KEPT = 5 * MAX_SAVED_LIST_FILTERS;
 
 const MAX_NAME = 60;
 const MAX_KEYS = 12;
@@ -70,7 +72,7 @@ export function parseListSavedFilters(raw: string | null): ListSavedFilter[] {
         payload,
         createdAt: typeof row.createdAt === 'string' && row.createdAt.length <= 40 ? row.createdAt : '',
       });
-      if (parsed.length === MAX_SAVED_LIST_FILTERS) break;
+      if (parsed.length === MAX_KEPT) break;
     }
     return parsed;
   } catch {
@@ -79,7 +81,7 @@ export function parseListSavedFilters(raw: string | null): ListSavedFilter[] {
 }
 
 export function serializeListSavedFilters(filters: ListSavedFilter[]): string {
-  return JSON.stringify({ version: 1, filters: filters.slice(0, MAX_SAVED_LIST_FILTERS) });
+  return JSON.stringify({ version: 1, filters: filters.slice(0, MAX_KEPT) });
 }
 
 /** One save attempt's validation: a name, a non-empty payload, no duplicate, room left. */

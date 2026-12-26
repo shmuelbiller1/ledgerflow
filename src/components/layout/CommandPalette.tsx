@@ -18,7 +18,7 @@ import { recentWorkspaceIds, rememberWorkspace, switcherRows } from '../../lib/w
 import { parseNaturalLanguageEntry, ParsedCommandIntent } from '../../lib/algorithms/nl-parser';
 import { useShallow } from 'zustand/react/shallow';
 import type { DimensionNode, Transaction } from '../../types';
-import { getLocalDateISO, resolveAccountName, formatCurrency } from '../../lib/utils';
+import { formatDate, getLocalDateISO, resolveAccountName, formatCurrency } from '../../lib/utils';
 import { useTransactionActions } from '../../hooks/useTransactionActions';
 import { useEntityOperations } from '../../hooks/useEntityOperations';
 import { isPostable, lineAmount, baseAbsoluteTotal } from '../../lib/txFilters';
@@ -247,7 +247,7 @@ export default function CommandPalette({ isOpen, onClose, onAction }: CommandPal
           id: `tx-${t.id}`,
           type: 'data',
           label: `${t.description || words('commandPalette.kind.transaction')} - ${formatCurrency(absAmount, booksCurrency)}`,
-          category: `${words('commandPalette.kind.transaction')} • ${t.date} ${t.tags ? '• ' + t.tags.join(', ') : ''}`,
+          category: `${words('commandPalette.kind.transaction')} • ${formatDate(t.date)} ${t.tags ? '• ' + t.tags.join(', ') : ''}`,
           actionId: 'switch-tab',
           record: { type: 'transaction', id: t.id },
               payload: { tab: 'transactions', id: t.id },

@@ -577,7 +577,7 @@ describe('On screen', () => {
     await waitFor(() => assert.ok(screen.getByRole('heading', { name: 'Dealings between the companies' })));
     assert.match(document.body.textContent || '', /2 matched on both sides; 1 without a match/);
     assert.ok(screen.getByText(/\$400\.00 in Daughter/));
-    await act(async () => { fireEvent.click(screen.getByRole('button', { name: /2026-06-01: Loan/ })); });
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: /Jun 01, 2026: Loan/ })); });
     assert.equal(useAuthStore.getState().currentWorkspaceId, 'ws-a');
     assert.deepEqual(useUIStore.getState().focusRecord, { type: 'transaction', id: 'tx-9' });
   });

@@ -76,6 +76,7 @@
   "documentBulkBar.preparing": "מכין…",
   "documentBulkBar.recordPayment": "רישום תשלום",
   "documentBulkBar.selectedBills": "חשבונות הספק שנבחרו",
+  "documentBulkBar.sum": "סך הכול {total}, נותר לתשלום {owed}",
   "documentBulkBar.selectedInvoices": "החשבוניות שנבחרו",
   "documentBulkBar.sending": "שולח…",
   "documentTotalsFoot.1BillDraftsVoidedNot": "חשבון ספק אחד ב־{currency} (טיוטות ומבוטלים אינם נספרים)",
@@ -242,5 +243,6 @@
   "savedView.view-pending-audit.name": "ממתינות ועדיין לא נפרעו",
   "savedView.view-pending-audit.about": "תנועות שלא הותאמו, שממתינות או שצריך לבדוק",
   "savedView.view-large-outflows.name": "תשלומים חריגים",
-  "savedView.view-large-outflows.about": "סכומים גדולים שיוצאים"
+  "savedView.view-large-outflows.about": "סכומים גדולים שיוצאים",
+  "askDialog.cancel": "ביטול"
 }

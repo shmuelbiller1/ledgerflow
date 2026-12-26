@@ -695,7 +695,6 @@
   "vendorConcentration.largestSingleVendorAccountsAll": "El mayor proveedor individual ({topVendors}) representa el {topVendorReliance} % de todos los gastos operativos.",
   "vendorConcentration.notEnoughOutgoingTransactionsCalculate": "No hay suficientes transacciones de salida para calcular la concentración de proveedores.",
   "vendorConcentration.supplyChainShowsHealthyDistribution": "La cadena de suministro muestra una distribución sana de dependencias de proveedores.",
-  "workingCapitalAging.contractualLateFeeBenchmark18": "Referencia contractual de recargos por demora (18 % TAE + {amount} fijos por factura vencida): {amount2}.",
   "workingCapitalAging.noOpenCustomerInvoicesSupplier": "No se encontraron facturas de clientes ni facturas de proveedor abiertas en el sistema.",
   "workingCapitalAging.noPendingInvoices": "Sin facturas pendientes",
   "workingCapitalAging.receivablesCollectionHealthyNoSeverely": "El cobro a clientes es sano y no hay facturas gravemente vencidas.",

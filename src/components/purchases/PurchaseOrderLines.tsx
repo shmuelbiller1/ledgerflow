@@ -42,19 +42,13 @@ export default function PurchaseOrderLines({ po, canEdit, suggestions, onSave }:
       rowHeaderClassName="font-normal text-start"
       footer={
         canEdit && (
-          <tr
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') {
-                e.preventDefault();
-                inBackground(add());
-              }
-            }}
-          >
+          <tr>
             <td className={cell}>
               <input
                 aria-label={t('purchaseOrderLines.newLine', { poNumber: po.poNumber })}
                 placeholder={t('purchaseOrderLines.addLine')}
                 value={desc}
+                onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); inBackground(add()); } }}
                 onChange={(e) => setDesc(e.target.value)}
                 list={`${ids}-items`}
                 className="input-field w-full p-1 bg-[var(--surface)] border border-[var(--line)] rounded-md"
@@ -72,6 +66,7 @@ export default function PurchaseOrderLines({ po, canEdit, suggestions, onSave }:
                 min="0"
                 step="any"
                 value={qty}
+                onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); inBackground(add()); } }}
                 onChange={(e) => setQty(e.target.value)}
                 className="input-field w-full p-1 bg-[var(--surface)] border border-[var(--line)] rounded-md text-right"
               />
@@ -84,6 +79,7 @@ export default function PurchaseOrderLines({ po, canEdit, suggestions, onSave }:
                 step={amountStep(po.currency)}
                 placeholder={formatDecimal(0, po.currency)}
                 value={price}
+                onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); inBackground(add()); } }}
                 onChange={(e) => setPrice(e.target.value)}
                 className="input-field w-full p-1 bg-[var(--surface)] border border-[var(--line)] rounded-md text-right font-mono"
               />
@@ -159,7 +155,7 @@ export default function PurchaseOrderLines({ po, canEdit, suggestions, onSave }:
               <button
                 type="button"
                 onClick={() => onSave(po, removeOrderItem(po, item.id), t('purchaseOrderLines.lineRemoved'))}
-                className="p-1 text-[var(--muted)] hover:text-[var(--neg)]"
+                className="btn-quiet btn-icon"
                 aria-label={t('purchaseOrderLines.remove2', { description: item.description })}
               >
                 <X className="w-3.5 h-3.5" aria-hidden="true" />

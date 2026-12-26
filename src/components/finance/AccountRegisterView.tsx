@@ -5,7 +5,7 @@ import { ShowMoreRows } from '../common/ShowMoreRows';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { Transaction } from '../../types';
 import { isExpenseAccount, isPostable, lineAmount, transactionDate } from '../../lib/txFilters';
-import { formatDecimal, formatCurrency, cn, getLocalDateISO } from '../../lib/utils';
+import { formatDate, formatDecimal, formatCurrency, cn, getLocalDateISO } from '../../lib/utils';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useCurrentRole } from '../../hooks/useCurrentRole';
 import { setCleared } from '../../services/clearanceActions';
@@ -223,13 +223,9 @@ export const AccountRegisterView: React.FC = () => {
 
           <button
             id="btn-register-uncleared-toggle"
+            aria-pressed={unclearedOnly}
             onClick={() => setUnclearedOnly(prev => !prev)}
-            className={cn(
-              "px-3 py-1.5 rounded-md text-xs font-semibold flex items-center gap-1.5 border transition",
-              unclearedOnly 
-                ? "bg-[var(--warn)]/15 text-[var(--warn)] border-[var(--warn-line)]/30" 
-                : "bg-[var(--surface)] text-[var(--text-muted)] border-[var(--border)] hover:text-[var(--text)]"
-            )}
+            className="option-state btn-quiet text-xs font-semibold"
           >
             <Filter aria-hidden="true" className="w-3.5 h-3.5" />
             <span>{unclearedOnly ? words('accountRegisterView.unclearedOnly') : words('accountRegisterView.allEntries')}</span>
@@ -239,7 +235,7 @@ export const AccountRegisterView: React.FC = () => {
 
       {/* L-123: the balances are totals of every entry, the rows are the loaded entries */}
       <p className="px-4 pt-3 text-xs text-[var(--text-muted)]" data-testid="register-balances-source">
-        {serverOpening ? words('accountRegisterView.balancesIncludeEveryEntryThrough', { asOf: serverOpening.asOf }) : words('accountRegisterView.balancesRowsLoadedEntries')}
+        {serverOpening ? words('accountRegisterView.balancesIncludeEveryEntryThrough', { asOf: formatDate(serverOpening.asOf) }) : words('accountRegisterView.balancesRowsLoadedEntries')}
       </p>
       {/* Metric Cards Banner */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 p-4 border-b border-[var(--border)] bg-[var(--surface)]">
@@ -312,15 +308,15 @@ renderDetail={entry => (clearing === entry.txId && (<div className="flex flex-wr
                             className="input-field px-2 py-1 border border-[var(--border)] rounded bg-[var(--surface)]" />
                         </label>
                         <button type="button" disabled={!clearOn || clearOn < String(entry.date).slice(0, 10)} onClick={() => void confirmCleared(entry.txId)}
-                          className="px-2 py-1 rounded bg-[var(--pos)] text-[var(--on-pos)] font-semibold disabled:opacity-50">{words('accountRegisterView.markCleared')}</button>
-                        <button type="button" onClick={() => setClearing(null)} className="text-[var(--text-muted)] hover:underline">{words('accountRegisterView.cancel')}</button>
+                          className="btn-primary">{words('accountRegisterView.markCleared')}</button>
+                        <button type="button" onClick={() => setClearing(null)} className="btn-quiet">{words('accountRegisterView.cancel')}</button>
                       </div>))}
 columns={[
 { header: reportText('r.col-clr', 'Clr'), headClassName: "py-2.5 px-3 w-10 text-center", className: "py-2.5 px-3 text-center", cell: entry => (<button aria-label={entry.isCleared ? words('accountRegisterView.markTransactionAsUncleared') : words('accountRegisterView.markTransactionAsCleared')}
                       onClick={() => void handleToggleCleared(entry.txId, entry.isCleared)}
                       disabled={!canClear}
                       title={entry.isCleared ? (entry.clearanceDate ? canClear ? words('accountRegisterView.clearedClickUnmark', { clearanceDate: entry.clearanceDate }) : words('accountRegisterView.cleared2', { clearanceDate: entry.clearanceDate }) : canClear ? words('accountRegisterView.clearedClickUnmark2') : words('accountRegisterView.cleared3')) : canClear ? words('accountRegisterView.notClearedClickMarkCleared') : words('accountRegisterView.notCleared')}
-                      className="text-[var(--text-muted)] hover:text-[var(--pos)] transition disabled:cursor-default"
+                      className="btn-quiet btn-icon text-[var(--text-muted)] hover:text-[var(--pos)]"
                     >
                       {entry.isCleared ? (
                         <CheckCircle2 aria-hidden="true" className="w-4 h-4 text-[var(--pos)]" />

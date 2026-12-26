@@ -51,7 +51,7 @@ export default function BankLineDetailsExport() {
   }
   return <div className="flex w-fit max-w-full flex-wrap items-center gap-2">
     <button type="button" onClick={download}
-      className="min-h-11 px-4 py-2 bg-[var(--panel)] hover:bg-[var(--surface)] text-[var(--text)] text-xs font-bold rounded-xl border border-[var(--line)] transition-all flex items-center gap-2 shadow-xs cursor-pointer">
+      className="btn-tonal">
       <Download className="h-4 w-4" aria-hidden="true" />
       <span>{text('action.exportBankLineDetails', 'Export bank line details')}</span>
     </button>

@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
-import { applyLayout, belongsTo, isSyncedKey, resetLayout, snapshotLayout } from './layoutPreferences';
+import { applyLayout, belongsTo, coversKey, editedSince, isSyncedKey, resetLayout, snapshotLayout, takeSavedWork } from './layoutPreferences';
+import { useSavedViewsStore } from '../stores/useSavedViewsStore';
 import { runNamedCommand } from './commandByName';
 import { hasUnsavedDocumentWork } from './pwaUpdateManager';
 import { doc, getDoc } from './db/firestore';
@@ -86,7 +87,7 @@ function hasUnsavedEdits(uid: string, before: string): boolean {
   // another account used this browser last: what is here is theirs, not this person's edits
   if (readLocal(OWNER) !== uid) return false;
   const copy = readLocal(savedCopyKey(uid));
-  return copy !== null && copy !== now;
+  return copy !== null && editedSince(copy, snapshotLayout(uid) ?? {}, uid);
 }
 
 /** Reads the saved setup once; true when saving may start. A failed read is tried again on the next tick. */
@@ -100,10 +101,11 @@ async function load(uid: string, isCancelled: () => boolean): Promise<void> {
     if (isCancelled()) return;
     const saved = (profile as { layoutPreferences?: { values?: Record<string, string>; updatedAt?: string } } | undefined)?.layoutPreferences;
     // a reset that has not reached the profile yet wins over the copy saved before it
-    if (saved?.values && typeof saved.values === 'object' && readLocal(resetPendingKey(uid)) === null && !hasUnsavedEdits(uid, before)) {
+    const values = saved?.values && typeof saved.values === 'object' ? saved.values : undefined;
+    if (saved && values && readLocal(resetPendingKey(uid)) === null && !hasUnsavedEdits(uid, before)) {
       // a new saved copy, or another account held this browser last: put this person's setup back
       if (saved.updatedAt && (saved.updatedAt !== readLocal(stampKey(uid)) || readLocal(OWNER) !== uid)) {
-        const changed = applyLayout(saved.values, uid);
+        const changed = applyLayout(values, uid);
         writeLocal(stampKey(uid), saved.updatedAt);
         writeLocal(savedCopyKey(uid), JSON.stringify(snapshotLayout(uid)));
         writeLocal(OWNER, uid);
@@ -114,8 +116,11 @@ async function load(uid: string, isCancelled: () => boolean): Promise<void> {
         if (changed && !reloaded && !hasUnsavedDocumentWork()) { window.location.reload(); return; }
       }
       // what the profile holds, so a local change that never reached it is still sent
-      lastSaved = JSON.stringify(Object.fromEntries(Object.entries(saved.values).filter(([k]) => isSyncedKey(k) && belongsTo(k, uid)).sort(([a], [b]) => a.localeCompare(b))));
-    }
+      lastSaved = JSON.stringify(Object.fromEntries(Object.entries(values).filter(([k]) => isSyncedKey(k) && belongsTo(k, uid)).sort(([a], [b]) => a.localeCompare(b))));
+    } else if (values) takeSavedWork(values, uid);
+    // the views are held in memory: what was just put back is what the next change must build on
+    useSavedViewsStore.getState().loadViewsForWorkspace();
+    writeLocal(coversKey(uid), '1');
     ready = true;
     await saveIfChanged();
   } finally { loading = false; }

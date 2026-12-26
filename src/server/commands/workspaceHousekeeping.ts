@@ -1,4 +1,5 @@
 import { WRITERS, ACCOUNTANTS, OWNERS } from './types';
+import type { WorkspaceBranding } from '../../lib/brandingConstants';
 import { id200, optionalBool, nonempty, optionalAny, nonnegativeSafeInteger, optionalId200, optionalText200, z } from '../../lib/validation';
 import { viewerForbidden, bookkeeperForbidden } from './sharedRefusals';
 /**
@@ -446,17 +447,21 @@ export const brandingSaveCommand: CommandDefinition<typeof brandingSaveInput, { 
   roles: ACCOUNTANTS,
   async handler(ctx, tx, input) {
     const { BrandingSchema } = await import('../../lib/branding');
-    const { compactBranding } = await import('../services/brandingService');
+    const { compactBranding, howToPayChange, keepHowToPay } = await import('../services/brandingService');
     const parsed = BrandingSchema.safeParse(input.branding);
     // the address answered a malformed body with the first issue's own sentence; the route still does
     if (!parsed.success) throw parsed.error;
-    const branding = compactBranding(parsed.data);
-    tx.update(ctx.db.collection('workspaces').doc(ctx.workspaceId), { branding, updatedAt: new Date().toISOString() });
+    const ref = ctx.db.collection('workspaces').doc(ctx.workspaceId);
+    const stored = (await tx.get(ref)).data()?.branding;
+    const branding = keepHowToPay(input.branding, compactBranding(parsed.data), stored);
+    const payment = howToPayChange(stored, branding);
+    tx.update(ref, { branding, updatedAt: new Date().toISOString() });
     await writeServerAuditLog({
       workspaceId: ctx.workspaceId, uid: ctx.actor, email: ctx.email || '',
       action: 'BRANDING_UPDATED', entityType: 'workspace', entityId: ctx.workspaceId,
       details: {
-        description: 'Document branding changed',
+        description: payment ? 'Document branding changed, with the payment details on invoices' : 'Document branding changed',
+        ...payment,
         logo: Boolean(branding.logoDataUrl), color: branding.color || null, termsFor: Object.keys(branding.terms || {}),
       },
     }, { db: ctx.db, tx });
@@ -560,12 +565,12 @@ export const brandingProfilesSaveCommand: CommandDefinition<typeof brandingProfi
   roles: ACCOUNTANTS,
   async handler(ctx, tx, input) {
     const { BrandingSchema } = await import('../../lib/branding');
-    const { compactBranding } = await import('../services/brandingService');
+    const { compactBranding, howToPayChange, keepHowToPay } = await import('../services/brandingService');
     const { brandingProfilesProblem } = await import('../../lib/entityBranding');
     const checked = (key: string, value: unknown) => {
       const parsed = BrandingSchema.safeParse(value);
       if (!parsed.success) throw Object.assign(new Error(`${key}: ${parsed.error.issues[0]?.message || 'check the branding fields'}`), { status: 400, code: 'INVALID_INPUT' });
-      return compactBranding(parsed.data) as Record<string, unknown>;
+      return compactBranding(parsed.data);
     };
     const invalid = (problem: string | null) => { if (problem) throw Object.assign(new Error(problem), { status: 400, code: 'INVALID_INPUT' }); };
     const ref = ctx.db.collection('workspaces').doc(ctx.workspaceId);
@@ -573,32 +578,34 @@ export const brandingProfilesSaveCommand: CommandDefinition<typeof brandingProfi
     // saving different labels keep both; the whole-map form ({ profiles }) still replaces everything
     const profiles = await (async (t: typeof tx) => {
       let labels: Record<string, unknown> = {};
+      const storedLabels = (((await t.get(ref)).data()?.brandingProfiles || {}) as { labels?: Record<string, unknown> }).labels || {};
       if (typeof input.label === 'string') {
         const key = input.label;
         invalid(brandingProfilesProblem({ labels: { [key]: {} } } as never));
-        const stored = ((await t.get(ref)).data()?.brandingProfiles || {}) as { labels?: Record<string, unknown> };
-        labels = { ...(stored.labels || {}) };
+        labels = { ...storedLabels };
         if (!(key in labels) && Object.keys(labels).length >= 500) invalid('At most 500 labels can have their own branding');
         if (input.expected !== undefined && JSON.stringify(labels[key] ?? null) !== JSON.stringify(input.expected ?? null)) {
           throw Object.assign(new Error('This label\'s branding changed while you were editing. Reload to see the newer version.'), { status: 409, code: 'CONFLICT' });
         }
         // only null (or nothing) removes the label; anything else must pass the branding rules
-        const compact = input.branding === null || input.branding === undefined ? {} : checked(key, input.branding);
+        const compact = input.branding === null || input.branding === undefined ? {} : keepHowToPay(input.branding, checked(key, input.branding), labels[key]);
         if (Object.keys(compact).length) labels[key] = compact; else delete labels[key];
       } else {
         const raw = (input.profiles && typeof input.profiles === 'object' ? input.profiles : {}) as { labels?: Record<string, unknown> };
         invalid(brandingProfilesProblem(raw as never));
         for (const [key, value] of Object.entries(raw.labels || {}).slice(0, 500)) {
-          const compact = checked(key, value);
+          const compact = keepHowToPay(value, checked(key, value), storedLabels[key]);
           if (Object.keys(compact).length) labels[key] = compact;
         }
       }
       const next = Object.keys(labels).length ? { labels } : {};
+      const payment = Object.fromEntries([...new Set([...Object.keys(storedLabels), ...Object.keys(labels)])]
+        .flatMap(key => { const change = howToPayChange(storedLabels[key], labels[key] as WorkspaceBranding | undefined); return change ? [[key, change]] : []; }));
       t.update(ref, { brandingProfiles: next, updatedAt: new Date().toISOString() });
       await writeServerAuditLog({
         workspaceId: ctx.workspaceId, uid: ctx.actor, email: ctx.email || '',
         action: 'BRANDING_PROFILES_UPDATED', entityType: 'workspace', entityId: ctx.workspaceId,
-        details: { description: 'Branding per label changed', labels: Object.keys(labels) },
+        details: { description: Object.keys(payment).length ? 'Branding per label changed, with the payment details on invoices' : 'Branding per label changed', labels: Object.keys(labels), ...(Object.keys(payment).length ? { howToPay: payment } : {}) },
       }, { db: ctx.db, tx: t });
       return next;
     })(tx);
