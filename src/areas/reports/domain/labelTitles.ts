@@ -62,7 +62,8 @@ export interface AccountKeys {
 
 /** Rows by account are kept by the account itself: an entry holds the name the account had that day, and two accounts may have one name. */
 export function accountKeys(accounts: readonly ChartAccount[]): AccountKeys {
-  const PREFIX = 'account:';
+  // no saved text can hold this character (the database refuses it), so a category's code is never taken for an account's key
+  const PREFIX = '\u0000account:';
   const byId = new Map(accounts.map(account => [account.id, account]));
   const named = new Map<string, ChartAccount[]>();
   for (const account of accounts) named.set(labelKey(account.name), [...(named.get(labelKey(account.name)) ?? []), account]);
