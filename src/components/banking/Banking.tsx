@@ -146,7 +146,7 @@ export default function Banking() {
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2 sm:w-3/5 sm:shrink-0">
-            <button type="button" disabled={!canImport} aria-describedby={!canImport ? 'bank-import-permission' : undefined} onClick={() => { if (canImport) useUIStore.getState().setImporterOpen(true); }} className="min-h-11 px-4 py-2 bg-[var(--panel)] text-[var(--text)] text-xs font-bold rounded-xl border border-[var(--line)] disabled:opacity-50">
+            <button type="button" disabled={!canImport} aria-describedby={!canImport ? 'bank-import-permission' : undefined} onClick={() => { if (canImport) useUIStore.getState().setImporterOpen(true); }} className="btn-tonal">
               {bankText('action.importStatementButton', 'Import statement')}
             </button>
             {!canImport && <p id="bank-import-permission" className="w-full text-sm text-[var(--muted)]">{bankText('note.importPermission', 'Importing a statement requires a signed-in workspace owner, accountant or bookkeeper. Guest and viewer sessions cannot import bank data.')}</p>}
@@ -154,26 +154,26 @@ export default function Banking() {
             {canWrite && (<>
               <button
                 onClick={() => setCashMovement('in')}
-                className="min-h-11 px-4 py-2 bg-[var(--panel)] hover:bg-[var(--surface)] text-[var(--text)] text-xs font-bold rounded-xl border border-[var(--line)] transition-all flex items-center gap-2 shadow-xs cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                className="btn-tonal"
               >
                 <ArrowDownToLine className="h-4 w-4 text-[var(--pos)]" aria-hidden="true" />
                 <span>{bankText('action.moneyIn', 'Money in')}</span>
               </button>
               <button
                 onClick={() => setCashMovement('out')}
-                className="min-h-11 px-4 py-2 bg-[var(--panel)] hover:bg-[var(--surface)] text-[var(--text)] text-xs font-bold rounded-xl border border-[var(--line)] transition-all flex items-center gap-2 shadow-xs cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                className="btn-tonal"
               >
                 <ArrowUpFromLine className="h-4 w-4 text-[var(--neg)]" aria-hidden="true" />
                 <span>{bankText('action.moneyOut', 'Money out')}</span>
               </button>
               <button
                 onClick={() => setIsTransferModalOpen(true)}
-                className="min-h-11 px-4 py-2 bg-[var(--panel)] hover:bg-[var(--surface)] text-[var(--text)] text-xs font-bold rounded-xl border border-[var(--line)] transition-all flex items-center gap-2 shadow-xs cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                className="btn-tonal"
               >
                 <ArrowRightLeft className="w-4 h-4 text-[var(--brass-text)]" />
                 <span>{bankText('action.transfer', 'Transfer Funds')}</span>
               </button>
-              <button type="button" onClick={() => setIsDepositOpen(true)} className="h-12 px-6 bg-[var(--surface)] hover:border-[var(--brass-line)] border border-[var(--line)] text-[var(--text)] font-black text-xs uppercase tracking-widest rounded-xl shadow-sm disabled:opacity-50 disabled:cursor-not-allowed">
+              <button type="button" onClick={() => setIsDepositOpen(true)} className="btn-tonal">
                 {bankText('action.deposit', 'Make deposit')}
               </button>
             </>)}
@@ -207,7 +207,7 @@ export default function Banking() {
             <button
               type="button"
               onClick={() => retryAccounts('accounts')}
-              className="mt-6 min-h-11 px-6 py-3 bg-[var(--text)] text-[var(--surface)] rounded-xl text-xs font-bold uppercase tracking-wider hover:opacity-90 transition-opacity shadow-md"
+              className="btn-primary mt-6"
             >
               {bankText('action.retry', 'Try again')}
             </button>

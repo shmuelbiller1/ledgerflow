@@ -249,7 +249,7 @@ export default function GeneralLedgerView({ startDate: pageStartDate, endDate: p
         <button
           type="button"
           onClick={() => embedded ? window.print() : printElementById('general-ledger-sheet')}
-          className="inline-flex items-center gap-2 min-h-11 px-3.5 py-2 text-xs font-semibold bg-[var(--contrast-bg)] hover:brightness-95 dark:bg-[var(--contrast-bg)] hover:brightness-95 text-[var(--contrast-fg)] dark:text-[var(--contrast-fg)] rounded-lg transition-colors print:hidden"
+          className="btn-tonal print:hidden"
         >
           <Printer aria-hidden="true" className="w-4 h-4" />
           {reportText('r.print-ledger', 'Print Ledger')}
