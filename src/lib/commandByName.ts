@@ -26,7 +26,7 @@ export async function runNamedCommand<T = unknown>(
   input: Record<string, unknown>,
   options: { workspaceId?: string; operationId?: string; signal?: AbortSignal } = {},
 ): Promise<T> {
-  const { COMMAND_MANIFEST } = await import('./commands.generated');
+  const { COMMAND_MANIFEST } = await import('../generated/commands');
   const entry = COMMAND_MANIFEST.find(command => command.name === name);
   if (!entry) throw new Error(startupWords.t('commandByName.notRegisteredCommand', { name }));
   const answer = await runCommand<{ data?: T }>({

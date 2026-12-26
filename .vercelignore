@@ -121,11 +121,11 @@ test-results/
 # before Vite/esbuild read them (scripts/generate-commands.ts, 1.03 MiB + 0.38 MiB of the 20 MiB
 # context). Nothing reads the committed copies at build or runtime, and the staleness check in
 # src/tests/commands-generated.test.ts pins the committed bytes, so a changed command still fails CI.
-/src/lib/commandSchemas.generated/
-/src/lib/commandManifests.generated/
+/src/generated/commands/schemas/
+/src/generated/commands/manifests/
 # The same build step regenerates these indexes; clean-context generation is tested.
 /sdk/commands.generated.ts
-/src/lib/commands.generated.ts
+/src/generated/commands/index.ts
 
 # Type-only model declarations: Vite/esbuild erase their imports. The boundary test pins
 # type-only declarations and import edges; TypeScript checks run separately in CI.

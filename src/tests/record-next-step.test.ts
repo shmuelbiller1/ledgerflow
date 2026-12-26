@@ -10,7 +10,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
-import { COMMAND_MANIFEST } from '../lib/commands.generated';
+import { COMMAND_MANIFEST } from '../generated/commands';
 import { offeredSteps } from '../hooks/useCommand';
 import { invoiceSavedSteps } from '../lib/nextSteps';
 
