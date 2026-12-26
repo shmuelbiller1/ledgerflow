@@ -28,6 +28,7 @@ import ExpenseClaims, { type NewClaim } from './ExpenseClaims';
 import { claimBill, claimDecision, claimOf } from '../../lib/expenseClaims';
 import { calculateAmountDue } from '../../lib/documentMath';
 import BillModal from './BillModal';
+import ManyBillsDialog from '../../areas/purchases/ui/ManyBillsDialog';
 import VendorModal from './VendorModal';
 import TagFilter from '../common/TagFilter';
 import DocumentTotalsFoot from '../ui/DocumentTotalsFoot';
@@ -102,6 +103,7 @@ export default function Purchases() {
   const [spreadingBill, setSpreadingBill] = useState<Bill | null>(null);
   const [paymentRunOpen, setPaymentRunOpen] = useState(false);
   const [openingOpen, setOpeningOpen] = useState(false);
+  const [manyOpen, setManyOpen] = useState(false);
   const [pickedBills, setPickedBills] = useState<Set<string>>(() => new Set());
   const pdfWorkspaceId = useAuthStore(s => s.currentWorkspaceId);
   const homeCurrency = useBookCurrency();
@@ -117,6 +119,7 @@ export default function Purchases() {
   useNewRecord('bill', canEditContacts, () => {
     setActiveSubTab('bills'); setSelectedVendorId(null); setEditingBill(undefined); setIsBillModalOpen(true);
   });
+  useNewRecord('bills', canEditContacts, () => { setActiveSubTab('bills'); setSelectedVendorId(null); setManyOpen(true); });
   useNewRecord('vendor', canEditContacts, () => {
     setActiveSubTab('vendors'); setSelectedVendorId(null); setIsVendorModalOpen(true);
   });
@@ -397,6 +400,7 @@ export default function Purchases() {
 
       {spreadingBill && <SpreadBillDialog bill={spreadingBill} onClose={() => setSpreadingBill(null)} />}
       {paymentRunOpen && <PaymentRunDialog bills={bills} vendors={vendors} onClose={() => setPaymentRunOpen(false)} />}
+      {manyOpen && <ManyBillsDialog onClose={() => setManyOpen(false)} />}
       {openingOpen && <OpeningDocumentsDialog side="vendor" onClose={() => setOpeningOpen(false)} />}
       {isPaymentModalOpen && paymentDocumentId && paymentContactId && (
         <ReceivePaymentModal
@@ -475,6 +479,7 @@ export default function Purchases() {
             {purchasesText('action.openingBills', 'Opening bills')}
           </button>
         )}
+        {activeSubTab === 'bills' && canEditContacts && <button type="button" onClick={() => setManyOpen(true)} className="btn-tonal">{t('manyBills.title')}</button>}
         {canEditContacts && <button
           type="button"
           onClick={() => {

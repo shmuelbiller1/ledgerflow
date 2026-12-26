@@ -141,6 +141,7 @@
   "draft.invoice": "factura",
   "draft.sale-receipt": "recibo de venta",
   "draft.bill": "factura de proveedor",
+  "draft.bills": "lista de facturas",
   "draft.journal-entry": "asiento contable",
   "draft.estimate": "presupuesto",
   "draft.purchase-order": "pedido de compra",

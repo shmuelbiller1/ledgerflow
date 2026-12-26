@@ -141,6 +141,7 @@
   "draft.invoice": "invoice",
   "draft.sale-receipt": "sale receipt",
   "draft.bill": "bill",
+  "draft.bills": "list of bills",
   "draft.journal-entry": "journal entry",
   "draft.estimate": "estimate",
   "draft.purchase-order": "purchase order",
