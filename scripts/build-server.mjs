@@ -48,19 +48,26 @@ const SERVER_ANSWER_AREAS = [
   'server-answers', 'notices', 'app-shared', 'books-shared', 'record-shared', 'trade-shared',
   'stock-shared', 'import-shared', 'tax-shared', 'insight-shared', 'people-shared', 'startup',
 ];
+/** Other word tables the server reads, in the languages it reads them in; compressed with the rest (26 Dec: 100 KB). */
+const IN_ALL = ['en', 'he', 'es'];
+const ALSO_READ = {
+  notices: ['he'], modules: ['en'], 'report-shared': ['en'], emails: IN_ALL, documents: IN_ALL, extensions: IN_ALL,
+  'registered-reports': IN_ALL, 'tax-both': IN_ALL, 'flo-quality-shared': IN_ALL, 'setup-files': IN_ALL,
+};
+const COLUMNS = Object.fromEntries([...new Set([...SERVER_ANSWER_AREAS, ...Object.keys(ALSO_READ)])]
+  .map(area => [area, [...(SERVER_ANSWER_AREAS.includes(area) ? ['en', 'es'] : []), ...(ALSO_READ[area] ?? [])]]));
 
 /**
- * Ships the server-answer en/es columns (and the Hebrew notices, for the emails) compressed, so the bundle holds them
- * within its size ceiling. The areas read the same files themselves (src/locales/areas); in the build they get the column
- * from here, so no text travels twice.
+ * Ships the word tables the server reads compressed, so the bundle holds them within its size ceiling. The areas read the
+ * same files themselves (src/locales/areas); in the build they get the column from here, so no text travels twice.
  */
 function serverAnswerColumnsPlugin() {
   return {
     name: 'server-answer-columns',
     setup(build) {
-      build.onLoad({ filter: /[\\/]src[\\/]locales[\\/](?:(?:en|es)[\\/][\w-]+|he[\\/]notices)\.json$/ }, args => {
+      build.onLoad({ filter: /[\\/]src[\\/]locales[\\/](?:en|he|es)[\\/][\w-]+\.json$/ }, args => {
         const [language, area] = args.path.replace(/\\/g, '/').replace(/\.json$/, '').split('/').slice(-2);
-        if (!SERVER_ANSWER_AREAS.includes(area)) return undefined;
+        if (!COLUMNS[area]?.includes(language)) return undefined;
         return {
           contents: `import { SERVER_ANSWER_COLUMNS } from '../../server/services/serverAnswersData';\nexport default SERVER_ANSWER_COLUMNS['${area}'].${language};`,
           resolveDir: path.dirname(args.path),
@@ -71,9 +78,9 @@ function serverAnswerColumnsPlugin() {
         if (!args.path.replace(/\\/g, '/').endsWith('/src/server/services/serverAnswersData.ts')) return undefined;
         const root = path.dirname(path.dirname(path.dirname(path.dirname(args.path))));
         const columns = {};
-        for (const area of SERVER_ANSWER_AREAS) {
+        for (const [area, languages] of Object.entries(COLUMNS)) {
           const read = language => JSON.parse(fs.readFileSync(path.join(root, 'src/locales', language, `${area}.json`), 'utf8'));
-          columns[area] = { en: read('en'), es: read('es'), ...(area === 'notices' && { he: read('he') }) };
+          columns[area] = Object.fromEntries(languages.map(language => [language, read(language)]));
         }
         const compressed = zlib.brotliCompressSync(Buffer.from(JSON.stringify(columns)), {
           params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 11 },

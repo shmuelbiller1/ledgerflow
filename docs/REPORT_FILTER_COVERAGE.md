@@ -12,8 +12,8 @@ Never a filter: `workspaceId` (every route) and `_read` (cache bypass, on every 
 
 | Report | Parameters | Dates | Basis | Figures | Opening balances | Labels |
 | --- | --- | --- | --- | --- | --- | --- |
-| `ap-aging-summary` | `asOfDate` | as-of | accrual | documents | n/a | ⛔ refused |
-| `ar-aging-summary` | `asOfDate` | as-of | accrual | documents | n/a | ⛔ refused |
+| `ap-aging-summary` | `asOfDate`, `labels` | as-of | accrual | documents | n/a | ✅ and, or, not, beneath (*), split lines |
+| `ar-aging-summary` | `asOfDate`, `labels` | as-of | accrual | documents | n/a | ✅ and, or, not, beneath (*), split lines |
 | `balance-sheet` | `endDate`, `basis`, `labels` | as-of | accrual, cash | balance | included; with labels: left out (carry no label), said in labelScope | ✅ and, or, not, beneath (*), split lines; refused on cash basis |
 | `budget-vs-actual` | `startDate`, `endDate`, `budgetId` | period | accrual | activity | n/a | ⛔ refused |
 | `cash-flow-statement` | `startDate`, `endDate`, `labels` | period | cash | activity | n/a | ✅ and, or, not, beneath (*), split lines |
