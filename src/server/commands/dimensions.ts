@@ -121,12 +121,12 @@ type NodeResult = { id: string; dimensionId: string; status?: string };
 type AxesResult = { dimensions: Array<{ id: string; name: string }> };
 
 /** The row id a value is stored under: workspace, axis and code, so the same code can exist on two axes. */
-const nodeRowId = (workspaceId: string, dimensionId: string, nodeId: string) => `${workspaceId}_${dimensionId}_${nodeId}`;
+export const nodeRowId = (workspaceId: string, dimensionId: string, nodeId: string) => `${workspaceId}_${dimensionId}_${nodeId}`;
 
 const definedLabels = (workspace: Record<string, unknown> | null | undefined): string[] =>
   (Array.isArray(workspace?.dimensions) ? workspace.dimensions as Array<{ id?: unknown } | null> : []).flatMap(row => (typeof row?.id === 'string' && row.id ? [row.id] : []));
 /** The id the books' own list has for this label, so a value sent under "Region" stands with the others of "region". */
-const labelAsDefined = (workspace: unknown, id: string) => {
+export const labelAsDefined = (workspace: unknown, id: string) => {
   const ids = definedLabels(workspace as Record<string, unknown> | null | undefined);
   return ids.includes(id) ? id : ids.find(own => labelKey(own) === labelKey(id)) ?? id;
 };

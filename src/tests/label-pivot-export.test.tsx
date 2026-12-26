@@ -204,3 +204,19 @@ test('labels out: two values of one name stay two rows, a line may name a value 
   fireEvent.click(screen.getByRole('button', { name: 'Project' }));
   assert.deepEqual(await rows(), [['Kitchen (2)', '250.00'], ['Kitchen', '103.00'], ['Unassigned', '0.21'], ['Total', '353.21']]);
 });
+
+test('by category: a value written by code, name or older name is one row, with the lines of an account of that name', async () => {
+  setComponentWorkspace('owner', 'USD');
+  useLedgerStore.setState({ projects: [], accounts: [{ id: 'a-sup', code: '5100', name: 'Supplies', type: 'expense' }, { id: 'a-rep', code: '5200', name: 'Repairs', type: 'expense' }],
+    dimensionNodes: [{ id: 'C1', dimensionId: 'category', description: 'Supplies', aliases: ['Stationery'] }] } as never);
+  const line = (amountCents: number, more: object, accountId = 'a-rep') => ({ accountId, accountName: accountId === 'a-sup' ? 'Supplies' : 'Repairs', amountCents, ...more });
+  render(<PivotSheet transactions={[{ ...base, id: 'c', date: '2026-03-01', description: 'Paper', totalAmountCents: 1500, lines: [
+    line(100, { category: 'C1' }), line(200, { category: 'Supplies' }), line(400, { dimensions: { category: 'Stationery' } }), line(800, {}, 'a-sup'), line(-1500, {}),
+  ] }] as unknown as Transaction[]} />);
+  fireEvent.click(screen.getByRole('button', { name: 'Category' }));
+  const rows = await csvOf((await download('Pivot CSV')).blob), row = (name: string) => rows.filter(r => r[0] === name);
+  assert.equal(row('Supplies').length, 1);
+  assert.ok(row('Supplies')[0].includes('15.00'), JSON.stringify(rows));
+  assert.equal(row('C1').length, 0);
+  assert.equal(row('Repairs').length, 1);
+});

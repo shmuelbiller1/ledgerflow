@@ -2,6 +2,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { jobReader, planJobName } from '../areas/work/domain/jobNames';
+import { valuesWithProjects } from '../areas/reports/domain/labelTitles';
+import { entriesByValueCode } from '../lib/labelShares';
 import { projectResults, resultsByProjectName } from '../lib/projectResults';
 import { computeProjectProfitability } from '../lib/projectProfitability';
 import type { ChartAccount, DimensionNode, Project, Transaction } from '../types';
@@ -58,4 +60,22 @@ test('an older name has one owner: the newer of two gets none of it, whichever i
 test('a value that was called something else than its project keeps that name too', () => {
   const plan = planJobName({ id: 'p1', name: 'Pantry', before: 'Kitchen' }, [], [value('K', 'Refit', ['Kitchen'])]);
   assert.deepEqual([plan.value?.id, plan.value?.description, plan.value?.aliases], ['K', 'Pantry', ['Kitchen', 'Refit']]);
+});
+
+test('a value read by another name of a project is that project\'s: a new project may not take it over', () => {
+  const values = [value('K', 'Refit', ['Kitchen'])];
+  assert.equal(planJobName({ id: 'p9', name: 'Refit' }, [older], values).name, 'Refit (2)');
+  assert.equal(planJobName({ id: 'p9', name: 'k' }, [older], values).name, 'k (2)', 'nor its code');
+});
+
+test('a value written as a path under another value finds the project of that path', () => {
+  const read = jobReader([{ id: 'p1', name: 'Kitchen' }, { id: 'p2', name: 'Kitchen/Phase' }], [value('K', 'Kitchen', ['Scullery'])]);
+  assert.deepEqual(['K/Phase', 'Kitchen/Phase', 'Scullery/Phase', 'K', 'K/Roof'].map(text => read.of(text)?.id), ['p2', 'p2', 'p2', 'p1', undefined]);
+});
+
+test('a project without a value is known by its id, so balances kept by code still find it', () => {
+  const nodes = [value('K', 'Kitchen')], entry = { id: 'e', date: '2026-03-01', status: 'completed', type: 'actual', currency: 'USD', lines: [cost(700, 'p2')] } as unknown as Transaction;
+  const [coded] = entriesByValueCode([entry], 'project', valuesWithProjects(nodes, projects));
+  const screen = projectResults(projects, [coded], accounts, nodes, 'USD');
+  assert.deepEqual([screen.p1.expenseCents, screen.p2.expenseCents], [0, 700]);
 });

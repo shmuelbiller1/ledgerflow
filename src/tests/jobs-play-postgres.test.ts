@@ -7,7 +7,7 @@
  *                     filtered by a project and the Projects screen say the same for every job, and the jobs with what
  *                     carries no job add up to the profit and loss; what was sold by item and by customer is the income of
  *                     the invoices and credit notes; the hours billed are on their job's invoice. A job that got another name
- *                     keeps what was written under every name it had, and two jobs never have one name
+ *                     keeps what was written under every name it had, and two jobs never have one name; of two that had one name, the older keeps what says only the name
  *   at the end        the statements and their job columns agree, as the server answers them
  * A failure prints the seed and the steps: LF_PLAY_SEED=7 runs only that one (7,8,9 those three), LF_PLAY_STEPS=45 makes
  * them longer, LF_PLAY_STORY=1 prints the steps of a play that passes too.
@@ -16,6 +16,7 @@ import assert from 'node:assert/strict';
 import { afterEach, beforeEach, describe, test } from 'node:test';
 import { LABEL_CHOICES } from '../lib/businessPresets';
 import { customerGrossProfit } from '../lib/customerGrossProfit';
+import { entriesByValueCode } from '../lib/labelShares';
 import { projectResults } from '../lib/projectResults';
 import { scopeTransactionsToLabel } from '../lib/reportLabelScope';
 import { profitByLabel } from '../server/reports/byLabel';
@@ -78,6 +79,16 @@ describe('jobs in a random order say the same everywhere', { skip: !process.env.
     const amountIn = (rate: Row) => Math.max(2, Math.round(price * (0.2 + next()) / (rate.exchangeRate ? rate.exchangeRate * 10 ** (digits(books) - digits(rate.currency)) : 1)));
     const open = async (table: string) => (await c.rows(table)).filter(d => d.status !== 'void' && d.status !== 'draft').sort((a, b) => String(a.number).localeCompare(String(b.number)));
 
+    /** The Projects screen. Long books: what is older than the entries in the browser comes from the server, kept by the code of each value. */
+    const screenByCode = async () => {
+      const [entries, accounts, projects] = await Promise.all(['transactions', 'chartAccounts', 'projects'].map(c.rows)) as [never[], never[], never[]];
+      const saved = (await app.db.collection('dimensionNodes').where('workspaceId', '==', c.id).get()).docs.map(d => d.data()) as never[];
+      const screen = projectResults(projects, entries, accounts, saved, books);
+      const byCode = projectResults(projects, entriesByValueCode(entries, 'project', await loadLabelValues(app.db, c.id)), accounts, saved, books);
+      for (const p of projects as Row[]) assert.deepEqual([byCode[p.id].incomeCents, byCode[p.id].expenseCents], [screen[p.id].incomeCents, screen[p.id].expenseCents], `${p.name}: by the code of its value\n${story()}`);
+      return screen;
+    };
+
     /** What must hold after every step. */
     const holds = async () => {
       const [entries, accounts, invoices, creditNotes, inventory, customerRows, projects] = await Promise.all(['transactions', 'chartAccounts', 'invoices', 'creditNotes', 'inventory', 'customers', 'projects'].map(c.rows)) as [never[], never[], Row[], Row[], never[], never[], never[]];
@@ -107,7 +118,7 @@ describe('jobs in a random order say the same everywhere', { skip: !process.env.
         assert.equal(sum(byCustomer.map(r => r.costCents)), byItem.costCents, `${at}: their cost by customer and by item\n${story()}`);
       }
       const all = profitByLabel(accounts, entries, 'project', '1970-01-01', '2099-12-31', books, nodes).columns;
-      const screen = projectResults(projects, entries, accounts, nodes, books);
+      const screen = await screenByCode();
       for (const p of projects as Row[]) {
         const { names } = jobs.find(j => j.id === p.id)!, column = all.find(x => x.value === p.id || names.includes(x.value));
         assert.equal(p.name, names.at(-1), `the job's name\n${story()}`);
@@ -209,7 +220,7 @@ describe('jobs in a random order say the same everywhere', { skip: !process.env.
         if (document) await step(`void ${document.number}`, 'document.post', { action: 'update', collection, docId: document.id, data: { ...document, status: 'void' } });
       },
       rename: async () => {
-        const one = pick(jobs), names = one.names, to = pick([`Site ${++number}`, `Site ${++number}`, names[0], pick(jobs).names.at(-1)!, pick(jobs).names[0]]);
+        const one = pick(jobs), names = one.names, to = pick([`Site ${++number}`, `Site ${++number}`, names[0], pick(jobs).names.at(-1)!, pick(pick(jobs).names)]);
         const answer = next() < 0.5 ? await step(`rename ${names.at(-1)} to ${to}`, 'record.save', { collection: 'projects', id: one.id, data: { name: to } })
           : await step(`rename ${names.at(-1)} to ${to}`, 'record.fields', { collection: 'projects', id: one.id, fields: { name: to } });
         assert.ok(answer, `a job can always get another name\n${story()}`);
@@ -218,14 +229,35 @@ describe('jobs in a random order say the same everywhere', { skip: !process.env.
         assert.ok(!others.includes(got) && (others.includes(to) ? /^.* \(\d+\)$/.test(got) : got === to), `it is now called "${got}"\n${story()}`);
         one.names = [...names.filter(n => n !== got), got];
       },
+      relabel: async () => {
+        // the value of a job gets a name of its own in Settings: whatever says that name is the job's too
+        const nodes = (await app.db.collection('dimensionNodes').where('workspaceId', '==', c.id).where('dimensionId', '==', 'project').get()).docs.map(d => d.data() as Row).sort((a, b) => String(a.id).localeCompare(String(b.id)));
+        const node = pick(nodes), one = node && jobs.find(j => j.id === node.id || j.names.includes(node.id) || j.names.includes(node.description)), to = `Crew ${++number}`;
+        if (!one) return;
+        assert.ok(await step(`the value ${node.id} (${node.description}) is called ${to}`, 'workspace.dimensionnode', { dimensionId: 'project', nodeId: node.id, fields: { description: to } }), story());
+        one.names.unshift(to);
+      },
       sameName: async () => {
         const name = pick(pick(jobs).names), made = (await step(`another job called ${name}`, 'project.create', { name }))!.project;
         assert.ok(!jobs.some(j => j.names.includes(made.name)), `the new job "${made.name}" has a name of its own\n${story()}`);
         jobs.push({ id: made.id, names: [made.name] });
       },
     };
-    const often = ['sell', 'sell', 'sell', 'sell', 'buy', 'buy', 'buy', 'credit', 'credit', 'supplierCredit', 'pay', 'pay', 'voidPayment', 'entry', 'entry', 'reverse', 'correct', 'correct', 'void', 'rename', 'rename', 'sameName'];
+    const often = ['sell', 'sell', 'sell', 'sell', 'buy', 'buy', 'buy', 'credit', 'credit', 'supplierCredit', 'pay', 'pay', 'voidPayment', 'entry', 'entry', 'reverse', 'correct', 'correct', 'void', 'rename', 'rename', 'relabel', 'sameName'];
     await moves.buy();
+    if (next() < 0.6) {
+      // books from before names were kept apart: two jobs of one name, both renamed, in either order. What says only the name is the older one's
+      const name = 'Cellar', older = { id: (await c.run('project.create', { name }) as Row).project.id as string, names: [name] }, twin = `${c.id}_twin`, row = Object.fromEntries(Object.entries((await c.rows('projects')).find(p => p.id === older.id)!).filter(([field]) => !/budget/i.test(field)));
+      await app.db.collection('projects').doc(twin).set({ ...row, id: twin, createdAt: '2099-01-01T00:00:00.000Z' });
+      jobs.push(older);
+      for (const [project, amountCents] of [[name, price], [twin, price * 2]] as const) assert.ok(await step(`a cost that says ${project}`, 'journal.create', { transaction: { workspaceId: c.id, date: dateOf(day), description: 'Van hire', currency: books, status: 'completed', type: 'actual', lines: [{ accountId: c.account('5990'), amountCents, dimensions: { project } }, { accountId: bank, amountCents: -amountCents }] } }));
+      const apart = await screenByCode();
+      assert.deepEqual([apart[older.id].expenseCents, apart[twin].expenseCents], [price, price * 2], story());
+      for (const [id, to] of next() < 0.5 ? [[older.id, 'Elder'], [twin, 'Younger']] : [[twin, 'Younger'], [older.id, 'Elder']]) assert.ok(await step(`two are called ${name}: rename the ${id === twin ? 'newer' : 'older'} to ${to}`, 'record.save', { collection: 'projects', id, data: { name: to } }), story());
+      older.names.push('Elder');
+      jobs.push({ id: twin, names: ['Younger'] });
+      await holds();
+    }
     for (let i = 0; i < STEPS; i += 1) {
       await moves[pick(often)]();
       await holds();

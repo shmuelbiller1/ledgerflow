@@ -65,3 +65,17 @@ test('in a sample, project names cannot save before their reference history has 
   await act(async () => { fireEvent.keyDown(screen.getByLabelText('Unloaded project name'), { key: 'Enter' }); });
   assert.match(screen.getByRole('alert').textContent || '', /Load complete project history/); assert.equal(writes, 0);
 });
+test('a rename that comes back after another company was opened changes nothing there', async () => {
+  const { jobNameOnScreen } = await import('../areas/work/ui/jobNameOnScreen');
+  const { useAuthStore } = await import('../stores/useAuthStore');
+  useLedgerStore.setState({ dimensionNodes: [], projects: [project] });
+  const job = jobNameOnScreen('Pantry', project.id), theirs = [{ id: project.id, dimensionId: 'project', description: 'Theirs' }] as never;
+  const { workspaces } = useAuthStore.getState();
+  useAuthStore.setState({ workspaces: [...workspaces, { ...workspaces[0], id: 'other-company' }], currentWorkspaceId: 'other-company' });
+  useLedgerStore.setState({ dimensionNodes: theirs });
+  job.saved();
+  assert.equal(useLedgerStore.getState().dimensionNodes, theirs);
+  useAuthStore.setState({ currentWorkspaceId: workspaces[0].id });
+  job.saved();
+  assert.equal(useLedgerStore.getState().dimensionNodes[0].description, 'Pantry', 'back in its own company it does');
+});

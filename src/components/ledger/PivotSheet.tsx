@@ -2,7 +2,7 @@ import type { TransactionLine } from '../../types';
 import { useState, useMemo, useCallback } from 'react';
 import { Transaction } from '../../types';
 import { isPostable, isTransactionInDateRange, lineAmount } from '../../lib/txFilters';
-import { labelIn } from '../../lib/canonicalLineDimensions';
+import { labelIn, labelKey } from '../../lib/canonicalLineDimensions';
 import { labelTextMatches, levelsAbove } from '../../lib/labelSearch';
 import { storedLineDimension, DEFAULT_WORKSPACE_DIMENSIONS } from '../../lib/dimensionUtils';
 import { labelValueReader, lineAllocationParts } from '../../lib/labelShares';
@@ -136,6 +136,8 @@ function usePivotSheetModel({ transactions, isEmbedded = false, homeCurrency }: 
   // one row for a value, whichever way its lines name it; two values of one name stay two rows
   const readers = useMemo(() => new Map(activeDimensions.map(d => [d.id, labelValueReader(d.id, dimensionNodes)])), [activeDimensions, dimensionNodes]);
   const titleOf = useMemo(() => labelTitles(dimensionNodes), [dimensionNodes]);
+  const categories = useMemo(() => new Set(dimensionNodes.filter(n => labelKey(n.dimensionId) === 'category').map(n => n.id)), [dimensionNodes]);
+  const categoryOf = useMemo(() => labelValueReader('category', dimensionNodes), [dimensionNodes]);
   const accountRows = useMemo(() => accountKeys(accounts || []), [accounts]);
   // Helper code to map a Transaction/Line to a group key representation
   const getLineDimensionValue = useCallback((t: Transaction, line: TransactionLine, dim: GroupBy): string => {
@@ -151,10 +153,14 @@ function usePivotSheetModel({ transactions, isEmbedded = false, homeCurrency }: 
     }
 
     const lineVal = line ? storedLineDimension(line, t, dim) : null;
-    // a line without a category of its own is in its account's row
-    if (dim === 'category' && line) return accountRows.of(line.category || labelIn(line.dimensions, dim) ? undefined : line.accountId, lineVal || 'Unassigned');
+    if (dim === 'category' && line) {
+      // a line without a category of its own is in its account's row; where the label has a value of that name, both are in the value's
+      const own = line.category || labelIn(line.dimensions, dim), row = accountRows.of(own ? undefined : line.accountId, lineVal || 'Unassigned');
+      const value = categoryOf(own ? lineVal || '' : accountRows.title(row));
+      return value && categories.has(value) ? value : row;
+    }
     return lineVal && lineVal !== 'Unassigned' ? readers.get(dim)?.(lineVal) ?? lineVal : 'Unassigned';
-  }, [accountRows, readers, payeeOf]);
+  }, [accountRows, categories, categoryOf, readers, payeeOf]);
 
   const hasLevels = (pivotMode === 'flat' ? [groupBy] : [rowDim, colDim]).some(dim => dimensionNodes.some(n => n.dimensionId === dim && n.parentId));
   const addLevels = withLevels && hasLevels;
@@ -168,10 +174,11 @@ function usePivotSheetModel({ transactions, isEmbedded = false, homeCurrency }: 
       return d.toLocaleString('default', { month: 'short', year: 'numeric' });
     }
     if (dim === 'month' || dim === 'payee') return key;
+    if (dim === 'category' && categories.has(key)) return titleOf(dim, key);
     if (key !== 'Unassigned' && (dim === 'category' || dim === 'account' || dim === 'accountId')) return accountRows.title(key);
     // the group is found by this word; only its name on the screen is translated
     return key === 'Unassigned' ? statementsWords.t('pivotSheetView.unassigned') : titleOf(dim, key);
-  }, [titleOf, accountRows]);
+  }, [titleOf, accountRows, categories]);
 
   // 1. FLAT MODE COMPILATION (Line-accurate Aggregation)
   const groupedData = useMemo(() => {
