@@ -459,7 +459,7 @@ export default function Purchases() {
             type="button"
             onClick={() => setPaymentRunOpen(true)}
             title={purchasesText('title.payRun', 'Pay every bill due by a date and download the bank file')}
-            className="btn-tonal"
+            className="btn-tonal min-h-0 py-2 font-semibold shadow-sm dark:hover:bg-[var(--surface)]"
           >
             <DollarSign className="w-4 h-4" aria-hidden="true" />
             {purchasesText('action.paymentRun', 'Payment run')}
@@ -470,7 +470,7 @@ export default function Purchases() {
             type="button"
             onClick={() => setOpeningOpen(true)}
             title={purchasesText('title.openBills', 'The bills still unpaid when you started: paste them from a spreadsheet')}
-            className="btn-quiet"
+            className="btn-quiet min-h-0 border-0 rounded-none px-3 py-2 text-sm font-semibold hover:underline"
           >
             {purchasesText('action.openingBills', 'Opening bills')}
           </button>
@@ -485,7 +485,7 @@ export default function Purchases() {
               setIsVendorModalOpen(true);
             }
           }}
-          className="btn-primary"
+          className="btn-primary min-h-0 border-0 bg-[var(--pos)] py-2 text-[var(--on-pos)] font-semibold shadow-sm hover:bg-[var(--pos)]"
         >
           <Plus className="w-4 h-4" aria-hidden="true" />
           {activeSubTab === 'bills' ? purchasesText('action.recordBill', 'Record Bill') : purchasesText('action.addVendor', 'Add Vendor')}

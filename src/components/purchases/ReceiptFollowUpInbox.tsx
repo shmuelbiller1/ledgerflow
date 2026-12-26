@@ -77,7 +77,7 @@ function ReceiptFollowUpSession({ workspaceId, uid, readReceipt }: {
         type="button"
         onClick={() => setOpen(true)}
         disabled={!workspaceId || !uid}
-        className="btn-tonal"
+        className="btn-tonal px-3 font-semibold"
       >
         <Inbox size={16} aria-hidden="true" /> {t('receiptFollowUpInbox.receiptsMatch')}
       </button>
