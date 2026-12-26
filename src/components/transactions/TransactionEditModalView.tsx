@@ -751,7 +751,7 @@ export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPrevi
               disabled={isLocked}
               loadingText={isReverseMode ? t('transactionEditModalView.postingReversalCorrection') : t('transactionEditModalView.recording')}
               className={cn(
-                "px-5 py-2 rounded-xl text-xs font-bold transition-all shadow-md disabled:opacity-50",
+                "px-5 py-2 rounded-xl text-xs font-bold transition-all shadow-md disabled:opacity-100 disabled:cursor-not-allowed disabled:text-[var(--muted)] disabled:shadow-none",
                 isReverseMode 
                   ? "bg-[var(--brass)] text-[var(--on-brass)] hover:bg-[var(--brass-hover)] shadow-indigo-600/20" 
                   : "bg-[var(--surface)] text-[var(--text)] hover:bg-[var(--surface)] shadow-zinc-800/15"

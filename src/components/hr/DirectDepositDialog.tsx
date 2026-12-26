@@ -197,7 +197,7 @@ export function DirectDepositDialog({ run, workspace, onClose }: { run: PayRun; 
           ]}
         />
         {ready.length < lines.length && <p className="text-[var(--warn)] dark:text-[var(--warn)]">{t('directDepositDialog.peopleWithoutBankAccountLeft')}</p>}
-        <button type="button" disabled={Boolean(companyIssue) || ready.length === 0} onClick={download} className="px-3 py-1.5 rounded-lg bg-[var(--contrast-bg)] text-[var(--contrast-fg)] font-semibold disabled:opacity-50">{t('directDepositDialog.downloadFile')}</button>
+        <button type="button" disabled={Boolean(companyIssue) || ready.length === 0} onClick={download} className="px-3 py-1.5 rounded-lg bg-[var(--contrast-bg)] text-[var(--contrast-fg)] font-semibold disabled:opacity-100 disabled:cursor-not-allowed disabled:bg-[var(--surface)] disabled:text-[var(--muted)]">{t('directDepositDialog.downloadFile')}</button>
       </div>
     </div>
   );

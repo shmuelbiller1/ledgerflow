@@ -189,7 +189,7 @@ export default function SpreadDialog({ kind, document: doc, onClose }: { kind: '
         )}
         <div className="flex justify-end gap-3">
           <button type="button" onClick={guardedClose} className="px-3 py-2 text-sm text-[var(--muted)] hover:underline">{t('mergePartyDialog.cancel')}</button>
-          <button type="submit" disabled={Boolean(problem) || busy} className="rounded-lg bg-[var(--brass)] px-4 py-2 text-sm font-bold text-[var(--on-brass)] disabled:opacity-50">
+          <button type="submit" disabled={Boolean(problem) || busy} className="rounded-lg bg-[var(--brass)] px-4 py-2 text-sm font-bold text-[var(--on-brass)] disabled:opacity-100 disabled:cursor-not-allowed disabled:bg-[var(--surface)] disabled:text-[var(--muted)]">
             {busy ? t('spreadDialog.spreading') : t('spreadDialog.spread')}
           </button>
         </div>

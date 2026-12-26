@@ -754,7 +754,7 @@ export default function JournalEntryModal({ isOpen, onClose, user, accounts, wor
                   "py-3 px-4 rounded-xl font-bold transition-all shadow-md order-1 sm:order-2 sm:flex-[2] text-xs uppercase tracking-wider",
                   (totals.isBalanced && !isLocked)
                     ? "bg-[var(--brass)] text-[var(--ink)] hover:opacity-90 cursor-pointer" 
-                    : "bg-[var(--ink)] text-[var(--muted)] cursor-not-allowed shadow-none"
+                    : "bg-[var(--surface)] text-[var(--muted)] cursor-not-allowed shadow-none disabled:opacity-100 disabled:bg-[var(--surface)] disabled:text-[var(--muted)]"
                 )}
               >
                 {isLocked ? tx('journalEntryModal.periodSealed') : tx('journalEntryModal.commitLedger')}
