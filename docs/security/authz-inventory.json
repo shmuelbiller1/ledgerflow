@@ -11812,7 +11812,7 @@
       "kind": "command",
       "operation": "chartaccount.create",
       "source": "src/server/commands/chartAccounts.ts",
-      "fingerprint": "86edda87ed8627a1f7b34f90525ebdbcdeeb0133d4996203a18510f2dfb35845",
+      "fingerprint": "ec46c8af3113e0872f5eeda45bdf98884e6640901411a22785207432feaa6085",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -11838,7 +11838,7 @@
       "kind": "command",
       "operation": "chartaccount.delete",
       "source": "src/server/commands/chartAccounts.ts",
-      "fingerprint": "86edda87ed8627a1f7b34f90525ebdbcdeeb0133d4996203a18510f2dfb35845",
+      "fingerprint": "ec46c8af3113e0872f5eeda45bdf98884e6640901411a22785207432feaa6085",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -11864,7 +11864,7 @@
       "kind": "command",
       "operation": "chartaccount.register",
       "source": "src/server/commands/chartAccounts.ts",
-      "fingerprint": "86edda87ed8627a1f7b34f90525ebdbcdeeb0133d4996203a18510f2dfb35845",
+      "fingerprint": "ec46c8af3113e0872f5eeda45bdf98884e6640901411a22785207432feaa6085",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -11891,7 +11891,7 @@
       "kind": "command",
       "operation": "chartaccount.update",
       "source": "src/server/commands/chartAccounts.ts",
-      "fingerprint": "86edda87ed8627a1f7b34f90525ebdbcdeeb0133d4996203a18510f2dfb35845",
+      "fingerprint": "ec46c8af3113e0872f5eeda45bdf98884e6640901411a22785207432feaa6085",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -15282,7 +15282,7 @@
       "kind": "command",
       "operation": "record.delete",
       "source": "src/server/commands/plainRecords.ts",
-      "fingerprint": "2436603cfa0eb1153c4a9157c6b4ff947c60d63ed65e71b9db1b546fbb77cbd4",
+      "fingerprint": "21291a55339b3ab58763fd711c5f4807c816f52cec9a6d926e593a9f775b752c",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -15309,7 +15309,7 @@
       "kind": "command",
       "operation": "record.save",
       "source": "src/server/commands/plainRecords.ts",
-      "fingerprint": "2436603cfa0eb1153c4a9157c6b4ff947c60d63ed65e71b9db1b546fbb77cbd4",
+      "fingerprint": "21291a55339b3ab58763fd711c5f4807c816f52cec9a6d926e593a9f775b752c",
       "policy": "command-workspace",
       "details": {
         "roles": [

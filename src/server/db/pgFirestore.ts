@@ -277,6 +277,9 @@ export class Transaction {
     return this.firestore.checkTables(tableNames, this.tx());
   }
 
+  /** @internal The tables that exist, asked on this transaction's connection. */
+  tables(): Promise<Set<string>> { return this.firestore.tables(this.runner, this.state); }
+
   /** @internal Applies the buffered writes (called by runTransaction before COMMIT). */
   async flush(): Promise<void> {
     assertOutsideCommandStage();

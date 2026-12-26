@@ -2792,7 +2792,7 @@
     },
     {
       "name": "propose_chartaccount_delete",
-      "description": "Propose chartaccount.delete for review; never apply it to the live books. Delete an account that nothing names; do not use it to retire an account that has history — archiving keeps the history and hides the account from pickers.\nHigh risk: the person must confirm this step alone with two-step sign-in.\nExample input: {\"id\":\"acc-1010\"}\nNOT_FOUND: The account is not in the selected workspace. Reload the chart and choose an account in this workspace.\nCONFLICT: The account is a system account, or a transaction, entry, budget, line or rule names it. Archive the account instead — chartaccount.update with archived: true.\nROLE_REQUIRED: The caller is not an owner or an accountant. Ask a workspace owner or accountant to delete the account.",
+      "description": "Propose chartaccount.delete for review; never apply it to the live books. Delete an account that nothing names; do not use it to retire an account that has history — archiving keeps the history and hides the account from pickers.\nHigh risk: the person must confirm this step alone with two-step sign-in.\nExample input: {\"id\":\"acc-1010\"}\nNOT_FOUND: The account is not in the selected workspace. Reload the chart and choose an account in this workspace.\nCONFLICT: The account is a system account, or something names it: an entry, a document (a draft too), a schedule, a rule, a product, a budget, an account inside it or the settings. Archive the account instead — chartaccount.update with archived: true.\nROLE_REQUIRED: The caller is not an owner or an accountant. Ask a workspace owner or accountant to delete the account.",
       "parametersJsonSchema": {
         "type": "object",
         "properties": {

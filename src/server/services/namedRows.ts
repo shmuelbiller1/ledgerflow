@@ -1,4 +1,4 @@
-import type { Firestore } from '../db/firestore';
+import type { Firestore, Transaction } from '../db/firestore';
 import { WORKSPACE_PURGE_ORDER } from '../../constants/collections';
 
 /**
@@ -20,14 +20,17 @@ const LEFT_AS_THEY_WERE = new Set(['periods', 'notifications', 'emailEvents', 'e
   'backgroundJobs', 'agentRuns']);
 const TABLES = WORKSPACE_PURGE_ORDER.filter(t => !LEFT_AS_THEY_WERE.has(t));
 
-/** The rows (by table) whose stored data mentions the id as a whole word of its own; the caller checks each one again. */
-export async function rowsNaming(db: Firestore, workspaceId: string, recordId: string): Promise<Array<{ table: string; id: string }>> {
+/**
+ * The rows (by table) whose stored data mentions the id as a whole word of its own; the caller checks each one again.
+ * Inside a saving, pass its transaction: a row saved at the same moment is not missed, and a draft may only read there.
+ */
+export async function rowsNaming(db: Firestore, workspaceId: string, recordId: string, tx?: Transaction): Promise<Array<{ table: string; id: string }>> {
   const found: Array<{ table: string; id: string }> = [];
   const needle = JSON.stringify(recordId);
   // a table whose migration is not applied yet is skipped (it has no rows to change)
-  const existing = await db.tables();
+  const existing = await (tx ? tx.tables() : db.tables());
   for (const table of TABLES.filter(name => existing.has(name))) {
-    const rows = await db.readRows<{ id: string }>(
+    const rows = await (tx ?? db).readRows<{ id: string }>(
       `select id from ${db.tableSource(table)} where workspace_id = $1 and position($2 in data::text) > 0`,
       [workspaceId, needle],
     );

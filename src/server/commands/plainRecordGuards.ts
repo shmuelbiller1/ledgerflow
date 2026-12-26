@@ -4,6 +4,9 @@
  * a field the ledger owns changes only through the command that posts it.
  */
 import { HttpError } from '../auth/requestUser';
+import type { Firestore, Transaction as DbTransaction } from '../db/firestore';
+import { orderProgress } from '../../lib/salesOrders';
+import type { Estimate, Invoice } from '../../types';
 
 type Row = Record<string, unknown>;
 
@@ -158,4 +161,22 @@ export function guardPlainRecordDelete(collection: string, record: Row): void {
   if (collection === 'purchaseOrders' && RECEIVED_PO.has(String(record.status ?? ''))) {
     throw refused('A purchase order that has received goods cannot be deleted.');
   }
+}
+
+/** Throws when live money still points at the row: a loan's entries, or a quote's invoices, deposits and deliveries. */
+export async function guardMoneyOnRecord(db: Firestore, tx: DbTransaction, collection: string, record: Row, workspaceId: string): Promise<void> {
+  if (collection !== 'loans' && collection !== 'estimates') return;
+  const rows = async (table: string, field?: string) => {
+    const all = db.collection(table).where('workspaceId', '==', workspaceId);
+    return (await tx.get(field ? all.where(field, '==', record.id) : all)).docs.map(d => ({ ...d.data(), id: d.id }) as Row);
+  };
+  // an entry that was taken back leaves nothing behind
+  const stands = (r: Row) => r.status !== 'void' && !r.reversalEventId;
+  if (collection === 'loans') {
+    if ((await rows('transactions', 'metadata.loanId')).some(stands)) throw refused('A loan with money recorded on it cannot be deleted; take back its entries first.');
+    return;
+  }
+  if (orderProgress(record as unknown as Estimate, await rows('invoices') as unknown as Invoice[]).invoicedCents > 0) throw refused('A quote that has invoices cannot be deleted; void or delete them first.');
+  if ((await rows('payments', 'estimateId')).some(stands)) throw refused('A quote with a deposit cannot be deleted; undo the deposit first.');
+  if ((await rows('transactions', 'metadata.orderId')).some(stands)) throw refused('An order with deliveries cannot be deleted; take the deliveries back first.');
 }
