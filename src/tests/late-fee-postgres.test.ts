@@ -25,7 +25,7 @@ describe('late fee in the books', { skip: !process.env.LF_TEST_DATABASE_URL && '
 
     const fee = await c.invoice('F-1', 'Acme', '2026-08-29', '2026-08-29', [['4000', amountCents]]);
     const saved = (await list()).find(row => row.id === fee)!;
-    const lateFee = { invoiceId: id, through: '2026-08-29', yearlyBps: 1200, fixedCents: 4000 };
+    const lateFee = { invoiceId: id, from: '2026-06-30', through: '2026-08-29', yearlyBps: 1200, fixedCents: 4000 };
     await c.run('document.post', { action: 'update', collection: 'invoices', docId: fee, data: { metadata: { ...(saved.metadata as object), lateFee } } });
 
     const after = await list();
@@ -35,5 +35,16 @@ describe('late fee in the books', { skip: !process.env.LF_TEST_DATABASE_URL && '
     assert.equal(books[c.codeOf('Receivables')], 105_973);
     assert.equal(books['4000'], -105_973);
     assert.deepEqual(await c.healthProblems('2026-08-29'), []);
+
+    // somebody else prepared the same fee at the same time: it can wait as a draft, it cannot be issued
+    const post = (docId: string, status: string, mark: object) => ({ action: 'create', collection: 'invoices', docId, data: { ...saved, id: docId, number: docId, status, amountPaidCents: 0, metadata: { lateFee: mark } } });
+    const refused = await c.refused('document.post', post('F-2', 'sent', lateFee));
+    assert.equal(refused.status, 409);
+    assert.match(JSON.stringify(refused.body), /Late fee F-1 already charges some of these days/);
+    await c.run('document.post', post('F-3', 'draft', lateFee));
+    assert.equal((await c.refused('document.post', { action: 'update', collection: 'invoices', docId: 'F-3', data: { status: 'sent' } })).status, 409);
+    // the days after the first fee are free, and the first can still be corrected
+    await c.run('document.post', post('F-4', 'sent', { ...lateFee, from: '2026-08-29', through: '2026-09-08' }));
+    await c.run('document.post', { action: 'update', collection: 'invoices', docId: fee, data: { notes: 'agreed by phone' } });
   });
 });

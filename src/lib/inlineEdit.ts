@@ -4,8 +4,7 @@
 import { TruthEngine } from '../modules/integrity/TruthEngine';
 import { isEmailShape } from './textShape';
 import { formatDecimal } from './moneyFormat';
-import { isSum } from './amountExpression';
-import { sumCents } from './numberFields';
+import { isSum, sumCents } from './amountExpression';
 
 export type InlineKind = 'text' | 'email' | 'tel' | 'number' | 'money' | 'date' | 'textarea' | 'select';
 

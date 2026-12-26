@@ -26,6 +26,7 @@ import { BulkRefusal, commitLedgerBulk, readLegacyBulkReplay, type BeforeWrite, 
 import { requestPayloadHash } from '../utils/idempotency';
 import { enforceCreditLimit } from './creditLimitGuard';
 import { TimeOnAnotherInvoice, timeFollowsInvoice } from './timeBilling';
+import { refuseSecondLateFee } from '../../areas/sales/server/secondLateFee';
 import { refuseSecondBillFromFile, UNPOSTED_DOCUMENT_STATUSES } from './billSourceGuard';
 import { TransactionValidator } from '../../kernel/validation/TransactionValidator';
 import { budgetWarningsFor, type BudgetWarning } from './budgetGuard';
@@ -582,6 +583,11 @@ export async function prepareDocumentPost(db: Firestore, user: RequestUser, inpu
       const metadata = { ...(state.existingEntity?.metadata as object | undefined), ...(sanitizedData.metadata as object | undefined) };
       const next = { ...state.existingEntity, ...sanitizedData, metadata, id: docId, workspaceId };
       if (!UNPOSTED_DOCUMENT_STATUSES.has(String((next as Record<string, unknown>).status))) await refuseSecondBillFromFile(db, t, next, state.workspace);
+    }
+    if (collection === 'invoices' && action !== 'delete') {
+      const metadata = { ...(state.existingEntity?.metadata as object | undefined), ...(sanitizedData.metadata as object | undefined) };
+      const next: Record<string, unknown> = { ...state.existingEntity, ...sanitizedData, metadata };
+      if (!UNPOSTED_DOCUMENT_STATUSES.has(String(next.status))) await refuseSecondLateFee(db, t, workspaceId, { ...next, id: docId });
     }
     // Preserve the same invariant when the parent changes, including unapplied issued credits.
     if (collection === 'invoices' && state.existingEntity) {

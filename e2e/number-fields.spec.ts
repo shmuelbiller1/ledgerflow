@@ -11,7 +11,7 @@ test('a typed amount survives the mouse wheel; a pasted one is read, not mangled
     ] },
     mounts: [{ module: '/src/components/banking/TransferModal.tsx', props: { isOpen: true } }],
   });
-  await page.evaluate(async () => { (await import('/src/lib/numberFields.ts' as string)).guardNumberFields(); });
+  await page.evaluate(async () => { (await import('/src/lib/numberFields.ts' as string)).guardNumberFields(); (await import('/src/areas/platform/ui/typingKeys.ts' as string)).installTypingKeys(); });
   const amount = page.getByLabel('Amount', { exact: true });
   await amount.fill('100');
   await amount.hover();

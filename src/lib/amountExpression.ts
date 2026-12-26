@@ -6,6 +6,7 @@
  */
 
 import { currencyDigits } from './currencyMinorUnits';
+import { isAmountText, normalizeAmountSeparators } from './moneyFormat';
 import { appShared } from '../locales/areas/app-shared';
 
 export const MAX_EXPRESSION_LENGTH = 80;
@@ -277,3 +278,10 @@ export function decimalText(kept: number, digits: number): string {
   const decimals = digits > 0 ? all.slice(-digits) : '';
   return `${kept < 0 ? '-' : ''}${all.slice(0, all.length - digits)}${/[1-9]/.test(decimals) ? `.${decimals}` : ''}`;
 }
+
+/** P-1: a sum in a money box, in the currency's minor units; null when it is none, or not finished. */
+export const sumCents = (text: string, currency?: string | null): number | null => sumAnswer(text, currencyDigits(currency), part => {
+  // each number means what it means alone in the box: "1,234" is one dinar and 234 fils where the comma is the decimal mark
+  const opts = { currency: currency ?? undefined };
+  return isAmountText(part, { ...opts, complete: true }) ? normalizeAmountSeparators(part, opts).replaceAll(',', '') : null;
+});

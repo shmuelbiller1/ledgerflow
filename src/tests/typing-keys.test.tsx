@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import React, { useState } from 'react';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { dateForKey, installTypingKeys } from '../areas/platform/ui/typingKeys';
+import { MoneyInput } from '../components/ui/MoneyInput';
 import { workspaceToday } from '../lib/calendarDate';
 
 afterEach(cleanup);
@@ -45,15 +46,16 @@ test('Ctrl+Enter presses the one save button of the dialog, never a button that 
       <div role="dialog"><input aria-label="off" />{main('off', true)}</div>
       <div role="dialog"><form onSubmit={e => { e.preventDefault(); pressed.push('form'); }}><textarea aria-label="form" /><button type="submit">Save</button></form>{main('beside')}</div>
       <div role="dialog"><input aria-label="own" onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); pressed.push('its own'); } }} />{main('own')}</div>
+      <div role="dialog"><MoneyInput value={5} currency="USD" onChange={() => {}} ariaLabel="money" />{main('money')}</div>
     </>);
-    for (const field of ['page', 'one', 'two', 'off', 'form', 'own']) {
+    for (const field of ['page', 'one', 'two', 'off', 'form', 'own', 'money']) {
       screen.getByLabelText(field).focus();
       fireEvent.keyDown(screen.getByLabelText(field), { key: 'Enter', ctrlKey: true });
       await wait();
     }
-    assert.deepEqual(pressed, ['one', 'form', 'its own']);
+    assert.deepEqual(pressed, ['one', 'form', 'its own', 'money']);
     fireEvent.keyDown(screen.getByLabelText('one'), { key: 'Enter' });
     await wait();
-    assert.equal(pressed.length, 3, 'a plain Enter is as before');
+    assert.equal(pressed.length, 4, 'a plain Enter is as before');
   } finally { stop(); }
 });

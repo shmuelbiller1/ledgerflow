@@ -14,7 +14,6 @@ import { applyRobotsDirective } from './lib/privacyRobots';
 import { installKeyboardSuggest } from './lib/keyboardSuggest';
 import { installFullTextOnHover } from './lib/fullTextOnHover';
 import { guardNumberFields } from './lib/numberFields';
-import { installTypingKeys } from './areas/platform/ui/typingKeys';
 import { wordsReady } from './locales/load';
 import { setChosenLanguage } from './locales/table';
 import { BASE_LANGUAGE } from './locales/config';
@@ -32,7 +31,7 @@ initGlobalErrorTracking();
 installKeyboardSuggest();
 installFullTextOnHover();
 guardNumberFields();
-installTypingKeys();
+void import('./areas/platform/ui/typingKeys').then(keys => keys.installTypingKeys()).catch(() => undefined); // typing works without them
 initPWAUpdateManager(registerSW, { isNewest: pageIsNewest });
 keepOwnFilesSoon();
 // Vite reports a screen file that could not be loaded (usually a new version went live): reload once,

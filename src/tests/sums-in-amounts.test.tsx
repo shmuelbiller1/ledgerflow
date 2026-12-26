@@ -5,9 +5,10 @@ import assert from 'node:assert/strict';
 import React, { useState } from 'react';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MoneyInput } from '../components/ui/MoneyInput';
-import { decimalText, isSum } from '../lib/amountExpression';
+import { installTypingKeys } from '../areas/platform/ui/typingKeys';
+import { decimalText, isSum, sumCents } from '../lib/amountExpression';
 import { parseInlineValue } from '../lib/inlineEdit';
-import { guardNumberFields, sumCents } from '../lib/numberFields';
+import { readAmountCents } from '../lib/moneyFormat';
 
 afterEach(cleanup);
 
@@ -19,6 +20,30 @@ test('what a sum is, and its answer in the currency', () => {
   assert.deepEqual([decimalText(-1250, 2), decimalText(1200, 2), decimalText(5, 3), decimalText(7, 0)], ['-12.50', '12', '0.005', '7']);
   assert.equal(parseInlineValue('money', '250 + 49.90', 'USD'), 29_990);
   assert.equal(parseInlineValue('money', '250 / 0', 'USD'), null);
+});
+
+test('a number in a sum means what it means alone in the box, also where the comma is the decimal mark', () => {
+  const Native = Intl.NumberFormat;
+  // a browser in German
+  Intl.NumberFormat = function (locale?: string, options?: Intl.NumberFormatOptions) { return new Native(locale ?? 'de-DE', options); } as unknown as typeof Intl.NumberFormat;
+  try {
+    assert.equal(readAmountCents('1,234', { currency: 'KWD' }), 1_234);
+    assert.deepEqual([sumCents('1,234*2', 'KWD'), sumCents('12,50+1', 'USD'), sumCents('1.234,50/2', 'USD')], [2_468, 1_350, 61_725]);
+  } finally { Intl.NumberFormat = Native; }
+  assert.deepEqual([sumCents('1,234*2', 'KWD'), sumCents('1,234*2', 'USD')], [2_468_000, 246_800]);
+});
+
+test('an exchange rate box keeps the rate’s own decimals', () => {
+  const stop = installTypingKeys();
+  try {
+    const Rate = () => { const [v, set] = useState('1'); return <><input aria-label="Rate" type="number" step="any" value={v} onChange={e => set(e.target.value)} /><output>{v}</output></>; };
+    render(<Rate />);
+    const box = screen.getByLabelText<HTMLInputElement>('Rate');
+    fireEvent.keyDown(box, { key: '/' });
+    fireEvent.input(box, { target: { value: '1/7000' } });
+    fireEvent.focusOut(box);
+    assert.equal(screen.getByRole('status').textContent, '0.0001428571');
+  } finally { stop(); }
 });
 
 test('the money box: the amount follows while the sum is typed, and the answer is shown on leaving', () => {
@@ -40,7 +65,7 @@ test('the money box: the amount follows while the sum is typed, and the answer i
 });
 
 test('a number box: a sum begins after a typed digit, Enter shows the answer, Escape forgets it', () => {
-  const stop = guardNumberFields();
+  const stop = installTypingKeys();
   let saved = 0;
   const Form = () => {
     const [value, setValue] = useState('');

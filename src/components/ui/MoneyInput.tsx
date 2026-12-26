@@ -1,8 +1,7 @@
 import React, { useState } from 'react';
 import { amountStep, minorToMajor, readAmountCents } from '../../lib/utils';
 import { currencyDigits } from '../../lib/currencyMinorUnits';
-import { isSum } from '../../lib/amountExpression';
-import { sumCents } from '../../lib/numberFields';
+import { isSum, sumCents } from '../../lib/amountExpression';
 
 interface MoneyInputProps {
   /** The amount in minor units of `currency` (cents, yen units, fils). */
@@ -157,7 +156,8 @@ export function MoneyInput({
       }}
       onKeyDown={event => {
         if (event.key === 'Enter') {
-          event.preventDefault();
+          // Ctrl/⌘+Enter goes on to save the dialog
+          if (!event.ctrlKey && !event.metaKey) event.preventDefault();
           if (!accept(text)) {
             setText(editText(value, currency, emptyWhenZero));
             setBadText(true);

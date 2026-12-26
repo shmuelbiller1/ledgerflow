@@ -1,9 +1,13 @@
 /**
- * Keys for people who type all day, on every screen without a change to the screens (EASE P-5, P-6):
+ * Keys for people who type all day, on every screen without a change to the screens (EASE P-1, P-5, P-6). Loaded after the page is up:
+ * - "1200/12" in an amount box is worked out when the box is left or Enter is pressed (Escape forgets it);
  * - in a date box, T is today in the books' time zone, + and - go a day on or back, M and H to the start and end of the month;
  * - Ctrl/⌘+Enter in a dialog presses its save button, as a click would: a button that is off, or a choice between two, stays the person's.
  */
 import { addDaysYMD, workspaceToday } from '../../../lib/calendarDate';
+import { decimalText, sumAnswer } from '../../../lib/amountExpression';
+import { localeWritesDecimalComma } from '../../../lib/moneyFormat';
+import { numberBox, pastedNumber, setValue, tell } from '../../../lib/numberFields';
 import { monthEnd } from '../../../lib/periodLock';
 
 /** The date a key gives, or null when the key means nothing here. Letters go by their place on the keyboard: it works in Hebrew too. */
@@ -36,6 +40,69 @@ export function saveButtonOf(field: Element): HTMLButtonElement | null {
   return main.length === 1 && !main[0].disabled && main[0].getAttribute('aria-disabled') !== 'true' ? main[0] : null;
 }
 
+/** How many decimals the box takes: its step says so. A box that takes any (an exchange rate) keeps the smallest rate there is. */
+const decimalsOf = (box: HTMLInputElement): number => {
+  const step = box.getAttribute('step');
+  return step && Number(step) > 0 ? (step.split('.')[1] ?? '').length : 10;
+};
+/** A number box takes any count of decimals, so where the comma is the decimal mark a single one is that. */
+const boxNumber = (part: string): string | null =>
+  (/^\d+,\d+$/.test(part) && localeWritesDecimalComma() ? part.replace(',', '.') : pastedNumber(part));
+
+/** Sums in number boxes. The form hears only of the answer; until then it keeps the first number, as it was typed. */
+function guardSums(page: Document): () => void {
+  let summing: { box: HTMLInputElement; before: string } | null = null;
+  // a + or - only begins a sum right after a digit: over a selected amount it begins a new one
+  let afterDigit: HTMLInputElement | null = null;
+
+  const finish = (keep: boolean) => {
+    if (!summing) return;
+    const { box, before } = summing;
+    const digits = decimalsOf(box);
+    const answer = keep ? sumAnswer(box.value, digits, boxNumber) : null;
+    summing = null;
+    box.type = 'number';
+    setValue(box, answer === null ? before : decimalText(answer, digits));
+    if (answer !== null) tell(box);
+  };
+  const onKey = (event: KeyboardEvent) => {
+    if (summing && event.target === summing.box) {
+      if (event.key === 'Enter' || event.key === 'Escape') {
+        // the first Enter shows the answer, the next one is the form's
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        finish(event.key === 'Enter');
+      }
+      return;
+    }
+    const box = numberBox(event.target);
+    const typedDigit = box !== null && afterDigit === box;
+    afterDigit = box && /^[\d.,]$/.test(event.key) ? box : null;
+    if (!box || event.ctrlKey || event.metaKey || event.altKey || !box.value) return;
+    if (!/^[*/×÷]$/.test(event.key) && !(typedDigit && /^[-+]$/.test(event.key))) return;
+    event.preventDefault();
+    summing = { box, before: box.value };
+    box.type = 'text';
+    setValue(box, `${summing.before}${event.key}`);
+    box.setSelectionRange(box.value.length, box.value.length);
+  };
+  const onInput = (event: Event) => { if (summing && event.target === summing.box) event.stopImmediatePropagation(); };
+  const onLeave = (event: Event) => { afterDigit = null; if (summing && event.target === summing.box) finish(true); };
+  const onPointer = () => { afterDigit = null; };
+  page.addEventListener('keydown', onKey, true);
+  page.addEventListener('input', onInput, true);
+  page.addEventListener('change', onInput, true); // sent before the box is left
+  page.addEventListener('focusout', onLeave, true);
+  page.addEventListener('pointerdown', onPointer, true);
+  return () => {
+    page.removeEventListener('keydown', onKey, true);
+    page.removeEventListener('input', onInput, true);
+    page.removeEventListener('change', onInput, true);
+    page.removeEventListener('focusout', onLeave, true);
+    page.removeEventListener('pointerdown', onPointer, true);
+  };
+}
+
 export function installTypingKeys(page: Document = document): () => void {
   // while a date is typed ("12-31-2026") the minus only moves on to the next part, as the browser does it
   let typing: EventTarget | null = null;
@@ -63,10 +130,11 @@ export function installTypingKeys(page: Document = document): () => void {
     if (date === null) return;
     event.preventDefault();
     if ((field.min && date < field.min) || (field.max && date > field.max) || date === field.value) return;
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(field, date);
-    field.dispatchEvent(new window.Event('input', { bubbles: true }));
+    setValue(field, date);
+    tell(field);
     field.dispatchEvent(new window.Event('change', { bubbles: true }));
   };
+  const stopSums = guardSums(page);
   page.addEventListener('keydown', onKey);
-  return () => page.removeEventListener('keydown', onKey);
+  return () => { stopSums(); page.removeEventListener('keydown', onKey); };
 }

@@ -10,7 +10,7 @@ import { useArea } from '../../../locales/useArea';
 import { useLedgerStore } from '../../../stores/useLedgerStore';
 import { useUIStore } from '../../../stores/useUIStore';
 import type { Invoice } from '../../../types';
-import { feesFor, LATE_FEE, lastTerms, lateDaysToCharge, lateFeeCents, lateFeeMark, type LateDays, type LateFeeMark } from '../domain/lateFee';
+import { chargedFor, feesFor, LATE_FEE, lastTerms, lateDaysToCharge, lateFeeCents, lateFeeMark, type LateDays, type LateFeeMark } from '../domain/lateFee';
 
 const shown = (bps: number) => String(bps / 100);
 /** 12 or 12.5 percent as hundredths; null for anything else */
@@ -32,7 +32,7 @@ function LateFeeDialog({ invoice, currency, late, today, onPrepare, onClose }: D
   const [first] = useState(() => {
     const usual = lastTerms(invoices, currency);
     // the fixed amount is asked once for an invoice; later only the added days
-    const fixed = usual && feesFor(invoice.id, invoices).length === 0 ? usual.fixedCents : 0;
+    const fixed = usual && chargedFor(invoice.id, invoices).length === 0 ? usual.fixedCents : 0;
     return { percent: usual?.yearlyBps ? shown(usual.yearlyBps) : '', fixed: fixed ? formatDecimal(fixed, currency) : '' };
   });
   const [percent, setPercent] = useState(first.percent);
@@ -52,7 +52,7 @@ function LateFeeDialog({ invoice, currency, late, today, onPrepare, onClose }: D
     const income = accounts.filter(a => !a.isArchived && resolveAccountRole(a) === 'revenue');
     const names = words('lateFee.accountWords').toLowerCase().split(',').map(word => word.trim());
     const accountId = income.find(a => a.id === before?.items?.[0]?.accountId)?.id || income.find(a => names.some(word => a.name.toLowerCase().includes(word)))?.id || '';
-    const mark: LateFeeMark = { invoiceId: invoice.id, through: today, yearlyBps, fixedCents };
+    const mark: LateFeeMark = { invoiceId: invoice.id, from: late.from, through: today, yearlyBps, fixedCents };
     onPrepare({
       customerId: invoice.customerId, customerName: invoice.customerName, currency, date: today, dueDate: today,
       paymentTerms: 'due_on_receipt', status: 'pending', taxRate: 0,
@@ -74,7 +74,7 @@ function LateFeeDialog({ invoice, currency, late, today, onPrepare, onClose }: D
       <form onSubmit={prepare} className="w-full max-w-md max-h-full overflow-y-auto rounded-xl bg-[var(--panel)] border border-[var(--line)] shadow-xl p-6 space-y-4">
         <div>
           <h2 id={titleId} className="text-lg font-bold text-[var(--text)]">{words('lateFee.title')}</h2>
-          <p className="text-sm text-[var(--muted)] mt-1">{words('lateFee.owed', { number, amount: formatMoney(late.openCents, currency), days: String(late.days), from: formatDate(late.from) })}</p>
+          {late.parts.filter(part => part.days > 0).map(part => <p key={part.from} className="text-sm text-[var(--muted)] mt-1">{words('lateFee.owed', { number, amount: formatMoney(part.openCents, currency), days: String(part.days), from: formatDate(part.from) })}</p>)}
         </div>
         <p className="text-sm text-[var(--muted)]">{words('lateFee.agreed')}</p>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -116,7 +116,7 @@ export function LateFeeOffer({ invoice, currency, canEdit, onPrepare }: { invoic
       <p className="text-xs text-[var(--muted)] mb-1">{words('lateFee.title')}</p>
       {fees.map(({ invoice: fee, mark }) => (
         <button key={fee.id} type="button" onClick={() => openRecord({ type: 'invoice', id: fee.id })} className="block text-start text-sm font-semibold text-[var(--brass-text)] hover:underline">
-          {words('lateFee.made', { number: fee.number || fee.id, amount: formatMoney(fee.amountCents || 0, fee.currency || currency), to: formatDate(mark.through) })}
+          {words(fee.status === 'draft' ? 'lateFee.madeDraft' : 'lateFee.made', { number: fee.number || fee.id, amount: formatMoney(fee.amountCents || 0, fee.currency || currency), to: formatDate(mark.through) })}
         </button>
       ))}
       {canEdit && late && late.days > 0 && <button type="button" onClick={() => setOpen(true)} className="btn-tonal">{words('lateFee.add')}</button>}
