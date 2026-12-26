@@ -362,11 +362,11 @@ could have been missed.
 
 ## Already written, never connected
 
-**P-1. Sums in amount fields.** `src/lib/amountExpression.ts` works out `1200/12` or `100*1.17` and
+**P-1. Sums in amount fields.** *Done in #1882 (a3464eddf): amount boxes built on `MoneyInput` and number fields.* `src/lib/amountExpression.ts` works out `1200/12` or `100*1.17` and
 has tests, but only the import checker uses it. *How:* call it from the amount fields, so a person
 can type the sum instead of reaching for a calculator.
 
-**P-2. Late fees.** `src/lib/paymentTerms.ts:30` calculates a late fee; no screen or job calls it.
+**P-2. Late fees.** *Done in #1882 (a3464eddf), except adding the fee with a reminder email.* `src/lib/paymentTerms.ts:30` calculates a late fee; no screen or job calls it.
 *How:* "Add late fee" on an overdue invoice, and an option to add it with the reminder emails.
 
 ## Typing and forms
@@ -382,15 +382,15 @@ value when the mouse wheel passes over them, show no thousands separator and ref
 decimal mark. *How:* one shared amount input (text with a number keypad on phones) that also does
 P-1, swapped in by codemod.
 
-**P-5. Date keys.** No date field has shortcut keys. *How:* in one shared date input: `t` today,
+**P-5. Date keys.** *Done in #1882 (a3464eddf).* No date field has shortcut keys. *How:* in one shared date input: `t` today,
 `+` and `-` a day, `m` and `h` first and last day of the month, `y` and `r` of the year. Bookkeepers
 coming from QuickBooks expect these.
 
-**P-6. Enter saves every dialog.** There are about 86 dialog files and 52 `<form>` elements, so many
+**P-6. Enter saves every dialog.** *Done in #1882 (a3464eddf): Ctrl+Enter presses the one main button.* There are about 86 dialog files and 52 `<form>` elements, so many
 dialogs cannot be saved from the keyboard. *How:* Ctrl+Enter (and Enter outside a text area) in the
 shared `useDialog` hook.
 
-**P-7. Recently used first.** Account, customer and vendor pickers list everything in the same
+**P-7. Recently used first.** *Done in #1831 (3648cc651, KBD-2): the best match for the vendor or customer stands first.* Account, customer and vendor pickers list everything in the same
 order. *How:* show the five most recently used at the top.
 
 **P-8. Batch entry.** *How:* a spreadsheet-like screen for entering twenty bills or expenses in
@@ -431,7 +431,7 @@ same mechanism.
 
 ## New, and in neither the code nor the lists
 
-**P-16. How to pay, on the invoice.** Bank transfer details and a Bit or PayBox link on the invoice
+**P-16. How to pay, on the invoice.** *Done in #1890 (e636ac703): text per currency and a payment link, for the company or a label.* Bank transfer details and a Bit or PayBox link on the invoice
 and its public page. Card payment exists; in Israel most invoices are paid by transfer.
 
 **P-17. Approve from the email.** Approvals and notification emails exist. *How:* "Approve" and
