@@ -1,9 +1,13 @@
 /** The screen setup: which keys are layout, the reset, and putting a saved setup back (src/lib/layoutPreferences.ts). */
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { applyLayout, belongsTo, isLayoutKey, isSyncedKey, resetLayout, snapshotLayout } from '../lib/layoutPreferences';
+import { applyLayout, belongsTo, coversKey, editedSince, isLayoutKey, isSyncedKey, resetLayout, snapshotLayout, takeSavedWork } from '../lib/layoutPreferences';
 import { buttonOrderStorageKey } from '../lib/buttonOrder';
 import { bookmarkStorageKey } from '../lib/bookmarks';
+import { exportTemplateKey } from '../lib/exportTemplates';
+import { layoutScope, layoutsKey } from '../lib/compareLayouts';
+import { listSavedFiltersKey } from '../lib/listSavedFilters';
+import { reportViewsKey } from '../lib/reportViews';
 
 class Mem {
   m = new Map<string, string>();
@@ -81,4 +85,54 @@ test('the language follows the person, and a setup saved before it was part of i
   const elsewhere = new Mem();
   assert.equal(applyLayout({ lf_language: 'he' }, 'u', elsewhere), true);
   assert.equal(elsewhere.getItem('lf_language'), 'he');
+});
+
+const VIEWS = 'lf_saved_views_v3:u:w', FILTERS = listSavedFiltersKey('u', 'w', 'invoices');
+const names = (raw: string | null | undefined, list?: string) => { const v = JSON.parse(raw || 'null'); return (list ? v[list] : v).map((x: { name: string }) => x.name); };
+
+test('what a person saved under a name follows them, belongs to them alone, and a layout reset keeps it', () => {
+  for (const k of [VIEWS, FILTERS, reportViewsKey('u', 'w'), exportTemplateKey('u', 'w', 'pnl'), layoutsKey(layoutScope('u', 'w'))]) {
+    assert.ok(isSyncedKey(k) && !isLayoutKey(k), k);
+    assert.ok(belongsTo(k, 'u') && !belongsTo(k, 'other'), k);
+  }
+  assert.ok(isSyncedKey('lf_print_paper'));
+});
+
+test('two browsers with saved work of their own: the first time it is joined, after that a deleted view is deleted', () => {
+  const profile = { lf_theme: 'dark', [coversKey('u')]: '1', [VIEWS]: '[{"id":"a","name":"Rent"}]', [FILTERS]: '{"version":1,"filters":[{"name":"Late"}]}' };
+  const here = new Mem();
+  here.setItem(VIEWS, '[{"id":"b","name":"Fuel"},{"id":"a","name":"Rent, old"}]'); here.setItem(FILTERS, '{"version":1,"filters":[{"name":"Mine"},{"name":"Late"}]}'); here.setItem(reportViewsKey('u', 'w'), '{"version":1,"views":[]}');
+  assert.equal(applyLayout(profile, 'u', here), true);
+  assert.deepEqual(names(here.getItem(VIEWS)), ['Rent', 'Fuel']);
+  assert.deepEqual(names(here.getItem(FILTERS), 'filters'), ['Late', 'Mine']);
+  assert.ok(here.getItem(reportViewsKey('u', 'w')), 'what only this browser has stays');
+  applyLayout({ [coversKey('u')]: '1', [VIEWS]: '[{"id":"b","name":"Fuel"}]' }, 'u', here);
+  assert.deepEqual(names(here.getItem(VIEWS)), ['Fuel'], 'deleted in the other browser');
+  assert.equal(here.getItem(FILTERS), null);
+});
+
+test('a copy saved by a version that did not know the saved work deletes none of it', () => {
+  const here = new Mem();
+  here.setItem(coversKey('u'), '1'); here.setItem(VIEWS, '[{"id":"a","name":"Rent"}]'); here.setItem('lf_speed_dials', '{}');
+  applyLayout({ lf_theme: 'dark' }, 'u', here);
+  assert.ok(here.getItem(VIEWS));
+  assert.equal(here.getItem('lf_speed_dials'), null, 'the setup itself follows as before');
+});
+
+test('a browser whose setup is newer than the profile still takes the saved work from it, once', () => {
+  const here = new Mem();
+  here.setItem('lf_theme', 'light'); here.setItem(VIEWS, '[{"id":"b","name":"Fuel"}]');
+  const profile = { lf_theme: 'dark', [coversKey('u')]: '1', [VIEWS]: '[{"id":"a","name":"Rent"}]' };
+  takeSavedWork(profile, 'u', here);
+  assert.deepEqual([names(here.getItem(VIEWS)), here.getItem('lf_theme')], [['Rent', 'Fuel'], 'light']);
+  here.setItem(coversKey('u'), '1'); here.setItem(VIEWS, '[]');
+  takeSavedWork(profile, 'u', here);
+  assert.equal(here.getItem(VIEWS), '[]', 'what was deleted since does not come back');
+});
+
+test('a copy saved before the saved work was kept does not make old saved work look like a new change', () => {
+  const now = { [FILTERS]: '{}', lf_theme: 'dark' };
+  assert.equal(editedSince('{"lf_theme":"dark"}', now, 'u'), false);
+  assert.equal(editedSince('{"lf_theme":"light"}', now, 'u'), true);
+  assert.equal(editedSince(JSON.stringify({ [coversKey('u')]: '1', lf_theme: 'dark' }), now, 'u'), true);
 });

@@ -406,7 +406,7 @@
   "resetLayoutPanel.resetting": "Resetting…",
   "resetLayoutPanel.screenLayout": "Screen layout",
   "resetLayoutPanel.signSaveYourLayoutYour": "Sign in to save your layout to your account and to reset it.",
-  "resetLayoutPanel.yourButtonOrderPinnedPages": "Your button order, pinned pages, bookmarks, dashboard widgets and column choices are saved to your account, so they are the same after you sign out or use another device.",
+  "resetLayoutPanel.yourButtonOrderPinnedPages": "Your button order, pinned pages, bookmarks, dashboard widgets and column choices are saved to your account, and so are your saved views, filters and export layouts. They are the same after you sign out or use another device.",
   "salesRepsSettings.addItemGroupRate": "Add item-group rate",
   "salesRepsSettings.changeSalesRep": "Change the sales rep",
   "salesRepsSettings.commission": "Commission of {name}, %",

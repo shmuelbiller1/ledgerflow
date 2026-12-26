@@ -540,6 +540,24 @@ html.reduce-motion *, html.reduce-motion *::before, html.reduce-motion *::after 
     }
   }
 
+  /* EASE P-12: what a hint says, shown by a finger (src/areas/platform/ui/touchHints.ts). */
+  .touch-hint {
+    position: fixed;
+    z-index: 1100;
+    max-width: min(20rem, calc(100vw - 16px));
+    padding: 0.5rem 0.75rem;
+    border-radius: 0.5rem;
+    background: var(--contrast-bg);
+    color: var(--contrast-fg);
+    font-size: 0.875rem;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+    pointer-events: none;
+    box-shadow: 0 4px 16px rgb(0 0 0 / 25%);
+  }
+  /* a finger held on a button asks what it does; it does not select the words on it */
+  @media (hover: none) { button { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; } }
+
   /* Text links keep a resting-state cue without turning navigation into filled buttons. */
   .link-affordance {
     color: var(--brass);

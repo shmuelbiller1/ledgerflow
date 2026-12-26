@@ -137,9 +137,19 @@ const DEFAULT_PRESET_VIEWS: SavedView[] = [
   }
 ];
 
-const getSavedViewsStorageKey = (workspaceId?: string | null): string => {
-  const wsId = workspaceId || (typeof localStorage !== 'undefined' ? localStorage.getItem('ledgerflow_current_workspace') : null);
-  return wsId ? `lf_saved_views_v2_${wsId}` : 'lf_saved_views_v2';
+/** Whose views these are: two people who share a browser each have their own (EASE P-15), and the key is in layoutPreferences.ts. */
+let person = 'guest';
+const openBooks = (workspaceId?: string | null): string => workspaceId || (typeof localStorage === 'undefined' ? null : localStorage.getItem('ledgerflow_current_workspace')) || 'none';
+const getSavedViewsStorageKey = (workspaceId?: string | null): string => `lf_saved_views_v3:${person}:${openBooks(workspaceId)}`;
+
+/** Views saved before they were kept per person: read until this person changes theirs. */
+const viewsBefore = (workspaceId?: string | null): string | null =>
+  localStorage.getItem(`lf_saved_views_v2_${openBooks(workspaceId)}`) || localStorage.getItem('lf_saved_views_v2');
+
+/** They become this person's own when this browser was last theirs, so that they follow them to another one. */
+const takeViewsBefore = (key: string, stored: string) => {
+  try { if (localStorage.getItem('lf_layout_owner') === person) localStorage.setItem(key, stored); }
+  catch { /* best-effort: storage is full, the views are still shown from where they were */ }
 };
 
 /** The ready-made cash view looked for its five account words as one phrase, so it always showed zero. */
@@ -161,9 +171,9 @@ const loadViewsFromStorage = (workspaceId?: string | null): SavedView[] => {
     if (typeof window === 'undefined') return DEFAULT_PRESET_VIEWS;
     const key = getSavedViewsStorageKey(workspaceId);
     let stored = localStorage.getItem(key);
-    // Fallback to legacy global key if workspace-specific key not populated yet
-    if (!stored && key !== 'lf_saved_views_v2') {
-      stored = localStorage.getItem('lf_saved_views_v2');
+    if (!stored) {
+      stored = viewsBefore(workspaceId);
+      if (stored) takeViewsBefore(key, stored);
     }
     if (stored) {
       const parsed = JSON.parse(stored);
@@ -187,7 +197,8 @@ interface SavedViewsState {
   setActiveView: (id: string | null) => void;
   resetToDefaultViews: () => void;
   applySavedView: (view: SavedView) => void;
-  loadViewsForWorkspace: (workspaceId?: string | null) => void;
+  /** `uid`: whose views; left out when only the books change. */
+  loadViewsForWorkspace: (workspaceId?: string | null, uid?: string | null) => void;
 }
 
 export const useSavedViewsStore = create<SavedViewsState>((set, get) => ({
@@ -197,7 +208,8 @@ export const useSavedViewsStore = create<SavedViewsState>((set, get) => ({
   // so the Transactions list opened showing only some entries (the rest looked missing)
   activeViewId: null,
 
-  loadViewsForWorkspace: (workspaceId?: string | null) => {
+  loadViewsForWorkspace: (workspaceId?: string | null, uid?: string | null) => {
+    if (uid !== undefined) person = uid || 'guest';
     const views = loadViewsFromStorage(workspaceId);
     set({ views, activeViewId: null });
   },
@@ -296,8 +308,8 @@ export const useSavedViewsStore = create<SavedViewsState>((set, get) => ({
 
   resetToDefaultViews: () => {
     try {
-      localStorage.removeItem(getSavedViewsStorageKey());
-      localStorage.removeItem('lf_saved_views_v2');
+      // kept as a choice of its own: with nothing here, the views saved before would come back
+      localStorage.setItem(getSavedViewsStorageKey(), JSON.stringify(DEFAULT_PRESET_VIEWS));
     } catch (e) {
       console.warn("Failed to reset saved views in localStorage", e);
     }
