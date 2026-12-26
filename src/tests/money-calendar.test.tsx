@@ -3,7 +3,7 @@ import './helpers/dom';
 import test, { afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { firstShortDay, moneyDays, monthRows } from '../areas/reports/domain/moneyCalendar';
 import { MoneyCalendar } from '../areas/reports/ui/MoneyCalendar';
 import CashForecast13WeekView from '../components/reporting/CashForecast13WeekView';
@@ -60,15 +60,22 @@ test('the calendar: the short day is named, a day opens its lines, a line opens 
   fireEvent.click(screen.getByRole('button', { name: 'Month after' }));
   assert.ok(screen.getByRole('table', { name: 'Money in and out by day, February 2026' }));
 });
-test('the forecast starts from the cash in the books, and a cost that comes back goes out', () => {
+test('the forecast starts from the cash in the books that day, and a cost that comes back goes out', () => {
   setComponentWorkspace('owner');
-  markComponentCollectionsLoaded('invoices', 'bills', 'recurring');
-  const accounts = [{ id: 'bank', code: '1010', name: 'Checking', type: 'asset', category: 'Bank', balanceCents: 70_000 }, { id: 'rent', code: '6100', name: 'Rent', type: 'expense', category: 'Operating Expenses', balanceCents: 0 }];
-  useLedgerStore.setState({ accounts, computedAccounts: accounts, invoices: [], bills: [], truncatedCollections: {}, recurring: [{ id: 'r1', workspaceId: useAuthStore.getState().currentWorkspaceId, description: 'Studio rent', amountCents: 10_000, frequency: 'yearly', nextOccurrence: addDaysYMD(workspaceToday(), 3), isActive: true, template: { lines: [{ accountId: 'rent', amountCents: 10_000 }] } }] } as never);
+  markComponentCollectionsLoaded('invoices', 'bills', 'recurring', 'accounts', 'transactions');
+  const workspaceId = useAuthStore.getState().currentWorkspaceId, today = workspaceToday();
+  const accounts = [{ id: 'bank', code: '1010', name: 'Checking', type: 'asset', category: 'Bank' }, { id: 'rent', code: '6100', name: 'Rent', type: 'expense', category: 'Operating Expenses' }, { id: 'sales', code: '4000', name: 'Sales', type: 'revenue', category: 'Revenue' }];
+  const came = (id: string, date: string, cents: number) => ({ id, workspaceId, date, status: 'completed', lines: [{ accountId: 'bank', amountCents: cents }, { accountId: 'sales', amountCents: -cents }] });
+  useLedgerStore.setState({ accounts, transactions: [came('t1', addDaysYMD(today, -4), 70_000), came('t2', addDaysYMD(today, 9), 500_000)], serverOpening: null, entriesClosedThrough: null, invoices: [], bills: [], truncatedCollections: {}, recurring: [{ id: 'r1', workspaceId, description: 'Studio rent', amountCents: 10_000, frequency: 'yearly', nextOccurrence: addDaysYMD(today, 3), isActive: true, template: { lines: [{ accountId: 'rent', amountCents: 10_000 }] } }] } as never);
   render(<CashForecast13WeekView />);
   assert.match(document.body.textContent || '', /what your books hold in bank and cash/);
-  assert.ok(screen.getAllByRole('table')[0].textContent?.includes(expectedMoney(60_000)), 'what the books hold, less the rent');
+  assert.ok(screen.getAllByRole('table')[0].textContent?.includes(expectedMoney(60_000)), 'what the books hold now, less the rent; money entered for a later day is not cash yet');
   assert.match(screen.getAllByRole('table')[1].textContent || '', /outStudio rent/i);
+  act(() => { useLedgerStore.setState({ truncatedCollections: { transactions: true } } as never); });
+  assert.match(screen.getByRole('alert').textContent || '', /Type what you hold/, 'some entries are missing here: no made-up cash');
+  assert.equal(screen.queryAllByRole('table').length, 0);
+  act(() => { useLedgerStore.setState({ serverOpening: { workspaceId, asOf: addDaysYMD(today, -4), accounts: { bank: 90_000, sales: -90_000 } } } as never); });
+  assert.ok(screen.getAllByRole('table')[0].textContent?.includes(expectedMoney(80_000)), 'the server’s balance stands for the entries that are not here');
 });
 test('the ticked documents: one sum for each currency, a draft is not owed', () => {
   const docs = [{ id: 'a', status: 'sent', amountCents: 10_000, amountPaidCents: 4_000, currency: 'EUR' }, { id: 'b', status: 'draft', amountCents: 5_000, currency: 'EUR' }, { id: 'c', status: 'overdue', amountCents: 700 }];

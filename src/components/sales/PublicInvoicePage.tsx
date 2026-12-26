@@ -187,7 +187,7 @@ export default function PublicInvoicePage() {
                 <h3 id="how-to-pay" className="text-base font-bold text-[var(--text)]">{t('publicInvoicePage.howToPay')}</h3>
                 {invoice.howToPay.text && <p dir="auto" className="whitespace-pre-wrap break-words text-[var(--text)]">{invoice.howToPay.text}</p>}
                 {invoice.number && <p className="text-sm text-[var(--muted)]">{t('publicInvoicePage.payReference', { number: invoice.number })}</p>}
-                {invoice.howToPay.link.startsWith('https://') && <a href={invoice.howToPay.link} target="_blank" rel="noopener noreferrer nofollow" className="btn-primary">{t('publicInvoicePage.payAt', { site: new URL(invoice.howToPay.link).hostname })}</a>}
+                {invoice.howToPay.link.startsWith('https://') && <a href={invoice.howToPay.link} target="_blank" rel="noopener noreferrer nofollow" className="btn-tonal">{t('publicInvoicePage.payAt', { site: new URL(invoice.howToPay.link).hostname })}</a>}
               </section>
             )}
 

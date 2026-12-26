@@ -170,14 +170,14 @@ export default function JournalView({ journalEntries = [], formatCurrency, canEd
             const canReverse = canEdit && (e.kind === 'journal' || e.deposit || e.refund) && !e.undoneElsewhere && !e.isReversal && !e.reversedBy && Boolean(onReverse);
             return (
               <li key={e.id} className="text-sm">
-                <div className="flex items-center gap-3 px-4 py-2">
+                <div className="flex flex-wrap items-center gap-x-3 px-4 py-2">
                   <button type="button" onClick={() => setOpen(isOpen ? null : e.id)} aria-expanded={isOpen}
                     aria-label={words(isOpen ? 'journalView.hideLines' : 'journalView.showLines', { description: e.description || words('journalView.entry'), date: e.date })}
                     className="btn-quiet btn-icon">
                     {isOpen ? <ChevronDown className="w-4 h-4" aria-hidden="true" /> : <ChevronRight className="w-4 h-4" aria-hidden="true" />}
                   </button>
                   <span className="font-mono text-xs text-[var(--muted)] w-24 shrink-0">{String(e.date).slice(0, 10)}</span>
-                  <span className="flex-1 min-w-0 truncate text-[var(--text)]">
+                  <span className="flex-1 basis-32 truncate text-[var(--text)]">
                     {e.description || words('journalView.journalEntry')}
                     {e.reference && e.reference !== e.id && <span className="text-[var(--muted)]"> · {e.reference}</span>}
                     {e.adjusting && <span className="ml-2 text-xs font-semibold text-[var(--brass-text)] dark:text-[var(--brass-text)]">{words('journalView.adjusting')}</span>}
@@ -186,6 +186,7 @@ export default function JournalView({ journalEntries = [], formatCurrency, canEd
                     {e.autoReverseOn && !e.reversedBy && <span className="ml-2 text-xs font-semibold text-[var(--muted)]">{words('journalView.reverses', { autoReverseOn: e.autoReverseOn })}</span>}
                   </span>
                   <span className="font-mono font-semibold tabular-nums">{formatCurrency(debits(e), bookCurrency)}</span>
+                  <span className="flex ms-auto">
                   <button
                     type="button"
                     onClick={() => setFilesOpenId(prev => (prev === e.id ? null : e.id))}
@@ -208,6 +209,7 @@ export default function JournalView({ journalEntries = [], formatCurrency, canEd
                     <button type="button" onClick={() => { setReversing(e.id); setReverseOn(getLocalDateISO()); setReason(''); }} title={e.deposit ? words('journalView.undoDepositItsPaymentsWait') : e.refund ? words('journalView.undoRefundCreditOpen') : words('journalView.undoMirrorEntry')}
                       aria-label={words('journalView.reverse', { description: e.description || words('journalView.entry'), date: e.date })} className="btn-quiet btn-icon text-[var(--warn)]"><Undo2 className="w-4 h-4" aria-hidden="true" /></button>
                   )}
+                  </span>
                 </div>
                 {repeating === e.id && <RepeatEntryForm foreign={Boolean(e.foreign)} onCancel={() => setRepeating(null)}
                   onSave={async repeat => { if (await onRepeat?.(e, repeat)) setRepeating(null); }} />}

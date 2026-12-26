@@ -3,6 +3,8 @@ import './helpers/dom';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { useAuthStore } from '../stores/useAuthStore';
+import { setComponentWorkspace } from './helpers/componentFixtures';
 import { askFor } from '../areas/platform/ui/askFor';
 import { answerQuestion } from './helpers/answerQuestion';
 
@@ -28,4 +30,12 @@ test('too short: the reason stands under the field, and the window stays', async
   assert.equal(document.getElementById(field.getAttribute('aria-describedby')!)?.textContent, 'At least 8 letters');
   await answerQuestion('long enough');
   assert.equal(await asked, 'long enough');
+});
+test('another company was opened: the question goes away unanswered', async () => {
+  setComponentWorkspace('owner');
+  const asked = askFor({ title: 'What should change?', button: 'Send back' });
+  await screen.findByRole('textbox', { name: 'What should change?' });
+  useAuthStore.setState({ currentWorkspaceId: 'another-company' });
+  assert.equal(await asked, null);
+  await waitFor(() => assert.equal(document.querySelector('[role="dialog"]'), null));
 });

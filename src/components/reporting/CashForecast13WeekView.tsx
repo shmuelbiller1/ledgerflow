@@ -13,7 +13,7 @@ import { downloadCsv } from '../../lib/csvExport';
 import ReportTableScroll from './ReportTableScroll';
 import { MoneyCalendar } from '../../areas/reports/ui/MoneyCalendar';
 import { useKeptState } from '../../hooks/useKeptState';
-import { holdsMoney } from '../../lib/accountUtils';
+import { useBooksCash } from '../../areas/reports/ui/useBooksCash';
 import { formatDecimal } from '../../lib/moneyFormat';
 import { RowTable } from '../ui/RowTable';
 import { useReportText, fill } from './useReportText';
@@ -47,12 +47,10 @@ export default function CashForecast13WeekView() {
   const { loading } = useLedgerCollections('invoices', 'bills', 'recurring');
   const [asOf, setAsOf] = useState(getLocalDateISO());
   const [typedCash, setTypedCash] = useState<string | null>(null);
-  const balances = useLedgerStore(state => state.computedAccounts);
   const homeCurrency = workspace?.currency || openBooksCurrency();
-  // what the books hold in the bank and in cash, until somebody types what the bank says
-  const bookCashCents = useMemo(() => balances.filter(account => holdsMoney(account) && !account.isArchived)
-    .reduce((sum, account) => sum + (Number.isSafeInteger(account.balanceCents) ? account.balanceCents || 0 : 0), 0), [balances]);
-  const openingCashText = typedCash ?? formatDecimal(bookCashCents, homeCurrency);
+  // what the books hold in the bank and in cash that day, until somebody types what the bank says
+  const booksCash = useBooksCash(asOf, workspaceId, homeCurrency);
+  const openingCashText = typedCash ?? (booksCash.cents === null ? '' : formatDecimal(booksCash.cents, homeCurrency));
 
   const openingCashCents = centsFromText(openingCashText, homeCurrency);
   const validDay = /^\d{4}-\d{2}-\d{2}$/.test(asOf);
@@ -92,14 +90,15 @@ export default function CashForecast13WeekView() {
     openingCashText={openingCashText}
     onOpeningCashChange={setTypedCash}
     cashFromBooks={typedCash === null}
-    loading={loading}
+    cashUnknown={typedCash === null && booksCash.cents === null && !booksCash.loading}
+    loading={loading || (typedCash === null && booksCash.loading)}
     partial={partial}
     validDay={validDay}
-    openingCashValid={openingCashCents !== undefined}
+    openingCashValid={openingCashCents !== undefined || typedCash === null}
   />;
 }
 
-export function CashForecast13WeekPanel({ report, currency = openBooksCurrency(), asOf, onAsOfChange, openingCashText = '0', onOpeningCashChange, cashFromBooks = false, loading = false, partial = false, validDay = true, openingCashValid = true }: {
+export function CashForecast13WeekPanel({ report, currency = openBooksCurrency(), asOf, onAsOfChange, openingCashText = '0', onOpeningCashChange, cashFromBooks = false, cashUnknown = false, loading = false, partial = false, validDay = true, openingCashValid = true }: {
   report: CashForecastReport | null;
   currency?: string;
   asOf: string;
@@ -107,6 +106,8 @@ export function CashForecast13WeekPanel({ report, currency = openBooksCurrency()
   openingCashText?: string;
   onOpeningCashChange: (value: string) => void;
   cashFromBooks?: boolean;
+  /** some entries are missing here, so the cash of the books is not known: it has to be typed */
+  cashUnknown?: boolean;
   loading?: boolean;
   partial?: boolean;
   validDay?: boolean;
@@ -125,6 +126,7 @@ export function CashForecast13WeekPanel({ report, currency = openBooksCurrency()
     {loading && <p role="status">{reportText('r.loading-invoices-bills-and-recurring-rules', 'Loading invoices, bills and recurring rules…')}</p>}
     {partial && <p role="alert">{reportText('r.a-loaded-list-is-capped-or-failed-the-weeks-and', 'A loaded list is capped or failed. The weeks and the export are provisional until every list is complete.')}</p>}
     {!validDay && <p role="alert">{reportText('r.choose-a-real-assessment-day-yyyy-mm-dd-to-see-t', 'Choose a real assessment day (YYYY-MM-DD) to see the forecast.')}</p>}
+    {cashUnknown && <p role="alert">{t('moneyCalendar.cashUnknown')}</p>}
     {!openingCashValid && <p role="alert">{reportText('r.the-starting-cash-amount-is-not-a-number-type-an', 'The starting cash amount is not a number; type an amount like 12500.00.')}</p>}
 
     <div className="flex flex-wrap items-end gap-3" data-print-hide>
