@@ -66,9 +66,11 @@ interface ChartOfAccountsViewProps {
   onDeleteAccount: (id: string) => void;
   /** opens the add-account form — the empty chart's "Add your first account" action (A-262) */
   onAddAccount?: () => void;
+  /** clears the search when no account matches it */
+  onClearSearch?: () => void;
 }
 
-export default function ChartOfAccountsView({ accounts: allAccounts, searchTerm, formatCurrency, onDrillDown, onDeleteAccount, onAddAccount }: ChartOfAccountsViewProps) {
+export default function ChartOfAccountsView({ accounts: allAccounts, searchTerm, formatCurrency, onDrillDown, onDeleteAccount, onAddAccount, onClearSearch }: ChartOfAccountsViewProps) {
   const t = useArea(ledgerWords);
   const requestedAccount = useUIStore(s => s.focusRecord?.type === 'account' ? s.focusRecord.id : null);
   const workspaceId = useAuthStore(s => s.currentWorkspaceId);
@@ -213,13 +215,22 @@ rowClassName={({ depth, account }) => cn(
           depth > 0 && "bg-[var(--ink)]/20", focusedAccount === account.id && 'ring-2 ring-inset ring-[var(--focus)]'
         )}
 rowProps={({ account }) => ({ id: recordElementId('account', account.id), 'aria-current': focusedAccount === account.id ? 'true' : undefined })}
-emptyRow={accounts.length === 0 && !requestedAccount && !capped ? <tr>
+emptyRow={(accounts.length === 0 && !requestedAccount && !capped && !failed && (loaded || guest)) ? <tr>
                 <td colSpan={6}>
                   <EmptyState
                     title={t('chartOfAccountsView.noAccountsYet')}
                     description={t('chartOfAccountsView.chooseChartAccountsGetStarted')}
                     actionLabel={onAddAccount ? t('chartOfAccountsView.addYourFirstAccount') : undefined}
                     onAction={onAddAccount}
+                  />
+                </td>
+              </tr> : (searchTerm.trim() !== '' && accounts.length > 0 && filteredFlat.length === 0 && !failed && (loaded || guest)) ? <tr>
+                <td colSpan={6}>
+                  <EmptyState
+                    title={t('chartOfAccountsView.noAccountsMatchSearch')}
+                    description={t('chartOfAccountsView.tryAnotherAccountNameCode')}
+                    actionLabel={onClearSearch ? t('chartOfAccountsView.clearSearch') : undefined}
+                    onAction={onClearSearch}
                   />
                 </td>
               </tr> : undefined}
