@@ -142,14 +142,27 @@ let person = 'guest';
 const openBooks = (workspaceId?: string | null): string => workspaceId || (typeof localStorage === 'undefined' ? null : localStorage.getItem('ledgerflow_current_workspace')) || 'none';
 const getSavedViewsStorageKey = (workspaceId?: string | null): string => `lf_saved_views_v3:${person}:${openBooks(workspaceId)}`;
 
-/** Views saved before they were kept per person: read until this person changes theirs. */
+const BEFORE = 'lf_saved_views_v2_';
+/** Views saved before they were kept per person, in a browser where nobody signed in since. */
 const viewsBefore = (workspaceId?: string | null): string | null =>
-  localStorage.getItem(`lf_saved_views_v2_${openBooks(workspaceId)}`) || localStorage.getItem('lf_saved_views_v2');
+  localStorage.getItem(`${BEFORE}${openBooks(workspaceId)}`) || localStorage.getItem('lf_saved_views_v2');
 
-/** They become this person's own when this browser was last theirs, so that they follow them to another one. */
-const takeViewsBefore = (key: string, stored: string) => {
-  try { if (localStorage.getItem('lf_layout_owner') === person) localStorage.setItem(key, stored); }
-  catch { /* best-effort: storage is full, the views are still shown from where they were */ }
+/**
+ * Once, when somebody signs in: the views saved before, of all books, become those of the person whose setup this
+ * browser last held (layoutSync.ts), who need not be the one signing in. It runs before the profile's copy is put
+ * back, so that both are joined.
+ */
+const giveViewsBeforeToTheirOwner = (uid: string) => {
+  try {
+    const owner = localStorage.getItem('lf_layout_owner') || uid;
+    const keys = Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i)).filter((key): key is string => Boolean(key?.startsWith(BEFORE)));
+    for (const key of keys) {
+      const own = `lf_saved_views_v3:${owner}:${key.slice(BEFORE.length)}`;
+      const views = localStorage.getItem(key);
+      if (views !== null && localStorage.getItem(own) === null) localStorage.setItem(own, views);
+      localStorage.removeItem(key);
+    }
+  } catch { /* best-effort: storage is full, the views stay where they were and are still shown */ }
 };
 
 /** The ready-made cash view looked for its five account words as one phrase, so it always showed zero. */
@@ -173,7 +186,6 @@ const loadViewsFromStorage = (workspaceId?: string | null): SavedView[] => {
     let stored = localStorage.getItem(key);
     if (!stored) {
       stored = viewsBefore(workspaceId);
-      if (stored) takeViewsBefore(key, stored);
     }
     if (stored) {
       const parsed = JSON.parse(stored);
@@ -210,6 +222,7 @@ export const useSavedViewsStore = create<SavedViewsState>((set, get) => ({
 
   loadViewsForWorkspace: (workspaceId?: string | null, uid?: string | null) => {
     if (uid !== undefined) person = uid || 'guest';
+    if (uid) giveViewsBeforeToTheirOwner(uid);
     const views = loadViewsFromStorage(workspaceId);
     set({ views, activeViewId: null });
   },
