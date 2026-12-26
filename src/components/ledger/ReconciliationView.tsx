@@ -426,7 +426,7 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
                              className="flex flex-col lg:flex-row items-start lg:items-center justify-between p-5 gap-4 cursor-pointer"
                           >
                              {/* Statement Info */}
-                             <button type="button" aria-expanded={isSelected} className="btn-quiet w-full justify-start text-start">
+                             <button type="button" aria-expanded={isSelected} className="btn-quiet w-full flex-col items-start gap-0 whitespace-normal text-start">
                                <div className="flex items-center gap-2 flex-wrap mb-1">
                                  <span className="text-xs font-black uppercase text-[var(--muted)] font-mono tracking-wider">{line.date}</span>
                                  <span className="px-2 py-0.2 bg-[var(--pos)]/10 text-[var(--pos)] border border-[var(--pos)]/30 rounded text-xs font-black uppercase tracking-wider">{words('reconciliationView.cleared')}</span>

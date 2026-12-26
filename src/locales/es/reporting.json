@@ -529,5 +529,18 @@
   "ownPages.explain": "Elija los informes que mira juntos, por ejemplo la ganancia de este mes junto a la del año pasado y lo que le deben los clientes. Cada informe tiene sus propias fechas, comparación y etiquetas, y las fechas avanzan con el calendario.",
   "ownPages.otherBooks": "Esta página es para otros libros: {name}.",
   "ownPages.noAccess": "Esta página es para libros que usted no puede abrir. Pida acceso a su propietario.",
-  "ownPages.openBooks": "Abrir estos libros"
+  "ownPages.openBooks": "Abrir estos libros",
+  "moneyCalendar.show": "Mostrar la previsión como",
+  "moneyCalendar.weeks": "Semanas",
+  "moneyCalendar.month": "Calendario",
+  "moneyCalendar.cashFromBooks": "El efectivo de arriba es lo que sus libros tienen en bancos y caja al final del día de cálculo. Escriba otro importe si el banco dice otra cosa.",
+  "moneyCalendar.cashUnknown": "No están cargados todos los asientos, así que no se sabe cuánto efectivo hay en sus libros. Escriba lo que tiene en bancos y caja para ver la previsión.",
+  "moneyCalendar.earlier": "Mes anterior",
+  "moneyCalendar.later": "Mes siguiente",
+  "moneyCalendar.caption": "Dinero que entra y sale por día, {month}",
+  "moneyCalendar.left": "quedan {amount}",
+  "moneyCalendar.short": "El {day} se acaba el dinero: {amount}.",
+  "moneyCalendar.enough": "El saldo se mantiene por encima de cero en estas 13 semanas.",
+  "moneyCalendar.quiet": "No vence nada este mes.",
+  "moneyCalendar.late": "(vencía el {day})"
 }

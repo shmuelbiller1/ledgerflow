@@ -136,6 +136,7 @@ interface ActionSpec {
 const ACTION_SPECS: readonly ActionSpec[] = [
   { id: 'newInvoice', kind: 'action', area: 'sales', record: 'invoice', needsEdit: true },
   { id: 'newBill', kind: 'action', area: 'purchases', record: 'bill', needsEdit: true },
+  { id: 'newBills', kind: 'action', area: 'purchases', record: 'bill', needsEdit: true },
   { id: 'newCustomer', kind: 'action', area: 'sales', record: 'customer', needsEdit: true },
   { id: 'newVendor', kind: 'action', area: 'purchases', record: 'vendor', needsEdit: true },
   { id: 'journalEntry', kind: 'action', area: 'accounting', record: 'journalEntry', needsEdit: true },
