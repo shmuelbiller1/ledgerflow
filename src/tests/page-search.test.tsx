@@ -37,7 +37,7 @@ describe('Command palette', () => {
     let closed = 0;
     render(<CommandPalette isOpen onClose={() => { closed++; }} />);
     fireEvent.change(screen.getByLabelText('Search commands or enter a transaction'), { target: { value: 'logo' } });
-    const option = screen.getByText(/Go to Settings: Branding/);
+    const option = screen.getByText('Go to Settings: Branding & PDFs');
     await act(async () => { fireEvent.click(option); });
     assert.equal(useUIStore.getState().activeTab, 'settings');
     assert.equal(useUIStore.getState().activeSettingsTab, 'branding');
