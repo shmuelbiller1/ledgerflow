@@ -77,7 +77,7 @@ function ReceiptFollowUpSession({ workspaceId, uid, readReceipt }: {
         type="button"
         onClick={() => setOpen(true)}
         disabled={!workspaceId || !uid}
-        className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 text-sm font-semibold text-[var(--text)] hover:bg-[var(--elevated)] disabled:opacity-50"
+        className="btn-tonal px-3 font-semibold"
       >
         <Inbox size={16} aria-hidden="true" /> {t('receiptFollowUpInbox.receiptsMatch')}
       </button>
@@ -196,15 +196,15 @@ function ReceiptFollowUpDialog({
           </div>
           <div className="flex items-center gap-2 self-end sm:shrink-0">
             {state === 'ready' && <button type="button" onClick={exportVisibleRows} disabled={visibleRows.length === 0}
-              className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-[var(--line)] px-3 text-sm font-semibold hover:bg-[var(--elevated)] disabled:opacity-50"
+              className="btn-tonal"
               aria-label={t('receiptFollowUpInbox.exportVisibleReceiptsAsCsv')}>
               <Download size={15} aria-hidden="true" /> {t('receiptFollowUpInbox.exportCsv')}
             </button>}
             {state === 'ready' && <button type="button" onClick={() => { setError(''); setState('loading'); setRetry(value => value + 1); }}
-              className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-[var(--line)] px-3 text-sm font-semibold hover:bg-[var(--elevated)]" aria-label={t('receiptFollowUpInbox.refreshReceiptFollowUp')}>
+              className="btn-tonal" aria-label={t('receiptFollowUpInbox.refreshReceiptFollowUp')}>
               <RotateCw size={15} aria-hidden="true" /> {t('receiptFollowUpInbox.refresh')}
             </button>}
-            <button type="button" onClick={onClose} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg hover:bg-[var(--elevated)]" aria-label={t('receiptFollowUpInbox.closeReceiptFollowUp')}>
+            <button type="button" onClick={onClose} className="btn-quiet btn-icon" aria-label={t('receiptFollowUpInbox.closeReceiptFollowUp')}>
               <X size={18} aria-hidden="true" />
             </button>
           </div>
@@ -216,7 +216,7 @@ function ReceiptFollowUpDialog({
             <div role="alert" className="rounded-xl border border-[var(--line)] p-4">
               <p className="font-semibold text-[var(--text)]">{t('receiptFollowUpInbox.couldntLoadReceiptFollowUp')}</p>
               <p className="mt-1 text-sm text-[var(--muted)]">{error}</p>
-              <button type="button" onClick={() => { setResult(null); setError(''); setState('loading'); setRetry(value => value + 1); }} className="mt-3 inline-flex min-h-11 items-center gap-2 rounded-lg border border-[var(--line)] px-4 text-sm font-semibold">
+              <button type="button" onClick={() => { setResult(null); setError(''); setState('loading'); setRetry(value => value + 1); }} className="btn-tonal mt-3">
                 <RotateCw size={15} aria-hidden="true" /> {t('billRecordPage.tryAgain')}
               </button>
             </div>
@@ -251,7 +251,7 @@ function ReceiptFollowUpDialog({
                     ] as const).map(option => (
                       <button key={option.id} type="button" aria-pressed={bankStatusFilter === option.id}
                         onClick={() => setBankStatusFilter(option.id)}
-                        className="option-state min-h-11 rounded-full border border-[var(--line)] px-3 text-sm font-medium text-[var(--text)] hover:bg-[var(--elevated)]">
+                        className="option-state btn-tonal min-h-11 rounded-full px-3 text-sm font-medium">
                         {option.label} <span className="tabular-nums">{option.count}</span>
                       </button>
                     ))}
@@ -276,7 +276,7 @@ function ReceiptFollowUpDialog({
                         {normalizedFilter ? <>{t('receiptFollowUpInbox.noReceiptsMatchStatusFilter', { filter: filter.trim() })}</> : t('receiptFollowUpInbox.noReceiptsStatusFilter')}
                       </p>
                       <button type="button" onClick={() => { setFilter(''); setBankStatusFilter('all'); }}
-                        className="mt-2 min-h-10 rounded-lg px-3 text-sm font-semibold text-[var(--text)] underline underline-offset-2">
+                        className="btn-quiet mt-2">
                         {t('receiptFollowUpInbox.clearFilters')}
                       </button>
                     </div>
@@ -297,7 +297,7 @@ function ReceiptFollowUpDialog({
                             </p>
                           </div>
                           <button type="button" onClick={event => void openReceipt(row, event.currentTarget)} disabled={openingId === row.attachmentId}
-                            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-[var(--line)] px-4 text-sm font-semibold hover:bg-[var(--elevated)] disabled:opacity-50">
+                            className="btn-tonal">
                             <ExternalLink size={15} aria-hidden="true" /> {openingId === row.attachmentId ? t('receiptFollowUpInbox.opening') : t('receiptFollowUpInbox.openReceipt')}
                           </button>
                         </li>
@@ -323,7 +323,7 @@ function ReceiptFollowUpDialog({
             <section className="flex max-h-[92dvh] w-full max-w-4xl flex-col overflow-hidden rounded-xl border border-[var(--line)] bg-[var(--surface)]">
               <header className="flex items-center justify-between gap-3 border-b border-[var(--line)] p-4">
                 <h3 id={previewTitleId} className="min-w-0 truncate font-semibold text-[var(--text)]"><bdi>{selected.name}</bdi></h3>
-                <button ref={previewCloseButtonRef} type="button" onClick={() => setSelected(null)} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg hover:bg-[var(--elevated)]" aria-label={t('receiptFollowUpInbox.closeReceiptPreview')}><X size={18} aria-hidden="true" /></button>
+                <button ref={previewCloseButtonRef} type="button" onClick={() => setSelected(null)} className="btn-quiet btn-icon" aria-label={t('receiptFollowUpInbox.closeReceiptPreview')}><X size={18} aria-hidden="true" /></button>
               </header>
               <div className="flex min-h-0 flex-1 items-center justify-center overflow-auto bg-[var(--panel)] p-3 sm:p-6">
                 {selectedKind === 'image' && previewUrl ? <img src={previewUrl} alt={selected.name} className="max-h-full max-w-full object-contain" referrerPolicy="no-referrer" />

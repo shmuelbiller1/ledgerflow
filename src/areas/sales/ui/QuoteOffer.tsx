@@ -51,7 +51,7 @@ export function TakeExtras({ quote, currency, taken, onChange }: { quote: Estima
       {offered.map(extra => (
         <label key={extra.key} className="flex min-h-11 items-center gap-2">
           <input type="checkbox" checked={taken.includes(extra.key)} onChange={e => onChange(e.target.checked ? [...taken, extra.key] : taken.filter(key => key !== extra.key))} />
-          <bdi>{extra.description}</bdi> <span className="font-mono">{formatMoney(extra.amountCents, currency)}</span>
+          <span className="min-w-0"><bdi>{extra.description}</bdi>{extra.quantity !== 1 && <> <bdi className="text-[var(--muted)] tabular-nums">{extra.quantity} × {formatMoney(extra.unitPriceCents, currency)}</bdi></>}</span> <span className="font-mono">{formatMoney(extra.amountCents, currency)}</span>
         </label>
       ))}
     </fieldset>

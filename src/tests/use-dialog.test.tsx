@@ -76,6 +76,30 @@ describe('useDialog', () => {
     assert.equal(document.activeElement, save);
   });
 
+  test('a tabindex="-1" backdrop is skipped when wrapping Tab and Shift+Tab', () => {
+    function BackdropDialog() {
+      const { dialogProps, titleId } = useDialog(() => {});
+      return (
+        <div {...dialogProps}>
+          <button type="button" tabIndex={-1} aria-hidden="true">Backdrop</button>
+          <h2 id={titleId}>New thing</h2>
+          <button type="button">Close</button>
+          <input aria-label="New thing name" />
+          <button type="button">Save</button>
+        </div>
+      );
+    }
+    render(<BackdropDialog />);
+    const dialog = screen.getByRole('dialog', { name: 'New thing' });
+    const close = screen.getByText('Close');
+    const save = screen.getByText('Save');
+    save.focus();
+    fireEvent.keyDown(dialog, { key: 'Tab' });
+    assert.equal(document.activeElement, close, 'Tab from the last control wraps to the first real control, not the backdrop');
+    fireEvent.keyDown(dialog, { key: 'Tab', shiftKey: true });
+    assert.equal(document.activeElement, save, 'Shift+Tab from the first real control wraps to the last real control');
+  });
+
   test('Escape closes it and focus goes back to the button that opened it', () => {
     let closed = 0;
     render(<Page onClose={() => { closed++; }} />);

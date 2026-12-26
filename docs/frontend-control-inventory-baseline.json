@@ -3,7 +3,7 @@
   "purpose": "Review ratchet for source-level control candidates; not a visual or accessibility defect count.",
   "baselineRevision": "design-system consolidation final migration, 2026-12-20",
   "limits": {
-    "customClickable": 116,
+    "customClickable": 108,
     "nativeFileInputs": 26,
     "hardcodedColorNodes": 0,
     "accessibleNameCandidates": 15,

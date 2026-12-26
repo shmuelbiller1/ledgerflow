@@ -81,6 +81,7 @@
   "partyDetailView.noPaymentsLoadedPreview": "No hay pagos en la vista previa cargada.",
   "partyDetailView.noPhone": "Sin teléfono",
   "partyDetailView.notFound": "No se encontró {partySingular}",
+  "partyDetailView.notRecorded": "no registrado",
   "partyDetailView.open": "Pendiente: {amount}",
   "partyDetailView.payment": "Pago {id}",
   "partyDetailView.pending": "Pendiente",

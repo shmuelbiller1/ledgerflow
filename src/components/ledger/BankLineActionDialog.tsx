@@ -5,7 +5,7 @@ import { useAuthStore } from '../../stores/useAuthStore';
 import { TruthEngine } from '../../modules/integrity/TruthEngine';
 import { calculateAmountDue } from '../../lib/documentMath';
 import { isUndepositedFundsAccount, resolveAccountRole } from '../../lib/accountUtils';
-import { formatCurrency, formatDecimal } from '../../lib/utils';
+import { formatCurrency, formatDecimal, formatDate } from '../../lib/utils';
 import { convertMinorUnits, openBooksCurrency } from '../../lib/currencyMinorUnits';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import ExchangeRateInput from '../common/ExchangeRateInput';
@@ -149,7 +149,7 @@ export default function BankLineActionDialog({ target, onClose }: { target: Bank
       <form onSubmit={submit} className="max-h-[90vh] w-full max-w-lg space-y-4 overflow-y-auto rounded-xl border border-[var(--line)] bg-[var(--panel)] p-6 text-[var(--text)]">
         <div>
           <h2 id={titleId} className="text-lg font-bold">{title}</h2>
-          <p className="text-xs text-[var(--muted)]">{line.date} · {line.description} · {formatCurrency(line.amountCents, lineCurrency)}</p>
+          <p className="text-xs text-[var(--muted)]">{formatDate(line.date)} · {line.description} · {formatCurrency(line.amountCents, lineCurrency)}</p>
         </div>
         <div className="space-y-1">
           <label htmlFor="bank-line-account" className="text-xs font-bold">{t('bankFeedImport.bankAccount')}</label>
@@ -197,11 +197,11 @@ export default function BankLineActionDialog({ target, onClose }: { target: Bank
                   <div className="col-span-2">
                     <LineLabels value={x.dimensions} accountId={x.accountId} date={line.date} lineNumber={i + 1} onChange={dimensions => change({ dimensions })} />
                   </div>
-                  <button type="button" onClick={() => setOthers(rows => rows.filter(y => y.key !== x.key))} className="col-span-2 justify-self-start text-xs underline">{t('bankLineActionDialog.removeLine')}</button>
+                  <button type="button" onClick={() => setOthers(rows => rows.filter(y => y.key !== x.key))} className="btn-quiet col-span-2 justify-self-start">{t('bankLineActionDialog.removeLine')}</button>
                 </div>
               );
             })}
-            {isDeposit && lineCurrency === bookCurrency && <button type="button" onClick={() => { setOthers(rows => [...rows, { ...newSplit(), added: false }]); setAmounts(inFull); }} className="text-xs font-bold underline">{t('bankLineActionDialog.addFeeOrOther')}</button>}
+            {isDeposit && lineCurrency === bookCurrency && <button type="button" onClick={() => { setOthers(rows => [...rows, { ...newSplit(), added: false }]); setAmounts(inFull); }} className="btn-quiet">{t('bankLineActionDialog.addFeeOrOther')}</button>}
             {severalPayments && <p className="text-xs text-[var(--muted)]">{t('bankLineActionDialog.severalPaymentsNote')}</p>}
           </fieldset>
         ) : (
@@ -224,9 +224,9 @@ export default function BankLineActionDialog({ target, onClose }: { target: Bank
             {lineCurrency !== bookCurrency && <div className="space-y-1">
               <label htmlFor="bank-line-rate" className="text-xs font-bold">{t('bankLineActionDialog.rateOf', { currency: lineCurrency, home: bookCurrency })}</label>
               <ExchangeRateInput id="bank-line-rate" rate={rate} onRate={setRate} size="px-3 py-2 text-sm font-mono" />
-              <p className="text-xs text-[var(--muted)]">{rate === undefined ? t('bankLineActionDialog.rateOfDay', { date: line.date }) : `${formatCurrency(lineCents, lineCurrency)} = ${formatCurrency(convertMinorUnits(lineCents, rate, lineCurrency, bookCurrency), bookCurrency)}`}</p>
+              <p className="text-xs text-[var(--muted)]">{rate === undefined ? t('bankLineActionDialog.rateOfDay', { date: formatDate(line.date) }) : `${formatCurrency(lineCents, lineCurrency)} = ${formatCurrency(convertMinorUnits(lineCents, rate, lineCurrency, bookCurrency), bookCurrency)}`}</p>
             </div>}
-            <button type="button" onClick={() => setSplits(s => [...s, newSplit()])} className="text-xs font-bold underline">{t('bankLineActionDialog.addLine')}</button>
+            <button type="button" onClick={() => setSplits(s => [...s, newSplit()])} className="btn-quiet">{t('bankLineActionDialog.addLine')}</button>
           </fieldset>
         )}
 
@@ -234,8 +234,8 @@ export default function BankLineActionDialog({ target, onClose }: { target: Bank
           {t(mode === 'pay' && !severalPayments && total < lineCents && total > 0 ? 'bankLineActionDialog.restStaysAsUnappliedPayment' : 'bankLineActionDialog.of', { amount: formatCurrency(total, lineCurrency), amount2: formatCurrency(lineCents, lineCurrency) })}
         </p>
         <div className="flex justify-end gap-2">
-          <button type="button" onClick={guardedClose} className="rounded-lg border border-[var(--line)] px-4 py-2 text-sm">{t('bankFeedImport.cancel')}</button>
-          <button type="submit" disabled={busy} className="rounded-lg bg-[var(--brass)] px-4 py-2 text-sm font-bold text-[var(--on-brass)] disabled:opacity-50">{busy ? t('bankLineActionDialog.saving') : mode === 'pay' ? t('bankLineActionDialog.recordPayment') : t('bankLineActionDialog.split')}</button>
+          <button type="button" onClick={guardedClose} className="btn-tonal">{t('bankFeedImport.cancel')}</button>
+          <button type="submit" disabled={busy} className="btn-primary">{busy ? t('bankLineActionDialog.saving') : mode === 'pay' ? t('bankLineActionDialog.recordPayment') : t('bankLineActionDialog.split')}</button>
         </div>
       </form>
     </div>

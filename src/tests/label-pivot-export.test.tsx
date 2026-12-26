@@ -149,3 +149,38 @@ test('labels out: a custom range with an empty side is written as having no boun
   assert.equal(pivotPeriodLabel('custom', '2026-01-01', '2026-06-30'), '2026-01-01 to 2026-06-30');
   assert.equal(pivotPeriodLabel('this_quarter', '', ''), 'This Quarter');
 });
+
+test('by payee: a customer\'s invoices, payment and taken-back invoice are one row under the customer\'s name, and a search by that name finds them', async () => {
+  // Acme was sold 100.00 and 200.00, and the 200.00 was taken back: 100.00 of sales, under one name
+  const entry = (id: string, description: string, metadata: object, lines: [string, number][], extra: object = {}) => ({ ...base, id, date: '2026-04-01', description, totalAmountCents: Math.abs(lines[0][1]), metadata,
+    lines: lines.map(([accountName, amountCents]) => ({ accountId: `a-${accountName}`, accountName, amountCents })), ...extra });
+  const books = [
+    entry('t1', 'Invoice I-1 - Acme', { type: 'invoice-accrual', invoiceId: 'i1', customerId: 'c1' }, [['Owed to us', 10000], ['Sales', -10000]]),
+    entry('t2', 'Invoice I-2 - Acme', { type: 'invoice-accrual', invoiceId: 'i2' }, [['Owed to us', 20000], ['Sales', -20000]]),
+    entry('t3', 'Reversal of prior invoice posting (Invoice I-2)', { reversesTxId: 't2' }, [['Owed to us', -20000], ['Sales', 20000]]),
+    entry('t4', 'Payment p1', { type: 'payment-posting', paymentId: 'p1' }, [['Cash', 10000], ['Owed to us', -10000]]),
+    entry('t5', 'Bill B-1 - Dune', { type: 'bill-accrual', billId: 'b1', vendorId: 'v1' }, [['Costs', 4000], ['We owe', -4000]]),
+    entry('t6', 'Counter sale', {}, [['Cash', 500], ['Sales', -500]], { payee: 'Market stall' }),
+  ] as unknown as Transaction[];
+  setComponentWorkspace('owner', 'USD');
+  useLedgerStore.setState({ accounts: [], dimensionNodes: [], customers: [{ id: 'c1', name: 'Acme' }], vendors: [{ id: 'v1', name: 'Dune' }],
+    invoices: [{ id: 'i2', customerId: 'c1' }], bills: [], payments: [{ id: 'p1', customerId: 'c1' }] } as never);
+  try {
+    render(<PivotSheet transactions={books} />);
+    fireEvent.click(screen.getByRole('button', { name: /Table by two groups/ }));
+    fireEvent.click(screen.getAllByRole('button', { name: 'Payee' })[0]);
+    fireEvent.click(screen.getAllByRole('button', { name: 'Category' })[1]);
+    const rows = async () => new Map((await csvOf((await download('Pivot CSV')).blob)).map(r => [r[0], r.slice(1)]));
+    const all = await rows();
+    assert.deepEqual([...all.keys()].slice(1).sort((a, b) => a.localeCompare(b)), ['Acme', 'Dune', 'Market stall', 'Total']);
+    const column = [...all.values()][0].indexOf('Sales');
+    assert.equal(all.get('Acme')![column], '-100.00');
+    assert.equal(all.get('Market stall')![column], '-5.00');
+    fireEvent.change(screen.getByRole('textbox', { name: 'Search spreadsheet cells' }), { target: { value: 'acme' } });
+    const found = await rows();
+    assert.deepEqual([...found.keys()].slice(1), ['Acme', 'Total'], 'the payment and the reversal carry no "Acme" in their words, and are found all the same');
+    assert.deepEqual(found.get('Acme')!.at(-1), '0.00');
+  } finally {
+    useLedgerStore.setState({ customers: [], vendors: [], invoices: [], payments: [] } as never);
+  }
+});

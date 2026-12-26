@@ -9,6 +9,8 @@ import { lineAllocationParts } from '../../lib/labelShares';
 import { bookCurrencyFrom } from '../../lib/bookCurrency';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
+import { useLedgerCollections } from '../../hooks/useLedgerCollections';
+import { payeeOfEntries } from '../../areas/reports/domain/partyOfEntry';
 import { PivotSheetView } from './PivotSheetView';
 import { deleteLayout, layoutScope, readLayouts, saveLayout, type CompareLayout } from '../../lib/compareLayouts';
 import { statementsWords } from '../../locales/areas/statements';
@@ -27,6 +29,15 @@ function usePivotSheetModel({ transactions, isEmbedded = false, homeCurrency }: 
   const currentWorkspace = useAuthStore(s => s.getCurrentWorkspace());
   const accounts = useLedgerStore(s => s.accounts);
   const dimensionNodes = useLedgerStore(s => s.dimensionNodes);
+  const customers = useLedgerStore(s => s.customers);
+  const vendors = useLedgerStore(s => s.vendors);
+  const invoices = useLedgerStore(s => s.invoices);
+  const bills = useLedgerStore(s => s.bills);
+  const payments = useLedgerStore(s => s.payments);
+  const creditNotes = useLedgerStore(s => s.creditNotes);
+  const vendorCredits = useLedgerStore(s => s.vendorCredits);
+  useLedgerCollections('bills', 'creditNotes', 'customers', 'invoices', 'payments', 'vendorCredits', 'vendors');
+  const payeeOf = useMemo(() => payeeOfEntries({ customers, vendors, invoices, bills, payments, creditNotes, vendorCredits }, transactions), [customers, vendors, invoices, bills, payments, creditNotes, vendorCredits, transactions]);
   const activeDimensions = useMemo(() => {
     const custom = currentWorkspace?.dimensions || DEFAULT_WORKSPACE_DIMENSIONS;
     const baseIds = custom.map(d => ({ id: d.id, name: d.name }));
@@ -122,7 +133,7 @@ function usePivotSheetModel({ transactions, isEmbedded = false, homeCurrency }: 
   // Helper code to map a Transaction/Line to a group key representation
   const getLineDimensionValue = useCallback((t: Transaction, line: TransactionLine, dim: GroupBy): string => {
     if (dim === 'payee') {
-      return t.payee || t.description || statementsWords.t('pivotSheet.directEntry');
+      return payeeOf(t) || statementsWords.t('pivotSheet.directEntry');
     }
     if (dim === 'month') {
       if (!t.date) return statementsWords.t('pivotSheet.unknownDate');
@@ -134,7 +145,7 @@ function usePivotSheetModel({ transactions, isEmbedded = false, homeCurrency }: 
 
     const lineVal = line ? getLineDimension(line, t, dim, dimensionNodes) : 'Unassigned';
     return lineVal || 'Unassigned';
-  }, [accounts, dimensionNodes]);
+  }, [accounts, dimensionNodes, payeeOf]);
 
   const hasLevels = (pivotMode === 'flat' ? [groupBy] : [rowDim, colDim]).some(dim => (dimensionNodes || []).some(n => n.dimensionId === dim && n.parentId));
   const addLevels = withLevels && hasLevels;
@@ -168,7 +179,7 @@ function usePivotSheetModel({ transactions, isEmbedded = false, homeCurrency }: 
         if (searchTerm && 
             ![key, ...valuesAbove(t, line, groupBy)].some(name => labelTextMatches(name, searchTerm)) &&
             !t.description.toLowerCase().includes(searchTerm.toLowerCase()) &&
-            !(t.payee || '').toLowerCase().includes(searchTerm.toLowerCase())) {
+            !payeeOf(t).toLowerCase().includes(searchTerm.toLowerCase())) {
           return;
         }
 
@@ -192,7 +203,7 @@ function usePivotSheetModel({ transactions, isEmbedded = false, homeCurrency }: 
     });
 
     return Object.entries(groups).sort((a, b) => Math.abs(b[1].total) - Math.abs(a[1].total));
-  }, [scopedTransactions, groupBy, searchTerm, getLineDimensionValue, valuesAbove, homeCurrency]);
+  }, [scopedTransactions, groupBy, searchTerm, getLineDimensionValue, valuesAbove, homeCurrency, payeeOf]);
 
   // 2. CROSS-TAB MATRIX MODE COMPILATION
   const matrixData = useMemo(() => {
@@ -227,7 +238,8 @@ function usePivotSheetModel({ transactions, isEmbedded = false, homeCurrency }: 
 
         if (searchTerm && 
             ![rKey, cKey, ...valuesAbove(t, line, rowDim), ...valuesAbove(t, line, colDim)].some(name => labelTextMatches(name, searchTerm)) &&
-            !t.description.toLowerCase().includes(searchTerm.toLowerCase())) {
+            !t.description.toLowerCase().includes(searchTerm.toLowerCase()) &&
+            !payeeOf(t).toLowerCase().includes(searchTerm.toLowerCase())) {
           return;
         }
 
@@ -291,7 +303,7 @@ function usePivotSheetModel({ transactions, isEmbedded = false, homeCurrency }: 
       grandTotal
     };
 
-  }, [scopedTransactions, pivotMode, rowDim, colDim, searchTerm, getLineDimensionValue, valuesAbove, homeCurrency]);
+  }, [scopedTransactions, pivotMode, rowDim, colDim, searchTerm, getLineDimensionValue, valuesAbove, homeCurrency, payeeOf]);
 
   return { homeCurrency, layouts, saveCurrentLayout, applyLayout, removeLayout, transactions, isEmbedded, accounts, activeDimensions, pivotMode, setPivotMode, rowDim, setRowDim, colDim, setColDim, groupBy, setGroupBy, searchTerm, setSearchTerm, hasLevels, withLevels, setWithLevels, period, setPeriod, customStartDate, setCustomStartDate, customEndDate, setCustomEndDate, expandedGroups, drillDownTarget, setDrillDownTarget, toggleGroup, scopedTransactions, formatDimensionDisplay, groupedData, matrixData };
 }

@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { FileCheck2, Printer } from 'lucide-react';
 import { GroupedRowTable } from '../ui/RowTable';
 import type { RowGroup } from '../../lib/tableBands';
-import { formatCurrency } from '../../lib/utils';
+import { formatCurrency, formatDate } from '../../lib/utils';
 import type { ClosingLine, PeriodClosing } from '../../server/services/periodClosingService';
 import { printElementById } from '../../lib/printRoot';
 import { runCommand } from '../../lib/runCommand';
@@ -84,12 +84,12 @@ export default function PeriodClosingPanel({ workspaceId, currency, onOpenMonth 
     </div>
 
     <p className="text-sm text-[var(--text)]">
-      {doc.status === 'superseded' && doc.supersededAt ? fillNodes(t('periodClosingPanel.yearVersionClosedLockedThrough'), { yearStart: doc.yearStart, yearEnd: doc.yearEnd, version: doc.version, value: <b>{doc.status === 'superseded' ? t('periodClosingPanel.superseded') : t('periodClosingPanel.current')}</b>, closedBy: doc.closedBy, closedAt: doc.closedAt.slice(0, 10), lockDate: doc.lockDate, supersededAt: doc.supersededAt.slice(0, 10), supersededBy: doc.supersededBy || t('periodClosingPanel.server'), value2: doc.supersededReason ? `: ${doc.supersededReason}` : '' }) : fillNodes(t('periodClosingPanel.yearVersionClosedLockedThrough2'), { yearStart: doc.yearStart, yearEnd: doc.yearEnd, version: doc.version, value: <b>{doc.status === 'superseded' ? t('periodClosingPanel.superseded') : t('periodClosingPanel.current')}</b>, closedBy: doc.closedBy, closedAt: doc.closedAt.slice(0, 10), lockDate: doc.lockDate })}
+      {doc.status === 'superseded' && doc.supersededAt ? fillNodes(t('periodClosingPanel.yearVersionClosedLockedThrough'), { yearStart: formatDate(doc.yearStart), yearEnd: formatDate(doc.yearEnd), version: doc.version, value: <b>{doc.status === 'superseded' ? t('periodClosingPanel.superseded') : t('periodClosingPanel.current')}</b>, closedBy: doc.closedBy, closedAt: formatDate(doc.closedAt.slice(0, 10)), lockDate: formatDate(doc.lockDate), supersededAt: formatDate(doc.supersededAt.slice(0, 10)), supersededBy: doc.supersededBy || t('periodClosingPanel.server'), value2: doc.supersededReason ? `: ${doc.supersededReason}` : '' }) : fillNodes(t('periodClosingPanel.yearVersionClosedLockedThrough2'), { yearStart: formatDate(doc.yearStart), yearEnd: formatDate(doc.yearEnd), version: doc.version, value: <b>{doc.status === 'superseded' ? t('periodClosingPanel.superseded') : t('periodClosingPanel.current')}</b>, closedBy: doc.closedBy, closedAt: formatDate(doc.closedAt.slice(0, 10)), lockDate: formatDate(doc.lockDate) })}
     </p>
 
     <GroupedRowTable
         label={t('periodClosingPanel.profitLoss')}
-        caption={<>{t('periodClosingPanel.profitLoss2', { yearStart: doc.yearStart, yearEnd: doc.yearEnd })}</>}
+        caption={<>{t('periodClosingPanel.profitLoss2', { yearStart: formatDate(doc.yearStart), yearEnd: formatDate(doc.yearEnd) })}</>}
         captionClassName="text-left font-semibold text-[var(--text)] pb-1"
         tableClassName="w-full text-sm"
         groups={[group(t('timeMachine.income'), doc.profitAndLoss.income), group(t('periodClosingPanel.costGoods'), doc.profitAndLoss.cogs), group(t('periodClosingPanel.expenses'), doc.profitAndLoss.expense), { key: 'net', rows: [{ className: "border-t-2 border-[var(--line)]", cells: [
@@ -106,13 +106,13 @@ export default function PeriodClosingPanel({ workspaceId, currency, onOpenMonth 
         groups={[{ rows: [
           { key: 'before', cells: [{ scope: 'row', className: "text-left font-normal", content: t('periodClosingPanel.retainedEarningsBeforeYear') }, { className: "text-right tabular-nums", content: money(doc.retainedEarnings.before) }] },
           { key: 'transfer', cells: [{ scope: 'row', className: "text-left font-normal", content: t('periodClosingPanel.yearsNetProfit') }, { className: "text-right tabular-nums", content: money(doc.retainedEarnings.transfer) }] },
-          { key: 'after', className: "border-t border-[var(--line)]", cells: [{ scope: 'row', className: "text-left", content: <>{t('periodClosingPanel.retainedEarnings', { yearEnd: doc.yearEnd })}</> }, { className: "text-right tabular-nums font-semibold", content: money(doc.retainedEarnings.after) }] },
+          { key: 'after', className: "border-t border-[var(--line)]", cells: [{ scope: 'row', className: "text-left", content: <>{t('periodClosingPanel.retainedEarnings', { yearEnd: formatDate(doc.yearEnd) })}</> }, { className: "text-right tabular-nums font-semibold", content: money(doc.retainedEarnings.after) }] },
         ] }]}
       />
 
     <GroupedRowTable
         label={t('periodClosingPanel.balanceSheetTotals')}
-        caption={<>{t('periodClosingPanel.balanceSheet', { yearEnd: doc.yearEnd })}</>}
+        caption={<>{t('periodClosingPanel.balanceSheet', { yearEnd: formatDate(doc.yearEnd) })}</>}
         captionClassName="text-left font-semibold text-[var(--text)] pb-1"
         tableClassName="w-full text-sm"
         groups={[{ rows: [

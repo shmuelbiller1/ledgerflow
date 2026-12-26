@@ -76,6 +76,7 @@
   "documentBulkBar.preparing": "Preparing…",
   "documentBulkBar.recordPayment": "Record payment",
   "documentBulkBar.selectedBills": "Selected bills",
+  "documentBulkBar.sum": "Total {total}, still owed {owed}",
   "documentBulkBar.selectedInvoices": "Selected invoices",
   "documentBulkBar.sending": "Sending…",
   "documentTotalsFoot.1BillDraftsVoidedNot": "1 bill in {currency} (drafts and voided not counted)",
@@ -242,5 +243,6 @@
   "savedView.view-pending-audit.name": "Pending & Uncleared Items",
   "savedView.view-pending-audit.about": "Unreconciled, pending, or review-required transactions",
   "savedView.view-large-outflows.name": "Critical Outflows",
-  "savedView.view-large-outflows.about": "Large amounts going out"
+  "savedView.view-large-outflows.about": "Large amounts going out",
+  "askDialog.cancel": "Cancel"
 }

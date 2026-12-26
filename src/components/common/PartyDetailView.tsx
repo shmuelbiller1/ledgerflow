@@ -223,7 +223,7 @@ export function PartyDetailView({ partyId, side, onBack, onNewDocument, scopedLi
                     {payment.reference ? t('partyDetailView.ref', { reference: payment.reference }) : t('partyDetailView.payment', { id: payment.id.slice(0, 8).toUpperCase() })}
                   </div>
                   <div className="text-xs text-[var(--muted)] dark:text-[var(--faint)] mt-1">
-                    {t('partyDetailView.dateMethod', { date: payment.date?.slice(0, 10), method: payment.method.replace('_', ' ') })}
+                    {t('partyDetailView.dateMethod', { date: payment.date?.slice(0, 10), method: payment.method ? payment.method.replace('_', ' ') : t('partyDetailView.notRecorded') })}
                   </div>
                 </div>
                 <div className="text-right">

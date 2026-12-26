@@ -3,7 +3,7 @@ import { MessageSquare, CheckCircle2, Building2, User, Tag } from 'lucide-react'
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { LoadedEntriesOnlyNote } from '../common/LoadedEntriesOnlyNote';
 import { useTransactionActions } from '../../hooks/useTransactionActions';
-import { formatCurrency } from '../../lib/utils';
+import { formatDate, formatCurrency } from '../../lib/utils';
 import { toast } from 'sonner';
 import { inBackground } from '../../lib/inBackground';
 import { ledgerWords } from '../../locales/areas/ledger';
@@ -131,7 +131,7 @@ export default function AskLoop() {
                     <div>
                       <h2 className="font-bold text-lg text-[var(--text)]">{tx.description || words('askLoop.unlabeledTransaction')}</h2>
                       <p className="text-xs font-semibold text-[var(--muted)] mt-0.5">
-                        {tx.date} • <span className="font-mono text-[var(--text)] font-bold">{formattedAmt}</span>
+                        {formatDate(tx.date)} • <span className="font-mono text-[var(--text)] font-bold">{formattedAmt}</span>
                       </p>
                     </div>
                     <div className="bg-[var(--warn-soft)] text-[var(--warn)] text-xs px-2.5 py-1 rounded-full font-bold flex items-center gap-1.5">

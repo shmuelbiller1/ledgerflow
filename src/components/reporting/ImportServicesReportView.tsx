@@ -5,7 +5,7 @@ import { useDataNeedsStore } from '../../stores/useDataNeedsStore';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { importBillsReview, importBillsCsvRows, IMPORT_BILLS_CSV_HEADERS } from '../../lib/tax/ilImportServices';
 import { validCustomReportPeriod } from '../../lib/reportCustomPeriod';
-import { formatCurrency, getLocalDateISO } from '../../lib/utils';
+import { formatDate, formatCurrency, getLocalDateISO } from '../../lib/utils';
 import { downloadCsv } from '../../lib/csvExport';
 import { taxCapabilityCsvValue } from '../../lib/tax/capability';
 import ReportTableScroll from './ReportTableScroll';
@@ -74,7 +74,7 @@ export default function ImportServicesReportView({ endDate = '' }: { endDate?: s
 
     {review.rows.length > 0 && <ReportTableScroll><RowTable
       rowClassName="border-t border-[var(--line)] align-top"
-      caption={(<>{reportText('r.bills-dated', 'Bills dated')} {from} {reportText('r.to-2', 'to')} {to} {reportText('r.from-vendors-whose-recorded-country-is-not-israe', 'from vendors whose recorded country is not Israel')}</>)}
+      caption={(<>{reportText('r.bills-dated', 'Bills dated')} {formatDate(from)} {reportText('r.to-2', 'to')} {formatDate(to)} {reportText('r.from-vendors-whose-recorded-country-is-not-israe', 'from vendors whose recorded country is not Israel')}</>)}
       rows={review.rows}
       rowKey={row => row.billId}
       captionClassName=""
@@ -82,7 +82,7 @@ export default function ImportServicesReportView({ endDate = '' }: { endDate?: s
       headRowClassName=""
       bodyClassName=""
       columns={[
-        { header: reportText('r.bill-2', 'Bill'), className: "text-left", headClassName: "", cell: (row) => (<><bdi>{row.date} · {row.billNumber || row.billId}</bdi><div className="text-xs text-[var(--muted)]"><bdi>{row.note}</bdi></div></>) },
+        { header: reportText('r.bill-2', 'Bill'), className: "text-left", headClassName: "", cell: (row) => (<><bdi>{formatDate(row.date)} · {row.billNumber || row.billId}</bdi><div className="text-xs text-[var(--muted)]"><bdi>{row.note}</bdi></div></>) },
         { header: reportText('r.vendor', 'Vendor'), headClassName: "", cell: (row) => <bdi>{row.vendor || '—'}</bdi> },
         { header: reportText('r.country', 'Country'), headClassName: "", cell: (row) => row.vendorCountry },
         { header: reportText('r.amount', 'Amount'), align: 'right', className: "tabular-nums", headClassName: "", cell: (row) => money(row.amountCents) },

@@ -76,6 +76,7 @@
   "documentBulkBar.preparing": "Preparando…",
   "documentBulkBar.recordPayment": "Registrar pago",
   "documentBulkBar.selectedBills": "Facturas de proveedor seleccionadas",
+  "documentBulkBar.sum": "Total {total}, pendiente {owed}",
   "documentBulkBar.selectedInvoices": "Facturas seleccionadas",
   "documentBulkBar.sending": "Enviando…",
   "documentTotalsFoot.1BillDraftsVoidedNot": "1 factura de proveedor en {currency} (los borradores y las anuladas no cuentan)",
@@ -242,5 +243,6 @@
   "savedView.view-pending-audit.name": "Partidas pendientes y sin conciliar",
   "savedView.view-pending-audit.about": "Movimientos sin conciliar, pendientes o que requieren revisión",
   "savedView.view-large-outflows.name": "Salidas críticas",
-  "savedView.view-large-outflows.about": "Importes grandes que salen"
+  "savedView.view-large-outflows.about": "Importes grandes que salen",
+  "askDialog.cancel": "Cancelar"
 }

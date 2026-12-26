@@ -1,3 +1,4 @@
+import { askFor } from '../../areas/platform/ui/askFor';
 import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import PlatformAdmins from '../../areas/platform/ui/PlatformAdmins';
@@ -320,11 +321,11 @@ export function GrantManagementPanel() {
 
   const revokeGrant = async (grant: PlatformGrantRow) => {
     const label = grant.email || grant.uid;
-    if (!window.confirm(t('grantManagementPanel.revokeGrantWorkspacesCoveredStop', { kind: grant.kind, label }))) return;
-    const reason = window.prompt(t('grantManagementPanel.reasonRevokingSGrantRequired', { label }));
-    if (reason === null) return;
-    const trimmed = reason.trim();
-    if (trimmed.length < 8) { toast.error(t('grantManagementPanel.reasonLeast8CharactersRequired2')); return; }
+    const trimmed = await askFor({
+      title: t('grantManagementPanel.revokeGrantWorkspacesCoveredStop', { kind: grant.kind, label }), label: t('grantManagementPanel.reasonRevokingSGrantRequired', { label }),
+      button: t('adminOperationsPanel.revoke'), least: { letters: 8, problem: t('grantManagementPanel.reasonLeast8CharactersRequired2') },
+    });
+    if (trimmed === null || !mountedRef.current) return;
     const requestId = ++revokeSeq.current;
     const operationKey = `grant-revoke:${grant.id}`;
     const payload = { reason: trimmed };
@@ -409,13 +410,14 @@ export function GrantManagementPanel() {
     const targetEmail = overrideEmail.trim().toLowerCase();
     const level = overrideLevel;
     if (overrideBusy || !targetEmail) return;
-    if (!window.confirm(t('grantManagementPanel.setSPlanAuditedPlan', { targetEmail, level }))) return;
-    const reason = window.prompt(t('grantManagementPanel.reasonChangingSCommercialPlan', { targetEmail }));
-    if (reason === null) return;
-    if (reason.trim().length < 8) { toast.error(t('grantManagementPanel.reasonLeast8CharactersRequired')); return; }
+    const reason = await askFor({
+      title: t('grantManagementPanel.setSPlanAuditedPlan', { targetEmail, level }), label: t('grantManagementPanel.reasonChangingSCommercialPlan', { targetEmail }),
+      button: t('grantManagementPanel.setPlan'), least: { letters: 8, problem: t('grantManagementPanel.reasonLeast8CharactersRequired') },
+    });
+    if (reason === null || !mountedRef.current) return;
     const requestId = ++overrideSeq.current;
     const operationKey = 'commercial-plan-override';
-    const payload = { email: targetEmail, level, reason: reason.trim() };
+    const payload = { email: targetEmail, level, reason };
     setOverrideBusy(true);
     try {
       const res = await fetchWithAuth(PLAN_OVERRIDES_ENDPOINT, {

@@ -20,7 +20,7 @@ import type { DashboardRange, DashboardRole, DashboardWidget, DashboardLayout } 
 import { useCurrentRole } from '../../hooks/useCurrentRole';
 import { AGING_BUCKETS, partyStats } from '../../lib/aging';
 import { reportVariance, reportPercent } from '../../lib/reportColumns';
-import { formatCurrency, getLocalDateISO } from '../../lib/utils';
+import { formatDate, formatCurrency, getLocalDateISO } from '../../lib/utils';
 import { baseAbsoluteTotal, isPostable, isTransactionInDateRange } from '../../lib/txFilters';
 import { useScenarioStore } from '../../lib/scenarioStore';
 import BankFeedHealth from './BankFeedHealth';
@@ -348,7 +348,7 @@ function ScopedDashboardWidgets({ children, viewsBar }: { children?: React.React
       const targetReport = ['cash', 'networth'].includes(metric) ? 'balance-sheet' : 'pnl';
       const tone = metric === 'expenses' ? 'out' : metric === 'revenue' || metric === 'profit' ? 'in' : 'balance';
       return <><a href={reportLink(targetReport)} onPointerEnter={() => preloadReportView(targetReport)} onFocus={() => preloadReportView(targetReport)} onClick={event => openReportInSpa(event, targetReport)} className="min-h-11 inline-flex items-center text-2xl font-semibold tabular-nums hover:underline">{formatCurrency(data.current[metric], currency)}<span className="sr-only"> {t('dashboardWidgets.openReport', { labels: LABELS[id] })}</span></a>
-        <p className="text-sm text-[var(--muted)]">{t(['cash', 'networth'].includes(metric) ? 'dashboardWidgets.asVsPreviousPeriod' : 'dashboardWidgets.selectedPeriodActivityVsPrevious', { endDate: period.endDate, amount: formatCurrency(delta.amount, currency), reportPercent: reportPercent(delta.percent) })}</p>
+        <p className="text-sm text-[var(--muted)]">{t(['cash', 'networth'].includes(metric) ? 'dashboardWidgets.asVsPreviousPeriod' : 'dashboardWidgets.selectedPeriodActivityVsPrevious', { endDate: formatDate(period.endDate), amount: formatCurrency(delta.amount, currency), reportPercent: reportPercent(delta.percent) })}</p>
         <DashboardTrendChart chartId={`dashboard-${metric}`} rows={data.months.map(month => ({ label: month.label, cents: month[metric] }))} label={LABELS[id]} currency={currency} tone={tone} periodEndDate={period.endDate} detailsOpen={detailsFor === id} onCloseDetails={() => setDetailsFor(null)} /></>;
     }
     if (id === 'receivables') return aging(ar, 'customer');
@@ -365,7 +365,7 @@ function ScopedDashboardWidgets({ children, viewsBar }: { children?: React.React
             <ul className="mt-3 space-y-1 text-sm">
               {dueSummary.bills.map(item => (
                 <li key={item.id} className="flex justify-between gap-2 py-1 border-b border-[var(--border)] last:border-b-0">
-                  <span className="min-w-0 truncate"><bdi>{item.vendorName}</bdi> · {item.dueDate}</span>
+                  <span className="min-w-0 truncate"><bdi>{item.vendorName}</bdi> · {formatDate(item.dueDate)}</span>
                   <span className="tabular-nums shrink-0">{formatCurrency(item.amountDueCents, item.currency)}</span>
                 </li>
               ))}
@@ -383,9 +383,9 @@ function ScopedDashboardWidgets({ children, viewsBar }: { children?: React.React
       return <><p className="text-sm">{t('dashboardWidgets.forecastPreviewOnlyExcludedFrom2')} {scenario?.name}</p><ul>{ghosts.map(ghost => <li key={ghost.id} className="py-2"><bdi>{ghost.description}</bdi><span className="block text-sm">{ghost.date} · {ghost.type} · {formatCurrency(Math.abs(ghost.amountCents), currency)}</span></li>)}</ul></>;
     }
     if (id === 'feeds') return <BankFeedHealth key={snapshotForWorkspace?.at || 0} />;
-    if (id === 'banks') return <><p className="text-sm">{t('dashboardWidgets.postedLedgerBalancesIncludingOpening', { endDate: period.endDate })}</p><ul>{data.current.banks.map(bank => <li key={bank.id}><button type="button" onClick={() => useUIStore.getState().openRecord({ type: 'account', id: bank.id })} className="min-h-11 flex justify-between gap-3 w-full text-start"><bdi className="min-w-0 break-words">{bank.name}</bdi><span className="shrink-0 tabular-nums">{formatCurrency(bank.cents, currency)}</span></button></li>)}</ul>{data.current.banks.length === 0 && <p>{t('dashboardWidgets.noCashRoleAccounts')}</p>}</>;
+    if (id === 'banks') return <><p className="text-sm">{t('dashboardWidgets.postedLedgerBalancesIncludingOpening', { endDate: formatDate(period.endDate) })}</p><ul>{data.current.banks.map(bank => <li key={bank.id}><button type="button" onClick={() => useUIStore.getState().openRecord({ type: 'account', id: bank.id })} className="min-h-11 flex justify-between gap-3 w-full text-start"><bdi className="min-w-0 break-words">{bank.name}</bdi><span className="shrink-0 tabular-nums">{formatCurrency(bank.cents, currency)}</span></button></li>)}</ul>{data.current.banks.length === 0 && <p>{t('dashboardWidgets.noCashRoleAccounts')}</p>}</>;
     if (id === 'summary') return <dl>{data.current.summary.map(row => <div key={row.label} className="flex justify-between gap-2 py-2"><dt>{row.label}<span className="block text-xs text-[var(--muted)]">{row.scope}</span></dt><dd className="tabular-nums">{formatCurrency(row.cents, currency)}</dd></div>)}</dl>;
-    if (id === 'recent') return <ul>{recent.map(tx => <li key={tx.id}><button type="button" onClick={() => useUIStore.getState().openRecord({ type: 'transaction', id: tx.id })} className="min-h-11 w-full text-start py-2"><bdi className="break-words">{tx.description || t('dashboardWidgets.transaction')}</bdi><span className="block text-sm text-[var(--muted)]">{tx.date} · {formatCurrency(baseAbsoluteTotal(tx, currency), currency)}</span></button></li>)}{recent.length === 0 && <li>{t('dashboardWidgets.noPostedTransactionsRange')}</li>}</ul>;
+    if (id === 'recent') return <ul>{recent.map(tx => <li key={tx.id}><button type="button" onClick={() => useUIStore.getState().openRecord({ type: 'transaction', id: tx.id })} className="min-h-11 w-full text-start py-2"><bdi className="break-words">{tx.description || t('dashboardWidgets.transaction')}</bdi><span className="block text-sm text-[var(--muted)]">{formatDate(tx.date)} · {formatCurrency(baseAbsoluteTotal(tx, currency), currency)}</span></button></li>)}{recent.length === 0 && <li>{t('dashboardWidgets.noPostedTransactionsRange')}</li>}</ul>;
     return <><p>{data.current.balanced && !data.current.orphanCount ? t('dashboardWidgets.balanced') : t('dashboardWidgets.reviewNeeded')}</p><p className="text-sm">{t('dashboardWidgets.statementBalanceOrphanedAccountLines', { endDate: period.endDate, orphanCount: data.current.orphanCount })}</p><a href={reportLink('trial-balance')} onPointerEnter={() => preloadReportView('trial-balance')} onFocus={() => preloadReportView('trial-balance')} onClick={event => openReportInSpa(event, 'trial-balance')} className="link-affordance min-h-11 inline-flex items-center">{t('dashboardWidgets.openTrialBalance')}</a></>;
   };
   const renderWidgetCard = (id: DashboardWidget) => {
@@ -397,7 +397,7 @@ function ScopedDashboardWidgets({ children, viewsBar }: { children?: React.React
     const isKpi = KPIS.includes(id as typeof KPIS[number]);
     const sourceFresh = sources.length > 0 && sources.every(freshFromSnapshot);
     const liveDataText = isGuest ? t('dashboardWidgets.demoDataNoLiveRefresh') : sourceFresh && widget ? (t('dashboardWidgets.refreshed', { localeTimeString: new Date(widget.at).toLocaleTimeString(localeOf(uiLanguageNow())) })) : id === 'feeds' ? t('dashboardWidgets.latestServerResponseSyncDate') : t('dashboardWidgets.liveDataUpdateTimeNot');
-    const agingNote = id === 'receivables' || id === 'payables' ? ` ${t('dashboardWidgets.currentUnpaidAmountsAgedDocuments', { endDate: period.endDate })}` : '';
+    const agingNote = id === 'receivables' || id === 'payables' ? ` ${t('dashboardWidgets.currentUnpaidAmountsAgedDocuments', { endDate: formatDate(period.endDate) })}` : '';
     return <article key={id} aria-label={LABELS[id]} className="min-w-0 border border-[var(--line)] rounded-xl bg-[var(--panel)] p-4">
       <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
         <div className="flex min-w-0 items-center gap-1.5">

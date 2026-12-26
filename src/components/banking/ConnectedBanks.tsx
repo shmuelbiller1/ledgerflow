@@ -92,7 +92,7 @@ export default function ConnectedBanks({ refresh = 0, syncingId = null, onSync }
         <button
           type="button"
           onClick={retry}
-          className="mt-3 min-h-11 px-4 py-2 rounded-xl border border-[var(--line)] bg-[var(--ink)] text-xs font-bold text-[var(--text)]"
+          className="btn-tonal mt-3"
         >
           {bankText('connected.retry', 'Try again')}
         </button>
@@ -134,7 +134,7 @@ export default function ConnectedBanks({ refresh = 0, syncingId = null, onSync }
               )}
               {bank.status === 'login_required' && role !== 'viewer' && <PlaidConnectButton bankId={bank.id} label={bankText('connected.reconnect', 'Reconnect')} onSuccessSync={() => setReload(n => n + 1)} />}
               {(role === 'owner' || role === 'accountant') && (
-                <button type="button" disabled={busy !== ''} onClick={() => void disconnect(bank)} className="text-xs text-[var(--neg)] hover:underline disabled:opacity-50">
+                <button type="button" disabled={busy !== ''} onClick={() => void disconnect(bank)} className="btn-quiet text-[var(--neg)]">
                   {bankText('connected.disconnect', 'Disconnect')}<span className="sr-only"> {bank.institutionName}</span>
                 </button>
               )}

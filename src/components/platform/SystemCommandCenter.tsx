@@ -1,3 +1,4 @@
+import { askFor } from '../../areas/platform/ui/askFor';
 import { useDialog } from '../../hooks/useDialog';
 import { SystemCommandCenterView } from './SystemCommandCenterView';
 import React, { useState, useEffect, useId, useRef } from 'react';
@@ -314,15 +315,12 @@ function useSystemCommandCenterModel() {
     // The busy guard runs BEFORE the sequence bump (AI #1): a refused request must not mark the
     // in-flight one stale, or its success would be dropped and the busy state never cleared.
     if (suspendingUid) return false;
+    const trimmed = await askFor({
+      title: t('systemCommandCenter.suspendTheirSessionsDeletedTheir', { email: u.email || u.uid }), button: t('systemUsersPanel.suspend'),
+      least: { letters: 8, problem: t('systemCommandCenter.reasonLeast8CharactersRequired') },
+    });
+    if (trimmed === null) return false;
     const requestId = ++suspendSeq.current;
-    const reason = window.prompt(
-      t('systemCommandCenter.suspendTheirSessionsDeletedTheir', { email: u.email || u.uid }));
-    if (reason === null) return false;
-    const trimmed = reason.trim();
-    if (trimmed.length < 8) {
-      toast.error(t('systemCommandCenter.reasonLeast8CharactersRequired'));
-      return false;
-    }
     setSuspendingUid(u.uid);
     try {
       const res = await fetchWithAuth(`/api/v1/admin/users/${u.uid}/suspend`, {

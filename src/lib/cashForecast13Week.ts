@@ -7,6 +7,8 @@
  * are modelled, nothing is converted from another currency (a document in another currency is
  * counted in `skippedOtherCurrency` instead of a guessed rate) and nothing is posted.
  */
+import { heldBackCents, heldBackDay, type HeldBackDocument } from '../areas/sales/domain/heldBack';
+import { calculateAmountDue } from './documentMath';
 import { isPastEnd } from '../areas/accounting/domain/scheduleEnd';
 import { addDaysYMD, addMonthsYMD, dayNumber } from './fiscalCalendar';
 import { resolveAccountRole } from './accountUtils';
@@ -18,6 +20,7 @@ export type ForecastDirection = 'inflow' | 'outflow';
 
 export interface ForecastDocument {
   id: string;
+  recordId?: string;
   /** What the reader sees on the line: a document number or a party name. */
   label: string;
   /** The date the money is expected: due date when there is one, otherwise the document date. */
@@ -59,6 +62,9 @@ export interface CashForecastInput {
 export interface CashForecastLine {
   kind: 'invoice' | 'bill' | 'recurring';
   id: string;
+  /** The invoice, bill or rule itself: a rule has one line for each time, and an invoice partly held back has two. */
+  recordId: string;
+  direction: ForecastDirection;
   label: string;
   date: string;
   cents: number;
@@ -145,6 +151,21 @@ export function openCents(document: ForecastDocument): number {
   return Math.max(0, document.amountCents - paid);
 }
 
+type OwedDocument = HeldBackDocument & { id: string; currency?: string; status?: string };
+
+/**
+ * What is still owed on an invoice or bill, by the day it is due: the deposit, payments and credits are off, and what the
+ * customer holds back (BI-07) comes on its own day. A held-back part without a day has none here either.
+ */
+export function owedByDay(row: OwedDocument, label: string): ForecastDocument[] {
+  const held = heldBackCents(row);
+  const own = { id: row.id, label, currency: row.currency, status: row.status };
+  return [
+    { ...own, expectedDate: row.dueDate || row.date, amountCents: calculateAmountDue(row) - held },
+    { ...own, id: `${row.id}~held`, recordId: row.id, expectedDate: heldBackDay(row), amountCents: held },
+  ].filter(part => part.amountCents > 0);
+}
+
 function occurrences(rule: ForecastRecurringRule, from: string, until: string): string[] {
   const dates: string[] = [];
   if (!isReadableDate(rule.nextOccurrence) || !Number.isSafeInteger(rule.amountCents) || rule.amountCents <= 0) return dates;
@@ -203,7 +224,7 @@ export function cashForecast13Week(input: CashForecastInput): CashForecastReport
     const overdue = date < input.asOf;
     const weekIndex = Math.min(weeks - 1, Math.max(0, Math.floor((dayNumber(date) - dayNumber(input.asOf)) / 7)));
     const week = buckets[overdue ? 0 : weekIndex];
-    week.lines.push({ kind, id: document.id, label: document.label, date, cents, overdue });
+    week.lines.push({ kind, id: document.id, recordId: document.recordId ?? document.id, direction, label: document.label, date, cents, overdue });
     if (direction === 'inflow') {
       week.inflowCents += cents;
       if (overdue) overdueInflowCents += cents;
@@ -222,7 +243,7 @@ export function cashForecast13Week(input: CashForecastInput): CashForecastReport
     if (rule.isActive === false || rule.status === 'paused' || rule.status === 'completed') { inactiveRecurring++; continue; }
     if (rule.direction !== 'inflow' && rule.direction !== 'outflow') { unclassifiedRecurring++; continue; }
     for (const date of occurrences(rule, input.asOf, horizonEnd)) {
-      place('recurring', { id: `${rule.id}@${date}`, label: rule.label, expectedDate: date, amountCents: rule.amountCents, currency: homeCurrency }, rule.direction);
+      place('recurring', { id: `${rule.id}@${date}`, recordId: rule.id, label: rule.label, expectedDate: date, amountCents: rule.amountCents, currency: homeCurrency }, rule.direction);
     }
   }
 

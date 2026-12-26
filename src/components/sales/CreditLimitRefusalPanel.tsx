@@ -24,7 +24,7 @@ export default function CreditLimitRefusalPanel({ onIssueAnyway, busy }: { onIss
               className="input-field mt-1 w-full rounded border border-[var(--border)] bg-[var(--surface)] px-2 py-1 text-sm text-[var(--text)]" />
           </label>
           <button type="button" disabled={busy || !reason.trim()} onClick={() => onIssueAnyway(reason.trim())}
-            className="rounded bg-[var(--neg)] px-3 py-1.5 text-xs font-bold text-[var(--on-neg)] disabled:opacity-50">{t('creditLimitRefusalPanel.issueAnyway')}</button>
+            className="btn-danger">{t('creditLimitRefusalPanel.issueAnyway')}</button>
         </div>
       ) : <p className="text-xs text-[var(--muted)]">{t('creditLimitRefusalPanel.onlyOwnerAccountantCanIssue')}</p>}
     </div>

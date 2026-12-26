@@ -94,7 +94,7 @@ describe('the workpapers panel on Month-End Close', () => {
     assert.deepEqual(balances, ['$300.00', '$1,900.00', '$0.00', '$1,900.00', '$200.00', '$0.00']);
     assert.ok(within(rowOf('Rent')).getByRole('button', { name: inlineEditName('Edit Note on Rent for 2026-09') }));
     assert.ok(within(rowOf('Noted supplies')).getByText('kept under a zero balance'), 'a kept note is shown');
-    assert.ok(within(rowOf('Reviewed loan')).getByText(/Reviewed by Ada on 2026-10-02/), 'a kept review mark is shown');
+    assert.ok(within(rowOf('Reviewed loan')).getByText(/Reviewed by Ada on Oct 02, 2026/), 'a kept review mark is shown');
 
     // the files come through the attachments service, one list per account, the month in the label
     const arFiles = within(rowOf('Accounts receivable')).getByRole('region', { name: 'Files of Workpaper 2026-09: Accounts receivable' });
@@ -136,7 +136,7 @@ describe('the workpapers panel on Month-End Close', () => {
     assert.match(saved.input.workpapers?.['2026-09']?.reviewedAt || '', /^\d{4}-\d{2}-\d{2}T/, 'and when');
 
     const cashRow = rowOf('Cash');
-    await waitFor(() => assert.ok(within(cashRow).getByText(/Reviewed by Test on \d{4}-\d{2}-\d{2}/)));
+    await waitFor(() => assert.ok(within(cashRow).getByText(/Reviewed by Test on [A-Z][a-z]{2} \d{2}, \d{4}/)));
     assert.ok(screen.getByText('2 of 6 reviewed'), 'the count follows the mark');
 
     await act(async () => { fireEvent.click(within(rowOf('Cash')).getByRole('button', { name: 'Remove the review' })); });
@@ -175,7 +175,7 @@ describe('the workpapers panel on Month-End Close', () => {
     assert.equal(screen.queryByRole('button', { name: 'Mark reviewed' }), null);
     assert.equal(screen.queryByRole('button', { name: /^Edit Note on / }), null);
     assert.ok(within(rowOf('Noted supplies')).getByText('kept under a zero balance'));
-    assert.ok(within(rowOf('Reviewed loan')).getByText(/Reviewed by Ada on 2026-10-02/));
+    assert.ok(within(rowOf('Reviewed loan')).getByText(/Reviewed by Ada on Oct 02, 2026/));
     const arFiles = within(rowOf('Accounts receivable')).getByRole('region', { name: 'Files of Workpaper 2026-09: Accounts receivable' });
     await waitFor(() => assert.ok(within(arFiles).getByText('statement.pdf')));
     assert.equal(updates().length, 0);

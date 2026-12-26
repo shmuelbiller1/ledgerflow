@@ -11,7 +11,7 @@ import type { CreditActionTarget } from './CreditActionDialog';
 import { EmptyState } from '../ui/EmptyState';
 import { Money } from '../ui/Money';
 import { Plus, Users, Building2, RotateCcw, Eye, Download, Paperclip } from 'lucide-react';
-import { formatDecimal, getLocalDateISO, readAmountCents } from '../../lib/utils';
+import { formatDate, formatDecimal, getLocalDateISO, readAmountCents } from '../../lib/utils';
 import { toast } from 'sonner';
 import PdfPreviewModal from '../ui/PdfPreviewModal';
 import { downloadDocumentPdf } from '../../services/documentDownloads';
@@ -484,7 +484,7 @@ columns={[
                           className="input-field w-full p-2.5 bg-[var(--surface)] dark:bg-[var(--surface)] border border-[var(--line)] dark:border-[var(--line)] rounded-lg text-sm text-[var(--text)]">
                           <option value="">{t('creditNotesView.notOneInvoice')}</option>
                           {invoices.filter(i => i.customerId === customerId && !['draft', 'void', 'cancelled'].includes(String(i.status))).map(i => (
-                            <option key={i.id} value={i.id}>{i.number || i.id} · {i.date}</option>
+                            <option key={i.id} value={i.id}>{i.number || i.id} · {formatDate(i.date)}</option>
                           ))}
                         </select>
                       </Labelled>

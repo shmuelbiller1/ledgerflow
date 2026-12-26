@@ -58,8 +58,8 @@ export function MilestoneSchedule({ estimate, milestones, canWrite, onPick, onSa
         <button type="button" onClick={() => setEditing(list => [...(list || []), { id: newId(), label: '', percent: 0, percentText: '' }])} className="text-xs text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline">{t('milestoneSchedule.addMilestone')}</button>
         {problem && <p role="status" className="text-xs text-[var(--warn)] dark:text-[var(--warn)]">{problem}</p>}
         <div className="flex gap-2">
-          <button type="button" disabled={Boolean(problem)} onClick={() => void save()} className="rounded bg-[var(--brass)] px-2.5 py-1 text-xs font-semibold text-[var(--on-brass)] disabled:opacity-50">{t('milestoneSchedule.saveMilestones')}</button>
-          <button type="button" onClick={() => setEditing(null)} className="text-xs text-[var(--muted)] hover:underline">{t('estimateDepositDialog.cancel')}</button>
+          <button type="button" disabled={Boolean(problem)} onClick={() => void save()} className="btn-primary">{t('milestoneSchedule.saveMilestones')}</button>
+          <button type="button" onClick={() => setEditing(null)} className="btn-quiet">{t('estimateDepositDialog.cancel')}</button>
         </div>
       </fieldset>
     );

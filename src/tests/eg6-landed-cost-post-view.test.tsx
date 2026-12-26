@@ -75,7 +75,7 @@ describe('EG-6 landed cost: preview → post on screen', () => {
     assert.equal(sent[0].url, '/api/v1/inventory/landed-cost');
     assert.deepEqual([sent[0].body.dryRun, sent[0].body.basis, sent[0].body.receiptBillIds, sent[0].body.charge], [true, 'value', ['bill-1'], { kind: 'bill', billId: 'frt-1', line: 0 }]);
     const text = panel.textContent || '';
-    assert.match(text, /Will post on 2026-10-23/);
+    assert.match(text, /Will post on Oct 23, 2026/);
     assert.match(text, new RegExp(String.raw`Freight in.*${moneyPattern(-20000)}|Freight in.*−${moneyPattern(20000)}|Freight in.*\(${moneyPattern(20000)}\)`));
     assert.match(text, new RegExp(String.raw`Chair: \+${moneyPattern(5000)}, unit cost ${moneyPattern(5000)} → ${moneyPattern(5500)}`));
     assert.match(text, new RegExp(String.raw`Table: \+${moneyPattern(15000)}, unit cost ${moneyPattern(15000)} → ${moneyPattern(16500)}`));
@@ -83,7 +83,7 @@ describe('EG-6 landed cost: preview → post on screen', () => {
     assert.equal(sent.length, 2);
     assert.equal(sent[1].body.dryRun, false);
     assert.equal(sent[1].body.expectedPlanHash, HASH, 'posts exactly the reviewed plan');
-    assert.match(screen.getByRole('status').textContent || '', /Posted landed-cost-bill-frt-1-0-0 on 2026-10-23/);
+    assert.match(screen.getByRole('status').textContent || '', /Posted landed-cost-bill-frt-1-0-0 on Oct 23, 2026/);
     assert.equal((within(panel).getByRole('button', { name: 'Post landed cost' }) as HTMLButtonElement).disabled, true, 'posted once');
     // review finding: an Undo action, through the undo route
     await act(async () => { fireEvent.click(within(panel).getByRole('button', { name: 'Undo landed cost' })); });

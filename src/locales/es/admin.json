@@ -687,5 +687,6 @@
   "workspaceDetailPanel.until": "hasta el {date}",
   "workspaceDetailPanel.stripeStillCharges": "Stripe sigue cobrando por este espacio de trabajo ({status}).",
   "workspaceDetailPanel.statusNotRecorded": "estado sin registrar",
-  "workspaceDetailPanel.noStripeSubscription": "No hay ninguna suscripción de Stripe registrada para este espacio de trabajo."
+  "workspaceDetailPanel.noStripeSubscription": "No hay ninguna suscripción de Stripe registrada para este espacio de trabajo.",
+  "auditLogViewer.makeFile": "Crear el archivo"
 }

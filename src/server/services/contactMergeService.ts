@@ -38,6 +38,8 @@ const NOUNS: Record<string, string> = {
   invoices: 'invoice', estimates: 'estimate', creditNotes: 'credit note', payments: 'payment', transactions: 'ledger entry',
   bills: 'bill', vendorCredits: 'vendor credit', purchaseOrders: 'purchase order', recurring: 'recurring schedule',
   customers: 'customer link', documents: 'time entry', stockMoves: 'stock movement', dimensionNodes: 'consignment location',
+  journalEntries: 'ledger entry', inventory: 'product', chartAccounts: 'inner account', autoRules: 'bank rule', budgets: 'budget', fixedAssets: 'asset',
+  loans: 'loan', reconciliations: 'bank statement', bankLines: 'bank line', workspaces: 'default setting', openingBalance: 'opening balance', savedRecords: 'saved record',
 };
 /** Kept as they are on the kept contact, never copied from the duplicate. */
 const OWN_FIELDS = new Set(['id', 'workspaceId', 'uid', 'createdAt', 'updatedAt', 'status', 'importBatchId', 'name', 'contacts', 'tags', 'noteLog',

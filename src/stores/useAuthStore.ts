@@ -77,6 +77,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       if (before) get().setCurrentWorkspaceId(null);
     }
     set({ user });
+    if ((user?.uid ?? null) !== before) useSavedViewsStore.getState().loadViewsForWorkspace(get().currentWorkspaceId, user?.uid ?? null);
     if (user) {
       user.getIdTokenResult().then((res) => {
         if (authSession !== session) return;

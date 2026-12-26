@@ -5,7 +5,7 @@ import { useState, useEffect, useRef, useId, useMemo } from 'react';
 import { Transaction, TransactionLine, ChartAccount } from '../../types';
 
 import { toast } from 'sonner';
-import { getLocalDateISO } from '../../lib/utils';
+import { formatDate, getLocalDateISO } from '../../lib/utils';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { DEFAULT_WORKSPACE_DIMENSIONS } from '../../lib/dimensionUtils';
@@ -344,7 +344,7 @@ function useTransactionEditModalModel({
         return false;
       }
       if (closed(date)) {
-        toast.error(words('transactionEditModal.replacementDateMustBeOpen', { date, lockDate: String(lockDate) }));
+        toast.error(words('transactionEditModal.replacementDateMustBeOpen', { date: formatDate(date), lockDate: formatDate(lockDate) }));
         return false;
       }
       if (!onReverseAndCorrect) {
@@ -429,6 +429,7 @@ function useTransactionEditModalModel({
     if (!isOpen) return;
     const handleGlobalKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+        e.preventDefault(); // and no second save by the app-wide key
         void handleSaveRef.current();
       }
     };

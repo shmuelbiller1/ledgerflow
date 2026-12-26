@@ -6,15 +6,17 @@ import { usePagedRows } from '../../hooks/usePagedRows';
 import { ShowMoreRows } from '../common/ShowMoreRows';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
+import { useUIStore } from '../../stores/useUIStore';
 import { formatCurrency, parseLocalDate, cn, formatDate } from '../../lib/utils';
 
-import { DollarSign, Search, Eye, Download, Paperclip, Printer, Undo2, X } from 'lucide-react';
+import { Search, Eye, Download, Paperclip, Printer, Undo2, X } from 'lucide-react';
 import { useCurrentRole } from '../../hooks/useCurrentRole';
 import { useDialog } from '../../hooks/useDialog';
 import PdfPreviewModal from '../ui/PdfPreviewModal';
 import AttachmentsPanel from '../common/AttachmentsPanel';
 import { downloadDocumentPdf } from '../../services/documentDownloads';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
+import { EmptyState } from '../ui/EmptyState';
 import { LoadingState } from '../ui/LoadingState';
 import { ScreenDataNotice } from '../ui/ScreenDataNotice';
 import ListSavedFiltersMenu from '../ui/ListSavedFiltersMenu';
@@ -48,6 +50,8 @@ function PaymentsView() {
   const bills = useLedgerStore(s => s.bills);
   const { loading } = useLedgerCollections('bills', 'customers', 'invoices', 'payments', 'vendors');
   const dataHealth = useScreenDataHealth(['bills', 'customers', 'invoices', 'payments', 'vendors']);
+  const loadFailed = dataHealth.failedKeys.length > 0;
+  const showLoading = loading && payments.length === 0 && dataHealth.loadingKeys.length > 0;
   // the paid document's number (the id's second half was shown: 'undefined' for most ids)
   // #642: the numbers are looked up from a map built once, not by searching every invoice and bill per allocation
   const numbers = useMemo(() => ({
@@ -57,6 +61,7 @@ function PaymentsView() {
   const documentLabel = (alloc: { documentId: string; documentType: string }) =>
     (alloc.documentType === 'bill' ? numbers.bill : numbers.invoice).get(alloc.documentId) || `#${alloc.documentId.slice(0, 8)}`;
   const currentWorkspaceId = useAuthStore(s => s.currentWorkspaceId);
+  const openSales = useUIStore(s => s.setActiveTab);
   const [previewPayment, setPreviewPayment] = useState<import("../../types").Payment | null>(null);
   const [returnedPayment, setReturnedPayment] = useState<import("../../types").Payment | null>(null);
   const [filesPayment, setFilesPayment] = useState<import("../../types").Payment | null>(null);
@@ -108,10 +113,12 @@ function PaymentsView() {
         />
       </div>
 
+      {showLoading ? <LoadingState what={t('paymentsView.payments2')} /> : (
       <div className="ledger-card p-1 rounded-xl overflow-hidden">
         <TanStackDataGrid
 caption={t('paymentsView.paymentsRegister')}
 data={paged.visible}
+totalCount={payments.length}
 pageSize={paged.visible.length}
 getRowId={payment => payment.id}
 columnScope="payments-register"
@@ -120,17 +127,18 @@ hidePaginationOnSinglePage
 columnNames={[t('creditActionDialog.date'),t('paymentsView.entity'),t('paymentsView.methodRef'),t('creditActionDialog.amount'),t('paymentsView.allocations'),t('paymentsView.actions')]}
 columnLabel={t('paymentsView.payments')}
 enableGlobalFilter={false}
-emptyState={<div className="p-4 text-center">
-                    <div className="absolute technical-grid inset-0 opacity-5 pointer-events-none" />
-                    {loading ? <LoadingState what={t('paymentsView.payments2')} /> : (
-                    <div className="relative z-10 flex flex-col items-center gap-4">
-                      <div className="w-20 h-20 bg-[var(--elevated)]/20 rounded-xl flex items-center justify-center text-[var(--muted)]/30">
-                        <DollarSign aria-hidden="true" size={40} />
-                      </div>
-                      <p className="text-base font-black text-[var(--muted)] uppercase tracking-[0.3em]">{t('paymentsView.noPaymentsRecorded')}</p>
-                    </div>
-                    )}
-                  </div>}
+emptyState={loadFailed ? null : <EmptyState
+                  title={t('paymentsView.noPaymentsRecorded')}
+                  description={t('paymentsView.noPaymentsHint')}
+                  actionLabel={t('paymentsView.goToSales')}
+                  onAction={() => openSales('sales')}
+                />}
+filteredEmptyState={loadFailed ? null : <EmptyState
+                  title={t('paymentsView.noPaymentsMatchSearch')}
+                  description={t('paymentsView.tryAnotherPaymentSearch')}
+                  actionLabel={t('paymentsView.clearSearch')}
+                  onAction={() => setSearchTerm('')}
+                />}
 getRowProps={() => ({ className: "group hover:bg-[var(--ink)]/30 transition-all" })}
 columns={[
 { id: 'date', header: reportText('r.rov.col.date', 'Date'), accessorFn: payment => payment.date, cell: ({ row: { original: payment } }) => (formatDate(payment.date)) },
@@ -208,6 +216,7 @@ columns={[
 />
         <ShowMoreRows shown={paged.visible.length} total={paged.total} noun={t('paymentsView.payments2')} onMore={paged.more} onAll={paged.all} />
       </div>
+      )}
 
       {previewPayment && (
         <PdfPreviewModal
