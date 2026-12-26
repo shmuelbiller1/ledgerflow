@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test, describe } from 'node:test';
-import { calculateStraightLineDepreciation, depreciationThrough } from '../lib/depreciationEngine';
+import { calculateStraightLineDepreciation, depreciationThrough } from '../areas/assets/domain/depreciationEngine';
 import { calculateDueDate, calculateLateFee } from '../lib/paymentTerms';
 import { detectDuplicateContacts } from '../lib/contactUtils';
 import { convertEstimateToInvoice } from '../lib/estimateConverter';

@@ -4,7 +4,7 @@ import { X } from 'lucide-react';
 import { toast } from 'sonner';
 import { useDialog, useGuardedClose } from '../../hooks/useDialog';
 import { runCommand, commandErrorMessage } from '../../lib/runCommand';
-import { describeTransfer, labelsDiffer, transferLines } from '../../lib/assetTransfer';
+import { describeTransfer, labelsDiffer, transferLines } from '../../areas/assets/domain/assetTransfer';
 import { isStockMovesAccount } from '../../lib/stockMoves';
 import { ensureDimensionNodesInMap } from '../../lib/dimensionNodeActions';
 import { displayDimensionName, resolveDimensionLabel } from '../../lib/dimensionUtils';

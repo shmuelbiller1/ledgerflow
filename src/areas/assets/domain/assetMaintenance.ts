@@ -4,8 +4,8 @@
  * like the warranty (src/lib/assetReminders.ts). The log is a record, not a posting: what a service
  * cost is booked on its bill.
  */
-import type { AssetMaintenance } from '../types';
-import { stockWords } from '../locales/areas/stock-words';
+import type { AssetMaintenance } from '../../../types';
+import { stockWords } from '../../../locales/areas/stock-words';
 
 export const MAX_MAINTENANCE = 500;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -14,7 +14,7 @@ const DAY = /^\d{4}-\d{2}-\d{2}$/;
 export function isMaintenanceDay(value: string): boolean {
   if (!DAY.test(value)) return false;
   const date = new Date(`${value}T00:00:00Z`);
-  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
+  return Number.isFinite(date.getTime()) && date.toISOString().startsWith(value);
 }
 
 /** Why this entry can't be added, or null. */

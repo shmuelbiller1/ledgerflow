@@ -74,7 +74,7 @@ export const PURE_ACCOUNTING_KERNEL_FILES = new Set([
   'src/lib/postingCheck.ts',
   'src/lib/periodLock.ts',
   'src/lib/allocationRules.ts',
-  'src/lib/depreciationEngine.ts',
+  'src/areas/assets/domain/depreciationEngine.ts',
   'src/lib/fxRevaluation.ts',
   'src/lib/closeChecklist.ts',
   'src/lib/closeComparison.ts',

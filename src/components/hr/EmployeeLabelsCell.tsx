@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { useDialog, useGuardedClose } from '../../hooks/useDialog';
-import { labelsDiffer } from '../../lib/assetTransfer';
+import { labelsDiffer } from '../../areas/assets/domain/assetTransfer';
 import { ensureDimensionNodesInMap } from '../../lib/dimensionNodeActions';
 import { resolveDimensionLabel } from '../../lib/dimensionUtils';
 import { saveEmployee } from '../../lib/recordWrites';

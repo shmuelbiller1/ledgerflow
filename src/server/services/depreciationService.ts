@@ -5,7 +5,7 @@ import type { DocumentReference, Firestore, Transaction } from '../db/firestore'
 import { ledgerCreate } from './ledgerDoor';
 import { FieldValue } from '../db/firestore';
 import { TransactionValidator } from '../../kernel/validation/TransactionValidator';
-import { depreciationThrough } from '../../lib/depreciationEngine';
+import { depreciationThrough } from '../../areas/assets/domain/depreciationEngine';
 import { monthEnd, workspaceRole } from '../../lib/periodLock';
 import { formatTzDate } from '../../lib/calendarDate';
 import type { ChartAccount, FixedAsset } from '../../types';
