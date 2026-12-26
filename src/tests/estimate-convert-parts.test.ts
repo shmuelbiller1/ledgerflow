@@ -7,13 +7,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-process.env.SYSTEM_SALT ||= 'estimate-convert-test-salt-0123456789abcdef';
-
 import type { DomainEventEnvelope } from '../server/events/domainEvents';
+import type { Estimate } from '../types';
 import { orderPartInvoice, orderProgress } from '../lib/salesOrders';
 import { buildWholeInvoice, quote, runConvert, seedBooks, SerialDb, type Row } from './helpers/estimateConvertTestUtils';
 import { MemoryDb, owner, runnerDependencies, workspaceId } from './helpers/commandTestUtils';
-import type { Estimate } from '../types';
+
+process.env.SYSTEM_SALT ||= 'estimate-convert-test-salt-0123456789abcdef';
 
 /** A transaction that rolls back every queued write when one fails, as the database does (SF-16 failure test). */
 class AtomicMemoryDb extends MemoryDb {
@@ -50,14 +50,15 @@ test('idempotency distinguishes identical-priced stock lines by source position 
   });
   db.seed('estimates/est_1', order);
   const staleProgress = orderProgress(order as unknown as Estimate, []);
-  const inputFor = (id: string, number: string, quantities: number[]) => {
+  const quantityInput = (id: string, number: string, quantities: number[]) => {
     const selection = { mode: 'quantities' as const, quantities };
     const draft = orderPartInvoice(order as unknown as Estimate, staleProgress, 50_000, 'part of order EST-1042', selection);
-    return { id: 'est_1', invoice: { ...draft, id, uid: owner.uid, workspaceId, createdAt: '2026-12-11T10:00:00.000Z', number, currency: 'USD' }, postingDay: '2026-12-11', partCents: 50_000 };
+    const invoice = { ...draft, id, uid: owner.uid, workspaceId, createdAt: '2026-12-11T10:00:00.000Z', number, currency: 'USD' };
+    return { id: 'est_1', invoice, postingDay: '2026-12-11', partCents: 50_000 };
   };
-  const blue = await runConvert(db, inputFor('invoice-blue', 'INV-BLUE', [1, 0]), owner, undefined, 'same-part-operation');
+  const blue = await runConvert(db, quantityInput('invoice-blue', 'INV-BLUE', [1, 0]), owner, undefined, 'same-part-operation');
   assert.equal(blue.ok, true, JSON.stringify(blue));
-  const red = await runConvert(db, inputFor('invoice-red', 'INV-RED', [0, 1]), owner, undefined, 'same-part-operation');
+  const red = await runConvert(db, quantityInput('invoice-red', 'INV-RED', [0, 1]), owner, undefined, 'same-part-operation');
   assert.equal(red.ok, false);
   if (!red.ok) assert.equal(red.code, 'CONFLICT');
   assert.equal(db.entries('invoices').length, 1);
