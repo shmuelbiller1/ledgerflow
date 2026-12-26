@@ -16,10 +16,17 @@
  */
 import assert from 'node:assert/strict';
 import test, { after, before, describe } from 'node:test';
+import { dayRateSource } from '../server/services/dayRateService';
 import { bankLinePayCommand, bankLineSplitCommand } from '../server/commands/reconciliations';
 import { commandHarness, type CommandHarness } from './helpers/commandTestUtils';
 import { describePostgresEs256, seedMemoryRoleWorkspace } from './helpers/es256LiveHarness';
 import { TEST_CURRENCY } from './helpers/testCurrency';
+
+// no day has a rate here, so a line in another currency can never be booked; what it is booked at when there is one:
+// bank-line-other-currency-postgres.test.ts
+const readRate = dayRateSource.read;
+before(() => { dayRateSource.read = async () => undefined; });
+after(() => { dayRateSource.read = readRate; });
 
 const WS = 'ws_bank_matrix';
 const OTHER_WS = 'ws_bank_other';
@@ -103,7 +110,7 @@ describe('Odoo bank-statement matrix over HTTP command routes (MemoryDb)', () =>
     else process.env.SYSTEM_SALT = savedSalt;
   });
 
-  test('statement currency != books currency is refused with 409 on both pay and split without booking', async () => {
+  test('a line in another currency than the invoice (pay), or without a rate of its day (split), is refused with 409 without booking', async () => {
     const foreign = foreignCurrencyFor(TEST_CURRENCY);
     const payRes = await h.run(OWNER, 'reconciliations.banklinepay', {
       id: 'bl_foreign',
@@ -118,6 +125,7 @@ describe('Odoo bank-statement matrix over HTTP command routes (MemoryDb)', () =>
       splits: [{ accountId: 'acc_sales', amountCents: 9_000 }],
     });
     assert.equal(splitRes.status, 409);
+    assert.match(JSON.stringify(await splitRes.json()), new RegExp(`exchange rate of ${foreign} on 2026-10-10 is not available`));
     assert.equal(h.db.read('bankLines/bl_foreign')?.status, 'pending');
     assert.equal(h.db.entries('transactions').length, 0);
     assert.equal(h.db.entries('payments').length, 0);
@@ -318,7 +326,7 @@ describePostgresEs256(
   ],
   ['bankLines', 'payments', 'transactions', 'invoices'],
   getCtx => {
-    test('legacy HTTP /api/v1/transactions/bank-lines/:id/split enforces foreign-currency 409, zero-amount 400, and commits balanced split', async () => {
+    test('legacy HTTP /api/v1/transactions/bank-lines/:id/split refuses another currency without a rate (409), zero-amount 400, and commits balanced split', async () => {
       const ctx = getCtx();
       const foreign = foreignCurrencyFor(TEST_CURRENCY);
       const foreignId = `${ctx.wsA}_bl_fx`;

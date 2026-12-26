@@ -86,11 +86,13 @@ export interface PayFromBankLineInput {
   allocations: { documentId: string; amountCents: number }[];
 }
 
+interface DayRate { currency: string; home: string; date: string; rate: number }
+
 /** What paying a line needs read before the transaction opens. */
 export interface PayFromBankLinePrepared {
   allocations: PayFromBankLineInput['allocations'];
   /** the rate of the day the money moved, for a line in another currency; the server reads it, nobody sends it */
-  dayRate?: { currency: string; home: string; date: string; rate: number };
+  dayRate?: DayRate;
 }
 
 /** Refuse a payment with nothing to allocate before any transaction opens. */
@@ -99,19 +101,25 @@ export function preparePayFromBankLine(input: PayFromBankLineInput): PayFromBank
   return { allocations: input.allocations };
 }
 
-/** The same, and for a line in another currency the rate of its day: nothing may be fetched once the transaction is open. */
-export async function preparePayFromBankLineRate(db: Firestore, input: PayFromBankLineInput): Promise<PayFromBankLinePrepared> {
-  const base = preparePayFromBankLine(input);
+/** A line's own money and, when that is not the books', the rate of its day: nothing may be fetched once the transaction is open. */
+export async function bankLineMoney(db: Firestore, input: { workspaceId: string; bankLineId: string; bankAccountId?: string }, typedRate?: number): Promise<{ currency?: string; dayRate?: DayRate }> {
   const line = (await db.collection('bankLines').doc(input.bankLineId).get()).data();
-  if (line?.workspaceId !== input.workspaceId) return base;
+  if (line?.workspaceId !== input.workspaceId) return {};
   const accountId = input.bankAccountId || line.accountId;
   const account = accountId ? (await db.collection('chartAccounts').doc(String(accountId)).get()).data() : undefined;
   const home = bookCurrencyFrom((await db.collection('workspaces').doc(input.workspaceId).get()).data());
-  const currency = moneyOf(line, account?.workspaceId === input.workspaceId ? account : undefined);
-  if (!home || !currency || currency === home) return base;
+  const currency = moneyOf(line, account?.workspaceId === input.workspaceId ? account : undefined) || home || undefined;
+  if (!home || !currency || currency === home) return { currency };
   const date = String(line.date).slice(0, 10);
-  const rate = await dayRateOf(currency, home, date);
-  return rate ? { ...base, dayRate: { currency, home, date, rate } } : base;
+  const rate = typedRate ?? await dayRateOf(currency, home, date);
+  return { currency, ...(rate ? { dayRate: { currency, home, date, rate } } : {}) };
+}
+
+/** What a payment needs read before the transaction opens. */
+export async function preparePayFromBankLineRate(db: Firestore, input: PayFromBankLineInput): Promise<PayFromBankLinePrepared> {
+  const base = preparePayFromBankLine(input);
+  const { dayRate } = await bankLineMoney(db, input);
+  return dayRate ? { ...base, dayRate } : base;
 }
 
 /**
@@ -186,25 +194,30 @@ export interface SplitBankLineInput {
   bankLineId: string;
   bankAccountId?: string;
   splits: { accountId: string; amountCents: number; description?: string; dimensions?: Record<string, string> }[];
+  /** for a line in another currency: what one unit was worth in the books' currency, when the person knows it; else the rate of the line's day */
+  exchangeRate?: number;
   /** what a rule adds to the entry itself; the public command does not take these */
   entry?: { payee?: string; tags?: string[]; metadata?: Record<string, unknown> };
 }
 
 export interface SplitBankLinePrepared {
   splits: SplitBankLineInput['splits'];
+  dayRate?: DayRate;
   budgetWarnings?: BudgetWarning[];
 }
 
 /** Read budget exposure before the ledger transaction opens; policy is re-read and enforced inside it. */
 export async function prepareSplitBankLineBudget(db: Firestore, input: SplitBankLineInput): Promise<SplitBankLinePrepared> {
   const base = prepareSplitBankLine(input);
+  const { dayRate } = await bankLineMoney(db, input, input.exchangeRate);
+  if (dayRate) base.dayRate = dayRate;
   const [lineSnap, wsSnap] = await Promise.all([db.collection('bankLines').doc(input.bankLineId).get(), db.collection('workspaces').doc(input.workspaceId).get()]);
   const line = lineSnap.data(); const workspace = wsSnap.data();
   if (!line || line.workspaceId !== input.workspaceId || !workspace) return base;
   const amount = Number(line.amountCents);
   if (!Number.isSafeInteger(amount) || !amount) return base;
   const sign = amount > 0 ? 1 : -1;
-  const tx = { id: `budget-preview-${input.bankLineId}`, workspaceId: input.workspaceId, uid: input.uid, date: String(line.date).slice(0, 10), status: 'completed', type: 'actual', currency: String(workspace.currency || ''), totalAmountCents: Math.abs(amount), lines: [
+  const tx = { id: `budget-preview-${input.bankLineId}`, workspaceId: input.workspaceId, uid: input.uid, date: String(line.date).slice(0, 10), status: 'completed', type: 'actual', currency: dayRate?.currency ?? String(workspace.currency || ''), ...(dayRate ? { exchangeRate: dayRate.rate } : {}), totalAmountCents: Math.abs(amount), lines: [
     { accountId: input.bankAccountId || String(line.accountId || ''), amountCents: sign * Math.abs(amount) },
     ...input.splits.map(split => ({ accountId: split.accountId, amountCents: -sign * split.amountCents })),
   ] } as unknown as Transaction;
@@ -227,21 +240,23 @@ export async function splitBankLineInTransaction(
   db: Firestore,
   t: FirebaseTx,
   input: SplitBankLineInput,
-  _prepared?: SplitBankLinePrepared,
+  prepared?: SplitBankLinePrepared,
 ): Promise<{ transactionId: string }> {
   return withPersonOrigin({ via: 'bank_line', from: { kind: 'bankLine', id: input.bankLineId } }, async () => {
-    const { ref, line, amountCents } = await readPendingLine(db, t, input.workspaceId, input.bankLineId);
+    const { ref, line, amountCents } = await readPendingLine(db, t, input.workspaceId, input.bankLineId, true);
     const bank = await readBankAccount(db, t, input.workspaceId, input.bankAccountId || line.accountId);
     // BL1c: the line's suggested draft, read before anything is written; voided with the match
     const replaced = await readReplacedSuggestion(db, t, input.workspaceId, input.bankLineId, line, 'matched', 'split');
     if (input.splits.some(s => s.accountId === bank.id)) throw new BankLineError(400, 'A split line cannot use the bank account itself');
     const workspace = await workspaceIn(db, t, input.workspaceId) || {};
     // a line without a currency of its own is its account's money
-    const home = bookCurrency(workspace), lineCurrency = moneyOf(line, bank) || home;
-    if (lineCurrency !== home) throw new BankLineError(409, `This bank line is in ${lineCurrency}, not ${home}; it can't be booked until it is converted`);
+    const home = bookCurrency(workspace), money = moneyOf(line, bank) || home, day = String(line.date).slice(0, 10);
+    if (money === home && input.exchangeRate !== undefined) throw new BankLineError(400, `This bank line is in ${home}, the books' own currency: leave the exchange rate out`);
+    const dayRate = money === home ? undefined : prepared?.dayRate;
+    if (money !== home && (dayRate?.currency !== money || dayRate.home !== home || dayRate.date !== day)) throw new BankLineError(409, `The exchange rate of ${money} on ${day} is not available right now; give the rate you know`);
     const total = input.splits.reduce((sum, s) => sum + s.amountCents, 0);
     if (total !== Math.abs(amountCents)) {
-      throw new BankLineError(400, `The lines add up to ${formatMoney(total, home)}; the bank line is ${formatMoney(Math.abs(amountCents), home)}`);
+      throw new BankLineError(400, `The lines add up to ${formatMoney(total, money)}; the bank line is ${formatMoney(Math.abs(amountCents), money)}`);
     }
     const sign = amountCents > 0 ? 1 : -1; // money in: DR bank, CR each split; money out: the reverse
     const description = String(line.description || 'Bank line');
@@ -249,15 +264,15 @@ export async function splitBankLineInTransaction(
       id: db.collection('transactions').doc().id,
       workspaceId: input.workspaceId,
       uid: input.uid,
-      date: String(line.date).slice(0, 10),
+      date: day,
       description,
       totalAmountCents: Math.abs(amountCents),
-      currency: home,
-      exchangeRate: 1,
+      currency: money,
+      exchangeRate: dayRate?.rate ?? 1,
       status: 'completed',
       type: 'actual',
       ...(input.entry?.payee ? { payee: input.entry.payee } : {}), ...(input.entry?.tags?.length ? { tags: input.entry.tags } : {}),
-      metadata: { ...input.entry?.metadata, type: 'bank-line-split', bankLineId: input.bankLineId },
+      metadata: { ...input.entry?.metadata, type: 'bank-line-split', bankLineId: input.bankLineId, ...(dayRate ? { exchangeRateSource: input.exchangeRate === undefined ? 'live' : 'typed' } : {}) },
       lines: [
         { accountId: bank.id, accountName: bank.name, amountCents: sign * Math.abs(amountCents), description },
         ...input.splits.map(s => ({ accountId: s.accountId, amountCents: -sign * s.amountCents, description: s.description || description,

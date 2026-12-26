@@ -113,3 +113,33 @@ describe('a deposit of several customers on the bank screen', () => {
     assert.deepEqual(sent().map(c => c.body), [{ workspaceId: 'component-workspace', bankAccountId: 'bank', date: '2026-03-10', paymentIds: ['p1'] }]);
   });
 });
+
+describe('splitting a bank line in another currency', () => {
+  const split = (currency: string) => render(<BankLineActionDialog onClose={() => {}}
+    target={{ mode: 'split', line: { id: 'pounds', date: '2026-03-10', description: 'PRINT SHOP', amountCents: -10_00, accountId: 'bank', currency } }} />);
+  const fill = () => {
+    fireEvent.change(screen.getByLabelText('Account for line 1'), { target: { value: 'fees' } });
+    fireEvent.change(screen.getByLabelText('Amount for line 1'), { target: { value: '10.00' } });
+  };
+
+  test('a rate may be given; without one the server reads the rate of the day', async () => {
+    split('GBP');
+    fill();
+    const rate = screen.getByLabelText<HTMLInputElement>('Exchange rate: 1 GBP in USD');
+    assert.equal(rate.placeholder, 'Empty: the rate of 2026-03-10');
+    fireEvent.change(rate, { target: { value: 'about one' } });
+    await press('Split');
+    assert.deepEqual(sent(), [], 'not a number');
+    fireEvent.change(rate, { target: { value: '1,25' } });
+    await press('Split');
+    assert.deepEqual(sent().map(c => c.body), [{ workspaceId: 'component-workspace', bankAccountId: 'bank', exchangeRate: 1.25, splits: [{ accountId: 'fees', amountCents: 10_00 }] }]);
+  });
+
+  test('a line in the books\' own money asks for no rate', async () => {
+    split('USD');
+    fill();
+    assert.equal(screen.queryByLabelText(/Exchange rate/), null);
+    await press('Split');
+    assert.deepEqual(Object.keys(sent()[0].body as object).sort(), ['bankAccountId', 'splits', 'workspaceId']);
+  });
+});

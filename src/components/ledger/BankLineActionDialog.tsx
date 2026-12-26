@@ -51,12 +51,15 @@ export default function BankLineActionDialog({ target, onClose }: { target: Bank
   /** payments recorded before that wait in Undeposited Funds and are in this deposit */
   const [taken, setTaken] = useState<string[]>([]);
   const [others, setOthers] = useState<Array<ReturnType<typeof newSplit> & { added: boolean }>>([]);
+  /** for a split in another currency: what one unit was worth; empty takes the rate of the line's day */
+  const [rate, setRate] = useState('');
   const [busy, setBusy] = useState(false);
   const dirty = bankAccountId !== initialBankAccountId
     || Object.keys(amounts).length > 0
     || splits.length > 1
     || others.length > 0
     || taken.length > 0
+    || rate.trim() !== ''
     || splits.some(s => Boolean(s.accountId || s.amount.trim() || s.description.trim() || Object.keys(s.dimensions).length));
   const guardedClose = useGuardedClose(dirty && !busy, mode === 'pay' ? t('bankLineActionDialog.paymentMatch') : t('bankLineActionDialog.bankSplit'), onClose);
   const { dialogProps, titleId } = useDialog(guardedClose);
@@ -109,6 +112,8 @@ export default function BankLineActionDialog({ target, onClose }: { target: Bank
     if (severalPayments && otherLines.some(x => !x.accountId || x.amountCents === 0)) return toast.error(t('bankLineActionDialog.otherLineNeedsAccountAmount'));
     if (severalPayments && total !== lineCents) return toast.error(t('bankLineActionDialog.depositMustAddUp', { amount: formatCurrency(lineCents, lineCurrency), amount2: formatCurrency(total, lineCurrency) }));
     if (mode === 'split' && total !== lineCents) return toast.error(t('bankLineActionDialog.linesMustAddUp', { amount: formatCurrency(lineCents, lineCurrency) }));
+    const typedRate = mode === 'split' && lineCurrency !== bookCurrency && rate.trim() ? Number(rate.trim().replace(',', '.')) : undefined;
+    if (typedRate !== undefined && !(Number.isFinite(typedRate) && typedRate > 0)) return toast.error(t('bankLineActionDialog.rateMustBeNumber'));
     setBusy(true);
     try {
       if (severalPayments) {
@@ -116,7 +121,7 @@ export default function BankLineActionDialog({ target, onClose }: { target: Bank
       } else {
         const body = mode === 'pay'
           ? { workspaceId, bankAccountId, allocations: chosen }
-          : { workspaceId, bankAccountId, splits: splits.map(x => ({ accountId: x.accountId, amountCents: cents(x.amount), description: x.description || undefined, ...(Object.keys(x.dimensions).length ? { dimensions: x.dimensions } : {}) })) };
+          : { workspaceId, bankAccountId, ...(typedRate === undefined ? {} : { exchangeRate: typedRate }), splits: splits.map(x => ({ accountId: x.accountId, amountCents: cents(x.amount), description: x.description || undefined, ...(Object.keys(x.dimensions).length ? { dimensions: x.dimensions } : {}) })) };
         await runCommand({
           path: `/api/v1/transactions/bank-lines/${encodeURIComponent(line.id)}/${mode}`,
           method: 'POST',
@@ -217,6 +222,9 @@ export default function BankLineActionDialog({ target, onClose }: { target: Bank
                 </div>
               </div>
             ))}
+            {lineCurrency !== bookCurrency && <label className="block space-y-1 text-xs font-bold">{t('bankLineActionDialog.rateOf', { currency: lineCurrency, home: bookCurrency })}
+              <input inputMode="decimal" value={rate} onChange={e => setRate(e.target.value)} placeholder={t('bankLineActionDialog.rateOfDay', { date: line.date })} className={`input-field ${inputClass} font-mono`} />
+            </label>}
             <button type="button" onClick={() => setSplits(s => [...s, newSplit()])} className="text-xs font-bold underline">{t('bankLineActionDialog.addLine')}</button>
           </fieldset>
         )}
