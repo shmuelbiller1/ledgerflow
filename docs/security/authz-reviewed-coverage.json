@@ -15284,7 +15284,7 @@
     },
     {
       "id": "command:src/server/commands/savedLists.ts:savedlist.allocationrules#1",
-      "fingerprint": "32ca70d20d7596fd9b458aa208eba2c6913eb3ca41841dee9156654db9029d04",
+      "fingerprint": "cd0b050210a9da24a99acdf0a7241798ca3beea99c2d1f8bf12eb78de1e5cd83",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -15313,7 +15313,7 @@
     },
     {
       "id": "command:src/server/commands/savedLists.ts:savedlist.approvaldelegate#1",
-      "fingerprint": "32ca70d20d7596fd9b458aa208eba2c6913eb3ca41841dee9156654db9029d04",
+      "fingerprint": "cd0b050210a9da24a99acdf0a7241798ca3beea99c2d1f8bf12eb78de1e5cd83",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -15342,7 +15342,7 @@
     },
     {
       "id": "command:src/server/commands/savedLists.ts:savedlist.customergroup#1",
-      "fingerprint": "32ca70d20d7596fd9b458aa208eba2c6913eb3ca41841dee9156654db9029d04",
+      "fingerprint": "cd0b050210a9da24a99acdf0a7241798ca3beea99c2d1f8bf12eb78de1e5cd83",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -15369,7 +15369,7 @@
     },
     {
       "id": "command:src/server/commands/savedLists.ts:savedlist.paymenttype#1",
-      "fingerprint": "32ca70d20d7596fd9b458aa208eba2c6913eb3ca41841dee9156654db9029d04",
+      "fingerprint": "cd0b050210a9da24a99acdf0a7241798ca3beea99c2d1f8bf12eb78de1e5cd83",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -15396,7 +15396,7 @@
     },
     {
       "id": "command:src/server/commands/savedLists.ts:savedlist.pricelists#1",
-      "fingerprint": "32ca70d20d7596fd9b458aa208eba2c6913eb3ca41841dee9156654db9029d04",
+      "fingerprint": "cd0b050210a9da24a99acdf0a7241798ca3beea99c2d1f8bf12eb78de1e5cd83",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -15425,7 +15425,7 @@
     },
     {
       "id": "command:src/server/commands/savedLists.ts:savedlist.roledashboard#1",
-      "fingerprint": "32ca70d20d7596fd9b458aa208eba2c6913eb3ca41841dee9156654db9029d04",
+      "fingerprint": "cd0b050210a9da24a99acdf0a7241798ca3beea99c2d1f8bf12eb78de1e5cd83",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -15452,7 +15452,7 @@
     },
     {
       "id": "command:src/server/commands/savedLists.ts:savedlist.salesreps#1",
-      "fingerprint": "32ca70d20d7596fd9b458aa208eba2c6913eb3ca41841dee9156654db9029d04",
+      "fingerprint": "cd0b050210a9da24a99acdf0a7241798ca3beea99c2d1f8bf12eb78de1e5cd83",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -15481,7 +15481,7 @@
     },
     {
       "id": "command:src/server/commands/savedLists.ts:savedlist.taxprofiles#1",
-      "fingerprint": "32ca70d20d7596fd9b458aa208eba2c6913eb3ca41841dee9156654db9029d04",
+      "fingerprint": "cd0b050210a9da24a99acdf0a7241798ca3beea99c2d1f8bf12eb78de1e5cd83",
       "policy": "command-workspace",
       "details": {
         "roles": [

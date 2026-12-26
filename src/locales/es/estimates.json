@@ -27,6 +27,7 @@
   "estimateDepositDialog.recording": "Registrando…",
   "estimateLinesEditor.addLine": "Añadir una línea",
   "estimateLinesEditor.amount": "Importe",
+  "estimateLinesEditor.fromPriceList": "Lista de precios:",
   "estimateLinesEditor.itemDescription": "Artículo o descripción",
   "estimateLinesEditor.itemDescriptionLine": "Artículo o descripción, línea {i}",
   "estimateLinesEditor.line": "línea {i}",

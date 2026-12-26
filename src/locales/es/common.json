@@ -66,6 +66,7 @@
   "documentLineEditor.entryLines": "Líneas de asiento",
   "documentLineEditor.expenseAccount": "Cuenta de gasto",
   "documentLineEditor.expenseAllocation": "Reparto del gasto",
+  "documentLineEditor.fromPriceList": "Lista de precios:",
   "documentLineEditor.incomeAccount": "Cuenta de ingresos",
   "documentLineEditor.itemDescription": "Artículo / Descripción",
   "documentLineEditor.journalEntryLines": "Líneas del asiento contable",

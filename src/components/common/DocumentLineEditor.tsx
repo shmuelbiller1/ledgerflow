@@ -96,6 +96,10 @@ interface DocumentLineEditorProps<T extends DocumentEditorLine> {
   onFieldEdit?: (lineId: string, field: string) => void;
   /** Invoice-only: lines that took their price from the catalogue (line id → item id). */
   onItemsPriced?: (lines: Record<string, string>) => void;
+  /** Invoice-only: the price list a line's price comes from, said under it. */
+  priceListOf?: (line: T) => string | undefined;
+  /** Invoice-only: the code on the invoice, which can open a price list. */
+  priceCode?: string;
   /** Bill-only: whose earlier lines are offered first. */
   vendorId?: string;
   /** Bill-only budget conversion and duplicate-document exclusion. */
@@ -137,6 +141,8 @@ export default function DocumentLineEditor<T extends DocumentEditorLine>({
   onTaxCodeFill,
   fillDefaults = line => line,
   onFieldEdit,
+  priceListOf,
+  priceCode,
   onItemsPriced,
   workspaceCurrency = currency,
   exchangeRate = 1,
@@ -392,7 +398,7 @@ return (<MoneyInput
                       const item = findInventoryItem(inventoryItems, text);
                       // the catalogue is priced in the books' currency: another document's price is worked out at its rate
                       // (0 while it has none), unless the customer has a price list in that currency
-                      const pricer = cataloguePricer(useAuthStore.getState().getCurrentWorkspace()?.priceLists, customerId, workspaceCurrency, { currency, rate: exchangeRate });
+                      const pricer = cataloguePricer(useAuthStore.getState().getCurrentWorkspace()?.priceLists, customerId, workspaceCurrency, { currency, rate: exchangeRate, date, code: priceCode });
                       // BF-03: a bundle becomes its parts, each a line of its own, `count` bundles (this line's quantity)
                       let parts: InvoiceEditorLine[] = [];
                       if (item && isBundle(item)) {
@@ -582,6 +588,7 @@ return (<MoneyInput
                 <Trash2 size={18} />
               </button>
             </div>
+            {priceListOf?.(line) && <p className="col-span-12 -mt-1 text-xs text-[var(--muted)]">{t('documentLineEditor.fromPriceList')} <bdi>{priceListOf(line)}</bdi></p>}
 
             {invoice && isInvoiceLine(line) && line.itemId && (
               <LineSerialFields

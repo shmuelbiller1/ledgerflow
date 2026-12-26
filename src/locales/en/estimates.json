@@ -27,6 +27,7 @@
   "estimateDepositDialog.recording": "Recording…",
   "estimateLinesEditor.addLine": "Add a line",
   "estimateLinesEditor.amount": "Amount",
+  "estimateLinesEditor.fromPriceList": "Price list:",
   "estimateLinesEditor.itemDescription": "Item or description",
   "estimateLinesEditor.itemDescriptionLine": "Item or description, line {i}",
   "estimateLinesEditor.line": "line {i}",

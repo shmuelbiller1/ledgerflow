@@ -1,27 +1,32 @@
 import { convertMinorUnits } from './currencyMinorUnits';
 import { lineAmountCents, type ItemPricer } from './invoiceLines';
-import { customerPricer, type PriceList } from './priceLists';
+import { priceFinder, type FoundPrice, type PriceList } from './priceLists';
 
-/** The currency of a document, and its rate to the books' currency (0 while it has none). */
-export interface DocumentPricing { currency: string; rate: number }
+/** The currency of a document, its rate to the books' currency (0 while it has none), its day and the code on it. */
+export interface DocumentPricing { currency: string; rate: number; date?: string; code?: string }
 
 /**
  * The price of a catalogue item on a document. The catalogue is priced in the books' currency, so on a document in
  * another currency it is worked out at the document's rate, unless the customer has a price list in that currency.
  * While there is no rate the price is 0; it is filled in once there is one (useCataloguePrices.ts).
  */
-export function cataloguePricer(lists: PriceList[] | undefined, customerId: string | undefined, home: string, { currency, rate }: DocumentPricing): ItemPricer {
-  const listed = customerPricer(lists, customerId, currency, home);
-  return item => {
+export function cataloguePriceFinder(lists: PriceList[] | undefined, customerId: string | undefined, home: string, { currency, rate, date, code }: DocumentPricing): (item: Parameters<ItemPricer>[0], quantity?: number) => FoundPrice {
+  const find = priceFinder(lists, { customerId, currency, home, date, code });
+  return (item, quantity) => {
     const unitPriceCents = currency === home ? item.unitPriceCents || 0
       : rate > 0 ? convertMinorUnits(item.unitPriceCents || 0, 1 / rate, home, currency) : 0;
-    return listed ? listed({ ...item, unitPriceCents }) : unitPriceCents;
+    return find({ ...item, unitPriceCents }, quantity);
   };
+}
+
+export function cataloguePricer(...asked: Parameters<typeof cataloguePriceFinder>): ItemPricer {
+  const find = cataloguePriceFinder(...asked);
+  return (item, quantity) => find(item, quantity).cents;
 }
 
 /** The line at its catalogue price; unchanged when it has no such item (deleted, or the list is not loaded). */
 export function atCataloguePrice<L extends { quantity?: number; rateCents?: number; amountCents: number }>(line: L, item: Parameters<ItemPricer>[0] | undefined, priceOf: ItemPricer): L {
   if (!item) return line;
-  const rateCents = priceOf(item);
+  const rateCents = priceOf(item, line.quantity);
   return rateCents === line.rateCents ? line : { ...line, rateCents, amountCents: lineAmountCents(line.quantity || 0, rateCents) };
 }
