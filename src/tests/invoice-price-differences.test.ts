@@ -25,6 +25,10 @@ describe('the prices on an invoice somebody typed', () => {
     assert.deepEqual(dollars(5557, 0.9), []);
     assert.equal(dollars(5000, 0.9)[0].usualCents, 5556);
     assert.deepEqual(dollars(5000), []);
+    const listed = (list: object) => asked([line('Lamp', 5000)], { currency: 'USD' }, [{ ...trade, ...list } as never]).map(one => one.usualCents);
+    assert.deepEqual(listed({}), [], 'a percentage off a price nobody knows');
+    assert.deepEqual(listed({ currency: 'USD', prices: { Lamp: 4800 } }), [4800], 'a price in dollars needs no rate');
+    assert.deepEqual(priceDifferences({ customerId: 'c1', items: [line('Repair', 7000)] }, [item('Repair', 0)], [trade], books), [], 'nor off no price at all');
   });
   test('shipping is free from its amount, and an item without a price of its own has no usual price', () => {
     assert.deepEqual(asked([line('Lamp', 4500, 5), line('Courier', 900)], {}, [{ ...trade, discountPercent: 10 }]).map(one => [one.line, one.usualCents]), [[2, 0]]);

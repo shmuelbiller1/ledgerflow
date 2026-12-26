@@ -7,7 +7,7 @@ import { cataloguePriceFinder } from '../../../lib/cataloguePrice';
 import { documentCurrency } from '../../../lib/bookCurrency';
 import type { PriceList } from '../../../lib/priceLists';
 import type { InventoryItem } from '../../../types';
-import { goodsCentsOf, isShippingMethod, shippingPrice } from './shippingPrice';
+import { goodsCentsOf, shippingPrice } from './shippingPrice';
 
 export interface PriceDifference { line: number; itemId: string; item: string; rateCents: number; usualCents: number; /** the price list the usual price is from; none is the item's own price */ priceList?: string }
 interface Line { id?: string; itemId?: string; description?: string; quantity?: number; rateCents?: number; amountCents: number }
@@ -34,8 +34,9 @@ export function priceDifferences(invoice: Invoice, items: InventoryItem[], lists
     // a shipping method in a currency this invoice cannot be worked out in
     if (shippingPrice(item, { ...asked, home })?.pricedIn) return [];
     const { cents: usualCents, list } = find(item, line.quantity);
-    // no usual price: an item without one, or another currency without a rate
-    if (!list && (!(rate > 0) || (usualCents <= 0 && !(isShippingMethod(item) && item.unitPriceCents > 0)))) return [];
+    // Is the usual price known at all? Either a list names it in this currency, or it is worked out from the item's own.
+    const named = list?.prices?.[item.id] !== undefined && (list.currency || home) === currency;
+    if (!named && !(rate > 0 && item.unitPriceCents > 0)) return [];
     // a price worked out at a rate may be one smallest unit off
     if (Math.abs(rateCents - usualCents) <= (currency === home || list?.currency === currency ? 0 : 1)) return [];
     return [{ line: index + 1, itemId: item.id, item: item.name, rateCents, usualCents, ...(list ? { priceList: list.name } : {}) }];
