@@ -81,6 +81,7 @@
   "partyDetailView.noPaymentsLoadedPreview": "אין תשלומים בתצוגה המקדימה שנטענה.",
   "partyDetailView.noPhone": "אין טלפון",
   "partyDetailView.notFound": "{partySingular} לא נמצא",
+  "partyDetailView.notRecorded": "לא נרשם",
   "partyDetailView.open": "פתוח: {amount}",
   "partyDetailView.payment": "תשלום {id}",
   "partyDetailView.pending": "ממתין",

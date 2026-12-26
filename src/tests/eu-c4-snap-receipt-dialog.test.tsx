@@ -90,6 +90,22 @@ describe('EU-C4: Snap a receipt', () => {
     assert.deepEqual(calls[2][1], ['doc-1', { linkedCollection: 'bills', linkedId: 'bill-1', linkedLabel: 'Corner Hardware receipt (draft)' }]);
   });
 
+  test('shows the chosen photo name; removing it clears the photo so the same file can be chosen again', async () => {
+    render(<SnapReceiptDialog onClose={() => { closed++; }} writes={stubWrites(calls)} />);
+    await fillIn();
+    assert.ok(screen.getByText('IMG_0042.JPG'));
+    const remove = screen.getByRole('button', { name: 'Remove photo' }) as HTMLButtonElement;
+    assert.equal(remove.disabled, false);
+    await act(async () => { fireEvent.click(remove); });
+    assert.equal(screen.queryByRole('img', { name: 'Snapped receipt' }), null);
+    assert.equal(screen.queryByText('IMG_0042.JPG'), null);
+    assert.equal((screen.getByTestId('snap-receipt-photo') as HTMLInputElement).disabled, false);
+    assert.deepEqual(calls, [], 'removing the photo writes nothing');
+    await fillIn();
+    assert.ok(screen.getByRole('img', { name: 'Snapped receipt' }));
+    assert.ok(screen.getByText('IMG_0042.JPG'));
+  });
+
   test('the signed-in receipt flow links the original file through document.save', async (t) => {
     const writes: Array<{ command: string; workspaceId: string; input: Record<string, unknown>; operationId: string | null; status: number }> = [];
     const documentId = 'saved-receipt';

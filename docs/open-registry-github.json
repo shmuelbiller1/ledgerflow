@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-26T15:22:00.811Z",
+  "generatedAt": "2026-12-26T17:30:16.163Z",
   "issues": [
     {
       "number": 150,
@@ -3687,13 +3687,13 @@
         },
         {
           "id": "SF-33",
-          "checked": false,
-          "text": "SF-33 [P3] While a public invoice loads, the page has no main area for a screen reader (`<main role=\"status\">`: the role replaces it). Where: `src/components/sales/PublicInvoicePage.tsx`. From: #1902."
+          "checked": true,
+          "text": "SF-33 [P3] While a public invoice loads, the page has no main area for a screen reader (`<main role=\"status\">`: the role replaces it). Where: `src/components/sales/PublicInvoicePage.tsx`. From: #1902. — fixed in #1909 (20eb5d099)"
         },
         {
           "id": "SF-34",
-          "checked": false,
-          "text": "SF-34 [P3] The public invoice and estimate pages show the name of the books; when the books hold several companies by label, the PDF can print another company's name, so the customer sees two names. Where: `src/server/routes/publicInvoiceRoutes.ts`, `publicEstimateRoutes`. From: #1902."
+          "checked": true,
+          "text": "SF-34 [P3] The public invoice and estimate pages show the name of the books; when the books hold several companies by label, the PDF can print another company's name, so the customer sees two names. Where: `src/server/routes/publicInvoiceRoutes.ts`, `publicEstimateRoutes`. From: #1902. — fixed in #1909 (20eb5d099)"
         },
         {
           "id": "SF-31",
