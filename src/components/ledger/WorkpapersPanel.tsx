@@ -16,7 +16,7 @@ import { LoadedEntriesOnlyNote } from '../common/LoadedEntriesOnlyNote';
 import { useBalanceEntries } from '../../hooks/useBalanceEntries';
 import { monthEnd } from '../../lib/periodLock';
 import { useCurrentRole } from '../../hooks/useCurrentRole';
-import { formatCurrency } from '../../lib/utils';
+import { formatCurrency, formatDate } from '../../lib/utils';
 import {
   buildWorkpapers,
   clearWorkpaperReview,
@@ -130,7 +130,7 @@ export default function WorkpapersPanel({ month, currency }: { month: string; cu
         // a table that scrolls sideways can be reached and scrolled with the keyboard
         <div className="overflow-x-auto rounded-xl border border-[var(--line)]" tabIndex={0} role="region" aria-label={t('workpapersPanel.workpapers2', { monthLabel: monthTitle(month) })}>{/* NOSONAR: S6845 — tabIndex on scrollable region is the intentional axe scrollable-region-focusable pattern */}
           <RowTable
-caption={<>{t('workpapersPanel.workpapersEachAccountsBalanceIts', { monthLabel: monthTitle(month), endDate })}</>}
+caption={<>{t('workpapersPanel.workpapersEachAccountsBalanceIts', { monthLabel: monthTitle(month), endDate: formatDate(endDate) })}</>}
 captionClassName={"sr-only"}
 tableClassName={"w-full border-collapse text-sm"}
 headRowClassName={"bg-[var(--ink)]"}
@@ -144,7 +144,7 @@ rowClassName={"border-t border-[var(--line)] align-top"}
 columns={[
 { header: t('closeComparisonPanel.account'), headClassName: "p-3 text-left", className: "p-3 text-left", cell: ({ row }) => (<><span className="block font-medium"><bdi>{row.name}</bdi></span>
                       <span className="block text-xs font-normal text-[var(--muted)]">{row.code}</span></>) },
-{ header: <>{t('workpapersPanel.balance', { endDate })}</>, headClassName: "p-3 text-right whitespace-nowrap", className: "p-3 text-right whitespace-nowrap tabular-nums", cell: ({ row }) => (formatCurrency(row.balanceCents, currency)) },
+{ header: <>{t('workpapersPanel.balance', { endDate: formatDate(endDate) })}</>, headClassName: "p-3 text-right whitespace-nowrap", className: "p-3 text-right whitespace-nowrap tabular-nums", cell: ({ row }) => (formatCurrency(row.balanceCents, currency)) },
 { header: t('workpapersPanel.note'), headClassName: "p-3 text-left", className: "p-3 min-w-[16rem]", cell: ({ row, account }) => (<InlineEdit
                         kind="textarea"
                         value={row.note}
@@ -158,7 +158,7 @@ columns={[
                         <div className="space-y-1">
                           <p className="flex items-center gap-1.5 text-[var(--pos)]">
                             <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
-                            <span>{row.reviewedAt ? t('workpapersPanel.reviewed3', { reviewedBy: row.reviewedBy, reviewedAt: row.reviewedAt.slice(0, 10) }) : t('workpapersPanel.reviewed4', { reviewedBy: row.reviewedBy })}</span>
+                            <span>{row.reviewedAt ? t('workpapersPanel.reviewed3', { reviewedBy: row.reviewedBy, reviewedAt: formatDate(row.reviewedAt.slice(0, 10)) }) : t('workpapersPanel.reviewed4', { reviewedBy: row.reviewedBy })}</span>
                           </p>
                           {canWrite && (
                             <button type="button" onClick={() => void unmarkReview(account)()}

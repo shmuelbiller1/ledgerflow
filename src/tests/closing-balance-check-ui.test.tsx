@@ -26,14 +26,14 @@ describe('Balances since the close', () => {
   test('unchanged: one line saying so', async () => {
     const asked = answer({ snapshot, entriesNow: 2, changes: [] });
     render(<ClosingBalanceCheck workspaceId="w1" month="2026-03" currency="USD" />);
-    assert.ok(await screen.findByText(/Every balance on 2026-03-31 is still what it was when 2026-03 was closed on 2026-04-02 \(3 accounts, 2 entries\)/));
+    assert.ok(await screen.findByText(/Every balance on Mar 31, 2026 is still what it was when March 2026 was closed on Apr 02, 2026 \(3 accounts, 2 entries\)/));
     assert.deepEqual(asked, ['/api/v1/workspaces/w1/periods/2026-03/balance-check']);
   });
 
   test('changed: the accounts that moved, then, now and the difference', async () => {
     answer({ snapshot, entriesNow: 3, changes: [{ accountId: 'rent', code: '6000', name: 'Rent', atCloseCents: 120000, nowCents: 150000, differenceCents: 30000 }] });
     render(<ClosingBalanceCheck workspaceId="w1" month="2026-03" currency="USD" />);
-    assert.ok(await screen.findByText(/1 account has a different balance on 2026-03-31 than when 2026-03 was closed on 2026-04-02 \(2 entries then, 3 now\)/));
+    assert.ok(await screen.findByText(/1 account has a different balance on Mar 31, 2026 than when March 2026 was closed on Apr 02, 2026 \(2 entries then, 3 now\)/));
     const row = screen.getByRole('row', { name: /Rent/ });
     assert.match(row.textContent || '', /6000 · Rent\$1,200\.00\$1,500\.00\$300\.00/);
   });

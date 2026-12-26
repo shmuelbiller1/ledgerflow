@@ -116,7 +116,7 @@ describe('Customer quotes, proposals and recurring estimates screen (A-49 / A-17
     fireEvent.change(screen.getByLabelText('Assessment date'), { target: { value: '2026-10-15' } });
     const draft = screen.getByLabelText('Follow-up draft for EST-101') as HTMLTextAreaElement;
     assert.match(draft.value, /Hello לקוח Studio/);
-    assert.match(draft.value, /validity runs through 2026-11-01/);
+    assert.match(draft.value, /validity runs through Nov 01, 2026/);
     assert.equal(draft.readOnly, true);
     fireEvent.change(screen.getByLabelText('Quote state'), { target: { value: 'signed' } });
     assert.equal(screen.queryByLabelText('Follow-up draft for EST-101'), null);
@@ -176,7 +176,7 @@ describe('Customer quotes, proposals and recurring estimates screen (A-49 / A-17
 
     // A schedule set up on 2026-10-15 for an estimate of 2026-08-01 starts at its next date, 2026-11-01:
     // no draft for the months already gone by (CC-04)
-    assert.match(document.body.textContent || '', /2026-11-01/);
+    assert.match(document.body.textContent || '', /Nov 01, 2026/);
     assert.match(document.body.textContent || '', /Draft quotes due now:\s*0/);
   });
 

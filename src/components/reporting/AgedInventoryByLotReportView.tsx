@@ -67,14 +67,14 @@ export default function AgedInventoryByLotReportView({
   const columns: ColumnDef<AgedLotRow, unknown>[] = [
     { id: 'item', accessorFn: row => row.itemName, header: reportText('r.item', 'Item'), cell: info => <span className="font-medium"><bdi>{String(info.getValue())}</bdi></span> },
     { id: 'lot', accessorFn: row => row.lotNumber, header: reportText('r.lot-number', 'Lot number'), cell: info => <span className="font-mono font-semibold text-[var(--brass-text)] dark:text-[var(--brass-text)]"><bdi>{String(info.getValue())}</bdi></span> },
-    { id: 'received', accessorFn: row => row.firstReceivedDate, header: reportText('r.received-date', 'Received date'), cell: info => <span className="tabular-nums">{String(info.getValue())}</span> },
+    { id: 'received', accessorFn: row => row.firstReceivedDate, header: reportText('r.received-date', 'Received date'), cell: info => <span className="tabular-nums">{formatDate(String(info.getValue()))}</span> },
     { id: 'age', accessorFn: row => row.ageDays, header: reportText('r.age-days', 'Age (days)'), cell: info => <span className="tabular-nums font-semibold">{String(info.getValue())}</span> },
     { id: 'bucket', accessorFn: row => LOT_AGE_BUCKETS.find(b => b.key === row.bucket)?.label || row.bucket, header: reportText('r.bucket', 'Bucket') },
     { id: 'units', accessorFn: row => row.receivedQty, header: reportText('r.received-units', 'Received units'), cell: info => <span className="tabular-nums">{String(info.getValue())}</span> },
     { id: 'value', accessorFn: row => row.receivedValueCents, header: reportText('r.receipt-value', 'Receipt value'), cell: info => <span className="tabular-nums font-semibold">{formatCurrency(Number(info.getValue()), (info.row.original as AgedLotRow).currency)}</span> },
     { id: 'expiry', accessorFn: row => row.expiryDate || '', header: reportText('r.expiry', 'Expiry'), cell: info => {
       const row = info.row.original as AgedLotRow;
-      return <span className="tabular-nums">{row.expiryDate || '—'}{row.expired && <span className="ms-2 inline-block px-2 py-0.5 text-xs font-bold rounded bg-[var(--neg)]/10 text-[var(--neg)] dark:text-[var(--neg)]">{reportText('r.expired', 'Expired')}</span>}</span>;
+      return <span className="tabular-nums">{formatDate(row.expiryDate) || '—'}{row.expired && <span className="ms-2 inline-block px-2 py-0.5 text-xs font-bold rounded bg-[var(--neg)]/10 text-[var(--neg)] dark:text-[var(--neg)]">{reportText('r.expired', 'Expired')}</span>}</span>;
     } },
     { id: 'sold', accessorFn: row => row.recordedSoldQty, header: reportText('r.sold-refs', 'Sold refs'), cell: info => <span className="tabular-nums text-[var(--muted)]">{Number(info.getValue()) > 0 ? String(info.getValue()) : '—'}</span> },
   ];

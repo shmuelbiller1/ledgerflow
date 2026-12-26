@@ -6,7 +6,7 @@ import React, { useState, useMemo } from 'react';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useServerOperationalReport, collectionStamp } from '../../hooks/useServerOperationalReport';
-import { currencyChartValue, formatCurrency, getCurrencyFractionDigits, getLocalDateISO } from '../../lib/utils';
+import { currencyChartValue, formatCurrency, getCurrencyFractionDigits, getLocalDateISO, formatDate } from '../../lib/utils';
 import { AGING_BUCKETS, computePartyAging, daysOverdue, emptyAging, outstandingBaseCents, type AgingBucketKey, type PartyAgingRow } from '../../lib/aging';
 import { calculateAmountDue } from '../../lib/documentMath';
 import { FileText, ArrowLeft, Download, ChevronRight, Users, Clock, Search, ArrowUpDown } from 'lucide-react';
@@ -328,7 +328,7 @@ columns={[
                         </span>
                       </div>
                       <div className="text-xs text-[var(--muted)] dark:text-[var(--faint)]">
-                        {reportText('r.date', 'Date: ')}{doc.date?.slice(0, 10)} {reportText('r.due-date', '| Due Date: ')}{doc.dueDate || doc.date?.slice(0, 10)}
+                        {reportText('r.date', 'Date: ')}{formatDate(doc.date)} {reportText('r.due-date', '| Due Date: ')}{formatDate(doc.dueDate || doc.date)}
                       </div>
                     </div>
                     <div className="text-right">

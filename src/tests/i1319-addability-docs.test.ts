@@ -2,6 +2,7 @@
  * #1319 Phase 1A / Phase 3: the intercompany and addability guides name real files and real functions. If one of
  * them moves or is renamed, this fails so the guide is updated in the same change instead of quietly going stale.
  */
+import { otherHalfId } from '../areas/reports/domain/intercompanyDeal';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -57,7 +58,8 @@ test('the intercompany guide matches the command: a cross-currency transfer need
   assert.match(command, /sourceAccountId \|\| sourceAccounts\.find\(a => a\.role === 'cash' \|\| a\.subtype === 'cash'\)/, 'the sender leg defaults to cash');
   assert.match(command, /targetAccountId \|\| targetAccounts\.find\(a => a\.role === 'cash' \|\| a\.subtype === 'cash'\)/, 'the receiver leg defaults to cash');
   const pairing = fs.readFileSync(path.join(root, 'src/lib/selfBalancingDimensions.ts'), 'utf8');
-  assert.match(pairing, /const partnerId = String\(meta\.targetTxId \|\| meta\.sourceTxId \|\| ''\)/, 'verify pairs by entry id, not by the hash');
+  assert.match(pairing, /const partnerId = otherHalfId\(item\.tx\)/, 'verify pairs by entry id, not by the hash');
+  assert.equal(otherHalfId({ metadata: { targetTxId: 'other-entry', sharedIdentityHash: 'hash' } }), 'other-entry');
   assert.match(pairing, /status = 'unsupported_translation'/, 'a missing rate blocks the pair');
   const screen = fs.readFileSync(path.join(root, 'src/components/finance/IntercompanyManager.tsx'), 'utf8');
   assert.match(screen, /targetAmountCents: target\.cents/, 'the screen sends the arriving amount');

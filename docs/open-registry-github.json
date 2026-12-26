@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-26T17:30:16.163Z",
+  "generatedAt": "2026-12-26T20:16:03.763Z",
   "issues": [
     {
       "number": 150,
@@ -3699,6 +3699,11 @@
           "id": "SF-31",
           "checked": false,
           "text": "SF-31 [P3] \"Save templates\" and \"Save automatic emails\" look like plain text: `btn-tonal border-0` takes away the only thing that shows a button. Where: `src/components/platform/settings/EmailSettings.tsx`. From: #1878."
+        },
+        {
+          "id": "SF-35",
+          "checked": false,
+          "text": "SF-35 [P3] A test forces one database retry and expects exactly that many tries, so it goes red when the database asks for one more by itself. Where: `src/tests/sandbox-review.test.ts` (\"a transactional retry reuses allocated ids…\"). From: #1920."
         },
         {
           "id": "SF-21",

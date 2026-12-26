@@ -6,6 +6,7 @@
  *   each company is its own books; what two companies of the group did with each other is taken out, in the month it was
  *   recorded and in the month it was undone; what the friend owes stays; the other owners have their 30%; the company abroad is
  *   at the closing, average and first rates; every column adds up, and assets are what is owed and owned.
+ * What the companies say they owe each other must match side by side too (consolidation.verify), after either side was corrected.
  * A failure prints the seed and the steps: LF_PLAY_SEED=7 plays that one, LF_PLAY_STEPS sets how long, LF_PLAY_STORY=1 tells it.
  */
 import { buildGroupSummaryCsvRows } from '../lib/groupSummaryExport';
@@ -103,6 +104,21 @@ describe('a group of companies, played', { skip: !process.env.LF_TEST_DATABASE_U
           entries.push({ ...side.at, date: day, amounts: Object.fromEntries(Object.entries(side.at.amounts).map(([k, v]) => [k, -v])) });
         }
       },
+      // one side was written with a wrong amount: its correction stands in its place, and the other side still belongs to it
+      correct: async () => {
+        const deal = pick(deals.filter(d => d.sides.some(s => !s.undone)));
+        if (!deal) return;
+        const side = pick(deal.sides.filter(s => !s.undone)), { of } = side.at, day = side.at.date, a = next() < 0.4 ? amount(of) : Math.abs(side.at.amounts.lent ?? side.at.amounts.owed ?? 0);
+        const stored = (await app.db.collection('transactions').doc(side.id).get()).data() as Row;
+        const names = new Map((await of.c.rows('chartAccounts')).map(x => [x.id, x.name]));
+        const lines = stored.lines.map((l: Row) => ({ accountId: l.accountId, accountName: names.get(l.accountId), amountCents: Math.sign(l.amountCents) * a }));
+        const made = await press(`${of.name} corrects to ${a}: ${deal.said}`, of, 'journal.reverse', { id: side.id, reversalDate: day, replacement: { date: day, description: stored.description, currency: of.currency, lines } });
+        const amounts = Object.fromEntries(Object.entries(side.at.amounts).map(([k, v]) => [k, Math.sign(v) * a]));
+        entries.push({ ...side.at, amounts: Object.fromEntries(Object.entries(side.at.amounts).map(([k, v]) => [k, -v])) });
+        side.id = String(made.replacement.id);
+        side.at = { ...side.at, amounts };
+        entries.push(side.at);
+      },
       settle: async () => {
         const [lender, borrower] = pick([[parent, daughter], [daughter, parent], [parent, abroad], [parent, friend]]);
         const clearing = async (of: Member, partner: Member, type: string) => (await of.c.rows('chartAccounts')).find(a => a.role === 'intercompany' && a.type === type && a.intercompanyPartnerId === partner.c.id)?.id as string | undefined;
@@ -113,7 +129,7 @@ describe('a group of companies, played', { skip: !process.env.LF_TEST_DATABASE_U
         await write(borrower, date, `pays ${b} to ${lender.name}`, { owed: b, cash: -b }, { owed }, lender);
       },
     };
-    const often = ['sell', 'sell', 'spend', 'spend', 'deal', 'deal', 'deal', 'undo', 'undo', 'settle'];
+    const often = ['sell', 'sell', 'spend', 'spend', 'deal', 'deal', 'deal', 'undo', 'undo', 'correct', 'correct', 'settle'];
 
     // the parent pays for its shares on the first days; what the daughter was worth on the day it was bought is known
     const bought = pick([addDays(first, 1), addDays(first, 60)]);
@@ -174,6 +190,16 @@ describe('a group of companies, played', { skip: !process.env.LF_TEST_DATABASE_U
         assert.equal(row.netIncome, row.grossProfit - row.expense + (row.eliminated?.profitDifference ?? 0), `the column adds up in ${said}\n${story()}`);
         assert.equal(row.totalAssets, row.totalLiabilities + row.totalEquity, `assets are what is owed and owned in ${said}\n${story()}`);
       }
+      // the list of what the two companies recorded with each other: a half stands with its other half, or is named with why not
+      const sides = { matched: 0, unmatched: 0 };
+      for (const deal of deals.filter(d => d.date >= start && d.date <= end)) for (const side of deal.sides) {
+        const stands = (x: typeof side) => !(x.undone && x.undone <= end), cents = (x: typeof side) => Math.abs(x.at.amounts.lent ?? x.at.amounts.owed ?? 0);
+        if (!members.includes(side.at.of) || !stands(side)) continue;
+        const across = deal.sides.find(x => x !== side)!, met = members.includes(across.at.of) && stands(across), lender = side.at.amounts.lent !== undefined;
+        const agree = met && (side.at.of.currency !== across.at.of.currency || cents(side) === cents(across));
+        if (agree ? lender : !met || lender) sides[agree ? 'matched' : 'unmatched'] += 1;
+      }
+      assert.deepEqual({ matched: report.intercompany.matched, unmatched: report.intercompany.unmatched.length }, sides, `the halves in ${said}\n${story()}`);
       // the file: every column of figures reads back as the report's own, and what is taken out explains the total
       const { rows: file } = buildGroupSummaryCsvRows(report as never);
       const cell = (label: string, column: number) => { const row = file.find(r => r[0] === label); return row ? readBack(row[column], file[0][column]) : 0; };
@@ -189,9 +215,27 @@ describe('a group of companies, played', { skip: !process.env.LF_TEST_DATABASE_U
       assert.equal(explained.conclusionWithheld, false, `the explanation of ${said}: ${explained.note} ${JSON.stringify(explained.reconciliation.checks)}\n${story()}`);
     };
 
+    /** What two companies recorded with each other, side by side, on some day. */
+    const sidesMeet = async () => {
+      const { members } = pick(groups), asOfDate = someDay(), rate = Number((WORTH[other] / WORTH[books]).toFixed(6));
+      const report = (await press(`the sides are compared as of ${asOfDate} for ${members.map(m => m.name).join(', ')}`, parent, 'consolidation.verify', { entityWorkspaceIds: members.map(m => m.c.id), asOfDate, reportingCurrency: books, exchangeRates: { [other]: rate }, fetchRates: false })).report as Row;
+      const expected = { matchedCount: 0, discrepancyCount: 0, totalEliminatedCents: 0, totalDiscrepancyCents: 0 };
+      for (const { date, sides } of deals) {
+        if (date > asOfDate) continue;
+        const live = sides.filter(s => members.includes(s.at.of) && !(s.undone && s.undone <= asOfDate));
+        if (!live.length) continue;
+        const [lent, owed] = [live.find(s => s.at.amounts.lent !== undefined), live.find(s => s.at.amounts.owed !== undefined)].map(s => (s ? { of: s.at.of, cents: Math.abs(s.at.amounts.lent ?? s.at.amounts.owed ?? 0) } : undefined));
+        const inBooks = (side: typeof lent) => (!side ? 0 : side.of.currency === books ? side.cents : worth(side.cents, rate, side.of.currency, books));
+        const apart = Math.abs(inBooks(lent) - inBooks(owed));
+        if (lent && owed && apart === 0) { expected.matchedCount += 1; expected.totalEliminatedCents += inBooks(lent); }
+        else { expected.discrepancyCount += 1; expected.totalDiscrepancyCents += apart; }
+      }
+      assert.deepEqual(Object.fromEntries(Object.keys(expected).map(k => [k, report[k]])), expected, `the two sides as of ${asOfDate}\n${story()}`);
+    };
+
     for (let i = 0; i < 4; i += 1) await scenes.sell();
     await holds();
-    for (let i = 0; i < STEPS; i += 1) { await scenes[pick(often)](); await holds(); }
+    for (let i = 0; i < STEPS; i += 1) { await scenes[pick(often)](); await holds(); await sidesMeet(); }
     if (process.env.LF_PLAY_STORY) console.log(story());
   });
 });

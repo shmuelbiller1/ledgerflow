@@ -7,7 +7,7 @@ import { ScreenDataNotice } from '../ui/ScreenDataNotice';
 import { useServerAssetRegister } from '../../hooks/useServerAssetRegister';
 import { validCustomReportPeriod } from '../../lib/reportCustomPeriod';
 import { csvMoneyForBook, downloadCsv } from '../../lib/csvExport';
-import { formatCurrency, getLocalDateISO } from '../../lib/utils';
+import { formatCurrency, getLocalDateISO, formatDate } from '../../lib/utils';
 import ReportTableScroll from './ReportTableScroll';
 import { RowTable } from '../ui/RowTable';
 import { useReportText } from './useReportText';
@@ -48,7 +48,7 @@ export default function AssetRegisterReportView({ endDate }: { endDate?: string 
     {visible && partial && <p role="alert" data-testid="asset-register-partial">{reportText('r.loaded-asset-or-transaction-history-is-incomplet', 'Loaded assets, transactions or accounts are incomplete. Figures are provisional; CSV is disabled.')}</p>}
     {visible && !!report.historicalChanges && <p role="alert">{report.historicalChanges} {reportText('r.asset-s-were-changed-after-the-chosen-date-their', 'asset(s) were changed after the chosen date. Their current cost/account details may not represent that earlier date; verify historical records before using this report.')}</p>}
     {visible && (report.rows.length > 0 || !partial) && <><ReportTableScroll><RowTable
-      caption={(<>{reportText('r.asset-register-through', 'Asset register through')} {date}</>)}
+      caption={(<>{reportText('r.asset-register-through', 'Asset register through')} {formatDate(date)}</>)}
       rows={report.rows}
       rowKey={r => r.id}
       captionClassName=""
@@ -58,14 +58,14 @@ export default function AssetRegisterReportView({ endDate }: { endDate?: string 
       columns={[
         { header: reportText('r.category-asset', 'Category / asset'), className: "text-left", headClassName: "", cell: (r) => <bdi>{r.category} — {r.name}</bdi> },
         { header: reportText('r.tag', 'Tag'), headClassName: "", cell: (r) => r.tag },
-        { header: reportText('r.purchase-date', 'Purchase date'), headClassName: "", cell: (r) => r.purchaseDate },
+        { header: reportText('r.purchase-date', 'Purchase date'), headClassName: "", cell: (r) => formatDate(r.purchaseDate) },
         { header: reportText('r.cost', 'Cost'), align: 'right', headClassName: "", cell: (r) => money(r.costCents) },
         { header: reportText('r.depreciation', 'Depreciation'), align: 'right', headClassName: "", cell: (r) => money(r.depreciationCents) },
         { header: reportText('r.book-value', 'Book value'), align: 'right', headClassName: "", cell: (r) => money(r.bookValueCents) },
       ]}
     /></ReportTableScroll>
     <ReportTableScroll><RowTable
-      caption={(<>{reportText('r.category-totals-as-of', 'Category totals as of')} {date}</>)}
+      caption={(<>{reportText('r.category-totals-as-of', 'Category totals as of')} {formatDate(date)}</>)}
       rows={report.categories}
       rowKey={g => g.category}
       captionClassName=""

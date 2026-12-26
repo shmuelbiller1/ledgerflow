@@ -323,7 +323,7 @@ export default function AppearanceSettings() {
                 )}
               >
                 <div className="w-6 h-6 rounded-full shadow-inner border border-white/20" style={{ backgroundColor: palette.hex }} />
-                <span className="text-xs font-bold text-[var(--text)] truncate">{palette.name}</span>
+                <span className="max-w-full text-center text-xs font-bold text-[var(--text)]">{palette.name}</span>
               </button>
             ))}
           </div>

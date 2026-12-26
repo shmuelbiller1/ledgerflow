@@ -29,6 +29,7 @@ import { refusedLabels, refusedLabelsMessage } from '../../lib/requiredLabels';
 import { refundToUndo } from '../services/creditService';
 import { revaluationEntryLock } from '../../areas/stock/server/stockRevaluationService';
 import { CONSOLIDATION_ONLY_METADATA_KEY, DOCUMENT_LINK_KEYS, documentEntryRefusal, hasConsolidationOnlyMarker, isBankDeposit, isPostedConsolidationEntry, recordEntryReverseRefusal, SERVER_OWNED_ENTRY_FIELDS } from '../services/ledgerEditGuards';
+import { carriedLink, INTERCOMPANY_LINK_KEYS } from '../../areas/reports/domain/intercompanyDeal';
 import { LOAN_INSTALLMENT_KEY } from '../../lib/loans';
 import type { CommandDefinition } from './types';
 import { OPENING_BALANCE_TYPE } from '../../lib/openingBalances';
@@ -227,9 +228,11 @@ export const journalReverseCommand: CommandDefinition<typeof journalReverseInput
       for (const key of ['reversedBy', 'reversalOf', ...SERVER_OWNED_ENTRY_FIELDS]) delete replacementFields[key];
       const replacementMetadata = { ...(replacement.metadata || {}) } as Record<string, unknown>;
       // RV2: a replacement is hand-made, so it never keeps a document link (it would be taken for that document's posting)
-      for (const key of ['reversalEventId', 'reversedBy', 'reversalOf', ...DOCUMENT_LINK_KEYS, CONSOLIDATION_ONLY_METADATA_KEY]) delete replacementMetadata[key];
+      for (const key of ['reversalEventId', 'reversedBy', 'reversalOf', ...DOCUMENT_LINK_KEYS, ...INTERCOMPANY_LINK_KEYS, CONSOLIDATION_ONLY_METADATA_KEY]) delete replacementMetadata[key];
       // the corrected entry of a loan's payment is still that payment (src/lib/loans.ts)
       for (const key of ['loanId', LOAN_INSTALLMENT_KEY]) if (origData.metadata?.[key] !== undefined) replacementMetadata[key] = origData.metadata[key];
+      // the corrected half of an entry between two companies still belongs to the other half
+      Object.assign(replacementMetadata, carriedLink(origData, replacement.lines, accountId => accMap.get(accountId) as never));
       // corrected opening balances are still the opening ones, so they cannot be brought in a second time beside them
       if (origData.metadata?.type === OPENING_BALANCE_TYPE) replacementMetadata.type = OPENING_BALANCE_TYPE;
       // preserve the consolidation layer only when the replaced entry is itself an elimination journal

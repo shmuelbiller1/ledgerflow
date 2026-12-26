@@ -85,14 +85,14 @@ export default function UseTaxReportView({ endDate = '' }: { endDate?: string })
     <p className="text-sm text-[var(--muted)]">{reportText('r.the-estimate-is-state-level-only-county-city-and', 'The estimate is state-level only: county, city and district additions follow the state\'s own rules and are not concluded here. States with no state sales tax (')}{noTaxStates.join(', ')}{reportText('r.have-no-state-use-tax-in-this-table', ') have no state use tax in this table.')}</p>
 
     {chosenState && !review.problem && <>
-      <p className="text-sm"><b>{reportText('r.estimated-use-tax', 'Estimated use tax')} {from} {reportText('r.to-2', 'to')} {to}: {money(review.totals.estimatedUseTaxCents)}</b> {reportText('r.on-2', 'on')} {money(review.totals.taxableCents)} {reportText('r.of-taxable-and-reduced-rate-bases', 'of taxable and reduced-rate bases')}{review.totals.unclearCents > 0 && <> · {money(review.totals.unclearCents)} {reportText('r.of-lines-need-a-person-s-review-and-are-not-esti', 'of lines need a person\'s review and are not estimated')}</>}.</p>
+      <p className="text-sm"><b>{reportText('r.estimated-use-tax', 'Estimated use tax')} {formatDate(from)} {reportText('r.to-2', 'to')} {formatDate(to)}: {money(review.totals.estimatedUseTaxCents)}</b> {reportText('r.on-2', 'on')} {money(review.totals.taxableCents)} {reportText('r.of-taxable-and-reduced-rate-bases', 'of taxable and reduced-rate bases')}{review.totals.unclearCents > 0 && <> · {money(review.totals.unclearCents)} {reportText('r.of-lines-need-a-person-s-review-and-are-not-esti', 'of lines need a person\'s review and are not estimated')}</>}.</p>
       <p className="text-sm text-[var(--muted)]">{reportText('r.skipped', 'Skipped:')} {review.skipped.taxCharged} {reportText('r.bill-s-already-carry-sales-tax', 'bill(s) already carry sales tax ·')} {review.skipped.otherCurrency} {reportText('r.in-another-currency-not-converted', 'in another currency (not converted) ·')} {review.skipped.undated} {reportText('r.without-a-date', 'without a date ·')} {review.skipped.notRecorded} {reportText('r.draft-void-or-cancelled', 'draft, void or cancelled.')}</p>
       {review.resaleCents !== 0 && <p className="text-sm">{fill(reportText('r.resale-stock-left-out', 'Left out: {amount} of stock bought to resell. No use tax is due on it if the supplier has your resale certificate. Stock you take for your own use does owe it: untick the box to see the estimate.'), { amount: money(review.resaleCents) })}</p>}
     </>}
 
     {review.rows.length > 0 && <ReportTableScroll><RowTable
       rowClassName="border-t border-[var(--line)] align-top"
-      caption={(<>{reportText('r.bills-dated', 'Bills dated')} {from} {reportText('r.to-2', 'to')} {to} {reportText('r.with-no-sales-tax-recorded-reviewed-for', 'with no sales tax recorded, reviewed for')} {chosenState} {reportText('r.use-tax', 'use tax')}</>)}
+      caption={(<>{reportText('r.bills-dated', 'Bills dated')} {formatDate(from)} {reportText('r.to-2', 'to')} {formatDate(to)} {reportText('r.with-no-sales-tax-recorded-reviewed-for', 'with no sales tax recorded, reviewed for')} {chosenState} {reportText('r.use-tax', 'use tax')}</>)}
       rows={review.rows}
       rowKey={row => row.billId}
       captionClassName=""
