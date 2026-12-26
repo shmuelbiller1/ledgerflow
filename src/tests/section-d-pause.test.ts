@@ -30,7 +30,7 @@ describe('pause and continue a background run (PostgreSQL)', { skip: !url && 'ne
   before(async () => {
     jobs = await holdBackgroundJobs();
     db = new Firestore({ connectionString: url, max: 4 });
-    await db.doc(`workspaces/${ws}`).create({ uid: owner, name: 'Pause', members: [owner], currency: 'USD', timezone: 'UTC' });
+    await db.doc(`workspaces/${ws}`).create({ uid: owner, name: 'Pause', members: [owner], currency: 'USD', timezone: 'UTC', rolloutControls: { review: { enabled: true }, ingestion: { enabled: true }, jobs: { enabled: true }, externalClient: { enabled: true }, bulkApproval: { enabled: true } } });
     for (const [key, name, type, category] of [['ap', 'Accounts Payable', 'liability', 'Payables'], ['exp', 'Operating Expense', 'expense', 'Expense'], ['cash', 'Cash', 'asset', 'Cash']]) {
       await db.doc(`chartAccounts/${ws}_${key}`).create({ id: `${ws}_${key}`, workspaceId: ws, name, type, category });
     }

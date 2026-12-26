@@ -285,6 +285,7 @@ export const PINNED_COMMAND_POLICY: Readonly<Record<string, PinnedCommandPolicy>
   "workspace.restoremaps": {"scope":"workspace","roles":["owner","accountant","bookkeeper"],"apiKeyScope":"write:workspaces","risk":"normal"},
   "workspace.retention": {"scope":"workspace","roles":["owner"],"apiKeyScope":"write:workspaces","risk":"normal"},
   "workspace.revokeinvite": {"scope":"workspace","roles":["owner"],"apiKeyScope":"write:workspaces","risk":"normal","peopleOnly":true},
+  "workspace.rollout": {"scope":"workspace","roles":["owner"],"apiKeyScope":"write:workspaces","risk":"normal","peopleOnly":true},
   "workspace.savetemplate": {"scope":"workspace","roles":["owner","accountant"],"apiKeyScope":"write:workspaces","risk":"normal"},
   "workspace.scheduledeletion": {"scope":"workspace","roles":["owner"],"apiKeyScope":"write:workspaces","risk":"normal","peopleOnly":true},
   "workspace.scheduledwork": {"scope":"workspace","roles":["owner"],"apiKeyScope":"write:workspaces","risk":"normal","peopleOnly":true},

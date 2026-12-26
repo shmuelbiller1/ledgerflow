@@ -268,7 +268,7 @@ export function collectAuthzInventory(root = process.cwd()): Surface[] {
       allowPlatformAdmin: command.allowPlatformAdmin ?? false, recentSignInSec: command.recentSignInSec ?? null,
       authorizeInput: !!command.authorizeInput, dated: command.dated ?? null, capacity: command.capacity ?? null,
     };
-    const definitionSource = sources.find(file => file.startsWith('src/server/commands/') && new RegExp(`name:\\s*['"]${command.name.replace('.', '\\.')}['"]`).test(sourceText.get(file)!));
+    const definitionSource = sources.find(file => (file.startsWith('src/server/commands/') || /^src\/areas\/[^/]+\/commands\//.test(file)) && new RegExp(`name:\\s*['"]${command.name.replace('.', '\\.')}['"]`).test(sourceText.get(file)!));
     supplemental('command', command.name, definitionSource ?? 'src/server/commands/defaultRegistry.ts', command.scope === 'person' ? 'command-person' : 'command-workspace', details);
     supplemental('assistant-proposal-tool', proposedToolName(command.name), 'src/server/services/agentOperations.ts', 'assistant-proposal', { command: command.name, ...details });
   }
