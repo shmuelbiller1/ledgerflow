@@ -252,9 +252,12 @@ function evaluateToDigits(expression: string, digits: number): number {
   return roundHalfUp(rationalResult, digits);
 }
 
-const SUM = /[\d.)][\s]*[-+*/×÷][\s]*[-+(]*[\d.]/;
 /** Whether somebody is working something out ("1200/12", "100*1.17"), not just typing an amount ("-5"). */
-export const isSum = (text: string): boolean => SUM.test(text);
+export function isSum(text: string): boolean {
+  const plain = text.replace(/\s/g, '');
+  const operator = plain.search(/[\d.)][-+*/×÷]/);
+  return operator >= 0 && /[\d.]/.test(plain.slice(operator + 2));
+}
 
 /**
  * P-1: the answer of a sum typed into an amount box, with this many decimals kept (2 of them give 1.5 as 150); null when
@@ -262,7 +265,10 @@ export const isSum = (text: string): boolean => SUM.test(text);
  */
 export function sumAnswer(text: string, digits: number, readNumber: (text: string) => string | null): number | null {
   let readable = true;
-  const plain = text.trim().replace(/^=/, '').replace(/[-+*/×÷\s]+$/, '').replaceAll('×', '*').replaceAll('÷', '/')
+  if (text.length > MAX_EXPRESSION_LENGTH) return null;
+  let typed = text.trim();
+  while (/[-+*/×÷\s]$/.test(typed)) typed = typed.slice(0, -1);
+  const plain = typed.replace(/^=/, '').replaceAll('×', '*').replaceAll('÷', '/')
     .replace(/[\d.,]+/g, part => { const read = readNumber(part); if (read === null) readable = false; return read ?? ''; });
   if (!readable || !isSum(plain)) return null;
   try {

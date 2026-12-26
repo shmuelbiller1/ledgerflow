@@ -50,7 +50,7 @@ describe('the figures', () => {
   });
   test('no fee before the day, on a draft, a paid or a cancelled invoice, or on a fee itself', () => {
     assert.equal(lateDaysToCharge(late({ dueDate: TODAY }), [], TODAY), null);
-    for (const status of ['draft', 'paid', 'void'] as const) assert.equal(lateDaysToCharge(late({ status }), [], TODAY), null, status);
+    for (const status of ['draft', 'paid', 'void', 'cancelled', 'rejected'] as const) assert.equal(lateDaysToCharge(late({ status: status as Invoice['status'] }), [], TODAY), null, status);
     assert.equal(lateDaysToCharge(late({ amountPaidCents: 100_000 }), [], TODAY), null);
     assert.equal(lateDaysToCharge(fee('F1', '2026-11-01'), [], TODAY), null);
   });

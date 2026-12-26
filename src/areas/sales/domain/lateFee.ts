@@ -65,7 +65,7 @@ export interface LateDays { from: string; days: number; parts: LatePart[] }
 /** The late days not charged yet, and what is owed today; null when a fee has no place here. */
 export function lateDaysToCharge(invoice: LateFeeDocument, invoices: readonly LateFeeDocument[], today: string): LateDays | null {
   // no fee on a fee, and none on what is not issued
-  if (lateFeeMark(invoice) || ['draft', 'void', 'paid', 'pending_approval'].includes(invoice.status || 'draft')) return null;
+  if (lateFeeMark(invoice) || ['draft', 'void', 'cancelled', 'rejected', 'paid', 'pending_approval'].includes(invoice.status || 'draft')) return null;
   const held = heldBackCents(invoice);
   const charged = chargedFor(invoice.id, invoices)[0]?.mark.through ?? '';
   const parts = [
@@ -76,7 +76,7 @@ export function lateDaysToCharge(invoice: LateFeeDocument, invoices: readonly La
     return { from, days: Math.max(0, dayNumber(today) - dayNumber(from)), openCents };
   });
   if (parts.length === 0) return null;
-  const longest = parts.reduce((a, b) => (b.days > a.days ? b : a));
+  const longest = parts.reduce((a, b) => (b.days > a.days ? b : a), parts[0]);
   return { from: longest.from, days: longest.days, parts };
 }
 

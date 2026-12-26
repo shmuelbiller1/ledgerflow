@@ -5,7 +5,7 @@
  * - Ctrl/⌘+Enter in a dialog presses its save button, as a click would: a button that is off, or a choice between two, stays the person's.
  */
 import { addDaysYMD, workspaceToday } from '../../../lib/calendarDate';
-import { decimalText, sumAnswer } from '../../../lib/amountExpression';
+import { decimalText, isSum, sumAnswer } from '../../../lib/amountExpression';
 import { localeWritesDecimalComma } from '../../../lib/moneyFormat';
 import { numberBox, pastedNumber, setValue, tell } from '../../../lib/numberFields';
 import { monthEnd } from '../../../lib/periodLock';
@@ -55,6 +55,18 @@ function guardSums(page: Document): () => void {
   // a + or - only begins a sum right after a digit: over a selected amount it begins a new one
   let afterDigit: HTMLInputElement | null = null;
 
+  // the shared money box works out its own sum; here it only learns to forget it, before Escape reaches the dialog
+  let money: { box: HTMLInputElement; before: string } | null = null;
+  const moneyKey = (event: KeyboardEvent, box: HTMLInputElement) => {
+    const inSum = isSum(`${box.value}1`);
+    if (event.key === 'Escape' && inSum && money?.box === box) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      setValue(box, money.before);
+      tell(box);
+    } else if (!inSum && /^[-+*/×÷]$/.test(event.key)) money = { box, before: box.value };
+  };
+
   const finish = (keep: boolean) => {
     if (!summing) return;
     const { box, before } = summing;
@@ -75,6 +87,7 @@ function guardSums(page: Document): () => void {
       }
       return;
     }
+    if (event.target instanceof HTMLInputElement && event.target.dataset.moneyInput !== undefined) return moneyKey(event, event.target);
     const box = numberBox(event.target);
     const typedDigit = box !== null && afterDigit === box;
     afterDigit = box && /^[\d.,]$/.test(event.key) ? box : null;

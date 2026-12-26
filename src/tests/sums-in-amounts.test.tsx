@@ -4,6 +4,7 @@ import test, { afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import React, { useState } from 'react';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { useDialog } from '../hooks/useDialog';
 import { MoneyInput } from '../components/ui/MoneyInput';
 import { installTypingKeys } from '../areas/platform/ui/typingKeys';
 import { decimalText, isSum, sumCents } from '../lib/amountExpression';
@@ -62,6 +63,28 @@ test('the money box: the amount follows while the sum is typed, and the answer i
   fireEvent.blur(box);
   assert.equal(box.getAttribute('aria-invalid'), 'true');
   assert.equal(heard.at(-1), 10_000, 'nothing is made of a sum without an answer');
+});
+
+test('Escape forgets a sum in the money box, and does not reach the dialog around it', () => {
+  const stop = installTypingKeys();
+  let closed = 0;
+  const Dialog = () => {
+    const [v, set] = useState(10_000);
+    const { dialogProps, titleId } = useDialog(() => { closed++; });
+    return <div {...dialogProps}><h2 id={titleId}>Invoice</h2><MoneyInput value={v} currency="USD" onChange={set} /><output>{v}</output></div>;
+  };
+  try {
+    render(<Dialog />);
+    const box = screen.getByRole<HTMLInputElement>('textbox');
+    fireEvent.keyDown(box, { key: '/' });
+    fireEvent.change(box, { target: { value: '100/' } });
+    fireEvent.change(box, { target: { value: '100/2' } });
+    assert.equal(screen.getByRole('status').textContent, '5000');
+    fireEvent.keyDown(box, { key: 'Escape' });
+    assert.deepEqual([box.value, screen.getByRole('status').textContent, closed], ['100', '10000', 0]);
+    fireEvent.keyDown(box, { key: 'Escape' });
+    assert.equal(closed, 1, 'the next one is the dialog’s');
+  } finally { stop(); }
 });
 
 test('a number box: a sum begins after a typed digit, Enter shows the answer, Escape forgets it', () => {
