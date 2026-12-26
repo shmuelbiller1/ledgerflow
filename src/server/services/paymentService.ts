@@ -316,7 +316,7 @@ export async function planPaymentInTransaction(rawDb: unknown, rawTx: unknown, p
         throw new PaymentRefusedError('One payment can only pay documents in the same currency (and exchange rate); record separate payments');
       }
       paymentCurrency = docCurrency;
-      paymentRate = docRate;
+      paymentRate = docCurrency === baseCurrency ? 1 : docRate;
       // BM-06: the rate the document was booked at, as its form recorded it (date and source)
       if (!documentRate) documentRate = { recorded: (docData.metadata as { rateUsed?: Partial<RateUsed> } | undefined)?.rateUsed, date: String(docData.date || docData.issueDate || paymentDate) };
 
