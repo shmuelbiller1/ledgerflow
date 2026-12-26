@@ -10,8 +10,6 @@ import './helpers/dom';
 import test, { afterEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
-import fs from 'node:fs';
-import { join } from 'node:path';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import PayrollView from '../components/hr/PayrollView';
 import InventoryItemDialog from '../areas/stock/ui/InventoryItemDialog';
@@ -20,18 +18,9 @@ import ProjectRecordPage from '../components/projects/ProjectRecordPage';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import { useUIStore } from '../stores/useUIStore';
 import { markComponentCollectionsLoaded, setComponentWorkspace } from './helpers/componentFixtures';
+import { hasShared, noOld, source } from './helpers/p19SourceControls';
 import type { InventoryItem } from '../types';
 
-const source = (relativePath: string) => fs.readFileSync(join(process.cwd(), relativePath), 'utf8');
-const hasShared = (relativePath: string, ...classes: string[]) => {
-  const text = source(relativePath);
-  for (const cls of classes) assert.match(text, new RegExp(`\\b${cls}\\b`), `${relativePath} must render ${cls}`);
-  return text;
-};
-const noOld = (relativePath: string, ...fragments: string[]) => {
-  const text = source(relativePath);
-  for (const fragment of fragments) assert.equal(text.includes(fragment), false, `${relativePath} still contains ${fragment}`);
-};
 const selectedPair = (relativePath: string) => {
   const text = hasShared(relativePath, 'option-state');
   assert.match(text, /option-state btn-(primary|tonal|quiet|danger|icon)\b/,
