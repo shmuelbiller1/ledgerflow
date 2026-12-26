@@ -8,8 +8,6 @@ import { cn, getLocalDateISO, monthBoundsISO, formatCurrency as booksMoney } fro
 import { useReportMoney } from '../../hooks/useReportMoney';
 import { toast } from 'sonner';
 import { comparedAccounts, exportPlToExcel } from '../../lib/plExport';
-import { isPostable, lineAmount, calculateNetIncome, isTransactionInDateRange } from '../../lib/txFilters';
-import { isCostOfGoods } from '../../lib/costOfGoods';
 import { budgetPL } from '../../lib/budgetStatement';
 import ReportNote from '../reporting/ReportNote';
 import type { SavedBudget } from '../../lib/budgetActual';
@@ -21,7 +19,7 @@ import MonthNavigator from '../ui/MonthNavigator';
 import { StatementColumns } from './StatementColumns';
 import type { ReportColumnMode } from '../../lib/reportColumns';
 import DrillDownModal, { type ExplainRequest } from '../layout/DrillDownModal';
-import { accountGroupLayout, groupSubtotals, hasAccountGroups, toggleAccountGroup, visibleGroupRows } from '../../lib/accountGroups';
+import { toggleAccountGroup } from '../../lib/accountGroups';
 import { ProfitAndLossSection } from './ProfitAndLossAccountRows';
 import { scopeTransactionsToLabel, sharedLabelRefusal } from '../../lib/reportLabelScope';
 import { formatLabelExpression, singleLabelExpression } from '../../lib/labelExpression';
@@ -45,28 +43,11 @@ import { useArea } from '../../locales/useArea';
 import { filterOfRows, labelFilterWords, rowsOfFilter, type LabelFilterRow } from '../../lib/labelFilterRows';
 import { LabelFilterRows } from '../common/LabelFilterRows';
 import { useLabelFilterTexts } from '../common/useLabelFilterTexts';
+import { emptyProfitAndLoss, groupedPlSection, profitAndLoss, type PLAccount, type PLData } from '../../areas/reports/domain/profitAndLoss';
+import { usePlWords } from '../../areas/reports/ui/usePlWords';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
 import { percentOf } from '../../lib/percentBar';
 import { stateWord } from '../../lib/stateWord';
-
-/** A P&L line as the report holds it; `parentId` is only for account groups (K-14). */
-interface PLAccount { name: string; code?: string; balance: number; parentId?: string }
-/** A P&L line with its own id, the shape the account-group helpers want. */
-interface PLRow { id: string; name: string; code?: string; type: string; parentId?: string; balance: number }
-interface PLData {
-  income: { total: number; accounts: Record<string, PLAccount> };
-  cogs: { total: number; accounts: Record<string, PLAccount> };
-  expense: { total: number; accounts: Record<string, PLAccount> };
-  grossProfit: number;
-  netIncome: number;
-  orphanedLines?: Array<{ accountId: string; transactionId?: string; date?: string; amountCents: number }>;
-  /** N-08: present on the server's cash-basis answer */
-  basis?: 'cash';
-  /** entries on receivables or payables without cash, left out on cash basis */
-  leftOut?: number;
-  /** RCC-1: present when the server applied a label filter: the filter in words, and what kind of figure it is */
-  labelScope?: { expression: string; description: string; completeness: string; note: string };
-}
 
 interface ProfitAndLossViewProps {
   workspaceId?: string;
@@ -201,142 +182,18 @@ const ProfitAndLossView: React.FC<ProfitAndLossViewProps> = ({ startDate, endDat
   const workspaces = useAuthStore(s => s.workspaces);
   const currentWorkspaceId = useAuthStore(s => s.currentWorkspaceId);
   const currentWorkspace = workspaces.find(w => w.id === currentWorkspaceId);
-  const businessType = currentWorkspace?.businessType || 'generic';
+  const labels = usePlWords(currentWorkspace?.businessType);
 
-  const labels = useMemo(() => {
-    if (businessType === 'personal') {
-      return {
-        title: reportText('r.income-expenditures-household', 'Income & Expenditures (Household)'),
-        inflowLabel: words('profitAndLossView.householdInflows'),
-        inflowSub: words('profitAndLossView.generatingIncome'),
-        outflowLabel: words('profitAndLossView.livingExpenditures'),
-        outflowSub: words('profitAndLossView.householdCostAbsorption'),
-        netLabel: words('profitAndLossView.householdNetSavings'),
-        netSub: words('profitAndLossView.netPerformanceSummary'),
-        revenueStreams: words('profitAndLossView.inflowCategories'),
-        expenseClusters: words('profitAndLossView.outflowCategories'),
-        netChangeTitle: words('profitAndLossView.householdSavingsPotential'),
-        exportName: "Household_Income_Statement"
-      };
-    } else if (businessType === 'nonprofit') {
-      return {
-        title: reportText('r.statement-of-activities', 'Statement of Activities'),
-        inflowLabel: words('profitAndLossView.fundraisingProgramRevenues'),
-        inflowSub: words('profitAndLossView.publicContributionInflows'),
-        outflowLabel: words('ownerLens.operatingExpenditures'),
-        outflowSub: words('profitAndLossView.programServicesAbsorption'),
-        netLabel: words('profitAndLossView.changeNetAssets'),
-        netSub: words('profitAndLossView.netSurplusSummary'),
-        revenueStreams: words('profitAndLossView.publicRevenuesGrants'),
-        expenseClusters: words('profitAndLossView.functionalProgramExpenditures'),
-        netChangeTitle: words('profitAndLossView.netReserveSurplus'),
-        exportName: "Statement_of_Activities"
-      };
-    } else {
-      return {
-        title: reportText('r.profit-loss-statement', 'Profit & Loss Statement'),
-        inflowLabel: words('profitAndLossView.income'),
-        inflowSub: words('profitAndLossView.totalIncome'),
-        outflowLabel: words('profitAndLossView.expenses'),
-        outflowSub: words('profitAndLossView.totalExpenses'),
-        netLabel: words('profitAndLossView.netProfit'),
-        netSub: words('profitAndLossView.incomeLessExpenses'),
-        revenueStreams: words('profitAndLossView.income'),
-        expenseClusters: words('profitAndLossView.expenses'),
-        netChangeTitle: words('profitAndLossView.netProfit'),
-        exportName: "Profit_and_Loss_Statement"
-      };
-    }
-  }, [businessType, reportText, words]);
-
-  const localCalculation = useMemo(() => {
-    const defaultData: PLData = {
-      income: { total: 0, accounts: {} },
-      cogs: { total: 0, accounts: {} },
-      expense: { total: 0, accounts: {} },
-      grossProfit: 0,
-      netIncome: 0
-    };
-    if (!Array.isArray(transactions) || !Array.isArray(accounts)) return { data: defaultData, prevData: defaultData };
-
-    const calculatePeriod = (start: string, end: string) => {
-      const pl: PLData = {
-        income: { total: 0, accounts: {} },
-        cogs: { total: 0, accounts: {} },
-        expense: { total: 0, accounts: {} },
-        grossProfit: 0,
-        netIncome: 0
-      };
-
-      const accountMap = new Map();
-      for (let i = 0; i < accounts.length; i++) accountMap.set(accounts[i].id, accounts[i]);
-
-      const filtered = transactions.filter(t => isPostable(t) && isTransactionInDateRange(t, start, end));
-
-      for (let i = 0; i < filtered.length; i++) {
-        const t = filtered[i];
-        const lines = t.lines || [];
-        for (let j = 0; j < lines.length; j++) {
-          const l = lines[j];
-          const amt = lineAmount(l, t, bookCurrency);
-          const acc = accountMap.get(l.accountId);
-          if (!acc) {
-            pl.orphanedLines = pl.orphanedLines || [];
-            pl.orphanedLines.push({ accountId: l.accountId, transactionId: t.id, date: t.date, amountCents: amt });
-            continue;
-          }
-
-          const isCogs = isCostOfGoods(acc);
-
-          if (acc.type === 'income' || acc.type === 'revenue') {
-            const amount = -amt;
-            pl.income.total += amount;
-            if (!pl.income.accounts[acc.id]) {
-              pl.income.accounts[acc.id] = { name: acc.name, code: acc.code, balance: 0, parentId: acc.parentId };
-            }
-            pl.income.accounts[acc.id].balance += amount;
-          } else if (isCogs) {
-            const amount = amt;
-            pl.cogs.total += amount;
-            if (!pl.cogs.accounts[acc.id]) {
-              pl.cogs.accounts[acc.id] = { name: acc.name, code: acc.code, balance: 0, parentId: acc.parentId };
-            }
-            pl.cogs.accounts[acc.id].balance += amount;
-          } else if (acc.type === 'expense') {
-            const amount = amt;
-            pl.expense.total += amount;
-            if (!pl.expense.accounts[acc.id]) {
-              pl.expense.accounts[acc.id] = { name: acc.name, code: acc.code, balance: 0, parentId: acc.parentId };
-            }
-            pl.expense.accounts[acc.id].balance += amount;
-          }
-        }
-      }
-
-      const totals = calculateNetIncome(transactions, accounts, start, end, bookCurrency);
-      pl.grossProfit = totals.grossProfit;
-      pl.netIncome = totals.netIncome;
-      pl.income.total = totals.income;
-      pl.cogs.total = totals.cogs;
-      pl.expense.total = totals.expense;
-      return pl;
-    };
-
-    const currentPl = calculatePeriod(dateRange.start, dateRange.end);
-    let prevPl = defaultData;
-    
-    if (isComparative) {
-      prevPl = calculatePeriod(prevRange.start, prevRange.end);
-    }
-
-    return { data: currentPl, prevData: prevPl };
-  }, [transactions, accounts, dateRange, isComparative, prevRange, bookCurrency]);
+  const localCalculation = useMemo(() => ({
+    data: profitAndLoss(transactions, accounts, dateRange.start, dateRange.end, bookCurrency),
+    prevData: isComparative ? profitAndLoss(transactions, accounts, prevRange.start, prevRange.end, bookCurrency) : emptyProfitAndLoss(),
+  }), [transactions, accounts, dateRange, isComparative, prevRange, bookCurrency]);
 
   // on cash basis only the server's figures are shown (never the accrual figures computed here)
   // RCC-1: only an answer computed with the label filter on screen is shown (never the whole company under a label)
   const serverMatches = isServerAuthoritative && serverLabels === labelsText && (labelsText === '') === !serverData?.labelScope;
   const cashReady = basis === 'cash' && serverMatches && serverData?.basis === 'cash';
-  const emptyPl: PLData = { income: { total: 0, accounts: {} }, cogs: { total: 0, accounts: {} }, expense: { total: 0, accounts: {} }, grossProfit: 0, netIncome: 0 };
+  const emptyPl = emptyProfitAndLoss();
   const useServer = serverMatches;
   const refused = labelsText ? (refusal?.labels === labelsText ? refusal.message : useServer ? null : localRefusal) : null;
   const data = refused ? emptyPl : basis === 'cash' ? (cashReady ? serverData! : emptyPl) : useServer && serverData ? serverData : localCalculation.data;
@@ -381,26 +238,9 @@ const ProfitAndLossView: React.FC<ProfitAndLossViewProps> = ({ startDate, endDat
   const sectionIds = (section?: { accounts?: Record<string, unknown> }) => Object.keys(section?.accounts || {});
   const totalCell = "mt-3 self-start min-h-11 px-1 text-xs font-bold uppercase tracking-wider underline decoration-dotted underline-offset-2 hover:text-[var(--brass-text)] focus-visible:text-[var(--focus)]";
 
-  // Account groups (K-14): the same P&L lines, a group's children indented under their parent with
-  // a subtotal under them. A group starts open and no figure here is the report's own total.
+  // a group starts open
   const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(() => new Set());
-  const groupedSection = (entries: Record<string, PLAccount> | undefined, type: string) => {
-    const members: PLRow[] = Object.entries(entries || {}).map(([id, account]) => ({
-      id, name: account.name, code: account.code, type, parentId: account.parentId, balance: account.balance || 0,
-    }));
-    const compare = (a: PLRow, b: PLRow) => {
-      const comp = sortBy === 'code' ? (a.code || '').localeCompare(b.code || '')
-        : sortBy === 'name' ? (a.name || '').localeCompare(b.name || '')
-        : (a.balance || 0) - (b.balance || 0);
-      return sortDir === 'asc' ? comp : -comp;
-    };
-    return {
-      rows: visibleGroupRows(accountGroupLayout(members, compare), collapsedGroups),
-      subtotals: groupSubtotals(members, member => ({ amount: member.balance })),
-      // a hierarchy needs one column, so the two-column cards stay for a chart without groups
-      grouped: hasAccountGroups(members),
-    };
-  };
+  const groupedSection = (entries: Record<string, PLAccount> | undefined, type: string) => groupedPlSection(entries, type, { by: sortBy, dir: sortDir }, collapsedGroups);
   const listed = (key: 'income' | 'cogs' | 'expense') => comparedAccounts(data?.[key]?.accounts, isComparative ? prevData?.[key]?.accounts : undefined);
   const cogsAccounts = listed('cogs');
   const incomeGroups = groupedSection(listed('income'), 'income');
