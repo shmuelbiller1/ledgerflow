@@ -557,7 +557,7 @@ function Vault() {
               exit={{ opacity: 0 }}
               className="absolute inset-0 bg-[var(--ink)]/80 backdrop-blur-3xl"
             >
-              <button type="button" tabIndex={-1} aria-hidden="true" aria-label={words('vault.closeDocumentDetails')} onClick={() => selectDoc(null)} className="absolute inset-0 h-full w-full cursor-default" />
+              <div role="presentation" aria-hidden="true" onClick={() => selectDoc(null)} className="absolute inset-0 h-full w-full cursor-default" />
             </motion.div>
             <motion.div
               initial={{ x: '100%' }}

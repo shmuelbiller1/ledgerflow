@@ -4,8 +4,8 @@
  *
  * The Documents, Inbox and Support screens and cards had copies of the shared primary, tonal,
  * quiet, danger and icon button styles. They now use the shared .btn-* classes, selected toggles
- * pair .option-state with a shared button variant, and the Vault card and the two dialog backdrops
- * no longer carry click handlers on non-interactive elements.
+ * pair .option-state with a shared button variant, the Vault card is a real button, and the two
+ * dialog backdrops stay plain click-to-close elements that Tab cannot reach.
  */
 import './helpers/dom';
 import test, { afterEach, describe } from 'node:test';
@@ -14,6 +14,7 @@ import React from 'react';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import DocumentBulkBar from '../components/ui/DocumentBulkBar';
 import Vault from '../components/forensics/Vault';
+import DocumentEntanglement from '../components/forensics/DocumentEntanglement';
 import SupportView from '../components/support/SupportView';
 import { AssistantWelcome, AssistantMessage } from '../components/intelligence/AssistantMessage';
 import { setComponentWorkspace } from './helpers/componentFixtures';
@@ -122,7 +123,8 @@ test('P1.9 source: custom clickables became real buttons without losing the clic
   assert.doesNotMatch(vault, /<motion\.div[\s\S]{0,160}onClick=/);
   for (const file of ['src/components/forensics/Vault.tsx', 'src/components/forensics/DocumentEntanglement.tsx']) {
     const text = source(file);
-    assert.match(text, /<button type="button" tabIndex=\{-1\} aria-hidden="true"[^>]*onClick=/);
+    assert.match(text, /<div role="presentation" aria-hidden="true"[^>]*onClick=/);
+    assert.doesNotMatch(text, /<button type="button" tabIndex=\{-1\} aria-hidden="true"/);
   }
   const entanglement = source('src/components/forensics/DocumentEntanglement.tsx');
   assert.match(entanglement, /aria-label=\{t\('documentEntanglement\.reject'\)\}/);
@@ -146,7 +148,29 @@ describe('P1.9 rendering: shared primitives keep their behaviour', () => {
     assert.equal(cleared, 1);
   });
 
-  test('Vault cards and the drawer backdrop are real buttons and the card still opens from anywhere', async () => {
+  test('DocumentEntanglement backdrop is not a focus target and still closes on click or Escape', () => {
+    let closed = 0;
+    const parsedData = {
+      vendorName: 'Acme',
+      date: '2026-11-19',
+      totalAmountCents: 1000,
+      taxAmountCents: 0,
+      currency: 'USD',
+      lineItems: [{ description: 'Item', amountCents: 1000, categorySuggestion: 'Supplies' }],
+      confidenceScore: 95,
+    };
+    render(<DocumentEntanglement isOpen onClose={() => { closed += 1; }} onVerify={() => {}} parsedData={parsedData} />);
+    const dialog = screen.getByRole('dialog');
+    assert.notEqual(document.activeElement?.getAttribute('aria-hidden'), 'true');
+    const backdrop = dialog.querySelector('[role="presentation"][aria-hidden="true"]') as HTMLElement | null;
+    assert.ok(backdrop, 'the dialog has a plain backdrop');
+    fireEvent.keyDown(dialog, { key: 'Escape' });
+    assert.equal(closed, 1);
+    fireEvent.click(backdrop);
+    assert.equal(closed, 2);
+  });
+
+  test('Vault cards are real buttons, the backdrop closes on click and is not a focus target', async () => {
     setComponentWorkspace('owner');
     useLedgerStore.setState({ transactions: [], accounts: [] });
     globalThis.fetch = (async (input: RequestInfo | URL) => {
@@ -164,7 +188,13 @@ describe('P1.9 rendering: shared primitives keep their behaviour', () => {
     assert.equal(open.tagName, 'BUTTON');
     assert.match(open.className, /absolute inset-0 z-0/);
     fireEvent.click(open);
-    assert.ok(screen.getByRole('button', { name: 'Close document details' }));
+    const dialog = screen.getByRole('dialog');
+    assert.notEqual(document.activeElement?.getAttribute('aria-hidden'), 'true');
+    const backdrop = dialog.querySelector('[role="presentation"][aria-hidden="true"]') as HTMLElement | null;
+    assert.ok(backdrop, 'the drawer has a plain backdrop');
+    await act(async () => { fireEvent.click(backdrop); });
+    await waitFor(() => assert.equal(screen.queryByRole('dialog'), null));
+    fireEvent.click(screen.getByRole('button', { name: 'Open receipt.pdf' }));
     const close = screen.getByRole('button', { name: 'Close document details' });
     assert.match(close.className, /\bbtn-quiet\b/);
     assert.match(close.className, /\bbtn-icon\b/);

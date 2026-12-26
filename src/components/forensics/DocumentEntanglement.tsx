@@ -52,7 +52,7 @@ export default function DocumentEntanglement({ isOpen, onClose, receiptUrl, pars
         exit={{ opacity: 0 }}
         className="absolute inset-0 bg-[var(--surface)]/80 backdrop-blur-xl"
       >
-        <button type="button" tabIndex={-1} aria-hidden="true" aria-label={t('documentEntanglement.reject')} onClick={onClose} className="absolute inset-0 h-full w-full cursor-default" />
+        <div role="presentation" aria-hidden="true" onClick={onClose} className="absolute inset-0 h-full w-full cursor-default" />
       </motion.div>
       
       <motion.div
