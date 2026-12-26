@@ -1,4 +1,5 @@
 import { expect, type Page } from '@playwright/test';
+import { dateWords } from './dateWords';
 import { customer, downloadAt, inspectComparison, item, openComparison, pressAt, trends, vendor } from './comparisonReportFixture';
 import { remountJourney, setLedgerField } from './journeyFixture';
 
@@ -12,7 +13,7 @@ export async function checkDocumentTrends(page: Page, width: number, theme: 'lig
   const hasRows = async (name: string, amounts: string[]) => {
     await expect(names).toHaveText([name, name, name]);
     for (const [i, value] of amounts.entries()) {
-      await expect(rows.nth(i).getByRole('cell')).toHaveText([i === 2 ? previous : current, i === 1 ? '2026-02' : '2026-01', value]);
+      await expect(rows.nth(i).getByRole('cell')).toHaveText([i === 2 ? previous : current, dateWords(i === 1 ? '2026-02' : '2026-01', he), value]);
     }
   };
   // January is in both windows: these are distinct rows, not one month lost to a key collision.
@@ -44,7 +45,7 @@ export async function checkDocumentTrends(page: Page, width: number, theme: 'lig
   // A current period with no documents must not hide valid previous-period figures.
   await remountJourney(page, [trends('purchases', true, '2028-02-29')]);
   await expect(names).toHaveText([vendor]);
-  await expect(rows.getByRole('cell')).toHaveText([previous, '2026-01', '$42.00']);
+  await expect(rows.getByRole('cell')).toHaveText([previous, dateWords('2026-01', he), '$42.00']);
   await remountJourney(page, [trends('purchases', false, '2028-02-29')]);
   // Data outside the window: still a period report, not an invitation to enter duplicate bills.
   await expect(headers).toHaveText([month, he ? 'ספק' : 'Vendor', amount]);

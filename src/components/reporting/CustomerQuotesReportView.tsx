@@ -407,7 +407,7 @@ function CustomerQuotesContent() {
                           rows={6}
                           onFocus={(event) => event.currentTarget.select()}
                           className="input-field block min-h-11 w-64 max-w-full border rounded p-2 bg-[var(--panel)] text-[var(--text)]"
-                          value={`Hello ${r.customerName},\n\nFollowing up on quote ${r.number}.${r.state === 'expired' ? ` Its recorded validity ended${r.expiryDate ? ` on ${formatDate(r.expiryDate)}` : ''}; please contact us for an updated quote before accepting.` : r.expiryDate ? ` Its recorded validity runs through ${formatDate(r.expiryDate)}.` : ''}\n\nWould you like to discuss next steps?`}
+                          value={`Hello ${r.customerName},\n\nFollowing up on quote ${r.number}.${r.state === 'expired' ? ` Its recorded validity ended${r.expiryDate ? ` on ${r.expiryDate}` : ''}; please contact us for an updated quote before accepting.` : r.expiryDate ? ` Its recorded validity runs through ${formatDate(r.expiryDate)}.` : ''}\n\nWould you like to discuss next steps?`}
                         />
                       </label>
                     </ExpandableSection>

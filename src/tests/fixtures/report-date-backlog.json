@@ -8,6 +8,7 @@
   "src/components/ledger/TrialBalanceView.tsx",
   "src/components/reporting/AccountantExportPackView.tsx",
   "src/components/reporting/BankHolidaysReportView.tsx",
+  "src/components/reporting/CustomerQuotesReportView.tsx",
   "src/components/reporting/CycleCountReportView.tsx",
   "src/components/reporting/DeliveryNotesReportView.tsx",
   "src/components/reporting/ExchangeRateHistoryView.tsx",

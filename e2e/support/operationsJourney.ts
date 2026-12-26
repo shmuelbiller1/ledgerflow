@@ -1,4 +1,5 @@
 import { expect, type Page } from '@playwright/test';
+import { dateWords } from './dateWords';
 import AxeBuilder from '@axe-core/playwright';
 import { downloadAt, item, customer, vendor } from './comparisonReportFixture';
 import { settleStyles } from './journeyFixture';
@@ -67,6 +68,8 @@ const csvFields: Partial<Record<OperationsScreen, string[]>> = {
   WarrantyRegisterPanel: [customer, 'INV-17', 'V-7', 'SN-17'],
   AccountantExportPackView: ['1100', 'Receivables', 'asset', '100.00'],
 };
+/** Screens that write their days the way the reader does; the others still show the stored day. */
+const READER_DATES: OperationsScreen[] = ['CashForecast13WeekView', 'IsraelAdvanceTaxReportView', 'QuoteVersionsReportView'];
 export async function operationsExample(page: Page, id: OperationsScreen, width: number, theme: 'light' | 'dark') {
   const state = await openOperationsScreen(page, id, width, theme);
   const target = page.locator('table:visible').nth(['SerialLotLookupReportView', 'OrderInvoiceDialog'].includes(id) ? -1 : 0);
@@ -81,7 +84,8 @@ export async function operationsExample(page: Page, id: OperationsScreen, width:
   ].includes(id);
   const cards = width === 390 && inGrid;
   const row = cards ? page.locator('[data-grid-row][role=listitem]').first() : target.locator('tbody tr').first();
-  for (const field of worked[id]) await expect(row).toContainText(state.he && field === 'Debits' ? 'חיובים' : field);
+  const hebrew: Record<string, string> = { Debits: 'חיובים', '1 team': '1 חברי צוות' };
+  for (const field of worked[id]) await expect(row).toContainText((state.he && hebrew[field]) || (READER_DATES.includes(id) ? dateWords(field, state.he) : field));
   if (!cards) {
     await expect(target).toHaveAccessibleName(/\S/);
     await expect(row.getByRole('rowheader')).toHaveCount(1);

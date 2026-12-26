@@ -122,7 +122,7 @@ describe('Customer quotes, proposals and recurring estimates screen (A-49 / A-17
     assert.equal(screen.queryByLabelText('Follow-up draft for EST-101'), null);
     fireEvent.change(screen.getByLabelText('Quote state'), { target: { value: 'expired' } });
     fireEvent.change(screen.getByLabelText('Assessment date'), { target: { value: '2026-11-02' } });
-    assert.match((screen.getByLabelText('Follow-up draft for EST-101') as HTMLTextAreaElement).value, /ended on Nov 01, 2026; please contact us for an updated quote/);
+    assert.match((screen.getByLabelText('Follow-up draft for EST-101') as HTMLTextAreaElement).value, /ended on 2026-11-01; please contact us for an updated quote/);
     assert.equal(useLedgerStore.getState().estimates, original);
   });
 
