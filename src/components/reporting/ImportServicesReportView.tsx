@@ -74,7 +74,7 @@ export default function ImportServicesReportView({ endDate = '' }: { endDate?: s
 
     {review.rows.length > 0 && <ReportTableScroll><RowTable
       rowClassName="border-t border-[var(--line)] align-top"
-      caption={(<>{reportText('r.bills-dated', 'Bills dated')} {from} {reportText('r.to-2', 'to')} {to} {reportText('r.from-vendors-whose-recorded-country-is-not-israe', 'from vendors whose recorded country is not Israel')}</>)}
+      caption={(<>{reportText('r.bills-dated', 'Bills dated')} {formatDate(from)} {reportText('r.to-2', 'to')} {formatDate(to)} {reportText('r.from-vendors-whose-recorded-country-is-not-israe', 'from vendors whose recorded country is not Israel')}</>)}
       rows={review.rows}
       rowKey={row => row.billId}
       captionClassName=""

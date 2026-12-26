@@ -5,7 +5,7 @@ import React, { useMemo, useState } from 'react';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
-import { formatCurrency, getLocalDateISO } from '../../lib/utils';
+import { formatCurrency, getLocalDateISO, formatDate } from '../../lib/utils';
 import { downloadCsv } from '../../lib/csvExport';
 import ReportTableScroll from './ReportTableScroll';
 import {
@@ -109,12 +109,12 @@ export default function MilestoneBillingReportView() {
       rows={orders} rowKey={o => o.est.id}
       columns={[
         { header: reportText('r.order', 'Order'), cell: o => o.est.number || o.est.id },
-        { header: reportText('r.date-2', 'Date'), cell: o => String(o.est.date || '').slice(0, 10) },
+        { header: reportText('r.date-2', 'Date'), cell: o => formatDate(o.est.date) },
         { header: reportText('r.customer', 'Customer'), cell: o => <bdi>{o.est.customerName || '—'}</bdi> },
         { header: reportText('r.order-total', 'Order total'), align: 'right', cell: o => formatCurrency(o.billing.orderTotalCents, home) },
         { header: reportText('r.invoiced-2', 'Invoiced'), align: 'right', cell: o => formatCurrency(o.billing.invoicedCents, home) },
         { header: reportText('r.left-to-bill-2', 'Left to bill'), align: 'right', cell: o => formatCurrency(o.billing.leftCents, home) },
-        { header: reportText('r.next-milestone', 'Next milestone'), cell: o => { const next = nextOf(o.billing); return next ? <span>{next.label}{next.status === 'due' ? ` ${reportText('r.due-3', '(due)')}` : ''}{next.due ? ` · ${next.due}` : ''}</span> : '—'; } },
+        { header: reportText('r.next-milestone', 'Next milestone'), cell: o => { const next = nextOf(o.billing); return next ? <span>{next.label}{next.status === 'due' ? ` ${reportText('r.due-3', '(due)')}` : ''}{next.due ? ` · ${formatDate(next.due)}` : ''}</span> : '—'; } },
         { header: reportText('r.unscheduled', 'Unscheduled'), align: 'right', cell: o => o.billing.unscheduledPercent ? `${o.billing.unscheduledPercent}%` : '—' },
       ]} />}
 
@@ -142,9 +142,9 @@ export default function MilestoneBillingReportView() {
             { header: reportText('r.milestone', 'Milestone'), className: "text-start font-normal py-1 px-2", headClassName: "text-start py-1 px-2", cell: (row) => <bdi>{row.label}</bdi> },
             { header: reportText('r.percent', 'Percent'), className: "py-1 px-2", headClassName: "text-start py-1 px-2", cell: (row) => (<>{row.percent}%</>) },
             { header: reportText('r.amount', 'Amount'), className: "text-end py-1 px-2", headClassName: "text-end py-1 px-2", cell: (row) => formatCurrency(row.amountCents, home) },
-            { header: reportText('r.due-2', 'Due'), className: "py-1 px-2", headClassName: "text-start py-1 px-2", cell: (row) => row.due || '—' },
+            { header: reportText('r.due-2', 'Due'), className: "py-1 px-2", headClassName: "text-start py-1 px-2", cell: (row) => formatDate(row.due) || '—' },
             { header: reportText('r.status', 'Status'), className: "py-1 px-2", headClassName: "text-start py-1 px-2", cell: (row) => statusLabels[row.status] },
-            { header: reportText('r.invoiced-on', 'Invoiced on'), className: "py-1 px-2", headClassName: "text-start py-1 px-2", cell: (row) => row.invoicedAt || '—' },
+            { header: reportText('r.invoiced-on', 'Invoiced on'), className: "py-1 px-2", headClassName: "text-start py-1 px-2", cell: (row) => formatDate(row.invoicedAt) || '—' },
           ]}
         />
       </ReportTableScroll>

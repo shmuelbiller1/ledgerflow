@@ -12,7 +12,7 @@ import { BookOpen, Plus, Search, ArrowRightLeft, Scale, ShieldCheck, AlertCircle
 import type { LucideIcon } from 'lucide-react';
 import type { ChartAccount } from '../../types';
 import type { ReconciliationResult } from './ReconciliationWizard';
-import { cn, reportError, OperationType, formatCurrency, readAmountCents } from '../../lib/utils';
+import { cn, reportError, OperationType, formatCurrency, readAmountCents, formatDate } from '../../lib/utils';
 import { amountStep, minorToMajor, openBooksCurrency } from '../../lib/currencyMinorUnits';
 import { isPostable, lineAmount } from '../../lib/txFilters';
 import { accountParentProblem, allowedParentAccounts } from '../../lib/accountGroups';
@@ -103,7 +103,7 @@ const Ledger = React.memo(() => {
     return computedAccounts && computedAccounts.length > 0 ? computedAccounts : rawAccounts;
   }, [computedAccounts, rawAccounts, serverOpening, transactions, bookCurrency]);
   const balancesNote = serverOpening
-    ? words('ledger.balancesEveryEntryThroughAs', { asOf: serverOpening.asOf, count: entriesAfter(transactions || [], serverOpening.asOf).length })
+    ? words('ledger.balancesEveryEntryThroughAs', { asOf: formatDate(serverOpening.asOf), count: entriesAfter(transactions || [], serverOpening.asOf).length })
     : words('ledger.balancesLoadedEntriesOnlyServer');
   const journalEntries = React.useMemo<JournalListEntry[]>(() => (transactions || []).filter(isPostable).map(tx => ({
     id: tx.id,
