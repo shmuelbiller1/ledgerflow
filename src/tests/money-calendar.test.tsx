@@ -76,6 +76,8 @@ test('the forecast starts from the cash in the books that day, and a cost that c
   assert.equal(screen.queryAllByRole('table').length, 0);
   act(() => { useLedgerStore.setState({ serverOpening: { workspaceId, asOf: addDaysYMD(today, -4), accounts: { bank: 90_000, sales: -90_000 } } } as never); });
   assert.ok(screen.getAllByRole('table')[0].textContent?.includes(expectedMoney(80_000)), 'the server’s balance stands for the entries that are not here');
+  act(() => { useLedgerStore.setState({ truncatedCollections: { transactions: true, chartAccounts: true } } as never); });
+  assert.ok(screen.getByRole('alert'), 'a bank account that is not here could be missing from the sum');
 });
 test('the ticked documents: one sum for each currency; a draft and a paid one are not owed', () => {
   const docs = [{ id: 'a', status: 'sent', amountCents: 10_000, amountPaidCents: 4_000, currency: 'EUR' }, { id: 'b', status: 'draft', amountCents: 5_000, currency: 'EUR' }, { id: 'c', status: 'overdue', amountCents: 700 }, { id: 'd', status: 'paid', amountCents: 300 }];
