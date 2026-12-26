@@ -55,7 +55,21 @@ describe('sales by customer and expenses by supplier for a label', { skip: !proc
 
     assert.deepEqual((await read('expenses-by-vendor', 'location=Harbour Street')).rows, { Fern: [1, 60_00, 0] });
     assert.deepEqual((await read('expenses-by-vendor', 'location=Harbour Street|Mill Lane')).rows, { Fern: [1, 100_00, 0] });
-    const refused = await c.report('registry/sales-by-customer', { ...PERIOD, labels: 'colour=red' }).then(() => '', (error: Error) => error.message);
-    assert.match(refused, /400|unknown|no label/i, 'a label that is not there is refused, never answered with the whole');
+    const refusal = (report: string, labels: string) => c.report(`registry/${report}`, { ...PERIOD, labels }).then(() => 'answered', (error: Error) => error.message);
+    assert.match(await refusal('sales-by-customer', 'colour=red'), /LABEL_UNKNOWN.*400 !== 200/s, 'a label that is not there is refused, never answered with the whole');
+    for (const report of ['sales-by-customer', 'expenses-by-vendor', 'general-ledger']) for (const labels of ['location', 'location=Mill Lane|']) {
+      assert.match(await refusal(report, labels), /LABEL_SYNTAX.*400 !== 200/s, `${report} ${labels}: what cannot be read is the caller's mistake, not a fault of the server`);
+    }
+
+    // an invoice of nothing is counted where its line belongs
+    await c.invoice('INV-0', 'Birch', '2026-01-25', '2026-02-10', [['4000', 0, H]]);
+    assert.deepEqual((await sales('location=Harbour Street')).rows, { Alder: [2, 141_16, 16_67], Birch: [1, 0, 0] });
+    assert.deepEqual((await sales('location=Mill Lane')).rows.Birch, [1, 80_00, 0]);
+
+    // books that keep Category as a label: a document is in none, so nobody is told that nothing was sold
+    const books = app.db.collection('workspaces').doc(c.id);
+    const kept = (await books.get()).data()!.dimensions as Row[];
+    await books.update({ dimensions: [...kept, { id: 'category', name: 'Category' }] });
+    assert.match(await refusal('sales-by-customer', 'category=Food Sales'), /LABEL_UN.*400 !== 200/s);
   });
 });

@@ -43,6 +43,12 @@ export async function documentLabelShares(db: Firestore, workspaceId: string, bo
     const held = own.flatMap(entry => (entry.lines ?? []).filter(line => line.accountId === control || (retained !== undefined && line.accountId === retained))
       .map(line => ({ line, entry, cents: sign * lineAmount(line, entry, books.currency) })));
     const whole = (cents: number) => ({ amountCents: cents, baseAmountCents: cents, exchangeRate: 1 });
+    // a document of nothing has no amount to share, but its lines still say where it belongs: it is counted there
+    if (totalBaseCents === 0) {
+      const rows = (document as { items?: object[]; splits?: object[] })[lines === 'invoice' ? 'items' : 'splits'] ?? [];
+      const each = documentLabelWeights({ [lines === 'invoice' ? 'items' : 'splits']: rows.map(row => ({ ...row, amountCents: 1 })) }, lines, rows.length || 1);
+      return each.some(({ dimensions }) => matchingParts({ accountId: '', ...whole(1), ...(dimensions ? { dimensions } : {}) } as TransactionLine, undefined, labels).length > 0) ? 0 : undefined;
+    }
     const parts: Array<{ line: TransactionLine; entry?: Transaction }> = held.length > 0 && held.reduce((sum, part) => sum + part.cents, 0) === totalBaseCents
       ? held.map(({ line, entry, cents }) => ({ line: { ...line, ...whole(cents) }, entry }))
       : documentLabelWeights(document as unknown as Record<string, unknown>, lines, totalBaseCents).map(({ cents, dimensions }) => ({ line: { accountId: '', ...whole(cents), ...(dimensions ? { dimensions } : {}) } as TransactionLine }));

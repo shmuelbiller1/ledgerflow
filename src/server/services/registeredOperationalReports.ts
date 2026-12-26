@@ -32,10 +32,14 @@ import { activityNote, chartWithoutOpenings, historyNote, LabelFilterRefusal, la
 
 const { agingBucket } = allocations;
 
-/** The label filter of a request, resolved; a filter that cannot be honoured is a 400, never left out. */
-function labelsOrRefusal(ctx: { db: Firestore; scope: { workspaceId: string }; workspaceData: Record<string, unknown> }, text: string | undefined) {
-  return text === undefined ? Promise.resolve(null) : resolveRequestLabels(ctx.db, ctx.scope.workspaceId, ctx.workspaceData, labelExpressionFromParams({ labels: text }), FULL_LABEL_SUPPORT)
-    .catch((err: unknown) => { throw err instanceof LabelFilterRefusal ? new ReportRegistryError(400, err.code, err.message, err.details) : err; });
+/** The label filter of a request, resolved; a filter that cannot be read or honoured is a 400, never left out. */
+async function labelsOrRefusal(ctx: { db: Firestore; scope: { workspaceId: string }; workspaceData: Record<string, unknown> }, text: string | undefined) {
+  if (text === undefined) return null;
+  try {
+    return await resolveRequestLabels(ctx.db, ctx.scope.workspaceId, ctx.workspaceData, labelExpressionFromParams({ labels: text }), FULL_LABEL_SUPPORT);
+  } catch (err) {
+    throw err instanceof LabelFilterRefusal ? new ReportRegistryError(400, err.code, err.message, err.details) : err;
+  }
 }
 
 function effectiveDocDate(doc: unknown): string | undefined {
@@ -327,7 +331,7 @@ function buildPartyVolumeReport(side: 'customer' | 'vendor') {
     contract: {
       dates: 'period', basis: ['accrual'], currency: 'workspace-base', figures: 'documents', openingBalances: 'not-applicable',
       labels: { support: FULL_LABEL_SUPPORT, openingBalancesWithLabels: 'not-applicable' },
-      notes: 'Issued documents dated in the period, converted per document. With a label filter: the part of each document under those labels, tax included, as its own entry in the books divides it; the count is of the documents with such a part.',
+      notes: 'Issued documents dated in the period, converted per document. With a label filter: the part of each document under those labels, tax included, as the receivable (payable) side of its own entry divides it, so a label changed later on the income (cost) line alone shows in profit-and-loss and not here; the count is of the documents with such a part.',
     },
     columns: [
       reportCol(partyCol, isCust ? registeredReportsRows['registeredOperationalReports.customer'].en : registeredReportsRows['registeredOperationalReports.vendor'].en, isCust ? registeredReportsRows['registeredOperationalReports.customer'].he : registeredReportsRows['registeredOperationalReports.vendor'].he, 'text', undefined, isCust ? registeredReportsRows['registeredOperationalReports.customer'].es : registeredReportsRows['registeredOperationalReports.vendor'].es),
@@ -343,6 +347,8 @@ function buildPartyVolumeReport(side: 'customer' | 'vendor') {
     async compute(ctx, { startDate, endDate, labels: labelText }) {
       const { workspaceId, baseCurrency } = ctx.scope;
       const labels = await labelsOrRefusal(ctx, labelText);
+      // a document is in no category of account: only the lines of its entry are
+      if (labels?.clauses.some(clause => clause.dimensionId === 'category')) throw new ReportRegistryError(400, 'LABEL_UNSUPPORTED', 'This report cannot filter by category; use profit-and-loss');
       /** the whole document, or its part under the labels asked for; undefined when it has none */
       const partOf = labels && await documentLabelShares(ctx.db, workspaceId, { currency: baseCurrency, mappings: ctx.workspaceData.defaultAccountMappings as Record<string, string> | undefined }, labels);
       const counted = (kind: LabelledDocuments, doc: Invoice | Bill | CreditNote | VendorCredit, cents: number) => (partOf ? partOf(kind, doc, cents) : cents);
