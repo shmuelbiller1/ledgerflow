@@ -46,6 +46,8 @@ interface JournalViewProps {
   onAddEntry?: () => void;
   /** the entries are still loading: show that, not "no entries yet" (CodeRabbit #440) */
   loading?: boolean;
+  /** the entries could not be loaded: the screen notice explains it, not an empty-journal claim */
+  failed?: boolean;
 }
 
 const PAGE = 200;
@@ -66,7 +68,7 @@ function keyedLines<L extends { accountId: string; debit: number; credit: number
  * opens to its lines; a manual entry can be reversed (a mirror entry on the chosen day, through the
  * server) or duplicated into a new entry. Totals are what the list shows — nothing else is claimed.
  */
-export default function JournalView({ journalEntries = [], formatCurrency, canEdit = false, onReverse, onDuplicate, onRepeat, onAddEntry, loading = false }: JournalViewProps) {
+export default function JournalView({ journalEntries = [], formatCurrency, canEdit = false, onReverse, onDuplicate, onRepeat, onAddEntry, loading = false, failed = false }: JournalViewProps) {
   const words = useArea(ledgerWords);
   const bookCurrency = useBookCurrency();
   const reportText = useReportText();
@@ -143,7 +145,7 @@ export default function JournalView({ journalEntries = [], formatCurrency, canEd
         </div>
       </div>
 
-      {entries.length === 0 && loading ? <LoadingState what={words('journalView.journalEntries')} /> : entries.length === 0 ? (() => {
+      {entries.length === 0 && loading ? <LoadingState what={words('journalView.journalEntries')} /> : entries.length === 0 && failed ? null : entries.length === 0 ? (() => {
         // Distinguish "the journal is empty" from "the filters hide existing entries" (CodeRabbit
         // #440): the hand-typed action only makes sense when no manual entries exist at all.
         const unfilteredManual = journalEntries.filter(e => !manualOnly || e.kind === 'journal');

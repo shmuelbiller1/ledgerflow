@@ -531,7 +531,7 @@ columnLabel={t('estimatesView.estimates2')}
 rowHeaderColumn="estimate"
 hidePaginationOnSinglePage
 enableGlobalFilter={false}
-emptyState={<div className="p-4 text-center">{t('estimatesView.nothingHere')}</div>}
+emptyState={<EmptyState title={t('estimatesView.noEstimatesMatchFilter')} description={t('estimatesView.chooseAllEstimatesSeeEvery')} actionLabel={t('estimatesView.showAllEstimates')} onAction={() => setFilter('all')} />}
 getRowProps={() => ({ className: "hover:bg-[var(--elevated)]/30" })}
 renderDetail={({ est, attachmentKey, label }) => (filesOpen(attachmentKey) && (<AttachmentsPanel target={{ collection: 'estimates', id: est.id, label }} workspaceId={est.workspaceId} />))}
 columns={[
