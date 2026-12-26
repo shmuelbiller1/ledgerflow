@@ -225,6 +225,7 @@
   "statementImporter.readerDidNotAnswerNothing": "The reader did not answer. Nothing was imported; try again, or upload the bank's CSV, OFX or QIF file instead.",
   "statementImporter.reading": "Reading {name}…",
   "statementImporter.readingFile": "Reading file...",
+  "statementImporter.removeFile": "Remove file",
   "statementImporter.reviewContinue": "Review and continue",
   "statementImporter.reviewEachLineBeforeImporting": "Review each line before importing",
   "statementImporter.ruleMemory": "Rule Memory{suggestedAccount}",

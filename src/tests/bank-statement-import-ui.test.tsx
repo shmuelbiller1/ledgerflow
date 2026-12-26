@@ -50,6 +50,27 @@ test('Banking opens the existing statement dialog; viewers cannot launch import'
   assert.equal(useUIStore.getState().isImporterOpen, false);
 });
 
+test('the chosen file name is shown, can be removed, and stays while an import is pending', async () => {
+  let closes = 0;
+  let finish: (stored: boolean) => void = () => {};
+  render(<StatementImporter isOpen onClose={() => { closes++; }} onImport={() => new Promise<boolean>(resolve => { finish = resolve; })} existingTransactions={[]} businessContext="" accounts={[]} patternCache={{}} />);
+  await upload('checking.bai2', fixture('checking.bai2'));
+  assert.ok(await screen.findByText('checking.bai2', { exact: true }));
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Remove file' })); });
+  assert.equal(screen.queryByText('checking.bai2', { exact: true }), null);
+  assert.ok(screen.getByRole('button', { name: /Parse statement/ }));
+  await upload('checking.bai2', fixture('checking.bai2'));
+  assert.ok(await screen.findByText('checking.bai2', { exact: true }));
+  fireEvent.click(screen.getByRole('button', { name: /Import \d+ Entries/ }));
+  const remove = screen.getByRole('button', { name: 'Remove file' }) as HTMLButtonElement;
+  assert.equal(remove.disabled, true, 'the file cannot be removed while the import is pending');
+  remove.disabled = false;
+  fireEvent.click(remove);
+  assert.ok(screen.getByText('checking.bai2', { exact: true }), 'the pending import keeps its file');
+  await act(async () => { finish(true); });
+  assert.equal(closes, 1);
+});
+
 test('QIF requires date order, offers retry, reviews signed amounts and imports only selected entries', async () => {
   let saved: unknown[] = [];
   render(<StatementImporter isOpen onClose={() => {}} onImport={rows => { saved = rows; }} existingTransactions={[]} businessContext="" accounts={[]} patternCache={{}} />);
@@ -96,6 +117,8 @@ test('malformed BAI2 and currency mismatch remain in input with visible line err
   await upload('broken.bai', fixture('checking.bai2').replace('49,255100,6', '49,1,6'));
   assert.match(screen.getByRole('alert').textContent || '', /BAI2 line 8: Account control/);
   assert.ok(screen.queryByRole('button', { name: /Import \d+ Entries/ }) === null);
+  assert.equal(screen.queryByText('broken.bai'), null, 'a refused file is not left shown as chosen');
+  assert.equal(screen.queryByRole('button', { name: 'Remove file' }), null);
   const ws = useAuthStore.getState().getCurrentWorkspace()!;
   useAuthStore.setState({ workspaces: [{ ...ws, currency: 'EUR' }] });
   await upload('checking.bai2', fixture('checking.bai2'));

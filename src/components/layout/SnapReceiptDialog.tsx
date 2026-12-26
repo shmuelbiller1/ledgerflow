@@ -202,6 +202,23 @@ export default function SnapReceiptDialog({ onClose, writes }: { onClose: () => 
     }
   };
 
+  const removePhoto = () => {
+    if (!locksAvailable || pendingRecovery || loadingPhoto.current || savingRef.current || busy !== '' || retryingDraft || billSaveIdentity.current) return;
+    currentPhoto.current = null;
+    loadingPhoto.current = false;
+    receiptDocumentId.current = null;
+    receiptDocumentPayload.current = null;
+    billSaveIdentity.current = null;
+    billDraftForDocument.current = null;
+    billSavePayload.current = null;
+    billLinkLabel.current = '';
+    setPhotoLoading(false);
+    setRetryingDraft(false);
+    setFile(null);
+    setPreview('');
+    setError('');
+  };
+
   const readIt = async () => {
     const asked = file;
     if (!asked || pendingRecovery || loadingPhoto.current || savingRef.current || billSaveIdentity.current) return;
@@ -368,6 +385,14 @@ export default function SnapReceiptDialog({ onClose, writes }: { onClose: () => 
         </label>
         <input id={ids.photo} data-testid="snap-receipt-photo" type="file" accept="image/*" capture="environment" disabled={!locksAvailable || Boolean(pendingRecovery) || busy !== '' || photoLoading || retryingDraft} className="sr-only"
           onChange={e => { void choose(e.target.files?.[0]); e.target.value = ''; }} />
+        {file && (
+          <div className="flex items-center justify-between gap-2 text-sm">
+            <span className="min-w-0 truncate text-[var(--muted)]" title={file.name}><bdi>{file.name}</bdi></span>
+            <button type="button" disabled={!locksAvailable || Boolean(pendingRecovery) || busy !== '' || photoLoading || retryingDraft} onClick={removePhoto} className="btn-tonal min-h-11 shrink-0">
+              {t('snapReceiptDialog.removePhoto')}
+            </button>
+          </div>
+        )}
         {file && (
           <button type="button" disabled={busy !== '' || photoLoading || retryingDraft} onClick={() => void readIt()} className="w-full min-h-11 rounded-xl border border-[var(--line)] bg-[var(--surface)] text-sm disabled:cursor-not-allowed disabled:border-[var(--line)] disabled:bg-[var(--surface)] disabled:text-[var(--muted)] disabled:opacity-100">
             {busy === 'reading' ? t('snapReceiptDialog.reading') : t('snapReceiptDialog.readAmountDateMe')}
