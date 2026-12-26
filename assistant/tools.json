@@ -9557,6 +9557,113 @@
       }
     },
     {
+      "name": "propose_purchaseorder_receive",
+      "description": "Propose purchaseorder.receive for review; never apply it to the live books. Record goods that arrived on an approved purchase order, before or after its bill; do not use it to bring units into stock or to owe the supplier: the bill does both.\nExample input: {\"id\":\"po_123\",\"receivedDate\":\"2026-06-30\",\"lines\":[{\"poItemId\":\"line_1\",\"quantity\":4}]}\nCONFLICT: The order is not approved, is cancelled or closed, has nothing left to receive, or got another delivery meanwhile. Read the order again and record only what is still missing.\nFORBIDDEN: More arrived than was ordered, and the larger total needs an approval. Ask an owner or an accountant to record it.\nINVALID_INPUT: A line is not on the order, is named twice, or carries a serial number twice. Use the ids of the order’s own lines, each once.\nNOT_FOUND: The order is not in this workspace. Choose an order of this workspace.",
+      "parametersJsonSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "receivedDate": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "condition": {
+            "default": "good",
+            "type": "string",
+            "enum": [
+              "good",
+              "damaged",
+              "rejected"
+            ]
+          },
+          "lines": {
+            "minItems": 1,
+            "maxItems": 500,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "poItemId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "quantity": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1000000000
+                },
+                "serialNumbers": {
+                  "maxItems": 1000,
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  }
+                },
+                "lotNumber": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 40
+                },
+                "lotExpiryDate": {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                }
+              },
+              "required": [
+                "poItemId",
+                "quantity"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "deliveriesSeen": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "propose_purchaseorder_undoreceipt",
+      "description": "Propose purchaseorder.undoreceipt for review; never apply it to the live books. Take back a delivery recorded on a purchase order by mistake; do not use it for goods returned to the supplier after they were billed.\nExample input: {\"id\":\"po_123\",\"receiptId\":\"receipt_123\"}\nCONFLICT: The order already has its bill. Correct or delete the bill first.\nNOT_FOUND: The order or the delivery is not in this workspace, or was already taken back. Read the order again.",
+      "parametersJsonSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "receiptId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          }
+        },
+        "required": [
+          "id",
+          "receiptId"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "propose_query_ask",
       "description": "Propose query.ask for review; never apply it to the live books. Ask a client or an accountant about one entry in the books; do not use it to change the entry — the answer is what changes it.\nExample input: {\"transactionId\":\"tx_123\",\"question\":\"What was this charge for?\"}\nINVALID_INPUT: The question is shorter than three characters or longer than the limit. Write the question in a sentence or two.\nFORBIDDEN: The caller is a viewer (viewers answer, they do not ask). Ask an owner, accountant or bookkeeper to put the question.\nCONFLICT: The entry already has the most open questions it may have. Close one of them first.",
       "parametersJsonSchema": {
