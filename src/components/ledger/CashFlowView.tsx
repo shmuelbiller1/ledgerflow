@@ -46,8 +46,7 @@ export default function CashFlowView({ startDate, endDate, compareStartDate, com
   // out of this browser it is off, so the screen never shows a scoped figure from a partial ledger
   // with no control left to clear it (Codex P2 on #1160).
   const capped = useLedgerStore(s => Boolean(s.truncatedCollections?.transactions));
-  const nodes = useLedgerStore(s => s.dimensionNodes);
-  const { filter: labelFilter, control: labelControl, dimensions: labelDimensions } = useReportLabelFilter({ several: true });
+  const { filter: labelFilter, control: labelControl, dimensions: labelDimensions, nodes } = useReportLabelFilter({ several: true });
   const effectiveFilter = capped ? null : labelFilter;
   const accounts = useMemo(() => {
     return computedAccounts && computedAccounts.length > 0 ? computedAccounts : rawAccounts;
@@ -92,7 +91,7 @@ export default function CashFlowView({ startDate, endDate, compareStartDate, com
     const prev = isComparative ? getPrevPeriod(dateRange.start, dateRange.end) : null;
     const shown = transactions.filter(t => isTransactionInDateRange(t, dateRange.start, dateRange.end) || (prev !== null && isTransactionInDateRange(t, prev.start, prev.end)));
     try {
-      const resolved = resolveLabelExpression(expr, { dimensions: labelDimensions, nodes: nodes || [], homeCurrency: booksCurrency });
+      const resolved = resolveLabelExpression(expr, { dimensions: labelDimensions, nodes, homeCurrency: booksCurrency });
       return { transactions: scopeCashFlowToLabels(accounts, shown, resolved, booksCurrency), description: resolved.description };
     } catch (err) {
       if (err instanceof LabelExpressionError) return { transactions: [], refusal: err.message };

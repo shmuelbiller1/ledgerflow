@@ -39,19 +39,20 @@ export interface JobReader<P extends Job> {
 }
 
 export function jobReader<P extends Job>(projects: readonly P[], nodes: readonly DimensionNode[] = []): JobReader<P> {
-  const byId = new Map<string, P>(), byName = new Map<string, P>(), titles = new Map<string, string>(), taken = new Set<string>();
+  const exact = new Map(projects.map(project => [project.id, project])), byId = new Map<string, P>(), byName = new Map<string, P>(), titles = new Map<string, string>(), taken = new Set<string>();
   for (const project of [...projects].sort(oldestFirst)) {
-    byId.set(labelKey(project.id), project);
+    if (!byId.has(labelKey(project.id))) byId.set(labelKey(project.id), project);
     const name = String(project.name ?? '').trim();
     if (name && !byName.has(labelKey(name))) byName.set(labelKey(name), project);
   }
   const known = new Map<string, P | undefined>();
   const read = (value: string): P | undefined => {
-    const own = byId.get(labelKey(value));
+    // ids that differ only in capital letters are two projects
+    const own = exact.get(value) ?? byId.get(labelKey(value));
     if (own) return own;
     // the label's own answer first, as the reports by label read it: the value may be a project's older name
-    const { byId: exact, byName: named } = labelValueNodes(value, 'project', nodes);
-    const node = exact ?? named.find(n => labelKey(n.description || '') === labelKey(value)) ?? named[0];
+    const { byId: coded, byName: named } = labelValueNodes(value, 'project', nodes);
+    const node = coded ?? named.find(n => labelKey(n.description || '') === labelKey(value)) ?? named[0];
     const labelled = node && [node.id, node.description, ...(node.aliases ?? [])].filter(Boolean).map(name => byId.get(labelKey(name)) ?? byName.get(labelKey(name))).find(Boolean);
     const found = labelled ?? byName.get(labelKey(value));
     if (found || !value.includes('/')) return found;
