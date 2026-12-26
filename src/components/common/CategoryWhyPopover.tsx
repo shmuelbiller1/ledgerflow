@@ -68,12 +68,12 @@ export default function CategoryWhyPopover({ description, accountName, className
   }
 
   return (
-    <div className={`relative inline-block ${className}`} role="presentation" onClick={(e) => e.stopPropagation()}>
+    <div className={`relative inline-block ${className}`} role="presentation">
       <button
         type="button"
-        onClick={() => setIsOpen(!isOpen)}
+        onClick={(e) => { e.stopPropagation(); setIsOpen(!isOpen); }}
         title={t('categoryWhyPopover.categoryResolutionAuditTrailWhy')}
-        className="inline-flex items-center gap-1 px-1.5 py-0.5 text-xs font-bold tracking-wider text-[var(--brass-text)] dark:text-[var(--brass-text)] bg-[var(--brass-soft)] hover:bg-[var(--brass-soft)] dark:hover:bg-[var(--brass)]/60 rounded border border-[var(--brass-line)] transition-colors cursor-pointer group"
+        className="btn-quiet min-h-0 rounded px-1.5 py-0.5 text-xs font-bold tracking-wider text-[var(--brass-text)] dark:text-[var(--brass-text)] bg-[var(--brass-soft)] hover:bg-[var(--brass-soft)] dark:hover:bg-[var(--brass)]/60 border border-[var(--brass-line)] cursor-pointer group"
       >
         <BrainCircuit size={10} className="text-[var(--brass-text)] group-hover:scale-110 transition-transform" />
         <span>{t('categoryWhyPopover.why')}</span>
@@ -81,11 +81,15 @@ export default function CategoryWhyPopover({ description, accountName, className
 
       {isOpen && (
         <>
-          <div 
-            className="fixed inset-0 z-[100]" 
-            role="presentation" aria-hidden="true" onClick={() => setIsOpen(false)} 
+          <button
+            type="button"
+            className="fixed inset-0 z-[100] border-0 bg-transparent p-0"
+            aria-label={t('categoryWhyPopover.categoryResolutionAuditTrailWhy')}
+            aria-hidden="true"
+            tabIndex={-1}
+            onClick={(e) => { e.stopPropagation(); setIsOpen(false); }}
           />
-          <div className="absolute top-full left-0 mt-1 z-[110] w-72 p-3 bg-[var(--surface)] text-[var(--faint)] rounded-xl shadow-2xl border border-[var(--brass)]/30 text-xs font-sans space-y-2 animate-in fade-in zoom-in-95 duration-100">
+          <div onClickCapture={(e) => e.stopPropagation()} className="absolute top-full left-0 mt-1 z-[110] w-72 p-3 bg-[var(--surface)] text-[var(--faint)] rounded-xl shadow-2xl border border-[var(--brass)]/30 text-xs font-sans space-y-2 animate-in fade-in zoom-in-95 duration-100">
             <div className="flex items-center justify-between border-b border-[var(--line)] pb-1.5">
               <span className="font-bold text-xs uppercase tracking-wider text-[var(--brass-text)] flex items-center gap-1">
                 <Cpu size={12} /> {t('categoryWhyPopover.resolutionAuditTrail')}
