@@ -14,7 +14,7 @@ import { FULL_LABEL_SUPPORT } from '../../lib/labelExpression';
 import { documentLabelShares, type LabelledDocuments } from '../../areas/reports/server/documentLabelShares';
 import { activityNote } from '../reports/labelledReports';
 import { documentLabelsOrRefusal, labelledDateRangeParams } from './registeredOperationalReports';
-import { calculateDocumentTax, normalizeTaxRate, type DocumentTaxInput } from '../../lib/documentMath';
+import { calculateDocumentTax, includedTaxExact, normalizeTaxRate, type DocumentTaxInput } from '../../lib/documentMath';
 import { inventoryAsOf } from '../../lib/inventoryAsOf';
 import { splitReportPeriods } from '../../lib/reportColumns';
 import { itemDetails, type StockMove } from '../../lib/stockMoves';
@@ -196,6 +196,18 @@ function isZeroRated(x: { taxTreatment?: string; taxCode?: string; taxRateName?:
 type TaxBearingLine = NonNullable<TaxBearingDoc['items']>[number];
 const lineTaxCents = (l: TaxBearingLine) => Math.max(0, Math.round(l.taxAmountCents ?? l.taxCents ?? 0));
 
+const lineAmountCents = (l: TaxBearingLine) =>
+  typeof l.amountCents === 'number'
+    ? Math.round(l.amountCents)
+    : typeof l.totalCents === 'number'
+      ? Math.round(l.totalCents)
+      : Math.round((l.unitPriceCents ?? 0) * (l.quantity ?? 1));
+/** The taxed lines before tax, to share the taxed amount over: where the prices include it, each line's own tax comes off. */
+const beforeTax = (doc: TaxBearingDoc, lines: TaxBearingLine[] | null) => (doc.taxInclusive && lines ? lines.map(l => {
+  const gross = lineAmountCents(l), own = lineTaxCents(l);
+  return { ...l, amountCents: gross - (own || Math.round(includedTaxExact(gross, normalizeTaxRate(l.taxRate ?? doc.taxRate)))) };
+}) : lines);
+
 /** The lines of a document that are taxed. `marked`: its lines say so themselves; otherwise all of them are given, or null when it has none. */
 function taxedLinesOf(doc: TaxBearingDoc, rawTax: number): { lines: TaxBearingLine[] | null; marked: boolean } {
   const all = Array.isArray(doc.items) && doc.items.length > 0 ? doc.items : Array.isArray(doc.splits) && doc.splits.length > 0 ? doc.splits : null;
@@ -234,13 +246,7 @@ function docTaxableNet(doc: TaxBearingDoc, rawTax: number): number | null {
 
   const { lines, marked } = taxedLinesOf(doc, rawTax);
   if (marked && lines) {
-    const amountOf = (l: TaxBearingLine) =>
-      typeof l.amountCents === 'number'
-        ? Math.round(l.amountCents)
-        : typeof l.totalCents === 'number'
-          ? Math.round(l.totalCents)
-          : Math.round((l.unitPriceCents ?? 0) * (l.quantity ?? 1));
-    const sum = lines.reduce((total, l) => total + Math.max(0, doc.taxInclusive ? amountOf(l) - lineTaxCents(l) : amountOf(l)), 0);
+    const sum = lines.reduce((total, l) => total + Math.max(0, doc.taxInclusive ? lineAmountCents(l) - lineTaxCents(l) : lineAmountCents(l)), 0);
     return lines.length === 0 && rawTax === 0 ? null : Math.min(rawNet, sum);
   }
 
@@ -292,7 +298,7 @@ export const taxSummaryReport = defineReport({
       if (rawNet === null || (rawTax === 0 && rawNet === 0)) return;
       const inBooks = (cents: number) => toBaseCents(cents, doc.exchangeRate, doc.currency, baseCurrency);
       const whole = { taxableCents: inBooks(rawNet), taxCents: inBooks(rawTax) };
-      const part = shares ? shares.ofTax(kind, doc, { totalCents: inBooks(doc.amountCents || 0), ...whole }, taxedLinesOf(doc, rawTax).lines) : whole;
+      const part = shares ? shares.ofTax(kind, doc, { totalCents: inBooks(doc.amountCents || 0), ...whole }, beforeTax(doc, taxedLinesOf(doc, rawTax).lines)) : whole;
       if (!part) return;
       const taxName = typeof doc.taxRateName === 'string' && doc.taxRateName.trim() ? doc.taxRateName.trim() : 'Standard';
       const key = `${direction}::${taxName}`;

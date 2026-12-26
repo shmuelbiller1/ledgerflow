@@ -54,6 +54,10 @@ describe('tax by label', { skip: process.env.LF_TEST_DATABASE_URL ? false : 'LF_
     const [[half]] = await only('2026-06', H.location), [[other]] = await only('2026-06', M.location);
     assert.ok(Math.abs(half - other) <= 1, `two equal lines: ${half} and ${other}`);
 
+    // prices with their tax in them: 120.00 at 20% and 110.00 at 10% are 100.00 each before it
+    await c.invoice('INV-7', 'Alder', '2026-07-02', '2026-08-02', [['4000', 120_00, H, { taxRate: 20, taxAmountCents: 20_00 }], ['4000', 110_00, M, { taxRate: 10, taxAmountCents: 10_00 }]], { taxVersion: 2, taxInclusive: true, taxAmountCents: 30_00, amountCents: 230_00 });
+    assert.deepEqual([(await only('2026-07'))[0][0], (await only('2026-07', H.location))[0][0], (await only('2026-07', M.location))[0][0]], [200_00, 100_00, 100_00]);
+
     const refused = await c.report('registry/tax-summary', { ...period, labels: 'category=Revenue' }).then(() => 'answered', (error: Error) => error.message);
     assert.match(refused, /LABEL_UN/);
   });
