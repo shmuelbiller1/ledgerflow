@@ -46,7 +46,8 @@ export function createReconcileActions(ctx: ActionContext, posting: PostingHelpe
   const confirmedReconciledChange = () => window.confirm(actionsWords.t('reconcileActions.undoReconciledPeriod'));
 
   const handleReconcileMatch = async (bankLineId: string, transactionId: string) => {
-    const line = (useLedgerStore.getState().bankLines ?? []).find(l => l.id === bankLineId);
+    const state = useLedgerStore.getState();
+    const line = (state.bankLines ?? []).find(l => l.id === bankLineId);
     if (inReconciledPeriod(line, transactionId) && !confirmedReconciledChange()) return;
     setIsSyncing(true);
     try {
@@ -158,7 +159,8 @@ export function createReconcileActions(ctx: ActionContext, posting: PostingHelpe
   };
 
   const handleReconcileUndo = async (bankLineId: string, transactionId?: string) => {
-    const line = (useLedgerStore.getState().bankLines ?? []).find(l => l.id === bankLineId);
+    const state = useLedgerStore.getState();
+    const line = (state.bankLines ?? []).find(l => l.id === bankLineId);
     // A line whose period was already reconciled is not changed until the person confirms the warning.
     const reconciled = inReconciledPeriod(line, transactionId);
     if (reconciled && !confirmedReconciledChange()) return;

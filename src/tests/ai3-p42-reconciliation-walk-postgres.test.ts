@@ -39,7 +39,7 @@ describe('AI #3 — P4.2 reconciliation walk', { skip: !process.env.LF_TEST_DATA
 
     const pFull = await c.payFromLine('FULL PAYMENT', [[invFull, 150_00]]);
     assert.deepEqual([await due(invFull), (await c.bankLine('FULL PAYMENT')).status], [0, 'matched']);
-    const pPart1 = await c.payFromLine('PART ONE', [[invPart, 40_00]]);
+    await c.payFromLine('PART ONE', [[invPart, 40_00]]);
     assert.deepEqual([await due(invPart), (await c.bankLine('PART ONE')).status], [60_00, 'matched']);
     await c.payFromLine('PART TWO', [[invPart, 60_00]]);
     const part = (await c.rows('invoices')).find(i => i.id === invPart);
