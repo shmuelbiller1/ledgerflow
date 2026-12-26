@@ -469,7 +469,7 @@ function EstimatesView() {
           {lines.length > 0 ? (
             <>
               <EstimateLinesEditor lines={lines} onChange={setLines} currency={workspaceCurrency} customerId={customerId} />
-              <QuoteOffer letter={coverLetter} onLetter={setCoverLetter} extras={extras} onExtras={setExtras} currency={workspaceCurrency} customerId={customerId} />
+              <QuoteOffer letter={coverLetter} onLetter={setCoverLetter} lines={lines} extras={extras} onExtras={setExtras} currency={workspaceCurrency} customerId={customerId} />
             </>
           ) : (
             <button type="button" onClick={() => setLines([blankEstimateLine(description, amountDollars, workspaceCurrency)])}

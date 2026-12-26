@@ -186,7 +186,7 @@
   "estimates.newQuoteNeedsNumberSeriesGave": "הצעת מחיר חדשה צריכה את המספר מהסדרה שלה ואת התנאים שלה: {missing}",
   "estimates.newQuoteStartsAsDraftAccept": "הצעת מחיר חדשה מתחילה כטיוטה; מקבלים, דוחים או ממירים אותה עם estimate.status",
   "estimates.quoteStageChangedAcceptingDecliningConverting": "הצעת המחיר הזו במצב {status}: השלב שלה משתנה בקבלה, בדחייה או בהמרה, לא בשמירת התנאים שלה",
-  "estimates.quoteSoLinesTotalWhatCustomer": "הצעת המחיר הזו במצב {status}, ולכן השורות והסכום שלה הם מה שהלקוח הסכים לו; שינוי בהם הוא הצעת מחיר חדשה",
+  "estimates.quoteSoLinesTotalWhatCustomer": "הצעת המחיר הזו במצב {status}, ולכן המכתב, השורות והסכום שלה הם מה שהלקוח הסכים לו; שינוי בהם הוא הצעת מחיר חדשה",
   "estimates.quoteBecameInvoiceAlreadyGoBack": "הצעת המחיר הזו כבר הפכה לחשבונית; היא אינה יכולה לחזור להיות הצעת מחיר או הזמנה",
   "estimates.convertedQuoteNamesInvoiceTookOver": "הצעת מחיר שהומרה מציינת את החשבונית שהחליפה אותה",
   "estimates.conversionNeedsFreshInvoiceId": "המרה צריכה מזהה חשבונית חדש",

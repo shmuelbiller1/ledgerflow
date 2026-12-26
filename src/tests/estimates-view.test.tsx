@@ -1,4 +1,5 @@
 import { stubFetchWithBodies } from './helpers/dom';
+import { extrasOf } from '../areas/sales/domain/quoteExtras';
 import { TEST_CURRENCY } from './helpers/testCurrency';
 import { TEST_DIGITS, expectedMoney, inputMoney, moneyMatcher } from './helpers/currencyExpectations';
 import test, { beforeEach, afterEach } from 'node:test';
@@ -69,7 +70,7 @@ test('a quote with a letter and an optional extra; the extra taken when it becom
   fireEvent.click(list.getByRole('checkbox', { name: /Lights/ }));
   fireEvent.click(list.getByRole('button', { name: 'Make it an order' }));
   await waitFor(() => assert.ok(calls.some(c => c.url.includes('/commands/estimate.status'))));
-  assert.deepEqual((calls.find(c => c.url.includes('/commands/estimate.status'))!.body as { input: unknown }).input, { id: 'est-2', status: 'accepted', extras: ['extra-1'] });
+  assert.deepEqual((calls.find(c => c.url.includes('/commands/estimate.status'))!.body as { input: unknown }).input, { id: 'est-2', status: 'accepted', extras: [extrasOf(input)[0].key] });
 });
 
 test('saved estimates have a linked-file panel in the workspace scope', async () => {

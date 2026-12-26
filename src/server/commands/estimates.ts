@@ -87,8 +87,8 @@ export const estimateSaveCommand: CommandDefinition<typeof estimateSaveInput, Es
     if (input.status !== undefined && input.status !== String(existing.status || 'draft')) {
       throw Object.assign(new HttpError(`This quote is ${String(existing.status || 'draft')}: its stage is changed by accepting, declining or converting it, not by saving its terms.`, 409), { code: 'CONFLICT' });
     }
-    if (!EDITABLE.has(String(existing.status || 'draft')) && (input.lines !== undefined || input.amountCents !== undefined || input.optionalLines !== undefined)) {
-      throw Object.assign(new HttpError(`This quote is ${String(existing.status)}, so its lines and total are what the customer agreed to; a change to them is a new quote.`, 409), { code: 'CONFLICT' });
+    if (!EDITABLE.has(String(existing.status || 'draft')) && (input.lines !== undefined || input.amountCents !== undefined || input.optionalLines !== undefined || input.coverLetter !== undefined)) {
+      throw Object.assign(new HttpError(`This quote is ${String(existing.status)}, so its letter, lines and total are what the customer agreed to; a change to them is a new quote.`, 409), { code: 'CONFLICT' });
     }
     if (input.optionalLines?.length && !((input.lines ?? existing.lines) as unknown[] | undefined)?.length) commandError(EXTRAS_NEED_LINES, 400, 'INVALID_INPUT');
     const { id: _id, number: _number, opened, invoicedMilestoneId, ...fields } = input;
@@ -120,7 +120,7 @@ export const estimateSaveCommand: CommandDefinition<typeof estimateSaveInput, Es
     example: { number: 'EST-1042', customerId: 'cust_1', customerName: 'Acme', date: '2026-11-16', expiryDate: '2026-12-16', amountCents: 250000, currency: 'USD' },
     refusals: [
       { code: 'INVALID_INPUT', when: 'A line, a milestone (>20, adding past 100%) or a date is not one the screen could have produced, or a new quote has no number.', next: 'Send the number the series gave it, whole cents, and dates as YYYY-MM-DD.' },
-      { code: 'CONFLICT', when: 'The quote is already accepted, declined or converted and the change touches its lines or total, or somebody saved one of these fields after `opened` was read.', next: 'Write a new quote; an accepted order\'s terms are what the customer agreed to.' },
+      { code: 'CONFLICT', when: 'The quote is already accepted, declined or converted and the change touches its letter, lines or total, or somebody saved one of these fields after `opened` was read.', next: 'Write a new quote; an accepted order\'s terms are what the customer agreed to.' },
       quoteMissing,
       { code: 'ROLE_REQUIRED', when: 'The caller is a viewer.', next: 'Ask an owner, accountant or bookkeeper to write the quote.' },
     ],

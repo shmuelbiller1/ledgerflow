@@ -7,8 +7,10 @@ import type { Estimate } from '../../../types';
 import { extrasCents, extrasOf } from '../domain/quoteExtras';
 
 /** On a new quote written as lines: a letter above them, and extras the customer may take or leave. */
-export function QuoteOffer({ letter, onLetter, extras, onExtras, currency, customerId }: {
+export function QuoteOffer({ letter, onLetter, lines, extras, onExtras, currency, customerId }: {
   letter: string; onLetter: (letter: string) => void;
+  /** the quote's own lines: what is ordered in any case */
+  lines: EstimateLineDraft[];
   extras: EstimateLineDraft[]; onExtras: (extras: EstimateLineDraft[]) => void;
   currency: string; customerId?: string;
 }) {
@@ -21,7 +23,7 @@ export function QuoteOffer({ letter, onLetter, extras, onExtras, currency, custo
       </label>
       {extras.length > 0 ? (
         <div role="group" aria-label={t('quoteOffer.extras')}>
-          <EstimateLinesEditor lines={extras} onChange={onExtras} currency={currency} customerId={customerId} caption={t('quoteOffer.extras')} listId="estimate-extra-items" />
+          <EstimateLinesEditor lines={extras} ordered={lines} onChange={onExtras} currency={currency} customerId={customerId} caption={t('quoteOffer.extras')} listId="estimate-extra-items" />
           <p className="mt-1 text-xs text-[var(--muted)]">{t('quoteOffer.extrasHelp')}</p>
         </div>
       ) : (

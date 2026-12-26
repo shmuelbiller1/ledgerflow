@@ -97,6 +97,7 @@
   "invoiceEmailDialog.times": "{count} פעמים",
   "invoiceEmailDialog.notSentTo": "לא נשלח אל {to}: {reason}",
   "invoiceEmailDialog.severalPeople": "כמה אנשים? יש להפריד בין הכתובות בפסיק. כל אחד מקבל אימייל משלו, והרשימה שלמטה אומרת מי פתח את החשבונית.",
+  "invoiceEmailDialog.tooManyPeople": "לא נשלח דבר: חשבונית נשלחת לכל היותר ל־{most} אנשים בכל פעם. אפשר לשלוח קודם לחלק מהם.",
   "invoiceModal.addBankAccountUndepositedFunds": "הוסיפו קודם לתרשים החשבונות חשבון בנק (או Undeposited Funds): קבלת מכירה צריכה מקום שאליו נכנס הכסף",
   "invoiceModal.customer": "לקוח",
   "invoiceModal.depositCantBeMoreThan": "המקדמה אינה יכולה להיות גבוהה מסך החשבונית",

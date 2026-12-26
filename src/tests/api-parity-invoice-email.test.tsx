@@ -44,6 +44,11 @@ test('several people: an email each, who opened it is in the list, and an addres
   fireEvent.click(screen.getByRole('button', { name: 'Send' }));
   await waitFor(() => assert.equal(box.value, 'bad@birch.test'));
   assert.deepEqual(sent, ['ana@birch.test', 'bad@birch.test', 'lee@birch.test']);
+  // more than ten at once: nobody is left out unseen
+  const eleven = Array.from({ length: 11 }, (_, i) => `p${i}@birch.test`).join(', ');
+  fireEvent.change(box, { target: { value: eleven } });
+  fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+  assert.deepEqual([sent.length, box.value], [3, eleven]);
 });
 
 test('malformed successful send-log response is not described as an empty log', async t => {

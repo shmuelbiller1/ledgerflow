@@ -6,6 +6,7 @@
  * hold the two families to the promises those writes made only in the screen: a converted quote cannot go back, an
  * accepted order's terms are the customer's, a system account keeps its code, and a group cannot be impossible.
  */
+import { extrasOf, withExtras } from '../areas/sales/domain/quoteExtras';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { executeCommand } from '../server/utils/commandExecutor';
@@ -48,6 +49,16 @@ test('optional extras stay outside the total until the quote is accepted with th
   const row = db.read(`estimates/${id}`)!;
   assert.deepEqual([row.amountCents, (row.lines as unknown[]).length, row.optionalLines], [255000, 2, [extras[0]]]);
   assert.equal((await runEstimateSave(estimateSaveInput.parse({ id, optionalLines: extras }), db)).ok, false, 'an order keeps what was agreed');
+  assert.equal((await runEstimateSave(estimateSaveInput.parse({ id, coverLetter: 'Delivery is not included.' }), db)).ok, false, 'and the letter it was agreed with');
+});
+
+test('an extra the customer chose is not taken for another one put in its place at the same price', () => {
+  const line = (description: string) => ({ description, quantity: 1, unitPriceCents: 8000, amountCents: 8000 });
+  const read = { lines: [], optionalLines: [line('Lights'), line('Handles')], amountCents: 0 };
+  const lights = extrasOf(read)[0].key;
+  assert.deepEqual(withExtras(read, [lights])?.lines, [line('Lights')]);
+  assert.equal(withExtras({ ...read, optionalLines: [line('Handles'), line('Lights')] }, [lights]), null);
+  assert.deepEqual(withExtras(read, ['extra-2'])?.lines, [line('Handles')], 'an outside program names the place');
 });
 
 test('a quote is written with the number its series gave it, as a draft', async () => {

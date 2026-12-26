@@ -186,7 +186,7 @@
   "estimates.newQuoteNeedsNumberSeriesGave": "A new quote needs the number its series gave it and its terms: {missing}",
   "estimates.newQuoteStartsAsDraftAccept": "A new quote starts as a draft; accept, decline or convert it with estimate.status",
   "estimates.quoteStageChangedAcceptingDecliningConverting": "This quote is {status}: its stage is changed by accepting, declining or converting it, not by saving its terms",
-  "estimates.quoteSoLinesTotalWhatCustomer": "This quote is {status}, so its lines and total are what the customer agreed to; a change to them is a new quote",
+  "estimates.quoteSoLinesTotalWhatCustomer": "This quote is {status}, so its letter, lines and total are what the customer agreed to; a change to them is a new quote",
   "estimates.quoteBecameInvoiceAlreadyGoBack": "This quote became an invoice already; it cannot go back to being a quote or an order",
   "estimates.convertedQuoteNamesInvoiceTookOver": "A converted quote names the invoice that took it over",
   "estimates.conversionNeedsFreshInvoiceId": "A conversion needs a fresh invoice id",

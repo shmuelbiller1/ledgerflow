@@ -129,12 +129,18 @@ describe('Against the database', { skip: !process.env.LF_TEST_DATABASE_URL && 'L
   test('optional extras: only what the customer ticks joins the order, at the total they saw', async () => {
     const token = String((await link('book-1', `${ws}_extras`)).body.token);
     const shown = await (await page(token)).json() as { estimate: Record<string, unknown> };
-    assert.deepEqual([shown.estimate.coverLetter, shown.estimate.amountCents, (shown.estimate.extras as Array<{ key: string; amountCents: number }>).map(e => [e.key, e.amountCents])], ['Thank you for asking.', 100000, [['extra-1', 30000], ['extra-2', 8000]]]);
+    assert.deepEqual([shown.estimate.coverLetter, shown.estimate.amountCents, (shown.estimate.extras as Array<{ key: string; amountCents: number }>).map(e => [e.key.slice(0, 7), e.amountCents])], ['Thank you for asking.', 100000, [['extra-1', 30000], ['extra-2', 8000]]]);
     const say = { name: 'Dana Levi', agree: true };
     for (const wrong of [{ extras: ['extra-2'] }, { extras: ['extra-2'], totalCents: 100000 }, { totalCents: 99999 }, { extras: ['extra-9'], totalCents: 100000 }, { extras: [{ $gt: '' }], totalCents: 100000 }]) {
       assert.equal((await sign(token, { ...say, ...wrong })).status, 409, JSON.stringify(wrong));
     }
-    const signed = await sign(token, { ...say, extras: ['extra-2', 'extra-2'], totalCents: 108000 });
+    const lights = (shown.estimate.extras as Array<{ key: string }>)[1].key;
+    const quote = db.collection('estimates').doc(`${ws}_extras`), offered = (await quote.get()).data()!.optionalLines;
+    // the seller swapped the lights for something else at the same price after the page was opened
+    await quote.update({ optionalLines: [offered[0], { ...offered[1], description: 'Handles' }] });
+    assert.equal((await sign(token, { ...say, extras: [lights], totalCents: 108000 })).status, 409);
+    await quote.update({ optionalLines: offered });
+    const signed = await sign(token, { ...say, extras: [lights, lights], totalCents: 108000 });
     assert.equal(signed.status, 200, JSON.stringify(signed.body));
     const est = (await db.collection('estimates').doc(`${ws}_extras`).get()).data()!;
     assert.deepEqual([est.amountCents, est.lines.map((l: { description: string }) => l.description), est.optionalLines.map((l: { description: string }) => l.description)], [108000, ['Kitchen', 'Lights'], ['Walnut top']]);

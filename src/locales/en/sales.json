@@ -97,6 +97,7 @@
   "invoiceEmailDialog.times": "{count} times",
   "invoiceEmailDialog.notSentTo": "Not sent to {to}: {reason}",
   "invoiceEmailDialog.severalPeople": "Several people? Put a comma between their addresses. Each gets an email of their own, and the list below says who opened the invoice.",
+  "invoiceEmailDialog.tooManyPeople": "Nothing was sent: an invoice goes to at most {most} people at a time. Send it to some of them first.",
   "invoiceModal.addBankAccountUndepositedFunds": "Add a bank account (or Undeposited Funds) to the chart first: a sale receipt needs somewhere the money went",
   "invoiceModal.customer": "Customer",
   "invoiceModal.depositCantBeMoreThan": "The deposit can't be more than the invoice total",

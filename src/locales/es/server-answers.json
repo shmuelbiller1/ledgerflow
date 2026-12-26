@@ -186,7 +186,7 @@
   "estimates.newQuoteNeedsNumberSeriesGave": "Un presupuesto nuevo necesita el número que le asignó su serie y sus condiciones: {missing}",
   "estimates.newQuoteStartsAsDraftAccept": "Un presupuesto nuevo empieza en borrador; acéptalo, recházalo o conviértelo con estimate.status",
   "estimates.quoteStageChangedAcceptingDecliningConverting": "Este presupuesto está {status}: su etapa se cambia aceptándolo, rechazándolo o convirtiéndolo, no guardando sus condiciones",
-  "estimates.quoteSoLinesTotalWhatCustomer": "Este presupuesto está {status}, así que sus líneas y su total son lo que el cliente aceptó; un cambio en ellos es un presupuesto nuevo",
+  "estimates.quoteSoLinesTotalWhatCustomer": "Este presupuesto está {status}, así que su carta, sus líneas y su total son lo que el cliente aceptó; un cambio en ellos es un presupuesto nuevo",
   "estimates.quoteBecameInvoiceAlreadyGoBack": "Este presupuesto ya se convirtió en factura; no puede volver a ser un presupuesto ni un pedido",
   "estimates.convertedQuoteNamesInvoiceTookOver": "Un presupuesto convertido indica la factura que lo sustituyó",
   "estimates.conversionNeedsFreshInvoiceId": "Una conversión necesita un id de factura nuevo",
