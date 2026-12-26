@@ -127,6 +127,8 @@ export interface Workspace {
   standardCosting?: import('../lib/standardCostSettings').StandardCostingSettings;
   /** BB-07: which modules are on (src/lib/modules.ts; written by the server only, owners and accountants) */
   modules?: Record<string, boolean>;
+  /** H04 (#1470): independent rollout controls; a missing switch is off. */
+  rolloutControls?: Partial<Record<'review' | 'ingestion' | 'jobs' | 'externalClient' | 'bulkApproval', { enabled: boolean; byUid?: string; at?: string }>>;
   /** Y-30: everyone in the workspace must use two-step login (set by owners, through the server). */
   requireTwoStep?: boolean;
   /** Set by the daily job: the month (YYYY-MM) monthly statements were last sent (Y-28). */

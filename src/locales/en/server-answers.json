@@ -3132,5 +3132,11 @@
   "goodsReceived.deliveryGone": "This delivery is not on the order, or was already taken back",
   "goodsReceived.tookBack": "Took back delivery {receiptNumber}",
   "badDebtService.writeOffEarlierThanInvoice": "The write-off date ({date}) cannot be earlier than the invoice date ({invoiceDate})",
-  "documentPostService.datedAfterWriteOff": "This invoice was written off on {writeOffDate}, so its date cannot be later. Undo the write-off first, then change the date"
+  "documentPostService.datedAfterWriteOff": "This invoice was written off on {writeOffDate}, so its date cannot be later. Undo the write-off first, then change the date",
+  "rolloutControls.onlySignedInOwner": "Only a signed-in owner can change rollout controls",
+  "rolloutControls.couldNotSave": "Could not save the rollout control",
+  "rolloutControls.chooseOne": "Choose one rollout control",
+  "rolloutControls.sendOn": "Send whether the control is on (true or false)",
+  "rolloutControls.onlyOwner": "Only an owner can change rollout controls",
+  "rolloutControls.chooseAndSend": "Choose one rollout control and send true or false"
 }

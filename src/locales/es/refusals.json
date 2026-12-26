@@ -115,6 +115,8 @@
   "refusalCodeWords.VERIFIED_EMAIL_REQUIRED.remedy": "Abre el correo de confirmación que te enviamos, sigue su enlace y vuelve a intentarlo.",
   "refusalCodeWords.ASSISTANT_WORLD_SCOPE.title": "El asistente está limitado a un mundo",
   "refusalCodeWords.ASSISTANT_WORLD_SCOPE.remedy": "Pregunta solo por ese mundo o pide a un propietario del espacio de trabajo que cambie el límite del asistente.",
+  "refusalCodeWords.INGESTION_OFF.title": "La ingesta está desactivada",
+  "refusalCodeWords.INGESTION_OFF.remedy": "Un propietario puede activar la ingesta de documentos y del banco en Configuración → Módulos.",
   "paymentRefusals.title": "El importe asignado es mayor que el saldo del documento",
   "paymentRefusals.remedy": "Reduce el importe aplicado a la factura o a la factura de proveedor después de comprobar su saldo actual.",
   "paymentRefusals.title2": "Los importes aplicados suman más que el pago",

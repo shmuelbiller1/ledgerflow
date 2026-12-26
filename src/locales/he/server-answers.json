@@ -3132,5 +3132,11 @@
   "goodsReceived.deliveryGone": "הקבלה הזו אינה בהזמנה, או שכבר בוטלה",
   "goodsReceived.tookBack": "בוטלה הקבלה {receiptNumber}",
   "badDebtService.writeOffEarlierThanInvoice": "תאריך המחיקה ({date}) לא יכול להיות מוקדם מתאריך החשבונית ({invoiceDate})",
-  "documentPostService.datedAfterWriteOff": "החשבונית נמחקה כחוב אבוד ב-{writeOffDate}, ולכן התאריך שלה לא יכול להיות מאוחר יותר. קודם מבטלים את המחיקה ואז משנים את התאריך"
+  "documentPostService.datedAfterWriteOff": "החשבונית נמחקה כחוב אבוד ב-{writeOffDate}, ולכן התאריך שלה לא יכול להיות מאוחר יותר. קודם מבטלים את המחיקה ואז משנים את התאריך",
+  "rolloutControls.onlySignedInOwner": "רק בעל סביבת העבודה שמחובר יכול לשנות את בקרות ההפצה",
+  "rolloutControls.couldNotSave": "לא הצלחנו לשמור את בקרת ההפצה",
+  "rolloutControls.chooseOne": "צריך לבחור בקרת הפצה אחת",
+  "rolloutControls.sendOn": "צריך לשלוח אם הבקרה פועלת (אמת או שקר)",
+  "rolloutControls.onlyOwner": "רק בעל סביבת העבודה יכול לשנות את בקרות ההפצה",
+  "rolloutControls.chooseAndSend": "צריך לבחור בקרת הפצה אחת ולשלוח אמת או שקר"
 }

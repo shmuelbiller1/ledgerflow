@@ -12,6 +12,7 @@ import { ASSISTANT_TOKEN_TTL_MS, issueAssistantToken, verifyAssistantToken } fro
 import { highRiskGate } from '../server/commands/sandboxReview';
 import type { StoredStep } from '../server/db/pg/sandboxReviewStore';
 import type { CommandRisk } from '../server/commands/types';
+import { ROLLOUT_ALL_ON } from '../areas/platform/domain/rolloutControls';
 
 const url = process.env.LF_TEST_DATABASE_URL;
 const date = '2026-10-01';
@@ -75,7 +76,7 @@ describe('SBX-1 assistant token, read tools and routes (PostgreSQL)', { skip: !u
       await live.doc(`workspaces/${workspaceId}`).delete();
     });
     await live.doc(`workspaces/${workspaceId}`).create({ uid: owner, name: 'Assistant test', members: [owner, editor], roles: { [editor]: 'bookkeeper' },
-      currency: 'USD', timezone: 'UTC', fiscalYearStartMonth: 1, reminderSettings: { thankYou: true } });
+      currency: 'USD', timezone: 'UTC', fiscalYearStartMonth: 1, reminderSettings: { thankYou: true }, rolloutControls: ROLLOUT_ALL_ON });
     await live.doc(`users/${editor}`).create({ uid: editor, email: 'teammate@example.test' });
     for (const [key, name, type, category] of [
       ['bank', 'Bank', 'asset', 'Cash'], ['ar', 'Receivables', 'asset', 'Receivables'], ['sales', 'Sales', 'revenue', 'Revenue'],

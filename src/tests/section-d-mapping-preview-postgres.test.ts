@@ -30,7 +30,7 @@ describe('D06 mapping-only sync preview on PostgreSQL', { skip: !hasDb && 'needs
     const { getDb } = await import('../server/db/firestore');
     db = getDb();
     await db.collection('workspaces').doc(ws).set({
-      id: ws, uid: owner, name: 'D06 Books', currency: 'USD', members: [owner], roles: { [owner]: 'owner' },
+      id: ws, uid: owner, name: 'D06 Books', currency: 'USD', members: [owner], roles: { [owner]: 'owner' }, rolloutControls: { review: { enabled: true }, ingestion: { enabled: true }, jobs: { enabled: true }, externalClient: { enabled: true }, bulkApproval: { enabled: true } },
     });
     const { upsertIntegrationConnection } = await import('../server/integrations/connectionVault');
     await upsertIntegrationConnection(db, {

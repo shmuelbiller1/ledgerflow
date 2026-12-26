@@ -58,6 +58,8 @@ import { RetentionError } from '../services/retentionService';
 import { budgetControlRouter } from './budgetControlRoutes';
 import { SetupError } from '../services/openingBalanceService';
 import { ModuleSettingError, moduleRecords } from '../services/moduleService';
+import { RolloutSettingError } from '../../areas/platform/server/rolloutControls';
+import { workspaceRolloutControlCommand } from '../../areas/platform/commands/rolloutControls';
 import { allocationRuleRouter, priceListRouter, salesRepRouter, roleDashboardRouter, approvalDelegateRouter, taxProfileRouter, factSourceRouter, entityProfileRouter, paymentTypeRouter, customerGroupRouter } from './savedListRoutes';
 import { recentAssistantTurns, workspaceUsage } from '../middleware/planCapacity';
 
@@ -284,6 +286,25 @@ workspaceRouter.put('/:workspaceId/modules', requireWorkspaceRole(LEDGER_ADMIN_R
         return { status: outcome.error.status, body: { status: 'error', message: errorMessage(outcome.error) } };
       }
       return commandFailureResponse(outcome, 'Could not save the modules');
+    },
+  });
+});
+
+/** H04 (#1470): owners turn each rollout control on or off separately; Flo and apps never can. */
+workspaceRouter.put('/:workspaceId/rollout', requireWorkspaceRole(['owner']), async (req, res) => {
+  await executeCommand(req, res, {
+    definition: workspaceRolloutControlCommand,
+    workspaceId: String((req.params as Record<string, string>).workspaceId),
+    input: req.body,
+    formatResponse(outcome) {
+      if (outcome.ok) return { status: outcome.status, body: { status: 'success', ...(outcome.data as Record<string, unknown>) } };
+      if (outcome.error instanceof z.ZodError) {
+        return { status: 400, body: { status: 'error', message: 'Choose one rollout control and send true or false', details: outcome.error.issues } };
+      }
+      if (outcome.error instanceof RolloutSettingError) {
+        return { status: outcome.error.status, body: { status: 'error', message: errorMessage(outcome.error), ...(outcome.error.code ? { code: outcome.error.code } : {}) } };
+      }
+      return commandFailureResponse(outcome, 'Could not save the rollout control');
     },
   });
 });

@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import type { Firestore } from '../db/firestore';
+import { rolloutOffMessage, rolloutOn } from '../../areas/platform/domain/rolloutControls';
 import { getIntegrationCredentials, type IntegrationConnectionRecord } from './connectionVault';
 import {
   claimExternalEntityLinkInTx,
@@ -158,6 +159,13 @@ export async function normalizeEvidenceSource(
     const contentHash = evidenceContentHash(doc);
     const sourceVersion = evidenceSourceVersion(contentHash);
     return { documentId: doc.id, name, mimeType, sizeBytes, contentHash, sourceVersion, provider, connectionId: UPLOAD_CONNECTION, externalId: uploadIdentity(doc.id, sourceVersion) };
+  }
+  // H04 (#1470): when ingestion is off, provider files (Gmail) wait; manual Vault files stay available.
+  if (provider === 'gmail') {
+    const workspace = (await db.collection('workspaces').doc(input.workspaceId).get()).data();
+    if (!rolloutOn(workspace, 'ingestion')) {
+      throw Object.assign(new Error(rolloutOffMessage('ingestion')), { status: 409, code: 'INGESTION_OFF' });
+    }
   }
   const externalId = input.link?.externalId || evidenceExternalId(doc);
   const connectionId = input.link?.connectionId || 'gmail:vault';

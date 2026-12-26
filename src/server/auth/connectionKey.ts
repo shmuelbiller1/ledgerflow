@@ -9,6 +9,7 @@
 import crypto from 'node:crypto';
 import { z } from 'zod';
 import type { Firestore } from '../db/firestore';
+import { rolloutOffMessage, rolloutOn } from '../../areas/platform/domain/rolloutControls';
 import { writeServerAuditLog } from '../services/auditLogService';
 import { alertConnectionKeyCreated } from '../services/securityAlertService';
 import { assertWorkspaceActiveForCommand } from '../utils/commandExecutor';
@@ -40,6 +41,9 @@ export async function createConnectionKey(
   const workspace = await requireWorkspaceOwner(db, workspaceId, actor.uid);
   assertWorkspaceActiveForCommand(workspace, 'apikey.provision');
   refuseWhileStopped(workspace);
+  if (!rolloutOn(workspace, 'externalClient')) {
+    throw new AgentGrantRefused(rolloutOffMessage('externalClient'), 409, 'EXTERNAL_CLIENT_OFF');
+  }
   const at = new Date(now).toISOString();
   const grantId = `grant_${crypto.randomBytes(16).toString('base64url')}`;
   const clientId = `key-${crypto.randomBytes(12).toString('hex')}`;

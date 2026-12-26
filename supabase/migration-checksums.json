@@ -141,6 +141,7 @@
     "20261225030000_converted_half_away_from_zero.sql",
     "20261225040000_document_number_indexes.sql",
     "20261225070000_quote_extras_and_letter.sql",
+    "20261226000000_workspace_rollout_controls.sql",
     "20261226010000_papers_for_their_people.sql"
   ],
   "migrations": {
@@ -284,6 +285,7 @@
     "20261225030000_converted_half_away_from_zero.sql": "5c177789e25e5b861aa404144a68627c303898e54b8bc88e4ec4c526fd05eb7c",
     "20261225040000_document_number_indexes.sql": "ef3ab804d1ff983d9b24dd4489ce0e76e7328dbec1395cab8271a4871f964f62",
     "20261225070000_quote_extras_and_letter.sql": "80844d7b177da91be1fb5a9c3d91605e3ca41de0dc0815448d6c7a32731d6b69",
+    "20261226000000_workspace_rollout_controls.sql": "e2bd8b492494daf97bbb38cde44a7fb25942226b6d38ac98b87aa49108573832",
     "20261226010000_papers_for_their_people.sql": "c6ff442c7e220cbb5b6666b087274836a8b262adc94a89eeff1a856e3218f89f"
   }
 }

@@ -3132,5 +3132,11 @@
   "goodsReceived.deliveryGone": "Esta entrega no está en el pedido o ya se anuló",
   "goodsReceived.tookBack": "Entrega {receiptNumber} anulada",
   "badDebtService.writeOffEarlierThanInvoice": "La fecha de cancelación ({date}) no puede ser anterior a la fecha de la factura ({invoiceDate})",
-  "documentPostService.datedAfterWriteOff": "Esta factura se canceló como incobrable el {writeOffDate}, así que su fecha no puede ser posterior. Primero deshaga la cancelación y después cambie la fecha"
+  "documentPostService.datedAfterWriteOff": "Esta factura se canceló como incobrable el {writeOffDate}, así que su fecha no puede ser posterior. Primero deshaga la cancelación y después cambie la fecha",
+  "rolloutControls.onlySignedInOwner": "Solo un propietario con sesión iniciada puede cambiar los controles de despliegue",
+  "rolloutControls.couldNotSave": "No se pudo guardar el control de despliegue",
+  "rolloutControls.chooseOne": "Elige un control de despliegue",
+  "rolloutControls.sendOn": "Envía si el control está activado (verdadero o falso)",
+  "rolloutControls.onlyOwner": "Solo un propietario puede cambiar los controles de despliegue",
+  "rolloutControls.chooseAndSend": "Elige un control de despliegue y envía verdadero o falso"
 }

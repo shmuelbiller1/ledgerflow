@@ -27,6 +27,7 @@ describe('Correcting drafted steps: labels on many bills, and payments (PostgreS
       await live.doc(`workspaces/${workspaceId}`).delete();
     });
     await live.doc(`workspaces/${workspaceId}`).create({ uid: id('owner'), name: 'Correction test', members: [id('owner')], currency: 'USD', timezone: 'UTC',
+      rolloutControls: { review: { enabled: true }, ingestion: { enabled: true }, jobs: { enabled: true }, externalClient: { enabled: true }, bulkApproval: { enabled: true } },
       defaultAccountMappings: { ap: id('ap'), expense: id('exp') } });
     for (const [key, name, type, category] of [['bank', 'Bank', 'asset', 'Cash'], ['ar', 'Receivables', 'asset', 'Receivables'], ['sales', 'Sales', 'revenue', 'Revenue'],
       ['ap', 'Accounts Payable', 'liability', 'Payables'], ['exp', 'Office Expense', 'expense', 'Operating']]) {
