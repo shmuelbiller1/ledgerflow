@@ -1,3 +1,4 @@
+import { remarkLines, type DocumentRemarks } from '../../areas/sales/domain/documentRemarks';
 import { integer, optionalText, optionalBool, z } from '../../lib/validation';
 import { byCodeUnit } from '../../lib/codeUnitOrder';
 import { commandWorlds } from '../../lib/periodLock';
@@ -461,6 +462,7 @@ function describeStep(command: string, input: unknown, result: unknown, beforeQu
   ] : [];
 
   const deliveryLines = (command === 'purchaseorder.receive' || command === 'purchaseorder.undoreceipt') && Array.isArray(saved?.delivery) ? saved.delivery.map(String) : [];
+  const remarks = typeof saved?.documentCurrency === 'string' ? remarkLines(saved as DocumentRemarks, saved.documentCurrency) : [];
   const payLines = payroll ? payrollLines(command, saved, payroll) : [];
   const transactions = Array.isArray(saved?.transactions) && saved.transactions.length > 0 ? saved.transactions
     : saved?.ledgerTransaction ? [saved.ledgerTransaction]
@@ -496,7 +498,7 @@ function describeStep(command: string, input: unknown, result: unknown, beforeQu
       : deliveryLines.length ? requestPayloadHash(deliveryLines) : undefined;
   return {
     title: summary?.description || ownWords(command, input, saved) || command,
-    lines: provisionalNumber ? [`Provisional number ${provisionalNumber}; the real series assigns the number when accepted.`] : [...deliveryLines, ...mapLines, ...restoreLines, ...budgetLines, ...stageLines, ...settingsLines, ...nodeLines, ...axesLines, ...batchNodeLines, ...queryLines, ...sendQueryLines, ...templateLines, ...rateLines, ...brandingLines, ...openingLines, ...costingLines, ...payLines],
+    lines: provisionalNumber ? [`Provisional number ${provisionalNumber}; the real series assigns the number when accepted.`] : [...remarks, ...deliveryLines, ...mapLines, ...restoreLines, ...budgetLines, ...stageLines, ...settingsLines, ...nodeLines, ...axesLines, ...batchNodeLines, ...queryLines, ...sendQueryLines, ...templateLines, ...rateLines, ...brandingLines, ...openingLines, ...costingLines, ...payLines],
     effects,
     ...(summary?.entityId ? { entityId: summary.entityId } : {}),
     ...(ledger.length ? { ledgerHash: requestPayloadHash(ledger) } : {}),
