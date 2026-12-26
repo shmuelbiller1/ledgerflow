@@ -371,7 +371,7 @@ function ScopedDashboardWidgets({ children, viewsBar }: { children?: React.React
               ))}
             </ul>
           )}
-          <div className="flex flex-wrap gap-2 mt-4"><button type="button" className="btn-tonal min-h-11" onClick={() => useUIStore.getState().setActiveTab('bills')}>{t('dashboardWidgets.viewBills')}</button></div>
+          <div className="flex flex-wrap gap-2 mt-4"><button type="button" className="btn-tonal min-h-11" onClick={() => useUIStore.getState().setActiveTab('purchases')}>{t('dashboardWidgets.viewBills')}</button></div>
         </div>
       );
     }
