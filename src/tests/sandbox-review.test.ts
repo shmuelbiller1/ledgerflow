@@ -455,7 +455,7 @@ describe('SBX-1 durable review and atomic acceptance (PostgreSQL)', { skip: !url
     setMailTransportForTests(sends);
     t.after(() => setMailTransportForTests(null));
     const keys: string[][] = [];
-    const attempts: string[] = [];
+    const attempts: string[] = [], forced: string[] = [];
     const retryDb = new class extends Firestore {
       override [sandboxBatch]<R>(work: (batch: SandboxBatch) => Promise<R>): Promise<R> {
         return super[sandboxBatch](async batch => {
@@ -465,6 +465,7 @@ describe('SBX-1 durable review and atomic acceptance (PostgreSQL)', { skip: !url
           keys.push(Object.values(row.preview.allocatedIds));
           const first = !attempts.includes(row.state);
           attempts.push(row.state);
+          if (first) forced.push(row.state);
           assert.equal(sends.mock.callCount(), 0);
           if (first) await batch.runner.query(`do $$ begin raise exception 'Retry test' using errcode = '40001'; end $$`);
           return result;
@@ -475,9 +476,12 @@ describe('SBX-1 durable review and atomic acceptance (PostgreSQL)', { skip: !url
     const run = (intent: SandboxReviewIntent) => reviewSandbox(request(f.owner), f.scope, intent, retryDb);
     const pending = await run({ kind: 'add', command: 'tasks.create', input: f.task() });
     const final = await run({ kind: 'accept', revision: pending.revision });
-    assert.deepEqual(attempts, ['pending', 'pending', 'accepted', 'accepted']);
-    assert.ok(keys[0].length);
-    assert.deepEqual(keys, [keys[0], keys[0], keys[0], keys[0]]);
+    // The database can add a retry of its own (a parallel suite's serialization conflict), so count
+    // only the retries this test forced: each forced failure must be tried again in the same state.
+    assert.deepEqual(forced, ['pending', 'accepted'], 'one forced retry in each command');
+    for (const state of forced) assert.ok(attempts.filter(seen => seen === state).length >= 2, `${state} was tried again after its forced failure`);
+    assert.deepEqual([...new Set(attempts)], ['pending', 'accepted'], 'only the two states were tried');
+    assert.ok(keys[0].length); for (const attemptKeys of keys) assert.deepEqual(attemptKeys, keys[0], 'every attempt reused the same allocated ids');
     assert.equal(final.steps[0].state, 'accepted');
     assert.equal(await f.count('documents'), 1);
     assert.equal(await f.count('auditLogs'), 1);
