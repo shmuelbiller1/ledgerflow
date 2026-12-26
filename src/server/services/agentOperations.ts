@@ -48,7 +48,7 @@ import { partnerBookReportPath, PARTNER_BOOK_REPORTS, PARTNER_REPORTS, PARTNER_R
 const STEP_AREAS: ReadonlySet<string> = new Set([
   'alerts', 'asset', 'autorule', 'bill', 'budget', 'chartaccount', 'contact', 'creditnote', 'customer', 'document',
   'employee', 'entrylink', 'estimate', 'inventory', 'inventoryitem', 'invoice', 'journal', 'journaltemplate', 'loan',
-  'payment', 'payroll', 'period', 'project', 'record', 'reconciliations', 'rma', 'savedlist', 'tag', 'tasks', 'time', 'vendor',
+  'payment', 'payroll', 'period', 'project', 'purchaseorder', 'record', 'reconciliations', 'rma', 'savedlist', 'tag', 'tasks', 'time', 'vendor',
   'vendorcredit', 'warranty', 'watches',
 ]);
 const EXTRA_STEPS: ReadonlySet<string> = new Set([

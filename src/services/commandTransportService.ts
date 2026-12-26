@@ -27,7 +27,9 @@ import { RMAS_METADATA_FIELD, WARRANTIES_METADATA_FIELD } from '../lib/warehouse
 import { openBaseCents } from '../server/reports/partyReports';
 import { useAuthStore } from '../stores/useAuthStore';
 import { useLedgerStore } from '../stores/useLedgerStore';
-import type { Bill, CreditNote, Invoice, Transaction, VendorCredit } from '../types';
+import type { Bill, CreditNote, Invoice, PurchaseOrder, Transaction, VendorCredit } from '../types';
+import { withDelivery, withoutDelivery, type Delivery } from '../areas/purchases/domain/goodsReceipts';
+import { serverAnswer } from '../locales/serverAnswer';
 import { LedgerPostService, type EntityMutation, type LedgerPostContext } from './LedgerPostService';
 import { shellWords } from '../locales/areas/shell-words';
 
@@ -186,6 +188,13 @@ const vendorCreditHandlers = guestDocumentHandlers<VendorCredit>(
   'vendorCredits', 'vendorCredit', 'vendorCreditId', LedgerPostService.postVendorCreditLedger, idResult,
 );
 
+async function samplePurchaseOrder(input: Record<string, unknown>, ctx: CommandTransportContext): Promise<PurchaseOrder> {
+  const id = String(input.id || '');
+  const found = (await getDoc(doc(db, 'purchaseOrders', id))).data() as PurchaseOrder | undefined;
+  if (found?.workspaceId !== ctx.workspaceId) throw new Error(serverAnswer('This purchase order is not in the selected workspace.'));
+  return { ...found, id };
+}
+
 export const guestCommandTransport = new GuestCommandTransport({
   'invoice.create': invoiceHandlers.create,
   'invoice.update': invoiceHandlers.update,
@@ -291,6 +300,19 @@ export const guestCommandTransport = new GuestCommandTransport({
     const docId = String(finalData.id || '');
     await savePlainRecord(ctx.workspaceId, 'chartAccounts', docId, finalData, { create: true });
     return { id: docId };
+  },
+
+  async 'purchaseorder.receive'(input, ctx) {
+    const order = await samplePurchaseOrder(input, ctx);
+    const { after, receipt } = withDelivery(order, input as unknown as Delivery, { id: crypto.randomUUID(), by: ctx.actorUid, at: new Date().toISOString() });
+    await localUpdate('purchaseOrders', order.id, { ...after, updatedAt: receipt.createdAt });
+    return { id: order.id, receiptId: receipt.id, receiptNumber: receipt.receiptNumber, status: after.status };
+  },
+  async 'purchaseorder.undoreceipt'(input, ctx) {
+    const order = await samplePurchaseOrder(input, ctx);
+    const undone = withoutDelivery(order, String(input.receiptId || ''));
+    if (undone) await localUpdate('purchaseOrders', order.id, { ...undone.after, updatedAt: new Date().toISOString() });
+    return { id: order.id, status: undone?.after.status ?? order.status };
   },
 
   async 'autorule.learn'(input, ctx) {

@@ -3117,5 +3117,18 @@
   "returnedPayment.lineOnAnotherAccount": "This bank line is on another bank account than the payment",
   "paymentVoidService.lineAmountNotPayment": "The amount of this bank line is not the amount of the payment",
   "chartAccounts.cannotBeThatKind": "\"{name}\" cannot be of that kind: the kind belongs to another type of account",
-  "chartAccounts.systemAccountKindFixed": "\"{id}\" is a system account: what it is for is fixed"
+  "chartAccounts.systemAccountKindFixed": "\"{id}\" is a system account: what it is for is fixed",
+  "goodsReceived.realDay": "Must be a real calendar date",
+  "goodsReceived.orderNotHere": "This purchase order is not in the selected workspace",
+  "goodsReceived.orderNotApproved": "This order is not approved yet, so no goods can be received on it",
+  "goodsReceived.orderClosed": "This order is cancelled or closed, so no goods can be received on it",
+  "goodsReceived.lineNotOnOrder": "One of the lines is not on this order. Use the ids of its own lines",
+  "goodsReceived.lineTwice": "The same order line is named twice. Give each line once, with everything that came",
+  "goodsReceived.nothingLeft": "Nothing is left to receive on this order, or no quantity was given",
+  "goodsReceived.deliveryMeanwhile": "Another delivery was recorded on this order meanwhile. Look at it first, then record what is still missing",
+  "goodsReceived.serialTwice": "Serial number {serial} is given twice on one line",
+  "goodsReceived.received": "Goods received {receiptNumber}",
+  "goodsReceived.alreadyBilled": "This order already has its bill, so a delivery cannot be taken back. Correct the bill first",
+  "goodsReceived.deliveryGone": "This delivery is not on the order, or was already taken back",
+  "goodsReceived.tookBack": "Took back delivery {receiptNumber}"
 }

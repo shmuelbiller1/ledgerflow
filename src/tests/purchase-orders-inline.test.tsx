@@ -37,7 +37,7 @@ beforeEach(() => {
   globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
     // an ordinary record is written by naming a command now, not by a table write
-    if (url.includes('/commands/record.')) {
+    if (url.includes('/commands/')) {
       const body = JSON.parse(String(init?.body || '{}'));
       const name = url.split('/commands/')[1];
       writes.push({ fn: name, body: body.input });
@@ -106,9 +106,10 @@ test('goods received while a colleague changed the order: the person reads why, 
   refuse = true;
   await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Save' })); });
   await waitFor(() => assert.equal(writes.length, 1));
-  const sent = writes[0].body as { id: string; opened: Record<string, unknown> };
+  const sent = writes[0].body as { id: string; deliveriesSeen: number; lines: unknown[] };
   const shown = [open, partly].find(po => po.id === sent.id)!;
-  assert.deepEqual(sent.opened, { items: shown.items, receipts: shown.receipts ?? null, status: shown.status, updatedAt: shown.updatedAt });
+  assert.equal(writes[0].fn, 'purchaseorder.receive');
+  assert.deepEqual([sent.deliveriesSeen, sent.lines], [(shown.receipts ?? []).length, [{ poItemId: shown.items[0].id, quantity: 0.5 }]]);
   await waitFor(() => assert.ok(toasts.calls.some(call => call.text.includes(CHANGED.slice(0, -1))), JSON.stringify(toasts.calls)));
   assert.equal(quantity.value, '0.5');
   // the line only dropped: the same button saves it
