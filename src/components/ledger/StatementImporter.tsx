@@ -183,8 +183,7 @@ function StatementImporterContent({
 
     const sameSession = captureSession();
     setIsParsing(true);
-    setFileError('');
-    setChosenFileName(file.name);
+    setFileError(''); setChosenFileName(file.name);
     const loader = toast.loading(words('statementImporter.reading', { name: file.name }));
     // The server accepts at most 200 characters. Omit an unsupported name rather than change it.
     const reportedFile = file.name.trim().length > 0 && file.name.length <= 200 ? file.name : undefined;
@@ -475,20 +474,12 @@ function StatementImporterContent({
     if (stored === false) return;
     onClose();
     setStep('input');
-    setRawText('');
-    setParsedTxs([]);
-    setChosenFileName('');
+    setRawText(''); setParsedTxs([]); setChosenFileName('');
   };
 
   const removeChosenFile = () => {
-    setChosenFileName('');
-    setCsvData([]);
-    setCsvFile(undefined);
-    setCsvLines([]);
-    setParsedTxs([]);
-    setFileError('');
-    setMappingError('');
-    setStep('input');
+    if (importing) return;
+    setChosenFileName(''); setCsvData([]); setCsvFile(undefined); setCsvLines([]); setParsedTxs([]); setFileError(''); setMappingError(''); setStep('input');
   };
 
   const toggleSelect = (index: number) => {
@@ -524,7 +515,7 @@ function StatementImporterContent({
           {chosenFileName && step !== 'input' && (
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--line)] bg-[var(--ink)] px-4 py-3 text-sm text-[var(--text)]">
               <span className="min-w-0 truncate" title={chosenFileName}><bdi>{chosenFileName}</bdi></span>
-              <button type="button" onClick={removeChosenFile} className="min-h-11 shrink-0 rounded-lg border border-[var(--line)] px-3 text-xs font-semibold text-[var(--text)] hover:bg-[var(--surface)]">
+              <button type="button" disabled={importing} onClick={removeChosenFile} className="btn-tonal min-h-11 shrink-0">
                 {words('statementImporter.removeFile')}
               </button>
             </div>

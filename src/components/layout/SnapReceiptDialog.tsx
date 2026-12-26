@@ -388,7 +388,7 @@ export default function SnapReceiptDialog({ onClose, writes }: { onClose: () => 
         {file && (
           <div className="flex items-center justify-between gap-2 text-sm">
             <span className="min-w-0 truncate text-[var(--muted)]" title={file.name}><bdi>{file.name}</bdi></span>
-            <button type="button" disabled={!locksAvailable || Boolean(pendingRecovery) || busy !== '' || photoLoading || retryingDraft} onClick={removePhoto} className="min-h-11 shrink-0 rounded-lg border border-[var(--line)] px-3 text-xs font-semibold text-[var(--text)] disabled:cursor-not-allowed disabled:opacity-50">
+            <button type="button" disabled={!locksAvailable || Boolean(pendingRecovery) || busy !== '' || photoLoading || retryingDraft} onClick={removePhoto} className="btn-tonal min-h-11 shrink-0">
               {t('snapReceiptDialog.removePhoto')}
             </button>
           </div>

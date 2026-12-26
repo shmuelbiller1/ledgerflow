@@ -18,6 +18,16 @@ async function pickVisibleFile(page: Page, trigger: Locator, file: { name: strin
   await chooser.setFiles(file);
 }
 
+async function attachAndRemovePdf(page: Page, files: Locator, name: string) {
+  await pickVisibleFile(page, files.getByText('Choose files', { exact: true }), {
+    name, mimeType: 'application/pdf', buffer: PDF_BYTES,
+  });
+  await expect(files.getByText(name, { exact: true })).toBeVisible();
+  page.once('dialog', dialog => dialog.accept());
+  await files.getByRole('button', { name: `Remove ${name}`, exact: true }).click();
+  await expect(files.getByText(name, { exact: true })).toHaveCount(0);
+}
+
 async function mockDocumentSave(page: Page) {
   let count = 0;
   await page.route('**/api/v1/commands/document.save', async route => {
@@ -87,13 +97,7 @@ test('P4.2 Customer files: visible picker and drop attach a PDF, a large file sa
   await files.getByRole('button', { name: 'Remove dropped-receipt.pdf', exact: true }).click();
   await expect(files.getByText('dropped-receipt.pdf', { exact: true })).toHaveCount(0);
 
-  await pickVisibleFile(page, files.getByText('Choose files', { exact: true }), {
-    name: 'fictional-contract.pdf', mimeType: 'application/pdf', buffer: PDF_BYTES,
-  });
-  await expect(files.getByText('fictional-contract.pdf', { exact: true })).toBeVisible();
-  page.once('dialog', dialog => dialog.accept());
-  await files.getByRole('button', { name: 'Remove fictional-contract.pdf', exact: true }).click();
-  await expect(files.getByText('fictional-contract.pdf', { exact: true })).toHaveCount(0);
+  await attachAndRemovePdf(page, files, 'fictional-contract.pdf');
   await pickVisibleFile(page, files.getByText('Choose files', { exact: true }), {
     name: 'fictional-contract.pdf', mimeType: 'application/pdf', buffer: PDF_BYTES,
   });
@@ -114,13 +118,7 @@ test('P4.2 Supplier files: the vendor page opens and its visible picker attaches
   await expect(main.getByRole('button', { name: 'Back to Vendors', exact: true })).toBeVisible({ timeout: 20_000 });
 
   const files = main.locator('section[aria-label="Files of North צפון"]');
-  await pickVisibleFile(page, files.getByText('Choose files', { exact: true }), {
-    name: 'supplier-invoice.pdf', mimeType: 'application/pdf', buffer: PDF_BYTES,
-  });
-  await expect(files.getByText('supplier-invoice.pdf', { exact: true })).toBeVisible();
-  page.once('dialog', dialog => dialog.accept());
-  await files.getByRole('button', { name: 'Remove supplier-invoice.pdf', exact: true }).click();
-  await expect(files.getByText('supplier-invoice.pdf', { exact: true })).toHaveCount(0);
+  await attachAndRemovePdf(page, files, 'supplier-invoice.pdf');
   await pickVisibleFile(page, files.getByText('Choose files', { exact: true }), {
     name: 'supplier-invoice.pdf', mimeType: 'application/pdf', buffer: PDF_BYTES,
   });
