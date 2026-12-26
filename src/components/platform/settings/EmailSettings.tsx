@@ -281,7 +281,7 @@ function EmailSettingsContent({ scopeVersion }: { scopeVersion: React.RefObject<
             {canEdit && (
               <div className="flex gap-2">
                 <button type="button" disabled={saving} onClick={() => void save({ emailTemplates: drafts }, t('emailSettings.emailTemplatesSaved'), templatesSectionRef.current)}
-                  className="btn-tonal border-0 font-bold">{t('emailSettings.saveTemplates')}</button>
+                  className="btn-tonal font-bold">{t('emailSettings.saveTemplates')}</button>
                 <button type="button" onClick={resetTemplate} className="btn-tonal px-3 gap-1.5 font-normal">
                   <RotateCcw className="w-4 h-4" aria-hidden="true" /> {t('emailSettings.useDefault')}
                 </button>
@@ -327,7 +327,7 @@ function EmailSettingsContent({ scopeVersion }: { scopeVersion: React.RefObject<
           </span>
         </label>
         {canEdit && (
-          <button type="button" disabled={saving} onClick={saveReminders} className="btn-tonal border-0 font-bold">{t('emailSettings.saveAutomaticEmails')}</button>
+          <button type="button" disabled={saving} onClick={saveReminders} className="btn-tonal font-bold">{t('emailSettings.saveAutomaticEmails')}</button>
         )}
         {!canEdit && <p className="text-xs text-[var(--muted)]">{t('emailSettings.ownersAccountantsChangeTheseSettings')}</p>}
       </section>
@@ -403,7 +403,7 @@ function EmailSettingsContent({ scopeVersion }: { scopeVersion: React.RefObject<
           </div>
 
           {canEdit && (
-            <button type="button" disabled={saving} onClick={saveApproval} className="btn-primary border-0 font-bold">{t('emailSettings.saveApprovalRule')}</button>
+            <button type="button" disabled={saving} onClick={saveApproval} className="btn-primary font-bold">{t('emailSettings.saveApprovalRule')}</button>
           )}
           {!canEdit && <p className="text-xs text-[var(--muted)]">{t('emailSettings.ownersAccountantsChangeTheseSettings')}</p>}
         </div>
