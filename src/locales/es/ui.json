@@ -243,5 +243,6 @@
   "savedView.view-pending-audit.name": "Partidas pendientes y sin conciliar",
   "savedView.view-pending-audit.about": "Movimientos sin conciliar, pendientes o que requieren revisión",
   "savedView.view-large-outflows.name": "Salidas críticas",
-  "savedView.view-large-outflows.about": "Importes grandes que salen"
+  "savedView.view-large-outflows.about": "Importes grandes que salen",
+  "askDialog.cancel": "Cancelar"
 }

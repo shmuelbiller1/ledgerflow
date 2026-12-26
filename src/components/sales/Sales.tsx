@@ -1,3 +1,4 @@
+import { askFor } from '../../areas/platform/ui/askFor';
 import { directionOf } from '../../lib/i18n/uiLanguage';
 import { useKeptState } from '../../hooks/useKeptState';
 import { useNewRecord } from '../../hooks/useNewRecord';
@@ -279,10 +280,10 @@ export default function Sales() {
     });
   }, [invoices, customers, searchTerm]);
 
-  const decideApproval = useCallback((inv: Invoice, decision: 'approved' | 'rejected') => {
+  const decideApproval = useCallback(async (inv: Invoice, decision: 'approved' | 'rejected') => {
     let note: string | undefined;
     if (decision === 'rejected') {
-      const asked = window.prompt(salesWords.t('sales.whatShouldBeChangedInvoice', { number: inv.number || '' }));
+      const asked = await askFor({ title: salesWords.t('sales.whatShouldBeChangedInvoice', { number: inv.number || '' }), button: salesWords.t('sales.sendBack') });
       if (asked === null) return;
       note = asked;
     }
@@ -315,7 +316,7 @@ export default function Sales() {
     onWriteOffInvoice: inv => { setSelectedInvoiceForWriteOff(inv); setIsWriteOffOpen(true); },
     onEmailInvoice: inv => setEmailInvoice(inv),
     onPreviewPdf: inv => setPreviewPdfInvoice(inv),
-    onDecideApproval: decideApproval,
+    onDecideApproval: (inv, decision) => { void decideApproval(inv, decision); },
     onVoidInvoice: voidInvoice,
   }), [
     salesText, canEditContacts, payments, currentWorkspaceId, approvalSettings, homeCurrency,

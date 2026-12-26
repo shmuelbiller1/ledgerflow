@@ -243,5 +243,6 @@
   "savedView.view-pending-audit.name": "Pending & Uncleared Items",
   "savedView.view-pending-audit.about": "Unreconciled, pending, or review-required transactions",
   "savedView.view-large-outflows.name": "Critical Outflows",
-  "savedView.view-large-outflows.about": "Large amounts going out"
+  "savedView.view-large-outflows.about": "Large amounts going out",
+  "askDialog.cancel": "Cancel"
 }

@@ -243,5 +243,6 @@
   "savedView.view-pending-audit.name": "ממתינות ועדיין לא נפרעו",
   "savedView.view-pending-audit.about": "תנועות שלא הותאמו, שממתינות או שצריך לבדוק",
   "savedView.view-large-outflows.name": "תשלומים חריגים",
-  "savedView.view-large-outflows.about": "סכומים גדולים שיוצאים"
+  "savedView.view-large-outflows.about": "סכומים גדולים שיוצאים",
+  "askDialog.cancel": "ביטול"
 }
