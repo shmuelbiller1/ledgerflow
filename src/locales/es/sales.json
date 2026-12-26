@@ -98,6 +98,7 @@
   "invoiceEmailDialog.notSentTo": "No se envió a {to}: {reason}",
   "invoiceEmailDialog.severalPeople": "¿Varias personas? Separa sus direcciones con comas. Cada una recibe su propio correo y la lista de abajo dice quién abrió la factura.",
   "invoiceEmailDialog.tooManyPeople": "No se envió nada: una factura se envía como máximo a {most} personas a la vez. Envíala primero a algunas de ellas.",
+  "invoiceEmailDialog.notAnAddress": "No se envió nada: «{wrong}» no es una dirección de correo.",
   "invoiceModal.addBankAccountUndepositedFunds": "Añade primero una cuenta bancaria (o Fondos no depositados) al cuadro: un recibo de venta necesita una cuenta de destino del dinero",
   "invoiceModal.customer": "Cliente",
   "invoiceModal.depositCantBeMoreThan": "El depósito no puede ser mayor que el total de la factura",

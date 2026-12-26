@@ -139,8 +139,11 @@ describe('Against the database', { skip: !process.env.LF_TEST_DATABASE_URL && 'L
     // the seller swapped the lights for something else at the same price after the page was opened
     await quote.update({ optionalLines: [offered[0], { ...offered[1], description: 'Handles' }] });
     assert.equal((await sign(token, { ...say, extras: [lights], totalCents: 108000 })).status, 409);
-    await quote.update({ optionalLines: offered });
-    const signed = await sign(token, { ...say, extras: [lights, lights], totalCents: 108000 });
+    await quote.update({ optionalLines: offered, coverLetter: 'Delivery is not included.' });
+    const { terms } = shown.estimate;
+    assert.equal((await sign(token, { ...say, terms, extras: [lights], totalCents: 108000 })).status, 409, 'another letter than the one they read');
+    await quote.update({ coverLetter: 'Thank you for asking.' });
+    const signed = await sign(token, { ...say, terms, extras: [lights, lights], totalCents: 108000 });
     assert.equal(signed.status, 200, JSON.stringify(signed.body));
     const est = (await db.collection('estimates').doc(`${ws}_extras`).get()).data()!;
     assert.deepEqual([est.amountCents, est.lines.map((l: { description: string }) => l.description), est.optionalLines.map((l: { description: string }) => l.description)], [108000, ['Kitchen', 'Lights'], ['Walnut top']]);
@@ -184,7 +187,7 @@ describe('On screen', () => {
 
   test('the customer ticks an extra: the total, the sentence they sign and what is sent follow', async () => {
     window.history.pushState({}, '', `/e/es_${'d'.repeat(48)}`);
-    const calls = stubFetchWithBodies(200, { status: 'success', signedBy: 'Dana Levi', signedAt: '2026-10-10T09:00:00.000Z', estimate: { company: 'Sign Co', number: 'E2', date: '2026-10-01', expiryDate: '', customerName: 'Acme Ltd', currency: 'USD', coverLetter: 'Thank you for asking.', lines: [{ key: 'line-1', description: 'Kitchen', quantity: 1, amountCents: 100000 }], extras: [{ key: 'extra-1', description: 'Walnut top', quantity: 1, amountCents: 30000 }, { key: 'extra-2', description: 'Lights', quantity: 2, amountCents: 8000 }], taxCents: 0, amountCents: 100000, notes: '', state: 'open' } });
+    const calls = stubFetchWithBodies(200, { status: 'success', signedBy: 'Dana Levi', signedAt: '2026-10-10T09:00:00.000Z', estimate: { company: 'Sign Co', number: 'E2', date: '2026-10-01', expiryDate: '', customerName: 'Acme Ltd', currency: 'USD', coverLetter: 'Thank you for asking.', terms: 'mark-1', lines: [{ key: 'line-1', description: 'Kitchen', quantity: 1, amountCents: 100000 }], extras: [{ key: 'extra-1', description: 'Walnut top', quantity: 1, amountCents: 30000 }, { key: 'extra-2', description: 'Lights', quantity: 2, amountCents: 8000 }], taxCents: 0, amountCents: 100000, notes: '', state: 'open' } });
     render(<PublicEstimatePage />);
     assert.ok(await screen.findByText('Thank you for asking.'));
     fireEvent.click(screen.getByRole('checkbox', { name: /Lights/ }));
@@ -192,7 +195,7 @@ describe('On screen', () => {
     fireEvent.change(screen.getByLabelText('Your full name'), { target: { value: 'Dana Levi' } });
     fireEvent.click(screen.getByRole('checkbox', { name: /I accept.*\$1,080\.00/ }));
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Sign and accept' })); });
-    assert.deepEqual(calls.find(c => c.method === 'POST')?.body, { name: 'Dana Levi', agree: true, totalCents: 108000, extras: ['extra-2'] });
+    assert.deepEqual(calls.find(c => c.method === 'POST')?.body, { name: 'Dana Levi', agree: true, totalCents: 108000, terms: 'mark-1', extras: ['extra-2'] });
     assert.equal(screen.queryByRole('checkbox'), null);
     assert.ok(screen.getByText('Lights'), 'what was taken is on the estimate now');
     window.history.pushState({}, '', '/');

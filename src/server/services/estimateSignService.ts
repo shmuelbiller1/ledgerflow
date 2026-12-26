@@ -114,6 +114,26 @@ async function byToken(db: Firestore, token: string) {
   return { ref: doc.ref, link };
 }
 
+/** The offer as the signing page shows it: what the customer agrees to. */
+function offerOf(est: Record<string, unknown>, ws: Record<string, unknown>) {
+  const lines = Array.isArray(est.lines) ? est.lines as Array<Record<string, unknown>> : [];
+  return {
+    number: String(est.number || ''),
+    date: String(est.date || '').slice(0, 10),
+    expiryDate: est.expiryDate ? String(est.expiryDate).slice(0, 10) : '',
+    customerName: String(est.customerName || ''),
+    currency: signingCurrency(est, ws),
+    lines: lines.slice(0, 500).map((l, i) => ({ key: `line-${i + 1}`, description: String(l.description || ''), quantity: Number(l.quantity) || 0, amountCents: Number(l.amountCents) || 0 })),
+    extras: extrasOf(est).map(l => ({ key: l.key, description: String(l.description || ''), quantity: Number(l.quantity) || 0, amountCents: Number(l.amountCents) || 0 })),
+    coverLetter: typeof est.coverLetter === 'string' ? est.coverLetter.slice(0, 4000) : '',
+    taxCents: Number(est.taxAmountCents) || 0,
+    amountCents: Number(est.amountCents) || 0,
+    notes: typeof est.notes === 'string' ? est.notes.slice(0, 2000) : '',
+  };
+}
+/** A mark of all of it: the page sends it back, so nobody signs words or lines they did not read. */
+const markOf = (offer: ReturnType<typeof offerOf>): string => crypto.createHash('sha256').update(JSON.stringify(offer)).digest('hex').slice(0, 32);
+
 /** What the customer sees on the signing page; null for a link that is not valid. */
 export async function signView(db: Firestore, token: string, today: string) {
   const found = await byToken(db, token);
@@ -129,27 +149,18 @@ export async function signView(db: Firestore, token: string, today: string) {
   // A link stops revealing the estimate as soon as the person who made it loses the writer role.
   // A remaining writer can request a replacement, which rotates the old bearer token out.
   if (!link.createdBy || !WRITERS.includes(workspaceRole(ws as never, link.createdBy))) return null;
-  const lines = Array.isArray(est.lines) ? est.lines as Array<Record<string, unknown>> : [];
+  const offer = offerOf(est, ws);
   const signature = est.signature as EstimateSignature | undefined;
   return {
     company: String(ws.name || ''),
-    number: String(est.number || ''),
-    date: String(est.date || '').slice(0, 10),
-    expiryDate: est.expiryDate ? String(est.expiryDate).slice(0, 10) : '',
-    customerName: String(est.customerName || ''),
-    currency: signingCurrency(est, ws),
-    lines: lines.slice(0, 500).map((l, i) => ({ key: `line-${i + 1}`, description: String(l.description || ''), quantity: Number(l.quantity) || 0, amountCents: Number(l.amountCents) || 0 })),
-    extras: extrasOf(est).map(l => ({ key: l.key, description: String(l.description || ''), quantity: Number(l.quantity) || 0, amountCents: Number(l.amountCents) || 0 })),
-    coverLetter: typeof est.coverLetter === 'string' ? est.coverLetter.slice(0, 4000) : '',
-    taxCents: Number(est.taxAmountCents) || 0,
-    amountCents: Number(est.amountCents) || 0,
-    notes: typeof est.notes === 'string' ? est.notes.slice(0, 2000) : '',
+    ...offer,
+    terms: markOf(offer),
     state: signState(est, today),
     ...(signature ? { signedBy: signature.name, signedAt: signature.signedAt } : {}),
   };
 }
 
-export async function signEstimate(db: Firestore, token: string, input: { name?: unknown; agree?: unknown; extras?: unknown; totalCents?: unknown }, evidence: { ip?: string; userAgent?: string }, today: string) {
+export async function signEstimate(db: Firestore, token: string, input: { name?: unknown; agree?: unknown; extras?: unknown; totalCents?: unknown; terms?: unknown }, evidence: { ip?: string; userAgent?: string }, today: string) {
   const problem = signatureProblem(input);
   if (problem) throw new SignError(400, problem);
   const chosen = Array.isArray(input.extras) ? input.extras.slice(0, MAX_EXTRAS).map(String) : [];
@@ -175,7 +186,8 @@ export async function signEstimate(db: Firestore, token: string, input: { name?:
     if (state !== 'open') throw new SignError(409, state === 'expired' ? 'This estimate has expired. Ask for a new one.' : 'This estimate can no longer be accepted');
     const agreed = withExtras(est, chosen);
     // the customer signs what the page showed them: when the quote was changed after they opened it, they read it again
-    if (!agreed || (input.totalCents === undefined ? chosen.length > 0 : input.totalCents !== agreed.amountCents)) {
+    const changed = input.terms !== undefined && input.terms !== markOf(offerOf(est, ws));
+    if (!agreed || changed || (input.totalCents === undefined ? chosen.length > 0 : input.totalCents !== agreed.amountCents)) {
       throw new SignError(409, 'This estimate was changed after you opened it. Open the page again, read it and sign.');
     }
     const now = new Date().toISOString();

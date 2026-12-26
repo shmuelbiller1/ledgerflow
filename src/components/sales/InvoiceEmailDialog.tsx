@@ -13,7 +13,7 @@ import { useDialog, useGuardedClose } from '../../hooks/useDialog';
 import { salesWords } from '../../locales/areas/sales';
 import { useArea } from '../../locales/useArea';
 import { openBooksCurrency } from '../../lib/currencyMinorUnits';
-import { addressesOf, MOST_ADDRESSES, sendToEach } from '../../areas/sales/domain/emailRecipients';
+import { addressesOf, MOST_ADDRESSES, notAnAddress, sendToEach } from '../../areas/sales/domain/emailRecipients';
 
 /**
  * Email an invoice or a payment reminder to the customer, and see every email sent for it
@@ -76,6 +76,8 @@ export default function InvoiceEmailDialog({ invoice, onClose }: { invoice: Invo
   }, [base, invoice.id, logKey]);
 
   const send = async () => {
+    const wrong = notAnAddress(to);
+    if (wrong) { toast.error(t('invoiceEmailDialog.notAnAddress', { wrong })); return; }
     if (addressesOf(to).length > MOST_ADDRESSES) { toast.error(t('invoiceEmailDialog.tooManyPeople', { most: MOST_ADDRESSES })); return; }
     setBusy(true);
     try {

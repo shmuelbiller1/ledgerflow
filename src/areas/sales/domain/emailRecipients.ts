@@ -1,4 +1,7 @@
 /** CC-01: the people one invoice is emailed to, from what was typed: separated by commas, semicolons or new lines, each once. */
+/** The first thing typed there that is no address, so that nobody is left out unseen. */
+export const notAnAddress = (typed: string): string | undefined => typed.split(/[,;\n]/).map(part => part.trim()).find(part => part && !/^\S+@\S+$/.test(part));
+
 export const MOST_ADDRESSES = 10;
 
 export function addressesOf(typed: string): string[] {

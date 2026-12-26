@@ -24565,7 +24565,7 @@
       "kind": "express-route",
       "source": "src/server/routes/estimateSignRoutes.ts",
       "operation": "publicEstimateRouter.post '/:token/sign'",
-      "fingerprint": "69e2534620e8bc4e6c59d9910778076bb30c207dd48a3039d07906bf7120e60c",
+      "fingerprint": "5c60a1f30b5bc4a3ea3691431a593a91d18fe3811c70e9f62faa93db243a7c34",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",

@@ -15,6 +15,8 @@ interface SignView {
   /** what the customer may add; outside the total until it is ticked */
   extras?: Array<{ key: string; description: string; quantity: number; amountCents: number }>;
   coverLetter?: string;
+  /** a mark of all that is shown here, sent back with the signature */
+  terms?: string;
   taxCents: number; amountCents: number; notes: string; state: SignState; signedBy?: string; signedAt?: string;
 }
 
@@ -55,7 +57,7 @@ export default function PublicEstimatePage() {
     setBusy(true);
     setProblem('');
     try {
-      const body = await runCommand<{ signedBy?: string; signedAt?: string }>({ path: `/api/v1/invoices/public/estimate/${encodeURIComponent(token)}/sign`, method: 'POST', token: null, body: { name: name.trim(), agree, totalCents, ...(taken.length ? { extras: taken.map(extra => extra.key) } : {}) } });
+      const body = await runCommand<{ signedBy?: string; signedAt?: string }>({ path: `/api/v1/invoices/public/estimate/${encodeURIComponent(token)}/sign`, method: 'POST', token: null, body: { name: name.trim(), agree, totalCents, ...(view.terms ? { terms: view.terms } : {}), ...(taken.length ? { extras: taken.map(extra => extra.key) } : {}) } });
       setView(v => v && { ...v, lines: [...v.lines, ...taken], extras: [], amountCents: totalCents, state: 'signed', signedBy: body.signedBy, signedAt: body.signedAt });
     } catch (err) {
       setProblem(commandErrorMessage(err, uiLanguageNow()));

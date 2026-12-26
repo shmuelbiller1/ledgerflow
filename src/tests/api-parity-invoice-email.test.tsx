@@ -49,6 +49,9 @@ test('several people: an email each, who opened it is in the list, and an addres
   fireEvent.change(box, { target: { value: eleven } });
   fireEvent.click(screen.getByRole('button', { name: 'Send' }));
   assert.deepEqual([sent.length, box.value], [3, eleven]);
+  fireEvent.change(box, { target: { value: 'ana@birch.test, lee.birch.test' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+  assert.deepEqual([sent.length, box.value], [3, 'ana@birch.test, lee.birch.test'], 'a part that is no address is not left out unseen');
 });
 
 test('malformed successful send-log response is not described as an empty log', async t => {
