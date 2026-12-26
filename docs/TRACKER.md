@@ -487,7 +487,7 @@ Measured at `origin/main` @ `936add6` · tsc 0 real errors · 293 tests (291 pas
 - [ ] CD-03 Query language
 - [ ] CD-04 Formula engine
 - [ ] CD-05 E2E encryption
-- [ ] CE-01 Account subtypes
+- [x] CE-01 Account subtypes — say what an account is (bank, savings, card, tax, deposits, cost of sales …) and posting, cash flow and gross profit follow it — fixed in #1841 (940e32974)
 - [ ] CE-02 Holdings
 - [ ] CE-03 Securities + prices
 - [ ] CE-04 Trades with cost basis
