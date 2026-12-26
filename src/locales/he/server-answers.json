@@ -1454,6 +1454,7 @@
   "bankLineService.allSPaidBankLineSame2": "כל המסמכים ({documentType}) ששורת בנק אחת משלמת חייבים להיות של אותו ספק",
   "bankLineService.recordPaymentItselfDaysRateThen": "המסמך הזה ({documentType}) ב-{currency}, לא ב-{money}. יש לרשום את התשלום שלו במסמך עצמו ({documentType}), לפי השער של אותו יום, ואז להתאים אליו את שורת הבנק הזו",
   "bankLineService.sAddUpMoreThanBank": "סך המסמכים ({documentType}) גדול משורת הבנק",
+  "registeredOperationalReports.noCategoryFilter": "אי אפשר לסנן את הדוח הזה לפי קטגוריה; יש להשתמש בדוח רווח והפסד",
   "bankLineService.addLeastLine": "יש להוסיף לפחות שורה אחת",
   "bankLineService.linesAddUpCentsBankLine": "סך השורות הוא {total} יחידות משנה; שורת הבנק היא {amountCents} יחידות משנה",
   "bankLineService.linesAddUpBankLine": "סך השורות הוא {home}; שורת הבנק היא {home2}",

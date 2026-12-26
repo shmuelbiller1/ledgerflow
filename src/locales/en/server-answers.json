@@ -1454,6 +1454,7 @@
   "bankLineService.allSPaidBankLineSame2": "All the {documentType}s paid by one bank line must be for the same vendor",
   "bankLineService.recordPaymentItselfDaysRateThen": "This {documentType} is in {currency}, not {money}. Record its payment on the {documentType} itself, with the day's rate, then match this bank line to it",
   "bankLineService.sAddUpMoreThanBank": "The {documentType}s add up to more than the bank line",
+  "registeredOperationalReports.noCategoryFilter": "This report cannot filter by category; use profit-and-loss",
   "bankLineService.addLeastLine": "Add at least one line",
   "bankLineService.linesAddUpCentsBankLine": "The lines add up to {total} cents; the bank line is {amountCents} cents",
   "bankLineService.linesAddUpBankLine": "The lines add up to {home}; the bank line is {home2}",

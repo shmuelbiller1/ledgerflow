@@ -1454,6 +1454,7 @@
   "bankLineService.allSPaidBankLineSame2": "Todas las {documentType} pagadas por un movimiento bancario deben ser del mismo proveedor",
   "bankLineService.recordPaymentItselfDaysRateThen": "Esta {documentType} está en {currency}, no en {money}. Registra su pago en la propia {documentType}, con el tipo de cambio del día, y luego empareja este movimiento bancario con ella",
   "bankLineService.sAddUpMoreThanBank": "Las {documentType} suman más que el movimiento bancario",
+  "registeredOperationalReports.noCategoryFilter": "Este informe no puede filtrar por categoría; usa la cuenta de pérdidas y ganancias",
   "bankLineService.addLeastLine": "Añade al menos una línea",
   "bankLineService.linesAddUpCentsBankLine": "Las líneas suman {total} céntimos; el movimiento bancario es {amountCents} céntimos",
   "bankLineService.linesAddUpBankLine": "Las líneas suman {home}; el movimiento bancario es {home2}",
