@@ -4,7 +4,7 @@
 
 ## Written rule added
 
-- `docs/DESIGN_SYSTEM.md` §9.1 "Dropdown, menu, segmented and list variants": action menu, selection listbox, filter/popover dialog, action launcher and native select, plus when to use a segmented control or a plain list; trigger look, panel/items, open/hover/focus/selected/disabled states, keyboard keys and what a menu must never do. It reuses `useDialog`, `.btn-*`, `.input-field`, `.option-state` and the semantic tokens. The doc now matches the code for the workspace listbox active/current markers and the brass-filled quick-create trigger.
+- `docs/DESIGN_SYSTEM.md` §9.1 "Dropdown, menu, segmented and list variants": action menu, selection listbox, filter/popover dialog, action launcher and native select, plus when to use a segmented control or a plain list; trigger look, panel/items, open/hover/focus/selected/disabled states, keyboard keys and what a menu must never do. It reuses `useDialog`, `.btn-*`, `.input-field`, `.option-state` and the semantic tokens. The doc now matches the code for the workspace listbox active/current markers and the brass-filled quick-create trigger. Controls that do not yet follow every part of §9.1 are marked there as targets or not repaired yet, and are listed under "What is left".
 - `docs/frontend-control-inventory.md:65` — the Dropdown / menu row now points to §9.1 and those shared owners.
 
 ## Before and after faults
@@ -21,10 +21,13 @@ All five tests are in `src/tests/p12-menu-variants.test.tsx`.
 
 ## What is left (with counts)
 
-These existing controls were not changed in this batch; they are other custom popovers, not the menu/menu-dialog controls fixed above:
+These controls were not changed in this batch. Some are other custom popovers; the rest are named in §9.1 as targets rather than approved examples:
 
 - `src/components/ledger/TransactionGridBody.tsx`: **8** column filter popovers (`date`, `description`, `category`, `project`, `class`, `location`, `amount`, `status`) still use raw popover divs, not the §9.1 dialog lifecycle.
-- `src/components/common/CategoryWhyPopover.tsx`: **1** info popover still lacks `aria-expanded`/dialog focus/Escape and uses physical `left-0`.
+- `src/components/common/CategoryWhyPopover.tsx`: **1** info popover still lacks `aria-expanded`/dialog focus/Escape and uses physical `left-0`; §9.1 marks it as not repaired yet, tracked in #1842.
+- `src/components/ledger/TransactionGridToolbar.tsx` More: the trigger uses a 6px icon gap, plain `menuitem` rows use `py-2` without `min-h-11`, and Pivot table closes the menu; §9.1 marks these as targets.
+- `src/components/ui/ListSavedFiltersMenu.tsx`: the trigger lacks `aria-controls`, the portal uses measured fixed `left`/`top` placement, and the delete icon is muted until hover; §9.1 marks these as targets.
+- `src/components/reporting/Reports.tsx`: the report period segmented control uses `rounded-md` options without `.btn-quiet.option-state` and a `--panel` container; §9.1 marks it as a target.
 - Native `<select>` fields (**420** in the inventory) already use `.input-field`; the new §9.1 rule keeps their native semantics. No change was needed.
 - `src/components/reporting/ReportTableScroll.tsx` is an inline column disclosure fieldset, not a dropdown/menu; it is outside this variant rule.
 
@@ -38,4 +41,4 @@ These existing controls were not changed in this batch; they are other custom po
 
 - No browser or end-to-end run was made locally. The radius, spacing and focus-entry changes are source- and component-tested, not visually reviewed in Chromium or in Hebrew RTL.
 - Existing tests that expected the old physical classes were not weakened or skipped; no test assertions were relaxed.
-- The remaining popovers listed above need a separate batch before they can claim §9.1 conformance.
+- The remaining controls listed above need a separate batch before they can claim full §9.1 conformance.
