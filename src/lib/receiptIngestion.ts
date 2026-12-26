@@ -2,7 +2,6 @@ import { ChartAccount, Transaction, TransactionLine } from '../types';
 import { MatchingEngine } from './MatchingEngine';
 import { matchDeepLabel, decomposeHierarchicalLabel, setLineDimension, storedLineDimension } from './dimensionUtils';
 import { isPurchaseTaxAccount, resolveAccountRole } from './accountUtils';
-import { chosenKind } from '../areas/accounting/domain/accountKind';
 import { formatMoney } from './moneyFormat';
 import { currencyDigits } from './currencyMinorUnits';
 import { shellWords } from '../locales/areas/shell-words';
@@ -453,7 +452,7 @@ export function mapReceiptToCoordinates(
       a.role === 'tax' ||
       (resolveAccountRole(a) as string) === 'tax' ||
       (a.type !== 'asset' && isPurchaseTaxAccount({ ...a, name: `${a.name} ${a.category || ''}` }))
-    ) || accounts.find(a => !chosenKind(a) && a.name.toLowerCase().includes('tax')) || fallbackReviewAccount;
+    ) || accounts.find(isPurchaseTaxAccount) || fallbackReviewAccount;
 
     let taxLine: TransactionLine = {
       accountId: taxAccount ? taxAccount.id : '',

@@ -11,6 +11,7 @@ import { makeChartAccount, makeTransaction } from './fixtures';
 import { setComponentWorkspace } from './helpers/componentFixtures';
 import { getSupabase } from '../lib/db/client';
 import { ACCOUNT_KINDS, chosenKind, chosenRole, kindsForType } from '../areas/accounting/domain/accountKind';
+import { advanceAccount } from '../lib/advancePayments';
 import { automaticTaxPayable, isCustomersAccount, isNoSupplierDebt, isSuppliersAccount, isUndepositedFundsAccount, resolveAccountRole } from '../lib/accountUtils';
 import { isCashAccount } from '../lib/txFilters';
 import { postedControl } from '../lib/postedControl';
@@ -107,6 +108,12 @@ describe('The chosen kind decides', () => {
     const due = { name: 'Due from Harbour', role: 'intercompany' } as const;
     assert.equal(isCustomersAccount(account({ ...due, type: 'asset', category: 'Receivables', subtype: 'receivable' })), false);
     assert.equal(isSuppliersAccount(account({ ...due, type: 'liability', category: 'Payables', subtype: 'payable' })), false);
+  });
+
+  test('a debt said to be customers’ deposits holds them, whatever its name', () => {
+    const chart = [account({ id: 'held', name: 'Held funds', type: 'liability', subtype: 'customer_deposits' }), account({ id: 'x', name: 'Bank advance', type: 'liability', subtype: 'loan' })];
+    assert.equal(advanceAccount(chart, 'received')?.id, 'held');
+    assert.equal(advanceAccount([{ ...chart[0], subtype: undefined }, chart[1]], 'received'), undefined);
   });
 
   test('a loan with "tax" in its name does not take the sales tax', () => {

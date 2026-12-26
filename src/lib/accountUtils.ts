@@ -163,7 +163,7 @@ export const isPurchaseTaxAccount = (a: ChartAccount): boolean => (a.type === 'a
 
 /** An account that holds money customers paid before there was an invoice, when none was chosen. */
 export const isCustomerDepositsAccount = (a: ChartAccount): boolean =>
-  resolveAccountRole(a) === 'liability' && /deposit|advance|unearned|retainer/i.test(a.name || '') && mayBe(MAY_BE_ADVANCE, a);
+  chosenKind(a) === 'customer_deposits' || (resolveAccountRole(a) === 'liability' && /deposit|advance|unearned|retainer/i.test(a.name || '') && mayBe(MAY_BE_ADVANCE, a));
 
 /** An account that holds what was paid to vendors before there was a bill, when none was chosen. */
 export const isVendorPrepaymentsAccount = (a: ChartAccount): boolean =>
