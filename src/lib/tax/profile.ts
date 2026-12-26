@@ -1,6 +1,7 @@
 import { labelIn } from '../canonicalLineDimensions';
 import { labelChain, type LabelFamily } from '../../areas/accounting/domain/labelFamily';
 import { taxShared } from '../../locales/areas/tax-shared';
+import { withholdingRatesProblem, type WithholdingRate } from '../../areas/purchases/domain/withholdingRates';
 /**
  * Tax profiles (docs/PLAN.md §6): tax follows the entity, not only the workspace. A profile belongs to
  * the books, or to a label value (an entity, a location, a branch, or another label). It says where that
@@ -72,6 +73,8 @@ export interface TaxProfiles {
   labels?: Record<string, TaxProfile>;
   /** the parents and other names of the label values that have something of their own; only the server writes it */
   family?: LabelFamily;
+  /** CA-18: named rates of tax withheld at source that many vendors use; saved by themselves, never with the profiles */
+  withholdingRates?: WithholdingRate[];
 }
 
 export { nodeAncestry } from '../../areas/accounting/domain/labelFamily';
@@ -219,7 +222,7 @@ export function taxProfilesProblem(value: unknown): string | null {
       if (p) return p;
     }
   }
-  return null;
+  return v.withholdingRates === undefined ? null : withholdingRatesProblem(v.withholdingRates);
 }
 
 /**
