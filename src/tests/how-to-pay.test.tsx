@@ -11,6 +11,7 @@ import { howToPayFor, payLinkProblem } from '../lib/brandingConstants';
 import { brandingForLabels } from '../lib/entityBranding';
 import { floBranding } from '../server/services/agentOperations';
 import { compactBranding, howToPayChange, keepHowToPay } from '../server/services/brandingService';
+import { wrapText } from '../server/services/pdfText';
 import { layoutDocumentPdf } from '../server/services/pdfService';
 import { useAuthStore } from '../stores/useAuthStore';
 import type { Workspace } from '../types';
@@ -23,6 +24,7 @@ describe('what an invoice says', () => {
     assert.deepEqual(howToPayFor({ howToPay }, 'EUR'), { text: 'IBAN XX00 1234', link: howToPay.link });
     assert.deepEqual(howToPayFor({ howToPay }, 'JPY'), { text: howToPay.text, link: howToPay.link });
     assert.equal(howToPayFor({}, 'USD'), null);
+    assert.equal(howToPayFor({ howToPay: { link: 'HTTPS://pay.example/kite' } }, 'USD')?.link, 'https://pay.example/kite');
     assert.deepEqual(['https://a.example/x?y=1', '', 'http://a.example', 'javascript:alert(1)', 'https://user:pw@a.example', 'a.example', 'https://a.example/a b'].map(payLinkProblem), [false, false, true, true, true, true, true]);
     assert.equal(BrandingSchema.safeParse({ howToPay: { link: 'javascript:alert(1)' } }).success, false);
     assert.equal(BrandingSchema.safeParse({ howToPay: { currencies: { euro: 'x' } } }).success, false);
@@ -49,6 +51,15 @@ test('saving: only what is mentioned changes, and the audit keeps the account fr
   assert.deepEqual(compactBranding({ howToPay: { text: ' A ', currencies: { EUR: 'B', GBP: '' } } }), { howToPay: { text: 'A', currencies: { EUR: 'B' } } });
   assert.equal(howToPayChange({ howToPay }, { howToPay: { ...howToPay } }), null);
   assert.deepEqual(howToPayChange({ howToPay }, {}), { howToPayBefore: howToPay, howToPayAfter: null });
+});
+
+test('a long payment link is cut into lines that fit the page', () => {
+  const width = (text: string) => text.length * 6;
+  const link = `https://pay.example/${'x'.repeat(270)}`;
+  const lines = wrapText({ widthOfString: width } as never, link, 495);
+  assert.equal(lines.join(''), link);
+  assert.ok(lines.every(line => width(line) <= 495));
+  assert.deepEqual(wrapText({ widthOfString: width } as never, 'two words\n\nlast', 495), ['two words', '', 'last']);
 });
 
 describe('on the screens', () => {

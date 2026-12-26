@@ -40,7 +40,7 @@ export function payLinkProblem(link: string | undefined): boolean {
 export function howToPayFor(branding: WorkspaceBranding | undefined, currency: string): { text: string; link: string } | null {
   const pay = branding?.howToPay;
   const text = (pay?.currencies?.[currency]?.trim() || pay?.text?.trim() || '').slice(0, 600);
-  const link = pay?.link && !payLinkProblem(pay.link) ? pay.link.trim() : '';
+  const link = pay?.link && !payLinkProblem(pay.link) ? pay.link.trim().replace(/^https:/i, 'https:') : '';
   return text || link ? { text, link } : null;
 }
 
