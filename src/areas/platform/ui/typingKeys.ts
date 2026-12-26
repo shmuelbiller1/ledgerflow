@@ -49,6 +49,10 @@ const decimalsOf = (box: HTMLInputElement): readonly number[] => {
 const boxNumber = (part: string): string | null =>
   (/^\d+,\d+$/.test(part) && localeWritesDecimalComma() ? part.replace(',', '.') : pastedNumber(part.startsWith('.') ? `0${part}` : part));
 
+/** A small rate is shown as "1e-7"; a sum reads plain digits. */
+const plainDigits = (value: string): string =>
+  (/e/i.test(value) ? Number(value).toLocaleString('en-US', { useGrouping: false, maximumFractionDigits: 20 }) : value);
+
 /** Sums in number boxes. The form hears only of the answer; until then it keeps the first number, as it was typed. */
 function guardSums(page: Document): () => void {
   let summing: { box: HTMLInputElement; before: string } | null = null;
@@ -71,10 +75,14 @@ function guardSums(page: Document): () => void {
     if (!summing) return;
     const { box, before } = summing;
     const written = box.value;
-    const answer = keep ? decimalsOf(box).reduce<string | null>((found, digits) => {
-      const sum = found === null ? sumAnswer(written, digits, boxNumber) : null;
-      return sum === null ? found : decimalText(sum, digits);
-    }, null) : null;
+    const decimals = decimalsOf(box);
+    let answer: string | null = null;
+    for (const digits of keep ? decimals : []) {
+      const sum = answer === null ? sumAnswer(written, digits, boxNumber) : null;
+      if (sum !== null) answer = decimalText(sum, digits);
+    }
+    // a rate has no fixed count of decimals to fill up
+    if (decimals.length > 1) while (answer?.includes('.') && answer.endsWith('0')) answer = answer.slice(0, -1);
     summing = null;
     box.type = 'number';
     setValue(box, answer ?? before);
@@ -100,7 +108,7 @@ function guardSums(page: Document): () => void {
     event.preventDefault();
     summing = { box, before: box.value };
     box.type = 'text';
-    setValue(box, `${summing.before}${event.key}`);
+    setValue(box, `${plainDigits(summing.before)}${event.key}`);
     box.setSelectionRange(box.value.length, box.value.length);
   };
   const onInput = (event: Event) => { if (summing && event.target === summing.box) event.stopImmediatePropagation(); };
