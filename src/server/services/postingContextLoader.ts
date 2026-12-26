@@ -1,4 +1,4 @@
-import type { Firestore } from '../db/firestore';
+import type { Firestore, Transaction as DbTransaction } from '../db/pgFirestore';
 import { effectiveLockDate } from '../../lib/periodLock';
 import { removedItemCard } from './itemCards';
 import type { LedgerPostContext } from '../../services/ledgerPost/postingCore';
@@ -36,6 +36,18 @@ export function agreedPostingDay(serverToday: string, browserDay: unknown): stri
   if (typeof browserDay !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(browserDay)) return serverToday;
   const gap = Math.abs(Date.parse(`${browserDay}T00:00:00Z`) - Date.parse(`${serverToday}T00:00:00Z`));
   return Number.isFinite(gap) && gap <= DAY_MS ? browserDay : serverToday;
+}
+
+/** A bill's entries and those of its credits other than `except`; with `t`, as that database transaction sees them. */
+export async function entriesOfBill(db: Firestore, workspaceId: string, billId: string, except: string, t?: DbTransaction): Promise<{ otherCredits: string[]; entries: Transaction[] }> {
+  const find = async (collection: string, field: string, value: string) => {
+    const query = db.collection(collection).where('workspaceId', '==', workspaceId).where(field, '==', value);
+    return (await (t ? t.get(query) : query.get())).docs;
+  };
+  const otherCredits = (await find('vendorCredits', 'billId', billId)).map(d => d.id).filter(id => id !== except);
+  const docs = await find('transactions', 'metadata.billId', billId);
+  for (const id of otherCredits) docs.push(...await find('transactions', 'metadata.vendorCreditId', id));
+  return { otherCredits, entries: docs.map(d => ({ ...d.data(), id: d.id }) as Transaction) };
 }
 
 export async function loadPostingContext(db: Firestore, input: {
@@ -92,17 +104,10 @@ export async function loadPostingContext(db: Firestore, input: {
   const billId = collection === 'vendorCredits' && typeof document.billId === 'string' ? document.billId : '';
   const bill = billId ? (await db.collection('bills').doc(billId).get()).data() : undefined;
   const bills = bill && bill.workspaceId === workspaceId ? [{ ...bill, id: billId } as Bill] : [];
-  const ofBill = bills.length
-    ? (await db.collection('transactions').where('workspaceId', '==', workspaceId).where('metadata.billId', '==', billId).get()).docs.map(d => ({ ...d.data(), id: d.id }) as Transaction)
-    : [];
-  // SF-11: the bill's other credits, for what they left on an asset it bought
-  const otherCreditsOfBill = bills.length
-    ? (await db.collection('vendorCredits').where('workspaceId', '==', workspaceId).where('billId', '==', billId).get()).docs.map(d => d.id).filter(id => id !== docId)
-    : [];
-  const ofOtherCredits = (await Promise.all(otherCreditsOfBill.map(async id => (await db.collection('transactions').where('workspaceId', '==', workspaceId).where('metadata.vendorCreditId', '==', id).get()).docs
-    .map(d => ({ ...d.data(), id: d.id }) as Transaction)))).flat();
+  // SF-11: with the bill's other credits, for what they left on an asset it bought
+  const { otherCredits: otherCreditsOfBill, entries: ofBill } = bills.length ? await entriesOfBill(db, workspaceId, billId, docId) : { otherCredits: [], entries: [] };
   const seen = new Set(before.map(tx => tx.id));
-  const creditedEntries = [...ofInvoice, ...ofOtherNotes, ...ofBill, ...ofOtherCredits].filter(tx => !postedIds.has(tx.id) && !seen.has(tx.id) && (seen.add(tx.id), true));
+  const creditedEntries = [...ofInvoice, ...ofOtherNotes, ...ofBill].filter(tx => !postedIds.has(tx.id) && !seen.has(tx.id) && (seen.add(tx.id), true));
 
   return {
     accounts: chart.docs.map(d => ({ ...d.data(), id: d.id }) as ChartAccount),

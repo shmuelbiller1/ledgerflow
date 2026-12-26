@@ -47,6 +47,7 @@ describe('what shipping costs', () => {
     const lines = [{ id: 'a', description: 'Lamp', amountCents: 5000 }, { id: 'b', description: 'Courier', amountCents: 1500 }, { id: 'c', description: 'Setup', amountCents: 700 }];
     assert.equal(goodsCentsOf(lines, [lamp, courier('USD')]), 5700);
     assert.equal(goodsCentsOf(lines, [lamp, courier('USD')], 'a'), 700);
+    assert.equal(goodsCentsOf([lines[0], { id: 'b', itemId: 'ship', description: 'Courier, express', amountCents: 1500 }], [lamp, courier('USD')]), 5000, 'its own words do not make it goods');
   });
 });
 
@@ -77,6 +78,19 @@ describe('on screen', () => {
     fireEvent.change(screen.getAllByLabelText(/^Rate/)[1], { target: { value: inputMoney(900) } });
     fireEvent.change(quantity(), { target: { value: '5' } });
     assert.equal(rate(), Number(inputMoney(900)));
+  });
+
+  test('an invoice: a shipping line with words of its own is still shipping', () => {
+    render(<InvoiceModal isOpen onClose={() => {}} onSave={() => {}} customers={[makeCustomer({ id: 'c1' })]} accounts={[makeChartAccount({ id: 'rev', name: 'Sales', type: 'income' })]} />);
+    fireEvent.click(screen.getByRole('button', { name: /^Add.*(line|item)/i }));
+    const [goods, shipping] = screen.getAllByLabelText('Item / Description');
+    const rates = () => screen.getAllByLabelText(/^Rate/).map(field => Number((field as HTMLInputElement).value));
+    fireEvent.change(goods, { target: { value: 'Setup' } });
+    fireEvent.change(screen.getAllByLabelText(/^Rate/)[0], { target: { value: inputMoney(9000) } });
+    fireEvent.change(shipping, { target: { value: 'Courier' } });
+    // 9000 of goods and 1500 of shipping: counted together they would reach 10000, be free, and not reach it again
+    fireEvent.change(screen.getAllByLabelText('Item / Description')[1], { target: { value: 'Courier, express' } });
+    assert.deepEqual(rates(), [Number(inputMoney(9000)), Number(inputMoney(1500))]);
   });
 
   test('a method in another currency says so instead of giving a wrong price', () => {

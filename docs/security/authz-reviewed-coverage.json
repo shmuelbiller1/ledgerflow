@@ -25116,7 +25116,7 @@
     },
     {
       "id": "express-route:src/server/routes/publicInvoiceRoutes.ts:publicInvoiceRouter.get '/:token'#1",
-      "fingerprint": "a608d719c53f4853fc240d06e598cdfdef76afa1ac3772e13831d6fe3248049d",
+      "fingerprint": "393f189daef9e424323d881157286ddc60b24fc6b6e753aac53e510916c4f996",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",

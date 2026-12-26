@@ -118,6 +118,14 @@ describe('the page the customer opens', () => {
     assert.deepEqual(await bodyOf(await opened({ payNowCents: 50_000 }), 'Pay all of it: €1,000.00'), { paymentMethod: 'card', whole: true });
   });
 
+  test('a part the card company cannot take exactly: the whole invoice can still be paid', async () => {
+    const calls = await opened({ currency: 'KWD', payNowCents: 5_001, payPartOnline: false });
+    assert.match(document.body.textContent || '', /To pay now/);
+    assert.equal(screen.queryByRole('button', { name: /Pay all of it/ }), null);
+    const [button] = screen.getAllByRole('button', { name: /^Pay .*100\.000.* by card$/ });
+    assert.deepEqual(await bodyOf(calls, button.textContent || ''), { paymentMethod: 'card', whole: true });
+  });
+
   test('without a request there is one button for all that is due', async () => {
     await opened({ payNowCents: 100_000 });
     assert.ok(screen.getByRole('button', { name: 'Pay €1,000.00 by card' }));

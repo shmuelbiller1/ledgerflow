@@ -241,6 +241,13 @@ describe('Checkout sessions with a mocked Stripe', { skip: !url && 'LF_TEST_DATA
       assert.equal(view.invoice.payOnline, false, 'the page is told not to offer online payment');
       const connected = await fetch(`${base}/api/v1/invoices/public/${token}`).then(r => r.json()) as { invoice: { payOnline: boolean } };
       assert.equal(connected.invoice.payOnline, true);
+      // a dinar invoice of 10.000 asked for 5.001, which the card company cannot take exactly: the whole can still be paid
+      await db.collection('invoices').doc(`${invoiceId}_nc`).set({
+        workspaceId: ws, uid: OWNER, number: 'INV-9', customerName: 'Tenant', status: 'sent', currency: 'KWD', exchangeRate: 3, paymentToken: otherToken,
+        amountCents: 10_000, amountPaidCents: 0, date: '2026-10-01', dueDate: '2026-10-31', metadata: { askedUntilCents: 5_001 },
+      });
+      const part = await fetch(`${base}/api/v1/invoices/public/${otherToken}`).then(r => r.json()) as { invoice: Record<string, unknown> };
+      assert.deepEqual([part.invoice.payOnline, part.invoice.payPartOnline, part.invoice.payNowCents], [true, false, 5_001]);
     } finally {
       await db.pool.query('delete from public.invoices where id = $1', [`${invoiceId}_nc`]).catch(() => {});
       await db.pool.query('delete from public.workspaces where id = $1', [otherWs]).catch(() => {});

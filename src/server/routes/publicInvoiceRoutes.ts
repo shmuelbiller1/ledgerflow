@@ -96,7 +96,7 @@ publicInvoiceRouter.get('/:token', async (req, res) => {
     if (!['draft', 'void', 'voided'].includes(String(invoice.status || '').toLowerCase())) await recordInvoiceView(db, doc.ref, { ...invoice, currency });
     // the button is shown only when pressing it can work: the same checks as POST /pay
     const payNow = payNowCents(invoice, todayOf(books));
-    const payOnline = Boolean(bookCurrencyFrom(books)) && toStripeAmount(payNow, currency) !== null && Boolean(await connectedPaymentAccount(db, invoice.workspaceId));
+    const payOnline = Boolean(bookCurrencyFrom(books)) && (toStripeAmount(payNow, currency) ?? toStripeAmount(remainingBalance, currency)) !== null && Boolean(await connectedPaymentAccount(db, invoice.workspaceId));
 
     res.json({
       invoice: {
@@ -111,6 +111,8 @@ publicInvoiceRouter.get('/:token', async (req, res) => {
         remainingBalanceCents: remainingBalance,
         // CA-30: what the Pay button asks for: a part that was asked for, or what is due without a held-back part
         payNowCents: payNow,
+        // a part the card company cannot take exactly (5.001 dinar): the whole invoice can still be paid online
+        ...(toStripeAmount(payNow, currency) === null ? { payPartOnline: false } : {}),
         // BI-07: the part the customer keeps back until the work is done, and its own day
         ...(heldBackCents(invoice) > 0 ? { heldBackCents: heldBackCents(invoice), heldBackDay: heldBackDay(invoice) } : {}),
         currency,

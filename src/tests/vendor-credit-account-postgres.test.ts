@@ -84,6 +84,14 @@ describe('a credit on an asset the bill bought (SF-11)', { skip: !process.env.LF
       await c.run('vendorcredit.create', credit('X-5', 60));
       const [left, rest] = await on();
       assert.deepEqual([left, left + rest < 450], [0, true], 'nothing is left on the press, so none of it goes there');
+      // two credits saved at the same moment: each alone fits in what the second press bill put there, together they do not
+      const twice = `twice-${currency}`;
+      await c.run('bill.create', { bill: { id: twice, workspaceId: c.id, vendorId, vendorName: 'Claywork', number: 'B-8', date: '2026-03-02', dueDate: '2026-04-01', status: 'approved', currency,
+        amountCents: 100 * unit, splits: [{ accountId: pressId, amountCents: 100 * unit }] } });
+      const post = (id: string) => c.run('vendorcredit.create', credit(id, 80, { billId: twice, accountId: pressId })).then(() => 'saved', (err: Error) => err.message);
+      const both = await Promise.all([post('Y-1'), post('Y-2')]);
+      assert.equal(both.filter(answer => answer === 'saved').length, 1, both.join(' | '));
+      assert.deepEqual((await on())[0], 20, 'never below nothing');
       if (stock) assert.ok((await c.refused('vendorcredit.create', credit('X-6', 5, { accountId: stock.id }))).status < 500);
     });
   }

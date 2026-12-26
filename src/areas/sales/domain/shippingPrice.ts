@@ -36,10 +36,13 @@ export function shippingPrice(item: Priced, { currency, home, rate, goodsCents }
   return from !== undefined && goodsCents !== undefined && goodsCents >= from ? { cents: 0, freeFromCents: from } : { cents };
 }
 
-type Line = { id?: string; description?: string; amountCents: number };
+type Line = { id?: string; itemId?: string; description?: string; amountCents: number };
 
-/** What the lines other than shipping come to; `except` is a line that is being changed into something else. */
+/**
+ * What the lines other than shipping come to; `except` is a line that is being changed into something else. A line that
+ * names its item is that item whatever its text says now: a shipping line with words of its own stays shipping.
+ */
 export function goodsCentsOf(lines: Line[], items: InventoryItem[], except?: string): number {
   if (!items.some(isShippingMethod)) return 0;
-  return lines.reduce((sum, line) => (line.id === except || isShippingMethod(findInventoryItem(items, line.description || '')) ? sum : sum + line.amountCents), 0);
+  return lines.reduce((sum, line) => (line.id === except || isShippingMethod(items.find(item => item.id === line.itemId) ?? findInventoryItem(items, line.description || '')) ? sum : sum + line.amountCents), 0);
 }

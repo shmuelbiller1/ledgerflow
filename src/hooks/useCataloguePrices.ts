@@ -40,7 +40,7 @@ export function useCataloguePrices<L extends Line>({ items, customerId, home, pr
   // what each line was last priced for
   const [basis, setBasis] = useState<Record<string, Basis> | null>(null);
   const lists = useAuthStore(s => s.getCurrentWorkspace()?.priceLists);
-  const goodsCents = goodsCentsOf(lines, items);
+  const goodsCents = goodsCentsOf(lines.map(({ id = '', description, amountCents }) => ({ id, itemId: followed[id], description, amountCents })), items);
   const pricing = { ...asked, goodsCents };
   const itemOf = (lineId: string | undefined) => items.find(item => item.id === followed[lineId || '']);
   const arrived = waiting.filter(lineId => itemOf(lineId));

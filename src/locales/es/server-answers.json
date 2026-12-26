@@ -1674,6 +1674,7 @@
   "documentPostService.totalLessThanLinesAllow": "El total {money} es menor de lo que permiten sus líneas: {money2}, menos {money3} de descuento y {money4} de retención. Vuelve a calcular el total y guarda",
   "documentPostService.somebodyChangedAfterOpened": "Alguien cambió este {collection} después de que lo abrieras, así que no se guardó nada. Ciérralo, ábrelo de nuevo para ver su cambio y luego haz el tuyo",
   "documentPostService.changedPostedElsewhere": "Este {collection} se cambió o contabilizó en otro sitio (otra pestaña o un guardado anterior). Recárgalo y guarda de nuevo",
+  "documentPostService.billOrCreditChangedMeanwhile": "La factura abonada u otro de sus abonos cambió en el mismo momento, así que no se guardó nada. Guarda este abono de nuevo",
   "entityProfileService.ownersAccountantsKeepEntityProfiles": "Solo los propietarios y contables mantienen los perfiles de entidad",
   "entityProfileService.entityProfilesChangedSinceReadThem": "Los perfiles de entidad cambiaron desde que los leíste. Recárgalos y guarda de nuevo",
   "entryLinkService.linksEntryMost": "{maxLinksPerEntry} enlaces como máximo por asiento",
