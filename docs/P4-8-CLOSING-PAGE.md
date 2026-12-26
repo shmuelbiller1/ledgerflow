@@ -2,7 +2,7 @@
 
 Measured on 26 Dec 2026 against the body of
 [#1333](https://github.com/shmuelbiller1/ledgerflow/issues/1333) on that day and against
-`origin/main` at `96a03d93152715d8f7017db8bc63947e6dd5ac8b`.
+`origin/main` at `7c7aa7ad4acb87da817ed13a142c0e5979504eb8`.
 
 P4.8 (OPEN-467) says: "Close only when every checklist item is evidenced or explicitly deferred
 by owner with a linked issue. A real blocker remains unchecked; do not mark a partially
@@ -60,14 +60,14 @@ repeat the tables in the existing evidence pages.
 | ID (OPEN) | Title | Status | Fix named by the issue | Proof | Blocker if not done |
 | --- | --- | --- | --- | --- | --- |
 | P1.1 (OPEN-036) | Inventory shared primitives, CSS, tokens and UI tests; choose one canonical approach. | `[x]` Done | #1457 (`d0964a8`) and #1465 (`9a4ddce`) | `docs/DESIGN_SYSTEM.md`, `docs/frontend-control-inventory.md` | — |
-| P1.2 (OPEN-037) | Define approved control variants, including dropdown/menu rules. | `[~]` Partly done | #1457 (`d0964a8`), #1465 (`9a4ddce`), #1830 (`0c69b443a`) | `docs/P1-2-EVIDENCE.md` and `docs/DESIGN_SYSTEM.md` §9.1 | Unmerged PR [#1872](https://github.com/shmuelbiller1/ledgerflow/pull/1872) (rule). The issue also leaves 8 column-filter windows and 1 info window; no linked issue or PR for those 9 could be confirmed on 26 Dec. |
+| P1.2 (OPEN-037) | Define approved control variants, including dropdown/menu rules. | `[~]` Partly done | #1457 (`d0964a8`), #1465 (`9a4ddce`), #1830 (`0c69b443a`) | `docs/P1-2-EVIDENCE.md` and `docs/DESIGN_SYSTEM.md` §9.1 | Merged PR [#1872](https://github.com/shmuelbiller1/ledgerflow/pull/1872) (`0782250`) finished the rule. The 9 remaining repair windows (8 column-filter popovers and 1 info popover) are changed in open draft PR [#1842](https://github.com/shmuelbiller1/ledgerflow/pull/1842). The #1333 box is still partly done. |
 | P1.3 (OPEN-038) | Keep resting-state cues, labelled icon controls and clear editable vs read-only display. | `[x]` Done | #1457 (`d0964a8`), #1465 (`9a4ddce`), #1676 (`01d5adde9`) | The issue names no proof. | — |
 | P1.4 (OPEN-039) | One selected-state system that stays readable without relying on color alone. | `[x]` Done | #1457 (`d0964a8`) and #1465 (`9a4ddce`) | `src/tests/design-system-contract.test.ts`, `e2e/design-system-interactions.spec.ts` | — |
 | P1.5 (OPEN-040) | Standardize focus, keyboard, touch targets, loading feedback and contrast floors. | `[~]` Partly done | Not named | The issue names no proof; the proof is in an unmerged PR ([#1818](https://github.com/shmuelbiller1/ledgerflow/pull/1818)). | Unmerged draft PR [#1818](https://github.com/shmuelbiller1/ledgerflow/pull/1818). No linked issue. |
 | P1.6 (OPEN-041) | Audit native inputs, labels, links, onClick elements, roles, dropdowns, tables and icon actions. | `[x]` Done | #1457 (`d0964a8`), #1465 (`9a4ddce`), #1676 (`01d5adde9`) | The issue names no proof. | — |
 | P1.7 (OPEN-042) | TypeScript AST-based frontend inventory tool with JSON output and readable report. | `[x]` Done | #1457 (`d0964a8`) and #1465 (`9a4ddce`) | `npm run ui:inventory` (`scripts/frontend-control-inventory.mjs`) | — |
-| P1.8 (OPEN-043) | Record starting counts by area and control type, and confirmed visual defects. | `[~]` Partly done | #1457 (`d0964a8`) and #1465 (`9a4ddce`) | The issue names no proof; the proof is in an unmerged PR ([#1868](https://github.com/shmuelbiller1/ledgerflow/pull/1868)). | Unmerged PR [#1868](https://github.com/shmuelbiller1/ledgerflow/pull/1868). No linked issue. |
-| P1.9 (OPEN-044) | Migrate safe repeated controls by area in batches. | `[~]` Partly done | #1457 (`d0964a8`) and #1465 (`9a4ddce`) | The issue names no proof; the proof is in an unmerged PR ([#1820](https://github.com/shmuelbiller1/ledgerflow/pull/1820)). | Unmerged draft PR [#1820](https://github.com/shmuelbiller1/ledgerflow/pull/1820) (Reports/Settings batch only); the remaining areas have no linked PR. |
+| P1.8 (OPEN-043) | Record starting counts by area and control type, and confirmed visual defects. | `[~]` Partly done | #1457 (`d0964a8`) and #1465 (`9a4ddce`) | The issue names no proof; the proof is in PR [#1868](https://github.com/shmuelbiller1/ledgerflow/pull/1868) (`b2ec31a`), merged on 26 Dec. | The #1333 box is still partly done; the fix the issue names, [#1868](https://github.com/shmuelbiller1/ledgerflow/pull/1868) (`b2ec31a`), merged on 26 Dec. No open PR covers P1.8. |
+| P1.9 (OPEN-044) | Migrate safe repeated controls by area in batches. | `[~]` Partly done | #1457 (`d0964a8`) and #1465 (`9a4ddce`) | The issue names no proof. P1.9 work is in open PRs [#1820](https://github.com/shmuelbiller1/ledgerflow/pull/1820) (Reports/Settings), [#1875](https://github.com/shmuelbiller1/ledgerflow/pull/1875) (Sales/Purchases) and [#1876](https://github.com/shmuelbiller1/ledgerflow/pull/1876) (Banking/Journal/Accounts). | Open PRs [#1820](https://github.com/shmuelbiller1/ledgerflow/pull/1820) (Reports/Settings and some platform screens), [#1875](https://github.com/shmuelbiller1/ledgerflow/pull/1875) (Sales/Purchases) and [#1876](https://github.com/shmuelbiller1/ledgerflow/pull/1876) (Banking, Journal and Accounts) move P1.9. Still left after them: Inbox/Documents/Support, Payroll/Inventory/Assets/Projects, public pages and remaining platform/settings screens, plus the 2 chart clickables; no linked PR for those. |
 | P1.10 (OPEN-045) | CI guard/ratchet for unapproved styling, names, state semantics, theme bypasses and unsafe variants. | `[x]` Done | #1457 (`d0964a8`) and #1465 (`9a4ddce`) | `src/tests/frontend-control-inventory.test.ts`, `docs/DESIGN_SYSTEM.md` §12 | — |
 | P1.11 (OPEN-046) | Verify shared primitives add no bundle growth, duplicate libraries, repeated queries or slower screens. | `[x]` Done | #1726 (no commit named) | The issue names no proof. | — |
 
@@ -108,7 +108,7 @@ repeat the tables in the existing evidence pages.
 | P4.4 (OPEN-463) | Review all module and role combinations with representative coverage, including real test-account data. | `[~]` Partly done | #1784 (`a86c38c36`) | The issue names no proof. | Real test-account data. No linked issue or PR for it could be found on 26 Dec. |
 | P4.5 (OPEN-464) | Keep CI efficient with focused changed-area tests, the shared matrix and a scheduled visual sweep, without weakening gates. | `[ ]` Not done | Not named | The issue names no proof; the proof is in an unmerged PR ([#1789](https://github.com/shmuelbiller1/ledgerflow/pull/1789)). | Unmerged draft PR [#1789](https://github.com/shmuelbiller1/ledgerflow/pull/1789). No linked issue. |
 | P4.6 (OPEN-465) | Publish before/after inventory counts, fixes, exceptions, untested states, PR links and CI evidence. | `[x]` Done | #1457 (`d0964a8`), #1465 (`9a4ddce`), #1756 (`8042a9273`) | `docs/P4-6-EVIDENCE.md` | — |
-| P4.7 (OPEN-466) | Independent review of central primitives, navigation permissions, conversion accounting and customer experience, plus owner/tester acceptance. | `[ ]` Not done | Not named | The issue names no proof; the proof is in an unmerged PR ([#1788](https://github.com/shmuelbiller1/ledgerflow/pull/1788); open [#1793](https://github.com/shmuelbiller1/ledgerflow/pull/1793) covers navigation gaps). | Owner decision (owner/tester acceptance) and unmerged PR [#1788](https://github.com/shmuelbiller1/ledgerflow/pull/1788). No linked issue. |
+| P4.7 (OPEN-466) | Independent review of central primitives, navigation permissions, conversion accounting and customer experience, plus owner/tester acceptance. | `[ ]` Not done | Not named | The issue names no proof; the proof is in an unmerged PR ([#1788](https://github.com/shmuelbiller1/ledgerflow/pull/1788); open [#1793](https://github.com/shmuelbiller1/ledgerflow/pull/1793) covers navigation gaps). | Owner decision (owner/tester acceptance) and unmerged PRs [#1788](https://github.com/shmuelbiller1/ledgerflow/pull/1788) and [#1793](https://github.com/shmuelbiller1/ledgerflow/pull/1793) (navigation access gaps). No linked issue. |
 | P4.8 (OPEN-467) | Close only when every item is evidenced or explicitly deferred by owner with a linked issue. | `[ ]` Not done | Not named | This closing page is draft evidence in the PR that adds it; no proof is merged. | The 11 other open items on this page; no owner deferral with a linked issue is recorded in #1333. |
 
 ## P5 — easy to start, nothing moves by itself
@@ -193,10 +193,11 @@ Counts from the 50 checklist rows in #1333 today:
 
 #1333 cannot close under P4.8 today for these reasons:
 
-1. Unmerged PRs hold the remaining work for P1.2, P1.5, P1.8, P1.9, P2.1, P2.2, P4.1, P4.2, P4.5 and P4.7.
-2. P4.4 needs real test-account data, and no linked issue or PR for it was found.
-3. P4.7 needs owner/tester acceptance, which is an owner decision.
-4. P4.8 is the closing gate itself and stays open while any item above is open.
+1. Unmerged PRs hold the remaining work: P1.2 in #1842; P1.5 in #1818; P1.9 in #1820, #1875 and #1876; P2.1 in #1827; P2.2 in #1869; P4.1 in #1842 and #1766; P4.2 in #1866; P4.5 in #1789; P4.7 in #1788 and #1793.
+2. P1.8 is still partly done in #1333 although its named fix #1868 merged on 26 Dec (`b2ec31a`).
+3. P4.4 needs real test-account data, and no linked issue or PR for it was found.
+4. P4.7 needs owner/tester acceptance, which is an owner decision.
+5. P4.8 is the closing gate itself and stays open while any item above is open.
 
 No item is recorded in #1333 as explicitly deferred by the owner with a linked issue. This page
 does not edit #1333, its checkboxes or `docs/OPEN.md`.
