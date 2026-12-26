@@ -29,7 +29,7 @@ function bookCurrency(workspace: { currency?: unknown } | undefined): string {
 
 import { inChartOrder } from '../../lib/accountUtils';
 import { baseOf, partsToKeep, withTotal, type OpenPart } from '../../lib/openParts';
-import { documentOpen, takeFrom } from './openAmounts';
+import { documentOpen, settlingRate, takeFrom } from './openAmounts';
 import { accountToClear, addedUp, linesOfParts, payeeLabels, paymentFxAccount, PaymentApplyError } from './paymentOffsetLines';
 
 export { PaymentApplyError } from './paymentOffsetLines';
@@ -116,7 +116,7 @@ export async function applyUnappliedPayment(db: Firestore, input: {
       } catch (err) {
         throw new PaymentApplyError(409, err instanceof Error ? err.message : String(err));
       }
-      const docRate = String(doc.currency || baseCurrency) === baseCurrency ? 1 : (typeof doc.exchangeRate === 'number' && doc.exchangeRate > 0 ? doc.exchangeRate : 1);
+      const docRate = settlingRate(doc, baseCurrency);
       if (docRate !== rate) throw new PaymentApplyError(409, `${doc.number || alloc.documentId} is booked at another exchange rate (${docRate}) than the payment (${rate}); applying it at another rate is not supported yet`);
       const due = calculateAmountDue(doc);
       allocDocs.push({ partyId: (received ? doc.customerId : doc.vendorId) || null, dueCents: due });

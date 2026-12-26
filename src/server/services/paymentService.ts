@@ -23,7 +23,7 @@ import type { DocumentData, Firestore, Transaction } from '../db/firestore';
 import { BOOK_CURRENCY_MISSING, bookCurrencyFrom } from '../../lib/bookCurrency';
 import { allocationLedgerReady, assertApplicationDate, recordAllocation, splitAllocations, type AllocationSide } from './allocationLedger';
 import { assertPaymentAllocation, buildOffsetLines, hasLabels, payeeLabels, paymentFxAccount, PaymentApplyError, PaymentRefusedError } from './paymentOffsetLines';
-import { documentOpen, takeFrom } from './openAmounts';
+import { documentOpen, settlingRate, takeFrom } from './openAmounts';
 import { baseOf, partsToKeep, withTotal, type OpenPart } from '../../lib/openParts';
 
 /** The books' currency, or a refusal: these amounts are kept in it, so there is no dollar default. */
@@ -311,12 +311,12 @@ export async function planPaymentInTransaction(rawDb: unknown, rawTx: unknown, p
       // the company as the document says it, also where its entry carries no label for it (an older form of label)
       assertPostingOpen(paymentDate, wsData, uid, worldValuesOfEntry(docData as never, wsData as never));
       const docCurrency = String(docData.currency || baseCurrency);
-      const docRate = typeof docData.exchangeRate === 'number' && docData.exchangeRate > 0 ? docData.exchangeRate : 1;
+      const docRate = settlingRate(docData, baseCurrency);
       if (paymentCurrency !== null && (docCurrency !== paymentCurrency || docRate !== paymentRate)) {
         throw new PaymentRefusedError('One payment can only pay documents in the same currency (and exchange rate); record separate payments');
       }
       paymentCurrency = docCurrency;
-      paymentRate = docCurrency === baseCurrency ? 1 : docRate;
+      paymentRate = docRate;
       // BM-06: the rate the document was booked at, as its form recorded it (date and source)
       if (!documentRate) documentRate = { recorded: (docData.metadata as { rateUsed?: Partial<RateUsed> } | undefined)?.rateUsed, date: String(docData.date || docData.issueDate || paymentDate) };
 

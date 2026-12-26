@@ -36,6 +36,13 @@ describe('aging', () => {
     assert.equal(outstandingAsOfCents(invoice, [{ documentId: 'i9', documentType: 'invoice', date: '2026-05-10', amountCents: 100000, documentCents: 100000 }], today, 'USD'), 0);
   });
 
+  test('a part marked paid on the invoice itself is taken off once, also where a row was made for it later', () => {
+    const invoice = makeInvoice({ id: 'i8', customerId: 'c1', date: '2026-05-01', dueDate: '2026-05-31', paymentDate: '2026-05-10', amountCents: 100000, amountPaidCents: 40000, settledByRecordsCents: 0, currency: 'USD', status: 'partially_paid' });
+    const made = { documentId: 'i8', documentType: 'invoice' as const, date: '2026-05-01', amountCents: 40000, documentCents: 40000, kind: 'manual' };
+    assert.equal(outstandingAsOfCents(invoice, [made], today, 'USD'), 60000);
+    assert.equal(outstandingAsOfCents(invoice, [], today, 'USD'), 60000);
+  });
+
   test('an earlier day on which an invoice had been paid twice says what was paid too much, as the books do', () => {
     // 1,000.00 of 1 May, due 31 May. Paid by mistake on 10 June and taken back on 25 June; the right 400.00 is of 5 June.
     const invoice = makeInvoice({ id: 'i1', customerId: 'c1', date: '2026-05-01', dueDate: '2026-05-31', amountCents: 100000, amountPaidCents: 40000, settledByRecordsCents: 40000, currency: 'USD', status: 'partially_paid' });
