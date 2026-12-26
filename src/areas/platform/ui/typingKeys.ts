@@ -40,10 +40,10 @@ export function saveButtonOf(field: Element): HTMLButtonElement | null {
   return main.length === 1 && !main[0].disabled && main[0].getAttribute('aria-disabled') !== 'true' ? main[0] : null;
 }
 
-/** How many decimals the box takes: its step says so. A box that takes any (an exchange rate) keeps the smallest rate there is. */
-const decimalsOf = (box: HTMLInputElement): number => {
+/** How many decimals the box takes: its step says so. A box that takes any keeps ten (a small exchange rate), fewer when the answer is too large for them. */
+const decimalsOf = (box: HTMLInputElement): readonly number[] => {
   const step = box.getAttribute('step');
-  return step && Number(step) > 0 ? (step.split('.')[1] ?? '').length : 10;
+  return step && Number(step) > 0 ? [(step.split('.')[1] ?? '').length] : [10, 6, 3, 0];
 };
 /** A number box takes any count of decimals, so where the comma is the decimal mark a single one is that. */
 const boxNumber = (part: string): string | null =>
@@ -70,11 +70,14 @@ function guardSums(page: Document): () => void {
   const finish = (keep: boolean) => {
     if (!summing) return;
     const { box, before } = summing;
-    const digits = decimalsOf(box);
-    const answer = keep ? sumAnswer(box.value, digits, boxNumber) : null;
+    const written = box.value;
+    const answer = keep ? decimalsOf(box).reduce<string | null>((found, digits) => {
+      const sum = found === null ? sumAnswer(written, digits, boxNumber) : null;
+      return sum === null ? found : decimalText(sum, digits);
+    }, null) : null;
     summing = null;
     box.type = 'number';
-    setValue(box, answer === null ? before : decimalText(answer, digits));
+    setValue(box, answer ?? before);
     if (answer !== null) tell(box);
   };
   const onKey = (event: KeyboardEvent) => {
@@ -89,6 +92,7 @@ function guardSums(page: Document): () => void {
     }
     if (event.target instanceof HTMLInputElement && event.target.dataset.moneyInput !== undefined) return moneyKey(event, event.target);
     const box = numberBox(event.target);
+    if (event.key === 'Shift') return; // on many keyboards the + needs it
     const typedDigit = box !== null && afterDigit === box;
     afterDigit = box && /^[\d.,]$/.test(event.key) ? box : null;
     if (!box || event.ctrlKey || event.metaKey || event.altKey || !box.value) return;

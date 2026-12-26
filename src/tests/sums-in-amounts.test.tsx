@@ -49,6 +49,17 @@ test('an exchange rate box keeps the rate’s own decimals', () => {
     fireEvent.input(box, { target: { value: '1/.5' } });
     fireEvent.focusOut(box);
     assert.equal(screen.getByRole('status').textContent, '2');
+    fireEvent.input(box, { target: { value: '500000' } });
+    fireEvent.keyDown(box, { key: '*' });
+    fireEvent.input(box, { target: { value: '500000*2' } });
+    fireEvent.focusOut(box);
+    assert.equal(screen.getByRole('status').textContent, '1000000', 'a large count');
+    fireEvent.input(box, { target: { value: '100' } });
+    for (const key of ['0', 'Shift', '+']) fireEvent.keyDown(box, { key, shiftKey: key !== '0' });
+    assert.deepEqual([box.type, box.value], ['text', '100+'], 'the + of a US keyboard');
+    fireEvent.input(box, { target: { value: '100+5' } });
+    fireEvent.focusOut(box);
+    assert.equal(screen.getByRole('status').textContent, '105');
   } finally { stop(); }
 });
 
