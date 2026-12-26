@@ -88,7 +88,7 @@ From about 31 December there is less use of strong models. Until then the strong
 - [x] HARD-8 (High) · One command before a push that finds what turns CI red and says what to do (`npm run ready`), and one that refreshes the security lists (`npm run pins`). Of 92 red jobs looked at, it finds 60 before the push. In #1623. **Fixed in #1623 (99a11ec8f).**
 - [x] HARD-9 (High) · Each kind of entry a service posts says how it is undone, and a test fails for a new kind that does not say it. Undoing only the entry of a pay run, a write-off, a spread bill or an asset left its record as it was. In #1627 (waits for #1621), with the test. **Fixed in #1627 (649aabab9).**
 - [x] HARD-10 (High) · What settles a document or a credit (payment, credit, refund, write-off, advance) is worked out in five services, each with its own rounding, labels and choice of accounts. Every audit since 20 December found another cent or a wrong account there (#1319 ANY-11, 13, 17, 18). One shared calculation, and a test that plays random series of settlements in several currencies and labels and checks that nothing stays open. Built in #1627 (waits for #1621): one calculation (`src/lib/openParts.ts`, `src/server/services/openAmounts.ts`); 21 of 60 random plays left money open before, none of 336 now. **Fixed in #1627 (649aabab9).**
-- [ ] HARD-11 (Medium) · The screens and services that change most have no room left under the 800 lines a file may have (`Sales.tsx` 799, `estimates.ts` 799, `ReconciliationView.tsx` 787, `Purchases.tsx` 788, `BillModal.tsx` 752, `Ledger.tsx` 752…): one added line turns CI red. Split the ten that change most along what they do, without changing what they do. Done so far: `Sales.tsx` and `Purchases.tsx` (#1852), `estimates.ts` (#1856).
+- [ ] HARD-11 (Medium) · The screens and services that change most have no room left under the 800 lines a file may have (`Sales.tsx` 799, `estimates.ts` 799, `ReconciliationView.tsx` 787, `Purchases.tsx` 788, `BillModal.tsx` 752, `Ledger.tsx` 752…): one added line turns CI red. Split the ten that change most along what they do, without changing what they do. Done so far: `Sales.tsx` and `Purchases.tsx` (#1852), `estimates.ts` (#1856), `BillModal.tsx`, `SandboxReviewView.tsx` and `ProfitAndLossView.tsx` (#1867).
 - [x] HARD-12 (Medium) · Step by step guides for the usual jobs (a bug, a command, a field or setting, a screen, a report, a text, a migration, a way to settle, a kind of entry), each with the files in order, a merged example and the checks: `docs/RECIPES.md`. Done 24 Dec (this commit).
 - [x] HARD-13 (Medium) · An agent read about 8,600 words of rules before it started, and some said the same thing differently. Now one page of about 1,000 words, `CURRENT_WORK.md`; the rest is looked up when a task touches it. Done 24 Dec (this commit).
 - [x] HARD-14 (Medium) · Asked to enter a supplier's bill that is already in the books, the chat said that no such bill exists: it searched for the supplier's own reference, which people keep in the notes, and it may not read notes. Being fixed on `claude/confident-galileo-0houce`: a search that finds nothing says that notes are not searched, and the first try to draft a bill like one in the books (same supplier, currency and amount, same number or at most three days apart) asks the person instead. **Fixed in #1672 (fe59548dc).**
@@ -451,8 +451,8 @@ Measured at `origin/main` @ `936add6` · tsc 0 real errors · 293 tests (291 pas
 - [ ] BN-06 Alert routing
 - [ ] BO-04 Video walkthroughs
 - [x] BP-01 Docker compose — 22 Dec check (AI #1): built: `docker-compose.yml` runs the local Postgres (7eb43531, 20 Nov)
-- [ ] BP-02 Emulator setup docs
-- [ ] BP-04 Storybook
+- [x] BP-02 Emulator setup docs — the program runs on Postgres now, not on an emulator; the local database is set up in `docs/GETTING_STARTED.md` ("npm run db:test-setup") (checked on main 26 Dec, AI #1)
+- [x] BP-04 Storybook — same item as D-25, fixed in #1170: `/dev/components` shows the shared pieces in development (`src/components/dev/ComponentGallery.tsx`; checked on main 26 Dec, AI #1)
 - [ ] BP-07 Canary rollout
 
 # SECTION CA–CG — FROM 12 OPEN-SOURCE PRODUCTS
@@ -461,7 +461,7 @@ Measured at `origin/main` @ `936add6` · tsc 0 real errors · 293 tests (291 pas
 - [x] CA-13 Bank transaction rules with conditions — the conditions exist (AutoRule) and the groups are K-38; closes with K-39 (roadmap 7 Oct, Later P1) — 22 Dec check (AI #1): K-38 and K-39 are both done, and this item closes with them
 - [ ] CA-14 Bank guarantee
 - [x] CA-17 Tax rule engine — same item as T-01/T-02 (merged-duplicates list): compound taxes and tax codes with several parts (checked on main 26 Dec, AI #1)
-- [ ] CA-18 Withholding category
+- [~] CA-18 Withholding category — 26 Dec check (AI #1): a rate, certificate and end day per vendor, taken over when paying, and a report by vendor. Left: a named rate for many vendors, with the yearly amount it starts at
 - [ ] CA-19 TDS summary
 - [x] CA-20 Tax category per party — same item as T-01/T-02; per customer: the exemption certificate (T-05) and the tax place that suggests the code, `tax-exemption.test.tsx` (checked on main 26 Dec, AI #1)
 - [x] CA-21 Pricing rules — price lists by quantity, day, customer and group, filled in on new lines — fixed in #1845 (071d5c0b8)
@@ -483,7 +483,7 @@ Measured at `origin/main` @ `936add6` · tsc 0 real errors · 293 tests (291 pas
 - [ ] CC-07 Multiple gateways
 - [ ] CC-15 E-invoicing log
 - [x] CD-01 Scheduled transactions — fixed in #1826 (68a1b955b): a last day for every schedule, and "Repeat" on a journal entry
-- [ ] CD-02 Undo / redo
+- [x] CD-02 Undo / redo — same item as I-09 and BO-08 (duplicates list of 11 Oct): "Undo" for 30 seconds after adding or voiding an entry, and "Deleted · Undo" for a customer, vendor, item or draft bill (`src/lib/undoableDelete.ts`; checked on main 26 Dec, AI #1)
 - [ ] CD-03 Query language
 - [ ] CD-04 Formula engine
 - [ ] CD-05 E2E encryption
@@ -508,8 +508,8 @@ Measured at `origin/main` @ `936add6` · tsc 0 real errors · 293 tests (291 pas
 - [ ] CG-07 Role permissions as data
 - [ ] CG-08 Granular RBAC
 - [x] CG-09 Promotion engine — a price list with days, a smallest quantity and a code (no limit on how often a code is used) — fixed in #1845 (071d5c0b8)
-- [ ] CG-10 Region entity
-- [ ] CG-11 Sales channel
+- [x] CG-10 Region entity — a region is a label of your own with its values, and every report splits or filters by it (ROADMAP "do not build": no entity of its own; checked 26 Dec, AI #1)
+- [x] CG-11 Sales channel — the same: a label of your own (ROADMAP "do not build"; checked 26 Dec, AI #1)
 - [x] CG-12 Stock location — 22 Dec check (AI #1): built as W-01: stock per location and moves between locations (7ba94d7c, 7 Oct)
 - [P] CG-13 Workflow engine — 22 Dec check (AI #1): parked, agreed not to build (FOR_YOU, 22 Oct)
 - [x] CG-14 Locking module — 25 Dec check (AI #1): built before: months are closed, reopened, some of its days unlocked with a reason and locked again (`src/server/commands/periods.ts`), and every posting asks `src/lib/periodLock.ts`
