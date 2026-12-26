@@ -11940,7 +11940,7 @@
     },
     {
       "id": "command:src/server/commands/documents.ts:bill.create#1",
-      "fingerprint": "bf0cf4f5f770d7859edf1c1cb8fc52ccebd384d8774d6fe5836b7f1aa858901f",
+      "fingerprint": "d6c26c413cad438bd06b5dc7b6d3e944e0a04942dee63e2bee73452d463ad18f",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -11972,7 +11972,7 @@
     },
     {
       "id": "command:src/server/commands/documents.ts:bill.delete#1",
-      "fingerprint": "bf0cf4f5f770d7859edf1c1cb8fc52ccebd384d8774d6fe5836b7f1aa858901f",
+      "fingerprint": "d6c26c413cad438bd06b5dc7b6d3e944e0a04942dee63e2bee73452d463ad18f",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -12003,7 +12003,7 @@
     },
     {
       "id": "command:src/server/commands/documents.ts:bill.update#1",
-      "fingerprint": "bf0cf4f5f770d7859edf1c1cb8fc52ccebd384d8774d6fe5836b7f1aa858901f",
+      "fingerprint": "d6c26c413cad438bd06b5dc7b6d3e944e0a04942dee63e2bee73452d463ad18f",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -12034,7 +12034,7 @@
     },
     {
       "id": "command:src/server/commands/documents.ts:creditnote.create#1",
-      "fingerprint": "bf0cf4f5f770d7859edf1c1cb8fc52ccebd384d8774d6fe5836b7f1aa858901f",
+      "fingerprint": "d6c26c413cad438bd06b5dc7b6d3e944e0a04942dee63e2bee73452d463ad18f",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -12065,7 +12065,7 @@
     },
     {
       "id": "command:src/server/commands/documents.ts:creditnote.delete#1",
-      "fingerprint": "bf0cf4f5f770d7859edf1c1cb8fc52ccebd384d8774d6fe5836b7f1aa858901f",
+      "fingerprint": "d6c26c413cad438bd06b5dc7b6d3e944e0a04942dee63e2bee73452d463ad18f",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -12096,7 +12096,7 @@
     },
     {
       "id": "command:src/server/commands/documents.ts:creditnote.update#1",
-      "fingerprint": "bf0cf4f5f770d7859edf1c1cb8fc52ccebd384d8774d6fe5836b7f1aa858901f",
+      "fingerprint": "d6c26c413cad438bd06b5dc7b6d3e944e0a04942dee63e2bee73452d463ad18f",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -12127,7 +12127,7 @@
     },
     {
       "id": "command:src/server/commands/documents.ts:invoice.create#1",
-      "fingerprint": "bf0cf4f5f770d7859edf1c1cb8fc52ccebd384d8774d6fe5836b7f1aa858901f",
+      "fingerprint": "d6c26c413cad438bd06b5dc7b6d3e944e0a04942dee63e2bee73452d463ad18f",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -12158,7 +12158,7 @@
     },
     {
       "id": "command:src/server/commands/documents.ts:invoice.delete#1",
-      "fingerprint": "bf0cf4f5f770d7859edf1c1cb8fc52ccebd384d8774d6fe5836b7f1aa858901f",
+      "fingerprint": "d6c26c413cad438bd06b5dc7b6d3e944e0a04942dee63e2bee73452d463ad18f",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -12189,7 +12189,7 @@
     },
     {
       "id": "command:src/server/commands/documents.ts:invoice.update#1",
-      "fingerprint": "bf0cf4f5f770d7859edf1c1cb8fc52ccebd384d8774d6fe5836b7f1aa858901f",
+      "fingerprint": "d6c26c413cad438bd06b5dc7b6d3e944e0a04942dee63e2bee73452d463ad18f",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -12220,7 +12220,7 @@
     },
     {
       "id": "command:src/server/commands/documents.ts:vendorcredit.create#1",
-      "fingerprint": "bf0cf4f5f770d7859edf1c1cb8fc52ccebd384d8774d6fe5836b7f1aa858901f",
+      "fingerprint": "d6c26c413cad438bd06b5dc7b6d3e944e0a04942dee63e2bee73452d463ad18f",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -12251,7 +12251,7 @@
     },
     {
       "id": "command:src/server/commands/documents.ts:vendorcredit.delete#1",
-      "fingerprint": "bf0cf4f5f770d7859edf1c1cb8fc52ccebd384d8774d6fe5836b7f1aa858901f",
+      "fingerprint": "d6c26c413cad438bd06b5dc7b6d3e944e0a04942dee63e2bee73452d463ad18f",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -12282,7 +12282,7 @@
     },
     {
       "id": "command:src/server/commands/documents.ts:vendorcredit.update#1",
-      "fingerprint": "bf0cf4f5f770d7859edf1c1cb8fc52ccebd384d8774d6fe5836b7f1aa858901f",
+      "fingerprint": "d6c26c413cad438bd06b5dc7b6d3e944e0a04942dee63e2bee73452d463ad18f",
       "policy": "command-workspace",
       "details": {
         "roles": [

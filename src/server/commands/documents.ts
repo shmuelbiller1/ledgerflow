@@ -1,6 +1,7 @@
 import { documentCurrency } from '../../lib/bookCurrency';
 import { formatMoney } from '../../lib/moneyFormat';
 import { id200, trimmedNonempty, positiveInt, optionalText, optionalId200, trimmedId200, optionalText500, optionalDict, z } from '../../lib/validation';
+import { totalDifference, type TotalDifference } from '../../lib/documentItemsCheck';
 import { writerRoleRequired } from './sharedRefusals';
 
 import { createHash } from 'node:crypto';
@@ -126,6 +127,7 @@ type DocumentCommandResult = {
   documentNumber: string;
   body: Record<string, unknown>;
   transactions: LedgerTransaction[];
+  totalDifference?: TotalDifference;
   cogsPendingReason?: string;
   approvalNotice?: {
     invoiceId: string;
@@ -212,13 +214,21 @@ function prepareCreate(
   return preparePost(ctx, collection, id, 'create', document, postingDay, creditLimitOverride);
 }
 
+/** Only a bill or an invoice has lines of its own that its total can disagree with. */
+function differenceOf(prepared: PreparedDocumentCommand): TotalDifference | null {
+  return prepared.action !== 'delete' && (prepared.collection === 'bills' || prepared.collection === 'invoices') ? totalDifference(prepared.document as never) : null;
+}
+
 function previewLines(prepared: PreparedDocumentCommand, workspace: { currency?: unknown }): string[] {
   const entry = prepared.plan.transactions[0];
+  const off = differenceOf(prepared);
+  const money = (cents: number) => formatMoney(cents, documentCurrency(prepared.document, workspace));
   return [
     String(prepared.document.date || entry?.date || ''),
     `${String(prepared.document.status || 'document')} — ${formatMoney(Number(prepared.document.amountCents) || 0, documentCurrency(prepared.document, workspace))}`,
     `${prepared.plan.transactions.length} ledger posting${prepared.plan.transactions.length === 1 ? '' : 's'} prepared`,
     `${NAME[prepared.collection]} ${String(prepared.document.number || prepared.documentId)}`,
+    ...(off ? [`The lines are ${money(off.linesCents)}${off.taxCents ? `, the tax ${money(off.taxCents)}` : ''}${off.discountCents ? `, the discount ${money(off.discountCents)}` : ''}, but the total is ${money(off.totalCents)}: a difference of ${money(off.differenceCents)} that nothing explains. It is recorded at the total.`] : []),
   ];
 }
 
@@ -244,6 +254,7 @@ async function previewPrepared(ctx: ReadContext, prepared: PreparedDocumentComma
 
 async function commitPrepared(ctx: CommandContext, transaction: Transaction): Promise<DocumentCommandResult> {
   const prepared = ctx.prepared as PreparedDocumentCommand;
+  const off = differenceOf(prepared);
   const result = await commitPreparedDocumentPost(ctx.db, ctx.user, prepared.plan, { transaction, afterCommit: ctx.afterCommit });
   return {
     collection: prepared.collection,
@@ -252,6 +263,7 @@ async function commitPrepared(ctx: CommandContext, transaction: Transaction): Pr
     documentNumber: String(prepared.document.number || prepared.documentId),
     body: result.body,
     transactions: result.transactions,
+    ...(off ? { totalDifference: off } : {}),
     ...(result.cogsPendingReason ? { cogsPendingReason: result.cogsPendingReason } : {}),
     ...(result.approvalNotice ? { approvalNotice: result.approvalNotice } : {}),
   };

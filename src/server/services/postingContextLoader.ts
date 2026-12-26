@@ -95,8 +95,14 @@ export async function loadPostingContext(db: Firestore, input: {
   const ofBill = bills.length
     ? (await db.collection('transactions').where('workspaceId', '==', workspaceId).where('metadata.billId', '==', billId).get()).docs.map(d => ({ ...d.data(), id: d.id }) as Transaction)
     : [];
+  // SF-11: the bill's other credits, for what they left on an asset it bought
+  const otherCreditsOfBill = bills.length
+    ? (await db.collection('vendorCredits').where('workspaceId', '==', workspaceId).where('billId', '==', billId).get()).docs.map(d => d.id).filter(id => id !== docId)
+    : [];
+  const ofOtherCredits = (await Promise.all(otherCreditsOfBill.map(async id => (await db.collection('transactions').where('workspaceId', '==', workspaceId).where('metadata.vendorCreditId', '==', id).get()).docs
+    .map(d => ({ ...d.data(), id: d.id }) as Transaction)))).flat();
   const seen = new Set(before.map(tx => tx.id));
-  const creditedEntries = [...ofInvoice, ...ofOtherNotes, ...ofBill].filter(tx => !postedIds.has(tx.id) && !seen.has(tx.id) && (seen.add(tx.id), true));
+  const creditedEntries = [...ofInvoice, ...ofOtherNotes, ...ofBill, ...ofOtherCredits].filter(tx => !postedIds.has(tx.id) && !seen.has(tx.id) && (seen.add(tx.id), true));
 
   return {
     accounts: chart.docs.map(d => ({ ...d.data(), id: d.id }) as ChartAccount),
@@ -104,6 +110,7 @@ export async function loadPostingContext(db: Firestore, input: {
     transactions: [...before, ...creditedEntries],
     invoices,
     bills,
+    otherCreditsOfBill,
     inventory,
     dimensionNodes: locNodes.docs.map(d => d.data() as unknown as DimensionNode),
     // the closing date as this user sees it: it dates the reversals of entries in a closed period, and (unless the
