@@ -16,7 +16,6 @@ import type { ReportRow } from '../reports/registry';
 import { openingBefore } from '../reports/reportOpening';
 import {
   asOfParams,
-  dateRangeParams,
   dayParam,
   defineReport,
   inOptionalDateRange,
@@ -27,9 +26,21 @@ import {
   ReportRegistryError,
 } from './registeredReportCore';
 import { FULL_LABEL_SUPPORT, scopeTransactionsToExpression } from '../../lib/labelExpression';
-import { chartWithoutOpenings, historyNote, LabelFilterRefusal, labelExpressionFromParams, resolveRequestLabels, type LabelScopeNote } from '../reports/labelledReports';
+import { documentLabelShares, type LabelledDocuments } from '../../areas/reports/server/documentLabelShares';
+import type { Firestore } from '../db/firestore';
+import { activityNote, chartWithoutOpenings, historyNote, LabelFilterRefusal, labelExpressionFromParams, resolveRequestLabels, type LabelScopeNote } from '../reports/labelledReports';
 
 const { agingBucket } = allocations;
+
+/** The label filter of a request, resolved; a filter that cannot be read or honoured is a 400, never left out. */
+async function labelsOrRefusal(ctx: { db: Firestore; scope: { workspaceId: string }; workspaceData: Record<string, unknown> }, text: string | undefined) {
+  if (text === undefined) return null;
+  try {
+    return await resolveRequestLabels(ctx.db, ctx.scope.workspaceId, ctx.workspaceData, labelExpressionFromParams({ labels: text }), FULL_LABEL_SUPPORT);
+  } catch (err) {
+    throw err instanceof LabelFilterRefusal ? new ReportRegistryError(400, err.code, err.message, err.details) : err;
+  }
+}
 
 function effectiveDocDate(doc: unknown): string | undefined {
   const rec = (doc ?? {}) as { date?: unknown; issueDate?: unknown };
@@ -215,8 +226,7 @@ export const generalLedgerReport = defineReport({
   async compute(ctx, { startDate, endDate, accountId, labels: labelText }) {
     const { workspaceId, baseCurrency } = ctx.scope;
     let gl: ReturnType<typeof computeGeneralLedger> | undefined;
-    const labels = labelText === undefined ? null : await resolveRequestLabels(ctx.db, workspaceId, ctx.workspaceData, labelExpressionFromParams({ labels: labelText }), FULL_LABEL_SUPPORT)
-      .catch((err: unknown) => { throw err instanceof LabelFilterRefusal ? new ReportRegistryError(400, err.code, err.message, err.details) : err; });
+    const labels = await labelsOrRefusal(ctx, labelText);
     let labelFilter: LabelScopeNote | undefined;
     if (labels) {
       // every labelled line since the beginning: the opening line is the labelled entries before the period
@@ -297,6 +307,9 @@ export const generalLedgerReport = defineReport({
   },
 });
 
+const labelledDateRangeParams = z.object({ startDate: dayParam.optional(), endDate: dayParam.optional(), labels: labelsParam.optional() }).strict()
+  .refine(p => !p.startDate || !p.endDate || p.startDate <= p.endDate, { message: 'startDate must be on or before endDate', path: ['endDate'] });
+
 function buildPartyVolumeReport(side: 'customer' | 'vendor') {
   const isCust = side === 'customer';
   const partyCol = isCust ? 'customer' : 'vendor';
@@ -314,10 +327,11 @@ function buildPartyVolumeReport(side: 'customer' | 'vendor') {
     description: isCust
       ? 'Issued invoice volume, credit notes, net sales in workspace base currency, and revenue share by customer.'
       : 'Issued vendor bills, vendor credits, net spend in workspace base currency, and spend share by vendor.',
-    paramsSchema: dateRangeParams,
+    paramsSchema: labelledDateRangeParams,
     contract: {
-      dates: 'period', basis: ['accrual'], currency: 'workspace-base', figures: 'documents', openingBalances: 'not-applicable', labels: false,
-      notes: 'Issued documents dated in the period, converted per document. Label filters are refused.',
+      dates: 'period', basis: ['accrual'], currency: 'workspace-base', figures: 'documents', openingBalances: 'not-applicable',
+      labels: { support: FULL_LABEL_SUPPORT, openingBalancesWithLabels: 'not-applicable' },
+      notes: 'Issued documents dated in the period, converted per document. With a label filter: the part of each document under those labels, tax included, as the receivable (payable) side of its own entry divides it, so a label changed later on the income (cost) line alone shows in profit-and-loss and not here; the count is of the documents with such a part.',
     },
     columns: [
       reportCol(partyCol, isCust ? registeredReportsRows['registeredOperationalReports.customer'].en : registeredReportsRows['registeredOperationalReports.vendor'].en, isCust ? registeredReportsRows['registeredOperationalReports.customer'].he : registeredReportsRows['registeredOperationalReports.vendor'].he, 'text', undefined, isCust ? registeredReportsRows['registeredOperationalReports.customer'].es : registeredReportsRows['registeredOperationalReports.vendor'].es),
@@ -330,8 +344,14 @@ function buildPartyVolumeReport(side: 'customer' | 'vendor') {
     emptyMessage: isCust
       ? 'No issued customer invoices or credit notes in the selected period.'
       : 'No issued vendor bills or vendor credits in the selected period.',
-    async compute(ctx, { startDate, endDate }) {
+    async compute(ctx, { startDate, endDate, labels: labelText }) {
       const { workspaceId, baseCurrency } = ctx.scope;
+      const labels = await labelsOrRefusal(ctx, labelText);
+      // a document is in no category of account: only the lines of its entry are
+      if (labels?.clauses.some(clause => clause.dimensionId === 'category')) throw new ReportRegistryError(400, 'LABEL_UNSUPPORTED', 'This report cannot filter by category; use profit-and-loss');
+      /** the whole document, or its part under the labels asked for; undefined when it has none */
+      const partOf = labels && await documentLabelShares(ctx.db, workspaceId, { currency: baseCurrency, mappings: ctx.workspaceData.defaultAccountMappings as Record<string, string> | undefined }, labels);
+      const counted = (kind: LabelledDocuments, doc: Invoice | Bill | CreditNote | VendorCredit, cents: number) => (partOf ? partOf(kind, doc, cents) : cents);
       const [parties, docs, credits] = await Promise.all([
         loadWorkspaceCollection<Customer | Vendor>(ctx.db, isCust ? 'customers' : 'vendors', workspaceId),
         loadWorkspaceCollection<Invoice | Bill>(ctx.db, isCust ? 'invoices' : 'bills', workspaceId),
@@ -353,14 +373,17 @@ function buildPartyVolumeReport(side: 'customer' | 'vendor') {
       const issued: ReadonlySet<string> = isCust ? INVOICE_IS_ISSUED : BILL_IS_ISSUED;
       for (const doc of docs) {
         if (issued.has(doc.status) && inOptionalDateRange(effectiveDocDate(doc), startDate, endDate)) {
+          const cents = counted(isCust ? 'invoices' : 'bills', doc, toBaseCents(doc.amountCents || 0, doc.exchangeRate, doc.currency, baseCurrency));
+          if (cents === undefined) continue;
           const agg = ensure(doc as unknown as Record<string, unknown>);
           agg.count += 1;
-          agg.gross += toBaseCents(doc.amountCents || 0, doc.exchangeRate, doc.currency, baseCurrency);
+          agg.gross += cents;
         }
       }
       for (const cr of credits) {
         if (cr.status !== 'void' && cr.status !== 'draft' && inOptionalDateRange(effectiveDocDate(cr), startDate, endDate)) {
-          ensure(cr as unknown as Record<string, unknown>).creds += toBaseCents(cr.amountCents || 0, cr.exchangeRate, cr.currency, baseCurrency);
+          const cents = counted(isCust ? 'creditNotes' : 'vendorCredits', cr, toBaseCents(cr.amountCents || 0, cr.exchangeRate, cr.currency, baseCurrency));
+          if (cents !== undefined) ensure(cr as unknown as Record<string, unknown>).creds += cents;
         }
       }
 
@@ -403,7 +426,7 @@ function buildPartyVolumeReport(side: 'customer' | 'vendor') {
           totalCreditsCents,
           totalNetCents,
         },
-        scope: { period: { ...(startDate ? { startDate } : {}), ...(endDate ? { endDate } : {}) } },
+        scope: { period: { ...(startDate ? { startDate } : {}), ...(endDate ? { endDate } : {}) }, ...(labels ? { labelFilter: activityNote(labels) } : {}) },
       };
     },
   });
