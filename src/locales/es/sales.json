@@ -20,6 +20,7 @@
   "customerPortalLink.newLink": "Enlace nuevo",
   "customerPortalLink.newLinkMadeCopiedOld": "Enlace nuevo creado y copiado; el antiguo ya no funciona",
   "customerPortalLink.newLinkMadeCopyBelow": "Enlace nuevo creado (cópialo abajo); el antiguo ya no funciona",
+  "customerPortalLink.onlyOwnersAccountantsBookkeepersShare": "Solo los propietarios, contables y tenedores de libros pueden compartir un enlace del portal.",
   "customerPortalLink.portalLink": "Enlace del portal",
   "customerPortalLink.portalLinkMadeCopied": "Enlace del portal creado y copiado",
   "customerPortalLink.portalLinkMadeCopyBelow": "Enlace del portal creado (cópialo abajo)",

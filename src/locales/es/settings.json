@@ -75,6 +75,8 @@
   "appearanceSettings.normal": "Normal",
   "appearanceSettings.oceanTeal": "Verde azulado océano",
   "appearanceSettings.operatingCashFlowGenerated142": "El flujo de caja operativo generado este mes es de {amount} en todas las cuentas activas. Todas las transacciones de partida doble cumplen las restricciones de equilibrio de la partida doble.",
+  "appearanceSettings.ownersAccountantsChangeFiscalYear": "Solo los propietarios y contables pueden cambiar el inicio del ejercicio.",
+  "appearanceSettings.ownersAccountantsChangeTimeZone": "Solo los propietarios y contables pueden cambiar la zona horaria.",
   "appearanceSettings.precisionGeometricSans": "Limpia y geométrica",
   "appearanceSettings.reducedMotion": "Movimiento reducido",
   "appearanceSettings.reduceMotion": "Reducir movimiento",

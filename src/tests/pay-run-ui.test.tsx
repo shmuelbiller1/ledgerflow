@@ -69,9 +69,16 @@ describe('Posting a pay run', () => {
     assert.ok(screen.getByText(/These figures are estimates, so posting pay runs is off/));
   });
 
-  test('a bookkeeper sees the run but cannot post it', () => {
-    open('bookkeeper');
-    assert.equal((screen.getByRole('button', { name: 'Post the pay run to the ledger' }) as HTMLButtonElement).disabled, true);
+  test('a bookkeeper sees no run control and a plain line why', () => {
+    const ws = setComponentWorkspace('bookkeeper');
+    useAuthStore.setState({ workspaces: [{ ...ws, payrollPosting: true }] });
+    useLedgerStore.setState({ employees: [ann], payRuns: [], accounts } as never);
+    markComponentCollectionsLoaded('employees', 'payRuns');
+    render(<PayrollView />);
+    assert.equal(screen.queryByRole('button', { name: /Generate Pay Run/ }), null);
+    assert.equal(screen.queryByRole('button', { name: /Generate First Pay Run/ }), null);
+    assert.equal(screen.queryByRole('button', { name: /Import from payroll provider/ }), null);
+    assert.ok(screen.getByText('Only owners and accountants can run payroll.'));
   });
 
   test('PY-01 (Codex #1062): the preview withholds on the year to date the server posts on', () => {

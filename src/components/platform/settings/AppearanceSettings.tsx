@@ -65,11 +65,13 @@ export default function AppearanceSettings() {
   const setWorkspaces = useAuthStore(state => state.setWorkspaces);
 
   const activeWorkspace = workspaces.find(w => w.id === currentWorkspaceId);
+  const role = useCurrentRole();
+  const canChangeWorkspace = role === 'owner' || role === 'accountant';
   const currentTimezone = activeWorkspace?.timezone || 'UTC';
   const [isUpdatingZone, setIsUpdatingZone] = useState(false);
 
   const handleTimezoneChange = async (newZone: string) => {
-    if (!currentWorkspaceId) return;
+    if (!currentWorkspaceId || !canChangeWorkspace) return;
     setIsUpdatingZone(true);
     try {
       await saveWorkspaceSettings(currentWorkspaceId, { timezone: newZone });
@@ -91,7 +93,7 @@ export default function AppearanceSettings() {
   // Fiscal year start: reports' year and quarter pickers follow it
   const fiscalStartMonth = activeWorkspace?.fiscalYearStartMonth || 1;
   const handleFiscalStartChange = async (month: number) => {
-    if (!currentWorkspaceId) return;
+    if (!currentWorkspaceId || !canChangeWorkspace) return;
     try {
       await saveWorkspaceSettings(currentWorkspaceId, { fiscalYearStartMonth: month, fiscalYearStartDay: 1 });
       setWorkspaces(workspaces.map(w => (w.id === currentWorkspaceId ? { ...w, fiscalYearStartMonth: month, fiscalYearStartDay: 1 } : w)));
@@ -108,8 +110,7 @@ export default function AppearanceSettings() {
   // one save at a time: the select is disabled while a save runs, so an older write cannot land last
   const [isSavingTaxRounding, setIsSavingTaxRounding] = useState(false);
   // owners and accountants may change it (the database refuses others); others see it read-only
-  const role = useCurrentRole();
-  const canSetTaxRounding = role === 'owner' || role === 'accountant';
+  const canSetTaxRounding = canChangeWorkspace;
   const handleTaxRoundingChange = (mode: TaxRounding): void => {
     const workspaceId = currentWorkspaceId;
     if (!workspaceId || isSavingTaxRounding || !canSetTaxRounding) return;
@@ -405,7 +406,7 @@ export default function AppearanceSettings() {
                 id={`${settingsId}-timezone`}
                 value={currentTimezone}
                 onChange={(e) => handleTimezoneChange(e.target.value)}
-                disabled={isUpdatingZone}
+                disabled={isUpdatingZone || !canChangeWorkspace}
                 className="input-field flex-1 bg-[var(--surface)] text-[var(--text)] text-sm font-medium p-2.5 rounded-lg border border-[var(--line)] focus:outline-none focus:ring-1 focus:ring-[var(--focus)] cursor-pointer"
               >
                 <option value="UTC">{t('appearanceSettings.utcCoordinatedUniversalTime')}</option>
@@ -425,6 +426,7 @@ export default function AppearanceSettings() {
               </div>
             </div>
             <p className="text-xs text-[var(--muted)]">{t('appearanceSettings.lockGeneralLedgerTransactionEntry')}</p>
+            {!canChangeWorkspace && <p className="text-xs text-[var(--muted)]">{t('appearanceSettings.ownersAccountantsChangeTimeZone')}</p>}
           </div>
 
           {/* Fiscal year start */}
@@ -436,6 +438,7 @@ export default function AppearanceSettings() {
             <select
               id={`${settingsId}-fiscal-start`}
               value={fiscalStartMonth}
+              disabled={!canChangeWorkspace}
               onChange={(e) => handleFiscalStartChange(Number(e.target.value))}
               className="input-field w-full sm:w-64 bg-[var(--surface)] text-[var(--text)] text-sm font-medium p-2.5 rounded-lg border border-[var(--line)] focus:outline-none focus:ring-1 focus:ring-[var(--focus)] cursor-pointer"
             >
@@ -444,6 +447,7 @@ export default function AppearanceSettings() {
               ))}
             </select>
             <p className="text-xs text-[var(--muted)]">{t('appearanceSettings.reportsUseYearQuarterPickers')}</p>
+            {!canChangeWorkspace && <p className="text-xs text-[var(--muted)]">{t('appearanceSettings.ownersAccountantsChangeFiscalYear')}</p>}
           </div>
 
           {/* Tax rounding (Y-35) */}
@@ -464,6 +468,7 @@ export default function AppearanceSettings() {
               ))}
             </select>
             <p className="text-xs text-[var(--muted)]">How the tax on an invoice or bill is rounded to the cent when it is created or edited. Documents already saved keep their tax.</p>
+            {!canSetTaxRounding && <p className="text-xs text-[var(--muted)]">{t('appearanceSettings.taxRoundingCouldNotBe')}</p>}
           </div>
 
           {/* Payment terms (CC-08) */}

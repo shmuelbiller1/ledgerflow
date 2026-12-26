@@ -75,6 +75,8 @@
   "appearanceSettings.normal": "Normal",
   "appearanceSettings.oceanTeal": "Ocean Teal",
   "appearanceSettings.operatingCashFlowGenerated142": "Operating cash flow generated {amount} this month across all active accounts. All double-entry transactions meet double-entry balance constraints.",
+  "appearanceSettings.ownersAccountantsChangeFiscalYear": "Only owners and accountants can change the fiscal year start.",
+  "appearanceSettings.ownersAccountantsChangeTimeZone": "Only owners and accountants can change the time zone.",
   "appearanceSettings.precisionGeometricSans": "Clean and geometric",
   "appearanceSettings.reducedMotion": "Reduced Motion",
   "appearanceSettings.reduceMotion": "Reduce motion",
