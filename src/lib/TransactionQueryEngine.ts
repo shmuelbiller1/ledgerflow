@@ -77,6 +77,8 @@ export interface QueryEngineOptions<T extends NormalizedTransaction = Normalized
   userUid?: string;
   /** MU-01: the books' currency, so a typed "> 5000" is ¥5,000 or 5,000 dinars, not 5,000 × 100 minor units */
   currency?: string;
+  /** the customer and the supplier an entry is with, by the ids it carries */
+  parties?: { customer: (tx: Transaction) => string; vendor: (tx: Transaction) => string };
 }
 
 export class TransactionQueryEngine {
@@ -91,8 +93,17 @@ export class TransactionQueryEngine {
       dimensions,
       thresholds,
       userUid,
-      currency
+      currency,
+      parties
     } = options;
+    const nameOn = (side: 'customer' | 'vendor', t: NormalizedTransaction) => normalizeSearchText(parties?.[side](t as Transaction) || '');
+    const isWith = (t: NormalizedTransaction, typed: string) => nameOn('customer', t).includes(typed) || nameOn('vendor', t).includes(typed);
+    // customer: and vendor: ask for one side; an entry that names neither by id is known by its payee
+    const partyMeets = (t: NormalizedTransaction, side: 'payee' | 'customer' | 'vendor', typed: string) => {
+      if (side === 'payee') return normalizeSearchText(t.payee || '').includes(typed) || isWith(t, typed);
+      const name = nameOn(side, t) || (nameOn(side === 'customer' ? 'vendor' : 'customer', t) ? '' : normalizeSearchText(t.payee || ''));
+      return name.includes(typed);
+    };
     const hasCurrency = typeof currency === 'string' && currency.trim().length > 0;
     // MU-01: absAmount is the entry's size in base minor units over 100, so a typed amount is read in the
     // books' minor units and put on the same scale (for yen books "5000" is 5000 / 100; for dinars 5,000,000 / 100)
@@ -148,7 +159,7 @@ export class TransactionQueryEngine {
     if (lowerSearch && !labelAsks.length && !lowerSearch.includes(':') && !Object.values(PATTERNS).some(pattern => pattern.test(lowerSearch)) && !/(?:^|\s)(?:-|not\s)/i.test(lowerSearch)) {
       const fastMatches = searchTransactions(normalized as Transaction[], lowerSearch);
       // found by its words alone only when no label answers them, or entries carrying the label would be left out
-      if (fastMatches.length > 0 && !hasFilter && !normalized.some(t => lowerSearch.split(/\s+/).some(word => labelSearch.finds(t, word)))) {
+      if (fastMatches.length > 0 && !hasFilter && !normalized.some(t => lowerSearch.split(/\s+/).some(word => labelSearch.finds(t, word) || isWith(t, word)))) {
         return fastMatches as T[];
       }
     }
@@ -271,13 +282,14 @@ export class TransactionQueryEngine {
       || (kw.length >= 5 && normalizeSearchText((a.name || '')).split(/\s+/).some(word => looksLike(kw, word)))
     ).map(a => a.name))]) : []);
     const accountMap = new Set(accounts.map(a => a.id));
+    const accountsById = new Map(accounts.map(a => [a.id, a]));
 
     // Helper function to test keyword presence across all searchable transaction fields
     const checkKeywordMatch = (t: NormalizedTransaction, kw: string): boolean => {
       if (!kw) return true;
       if (normalizeSearchText((t.description || '')).includes(kw)) return true;
       if (normalizeSearchText(t._normalized?.sanitizedDescription).includes(kw)) return true;
-      if (normalizeSearchText((t.payee || '')).includes(kw)) return true;
+      if (normalizeSearchText((t.payee || '')).includes(kw) || isWith(t, kw)) return true;
       if (t.project && labelTextMatches(t.project, kw)) return true;
       if (normalizeSearchText((t.id || '')).includes(kw)) return true;
       if (normalizeSearchText((t.type || '')).includes(kw)) return true;
@@ -456,11 +468,8 @@ export class TransactionQueryEngine {
         // A. Key-Value & Directive Filters (category, account, project, type, status, class, location, payee, vendor, tag, min, max, is)
         if (keyValues['category'] || keyValues['account']) {
           const target = keyValues['category'] || keyValues['account'];
-          const catName = normalizeSearchText(resolveAccountName(accounts, t.lines?.[0]?.accountId, t.lines?.[0]?.accountName));
-          const mainLineAcc = accounts.find(a => a.id === t.lines?.[0]?.accountId);
-          const accName = normalizeSearchText((mainLineAcc?.name || ''));
-          const accCode = normalizeSearchText((mainLineAcc?.code || ''));
-          if (!catName.includes(target) && !accName.includes(target) && !accCode.includes(target)) {
+          // any line of the entry: what left the bank is on the bank's line, wherever it stands
+          if (!t.lines?.some(l => [resolveAccountName(accounts, l.accountId, l.accountName), accountsById.get(l.accountId)?.code].some(text => normalizeSearchText(text).includes(target)))) {
             isMatch = false;
           }
         }
@@ -477,11 +486,7 @@ export class TransactionQueryEngine {
           if (tStatus !== keyValues['status']) isMatch = false;
         }
 
-        if (isMatch && (keyValues['payee'] || keyValues['vendor'] || keyValues['customer'])) {
-          const targetPayee = keyValues['payee'] || keyValues['vendor'] || keyValues['customer'];
-          const p = normalizeSearchText((t.payee || ''));
-          if (!p.includes(targetPayee)) isMatch = false;
-        }
+        if (isMatch && (['payee', 'customer', 'vendor'] as const).some(side => keyValues[side] && !partyMeets(t, side, keyValues[side]))) isMatch = false;
 
         if (isMatch && keyValues['tag']) {
           const targetTag = keyValues['tag'];
@@ -492,8 +497,7 @@ export class TransactionQueryEngine {
 
         if (isMatch && keyValues['code']) {
           const targetCode = keyValues['code'];
-          const mainLineAcc = accounts.find(a => a.id === t.lines?.[0]?.accountId);
-          if (normalizeSearchText(mainLineAcc?.code) !== targetCode && !(t.lines || []).some((l) => normalizeSearchText(l.accountId).includes(targetCode))) {
+          if (!(t.lines || []).some(l => normalizeSearchText(accountsById.get(l.accountId)?.code) === targetCode || normalizeSearchText(l.accountId).includes(targetCode))) {
             isMatch = false;
           }
         }
