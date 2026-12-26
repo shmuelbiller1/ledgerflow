@@ -262,7 +262,7 @@ export default function IntercompanyManager() {
       {/* Initiation Modal */}
       <AnimatePresence>
         {canWrite && isAdding && (
-          <div {...overlayDialogProps} className="fixed inset-0 z-[600] flex items-center justify-center p-4">
+          <section className="fixed inset-0 z-[600] flex items-center justify-center p-4">
             <motion.button
               type="button"
               role="button"
@@ -274,6 +274,7 @@ export default function IntercompanyManager() {
               className="absolute inset-0 border-0 bg-[var(--surface)]/40 p-0 backdrop-blur-sm"
             />
             <motion.div 
+              {...overlayDialogProps}
               initial={{ scale: 0.95, y: 20 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.95, y: 20 }}
               className="relative w-full max-w-2xl bg-[var(--panel)] rounded-[40px] shadow-2xl overflow-hidden flex flex-col max-h-[90vh]"
             >
@@ -394,7 +395,7 @@ export default function IntercompanyManager() {
                 </AsyncButton>
               </div>
             </motion.div>
-          </div>
+          </section>
         )}
       </AnimatePresence>
     </div>

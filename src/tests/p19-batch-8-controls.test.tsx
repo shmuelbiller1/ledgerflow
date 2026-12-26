@@ -5,10 +5,15 @@
  * their labels, layout and click/stop-propagation behavior. Selected template cards pair
  * `.option-state` with a shared button variant.
  */
+import './helpers/dom';
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import React from 'react';
 import fs from 'node:fs';
 import { join } from 'node:path';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { setComponentWorkspace } from './helpers/componentFixtures';
+import IntercompanyManager from '../components/finance/IntercompanyManager';
 
 const read = (relativePath: string) => fs.readFileSync(join(process.cwd(), relativePath), 'utf8');
 
@@ -58,4 +63,29 @@ test('P1.9 batch 8: small custom-clickable files use shared controls and keep th
   assert.match(bankFeed, /\bbtn-tonal\b/);
   assert.match(bankFeed, /getRootProps\(\{\s*onClick:/);
   assert.equal(bankFeed.includes('bg-[var(--contrast-bg)] hover:brightness-95 text-[var(--contrast-fg)]'), false);
+});
+
+test('P1.9 batch 8: the intercompany dialog backdrop stays out of the focus trap', () => {
+  setComponentWorkspace('owner');
+  const originalRects = HTMLElement.prototype.getClientRects;
+  HTMLElement.prototype.getClientRects = function () { return [{}] as unknown as DOMRectList; };
+  try {
+    render(<IntercompanyManager />);
+    fireEvent.click(screen.getByRole('button', { name: /initiate transfer/i }));
+    const dialog = screen.getByRole('dialog');
+    const backdrop = document.querySelector('button.absolute.inset-0') as HTMLButtonElement | null;
+    assert.ok(backdrop, 'the backdrop is a button');
+    assert.equal(dialog.contains(backdrop), false, 'the backdrop is outside the dialog focus trap');
+    const focusables = Array.from(dialog.querySelectorAll<HTMLElement>('button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'));
+    const first = focusables[0];
+    const last = focusables[focusables.length - 1];
+    last.focus();
+    fireEvent.keyDown(last, { key: 'Tab' });
+    assert.equal(document.activeElement, first, 'Tab from the last control wraps to the first control');
+    fireEvent.keyDown(first, { key: 'Tab', shiftKey: true });
+    assert.equal(document.activeElement, last, 'Shift+Tab from the first control wraps to the last control');
+  } finally {
+    cleanup();
+    HTMLElement.prototype.getClientRects = originalRects;
+  }
 });

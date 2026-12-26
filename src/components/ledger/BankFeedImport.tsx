@@ -88,10 +88,16 @@ const BankFeedImport: React.FC<BankFeedImportProps> = ({
   });
   const dropzoneRootProps = getRootProps({
     onClick: event => {
-      if ((event.target as HTMLElement).closest('[data-dropzone-ignore-click]')) event.stopPropagation();
+      if ((event.target as HTMLElement).closest('[data-dropzone-ignore-click]')) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
     },
     onKeyDown: event => {
-      if ((event.target as HTMLElement).closest('[data-dropzone-ignore-click]')) event.stopPropagation();
+      if ((event.target as HTMLElement).closest('[data-dropzone-ignore-click]')) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
     },
   });
 
