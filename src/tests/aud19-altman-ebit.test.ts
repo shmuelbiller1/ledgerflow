@@ -22,9 +22,9 @@ import type { Transaction } from '../types';
 
 const accounts = [
   makeChartAccount({ id: 'cash', code: '1000', name: 'Cash', type: 'asset', category: 'Cash', balanceCents: 100_000 }),
-  makeChartAccount({ id: 'ap', code: '2000', name: 'Accounts Payable', type: 'liability', category: 'Payables', balanceCents: -20_000 }),
-  makeChartAccount({ id: 'capital', code: '3000', name: 'Capital', type: 'equity', category: 'Equity', balanceCents: -50_000 }),
-  makeChartAccount({ id: 're', code: '3100', name: 'Retained Earnings', type: 'equity', category: 'Equity', balanceCents: -30_000 }),
+  makeChartAccount({ id: 'ap', code: '2000', name: 'Accounts Payable', type: 'liability', category: 'Payables', balanceCents: 20_000 }),
+  makeChartAccount({ id: 'capital', code: '3000', name: 'Capital', type: 'equity', category: 'Equity', balanceCents: 50_000 }),
+  makeChartAccount({ id: 're', code: '3100', name: 'Retained Earnings', type: 'equity', category: 'Equity', balanceCents: 30_000 }),
   makeChartAccount({ id: 'sales', code: '4000', name: 'Sales', type: 'income', category: 'Revenue' }),
   makeChartAccount({ id: 'rent', code: '6000', name: 'Rent', type: 'expense', category: 'Operating' }),
   makeChartAccount({ id: 'interest', code: '7000', name: 'Interest expense', type: 'expense', category: 'Finance costs' }),
