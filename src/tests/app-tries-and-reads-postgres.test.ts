@@ -144,7 +144,8 @@ describe('Trying out, hours and more reports for a connected app', { skip: !hasD
     assert.deepEqual(list(await post('/books/list', { collection: 'recordStages' })).records.map(row => row.stage), ['Checked']);
     const found = await post('/books/search', { text: 'Painting', collections: ['documents', 'timeEntries'] });
     assert.deepEqual((found.json as unknown as { result: { matches: Array<{ collection: string }> } }).result.matches.map(row => row.collection), ['timeEntries']);
-    for (const answer of [files, hours, rules, found]) assert.doesNotMatch(answer.text, /7771|7772|run-secret|someone-else|watched-secret|rule-secret|4455667788/);
+    // the whole amounts: four digits alone can stand in a random id too
+    for (const answer of [files, hours, rules, found]) assert.doesNotMatch(answer.text, /\b777[12]00\b|7,?77[12]\.00|777\.[12]00|run-secret|someone-else|watched-secret|rule-secret|4455667788/);
     for (const [collection, id] of [['documents', 'timeRates'], ['documents', 'hours'], ['documents', 'watch'], ['timeEntries', 'timeRates'], ['timeEntries', 'file'], ['recordStages', 'hours']]) {
       assert.equal((await post('/books/get', { collection, id: `${ws}_${id}` })).status, 404, `${collection}/${id}`);
     }

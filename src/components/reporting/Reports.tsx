@@ -360,10 +360,10 @@ const Reports = React.memo(() => {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <button onClick={() => onAction('export')} className="min-h-11 px-3 flex items-center gap-2 text-sm text-[var(--text)] bg-[var(--surface)] border border-[var(--line)] rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]">
+          <button onClick={() => onAction('export')} className="btn-tonal min-h-11 px-3 rounded-md text-sm font-normal">
             <Download size={16} aria-hidden="true" /> {reportText('r.export', 'Export')}
           </button>
-          <button onClick={printReport} className="min-h-11 px-3 flex items-center gap-2 text-sm text-[var(--text)] bg-[var(--surface)] border border-[var(--line)] rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]">
+          <button onClick={printReport} className="btn-tonal min-h-11 px-3 rounded-md text-sm font-normal">
             <Printer size={16} aria-hidden="true" /> {reportText('r.print-pdf', 'Print / PDF')}
           </button>
           <button type="button" onClick={() => {
@@ -376,7 +376,7 @@ const Reports = React.memo(() => {
                 ? words('reports.reportLinkCopiedPasteOpen')
                 : words('reports.couldNotCopyAutomaticallyAddress'));
             });
-          }} className="min-h-11 px-3 flex items-center gap-2 text-sm text-[var(--text)] bg-[var(--surface)] border border-[var(--line)] rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]">
+          }} className="btn-tonal min-h-11 px-3 rounded-md text-sm font-normal">
             <Link2 size={16} aria-hidden="true" /> {reportText('r.copy-link', 'Copy link')}
           </button>
         </div>
@@ -399,7 +399,7 @@ const Reports = React.memo(() => {
                   aria-pressed={timeframe === t}
                   onClick={() => { setCustomPeriod(undefined); setTimeframe(t); }}
                   className={cn(
-                    "option-state min-h-11 px-3 py-1 rounded-md text-sm font-medium transition-all cursor-pointer",
+                    "option-state btn-quiet min-h-11 px-3 py-1 rounded-md border-0 text-sm font-medium transition-all cursor-pointer",
                     timeframe === t
                       ? "shadow-xs font-bold"
                       : "text-[var(--muted)] hover:text-[var(--text)]"

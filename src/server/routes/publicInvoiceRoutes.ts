@@ -15,6 +15,8 @@ import { publicEstimateRouter } from './estimateSignRoutes';
 import { recordInvoiceView, recordOpenedBy } from '../services/invoiceViewService';
 import { connectedPaymentAccount } from '../services/onlinePaymentAccount';
 import { recordForCode } from '../services/publicLinkCodes';
+import { labelBranding, type PdfWorkspace } from '../services/pdfService';
+import { howToPayFor } from '../../lib/brandingConstants';
 
 export const publicInvoiceRouter = express.Router();
 
@@ -101,6 +103,9 @@ publicInvoiceRouter.get('/:token', async (req, res) => {
     const payNow = payNowCents(invoice, todayOf(books));
     const payOnline = Boolean(bookCurrencyFrom(books)) && (toStripeAmount(payNow, currency) ?? toStripeAmount(remainingBalance, currency)) !== null && Boolean(await connectedPaymentAccount(db, invoice.workspaceId));
 
+    // EASE P-16: the business's own words on paying, while something is owed
+    const howToPay = remainingBalance > 0 ? howToPayFor(labelBranding(invoice, books as PdfWorkspace | undefined), currency) : null;
+
     res.json({
       invoice: {
         id: invoice.id || doc.id,
@@ -123,6 +128,7 @@ publicInvoiceRouter.get('/:token', async (req, res) => {
         paymentToken: token,
         // the business connected its own Stripe account: only then can this invoice be paid online
         payOnline,
+        ...(howToPay ? { howToPay } : {}),
         lines: Array.isArray(invoice.lines) ? (invoice.lines as RawInvoiceLine[]).map((l: RawInvoiceLine) => ({
           description: l.description,
           quantity: l.quantity,

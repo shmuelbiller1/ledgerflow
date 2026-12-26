@@ -877,6 +877,8 @@
   "brandingRoutes.brandingCouldSaved": "The branding could not be saved",
   "brandingRoutes.previewCouldMade": "The preview could not be made",
   "brandingRoutes.brandingProfilesCouldSaved": "The branding profiles could not be saved",
+  "workspaceHousekeeping.brandingChangedWithPayment": "Document branding changed, with the payment details on invoices",
+  "workspaceHousekeeping.labelBrandingChangedWithPayment": "Branding per label changed, with the payment details on invoices",
   "budgetControlRoutes.budgetcontrolOffWarnBlock": "budgetControl is 'off', 'warn' or 'block'",
   "budgetControlRoutes.failedSaveBudgetControl": "Failed to save the budget control",
   "clientQueryRoutes.requestExpectedForm": "That request is not in the expected form",

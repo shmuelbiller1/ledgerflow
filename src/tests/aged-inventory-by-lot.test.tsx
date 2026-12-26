@@ -3,7 +3,7 @@ import { afterEach, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
 import { cleanup, render, screen } from '@testing-library/react';
-import { computeAgedInventoryByLot } from '../lib/agedInventoryByLot';
+import { computeAgedInventoryByLot } from '../areas/stock/reads/agedInventoryByLot';
 import AgedInventoryByLotReportView from '../components/reporting/AgedInventoryByLotReportView';
 import { useAuthStore } from '../stores/useAuthStore';
 import { useLedgerStore } from '../stores/useLedgerStore';

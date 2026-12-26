@@ -74,7 +74,8 @@ export const floMoneyDisplay = z.object({
   locale: nonempty.max(64).regex(/^[A-Za-z0-9-]+$/).refine(validDisplayLocale, 'Use a valid locale'),
   negativeStyle: z.enum(['minus', 'accounting']),
 }).strict();
-export const floBranding = BrandingSchema.omit({ logoDataUrl: true });
+/** Flo neither sends a logo nor says where customers pay: details already there stay (keepHowToPay). */
+export const floBranding = BrandingSchema.omit({ logoDataUrl: true, howToPay: true });
 const ratesMap = z.record(id200, integer.nonnegative().safe());
 export const floRates = z.object({ projects: ratesMap.optional(), customers: ratesMap.optional(), people: ratesMap.optional() }).strict()
   .refine(value => Object.values(value).reduce((count, map) => count + Object.keys(map ?? {}).length, 0) <= 50, 'At most 50 rates per replacement');

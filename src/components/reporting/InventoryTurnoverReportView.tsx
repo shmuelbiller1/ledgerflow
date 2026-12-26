@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { formatCurrency, getLocalDateISO } from '../../lib/utils';
 import { downloadCsv } from '../../lib/csvExport';
-import { inventoryTurnover, turnoverCsvRows, TURNOVER_CSV_HEADERS } from '../../lib/inventoryTurnover';
+import { inventoryTurnover, turnoverCsvRows, TURNOVER_CSV_HEADERS } from '../../areas/stock/reads/inventoryTurnover';
 import ReportSchedule from './ReportSchedule';
 import { useReportDates } from './useReportDates';
 import { useReportText } from './useReportText';

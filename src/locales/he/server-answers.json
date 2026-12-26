@@ -877,6 +877,8 @@
   "brandingRoutes.brandingCouldSaved": "לא ניתן היה לשמור את המיתוג",
   "brandingRoutes.previewCouldMade": "לא ניתן היה להפיק את התצוגה המקדימה",
   "brandingRoutes.brandingProfilesCouldSaved": "לא ניתן היה לשמור את פרופילי המיתוג",
+  "workspaceHousekeeping.brandingChangedWithPayment": "עיצוב המסמכים השתנה, כולל פרטי התשלום בחשבוניות",
+  "workspaceHousekeeping.labelBrandingChangedWithPayment": "העיצוב לפי תווית השתנה, כולל פרטי התשלום בחשבוניות",
   "budgetControlRoutes.budgetcontrolOffWarnBlock": "בקרת התקציב היא 'off', ‏'warn' או 'block'",
   "budgetControlRoutes.failedSaveBudgetControl": "לא ניתן היה לשמור את בקרת התקציב",
   "clientQueryRoutes.requestExpectedForm": "הבקשה אינה במבנה הצפוי",

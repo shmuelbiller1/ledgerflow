@@ -877,6 +877,8 @@
   "brandingRoutes.brandingCouldSaved": "No se pudo guardar la marca",
   "brandingRoutes.previewCouldMade": "No se pudo crear la vista previa",
   "brandingRoutes.brandingProfilesCouldSaved": "No se pudieron guardar los perfiles de marca",
+  "workspaceHousekeeping.brandingChangedWithPayment": "Cambió la marca de los documentos, con los datos de pago de las facturas",
+  "workspaceHousekeeping.labelBrandingChangedWithPayment": "Cambió la marca por etiqueta, con los datos de pago de las facturas",
   "budgetControlRoutes.budgetcontrolOffWarnBlock": "budgetControl debe ser 'off', 'warn' o 'block'",
   "budgetControlRoutes.failedSaveBudgetControl": "No se pudo guardar el control de presupuesto",
   "clientQueryRoutes.requestExpectedForm": "Esa solicitud no tiene el formato esperado",

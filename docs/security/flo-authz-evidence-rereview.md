@@ -249,3 +249,5 @@ bookkeepers, posting nothing. No other tool changed. The test files the entries 
 `goods-received-postgres.test.ts` proves both on the real database.
 
 - 26 Dec, with `main` taken in (#1861): Flo may also read `registry/books-overview` and the two short aging reports, through the same report route and the same check of who may open reports. The tests the entries name ran again with both changes together and pass.
+
+- 26 Dec, how to pay on invoices (EASE P-16): only a person who may change the branding (owner or accountant) can say where customers pay. Flo's branding tools refuse the field, a save that does not name it keeps the stored details, and the audit log keeps the details from before each change. The test files the entries name were run and pass, and `how-to-pay-postgres.test.ts` proves the saving on the real database.

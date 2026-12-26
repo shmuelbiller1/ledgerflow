@@ -16,7 +16,7 @@ export default function ReportEmptyState({ title, description, actionLabel, onAc
       <p className="text-sm font-semibold text-[var(--text)]">{title}</p>
       {description && <p className="mt-1 text-xs text-[var(--muted)]">{description}</p>}
       {action ?? (onAction && actionLabel && (
-        <button type="button" onClick={onAction} className="mt-3 min-h-11 rounded border px-3 text-sm font-semibold">
+        <button type="button" onClick={onAction} className="btn-tonal mt-3 text-sm font-semibold">
           {actionLabel}
         </button>
       ))}

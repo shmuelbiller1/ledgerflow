@@ -73,7 +73,7 @@ export default function TaxCapabilityNotice({ screenId, profiles, printOnly = fa
             type="button"
             onClick={() => goToPage({ tab: 'settings', sub: 'facts' })}
             data-print-hide
-            className="min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 font-semibold text-[var(--text)]"
+            className="btn-tonal font-semibold"
           >
             {reportText('r.cap.open-facts', 'Verify declared facts')}
           </button>
