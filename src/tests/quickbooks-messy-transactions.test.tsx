@@ -21,6 +21,7 @@ import { migrationPreflight } from '../lib/migrationImport';
 import { MAX_IMPORT_ROWS } from '../lib/recordImport';
 import React from 'react';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { readMigrationTable } from '../areas/accounting/domain/migrationFile';
 import QBOMigrationWizard from '../components/migration/QBOMigrationWizard';
 import { setComponentWorkspace } from './helpers/componentFixtures';
 import { useAuthStore } from '../stores/useAuthStore';
@@ -134,17 +135,25 @@ test('every row that cannot be posted is refused, by its parsed-data row number 
 
 afterEach(async () => { cleanup(); await getSupabase().auth.dispose(); });
 
-test('the real wizard reads the same file and reports the row count', async () => {
+test('the real wizard names the rows it cannot read, and reads the file once they are out', async () => {
   const role = 'owner';
   setComponentWorkspace(role, 'USD');
   useAuthStore.setState(s => ({ workspaces: s.workspaces.map(w => ({ ...w, currency: 'USD' })) }));
   useLedgerStore.setState({ accounts: [{ id: 'acc-checking', workspaceId: 'component-workspace', name: 'Operating Cash', code: '1010', type: 'asset' }], transactions: [], dimensionNodes: [] } as never);
   render(<QBOMigrationWizard isOpen onClose={() => {}} labelsIo={{ readSaved: async () => ({ axes: [], nodes: [] }), writes: { saveAxes: async () => {}, saveNodes: async () => {} } }} />);
-  const input = screen.getByLabelText('Upload QuickBooks export');
-  await act(async () => {
-    fireEvent.change(input, { target: { files: [new FileCtor([raw], 'transactions-messy.csv', { type: 'text/csv' })] } });
+  const choose = (text: string) => act(async () => {
+    fireEvent.change(screen.getByLabelText('Upload QuickBooks export'), { target: { files: [new FileCtor([text], 'transactions-messy.csv', { type: 'text/csv' })] } });
   });
+  // a broken date, no date, no account, a debit and a credit in one row: 1,450 rows, none of them filled in by a guess
+  const table = parseCsvChecked(raw), refused = readMigrationTable(table, 'USD').problems;
+  assert.equal(refused.length, 1450);
+  await choose(raw);
+  const alert = await screen.findByRole('alert', {}, { timeout: 30_000 });
+  assert.match(alert.textContent ?? '', new RegExp(`Row ${refused[0].row}\\b.*And 1445 more`));
+  assert.equal(screen.queryByText(/Total Rows/), null);
+  const bad = new Set(refused.map(problem => problem.row));
+  await choose(table.filter((_, i) => !bad.has(i + 1)).map(row => row.map(cell => `"${cell.replaceAll('"', '""')}"`).join(',')).join('\n'));
   await waitFor(() => assert.ok(screen.queryByText(/Total Rows/), 'the file was parsed'), { timeout: 30_000 });
   const countLine = screen.getByText(/Total Rows/).textContent ?? '';
-  assert.match(countLine, /2500/, 'the parsed row count is on the screen');
+  assert.match(countLine, /1050/, 'the parsed row count is on the screen');
 });
