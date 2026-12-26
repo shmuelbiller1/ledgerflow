@@ -110,7 +110,7 @@ export default function InventoryItemDialog({ open, editingItem, categories, tax
   return (
     <AnimatePresence>
         {open && (
-          <div {...itemDialogProps} className="fixed inset-0 z-[200] flex items-center justify-center p-4">
+          <section className="fixed inset-0 z-[200] flex items-center justify-center p-4">
             <motion.button
               type="button"
               role="button"
@@ -124,6 +124,7 @@ export default function InventoryItemDialog({ open, editingItem, categories, tax
               className="absolute inset-0 bg-[var(--surface)]/60 backdrop-blur-md"
             />
             <motion.div
+              {...itemDialogProps}
               initial={{ opacity: 0, scale: 0.95, y: 20 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 20 }}
@@ -408,7 +409,7 @@ export default function InventoryItemDialog({ open, editingItem, categories, tax
                 </div>
               )}
             </motion.div>
-          </div>
+          </section>
         )}
 
     </AnimatePresence>

@@ -182,6 +182,29 @@ describe('P1.9 batch 5 rendered controls', () => {
     assert.match(submit.className, /\bbtn-primary\b/);
   });
 
+  test('the item dialog backdrop stays out of the focus trap and Tab wraps inside the dialog', () => {
+    setComponentWorkspace();
+    const originalRects = HTMLElement.prototype.getClientRects;
+    HTMLElement.prototype.getClientRects = function () { return [{}] as unknown as DOMRectList; };
+    try {
+      const item: InventoryItem = { id: 'kit', uid: 'test-user', workspaceId: 'component-workspace', name: 'Kit', sku: 'KIT', unitPriceCents: 1000, unitCostCents: 500, quantityAtHand: 0, reorderPoint: 0, createdAt: '2026-10-01' };
+      render(<InventoryItemDialog open currency="USD" editingItem={item} allItems={[item]} categories={[]} canChangeStock={false} onAdjust={() => {}} onClose={() => {}} onSubmit={event => event.preventDefault()} />);
+      const dialog = screen.getByRole('dialog');
+      const backdrop = document.querySelector('button.absolute.inset-0') as HTMLButtonElement;
+      assert.equal(dialog.contains(backdrop), false, 'the backdrop is outside the dialog focus trap');
+      const focusables = Array.from(dialog.querySelectorAll<HTMLElement>('button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'));
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      last.focus();
+      fireEvent.keyDown(last, { key: 'Tab' });
+      assert.equal(document.activeElement, first, 'Tab from the last control wraps to the first control');
+      fireEvent.keyDown(first, { key: 'Tab', shiftKey: true });
+      assert.equal(document.activeElement, last, 'Shift+Tab from the first control wraps to the last control');
+    } finally {
+      HTMLElement.prototype.getClientRects = originalRects;
+    }
+  });
+
   test('asset labels header uses one primary Print and a tonal Close', async () => {
     let closed = 0;
     await act(async () => {
@@ -193,6 +216,7 @@ describe('P1.9 batch 5 rendered controls', () => {
     const close = buttons.find(button => /\bbtn-tonal\b/.test(button.className));
     assert.ok(print && close, 'the label dialog has shared primary and tonal actions');
     assert.equal(print!.disabled, true, 'no tagged assets disables Print');
+    assert.equal(print!.className.includes('border-0'), false, 'Print keeps the shared button edge');
     fireEvent.click(close!);
     assert.equal(closed, 1);
   });
