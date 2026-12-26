@@ -111,7 +111,12 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
              <button
                aria-pressed={viewMode === 'pending'}
                onClick={() => { setViewMode('pending'); setSelectedBankId(null); setSelectedLedgerId(null); }}
-               className="option-state btn-quiet text-xs font-semibold"
+               className={cn(
+                 "btn-quiet min-h-0 border-0 flex items-center gap-1.5 px-4 py-2 text-xs font-semibold transition-all",
+                 viewMode === 'pending'
+                   ? "bg-[var(--surface)] text-[var(--text)] shadow-sm"
+                   : "text-[var(--muted)] hover:text-[var(--text)]"
+               )}
              >
                <Layers aria-hidden="true" size={11} />
                {words('reconciliationView.review', { count: unmatchedBankLines.length })}
@@ -119,7 +124,12 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
              <button
                aria-pressed={viewMode === 'history'}
                onClick={() => { setViewMode('history'); setSelectedBankId(null); setSelectedLedgerId(null); }}
-               className="option-state btn-quiet text-xs font-semibold"
+               className={cn(
+                 "btn-quiet min-h-0 border-0 flex items-center gap-1.5 px-4 py-2 text-xs font-semibold transition-all",
+                 viewMode === 'history'
+                   ? "bg-[var(--surface)] text-[var(--text)] shadow-sm"
+                   : "text-[var(--muted)] hover:text-[var(--text)]"
+               )}
              >
                <History aria-hidden="true" size={11} />
                {words('reconciliationView.matched', { count: matchedBankLines.length })}
@@ -140,14 +150,14 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
              <button
                onClick={handleAutoReconcile}
                disabled={isAutoReconciling}
-               className="btn-primary"
+               className="btn-primary min-h-0 h-10 border-0 gap-2 px-5 rounded-xl text-xs font-semibold text-[var(--ink)] shadow-md"
               aria-label={words('reconciliationView.autoMatchAll')}>
                {isAutoReconciling ? <Loader2 aria-hidden="true" size={14} className="animate-spin" /> : <Sparkles aria-hidden="true" size={14} />}
                {words('reconciliationView.autoMatchAll')}
              </button>
            )}
 
-           <button aria-label={words('reconciliationView.reloadReconciliation')} onClick={() => window.location.reload()} className="btn-tonal btn-icon">
+           <button aria-label={words('reconciliationView.reloadReconciliation')} onClick={() => window.location.reload()} className="btn-tonal btn-icon min-h-0 min-w-0 w-11 h-11 rounded-xl text-[var(--muted)] hover:border-[var(--line-strong)] hover:text-[var(--text)]">
              <RefreshCw aria-hidden="true" size={18} className={cn(isProcessing && "animate-spin text-[var(--pos)]")} />
            </button>
         </div>
@@ -279,7 +289,7 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
                            </button>
                            <button
                              onClick={(e) => { e.stopPropagation(); onIgnore(btx.id); }}
-                             className="btn-quiet px-2 text-xs font-bold uppercase tracking-wider text-[var(--neg)]"
+                             className="btn-quiet px-2 text-xs font-bold uppercase tracking-wider hover:text-[var(--neg)]"
                              title={words('reconciliationView.ignoreStatementItem')}
                            >
                              {words('reconciliationView.omit')}
@@ -305,7 +315,7 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
                      <ShieldCheck aria-hidden="true" size={40} className="text-[var(--pos)] mb-3" />
                      <h2 className="font-bold text-sm text-[var(--text)]">{words('reconciliationView.nothingReview')}</h2>
                      <p className="text-xs text-[var(--muted)] dark:text-[var(--muted)] mt-1">{searchQuery ? words('reconciliationView.noBankLinesMatchSearch') : words('reconciliationView.importStatementFromBankConnections')}</p>
-                     {searchQuery ? <ClearSearchButton onClear={() => setSearchQuery('')} /> : <button type="button" onClick={() => useUIStore.getState().setActiveTab('banking')} className="btn-tonal mt-4">{words('reconciliationView.openBankConnections')}</button>}
+                     {searchQuery ? <ClearSearchButton onClear={() => setSearchQuery('')} /> : <button type="button" onClick={() => useUIStore.getState().setActiveTab('banking')} className="btn-tonal mt-4 rounded-xl px-4 py-2 text-xs font-bold">{words('reconciliationView.openBankConnections')}</button>}
                   </div>
                 )}
              </div>
@@ -328,7 +338,7 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
                       layout
                       onClick={() => setSelectedLedgerId(ltx.id)}
                       className={cn(
-                        "option-state btn-tonal w-full justify-between p-5 text-start group relative overflow-hidden",
+                        "option-state btn-tonal w-full justify-between gap-0 whitespace-normal p-5 text-start text-base font-normal flex rounded-xl group relative overflow-hidden",
                         isSelected
                           ? "shadow-lg"
                           : isPossibleMatch
@@ -606,7 +616,7 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
                         setSelectedBankId(null);
                         setSelectedLedgerId(null);
                       }}
-                      className="btn-primary w-full sm:w-auto"
+                      className="btn-tonal w-full sm:w-auto"
                     >
                       <ShieldCheck aria-hidden="true" size={18} />
                       {words('reconciliationView.confirmMatch')}
@@ -765,7 +775,7 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
                      <button
                         onClick={executeSelectedBatchMatches}
                         disabled={isProcessing}
-                        className="btn-primary"
+                        className="btn-tonal"
                       aria-label={words('reconciliationView.applySelectedMatches')}>
                         {isProcessing ? <Loader2 aria-hidden="true" size={16} className="animate-spin" /> : <ShieldCheck aria-hidden="true" size={16} />}
                         {words('reconciliationView.applySelectedMatches2', { count: Object.values(selectedBatchIds).filter(Boolean).length })}
