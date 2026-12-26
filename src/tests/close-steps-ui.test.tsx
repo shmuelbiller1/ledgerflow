@@ -7,12 +7,13 @@ import './helpers/dom';
 import test, { afterEach, beforeEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import MonthEndCloseView from '../components/ledger/MonthEndCloseView';
 import { markComponentCollectionsLoaded, setComponentWorkspace } from './helpers/componentFixtures';
 import { useDataNeedsStore } from '../stores/useDataNeedsStore';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import { useAuthStore } from '../stores/useAuthStore';
+import { useUIStore } from '../stores/useUIStore';
 import { getSupabase } from '../lib/db/client';
 import type { CloseStep } from '../lib/closeSteps';
 
@@ -81,6 +82,14 @@ describe('Month-End Close: this client\'s own steps', () => {
     assert.ok(screen.getByText('What you owe suppliers agrees with the books'));
     assert.equal(screen.queryByText(/^Comparing the open documents/), null);
     assert.ok(calls.some(c => c.url.includes('month-end-checklist') && c.url.includes('asOfDate=2026-05-31')));
+  });
+
+  test('month-end rates that are not posted open the page that posts them', async () => {
+    compared = () => Response.json({ metadata: { agreements: [], rates: { open: 2, currencies: ['GBP', 'JPY'], done: false } } });
+    open('owner');
+    const step = (await screen.findByText(/^2 open in GBP, JPY on 2026-05-31/)).closest('li')!;
+    fireEvent.click(within(step).getByRole('button', { name: 'Open' }));
+    assert.deepEqual([useUIStore.getState().activeTab, useUIStore.getState().activeSettingsTab], ['settings', 'currencies']);
   });
 
   test('when the comparison cannot be read, the screen says so and asks again', async () => {

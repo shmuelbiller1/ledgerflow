@@ -255,6 +255,18 @@ test('lowering the baseline refuses any exception increase and accepts only a sm
   assert.equal(lowerBaseline(base, base).changed, false);
 });
 
+test('an area\'s server may use the server\'s reports; its screens and rules are counted', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'area-reports-'));
+  try {
+    for (const file of ['server/a.ts', 'commands/b.ts', 'routes.ts', 'server.ts', 'ui/C.tsx', 'domain/d.ts', 'serverless/e.ts']) {
+      const at = path.join(root, 'src/areas/sales', file);
+      fs.mkdirSync(path.dirname(at), { recursive: true });
+      fs.writeFileSync(at, `import { x } from '${path.posix.relative(path.posix.dirname(`src/areas/sales/${file}`), 'src/server/reports/aging')}';\nexport const y = x;\n`);
+    }
+    assert.deepEqual(scanClientServerReportImports(root), ['src/areas/sales/domain/d.ts', 'src/areas/sales/serverless/e.ts', 'src/areas/sales/ui/C.tsx']);
+  } finally { fs.rmSync(root, { recursive: true, force: true }); }
+});
+
 test('the scan helpers are the ones the baseline counts', () => {
   assert.deepEqual(legacyFileCounts(), current.legacyFileCounts);
   assert.deepEqual(scanClientServerReportImports(), current.importExceptions.clientImportsServerReports.files);
