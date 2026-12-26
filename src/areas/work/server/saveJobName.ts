@@ -4,6 +4,7 @@ import { labelAsDefined, nodeRowId } from '../../../server/commands/dimensions';
 import { workspaceIn } from '../../../server/db/oneSaving';
 import type { Transaction } from '../../../server/db/firestore';
 import type { CommandContext } from '../../../server/commands/types';
+import { labelKey } from '../../../lib/canonicalLineDimensions';
 import type { DimensionNode, Project } from '../../../types';
 import { planJobName } from '../domain/jobNames';
 
@@ -22,13 +23,16 @@ async function valuesStillOnWorkspace(ctx: CommandContext, tx: Transaction): Pro
 export async function saveJobName(ctx: CommandContext, tx: Transaction, job: { id: string; name: unknown; before?: unknown; createdAt?: unknown }): Promise<string> {
   if (typeof job.name !== 'string' || !job.name.trim()) return String(job.name ?? '');
   const own = (table: string) => ctx.db.collection(table).where('workspaceId', '==', ctx.workspaceId);
-  const [projects, rows] = await Promise.all([tx.get(own('projects')), tx.get(own('dimensionNodes').where('dimensionId', '==', 'project'))]);
+  // older books may spell the label "Project", and their values with it
+  const label = labelAsDefined(ctx.workspace, 'project');
+  const [projects, rows] = await Promise.all([tx.get(own('projects')), tx.get(own('dimensionNodes').where('dimensionId', 'in', [...new Set(['project', label])]))]);
   const others = projects.docs.filter(row => row.id !== job.id).map(row => ({ ...(row.data() as Project), id: row.id }));
   const listed = rows.empty ? await valuesStillOnWorkspace(ctx, tx) : [];
-  const values = listed.length ? listed.filter(node => node.dimensionId === 'project') : rows.docs.map(row => row.data() as unknown as DimensionNode);
-  const { name, value } = planJobName({ id: job.id, name: job.name, createdAt: typeof job.createdAt === 'string' ? job.createdAt : new Date().toISOString(), ...(typeof job.before === 'string' ? { before: job.before } : {}) }, others, values);
-  if (!value) return name;
-  const saved = [...listed.filter(node => node.dimensionId !== 'project' || node.id !== value.id), value];
+  const values = listed.length ? listed.filter(node => labelKey(node.dimensionId) === 'project') : rows.docs.map(row => row.data() as unknown as DimensionNode);
+  const { name, value: planned } = planJobName({ id: job.id, name: job.name, createdAt: typeof job.createdAt === 'string' ? job.createdAt : new Date().toISOString(), ...(typeof job.before === 'string' ? { before: job.before } : {}) }, others, values);
+  if (!planned) return name;
+  const value = values.some(node => node.id === planned.id) ? planned : { ...planned, dimensionId: label };
+  const saved = [...listed.filter(node => labelKey(node.dimensionId) !== 'project' || node.id !== value.id), value];
   await keepLabelNames(ctx.db, tx, ctx.workspaceId, saved);
   const updatedAt = new Date().toISOString();
   for (const node of saved) {

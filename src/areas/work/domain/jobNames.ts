@@ -10,6 +10,14 @@ import type { DimensionNode, Project } from '../../../types';
 type Job = Pick<Project, 'id' | 'name'> & { createdAt?: string };
 type Value = Pick<DimensionNode, 'id' | 'description' | 'aliases'>;
 
+/** What else a project called "Kitchen/Phase" is written as: the same path after any other name of the value Kitchen. */
+export function pathSpellings(name: string, nodes: readonly DimensionNode[]): string[] {
+  const [root, ...rest] = name.split('/');
+  if (!rest.length) return [];
+  const { byId, byName } = labelValueNodes(root.trim(), 'project', nodes), above = byId ?? byName[0];
+  return above ? [above.id, above.description, ...(above.aliases ?? [])].filter(Boolean).map(text => [text, ...rest].join('/')) : [];
+}
+
 /** `name`, or the first of "name (2)", "name (3)" that nobody has. */
 export function freeName(name: string, taken: Pick<ReadonlySet<string>, 'has'>): string {
   const plain = name.trim();
@@ -101,6 +109,7 @@ export function planJobName(job: Job & { before?: string }, others: readonly Job
   const taken = new Set([...theirs, ...values.filter(value => value !== own && (renamed || ofAnother(value))).flatMap(namesOf)]);
   const name = freeName(job.name, taken);
   if (!renamed || labelKey(name) === labelKey(before) || (older && !own)) return { name };
-  const aliases = [...new Map([...(own?.aliases ?? []), own?.description ?? '', ...(older ? [] : [before])].filter(alias => alias && labelKey(alias) !== labelKey(name)).map(alias => [labelKey(alias), alias])).values()];
+  const paths = pathSpellings(before, values).filter(path => ownerOf(path)?.id === job.id && labelKey(path) !== labelKey(before));
+  const aliases = [...new Map([...(own?.aliases ?? []), own?.description ?? '', ...(older ? [] : [before]), ...paths].filter(alias => alias && labelKey(alias) !== labelKey(name)).map(alias => [labelKey(alias), alias])).values()];
   return { name, value: { ...(own ?? { id: job.id, dimensionId: 'project', status: 'active' }), description: name, aliases } as DimensionNode };
 }
