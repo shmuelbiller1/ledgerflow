@@ -1,5 +1,8 @@
 import type { DocumentData, Firestore } from '../db/firestore';
+import { labelKey } from '../../kernel/templates/TransactionTemplates';
+import { baseOf, type OpenPart } from '../../lib/openParts';
 import type { PartySettlements } from '../../lib/partySettlements';
+import type { TransactionLine } from '../../types';
 
 const cents = (value: unknown) => Number(value) || 0;
 const day = (value: unknown) => String(value || '').slice(0, 10);
@@ -12,6 +15,29 @@ export function takenByRefund(entry: DocumentData): number {
   const lines = (Array.isArray(entry.lines) ? entry.lines : []) as Array<{ accountId?: string; amountCents?: number }>;
   const control = lines[entry.metadata?.creditKind === 'customer' ? 0 : 1]?.accountId;
   return Math.abs(lines.filter(l => l.accountId === control).reduce((sum, l) => sum + cents(l.amountCents), 0));
+}
+
+/**
+ * The same by label, in the books' currency: the parts the entry kept, while its lines still say the same under each label;
+ * else its lines, whose labels may have been corrected in the journal (`creditOpen` reads a refund the same way).
+ */
+export function partsOfRefund(entry: DocumentData): OpenPart[] {
+  const kept = entry.metadata?.clearedParts as OpenPart[] | undefined;
+  const lines = (Array.isArray(entry.lines) ? entry.lines : []) as TransactionLine[];
+  const customer = entry.metadata?.creditKind === 'customer', control = lines[customer ? 0 : 1]?.accountId;
+  const said = lines.filter(l => l.accountId === control).map((l): OpenPart => {
+    const base = (customer ? 1 : -1) * l.amountCents;
+    return { cents: base, base, ...(l.dimensions ? { dimensions: l.dimensions } : {}) };
+  });
+  if (!Array.isArray(kept) || !kept.length || !kept.every(part => Number.isSafeInteger(part?.base))) return said;
+  const byLabel = (parts: readonly OpenPart[]) => {
+    const held = new Map<string, number>();
+    for (const part of parts) held.set(labelKey(part.dimensions), (held.get(labelKey(part.dimensions)) ?? 0) + part.base);
+    return held;
+  };
+  const before = byLabel(kept), now = byLabel(said);
+  const corrected = baseOf(kept) === baseOf(said) && [...new Set([...before.keys(), ...now.keys()])].some(key => (before.get(key) ?? 0) !== (now.get(key) ?? 0));
+  return corrected ? said : kept.map(part => ({ ...part, cents: part.base }));
 }
 
 /** The settlements of a workspace's payments and credits, for `computeCustomerBalanceSummary` and the supplier's. */
