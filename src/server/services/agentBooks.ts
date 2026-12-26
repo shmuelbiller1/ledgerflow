@@ -29,7 +29,7 @@ import { partnerGetInput, partnerListInput, partnerSearchInput, redactLiveReport
 
 /** Every report `books.read` can run, with the parameters each one takes. */
 export const partnerBookReports = (): PartnerBookReport[] => PARTNER_BOOK_REPORTS.map(name => ({
-  name, parameters: name === BOOKS_SUMMARY ? [] : isSideBySideReport(name) ? routeContract('reports', 'GET', `/${name}`)!.params.filter(param => param !== 'workspaceId') : reportParameterNames(name),
+  name, parameters: name === BOOKS_SUMMARY ? [] : isSideBySideReport(name) || name === 'contact-statement' ? routeContract('reports', 'GET', `/${partnerBookReportPath(name)}`)!.params.filter(param => param !== 'workspaceId') : reportParameterNames(name),
 }));
 
 export const partnerReportInput = z.object({
@@ -157,6 +157,12 @@ function shownByLabel(report: string, body: unknown, values: readonly DimensionN
 }
 
 function shownWhole(report: string, body: unknown, params: unknown): Record<string, unknown> {
+  if (report === 'contact-statement') {
+    // what it owes (or is owed) before the period, each document and payment after that, and what is left; no address or bank account
+    const { contactId, contactName, type, startDate, endDate, openingBalanceCents, entries, endingBalanceCents } = body as { contactName: string; entries: Array<Record<string, unknown>> } & Record<string, unknown>;
+    const shown = shownReport({ rows: entries.map(({ id, date, type: kind, amountCents, runningBalanceCents, reference }) => ({ id, cells: { date, type: kind, reference, amountCents, runningBalanceCents } })) });
+    return { reportId: report, type, contactId, contactName: cutLongNumbers(contactName), period: { startDate, endDate }, openingBalanceCents, ...shown, endingBalanceCents };
+  }
   const shown = shownReport(body, (params as Record<string, unknown> | undefined)?.labels);
   return report === 'month-end-checklist' && Array.isArray(shown.rows) ? withLinks(shown) : shown;
 }

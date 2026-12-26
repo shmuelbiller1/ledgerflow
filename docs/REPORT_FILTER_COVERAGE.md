@@ -17,15 +17,18 @@ Never a filter: `workspaceId` (every route) and `_read` (cache bypass, on every 
 | `balance-sheet` | `endDate`, `basis`, `labels` | as-of | accrual, cash | balance | included; with labels: left out (carry no label), said in labelScope | ✅ and, or, not, beneath (*), split lines; refused on cash basis |
 | `budget-vs-actual` | `startDate`, `endDate`, `budgetId` | period | accrual | activity | n/a | ⛔ refused |
 | `cash-flow-statement` | `startDate`, `endDate`, `labels` | period | cash | activity | n/a | ✅ and, or, not, beneath (*), split lines |
+| `depreciation-ledger` | `startDate`, `endDate` | period | accrual | activity-and-balance | included | ⛔ refused |
 | `expenses-by-vendor` | `startDate`, `endDate`, `labels` | period | accrual | documents | n/a | ✅ and, or, not, beneath (*), split lines |
 | `general-ledger` | `startDate`, `endDate`, `accountId`, `labels` | period | accrual | activity-and-balance | included; with labels: left out (carry no label), said in labelScope | ✅ and, or, not, beneath (*), split lines |
 | `inventory-valuation` | `asOfDate` | as-of | accrual | balance | included | ⛔ refused |
 | `month-end-checklist` | `asOfDate` | as-of | accrual | documents | n/a | ⛔ refused |
 | `payment-ledger` | `startDate`, `endDate`, `partyId`, `documentId` | period | accrual | activity | n/a | ⛔ refused |
 | `profit-and-loss` | `startDate`, `endDate`, `basis`, `labels` | period | accrual, cash | activity | n/a | ✅ and, or, not, beneath (*), split lines |
+| `profitability` | `by`, `startDate`, `endDate` | period | accrual | activity | n/a | ⛔ refused |
 | `sales-by-customer` | `startDate`, `endDate`, `labels` | period | accrual | documents | n/a | ✅ and, or, not, beneath (*), split lines |
 | `tax-summary` | `startDate`, `endDate` | period | accrual | documents | n/a | ⛔ refused |
 | `trial-balance` | `asOfDate`, `labels` | as-of | accrual | balance | included; with labels: left out (carry no label), said in labelScope | ✅ and, or, not, beneath (*), split lines |
+| `vendor-1099-readiness` | `asOfDate` | as-of | cash | documents | n/a | ⛔ refused |
 
 ## Report routes (`/api/v1/reports/*`, also `/api/reports/*`)
 

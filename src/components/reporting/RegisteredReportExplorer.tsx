@@ -58,6 +58,7 @@ const AS_OF_DATE_REPORTS = new Set([
   'ap-aging-summary',
   'inventory-valuation',
   'month-end-checklist',
+  'vendor-1099-readiness',
 ]);
 
 function buildRegisteredReportQuery(

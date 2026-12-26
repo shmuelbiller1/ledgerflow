@@ -51,7 +51,7 @@ const LIVE_RECORD_FIELDS = new Set([
 ]);
 // Additional identifiers are only exposed on the record type where they have reviewed meaning.
 const LIVE_TYPE_FIELDS: Readonly<Record<string, readonly string[]>> = {
-  invoices: ['exchangeRate'], bills: ['exchangeRate'], purchaseOrders: ['poNumber'], fixedAssets: ['assetTag'], payments: ['contactName'], loans: ['lender', 'reference'], periods: ['periodId'], stockMoves: ['itemName'],
+  invoices: ['exchangeRate'], bills: ['exchangeRate'], purchaseOrders: ['poNumber'], fixedAssets: ['assetTag', 'purchaseDate', 'purchasePriceCents', 'salvageValueCents', 'usefulLifeYears', 'accumulatedDepreciationCents', 'depreciatedThrough', 'disposedOn'], payments: ['contactName'], loans: ['lender', 'reference'], periods: ['periodId'], stockMoves: ['itemName'],
 };
 // On a person/party collection the live projection is narrowed by that collection's field policy as well.
 const liveFields = (collection: string) => {
@@ -237,7 +237,9 @@ function partnerField(field: string, collection: string) {
 
 /** Who reads: other people's hours are for owners and accountants, as on the Time page. */
 interface Reader { uid: string; role?: string }
-const tableOf = (collection: string) => (Object.hasOwn(PAPER_LISTS, collection) ? 'documents' : collection);
+const tableOf = (collection: string) => (Object.hasOwn(PAPER_LISTS, collection) ? 'documents'
+  // the program keeps them in `assets`; the table called fixedAssets is never written
+  : collection === 'fixedAssets' ? 'assets' : collection);
 const onlyOwnHours = (collection: string, reader?: Reader) => collection === 'timeEntries' && reader?.role !== 'owner' && reader?.role !== 'accountant';
 
 /** The rows of one list: `documents` without the papers that are not for every member, or one kind of paper by its own name. */

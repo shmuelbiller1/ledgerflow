@@ -81,7 +81,7 @@ describe('Trying out, hours and a short answer for a connected app', { skip: !ha
     restoreEnv(savedEnv);
     if (!db) return;
     await db.pool.query('delete from sandbox.sandboxes where workspace_id = any($1)', [[ws, otherWs]]).catch(() => {});
-    for (const table of ['agentGrants', 'agentClients', 'chartAccounts', 'transactions', 'journalEntries', 'vendors', 'customers', 'invoices', 'payments', 'paymentAllocations', 'numberingSeries', 'bankLines', 'documents', 'autoRules', 'notifications', 'supportMessages', 'supportTickets', 'auditLogs', 'workspaces']) {
+    for (const table of ['agentGrants', 'agentClients', 'chartAccounts', 'transactions', 'journalEntries', 'vendors', 'customers', 'invoices', 'payments', 'paymentAllocations', 'numberingSeries', 'bankLines', 'documents', 'autoRules', 'assets', 'projects', 'payments', 'invoices', 'notifications', 'supportMessages', 'supportTickets', 'auditLogs', 'workspaces']) {
       await db.pool.query(`delete from public."${table}" where workspace_id = any($1) or id = any($1)`, [[ws, otherWs]]).catch(() => {});
     }
     await db.terminate().catch(() => {});
@@ -170,6 +170,46 @@ describe('Trying out, hours and a short answer for a connected app', { skip: !ha
     assert.deepEqual([result.profitThisYear.netCents, result.profitThisYear.costsCents], year === '2026' ? [10000, 40000] : [50000, 0]);
     assert.equal((await post('/books/report', { report: 'books-summary', params: { basis: 'cash' } })).status, 400);
     assert.equal((await post('/books/report', { report: 'books-summary' }, readerless)).status, 403);
+  });
+
+  test('profit by project, depreciation, 1099 vendors and a statement hold the figures of their screens', async () => {
+    type Report = { rows: Array<{ id: string; cells: Record<string, unknown> }>; metadata: Record<string, unknown>; openingBalanceCents?: number; endingBalanceCents?: number };
+    const read = async (report: string, params: object) => {
+      const answer = await post('/books/report', { report, params });
+      assert.equal(answer.status, 200, answer.text);
+      return { ...(answer.json as unknown as { result: Report }).result, text: answer.text };
+    };
+    await db.collection('projects').doc(`${ws}_p`).set({ id: `${ws}_p`, workspaceId: ws, name: 'Library shelves', status: 'active', budgetCents: 30000 });
+    const project = { project: 'Library shelves' };
+    await db.collection('transactions').doc(`${ws}_job`).set({ id: `${ws}_job`, workspaceId: ws, date: '2025-04-10', status: 'completed', description: 'Job', lines: [
+      { accountId: `${ws}_cash`, amountCents: 60000 }, { accountId: `${ws}_inc`, amountCents: -80000, dimensions: project }, { accountId: `${ws}_exp`, amountCents: 20000, dimensions: project },
+    ] });
+    const jobs = await read('profitability', { startDate: '2025-01-01', endDate: '2025-12-31' });
+    assert.deepEqual(jobs.rows.find(row => row.cells.name === 'Library shelves')?.cells,
+      { name: 'Library shelves', revenueCents: 80000, costCents: 20000, marginCents: 60000, marginBps: 7500, budgetCents: 30000, budgetLeftCents: 10000, costIs: 'posted' });
+    assert.equal((await post('/books/report', { report: 'profitability', params: { by: 'mood' } })).status, 400);
+
+    await db.collection('assets').doc(`${ws}_van`).set({ id: `${ws}_van`, workspaceId: ws, name: 'Van', status: 'active', purchasePriceCents: 120000, salvageValueCents: 0, usefulLifeYears: 5, purchaseDate: '2025-01-01', depreciationMethod: 'straight-line', accumulatedDepreciationCents: 0 });
+    const assets = await read('depreciation-ledger', { startDate: '2025-01-01', endDate: '2025-12-31' });
+    assert.deepEqual(assets.rows.map(row => [row.cells.asset, row.cells.costCents, row.cells.periodCents, row.cells.bookValueCents]), [['Van', 120000, 0, 120000]]);
+    const register = await post('/books/list', { collection: 'fixedAssets', count: true });
+    assert.match(register.text, /"purchasePriceCents":120000/);
+    assert.match(register.text, /"total":1\b/);
+
+    const paid = (id: string, more: object) => db.collection('payments').doc(`${ws}_${id}`).set({ id: `${ws}_${id}`, workspaceId: ws, contactId: `${ws}_v`, contactName: 'Harbor Print Shop', direction: 'made', status: 'posted', currency: 'USD', ...more });
+    await paid('pay1', { date: '2025-05-05', amountCents: 90000 });
+    await paid('pay2', { date: '2025-06-05', amountCents: 5000, currency: 'EUR', exchangeRate: 1.1 });
+    await paid('pay3', { date: '2024-06-05', amountCents: 7000 });
+    const forms = await read('vendor-1099-readiness', { asOfDate: '2025-03-01' });
+    assert.deepEqual([forms.metadata.taxYear, forms.metadata.limitCents, forms.metadata.paymentsInOtherCurrencies], [2025, 60000, 1]);
+    assert.deepEqual(forms.rows.map(row => row.cells), [{ vendor: 'Harbor Print Shop', paidCents: 90000, overLimit: 'yes', hasTaxNumber: 'recorded', address: 'missing', marked: 'not marked' }]);
+
+    const statement = await read('contact-statement', { type: 'vendor', contactId: `${ws}_v`, startDate: '2025-01-01', endDate: '2025-12-31' });
+    assert.deepEqual([statement.openingBalanceCents, statement.rows.map(row => [row.cells.type, row.cells.amountCents, row.cells.runningBalanceCents]), statement.endingBalanceCents],
+      [-7000, [['Payment', -90000, -97000], ['Payment', -5500, -102500]], -102500]);
+    assert.doesNotMatch(statement.text, /12-3456789|4455667788/);
+    assert.equal((await post('/books/report', { report: 'contact-statement', params: { type: 'vendor', contactId: `${otherWs}_v` } })).status, 404, 'a vendor of other books is not there');
+    assert.equal((await post('/books/report', { report: 'contact-statement' })).status, 400);
   });
 
   test('an open month-end step says where to deal with it', async () => {
