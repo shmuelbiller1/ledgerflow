@@ -23,6 +23,9 @@ interface PivotSheetProps {
 
 type GroupBy = string; // Dynamic dimension ID or 'month' | 'payee'
 type PivotMode = 'flat' | 'matrix';
+/** An empty table whose keys may be any code a person typed, "constructor" too. */
+const table = <T,>(): Record<string, T> => Object.create(null) as Record<string, T>;
+
 export type PeriodFilter = 'all' | 'this_year' | 'last_year' | 'this_quarter' | 'this_month' | 'custom';
 
 function usePivotSheetModel({ transactions, isEmbedded = false, homeCurrency }: PivotSheetProps & { homeCurrency: string }) {
@@ -182,8 +185,8 @@ function usePivotSheetModel({ transactions, isEmbedded = false, homeCurrency }: 
 
   // 1. FLAT MODE COMPILATION (Line-accurate Aggregation)
   const groupedData = useMemo(() => {
-    const groups: Record<string, { total: number, items: Transaction[], lineCount: number, own: { total: number, lineCount: number } }> = {};
-    const seenTxInGroup: Record<string, Set<string>> = {};
+    const groups: Record<string, { total: number, items: Transaction[], lineCount: number, own: { total: number, lineCount: number } }> = table();
+    const seenTxInGroup: Record<string, Set<string>> = table();
     
     scopedTransactions.forEach(t => {
       const linesToProcess = (t.lines && t.lines.length > 0) 
@@ -195,7 +198,7 @@ function usePivotSheetModel({ transactions, isEmbedded = false, homeCurrency }: 
         const key = getLineDimensionValue(t, line, groupBy);
 
         if (searchTerm && 
-            ![key, ...valuesAbove(t, line, groupBy)].some(value => labelTextMatches(formatDimensionDisplay(groupBy, value), searchTerm)) &&
+            ![key, ...valuesAbove(groupBy, key)].some(value => labelTextMatches(formatDimensionDisplay(groupBy, value), searchTerm)) &&
             !t.description.toLowerCase().includes(searchTerm.toLowerCase()) &&
             !payeeOf(t).toLowerCase().includes(searchTerm.toLowerCase())) {
           return;
@@ -203,7 +206,7 @@ function usePivotSheetModel({ transactions, isEmbedded = false, homeCurrency }: 
 
         const convertedCents = lineAmount(line, t, homeCurrency) || 0; // already in the base currency (L-153)
 
-        for (const group of new Set([key, ...valuesAbove(t, line, groupBy)])) {
+        for (const group of new Set([key, ...valuesAbove(groupBy, key)])) {
           if (!groups[group]) {
             groups[group] = { total: 0, items: [], lineCount: 0, own: { total: 0, lineCount: 0 } };
             seenTxInGroup[group] = new Set();
@@ -229,15 +232,15 @@ function usePivotSheetModel({ transactions, isEmbedded = false, homeCurrency }: 
       return { rows: [], cols: [], cells: {}, cellItems: {}, rowTotals: {}, rowItems: {}, colTotals: {}, colItems: {}, allItems: [], grandTotal: 0 };
     }
 
-    const cells: Record<string, Record<string, number>> = {};
-    const cellItems: Record<string, Record<string, Transaction[]>> = {};
-    const seenCellTxs: Record<string, Record<string, Set<string>>> = {};
-    const rowTotals: Record<string, number> = {};
-    const rowItems: Record<string, Transaction[]> = {};
-    const seenRowTxs: Record<string, Set<string>> = {};
-    const colTotals: Record<string, number> = {};
-    const colItems: Record<string, Transaction[]> = {};
-    const seenColTxs: Record<string, Set<string>> = {};
+    const cells: Record<string, Record<string, number>> = table();
+    const cellItems: Record<string, Record<string, Transaction[]>> = table();
+    const seenCellTxs: Record<string, Record<string, Set<string>>> = table();
+    const rowTotals: Record<string, number> = table();
+    const rowItems: Record<string, Transaction[]> = table();
+    const seenRowTxs: Record<string, Set<string>> = table();
+    const colTotals: Record<string, number> = table();
+    const colItems: Record<string, Transaction[]> = table();
+    const seenColTxs: Record<string, Set<string>> = table();
     const allItems: Transaction[] = [];
     const seenAllTxs = new Set<string>();
     let grandTotal = 0;
@@ -255,23 +258,23 @@ function usePivotSheetModel({ transactions, isEmbedded = false, homeCurrency }: 
         const cKey = getLineDimensionValue(t, line, colDim);
 
         if (searchTerm && 
-            !([[rowDim, rKey], [colDim, cKey]] as const).some(([dim, key]) => [key, ...valuesAbove(t, line, dim)].some(value => labelTextMatches(formatDimensionDisplay(dim, value), searchTerm))) &&
+            !([[rowDim, rKey], [colDim, cKey]] as const).some(([dim, key]) => [key, ...valuesAbove(dim, key)].some(value => labelTextMatches(formatDimensionDisplay(dim, value), searchTerm))) &&
             !t.description.toLowerCase().includes(searchTerm.toLowerCase()) &&
             !payeeOf(t).toLowerCase().includes(searchTerm.toLowerCase())) {
           return;
         }
 
-        const rowsOfLine = [...new Set([rKey, ...valuesAbove(t, line, rowDim)])];
-        const colsOfLine = [...new Set([cKey, ...valuesAbove(t, line, colDim)])];
+        const rowsOfLine = [...new Set([rKey, ...valuesAbove(rowDim, rKey)])];
+        const colsOfLine = [...new Set([cKey, ...valuesAbove(colDim, cKey)])];
         const convertedCents = lineAmount(line, t, homeCurrency) || 0; // already in the base currency (L-153)
 
         for (const r of rowsOfLine) {
           rowKeys.add(r);
           for (const c of colsOfLine) {
             colKeys.add(c);
-            if (!cells[r]) cells[r] = {};
+            if (!cells[r]) cells[r] = table();
             cells[r][c] = (cells[r][c] || 0) + convertedCents;
-            if (!cellItems[r]) { cellItems[r] = {}; seenCellTxs[r] = {}; }
+            if (!cellItems[r]) { cellItems[r] = table(); seenCellTxs[r] = table(); }
             if (!cellItems[r][c]) { cellItems[r][c] = []; seenCellTxs[r][c] = new Set(); }
             if (!seenCellTxs[r][c].has(t.id)) {
               seenCellTxs[r][c].add(t.id);

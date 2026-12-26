@@ -3,7 +3,7 @@
  * ("Flat 1" in two houses); such a name says which one it is, by the value above it or else by the code.
  */
 import { labelKey } from '../../../lib/canonicalLineDimensions';
-import { resolveDimensionLabel } from '../../../lib/dimensionUtils';
+import { labelValueNodes, resolveDimensionLabel } from '../../../lib/dimensionUtils';
 import type { ChartAccount, DimensionNode, Project } from '../../../types';
 import { jobReader } from '../../work/public';
 
@@ -20,7 +20,14 @@ export function valuesWithProjects(nodes: readonly DimensionNode[], projects: Re
     own.add(id);
     return labelKey(node.id) === labelKey(id) ? node : { ...node, aliases: [...(node.aliases ?? []), id] };
   });
-  return [...values, ...projects.filter(p => !own.has(p.id)).map(p => ({ id: p.id, dimensionId: 'project', description: jobs.title(p) }) as DimensionNode)];
+  // a project called "Kitchen/Phase" is also written with any other name of the value Kitchen before the "/"
+  const paths = ({ id, name }: Pick<Project, 'id' | 'name'>) => {
+    const [root, ...rest] = name.split('/');
+    if (!rest.length) return [];
+    const { byId, byName } = labelValueNodes(root.trim(), 'project', nodes), above = byId ?? byName[0];
+    return above ? [above.id, above.description, ...(above.aliases ?? [])].map(text => [text, ...rest].join('/')).filter(path => jobs.of(path)?.id === id) : [];
+  };
+  return [...values, ...projects.filter(p => !own.has(p.id)).map(p => ({ id: p.id, dimensionId: 'project', description: jobs.title(p), aliases: paths(p) }) as DimensionNode)];
 }
 
 export function labelTitles(nodes: readonly DimensionNode[]): (dimensionId: string, code: string) => string {

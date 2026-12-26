@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { jobReader, planJobName } from '../areas/work/domain/jobNames';
 import { valuesWithProjects } from '../areas/reports/domain/labelTitles';
-import { entriesByValueCode } from '../lib/labelShares';
+import { entriesByValueCode, labelValueReader } from '../lib/labelShares';
 import { projectResults, resultsByProjectName } from '../lib/projectResults';
 import { computeProjectProfitability } from '../lib/projectProfitability';
 import type { ChartAccount, DimensionNode, Project, Transaction } from '../types';
@@ -78,4 +78,16 @@ test('a project without a value is known by its id, so balances kept by code sti
   const [coded] = entriesByValueCode([entry], 'project', valuesWithProjects(nodes, projects));
   const screen = projectResults(projects, [coded], accounts, nodes, 'USD');
   assert.deepEqual([screen.p1.expenseCents, screen.p2.expenseCents], [0, 700]);
+});
+
+test('a number made up for one of two alike is never what another project is really called', () => {
+  const three = [...projects, { id: 'p3', name: 'Kitchen (2)', createdAt: '2026-03-01' }] as unknown as Project[], read = jobReader(three);
+  assert.deepEqual(three.map(p => read.title(p)), ['Kitchen (3)', 'Kitchen', 'Kitchen (2)']);
+  const code = labelValueReader('project', valuesWithProjects([], three));
+  assert.deepEqual(['Kitchen', 'p2', 'Kitchen (2)'].map(code), ['p1', 'p2', 'p3']);
+});
+
+test('a project called by a path is one value, whichever name of the value above it is written', () => {
+  const code = labelValueReader('project', valuesWithProjects([value('K', 'Kitchen', ['Scullery'])], [{ id: 'p2', name: 'Kitchen/Phase' }]));
+  assert.deepEqual(['K/Phase', 'Kitchen/Phase', 'Scullery/Phase', 'p2', 'K'].map(code), ['p2', 'p2', 'p2', 'p2', 'K']);
 });
