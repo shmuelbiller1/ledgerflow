@@ -412,6 +412,7 @@ export default function Sales() {
           scopedLink
           onBack={() => clearFocusRecord()}
           onEdit={inv => { setNewInvoiceFor(inv); setIsInvoiceModalOpen(true); }}
+          onPrepare={canEditContacts ? draft => { setNewInvoiceFor(draft); setIsInvoiceModalOpen(true); } : undefined}
           onSendEmail={inv => setEmailInvoice(inv)}
           onReceivePayment={openPaymentForInvoice}
           onPreviewPdf={inv => setPreviewPdfInvoice(inv)}

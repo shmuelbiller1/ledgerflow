@@ -6,6 +6,7 @@
  */
 
 import { currencyDigits } from './currencyMinorUnits';
+import { isAmountText, normalizeAmountSeparators } from './moneyFormat';
 import { appShared } from '../locales/areas/app-shared';
 
 export const MAX_EXPRESSION_LENGTH = 80;
@@ -82,9 +83,9 @@ function safeMinorUnits(cents: bigint): number {
   return Number(cents);
 }
 
-function roundHalfUpToMinorUnits(r: Rational, currency?: string | null): number {
+function roundHalfUp(r: Rational, digits: number): number {
   // DC2: scale the exact rational before its only rounding, never rescale rounded cents.
-  const scaledNum = r.num * 10n ** BigInt(currencyDigits(currency));
+  const scaledNum = r.num * 10n ** BigInt(digits);
   const den = r.den;
 
   // Exact integer division with remainder
@@ -109,7 +110,10 @@ function roundHalfUpToMinorUnits(r: Rational, currency?: string | null): number 
  * Evaluates an arithmetic expression into integer minor units of currency (cents when omitted).
  * Supports +, -, *, /, and parentheses.
  */
-export function evaluateAmountExpression(expression: string, currency?: string | null): number {
+export const evaluateAmountExpression = (expression: string, currency?: string | null): number => evaluateToDigits(expression, currencyDigits(currency));
+
+/** The same, with this many decimals kept: 3 of them give 1.5 as 1500. */
+function evaluateToDigits(expression: string, digits: number): number {
   const raw = expression.trim();
   if (!raw) return 0;
 
@@ -245,5 +249,45 @@ export function evaluateAmountExpression(expression: string, currency?: string |
     throw new Error(appShared.t('amountExpression.integrityViolationUnexpectedTokensRemaining'));
   }
 
-  return roundHalfUpToMinorUnits(rationalResult, currency);
+  return roundHalfUp(rationalResult, digits);
 }
+
+/** Whether somebody is working something out ("1200/12", "100*1.17"), not just typing an amount ("-5"). */
+export function isSum(text: string): boolean {
+  const plain = text.replace(/\s/g, '');
+  const operator = plain.search(/[\d.)][-+*/×÷]/);
+  return operator >= 0 && /[\d.]/.test(plain.slice(operator + 2));
+}
+
+/**
+ * P-1: the answer of a sum typed into an amount box, with this many decimals kept (2 of them give 1.5 as 150); null when
+ * it is no finished sum. `readNumber` reads each number of it the way the box reads one ("1,200").
+ */
+export function sumAnswer(text: string, digits: number, readNumber: (text: string) => string | null): number | null {
+  let readable = true;
+  if (text.length > MAX_EXPRESSION_LENGTH) return null;
+  let typed = text.trim();
+  while (/[-+*/×÷\s]$/.test(typed)) typed = typed.slice(0, -1);
+  const plain = typed.replace(/^=/, '').replaceAll('×', '*').replaceAll('÷', '/')
+    .replace(/[\d.,]+/g, part => { const read = readNumber(part); if (read === null) readable = false; return read ?? ''; });
+  if (!readable || !isSum(plain)) return null;
+  try {
+    return evaluateToDigits(plain, digits);
+  } catch {
+    return null; // divided by zero, a bracket left open: the box keeps the amount it had
+  }
+}
+
+/** 1250 with 2 decimals is "12.50", and 1200 is "12". */
+export function decimalText(kept: number, digits: number): string {
+  const all = String(Math.abs(kept)).padStart(digits + 1, '0');
+  const decimals = digits > 0 ? all.slice(-digits) : '';
+  return `${kept < 0 ? '-' : ''}${all.slice(0, all.length - digits)}${/[1-9]/.test(decimals) ? `.${decimals}` : ''}`;
+}
+
+/** P-1: a sum in a money box, in the currency's minor units; null when it is none, or not finished. */
+export const sumCents = (text: string, currency?: string | null): number | null => sumAnswer(text, currencyDigits(currency), part => {
+  // each number means what it means alone in the box: "1,234" is one dinar and 234 fils where the comma is the decimal mark
+  const opts = { currency: currency ?? undefined };
+  return isAmountText(part, { ...opts, complete: true }) ? normalizeAmountSeparators(part, opts).replaceAll(',', '') : null;
+});

@@ -695,7 +695,6 @@
   "vendorConcentration.largestSingleVendorAccountsAll": "הספק הגדול ביותר ({topVendors}) אחראי ל־{topVendorReliance}% מההוצאות התפעוליות.",
   "vendorConcentration.notEnoughOutgoingTransactionsCalculate": "אין מספיק תשלומים יוצאים כדי לחשב ריכוזיות ספקים.",
   "vendorConcentration.supplyChainShowsHealthyDistribution": "התלות בספקים מפוזרת באופן בריא.",
-  "workingCapitalAging.contractualLateFeeBenchmark18": "אומדן דמי פיגורים חוזיים (18% בשנה ועוד {amount} קבוע לכל חשבונית בפיגור): {amount2}.",
   "workingCapitalAging.noOpenCustomerInvoicesSupplier": "לא נמצאו חשבוניות לקוח או חשבונות ספק פתוחים.",
   "workingCapitalAging.noPendingInvoices": "אין חשבוניות פתוחות",
   "workingCapitalAging.receivablesCollectionHealthyNoSeverely": "הגבייה מלקוחות תקינה, בלי חשבוניות בפיגור חמור.",

@@ -39,7 +39,7 @@ test('F-05: authRateLimiter is mounted on sensitive auth mutation routes', () =>
   assert.match(authRoutes, /app\.get\(["']\/api\/v1\/auth\/login-audits["'],\s*apiAuthenticate,\s*authAuditRateLimiter/);
 });
 
-test('M-7: Working Capital & Invoice Aging algorithm surfaces contractual late-fee benchmark from paymentTerms.calculateLateFee', () => {
+test('Working Capital & Invoice Aging: late is counted to the day asked for, and no late fee is made up', () => {
   const ctx = buildAlgorithmContext(
     [],
     [],
@@ -64,8 +64,7 @@ test('M-7: Working Capital & Invoice Aging algorithm surfaces contractual late-f
     }
   );
   const result = WORKING_CAPITAL_AGING_ALGO.compute(ctx, { lateThresholdDays: 30 });
-  assert.ok(
-    result.insights.some(line => line.includes('Contractual late-fee benchmark')),
-    `Expected late-fee insight in: ${JSON.stringify(result.insights)}`
-  );
+  assert.equal(result.insights.some(line => /late.fee|18%/i.test(line)), false);
+  // 31 January to 15 March is 43 days: not the days up to the clock's own today
+  assert.deepEqual(result.charts?.[0].data.map(row => Number((row as Record<string, unknown>).AR)), [0, 0, 1000, 0]);
 });

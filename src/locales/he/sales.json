@@ -476,5 +476,22 @@
   "howToPay.choose": "בחירת מטבע",
   "howToPay.add": "הוספת פרטים",
   "howToPay.link": "קישור לתשלום (לא חובה)",
-  "howToPay.linkWrong": "צריך כתובת מלאה שמתחילה ב-https://."
+  "howToPay.linkWrong": "צריך כתובת מלאה שמתחילה ב-https://.",
+  "lateFee.title": "דמי פיגור",
+  "lateFee.add": "הוספת דמי פיגור",
+  "lateFee.owed": "חשבונית {number}: נותרו {amount} לתשלום. {days} ימי פיגור לחישוב, מ-{from} עד {to}.",
+  "lateFee.agreed": "יש להשתמש בתנאים שסוכמו עם הלקוח. אפשר למלא אחד מהשניים, או את שניהם.",
+  "lateFee.percent": "אחוז לשנה",
+  "lateFee.fixed": "סכום קבוע ({currency})",
+  "lateFee.percentWrong": "יש להקליד אחוז, למשל 8 או 8.5.",
+  "lateFee.total": "דמי פיגור: {amount}",
+  "lateFee.what": "דמי הפיגור יהיו חשבונית נפרדת, שתיפתח לבדיקה לפני השמירה. אין בה מס: אפשר לשנות זאת שם אם הכללים שלך דורשים.",
+  "lateFee.capped": "כאן נטענו רק החשבוניות האחרונות: כדאי לבדוק שהימים האלה לא חויבו כבר.",
+  "lateFee.cancel": "ביטול",
+  "lateFee.prepare": "פתיחת החשבונית",
+  "lateFee.lineDays": "דמי פיגור על חשבונית {number}, {from} עד {to}, {percent}% לשנה",
+  "lateFee.line": "דמי פיגור על חשבונית {number}",
+  "lateFee.made": "{number}: {amount}, חושב עד {to}",
+  "lateFee.madeDraft": "{number}: טיוטה על {amount}, חושב עד {to}",
+  "lateFee.accountWords": "פיגור, ריבית"
 }

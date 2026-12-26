@@ -429,6 +429,7 @@ function useTransactionEditModalModel({
     if (!isOpen) return;
     const handleGlobalKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+        e.preventDefault(); // and no second save by the app-wide key
         void handleSaveRef.current();
       }
     };

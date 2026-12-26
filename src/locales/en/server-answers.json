@@ -1681,6 +1681,8 @@
   "documentPostService.totalLessThanLinesAllow": "The total {money} is less than its lines allow: {money2}, less {money3} discount and {money4} retainage. Work out the total again and save",
   "documentPostService.somebodyChangedAfterOpened": "Somebody changed this {collection} after you opened it, so nothing was saved. Close it, open it again to see their change, and then make yours",
   "documentPostService.changedPostedElsewhere": "This {collection} was changed or posted elsewhere (another tab or an earlier save). Reload it and save again",
+  "secondLateFee.alreadyChargesSomeDays": "Late fee {id} already charges some of these days for the same invoice, so nothing was saved. Make the fee again from the late invoice, or void the other one first",
+  "secondLateFee.invoiceNoLongerStands": "The invoice this late fee is for no longer stands, so the fee was not issued. Delete this draft",
   "documentPostService.billOrCreditChangedMeanwhile": "The credited bill or another of its credits was changed at the same moment, so nothing was saved. Save this credit again",
   "entityProfileService.ownersAccountantsKeepEntityProfiles": "Only owners and accountants keep the entity profiles",
   "entityProfileService.entityProfilesChangedSinceReadThem": "The entity profiles changed since you read them. Reload them and save again",
