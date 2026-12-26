@@ -53,8 +53,6 @@ export const LEGACY_ROOTS = [
 
 export const GENERATED_DIRS = [
   'src/generated/commands',
-  'src/lib/commandSchemas.generated',
-  'src/lib/commandManifests.generated',
 ];
 
 const SOURCE_EXT = /\.(?:ts|tsx|js|jsx|mjs|cjs)$/;

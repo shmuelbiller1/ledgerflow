@@ -82,6 +82,18 @@ test('CLI parses NUL-delimited Git change-status records', () => {
   }
 });
 
+test('old generated command folders are closed after the move to src/generated', () => {
+  const cli = new URL('./ci-change-scope.mjs', import.meta.url);
+  const oldPath = 'src/lib/commandSchemas.generated/createCustomer.ts';
+  const newPath = 'src/generated/commands/schemas/createCustomer.ts';
+  const rejected = spawnSync(process.execPath, [cli.pathname], { input: `A\0${oldPath}\0`, encoding: 'utf8' });
+  assert.equal(rejected.status, 1);
+  assert.match(rejected.stderr, /Old folders are closed/);
+  assert.match(rejected.stderr, /src\/lib\/commandSchemas\.generated\/createCustomer\.ts/);
+  const accepted = spawnSync(process.execPath, [cli.pathname], { input: `A\0${newPath}\0`, encoding: 'utf8' });
+  assert.equal(accepted.status, 0, accepted.stderr);
+});
+
 test('the classifier imports nothing, because the changes job does not install dependencies', () => {
   // `changes` is the only job with no `npm ci` before it: it decides what the other jobs are, so it
   // cannot depend on anything they install. A single `import ts from 'typescript'` here fails every
