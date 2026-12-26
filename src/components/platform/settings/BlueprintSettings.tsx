@@ -560,7 +560,7 @@ export default function BlueprintSettings() {
                       )}
                       <button
                         onClick={() => saveGlossaryOverride(key)}
-                        className="btn-primary text-xs font-medium uppercase tracking-wider"
+                        className="btn-tonal text-xs font-medium uppercase tracking-wider"
                       >
                         {t('blueprintSettings.save')}
                       </button>
