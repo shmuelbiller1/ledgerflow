@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { after, before, describe, test } from 'node:test';
-import { MAX_OPEN_TASKS, TASK_KIND } from '../lib/tasks';
-import { TIME_KIND } from '../lib/timeEntries';
+import { MAX_OPEN_TASKS, TASK_KIND } from '../areas/work/domain/tasks';
+import { TIME_KIND } from '../areas/work/domain/timeEntries';
 import { Firestore } from '../server/db/firestore';
 import { previewAccountMerge } from '../server/services/accountMergeService';
 import { linkEntries, linksOf } from '../server/services/entryLinkService';

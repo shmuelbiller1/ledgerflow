@@ -2,7 +2,7 @@ import { workspaceEditSession } from './guestActor';
 import { useAuthStore } from '../stores/useAuthStore';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import { useDataNeedsStore } from '../stores/useDataNeedsStore';
-import { assertProjectRenameSafe } from './projectRenameGuard';
+import { assertProjectRenameSafe } from '../areas/work/domain/projectRenameGuard';
 import { doc, getDoc } from './db/firestore';
 import { saveRecordFields } from './recordWrites';
 import { db } from '../firebase';

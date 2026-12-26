@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict';
 import { after, before, describe, test } from 'node:test';
 import { activitiesOf } from '../areas/work/domain/activities';
-import { entryValueCents, type TimeEntry, type TimeRates } from '../lib/timeEntries';
+import { entryValueCents, type TimeEntry, type TimeRates } from '../areas/work/domain/timeEntries';
 import type { Project } from '../types';
 import { startCompanies, type Companies, type Company } from './helpers/companyJourney';
 

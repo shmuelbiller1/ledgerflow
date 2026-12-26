@@ -1,15 +1,15 @@
 import { useMemo, useState } from 'react';
 import { ResponsiveContainer, ComposedChart, Bar, Line, XAxis, YAxis, Tooltip, CartesianGrid } from 'recharts';
-import ChartFrame, { ChartTooltip, type ChartSeries } from '../charts/ChartFrame';
-import type { Transaction } from '../../types';
-import ReportSchedule from '../reporting/ReportSchedule';
-import { fill, useReportText } from '../reporting/useReportText';
-import { chartColor, chartColors, chartTick } from '../../lib/chartPalette';
-import { csvMoneyForBook, downloadCsv } from '../../lib/csvExport';
-import { resultsByProjectName } from '../../lib/projectResults';
-import { useLedgerStore } from '../../stores/useLedgerStore';
-import { useBookCurrency } from '../../hooks/useBookCurrency';
-import { percentOf } from '../../lib/percentBar';
+import ChartFrame, { ChartTooltip, type ChartSeries } from '../../../components/charts/ChartFrame';
+import type { Transaction } from '../../../types';
+import ReportSchedule from '../../../components/reporting/ReportSchedule';
+import { fill, useReportText } from '../../../components/reporting/useReportText';
+import { chartColor, chartColors, chartTick } from '../../../lib/chartPalette';
+import { csvMoneyForBook, downloadCsv } from '../../../lib/csvExport';
+import { resultsByProjectName } from '../../../lib/projectResults';
+import { useLedgerStore } from '../../../stores/useLedgerStore';
+import { useBookCurrency } from '../../../hooks/useBookCurrency';
+import { percentOf } from '../../../lib/percentBar';
 
 interface Props { transactions: Transaction[]; formatCurrency: (val: number, currency: string) => string; /** only a part of the entries is loaded: the figures are shown as provisional and not written to a file */ partial?: boolean }
 type Mode = 'all' | 'high-yield' | 'loss';

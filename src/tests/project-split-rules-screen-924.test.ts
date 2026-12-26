@@ -8,7 +8,7 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { splitRuleProblems, splitRulesSaveProblem, formatSplitPercentage, type SplitRuleLine } from '../lib/projectSplitRules';
+import { splitRuleProblems, splitRulesSaveProblem, formatSplitPercentage, type SplitRuleLine } from '../areas/work/domain/projectSplitRules';
 import { ProjectSchema } from '../schemas';
 
 const splitRules = ProjectSchema.shape.splitRules;

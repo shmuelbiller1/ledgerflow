@@ -7,7 +7,7 @@ import {
   instantiateProjectFromTemplate,
   projectTasksFromProject,
   saveProjectAsTemplateMetadata,
-} from '../lib/projectTemplates';
+} from '../areas/work/domain/projectTemplates';
 
 describe('A-126 project templates (tasks & budgets)', () => {
   test('instantiates built-in templates with whole-cent budgets and round-trips custom workspace templates', () => {

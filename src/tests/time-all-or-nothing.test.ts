@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import type { Firestore } from '../server/db/pgFirestore';
 import { markInvoiced, moveTime } from '../server/services/timeService';
-import { TIME_KIND } from '../lib/timeEntries';
+import { TIME_KIND } from '../areas/work/domain/timeEntries';
 
 const url = process.env.LF_TEST_DATABASE_URL;
 describe('time changes are all-or-nothing', { skip: !url && 'LF_TEST_DATABASE_URL not set' }, () => {

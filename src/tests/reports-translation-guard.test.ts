@@ -14,7 +14,7 @@ const REPORT_PROPS = new Set(['aria-label', 'title', 'description', 'label', 'pl
 // gross-profit-by-customer, budget-actual) and the files that draw them; A/R and A/P share one view
 const FILES = [
   '../components/reporting/UniformStructureReportView.tsx',
-  '../components/ledger/ProjectProfitabilityView.tsx',
+  '../areas/work/ui/ProjectProfitabilityView.tsx',
   '../components/reporting/stockMovementText.ts',
   '../components/reporting/certificateFieldText.ts',
   '../components/ledger/ProfitAndLossView.tsx',
@@ -62,7 +62,7 @@ const FILES = [
     'EcSalesListReportView', 'IntrastatReportView'].map(name => `../components/reporting/${name}.tsx`),
   // EU-G1 part 8: operations, group and planning reports
   ...['GroupSummaryReportView', 'PickPackShipPanel', 'ReturnAuthorizationsPanel', 'WarrantyRegisterPanel', 'AskBooksView',
-    'BillRetentionReportView', 'MilestoneBillingReportView', 'LandedCostPreviewReportView', 'WorkOrdersView', 'ExpiringLotsReportView',
+    'BillRetentionReportView', 'LandedCostPreviewReportView', 'WorkOrdersView', 'ExpiringLotsReportView',
     'DunningLettersReportView', 'PurchasePriceVarianceReportView', 'ProfitabilityByView', 'ExpenseBillCategories',
     'SampleYearBenchmarkReportView', 'LandedCostPostPanel'].map(name => `../components/reporting/${name}.tsx`),
   // EU-G1 part 9: twenty smaller reports
@@ -83,7 +83,7 @@ const FILES = [
     'ReportNote', 'ReportPeriodHeading', 'ReportPicker', 'ReportProvenanceNote',
     'ReportTableScroll', 'ReportTotalExplainer', 'ReportViewsControls', 'Reports',
     'SalesByTerritoryReportView', 'SlowMovingStockView', 'SpreadWaterfallView', 'StockAgingReportView', 'StockClosingPanel',
-    'StockSourcesUsesReportView', 'StockTransfersReportView', 'TagBreakdownReportView', 'TimeByProjectReportView', 'TransactionsByCustomerView',
+    'StockSourcesUsesReportView', 'StockTransfersReportView', 'TagBreakdownReportView', 'TransactionsByCustomerView',
     'TransactionsByReferenceView', 'TransactionsByVendorView', 'UsQuarterJourneyReportView', 'VendorTaxRecordsView', 'WarehouseOperationsReportView',
     'TaxCapabilityNotice', 'TaxReportFrame', 'TaxReturnsByRegistrationView', 'SalesTaxByPlaceReportView', 'RuleOutcomeViewerReportView', 'IlAllocationNumbersReportView',
     'partyTransactionsShared'].map(name => `../components/reporting/${name}.tsx`),
@@ -91,6 +91,8 @@ const FILES = [
   // forms, and the report pack dialog that now carries the tax summary and Israel VAT sections.
   '../components/transactions/TaxCodeSuggestionPanel.tsx',
   '../components/reporting/reportPack/ReportPackDialog.tsx',
+  '../areas/work/ui/MilestoneBillingReportView.tsx',
+  '../areas/work/ui/TimeByProjectReportView.tsx',
 ];
 
 test('Reports: the default eight are the ones this guard covers', () => {

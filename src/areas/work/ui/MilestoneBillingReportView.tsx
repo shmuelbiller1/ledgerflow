@@ -1,21 +1,21 @@
-import { usePartialReportInputs } from '../../hooks/usePartialReportInputs';
-import { useKeptState } from '../../hooks/useKeptState';
-import ReportSchedule from './ReportSchedule';
+import { usePartialReportInputs } from '../../../hooks/usePartialReportInputs';
+import { useKeptState } from '../../../hooks/useKeptState';
+import ReportSchedule from '../../../components/reporting/ReportSchedule';
 import React, { useMemo, useState } from 'react';
-import { useLedgerStore } from '../../stores/useLedgerStore';
-import { useAuthStore } from '../../stores/useAuthStore';
-import { useLedgerCollections } from '../../hooks/useLedgerCollections';
-import { formatCurrency, getLocalDateISO } from '../../lib/utils';
-import { downloadCsv } from '../../lib/csvExport';
-import ReportTableScroll from './ReportTableScroll';
+import { useLedgerStore } from '../../../stores/useLedgerStore';
+import { useAuthStore } from '../../../stores/useAuthStore';
+import { useLedgerCollections } from '../../../hooks/useLedgerCollections';
+import { formatCurrency, getLocalDateISO } from '../../../lib/utils';
+import { downloadCsv } from '../../../lib/csvExport';
+import ReportTableScroll from '../../../components/reporting/ReportTableScroll';
 import {
   milestoneBilling, milestoneBillingCsvRows, MILESTONE_BILLING_CSV_HEADERS,
   type MilestoneBilling,
-} from '../../lib/milestoneBilling';
-import { RowTable } from '../ui/RowTable';
-import { useReportText, fill } from './useReportText';
-import { reportingWords } from '../../locales/areas/reporting';
-import { openBooksCurrency } from '../../lib/currencyMinorUnits';
+} from '../domain/milestoneBilling';
+import { RowTable } from '../../../components/ui/RowTable';
+import { useReportText, fill } from '../../../components/reporting/useReportText';
+import { reportingWords } from '../../../locales/areas/reporting';
+import { openBooksCurrency } from '../../../lib/currencyMinorUnits';
 
 const statusLabels: Record<string, string> = { get invoiced() { return reportingWords.t('milestoneBillingReportView.invoiced'); }, get due() { return reportingWords.t('milestoneBillingReportView.due'); }, get upcoming() { return reportingWords.t('milestoneBillingReportView.upcoming'); } };
 

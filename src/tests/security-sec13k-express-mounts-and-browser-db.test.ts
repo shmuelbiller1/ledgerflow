@@ -172,7 +172,7 @@ const EXPECTED_MOUNT_COUNTS_BY_SOURCE: Record<string, number> = {
   'src/server/routes/sandboxRoutes.ts': 5,
   'src/server/routes/setupPlanRoutes.ts': 1,
   'src/server/routes/statusRoutes.ts': 1,
-  'src/server/routes/taskRoutes.ts': 4,
+  'src/areas/work/routes/taskRoutes.ts': 4,
   'src/server/routes/transactionRoutes.ts': 1,
   'src/server/routes/workspaceRoutes.ts': 40,
 };
@@ -226,7 +226,7 @@ describe('SEC-13(k) Part 1 — All express-mount surfaces & runtime guard inheri
       import('../server/routes/reportRoutes'),
       import('../server/routes/sandboxRoutes'),
       import('../server/routes/statusRoutes'),
-      import('../server/routes/taskRoutes'),
+      import('../areas/work/routes/taskRoutes'),
       import('../server/routes/transactionRoutes'),
       import('../server/routes/workspaceRoutes'),
       import('../../server'),
@@ -269,7 +269,7 @@ describe('SEC-13(k) Part 1 — All express-mount surfaces & runtime guard inheri
     // Every workspaceRouter sub-mount (in workspaceRoutes.ts and taskRoutes.ts, counted above) must carry
     // explicit role/membership middleware (`requireWorkspaceRole(...)` or `members`).
     const wsSubMounts = mounts.filter(
-      (m) => m.source === 'src/server/routes/workspaceRoutes.ts' || m.source === 'src/server/routes/taskRoutes.ts',
+      (m) => m.source === 'src/server/routes/workspaceRoutes.ts' || m.source === 'src/areas/work/routes/taskRoutes.ts',
     );
     assert.ok(wsSubMounts.length > 0);
     for (const m of wsSubMounts) {

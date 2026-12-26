@@ -19,7 +19,7 @@ import { inventoryItemDeleteCommand, inventoryItemFieldCommand, inventoryItemSav
 import { createDefaultCommandRegistry } from '../server/commands/defaultRegistry';
 import { alertSettingsUpdateCommand } from '../server/commands/alerts';
 import { importMapRestoreCommand, importMapSaveCommand } from '../server/commands/importMaps';
-import { taskCreateCommand } from '../server/commands/tasks';
+import { taskCreateCommand } from '../areas/work/commands/tasks';
 import { watchCreateCommand } from '../server/commands/watches';
 import { customerCreateCommand, customerCreateInput, customerUpdateCommand, customerUpdateInput, warrantyUpdateCommand, warrantyUpdateInput } from '../server/commands/customers';
 import { vendorCreateCommand, vendorCreateInput, vendorUpdateCommand, vendorUpdateInput } from '../server/commands/vendors';

@@ -1,8 +1,8 @@
-import type { AlgorithmContext } from './types';
-import { resolveWorkspaceProjectId } from '../dimensionNodeActions';
-import { resolveDimensionLabel } from '../dimensionUtils';
-import { UNLABELLED, lineLabelShares } from '../labelShares';
-import { lineAmount } from '../txFilters';
+import type { AlgorithmContext } from '../../../lib/algorithms/types';
+import { resolveWorkspaceProjectId } from '../../../lib/dimensionNodeActions';
+import { resolveDimensionLabel } from '../../../lib/dimensionUtils';
+import { UNLABELLED, lineLabelShares } from '../../../lib/labelShares';
+import { lineAmount } from '../../../lib/txFilters';
 
 export interface ProjectResult { name: string; incomeCents: number; costCents: number; netCents: number }
 

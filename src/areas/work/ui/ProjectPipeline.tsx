@@ -1,17 +1,17 @@
-import { RecordInlineField } from '../ui/RecordInlineField';
+import { RecordInlineField } from '../../../components/ui/RecordInlineField';
 import { ProjectInlineDetails } from './ProjectInlineDetails';
-import type { ProjectResult } from '../../lib/projectResults';
+import type { ProjectResult } from '../../../lib/projectResults';
 import React,
  { useState, useMemo } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Project } from '../../types';
-import { cn, formatCurrency } from '../../lib/utils';
+import { Project } from '../../../types';
+import { cn, formatCurrency } from '../../../lib/utils';
 import { GripVertical, CheckCircle, Target, Users, PlayCircle, Clock, Archive } from 'lucide-react';
-import { percentWidthStyle, percentOf } from '../../lib/percentBar';
-import { projectsWords } from '../../locales/areas/projects';
-import { useArea } from '../../locales/useArea';
-import { useBookCurrency } from '../../hooks/useBookCurrency';
-import { stateWord } from '../../lib/stateWord';
+import { percentWidthStyle, percentOf } from '../../../lib/percentBar';
+import { projectsWords } from '../../../locales/areas/projects';
+import { useArea } from '../../../locales/useArea';
+import { useBookCurrency } from '../../../hooks/useBookCurrency';
+import { stateWord } from '../../../lib/stateWord';
 
 interface ProjectPipelineProps {
   projects: Project[];

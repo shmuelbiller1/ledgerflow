@@ -4,7 +4,7 @@ import { RowTable } from '../../../components/ui/RowTable';
 import { useCurrentRole } from '../../../hooks/useCurrentRole';
 import { uiLanguageNow } from '../../../lib/i18n/uiLanguageNow';
 import { commandErrorMessage, runCommand } from '../../../lib/runCommand';
-import { formatDuration, type TimeEntry } from '../../../lib/timeEntries';
+import { formatDuration, type TimeEntry } from '../domain/timeEntries';
 import { safeConfirm } from '../../../lib/utils';
 import { projectsWords } from '../../../locales/areas/projects';
 import { useArea } from '../../../locales/useArea';

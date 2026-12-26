@@ -223,7 +223,7 @@ export { customerOpenQuotes, acceptQuoteProblem } from './customerQuotes';
 export { reorderSuggestions, reorderDraftOrders } from './reorderSuggestions';
 export { landedCostPreview, landedCostProblem, spreadCents } from '../areas/stock/domain/landedCostPreview';
 export { DEFAULT_DUNNING_SCHEDULE, dunningLetter, dunningStepDue, nextDunningStep, dunningLogFor, dunningAmountText } from './dunningLetters';
-export { MILESTONE_BILLING_CSV_HEADERS, milestoneBilling, milestoneBillingCsvRows } from './milestoneBilling';
+export { MILESTONE_BILLING_CSV_HEADERS, milestoneBilling, milestoneBillingCsvRows } from '../areas/work/domain/milestoneBilling';
 export { readScan, findItemByBarcode, isScannerBurst } from './barcodeScan';
 export { readPriceListCsv, planPriceListImport, parseMoneyCents } from './priceListImport';
 

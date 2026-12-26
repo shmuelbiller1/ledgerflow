@@ -9,7 +9,7 @@ import React from 'react';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { daysSoFar, personLoads } from '../areas/work/domain/capacity';
 import PeopleLoad from '../areas/work/ui/PeopleLoad';
-import { ratesProblem, type TimeRates } from '../lib/timeEntries';
+import { ratesProblem, type TimeRates } from '../areas/work/domain/timeEntries';
 
 const logged = [{ person: 'ana', minutes: 6_000, billableMinutes: 4_500 }, { person: 'ben', minutes: 600, billableMinutes: 0 }];
 

@@ -7,7 +7,7 @@ test('audited controls either navigate, describe selection or explain why they a
   await page.evaluate(async()=>{
     const paths=['/node_modules/.vite/deps/react.js','/node_modules/.vite/deps/react-dom_client.js',
       '/src/components/commercial/PricingPage.tsx','/src/components/finance/Consolidation.tsx',
-      '/src/components/finance/TaxManager.tsx','/src/components/ledger/ProjectProfitabilityView.tsx',
+      '/src/components/finance/TaxManager.tsx','/src/areas/work/ui/ProjectProfitabilityView.tsx',
       '/src/components/platform/settings/DeveloperSettings.tsx','/src/components/projects/ProjectsView.tsx',
       '/src/components/forensics/ForensicAudit.tsx','/src/components/finance/FiscalPeriodManager.tsx',
       '/src/components/platform/StressTestPanel.tsx'];

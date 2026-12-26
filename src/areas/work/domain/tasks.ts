@@ -5,8 +5,8 @@
  * Kept with the workspace's documents (kind "task", no `uid`, so they never show in anyone's Vault)
  * and written by the server only (src/server/services/taskService.ts).
  */
-import type { RecordRef, RecordType } from './recordLinks';
-import { recordShared } from '../locales/areas/record-shared';
+import type { RecordRef, RecordType } from '../../../lib/recordLinks';
+import { recordShared } from '../../../locales/areas/record-shared';
 
 export const TASK_KIND = 'task';
 export const MAX_TASK_TITLE = 200;

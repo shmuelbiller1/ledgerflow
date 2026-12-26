@@ -7,9 +7,13 @@ import { tabTo } from './tabTo';
 import { installReportFonts, loadReportFonts } from './reportFonts';
 
 const dates = { startDate: '2026-02-01', endDate: '2026-02-28', asOfDate: '2026-02-28', compareStartDate: '2026-01-01', compareEndDate: '2026-01-31' };
+const movedModules: Partial<Record<NextSchedule, string>> = {
+  'milestone-billing': '/src/areas/work/ui/MilestoneBillingReportView.tsx',
+};
 export async function openNextSchedule(page: Page, id: NextSchedule, width: number, theme: 'light' | 'dark') {
   await installReportFonts(page);
-  const result = await openComparison(page, { module: `/src/components/reporting/${nextSchedules[id]}.tsx`, props: dates }, width, theme, 'viewer', { ledger: book, api: ({ url, method }) => {
+  const modulePath = movedModules[id] ?? `/src/components/reporting/${nextSchedules[id]}.tsx`;
+  const result = await openComparison(page, { module: modulePath, props: dates }, width, theme, 'viewer', { ledger: book, api: ({ url, method }) => {
     const path = new URL(url);
     if (method === 'GET' && path.pathname === '/api/v1/reports/inventory-details' && path.searchParams.get('workspaceId') === workspaceId && path.searchParams.get('startDate') === '1900-01-01') return { json: { items: history } };
     return null;

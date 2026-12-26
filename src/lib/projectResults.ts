@@ -9,7 +9,7 @@ import type { ChartAccount, DimensionNode, Project, Transaction, TransactionLine
 import { isCostOfGoods } from './costOfGoods';
 import { resolveDimensionLabel } from './dimensionUtils';
 import { lineLabelShares, UNLABELLED } from './labelShares';
-import { isProjectLine } from './projectLines';
+import { isProjectLine } from '../areas/work/domain/projectLines';
 import { entriesAfter } from './serverBalances';
 import { isExpenseAccount, isPostable, isRevenueAccount, lineAmount } from './txFilters';
 

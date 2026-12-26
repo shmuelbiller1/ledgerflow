@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useAuthStore } from '../../stores/useAuthStore';
-import { TASK_KIND, type Task } from '../../lib/tasks';
+import { TASK_KIND, type Task } from '../../areas/work/domain/tasks';
 import type { RecordRef } from '../../lib/recordLinks';
 import { runCommand, type CommandBody } from '../../lib/runCommand';
 

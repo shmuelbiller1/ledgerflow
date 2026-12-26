@@ -6,12 +6,12 @@ import { useState, useMemo, useId } from 'react';
 import { Project, Transaction } from '../../types';
 
 import { safeConfirm } from '../../lib/utils';
-import { useProjectResults } from '../../hooks/useProjectResults';
+import { useProjectResults } from '../../areas/work/ui/useProjectResults';
 import { isPostable } from '../../lib/txFilters';
 import { toast } from 'sonner';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
-import { isProjectEntry } from '../../lib/projectLines';
+import { isProjectEntry } from '../../areas/work/domain/projectLines';
 import { useCommandDispatcher } from '../../hooks/useSystemContext';
 import { useEntityOperations } from '../../hooks/useEntityOperations';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
@@ -20,10 +20,10 @@ import {
   instantiateProjectFromTemplate,
   projectTasksFromProject,
   saveProjectAsTemplateMetadata,
-} from '../../lib/projectTemplates';
+} from '../../areas/work/domain/projectTemplates';
 import { ProjectsView } from './ProjectsView';
 import { useUIStore } from '../../stores/useUIStore';
-import ProjectRecordPage from './ProjectRecordPage';
+import ProjectRecordPage from '../../areas/work/ui/ProjectRecordPage';
 import { projectsWords } from '../../locales/areas/projects';
 import { useArea } from '../../locales/useArea';
 import { useCurrentRole } from '../../hooks/useCurrentRole';

@@ -3,7 +3,7 @@ import { toast } from 'sonner';
 import ReportSchedule from '../../../components/reporting/ReportSchedule';
 import { uiLanguageNow } from '../../../lib/i18n/uiLanguageNow';
 import { commandErrorMessage, runCommand } from '../../../lib/runCommand';
-import { formatDuration, MAX_WEEK_MINUTES, type TimeRates } from '../../../lib/timeEntries';
+import { formatDuration, MAX_WEEK_MINUTES, type TimeRates } from '../domain/timeEntries';
 import { collaborationWords } from '../../../locales/areas/collaboration';
 import { useArea } from '../../../locales/useArea';
 import type { PersonLoad } from '../domain/capacity';
