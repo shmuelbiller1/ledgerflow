@@ -27,8 +27,10 @@ with recursive holders as (
   -- a name two values share means neither
   having count(distinct n.code) = 1
 ), said as (
-  select n.ws, private.lf_spelled(n.axis) || ':' || private.lf_spelled(n.code) as key, n.above as value
-    from nodes n join members m using (ws, axis, code) where n.above is not null
+  -- two codes that differ only in capitals each keep their own, under the code as it is written
+  select n.ws, private.lf_spelled(n.axis) || case when n.alike > 1 then '=' || n.code else ':' || private.lf_spelled(n.code) end as key, n.above as value
+    from (select x.*, count(*) over (partition by x.ws, x.axis, private.lf_spelled(x.code)) as alike from nodes x) n
+    join members m using (ws, axis, code) where n.above is not null
   union all
   select s.ws, private.lf_spelled(s.axis) || ':' || s.name, s.code
     from names s join members m using (ws, axis, code)

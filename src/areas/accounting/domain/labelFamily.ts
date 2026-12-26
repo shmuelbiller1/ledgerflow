@@ -8,11 +8,15 @@ import { labelKey } from '../../../lib/canonicalLineDimensions';
 import { withDescendants } from '../../../lib/labelTree';
 import type { DimensionNode } from '../../../types';
 
-/** `location:dock` → `Wharf`: the value above it. `location:quay` → `Wharf`: the value of that name. */
+/**
+ * `location:dock` → `Wharf`: the value above it. `location:quay` → `Wharf`: the value of that name. Two values whose codes
+ * differ only in capitals each keep their own, under the code as it is written: `location=Dock`.
+ */
 export type LabelFamily = Record<string, string>;
 
 const nameKey = (name: string) => name.normalize('NFC').toLowerCase().trim();
 const familyKey = (dimensionId: string, name: string) => `${labelKey(dimensionId)}:${nameKey(name)}`;
+const exactKey = (dimensionId: string, code: string) => `${labelKey(dimensionId)}=${code}`;
 
 /** The family of `holders`, the `label:value` keys that have a profile, facts or a look of their own. */
 export function familyOf(holders: Iterable<string>, nodes: readonly DimensionNode[]): LabelFamily {
@@ -24,11 +28,12 @@ export function familyOf(holders: Iterable<string>, nodes: readonly DimensionNod
   const family: LabelFamily = {};
   for (const [dimensionId, ids] of byLabel) {
     const members = withDescendants(nodes, dimensionId, ids), own = nodes.filter(node => node.dimensionId === dimensionId);
-    const codes = new Set(own.map(node => nameKey(node.id))), named = new Map<string, Set<string>>();
+    const codes = new Map<string, number>(), named = new Map<string, Set<string>>();
+    for (const node of own) codes.set(nameKey(node.id), (codes.get(nameKey(node.id)) ?? 0) + 1);
     for (const node of own) for (const name of [node.description, ...(node.aliases ?? [])]) {
       if (name) named.set(nameKey(name), (named.get(nameKey(name)) ?? new Set()).add(node.id));
     }
-    for (const node of own) if (members.has(node.id) && node.parentId) family[familyKey(dimensionId, node.id)] = node.parentId;
+    for (const node of own) if (members.has(node.id) && node.parentId) family[codes.get(nameKey(node.id))! > 1 ? exactKey(dimensionId, node.id) : familyKey(dimensionId, node.id)] = node.parentId;
     // a name two values share means neither, and a value's own code comes before any name
     for (const [name, [id, another]] of named) if (!another && members.has(id) && !codes.has(name)) family[familyKey(dimensionId, name)] = id;
   }
@@ -44,11 +49,12 @@ export function nodeAncestry(nodeId: string): string[] {
 /** A value as it is written and every value above it, nearest first; `homes/maui`, an older way to write a parent, is also under `homes`. */
 export function labelChain(dimensionId: string, written: string, family: LabelFamily | undefined): string[] {
   const chain: string[] = [], seen = new Set<string>();
-  for (let at: string | undefined = written; at && !seen.has(nameKey(at));) {
-    seen.add(nameKey(at));
+  const next = (name: string) => family?.[exactKey(dimensionId, name.trim())] ?? family?.[familyKey(dimensionId, name)];
+  for (let at: string | undefined = written; at && !seen.has(at.trim());) {
+    seen.add(at.trim());
     const own = nodeAncestry(at);
     chain.push(...own);
-    at = family?.[familyKey(dimensionId, at)] ?? (own.length > 1 ? family?.[familyKey(dimensionId, own.at(-1)!)] : undefined);
+    at = next(at) ?? (own.length > 1 ? next(own.at(-1)!) : undefined);
   }
   return chain;
 }
