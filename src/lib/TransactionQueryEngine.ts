@@ -2,8 +2,8 @@ import { ownFieldText } from './customFields';
 import { entryOriginFilterOf } from './entryOrigin';
 import { normalizeSearchText, unquoteSearchValue } from './textNormalization';
 import { FilterCriteria, ChartAccount, Transaction, TransactionLine, DimensionNode } from '../types';
-import { resolveAccountRole } from './accountUtils';
 import { entryLabel, picksAccounts } from '../areas/reports/domain/entryLabels';
+import { viewPicks } from '../areas/reports/domain/savedViewEntries';
 import { createLabelSearch, entryMeetsLabels, labelTextMatches, readLabelAsks, resolveSavedLabels, searchLabelsOf, type SearchLabels } from './labelSearch';
 import type { SavedView } from '../stores/useSavedViewsStore';
 import { LedgerEngine } from '../kernel/ledger/LedgerEngine';
@@ -380,7 +380,7 @@ export class TransactionQueryEngine {
     const queryEndsWith = endsWithMatch ? normalizeSearchText(unquoteSearchValue(endsWithMatch[1]).trim()) : '';
     const queryContains = containsMatch ? normalizeSearchText(unquoteSearchValue(containsMatch[1]).trim()) : '';
 
-    const cashAccounts = new Set(activeView?.filter?.cashOnly ? accounts.filter(a => resolveAccountRole(a) === 'cash').map(a => a.id) : []);
+    const inView = viewPicks(activeView?.filter || {}, accounts, dimensionNodes || []);
 
     return normalized.filter(t => {
       // Identity Consistency Guard
@@ -396,17 +396,8 @@ export class TransactionQueryEngine {
       if (activeView) {
         const vFilter = activeView.filter;
         
-        if (vFilter.accountTypes && vFilter.accountTypes.length > 0) {
-          const mainLineAccount = accounts.find(a => a.id === t.lines?.[0]?.accountId) || { type: 'expense' };
-          if (!vFilter.accountTypes.includes(mainLineAccount.type)) return false;
-        }
-        
-        if (vFilter.cashOnly && !t.lines?.some(l => l.accountId && cashAccounts.has(l.accountId))) return false;
+        if (!inView(t as Transaction)) return false;
 
-        if (vFilter.accountIds && vFilter.accountIds.length > 0) {
-          if (!vFilter.accountIds.includes(t.lines?.[0]?.accountId || '')) return false;
-        }
-        
         // review on #1070: a view's bounds are in the books' currency, so they meet the entry's size in the books'
         // currency (the stored total can be in either currency)
         if (vFilter.minAmountCents !== undefined || vFilter.maxAmountCents !== undefined) {
@@ -414,9 +405,6 @@ export class TransactionQueryEngine {
           if (vFilter.minAmountCents !== undefined && size < vFilter.minAmountCents) return false;
           if (vFilter.maxAmountCents !== undefined && size > vFilter.maxAmountCents) return false;
         }
-        if (vFilter.type && vFilter.type !== 'all' && t.type !== vFilter.type) return false;
-        if (vFilter.status && vFilter.status !== 'all' && t.status !== vFilter.status) return false;
-        if (vFilter.projectId && t.project !== vFilter.projectId) return false;
         if (savedLabels.expr && !entryMeetsLabels(t, savedLabels.expr)) return false;
 
         // View-based OR search matching any word in view's searchTerm

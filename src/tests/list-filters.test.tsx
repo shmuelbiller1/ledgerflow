@@ -17,8 +17,10 @@ import { LedgerEngine } from '../kernel/ledger/LedgerEngine';
 import { ledgerComplianceStats } from '../lib/forensicChecks';
 import { IntentResolver } from '../lib/intentResolver';
 import { TransactionQueryEngine } from '../lib/TransactionQueryEngine';
+import { computeSavedViewMetrics } from '../lib/savedViewMetrics';
 import { isSimulationTransaction } from '../lib/txFilters';
 import { useLedgerStore } from '../stores/useLedgerStore';
+import type { SavedViewFilter } from '../stores/useSavedViewsStore';
 import type { ChartAccount, DimensionNode, FilterCriteria, Project, Transaction } from '../types';
 import { setComponentWorkspace } from './helpers/componentFixtures';
 import { dice, playsOf } from './helpers/dice';
@@ -38,7 +40,7 @@ const projects = [{ id: 'p1', name: 'Kitchen', createdAt: '2026-01-01' }, { id: 
 const saved = [['PAN', 'project', 'Pantry', 'Old Pantry'], ['C1', 'class', 'Retail'], ['C2', 'class', 'Wholesale'], ['L1', 'location', 'Haifa', 'Port'], ['L2', 'location', 'Eilat']]
   .map(([id, dimensionId, description, ...aliases]) => ({ id, dimensionId, description, aliases })) as DimensionNode[];
 const nodes = valuesWithProjects(saved, projects);
-const accounts = [['a1', '5000', 'Repairs'], ['a2', '5010', 'Repairs'], ['a3', '5020', 'Vehicles'], ['a4', '1010', 'Cash']].map(([id, code, name]) => ({ id, code, name, type: 'expense' })) as unknown as ChartAccount[];
+const accounts = [['a1', '5000', 'Repairs'], ['a2', '5010', 'Repairs'], ['a3', '5020', 'Vehicles'], ['a4', '1010', 'Cash']].map(([id, code, name]) => ({ id, code, name, type: id === 'a4' ? 'asset' : 'expense', ...(id === 'a4' ? { category: 'Cash' } : {}) })) as unknown as ChartAccount[];
 const NAMED = { a1: 'Repairs', a2: 'Repairs', a3: 'Vans', a4: 'Cash' } as const;
 
 type Seen = Record<Label | 'account', Set<string>>;
@@ -88,6 +90,21 @@ for (const seed of playsOf([1, 2, 3, 4, 5, 6])) test(`every filter finds the ent
   // a typed word finds an account on any line, by its name and code of today
   for (const [word, ids] of [['vehicles', ['a3']], ['5010', ['a2']], ['repairs', ['a1', 'a2']], ['1010', ['a4']]] as const) assert.deepEqual(found({}, word), counted(has => ids.some(id => has.account.has(id))), `the word ${word}`);
   assert.equal(ledgerComplianceStats(entries)[1].count, counted(has => !has.project.size).length, 'entries without a project');
+  // a saved view: the list it opens and the figure on its card hold the same entries, the ones counted by hand
+  const viewed = (filter: SavedViewFilter, want: (has: Seen) => boolean) => {
+    const list = TransactionQueryEngine.query({ normalized, filterCriteria: null, searchTerm: '', accounts, activeView: { filter }, dimensionNodes: nodes, currency: 'USD', thresholds: { avg: 0, totalVolume: 0, percentiles: { top10: 0, top25: 0, bottom10: 0 } } });
+    const said = JSON.stringify(filter), card = computeSavedViewMetrics({ id: 'v', name: 'v', createdAt: '', updatedAt: '', filter }, entries, accounts, [], [], 'USD', { dimensions: [], nodes });
+    assert.deepEqual(list.map(t => t.id).sort((a, b) => a.localeCompare(b)), counted(want), `list ${said}`);
+    assert.equal(card.matchingCount, counted(want).length, `card ${said}`);
+  };
+  for (const id of ['a1', 'a2', 'a3', 'a4']) viewed({ accountIds: [id] }, has => has.account.has(id));
+  for (const id of ['p1', 'p2']) viewed({ projectId: id, accountIds: ['a1', 'a3'] }, has => has.project.has(id) && (has.account.has('a1') || has.account.has('a3')));
+  viewed({ projectId: 'p3' }, has => has.project.has('PAN'));
+  viewed({ type: 'expense', status: 'posted' }, has => ['a1', 'a2', 'a3'].some(id => has.account.has(id)));
+  viewed({ type: 'income' }, () => false);
+  viewed({ isTaxDeductibleOnly: true }, () => false);
+  viewed({ cashOnly: true }, has => has.account.has('a4'));
+  viewed({ accountTypes: ['asset'] }, has => has.account.has('a4'));
   // the totals by account: each line on its own account, an entry counted once on each
   const moved = new Map<string, number>();
   for (const line of entries.flatMap(tx => tx.lines)) moved.set(line.accountId, (moved.get(line.accountId) || 0) + line.amountCents);
