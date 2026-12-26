@@ -7,14 +7,8 @@ import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import type { Server } from 'node:http';
 import { insertUser, makeAccount, makeWorkspace, restoreEnv, saveEnv, setTestEnv, startServer, type CreateApp, type Db } from './helpers/secHarness';
-import type { PartnerRun } from '../lib/agentPartnerContract';
-import { consentAgentGrant, publicGrantView, exchangeAgentGrantCode } from '../server/auth/agentGrant';
-import { setAgentRecording } from '../server/services/partnerRecording';
-import { reviewSandbox } from '../server/commands/sandboxReview';
-import { stepsOf } from '../server/db/pg/sandboxReviewStore';
+import { consentAgentGrant, exchangeAgentGrantCode } from '../server/auth/agentGrant';
 import { PARTNER_OPERATION_NAMES, type PartnerBooksShape, type PartnerLeft } from '../lib/agentPartnerContract';
-import { withJournalFields } from '../lib/sandboxReviewContract';
-import { ownPageFromLink } from '../lib/ownPages';
 
 const hasDb = Boolean(process.env.LF_TEST_DATABASE_URL);
 interface Step { title?: string; stepId: string; action: string; status: string; changedByPerson?: true }
@@ -28,7 +22,7 @@ describe('Trying out, hours and a short answer for a connected app', { skip: !ha
   const tag = crypto.randomBytes(4).toString('hex');
   const ws = `ws_tr_${tag}`; const otherWs = `ws_ty_${tag}`;
   const owner = crypto.randomUUID();
-  let db: Db; let server: Server | undefined; let base = ''; let token = ''; let readerless = ''; let grantId = ''; let chainWs = '';
+  let db: Db; let server: Server | undefined; let base = ''; let token = ''; let readerless = ''; let grantId = '';
   let savedEnv: Record<string, string | undefined> = {};
 
   const post = async (path: string, body: unknown, use = token, headers: Record<string, string> = {}) => {
@@ -38,7 +32,6 @@ describe('Trying out, hours and a short answer for a connected app', { skip: !ha
     const text = await response.text();
     return { status: response.status, text, json: JSON.parse(text) as Answer };
   };
-  const status = async (id: string) => (await (await fetch(`${base}/api/v1/agent/v1/status/${id}`, { headers: { Authorization: `Bearer ${token}` } })).json()) as Answer;
   const prepare = (steps: unknown[], key: string, use = token) => post('/drafts', { steps }, use, { 'Idempotency-Key': key });
   const connect = async (clientId: string, operations: readonly string[], workspaceId = ws, more: object = {}) => {
     const made = await consentAgentGrant(db, workspaceId, { uid: owner, email: `owner_${tag}@outsidebooks.test` }, { clientId, clientName: `App ${clientId}`, purpose: 'Keeping the books', operations, ...more } as unknown as Parameters<typeof consentAgentGrant>[3]);
@@ -87,9 +80,9 @@ describe('Trying out, hours and a short answer for a connected app', { skip: !ha
     if (server) await new Promise<void>(resolve => server!.close(() => resolve()));
     restoreEnv(savedEnv);
     if (!db) return;
-    await db.pool.query('delete from sandbox.sandboxes where workspace_id = any($1)', [[ws, otherWs, chainWs]]).catch(() => {});
+    await db.pool.query('delete from sandbox.sandboxes where workspace_id = any($1)', [[ws, otherWs]]).catch(() => {});
     for (const table of ['agentGrants', 'agentClients', 'chartAccounts', 'transactions', 'journalEntries', 'vendors', 'customers', 'invoices', 'payments', 'paymentAllocations', 'numberingSeries', 'bankLines', 'documents', 'autoRules', 'notifications', 'supportMessages', 'supportTickets', 'auditLogs', 'workspaces']) {
-      await db.pool.query(`delete from public."${table}" where workspace_id = any($1) or id = any($1)`, [[ws, otherWs, chainWs]]).catch(() => {});
+      await db.pool.query(`delete from public."${table}" where workspace_id = any($1) or id = any($1)`, [[ws, otherWs]]).catch(() => {});
     }
     await db.terminate().catch(() => {});
   });
