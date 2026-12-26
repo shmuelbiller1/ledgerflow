@@ -1,7 +1,7 @@
 import { toast } from 'sonner';
 import { useMemo, useState } from 'react';
 import { AlertCircle, Layers, HandCoins, ShieldCheck, Activity, FileSpreadsheet, ArrowUp, ArrowDown, ExternalLink } from 'lucide-react';
-import { cn, formatCurrency as booksMoney } from '../../lib/utils';
+import { cn, formatCurrency as booksMoney, formatDate } from '../../lib/utils';
 import type { ChartAccount } from '../../types';
 import { accountGroupLayout, groupSubtotals, toggleAccountGroup, visibleGroupRows } from '../../lib/accountGroups';
 import { BalanceSheetAccountRows } from './BalanceSheetAccountRows';
@@ -37,7 +37,7 @@ function fillChangeSentence(
   now: string, before: string, change: string, priorDate: string, asOfDate: string,
 ): string {
   return fillText(reportText('r.bs-change-sentence', '{section}: {now} on {asOf} and {before} on {prior}, a change of {change}.'),
-    { section: sectionName, now, asOf: asOfDate, before, prior: priorDate, change }) + ' '
+    { section: sectionName, now, asOf: formatDate(asOfDate), before, prior: formatDate(priorDate), change }) + ' '
     + reportText('r.the-accounts-behind-it-biggest-share-first', 'The accounts behind it, biggest share first.');
 }
 
@@ -203,7 +203,7 @@ export function BalanceSheetReport({ serverAsOf, columnMode, setColumnMode, show
         <div className="flex items-center gap-6 relative z-10">
           {isComparative && (
             <div className="text-right">
-              <span className="block text-xs font-bold text-[var(--muted)] uppercase tracking-widest leading-none mb-1">{words('balanceSheetReport.as', { priorDate })}</span>
+              <span className="block text-xs font-bold text-[var(--muted)] uppercase tracking-widest leading-none mb-1">{words('balanceSheetReport.as', { priorDate: formatDate(priorDate) })}</span>
               <span className="block text-xs font-mono font-medium text-[var(--muted)] tabular-nums whitespace-nowrap">
                 <bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(prevData.totalAssets, bookCurrency)}</bdi> {fillNodes(words('balanceSheetReport.assetsClaims'), { amount: <bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(prevData.totalClaims, bookCurrency)}</bdi> })}
               </span>
@@ -228,7 +228,7 @@ export function BalanceSheetReport({ serverAsOf, columnMode, setColumnMode, show
       {movementDays && !cashBasis && (
         <div data-bs-what-moved className="flex flex-wrap items-center gap-2">
           <span className="text-xs font-bold uppercase tracking-wider text-[var(--muted)]">
-            {reportText('r.since-the-compared-date', 'Since the compared date')} {priorDate}
+            {reportText('r.since-the-compared-date', 'Since the compared date')} {formatDate(priorDate)}
           </span>
           <button
             type="button"

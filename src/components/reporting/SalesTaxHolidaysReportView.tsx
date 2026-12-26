@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { useKeptState } from '../../hooks/useKeptState';
 import ExpandableSection from '../ui/ExpandableSection';
-import { getLocalDateISO } from '../../lib/utils';
+import { getLocalDateISO, formatDate } from '../../lib/utils';
 import { downloadCsv } from '../../lib/csvExport';
 import { taxCapabilityCsvValue } from '../../lib/tax/capability';
 import {
@@ -15,6 +15,7 @@ import {
 } from '../../lib/tax/usSalesTaxHolidayCalendar';
 import { useReportText } from './useReportText';
 import { reportingWords } from '../../locales/areas/reporting';
+import { monthTitle } from '../../lib/monthTitle';
 
 const field = 'min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]';
 
@@ -91,11 +92,11 @@ export default function SalesTaxHolidaysReportView({ today = '' }: { today?: str
       )}>{reportText('r.export-csv', 'Export CSV')}</button>
     </div>
 
-    <h3>{reportText('r.what-is-in-force-on', 'What is in force on')} {asOf}</h3>
+    <h3>{reportText('r.what-is-in-force-on', 'What is in force on')} {formatDate(asOf)}</h3>
     {inForce.length === 0
-      ? <p>{reportText('r.no-holiday-from-this-table-is-in-force-in', 'No holiday from this table is in force in')} {checkState} {reportText('r.on-2', 'on')} {asOf}.</p>
+      ? <p>{reportText('r.no-holiday-from-this-table-is-in-force-in', 'No holiday from this table is in force in')} {checkState} {reportText('r.on-2', 'on')} {formatDate(asOf)}.</p>
       : <p className="text-sm" data-testid="holiday-in-force">{inForce.map(row => (
-          <span key={row.id} className="inline-block mr-4"><b>{row.name}</b> ({row.stateName}, {row.from} {reportText('r.to-2', 'to')} {row.to})
+          <span key={row.id} className="inline-block mr-4"><b>{row.name}</b> ({row.stateName}, {formatDate(row.from)} {reportText('r.to-2', 'to')} {formatDate(row.to)})
             {' — '}{row.bands.map(band => `${band.label.split(' (')[0]} ${capWords(band)}`).join(' · ')}</span>
         ))}</p>}
 
@@ -137,7 +138,7 @@ export default function SalesTaxHolidaysReportView({ today = '' }: { today?: str
       columns={[
         { header: reportText('r.state', 'State'), cell: row => <>{row.stateName} ({row.state})</> },
         { header: reportText('r.holiday', 'Holiday'), cell: row => <><bdi>{row.name}</bdi><div className="text-xs text-[var(--muted)]"><bdi>{row.note}</bdi></div></> },
-        { header: reportText('r.window', 'Window'), className: 'tabular-nums whitespace-nowrap', cell: row => <>{row.from} → {row.to}</> },
+        { header: reportText('r.window', 'Window'), className: 'tabular-nums whitespace-nowrap', cell: row => <>{formatDate(row.from)} → {formatDate(row.to)}</> },
         { header: reportText('r.what-is-covered-the-source-s-list-governs', 'What is covered (the source\'s list governs)'), cell: row => <ul className="list-disc ps-4">{row.bands.map(band => <li key={band.id}>
           {band.label} — <b>{capWords(band)}</b>{band.note ? <span className="text-xs text-[var(--muted)]"> ({band.note})</span> : null}
         </li>)}</ul> },
@@ -159,15 +160,15 @@ export default function SalesTaxHolidaysReportView({ today = '' }: { today?: str
           {holidayCalendarYears().map(y => <option key={y} value={String(y)}>{y}</option>)}
         </select>
       </label>
-      <p className="text-sm py-2">{reportText('r.next-window-dated-after', 'Next window dated after')} {asOf}: <b>{nextWindow ? `${nextWindow.stateName} — ${nextWindow.name} (${nextWindow.from} → ${nextWindow.to})` : reportText('r.none-dated', 'none dated')}</b></p>
+      <p className="text-sm py-2">{reportText('r.next-window-dated-after', 'Next window dated after')} {formatDate(asOf)}: <b>{nextWindow ? `${nextWindow.stateName} — ${nextWindow.name} (${formatDate(nextWindow.from)} → ${formatDate(nextWindow.to)})` : reportText('r.none-dated', 'none dated')}</b></p>
       <button type="button" className={field} onClick={() => downloadCsv('us-sales-tax-holiday-calendar', [...HOLIDAY_CALENDAR_CSV_HEADERS, 'Capability'], holidayCalendarCsvRows().map(row => [...row, taxCapabilityCsvValue('sales-tax-holidays')]))}>{reportText('r.export-the-calendar-csv', 'Export the calendar (CSV)')}</button>
     </div>
     <div className="space-y-3">
       {calendarMonths.map(month => <div key={month.month} data-calendar-month={month.month}>
-        <h4 className="text-sm font-semibold">{month.month}</h4>
+        <h4 className="text-sm font-semibold">{monthTitle(month.month)}</h4>
         <ul className="space-y-1 text-sm">
           {month.rows.map(row => <li key={row.id} data-calendar-row={row.id}>
-            <b>{row.stateName}</b> — <bdi>{row.name}</bdi> <span className="tabular-nums whitespace-nowrap">({row.from} → {row.to})</span>
+            <b>{row.stateName}</b> — <bdi>{row.name}</bdi> <span className="tabular-nums whitespace-nowrap">({formatDate(row.from)} → {formatDate(row.to)})</span>
             <span className="text-xs text-[var(--muted)]"> · {KIND_WORDS[row.kind]}{row.pattern ? ` · ${row.pattern}` : ''}{row.statuteDerived ? ` ${reportText('r.the-agency-had-not-posted-this-year-when-the-sou', '· the agency had not posted this year when the source was compiled, so the date follows the published rule — confirm it')}` : ''}</span>
             {row.statePageUrl ? <> <a className="underline text-xs" href={row.statePageUrl} target="_blank" rel="noopener noreferrer">{row.statePageRead ? reportText('r.the-state-s-own-page-opened-for-this-table', 'the state\'s own page (opened for this table)') : reportText('r.the-state-s-page-listed-by-the-source-not-opened', 'the state\'s page (listed by the source, not opened here)')}</a></> : null}
             {row.note ? <div className="text-xs text-[var(--muted)]"><bdi>{row.note}</bdi></div> : null}

@@ -154,10 +154,10 @@ describe('P1.9 rendered Banking, Journal and Accounts controls', () => {
     const entries = [journalEntry('b', '2026-10-02', 'Fix a typo'), journalEntry('a', '2026-09-30', 'September accrual')];
     render(<JournalView journalEntries={entries} formatCurrency={money} canEdit onReverse={() => {}} onDuplicate={() => {}} />);
     assert.match(screen.getByRole('button', { name: 'Print journal' }).className, /\bbtn-tonal\b/);
-    const show = screen.getByRole('button', { name: 'Show the lines of Fix a typo on 2026-10-02' });
+    const show = screen.getByRole('button', { name: 'Show the lines of Fix a typo on Oct 02, 2026' });
     assert.match(show.className, /\bbtn-quiet\b.*\bbtn-icon\b/);
-    assert.match(screen.getByRole('button', { name: 'Duplicate Fix a typo of 2026-10-02' }).className, /\bbtn-quiet\b.*\bbtn-icon\b/);
-    const reverse = screen.getByRole('button', { name: 'Reverse Fix a typo of 2026-10-02' });
+    assert.match(screen.getByRole('button', { name: 'Duplicate Fix a typo of Oct 02, 2026' }).className, /\bbtn-quiet\b.*\bbtn-icon\b/);
+    const reverse = screen.getByRole('button', { name: 'Reverse Fix a typo of Oct 02, 2026' });
     assert.match(reverse.className, /\bbtn-quiet\b.*\bbtn-icon\b/);
     fireEvent.click(reverse);
     assert.match(screen.getByRole('button', { name: 'Reverse it' }).className, /\bbtn-danger\b/);

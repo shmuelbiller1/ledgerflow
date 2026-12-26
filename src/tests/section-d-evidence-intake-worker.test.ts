@@ -360,6 +360,16 @@ describe('Section D: evidence intake and recoverable worker', { skip: !hasDb && 
     await cancelBackgroundJob(db, { jobId: job!.id, workspaceId: ws });
   });
 
+  it('a row that names no run fails alone and does not end the pass', async () => {
+    const queued = await enqueueBackgroundJob(db, {
+      workspaceId: ws, kind: EVIDENCE_INTAKE_JOB_KIND, idempotencyKey: `norun_${tag}`,
+      payload: { documentIds: [] }, actorUid: owner,
+    });
+    const drained = await drainBackgroundJobs(db, { workspaceId: ws });
+    assert.ok(drained.claimed >= 1);
+    assert.notEqual((await db.doc(`backgroundJobs/${queued.job.id}`).get()).data()?.status, 'running');
+  });
+
   it('a run can be enqueued directly and recovered after its worker lease expires without a worker id', async () => {
     const h = pdfDataUrl('direct H');
     await addGmailDoc(`docH_${tag}`, 'direct-h.pdf', h.fileUrl, h.bytes.length);

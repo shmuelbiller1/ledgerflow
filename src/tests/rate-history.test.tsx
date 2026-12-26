@@ -81,9 +81,9 @@ describe('The report', () => {
   test('lists the rates of the period by day, journals included, and switches currency', () => {
     render(<ExchangeRateHistoryView startDate="2026-01-01" endDate="2026-02-28" />);
     const region = screen.getByRole('region', { name: 'Exchange rates used' });
-    assert.deepEqual(screen.getAllByRole('row').slice(1).map(r => r.textContent), ['2026-02-101.081', '2026-02-031.071', '2026-01-101.052']);
-    assert.match(region.textContent || '', /Lowest 1\.05, highest 1\.08, latest 1\.08 \(2026-02-10\)/);
+    assert.deepEqual(screen.getAllByRole('row').slice(1).map(r => r.textContent), ['Feb 10, 20261.081', 'Feb 03, 20261.071', 'Jan 10, 20261.052']);
+    assert.match(region.textContent || '', /Lowest 1\.05, highest 1\.08, latest 1\.08 \(Feb 10, 2026\)/);
     fireEvent.change(screen.getByLabelText('Currency'), { target: { value: 'GBP' } });
-    assert.deepEqual(screen.getAllByRole('row').slice(1).map(r => r.textContent), ['2026-02-051.271']);
+    assert.deepEqual(screen.getAllByRole('row').slice(1).map(r => r.textContent), ['Feb 05, 20261.271']);
   });
 });

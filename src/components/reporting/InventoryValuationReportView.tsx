@@ -11,7 +11,7 @@ import { ScreenDataNotice } from '../ui/ScreenDataNotice';
 import ReportSkeleton from './ReportSkeleton';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { PartyReportLayout, ColumnDef } from './PartyReportLayout';
-import { formatCurrency, getLocalDateISO } from '../../lib/utils';
+import { formatCurrency, getLocalDateISO, formatDate } from '../../lib/utils';
 import { csvMoneyForCurrency, downloadCsv } from '../../lib/csvExport';
 import { computeInventoryValuation, InventoryValuationRow } from '../../server/reports/itemReports';
 import { useAuthStore } from '../../stores/useAuthStore';
@@ -128,8 +128,8 @@ function ValuationFigures({ asOfDate: pageAsOfDate }: { asOfDate?: string }) {
   const exportCsv = () => {
     // nothing to export until the date's figures are known: an empty file would read as no stock
     if (itemsPartial) { toast.error(reportText('r.stock-export-incomplete', 'CSV is unavailable because the full item list is not loaded.')); return; }
-    if (future) { toast.error(t('inventoryValuationReportView.afterTodayThereNoStock', { asOfDate })); return; }
-    if (past && !asOf) { toast.error(historyError ? t('inventoryValuationReportView.stockNotAvailable', { asOfDate, historyError }) : t('inventoryValuationReportView.stockHistoryStillBeingRead', { asOfDate })); return; }
+    if (future) { toast.error(t('inventoryValuationReportView.afterTodayThereNoStock', { asOfDate: formatDate(asOfDate) })); return; }
+    if (past && !asOf) { toast.error(historyError ? t('inventoryValuationReportView.stockNotAvailable', { asOfDate: formatDate(asOfDate), historyError }) : t('inventoryValuationReportView.stockHistoryStillBeingRead', { asOfDate: formatDate(asOfDate) })); return; }
     // what the file holds: the stock on the date from the history (unknowns say so, never 0), or today's stock
     try {
       const cellMoney = csvMoneyForCurrency(currency.trim().toUpperCase());
@@ -154,7 +154,7 @@ function ValuationFigures({ asOfDate: pageAsOfDate }: { asOfDate?: string }) {
         <div>
           <div className="font-semibold text-[var(--text)]">{r.name}</div>
           <div className="text-xs text-[var(--muted)]">{[r.sku, r.category].filter(Boolean).join(' · ')}</div>
-          {r.unknownReason && <div className="text-xs text-[var(--muted)]">{reportText('r.not-known-on', 'Not known on')} {asOfDate}: {r.unknownReason}</div>}
+          {r.unknownReason && <div className="text-xs text-[var(--muted)]">{reportText('r.not-known-on', 'Not known on')} {formatDate(asOfDate)}: {r.unknownReason}</div>}
         </div>
       ),
     },
@@ -177,7 +177,7 @@ function ValuationFigures({ asOfDate: pageAsOfDate }: { asOfDate?: string }) {
     if (searchTerm.trim()) return reportText('r.no-record-matches-your-search', 'No record matches your search');
     if (past && !asOf) return historyError ? reportText('r.the-stock-on-this-date-is-not-available', 'The stock on this date is not available.') : reportText('r.reading-the-stock-history', 'Reading the stock history…');
     if (itemsPartial) return reportText('r.stock-loaded-empty', 'No stock was found among the loaded items. Other items may be missing.');
-    return past ? fill(reportText('r.no-stock-on-date', 'No stock on {date} in the stock history.'), { date: asOfDate }) : reportText('r.no-items-yet-add-them-in-inventory', 'No items yet. Add them in Inventory.');
+    return past ? fill(reportText('r.no-stock-on-date', 'No stock on {date} in the stock history.'), { date: formatDate(asOfDate) }) : reportText('r.no-items-yet-add-them-in-inventory', 'No items yet. Add them in Inventory.');
   };
   return (
     <div className="space-y-4">
@@ -187,7 +187,7 @@ function ValuationFigures({ asOfDate: pageAsOfDate }: { asOfDate?: string }) {
       <PartyReportLayout
         title={reportText('r.inventory-valuation', 'Inventory Valuation')}
         description={past
-          ? fill(reportText('r.stock-on-hand-at-cost-on', 'Stock on hand at cost on {date}, from the stock history, beside the Inventory account in the books on the same date.'), { date: asOfDate })
+          ? fill(reportText('r.stock-on-hand-at-cost-on', 'Stock on hand at cost on {date}, from the stock history, beside the Inventory account in the books on the same date.'), { date: formatDate(asOfDate) })
           : reportText('r.stock-on-hand-at-cost-today-beside-the-inventory', 'Stock on hand at cost today, beside the Inventory account in the books today.')}
         icon={Boxes}
         totalLabel={past && asOf && !asOf.complete ? reportText('r.stock-value-of-the-items-known-on-the-date', 'Stock value of the items known on the date') : reportText('r.stock-value', 'Stock value')}
@@ -209,15 +209,15 @@ function ValuationFigures({ asOfDate: pageAsOfDate }: { asOfDate?: string }) {
         sumKeys={['valueCents']}
         getRowId={(r) => r.itemId}
       />
-      {past && !asOf && !historyError && <p role="status" className="text-xs text-[var(--muted)]">{reportText('r.reading-the-stock-history-for', 'Reading the stock history for')} {asOfDate}…</p>}
+      {past && !asOf && !historyError && <p role="status" className="text-xs text-[var(--muted)]">{reportText('r.reading-the-stock-history-for', 'Reading the stock history for')} {formatDate(asOfDate)}…</p>}
       {historyError && <p role="alert" className="text-xs p-3 rounded-lg border border-[var(--brass)] text-[var(--text)]">
-        {reportText('r.the-stock-on', 'The stock on')} {asOfDate} {reportText('r.is-not-available', 'is not available:')} {historyError}{reportText('r.todays-stock-not-shown', '. Today’s stock is not shown in its place, and the books are not compared.')}
+        {reportText('r.the-stock-on', 'The stock on')} {formatDate(asOfDate)} {reportText('r.is-not-available', 'is not available:')} {historyError}{reportText('r.todays-stock-not-shown', '. Today’s stock is not shown in its place, and the books are not compared.')}
       </p>}
-      {future && <p role="alert" className="text-xs p-3 rounded-lg border border-[var(--brass)] text-[var(--text)]">{asOfDate} {reportText('r.is-after-today-so-there-is-no-stock-or-books-val', 'is after today, so there is no stock or books valuation for it yet. Today’s stock is shown and not compared.')}</p>}
+      {future && <p role="alert" className="text-xs p-3 rounded-lg border border-[var(--brass)] text-[var(--text)]">{formatDate(asOfDate)} {reportText('r.is-after-today-so-there-is-no-stock-or-books-val', 'is after today, so there is no stock or books valuation for it yet. Today’s stock is shown and not compared.')}</p>}
       {ledger.ready && (rows.length > 0 || itemsPartial || ledgerPartial) && !future && (!past || asOf) && (
         <p role="status" className={`text-xs p-3 rounded-lg border ${comparable && differenceCents === 0 ? 'border-[var(--line)] text-[var(--muted)]' : 'border-[var(--brass)] text-[var(--text)]'}`}>
           {past && asOf && !asOf.complete
-            ? fill(reportText('r.items-without-stock-history', '{n} item(s) have no stock history that explains them on {date}, so the stock value on that date is not complete and is not compared with the books.'), { n: asOf.unknownItems, date: asOfDate })
+            ? fill(reportText('r.items-without-stock-history', '{n} item(s) have no stock history that explains them on {date}, so the stock value on that date is not complete and is not compared with the books.'), { n: asOf.unknownItems, date: formatDate(asOfDate) })
             : itemsPartial
               ? reportText('r.the-loaded-item-list-is-capped-so-the-stock-valu', 'The loaded item list is capped, so the stock value here may leave items out and is not compared with the books.')
             : chartCapped

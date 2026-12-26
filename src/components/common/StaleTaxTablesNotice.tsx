@@ -4,6 +4,7 @@
  */
 import { staleTaxTable, type TaxTableFamily } from '../../lib/tax/taxTableLastDays';
 import { fill, useReportText } from '../reporting/useReportText';
+import { formatDate } from '../../lib/utils';
 import { commonWords } from '../../locales/areas/common';
 
 /** The English sentence (translated through the report text table); kept out of the server bundle. */
@@ -22,7 +23,7 @@ export function StaleTaxTablesNotice({ family, date }: { family: TaxTableFamily;
   if (!stale) return null;
   return (
     <p role="status" className="rounded-xl border border-[var(--warn-line)]/30 bg-[var(--warn)]/5 px-4 py-3 text-sm" data-testid="stale-tax-tables">
-      {fill(reportText('r.tax-tables-need-updating', STALE_TAX_TABLES_TEXT()), { name: reportText(`r.table-${family}`, NAMES[family]), lastDay: stale.lastDay, date })}
+      {fill(reportText('r.tax-tables-need-updating', STALE_TAX_TABLES_TEXT()), { name: reportText(`r.table-${family}`, NAMES[family]), lastDay: formatDate(stale.lastDay), date: formatDate(date) })}
     </p>
   );
 }

@@ -14,7 +14,7 @@ import {
   ArrowUpDown, ArrowUp, ArrowDown, Download, 
   Calendar, FileSpreadsheet, Printer
 } from 'lucide-react';
-import { cn } from '../../lib/utils';
+import { cn, formatDate } from '../../lib/utils';
 import { currentReportExportContext, exportToExcel, reportTitleRows } from '../../lib/excelExport';
 import { motion } from 'motion/react';
 import { useLedgerStore } from '../../stores/useLedgerStore';
@@ -528,7 +528,7 @@ export default function TrialBalanceView({ accounts, formatCurrency, onDrillDown
                     // the footer totals gross debits and gross credits; the lines behind them are the
                     // same posted lines, and they net to zero because every entry balances. No expected
                     // figure is sent, so the modal does not warn about a "mismatch" that is arithmetic.
-                    label: fill(reportText('r.total-debit-column-at', 'Total debit column at {date} · every posted line. This column totals the period’s gross debits; the lines net to zero because each entry balances.'), { date: asOfDate }),
+                    label: fill(reportText('r.total-debit-column-at', 'Total debit column at {date} · every posted line. This column totals the period’s gross debits; the lines net to zero because each entry balances.'), { date: formatDate(asOfDate) }),
                   })}
                   title={reportText('r.open-every-posted-line-behind-the-total-debit-co', 'Open every posted line behind the total debit column')}
                   className="min-h-11 underline decoration-dotted underline-offset-2 hover:text-[var(--brass-text)] focus-visible:text-[var(--focus)]"
@@ -542,7 +542,7 @@ export default function TrialBalanceView({ accounts, formatCurrency, onDrillDown
                   onClick={() => onDrillDown('Total trial balance', {
                     asOfDate,
                     accountIds: trialBalance.lines.map(line => line.id),
-                    label: fill(reportText('r.total-credit-column-at', 'Total credit column at {date} · every posted line. This column totals the period’s gross credits; the lines net to zero because each entry balances.'), { date: asOfDate }),
+                    label: fill(reportText('r.total-credit-column-at', 'Total credit column at {date} · every posted line. This column totals the period’s gross credits; the lines net to zero because each entry balances.'), { date: formatDate(asOfDate) }),
                   })}
                   title={reportText('r.open-every-posted-line-behind-the-total-credit-c', 'Open every posted line behind the total credit column')}
                   className="min-h-11 underline decoration-dotted underline-offset-2 hover:text-[var(--brass-text)] focus-visible:text-[var(--focus)]"

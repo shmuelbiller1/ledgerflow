@@ -70,7 +70,7 @@ describe('on the screen', () => {
     answer = false;
     render(<IsraelMonthJourneyPanel journey={journey([])} preview={null} currency="ILS" monthText="2026-09" onMonthChange={() => {}} dealerId="" onDealerIdChange={() => {}} onRecordFiled={async r => { asked.push(r); }} />);
     fireEvent.click(screen.getByRole('button', { name: 'Record 514000002 as filed' }));
-    assert.deepEqual(questions, ['File the return of 514000002 for 2026-09-01 to 2026-09-30? A copy is kept and can\'t be changed.']);
+    assert.deepEqual(questions, ['File the return of 514000002 for Sep 01, 2026 to Sep 30, 2026? A copy is kept and can\'t be changed.']);
     await new Promise(r => setTimeout(r, 10));
     assert.deepEqual(asked, []);
   });

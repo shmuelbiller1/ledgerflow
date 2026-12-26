@@ -7,7 +7,7 @@
  * and an answer to an earlier request (or for another workspace) is ignored.
  */
 import React, { useMemo, useRef, useState } from 'react';
-import { formatCurrency } from '../../lib/utils';
+import { formatCurrency, formatDate } from '../../lib/utils';
 import { TruthEngine } from '../../modules/integrity/TruthEngine';
 import { LandedCostRequestError, landedCostRequest, undoLandedCostRequest, type LandedCostPostResult } from '../../services/stockRequests';
 import type { SpreadBasis } from '../../areas/stock/domain/landedCostPreview';
@@ -83,7 +83,7 @@ export default function LandedCostPostPanel({ workspaceId, currency, bills, acco
       if (!dryRun) {
         setPostedId(result.entryId);
         setAllocationId(newAllocationId());
-        setNotice(result.replayed ? t('landedCostPostPanel.alreadyPostedAsNothingWas', { entryId: result.entryId }) : result.movedToOpenDay ? t('landedCostPostPanel.postedDayAskedLockedSo', { entryId: result.entryId, date: result.date }) : t('landedCostPostPanel.posted', { entryId: result.entryId, date: result.date }));
+        setNotice(result.replayed ? t('landedCostPostPanel.alreadyPostedAsNothingWas', { entryId: result.entryId }) : result.movedToOpenDay ? t('landedCostPostPanel.postedDayAskedLockedSo', { entryId: result.entryId, date: formatDate(result.date) }) : t('landedCostPostPanel.posted', { entryId: result.entryId, date: formatDate(result.date) }));
       }
     }, e => {
       // what would post changed since the review: show the new plan to review, post nothing
@@ -99,7 +99,7 @@ export default function LandedCostPostPanel({ workspaceId, currency, bills, acco
       if (mine !== request.current) return;
       setPostedId(null);
       setPlan(null);
-      setNotice(t('landedCostPostPanel.undoneReversesItsStockMoves', { undoEntryId: result.undoEntryId, date: result.date, entryId: result.entryId }));
+      setNotice(t('landedCostPostPanel.undoneReversesItsStockMoves', { undoEntryId: result.undoEntryId, date: formatDate(result.date), entryId: result.entryId }));
     });
   };
   const change = (fn: () => void) => { fn(); request.current++; setBusy(false); setPlan(null); setNotice(null); setPostedId(null); };
@@ -156,7 +156,7 @@ export default function LandedCostPostPanel({ workspaceId, currency, bills, acco
       {notice && <p role="status" className="text-sm">{notice}</p>}
       {plan && (
         <div className="space-y-2 overflow-x-auto">
-          <p className="text-sm">{plan.dryRun ? reportText('r.will-post', 'Will post') : reportText('r.posted', 'Posted')} {reportText('r.on-2', 'on')} {plan.date}{plan.movedToOpenDay ? ` ${reportText('r.today-the-day-asked-for-is-locked', '(today: the day asked for is locked)')}` : ''}:</p>
+          <p className="text-sm">{plan.dryRun ? reportText('r.will-post', 'Will post') : reportText('r.posted', 'Posted')} {reportText('r.on-2', 'on')} {formatDate(plan.date)}{plan.movedToOpenDay ? ` ${reportText('r.today-the-day-asked-for-is-locked', '(today: the day asked for is locked)')}` : ''}:</p>
           <RowTable
             rowHeaderColumn={false}
             rowClassName="border-b"

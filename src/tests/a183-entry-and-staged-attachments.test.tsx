@@ -151,7 +151,7 @@ describe('A-183: drag-and-drop + safe preview across staged forms, journal entri
     };
 
     render(<JournalView journalEntries={[je]} formatCurrency={c => `$${(c / 100).toFixed(2)}`} canEdit />);
-    fireEvent.click(screen.getByRole('button', { name: 'Files for Year-end accrual on 2026-11-05' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Files for Year-end accrual on Nov 05, 2026' }));
     await waitFor(() => assert.ok(screen.getByTestId('attachment-dropzone')));
     const jePdf = new PageFile(['%PDF-1.4'], 'accrual-schedule.pdf', { type: 'application/pdf' });
     await act(async () => {

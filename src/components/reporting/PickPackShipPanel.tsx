@@ -7,7 +7,7 @@ import { useAuthStore } from '../../stores/useAuthStore';
 import { useDataNeedsStore } from '../../stores/useDataNeedsStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { downloadCsv } from '../../lib/csvExport';
-import { getLocalDateISO } from '../../lib/utils';
+import { getLocalDateISO, formatDate } from '../../lib/utils';
 import {
   buildWarehousePickList,
   createShipmentRecord,
@@ -318,7 +318,7 @@ export default function PickPackShipPanel({ embedded = false }: { embedded?: boo
     {showPackingSlip && order && <article id="warehouse-packing-slip" data-print-root={embedded ? undefined : ''} data-warehouse-packing-slip aria-label={reportText('r.warehouse-packing-slip', 'Warehouse packing slip')} className="rounded border border-[var(--line)] p-4 space-y-3 bg-[var(--paper)] text-[var(--paper-ink)]">
       <div className="flex flex-wrap justify-between gap-3 items-start">
         <div><h4 className="text-xl font-bold">{reportText('r.packing-slip', 'Packing slip')}</h4><p>{reportText('r.sales-order-2', 'Sales order:')} {order.number || order.id}</p><p>{reportText('r.customer-3', 'Customer:')} {order.customerName || '—'}</p><p>{reportText('r.location-2', 'Location:')} {selectedLocation?.description || selectedLocation?.id || '—'}</p></div>
-        <div><p>{reportText('r.printed', 'Printed:')} {today}</p><p>{reportText('r.goods-only-prices-omitted', 'Goods only — prices omitted.')}</p></div>
+        <div><p>{reportText('r.printed', 'Printed:')} {formatDate(today)}</p><p>{reportText('r.goods-only-prices-omitted', 'Goods only — prices omitted.')}</p></div>
       </div>
       <RowTable
         caption={reportText('r.open-pick-quantities-only-this-slip-does-not-rec', 'Open pick quantities only; this slip does not record a shipment.')}

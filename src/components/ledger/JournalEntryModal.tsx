@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import DocumentLineEditor, { type JournalEditorLine } from '../common/DocumentLineEditor';
 import { motion, AnimatePresence } from 'motion/react';
-import { cn, getLocalDateISO, formatCurrency, safeConfirm } from '../../lib/utils';
+import { cn, getLocalDateISO, formatCurrency, safeConfirm, formatDate } from '../../lib/utils';
 import { getIdToken } from '../../firebase';
 import { toast } from 'sonner';
 import { useLedgerStore } from '../../stores/useLedgerStore';
@@ -531,7 +531,7 @@ export default function JournalEntryModal({ isOpen, onClose, user, accounts, wor
                   <div>
                     <p className="font-bold text-xs uppercase tracking-wider">{tx('journalEntryModal.accountingPeriodSealed')}</p>
                     <p className="text-xs opacity-90 leading-relaxed mt-0.5">
-                      {tx('journalEntryModal.dateFallsWithinClosedSealed', { date, lockDate: lockDate ?? '' })}
+                      {tx('journalEntryModal.dateFallsWithinClosedSealed', { date: formatDate(date), lockDate: formatDate(lockDate) })}
                     </p>
                   </div>
                 </div>

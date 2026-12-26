@@ -1,6 +1,6 @@
 import { localeOf } from '../../locales/config';
 import React, { useMemo, useState } from 'react';
-import { getLocalDateISO } from '../../lib/utils';
+import { getLocalDateISO, formatDate } from '../../lib/utils';
 import { downloadCsv } from '../../lib/csvExport';
 import {
   BANK_CALENDARS, BANK_CALENDAR_IDS, BANK_HOLIDAYS_CSV_HEADERS,
@@ -67,8 +67,8 @@ export default function BankHolidaysReportView() {
 
     {moved && <p className="text-sm" role="status">
       {working
-        ? <>{reportText('r.banks-work-on', 'Banks work on')} <b>{weekdayText(dueDate)}</b> {reportText('r.in-this-calendar-so-a-due-date-stays', 'in this calendar, so a due date stays')} {dueDate}.</>
-        : <>{reportText('r.banks-do-not-work-on', 'Banks do not work on')} <b>{weekdayText(dueDate)}</b> {reportText('r.in-this-calendar-the-due-date-moves-to', 'in this calendar. The due date moves to')} <b>{weekdayText(moved)}</b> ({moved}).</>}
+        ? <>{reportText('r.banks-work-on', 'Banks work on')} <b>{weekdayText(dueDate)}</b> {reportText('r.in-this-calendar-so-a-due-date-stays', 'in this calendar, so a due date stays')} {formatDate(dueDate)}.</>
+        : <>{reportText('r.banks-do-not-work-on', 'Banks do not work on')} <b>{weekdayText(dueDate)}</b> {reportText('r.in-this-calendar-the-due-date-moves-to', 'in this calendar. The due date moves to')} <b>{weekdayText(moved)}</b> ({formatDate(moved)}).</>}
     </p>}
     {!moved && <p role="alert" className="text-sm">{reportText('r.choose-a-valid-due-date-to-check-it', 'Choose a valid due date to check it.')}</p>}
 
@@ -83,7 +83,7 @@ export default function BankHolidaysReportView() {
         headRowClassName=""
         bodyClassName=""
         columns={[
-          { header: reportText('r.date-2', 'Date'), className: "text-left font-normal py-1 px-2 tabular-nums", headClassName: "text-left py-1 px-2", cell: (row) => row.date },
+          { header: reportText('r.date-2', 'Date'), className: "text-left font-normal py-1 px-2 tabular-nums", headClassName: "text-left py-1 px-2", cell: (row) => formatDate(row.date) },
           { header: reportText('r.day', 'Day'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => new Date(`${row.date}T12:00:00Z`).toLocaleDateString(localeOf(chosenLanguage()), { weekday: 'long', timeZone: 'UTC' }) },
           { header: reportText('r.holiday', 'Holiday'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => (<>{row.name}{row.nameHe ? <> · <bdi lang="he">{row.nameHe}</bdi></> : null}</>) },
           { header: reportText('r.banks', 'Banks'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => banksText(row.kind) },

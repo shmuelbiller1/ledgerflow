@@ -6,7 +6,7 @@ import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { collection,getDocs,query,where } from '../../lib/db/firestore';
 import { db } from '../../firebase';
-import { getLocalDateISO } from '../../lib/utils';
+import { getLocalDateISO, formatDate } from '../../lib/utils';
 import { customerTaxCertificates } from '../../lib/customerTaxCertificates';
 import { taxExemptionOf } from '../../lib/taxExemption';
 import {
@@ -60,7 +60,7 @@ function ScopedCertificates(){
   if(!uid&&!guest)return <p>{reportText('r.sign-in-to-review-customer-certificates', 'Sign in to review customer certificates.')}</p>;
   if(!workspaceId)return <p>{reportText('r.select-a-workspace-to-review-customer-certificat', 'Select a workspace to review customer certificates.')}</p>;
   return <section aria-label={reportText('r.customer-tax-certificates', 'Customer tax certificates')} className="p-4 space-y-4 min-w-0"><h2>{reportText('r.customer-tax-certificates', 'Customer tax certificates')}</h2>
-    <p>{reportText('r.current-certificates-recorded-on-customers-with', 'Current certificates recorded on customers, with expiry assessed on')} {today}{reportText('r.certificates-expiring-within-30-calendar-days-ap', '. Certificates expiring within 30 calendar days appear first. Expired records and unreadable dates are marked for review.')}</p>
+    <p>{reportText('r.current-certificates-recorded-on-customers-with', 'Current certificates recorded on customers, with expiry assessed on')} {formatDate(today)}{reportText('r.certificates-expiring-within-30-calendar-days-ap', '. Certificates expiring within 30 calendar days appear first. Expired records and unreadable dates are marked for review.')}</p>
     <p>{reportText('r.these-are-saved-declarations-not-verified-tax-ex', 'These are saved declarations, not verified tax exemptions. Missing expiry means no expiry was recorded. This list does not reconstruct historical certificates or change invoice tax.')}</p>
     {!snapshot&&<p role="status">{reportText('r.loaded-customers-are-a-preview-refresh-the-compl', 'Loaded customers are a preview. Refresh the complete customer list before exporting.')}</p>}{loading&&!snapshot&&<p role="status">{reportText('r.loading-customer-preview', 'Loading customer preview…')}</p>}
     {(!uid||guest)&&<p>{reportText('r.sign-in-to-refresh-and-export-the-complete-works', 'Sign in to refresh and export the complete workspace list.')}</p>}
@@ -69,7 +69,7 @@ function ScopedCertificates(){
     <div className="flex flex-wrap gap-2"><button type="button" onClick={()=>void refresh()} disabled={busy||!uid||guest||!workspaceId} className="min-h-11 border rounded px-3">{busy?reportText('r.refreshing', 'Refreshing…'):reportText('r.refresh-complete-customers', 'Refresh complete customers')}</button><button type="button" onClick={exportCsv} disabled={!confirmed||busy||Boolean(error)} className="min-h-11 border rounded px-3">{reportText('r.export-csv', 'Export CSV')}</button></div>
     <p>{report.missing} {reportText('r.customers-have-no-recorded-certificate-and-are-o', 'customers have no recorded certificate and are outside this list.')}</p>
     <div role="region" aria-label={reportText('r.scrollable-certificate-table', 'Scrollable certificate table')} tabIndex={0} className="overflow-x-auto">{/* NOSONAR: S6845 — tabIndex on scrollable region is the intentional axe scrollable-region-focusable pattern */}<RowTable
-      caption={<>{reportText('r.current-customer-certificates-recorded-expiry-as', 'Current customer certificates — recorded expiry assessed on')} {today}</>}
+      caption={<>{reportText('r.current-customer-certificates-recorded-expiry-as', 'Current customer certificates — recorded expiry assessed on')} {formatDate(today)}</>}
       captionClassName="py-2 text-start font-semibold"
       tableClassName="report-schedule comparison-report-table w-full min-w-[640px] text-sm"
       rowClassName={row => row.state==='Expired'?'bg-[var(--neg)]/10':''}

@@ -10,7 +10,7 @@ import { useCurrentRole } from '../../hooks/useCurrentRole';
 import {
   BLANKET_CSV_HEADERS, blanketAgreementProblem, blanketCsvRows, blanketOrderReview, blanketStateLabel,
 } from '../../lib/blanketOrders';
-import { formatCurrency, formatDecimal, getLocalDateISO, readAmountCents } from '../../lib/utils';
+import { formatCurrency, formatDecimal, getLocalDateISO, readAmountCents, formatDate } from '../../lib/utils';
 import { inBackground } from '../../lib/inBackground';
 import { downloadCsv } from '../../lib/csvExport';
 import InlineEdit from '../ui/InlineEdit';
@@ -110,7 +110,7 @@ export function BlanketOrdersPanel({
     </p>
 
     <div className="flex flex-wrap items-end gap-3" data-print-hide>
-      <p className="text-sm">{reportText('r.as-of-2', 'As of')} <b>{asOf}</b></p>
+      <p className="text-sm">{reportText('r.as-of-2', 'As of')} <b>{formatDate(asOf)}</b></p>
       <button type="button" className="btn-tonal min-h-11 px-3" disabled={loading || Boolean(partial) || !review.rows.length} onClick={() => downloadCsv(
         `blanket-purchase-orders-${asOf}.csv`, BLANKET_CSV_HEADERS, blanketCsvRows(review),
       )}>{reportText('r.export-csv', 'Export CSV')}</button>
@@ -141,7 +141,7 @@ export function BlanketOrdersPanel({
               <>
                 <bdi>{row.poNumber}</bdi>
                 <div className="text-xs text-[var(--muted)]">
-                  <bdi>{row.vendorName}</bdi> {reportText('r.issued-2', '· issued')} {row.issueDate}
+                  <bdi>{row.vendorName}</bdi> {reportText('r.issued-2', '· issued')} {formatDate(row.issueDate)}
                 </div>
               </>
             ),
@@ -280,7 +280,7 @@ export function BlanketOrdersPanel({
       columns={[
         { header: reportText('r.order', 'Order'), headClassName: '', className: 'text-left', cell: (order) => <bdi>{order.poNumber}</bdi> },
         { header: reportText('r.vendor', 'Vendor'), headClassName: '', cell: (order) => <bdi>{order.vendorName || '—'}</bdi> },
-        { header: reportText('r.issued', 'Issued'), headClassName: '', className: 'tabular-nums', cell: (order) => String(order.issueDate || '').slice(0, 10) },
+        { header: reportText('r.issued', 'Issued'), headClassName: '', className: 'tabular-nums', cell: (order) => formatDate(order.issueDate) },
         {
           header: reportText('r.order-total', 'Order total'),
           headClassName: 'text-right', className: 'text-right tabular-nums',

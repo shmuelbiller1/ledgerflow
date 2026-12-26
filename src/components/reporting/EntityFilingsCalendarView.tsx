@@ -3,7 +3,7 @@ import { useAuthStore } from '../../stores/useAuthStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { entityFilings } from '../../lib/tax/entityFilings';
 import { factSources } from '../../lib/rules/fromTaxProfiles';
-import { getLocalDateISO } from '../../lib/utils';
+import { getLocalDateISO, formatDate } from '../../lib/utils';
 import ReportTableScroll from './ReportTableScroll';
 import { downloadCsv } from '../../lib/csvExport';
 import { taxCapabilityCsvValue } from '../../lib/tax/capability';
@@ -129,7 +129,7 @@ export default function EntityFilingsCalendarView() {
       <p className="text-sm text-[var(--muted)]">
         {reportText('r.for-the-books-and-each-entity-label-value-the-fi', 'For the books and each entity label value, the filings its')} <i>{reportText('r.facts', 'facts')}</i> {reportText('r.require-this-year-entity-period-rules-on', 'require this year (entity-period rules on')} <b>{reportText('r.31-dec', '31 Dec')} {year}</b> {reportText('r.and-on-each-date-a-fact-starts-or-ends', 'and on each date in the year a fact starts or ends')}{reportText('r.each-answer-keeps-its-evidence-trail-what-is-due', '). Each answer keeps its evidence trail: what is due and why, what is blocked because a fact is only declared, and what is undecided because facts conflict.')} <b>{reportText('r.read-only-pure', 'Read-only; pure.')}</b> {reportText('r.uses', 'Uses')} <code>{CODE_NAMES.compose}</code> + <code>{CODE_NAMES.pack}</code> {reportText('r.entity-period-rules-no-posting-no-verification-o', 'entity-period rules; no posting, no verification of a registration, no filing.')}
       </p>
-      <p className="text-xs text-[var(--muted)]">{reportText('r.as-of-2', 'As of')} {today}{reportText('r.sources-carry-the-official-page-url-and-the-pack', '. Sources carry the official page URL and the pack status (')}<code>{reportText('r.calculation', 'calculation')}</code> {reportText('r.today-the-workspace-s-tax-profiles-and-labels-ar', 'today). The inputs are the workspace’s tax profiles, its labels and the facts kept in Settings → Facts; a label without a profile inherits the books.')}</p>
+      <p className="text-xs text-[var(--muted)]">{reportText('r.as-of-2', 'As of')} {formatDate(today)}{reportText('r.sources-carry-the-official-page-url-and-the-pack', '. Sources carry the official page URL and the pack status (')}<code>{reportText('r.calculation', 'calculation')}</code> {reportText('r.today-the-workspace-s-tax-profiles-and-labels-ar', 'today). The inputs are the workspace’s tax profiles, its labels and the facts kept in Settings → Facts; a label without a profile inherits the books.')}</p>
     </div>
 
     <div className="flex flex-wrap gap-3 items-end p-3 rounded-lg border border-[var(--line)] bg-[var(--surface)]">

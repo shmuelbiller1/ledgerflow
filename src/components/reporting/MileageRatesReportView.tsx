@@ -3,7 +3,7 @@ import { staleTaxTable } from '../../lib/tax/taxTableLastDays';
 import React, { useState } from 'react';
 import { US_MILEAGE_RATES, mileageRateOn } from '../../lib/tax/usMileageRates';
 import { downloadCsv } from '../../lib/csvExport';
-import { getLocalDateISO } from '../../lib/utils';
+import { getLocalDateISO, formatDate } from '../../lib/utils';
 import ReportTableScroll from './ReportTableScroll';
 import { RowTable } from '../ui/RowTable';
 import { useReportText } from './useReportText';
@@ -40,7 +40,7 @@ export default function MileageRatesReportView() {
           <input aria-label={reportText('r.check-date', 'Check date')} type="date" value={date} onChange={e => setDate(e.target.value)} className="input-field min-h-11 border rounded px-3 bg-[var(--panel)]" />
         </label>
         <p className="text-sm py-2">
-          {reportText('r.in-force-on', 'In force on')} {date}: <b>{active ? centsPerMile(active.rateCentsPerMile) : reportText('r.no-row-covers-that-date', 'No row covers that date')}</b>
+          {reportText('r.in-force-on', 'In force on')} {formatDate(date)}: <b>{active ? centsPerMile(active.rateCentsPerMile) : reportText('r.no-row-covers-that-date', 'No row covers that date')}</b>
           {active?.note ? ` — ${active.note}` : ''}
         </p>
         <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]" onClick={() => downloadCsv('us-mileage-rates', CSV_HEADERS, rowsToCsv(US_MILEAGE_RATES))}>{reportText('r.export-csv', 'Export CSV')}</button>
@@ -60,8 +60,8 @@ export default function MileageRatesReportView() {
           headRowClassName="border-b border-[var(--line)] text-xs text-[var(--muted)]"
           bodyClassName=""
           columns={[
-            { header: reportText('r.valid-from', 'Valid from'), className: "py-1 px-2 whitespace-nowrap", headClassName: "text-left py-1 px-2", cell: (r) => r.validFrom },
-            { header: reportText('r.valid-to', 'Valid to'), className: "py-1 px-2 whitespace-nowrap", headClassName: "text-left py-1 px-2", cell: (r) => r.validTo || '—' },
+            { header: reportText('r.valid-from', 'Valid from'), className: "py-1 px-2 whitespace-nowrap", headClassName: "text-left py-1 px-2", cell: (r) => formatDate(r.validFrom) },
+            { header: reportText('r.valid-to', 'Valid to'), className: "py-1 px-2 whitespace-nowrap", headClassName: "text-left py-1 px-2", cell: (r) => formatDate(r.validTo) || '—' },
             { header: reportText('r.rate', 'Rate'), className: "py-1 px-2 tabular-nums", headClassName: "text-left py-1 px-2", cell: (r) => centsPerMile(r.rateCentsPerMile) },
             { header: reportText('r.hundredths-of-a-cent-per-mile', 'Hundredths of a cent per mile'), className: "py-1 px-2 tabular-nums", headClassName: "text-left py-1 px-2", cell: (r) => r.rateCentsPerMile },
             { header: reportText('r.source', 'Source'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (r) => (<><a className="underline break-all" href={r.source.url}>{r.source.authority}</a> · {r.source.retrieved}</>) },

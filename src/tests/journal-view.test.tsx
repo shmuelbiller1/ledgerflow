@@ -50,7 +50,7 @@ describe('The journal list', () => {
     assert.match(document.body.textContent || '', /September accrualreverses on 2026-10-01/);
     assert.match(document.body.textContent || '', /Reversal of: September accruala reversal/);
     assert.match(document.body.textContent || '', /Old mistakereversed/);
-    fireEvent.click(screen.getByRole('button', { name: 'Show the lines of Fix a typo on 2026-10-02' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Show the lines of Fix a typo on Oct 02, 2026' }));
     const table = screen.getByRole('table', { name: 'Lines of Fix a typo' });
     assert.match(table.textContent || '', /Rent\$500\.00Checking\$500\.00/);
   });
@@ -62,19 +62,19 @@ describe('The journal list', () => {
     const payRun = { ...invoice, id: 'pay', kind: 'journal', undoneElsewhere: true, description: 'Payroll' };
     render(<JournalView journalEntries={[deposit, invoice, refund, payRun]} formatCurrency={money} canEdit onReverse={() => {}} />);
     // listed in the view the journal opens with, so the person finds it
-    assert.ok(screen.getByRole('button', { name: 'Reverse Deposit of 2 payments of 2026-10-03' }));
-    assert.ok(screen.getByRole('button', { name: 'Reverse Credit paid back of 2026-10-03' }));
-    assert.equal(screen.queryByRole('button', { name: 'Reverse Payroll of 2026-10-03' }), null, 'a pay run has its own undo');
+    assert.ok(screen.getByRole('button', { name: 'Reverse Deposit of 2 payments of Oct 03, 2026' }));
+    assert.ok(screen.getByRole('button', { name: 'Reverse Credit paid back of Oct 03, 2026' }));
+    assert.equal(screen.queryByRole('button', { name: 'Reverse Payroll of Oct 03, 2026' }), null, 'a pay run has its own undo');
     fireEvent.click(screen.getByLabelText('Entries typed in by hand only'));
-    assert.equal(screen.queryByRole('button', { name: 'Reverse Invoice INV-9 of 2026-10-03' }), null);
+    assert.equal(screen.queryByRole('button', { name: 'Reverse Invoice INV-9 of Oct 03, 2026' }), null);
   });
 
   test('reverse on a chosen day with a reason; reversals and reversed entries offer no Reverse', async () => {
     const reversed: Array<[string, string, string]> = [];
     render(<JournalView journalEntries={entries} formatCurrency={money} canEdit onReverse={(e, date, reason) => { reversed.push([e.id, date, reason]); }} onDuplicate={() => {}} />);
-    assert.equal(screen.queryByRole('button', { name: 'Reverse Reversal of: September accrual of 2026-10-01' }), null);
-    assert.equal(screen.queryByRole('button', { name: 'Reverse Old mistake of 2026-08-01' }), null);
-    fireEvent.click(screen.getByRole('button', { name: 'Reverse Fix a typo of 2026-10-02' }));
+    assert.equal(screen.queryByRole('button', { name: 'Reverse Reversal of: September accrual of Oct 01, 2026' }), null);
+    assert.equal(screen.queryByRole('button', { name: 'Reverse Old mistake of Aug 01, 2026' }), null);
+    fireEvent.click(screen.getByRole('button', { name: 'Reverse Fix a typo of Oct 02, 2026' }));
     const go = screen.getByRole('button', { name: 'Reverse it' }) as HTMLButtonElement;
     assert.equal(go.disabled, true, 'a reason is needed');
     fireEvent.change(screen.getByLabelText('Reverse on'), { target: { value: '2026-10-05' } });
@@ -86,7 +86,7 @@ describe('The journal list', () => {
   test('duplicate hands over the entry; a viewer gets no actions', () => {
     const copies: string[] = [];
     const { unmount } = render(<JournalView journalEntries={entries} formatCurrency={money} canEdit onReverse={() => {}} onDuplicate={e => copies.push(e.id)} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Duplicate Fix a typo of 2026-10-02' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Duplicate Fix a typo of Oct 02, 2026' }));
     assert.deepEqual(copies, ['b']);
     unmount();
     render(<JournalView journalEntries={entries} formatCurrency={money} canEdit={false} onReverse={() => {}} onDuplicate={() => {}} />);

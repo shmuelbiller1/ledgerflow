@@ -50,10 +50,10 @@ afterEach(() => {
 test('A-39 report renders a read-only posted-sales comparison, native currency, source and date controls', () => {
   render(<RegistrationThresholdWatchReportView endDate="2026-12-31" />);
   assert.ok(screen.getByRole('heading', { name: 'Registration threshold watch' }));
-  assert.ok(screen.getByRole('table', { name: /Posted-sales threshold comparisons as of 2026-12-31/ }));
+  assert.ok(screen.getByRole('table', { name: /Posted-sales threshold comparisons as of Dec 31, 2026/ }));
   assert.ok(screen.getByText('Israel entity'));
   assert.ok(screen.getByText('At threshold — review scope and dates'));
-  assert.ok(screen.getByText('Effective 2026-01-01 onward'));
+  assert.ok(screen.getByText('Effective Jan 01, 2026 onward'));
   assert.ok(screen.getByRole('link', { name: 'Rule source' }));
   assert.equal((screen.getByLabelText('Threshold watch as of date') as HTMLInputElement).value, '2026-12-31');
   assert.ok(screen.getByRole('combobox', { name: 'Threshold watch entity dimension' }));
@@ -80,8 +80,8 @@ test('A-100: the osek patur ceiling history is on the screen, year by year, with
   assert.equal(cells.length, 10, 'one row per year the table answers for');
   const row2021 = cells.find(row => row[0] === '2021')!;
   assert.equal(row2021[1], '₪998.93'.replace('998.93', '99,893.00'), 'the 2021 figure is the year that came down with the index');
-  assert.equal(row2021[2], '2021-01-01', 'and it starts on 1 January of that year');
-  assert.equal(row2021[3], '2021-12-31', 'and ends on 31 December');
+  assert.equal(row2021[2], 'Jan 01, 2021', 'and it starts on 1 January of that year');
+  assert.equal(row2021[3], 'Dec 31, 2021', 'and ends on 31 December');
   assert.match(row2021[4], /consumer price index/, 'the screen says how the year’s figure came about');
   const row2026 = cells.find(row => row[0] === '2026')!;
   assert.equal(row2026[1], '₪122,833.00');

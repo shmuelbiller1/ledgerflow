@@ -10,7 +10,7 @@ import {
   SAMPLE_YEAR_BENCHMARK_CSV_HEADERS,
   sampleYearBenchmarkCsvRows,
 } from '../../lib/reportBenchmark';
-import { formatCurrency } from '../../lib/utils';
+import { formatCurrency, formatDate } from '../../lib/utils';
 import { downloadCsv } from '../../lib/csvExport';
 import ReportTableScroll from './ReportTableScroll';
 import { useReportText, fill } from './useReportText';
@@ -137,7 +137,7 @@ columns={[
       </div>
 
       <div className="space-y-2">
-        <h3 className="font-semibold text-sm">{reportText('r.12-month-sample-business-activity', '12-month sample business activity (')}{fixture.startDate} {reportText('r.to-2', 'to')} {fixture.endDate})</h3>
+        <h3 className="font-semibold text-sm">{reportText('r.12-month-sample-business-activity', '12-month sample business activity (')}{formatDate(fixture.startDate)} {reportText('r.to-2', 'to')} {formatDate(fixture.endDate)})</h3>
         <ReportTableScroll nameFromCaption>
           <RowTable
 caption={reportText('r.monthly-document-counts-and-totals-in-the-12-mon', 'Monthly document counts and totals in the 12-month sample business fixture')}

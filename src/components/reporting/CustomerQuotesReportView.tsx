@@ -407,7 +407,7 @@ function CustomerQuotesContent() {
                           rows={6}
                           onFocus={(event) => event.currentTarget.select()}
                           className="input-field block min-h-11 w-64 max-w-full border rounded p-2 bg-[var(--panel)] text-[var(--text)]"
-                          value={`Hello ${r.customerName},\n\nFollowing up on quote ${r.number}.${r.state === 'expired' ? ` Its recorded validity ended${r.expiryDate ? ` on ${r.expiryDate}` : ''}; please contact us for an updated quote before accepting.` : r.expiryDate ? ` Its recorded validity runs through ${r.expiryDate}.` : ''}\n\nWould you like to discuss next steps?`}
+                          value={`Hello ${r.customerName},\n\nFollowing up on quote ${r.number}.${r.state === 'expired' ? ` Its recorded validity ended${r.expiryDate ? ` on ${formatDate(r.expiryDate)}` : ''}; please contact us for an updated quote before accepting.` : r.expiryDate ? ` Its recorded validity runs through ${formatDate(r.expiryDate)}.` : ''}\n\nWould you like to discuss next steps?`}
                         />
                       </label>
                     </ExpandableSection>
@@ -523,14 +523,14 @@ function CustomerQuotesContent() {
               ) : (
                 <div className="space-y-2 text-sm">
                   <div>
-                    {reportText('r.first-draft-if-it-had-been-set-to-repeat-on', 'First draft if it had been set to repeat on')} {today} {reportText('r.a-schedule-saved-now-starts-from-today-s-date', '(a schedule saved now starts from today\'s date):')}{' '}
-                    <strong>{recurringInfo.nextOccurrence || reportText('r.none', 'None')}</strong>
+                    {reportText('r.first-draft-if-it-had-been-set-to-repeat-on', 'First draft if it had been set to repeat on')} {formatDate(today)} {reportText('r.a-schedule-saved-now-starts-from-today-s-date', '(a schedule saved now starts from today\'s date):')}{' '}
+                    <strong>{formatDate(recurringInfo.nextOccurrence) || reportText('r.none', 'None')}</strong>
                   </div>
                   <div>
                     {reportText('r.draft-quotes-due-now', 'Draft quotes due now:')} <strong>{recurringInfo.drafts.length}</strong>
                     {recurringInfo.drafts.length > 0 && (
                       <span className="text-[var(--muted)]">
-                        {' '}({recurringInfo.drafts.map(d => t('customerQuotesReportView.next', { dueDate: d.dueDate, nextOccurrence: d.nextOccurrence })).join('; ')})
+                        {' '}({recurringInfo.drafts.map(d => t('customerQuotesReportView.next', { dueDate: formatDate(d.dueDate), nextOccurrence: formatDate(d.nextOccurrence) })).join('; ')})
                       </span>
                     )}
                   </div>

@@ -8,7 +8,7 @@ import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { useCollection } from '../../hooks/useCollection';
 import { vendorScorecard, vendorScorecardCsvRows, VENDOR_SCORECARD_CSV_HEADERS } from '../../lib/vendorScorecard';
 import { validCustomReportPeriod } from '../../lib/reportCustomPeriod';
-import { formatCurrency, getLocalDateISO } from '../../lib/utils';
+import { formatCurrency, getLocalDateISO, formatDate } from '../../lib/utils';
 import { downloadCsv } from '../../lib/csvExport';
 import ReportTableScroll from './ReportTableScroll';
 import type { PurchaseOrder } from '../../types';
@@ -96,7 +96,7 @@ function VendorScorecardContent({ endDate = '', orders, ordersLoading = false }:
 
     {visibleRows.length > 0 && <ReportTableScroll><RowTable
       rowClassName="border-t border-[var(--line)] align-top"
-      caption={(<>{reportText('r.vendors-from', 'Vendors from')} {from} {reportText('r.to-2', 'to')} {to}</>)}
+      caption={(<>{reportText('r.vendors-from', 'Vendors from')} {formatDate(from)} {reportText('r.to-2', 'to')} {formatDate(to)}</>)}
       rows={visibleRows}
       rowKey={row => row.vendorId}
       captionClassName=""

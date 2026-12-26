@@ -11,7 +11,7 @@ import {
 import { downloadCsv } from '../../lib/csvExport';
 import { taxCapabilityCsvValue } from '../../lib/tax/capability';
 import { monthCloseState, workspaceRole } from '../../lib/periodLock';
-import { formatCurrency, getLocalDateISO } from '../../lib/utils';
+import { formatCurrency, getLocalDateISO, formatDate } from '../../lib/utils';
 import ReportTableScroll from './ReportTableScroll';
 import { runCommand } from '../../lib/runCommand';
 import { RowTable } from '../ui/RowTable';
@@ -22,6 +22,7 @@ import { useReportText, fill } from './useReportText';
 import { FilledChangesCell } from './filedChangesCell';
 import { reportingWords } from '../../locales/areas/reporting';
 import { useArea } from '../../locales/useArea';
+import { monthTitle } from '../../lib/monthTitle';
 
 const field = 'min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]';
 const MONTH_TEXT = /^\d{4}-\d{2}$/;
@@ -359,7 +360,7 @@ export function IsraelMonthJourneyPanel({ journey, preview, currency = 'ILS', mo
       loadingText={t('israelMonthJourneyReportView.loadingMonthsDocumentsReturnsRecorded')} />
 
     {journey && <p className="text-sm">
-      <b>{journey.month}</b> ({journey.startDate} {reportText('r.to-2', 'to')} {journey.endDate}) · {journey.done} {reportText('r.of', 'of')} {journey.steps.length} {reportText('r.steps-done', 'steps done')}
+      <b>{monthTitle(journey.month)}</b> ({formatDate(journey.startDate)} {reportText('r.to-2', 'to')} {formatDate(journey.endDate)}) · {journey.done} {reportText('r.of', 'of')} {journey.steps.length} {reportText('r.steps-done', 'steps done')}
       {journey.readyToClose
         ? ` ${reportText('r.the-month-s-recorded-work-is-complete-here', '· the month’s recorded work is complete here.')}`
         : journey.nextStep ? ` ${fill(reportText('r.journey-next', '· next: {step}.'), { step: journey.steps.find(s => s.id === journey.nextStep)?.title ?? '' })}` : ''}
@@ -435,7 +436,7 @@ function VatReturnTable({ returns, currency, onRecordFiled }: { returns: IsraelM
   const record = async (r: IsraelMonth['steps'][number]['returns'][number]) => {
     if (!onRecordFiled || saving) return;
     // CON-4b review: the same question as filing the whole workspace's return (TaxLiabilityView), naming the registration
-    if (!window.confirm(t('israelMonthJourneyReportView.fileReturnCopyKeptCant', { pop: String(r.registration.split(':').pop()), startDate: r.startDate, endDate: r.endDate }))) return;
+    if (!window.confirm(t('israelMonthJourneyReportView.fileReturnCopyKeptCant', { pop: String(r.registration.split(':').pop()), startDate: formatDate(r.startDate), endDate: formatDate(r.endDate) }))) return;
     setSaving(r.registration);
     setProblem('');
     try { await onRecordFiled(r); } catch (err) { setProblem(err instanceof Error ? err.message : String(err)); } finally { setSaving(''); }
@@ -460,7 +461,7 @@ function VatReturnTable({ returns, currency, onRecordFiled }: { returns: IsraelM
         { header: reportText('r.input-vat-other', 'Input VAT, other'), className: "text-end py-1 px-2 tabular-nums whitespace-nowrap", headClassName: "text-end py-1 px-2", cell: (r) => formatCurrency(r.otherInputVatCents, currency) },
         { header: reportText('r.input-vat-equipment', 'Input VAT, equipment'), className: "text-end py-1 px-2 tabular-nums whitespace-nowrap", headClassName: "text-end py-1 px-2", cell: (r) => formatCurrency(r.fixedAssetInputVatCents, currency) },
         { header: reportText('r.to-pay-reclaim', 'To pay / reclaim'), className: "text-end py-1 px-2 tabular-nums whitespace-nowrap", headClassName: "text-end py-1 px-2", cell: (r) => (<>{formatCurrency(Math.abs(r.toPayCents), currency)}{r.toPayCents < 0 ? ` ${reportText('r.reclaim', '(reclaim)')}` : ''}</>) },
-        { header: reportText('r.due-date-2', 'Due date'), className: "py-1 px-2 whitespace-nowrap", headClassName: "text-left py-1 px-2", cell: (r) => r.dueDate || (r.filing ? t('israelMonthJourneyReportView.report', { filing: r.filing }) : t('israelMonthJourneyReportView.notStated')) },
+        { header: reportText('r.due-date-2', 'Due date'), className: "py-1 px-2 whitespace-nowrap", headClassName: "text-left py-1 px-2", cell: (r) => formatDate(r.dueDate) || (r.filing ? t('israelMonthJourneyReportView.report', { filing: r.filing }) : t('israelMonthJourneyReportView.notStated')) },
         { header: reportText('r.recorded-as-filed', 'Recorded as filed'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (r) => r.filed ? t('israelMonthJourneyReportView.yes') : onRecordFiled && !r.pending
             ? <button type="button" className="min-h-11 px-3 rounded border border-[var(--line)]" disabled={saving === r.registration}
               onClick={() => { void record(r); }}>{saving === r.registration ? reportText('r.recording', 'Recording…') : fill(reportText('r.record-reg-as-filed', 'Record {registration} as filed'), { registration: r.registration.split(':').pop() ?? '' })}</button>
@@ -495,7 +496,7 @@ function AllocationTable({ cases, currency }: { cases: IsraelMonth['steps'][numb
       columns={[
         { header: reportText('r.invoice-2', 'Invoice'), className: "text-left font-normal py-1 px-2", headClassName: "text-left py-1 px-2", cell: (c) => c.number || c.invoiceId },
         { header: reportText('r.customer', 'Customer'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (c) => c.customerName || '—' },
-        { header: reportText('r.date-2', 'Date'), className: "py-1 px-2 whitespace-nowrap", headClassName: "text-left py-1 px-2", cell: (c) => c.date },
+        { header: reportText('r.date-2', 'Date'), className: "py-1 px-2 whitespace-nowrap", headClassName: "text-left py-1 px-2", cell: (c) => formatDate(c.date) },
         { header: reportText('r.before-vat', 'Before VAT'), className: "text-end py-1 px-2 tabular-nums whitespace-nowrap", headClassName: "text-end py-1 px-2", cell: (c) => formatCurrency(c.netCents, currency) },
         { header: reportText('r.threshold', 'Threshold'), className: "text-end py-1 px-2 tabular-nums whitespace-nowrap", headClassName: "text-end py-1 px-2", cell: (c) => formatCurrency(c.thresholdCents, currency) },
         // AR-02/03: whether the number is required, or the answer is open (a missing fact, or mixed tax to review)

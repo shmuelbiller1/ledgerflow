@@ -107,16 +107,16 @@ describe('ISS-131 on the Inventory Valuation screen', () => {
   test('the issue\'s example: $100.00 of stock beside $100.00 in the books, and they agree', async () => {
     const urls = await setUp(moves.filter(m => m.itemId === 'bolts'), [items[0]]);
     await waitFor(() => assert.match(document.body.textContent || '', /The stock list and the Inventory account agree\./));
-    assert.match(document.body.textContent || '', /Stock on hand at cost on 2026-09-30, from the stock history/);
+    assert.match(document.body.textContent || '', /Stock on hand at cost on Sep 30, 2026, from the stock history/);
     assert.equal(urls.filter(u => /inventory-details\?workspaceId=w&startDate=1900-01-01&endDate=\d{4}-\d{2}-\d{2}$/.test(u)).length, 1, `one reading of the whole history: ${urls.join(' ')}`);
     assert.doesNotMatch(document.body.textContent || '', /\$300\.00|\$200\.00/, 'today\'s 20 × $15.00 is not shown for 30 Sep');
   });
 
   test('an unexplained item: listed as Unknown, total marked partial, no comparison', async () => {
     await setUp(moves, items);
-    await waitFor(() => assert.match(screen.getAllByRole('status').map(s => s.textContent).join(' '), /3 item\(s\) have no stock history that explains them on 2026-09-30, so the stock value on that date is not complete and is not compared with the books\./));
+    await waitFor(() => assert.match(screen.getAllByRole('status').map(s => s.textContent).join(' '), /3 item\(s\) have no stock history that explains them on Sep 30, 2026, so the stock value on that date is not complete and is not compared with the books\./));
     assert.match(document.body.textContent || '', /Stock value of the items known on the date/);
-    assert.match(document.body.textContent || '', /Not known on 2026-09-30: 12 on hand today with no stock history/);
+    assert.match(document.body.textContent || '', /Not known on Sep 30, 2026: 12 on hand today with no stock history/);
     assert.doesNotMatch(document.body.textContent || '', /agree|more than the Inventory account|less than the Inventory account/);
   });
 
@@ -128,7 +128,7 @@ describe('ISS-131 on the Inventory Valuation screen', () => {
     globalThis.fetch = (async () => new Response(JSON.stringify({ error: 'Stock history is not set up in this database yet' }), { status: 503, headers: { 'Content-Type': 'application/json' } })) as typeof fetch;
     const { InventoryValuationReportView } = await import('../components/reporting/InventoryValuationReportView');
     render(<InventoryValuationReportView asOfDate="2026-09-30" />);
-    await waitFor(() => assert.match(screen.getByRole('alert').textContent || '', /The stock on 2026-09-30 is not available: Stock history is not set up in this database yet\. Today’s stock is not shown in its place, and the books are not compared\./));
+    await waitFor(() => assert.match(screen.getByRole('alert').textContent || '', /The stock on Sep 30, 2026 is not available: Stock history is not set up in this database yet\. Today’s stock is not shown in its place, and the books are not compared\./));
     assert.match(document.body.textContent || '', /Not available/);
   });
 });
@@ -219,7 +219,7 @@ describe('ISS-131 review on the screen', () => {
 
   test('a date after today: said plainly, not compared', async () => {
     await mount('2999-01-01', {});
-    assert.match(screen.getByRole('alert').textContent || '', /2999-01-01 is after today, so there is no stock or books valuation for it yet/);
+    assert.match(screen.getByRole('alert').textContent || '', /Jan 01, 2999 is after today, so there is no stock or books valuation for it yet/);
     assert.doesNotMatch(document.body.textContent || '', /agree\.|more than the Inventory account|less than the Inventory account/);
   });
 
@@ -231,7 +231,7 @@ describe('ISS-131 review on the screen', () => {
     try {
       await mount('2026-09-30', {}, (() => new Promise<Response>(() => {})) as unknown as typeof fetch); // never answers
       screen.getByRole('button', { name: /export/i }).click();
-      assert.deepEqual(errors, ['The stock history for 2026-09-30 is still being read.']);
+      assert.deepEqual(errors, ['The stock history for Sep 30, 2026 is still being read.']);
     } finally {
       (toast as unknown as { error: typeof original }).error = original;
     }

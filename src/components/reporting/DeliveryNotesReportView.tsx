@@ -20,7 +20,7 @@ import {
 } from '../../lib/deliveryNoteDocument';
 import { orderDeliveries, type Delivery } from '../../lib/deliveries';
 import { csvMoneyIn, downloadCsv } from '../../lib/csvExport';
-import { formatCurrency, getLocalDateISO } from '../../lib/utils';
+import { formatCurrency, getLocalDateISO, formatDate } from '../../lib/utils';
 import type { Customer, Estimate, InventoryItem, Invoice, Transaction } from '../../types';
 import ReportTableScroll from './ReportTableScroll';
 import { printElementById } from '../../lib/printRoot';
@@ -104,7 +104,7 @@ function DeliveryNotesContent({ embedded }: { embedded: boolean }) {
         if (del.lines.length > 0) {
           list.push({
             key: `order-delivery:${est.id}:${del.deliveryId}`,
-            label: fill(reportText('r.sales-order-0-delivery-1-2', 'Sales Order {0} · Delivery {1} · {2}'), { 0: orderNum, 1: del.date, 2: customerName }),
+            label: fill(reportText('r.sales-order-0-delivery-1-2', 'Sales Order {0} · Delivery {1} · {2}'), { 0: orderNum, 1: formatDate(del.date), 2: customerName }),
             currency,
             order: orderDoc,
             delivery: del,
