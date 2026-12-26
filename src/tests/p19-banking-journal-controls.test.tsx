@@ -7,8 +7,6 @@ import './helpers/dom';
 import test, { afterEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
-import fs from 'node:fs';
-import { join } from 'node:path';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import Banking from '../components/banking/Banking';
 import BankLineDetailsExport from '../components/banking/BankLineDetailsExport';
@@ -22,17 +20,7 @@ import { getSupabase } from '../lib/db/client';
 import { makeChartAccount, makeTransaction } from './fixtures';
 import { markComponentCollectionsLoaded, setComponentWorkspace } from './helpers/componentFixtures';
 import { stubFetch, stubFetchWithBodies } from './helpers/dom';
-
-const source = (relativePath: string) => fs.readFileSync(join(process.cwd(), relativePath), 'utf8');
-const hasShared = (relativePath: string, ...classes: string[]) => {
-  const text = source(relativePath);
-  for (const cls of classes) assert.match(text, new RegExp(`\\b${cls}\\b`), `${relativePath} must render ${cls}`);
-  return text;
-};
-const noOld = (relativePath: string, ...fragments: string[]) => {
-  const text = source(relativePath);
-  for (const fragment of fragments) assert.equal(text.includes(fragment), false, `${relativePath} still contains ${fragment}`);
-};
+import { hasShared, noOld, source } from './helpers/p19SourceControls';
 
 const bankAccount = () => makeChartAccount({ id: 'bank-1', name: 'Operating Checking', type: 'asset', subtype: 'bank' });
 const money = (cents: number) => `$${(cents / 100).toFixed(2)}`;
