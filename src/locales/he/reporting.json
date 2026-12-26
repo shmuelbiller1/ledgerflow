@@ -542,5 +542,15 @@
   "moneyCalendar.short": "ב-{day} הכסף נגמר: {amount}.",
   "moneyCalendar.enough": "היתרה נשארת מעל אפס בכל 13 השבועות.",
   "moneyCalendar.quiet": "אין תשלומים החודש.",
-  "moneyCalendar.late": "(היה אמור להיות ב-{day})"
+  "moneyCalendar.late": "(היה אמור להיות ב-{day})",
+  "groupSummaryExport.currency": "מטבע",
+  "groupSummaryExport.eliminatedAssets": "הוצא: מה שהחברות חייבות לחברות האחרות בקבוצה, בצד הנכסים",
+  "groupSummaryExport.eliminatedLiabilities": "הוצא: מה שהחברות חייבות לחברות האחרות בקבוצה, בצד ההתחייבויות",
+  "groupSummaryExport.owedDifference": "ההפרש בין שני אלה (נשאר בהון)",
+  "groupSummaryExport.eliminatedIncome": "הוצא: הכנסות בין החברות",
+  "groupSummaryExport.eliminatedCosts": "הוצא: עלויות בין החברות",
+  "groupSummaryExport.salesDifference": "ההפרש בין שני אלה (נשאר ברווח הנקי)",
+  "groupSummaryExport.eliminatedInvestment": "הוצא: השקעת חברת האם בחברות",
+  "groupSummaryExport.goodwill": "מוניטין שנשאר בסכום (הערכה לפי ערך בספרים)",
+  "groupSummaryExport.belowBookValue": "שולם פחות מהחלק בערך בספרים (נשאר בהון)"
 }
