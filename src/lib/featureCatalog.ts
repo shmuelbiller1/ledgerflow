@@ -89,6 +89,21 @@ function tabPermissions(tab: ScreenRecord | undefined): FeaturePermissions {
   };
 }
 
+/** Permissions for a switched-off module come from its tabs, not from the fact that it is off. */
+function modulePermissions(tabs: ReadonlyArray<ScreenRecord>): FeaturePermissions {
+  const ownerOnly = tabs.length > 0 && tabs.every(tab => Boolean(tab.requiresOwner));
+  const developerOnly = tabs.length > 0 && tabs.every(tab => Boolean(tab.developerOnly));
+  const types = new Set<string>();
+  for (const tab of tabs) for (const type of tab.businessTypes || []) types.add(type);
+  return {
+    roles: ownerOnly ? ['owner'] : null,
+    ownerOnly,
+    developerOnly,
+    needsEdit: false,
+    businessTypes: types.size === 0 || types.has('*') ? ['*'] : [...types],
+  };
+}
+
 function langOf(language?: string): Language {
   return isLanguage(language) ? language : 'en';
 }
@@ -208,7 +223,7 @@ function disabledModuleFeature(entry: PageEntry): FeatureEntry {
     page: entry.page,
     availability: 'module-off',
     availabilityReason: { code: 'module-disabled', moduleId, guidancePage },
-    permissions: { roles: ['owner'], ownerOnly: true, developerOnly: false, needsEdit: false, businessTypes: ['*'] },
+    permissions: modulePermissions(tabs),
     disabledModuleId: moduleId,
     guidancePage,
   };

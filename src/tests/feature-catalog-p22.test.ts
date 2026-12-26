@@ -83,6 +83,8 @@ describe('feature catalog fields (P2.2)', () => {
     assert.match(payroll.labels.he, HEBREW);
     assert.match(payroll.descriptions.he, HEBREW);
     assert.notEqual(payroll.descriptions.he, payroll.descriptions.en);
+    assert.equal(payroll.permissions.ownerOnly, false, 'a module being off does not make it owner-only');
+    assert.equal(payroll.permissions.roles, null, 'a module being off does not name a missing role');
   });
 
   test('every off entry has an availability reason that matches its availability', () => {
@@ -120,6 +122,43 @@ describe('feature catalog fields (P2.2)', () => {
     assert.ok(invoice.availabilityReason?.requiredRoles?.includes('owner'));
     assert.equal(invoice.permissions.needsEdit, true);
     assert.equal(invoice.permissions.ownerOnly, false);
+  });
+
+  test('a reason code cannot conflict with another reason or with the permission metadata', () => {
+    const allModulesOff = Object.fromEntries(MODULES.map(module => [module.id, false]));
+    const catalogs = [
+      full(),
+      featureCatalog({ language: 'en', isOwner: false, role: 'viewer', developerMode: false, modules: { payroll: false } }),
+      featureCatalog({ language: 'en', isOwner: true, role: 'owner', modules: allModulesOff, businessType: 'service' }),
+    ];
+    let checked = 0;
+    for (const catalog of catalogs) {
+      for (const entry of catalog) {
+        const reason = entry.availabilityReason;
+        if (!reason) continue;
+        checked++;
+        // Only the fields that belong to one reason code may be present.
+        assert.equal(reason.moduleId !== undefined, reason.code === 'module-disabled', `${entry.id} moduleId field`);
+        assert.equal(reason.requiredRoles !== undefined, reason.code === 'role-missing', `${entry.id} requiredRoles field`);
+        assert.equal(reason.businessTypes !== undefined, reason.code === 'business-type', `${entry.id} businessTypes field`);
+        if (reason.code === 'module-disabled') {
+          // Module-off is never a role limit: permissions come from the module's tabs.
+          const tabs = (APP_TABS as ReadonlyArray<{ id: string; requiresOwner?: boolean; developerOnly?: boolean }>)
+            .filter(tab => MODULES.find(module => module.id === reason.moduleId)?.tabs.includes(tab.id));
+          const ownerOnly = tabs.length > 0 && tabs.every(tab => Boolean(tab.requiresOwner));
+          assert.equal(entry.permissions.ownerOnly, ownerOnly, `${entry.id} ownerOnly must come from the module's tabs`);
+          assert.deepEqual(entry.permissions.roles, ownerOnly ? ['owner'] : null, `${entry.id} roles must come from the module's tabs`);
+          assert.equal(entry.permissions.developerOnly, tabs.length > 0 && tabs.every(tab => Boolean(tab.developerOnly)), entry.id);
+        } else if (reason.code === 'role-missing') {
+          assert.deepEqual([...(reason.requiredRoles || [])].sort(), [...(entry.permissions.roles || [])].sort(), `${entry.id} role reason must match permission roles`);
+        } else if (reason.code === 'business-type') {
+          assert.deepEqual([...(reason.businessTypes || [])].sort(), [...entry.permissions.businessTypes].sort(), `${entry.id} business-type reason must match permission business types`);
+        } else {
+          assert.equal(entry.permissions.developerOnly, true, `${entry.id} developer-only reason must match permissions`);
+        }
+      }
+    }
+    assert.ok(checked >= 20, `expected many off entries, checked ${checked}`);
   });
 
   test('a business type that a feature does not suit is reported as availability reason', () => {
