@@ -33,7 +33,7 @@ import test, { after, afterEach, before, describe } from 'node:test';
 import { Y, from, to, chart, entries as ledger, loadedOf, balanceRouteHarness } from './helpers/l123RangeLedger';
 import assert from 'node:assert/strict';
 import React from 'react';
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import { setLoadedAccountReportWorkspace } from './helpers/componentFixtures';
 import ExpenseByCategoryReportView from '../components/reporting/ExpenseByCategoryReportView';
 import IncomeBySourceReportView from '../components/reporting/IncomeBySourceReportView';
@@ -122,6 +122,9 @@ describe('L-123 step 4d: expense by category (no database)', () => {
     useLedgerStore.setState({ truncatedCollections: { customers: true } } as never);
     render(<IncomeBySourceReportView selectedYear={Y} />);
     await waitFor(() => assert.equal(urls.length, 2, 'a customer that is not loaded cannot be named: the server is asked'), { timeout: 5000 });
+    act(() => useLedgerStore.setState({ customers: [{ id: 'c-new', name: 'Renamed' }] } as never));
+    await waitFor(() => assert.equal(urls.length, 3, 'a renamed customer asks again'), { timeout: 5000 });
+    act(() => useLedgerStore.setState({ customers: [] } as never));
     cleanup();
     useLedgerStore.setState({ truncatedCollections: { transactions: true } });
 
