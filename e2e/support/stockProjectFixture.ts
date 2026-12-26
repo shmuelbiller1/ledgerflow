@@ -27,7 +27,7 @@ const po = { id: 'po', data: { workspaceId, status: 'approved', items: [{ itemId
 const report = (view: string, props?: JourneyMount['props']) => ({ module: `/src/components/reporting/${view}ReportView.tsx`, props });
 const screens = {
   projects: { module: '/src/areas/work/ui/ProjectProfitabilityView.tsx', props: { transactions, formatCurrency: '__fn:formatCurrency' } },
-  time: report('TimeByProject'), sales: report('SalesByItem', { selectedYear: 2026 }), groups: report('GrossMarginByItemGroup'),
+  time: { module: '/src/areas/work/ui/TimeByProjectReportView.tsx' }, sales: report('SalesByItem', { selectedYear: 2026 }), groups: report('GrossMarginByItemGroup'),
   inactive: report('InactiveItems', { endDate: '2026-06-30', compareEndDate: '2026-03-01' }), backorders: report('Backorders'),
   details: report('InventoryDetails'), aging: report('StockAging'), turnover: report('InventoryTurnover'), transfers: report('StockTransfers'),
 };
