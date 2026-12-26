@@ -146,6 +146,7 @@ function StatementImporterContent({
   useEffect(() => { if (isOpen && step !== 'input') backButtonRef.current?.focus(); }, [isOpen, step]);
   const [csvData, setCsvData] = useState<string[][]>([]);
   const [csvFile, setCsvFile] = useState<string | undefined>();
+  const [chosenFileName, setChosenFileName] = useState('');
   const [csvLines, setCsvLines] = useState<number[]>([]);
   const [qifDateOrder, setQifDateOrder] = useState<QIFDateOrder | ''>('');
   const [usBankCsvFormat, setUsBankCsvFormat] = useState<UsBankCsvFormat | ''>('');
@@ -183,6 +184,7 @@ function StatementImporterContent({
     const sameSession = captureSession();
     setIsParsing(true);
     setFileError('');
+    setChosenFileName(file.name);
     const loader = toast.loading(words('statementImporter.reading', { name: file.name }));
     // The server accepts at most 200 characters. Omit an unsupported name rather than change it.
     const reportedFile = file.name.trim().length > 0 && file.name.length <= 200 ? file.name : undefined;
@@ -309,6 +311,7 @@ function StatementImporterContent({
       }
     } catch (error) {
       if (!sameSession()) return;
+      setChosenFileName('');
       const message = error instanceof Error ? error.message : words('statementImporter.parsingFailure');
       setFileError(message);
       toast.error(message, { id: loader });
@@ -474,6 +477,18 @@ function StatementImporterContent({
     setStep('input');
     setRawText('');
     setParsedTxs([]);
+    setChosenFileName('');
+  };
+
+  const removeChosenFile = () => {
+    setChosenFileName('');
+    setCsvData([]);
+    setCsvFile(undefined);
+    setCsvLines([]);
+    setParsedTxs([]);
+    setFileError('');
+    setMappingError('');
+    setStep('input');
   };
 
   const toggleSelect = (index: number) => {
@@ -506,6 +521,14 @@ function StatementImporterContent({
 
         {/* Content */}
         <div className="flex-1 overflow-y-auto p-4 md:p-8">
+          {chosenFileName && step !== 'input' && (
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--line)] bg-[var(--ink)] px-4 py-3 text-sm text-[var(--text)]">
+              <span className="min-w-0 truncate" title={chosenFileName}><bdi>{chosenFileName}</bdi></span>
+              <button type="button" onClick={removeChosenFile} className="min-h-11 shrink-0 rounded-lg border border-[var(--line)] px-3 text-xs font-semibold text-[var(--text)] hover:bg-[var(--surface)]">
+                {words('statementImporter.removeFile')}
+              </button>
+            </div>
+          )}
           <AnimatePresence mode="wait">
             {step === 'input' ? (
               <motion.div 

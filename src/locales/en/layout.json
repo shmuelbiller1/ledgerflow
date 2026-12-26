@@ -217,6 +217,7 @@
   "snapReceiptDialog.receiptTypeAmount": "This receipt is in {foreign}. Type the amount in {currency}.",
   "snapReceiptDialog.resumePreviousReceipt": "Resume previous receipt",
   "snapReceiptDialog.resumingPreviousReceiptChooseOriginal": "Resuming the previous receipt. Choose the original photo and enter the same details to retry without starting a second draft.",
+  "snapReceiptDialog.removePhoto": "Remove photo",
   "snapReceiptDialog.retryDraftSave": "Retry draft save",
   "snapReceiptDialog.retryHereBeforeClosingRefreshing": "Retry here before closing or refreshing. If you leave, you must reconcile the previous receipt before starting another capture in these books.",
   "snapReceiptDialog.saveClaimDraft": "Save claim draft",
