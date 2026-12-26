@@ -561,8 +561,7 @@ export const estimateConvertCommand: CommandDefinition<typeof estimateConvertInp
     return invoiceCreateCommand.resolveDate!(ctx, invoiceCreateArgs(input));
   },
   async prepare(ctx: Omit<CommandContext, 'prepared' | 'afterCommit'>, input: ConvertInput): Promise<ConvertPrepared> {
-    const snapshot = await ctx.db.collection('estimates').doc(input.id).get();
-    const est = ownQuote(ctx, snapshot);
+    const est = ownQuote(ctx, await ctx.db.collection('estimates').doc(input.id).get());
     const milestone = assertedMilestone(est, input);
     const readInvoices = async () => invoiceDocs(await ctx.db.collection('invoices').where('workspaceId', '==', ctx.workspaceId).get());
     if (input.partCents !== undefined) {
@@ -571,11 +570,13 @@ export const estimateConvertCommand: CommandDefinition<typeof estimateConvertInp
       assertMilestoneShare(ctx, est, milestone, input, progress);
       assertPartBillable(ctx, est, input.invoice, input.partCents, progress);
     } else {
-      if (String(est.status || 'draft') === 'converted') {
-        const invoiceId = convertedInvoiceId(est);
-        return { convertedInvoiceId: invoiceId, invoiceNumber: await convertedInvoiceNumber(ctx, est, invoiceId, id => ctx.db.collection('invoices').doc(id).get()) };
+      const progress = await orderLeftCents(est, readInvoices); // one made since the quote was read: the quote now says which
+      const now = progress.invoicedCents > 0 ? ownQuote(ctx, await ctx.db.collection('estimates').doc(input.id).get()) : est;
+      if (String(now.status || 'draft') === 'converted') {
+        const made = convertedInvoiceId(now);
+        return { convertedInvoiceId: made, invoiceNumber: await convertedInvoiceNumber(ctx, now, made, id => ctx.db.collection('invoices').doc(id).get()) };
       }
-      wholeAlreadyBilled(ctx, est, await orderLeftCents(est, readInvoices));
+      wholeAlreadyBilled(ctx, est, progress);
       assertIsQuoteConversion(ctx, est, input.invoice);
     }
     await assertNewConversionInvoiceId(input.invoice, id => ctx.db.collection('invoices').doc(id).get());

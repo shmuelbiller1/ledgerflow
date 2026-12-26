@@ -20,7 +20,8 @@ const answerOf = (ctx: ReportComputeContext, report: string, params: Record<stri
   getRegisteredReport(report)!.compute(ctx, params as never) as Promise<Figures>;
 
 type Words = { en: string; he: string; es: string };
-const wordsOf = (row: string) => (registeredReportsRows as Record<string, Words>)[`booksOverview.${row}`];
+/** Copied: a row of the word table is a live object, which the assistants' read cache cannot keep. */
+const wordsOf = (row: string): Words => { const { en, he, es } = (registeredReportsRows as Record<string, Words>)[`booksOverview.${row}`]; return { en, he, es }; };
 /** What a person calls the report a row names. */
 const reportWords = (id: string): Words => { const { title, titleHe = title, titleEs = title } = getRegisteredReport(id)!; return { en: title, he: titleHe, es: titleEs }; };
 
