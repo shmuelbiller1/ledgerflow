@@ -25,6 +25,8 @@ const KINDS = {
   vendorCredits: { type: 'vendor-credit-issuance', key: 'vendorCreditId', sign: 1, lines: 'bill' },
 } as const;
 export type LabelledDocuments = keyof typeof KINDS;
+/** The line of a document's own entry that holds its tax, as `TransactionTemplates` and the posting of credits write it. */
+const TAX_LINE = /^(?:Sales tax collected on Invoice|Input tax (?:recoverable on|—) Bill|Sales tax reversed by the credit|Input tax reversed by the credit)\b/;
 interface Document { id: string; amountCents?: number; retainageCents?: number }
 
 /** A part of a document, as a line the label filter can read. */
@@ -49,10 +51,11 @@ export async function documentLabelShares(db: Firestore, workspaceId: string, bo
     if (known) known.push(entry); else about.set(`${kind}/${id}`, [entry]);
   }
 
+  // the reversals are given too: they say which of its entries no longer stands
+  const ownEntries = (kind: LabelledDocuments, document: Document) =>
+    liveDocumentPostings(about.get(`${kind}/${document.id}`) ?? [], entry => entry.metadata?.type === KINDS[kind].type || Boolean(entry.metadata?.isReversal));
   const partsOf = (kind: LabelledDocuments, document: Document, totalBaseCents: number): Part[] => {
-    const { type, sign, lines } = KINDS[kind];
-    // the reversals are given too: they say which of its entries no longer stands
-    const own = liveDocumentPostings(about.get(`${kind}/${document.id}`) ?? [], entry => entry.metadata?.type === type || Boolean(entry.metadata?.isReversal));
+    const { sign, lines } = KINDS[kind], own = ownEntries(kind, document);
     const control = postedControl(own, chart, document)?.id;
     const held = own.flatMap(entry => (entry.lines ?? []).filter(line => line.accountId === control || (retained !== undefined && line.accountId === retained))
       .map((line): Part => ({ line: { ...line, ...whole(sign * lineAmount(line, entry, books.currency)) }, entry })));
@@ -73,6 +76,24 @@ export async function documentLabelShares(db: Firestore, workspaceId: string, bo
       const rows = (document as { items?: object[]; splits?: object[] })[field] ?? [];
       const each = documentLabelWeights({ [field]: rows.map(row => ({ ...row, amountCents: 1 })) }, KINDS[kind].lines, rows.length || 1);
       return met(each.map(({ dimensions }) => asLine(1, dimensions))) === undefined ? undefined : 0;
+    },
+    /**
+     * Of its tax and of the amount the tax is on: the tax as the document's own entry put it on the tax account under each
+     * label. The amount follows the whole document less its tax, or, when only a part of it is taxed, the tax itself.
+     */
+    ofTax(kind: LabelledDocuments, document: Document, base: { totalCents: number; taxableCents: number; taxCents: number }): { taxableCents: number; taxCents: number } | undefined {
+      const { sign, lines } = KINDS[kind];
+      const all = partsOf(kind, document, base.totalCents);
+      if (met(all) === undefined) return undefined;
+      const posted = ownEntries(kind, document).flatMap(entry => (entry.lines ?? []).filter(line => TAX_LINE.test(line.description ?? ''))
+        .map((line): Part => ({ line: { ...line, ...whole(-sign * lineAmount(line, entry, books.currency)) }, entry })));
+      const tax = posted.length > 0 && sum(posted) === base.taxCents ? posted
+        : documentLabelWeights(document as unknown as Record<string, unknown>, lines, base.taxCents).map(({ cents, dimensions }) => asLine(cents, dimensions));
+      const net = [...all, ...tax.map(part => withCents(part, -centsOf(part)))];
+      if (sum(net) === base.taxableCents) return { taxableCents: met(net) ?? 0, taxCents: met(tax) ?? 0 };
+      const by = base.taxCents !== 0 ? tax : all;
+      const shares = shareOverLines(base.taxableCents, by.map(centsOf)).map((cents, i) => withCents(by[i], cents));
+      return { taxableCents: met(shares) ?? 0, taxCents: met(tax) ?? 0 };
     },
     /**
      * Of what is still open, for each amount of `due` (what falls due together; they add up to what is open). The settlements

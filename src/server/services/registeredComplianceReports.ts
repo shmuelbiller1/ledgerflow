@@ -10,6 +10,10 @@ import { budgetLabel } from '../../lib/budgetByLabel';
 import { addDaysYMD, getDateInTimezoneISO } from '../../lib/calendarDate';
 import { creditsOfSellers } from '../../lib/tax/profile';
 import { purchaseTaxClaimable } from '../../lib/tax/purchaseTax';
+import { FULL_LABEL_SUPPORT } from '../../lib/labelExpression';
+import { documentLabelShares, type LabelledDocuments } from '../../areas/reports/server/documentLabelShares';
+import { activityNote } from '../reports/labelledReports';
+import { documentLabelsOrRefusal, labelledDateRangeParams } from './registeredOperationalReports';
 import { calculateDocumentTax, normalizeTaxRate, type DocumentTaxInput } from '../../lib/documentMath';
 import { inventoryAsOf } from '../../lib/inventoryAsOf';
 import { splitReportPeriods } from '../../lib/reportColumns';
@@ -22,7 +26,6 @@ import type { ReportRow } from '../reports/registry';
 import { ALLOCATIONS } from './allocationLedger';
 import {
   asOfParams,
-  dateRangeParams,
   dayParam,
   defineReport,
   inOptionalDateRange,
@@ -263,16 +266,19 @@ export const taxSummaryReport = defineReport({
   titleEs: registeredReportsRows['registeredComplianceReports.tax-summary.title'].es,
   category: 'tax_and_compliance',
   description: 'Taxable sales, output tax collected, taxable purchases, input tax recoverable, and net tax liability.',
-  paramsSchema: dateRangeParams,
+  paramsSchema: labelledDateRangeParams,
   contract: {
-    dates: 'period', basis: ['accrual'], currency: 'workspace-base', figures: 'documents', openingBalances: 'not-applicable', labels: false,
-    notes: 'Issued invoices, bills and credits dated in the period. Label filters are refused here; the tax screens split documents by label in the browser.',
+    dates: 'period', basis: ['accrual'], currency: 'workspace-base', figures: 'documents', openingBalances: 'not-applicable',
+    labels: { support: FULL_LABEL_SUPPORT, openingBalancesWithLabels: 'not-applicable' },
+    notes: 'Issued invoices, bills and credits dated in the period. With a label filter: the part of each document under those labels, its tax as its entry put it on the tax account; a document of two labels counts once under each.',
   },
   columns: reportColsFromRows(registeredReportsRows, 'registeredComplianceReports', [['direction', 'category', 'text'], ['taxName', 'taxJurisdictionRate', 'text'], ['documentCount', 'documents', 'integer'], ['taxableBaseCents', 'taxableBase', 'money_cents'], ['taxCents', 'taxAmountSignedLiability', 'money_cents']]),
   emptyMessage: 'No taxable sales or purchase documents in the selected period.',
   async compute(ctx, params) {
     const { workspaceId, baseCurrency } = ctx.scope;
     const { startDate, endDate } = params;
+    const labels = await documentLabelsOrRefusal(ctx, params.labels);
+    const shares = labels && await documentLabelShares(ctx.db, workspaceId, { currency: baseCurrency, mappings: ctx.workspaceData.defaultAccountMappings as Record<string, string> | undefined }, labels);
     const [invoices, creditNotes, bills, vendorCredits] = await Promise.all([
       loadWorkspaceCollection<Invoice & TaxBearingDoc>(ctx.db, 'invoices', workspaceId),
       loadWorkspaceCollection<CreditNote & TaxBearingDoc>(ctx.db, 'creditNotes', workspaceId),
@@ -285,27 +291,29 @@ export const taxSummaryReport = defineReport({
       string,
       { key: string; direction: Direction; taxName: string; documentCount: number; taxableBaseCents: number; signedTaxCents: number }
     >();
-    const acc = (direction: Direction, doc: TaxBearingDoc, sign: 1 | -1, liabSign: 1 | -1) => {
+    const acc = (direction: Direction, kind: LabelledDocuments, doc: TaxBearingDoc & { id: string }, sign: 1 | -1, liabSign: 1 | -1) => {
       // tax that cannot be claimed back is part of the price, not input tax: such a purchase is not on this report
       if (direction === 'Input Tax (Purchases)' && !purchaseTaxClaimable(ctx.workspaceData, doc)) return;
       const rawTax = calculateDocumentTax(doc);
       const rawNet = docTaxableNet(doc, rawTax);
       if (rawNet === null || (rawTax === 0 && rawNet === 0)) return;
-      const baseNet = toBaseCents(rawNet, doc.exchangeRate, doc.currency, baseCurrency);
-      const baseTax = toBaseCents(rawTax, doc.exchangeRate, doc.currency, baseCurrency);
+      const inBooks = (cents: number) => toBaseCents(cents, doc.exchangeRate, doc.currency, baseCurrency);
+      const whole = { taxableCents: inBooks(rawNet), taxCents: inBooks(rawTax) };
+      const part = shares ? shares.ofTax(kind, doc, { totalCents: inBooks(doc.amountCents || 0), ...whole }) : whole;
+      if (!part) return;
       const taxName = typeof doc.taxRateName === 'string' && doc.taxRateName.trim() ? doc.taxRateName.trim() : 'Standard';
       const key = `${direction}::${taxName}`;
       const b = buckets.get(key) ?? { key, direction, taxName, documentCount: 0, taxableBaseCents: 0, signedTaxCents: 0 };
       b.documentCount += 1;
-      b.taxableBaseCents += sign * baseNet;
-      b.signedTaxCents += sign * liabSign * baseTax;
+      b.taxableBaseCents += sign * part.taxableCents;
+      b.signedTaxCents += sign * liabSign * part.taxCents;
       buckets.set(key, b);
     };
 
-    for (const inv of invoices) if (INVOICE_IS_ISSUED.has(inv.status) && inOptionalDateRange(docDateIso(inv), startDate, endDate)) acc('Output Tax (Sales)', inv, 1, 1);
-    for (const cn of creditNotes) if (cn.status !== 'void' && cn.status !== 'draft' && inOptionalDateRange(docDateIso(cn), startDate, endDate)) acc('Output Tax (Sales)', cn, -1, 1);
-    for (const bill of bills) if (BILL_IS_ISSUED.has(bill.status) && inOptionalDateRange(docDateIso(bill), startDate, endDate)) acc('Input Tax (Purchases)', bill, 1, -1);
-    for (const vc of creditsOfSellers(vendorCredits, bills)) if (vc.status !== 'void' && vc.status !== 'draft' && inOptionalDateRange(docDateIso(vc), startDate, endDate)) acc('Input Tax (Purchases)', vc, -1, -1);
+    for (const inv of invoices) if (INVOICE_IS_ISSUED.has(inv.status) && inOptionalDateRange(docDateIso(inv), startDate, endDate)) acc('Output Tax (Sales)', 'invoices', inv, 1, 1);
+    for (const cn of creditNotes) if (cn.status !== 'void' && cn.status !== 'draft' && inOptionalDateRange(docDateIso(cn), startDate, endDate)) acc('Output Tax (Sales)', 'creditNotes', cn, -1, 1);
+    for (const bill of bills) if (BILL_IS_ISSUED.has(bill.status) && inOptionalDateRange(docDateIso(bill), startDate, endDate)) acc('Input Tax (Purchases)', 'bills', bill, 1, -1);
+    for (const vc of creditsOfSellers(vendorCredits, bills)) if (vc.status !== 'void' && vc.status !== 'draft' && inOptionalDateRange(docDateIso(vc), startDate, endDate)) acc('Input Tax (Purchases)', 'vendorCredits', vc, -1, -1);
 
     const sorted = [...buckets.values()].sort((a, b) => a.direction.localeCompare(b.direction) || a.taxName.localeCompare(b.taxName));
     let outputTaxCents = 0;
@@ -331,7 +339,7 @@ export const taxSummaryReport = defineReport({
       })),
       totals: { direction: 'Net Tax Liability', taxName: '', documentCount: totalDocs, taxableBaseCents: null, taxCents: netTaxLiabilityCents },
       metadata: { outputTaxCents, inputTaxCents, netTaxLiabilityCents, documentCount: totalDocs },
-      scope: { period: { ...(startDate ? { startDate } : {}), ...(endDate ? { endDate } : {}) } },
+      scope: { period: { ...(startDate ? { startDate } : {}), ...(endDate ? { endDate } : {}) }, ...(labels ? { labelFilter: { ...activityNote(labels), note: `Only the part of each document where ${labels.description}, with its tax.` } } : {}) },
     };
   },
 });

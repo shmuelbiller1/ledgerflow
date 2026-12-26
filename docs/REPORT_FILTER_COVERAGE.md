@@ -27,7 +27,7 @@ Never a filter: `workspaceId` (every route) and `_read` (cache bypass, on every 
 | `profit-and-loss` | `startDate`, `endDate`, `basis`, `labels` | period | accrual, cash | activity | n/a | ✅ and, or, not, beneath (*), split lines |
 | `profitability` | `by`, `startDate`, `endDate` | period | accrual | activity | n/a | ⛔ refused |
 | `sales-by-customer` | `startDate`, `endDate`, `labels` | period | accrual | documents | n/a | ✅ and, or, not, beneath (*), split lines |
-| `tax-summary` | `startDate`, `endDate` | period | accrual | documents | n/a | ⛔ refused |
+| `tax-summary` | `startDate`, `endDate`, `labels` | period | accrual | documents | n/a | ✅ and, or, not, beneath (*), split lines |
 | `trial-balance` | `asOfDate`, `labels` | as-of | accrual | balance | included; with labels: left out (carry no label), said in labelScope | ✅ and, or, not, beneath (*), split lines |
 | `vendor-1099-readiness` | `asOfDate` | as-of | cash | documents | n/a | ⛔ refused |
 | `vendor-withholding` | `startDate`, `endDate` | period | cash | documents | n/a | ⛔ refused |
