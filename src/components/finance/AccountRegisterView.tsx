@@ -183,7 +183,7 @@ export const AccountRegisterView: React.FC = () => {
       await setCleared(workspaceId, [txId], { cleared: true, clearanceDate: clearOn });
       updateTransaction(txId, { isCleared: true, clearanceDate: clearOn } as Partial<Transaction>);
       setClearing(null);
-      toast.success(words('accountRegisterView.cleared', { clearOn }));
+      toast.success(words('accountRegisterView.cleared', { clearOn: formatDate(clearOn) }));
     } catch (err) {
       toast.error(err instanceof Error ? err.message : String(err));
     }
@@ -315,7 +315,7 @@ columns={[
 { header: reportText('r.col-clr', 'Clr'), headClassName: "py-2.5 px-3 w-10 text-center", className: "py-2.5 px-3 text-center", cell: entry => (<button aria-label={entry.isCleared ? words('accountRegisterView.markTransactionAsUncleared') : words('accountRegisterView.markTransactionAsCleared')}
                       onClick={() => void handleToggleCleared(entry.txId, entry.isCleared)}
                       disabled={!canClear}
-                      title={entry.isCleared ? (entry.clearanceDate ? canClear ? words('accountRegisterView.clearedClickUnmark', { clearanceDate: entry.clearanceDate }) : words('accountRegisterView.cleared2', { clearanceDate: entry.clearanceDate }) : canClear ? words('accountRegisterView.clearedClickUnmark2') : words('accountRegisterView.cleared3')) : canClear ? words('accountRegisterView.notClearedClickMarkCleared') : words('accountRegisterView.notCleared')}
+                      title={entry.isCleared ? (entry.clearanceDate ? canClear ? words('accountRegisterView.clearedClickUnmark', { clearanceDate: formatDate(entry.clearanceDate) }) : words('accountRegisterView.cleared2', { clearanceDate: formatDate(entry.clearanceDate) }) : canClear ? words('accountRegisterView.clearedClickUnmark2') : words('accountRegisterView.cleared3')) : canClear ? words('accountRegisterView.notClearedClickMarkCleared') : words('accountRegisterView.notCleared')}
                       className="btn-quiet btn-icon text-[var(--text-muted)] hover:text-[var(--pos)]"
                     >
                       {entry.isCleared ? (
@@ -324,8 +324,8 @@ columns={[
                         <Circle aria-hidden="true" className="w-4 h-4 opacity-40 hover:opacity-100" />
                       )}
                     </button>) },
-{ header: reportText('r.rov.col.date', 'Date'), headClassName: "py-2.5 px-3 w-28", className: "py-2.5 px-3 font-mono text-xs", cell: entry => (<>{entry.date}
-                    {entry.isCleared && entry.clearanceDate && <div className="text-xs text-[var(--pos)]">{words('accountRegisterView.cleared4', { clearanceDate: entry.clearanceDate })}</div>}</>) },
+{ header: reportText('r.rov.col.date', 'Date'), headClassName: "py-2.5 px-3 w-28", className: "py-2.5 px-3 font-mono text-xs", cell: entry => (<>{formatDate(entry.date)}
+                    {entry.isCleared && entry.clearanceDate && <div className="text-xs text-[var(--pos)]">{words('accountRegisterView.cleared4', { clearanceDate: formatDate(entry.clearanceDate) })}</div>}</>) },
 { header: reportText('r.col-ref-chk', 'Ref / Chk'), headClassName: "py-2.5 px-3 w-24", className: "py-2.5 px-3 font-mono text-xs text-[var(--text-muted)] truncate max-w-[96px]", cell: entry => (entry.reference || '—') },
 { header: reportText('r.col-payee', 'Payee'), headClassName: "py-2.5 px-3 w-40", className: "py-2.5 px-3 truncate max-w-[160px] font-medium", cell: entry => (entry.payee || '—') },
 { header: reportText('r.col-description-memo', 'Description / Memo'), rowHeader: true, headClassName: "py-2.5 px-3", className: "py-2.5 px-3 truncate max-w-[280px] text-[var(--text-muted)]", cell: entry => (entry.description) },

@@ -69,7 +69,7 @@ const csvFields: Partial<Record<OperationsScreen, string[]>> = {
   AccountantExportPackView: ['1100', 'Receivables', 'asset', '100.00'],
 };
 /** Screens that write their days the way the reader does; the others still show the stored day. */
-const READER_DATES: OperationsScreen[] = ['CashForecast13WeekView', 'IsraelAdvanceTaxReportView', 'QuoteVersionsReportView'];
+const READER_DATES: OperationsScreen[] = ['LoansView', 'CashForecast13WeekView', 'IsraelAdvanceTaxReportView', 'QuoteVersionsReportView'];
 export async function operationsExample(page: Page, id: OperationsScreen, width: number, theme: 'light' | 'dark') {
   const state = await openOperationsScreen(page, id, width, theme);
   const target = page.locator('table:visible').nth(['SerialLotLookupReportView', 'OrderInvoiceDialog'].includes(id) ? -1 : 0);

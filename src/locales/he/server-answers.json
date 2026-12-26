@@ -2900,6 +2900,8 @@
   "taxProfileService.taxProfilesBooks2": "פרופילי המס: הספרים",
   "taxProfileService.taxProfilesBooksProfile": "פרופילי המס: אין פרופיל לספרים, {labels}",
   "taxProfileService.taxProfilesBooksProfile2": "פרופילי המס: אין פרופיל לספרים",
+  "withholdingRates.rates": "שיעורי ניכוי במקור: {names}",
+  "withholdingRates.none": "שיעורי ניכוי במקור: אין",
   "taxReturnService.taxReturnFiled": "הוגש דוח המס מ-{startDate} עד {endDate} עבור {sales_tax}",
   "taxReturnService.taxReturnFiled2": "הוגש דוח המס מ-{startDate} עד {endDate}",
   "testerCohortService.recordedTesterFeedback": "נרשם משוב של בודק ({outcome}) עבור {uid}",

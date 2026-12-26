@@ -2900,6 +2900,8 @@
   "taxProfileService.taxProfilesBooks2": "Perfiles fiscales: los libros",
   "taxProfileService.taxProfilesBooksProfile": "Perfiles fiscales: sin perfil de libros, {labels}",
   "taxProfileService.taxProfilesBooksProfile2": "Perfiles fiscales: sin perfil de libros",
+  "withholdingRates.rates": "Retenciones: {names}",
+  "withholdingRates.none": "Retenciones: ninguna",
   "taxReturnService.taxReturnFiled": "Declaración de impuestos del {startDate} al {endDate} de {sales_tax} presentada",
   "taxReturnService.taxReturnFiled2": "Declaración de impuestos del {startDate} al {endDate} presentada",
   "testerCohortService.recordedTesterFeedback": "Se registraron comentarios del probador ({outcome}) para {uid}",

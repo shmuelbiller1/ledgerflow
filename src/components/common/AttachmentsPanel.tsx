@@ -6,7 +6,7 @@ import { useAuthStore } from '../../stores/useAuthStore';
 import { useCurrentRole } from '../../hooks/useCurrentRole';
 import { type Attachment, type AttachmentTarget, MAX_ATTACHMENT_BYTES, attachmentPreviewKind, formatBytes, mayRemoveAttachment } from '../../lib/attachments';
 import { attachFiles, attachSummary, loadAttachments, removeAttachment } from '../../services/attachmentActions';
-import { safeConfirm } from '../../lib/utils';
+import { formatDate, safeConfirm } from '../../lib/utils';
 import { safeDownloadDocumentUrl, safeEmbeddedDocumentUrl } from '../../lib/documentUrl';
 import { useScreenText } from '../../lib/i18n/screenText';
 import { ATTACHMENTS_TEXT } from '../../lib/i18n/screens/attachmentsText';
@@ -191,7 +191,7 @@ function AttachmentsPanelContent({ target, className = '', workspaceId, uid, rol
               return (
                 <li key={file.id} className="flex flex-wrap items-center gap-2 py-1.5">
                   <span className="flex-1 min-w-0 truncate" title={file.name}><bdi>{file.name}</bdi></span>
-                  <span className="text-[var(--muted)] tabular-nums shrink-0">{file.sizeBytes ? formatBytes(file.sizeBytes) : ''} · {String(file.createdAt).slice(0, 10)}</span>
+                  <span className="text-[var(--muted)] tabular-nums shrink-0">{file.sizeBytes ? formatBytes(file.sizeBytes) : ''} · {formatDate(String(file.createdAt).slice(0, 10))}</span>
                   {canPreview && <button type="button" onClick={() => setPreview(file)} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md text-[var(--muted)] hover:text-[var(--brass-text)] focus-visible:outline focus-visible:outline-2" aria-label={attachText('attach.previewOf', 'Preview {name}', { name: file.name })} title={attachText('attach.preview', 'Preview')}>
                     <Eye className="w-4 h-4" aria-hidden="true" />
                   </button>}

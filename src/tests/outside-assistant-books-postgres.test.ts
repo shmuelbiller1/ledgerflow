@@ -517,7 +517,7 @@ describe('Outside assistant: read the books and prepare work (PostgreSQL)', { sk
     assert.deepEqual(labels.location.values, [{ id: 'L1', name: 'Harbor desk …7788' }], 'long numbers are cut, closed values are left out');
     assert.deepEqual(first.books.currencies, ['USD', 'CAD']);
     assert.equal(first.books.postedEntriesIn, 'transactions');
-    assert.ok(first.books.reportsByLabel.includes('profit-and-loss') && !first.books.reportsByLabel.includes('tax-summary'));
+    assert.ok(first.books.reportsByLabel.includes('profit-and-loss') && !first.books.reportsByLabel.includes('inventory-valuation'));
     // OR-12: the link it is told to offer opens as a page of these books
     const offer = first.books.ownPage.link.replace('NAME', 'Harbor%20desk').replace('REPORT~PERIOD~COMPARE~LABELS', `${first.books.ownPage.comparable[0]}~${first.books.ownPage.periods[0]}~lastYear~location%3DL1`);
     assert.deepEqual(ownPageFromLink(new URL(offer, 'https://x.test').search), { books: ws, page: { name: 'Harbor desk', parts: [{ report: 'profit-and-loss', period: 'this-month', compare: 'lastYear', labels: 'location=L1' }] } });

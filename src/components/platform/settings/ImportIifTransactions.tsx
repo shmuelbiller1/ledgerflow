@@ -19,7 +19,7 @@ import { useLedgerStore } from '../../../stores/useLedgerStore';
 import { useLedgerCollections } from '../../../hooks/useLedgerCollections';
 import { useBookCurrency } from '../../../hooks/useBookCurrency';
 import { runCommand } from '../../../lib/runCommand';
-import { formatCurrency } from '../../../lib/utils';
+import { formatCurrency, formatDate } from '../../../lib/utils';
 import {
   planIifTransactions, iifTransactionIds, iifPostingTransactions,
   type IifTransactionPlan, type ReadyGroup, type RefusedGroup,
@@ -216,7 +216,7 @@ export default function ImportIifTransactions({ workspaceId, userId, iif }: Impo
               columns={[
                 { header: words('importIifTransactions.line2'), headClassName: 'text-left px-3 py-2', className: 'px-3 py-1.5 font-mono', cell: row => row.group.line },
                 { header: words('importIifTransactions.type'), headClassName: 'text-left px-3 py-2', className: 'px-3 py-1.5', cell: row => row.group.type || '—' },
-                { header: words('importIifTransactions.date'), headClassName: 'text-left px-3 py-2', className: 'px-3 py-1.5', cell: row => row.group.date || '—' },
+                { header: words('importIifTransactions.date'), headClassName: 'text-left px-3 py-2', className: 'px-3 py-1.5', cell: row => formatDate(row.group.date) || '—' },
                 { header: words('importIifTransactions.description'), headClassName: 'text-left px-3 py-2', className: 'px-3 py-1.5', cell: row => row.group.memo || row.group.name || '—' },
                 { header: words('importIifTransactions.amount'), headClassName: 'text-right px-3 py-2', className: 'px-3 py-1.5 text-right tabular-nums', cell: row => formatCurrency(row.group.amountCents, bookCurrency) },
                 { header: words('importIifTransactions.account'), headClassName: 'text-left px-3 py-2', className: 'px-3 py-1.5', cell: row => row.group.account || '—' },
