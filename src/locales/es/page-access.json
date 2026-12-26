@@ -1,0 +1,19 @@
+{
+  "pageAccess.title": "Esta página no está disponible para tu rol",
+  "pageAccess.refused": "No tienes acceso a {page}.",
+  "pageAccess.notAvailable": "Esta página no está disponible.",
+  "pageAccess.editRefused": "Tu rol no puede crear ni cambiar registros.",
+  "pageAccess.page.systemCommandCenter": "Panel de administración",
+  "pageAccess.page.estimates": "Presupuestos y ofertas",
+  "pageAccess.page.purchaseOrders": "Pedidos de compra",
+  "pageAccess.page.payroll": "Nóminas y salarios",
+  "pageAccess.page.assets": "Registro de inmovilizado",
+  "pageAccess.page.loans": "Préstamos",
+  "pageAccess.page.pettyCash": "Caja chica",
+  "pageAccess.page.intercompany": "Entre empresas",
+  "pageAccess.page.forecaster": "Previsiones",
+  "pageAccess.page.queryBuilder": "Búsqueda avanzada",
+  "pageAccess.page.inventory": "Existencias",
+  "pageAccess.page.projects": "Proyectos",
+  "pageAccess.page.budgets": "Presupuestos"
+}
