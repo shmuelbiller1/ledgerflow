@@ -10,7 +10,7 @@ import test from 'node:test';
 process.env.SYSTEM_SALT ||= 'estimate-convert-test-salt-0123456789abcdef';
 
 import { runRegisteredCommand, type CommandRunnerDependencies } from '../server/utils/commandExecutor';
-import { estimateConvertCommand, estimateStatusCommand } from '../server/commands/estimates';
+import { estimateConvertCommand } from '../server/commands/estimates';
 import type { DomainEventEnvelope } from '../server/events/domainEvents';
 import { convertEstimateToInvoice } from '../lib/estimateConverter';
 import { orderPartInvoice, orderProgress } from '../lib/salesOrders';
