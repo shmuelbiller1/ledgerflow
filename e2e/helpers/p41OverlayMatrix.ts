@@ -111,20 +111,18 @@ export function overlayTests(title: string, overlay: OverlayCase): void {
 }
 
 /** Register signed-in overlay cases through one shared body so each spec stays a readable case list. */
-export function defineSignedInOverlayCases(describeTitle: string, cases: SignedInOverlayCase[]): void {
-  test.describe(describeTitle, () => {
-    for (const item of cases) {
-      overlayTests(item.title, {
-        id: item.id,
-        component: item.component,
-        selector: item.selector ?? '[role="dialog"]',
-        signedIn: true,
-        signedInSample: item.signedInSample,
-        assertState: item.assertState,
-        open: item.open,
-      });
-    }
-  });
+export function signedInOverlayTests(cases: SignedInOverlayCase[]): void {
+  for (const item of cases) {
+    overlayTests(item.title, {
+      id: item.id,
+      component: item.component,
+      selector: item.selector ?? '[role="dialog"]',
+      signedIn: true,
+      signedInSample: item.signedInSample,
+      assertState: item.assertState,
+      open: item.open,
+    });
+  }
 }
 
 async function runOverlayCase(page: Page, testInfo: TestInfo, overlay: OverlayCase, onlyWidth: number): Promise<void> {

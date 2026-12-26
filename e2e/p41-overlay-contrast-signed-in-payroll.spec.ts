@@ -1,5 +1,5 @@
-import { expect, type Locator, type Page } from '@playwright/test';
-import { clickVisible, defineSignedInOverlayCases, goTo, signedInOverlay } from './helpers/p41OverlayMatrix';
+import { expect, test, type Locator, type Page } from '@playwright/test';
+import { clickVisible, goTo, signedInOverlay, signedInOverlayTests } from './helpers/p41OverlayMatrix';
 
 const openAddEmployee = async (page: Page) => {
   await goTo(page, 'payroll');
@@ -45,12 +45,14 @@ const expectDisabledButton = async (_page: Page, surface: Locator) => {
 };
 
 /** P4.1 (OPEN-460) signed-in seeded local workspace: payroll, claims and record details. */
-defineSignedInOverlayCases('P4.1 overlay contrast: signed-in payroll and claims', [
-  signedInOverlay('add employee modal', 'payroll-add-employee-modal', 'PayrollModals', openAddEmployee),
-  signedInOverlay('execute pay run modal', 'payroll-execute-run-modal', 'PayrollModals', openExecutePayRun, { assertState: expectDisabledButton }),
-  signedInOverlay('payroll import dialog', 'payroll-import-dialog', 'PayrollImportDialog', openPayrollImport),
-  signedInOverlay('direct deposit dialog', 'direct-deposit-dialog', 'DirectDepositDialog', openDirectDeposit, { assertState: expectDisabledButton }),
-  signedInOverlay('new expense claim dialog', 'new-claim-dialog', 'NewClaimDialog', openNewExpenseClaim),
-  signedInOverlay('payment run dialog', 'payment-run-dialog', 'PaymentRunDialog', openPaymentRun),
-  signedInOverlay('record details drawer', 'record-details-drawer', 'RecordDetailsDrawer', openRecordDetails),
-]);
+test.describe('P4.1 overlay contrast: signed-in payroll and claims', () => {
+  signedInOverlayTests([
+    signedInOverlay('add employee modal', 'payroll-add-employee-modal', 'PayrollModals', openAddEmployee),
+    signedInOverlay('execute pay run modal', 'payroll-execute-run-modal', 'PayrollModals', openExecutePayRun, { assertState: expectDisabledButton }),
+    signedInOverlay('payroll import dialog', 'payroll-import-dialog', 'PayrollImportDialog', openPayrollImport),
+    signedInOverlay('direct deposit dialog', 'direct-deposit-dialog', 'DirectDepositDialog', openDirectDeposit, { assertState: expectDisabledButton }),
+    signedInOverlay('new expense claim dialog', 'new-claim-dialog', 'NewClaimDialog', openNewExpenseClaim),
+    signedInOverlay('payment run dialog', 'payment-run-dialog', 'PaymentRunDialog', openPaymentRun),
+    signedInOverlay('record details drawer', 'record-details-drawer', 'RecordDetailsDrawer', openRecordDetails),
+  ]);
+});

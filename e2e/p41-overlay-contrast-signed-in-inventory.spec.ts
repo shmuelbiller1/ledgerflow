@@ -1,5 +1,5 @@
-import type { Page } from '@playwright/test';
-import { clickVisible, defineSignedInOverlayCases, goTo, signedInOverlay } from './helpers/p41OverlayMatrix';
+import { test, type Page } from '@playwright/test';
+import { clickVisible, goTo, signedInOverlay, signedInOverlayTests } from './helpers/p41OverlayMatrix';
 
 const openStockAdjust = async (page: Page) => {
   await goTo(page, 'inventory');
@@ -37,12 +37,14 @@ const openSavedFilters = async (page: Page) => {
 };
 
 /** P4.1 (OPEN-460) signed-in seeded local workspace: inventory, fixed assets and saved filters. */
-defineSignedInOverlayCases('P4.1 overlay contrast: signed-in inventory and assets', [
-  signedInOverlay('stock adjust dialog', 'stock-adjust-dialog', 'StockAdjustDialog', openStockAdjust),
-  signedInOverlay('stock count dialog', 'stock-count-dialog', 'StockCountDialog', openStockCount),
-  signedInOverlay('stock revalue dialog', 'stock-revalue-dialog', 'StockRevalueDialog', openStockRevalue),
-  signedInOverlay('category manager dialog', 'category-manager-dialog', 'CategoryManagerDialog', openCategoryManager),
-  signedInOverlay('dispose asset dialog', 'dispose-asset-dialog', 'DisposeAssetDialog', openDisposeAsset),
-  signedInOverlay('transfer asset dialog', 'transfer-asset-dialog', 'TransferAssetDialog', openTransferAsset),
-  signedInOverlay('list saved filters menu', 'list-saved-filters-menu', 'ListSavedFiltersMenu', openSavedFilters),
-]);
+test.describe('P4.1 overlay contrast: signed-in inventory and assets', () => {
+  signedInOverlayTests([
+    signedInOverlay('stock adjust dialog', 'stock-adjust-dialog', 'StockAdjustDialog', openStockAdjust),
+    signedInOverlay('stock count dialog', 'stock-count-dialog', 'StockCountDialog', openStockCount),
+    signedInOverlay('stock revalue dialog', 'stock-revalue-dialog', 'StockRevalueDialog', openStockRevalue),
+    signedInOverlay('category manager dialog', 'category-manager-dialog', 'CategoryManagerDialog', openCategoryManager),
+    signedInOverlay('dispose asset dialog', 'dispose-asset-dialog', 'DisposeAssetDialog', openDisposeAsset),
+    signedInOverlay('transfer asset dialog', 'transfer-asset-dialog', 'TransferAssetDialog', openTransferAsset),
+    signedInOverlay('list saved filters menu', 'list-saved-filters-menu', 'ListSavedFiltersMenu', openSavedFilters),
+  ]);
+});
