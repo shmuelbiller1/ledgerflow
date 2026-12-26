@@ -25,7 +25,7 @@ export const LEGACY_ROOTS = [
   'src/services',
   'src/stores',
 ];
-export const GENERATED_PREFIXES = ['src/generated/', 'src/lib/commandSchemas.generated/', 'src/lib/commandManifests.generated/'];
+export const GENERATED_PREFIXES = ['src/generated/'];
 export function isGeneratedFile(file) {
   return GENERATED_PREFIXES.some(prefix => file.startsWith(prefix)) || file.includes('.generated.');
 }

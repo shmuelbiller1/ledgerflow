@@ -10,6 +10,7 @@ import { commandRegistry } from '../server/commands/defaultRegistry';
 import { CommandRegistry } from '../server/commands/registry';
 import { requiredApiKeyScope } from '../server/auth/apiAuthenticate';
 import { layersViolationsForSource } from './layers-guard.test';
+import { newHomeViolationsForSource } from '../../scripts/structure-baseline';
 
 describe('#1073 extensibility guardrails', () => {
   test('every registered command explicitly declares a valid apiKeyScope and COMMAND_AREA_SCOPE is retired', () => {
@@ -111,7 +112,7 @@ describe('#1073 extensibility guardrails', () => {
         env: { ...process.env, LF_SCAFFOLD_ROOT: tmp },
       });
 
-      const cmdPath = path.join(tmp, 'src/server/commands/invoiceRemind.ts');
+      const cmdPath = path.join(tmp, 'src/areas/invoice/commands/invoiceRemind.ts');
       const cmdTestPath = path.join(tmp, 'src/tests/invoice-remind-command.test.ts');
       const extIndexPath = path.join(tmp, 'src/extensions/retainage-pack/index.ts');
       const extCmdPath = path.join(tmp, 'src/extensions/retainage-pack/retainagePackCommands.ts');
@@ -122,6 +123,11 @@ describe('#1073 extensibility guardrails', () => {
       }
       assert.match(fs.readFileSync(cmdPath, 'utf8'), /name: 'invoice\.remind'/);
       assert.match(fs.readFileSync(cmdPath, 'utf8'), /apiKeyScope: 'write:workspaces'/);
+      assert.deepEqual(
+        newHomeViolationsForSource('src/areas/invoice/commands/invoiceRemind.ts', fs.readFileSync(cmdPath, 'utf8')),
+        [],
+        'a scaffolded command starts in a final-home commands folder and passes the new-home rules',
+      );
       assert.deepEqual(
         layersViolationsForSource('src/extensions/retainage-pack/index.ts', fs.readFileSync(extIndexPath, 'utf8')),
         [],

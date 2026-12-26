@@ -206,8 +206,8 @@ test('${title}: posted amounts per account, drafts and other periods left out', 
   const pascalAction = action[0].toUpperCase() + action.slice(1);
   const symbolBase = `${area}${pascalAction}`;
 
-  write(`src/server/commands/${symbolBase}.ts`, `import { z } from 'zod';
-import type { CommandDefinition } from './types';
+  write(`src/areas/${area}/commands/${symbolBase}.ts`, `import { z } from 'zod';
+import type { CommandDefinition } from '../../../server/commands/types';
 
 export const ${symbolBase}Input = z.object({
   id: z.string().min(1),
@@ -258,7 +258,7 @@ export const ${symbolBase}Command: CommandDefinition<typeof ${symbolBase}Input, 
 import assert from 'node:assert/strict';
 import { CommandRegistry } from '../server/commands/registry';
 import { requiredApiKeyScope } from '../server/auth/apiAuthenticate';
-import { ${symbolBase}Command } from '../server/commands/${symbolBase}';
+import { ${symbolBase}Command } from '../areas/${area}/commands/${symbolBase}';
 
 test('${name}: registers cleanly and declares its API-key scope', () => {
   const registry = new CommandRegistry();
@@ -269,6 +269,7 @@ test('${name}: registers cleanly and declares its API-key scope', () => {
 `);
 
   console.log('\nRegister the command in the matching barrel under src/server/commands/barrels/ and run: npm run commands:generate');
+  console.log(`The command definition is in its final home: src/areas/${area}/commands/${symbolBase}.ts`);
 } else if (type === 'extension') {
   if (!/^[a-z][a-z0-9-]{1,48}[a-z0-9]$/.test(name)) {
     console.error('✖ Extension slugs must be kebab-case, e.g. retainage-pack.');
