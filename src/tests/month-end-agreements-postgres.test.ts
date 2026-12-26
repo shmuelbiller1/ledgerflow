@@ -111,7 +111,8 @@ describe('the month-end rates in the checklist', { skip: !process.env.LF_TEST_DA
       const list = await c.report('registry/month-end-checklist', { asOfDate: day });
       return { rates: list.metadata.rates as Row | undefined, step: (list.rows as Row[]).find(row => row.id === 'rates')?.cells as Row | undefined, records: (list.rows as Row[]).filter(row => String(row.id).startsWith('rates:')).map(row => row.cells.record), left: list.metadata.stepsLeft as string[] };
     };
-    await c.invoice('INV-1', 'Alder', '2026-01-10', '2026-02-10', [['4000', 300_00]]);
+    const dollars = await c.invoice('INV-1', 'Alder', '2026-01-10', '2026-02-10', [['4000', 300_00]]);
+    await c.run('payment.receive', { paymentDate: '2026-02-05', amountCents: 300_00, cashAccountId: c.account('1010'), allocations: [{ documentId: dollars, documentType: 'invoice', amountCents: 300_00 }] });
     assert.deepEqual([(await month('2026-01-31')).rates, (await month('2026-01-31')).step], [undefined, undefined], 'books in one currency are not asked');
 
     // 100.00 pounds in January, 5,000 yen in February, the pounds paid on 5 March
@@ -122,13 +123,19 @@ describe('the month-end rates in the checklist', { skip: !process.env.LF_TEST_DA
     assert.deepEqual([january.step?.state, january.step?.count, january.records, january.left.includes('rates')], ['needs attention', 1, ['INV-2'], true]);
     assert.match(String(january.step?.detail), /^1 open in GBP on 2026-01-31: /);
 
+    // an invoice in the books' own currency was paid in February: that has nothing to do with January's rates
     await c.run('period.fxrevaluation', { date: '2026-01-31', rates: { GBP: 1.3 } });
     const posted = await month('2026-01-31');
-    assert.deepEqual([posted.rates?.done, posted.step?.state, posted.step?.count, posted.records, posted.left.includes('rates')], [true, 'done', 0, [], false]);
+    assert.deepEqual([posted.rates, posted.step?.state, posted.step?.count, posted.records, posted.left.includes('rates')], [{ open: 0, currencies: [], done: true }, 'done', 0, [], false]);
     assert.deepEqual((await month('2026-02-28')).rates, { open: 2, currencies: ['GBP', 'JPY'], done: false }, 'January says nothing about February');
 
     await c.run('payment.receive', { paymentDate: '2026-03-05', amountCents: 100_00, paymentExchangeRate: 1.28, paymentRateSource: 'typed', cashAccountId: c.account('1010'), allocations: [{ documentId: pounds, documentType: 'invoice', amountCents: 100_00 }] });
     assert.deepEqual((await month('2026-02-28')).rates?.open, 2, 'paid since, open then');
     assert.deepEqual((await month('2026-03-31')).rates, { open: 1, currencies: ['JPY'], done: false });
+    assert.equal((await month('2099-01-31')).rates, undefined, 'a day that has not come has no rates');
+
+    await c.invoice('INV-3', 'Alder', '2026-01-20', '2026-02-20', [['4000', 40_00]], { currency: 'GBP', exchangeRate: 1.26 });
+    const late = await month('2026-01-31');
+    assert.deepEqual([late.rates, late.records], [{ open: 1, currencies: ['GBP'], done: false }, ['INV-3']], 'made after the rates of January were posted');
   });
 });

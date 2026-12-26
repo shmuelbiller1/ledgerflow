@@ -256,7 +256,7 @@ const LIVE_REPORT_SHAPES: Readonly<Record<string, (data: Row) => Row>> = {
     const about = row(d.metadata), all = rows(d.rows), steps = all.filter(r => !num(r.depth));
     return { month: str(about.month), monthIs: str(about.monthIs), readyToClose: about.readyToClose === true,
       agreements: rows(about.agreements).map(a => ({ of: str(a.id), recordsCents: num(a.recordsCents), accountsCents: num(a.booksCents) })),
-      ...(about.rates ? { monthEndRates: { openInOtherCurrencies: num(row(about.rates).open), posted: row(about.rates).done === true } } : {}), steps: steps.map(r => ({ step: str(row(r.cells).item), state: str(row(r.cells).state), leftCount: num(row(r.cells).count),
+      ...(about.rates ? { monthEndRates: { waitingForRates: num(row(about.rates).open), posted: row(about.rates).done === true } } : {}), steps: steps.map(r => ({ step: str(row(r.cells).item), state: str(row(r.cells).state), leftCount: num(row(r.cells).count),
       ...capped('records', all.filter(x => num(x.depth) && str(x.id)?.startsWith(`${str(r.id)}:`)).map(x => ({ collection: str(row(x.cells).kind), id: str(x.id)?.slice(`${str(r.id)}:${str(row(x.cells).kind)}:`.length), number: str(row(x.cells).record), date: day(row(x.cells).date) }))) })),
       whoCloses: 'You can prepare what is left as a draft. Only a person signs a step off and closes the month.' };
   },

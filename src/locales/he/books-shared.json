@@ -270,5 +270,5 @@
   "closeChecklist.stockDiffer": "ב־{end} המלאי שווה {records}; בחשבונות המלאי יש {books} (הפרש {difference}). מלאי ← בדיקת מלאי מראה באילו פריטים.",
   "closeChecklist.ratesDone": "שערי סוף החודש נרשמו",
   "closeChecklist.ratesPosted": "החשבוניות הפתוחות במטבעות אחרים רשומות לפי השערים של {end}.",
-  "closeChecklist.ratesMissing": "{count} פתוחות ב־{currencies} ב־{end}: בספרים הן עדיין לפי השער שבו נוצרו. רשמו את שערי סוף החודש בהגדרות ← מטבעות, או אשרו את השלב."
+  "closeChecklist.ratesMissing": "{count} פתוחות ב־{currencies} ב־{end}: בספרים הן עדיין לפי השער שבו נוצרו. רשמו את שערי אותו יום בהגדרות ← מטבעות. אם זה כבר לא אפשרי (אחת מהן שולמה מאז, או שליום כבר יש שערים) או ששום דבר לא ישתנה, אשרו את השלב."
 }

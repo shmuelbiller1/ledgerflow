@@ -53,7 +53,7 @@ interface DatedDoc { date?: string; status?: string; deletedAt?: unknown }
  */
 export interface CloseAgreement { id: 'receivables' | 'payables' | 'stock'; recordsCents: number; booksCents: number }
 
-/** How many invoices and bills in another currency were open on the last day of the month, and whether they were brought to that day's rates. */
+/** How many invoices and bills in another currency, open on the last day of the month, still wait for that day's rates. */
 export interface CloseRates { open: number; currencies: string[]; done: boolean }
 
 export interface CloseChecklistInput {

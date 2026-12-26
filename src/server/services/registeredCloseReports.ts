@@ -24,7 +24,7 @@ export const monthEndChecklistReport = defineReport({
   paramsSchema: asOfParams,
   contract: {
     dates: 'as-of', basis: ['accrual'], currency: 'workspace-base', figures: 'documents', openingBalances: 'not-applicable', labels: false,
-    notes: 'The month that holds asOfDate. It counts records; its only amounts are in agreements: what the open documents and the stock add up to on the last day of the month (recordsCents) beside what their accounts hold (booksCents). rates says how many invoices and bills in another currency were open that day and whether the month-end rates are posted; it is left out when there were none. A label filter is refused.',
+    notes: 'The month that holds asOfDate. It counts records; its only amounts are in agreements: what the open documents and the stock add up to on the last day of the month (recordsCents) beside what their accounts hold (booksCents). rates says how many invoices and bills in another currency, open that day, still wait for its rates; it is left out when none were open. A label filter is refused.',
   },
   columns: reportColsFromRows(registeredReportsRows, 'registeredCloseReports', [['item', 'item', 'text'], ['state', 'state', 'text'], ['count', 'count', 'integer'], ['detail', 'detail', 'text'], ['kind', 'kind', 'text'], ['record', 'record', 'text'], ['date', 'date', 'date']]),
   emptyMessage: 'There is no checklist for this month.',
