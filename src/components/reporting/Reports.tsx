@@ -313,8 +313,8 @@ const Reports = React.memo(() => {
     if (drillDownExplain?.accountIds?.length) {
       return entriesForAccounts(transactions, drillDownExplain.accountIds, drillDownExplain.startDate, drillDownExplain.endDate);
     }
-    return transactions.filter(t => t.lines?.some(l => l.accountName === drillDownAccount));
-  }, [transactions, drillDownAccount, drillDownExplain]);
+    return entriesForAccounts(transactions, (accounts || []).filter(a => a.name === drillDownAccount).map(a => a.id));
+  }, [transactions, accounts, drillDownAccount, drillDownExplain]);
 
   const accountTypeMap = useMemo(() => {
     const map = new Map<string, string>();

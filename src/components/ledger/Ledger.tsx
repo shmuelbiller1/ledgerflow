@@ -436,7 +436,7 @@ const Ledger = React.memo(() => {
               accounts={accounts}
               searchTerm={searchTerm}
               formatCurrency={formatCurrency}
-              onDrillDown={(name) => onAction('drill-down', { account: name })}
+              onDrillDown={(id) => onAction('drill-down', { account: id })}
               onAddAccount={ledgerRole !== 'viewer' ? () => setActiveModal('account') : undefined}
               onDeleteAccount={onDeleteAccount}
               onClearSearch={() => setSearchTerm('')}
@@ -454,7 +454,7 @@ const Ledger = React.memo(() => {
             <TrialBalanceView 
               accounts={accounts} 
               formatCurrency={formatCurrency} 
-              onDrillDown={(id) => onAction('drill-down', { account: accounts.find(a => a.id === id)?.name || "" || "" })}
+              onDrillDown={(id, figure) => onAction('drill-down', { account: figure?.accountIds ? undefined : id, endDate: figure?.asOfDate })}
             />
           )}
         </React.Suspense>

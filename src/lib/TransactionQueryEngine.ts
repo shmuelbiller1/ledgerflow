@@ -441,6 +441,8 @@ export class TransactionQueryEngine {
 
         const categoryName = resolveAccountName(accounts, t.lines?.[0]?.accountId, t.lines?.[0]?.accountName);
         if (filterCriteria.category && filterCriteria.category !== 'All' && categoryName !== filterCriteria.category) return false;
+        const { account: asked } = filterCriteria;
+        if (asked && !t.lines?.some(l => l.accountId === asked || (!accountsById.has(asked) && resolveAccountName(accounts, l.accountId, l.accountName) === asked))) return false;
         if (filterCriteria.project && filterCriteria.project !== 'All' && t.project !== filterCriteria.project) return false;
         if (filterCriteria.type && filterCriteria.type !== 'All' && t.type !== filterCriteria.type) return false;
         
