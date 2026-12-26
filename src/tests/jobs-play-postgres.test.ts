@@ -20,6 +20,7 @@ import { projectResults } from '../lib/projectResults';
 import { scopeTransactionsToLabel } from '../lib/reportLabelScope';
 import { profitByLabel } from '../server/reports/byLabel';
 import { computeProfitAndLoss } from '../server/reports/computeReports';
+import { loadLabelValues } from '../server/reports/labelledReports';
 import { computeSalesByItem } from '../server/reports/itemReports';
 import { profitabilityOver } from '../server/services/balanceService';
 import { startCompanies, type Companies, type DocumentLine, type Row } from './helpers/companyJourney';
@@ -70,16 +71,17 @@ describe('jobs in a random order say the same everywhere', { skip: !process.env.
       assert.ok(answer.status < 500 && answer.status !== 429, `a step failed (${answer.status})\n${story()}`);
       return answer.status < 300 ? (answer.body.data ?? answer.body) as Row : null;
     };
-    const job = () => (next() < 0.8 ? { project: pick(pick(jobs).names) } : undefined);
+    const job = () => (next() < 0.8 ? { project: saidOf(pick(jobs)) } : undefined);
+    /** a line may say a job by its id or by any name it had */
+    const saidOf = (one: { id: string; names: string[] }) => (next() < 0.25 ? one.id : pick(one.names));
     const toldJob = (l?: Record<string, string>) => l?.project ?? 'no job';
     const amountIn = (rate: Row) => Math.max(2, Math.round(price * (0.2 + next()) / (rate.exchangeRate ? rate.exchangeRate * 10 ** (digits(books) - digits(rate.currency)) : 1)));
     const open = async (table: string) => (await c.rows(table)).filter(d => d.status !== 'void' && d.status !== 'draft').sort((a, b) => String(a.number).localeCompare(String(b.number)));
 
     /** What must hold after every step. */
     const holds = async () => {
-      const [entries, accounts, invoices, creditNotes, inventory, customerRows, projects, valueRows] = await Promise.all(['transactions', 'chartAccounts', 'invoices', 'creditNotes', 'inventory', 'customers', 'projects', 'dimensionNodes'].map(c.rows)) as [never[], never[], Row[], Row[], never[], never[], never[], Row[]];
-      // a value's code, without the workspace and the label its row is kept under
-      const nodes = valueRows.map(n => ({ ...n, id: n.id.slice(`${c.id}_${n.dimensionId}_`.length) })) as never[];
+      const [entries, accounts, invoices, creditNotes, inventory, customerRows, projects] = await Promise.all(['transactions', 'chartAccounts', 'invoices', 'creditNotes', 'inventory', 'customers', 'projects'].map(c.rows)) as [never[], never[], Row[], Row[], never[], never[], never[]];
+      const nodes = await loadLabelValues(app.db, c.id);
       const days = [upTo(day), upTo(day)].sort((a, b) => a - b).map(dateOf);
       for (const [from, to] of [['2026-01-01', '2026-12-31'], days]) {
         const profit = computeProfitAndLoss(accounts, entries, from, to, books);
@@ -180,7 +182,7 @@ describe('jobs in a random order say the same everywhere', { skip: !process.env.
       },
       entry: async () => {
         const amount = amountIn(money[0]), earned = next() < 0.4, at = job(), split = next() < 0.5;
-        const parts: Row = split ? { splitAllocations: pick([[0.5, 0.5], [0.7, 0.3], [0.2, 0.3, 0.5]]).map((weight, i) => ({ dimensions: { project: pick(jobs[i].names) }, weight })) } : at ? { dimensions: at } : {};
+        const parts: Row = split ? { splitAllocations: pick([[0.5, 0.5], [0.7, 0.3], [0.2, 0.3, 0.5]]).map((weight, i) => ({ dimensions: { project: saidOf(jobs[i]) }, weight })) } : at ? { dimensions: at } : {};
         const line = (code: string, amountCents: number, more: Row = {}) => ({ accountId: c.account(code), amountCents, ...more });
         const done = await step(`entry: ${earned ? 'income' : 'cost'} of ${amount}, ${JSON.stringify(parts)}`, 'journal.create', { transaction: { workspaceId: c.id, date: someDay(), description: earned ? 'Grant received' : 'Van hire', currency: books, status: 'completed', type: 'actual',
           lines: earned ? [line('1010', amount), line('4900', -amount, parts)] : [line('5990', amount, parts), line('1010', -amount)] } });

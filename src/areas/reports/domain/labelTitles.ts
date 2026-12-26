@@ -4,15 +4,23 @@
  */
 import { labelKey } from '../../../lib/canonicalLineDimensions';
 import { resolveDimensionLabel } from '../../../lib/dimensionUtils';
-import type { DimensionNode, Project } from '../../../types';
+import type { ChartAccount, DimensionNode, Project } from '../../../types';
 import { jobReader } from '../../work/public';
 
-/** The labels' values, with each project that has no value of its own under the Project label: it is one by its name, and its id means it too. */
+/**
+ * The labels' values together with the projects: a line may name a project by its id, so the project's value answers to the
+ * id too, and a project that has no value of its own under the Project label is one by its name.
+ */
 export function valuesWithProjects(nodes: readonly DimensionNode[], projects: ReadonlyArray<Pick<Project, 'id' | 'name'> & { createdAt?: string }>): DimensionNode[] {
   if (!projects.length) return [...nodes];
-  const jobs = jobReader(projects, nodes);
-  const own = new Set(nodes.filter(node => labelKey(node.dimensionId) === 'project').map(node => jobs.of(node.id)?.id));
-  return [...nodes, ...projects.filter(p => !own.has(p.id)).map(p => ({ id: jobs.title(p), dimensionId: 'project', description: jobs.title(p), aliases: [p.id] }) as DimensionNode)];
+  const jobs = jobReader(projects, nodes), own = new Set<string>();
+  const values = nodes.map(node => {
+    const id = labelKey(node.dimensionId) === 'project' ? jobs.of(node.id)?.id : undefined;
+    if (!id || own.has(id)) return node;
+    own.add(id);
+    return labelKey(node.id) === labelKey(id) ? node : { ...node, aliases: [...(node.aliases ?? []), id] };
+  });
+  return [...values, ...projects.filter(p => !own.has(p.id)).map(p => ({ id: jobs.title(p), dimensionId: 'project', description: jobs.title(p), aliases: [p.id] }) as DimensionNode)];
 }
 
 export function labelTitles(nodes: readonly DimensionNode[]): (dimensionId: string, code: string) => string {
@@ -38,5 +46,32 @@ export function labelTitles(nodes: readonly DimensionNode[]): (dimensionId: stri
     const key = at(dimensionId, code), text = known.get(key) ?? title(dimensionId, code);
     known.set(key, text);
     return text;
+  };
+}
+
+export interface AccountKeys {
+  /** the key of a line's account, or of a category written as text that is one account's name */
+  of: (accountId: string | undefined, text: string) => string;
+  /** what the account is called today, with its code where another account has the same name */
+  title: (key: string) => string;
+}
+
+/** Rows by account are kept by the account itself: an entry holds the name the account had that day, and two accounts may have one name. */
+export function accountKeys(accounts: readonly ChartAccount[]): AccountKeys {
+  const PREFIX = 'account:';
+  const byId = new Map(accounts.map(account => [account.id, account]));
+  const named = new Map<string, ChartAccount[]>();
+  for (const account of accounts) named.set(labelKey(account.name), [...(named.get(labelKey(account.name)) ?? []), account]);
+  return {
+    of: (accountId, text) => {
+      const alike = named.get(labelKey(text)) ?? [];
+      const account = (accountId && byId.get(accountId)) || (alike.length === 1 ? alike[0] : undefined);
+      return account ? PREFIX + account.id : text;
+    },
+    title: key => {
+      const account = key.startsWith(PREFIX) ? byId.get(key.slice(PREFIX.length)) : undefined;
+      if (!account) return key;
+      return named.get(labelKey(account.name))!.length > 1 ? `${account.name} (${account.code || account.id})` : account.name;
+    },
   };
 }
