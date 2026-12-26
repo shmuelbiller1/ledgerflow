@@ -409,7 +409,7 @@ a lint rule so they do not return.
 **P-11. A dollar sign whatever the currency.** *Already fixed in the code, checked 26 Dec.* `FinancialCalculatorView.tsx` (lines 116 to 391),
 `RulesSettingsView.tsx:285` and `ApiHubBilling.tsx:97` print `$` directly. (L-145 fixed six others.)
 
-**P-12. Hints that never show on a phone.** 268 hints use the browser's `title`, which touch
+**P-12. Hints that never show on a phone.** *Done in #1900 (0e57f900a): a hint shows when a button is held or a cut-off text is tapped.* 268 hints use the browser's `title`, which touch
 screens do not show. *How:* one shared tooltip that opens on tap.
 
 **P-13. Screens with light colours only.** *Already fixed in the code, checked 26 Dec.* Ten payroll files under `src/components/hr/` and seven
@@ -423,7 +423,7 @@ or theme-variable styling in the file.
 
 ## Settings that follow the person
 
-**P-15. Preferences live in one browser.** Pinned pages, saved views, date format, theme, text
+**P-15. Preferences live in one browser.** *Done in #1900 (0e57f900a): saved views, filters and layouts follow the person.* Pinned pages, saved views, date format, theme, text
 size, speed dials and the start page are kept in browser storage (`src/stores/useUIStore.ts`,
 `useSavedViewsStore.ts`), so they are missing on the phone or a new computer. Report preferences
 already sync through the profile (`src/lib/reportPreferences.ts`). *How:* move the rest onto the
@@ -451,7 +451,7 @@ account.
 **P-22. A money calendar.** *Done in #1897 (a506e2497).* *How:* a month view of what is due in and out each day, from open
 invoices, bills and recurring items.
 
-**P-23. Speak an expense.** *How:* a microphone button on the phone that feeds the existing typed
+**P-23. Speak an expense.** *Done in #1900 (0e57f900a): a microphone beside the typed expense.* *How:* a microphone button on the phone that feeds the existing typed
 entry parser (`src/lib/algorithms/nl-parser.ts`).
 
 **P-24. A live Google Sheet.** *How:* "Open in Google Sheets" on a report, refreshed from the API,
