@@ -85,7 +85,8 @@ function PasskeyPanel({ available, uid }: { available: boolean; uid?: string }) 
     : passkeys === null ? (loadFailed ? t('passkeySettings.yourPasskeysCouldNotBe') : t('passkeySettings.loadingYourPasskeys'))
     : passkeys.length ? (passkeys.length === 1 ? t('passkeySettings.1PasskeyCanSignAccount') : t('passkeySettings.passkeysCanSignAccount', { count: passkeys.length }))
     : t('passkeySettings.noPasskeysYet');
-  const buttonClass = 'min-h-11 max-w-full';
+  const secondaryButtonClass = 'btn-tonal max-w-full';
+  const primaryButtonClass = 'btn-primary max-w-full';
   return (
     <section aria-labelledby={`${id}-title`} className="p-6 bg-[var(--ink)] border border-[var(--line)] rounded-xl space-y-4 min-w-0">
       <h3 id={`${id}-title`} className="text-base font-black text-[var(--text)] uppercase tracking-tight">{t('passkeySettings.passkeys')}</h3>
@@ -93,7 +94,7 @@ function PasskeyPanel({ available, uid }: { available: boolean; uid?: string }) 
       <p role="status" className="text-sm text-[var(--text)]">{status}</p>
       {error && <p role="alert" className="text-sm text-[var(--neg)] break-words">{error}</p>}
       {notice && <p role="status" className="text-sm text-[var(--pos)]">{notice}</p>}
-      {available && supported && passkeys === null && loadFailed && <AsyncButton type="button" variant="secondary" className={buttonClass} onClick={() => { setError(''); return load(); }}>{t('accessReviewPanel.tryAgain')}</AsyncButton>}
+      {available && supported && passkeys === null && loadFailed && <AsyncButton type="button" role="button" variant="secondary" className={secondaryButtonClass} onClick={() => { setError(''); return load(); }}>{t('accessReviewPanel.tryAgain')}</AsyncButton>}
       {available && supported && passkeys !== null && <>
         <ul className="space-y-3">{passkeys.map(p => <li key={p.id} className="flex flex-wrap items-center justify-between gap-3">
           <span className="min-w-0 break-words text-sm flex flex-wrap items-center gap-1">
@@ -101,7 +102,7 @@ function PasskeyPanel({ available, uid }: { available: boolean; uid?: string }) 
               onSave={async next => { await renamePasskey(p.id, String(next)); setNotice(t('passkeySettings.renamed', { passkeyName: passkeyName(String(next)) })); await load(); }} />
             <span>{p.lastUsedAt ? t('passkeySettings.addedLastUsed', { createdAt: p.createdAt.slice(0, 10), lastUsedAt: p.lastUsedAt.slice(0, 10) }) : t('passkeySettings.added', { createdAt: p.createdAt.slice(0, 10) })}</span>
           </span>
-          <AsyncButton type="button" variant="secondary" className={buttonClass} onClick={() => remove(p)}>{t('passkeySettings.remove', { name: p.name })}</AsyncButton>
+          <AsyncButton type="button" role="button" variant="secondary" className={secondaryButtonClass} onClick={() => remove(p)}>{t('passkeySettings.remove', { name: p.name })}</AsyncButton>
         </li>)}</ul>
         <div className="flex flex-wrap items-end gap-3">
           <div className="min-w-0">
@@ -109,7 +110,7 @@ function PasskeyPanel({ available, uid }: { available: boolean; uid?: string }) 
             <input id={`${id}-name`} type="text" value={name} maxLength={MAX_PASSKEY_NAME} placeholder={t('passkeySettings.eGWorkLaptop')} onChange={e => setName(e.target.value)}
               className="input-field min-h-11 w-full max-w-64 px-3 bg-[var(--surface)] border border-[var(--line)] rounded-xl text-[var(--text)]" />
           </div>
-          <AsyncButton type="button" className={buttonClass} loadingText={t('passkeySettings.waitingYourPasskey')} onClick={add}>{t('passkeySettings.addPasskey')}</AsyncButton>
+          <AsyncButton type="button" role="button" variant="primary" className={primaryButtonClass} loadingText={t('passkeySettings.waitingYourPasskey')} onClick={add}>{t('passkeySettings.addPasskey')}</AsyncButton>
         </div>
       </>}
     </section>

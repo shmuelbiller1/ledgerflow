@@ -246,6 +246,7 @@ export default function BlueprintSettings() {
               </div>
               <AsyncButton
                 type="button"
+                role="button"
                 variant="primary"
                 onClick={handleSaveLockDate}
                 loadingText={t('blueprintSettings.applying')}
@@ -274,6 +275,7 @@ export default function BlueprintSettings() {
           
           <AsyncButton
             type="button"
+            role="button"
             variant="primary"
             onClick={handleSaveMappings}
             loadingText={t('blueprintSettings.syncing')}

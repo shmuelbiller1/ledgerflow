@@ -176,7 +176,10 @@ const TransactionRow = React.memo(({
   return (
     <div className="flex flex-col w-full h-full relative group/row">
       <TransactionColumnGrid naturalOrder={naturalOrder} order={order} role="presentation"
-        onClick={() => onSelect?.(tx.id)}
+        onClickCapture={(event) => {
+          if (event.target instanceof Element && event.target.closest('button, a, input, select, textarea, [role="button"], [role="link"]')) return;
+          onSelect?.(tx.id);
+        }}
         className={cn(
           "grid w-full h-full items-center transition-all border-b border-[var(--line)] cursor-pointer relative",
           tx.type === 'reversal' && "bg-[var(--neg)]/10",
@@ -317,7 +320,7 @@ const TransactionRow = React.memo(({
                   }}
                   aria-label={lineProject}
                   dir="auto"
-                  className="px-2 py-0.5 bg-[var(--ink)] text-[var(--muted)] rounded text-xs font-bold border border-[var(--line)] hover:border-[var(--line)] transition-colors truncate uppercase group-hover/active:text-[var(--ink)] group-hover/active:border-[var(--ink)]/20 group-hover/active:bg-[var(--surface)]/10"
+                  className="btn-tonal min-h-0 min-w-0 px-2 py-0.5 rounded text-xs font-bold border border-[var(--line)] truncate uppercase group-hover/active:text-[var(--ink)] group-hover/active:border-[var(--ink)]/20"
                 >
                   <HighlightMatch text={lineProject} match={searchTerm} />
                 </button>
@@ -425,7 +428,7 @@ const TransactionRow = React.memo(({
                         onEditDetails?.(tx);
                       }
                     }}
-                    className="flex items-center gap-1 px-2 py-1 bg-[var(--brass)]/10 hover:bg-[var(--brass-hover)] text-[var(--brass-text)] hover:text-[var(--on-brass)] dark:text-[var(--brass-text)] dark:hover:text-[var(--on-brass)] rounded border border-[var(--brass)]/20 text-xs font-bold transition-all shrink-0 cursor-pointer"
+                    className="btn-primary min-h-0 px-2 py-1 text-xs font-bold shrink-0"
                     title={t('transactionRow.reverseCorrectSanctionedClosedPeriod')}
                   >
                     <RefreshCcw aria-hidden="true" size={10} />
@@ -445,28 +448,28 @@ const TransactionRow = React.memo(({
               )}>
                 <button aria-label={t('transactionRow.editTransactionDetails')}
                   onClick={(e) => { e.stopPropagation(); onEditDetails?.(tx); }}
-                  className="p-1 text-[var(--muted)] hover:text-[var(--brass-text)] rounded transition-all"
+                  className="btn-quiet btn-icon min-h-0 min-w-0 p-1 text-[var(--muted)] hover:text-[var(--brass-text)]"
                   title={t('transactionRow.editTransactionDetails')}
                 >
                   <Edit3 aria-hidden="true" size={14} />
                 </button>
                 <button aria-label={t('transactionRow.splitTransaction')}
                   onClick={(e) => { e.stopPropagation(); onSplit(tx.id); }}
-                  className="p-1 text-[var(--muted)] hover:text-[var(--brass-text)] rounded transition-all"
+                  className="btn-quiet btn-icon min-h-0 min-w-0 p-1 text-[var(--muted)] hover:text-[var(--brass-text)]"
                   title={t('transactionRow.splitTransaction')}
                 >
                   <Columns aria-hidden="true" size={14} />
                 </button>
                 <button aria-label={t('transactionRow.duplicateTransaction')}
                   onClick={(e) => { e.stopPropagation(); onDuplicate?.(tx.id); }}
-                  className="p-1 text-[var(--muted)] hover:text-[var(--brass-text)] rounded transition-all"
+                  className="btn-quiet btn-icon min-h-0 min-w-0 p-1 text-[var(--muted)] hover:text-[var(--brass-text)]"
                   title={t('transactionRow.duplicateTransaction')}
                 >
                   <Copy aria-hidden="true" size={14} />
                 </button>
                 <button 
                   onClick={(e) => { e.stopPropagation(); onCreateRule(tx); }}
-                  className="p-1 text-[var(--muted)] hover:text-[var(--brass-text)] rounded transition-all cursor-pointer"
+                  className="btn-quiet btn-icon min-h-0 min-w-0 p-1 text-[var(--muted)] hover:text-[var(--brass-text)]"
                   title={t('transactionRow.createAutoCategorizationRule')}
                   aria-label={t('transactionRow.createAutoCategorizationRule')}
                 >
@@ -475,16 +478,16 @@ const TransactionRow = React.memo(({
                 <button aria-label={tx.isFlagged ? t('transactionRow.unflagTransaction') : t('transactionRow.flagReview')}
                   onClick={(e) => { e.stopPropagation(); onToggleFlag?.(tx.id); }}
                   className={cn(
-                    "p-1 rounded transition-all",
+                    "btn-quiet btn-icon min-h-0 min-w-0 p-1",
                     tx.isFlagged ? "text-[var(--warn)]" : "text-[var(--muted)] hover:text-[var(--warn)]"
                   )}
                   title={t('transactionRow.flagReview')}
                 >
                   <AlertCircle aria-hidden="true" size={14} />
                 </button>
-                <AsyncButton aria-label={t('transactionRow.reverseTransaction')}
+                <AsyncButton role="button" aria-label={t('transactionRow.reverseTransaction')}
                   onClick={(e) => { e.stopPropagation(); return onVoid(tx.id); }}
-                  className="p-1 text-[var(--muted)] hover:text-[var(--neg)] rounded transition-all"
+                  className="btn-quiet btn-icon min-h-0 min-w-0 p-1 text-[var(--muted)] hover:text-[var(--neg)]"
                   variant="ghost"
                   size="icon"
                   disabled={tx.type === 'reversal' || !!tx.reversalEventId || isDocumentEntry(tx)}
@@ -514,13 +517,13 @@ const TransactionRow = React.memo(({
             <div className="flex items-center gap-2">
               <button 
                 onClick={(e) => { e.stopPropagation(); onUpdate?.(tx.id, { isFlagged: false }); /* mark reviewed */ }}
-                className="px-3 py-1.5 bg-[var(--panel)] border border-[var(--brass-line)] text-[var(--brass-text)] text-xs font-bold rounded-lg hover:bg-[var(--brass-soft)] transition-colors shadow-sm"
+                className="btn-tonal min-h-0 px-3 py-1.5 text-xs font-bold text-[var(--brass-text)] hover:bg-[var(--brass-soft)] shadow-sm"
               >
                 {t('transactionRow.markReviewed')}
               </button>
               <button 
                 onClick={(e) => { e.stopPropagation(); onUpdate?.(tx.id, { isFlagged: false }); /* dismiss */ }}
-                className="px-3 py-1.5 bg-[var(--panel)] border border-[var(--brass-line)] text-[var(--muted)] text-xs font-bold rounded-lg hover:bg-[var(--surface)] transition-colors shadow-sm"
+                className="btn-quiet min-h-0 px-3 py-1.5 text-xs font-bold shadow-sm"
               >
                 {t('transactionRow.dismiss')}
               </button>
