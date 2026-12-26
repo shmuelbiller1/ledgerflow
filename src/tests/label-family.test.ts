@@ -10,7 +10,7 @@ import { familyOf, labelChain } from '../areas/accounting/domain/labelFamily';
 import { composeFacts } from '../lib/rules/facts';
 import { factSources } from '../lib/rules/fromTaxProfiles';
 import { israelVatReturn, type IlVatDocument } from '../lib/tax/ilVatReturn';
-import { withSellersOfCredits, type TaxProfiles } from '../lib/tax/profile';
+import { resolveSellerProfile, withSellersOfCredits, type TaxProfiles } from '../lib/tax/profile';
 import { purchaseTaxClaimable } from '../lib/tax/purchaseTax';
 import type { DimensionNode } from '../types';
 
@@ -26,7 +26,14 @@ test('the family: parents and other names of what has something of its own; a co
   assert.deepEqual(labelChain('location', 'Crane', family), ['Crane', 'Dock', 'Wharf']);
   assert.deepEqual(labelChain('location', 'QUAY', family), ['QUAY', 'Wharf']);
   assert.deepEqual(labelChain('location', 'homes/maui', undefined), ['homes/maui', 'homes']);
+  assert.deepEqual(labelChain('location', 'Lane / Dock', undefined), ['Lane / Dock', 'Lane/Dock', 'Lane'], 'as it is written first');
   assert.deepEqual(labelChain('location', 'a', { 'location:a': 'b', 'location:b': 'a' }), ['a', 'b'], 'a loop ends');
+});
+
+test('a profile kept under a name with spaces around the slash is found', () => {
+  const spaced: TaxProfiles = { books: number('510000001'), labels: { 'location:Lane / Dock': number('510000004'), 'location:Lane': number('510000003') } };
+  const of = (location: string) => resolveSellerProfile(spaced, { location }, ['location']).registrations?.[0].number;
+  assert.deepEqual(['Lane / Dock', 'Lane / Crane', 'Mill'].map(of), ['510000004', '510000003', '510000001']);
 });
 
 test('each number files its own branches and the credits for them', () => {

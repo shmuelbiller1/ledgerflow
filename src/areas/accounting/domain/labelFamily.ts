@@ -53,7 +53,8 @@ export function labelChain(dimensionId: string, written: string, family: LabelFa
   for (let at: string | undefined = written; at && !seen.has(at.trim());) {
     seen.add(at.trim());
     const own = nodeAncestry(at);
-    chain.push(...own);
+    // as it is written first: `Lane / Dock` may have a profile under just that
+    chain.push(...new Set([at, ...own]));
     at = next(at) ?? (own.length > 1 ? next(own.at(-1)!) : undefined);
   }
   return chain;
