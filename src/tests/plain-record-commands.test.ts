@@ -395,7 +395,8 @@ test('a quote or a loan stays while live money points at it, and goes once that 
     const kept = await remove(db, { collection, id: 'x' });
     assert.equal(kept.ok, false, path);
     if (!kept.ok) assert.equal(kept.code, 'CONFLICT');
-    db.seed(path, { ...row, workspaceId, status: 'void' });
+    db.seed(path, { ...row, workspaceId, reversalEventId: 'undo' });
+    db.seed('transactions/undo', { ...row, workspaceId, metadata: { ...(row.metadata as object | undefined), isReversal: true, reversesTxId: path.split('/')[1] } });
     assert.equal((await remove(db, { collection, id: 'x' })).ok, true, path);
   }
 });
