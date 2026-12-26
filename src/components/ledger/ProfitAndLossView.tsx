@@ -416,20 +416,20 @@ const ProfitAndLossView: React.FC<ProfitAndLossViewProps> = ({ startDate, endDat
               <Target aria-hidden="true" size={80} />
            </div>
           <div>
-            <p className={cn("text-xs font-bold mb-2 uppercase tracking-wider", (data.netIncome || 0) >= 0 ? "text-[var(--muted)]" : "text-[var(--neg)]")}>{labels.netLabel}</p>
+            <p className={cn("text-xs font-bold mb-2 uppercase tracking-wider", (data.netIncome || 0) >= 0 ? "text-[var(--muted)]" : "text-[var(--on-neg)]")}>{labels.netLabel}</p>
             <p className="text-xl font-black italic tracking-tight font-mono leading-none mb-3 tabular-nums">
               <bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(data.netIncome || 0, bookCurrency)}</bdi>
             </p>
           </div>
           <div className="flex items-center gap-2 mt-auto">
-            <p className="text-xs font-bold uppercase tracking-wider text-[var(--contrast-fg)]/60">
+            <p className={cn("text-xs font-bold uppercase tracking-wider", (data.netIncome || 0) >= 0 ? "text-[var(--contrast-fg)]/60" : "text-[var(--on-neg)]")}>
               {(data.netIncome || 0) >= 0 ? reportText('r.profit', 'Profit') : reportText('r.loss', 'Loss')}
             </p>
             <button
               type="button"
               onClick={() => drillTotal({ name: labels.netLabel, accountIds: [...sectionIds(data.income), ...sectionIds(data.cogs), ...sectionIds(data.expense)], expectedCents: data.netIncome || 0, sign: -1, startDate: dateRange.start, endDate: dateRange.end, ...(labelFilter ? { labelFilter } : {}) })}
               aria-label={fill(reportText('r.see-entries-behind', 'See the entries behind {what}'), { what: labels.netLabel })}
-              className="min-h-11 px-1 text-xs font-bold uppercase tracking-wider underline decoration-dotted underline-offset-2 text-[var(--contrast-fg)]/70 hover:text-[var(--contrast-fg)] focus-visible:text-[var(--contrast-fg)]"
+              className={cn("min-h-11 px-1 text-xs font-bold uppercase tracking-wider underline decoration-dotted underline-offset-2", (data.netIncome || 0) >= 0 ? "text-[var(--contrast-fg)]/70 hover:text-[var(--contrast-fg)] focus-visible:text-[var(--contrast-fg)]" : "text-[var(--on-neg)] hover:text-[var(--on-neg)] focus-visible:text-[var(--on-neg)]")}
             >{reportText('r.entries', 'Entries')}</button>
             {isComparative && prevData.netIncome !== 0 && (
                <span className={cn(
