@@ -32,7 +32,7 @@ import {
 } from '../services/agentPartner';
 import { agentPermissionsRequest, changeAgentPermissions } from '../services/agentPermissions';
 import { partnerReadBooks } from '../services/agentBooks';
-import { partnerFindAction, partnerPrepareDrafts, partnerRecordDraft } from '../services/agentPrepare';
+import { partnerFindAction, partnerPrepareDrafts, partnerRecordDraft, triesOut } from '../services/agentPrepare';
 import { partnerOverview, partnerStatusByKey } from '../services/agentOverview';
 import { savePartnerRun } from '../services/agentRunsOfApps';
 import { partnerReportToSupport } from '../services/agentSupportReports';
@@ -310,8 +310,8 @@ export function registerAgentRoutes(app: express.Express, _ctx?: ServerContext):
   surface.post('/drafts', async (req, res) => {
     const context = agentGrantContext(req);
     const key = req.headers['idempotency-key'];
-    const result = await runPartnerOperation(db, context, 'drafts.prepare', async () => partnerPrepareDrafts(db, context, req.body, key), { budgetKind: 'proposal' });
-    res.status(result.created ? 201 : 200).json({ status: 'success', ...result, correlationId: correlationFor(req) });
+    const result = await runPartnerOperation(db, context, 'drafts.prepare', async () => partnerPrepareDrafts(db, context, req.body, key), triesOut(req.body) ? {} : { budgetKind: 'proposal' });
+    res.status('created' in result && result.created ? 201 : 200).json({ status: 'success', ...result, correlationId: correlationFor(req) });
   });
 
   // E16: record that same prepared work by its number; refused and shown again if anything changed in between.

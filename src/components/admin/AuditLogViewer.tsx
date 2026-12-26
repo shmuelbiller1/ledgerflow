@@ -1,3 +1,4 @@
+import { askFor } from '../../areas/platform/ui/askFor';
 import React, { useState, useEffect, useId, useRef } from 'react';
 import { History, Search, User, Building, Calendar, ChevronDown, ChevronUp, Filter, ArrowRight } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
@@ -86,9 +87,8 @@ function AuditLogViewerForUser() {
   const { start: startExport } = useServerExport({
     allowed: hasWorkspace, setBusy: setExporting, setError: setExportNote, failure: adminWords.t('auditLogViewer.fileNotMade'),
     run: async ({ signal, stillHere }) => {
-      const reason = window.prompt(adminWords.t('auditLogViewer.whyThisFile'))?.trim();
-      if (reason === undefined) return;
-      if (reason.length < 8) throw new Error(adminWords.t('auditLogViewer.giveReason'));
+      const reason = await askFor({ title: adminWords.t('auditLogViewer.whyThisFile'), button: adminWords.t('auditLogViewer.makeFile'), least: { letters: 8, problem: adminWords.t('auditLogViewer.giveReason') } });
+      if (reason === null || !stillHere()) return;
       const { limit: _limit, ...shown } = filters;
       const res = await fetchWithAuth('/api/v1/admin/audit-logs/export', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...shown, reason }), signal });
       if (!res.ok) throw new Error((await res.json().catch(() => null))?.message || adminWords.t('auditLogViewer.fileNotMadeHttp', { status: res.status }));

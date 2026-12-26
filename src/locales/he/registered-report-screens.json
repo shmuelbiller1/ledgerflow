@@ -22,5 +22,6 @@
   "registeredReportView.selectReportView": "בחר דוח להצגה.",
   "registeredReportView.cashBasis": "בסיס מזומן",
   "registeredReportView.accrualBasis": "בסיס מצטבר",
-  "registeredReportView.refresh": "רענן"
+  "registeredReportView.refresh": "רענן",
+  "registeredReportExplorer.books-overview.title": "מצב הספרים"
 }

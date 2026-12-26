@@ -78,9 +78,9 @@ describe('Petty cash screen', () => {
     const movements = screen.getByRole('region', { name: 'Latest movements of the petty cash box' });
     const rows = within(movements).getAllByRole('row').slice(1); // minus the header row
     assert.equal(rows.length, 2);
-    assert.match(rows[0].textContent || '', /2026-03-05.*Petty cash: stamps.*PC-0041/, 'newest first');
+    assert.match(rows[0].textContent || '', /Mar 05, 2026.*Petty cash: stamps.*PC-0041/, 'newest first');
     assert.match(rows[0].textContent || '', new RegExp(moneyPattern(-3547)));
-    assert.match(rows[1].textContent || '', new RegExp(String.raw`2026-03-02.*top-up.*${moneyPattern(20000)}`));
+    assert.match(rows[1].textContent || '', new RegExp(String.raw`Mar 02, 2026.*top-up.*${moneyPattern(20000)}`));
     assert.equal(movements.getAttribute('tabindex'), '0', 'the sideways-scrolling table is keyboard reachable');
     assert.equal(urls.length, 0, 'looking at the box never fetches or writes');
   });

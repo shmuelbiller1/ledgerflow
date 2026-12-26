@@ -4,7 +4,7 @@ import { useScreenDataHealth } from '../../hooks/useScreenDataHealth';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useDataNeedsStore } from '../../stores/useDataNeedsStore';
 import { ScreenDataNotice } from '../ui/ScreenDataNotice';
-import { formatCurrency, getLocalDateISO } from '../../lib/utils';
+import { formatCurrency, getLocalDateISO, formatDate } from '../../lib/utils';
 import { useServerDepreciationLedger } from '../../hooks/useServerAssetRegister';
 import { RangeReportSourceNote } from './RangeReportSourceNote';
 import { RowTable } from '../ui/RowTable';
@@ -86,7 +86,7 @@ export default function DepreciationLedgerReportView() {
               { header: reportText('r.asset', 'Asset'), className: "text-left font-normal py-1 px-2", headClassName: "text-left font-semibold py-1 px-2", cell: (r) => (<><bdi>{r.name}</bdi>
                     {(r.disposedOn || r.partlyDisposed || r.months.length > 0) && (
                       <span className="block text-xs text-[var(--muted)]">
-                        {[r.months.length ? `${r.months.length} month${r.months.length === 1 ? '' : 's'} run` : '', r.disposedOn ? `disposed ${r.disposedOn}` : '', r.partlyDisposed ? t('depreciationLedgerReportView.partlySoldCostWhatLeft') : ''].filter(Boolean).join(' · ')}
+                        {[r.months.length ? `${r.months.length} month${r.months.length === 1 ? '' : 's'} run` : '', r.disposedOn ? `disposed ${formatDate(r.disposedOn)}` : '', r.partlyDisposed ? t('depreciationLedgerReportView.partlySoldCostWhatLeft') : ''].filter(Boolean).join(' · ')}
                       </span>
                     )}</>) },
               { header: reportText('r.cost', 'Cost'), align: 'right', className: "font-mono py-1 px-2", headClassName: "font-semibold py-1 px-2", cell: (r) => money(r.costCents) },

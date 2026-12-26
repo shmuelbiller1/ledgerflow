@@ -22,7 +22,7 @@ export interface WriteRouteFinding {
 }
 
 const WRITE_METHODS = new Set(['post', 'put', 'patch', 'delete']);
-const HELPERS = new Set(['executeIdempotent', 'executeCommand']);
+const HELPERS = new Set(['executeIdempotent', 'executeCommand', 'executeLegacyCommand']);
 
 function hasHelperCall(node: ts.Node): boolean {
   let found = false;

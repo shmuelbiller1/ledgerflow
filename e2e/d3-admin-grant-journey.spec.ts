@@ -44,7 +44,6 @@ test('D3: admin previews credits, is refused without step-up, then uses canonica
     let admins: Array<Record<string, unknown>> = [{ uid: 'dana-uid', email: 'dana@example.com', role: 'admin' }];
     const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
     window.confirm = () => true;
-    window.prompt = () => 'D3 browser plan override reason';
     window.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
       const method = init?.method || 'GET';
@@ -149,6 +148,9 @@ test('D3: admin previews credits, is refused without step-up, then uses canonica
   await overrideSection.getByLabel(/^Email$/i).fill('dana@example.com');
   await overrideSection.getByRole('combobox', { name: 'Plan', exact: true }).selectOption('pro');
   await overrideSection.getByRole('button', { name: 'Set plan' }).click();
+  const why = page.getByRole('dialog', { name: /audited plan override/ });
+  await why.getByRole('textbox').fill('D3 browser plan override reason');
+  await why.getByRole('button', { name: 'Set plan' }).click();
   await expect.poll(() => page.evaluate(() => (window as unknown as { __d3: Array<{ url: string; method: string; body: Record<string, unknown> | null }> }).__d3.some(c => c.method === 'POST' && c.url.endsWith('/api/v1/admin/plan-overrides') && c.body?.level === 'pro' && String(c.body?.reason || '').length >= 8))).toBe(true);
 
   // 5. Canonical platform-admin role grant and removal.

@@ -126,7 +126,7 @@ describe('splitting a bank line in another currency', () => {
     split('GBP');
     fill();
     const rate = screen.getByLabelText<HTMLInputElement>('Exchange rate: 1 GBP in USD');
-    assert.ok(screen.getByText('Empty: the rate of 2026-03-10'));
+    assert.ok(screen.getByText('Empty: the rate of Mar 10, 2026'));
     fireEvent.change(rate, { target: { value: '1.25' } });
     assert.ok(screen.getByText('£10.00 = $12.50'), 'what the rate makes of it is shown before it is saved');
     await press('Split');

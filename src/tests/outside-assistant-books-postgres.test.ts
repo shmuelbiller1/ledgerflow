@@ -389,6 +389,12 @@ describe('Outside assistant: read the books and prepare work (PostgreSQL)', { sk
     const refused = await prepare([entry(100)], 'sales-0001', sales);
     assert.equal(refused.status, 403, refused.text);
     const { partnerMayPrepare } = await import('../server/services/agentPrepare');
+    // a new area Flo may draft in is offered to connected apps too, or is named here as one for people and Flo only
+    const { draftableCommands } = await import('../server/services/agentOperations');
+    const area = (name: string) => name.split('.')[0];
+    const draftable = draftableCommands({ uid: owner, members: [owner] }, { uid: owner }).map(command => command.name);
+    const offered = new Set(draftable.filter(name => partnerMayPrepare(name)).map(area));
+    assert.deepEqual([...new Set(draftable.map(area))].filter(name => !offered.has(name)).sort(), ['employee', 'payroll', 'period', 'query']);
     for (const unknown of ['apikey.provision', 'user.provision', 'webhook.replay', 'seller.saveplan']) assert.equal(partnerMayPrepare(unknown), false, unknown);
     const { partnerWorkSchema } = await import('../server/auth/agentGrant');
     assert.equal(partnerWorkSchema.safeParse([]).success, false, 'no kind at all is the same as not ticking it');

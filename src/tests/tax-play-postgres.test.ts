@@ -7,14 +7,18 @@
  * A failure prints the seed and the steps: LF_PLAY_SEED=7 runs only that one.
  */
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, test } from 'node:test';
 import { startCompanies, type Companies, type Row } from './helpers/companyJourney';
 import { prepareUsSalesTaxReturn } from '../lib/tax/returnsByRegistration';
 import { purchaseTaxClaimable } from '../lib/tax/purchaseTax';
+import { israelVatReturnWithBoxes } from '../lib/tax/ilVatReturn';
 import { taxByRate, type TaxableDocument } from '../lib/taxReturnDocs';
 import { dice, playsOf } from './helpers/dice';
 
-const BRANCHES = ['Lane', 'Wharf'];
+const BRANCHES = ['Lane', 'Wharf', 'Dock'];
+/** outside the United States Wharf, and Dock under it, have a tax number of their own; Lane, and what names no branch, uses the books' */
+const NUMBERS: Record<string, string[]> = { 'vat:IL:510000001': ['Lane'], 'vat:IL:510000002': ['Wharf', 'Dock'] };
 const MONTHS = ['2026-03', '2026-04', '2026-05', '2026-06'];
 const last = (month: string) => new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5)), 0)).toISOString().slice(0, 10);
 const TABLES = { invoices: 1, creditNotes: -1, bills: -1, vendorCredits: 1 } as const;
@@ -35,8 +39,16 @@ describe('tax in a random order', { skip: !process.env.LF_TEST_DATABASE_URL }, (
     const [customer, vendor] = [(await c.rows('customers'))[0], (await c.rows('vendors'))[0]];
     const taxAccount = (await c.rows('chartAccounts')).find(a => /Tax Payable/.test(a.name)) as Row, cash = c.account('1010');
     const profiles = { books: { place: { country: 'US', state: 'OH' }, registrations: [{ kind: 'sales_tax', number: '1', place: { country: 'US', state: 'OH' }, filing: 'quarterly' }] } } as never;
-    if (us) await app.db.collection('workspaces').doc(c.id).update({ taxProfiles: profiles });
-    let day = 1, number = 0;
+    const vat = (number: string) => ({ place: { country: 'IL' }, registrations: [{ kind: 'vat', number, place: { country: 'IL' } }] });
+    const numbers = { books: vat('510000001'), labels: { 'location:Wharf': vat('510000002') } } as never;
+    await c.run('savedlist.taxprofiles', { profiles: us ? profiles : numbers });
+    if (!us) await c.run('workspace.dimensionnode', { dimensionId: 'location', nodeId: 'Dock', fields: { parentId: 'Wharf' } });
+    // in every third play one document may be for branches of two numbers: it goes whole to the number of its first line
+    const mixing = !us && seed % 3 === 0;
+    let day = 1, number = 0, wharf = 'Wharf';
+    const names = new Set(['Wharf']);
+    /** a branch by its own id, or by the name it has now */
+    const called = (branch: string) => (branch === 'Wharf' && next() < 0.4 ? wharf : branch);
     const closed = new Set<string>(), filed = new Map<string, { boxes: unknown }>();
     const date = () => `${MONTHS[Math.min(3, Math.floor((day - 1) / 28))]}-${String(1 + (day - 1) % 28).padStart(2, '0')}`;
 
@@ -51,10 +63,10 @@ describe('tax in a random order', { skip: !process.env.LF_TEST_DATABASE_URL }, (
       const currency = pick(['USD', 'EUR', 'JPY', 'KWD', 'GBP'].filter(x => x !== books));
       return { currency, exchangeRate: ({ USD: 0.91, EUR: 1.07, GBP: 1.19, JPY: 0.0061, KWD: 2.97 }[currency] ?? 1) * (books === 'JPY' ? 163.7 : 1) * (0.95 + next() / 10) };
     };
-    const linesOf = (table: Table) => Array.from({ length: upTo(3) }, (_, i) => {
+    const linesOf = (table: Table) => { const own = pick(Object.values(NUMBERS)); return Array.from({ length: upTo(3) }, (_, i) => {
       const amountCents = upTo(60_000);
-      return { id: `l${i + 1}`, description: `Line ${i + 1}`, accountId: c.account(table === 'invoices' ? '4100' : '5200'), amountCents, quantity: 1, rateCents: amountCents, dimensions: { location: pick(BRANCHES) } };
-    });
+      return { id: `l${i + 1}`, description: `Line ${i + 1}`, accountId: c.account(table === 'invoices' ? '4100' : '5200'), amountCents, quantity: 1, rateCents: amountCents, dimensions: { location: called(pick(us || mixing ? BRANCHES : own)) } };
+    }); };
     /** 7% is one tax; the others are of two, as a country's and a province's */
     const partsOf = (tax: number, rate: number) => (!rate ? [] : rate === 7 ? [{ name: 'Tax A', rate, taxCents: tax }] : [{ name: 'Tax A', rate: 5, taxCents: Math.round(tax * 5 / rate) }, { name: 'Tax B', rate: rate - 5, taxCents: tax - Math.round(tax * 5 / rate) }]);
     const taxOf = (net: number, rate: number) => ({ taxVersion: 2, taxRate: rate, taxAmountCents: Math.round(net * rate / 100), amountCents: net + Math.round(net * rate / 100), taxBreakdown: partsOf(Math.round(net * rate / 100), rate) });
@@ -105,6 +117,7 @@ describe('tax in a random order', { skip: !process.env.LF_TEST_DATABASE_URL }, (
       useCredits: () => { const kind = pick(['customer', 'vendor']); return step(`use the credits of the ${kind}`, 'payment.creditsautoapply', { kind }); },
       writeOff: async () => { const d = await some(['invoices'], x => due(x) > 0); if (d) await step(`write off ${d.number}`, 'invoice.writeoff', { invoiceId: d.id, date: date(), badDebtAccountId: c.account('5200') }); },
       undoWriteOff: async () => { const d = await some(['invoices'], x => x.writtenOffCents > 0); if (d) await step(`undo the write-off of ${d.number}`, 'invoice.writeoffreverse', { invoiceId: d.id, date: date() }); },
+      rename: async () => { const name = pick(['Wharf', 'Quay', 'Harbour']); if (await step(`Wharf is now ${name}`, 'workspace.dimensionnode', { dimensionId: 'location', nodeId: 'Wharf', fields: { description: name } })) { wharf = name; names.add(name); } },
       file: async () => {
         const month = pick(MONTHS), input = { startDate: `${month}-01`, endDate: last(month) };
         const now = await returned(input.startDate, input.endDate), done = await step(`file ${month}`, 'tax.file', input);
@@ -117,7 +130,7 @@ describe('tax in a random order', { skip: !process.env.LF_TEST_DATABASE_URL }, (
     const box = (r: Row, key: string) => (r.boxes as Row[]).find(b => b.key === key)!.cents as number;
     const agree = async () => {
       const entries = (await c.rows('transactions')).filter(t => t.status !== 'void');
-      const taken = (from: string, to: string) => 0 - entries.filter(t => t.date >= from && t.date <= to).flatMap(t => t.lines as Row[]).filter(l => l.accountId === taxAccount.id).reduce((sum, l) => sum + (l.baseAmountCents ?? l.amountCents), 0);
+      const taken = (from: string, to: string, branches?: string[]) => 0 - entries.filter(t => t.date >= from && t.date <= to).flatMap(t => t.lines as Row[]).filter(l => l.accountId === taxAccount.id && (!branches || branches.includes(names.has(l.dimensions?.location) ? 'Wharf' : l.dimensions?.location ?? 'Lane'))).reduce((sum, l) => sum + (l.baseAmountCents ?? l.amountCents), 0);
       const months = await Promise.all(MONTHS.map(async m => ({ m, r: await returned(`${m}-01`, last(m)) })));
       assert.deepEqual(months.map(({ m, r }) => [m, box(r, '5')]), MONTHS.map(m => [m, taken(`${m}-01`, last(m))]), `the return is the books' tax account\n${story()}`);
       for (const { r } of months) assert.equal(box(r, '1') - box(r, '4'), box(r, '5'), story());
@@ -127,16 +140,31 @@ describe('tax in a random order', { skip: !process.env.LF_TEST_DATABASE_URL }, (
         const period = { startDate: `${m}-01`, endDate: last(m) };
         const rates = taxByRate({ invoices, bills, creditNotes, vendorCredits, ...period, baseCurrency: books, claimable: doc => purchaseTaxClaimable(workspace, doc) });
         assert.deepEqual([rates.reduce((sum, x) => sum + x.salesTaxCents, 0), rates.reduce((sum, x) => sum + x.purchasesTaxCents, 0)], [box(r, '1'), box(r, '4')], `the taxes by rate are the return of ${m}\n${story()}`);
-        if (!us) continue;
+        if (!us) {
+          const own = Object.entries(NUMBERS).map(([registration, branches]) => {
+            const { boxes } = israelVatReturnWithBoxes({ registration, profiles: workspace.taxProfiles, order: ['location'], invoices, bills, creditNotes, vendorCredits, ...period, baseCurrency: books } as never);
+            return { boxes, branches, due: box({ boxes }, '5') };
+          });
+          assert.equal(own.reduce((sum, x) => sum + x.due, 0), box(r, '5'), `the returns of the two numbers are the whole of ${m}\n${story()}`);
+          if (!mixing) assert.deepEqual(own.map(x => x.due), own.map(x => taken(period.startDate, period.endDate, x.branches)), `each number's return is its branches' tax account in ${m}\n${story()}`);
+          continue;
+        }
         const { usSales } = prepareUsSalesTaxReturn('sales_tax:US-OH:1', { profiles, order: ['world'], usInvoices: invoices as never, usCreditNotes: creditNotes as never, customers: [customer] as never, ...period }, books);
         assert.deepEqual([usSales!.taxCollectedCents, usSales!.byJurisdiction.reduce((sum, x) => sum + x.taxCents, usSales!.unsplitTaxCents), usSales!.grossSalesCents], [box(r, '1'), box(r, '1'), usSales!.taxableSalesCents + usSales!.exemptSalesCents], `the state's return of ${m}\n${story()}`);
       }
       for (const saved of await c.rows('taxReturns')) assert.deepEqual(saved.boxes, filed.get(saved.startDate.slice(0, 7))!.boxes, `a filed return stays\n${story()}`);
     };
-    const often = ['invoice', 'invoice', 'invoice', 'bill', 'bill', 'creditNote', 'vendorCredit', 'correct', 'correct', 'redate', 'redate', 'rate', 'issue', 'void', 'void', 'remove', 'pay', 'pay', 'unpay', 'settle', 'useCredits', 'writeOff', 'undoWriteOff', 'file', 'close'];
+    const often = ['invoice', 'invoice', 'invoice', 'bill', 'bill', 'creditNote', 'vendorCredit', 'correct', 'correct', 'redate', 'redate', 'rate', 'issue', 'void', 'void', 'remove', 'pay', 'pay', 'unpay', 'settle', 'useCredits', 'writeOff', 'undoWriteOff', 'file', 'close', 'rename'];
     for (let i = 0; i < 45; i++) { await moves[pick(often)](); day += upTo(4); await agree(); }
     const { tb } = await c.booksAgree('2026-01-01', '2026-12-31', 'location', BRANCHES, { ownBalance: true });
     assert.ok(tb);
+    // books that had such profiles before the family was kept get the same one from the database update
+    const kept = async () => (await app.db.collection('workspaces').doc(c.id).get()).data()!.taxProfiles.family;
+    const family = await kept();
+    assert.equal(family?.['location:dock'], us ? undefined : 'Wharf');
+    await app.db.pool.query("update public.workspaces set data = data #- '{taxProfiles,family}' where id = $1", [c.id]);
+    await app.db.pool.query(readFileSync('supabase/migrations/20261226020000_label_families.sql', 'utf8'));
+    assert.deepEqual(await kept(), family, story());
     if (process.env.LF_PLAY_STORY) console.log(story());
   });
 });

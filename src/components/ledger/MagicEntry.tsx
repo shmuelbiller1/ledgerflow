@@ -8,13 +8,15 @@ import { parseNaturalLanguageEntry } from '../../lib/algorithms/nl-parser';
 import { Check, Wand2, Camera, X, Loader2, Edit2 } from 'lucide-react';
 import { useTransactionActions } from '../../hooks/useTransactionActions';
 import { toast } from 'sonner';
-import { getLocalDateISO, formatCurrency, getCurrencyFractionDigits, formatDecimal, readAmountCents, amountStep } from '../../lib/utils';
+import { getLocalDateISO, formatCurrency, getCurrencyFractionDigits, formatDecimal, readAmountCents, amountStep, formatDate } from '../../lib/utils';
 import { DOLLAR_BOOKS, SIGN_CURRENCIES, typedAmountText } from '../../lib/currencySign';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
 import { fitsTypedEntry, planTypedEntry } from '../../lib/typedEntryPlan';
 import { useBankRules } from '../../hooks/useBankRules';
 import { isCollectionCapped } from '../../lib/ledgerCollections';
 import { getIsoCurrency } from '../../lib/isoCurrencyReference';
+import VoiceInputButton from '../intelligence/VoiceInputButton';
+import { useUiLanguage } from '../../lib/i18n/useUiLanguage';
 import AsyncButton from '../ui/AsyncButton';
 import { focusOnMount } from '../../lib/focusOnMount';
 import { resolveAccountRole } from '../../lib/accountUtils';
@@ -58,6 +60,7 @@ function typedCurrencyProblem(text: string, books?: string): string | null {
 
 export default function MagicEntry({ isOpen, onClose }: { isOpen?: boolean; onClose?: () => void; onAdd?: (data: Partial<import("../../types").Transaction> & { amount: number }) => void; categories?: string[]; accounts?: import("../../types").ChartAccount[]; projects?: string[]; autoRules?: import("../../types").AutoRule[]; patternCache?: Record<string, unknown> }) {
   const words = useArea(ledgerWords);
+  const language = useUiLanguage();
   const formId = useId();
   const [isAiParsing, setIsAiParsing] = useState(false);
   const [text, setText] = useState('');
@@ -276,6 +279,7 @@ export default function MagicEntry({ isOpen, onClose }: { isOpen?: boolean; onCl
           <input id={`${formId}-receipt`} type="file" accept="image/*" className="hidden" onChange={handleUploadReceipt} />
         </label>
       </div>
+      <VoiceInputButton value={text} onChange={handleParse} language={language} label={words('magicEntry.speakEntry')} />
 
       {parsed && (
         <div className="mt-8 bg-[var(--panel)] border border-[var(--line)] rounded-xl p-6">
@@ -360,7 +364,7 @@ export default function MagicEntry({ isOpen, onClose }: { isOpen?: boolean; onCl
               </div>
               <div>
                 <p className="text-xs text-[var(--faint)] mb-1">{words('accountantQueueView.date')}</p>
-                <p className="text-lg font-medium text-[var(--text)]">{parsed.dateStr}</p>
+                <p className="text-lg font-medium text-[var(--text)]">{formatDate(parsed.dateStr)}</p>
               </div>
             </div>
           )}

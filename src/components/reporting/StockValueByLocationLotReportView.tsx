@@ -28,7 +28,7 @@ import {
   stockValueLocationCsvRows, stockValueLotCsvRows,
   STOCK_VALUE_LOCATION_CSV_HEADERS, STOCK_VALUE_LOT_CSV_HEADERS,
   type LotReceiptLine, type LotSaleRef,
-} from '../../lib/stockValuation';
+} from '../../areas/stock/domain/stockValuation';
 import type { ItemDetails } from '../../lib/stockMoves';
 import type { InventoryItem, Invoice, PurchaseOrder } from '../../types';
 import ReportSchedule from './ReportSchedule';

@@ -238,7 +238,7 @@ test('EU-E1 Labels and Tags explain their distinction without old feature jargon
 test('label copy keeps search-wide and project classifications distinct', () => {
   assert.match(source('../components/layout/CommandPalette.tsx'), /No results matched/);
   assert.doesNotMatch(source('../components/projects/ProjectsView.tsx'), />Label type</);
-  for (const path of ['../components/inventory/InventoryItemDialog.tsx', '../components/reporting/DataQualityReportView.tsx']) {
+  for (const path of ['../areas/stock/ui/InventoryItemDialog.tsx', '../components/reporting/DataQualityReportView.tsx']) {
     assert.doesNotMatch(source(path), /Labels &amp; Labels/);
   }
 });

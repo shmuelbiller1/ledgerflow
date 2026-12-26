@@ -1,3 +1,4 @@
+import { namedParty, type Papers } from '../areas/reports/domain/partyOfEntry';
 import { Transaction, ChartAccount } from '../types';
 import { isPostable, isExpenseAccount, isRevenueAccount, lineAmount, isTransactionInDateRange, isTransferTransaction } from './txFilters';
 import { calculateDocumentTax, calculateDocumentNet, calculateAmountDue } from './documentMath';
@@ -126,15 +127,18 @@ export function computeExpenseByCategory(
     (_tx, line, acc) => line.category || acc?.category || acc?.name || 'General Expense').map(({ name, ...row }) => ({ category: name, ...row }));
 }
 
+/** Income by who it came from: the customer the entry or its document names, else the payee, else the line's words, else the account. */
 export function computeIncomeBySource(
   accounts: ChartAccount[],
   transactions: Transaction[],
   startDate: string | undefined,
   endDate: string | undefined,
-  homeCurrency: string | undefined
+  homeCurrency: string | undefined,
+  papers?: Papers,
 ): IncomeBySourceBreakdown[] {
+  const customerOf = namedParty('customer', papers, transactions);
   return totalsByName(accounts, transactions, startDate, endDate, homeCurrency, isRevenueAccount, -1,
-    (tx, line, acc) => tx.payee || line.description || acc?.name || 'Direct Revenue').map(({ name, ...row }) => ({ source: name, ...row }));
+    (tx, line, acc) => customerOf(tx) || tx.payee || line.description || acc?.name || 'Direct Revenue').map(({ name, ...row }) => ({ source: name, ...row }));
 }
 
 export function computeTopExpensesAndIncome(

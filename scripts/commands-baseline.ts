@@ -87,7 +87,7 @@ function containsCommandRunnerCall(node: ts.Node): boolean {
   // src/tests/section-f-manifest-postgres.test.ts. `freezeNamedWorkspaceManifests` and
   // `approveNamedWorkspaceManifests` are the F09 named-workspace loop over that same manifest door;
   // they are covered by src/tests/section-gh-named-approval-postgres.test.ts.
-  const commandRunners = new Set(['executeCommand', 'previewCommand', 'runLegacyCommand', 'handleCreatePayment', 'openSandbox', 'reviewSandbox', 'undoSandboxStep',
+  const commandRunners = new Set(['executeCommand', 'executeLegacyCommand', 'previewCommand', 'runLegacyCommand', 'handleCreatePayment', 'openSandbox', 'reviewSandbox', 'undoSandboxStep',
     'freezeReviewManifest', 'approveManifestGroup', 'freezeNamedWorkspaceManifests', 'approveNamedWorkspaceManifests',
     'recordFloFeedback', 'writeContentSharingPolicy', 'writeDiagnosticsPreference', 'recordProposalOutcome',
     'startEvidenceIntakeRun', 'cancelAgentRun', 'setAgentRunPaused', 'materializeStagedRun']);

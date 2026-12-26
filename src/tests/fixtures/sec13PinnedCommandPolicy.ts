@@ -179,6 +179,8 @@ export const PINNED_COMMAND_POLICY: Readonly<Record<string, PinnedCommandPolicy>
   "project.create": {"scope":"workspace","roles":["owner","accountant","bookkeeper"],"apiKeyScope":"write:projects","risk":"normal","allowPlatformAdmin":true},
   "project.delete": {"scope":"workspace","roles":["owner","accountant","bookkeeper"],"apiKeyScope":"write:projects","risk":"normal"},
   "project.restore": {"scope":"workspace","roles":["owner","accountant","bookkeeper"],"apiKeyScope":"write:projects","risk":"normal"},
+  "purchaseorder.receive": {"scope":"workspace","roles":["owner","accountant","bookkeeper"],"apiKeyScope":"write:transactions","risk":"normal"},
+  "purchaseorder.undoreceipt": {"scope":"workspace","roles":["owner","accountant","bookkeeper"],"apiKeyScope":"write:transactions","risk":"normal"},
   "query.ask": {"scope":"workspace","roles":["owner","accountant","bookkeeper","viewer"],"apiKeyScope":"write:workspaces","risk":"normal"},
   "query.close": {"scope":"workspace","roles":["owner","accountant","bookkeeper","viewer"],"apiKeyScope":"write:workspaces","risk":"normal"},
   "query.reply": {"scope":"workspace","roles":["owner","accountant","bookkeeper","viewer"],"apiKeyScope":"write:workspaces","risk":"normal"},

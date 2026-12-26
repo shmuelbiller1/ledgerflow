@@ -8,7 +8,7 @@ import React, { useMemo, useState } from 'react';
 import { AlertTriangle, TrendingUp } from 'lucide-react';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
-import { formatCurrency } from '../../lib/utils';
+import { formatCurrency, formatDate } from '../../lib/utils';
 import { minorToMajor } from '../../lib/currencyMinorUnits';
 import { reportPercent } from '../../lib/reportColumns';
 import {
@@ -72,11 +72,11 @@ columns={[
               <span className="block text-xs font-normal">{statement.id === 'bs' ? periods.current.endDate : t('closeComparisonPanel.month')}</span>
               {statement.incomplete.current && <span data-testid={`close-comparison-incomplete-${statement.id}-current`} className="block text-xs font-normal text-[var(--neg)]">{t('closeComparisonPanel.incompleteLoadedEntriesOnly')}</span>}</>, headClassName: "p-3 text-right whitespace-nowrap", className: "p-3 text-right whitespace-nowrap", cell: row => (formatCurrency(row.current, currency)) },
 { header: <>{t('closeComparisonPanel.previousMonth')}
-              <span className="block text-xs font-normal">{statement.id === 'bs' ? periods.previousMonth.endDate : monthTitle(periods.previousMonth.month)}</span>
+              <span className="block text-xs font-normal">{statement.id === 'bs' ? formatDate(periods.previousMonth.endDate) : monthTitle(periods.previousMonth.month)}</span>
               {statement.incomplete.previousMonth && <span data-testid={`close-comparison-incomplete-${statement.id}-previousMonth`} className="block text-xs font-normal text-[var(--neg)]">{t('closeComparisonPanel.incompleteLoadedEntriesOnly')}</span>}</>, headClassName: "p-3 text-right whitespace-nowrap", className: "p-3 text-right whitespace-nowrap", cell: row => (formatCurrency(row.previousMonth, currency)) },
 { header: t('closeComparisonPanel.change'), headClassName: "p-3 text-right whitespace-nowrap", className: "p-3 text-right whitespace-nowrap", cell: row => (changeText(row.changePreviousMonth, row.percentPreviousMonth, currency, row.comparablePreviousMonth)) },
 { header: <>{t('closeComparisonPanel.sameMonthLastYear')}
-              <span className="block text-xs font-normal">{statement.id === 'bs' ? periods.previousYear.endDate : monthTitle(periods.previousYear.month)}</span>
+              <span className="block text-xs font-normal">{statement.id === 'bs' ? formatDate(periods.previousYear.endDate) : monthTitle(periods.previousYear.month)}</span>
               {statement.incomplete.previousYear && <span data-testid={`close-comparison-incomplete-${statement.id}-previousYear`} className="block text-xs font-normal text-[var(--neg)]">{t('closeComparisonPanel.incompleteLoadedEntriesOnly')}</span>}</>, headClassName: "p-3 text-right whitespace-nowrap", className: "p-3 text-right whitespace-nowrap", cell: row => (formatCurrency(row.previousYear, currency)) },
 { header: t('closeComparisonPanel.change'), headClassName: "p-3 text-right whitespace-nowrap", className: "p-3 text-right whitespace-nowrap", cell: row => (changeText(row.changePreviousYear, row.percentPreviousYear, currency, row.comparablePreviousYear)) }
 ]}

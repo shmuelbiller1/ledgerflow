@@ -21,7 +21,7 @@ import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import { planInvoiceCogs } from '../services/invoiceCogs';
 import { orderedMoves, stockHistoryProblem, type StockMove } from '../lib/stockMoves';
 import { DATA_CHECKS } from '../lib/dataChecks';
-import StockHistoryDialog from '../components/inventory/StockHistoryDialog';
+import StockHistoryDialog from '../areas/stock/ui/StockHistoryDialog';
 import { setComponentWorkspace } from './helpers/componentFixtures';
 import { makeInvoice } from './fixtures';
 import { getSupabase } from '../lib/db/client';

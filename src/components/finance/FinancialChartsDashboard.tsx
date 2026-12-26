@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { screenLazy as lazy } from '../../lib/screenLazy';
 import { useLedgerStore } from '../../stores/useLedgerStore';
-import { formatCurrency, getLocalDateISO } from '../../lib/utils';
+import { formatDate, formatCurrency, getLocalDateISO } from '../../lib/utils';
 import { monthBrushPeriod } from '../../lib/chartDrillShapes';
 import { reportStateToParams } from '../../lib/reportPermalink';
 import { validCustomReportPeriod, type CustomReportPeriod } from '../../lib/reportCustomPeriod';
@@ -129,7 +129,7 @@ function ScopedChartsDashboard() {
       </div>
 
       <div className="space-y-2">
-        <p role="status">{period ? t('financialChartsDashboard.reportPeriod', { startDate: period.startDate, endDate: period.endDate }) : t('financialChartsDashboard.noPlottedMonthsAvailableReport')}</p>
+        <p role="status">{period ? t('financialChartsDashboard.reportPeriod', { startDate: formatDate(period.startDate), endDate: formatDate(period.endDate) }) : t('financialChartsDashboard.noPlottedMonthsAvailableReport')}</p>
         <p className="text-sm">{t('financialChartsDashboard.timePlotsShowLoadedWhole')}</p>
         {partial && <p role="alert">{t('financialChartsDashboard.loadedLedgerHistoryIncompleteTime')}</p>}
         {serverAsOf && <p data-testid="charts-balances-source" className="text-xs text-[var(--muted)]">{t('financialChartsDashboard.cashRunwayIncludeEveryEntry', { serverAsOf })}</p>}

@@ -174,7 +174,7 @@ test('refused maintenance save keeps the draft; retry and removal write only met
   const saved = writes.at(-1)!.p_set.maintenance as NonNullable<FixedAsset['maintenance']>;
   assert.equal(saved[0].description, 'בדיקת ציוד'); assert.equal(saved[0].costCents, 12025);
   view.rerender(<MaintenanceLog asset={{ ...asset, maintenance: saved }} currency="USD" />);
-  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Remove בדיקת ציוד on 2026-09-15' })); });
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Remove בדיקת ציוד on Sep 15, 2026' })); });
   assert.deepEqual(writes.at(-1)!.p_set.maintenance, asset.maintenance);
 });
 

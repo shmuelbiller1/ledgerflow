@@ -4,6 +4,7 @@ import { descendants } from '../../lib/labelTree';
 import type { DimensionNode } from '../../types';
 import type { DocumentData, Firestore, Transaction } from '../db/firestore';
 import { workspaceIn } from '../db/oneSaving';
+import { withLabelFamily } from '../../areas/accounting/server/labelFamilies';
 
 /**
  * A company's own closed month (Path B) holds for every way an entry may name the company. The names are kept with the lock,
@@ -41,16 +42,23 @@ export function valuesBeneath(code: string, axis: string, nodes: readonly Dimens
   });
 }
 
+/** Before values of any label are saved, each as it will stand: what the books' own record keeps of them learns the change. Call it ahead of the writes. */
+export async function keepLabelNames(db: Firestore, t: Transaction, workspaceId: string, saved: readonly DimensionNode[]): Promise<void> {
+  const taxProfiles = await withLabelFamily(db, t, workspaceId, await workspaceIn(db, t, workspaceId), saved);
+  const worldPeriodLocks = await lockNames(db, t, workspaceId, saved);
+  if (taxProfiles || worldPeriodLocks) t.update(db.collection('workspaces').doc(workspaceId), { ...(taxProfiles ? { taxProfiles } : {}), ...(worldPeriodLocks ? { worldPeriodLocks } : {}) });
+}
+
 /**
  * Before values of the world label are saved (each as it will stand): the locks learn the new names, and a value that comes
  * beneath one closed together with what is under it is closed as far. Reads first, so call it ahead of the writes.
  */
-export async function keepLockNames(db: Firestore, t: Transaction, workspaceId: string, saved: readonly DimensionNode[]): Promise<void> {
+async function lockNames(db: Firestore, t: Transaction, workspaceId: string, saved: readonly DimensionNode[]): Promise<WorldLockMap | undefined> {
   const ws = await workspaceIn(db, t, workspaceId) as (DocumentData & PeriodLockSettings) | undefined;
   const axis = worldAxisIdOf(ws);
   const locks = Object.entries(ws?.worldPeriodLocks || {});
   const changed = saved.filter(node => node.dimensionId === axis);
-  if (!axis || !locks.length || !changed.length) return;
+  if (!axis || !locks.length || !changed.length) return undefined;
   const before = await worldNodes(db, t, workspaceId, axis);
   const nodes = new Map(before.map(node => [node.id, node]));
   for (const node of changed) nodes.set(node.id, node);
@@ -65,5 +73,5 @@ export async function keepLockNames(db: Firestore, t: Transaction, workspaceId: 
       next[world] = { ...next[world], names, ...(lockDate ? { lockDate } : {}), ...(softLockDate ? { softLockDate } : {}) };
     }
   }
-  if (JSON.stringify(next) !== JSON.stringify(ws!.worldPeriodLocks)) t.update(db.collection('workspaces').doc(workspaceId), { worldPeriodLocks: next });
+  return JSON.stringify(next) === JSON.stringify(ws!.worldPeriodLocks) ? undefined : next;
 }

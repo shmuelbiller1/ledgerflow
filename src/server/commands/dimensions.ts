@@ -6,7 +6,7 @@ import { consigneeLocationHoldings, consignorLocationHoldings, resolveLocationNo
 import type { StockMove } from '../../lib/stockMoves';
 import type { DimensionNode } from '../../types';
 import { formerNameMoveImpact, type FormerNameImpact } from '../services/worldLockNames';
-import { keepLockNames } from '../services/lockedCompanyNames';
+import { keepLabelNames } from '../services/lockedCompanyNames';
 import { mergeSavedList } from '../services/savedListMerge';
 import { HttpError } from '../auth/requestUser';
 import { FieldValue } from '../db/firestore';
@@ -285,7 +285,7 @@ async function saveNodeBatch(
     await checkConsignee(ctx, tx, n.dimensionId, n.id, cur, n.consignment ?? null, n.status, cache);
   }
   refuseFormerNameImpact(await formerNameMoveImpact(ctx.db, ctx.workspaceId, ctx.workspace, nodes as unknown as DimensionNode[], tx), confirmFormerName);
-  await keepLockNames(ctx.db, tx, ctx.workspaceId, nodes as unknown as DimensionNode[]);
+  await keepLabelNames(ctx.db, tx, ctx.workspaceId, nodes as unknown as DimensionNode[]);
   const now = new Date().toISOString();
   for (const [id, n] of entries) {
     const { updatedAt: _u, ...rest } = n;
@@ -316,7 +316,7 @@ export const dimensionNodeCommand: CommandDefinition<typeof dimensionNodeInput, 
     if (Object.keys(patch).length === 0) return { id: input.nodeId!, dimensionId };
     await checkConsignee(ctx, tx, dimensionId, input.nodeId!, current, input.fields?.consignment, input.fields?.status);
     refuseFormerNameImpact(await formerNameMoveImpact(ctx.db, ctx.workspaceId, ctx.workspace, [{ ...current, ...patch } as unknown as DimensionNode], tx), input.confirmFormerName);
-    await keepLockNames(ctx.db, tx, ctx.workspaceId, [{ ...current, ...patch } as unknown as DimensionNode]);
+    await keepLabelNames(ctx.db, tx, ctx.workspaceId, [{ ...current, ...patch } as unknown as DimensionNode]);
     tx.update(ref, { ...patch, updatedAt: new Date().toISOString() });
     return { id: input.nodeId!, dimensionId, status: patch.status as string | undefined };
   },

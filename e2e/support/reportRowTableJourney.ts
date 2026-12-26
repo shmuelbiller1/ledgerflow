@@ -31,7 +31,9 @@ export async function checkComparisonReports(page: Page, width: number, theme: '
   });
   await page.evaluate(async ({ theme, he }) => {
     const { useUIStore } = await import('/src/stores/useUIStore.ts');
+    const { setChosenLanguage } = await import('/src/locales/table.ts');
     useUIStore.setState({ language: he ? 'he' : 'en' });
+    setChosenLanguage(he ? 'he' : 'en'); // the app's own frame does this; these screens stand alone
     document.documentElement.className = theme;
     document.documentElement.lang = he ? 'he' : 'en';
     document.documentElement.dir = he ? 'rtl' : 'ltr';

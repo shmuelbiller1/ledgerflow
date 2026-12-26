@@ -1,5 +1,5 @@
 import { TanStackDataGrid } from '../../ui/TanStackDataGrid';
-import { formatCurrency } from '../../../lib/utils';
+import { formatDate, formatCurrency } from '../../../lib/utils';
 import { SlidersHorizontal, Plus, Play, Trash2, Copy, CheckCircle2, AlertCircle, Filter, Tag, RotateCw, Search, Eye, Check, X, Sparkles } from 'lucide-react';
 import InlineEdit from '../../ui/InlineEdit';
 import { Labelled } from '../../ui/Labelled';
@@ -660,7 +660,7 @@ columns={[
                         <div className="max-h-32 overflow-y-auto space-y-1 bg-[var(--panel)] p-2 rounded-sm border border-[var(--line)]">
                           {singleRuleTestResult.slice(0, 5).map(tx => (
                             <div key={tx.id} className="text-xs text-[var(--muted)] truncate">
-                              {tx.date} — {tx.description} ({formatCurrency(baseAbsoluteTotal(tx, bookCurrency), bookCurrency)})
+                              {formatDate(tx.date)} — {tx.description} ({formatCurrency(baseAbsoluteTotal(tx, bookCurrency), bookCurrency)})
                             </div>
                           ))}
                           {singleRuleTestResult.length > 5 && (

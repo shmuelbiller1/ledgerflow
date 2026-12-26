@@ -16,7 +16,7 @@ import type { Server } from 'node:http';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import type { ChartAccount } from '../types';
-import StockPolicySwitch from '../components/inventory/StockPolicySwitch';
+import StockPolicySwitch from '../areas/stock/ui/StockPolicySwitch';
 import { planInvoiceCogs } from '../services/invoiceCogs';
 import { setComponentWorkspace } from './helpers/componentFixtures';
 import { stubFetchWithBodies } from './helpers/dom';

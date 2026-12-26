@@ -5,7 +5,7 @@ import { usePageSyncedState } from '../../hooks/usePageSyncedState';
 import React, { useState, useMemo } from 'react';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
-import { formatCurrency, getLocalDateISO, workspaceYearMonth } from '../../lib/utils';
+import { formatCurrency, getLocalDateISO, workspaceYearMonth, formatDate } from '../../lib/utils';
 import { computeStatement } from '../../server/reports/computeReports';
 import { FileText, Printer, Eye, Download } from 'lucide-react';
 import PdfPreviewModal from '../ui/PdfPreviewModal';
@@ -315,7 +315,7 @@ export default function StatementView({ startDate: pageStartDate, endDate: pageE
           <div className="flex flex-col gap-3 sm:flex-row sm:justify-between sm:items-start border-b border-[var(--line)] pb-6">
             <div>
               <h2 className="text-2xl font-black text-[var(--text)] tracking-tight">{reportText('r.statement-of-account', 'STATEMENT OF ACCOUNT')}</h2>
-              <p className="text-xs text-[var(--muted)] mt-1">{reportText('r.period-2', 'Period:')} {statementData.startDate} {reportText('r.to-2', 'to')} {statementData.endDate}</p>
+              <p className="text-xs text-[var(--muted)] mt-1">{reportText('r.period-2', 'Period:')} {formatDate(statementData.startDate)} {reportText('r.to-2', 'to')} {formatDate(statementData.endDate)}</p>
               {activeEntity && (
                 <p className="text-xs text-[var(--muted)] mt-1">
                   {reportText('r.entity', 'Entity:')} {activeEntity} {reportText('r.this-statement-covers-this-entity-only-not-the-w', '— this statement covers this entity only, not the whole account.')}
@@ -368,14 +368,14 @@ rowKey={entry => JSON.stringify([entry.type, entry.id])}
 rowHeaderColumn={false}
 rowClassName={"hover:bg-[var(--elevated)]/30"}
 bodyStart={<tr className="bg-[var(--surface)]/50 dark:bg-[var(--surface)]/30 font-semibold">
-                  <td className="py-2.5 px-4 text-[var(--muted)]">{statementData.startDate}</td>
+                  <td className="py-2.5 px-4 text-[var(--muted)]">{formatDate(statementData.startDate)}</td>
                   <td className="py-2.5 px-4 font-sans italic text-[var(--muted)]" colSpan={4}>{reportText('r.opening-balance-brought-forward', 'Opening Balance Brought Forward')}</td>
                   <td className="py-2.5 px-4 text-right font-bold text-[var(--text)]">
                     {formatCurrency(statementData.openingBalanceCents, homeCurrency)}
                   </td>
                 </tr>}
 columns={[
-{ header: reportText('r.date-2', 'Date'), headClassName: "py-3 px-4", className: "py-2.5 px-4 text-[var(--muted)]", cell: entry => (entry.date) },
+{ header: reportText('r.date-2', 'Date'), headClassName: "py-3 px-4", className: "py-2.5 px-4 text-[var(--muted)]", cell: entry => formatDate(entry.date) },
 { header: reportText('r.transaction-type', 'Transaction Type'), headClassName: "py-3 px-4", className: "py-2.5 px-4 font-sans font-medium text-[var(--text)]", cell: entry => (entry.type) },
 { header: reportText('r.reference-no', 'Reference / #'), headClassName: "py-3 px-4", className: "py-2.5 px-4 text-[var(--muted)]", cell: entry => (<>#{entry.reference}</>) },
 { header: reportText('r.amount-billed', 'Amount Billed'), headClassName: "py-3 px-4 text-right", className: "py-2.5 px-4 text-right text-[var(--text)]", cell: entry => (entry.debitCents > 0 ? formatCurrency(entry.debitCents, homeCurrency) : '-') },

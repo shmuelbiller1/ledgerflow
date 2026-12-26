@@ -69,4 +69,30 @@ describe('SF-13: open credits in the aging summaries', { skip: !process.env.LF_T
     assert.deepEqual([report.metadata.totalCents, report.metadata.openCreditsCents, report.metadata.openCreditsCount], [3_000, 2_000, 1]);
     assert.equal(-((await c.trialBalance('2026-06-10'))[c.codeOf('Payables')] ?? 0), 3_000, 'the total is the payables account in the books');
   });
+
+  test('an invoice or bill moved to a later day than its payment or an undone write-off: each day in between is the account', async () => {
+    const before = { ar: (await c.trialBalance('2026-07-01'))[c.codeOf('Receivables')] ?? 0, ap: (await c.trialBalance('2026-07-01'))[c.codeOf('Payables')] ?? 0 };
+    const written = await c.invoice('I-2', 'Acme', '2026-07-02', '2026-07-30', [['4000', 8_000]]);
+    const undone = await c.invoice('I-3', 'Acme', '2026-07-02', '2026-07-30', [['4000', 500]]);
+    const paid = await c.invoice('I-4', 'Acme', '2026-07-02', '2026-07-30', [['4000', 70]]);
+    const bill = await c.bill('B-2', 'Claywork', '2026-07-02', '2026-07-30', [['5200', 900]]);
+    for (const invoiceId of [written, undone]) await c.run('invoice.writeoff', { invoiceId, date: '2026-07-05', badDebtAccountId: c.account('5200') });
+    await c.run('invoice.writeoffreverse', { invoiceId: undone, date: '2026-07-12' });
+    const pay = { amountCents: 0, paymentDate: '2026-07-05', paymentMethod: 'bank_transfer', cashAccountId: c.account('1010') };
+    await c.run('payment.receive', { ...pay, customerId, amountCents: 70, allocations: [{ documentType: 'invoice', documentId: paid, amountCents: 70 }] });
+    await c.run('payment.receive', { ...pay, vendorId, amountCents: 900, allocations: [{ documentType: 'bill', documentId: bill, amountCents: 900 }] });
+    const later = async (collection: string, docId: string) => {
+      const { id: _id, workspaceId: _w, createdAt: _c, updatedAt: _u, ...data } = (await c.rows(collection)).find(d => d.id === docId)!;
+      return { action: 'update', collection, docId, data: { ...data, date: '2026-07-20' } };
+    };
+    // past a write-off that still stands: refused; once the write-off is undone, or after a payment, it may move
+    assert.equal((await c.refused('document.post', await later('invoices', written))).status, 409);
+    for (const [collection, docId] of [['invoices', undone], ['invoices', paid], ['bills', bill]]) await c.run('document.post', await later(collection, docId));
+    for (const [asOfDate, ar, ap] of [['2026-07-04', 8_000, 0], ['2026-07-06', -570, 900], ['2026-07-13', -70, 900], ['2026-07-21', 500, 0]] as const) {
+      const books = await c.trialBalance(asOfDate);
+      assert.deepEqual([(books[c.codeOf('Receivables')] ?? 0) - before.ar, (books[c.codeOf('Payables')] ?? 0) - before.ap], [ar, ap], `the books on ${asOfDate}`);
+      assert.equal((await c.report('registry/ar-aging-summary', { asOfDate })).metadata.totalCents, books[c.codeOf('Receivables')] ?? 0, `owed by customers on ${asOfDate}`);
+      assert.equal((await c.report('registry/ap-aging-summary', { asOfDate })).metadata.totalCents, 0 - (books[c.codeOf('Payables')] ?? 0), `owed to suppliers on ${asOfDate}`);
+    }
+  });
 });

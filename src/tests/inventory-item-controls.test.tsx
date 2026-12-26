@@ -3,7 +3,7 @@ import test, { beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import InventoryItemDialog from '../components/inventory/InventoryItemDialog';
+import InventoryItemDialog from '../areas/stock/ui/InventoryItemDialog';
 import { setComponentWorkspace } from './helpers/componentFixtures';
 import { useAuthStore } from '../stores/useAuthStore';
 import { BUNDLE_MAX_QUANTITY } from '../lib/itemBundles';

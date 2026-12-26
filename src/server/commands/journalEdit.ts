@@ -9,7 +9,7 @@ import type { DimensionDefinition, Transaction as Entry } from '../../types';
 import { HttpError } from '../auth/requestUser';
 import { FieldValue, isWorkspaceMemberData } from '../db/firestore';
 import { ledgerRewrite, ledgerUpdateFields } from '../services/ledgerDoor';
-import { revaluationEntryLock } from '../services/stockRevaluationService';
+import { revaluationEntryLock } from '../../areas/stock/server/stockRevaluationService';
 import { auditSnapshot, certifyRefusal, recordEntryEditRefusal, documentEntryRefusal, isPostedEntry, postedDeletionRefusal, postedStatusRefusal, keepServerOwnedEntryFields, keepServerOwnedPartialUpdate, stripServerOwnedEntryFields, SERVER_OWNED_ENTRY_FIELDS } from '../services/ledgerEditGuards';
 import { documentLinkEditRefusal } from '../services/serverPostedDocuments';
 import { settlesUnpostedRefusal } from '../services/reconciliationAudit';

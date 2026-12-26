@@ -98,14 +98,14 @@ describe('the close across companies on the month-end close', () => {
   test('Path A: the group\'s companies with their state for the month, and a summary that counts only what is known', async () => {
     const { calls } = seed();
     render(<GroupCloseStatus workspaceId="component-workspace" month="2026-10" />);
-    const summary = await screen.findByText(/^Holding group: 1 of 4 companies closed through 2026-10-31 \(1 you cannot open, so not known\)\.$/);
+    const summary = await screen.findByText(/^Holding group: 1 of 4 companies closed through Oct 31, 2026 \(1 you cannot open, so not known\)\.$/);
     assert.ok(summary);
     assert.ok(calls.some(url => url.endsWith('/api/v1/account/groups')));
     const table = screen.getByRole('table', { name: /Holding group for 2026-10/ });
     const row = (name: RegExp) => within(table).getByRole('row', { name });
-    assert.match(row(/Holding \(these books\)/).textContent || '', /Closed2026-10-31/);
-    assert.match(row(/East LLC/).textContent || '', /Soft-closed2026-10-31/);
-    assert.match(row(/West LLC/).textContent || '', /Closed, with dates unlocked2026-11-30/);
+    assert.match(row(/Holding \(these books\)/).textContent || '', /ClosedOct 31, 2026/);
+    assert.match(row(/East LLC/).textContent || '', /Soft-closedOct 31, 2026/);
+    assert.match(row(/West LLC/).textContent || '', /Closed, with dates unlockedNov 30, 2026/);
     assert.match(row(/A company you cannot open/).textContent || '', /Not known—/);
   });
 
@@ -130,12 +130,12 @@ describe('the close across companies on the month-end close', () => {
     render(<GroupCloseStatus workspaceId="component-workspace" month="2026-10" />);
     const note = await screen.findByText(/These books hold 3 values of “Entity”/);
     assert.match(note.textContent || '', /Each world can be closed, reopened or unlocked on its own/);
-    assert.match(screen.getByText(/1 of 3 worlds closed through 2026-10-31/).textContent || '', /1 of 3/);
+    assert.match(screen.getByText(/1 of 3 worlds closed through Oct 31, 2026/).textContent || '', /1 of 3/);
     const table = screen.getByRole('table', { name: /Close state of each world for 2026-10/ });
     const row = (name: RegExp) => within(table).getByRole('row', { name });
-    assert.match(row(/east/).textContent || '', /Closed2026-10-31/);
-    assert.match(row(/west/).textContent || '', /Open2026-09-30/);
-    assert.match(row(/north/).textContent || '', /Soft-closed2026-10-31/);
+    assert.match(row(/east/).textContent || '', /ClosedOct 31, 2026/);
+    assert.match(row(/west/).textContent || '', /OpenSep 30, 2026/);
+    assert.match(row(/north/).textContent || '', /Soft-closedOct 31, 2026/);
   });
 
   test('when the groups cannot be read, that is said instead of showing nothing', async () => {

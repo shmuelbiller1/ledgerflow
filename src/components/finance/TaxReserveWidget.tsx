@@ -81,10 +81,10 @@ export function TaxReserveWidget() {
             ? words('taxReserveWidget.taxOnProfit', { rate: taxRate, amount: money(sum.profitCents), date: formatDate(yearStart) })
             : words('taxReserveWidget.noProfitYet', { date: formatDate(yearStart) })}
           amount={less(sum.taxCents)}>
-          <label className="flex items-center gap-3 text-xs text-[var(--muted)]">
-            <span className="shrink-0">{words('taxReserveWidget.taxRateGuess')}</span>
+          <label className="flex flex-wrap items-center gap-x-3 text-xs text-[var(--muted)]">
+            <span>{words('taxReserveWidget.taxRateGuess')}</span>
             <input type="range" min="0" max="60" value={taxRate} onChange={e => setTaxRate(Number(e.target.value))}
-              aria-valuetext={`${taxRate}%`} className="flex-1 min-w-0 accent-[var(--brass)] cursor-pointer" />
+              aria-valuetext={`${taxRate}%`} className="flex-1 min-w-24 accent-[var(--brass)] cursor-pointer" />
             <span className="w-10 text-end font-bold text-[var(--text)] tabular-nums">{taxRate}%</span>
           </label>
           {periodBeforeOpening(yearStart, opening) && (

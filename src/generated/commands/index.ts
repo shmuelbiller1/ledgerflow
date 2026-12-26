@@ -39,6 +39,7 @@ import { PERIOD_COMMAND_MANIFEST } from './manifests/period';
 import { PORTAL_COMMAND_MANIFEST } from './manifests/portal';
 import { PRESENCE_COMMAND_MANIFEST } from './manifests/presence';
 import { PROJECT_COMMAND_MANIFEST } from './manifests/project';
+import { PURCHASEORDER_COMMAND_MANIFEST } from './manifests/purchaseorder';
 import { QUERY_COMMAND_MANIFEST } from './manifests/query';
 import { RECONCILIATIONS_COMMAND_MANIFEST } from './manifests/reconciliations';
 import { RECORD_COMMAND_MANIFEST } from './manifests/record';
@@ -105,6 +106,7 @@ export const COMMAND_MANIFEST = [
   ...PORTAL_COMMAND_MANIFEST,
   ...PRESENCE_COMMAND_MANIFEST,
   ...PROJECT_COMMAND_MANIFEST,
+  ...PURCHASEORDER_COMMAND_MANIFEST,
   ...QUERY_COMMAND_MANIFEST,
   ...RECONCILIATIONS_COMMAND_MANIFEST,
   ...RECORD_COMMAND_MANIFEST,

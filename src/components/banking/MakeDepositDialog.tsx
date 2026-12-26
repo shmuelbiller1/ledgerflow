@@ -7,7 +7,7 @@ import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { getIdToken } from '../../firebase';
 import { isUndepositedFundsAccount, resolveAccountRole } from '../../lib/accountUtils';
-import { formatCurrency, getLocalDateISO } from '../../lib/utils';
+import { formatDate, formatCurrency, getLocalDateISO } from '../../lib/utils';
 import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 import { usePaymentsWaiting } from '../../hooks/usePaymentsWaiting';
 import { useDialog, useGuardedClose } from '../../hooks/useDialog';
@@ -82,7 +82,7 @@ export default function MakeDepositDialog({ onClose }: { onClose: () => void }) 
               {waiting.map(p => (
                 <div key={p.id} className="flex items-center gap-2 text-sm">
                   <input id={`dep-${p.id}`} type="checkbox" checked={chosen.has(p.id)} onChange={() => toggle(p.id)} />
-                  <label htmlFor={`dep-${p.id}`} className="flex-1 truncate">{p.date} · {p.contactName || p.number || p.id}</label>
+                  <label htmlFor={`dep-${p.id}`} className="flex-1 truncate">{formatDate(p.date)} · {p.contactName || p.number || p.id}</label>
                   <span className="font-mono">{formatCurrency(p.amountCents, p.currency)}</span>
                 </div>
               ))}

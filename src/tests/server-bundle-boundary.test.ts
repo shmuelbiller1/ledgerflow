@@ -7,6 +7,7 @@ import { mkdtemp } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { noticeIn } from '../server/services/noticeWords';
+import { serverAnswerIn } from '../server/services/serverAnswers';
 import { importsAtStart, serverBuild } from '../../scripts/build-server.mjs';
 
 const FORBIDDEN_CLIENT_PATH_PREFIXES = [
@@ -161,7 +162,7 @@ describe('Server and serverless bundle boundary isolation', () => {
 
   test('a word table that travels compressed says exactly what its file says, in every language', async () => {
     const files = ['emails', 'documents', 'extensions', 'registered-reports', 'tax-both', 'flo-quality-shared', 'setup-files']
-      .flatMap(area => ['en', 'he', 'es'].map(language => `${language}/${area}`)).concat('he/notices', 'en/notices', 'en/modules', 'en/report-shared', 'es/server-answers');
+      .flatMap(area => ['en', 'he', 'es'].map(language => `${language}/${area}`)).concat('he/notices', 'en/notices', 'en/modules', 'en/report-shared');
     const contents = `${files.map((file, i) => `import t${i} from './src/locales/${file}.json';`).join('')}export const tables = [${files.map((_, i) => `t${i}`).join()}];`;
     const { entryPoints: _server, ...build } = serverBuild();
     const result = await esbuild.build({ ...build, stdin: { contents, resolveDir: process.cwd(), loader: 'js' }, ...MEASURED });
@@ -170,6 +171,22 @@ describe('Server and serverless bundle boundary isolation', () => {
     files.forEach((file, i) => assert.deepEqual(built.exports.tables[i], JSON.parse(fs.readFileSync(`src/locales/${file}.json`, 'utf8')), file));
     const plain = Object.entries(Object.values(result.metafile.outputs)[0].inputs).filter(([file, { bytesInOutput }]) => file.endsWith('.json') && bytesInOutput > 300);
     assert.deepEqual(plain, [], 'none of them travels as it is');
+  });
+
+  test('a refusal is answered in Spanish as from the source: its rows travel without their names', async () => {
+    const outfile = path.join(await mkdtemp(path.join(tmpdir(), 'server-answers-')), 'answers.cjs');
+    await esbuild.build({ ...serverBuild(), entryPoints: ['src/server/services/serverAnswers.ts'], outfile });
+    const built = createRequire(import.meta.url)(outfile) as typeof import('../server/services/serverAnswers');
+    const rows = Object.values(JSON.parse(fs.readFileSync('src/locales/en/server-answers.json', 'utf8')) as Record<string, string>);
+    // every kind of row: whole sentences, those with places, words, and the short ones that match least
+    const said = rows.filter((row, i) => i % 7 === 0 || row.length < 25).map(row => row.replace(/\{\w+\}/g, '12'));
+    let changed = 0;
+    for (const text of said) {
+      const answer = built.serverAnswerIn(text, 'es');
+      assert.equal(answer, serverAnswerIn(text, 'es'), text);
+      if (answer !== text) changed += 1;
+    }
+    assert.ok(changed > said.length / 2, `${changed} of ${said.length} were translated`);
   });
 
   test('Vercel serverless API source graph and minified self-contained bundle stay compact and isolated', async () => {

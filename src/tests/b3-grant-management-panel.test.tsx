@@ -18,6 +18,7 @@ import { toast } from 'sonner';
 import { useAuthStore } from '../stores/useAuthStore';
 import { getSupabase } from '../lib/db/client';
 import { setComponentWorkspace } from './helpers/componentFixtures';
+import { answerQuestion } from './helpers/answerQuestion';
 
 afterEach(async () => {
   cleanup();
@@ -227,11 +228,6 @@ describe('B3: GrantManagementPanel grant ledger', () => {
     setComponentWorkspace('owner');
     useAuthStore.setState(state => ({ user: state.user ? { ...state.user, uid: 'admin-self' } : state.user }));
     let grants = [grant()];
-    const prompts: string[] = [];
-    const origConfirm = window.confirm;
-    const origPrompt = window.prompt;
-    window.confirm = () => true;
-    window.prompt = ((msg: string) => { prompts.push(msg); return 'Ran out of scope'; }) as typeof window.prompt;
 
     globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
@@ -260,12 +256,12 @@ describe('B3: GrantManagementPanel grant ledger', () => {
       await waitFor(() => { assert.ok(screen.getByText('alice@example.com')); });
 
       fireEvent.click(screen.getByRole('button', { name: 'Revoke' }));
+      assert.match(await answerQuestion('Ran out of scope'), /^Revoke the .* grant for/);
       await waitFor(() => {
-        assert.ok(prompts.length >= 1, 'a reason is requested');
         assert.ok(said.some(m => m.startsWith('ok: ') && m.includes('Acme')));
         assert.ok(said.some(m => m.startsWith('warn: ') && m.includes('ws-3')), 'still-bypassed is surfaced');
       });
-    } finally { restore(); window.confirm = origConfirm; window.prompt = origPrompt; }
+    } finally { restore(); }
   });
 
   it('extends a grant with a new future expiry', async () => {

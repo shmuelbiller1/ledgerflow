@@ -29,7 +29,8 @@ const DELEGATED_WRAPPERS: Record<string, string> = {
 };
 
 const READ_ONLY_OR_DEFERRED_DIALOGS = new Set<string>([
-  'src/components/inventory/StockHistoryDialog.tsx',
+  'src/areas/platform/ui/AskDialog.tsx',
+  'src/areas/stock/ui/StockHistoryDialog.tsx',
   'src/components/layout/DrillDownModal.tsx',
   'src/components/layout/SnapReceiptDialog.tsx',
   'src/components/ledger/TransactionRecordLoadDialog.tsx',
@@ -41,6 +42,7 @@ const READ_ONLY_OR_DEFERRED_DIALOGS = new Set<string>([
 ]);
 
 const CLASSIFIED_UNGUARDED_USE_DIALOG_CALLERS: Record<string, string> = {
+  'src/areas/platform/ui/AskDialog.tsx': 'one short question with one field; closing it is an answer too',
   'src/components/assets/AssetLabels.tsx': 'read-only printable QR/barcode label sheet preview',
   'src/components/common/AttachmentsPanel.tsx': 'attachment list / file upload drawer without text draft state',
   'src/components/common/RecordDetailsDrawer.tsx': 'read-only record inspector drawer',
@@ -54,7 +56,7 @@ const CLASSIFIED_UNGUARDED_USE_DIALOG_CALLERS: Record<string, string> = {
   'src/components/intelligence/AICommandCenter.tsx': 'AI assistant command drawer with persistent chat session store',
   'src/components/intelligence/AICustomBlueprint.tsx': 'multi-step AI blueprint generator wizard',
   'src/components/intelligence/FloDraftSteps.tsx': 'AI step-approval review modal',
-  'src/components/inventory/StockHistoryDialog.tsx': 'read-only stock movement history dialog',
+  'src/areas/stock/ui/StockHistoryDialog.tsx': 'read-only stock movement history dialog',
   'src/components/layout/CommandPalette.tsx': 'ephemeral command/search navigation palette',
   'src/components/layout/DrillDownModal.tsx': 'read-only report drill-down ledger modal',
   'src/components/layout/NotificationDrawer.tsx': 'read-only notification feed drawer',

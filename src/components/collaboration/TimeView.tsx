@@ -1,3 +1,4 @@
+import { askFor } from '../../areas/platform/ui/askFor';
 import { listsWords } from '../../locales/both/lists';
 import type { ColumnDef } from '@tanstack/react-table';
 import { TanStackDataGrid } from '../ui/TanStackDataGrid';
@@ -171,6 +172,10 @@ export default function TimeView() {
       toast.success(done);
     } catch (err) { toast.error(commandErrorMessage(err, uiLanguageNow())); }
   };
+  const sendBack = async (e: TimeEntry) => {
+    const note = await askFor({ title: t('timeView.whatShouldChangeOptional'), button: t('timeView.sendBack') });
+    if (note !== null) await move([e], 'open', t('timeView.sentBack'), note);
+  };
   const remove = async (e: TimeEntry) => {
     try { await call(workspaceId, `/${encodeURIComponent(e.id)}`, 'DELETE'); setEntries(list => (list || []).filter(x => x.id !== e.id)); } catch (err) { toast.error(commandErrorMessage(err, uiLanguageNow())); }
   };
@@ -312,7 +317,7 @@ export default function TimeView() {
                   <span><bdi>{personName(e.person)}</bdi> · {formatDate(e.date)} · {formatDuration(e.minutes)} h · <bdi>{e.description}</bdi>{e.customerId ? ` · ${customerName(e.customerId)}` : ''}</span>
                   <span className="flex gap-2 text-xs">
                     <button type="button" onClick={() => void move([e], 'approved', t('timeView.approvedOne'))} className="text-[var(--pos)] hover:underline">{t('timeView.approve')}<span className="sr-only"> {e.description}</span></button>
-                    <button type="button" onClick={() => { const note = window.prompt(t('timeView.whatShouldChangeOptional')); if (note !== null) void move([e], 'open', t('timeView.sentBack'), note); }} className="text-[var(--neg)] hover:underline">{t('timeView.sendBack')}<span className="sr-only"> {e.description}</span></button>
+                    <button type="button" onClick={() => { void sendBack(e); }} className="text-[var(--neg)] hover:underline">{t('timeView.sendBack')}<span className="sr-only"> {e.description}</span></button>
                   </span>
                 </li>
               ))}
@@ -343,7 +348,7 @@ export default function TimeView() {
             hidePaginationOnSinglePage
 
             columns={[
-              { id: 'day', header: listText('list.day'), accessorFn: (e) => e.date, cell: ({ row: { original: e } }) => <div className="font-mono">{e.date}</div> },
+              { id: 'day', header: listText('list.day'), accessorFn: (e) => e.date, cell: ({ row: { original: e } }) => <div className="font-mono">{formatDate(e.date)}</div> },
               ...(canApprove
                 ? [{ id: 'who', header: listText('list.who'), accessorFn: (e) => personName(e.person), cell: ({ row: { original: e } }) => <bdi>{personName(e.person)}</bdi> }] satisfies ColumnDef<TimeEntry>[]
                 : []),

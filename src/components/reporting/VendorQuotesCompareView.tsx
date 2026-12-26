@@ -13,7 +13,7 @@ import { useCurrentRole } from '../../hooks/useCurrentRole';
 import { anyCollectionCapped } from '../../lib/ledgerCollections';
 import type { InventoryItem } from '../../types';
 import { downloadCsv } from '../../lib/csvExport';
-import { formatCurrency, getLocalDateISO, readAmountCents } from '../../lib/utils';
+import { formatCurrency, getLocalDateISO, readAmountCents, formatDate } from '../../lib/utils';
 import {
   compareVendorQuotes,
   VENDOR_QUOTES_CSV_HEADERS,
@@ -294,7 +294,7 @@ function ScopedVendorQuotesCompareView() {
                 { header: reportText('r.moq', 'MOQ'), align: 'right', className: 'tabular-nums', cell: row => row.minOrderQty },
                 { header: reportText('r.lead-days', 'Lead days'), align: 'right', className: 'tabular-nums', cell: row => row.leadDays !== undefined ? fill(reportText('r.0-d', '{0}d'), { 0: row.leadDays }) : '—' },
                 { header: reportText('r.valid-until', 'Valid until'), headClassName: 'text-start', cell: row => <>
-                  {row.validUntil || reportText('r.open', 'Open')}
+                  {formatDate(row.validUntil) || reportText('r.open', 'Open')}
                   {row.expired && <> <span className="inline-block px-2 py-0.5 text-xs rounded bg-[var(--warn-soft)] text-[var(--warn)] dark:text-[var(--warn)]">{reportText('r.expired', 'Expired')}</span></>}
                 </> },
                 { header: reportText('r.last-billed-cost', 'Last billed cost'), align: 'right', className: 'tabular-nums', cell: row => row.lastBill

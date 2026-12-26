@@ -109,20 +109,26 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
            {/* Segment Selector View */}
            <div className="flex bg-[var(--ink)] p-1 border border-[var(--line)] rounded-xl">
              <button
+               aria-pressed={viewMode === 'pending'}
                onClick={() => { setViewMode('pending'); setSelectedBankId(null); setSelectedLedgerId(null); }}
                className={cn(
-                 "px-4 py-2 text-xs font-semibold rounded-lg transition-all cursor-pointer flex items-center gap-1.5",
-                 viewMode === 'pending' ? "bg-[var(--surface)] text-[var(--text)] shadow-sm" : "text-[var(--muted)] hover:text-[var(--text)]"
+                 "option-state btn-quiet min-h-0 border-0 flex items-center gap-1.5 px-4 py-2 text-xs font-semibold transition-all",
+                 viewMode === 'pending'
+                   ? "bg-[var(--surface)]! text-[var(--text)] shadow-sm! hover:bg-[var(--elevated)]!"
+                   : "text-[var(--muted)] hover:text-[var(--text)]"
                )}
              >
                <Layers aria-hidden="true" size={11} />
                {words('reconciliationView.review', { count: unmatchedBankLines.length })}
              </button>
              <button
+               aria-pressed={viewMode === 'history'}
                onClick={() => { setViewMode('history'); setSelectedBankId(null); setSelectedLedgerId(null); }}
                className={cn(
-                 "px-4 py-2 text-xs font-semibold rounded-lg transition-all cursor-pointer flex items-center gap-1.5",
-                 viewMode === 'history' ? "bg-[var(--surface)] text-[var(--text)] shadow-sm" : "text-[var(--muted)] hover:text-[var(--text)]"
+                 "option-state btn-quiet min-h-0 border-0 flex items-center gap-1.5 px-4 py-2 text-xs font-semibold transition-all",
+                 viewMode === 'history'
+                   ? "bg-[var(--surface)]! text-[var(--text)] shadow-sm! hover:bg-[var(--elevated)]!"
+                   : "text-[var(--muted)] hover:text-[var(--text)]"
                )}
              >
                <History aria-hidden="true" size={11} />
@@ -133,7 +139,7 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
            {viewMode === 'pending' && Array.from(optimizedMatches.values()).length > 0 && (
              <button
                 onClick={() => setShowAutoConfirm(true)}
-                className="flex items-center gap-2 px-4 h-10 bg-[var(--brass-soft)] text-[var(--brass-text)] font-bold rounded-xl text-xs hover:opacity-90 transition-all border border-[var(--brass-line)] cursor-pointer shadow-sm"
+                className="btn-tonal"
              >
                 <Zap aria-hidden="true" size={14} className="fill-[var(--brass)]" />
                 {words('reconciliationView.reviewSuggestedMatches', { count: Array.from(optimizedMatches.values()).length })}
@@ -144,14 +150,14 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
              <button
                onClick={handleAutoReconcile}
                disabled={isAutoReconciling}
-               className="flex items-center gap-2 px-5 h-10 bg-[var(--brass)] text-[var(--ink)] font-semibold rounded-xl text-xs hover:opacity-90 transition-all shadow-md disabled:opacity-50 cursor-pointer"
+               className="btn-primary min-h-0 h-10 border-0 gap-2 px-5 rounded-xl text-xs font-semibold text-[var(--ink)] shadow-md"
               aria-label={words('reconciliationView.autoMatchAll')}>
                {isAutoReconciling ? <Loader2 aria-hidden="true" size={14} className="animate-spin" /> : <Sparkles aria-hidden="true" size={14} />}
                {words('reconciliationView.autoMatchAll')}
              </button>
            )}
 
-           <button aria-label={words('reconciliationView.reloadReconciliation')} onClick={() => window.location.reload()} className="w-11 h-11 flex items-center justify-center bg-[var(--surface)] border border-[var(--line)] rounded-xl text-[var(--muted)] hover:text-[var(--text)] hover:border-[var(--line-strong)] transition-all cursor-pointer">
+           <button aria-label={words('reconciliationView.reloadReconciliation')} onClick={() => window.location.reload()} className="btn-tonal btn-icon min-h-0 min-w-0 w-11 h-11 rounded-xl text-[var(--muted)] hover:border-[var(--line-strong)] hover:text-[var(--text)]">
              <RefreshCw aria-hidden="true" size={18} className={cn(isProcessing && "animate-spin text-[var(--pos)]")} />
            </button>
         </div>
@@ -275,15 +281,15 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
                           <bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(btx.amountCents, btx.currency)}</bdi>
                         </span>
                         <div className="flex gap-1 mt-2 opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 transition-opacity">
-                           <button type="button" onClick={(e) => { e.stopPropagation(); setBankLineAction({ mode: 'pay', line: btx }); }} className="p-1 px-2 text-xs font-bold text-[var(--muted)] hover:text-[var(--text)] bg-[var(--surface)] border border-[var(--line)] rounded cursor-pointer uppercase tracking-wider" title={btx.amountCents > 0 ? words('reconciliationView.depositPaysInvoices') : words('reconciliationView.paymentPaysBills')}>
+                           <button type="button" onClick={(e) => { e.stopPropagation(); setBankLineAction({ mode: 'pay', line: btx }); }} className="btn-tonal px-2 text-xs font-bold uppercase tracking-wider" title={btx.amountCents > 0 ? words('reconciliationView.depositPaysInvoices') : words('reconciliationView.paymentPaysBills')}>
                              {btx.amountCents > 0 ? words('reconciliationView.invoices') : words('reconciliationView.bills')}
                            </button>
-                           <button type="button" onClick={(e) => { e.stopPropagation(); setBankLineAction({ mode: 'split', line: btx }); }} className="p-1 px-2 text-xs font-bold text-[var(--muted)] hover:text-[var(--text)] bg-[var(--surface)] border border-[var(--line)] rounded cursor-pointer uppercase tracking-wider" title={words('reconciliationView.splitOverSeveralAccounts')}>
+                           <button type="button" onClick={(e) => { e.stopPropagation(); setBankLineAction({ mode: 'split', line: btx }); }} className="btn-tonal px-2 text-xs font-bold uppercase tracking-wider" title={words('reconciliationView.splitOverSeveralAccounts')}>
                              {words('bankLineActionDialog.split')}
                            </button>
                            <button
                              onClick={(e) => { e.stopPropagation(); onIgnore(btx.id); }}
-                             className="p-1 px-2 text-xs font-bold text-[var(--muted)] hover:text-[var(--neg)] bg-[var(--surface)] border border-[var(--line)] rounded cursor-pointer uppercase tracking-wider"
+                             className="btn-quiet px-2 text-xs font-bold uppercase tracking-wider hover:text-[var(--neg)]"
                              title={words('reconciliationView.ignoreStatementItem')}
                            >
                              {words('reconciliationView.omit')}
@@ -299,7 +305,7 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
                   <button
                     type="button"
                     onClick={() => setBankLimit(n => n + 200)}
-                    className="w-full min-h-11 py-2 text-xs font-bold text-[var(--text)] bg-[var(--surface)] border border-[var(--line)] rounded-xl hover:bg-[var(--ink)]/50 transition-all"
+                    className="btn-tonal w-full"
                   >
                     {words('reconciliationView.showMoreBankLines', { count: visibleBankFeed.length, count2: filteredBankFeed.length })}
                   </button>
@@ -309,7 +315,7 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
                      <ShieldCheck aria-hidden="true" size={40} className="text-[var(--pos)] mb-3" />
                      <h2 className="font-bold text-sm text-[var(--text)]">{words('reconciliationView.nothingReview')}</h2>
                      <p className="text-xs text-[var(--muted)] dark:text-[var(--muted)] mt-1">{searchQuery ? words('reconciliationView.noBankLinesMatchSearch') : words('reconciliationView.importStatementFromBankConnections')}</p>
-                     {searchQuery ? <ClearSearchButton onClear={() => setSearchQuery('')} /> : <button type="button" onClick={() => useUIStore.getState().setActiveTab('banking')} className="mt-4 min-h-11 rounded-xl border border-[var(--line)] px-4 py-2 text-xs font-bold text-[var(--text)]">{words('reconciliationView.openBankConnections')}</button>}
+                     {searchQuery ? <ClearSearchButton onClear={() => setSearchQuery('')} /> : <button type="button" onClick={() => useUIStore.getState().setActiveTab('banking')} className="btn-tonal mt-4 rounded-xl px-4 py-2 text-xs font-bold">{words('reconciliationView.openBankConnections')}</button>}
                   </div>
                 )}
              </div>
@@ -327,12 +333,12 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
                   const isPossibleMatch = selectedBankId && optimizedMatches.get(selectedBankId) === ltx.id;
 
                   return (
-                    <motion.button type="button" aria-pressed={isSelected}
+                    <motion.button type="button" role="button" aria-pressed={isSelected}
                       key={ltx.id}
                       layout
                       onClick={() => setSelectedLedgerId(ltx.id)}
                       className={cn(
-                        "option-state w-full min-h-11 text-start p-5 rounded-xl transition-all cursor-pointer border flex items-center justify-between group relative overflow-hidden",
+                        "option-state btn-tonal w-full justify-between gap-0 whitespace-normal p-5 text-start text-base font-normal flex rounded-xl group relative overflow-hidden",
                         isSelected
                           ? "shadow-lg"
                           : isPossibleMatch
@@ -365,7 +371,7 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
                   <button
                     type="button"
                     onClick={() => setLedgerLimit(n => n + 200)}
-                    className="w-full min-h-11 py-2 text-xs font-bold text-[var(--text)] bg-[var(--surface)] border border-[var(--line)] rounded-xl hover:bg-[var(--ink)]/50 transition-all"
+                    className="btn-tonal w-full"
                   >
                     {words('reconciliationView.showMoreLedgerEntries', { count: visibleLedgerEntries.length, count2: filteredLedgerEntries.length })}
                   </button>
@@ -420,9 +426,9 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
                              className="flex flex-col lg:flex-row items-start lg:items-center justify-between p-5 gap-4 cursor-pointer"
                           >
                              {/* Statement Info */}
-                             <button type="button" aria-expanded={isSelected} className="w-full text-start flex-1 min-w-0">
+                             <button type="button" aria-expanded={isSelected} className="btn-quiet w-full flex-col items-start gap-0 whitespace-normal text-start">
                                <div className="flex items-center gap-2 flex-wrap mb-1">
-                                 <span className="text-xs font-black uppercase text-[var(--muted)] font-mono tracking-wider">{line.date}</span>
+                                 <span className="text-xs font-black uppercase text-[var(--muted)] font-mono tracking-wider">{formatDate(line.date)}</span>
                                  <span className="px-2 py-0.2 bg-[var(--pos)]/10 text-[var(--pos)] border border-[var(--pos)]/30 rounded text-xs font-black uppercase tracking-wider">{words('reconciliationView.cleared')}</span>
                                  {line.bankChange && (
                                    <span role="status" className="px-2 py-0.2 bg-[var(--warn-soft)] text-[var(--warn)] border border-[var(--warn-line)] rounded text-xs font-black uppercase tracking-wider">
@@ -433,7 +439,7 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
                                <h4 className="font-extrabold text-sm text-[var(--text)] min-w-0"><BankLineName text={line.description} /></h4>
                                <p className="text-xs text-[var(--muted)] font-mono mt-0.5 tabular-nums">{words('reconciliationView.statementAmount', { amount: formatCurrency(line.amountCents, line.currency) })}</p>
                                {line.bankChange === 'modified' && line.bankCorrection && (
-                                 <p className="text-xs text-[var(--warn)] font-mono mt-0.5 tabular-nums">{words('reconciliationView.bankNowSays', { date: line.bankCorrection.date, description: line.bankCorrection.description, amount: formatCurrency(line.bankCorrection.amountCents, line.bankCorrection.currency || line.currency) })}</p>
+                                 <p className="text-xs text-[var(--warn)] font-mono mt-0.5 tabular-nums">{words('reconciliationView.bankNowSays', { date: formatDate(line.bankCorrection.date), description: line.bankCorrection.description, amount: formatCurrency(line.bankCorrection.amountCents, line.bankCorrection.currency || line.currency) })}</p>
                                )}
                              </button>
 
@@ -453,12 +459,13 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
                              {/* Revert controls directly */}
                              <div className="shrink-0 flex items-center gap-3 w-full lg:w-auto justify-end border-t lg:border-t-0 pt-3 lg:pt-0">
                                <AsyncButton
+                                 variant="danger"
                                  onClick={(e) => {
                                    e.stopPropagation();
                                    return handleUndoAlignment(line.id, line.matchedTransactionId);
                                  }}
                                  loadingText={words('reconciliationView.undoing')}
-                                 className="px-4 py-2 bg-[var(--neg)]/10 border border-[var(--neg)]/30 dark:border-[var(--neg)]/30 text-[var(--neg)] hover:bg-[var(--neg)]/10 dark:hover:bg-[var(--neg)] hover:text-[var(--neg)] text-xs font-black uppercase tracking-wider rounded-lg transition-all cursor-pointer flex items-center gap-1 leading-none shadow-xs"
+                                 className="text-xs font-black uppercase tracking-wider"
                                >
                                  <X aria-hidden="true" size={10} strokeWidth={2.5} /> {words('reconciliationView.undoMatch')}
                                </AsyncButton>
@@ -496,7 +503,7 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
                   <span className="text-xs font-bold text-[var(--pos)] uppercase tracking-wider font-mono">{words('reconciliationView.bankStatement')}</span>
                   <BankLineName text={selectedBankLine.description} className="text-md font-bold mt-1 tracking-tight" />
                   <div className="flex items-center justify-between mt-3 flex-wrap gap-1">
-                    <span className="text-xs font-mono text-[var(--muted)]">{selectedBankLine.date}</span>
+                    <span className="text-xs font-mono text-[var(--muted)]">{formatDate(selectedBankLine.date)}</span>
                     <span className="text-sm font-bold font-mono text-[var(--text)] tabular-nums">{formatCurrency(selectedBankLine.amountCents, selectedBankLine.currency)}</span>
                   </div>
                 </div>
@@ -536,7 +543,7 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
                   <span className="text-xs font-bold text-[var(--brass-text)] uppercase tracking-wider font-mono">{words('reconciliationView.ledgerEntry')}</span>
                   <span className="text-md font-bold break-words mt-1 tracking-tight">{selectedLedgerTx?.description || words('reconciliationView.noLedgerEntrySelected')}</span>
                   <div className="flex items-center justify-between mt-3 flex-wrap gap-1">
-                    <span className="text-xs font-mono text-[var(--muted)]">{selectedLedgerTx?.date || 'N/A'}</span>
+                    <span className="text-xs font-mono text-[var(--muted)]">{formatDate(selectedLedgerTx?.date) || 'N/A'}</span>
                     <span className="text-sm font-bold font-mono text-[var(--text)] tabular-nums">
                       {selectedLedgerTx
                         ? checkSimilarity.ledgerCashCents !== null ? formatCurrency(checkSimilarity.ledgerCashCents, homeCurrency) : formatCurrency(baseAbsoluteTotal(selectedLedgerTx, homeCurrency), homeCurrency)
@@ -596,7 +603,7 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
               <div className="flex flex-col sm:flex-row items-center justify-between border-t border-white/10 pt-4 gap-4">
                 <button
                   onClick={() => { setSelectedBankId(null); setSelectedLedgerId(null); }}
-                  className="px-6 py-3 text-xs font-black uppercase tracking-[0.2em] text-[var(--muted)] hover:text-[var(--text)] transition-colors cursor-pointer w-full sm:w-auto"
+                  className="btn-quiet w-full sm:w-auto"
                 >
                   {words('bankFeedImport.cancel')}
                 </button>
@@ -609,16 +616,18 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
                         setSelectedBankId(null);
                         setSelectedLedgerId(null);
                       }}
-                      className="px-8 h-12 bg-[var(--pos)] text-[var(--on-pos)] rounded-xl font-black text-xs uppercase tracking-[0.2em] flex items-center justify-center gap-3 hover:bg-[var(--pos)] transition-all cursor-pointer shadow-lg shadow-emerald-900/30 w-full sm:w-auto"
+                      className="btn-tonal w-full sm:w-auto"
                     >
                       <ShieldCheck aria-hidden="true" size={18} />
                       {words('reconciliationView.confirmMatch')}
                     </button>
                   ) : (
                     <AsyncButton
+                      variant="danger"
+                      size="lg"
                       onClick={() => handleUndoAlignment(selectedBankLine!.id, selectedBankLine!.matchedTransactionId)}
                       loadingText={words('reconciliationView.undoing')}
-                      className="px-8 h-12 bg-[var(--neg)] text-[var(--on-neg)] rounded-xl font-black text-xs uppercase tracking-[0.2em] flex items-center justify-center gap-3 hover:bg-[var(--neg)] transition-all cursor-pointer shadow-lg shadow-rose-900/30 w-full sm:w-auto"
+                      className="w-full sm:w-auto text-xs font-black uppercase tracking-[0.2em]"
                     >
                       <X aria-hidden="true" size={18} />
                       {words('reconciliationView.undoMatch')}
@@ -689,13 +698,13 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
                           unmatchedBankLines.forEach(b => { if (optimizedMatches.get(b.id)) state[b.id] = true; });
                           setSelectedBatchIds(state);
                         }}
-                        className="text-xs font-black px-2.5 py-1.5 bg-[var(--surface)] text-[var(--muted)] hover:bg-[var(--elevated)] uppercase tracking-widest rounded-lg transition-all cursor-pointer"
+                        className="btn-quiet text-xs font-bold uppercase tracking-wider"
                       >
                         {words('reconciliationView.selectAll')}
                       </button>
                       <button
                         onClick={() => setSelectedBatchIds({})}
-                        className="text-xs font-black px-2.5 py-1.5 bg-[var(--surface)] text-[var(--muted)] hover:bg-[var(--elevated)] uppercase tracking-widest rounded-lg transition-all cursor-pointer"
+                        className="btn-quiet text-xs font-bold uppercase tracking-wider"
                       >
                         {words('reconciliationView.deselectAll')}
                       </button>
@@ -715,10 +724,7 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
                            <button type="button" aria-pressed={isChecked}
                              key={btx.id}
                              onClick={() => setSelectedBatchIds(prev => ({ ...prev, [btx.id]: !prev[btx.id] }))}
-                             className={cn(
-                               "option-state w-full min-h-11 text-start flex items-center gap-4 p-4 rounded-xl border transition-all cursor-pointer",
-                               isChecked ? "" : "border-[var(--line)] bg-[var(--surface)] hover:border-[var(--line)]"
-                             )}
+                             className="option-state btn-tonal w-full justify-start gap-4 p-4 text-start"
                            >
                               {/* Stateful Row Checkbox wrapper */}
                               <div className="shrink-0 flex items-center justify-center">
@@ -735,7 +741,7 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
                                 <div className="md:col-span-5 overflow-hidden">
                                    <span className="text-xs uppercase tracking-widest font-black text-[var(--muted)] block mb-0.5">{words('reconciliationView.bankStatementLine')}</span>
                                    <div className="font-bold text-[var(--text)] text-sm"><BankLineName text={btx.description} /></div>
-                                   <p className="text-xs font-semibold text-[var(--muted)] font-mono mt-0.5">{btx.date} • {formatCurrency(btx.amountCents, btx.currency)}</p>
+                                   <p className="text-xs font-semibold text-[var(--muted)] font-mono mt-0.5">{formatDate(btx.date)} • {formatCurrency(btx.amountCents, btx.currency)}</p>
                                 </div>
 
                                 {/* Flow indicator status line */}
@@ -747,7 +753,7 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
                                 <div className="md:col-span-5 overflow-hidden text-right">
                                    <span className="text-xs uppercase tracking-widest font-black text-[var(--muted)] block mb-0.5">{words('reconciliationView.ledgerEntry')}</span>
                                    <p className="font-bold text-[var(--text)] break-words text-sm">{matchedLtx.description}</p>
-                                   <p className="text-xs font-semibold text-[var(--muted)] font-mono mt-0.5">{matchedLtx.date} • {formatCurrency(baseAbsoluteTotal(matchedLtx, homeCurrency), homeCurrency)}</p>
+                                   <p className="text-xs font-semibold text-[var(--muted)] font-mono mt-0.5">{formatDate(matchedLtx.date)} • {formatCurrency(baseAbsoluteTotal(matchedLtx, homeCurrency), homeCurrency)}</p>
                                    {Math.abs(btx.amountCents) !== baseAbsoluteTotal(matchedLtx, homeCurrency) && (
                                      <span className="text-xs text-[var(--warn)] font-bold uppercase tracking-wider block mt-1 bg-[var(--warn-soft)] inline-block px-1.5 py-0.5 rounded border border-[var(--warn-line)] tabular-nums">
                                        {words('reconciliationView.diff', { amount: formatCurrency(Math.abs(Math.abs(btx.amountCents) - baseAbsoluteTotal(matchedLtx, homeCurrency)), homeCurrency) })}
@@ -763,13 +769,13 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
 
                   {/* Batch validation button stripe */}
                   <div className="border-t pt-5 flex items-center justify-between shrink-0">
-                     <button onClick={() => setShowAutoConfirm(false)} className="px-6 py-3 font-bold text-xs uppercase tracking-widest text-[var(--muted)] hover:text-[var(--text)] transition-colors cursor-pointer">
+                     <button onClick={() => setShowAutoConfirm(false)} className="btn-quiet">
                         {words('bankFeedImport.cancel')}
                      </button>
                      <button
                         onClick={executeSelectedBatchMatches}
                         disabled={isProcessing}
-                        className="bg-[var(--pos)] hover:bg-[var(--pos)] cursor-pointer transition-all text-[var(--on-pos)] px-8 h-12 rounded-xl font-black uppercase text-xs tracking-widest flex items-center gap-2.5 disabled:opacity-50"
+                        className="btn-tonal"
                       aria-label={words('reconciliationView.applySelectedMatches')}>
                         {isProcessing ? <Loader2 aria-hidden="true" size={16} className="animate-spin" /> : <ShieldCheck aria-hidden="true" size={16} />}
                         {words('reconciliationView.applySelectedMatches2', { count: Object.values(selectedBatchIds).filter(Boolean).length })}

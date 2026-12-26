@@ -159,6 +159,8 @@ export const REGISTERED_COMMAND_NAMES = [
   "project.create",
   "project.delete",
   "project.restore",
+  "purchaseorder.receive",
+  "purchaseorder.undoreceipt",
   "query.ask",
   "query.close",
   "query.reply",

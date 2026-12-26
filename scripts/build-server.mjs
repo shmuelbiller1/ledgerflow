@@ -57,6 +57,27 @@ const ALSO_READ = {
 const COLUMNS = Object.fromEntries([...new Set([...SERVER_ANSWER_AREAS, ...Object.keys(ALSO_READ)])]
   .map(area => [area, [...(SERVER_ANSWER_AREAS.includes(area) ? ['en', 'es'] : []), ...(ALSO_READ[area] ?? [])]]));
 
+/** The server finds these rows by what they say, never by name: in the build each goes by its place (26 Dec: names were 45 KB). */
+const NAMELESS = new Set(['server-answers']);
+/** What the reader does see in a name: a row that is only a part of a sentence. */
+const PART_OF_SENTENCE = /^(?:aWord|aNobody)\./;
+
+/** `{area: [names, {language: texts}]}`: each name once, whatever the number of languages; null where one lacks the row. */
+export function packWordTables(columns) {
+  return Object.fromEntries(Object.entries(columns).map(([area, languages]) => {
+    const names = [...new Set(Object.values(languages).flatMap(Object.keys))];
+    const texts = Object.fromEntries(Object.entries(languages).map(([language, rows]) => [language, names.map(name => rows[name] ?? null)]));
+    return [area, [NAMELESS.has(area) ? names.map(name => PART_OF_SENTENCE.exec(name)?.[0] ?? 0) : names, texts, NAMELESS.has(area) ? 1 : 0]];
+  }));
+}
+
+/** Runs in the built server, so it is plain code without anything from here. */
+export function unpackWordTables(packed) {
+  return Object.fromEntries(Object.entries(packed).map(([area, [names, languages, nameless]]) =>
+    [area, Object.fromEntries(Object.entries(languages).map(([language, texts]) =>
+      [language, Object.fromEntries(texts.flatMap((text, i) => (text === null ? [] : [[nameless ? `${names[i] || 'row.'}${i}` : names[i], text]])))]))]));
+}
+
 /**
  * Ships the word tables the server reads compressed, so the bundle holds them within its size ceiling. The areas read the
  * same files themselves (src/locales/areas); in the build they get the column from here, so no text travels twice.
@@ -82,11 +103,11 @@ function serverAnswerColumnsPlugin() {
           const read = language => JSON.parse(fs.readFileSync(path.join(root, 'src/locales', language, `${area}.json`), 'utf8'));
           columns[area] = Object.fromEntries(languages.map(language => [language, read(language)]));
         }
-        const compressed = zlib.brotliCompressSync(Buffer.from(JSON.stringify(columns)), {
+        const compressed = zlib.brotliCompressSync(Buffer.from(JSON.stringify(packWordTables(columns))), {
           params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 11 },
         }).toString('base64');
         return {
-          contents: `import { brotliDecompressSync } from 'node:zlib';\nexport const SERVER_ANSWER_COLUMNS = JSON.parse(brotliDecompressSync(Buffer.from(${JSON.stringify(compressed)}, 'base64')).toString('utf8'));`,
+          contents: `import { brotliDecompressSync } from 'node:zlib';\nexport const SERVER_ANSWER_COLUMNS = (${unpackWordTables})(JSON.parse(brotliDecompressSync(Buffer.from(${JSON.stringify(compressed)}, 'base64')).toString('utf8')));`,
           loader: 'js',
         };
       });

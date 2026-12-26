@@ -9,7 +9,7 @@ import { commandRunner } from '../utils/commandRunner';
 import express from 'express';
 import { getDb } from '../db/firestore';
 import { passMember } from '../auth/memberGate';
-import { inventoryLandedCostCommand, inventoryLandedCostInput, inventoryLandedCostUndoCommand, inventoryLandedCostUndoInput } from '../commands/inventory';
+import { inventoryLandedCostCommand, inventoryLandedCostInput, inventoryLandedCostUndoCommand, inventoryLandedCostUndoInput } from '../../areas/stock/commands/inventory';
 
 export const landedCostRouter = express.Router();
 

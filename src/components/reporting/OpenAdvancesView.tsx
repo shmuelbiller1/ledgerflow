@@ -5,7 +5,7 @@ import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useDataNeedsStore } from '../../stores/useDataNeedsStore';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { openAdvances, type AgeBucket, type PaymentDirection } from '../../lib/advancePayments';
-import { formatCurrency } from '../../lib/utils';
+import { formatCurrency, formatDate } from '../../lib/utils';
 import ReportTableScroll from './ReportTableScroll';
 import { useReportText, fill } from './useReportText';
 import { reportingWords } from '../../locales/areas/reporting';
@@ -36,7 +36,7 @@ export default function OpenAdvancesView({ endDate = '' }: { startDate?: string;
     <section aria-label={reportText('r.open-advances', 'Open advances')} className="p-4 space-y-4 min-w-0">
       <h2>{direction === 'received' ? t('openAdvancesView.openCustomerDeposits') : t('openAdvancesView.openVendorPrepayments')}</h2>
       <p>
-        {fill(direction === 'received' ? reportText('r.open-advances-customers', 'As of {date}. Money customers paid before an invoice and not applied yet, oldest first. Apply it on the customer\'s page ("Apply to invoices").') : reportText('r.open-advances-vendors', 'As of {date}. Money paid to vendors before a bill and not applied yet, oldest first. Apply it on the vendor\'s page ("Apply to bills").'), { date: asOf || '—' })}
+        {fill(direction === 'received' ? reportText('r.open-advances-customers', 'As of {date}. Money customers paid before an invoice and not applied yet, oldest first. Apply it on the customer\'s page ("Apply to invoices").') : reportText('r.open-advances-vendors', 'As of {date}. Money paid to vendors before a bill and not applied yet, oldest first. Apply it on the vendor\'s page ("Apply to bills").'), { date: formatDate(asOf) || '—' })}
       </p>
       <label className="flex items-center gap-2 text-sm">
         {reportText('r.show', 'Show')}
@@ -53,7 +53,7 @@ export default function OpenAdvancesView({ endDate = '' }: { startDate?: string;
             <RowTable
               caption={
                 <>
-                  {direction === 'received' ? t('openAdvancesView.depositsAsOf', { asOf }) : t('openAdvancesView.prepaymentsAsOf', { asOf })}
+                  {direction === 'received' ? t('openAdvancesView.depositsAsOf', { asOf: formatDate(asOf) }) : t('openAdvancesView.prepaymentsAsOf', { asOf: formatDate(asOf) })}
                 </>
               }
               captionClassName=""
@@ -95,7 +95,7 @@ export default function OpenAdvancesView({ endDate = '' }: { startDate?: string;
                   cell: (r) => <bdi>{r.partyName}</bdi>,
                 },
                 { header: reportText('r.payment', 'Payment'), headClassName: 'text-left', cell: (r) => r.number },
-                { header: reportText('r.date-2', 'Date'), headClassName: 'text-left', cell: (r) => r.date },
+                { header: reportText('r.date-2', 'Date'), headClassName: 'text-left', cell: (r) => formatDate(r.date) },
                 { header: reportText('r.paid', 'Paid'), headClassName: 'text-right', className: 'text-right tabular-nums', cell: (r) => money(r.amountCents, r.currency) },
                 { header: reportText('r.applied', 'Applied'), headClassName: 'text-right', className: 'text-right tabular-nums', cell: (r) => money(r.appliedCents, r.currency) },
                 {

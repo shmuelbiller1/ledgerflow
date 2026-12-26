@@ -88,10 +88,10 @@ test('phone maintenance retains a refused draft, retries, removes a note and lin
   await expect(what).toHaveValue('בדיקת ציוד');
   await save.press('Enter');
   await expect(what).toHaveValue('');
-  await expect(page.getByRole('button', { name: 'Remove בדיקת ציוד on 2026-10-11' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Remove בדיקת ציוד on Oct 11, 2026' })).toBeVisible();
   await page.getByLabel('Attach files to Asset maintenance: ציוד').setInputFiles({ name: 'receipt.txt', mimeType: 'text/plain', buffer: Buffer.from('service receipt') });
   await expect(page.getByRole('link', { name: 'Download receipt.txt' })).toBeVisible();
-  await page.getByRole('button', { name: 'Remove בדיקת ציוד on 2026-10-11' }).click();
+  await page.getByRole('button', { name: 'Remove בדיקת ציוד on Oct 11, 2026' }).click();
   await expect(page.locator('summary')).toContainText('Maintenance log (0)');
   // the server stamps updatedAt now, so the tab sends only the field a person changed
   for (const write of writes.filter(write => write.p_table === 'assets')) expect(Object.keys(write.p_set as object).sort()).toEqual(['maintenance']);

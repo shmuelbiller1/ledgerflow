@@ -160,7 +160,7 @@ function plainAmountText(val: string): string {
 }
 
 /** Whether the books' money locale (or the browser's) writes the decimal with a comma, as de-DE and fr-FR do. */
-function localeWritesDecimalComma(localeOverride?: string): boolean {
+export function localeWritesDecimalComma(localeOverride?: string): boolean {
   try {
     const wanted = localeOverride !== undefined ? localeOverride : readBrowserWorkspacePrefs()?.moneyDisplay?.locale;
     const locale = wanted && wanted.length <= 64 ? Intl.getCanonicalLocales(wanted)[0] : undefined;

@@ -10,7 +10,9 @@ export type FieldValueAny = any;
 export type DocumentData = { [field: string]: FieldValueAny };
 export type WhereFilterOp =
   | '<' | '<=' | '==' | '!=' | '>=' | '>'
-  | 'array-contains' | 'in' | 'not-in' | 'array-contains-any';
+  | 'array-contains' | 'in' | 'not-in' | 'array-contains-any'
+  /** none of these, a missing field included (`not-in` leaves such rows out) */
+  | 'none-of';
 export type OrderByDirection = 'asc' | 'desc';
 export interface SetOptions { merge?: boolean }
 export interface Precondition { exists?: boolean }

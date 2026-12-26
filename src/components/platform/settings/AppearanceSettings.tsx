@@ -183,7 +183,7 @@ export default function AppearanceSettings() {
                 aria-pressed={fontSizePreset === preset.id}
                 onClick={() => setFontSizePreset(preset.id as unknown as "small" | "normal" | "medium" | "large" | "xlarge")}
                 className={cn(
-                  "option-state p-3.5 rounded-xl border text-center transition-colors cursor-pointer flex flex-col items-center gap-1",
+                  "option-state btn-quiet p-3.5 rounded-xl border text-center transition-colors cursor-pointer flex flex-col items-center gap-1 whitespace-normal",
                   "bg-[var(--panel)] border-[var(--line)] text-[var(--muted)] hover:text-[var(--text)] hover:border-[var(--brass-line)]"
                 )}
               >
@@ -256,7 +256,7 @@ export default function AppearanceSettings() {
               aria-pressed={fontFamily === font.id}
               onClick={() => setFontFamily(font.id as unknown as "system" | "inter" | "jakarta" | "serif" | "mono")}
               className={cn(
-                "option-state p-5 rounded-xl border text-start transition-colors cursor-pointer flex flex-col justify-between gap-3 group",
+                "option-state btn-quiet p-5 rounded-xl border text-start transition-colors cursor-pointer flex flex-col justify-between gap-3 group whitespace-normal",
                 "bg-[var(--panel)] border-[var(--line)] hover:border-[var(--brass-line)]"
               )}
             >
@@ -294,7 +294,7 @@ export default function AppearanceSettings() {
                 aria-pressed={theme === item.id}
                 onClick={() => setTheme(item.id as unknown as "light" | "dark" | "system")}
                 className={cn(
-                  "option-state p-4 rounded-xl border flex flex-col items-center gap-2 transition-colors cursor-pointer",
+                  "option-state btn-quiet p-4 rounded-xl border flex flex-col items-center gap-2 transition-colors cursor-pointer whitespace-normal",
                   "bg-[var(--panel)] border-[var(--line)] text-[var(--muted)] hover:text-[var(--text)]"
                 )}
               >
@@ -318,12 +318,12 @@ export default function AppearanceSettings() {
                 aria-pressed={accentColor === palette.id}
                 onClick={() => setAccentColor(palette.id as unknown as "emerald" | "indigo" | "amber" | "teal" | "violet" | "rose" | "slate")}
                 className={cn(
-                  "option-state p-3 rounded-xl border flex flex-col items-center gap-2 transition-colors cursor-pointer",
+                  "option-state btn-quiet p-3 rounded-xl border flex flex-col items-center gap-2 transition-colors cursor-pointer whitespace-normal",
                   "bg-[var(--panel)] border-[var(--line)] hover:border-[var(--brass-line)]"
                 )}
               >
                 <div className="w-6 h-6 rounded-full shadow-inner border border-white/20" style={{ backgroundColor: palette.hex }} />
-                <span className="text-xs font-bold text-[var(--text)] truncate">{palette.name}</span>
+                <span className="max-w-full text-center text-xs font-bold text-[var(--text)]">{palette.name}</span>
               </button>
             ))}
           </div>
@@ -344,7 +344,7 @@ export default function AppearanceSettings() {
               <Grid aria-hidden="true" size={15} className="text-[var(--brass-text)]" />
               {t('appearanceSettings.tableRowDensity')}
             </span>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               {[
                 { id: 'compact', label: t('appearanceSettings.compact') },
                 { id: 'normal', label: t('appearanceSettings.normal') },
@@ -355,7 +355,7 @@ export default function AppearanceSettings() {
                   aria-pressed={rowDensity === d.id}
                   onClick={() => setRowDensity(d.id as unknown as "normal" | "compact" | "comfortable")}
                   className={cn(
-                    "option-state min-h-11 flex-1 py-2 text-xs font-semibold uppercase tracking-wider rounded-lg border transition-colors cursor-pointer",
+                    "option-state btn-quiet min-h-11 flex-auto px-2 py-2 text-xs font-semibold uppercase tracking-wider rounded-lg border transition-colors cursor-pointer whitespace-normal",
                     "bg-[var(--surface)] border-[var(--line)] text-[var(--muted)] hover:text-[var(--text)]"
                   )}
                 >
@@ -377,14 +377,14 @@ export default function AppearanceSettings() {
               <Calendar aria-hidden="true" size={15} className="text-[var(--brass-text)]" />
               {t('appearanceSettings.dateDisplayFormat')}
             </span>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               {DATE_DISPLAY_FORMATS.map((fmt) => (
                 <button
                   key={fmt}
                   aria-pressed={dateFormatPref === fmt}
                   onClick={() => setDateFormatPref(fmt)}
                   className={cn(
-                    "option-state min-h-11 flex-1 py-2 text-xs font-mono font-semibold rounded-lg border transition-colors cursor-pointer",
+                    "option-state btn-quiet min-h-11 flex-auto px-2 py-2 text-xs font-mono font-semibold rounded-lg border transition-colors cursor-pointer whitespace-normal",
                     "bg-[var(--surface)] border-[var(--line)] text-[var(--muted)] hover:text-[var(--text)]"
                   )}
                 >
