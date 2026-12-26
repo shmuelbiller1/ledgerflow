@@ -166,6 +166,7 @@
   "pivotSheetView.lastYear": "שנה שעברה",
   "pivotSheetView.layoutName": "שם הפריסה",
   "pivotSheetView.layoutSaved": "הפריסה \"{name}\" נשמרה",
+  "pivotSheetView.layoutsFull": "אפשר לשמור עד {count} פריסות. יש להסיר אחת קודם.",
   "pivotSheetView.lines": "{count} שורות",
   "pivotSheetView.linesCsv": "CSV של השורות",
   "pivotSheetView.matrixGrandTotalTransactions": "סך הכול כללי ({count} תנועות)",

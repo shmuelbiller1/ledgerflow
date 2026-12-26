@@ -136,3 +136,17 @@ test('a copy saved before the saved work was kept does not make old saved work l
   assert.equal(editedSince('{"lf_theme":"light"}', now, 'u'), true);
   assert.equal(editedSince(JSON.stringify({ [coversKey('u')]: '1', lf_theme: 'dark' }), now, 'u'), true);
 });
+
+test('compare layouts of two joined browsers: changing one keeps the others, and a full list takes no new one', async () => {
+  const { readLayouts, saveLayout } = await import('../lib/compareLayouts');
+  const kept = new Mem();
+  const before = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  Object.defineProperty(globalThis, 'localStorage', { value: kept, configurable: true });
+  try {
+    const layout = (name: string) => ({ name, pivotMode: 'matrix', rowDim: 'a', colDim: 'b', groupBy: 'month', period: 'all' }) as Parameters<typeof saveLayout>[1];
+    kept.setItem(layoutsKey('u:w'), JSON.stringify(Array.from({ length: 21 }, (_, i) => layout(`L${i}`))));
+    assert.equal(saveLayout('u:w', layout('l0'))?.length, 21);
+    assert.equal(saveLayout('u:w', layout('New')), null);
+    assert.equal(readLayouts('u:w').length, 21);
+  } finally { if (before) Object.defineProperty(globalThis, 'localStorage', before); else Reflect.deleteProperty(globalThis, 'localStorage'); }
+});

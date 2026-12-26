@@ -166,6 +166,7 @@
   "pivotSheetView.lastYear": "Last Year",
   "pivotSheetView.layoutName": "Layout name",
   "pivotSheetView.layoutSaved": "Layout \"{name}\" saved",
+  "pivotSheetView.layoutsFull": "Up to {count} layouts are kept. Remove one first.",
   "pivotSheetView.lines": "{count} lines",
   "pivotSheetView.linesCsv": "Lines CSV",
   "pivotSheetView.matrixGrandTotalTransactions": "Grand total ({count} entries)",
