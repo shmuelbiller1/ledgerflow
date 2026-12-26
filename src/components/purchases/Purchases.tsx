@@ -4,7 +4,6 @@ import { PartyDetailButton } from '../common/PartyDetailButton';
 import { PageHeader } from '../ui/PageHeader';
 import { useDetailReturnFocus } from '../../hooks/useDetailReturnFocus';
 import React, { useCallback, useMemo, useState } from 'react';
-import type { ColumnDef } from '@tanstack/react-table';
 import { useCurrentRole } from '../../hooks/useCurrentRole';
 import InlineEdit from '../ui/InlineEdit';
 import InlineAdd from '../ui/InlineAdd';
@@ -40,6 +39,7 @@ import PartyRowActions, { ArchivedBadge, ShowArchivedToggle } from '../common/Pa
 import VendorRecordPage from './VendorRecordPage';
 import BillRecordPage from './BillRecordPage';
 import { buildBillColumns } from './billColumns';
+import { buildVendorColumns } from '../../areas/purchases/ui/vendorColumns';
 import { useOwnFieldColumns } from '../../hooks/useOwnFieldColumns';
 import { ownFieldText } from '../../lib/customFields';
 import { billApprovalInbox, billHeldForApproval, mayDecideHeldBills } from '../../lib/billApproval';
@@ -347,102 +347,8 @@ export default function Purchases() {
     isHeld,
   }), [purchasesText, canEditContacts, updateEntity, billOpenerId, openRecord, openBillEditor, handleUndoSpread, openBillPayment, handleVoidBill, handleDeleteBill, isHeld]);
 
-  const vendorColumns = useMemo<ColumnDef<Vendor, unknown>[]>(() => {
-    const base: ColumnDef<Vendor, unknown>[] = [
-      {
-        accessorKey: 'name',
-        header: purchasesText('col.vendorName', 'Vendor Name'),
-        cell: ({ row }) => {
-          const v = row.original;
-          return (
-            <div>
-              <InlineEdit
-                value={v.name}
-                label={`${purchasesText('label.nameOf', 'Name of')} ${v.name}`}
-                canEdit={canEditContacts}
-                validate={x => (String(x) ? null : t('purchases.vendorNeedsName'))}
-                onSave={x => updateEntity('vendors', v.id, { name: x }, t('purchases.nameSaved'))}
-                className="font-semibold text-[var(--text)]"
-              />
-              <ArchivedBadge party={v} />
-              <PartyDetailButton id={detailOpenerId(v.id)} side="vendor" name={v.name} onOpen={() => setSelectedVendorId(v.id)} />
-            </div>
-          );
-        },
-      },
-      {
-        accessorKey: 'category',
-        header: purchasesText('col.category', 'Category'),
-        cell: ({ row }) => {
-          const v = row.original;
-          return (
-            <InlineEdit
-              value={v.category}
-              label={`${purchasesText('label.categoryOf', 'Category of')} ${v.name}`}
-              placeholder={purchasesText('fallback.standard', 'Standard')}
-              canEdit={canEditContacts}
-              suggestions={vendorCategories}
-              onSave={x => updateEntity('vendors', v.id, { category: x }, t('purchases.categorySaved'))}
-            />
-          );
-        },
-      },
-      {
-        accessorKey: 'email',
-        header: purchasesText('col.email', 'Email'),
-        cell: ({ row }) => {
-          const v = row.original;
-          return (
-            <InlineEdit
-              kind="email"
-              value={v.email}
-              label={`${purchasesText('label.emailOf', 'Email of')} ${v.name}`}
-              placeholder={purchasesText('placeholder.email', 'Add email')}
-              canEdit={canEditContacts}
-              onSave={x => updateEntity('vendors', v.id, { email: x }, t('purchases.emailSaved'))}
-            />
-          );
-        },
-      },
-      {
-        accessorKey: 'phone',
-        header: purchasesText('col.phone', 'Phone'),
-        cell: ({ row }) => {
-          const v = row.original;
-          return (
-            <InlineEdit
-              kind="tel"
-              value={v.phone}
-              label={`${purchasesText('label.phoneOf', 'Phone of')} ${v.name}`}
-              placeholder={purchasesText('placeholder.phone', 'Add phone')}
-              canEdit={canEditContacts}
-              onSave={x => updateEntity('vendors', v.id, { phone: x }, t('purchases.phoneSaved'))}
-            />
-          );
-        },
-      },
-      {
-        id: 'balanceCents', accessorFn: v => vendorBalances[v.id] ?? 0,
-        header: purchasesText('col.outstanding', 'Outstanding balance'),
-        cell: ({ row }) => (
-          <span className="block text-right font-mono font-bold text-[var(--text)] tabular-nums">
-            {formatCurrency(vendorBalances[row.original.id] ?? 0, homeCurrency)}
-          </span>
-        ),
-      },
-    ];
-    const actionsCol: ColumnDef<Vendor, unknown> = {
-      id: 'actions',
-      enableSorting: false,
-      header: () => <span className="sr-only">{purchasesText('col.actions', 'Actions')}</span>,
-      cell: ({ row }) => (
-        <div className="flex justify-end">
-          <PartyRowActions side="vendor" party={row.original} />
-        </div>
-      ),
-    };
-    return canEditContacts ? [...base, actionsCol] : base;
-  }, [purchasesText, canEditContacts, detailOpenerId, vendorCategories, updateEntity, vendorBalances, homeCurrency, t]);
+  const vendorColumns = useMemo(() => buildVendorColumns({ purchasesText, t, canEditContacts, detailOpenerId, vendorCategories, updateEntity, vendorBalances, homeCurrency, onOpenVendor: setSelectedVendorId }),
+    [purchasesText, canEditContacts, detailOpenerId, vendorCategories, updateEntity, vendorBalances, homeCurrency, t]);
   // the owner's own fields are columns of the list, of its chooser and of its file
   const billList = useOwnFieldColumns('bill', { columns: billColumns, exportConfig: billExport,
     columnNames: [t('purchases.selection'), t('billModal.vendor'), t('purchases.bill'), t('purchases.date'), t('billModal.dueDate'), t('billModal.status'), t('purchases.amount'), t('purchases.actions')] });
