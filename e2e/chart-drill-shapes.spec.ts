@@ -38,7 +38,7 @@ for (const width of [1280,390]) test(`account icicle zoom and report-period drag
   await page.mouse.down();
   await page.mouse.move(box.x+box.width-2,box.y+box.height/2,{steps:8});
   await page.mouse.up();
-  await expect(page.getByText('Report period: 2024-02-01 to 2024-03-31',{exact:true})).toBeVisible();
+  await expect(page.getByText('Report period: Feb 01, 2024 to Mar 31, 2024',{exact:true})).toBeVisible();
   expect(new URL(page.url()).searchParams.get('start')).toBe('2024-02-01');
   expect(new URL(page.url()).searchParams.get('end')).toBe('2024-03-31');
   await mix.getByRole('button',{name:'Table',exact:true}).click();
@@ -64,7 +64,7 @@ for (const width of [1280,390]) test(`account icicle zoom and report-period drag
   await page.mouse.down();
   await page.mouse.move(resetBox.x+resetBox.width-2,resetBox.y+resetBox.height/2,{steps:8});
   await page.mouse.up();
-  await expect(page.getByText('Report period: 2024-02-01 to 2024-03-31',{exact:true})).toBeVisible();
+  await expect(page.getByText('Report period: Feb 01, 2024 to Mar 31, 2024',{exact:true})).toBeVisible();
   const icicle=page.getByRole('region',{name:'Account balances icicle',exact:true});
   const blocks=icicle.getByRole('region',{name:'Account icicle blocks',exact:true});
   const group=blocks.getByRole('button',{name:/קבוצה Group:.*zoom in/});
