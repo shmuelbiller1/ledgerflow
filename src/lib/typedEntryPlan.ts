@@ -9,6 +9,8 @@
  * ("chase", "card", "cash"), or the account the payee's earlier entries all used; otherwise the plan asks. A
  * word that names a kind of account the books do not have ("card" with no card account) asks too.
  */
+import { chosenKind } from '../areas/accounting/domain/accountKind';
+import { typedAmountText } from './currencySign';
 import type { AutoRule, ChartAccount, DimensionNode, Transaction } from '../types';
 import { suggestFromRules } from './bankRules';
 import { evaluateCalibratedAutoPost } from './practiceAutomation';
@@ -71,6 +73,8 @@ export function planTypedEntry(input: {
   nodes: readonly DimensionNode[];
   labelNames: Readonly<Record<string, string>>;
   format: (cents: number) => string;
+  /** the books' currency, for the example amount in the question */
+  currency: string;
   /** the account the person chose when asked */
   chosenAccountId?: string;
   /** the bank, cash or card account the person chose when asked */
@@ -130,7 +134,7 @@ export function planTypedEntry(input: {
   const money = chooseMoneyAccount({ text, isExpense, accounts, history, payee, description, chosenMoneyAccountId, live });
   const cash = money.account;
   const labelText = Object.entries(labels).map(([k, v]) => `${labelNames[k] || k}: ${nodes.find(n => n.dimensionId === k && n.id === v)?.description || v}`);
-  const question = !amountCents ? shellWords.t('typedEntryPlan.howMuchTypeAmountE')
+  const question = !amountCents ? shellWords.t('typedEntryPlan.howMuchTypeAmountE', { amount: typedAmountText(40, input.currency) })
     : !money.candidates.length ? shellWords.t('typedEntryPlan.addBankCashAccountFirst')
       : !account ? appShared.t('typedEntryPlan.whichAccountNoRuleHistory', { description, partly })
         : !cash ? `${money.question}${money.question && partly}`
@@ -150,6 +154,7 @@ export function planTypedEntry(input: {
 /** A credit card account: a liability the business pays with (it is where card spending is owed). */
 function isCardAccount(a: ChartAccount): boolean {
   if (String(a.type).toLowerCase() !== 'liability') return false;
+  if (chosenKind(a)) return chosenKind(a) === 'credit_card';
   const words = `${a.name} ${a.category ?? ''} ${a.subtype ?? ''}`.toLowerCase();
   return /credit[\s_-]*card|\bcard\b|\bvisa\b|\bamex\b|american express|mastercard/.test(words);
 }

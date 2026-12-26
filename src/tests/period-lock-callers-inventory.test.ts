@@ -9,6 +9,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { allCommandFiles } from '../../scripts/source-sets.mjs';
 
 const ROOT = process.cwd();
 
@@ -48,13 +49,13 @@ const INVENTORY: Record<string, string[]> = {
     'src/server/services/accountMergeService.ts',
     'src/server/services/assetDisposalService.ts',
     'src/server/services/assetTransferService.ts',
-    'src/server/services/consignmentMoveService.ts',
+    'src/areas/stock/server/consignmentMoveService.ts',
     'src/server/services/creditService.ts',
     'src/server/services/deliveryService.ts',
     'src/server/services/depositService.ts',
     'src/server/services/documentPostService.ts',
     'src/server/services/journalDocumentService.ts',
-    'src/server/services/landedCostService.ts',
+    'src/areas/stock/server/landedCostService.ts',
     'src/server/services/payRunService.ts',
     'src/server/services/paymentApplyService.ts',
     'src/server/services/paymentService.ts',
@@ -68,9 +69,9 @@ const INVENTORY: Record<string, string[]> = {
     'src/server/services/recurringService.ts',
     'src/server/services/repostService.ts',
     'src/server/services/restoreRules.ts',
-    'src/server/services/stockAdjustmentService.ts',
-    'src/server/services/stockRevaluationService.ts',
-    'src/server/services/stockTransferService.ts',
+    'src/areas/stock/server/stockAdjustmentService.ts',
+    'src/areas/stock/server/stockRevaluationService.ts',
+    'src/areas/stock/server/stockTransferService.ts',
     'src/server/services/tagService.ts',
   ],
 };
@@ -189,9 +190,8 @@ test('every posting lock call passes entry world values (or WORLDS_UNKNOWN) and 
 test('a command that leaves the company to its service is one whose service checks the entry', () => {
   // each of these is refused and allowed, company by company, in closed-company-payments-postgres.test.ts. Add one only
   // with its lines there: without the check in its service, a closed month of one company would be open to it
-  const commands = path.join(ROOT, 'src/server/commands');
-  const found = fs.readdirSync(commands, { recursive: true, encoding: 'utf8' }).filter(f => f.endsWith('.ts')).flatMap(f =>
-    fs.readFileSync(path.join(commands, f), 'utf8').split(/\n {2}name: '/).slice(1).filter(part => /checksOwnWorlds: true/.test(part)).map(part => part.slice(0, part.indexOf("'"))));
+  const found = allCommandFiles(ROOT, { includeTests: true, includeGenerated: true, includeDeclarations: false }).filter(f => f.endsWith('.ts')).flatMap(f =>
+    fs.readFileSync(path.join(ROOT, f), 'utf8').split(/\n {2}name: '/).slice(1).filter(part => /checksOwnWorlds: true/.test(part)).map(part => part.slice(0, part.indexOf("'"))));
   assert.deepEqual(found.sort(), ['payment.apply', 'payment.creditapply', 'payment.creditrefund', 'payment.deposit', 'payment.receive', 'payment.void']);
 });
 

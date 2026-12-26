@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test, describe } from 'node:test';
-import { calculateStraightLineDepreciation, depreciationThrough } from '../lib/depreciationEngine';
-import { calculateDueDate, calculateLateFee } from '../lib/paymentTerms';
+import { calculateStraightLineDepreciation, depreciationThrough } from '../areas/assets/domain/depreciationEngine';
+import { calculateDueDate } from '../lib/paymentTerms';
 import { detectDuplicateContacts } from '../lib/contactUtils';
 import { convertEstimateToInvoice } from '../lib/estimateConverter';
 import { FixedAsset, Estimate } from '../types';
@@ -41,21 +41,13 @@ describe('Accounting Features & Engines Suite (Items 118 - 130)', () => {
     });
   });
 
-  describe('3. Payment Terms & Late Fees (Item 123 & 124)', () => {
+  describe('3. Payment Terms (Item 123 & 124)', () => {
     test('calculateDueDate calculates correct due date for Net 30 and Net 60', () => {
       const dueNet30 = calculateDueDate('2026-09-01', 'net_30');
       assert.equal(dueNet30, '2026-10-01');
 
       const dueNet15 = calculateDueDate('2026-09-01', 'net_15');
       assert.equal(dueNet15, '2026-09-16');
-    });
-
-    test('calculateLateFee assesses overdue interest and flat fee when past due', () => {
-      const feeResult = calculateLateFee(100000, '2026-08-01', '2026-08-31', 18.0, 2500);
-
-      assert.equal(feeResult.isOverdue, true);
-      assert.equal(feeResult.daysOverdue, 30);
-      assert.ok(feeResult.lateFeeCents > 2500);
     });
   });
 

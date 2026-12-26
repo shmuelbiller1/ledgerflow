@@ -13,7 +13,7 @@ import InvoiceModal from '../components/sales/InvoiceModal';
 import BillModal from '../components/purchases/BillModal';
 import PartyModal, { type PartyFields } from '../components/common/PartyModal';
 import Inventory from '../components/inventory/Inventory';
-import InventoryItemDialog from '../components/inventory/InventoryItemDialog';
+import InventoryItemDialog from '../areas/stock/ui/InventoryItemDialog';
 import type { InventoryItem } from '../types';
 
 const accounts = [makeChartAccount({ id: 'rev', name: 'Sales', type: 'income' }), makeChartAccount({ id: 'exp', name: 'Supplies', type: 'expense' }), makeChartAccount({ id: 'alt', name: 'Other', type: 'income' })];

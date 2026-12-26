@@ -5,13 +5,18 @@ import { z } from '../../lib/validation';
 import { getDb } from '../db/firestore';
 import { getTrustedAppUrl } from '../utils/urlHelper';
 import { calculateAmountDue, depositAppliedCents } from '../../lib/documentMath';
+import { heldBackCents, heldBackDay } from '../../areas/sales/domain/heldBack';
+import { payNowCents } from '../../areas/sales/domain/paymentRequest';
+import { formatTzDate } from '../../lib/calendarDate';
 import { computePlatformFeeQuote } from '../../lib/paymentVolumeFee';
 import { checkoutIdempotencyKey, checkoutParamsFingerprint, getStripe, isIdempotencyInFlight } from '../services/stripeService';
 import { publicPortalRouter } from './customerPortalRoutes';
 import { publicEstimateRouter } from './estimateSignRoutes';
-import { recordInvoiceView } from '../services/invoiceViewService';
+import { recordInvoiceView, recordOpenedBy } from '../services/invoiceViewService';
 import { connectedPaymentAccount } from '../services/onlinePaymentAccount';
 import { recordForCode } from '../services/publicLinkCodes';
+import { documentCompany, labelBranding, type PdfWorkspace } from '../services/pdfService';
+import { howToPayFor } from '../../lib/brandingConstants';
 
 export const publicInvoiceRouter = express.Router();
 
@@ -31,8 +36,13 @@ const publicInvoiceTokenParamsSchema = z.object({
 });
 
 const publicInvoicePayBodySchema = z.object({
-  paymentMethod: z.enum(['card', 'us_bank_account']).optional()
+  paymentMethod: z.enum(['card', 'us_bank_account']).optional(),
+  // the customer pays all that is due, also what was not asked for yet
+  whole: z.boolean().optional()
 }).passthrough();
+
+/** Today where the books are kept: the day a held-back part falls due. */
+const todayOf = (books: { timezone?: unknown } | null | undefined): string => formatTzDate(new Date(), typeof books?.timezone === 'string' ? books.timezone : 'UTC');
 
 /**
  * #1228: the two pieces both public routes share, and nothing more. The token's shape is checked first (a 400 before
@@ -85,9 +95,16 @@ publicInvoiceRouter.get('/:token', async (req, res) => {
     // What is still due, by the one money rule (discounts, retainage, credits, payments)
     const remainingBalance = calculateAmountDue(invoice);
     // S-02: the customer opened it (recorded before answering: work after the answer may not run on the host)
-    if (!['draft', 'void', 'voided'].includes(String(invoice.status || '').toLowerCase())) await recordInvoiceView(db, doc.ref, { ...invoice, currency });
+    if (!['draft', 'void', 'voided'].includes(String(invoice.status || '').toLowerCase())) {
+      await recordInvoiceView(db, doc.ref, { ...invoice, currency });
+      await recordOpenedBy(db, doc.id, invoice, req.query.e);
+    }
     // the button is shown only when pressing it can work: the same checks as POST /pay
-    const payOnline = Boolean(bookCurrencyFrom(books)) && toStripeAmount(remainingBalance, currency) !== null && Boolean(await connectedPaymentAccount(db, invoice.workspaceId));
+    const payNow = payNowCents(invoice, todayOf(books));
+    const payOnline = Boolean(bookCurrencyFrom(books)) && (toStripeAmount(payNow, currency) ?? toStripeAmount(remainingBalance, currency)) !== null && Boolean(await connectedPaymentAccount(db, invoice.workspaceId));
+
+    // EASE P-16: the business's own words on paying, while something is owed
+    const howToPay = remainingBalance > 0 ? howToPayFor(labelBranding(invoice, books as PdfWorkspace | undefined), currency) : null;
 
     res.json({
       invoice: {
@@ -100,11 +117,22 @@ publicInvoiceRouter.get('/:token', async (req, res) => {
         amountPaidCents: amountPaid,
         depositCents: depositAppliedCents(invoice),
         remainingBalanceCents: remainingBalance,
+        // CA-30: what the Pay button asks for: a part that was asked for, or what is due without a held-back part
+        payNowCents: payNow,
+        // a part the card company cannot take exactly (5.001 dinar): the whole invoice can still be paid online
+        ...(toStripeAmount(payNow, currency) === null ? { payPartOnline: false } : {}),
+        // BI-07: the part the customer keeps back until the work is done, and its own day
+        ...(heldBackCents(invoice) > 0 ? { heldBackCents: heldBackCents(invoice), heldBackDay: heldBackDay(invoice) } : {}),
         currency,
+        business: documentCompany(invoice, books),
+        ...(typeof (invoice.metadata as { memo?: unknown } | undefined)?.memo === 'string'
+          ? { metadata: { memo: (invoice.metadata as { memo: string }).memo } }
+          : {}),
         customerName: invoice.customerName,
         paymentToken: token,
         // the business connected its own Stripe account: only then can this invoice be paid online
         payOnline,
+        ...(howToPay ? { howToPay } : {}),
         lines: Array.isArray(invoice.lines) ? (invoice.lines as RawInvoiceLine[]).map((l: RawInvoiceLine) => ({
           description: l.description,
           quantity: l.quantity,
@@ -172,7 +200,8 @@ publicInvoiceRouter.post('/:token/pay', async (req, res) => {
     }
     const invoiceCurrency = documentCurrency(invoice, wsData);
     const checkoutCurrency = invoiceCurrency.toLowerCase();
-    const stripeAmount = toStripeAmount(remainingBalance, invoiceCurrency);
+    const askedNow = parsedBody.data.whole ? remainingBalance : payNowCents(invoice, todayOf(wsData));
+    const stripeAmount = toStripeAmount(askedNow, invoiceCurrency);
     if (stripeAmount === null) {
       return res.status(409).json({ error: `This amount cannot be paid online in ${invoiceCurrency}. Contact the business to pay this invoice.`, code: 'AMOUNT_NOT_PAYABLE_ONLINE' });
     }
@@ -181,10 +210,11 @@ publicInvoiceRouter.post('/:token/pay', async (req, res) => {
       return res.status(400).json({ error: 'US bank transfer is only available for USD invoices.' });
     }
     const paymentMethodTypes = [feeRail];
-    const quoted = computePlatformFeeQuote(remainingBalance, String(wsData?.plan || 'free'), feeRail);
+    const quoted = computePlatformFeeQuote(askedNow, String(wsData?.plan || 'free'), feeRail);
     const feeQuote = { ...quoted, platformFeeCents: chargeableFee(quoted.platformFeeCents, invoiceCurrency) };
 
-    // INT-6: one key per invoice and amount still due — a double click gets the same session, not a second one
+    // INT-6: one key per invoice and amount still due — a double click gets the same session, not a second one (two equal
+    // parts asked one after the other are two sessions: less is due the second time)
     const params = {
       payment_method_types: paymentMethodTypes,
       line_items: [

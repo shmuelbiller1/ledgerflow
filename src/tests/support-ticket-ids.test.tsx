@@ -2,6 +2,7 @@ import './helpers/dom';
 import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
+import { toast } from 'sonner';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import SupportView from '../components/support/SupportView';
 import { useSupportStore } from '../stores/useSupportStore';
@@ -108,9 +109,9 @@ test('no ticket is written when a secure identifier cannot be minted', async () 
     return new Response('[]', { status: 200, headers: { 'Content-Type': 'application/json' } });
   }) as typeof fetch;
   const originalCrypto = Object.getOwnPropertyDescriptor(globalThis, 'crypto')!;
-  const originalAlert = globalThis.alert;
   let alerts = 0;
-  globalThis.alert = () => { alerts++; };
+  const { error } = toast;
+  toast.error = (() => { alerts++; return ''; }) as typeof toast.error;
   try {
     render(<SupportView />);
     fireEvent.click(screen.getByRole('button', { name: 'Create support ticket' }));
@@ -125,7 +126,7 @@ test('no ticket is written when a secure identifier cannot be minted', async () 
     assert.equal((screen.getByLabelText('Message') as HTMLTextAreaElement).value, 'Please help');
   } finally {
     Object.defineProperty(globalThis, 'crypto', originalCrypto);
-    globalThis.alert = originalAlert;
+    toast.error = error;
     cleanup();
     globalThis.fetch = realFetch;
   }

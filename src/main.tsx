@@ -31,6 +31,8 @@ initGlobalErrorTracking();
 installKeyboardSuggest();
 installFullTextOnHover();
 guardNumberFields();
+void import('./areas/platform/ui/typingKeys').then(keys => keys.installTypingKeys()).catch(() => undefined); // typing works without them
+void import('./areas/platform/ui/touchHints').then(hints => hints.installTouchHints()).catch(() => undefined);
 initPWAUpdateManager(registerSW, { isNewest: pageIsNewest });
 keepOwnFilesSoon();
 // Vite reports a screen file that could not be loaded (usually a new version went live): reload once,

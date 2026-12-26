@@ -66,6 +66,7 @@
   "documentLineEditor.entryLines": "Entry Lines",
   "documentLineEditor.expenseAccount": "Expense Account",
   "documentLineEditor.expenseAllocation": "Expense Allocation",
+  "documentLineEditor.fromPriceList": "Price list:",
   "documentLineEditor.incomeAccount": "Income Account",
   "documentLineEditor.itemDescription": "Item / Description",
   "documentLineEditor.journalEntryLines": "Journal Entry Lines",

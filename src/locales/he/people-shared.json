@@ -11,6 +11,7 @@
   "timeEntries.chooseDay": "בחרו את היום",
   "timeEntries.eachRateAmountHour0": "כל תעריף הוא סכום לשעה, 0 או יותר",
   "timeEntries.howLongBetween1Minute": "כמה זמן: בין דקה אחת ל־24 שעות",
+  "timeEntries.kindOfWorkNeedsProject": "סוג עבודה שייך לפרויקט: יש לבחור גם את הפרויקט",
   "timeEntries.rateAmountHour0More": "התעריף הוא סכום לשעה, 0 או יותר",
   "timeEntries.ratesMustBeList": "התעריפים חייבים להיות רשימה",
   "timeEntries.sayWhatWasDone2": "כתבו מה נעשה (2 עד {maxDescription} תווים)",
@@ -44,5 +45,6 @@
   "accessReview.verifiedServer": "פעילה (אומת בשרת)",
   "accessReview.viewer": "צפייה",
   "accessReview.workspaceRequiresTwoStepLogin": "סביבת העבודה הזו דורשת כניסה דו־שלבית מכולם, ולכן השרת מסרב לכניסה עם סיסמה בלבד. כניסה שנרשמה אחרי הפעלת הכלל מוצגת כהוכחה; אם לא מוצגת כניסה מאוחרת יותר, אין זה מוכיח שלאותו אדם אין מאמת.",
-  "accessReview.yourAccount": "פעילה (החשבון שלכם)"
+  "accessReview.yourAccount": "פעילה (החשבון שלכם)",
+  "timeEntries.weekHasHours": "בשבוע יש לכל היותר 168 שעות"
 }

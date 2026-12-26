@@ -221,7 +221,7 @@ export { DELIVERY_NOTE_LABELS, buildDeliveryNote, nextDeliveryNoteNumber, delive
 export { VENDOR_SCORECARD_CSV_HEADERS, vendorScorecard, vendorScorecardCsvRows } from './vendorScorecard';
 export { customerOpenQuotes, acceptQuoteProblem } from './customerQuotes';
 export { reorderSuggestions, reorderDraftOrders } from './reorderSuggestions';
-export { landedCostPreview, landedCostProblem, spreadCents } from './landedCostPreview';
+export { landedCostPreview, landedCostProblem, spreadCents } from '../areas/stock/domain/landedCostPreview';
 export { DEFAULT_DUNNING_SCHEDULE, dunningLetter, dunningStepDue, nextDunningStep, dunningLogFor, dunningAmountText } from './dunningLetters';
 export { MILESTONE_BILLING_CSV_HEADERS, milestoneBilling, milestoneBillingCsvRows } from './milestoneBilling';
 export { readScan, findItemByBarcode, isScannerBurst } from './barcodeScan';

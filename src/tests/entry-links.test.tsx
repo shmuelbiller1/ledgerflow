@@ -93,7 +93,7 @@ describe('On screen', () => {
       return new Response(JSON.stringify({ status: 'success', links: [{ id: 'l1', kind: 'entryLink', a: 'sale', b: 'refund', note: 'Refund of the sale', createdBy: 'x', createdAt: 'x', workspaceId: 'w' }] }), { status: 200 });
     }) as typeof fetch;
     render(<EntryLinks transactionId="refund" />);
-    const opener = await screen.findByRole('button', { name: /^2026-10-01 · Sale Acme/ });
+    const opener = await screen.findByRole('button', { name: /^Oct 01, 2026 · Sale Acme/ });
     assert.ok(screen.getByText(/Refund of the sale/));
     fireEvent.click(opener);
     assert.deepEqual(useUIStore.getState().focusRecord, { type: 'transaction', id: 'sale' });

@@ -1,5 +1,6 @@
 import type { ChartAccount, Transaction } from '../types';
 import { resolveAccountRole, tradeFirst } from './accountUtils';
+import { chosenKind } from '../areas/accounting/domain/accountKind';
 import { BILL_ACCRUAL_TYPE } from './billStock';
 
 /** The entry that puts a document (or a credit) on what customers owe or suppliers are owed, and the side it takes there. */
@@ -9,9 +10,11 @@ const ISSUED: Record<string, { control: 'ar' | 'ap'; sign: 1 | -1 }> = {
   [BILL_ACCRUAL_TYPE]: { control: 'ap', sign: -1 },
   'vendor-credit-issuance': { control: 'ap', sign: 1 },
 };
+// What an account is said to be today (its kind) does not change where an entry put the debt: only the older signs are read.
+const roleOf = (a: ChartAccount) => resolveAccountRole({ ...a, subtype: undefined });
 const holds = {
-  ar: (a: ChartAccount) => a.type === 'asset' && (a.category === 'Receivables' || (a.name || '').toLowerCase().includes('receivable') || a.code === '1100' || resolveAccountRole(a) === 'ar'),
-  ap: (a: ChartAccount) => a.type === 'liability' && (a.category === 'Payables' || a.code === '2000' || resolveAccountRole(a) === 'ap'),
+  ar: (a: ChartAccount) => a.type === 'asset' && (a.category === 'Receivables' || (a.name || '').toLowerCase().includes('receivable') || a.code === '1100' || roleOf(a) === 'ar'),
+  ap: (a: ChartAccount) => a.type === 'liability' && (a.category === 'Payables' || a.code === '2000' || roleOf(a) === 'ap'),
 };
 
 /**
@@ -24,5 +27,9 @@ export function postedControl(entries: readonly Transaction[], accounts: readonl
   if (!entry || (Number(document.retainageCents) || 0) >= (Number(document.amountCents) || Infinity)) return undefined;
   const { control, sign } = ISSUED[String(entry.metadata!.type)];
   const used = new Set(entry.lines.filter(l => l.amountCents * sign > 0).map(l => l.accountId));
-  return tradeFirst(accounts.filter(a => used.has(a.id) && holds[control](a)))[0];
+  const named = accounts.filter(a => used.has(a.id) && (control === 'ar' ? a.type === 'asset' : a.type === 'liability'));
+  const said = named.filter(a => chosenKind(a) === (control === 'ar' ? 'receivable' : 'payable'));
+  const known = tradeFirst(said.length ? said : named.filter(holds[control]))[0];
+  // the kind was taken back or changed since, and the name never said it: the only such account in the entry holds the debt
+  return known ?? (named.length === 1 && roleOf(named[0]) === (control === 'ar' ? 'asset' : 'liability') ? named[0] : undefined);
 }

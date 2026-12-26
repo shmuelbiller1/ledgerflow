@@ -6,6 +6,7 @@ import { randomUUID } from 'node:crypto';
 import { HttpError } from '../auth/requestUser';
 import type { Transaction } from '../db/firestore';
 import { accountParentProblem, type AccountGroupMember } from '../../lib/accountGroups';
+import { ACCOUNT_KINDS, kindIsFixed, kindsForType, type AccountKind } from '../../areas/accounting/domain/accountKind';
 import { ChartAccountSchema } from '../../schemas';
 import { replaceAccountId } from '../../lib/accountMerge';
 import { describeUsage } from '../services/contactMergeService';
@@ -46,6 +47,8 @@ export const chartAccountUpdateInput = z.object({
   code: text(40).optional(),
   description: text(2000).optional(),
   category: text(120).optional(),
+  /** what the account is (bank, card, loan …); `null` takes the choice back, and its category and name decide again */
+  subtype: z.enum(ACCOUNT_KINDS).nullable().optional(),
   /** the group this account sits inside; `null` takes it back to the top level */
   parentId: trimmedText.max(200).nullable().optional(),
   /** archive (hidden from pickers, history kept) or bring back; the two halves of the flag move together */
@@ -93,6 +96,12 @@ async function assertCodeIsFree(ctx: CommandContext, tx: Transaction, code: stri
   }
 }
 
+/** "Bank" belongs on an asset and "Loan" on a debt: a kind of another type would turn the account's side around. */
+function assertKindFits(kind: AccountKind, account: Pick<AccountRow, 'name' | 'type'>): void {
+  if (kindsForType(account.type).includes(kind)) return;
+  throw Object.assign(new HttpError(`"${String(account.name || '')}" cannot be of that kind: the kind belongs to another type of account.`, 409), { code: 'CONFLICT' });
+}
+
 async function assertParentFits(ctx: CommandContext, tx: Transaction, input: Pick<AccountGroupMember, 'name' | 'type'>, parentId: string): Promise<void> {
   const chart = await chartOf(ctx, tx);
   const problem = accountParentProblem(chart, { id: '', name: input.name, type: input.type }, parentId);
@@ -118,6 +127,15 @@ export const chartAccountUpdateCommand: CommandDefinition<typeof chartAccountUpd
     if (fields.name !== undefined) { patch.name = fields.name; changed.push('name'); }
     if (fields.description !== undefined) { patch.description = fields.description; changed.push('description'); }
     if (fields.category !== undefined) { patch.category = fields.category; changed.push('category'); }
+
+    if (fields.subtype !== undefined) {
+      if (kindIsFixed(existing)) {
+        throw Object.assign(new HttpError(`"${String(existing.name || id)}" is a system account: what it is for is fixed.`, 409), { code: 'CONFLICT' });
+      }
+      if (fields.subtype) assertKindFits(fields.subtype, existing);
+      patch.subtype = fields.subtype;
+      changed.push('kind');
+    }
 
     if (fields.code !== undefined && fields.code !== existing.code) {
       if (existing.isSystem === true) {
@@ -181,10 +199,10 @@ export const chartAccountUpdateCommand: CommandDefinition<typeof chartAccountUpd
   inverse() { return null; },
   risk: 'normal',
   describe: {
-    sentence: 'Change one account\'s name, code, description, category, group, archived state or workpapers; do not use it to change a balance, which comes from the entries that name the account.',
+    sentence: 'Change one account\'s name, code, description, category, kind (bank, card, loan …), group, archived state or workpapers; do not use it to change a balance, which comes from the entries that name the account.',
     example: { id: 'acct_rent', name: 'Rent', parentId: 'grp_expenses' },
     refusals: [
-      { code: 'CONFLICT', when: 'The code of a system account is being changed, or the group would be the wrong type, a loop, or more than three levels deep.', next: 'Leave a system account\'s code alone, and put the account in a group of its own type.' },
+      { code: 'CONFLICT', when: 'The code or the kind of a system account is being changed, the kind belongs to another type of account, or the group would be the wrong type, a loop, or more than three levels deep.', next: 'Leave a system account\'s code alone, and put the account in a group of its own type.' },
       { code: 'INVALID_INPUT', when: 'The payload names a field the account does not keep (a balance or `isSystem` is one), or a workpaper month is not YYYY-MM.', next: 'Send only the account\'s own fields.' },
       accountMissing,
       { code: 'ROLE_REQUIRED', when: 'The caller is not an owner or an accountant.', next: 'Ask a workspace owner or accountant to change the chart.' },
@@ -211,8 +229,10 @@ export const chartAccountUpdateCommand: CommandDefinition<typeof chartAccountUpd
 export const chartAccountCreateInput = z.object({
   code: text(40).min(1),
   name: text(200).min(1),
-  type: z.enum(['asset', 'liability', 'equity', 'revenue', 'expense']),
+  type: z.enum(['asset', 'liability', 'equity', 'income', 'revenue', 'expense']),
   category: text(120).optional(),
+  /** what the account is: one of the kinds of its type */
+  subtype: z.enum(ACCOUNT_KINDS).optional(),
   description: text(2000).optional(),
   parentId: trimmedText.max(200).nullable().optional(),
   /** the date the account is opened, as the row keeps it; the server stamps `createdAt` */
@@ -230,6 +250,7 @@ export const chartAccountCreateCommand: CommandDefinition<typeof chartAccountCre
     // read through the transaction, not before it: two tabs adding the same code at once both see an empty chart
     // otherwise, and both write — which is precisely the duplicate this check exists to prevent
     await assertCodeIsFree(ctx, tx, input.code);
+    if (input.subtype) assertKindFits(input.subtype, input);
     if (input.parentId) await assertParentFits(ctx, tx, input, input.parentId);
     const now = new Date().toISOString();
     const ref = ctx.db.collection('chartAccounts').doc();
@@ -242,6 +263,7 @@ export const chartAccountCreateCommand: CommandDefinition<typeof chartAccountCre
       name: input.name,
       type: input.type,
       category: input.category || input.type,
+      ...(input.subtype ? { subtype: input.subtype } : {}),
       description: input.description || '',
       parentId: input.parentId || null,
       openingBalanceCents: 0,

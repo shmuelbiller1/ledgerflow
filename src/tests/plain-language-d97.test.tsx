@@ -65,7 +65,7 @@ describe('D-97 plain language on the first-hour screens', () => {
     assert.ok(screen.getByText('Bank account'));
     assert.ok(screen.getByRole('option', { name: 'Select an account...' }));
     assert.ok(screen.getByText('Statement date'));
-    assert.ok(screen.getByText('Statement ending balance ($)'));
+    assert.ok(screen.getByText(/^Statement ending balance \(/));
     assert.ok(screen.getByText(/Enter the ending date and balance exactly as shown on the bank statement/));
     assert.ok(screen.getByRole('button', { name: 'Continue' }));
 
@@ -238,7 +238,7 @@ test('EU-E1 Labels and Tags explain their distinction without old feature jargon
 test('label copy keeps search-wide and project classifications distinct', () => {
   assert.match(source('../components/layout/CommandPalette.tsx'), /No results matched/);
   assert.doesNotMatch(source('../components/projects/ProjectsView.tsx'), />Label type</);
-  for (const path of ['../components/inventory/InventoryItemDialog.tsx', '../components/reporting/DataQualityReportView.tsx']) {
+  for (const path of ['../areas/stock/ui/InventoryItemDialog.tsx', '../components/reporting/DataQualityReportView.tsx']) {
     assert.doesNotMatch(source(path), /Labels &amp; Labels/);
   }
 });

@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync, statSync } from 'node:fs';
-import { join } from 'node:path';
+import { readFileSync } from 'node:fs';
+import { allScreenFiles } from '../../scripts/source-sets.mjs';
+import path from 'node:path';
 import { build } from 'esbuild';
 import { REPORTS_TRANSLATION_BUNDLE, translateReportString } from '../lib/i18n/reportTranslations';
 import { SHARED_REPORT_STRINGS, translateSharedReportString } from '../lib/i18n/reportTranslationsShared';
@@ -50,16 +51,12 @@ test('D-62: a report screen still gets them (the check above can fail)', async (
   assert.ok(files.some(file => /reportTranslations\.ts$/.test(file)));
 });
 
-function sourceFiles(dir: string): string[] {
-  return readdirSync(dir).flatMap(name => {
-    const path = join(dir, name);
-    return statSync(path).isDirectory() ? sourceFiles(path) : /\.tsx?$/.test(name) ? [path] : [];
-  });
-}
-
 test('D-62: every key a shared widget shows is in the shared table, in English and Hebrew', () => {
   const shared = new Map(SHARED_REPORT_STRINGS.map(entry => [entry.key, entry]));
-  const users = sourceFiles('src/components').filter(file => /=\s*useSharedReportText\(\)/.test(readFileSync(file, 'utf8')));
+  const users = allScreenFiles(process.cwd(), { includeTests: true, includeGenerated: true, includeDeclarations: false })
+    .filter(file => /\.tsx?$/.test(file))
+    .map(file => path.join(process.cwd(), file))
+    .filter(file => /=\s*useSharedReportText\(\)/.test(readFileSync(file, 'utf8')));
   assert.ok(users.length >= 4, `the shared widgets were found (${users.join(', ')})`);
   for (const file of users) {
     const source = readFileSync(file, 'utf8');

@@ -10,7 +10,9 @@ export type FieldValueAny = any;
 export type DocumentData = { [field: string]: FieldValueAny };
 export type WhereFilterOp =
   | '<' | '<=' | '==' | '!=' | '>=' | '>'
-  | 'array-contains' | 'in' | 'not-in' | 'array-contains-any';
+  | 'array-contains' | 'in' | 'not-in' | 'array-contains-any'
+  /** none of these, a missing field included (`not-in` leaves such rows out) */
+  | 'none-of';
 export type OrderByDirection = 'asc' | 'desc';
 export interface SetOptions { merge?: boolean }
 export interface Precondition { exists?: boolean }
@@ -41,6 +43,16 @@ export class FirestoreError extends Error {
 }
 
 export const invalid = (details: string) => new FirestoreError(3, details);
+
+/** An id somebody sent that no record can have ("a/b"). Their mistake, so it is answered with 400 and plain words, not as a fault of the server. */
+export class InvalidDocumentId extends FirestoreError {
+  readonly status = 400;
+  readonly reason = 'INVALID_INPUT';
+  constructor() {
+    super(3, 'An id cannot contain a slash');
+    this.message = this.details;
+  }
+}
 
 // ---------------------------------------------------------------------------
 // Timestamp, FieldPath, FieldValue

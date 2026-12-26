@@ -50,7 +50,7 @@ export const US1099_THRESHOLDS = [
  * one answer. Special 1099-MISC royalty and attorney gross-proceeds boxes do not use the ordinary threshold.
  * AR-05 (audit #1002): a year with no published threshold throws — it is never extrapolated.
  */
-function assertTaxYear(year: number): void {
+export function assertTaxYear(year: number): void {
   if (!Number.isInteger(year) || year < 2020 || year > 2099) throw new Error(taxWords.t('us1099Preview.unsupported1099TaxYear'));
 }
 export function threshold1099Cents(year: number, form: Form1099Kind, box: Form1099Box): number {

@@ -8,6 +8,7 @@ import { useAuthStore } from '../../stores/useAuthStore';
 import { useDataNeedsStore } from '../../stores/useDataNeedsStore';
 import { ScreenDataNotice } from '../ui/ScreenDataNotice';
 import { RecordInlineField } from '../ui/RecordInlineField';
+import ProjectActivities from '../../areas/work/ui/ProjectActivities';
 import { ProjectInlineDetails } from './ProjectInlineDetails';
 import { BrainCircuit, Pencil, Plus, Search, FolderKanban, Trash2, Target, Users, BookOpen, DollarSign, BarChart3, Calendar, LayoutDashboard, List } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
@@ -42,7 +43,7 @@ function ProfitabilityTab({ transactions }: Pick<ProjectsModel, 'transactions'>)
   if (!health.ready) return pending;
   return <Suspense fallback={pending}>
     {partial && <p role="alert">{reportText('r.project-capped', 'Only part of the journal is loaded. Project figures and rankings are provisional.')}</p>}
-    <ProjectProfitability transactions={transactions.filter(t => t.workspaceId === workspace)} formatCurrency={formatCurrency} /></Suspense>;
+    <ProjectProfitability transactions={transactions.filter(t => t.workspaceId === workspace)} partial={partial} formatCurrency={formatCurrency} /></Suspense>;
 }
 
 export function ProjectsView({ canWrite, withOccurrenceKeys, isProjectTx, formId, projects, transactions, loading, onUpdate, searchTerm, setSearchTerm, activeSubTab, setActiveSubTab, isNewProjectModalOpen, setIsNewProjectModalOpen, closeNewProjectModal, overlay1DialogProps, overlay1TitleId, editingProject, setEditingProject, closeEditProjectModal, overlay2DialogProps, overlay2TitleId, selectedProjectId, setSelectedProjectId, newProject, setNewProject, selectedTemplateId, projectTemplates, handleApplyTemplate, handleToggleProjectTask, handleSaveProjectTemplate, handleAddProject, handleUpdateProject, handleDeleteProject, filteredProjects, projectStats, resultsState, retryResults, selectedProject, projectVendors }: ProjectsModel) {
@@ -382,6 +383,8 @@ export function ProjectsView({ canWrite, withOccurrenceKeys, isProjectTx, formId
                       </ul>
                     )}
                   </div>
+
+                  <ProjectActivities project={selectedProject} canWrite={canWrite} onSave={onUpdate} />
 
                   <div className="mt-6 pt-4 border-t border-[var(--line)]">
                     <div className="min-w-0 space-y-1"><button className="disabled:cursor-not-allowed disabled:opacity-50 w-full min-h-11 bg-[var(--contrast-bg)] hover:brightness-95 text-[var(--contrast-fg)] rounded-xl font-bold uppercase tracking-wider text-xs transition-all flex items-center justify-center gap-2 shadow-3xs cursor-pointer" type="button" disabled aria-describedby="brief-help" title={words('projectsView.projectBriefGenerationNotAvailable')} aria-label={words('projectsView.generateBrief')}>

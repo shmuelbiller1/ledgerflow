@@ -3,6 +3,7 @@ import { useDialog, useUnsavedChangesGuard } from '../../../hooks/useDialog';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Users, UserPlus, Trash2, ShieldCheck, Check, RefreshCw, Copy, Shield, Activity, Clock, X } from 'lucide-react';
 import { toast } from 'sonner';
+import { actionsWords } from '../../../locales/areas/actions';
 import { useAuthStore } from '../../../stores/useAuthStore';
 import { WorkspaceRole, useCurrentRole } from '../../../hooks/useCurrentRole';
 import { ROLE_DESCRIPTIONS } from './roleDescriptions';
@@ -56,6 +57,7 @@ function ScopedTeamSettings() {
   const [inviting, setInviting] = useState(false);
   const role = useCurrentRole();
   const canManage = role === 'owner';
+  const signedIn = useAuthStore(s => Boolean(s.user));
   const { request, saving, isCurrent } = useTeamRequests(workspaceId);
   const [removeTarget, setRemoveTarget] = useState<string | null>(null);
   const [removeError, setRemoveError] = useState('');
@@ -71,6 +73,8 @@ function ScopedTeamSettings() {
   const newestRead = useRef(0);
   const reading = useRef(false);
   const fetchTeamData = useCallback(async () => {
+    // nobody is signed in (a guest looking around): the page says so itself, a message over it would only be in the way
+    if (!signedIn) { setLoading(false); return; }
     const mine = ++newestRead.current;
     reading.current = true;
     try {
@@ -117,7 +121,7 @@ function ScopedTeamSettings() {
     } finally {
       if (isCurrent() && mine === newestRead.current) { reading.current = false; setLoading(false); setListShown(true); }
     }
-  }, [request, workspaceId, canManage, role, isCurrent]);
+  }, [request, workspaceId, canManage, role, isCurrent, signedIn]);
 
   useEffect(() => {
     const scheduled = setTimeout(() => { void fetchTeamData(); }, 0);
@@ -213,6 +217,7 @@ function ScopedTeamSettings() {
       {/* Header & Seat Gauge */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-6 bg-[var(--surface)] border border-[var(--line)] rounded-[24px]">
         <div className="space-y-1">
+          {!signedIn && <p role="note" className="text-sm font-semibold text-[var(--text)]">{actionsWords.t('useTeamRequests.openSignedWorkspaceManageIts')}</p>}
           <h2 className="text-xl font-black text-[var(--text)] tracking-tight flex items-center gap-2">
             <Users aria-hidden="true" size={22} className="text-[var(--brass-text)]" />
             {t('teamSettings.workspaceTeamRoleManagement')}
@@ -368,7 +373,7 @@ function ScopedTeamSettings() {
           </div>
           <button
             onClick={fetchTeamData}
-            className="text-xs font-bold text-[var(--muted)] hover:text-[var(--faint)] flex items-center gap-1"
+            className="shrink-0 text-xs font-bold text-[var(--muted)] hover:text-[var(--faint)] flex items-center gap-1"
           >
             <RefreshCw aria-hidden="true" size={12} className={loading ? 'animate-spin' : ''} /> {t('accessReviewPanel.refresh')}
           </button>
@@ -473,7 +478,7 @@ function ScopedTeamSettings() {
       {/* Member Activity Modal */}
       {selectedMemberForLogs && (
         <div {...overlayDialogProps} className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[var(--surface)] border border-[var(--line)] rounded-2xl w-full max-w-2xl overflow-hidden shadow-2xl flex flex-col max-h-[85vh]">
+          <div className="bg-[var(--surface)] border border-[var(--line)] rounded-xl w-full max-w-2xl overflow-hidden shadow-2xl flex flex-col max-h-[85vh]">
             <div className="p-4 border-b border-[var(--line)] flex items-center justify-between bg-[var(--ink)]/40">
               <div className="flex items-center gap-2">
                 <Activity aria-hidden="true" size={18} className="text-[var(--brass-text)]" />

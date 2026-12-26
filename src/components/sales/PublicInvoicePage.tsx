@@ -13,13 +13,14 @@ import { serverAnswer } from '../../locales/serverAnswer';
 /** The invoice as the public link returns it, with what is still due. */
 /** `payOnline`: the business connected its own Stripe account, so this invoice can be paid online (fail closed). */
 /** What the server sends for a pay link; it always names the currency (publicInvoiceRoutes). */
-type PublicInvoice = Invoice & { currency: string; remainingBalanceCents?: number; payOnline?: boolean };
+type PublicInvoice = Invoice & { currency: string; business?: string; remainingBalanceCents?: number; payNowCents?: number; payPartOnline?: boolean; heldBackCents?: number; heldBackDay?: string; payOnline?: boolean; howToPay?: { text: string; link: string } };
 
 export default function PublicInvoicePage() {
   const t = useArea(publicPagesWords);
   const [invoice, setInvoice] = useState<PublicInvoice | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [payError, setPayError] = useState('');
   const [isPaying, setIsPaying] = useState(false);
   const { setSafeTimeout } = useTimeout();
 
@@ -36,7 +37,9 @@ export default function PublicInvoicePage() {
     //
     // A dead link is answered 404 *with a sentence for the customer in it* ("Invoice not found", "This invoice was
     // cancelled"), so the refusal body is what the page shows — not a generic failure line.
-    runCommand<{ invoice?: Invoice }>({ path: `/api/v1/invoices/public/${token}`, token: null })
+    // the link from an email says which email it was, so the business sees who opened the invoice
+    const email = new URLSearchParams(window.location.search).get('e');
+    runCommand<{ invoice?: Invoice }>({ path: `/api/v1/invoices/public/${token}${email ? `?e=${encodeURIComponent(email)}` : ''}`, token: null })
       .then(data => setInvoice(data?.invoice as PublicInvoice))
       .catch(err => {
         const said = err instanceof ServerCommandError ? (err.body as { error?: string } | null)?.error : null;
@@ -48,51 +51,61 @@ export default function PublicInvoicePage() {
       });
   }, [setSafeTimeout]);
 
-  const handlePay = async (paymentMethod: 'card' | 'us_bank_account') => {
+  const handlePay = async (paymentMethod: 'card' | 'us_bank_account', whole = false) => {
     if (!invoice) return;
     setIsPaying(true);
+    setPayError('');
     try {
       const data = await runCommand<{ url?: string; error?: string }>({
         path: `/api/v1/invoices/public/${invoice.paymentToken}/pay`,
         method: 'POST',
         token: null,
-        body: { paymentMethod },
+        body: whole ? { paymentMethod, whole } : { paymentMethod },
       }) ?? {};
       if (data.url) {
         window.location.href = data.url;
       } else {
-        toast.error(serverAnswer(data.error) || t('publicInvoicePage.failedInitiatePayment'));
+        const message = serverAnswer(data.error) || t('publicInvoicePage.failedInitiatePayment');
+        setPayError(message);
+        toast.error(message);
         setIsPaying(false);
       }
     } catch (err) {
       console.error(err);
-      toast.error(t('publicInvoicePage.paymentError'));
+      const message = err instanceof ServerCommandError ? err.message : t('publicInvoicePage.paymentError');
+      setPayError(message);
+      toast.error(message);
       setIsPaying(false);
     }
   };
 
   if (loading) {
-    return <div className="min-h-screen flex items-center justify-center bg-[var(--surface)]" role="status" aria-label={t('publicInvoicePage.loadingInvoice')}><div className="animate-spin w-8 h-8 border-4 border-[var(--pos)]/30 border-t-transparent rounded-full" aria-hidden="true" /></div>;
+    return <main className="min-h-screen flex items-center justify-center bg-[var(--surface)]"><div role="status" aria-label={t('publicInvoicePage.loadingInvoice')}><div className="animate-spin w-8 h-8 border-4 border-[var(--pos)]/30 border-t-transparent rounded-full" aria-hidden="true" /></div></main>;
   }
 
   if (error || !invoice) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[var(--surface)] p-6">
+      <main className="min-h-screen flex items-center justify-center bg-[var(--surface)] p-6">
         <div className="bg-[var(--panel)] p-8 rounded-2xl shadow-xl max-w-md w-full text-center">
           <AlertCircle className="w-16 h-16 text-[var(--neg)] mx-auto mb-4" aria-hidden="true" />
           <h1 className="text-2xl font-bold mb-2">{t('publicInvoicePage.unableLoadInvoice')}</h1>
           <p className="text-[var(--muted)] mb-6">{error}</p>
         </div>
-      </div>
+      </main>
     );
   }
 
   const currency = invoice.currency;
   const dueCents = invoice.remainingBalanceCents ?? Math.max(0, invoice.amountCents - (invoice.depositCents || 0) - (invoice.amountPaidCents || 0));
+  // a part that was asked for, or what is due without what may still be held back; the customer may always pay all
+  const nowCents = Math.min(invoice.payNowCents ?? dueCents, dueCents);
+  // the asked part may be one that cannot be charged exactly: then the button pays the whole invoice
+  const buttonCents = invoice.payPartOnline === false ? dueCents : nowCents;
+  const payAll = buttonCents > nowCents;
   const isPaid = invoice.status === 'paid' || dueCents <= 0;
 
   return (
-    <div className="min-h-screen bg-[var(--surface)] py-12 px-4 sm:px-6 lg:px-8">
+    <main className="min-h-screen bg-[var(--surface)] py-12 px-4 sm:px-6 lg:px-8">
       <div className="max-w-3xl mx-auto space-y-8">
         
         {/* Header */}
@@ -102,6 +115,7 @@ export default function PublicInvoicePage() {
               <Building2 size={24} />
             </div>
             <div>
+              {invoice.business && <p className="text-sm text-[var(--muted)]"><bdi>{invoice.business}</bdi></p>}
               <h1 className="text-xl font-bold text-[var(--text)]">{t('publicInvoicePage.invoice', { number: invoice.number ?? '' })}</h1>
               <p className="text-sm text-[var(--muted)]">{t('publicInvoicePage.issued', { date: formatDate(invoice.date || '') })}</p>
             </div>
@@ -113,31 +127,38 @@ export default function PublicInvoicePage() {
                 <CheckCircle2 size={18} />
                 {t('publicInvoicePage.paid')}
               </div>
-            ) : invoice.payOnline !== true ? (
+            ) : invoice.payOnline !== true ? invoice.howToPay ? null : (
               <p role="status" className="max-w-xs text-sm text-[var(--muted)]">{t('publicInvoicePage.onlinePaymentIsntSetUp')}</p>
             ) : (
               <div className="flex flex-wrap items-center gap-2">
                 {currency.toUpperCase() === 'USD' && (
                   <button
                     type="button"
-                    onClick={() => void handlePay('us_bank_account')}
+                    onClick={() => void handlePay('us_bank_account', payAll)}
                     disabled={isPaying}
-                    className="px-4 py-2 bg-[var(--panel)] hover:bg-[var(--surface)] text-[var(--text)] border border-[var(--line)] rounded-lg text-sm font-medium shadow-sm transition-all disabled:opacity-50"
+                    className="btn-tonal"
                   >
                     {t('publicInvoicePage.bankTransferAch')}
                   </button>
                 )}
                 <button
-                  onClick={() => void handlePay('card')}
+                  onClick={() => void handlePay('card', payAll)}
                   disabled={isPaying}
-                  className="px-6 py-2 bg-[var(--pos)] hover:bg-[var(--pos)] text-[var(--on-pos)] rounded-lg font-medium shadow-md transition-all flex items-center gap-2 disabled:opacity-50 tabular-nums"
+                  className="btn-primary tabular-nums"
                 >
-                  {isPaying ? t('publicInvoicePage.processing') : t('publicInvoicePage.payCard', { amount: formatCurrency(dueCents, currency) })}
+                  {isPaying ? t('publicInvoicePage.processing') : t('publicInvoicePage.payCard', { amount: formatCurrency(buttonCents, currency) })}
                 </button>
+                {buttonCents < dueCents && (
+                  <button type="button" onClick={() => void handlePay('card', true)} disabled={isPaying} className="btn-quiet">
+                    {t('publicInvoicePage.payWhole', { amount: formatCurrency(dueCents, currency) })}
+                  </button>
+                )}
               </div>
             )}
           </div>
         </div>
+
+        {payError && <p id="public-invoice-pay-error" role="alert" className="rounded-xl border border-[var(--neg)]/30 bg-[var(--panel)] px-4 py-3 text-sm text-[var(--neg)]">{payError}</p>}
 
         {/* Invoice Body */}
         <div className="bg-[var(--panel)] rounded-2xl shadow-sm border border-[var(--line)] overflow-hidden">
@@ -159,8 +180,25 @@ export default function PublicInvoicePage() {
                 {!isPaid && (
                   <p className="text-sm text-[var(--text)] mt-1 tabular-nums">{t('publicInvoicePage.amountDue', { amount: formatCurrency(dueCents, currency), date: formatDate(invoice.dueDate || '') })}</p>
                 )}
+                {!isPaid && nowCents < dueCents && (
+                  <p className="text-sm font-semibold text-[var(--text)] mt-1 tabular-nums">{t('publicInvoicePage.askedNow', { amount: formatCurrency(nowCents, currency) })}</p>
+                )}
+                {!isPaid && (invoice.heldBackCents || 0) > 0 && (
+                  <p className="text-sm text-[var(--muted)] mt-1 tabular-nums">{invoice.heldBackDay
+                    ? t('publicInvoicePage.heldBackUntil', { amount: formatCurrency(invoice.heldBackCents || 0, currency), date: formatDate(invoice.heldBackDay) })
+                    : t('publicInvoicePage.heldBack', { amount: formatCurrency(invoice.heldBackCents || 0, currency) })}</p>
+                )}
               </div>
             </div>
+
+            {!isPaid && invoice.howToPay && (
+              <section aria-labelledby="how-to-pay" className="mb-8 rounded-xl border border-[var(--line)] bg-[var(--surface)] p-5 space-y-2">
+                <h3 id="how-to-pay" className="text-base font-bold text-[var(--text)]">{t('publicInvoicePage.howToPay')}</h3>
+                {invoice.howToPay.text && <p dir="auto" className="whitespace-pre-wrap break-words text-[var(--text)]">{invoice.howToPay.text}</p>}
+                {invoice.number && <p className="text-sm text-[var(--muted)]">{t('publicInvoicePage.payReference', { number: invoice.number })}</p>}
+                {invoice.howToPay.link.startsWith('https://') && <a href={invoice.howToPay.link} target="_blank" rel="noopener noreferrer nofollow" className="btn-tonal">{t('publicInvoicePage.payAt', { site: new URL(invoice.howToPay.link).hostname })}</a>}
+              </section>
+            )}
 
             <div className="mb-8">
               <h3 className="text-sm font-semibold text-[var(--faint)] uppercase tracking-wider mb-4">{t('freeInvoiceMaker.description')}</h3>
@@ -174,6 +212,6 @@ export default function PublicInvoicePage() {
         </div>
 
       </div>
-    </div>
+    </main>
   );
 }

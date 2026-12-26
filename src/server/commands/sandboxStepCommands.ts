@@ -1,3 +1,4 @@
+import { remarkLines, type DocumentRemarks } from '../../areas/sales/domain/documentRemarks';
 import { integer, optionalText, optionalBool, z } from '../../lib/validation';
 import { byCodeUnit } from '../../lib/codeUnitOrder';
 import { commandWorlds } from '../../lib/periodLock';
@@ -33,8 +34,14 @@ import type { AnyCommandDefinition, CommandAuditSummary } from './types';
  * Drafted stock moves get a provisional `dbSeq` from the overlay trigger (no public sequence is
  * advanced); the accepted replay's posting hash must still equal the preview's.
  */
+import { brandingForFlo } from '../services/brandingService';
 import { floBranding, floMoneyDisplay, floOpening, floRates, parseAgentStepInput, safeSandboxInverse, stepRisk } from '../services/agentOperations';
 export { floBranding, floMoneyDisplay, floOpening, floRates, safeSandboxInverse, stepCommand, stepCommandNames, stepRisk } from '../services/agentOperations';
+const hourlyOnly = (rates: unknown) => {
+  if (!rates || typeof rates !== 'object') return rates;
+  const { weekMinutes: _hours, activities: _work, ...hourly } = rates as Record<string, unknown>;
+  return hourly;
+};
 const storedMoneyDisplay = floMoneyDisplay.partial();
 const templateLine = z.object({ accountId: z.string(), debitCents: integer.nonnegative().safe(), creditCents: integer.nonnegative().safe(), dimensions: z.record(z.string(), z.string()).optional() }).strict();
 const storedTemplate = z.object({ id: z.string(), workspaceId: z.string(), kind: z.literal('journalTemplate'), name: z.string(), description: optionalText, adjusting: optionalBool, lines: z.array(templateLine).max(100), createdBy: optionalText, createdAt: optionalText, updatedAt: optionalText }).strict();
@@ -141,7 +148,8 @@ async function executeStep(actor: StepActor, db: Firestore, tx: Transaction, com
     throw new CommandRefusal('Flo can review up to 50 unique, nonzero opening balances', 409, 'SANDBOX_COMMAND_UNAVAILABLE');
   }
   if (command.name === 'time.rates') {
-    const old = (await tx.get(db.collection('documents').doc(`${workspaceId}_timeRates`))).data()?.rates;
+    // the hours a week (CF-04) and the rates by kind of work (CF-02) kept beside them stay when these are replaced
+    const old = hourlyOnly((await tx.get(db.collection('documents').doc(`${workspaceId}_timeRates`))).data()?.rates);
     if (!floRates.safeParse(fields?.rates).success || (old !== undefined && !floRates.safeParse(old).success)) {
       throw new CommandRefusal('Flo can replace up to 50 supported rates; inspect larger or unknown rate lists in settings', 409, 'SANDBOX_COMMAND_UNAVAILABLE');
     }
@@ -151,7 +159,8 @@ async function executeStep(actor: StepActor, db: Firestore, tx: Transaction, com
     const profile = command.name === 'workspace.brandingprofiles';
     const stored = profile ? object(ws?.brandingProfiles) : undefined;
     const labels = object(stored?.labels);
-    const old = profile && typeof fields?.label === 'string' ? labels?.[fields.label] : ws?.branding;
+    // where customers pay is not Flo's to change: the save keeps it, and the draft only says that it stays
+    const old = brandingForFlo(profile && typeof fields?.label === 'string' ? labels?.[fields.label] : ws?.branding);
     const validStored = !profile || ws?.brandingProfiles === undefined || (stored && Object.keys(stored).every(k => k === 'labels') && (stored.labels === undefined || labels));
     if (!validStored || (old !== undefined && !floBranding.safeParse(old).success) ||
       (profile && (typeof fields?.label !== 'string' || fields.profiles !== undefined || fields.expected !== undefined)) ||
@@ -356,7 +365,7 @@ function describeStep(command: string, input: unknown, result: unknown, beforeQu
     `Line amounts are in ${String(object(beforeSettings)?.currency ?? 'workspace currency')} minor units. Removing this template does not delete or post journal entries.`,
   ] : [];
   const rateLines = command === 'time.rates' ? [
-    `Replace hourly rate list (${String(object(beforeSettings)?.currency ?? 'workspace currency')} minor units per hour): before ${shown(saved?.previousRates)}; after ${shown(saved?.rates)}.`,
+    `Replace hourly rate list (${String(object(beforeSettings)?.currency ?? 'workspace currency')} minor units per hour): before ${shown(hourlyOnly(saved?.previousRates))}; after ${shown(hourlyOnly(saved?.rates))}.`,
     'Values of existing uninvoiced time without an individual rate and future calculations may change; stored entries are not rewritten. Later invoice drafts may use the new rates.',
   ] : [];
   const brandingBefore = object(beforeSettings);
@@ -365,10 +374,12 @@ function describeStep(command: string, input: unknown, result: unknown, beforeQu
   const priorProfile = object(object(brandingBefore?.brandingProfiles)?.labels)?.[profileLabel];
   const nextProfile = object(object(saved?.profiles)?.labels)?.[profileLabel];
   const brandingLines = command === 'workspace.branding' ? [
-    `Replace document branding: before ${shown(brandingBefore?.branding)}; after ${shown(saved?.branding)}.`,
+    `Replace document branding: before ${shown(brandingForFlo(brandingBefore?.branding))}; after ${shown(brandingForFlo(saved?.branding))}.`,
+    ...(object(saved?.branding)?.howToPay ? ['The payment details on invoices stay as they are.'] : []),
     'This changes future document appearance and default text.',
   ] : command === 'workspace.brandingprofiles' ? [
-    `Label ${JSON.stringify(profileLabel)} branding: before ${shown(priorProfile)}; after ${shown(nextProfile)}.`,
+    `Label ${JSON.stringify(profileLabel)} branding: before ${shown(brandingForFlo(priorProfile))}; after ${shown(brandingForFlo(nextProfile))}.`,
+    ...(object(nextProfile)?.howToPay ? ['The payment details on invoices stay as they are.'] : []),
     'This changes future documents for this label; other labels stay unchanged.',
   ] : [];
 
@@ -450,6 +461,8 @@ function describeStep(command: string, input: unknown, result: unknown, beforeQu
     'Receivables and payables come from unpaid invoices and bills, not this entry. This posts to the ledger and cannot be undone by Flo.',
   ] : [];
 
+  const deliveryLines = (command === 'purchaseorder.receive' || command === 'purchaseorder.undoreceipt') && Array.isArray(saved?.delivery) ? saved.delivery.map(String) : [];
+  const remarks = typeof saved?.documentCurrency === 'string' ? remarkLines(saved as DocumentRemarks, saved.documentCurrency) : [];
   const payLines = payroll ? payrollLines(command, saved, payroll) : [];
   const transactions = Array.isArray(saved?.transactions) && saved.transactions.length > 0 ? saved.transactions
     : saved?.ledgerTransaction ? [saved.ledgerTransaction]
@@ -480,10 +493,12 @@ function describeStep(command: string, input: unknown, result: unknown, beforeQu
       lines: openingRows, debits: saved?.debitsCents, credits: saved?.creditsCents, equity: saved?.equityCents, transactionId: saved?.transactionId })
     // a pay run decides its own people and amounts from the employees and time on file: the reviewed date, run
     // status and every total are part of the fingerprint, so a changed salary needs a fresh review
-    : payroll ? requestPayloadHash({ lines: payLines, awaiting: payroll.run.awaitingApproval === true, withdrawn: payroll.run.withdrawn === true }) : undefined;
+    : payroll ? requestPayloadHash({ lines: payLines, awaiting: payroll.run.awaitingApproval === true, withdrawn: payroll.run.withdrawn === true })
+      // a delivery without a day is dated the day it is accepted: another day, or other goods, is reviewed again
+      : deliveryLines.length ? requestPayloadHash(deliveryLines) : undefined;
   return {
     title: summary?.description || ownWords(command, input, saved) || command,
-    lines: provisionalNumber ? [`Provisional number ${provisionalNumber}; the real series assigns the number when accepted.`] : [...mapLines, ...restoreLines, ...budgetLines, ...stageLines, ...settingsLines, ...nodeLines, ...axesLines, ...batchNodeLines, ...queryLines, ...sendQueryLines, ...templateLines, ...rateLines, ...brandingLines, ...openingLines, ...costingLines, ...payLines],
+    lines: provisionalNumber ? [`Provisional number ${provisionalNumber}; the real series assigns the number when accepted.`] : [...remarks, ...deliveryLines, ...mapLines, ...restoreLines, ...budgetLines, ...stageLines, ...settingsLines, ...nodeLines, ...axesLines, ...batchNodeLines, ...queryLines, ...sendQueryLines, ...templateLines, ...rateLines, ...brandingLines, ...openingLines, ...costingLines, ...payLines],
     effects,
     ...(summary?.entityId ? { entityId: summary.entityId } : {}),
     ...(ledger.length ? { ledgerHash: requestPayloadHash(ledger) } : {}),

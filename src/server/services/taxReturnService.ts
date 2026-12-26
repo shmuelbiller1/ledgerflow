@@ -14,7 +14,7 @@ import { purchaseTaxClaimable } from '../../lib/tax/purchaseTax';
 import { writeServerAuditLog } from './auditLogService';
 import { workspaceRole } from '../../lib/periodLock';
 import { belongsTo } from '../../lib/tax/ilVatReturn';
-import { placeState, registrationKey, type TaxProfiles } from '../../lib/tax/profile';
+import { placeState, registrationKey, withSellersOfCredits, type TaxProfiles } from '../../lib/tax/profile';
 import { usSalesTaxReturn, usSalesTaxReturnBoxes, type UsSalesDocument } from '../../lib/tax/usSalesTaxReturn';
 import { prepareUsSalesTaxReturn } from '../../lib/tax/returnsByRegistration';
 
@@ -46,10 +46,10 @@ export async function computeWorkspaceTaxReturn(db: Firestore, workspaceId: stri
   // there is nothing to file them in
   const workspace = (await db.collection('workspaces').doc(workspaceId).get()).data();
   const resolvedBase = baseCurrency || bookCurrencyOf(workspace);
-  const [invoices, bills, creditNotes, vendorCredits] = (await Promise.all(
-    ['invoices', 'bills', 'creditNotes', 'vendorCredits'].map(t => load(db, t, workspaceId))))
-    .map(docs => scope ? docs.filter(d => belongsTo(d, scope.profiles, scope.order, scope.registration)) : docs);
-  return buildTaxReturn({ invoices, bills, creditNotes, vendorCredits, startDate, endDate, baseCurrency: resolvedBase, claimable: scope ? () => true : doc => purchaseTaxClaimable(workspace, doc) });
+  const [invoices, bills, creditNotes, vendorCredits] = await Promise.all(['invoices', 'bills', 'creditNotes', 'vendorCredits'].map(t => load(db, t, workspaceId)));
+  const all = withSellersOfCredits({ invoices, bills, creditNotes, vendorCredits });
+  const mine = (docs: TaxableDocument[]) => (scope ? docs.filter(d => belongsTo(d, scope.profiles, scope.order, scope.registration)) : docs);
+  return buildTaxReturn({ invoices: mine(invoices), bills: mine(bills), creditNotes: mine(all.creditNotes), vendorCredits: mine(all.vendorCredits), startDate, endDate, baseCurrency: resolvedBase, claimable: scope ? () => true : doc => purchaseTaxClaimable(workspace, doc) });
 }
 
 /**

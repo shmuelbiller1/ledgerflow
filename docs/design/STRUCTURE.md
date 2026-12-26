@@ -54,6 +54,12 @@ src/areas/<area>/
 | area `server/` | db/auth/platform server, own `commands`/`domain`; another area via its `server.ts` | writing another area's records or the ledger directly |
 | `routes.ts` | auth middleware, command definitions, `reads/` | business maths, direct DB writes |
 
+**Until the shared parts have moved** (steps 4 to 6 of section 5: money, dates, tables, hooks, stores, the database layer), area
+code may use them in their old folders. Not allowed there either: `domain/` and `reads/` using `components`, `core`, `hooks`, `stores`,
+`services`, `firebase` or `src/server`; `ui/` using `src/server`; `server/`, `commands/` and `routes.ts` using screens, hooks or stores. `kernel/` and `src/ui/`
+use no old place. A folder that has moved is added to `OLD_PLACES_OUT_OF_REACH` in `scripts/structure-baseline.ts`. (25 Dec: without this,
+closed old folders plus no use of them left no place for any new feature.)
+
 `kernel/` is its own row: it is shared by every area, so it may import nothing from any area. Area `domain/` and `reads/`
 are shared inside their area and may use another area's browser-safe `public.ts`; `kernel/` may not.
 

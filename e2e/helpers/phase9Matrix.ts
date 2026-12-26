@@ -26,11 +26,11 @@ export interface MatrixSurface {
   surface: Locator;
   /** Main app shell gives us phone navigation targets to measure. */
   checkPhoneNav?: boolean;
-  /** Re-opens a shell overlay that a viewport change closes (for example the mobile sheet). */
+  /** Re-opens an overlay or shell overlay that a viewport change closes (for example the mobile sheet). */
   prepareCell?: (page: Page, width: number, theme: Theme, language: Language) => Promise<void>;
   /** Widths to visit; defaults to WIDTHS. */
   widths?: readonly number[];
-  /** Extra checks after the shared cell contract (for example axe contrast on an overlay). */
+  /** Extra checks after the shared cell contract (for example axe contrast on a report or overlay). */
   afterCell?: (page: Page, cell: MatrixCell) => Promise<void>;
 }
 

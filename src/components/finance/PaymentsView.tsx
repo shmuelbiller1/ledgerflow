@@ -6,15 +6,17 @@ import { usePagedRows } from '../../hooks/usePagedRows';
 import { ShowMoreRows } from '../common/ShowMoreRows';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
+import { useUIStore } from '../../stores/useUIStore';
 import { formatCurrency, parseLocalDate, cn, formatDate } from '../../lib/utils';
 
-import { DollarSign, Search, Eye, Download, Paperclip, Printer, X } from 'lucide-react';
+import { Search, Eye, Download, Paperclip, Printer, Undo2, X } from 'lucide-react';
 import { useCurrentRole } from '../../hooks/useCurrentRole';
 import { useDialog } from '../../hooks/useDialog';
 import PdfPreviewModal from '../ui/PdfPreviewModal';
 import AttachmentsPanel from '../common/AttachmentsPanel';
 import { downloadDocumentPdf } from '../../services/documentDownloads';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
+import { EmptyState } from '../ui/EmptyState';
 import { LoadingState } from '../ui/LoadingState';
 import { ScreenDataNotice } from '../ui/ScreenDataNotice';
 import ListSavedFiltersMenu from '../ui/ListSavedFiltersMenu';
@@ -23,6 +25,7 @@ import { useReportText } from '../reporting/useReportText';
 import { financeWords } from '../../locales/areas/finance';
 import { useArea } from '../../locales/useArea';
 import { stateWord } from '../../lib/stateWord';
+import ReturnedPaymentDialog from '../../areas/sales/ui/ReturnedPaymentDialog';
 
 function withOccurrenceKeys<T>(items: T[], keyForItem: (item: T) => string) {
   const occurrences = new Map<string, number>();
@@ -47,6 +50,8 @@ function PaymentsView() {
   const bills = useLedgerStore(s => s.bills);
   const { loading } = useLedgerCollections('bills', 'customers', 'invoices', 'payments', 'vendors');
   const dataHealth = useScreenDataHealth(['bills', 'customers', 'invoices', 'payments', 'vendors']);
+  const loadFailed = dataHealth.failedKeys.length > 0;
+  const showLoading = loading && payments.length === 0 && dataHealth.loadingKeys.length > 0;
   // the paid document's number (the id's second half was shown: 'undefined' for most ids)
   // #642: the numbers are looked up from a map built once, not by searching every invoice and bill per allocation
   const numbers = useMemo(() => ({
@@ -56,7 +61,9 @@ function PaymentsView() {
   const documentLabel = (alloc: { documentId: string; documentType: string }) =>
     (alloc.documentType === 'bill' ? numbers.bill : numbers.invoice).get(alloc.documentId) || `#${alloc.documentId.slice(0, 8)}`;
   const currentWorkspaceId = useAuthStore(s => s.currentWorkspaceId);
+  const openSales = useUIStore(s => s.setActiveTab);
   const [previewPayment, setPreviewPayment] = useState<import("../../types").Payment | null>(null);
+  const [returnedPayment, setReturnedPayment] = useState<import("../../types").Payment | null>(null);
   const [filesPayment, setFilesPayment] = useState<import("../../types").Payment | null>(null);
   const filesDialog = useDialog(() => setFilesPayment(null), Boolean(filesPayment));
   
@@ -106,10 +113,12 @@ function PaymentsView() {
         />
       </div>
 
+      {showLoading ? <LoadingState what={t('paymentsView.payments2')} /> : (
       <div className="ledger-card p-1 rounded-xl overflow-hidden">
         <TanStackDataGrid
 caption={t('paymentsView.paymentsRegister')}
 data={paged.visible}
+totalCount={payments.length}
 pageSize={paged.visible.length}
 getRowId={payment => payment.id}
 columnScope="payments-register"
@@ -118,17 +127,18 @@ hidePaginationOnSinglePage
 columnNames={[t('creditActionDialog.date'),t('paymentsView.entity'),t('paymentsView.methodRef'),t('creditActionDialog.amount'),t('paymentsView.allocations'),t('paymentsView.actions')]}
 columnLabel={t('paymentsView.payments')}
 enableGlobalFilter={false}
-emptyState={<div className="p-4 text-center">
-                    <div className="absolute technical-grid inset-0 opacity-5 pointer-events-none" />
-                    {loading ? <LoadingState what={t('paymentsView.payments2')} /> : (
-                    <div className="relative z-10 flex flex-col items-center gap-4">
-                      <div className="w-20 h-20 bg-[var(--elevated)]/20 rounded-xl flex items-center justify-center text-[var(--muted)]/30">
-                        <DollarSign aria-hidden="true" size={40} />
-                      </div>
-                      <p className="text-base font-black text-[var(--muted)] uppercase tracking-[0.3em]">{t('paymentsView.noPaymentsRecorded')}</p>
-                    </div>
-                    )}
-                  </div>}
+emptyState={loadFailed ? null : <EmptyState
+                  title={t('paymentsView.noPaymentsRecorded')}
+                  description={t('paymentsView.noPaymentsHint')}
+                  actionLabel={t('paymentsView.goToSales')}
+                  onAction={() => openSales('sales')}
+                />}
+filteredEmptyState={loadFailed ? null : <EmptyState
+                  title={t('paymentsView.noPaymentsMatchSearch')}
+                  description={t('paymentsView.tryAnotherPaymentSearch')}
+                  actionLabel={t('paymentsView.clearSearch')}
+                  onAction={() => setSearchTerm('')}
+                />}
 getRowProps={() => ({ className: "group hover:bg-[var(--ink)]/30 transition-all" })}
 columns={[
 { id: 'date', header: reportText('r.rov.col.date', 'Date'), accessorFn: payment => payment.date, cell: ({ row: { original: payment } }) => (formatDate(payment.date)) },
@@ -142,6 +152,11 @@ columns={[
                       <span className="font-bold text-[var(--text)] capitalize">{stateWord(payment.method)}</span>
                       {payment.reference && (
                         <span className="text-xs font-mono text-[var(--muted)] mt-1">{payment.reference}</span>
+                      )}
+                      {payment.status === 'void' && (
+                        <span className="text-xs font-semibold text-[var(--warn)] mt-1">
+                          {payment.returnedByBank ? t('paymentsView.returnedOn', { date: formatDate(payment.returnedByBank.date) }) : t('paymentsView.undone')}
+                        </span>
                       )}
                     </div>) },
 { id: 'amount', header: reportText('r.amount', 'Amount'), accessorFn: payment => payment.amountCents, cell: ({ row: { original: payment } }) => (<div className="text-end tabular-nums">{<span className={cn(
@@ -188,11 +203,20 @@ columns={[
                           <Printer aria-hidden="true" size={16} />
                         </button>
                       )}
+                      {canPrintCheques && payment.status !== 'void' && payment.status !== 'draft' && (
+                        <button type="button" aria-label={t('paymentsView.returnedByBank', { contactName: payment.contactName || payment.contactId })}
+                          onClick={() => setReturnedPayment(payment)}
+                          className="p-2 text-[var(--muted)] hover:text-[var(--brass-text)] hover:bg-[var(--surface)] rounded-xl border border-transparent hover:border-[var(--line)] transition-all"
+                          title={t('returnedPaymentDialog.title')}>
+                          <Undo2 aria-hidden="true" size={16} />
+                        </button>
+                      )}
                     </div>}</div>) }
 ]}
 />
         <ShowMoreRows shown={paged.visible.length} total={paged.total} noun={t('paymentsView.payments2')} onMore={paged.more} onAll={paged.all} />
       </div>
+      )}
 
       {previewPayment && (
         <PdfPreviewModal
@@ -206,13 +230,15 @@ columns={[
         />
       )}
 
+      {returnedPayment && <ReturnedPaymentDialog payment={returnedPayment} onClose={() => setReturnedPayment(null)} />}
+
       {filesPayment && (
         <div
           {...filesDialog.dialogProps}
           className="fixed inset-0 z-[220] flex items-center justify-center bg-black/50 p-4"
         >
           <div
-            className="w-full max-w-xl rounded-2xl bg-[var(--surface)] border border-[var(--line)] shadow-xl p-5 space-y-4"
+            className="w-full max-w-xl rounded-xl bg-[var(--surface)] border border-[var(--line)] shadow-xl p-5 space-y-4"
           >
             <div className="flex items-center justify-between gap-2 border-b border-[var(--line)] pb-3">
               <h2 id={filesDialog.titleId} className="text-sm font-bold text-[var(--text)]">

@@ -1,8 +1,10 @@
 import { workspaceIn } from '../db/oneSaving';
+import { documentCompany } from './pdfService';
 import { booksCurrency, documentCurrency } from '../../lib/bookCurrency';
 import type { Firestore, Transaction } from '../db/firestore';
 import { workspaceRole } from '../../lib/periodLock';
 import { calculateAmountDue } from '../../lib/documentMath';
+import { openDueDay } from '../../areas/sales/domain/heldBack';
 import { holdsSending } from '../../lib/invoiceApproval';
 import { writeServerAuditLog } from './auditLogService';
 import { codeFrom, ensurePayCode, linkCodeOf, linkRowRef, newLinkCode, portalWorldFrom, recordForCode } from './publicLinkCodes';
@@ -145,18 +147,18 @@ export async function portalView(db: Firestore, token: string, today: string): P
     const payToken = dueCents > 0
       ? await ensurePayCode(db, d.id, customer.workspaceId)
       : await linkCodeOf(db, 'invoice', d.id, inv);
-    const dueDate = String(inv.dueDate || inv.date || '').slice(0, 10);
+    const dueDate = String(inv.dueDate || inv.date || '').slice(0, 10), openDay = openDueDay(inv);
     rows.push({
       number: String(inv.number || ''), date: String(inv.date || '').slice(0, 10), dueDate,
       totalCents: Number(inv.amountCents) || 0, dueCents, currency: documentCurrency(inv, ws),
-      status: dueCents <= 0 ? 'paid' : dueDate && dueDate < today ? 'overdue' : 'open',
+      status: dueCents <= 0 ? 'paid' : openDay && openDay < today ? 'overdue' : 'open',
       payPath: payToken ? `/i/${payToken}` : '',
     });
   }
   rows.sort((a, b) => (a.status === 'paid' ? 1 : 0) - (b.status === 'paid' ? 1 : 0) || a.dueDate.localeCompare(b.dueDate) || a.number.localeCompare(b.number));
   const currency = booksCurrency(ws);
   return {
-    business: String(ws.name || ''), customer: String(customer.name || ''), currency,
+    business: documentCompany(undefined, ws), customer: String(customer.name || ''), currency,
     poweredBy: (ws.branding as { hidePoweredBy?: boolean } | undefined)?.hidePoweredBy !== true,
     owedCents: rows.filter(r => r.currency === currency).reduce((s, r) => s + r.dueCents, 0),
     invoices: rows.filter(r => r.status !== 'paid' || r.date >= `${Number(today.slice(0, 4)) - 1}${today.slice(4)}`),

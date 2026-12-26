@@ -1,8 +1,8 @@
+import { askFor } from '../../areas/platform/ui/askFor';
 import { directionOf } from '../../lib/i18n/uiLanguage';
 import { useKeptState } from '../../hooks/useKeptState';
 import { useNewRecord } from '../../hooks/useNewRecord';
 import { continuing } from '../../lib/formDrafts';
-import { PartyDetailButton } from '../common/PartyDetailButton';
 import { PageHeader } from '../ui/PageHeader';
 import { useDetailReturnFocus } from '../../hooks/useDetailReturnFocus';
 import React, { useCallback, useMemo, useState } from 'react';
@@ -11,9 +11,9 @@ import { toast } from 'sonner';
 import type { Customer, Invoice } from '../../types';
 import { Plus, AlertCircle, Activity, ShieldCheck, TrendingUp } from 'lucide-react';
 import { cn, formatCurrency, getLocalDateISO } from '../../lib/utils';
-import { daysOverdue } from '../../lib/aging';
+import { agingParts } from '../../lib/aging';
 import { isOpenInvoice } from '../../lib/txFilters';
-import { customerListExport, invoiceListExport } from '../../lib/listCsvExports';
+import { invoiceListExport } from '../../lib/listCsvExports';
 import { motion } from 'motion/react';
 import InvoiceModal from './InvoiceModal';
 import { useRecordFocus, recordElementId } from '../../hooks/useRecordFocus';
@@ -21,10 +21,7 @@ import { EmptyState } from '../ui/EmptyState';
 import { LoadingState } from '../ui/LoadingState';
 import { TanStackDataGrid } from '../ui/TanStackDataGrid';
 import CustomerModal from './CustomerModal';
-import TagFilter from '../common/TagFilter';
-import { allTags, hasTag, isArchivedParty, matchPartyByName } from '../../lib/contacts';
-import PartyRowActions, { ArchivedBadge, ShowArchivedToggle } from '../common/PartyRowActions';
-import EmailStatementsButton from './EmailStatementsButton';
+import { matchPartyByName } from '../../lib/contacts';
 import DocumentTotalsFoot from '../ui/DocumentTotalsFoot';
 import WriteOffModal from './WriteOffModal';
 import SpreadDialog from '../common/SpreadDialog';
@@ -42,16 +39,12 @@ import { useAuthStore } from '../../stores/useAuthStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useUIStore } from '../../stores/useUIStore';
 import { translateScreenString } from '../../lib/i18n/screenTranslations';
-import { clearFreeInvoice, readFreeInvoice } from '../../lib/freeInvoice';
 import FreeInvoiceDraftBanner from './FreeInvoiceDraftBanner';
-import { useCustomerBalances } from '../../hooks/usePartyBalances';
 import { openBaseCents } from '../../server/reports/partyReports';
 import { useEntityOperations } from '../../hooks/useEntityOperations';
 import { useRegisterRecurringInvoice } from './useRegisterRecurringInvoice';
 import { useCurrentRole } from '../../hooks/useCurrentRole';
 import { isModuleOn } from '../../lib/modules';
-import InlineEdit from '../ui/InlineEdit';
-import InlineAdd from '../ui/InlineAdd';
 import DocumentBulkBar from '../ui/DocumentBulkBar';
 import ListSavedFiltersMenu from '../ui/ListSavedFiltersMenu';
 import CustomerRecordPage from './CustomerRecordPage';
@@ -63,27 +56,19 @@ import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { useScreenDataHealth } from '../../hooks/useScreenDataHealth';
 import { ScreenDataNotice } from '../ui/ScreenDataNotice';
 import { inBackground } from '../../lib/inBackground';
-import { buildCustomerColumns, buildInvoiceColumns } from './salesColumns';
+import { buildInvoiceColumns } from './salesColumns';
 import { useOwnFieldColumns } from '../../hooks/useOwnFieldColumns';
-import { ownFieldText } from '../../lib/customFields';
 import SalesSubTabs, { type SalesSubTab } from './SalesSubTabs';
 import { runCommand } from '../../lib/runCommand';
 import { confirmUnsavedLeave } from '../../hooks/useDialog';
 import { salesWords } from '../../locales/areas/sales';
 import { useArea } from '../../locales/useArea';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
+import { useFreeInvoiceDraft } from '../../areas/sales/ui/useFreeInvoiceDraft';
+import { useCustomersTab } from '../../areas/sales/ui/useCustomersTab';
+import { CustomersTab } from '../../areas/sales/ui/CustomersTab';
 // #1333 P0.1: Keep the existing EstimatesView in Sales; lazy-load it to preserve the Sales chunk.
 const EstimatesTab = lazy(() => import('./EstimatesView'));
-
-/** EU-I3: the maker's "Bill to" becomes an existing customer of that name, or a new one the form creates on save. */
-function withCustomer(draft: Partial<Invoice>, customers: Customer[]): Partial<Invoice> {
-  // the shared resolver: an exact name wins, a loose match counts only when it is the only one
-  const { party, ambiguous } = matchPartyByName(customers, (draft.customerName || '').trim());
-  if (party) return { ...draft, customerId: party.id, customerName: party.name };
-  // two customers fit the name: leave the choice to the person instead of guessing one
-  if (ambiguous) return { ...draft, customerId: undefined };
-  return { ...draft, customerId: `new-${crypto.randomUUID()}` };
-}
 
 /** Accounts receivable workspace screen for customer invoices, receipts, payments, and credit notes. */
 export default function Sales() {
@@ -121,51 +106,10 @@ export default function Sales() {
     if (next === activeSubTab || !confirmUnsavedLeave()) return;
     setActiveSubTab(next);
   };
-  // EU-I3: a draft from the free maker opens in the sample company or in the signed-in workspace that stashed it
-  const sampleSession = useAuthStore(st => st.isGuest && !st.user);
-  const signedInUid = useAuthStore(st => st.user?.uid);
-  const workspaceIdNow = useAuthStore(st => st.currentWorkspaceId);
-  const currentFreeSessionKey = `${sampleSession}:${signedInUid || ''}:${workspaceIdNow || ''}`;
-  const [freeDraftSessionKey, setFreeDraftSessionKey] = useState(currentFreeSessionKey);
-  const [freeDraftDismissed, setFreeDraftDismissed] = useState(false);
-  const [freeDraft, setFreeDraft] = useState<Partial<Invoice> | null>(() => (
-    typeof window === 'undefined' || (!sampleSession && !signedInUid)
-      ? null
-      : readFreeInvoice(window.localStorage, { sample: sampleSession, uid: signedInUid, workspaceId: workspaceIdNow || undefined })
-  ));
-  const [isInvoiceModalOpen, setIsInvoiceModalOpen] = useState(Boolean(freeDraft));
+  const { sampleSession, signedInUid, workspaceIdNow, isInvoiceModalOpen, setIsInvoiceModalOpen, newInvoiceFor, setNewInvoiceFor, freeDraftHidden, claimFreeDraft, finishFreeDraft } = useFreeInvoiceDraft(customers);
   const [openingOpen, setOpeningOpen] = useState(false);
   const [receiptMode, setReceiptMode] = useState(false);
-  const [newInvoiceFor, setNewInvoiceFor] = useState<Partial<Invoice> | undefined>(() => (freeDraft ? withCustomer(freeDraft, customers) : undefined));
-  if (currentFreeSessionKey !== freeDraftSessionKey) {
-    setFreeDraftSessionKey(currentFreeSessionKey);
-    if (!freeDraft && !freeDraftDismissed && typeof window !== 'undefined' && (sampleSession || (signedInUid && workspaceIdNow))) {
-      const loaded = readFreeInvoice(window.localStorage, { sample: sampleSession, uid: signedInUid, workspaceId: workspaceIdNow || undefined });
-      if (loaded) {
-        setFreeDraft(loaded);
-        setNewInvoiceFor(withCustomer(loaded, customers));
-        setIsInvoiceModalOpen(true);
-      }
-    }
-  }
-  // A free-maker draft whose customer was only typed ('new-…') takes the real customer once the list
-  // has it. The result is written back into state once, so the modal's initial invoice keeps one
-  // reference and a later customers update never refills the form over the person's edits.
-  if (newInvoiceFor?.metadata?.source === 'free-invoice-maker' && typeof newInvoiceFor.customerId === 'string'
-    && newInvoiceFor.customerId.startsWith('new-') && customers.length > 0) {
-    const resolved = withCustomer(newInvoiceFor, customers);
-    if (typeof resolved.customerId === 'string' && !resolved.customerId.startsWith('new-')) {
-      setNewInvoiceFor({ ...newInvoiceFor, customerId: resolved.customerId, customerName: resolved.customerName });
-    }
-  }
-  const modalInitialInvoice = newInvoiceFor;
-  const finishFreeDraft = () => {
-    setFreeDraftDismissed(true);
-    if (freeDraft) clearFreeInvoice(window.localStorage);
-  };
   const [isCustomerModalOpen, setIsCustomerModalOpen] = useState(false);
-  const [customerTag, setCustomerTag] = useState<string | null>(null);
-  const [showArchivedCustomers, setShowArchivedCustomers] = useState(false);
   const [paymentDocumentId, setPaymentDocumentId] = useState<string | null>(null);
   const [paymentContactId, setPaymentContactId] = useState<string | null>(null);
   const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
@@ -174,16 +118,14 @@ export default function Sales() {
   const [previewPdfInvoice, setPreviewPdfInvoice] = useState<Invoice | null>(null);
   const [emailInvoice, setEmailInvoice] = useState<Invoice | null>(null);
   const [searchTerm, setSearchTerm] = useKeptState('sales.search', '');
-  const [customerSearchTerm, setCustomerSearchTerm] = useKeptState('customers.search', '');
-  const customerBalances = useCustomerBalances(homeCurrency);
 
   // J-15: the lists' "Export CSV" — shown rows in the shown order, hidden columns left out, money in its currency's decimals
   const invoiceExport = useMemo(() => invoiceListExport(homeCurrency, salesText('action.exportCsv', 'Export CSV')), [homeCurrency, salesText]);
-  const customerExport = useMemo(() => customerListExport(customerBalances, homeCurrency, salesText('action.exportCsv', 'Export CSV')), [customerBalances, homeCurrency, salesText]);
-
-  const customerTags = useMemo(() => allTags(customers), [customers]);
-  const archivedCustomers = useMemo(() => customers.filter(isArchivedParty).length, [customers]);
-  const shownCustomers = useMemo(() => customers.filter(c => hasTag(c, customerTag) && (showArchivedCustomers || !isArchivedParty(c))), [customers, customerTag, showArchivedCustomers]);
+  const enterInvoiceFor = useCallback((customer: Customer) => {
+    setNewInvoiceFor({ customerId: customer.id, customerName: customer.name });
+    setIsInvoiceModalOpen(true);
+  }, [setNewInvoiceFor, setIsInvoiceModalOpen]);
+  const customersTab = useCustomersTab({ detailOpenerId, onOpenCustomer: setSelectedCustomerId, onEnterInvoice: enterInvoiceFor });
 
   const openPaymentForInvoice = useCallback((inv: Invoice) => {
     if (inv.customerId) {
@@ -227,7 +169,7 @@ export default function Sales() {
       const { ok, message } = attachSummary(await attachFiles(currentWorkspaceId || '', uid, { collection: 'invoices', id: savedInvoice.id, label: `Invoice ${savedInvoice.number || ''}`.trim() }, attachmentFiles));
       if (ok) toast.success(message); else toast.error(message);
     }
-  }, [currentWorkspaceId, openPaymentForInvoice, t]);
+  }, [currentWorkspaceId, openPaymentForInvoice, setIsInvoiceModalOpen, t]);
 
   // F-8: the input of the save that is being retried, so the retry can resume the whole workflow
   // (receipt, attachments, recurring) after the entity write is re-sent. addEntity is idempotent
@@ -319,10 +261,11 @@ export default function Sales() {
     const owedInBase = (i: Invoice) => openBaseCents(i, homeCurrency);
     // whole days, so an invoice due today is still due soon; it is overdue from tomorrow
     const today = getLocalDateISO();
-    const isLate = (i: Invoice) => i.status === 'overdue' || daysOverdue(i, today) > 0;
+    const parts = invoices.filter(isOpenInvoice).flatMap(i => agingParts(i, owedInBase(i), today, homeCurrency));
+    const total = (list: typeof parts) => list.reduce((sum, part) => sum + part.cents, 0);
     return {
-      overdue: invoices.filter(i => isOpenInvoice(i) && isLate(i)).reduce((sum, i) => sum + owedInBase(i), 0),
-      dueSoon: invoices.filter(i => isOpenInvoice(i) && i.status !== 'draft' && !isLate(i) && daysOverdue(i, today) >= -30).reduce((sum, i) => sum + owedInBase(i), 0),
+      overdue: total(parts.filter(part => part.days > 0)),
+      dueSoon: total(parts.filter(part => part.days <= 0 && part.days >= -30)),
       total: invoices.filter(isOpenInvoice).reduce((sum, i) => sum + owedInBase(i), 0),
     };
   }, [invoices, homeCurrency]);
@@ -337,16 +280,10 @@ export default function Sales() {
     });
   }, [invoices, customers, searchTerm]);
 
-  const filteredCustomers = useMemo(() => {
-    const term = customerSearchTerm.trim().toLowerCase();
-    if (!term) return shownCustomers;
-    return shownCustomers.filter(c => `${c.name || ''} ${c.email || ''} ${c.phone || ''} ${ownFieldText(c)}`.toLowerCase().includes(term));
-  }, [shownCustomers, customerSearchTerm]);
-
-  const decideApproval = useCallback((inv: Invoice, decision: 'approved' | 'rejected') => {
+  const decideApproval = useCallback(async (inv: Invoice, decision: 'approved' | 'rejected') => {
     let note: string | undefined;
     if (decision === 'rejected') {
-      const asked = window.prompt(salesWords.t('sales.whatShouldBeChangedInvoice', { number: inv.number || '' }));
+      const asked = await askFor({ title: salesWords.t('sales.whatShouldBeChangedInvoice', { number: inv.number || '' }), button: salesWords.t('sales.sendBack') });
       if (asked === null) return;
       note = asked;
     }
@@ -379,22 +316,12 @@ export default function Sales() {
     onWriteOffInvoice: inv => { setSelectedInvoiceForWriteOff(inv); setIsWriteOffOpen(true); },
     onEmailInvoice: inv => setEmailInvoice(inv),
     onPreviewPdf: inv => setPreviewPdfInvoice(inv),
-    onDecideApproval: decideApproval,
+    onDecideApproval: (inv, decision) => { void decideApproval(inv, decision); },
     onVoidInvoice: voidInvoice,
   }), [
     salesText, canEditContacts, payments, currentWorkspaceId, approvalSettings, homeCurrency,
-    canDecideApproval, openRecord, invoiceOpenerId, updateEntity, openPaymentForInvoice, reverseWriteOff, decideApproval, voidInvoice,
+    canDecideApproval, openRecord, invoiceOpenerId, updateEntity, openPaymentForInvoice, reverseWriteOff, decideApproval, voidInvoice, setNewInvoiceFor, setIsInvoiceModalOpen,
   ]);
-
-  const customerColumns = useMemo(() => buildCustomerColumns({
-    salesText,
-    canEditContacts,
-    customerBalances, homeCurrency,
-    detailOpenerId,
-    updateEntity,
-    onSelectCustomer: setSelectedCustomerId,
-    onEnterInvoice: cust => { setNewInvoiceFor({ customerId: cust.id, customerName: cust.name }); setIsInvoiceModalOpen(true); },
-  }), [salesText, canEditContacts, customerBalances, detailOpenerId, updateEntity, homeCurrency]);
 
   // the owner's own fields are columns of the list, of its chooser and of its file
   const invoiceList = useOwnFieldColumns('invoice', {
@@ -402,11 +329,6 @@ export default function Sales() {
     columnNames: [salesText('table.selection', 'Selection'), salesText('table.number', 'Number'), salesText('table.customer', 'Customer'),
       salesText('table.date', 'Date'), salesText('table.due', 'Due'), salesText('table.amount', 'Amount'), salesText('table.state', 'State'), salesText('table.actions', 'Actions')],
   });
-  const customerList = useOwnFieldColumns('customer', {
-    columns: customerColumns, exportConfig: customerExport,
-    columnNames: [salesText('customer.table.profile', 'Customer Profile'), salesText('customer.table.contact', 'Contact'), salesText('customer.table.receivable', 'Net Receivable'), salesText('table.actions', 'Actions')],
-  });
-
   const closeInvoiceModal = () => { dismissSaveFailure(); setPendingInvoiceInput(null); finishFreeDraft(); setIsInvoiceModalOpen(false); setNewInvoiceFor(undefined); setReceiptMode(false); };
   const modals = (
     <>
@@ -415,7 +337,7 @@ export default function Sales() {
         <InvoiceModal key={`${newInvoiceFor?.id || 'new'}${receiptMode ? '-receipt' : ''}`} isOpen={isInvoiceModalOpen} receipt={receiptMode}
           onClose={closeInvoiceModal}
           onSave={async (inv) => { await onAddInvoice(inv); closeInvoiceModal(); }}
-          customers={customers} accounts={accounts} initialInvoice={modalInitialInvoice}
+          customers={customers} accounts={accounts} initialInvoice={newInvoiceFor}
           saveFailure={lastSaveFailure}
           onRetrySave={async () => {
             const failed = lastSaveFailure;
@@ -480,7 +402,7 @@ export default function Sales() {
 
   if (focusedCustomerId) {
     return <><CustomerRecordPage customerId={focusedCustomerId} scopedLink onBack={clearFocusRecord}
-              onNewInvoice={canEditContacts ? customer => { clearFocusRecord(); setNewInvoiceFor({ customerId: customer.id, customerName: customer.name }); setIsInvoiceModalOpen(true); } : undefined} />{modals}</>;
+              onNewInvoice={canEditContacts ? customer => { clearFocusRecord(); enterInvoiceFor(customer); } : undefined} />{modals}</>;
   }
 
   if (focusedInvoiceId) {
@@ -491,6 +413,7 @@ export default function Sales() {
           scopedLink
           onBack={() => clearFocusRecord()}
           onEdit={inv => { setNewInvoiceFor(inv); setIsInvoiceModalOpen(true); }}
+          onPrepare={canEditContacts ? draft => { setNewInvoiceFor(draft); setIsInvoiceModalOpen(true); } : undefined}
           onSendEmail={inv => setEmailInvoice(inv)}
           onReceivePayment={openPaymentForInvoice}
           onPreviewPdf={inv => setPreviewPdfInvoice(inv)}
@@ -506,7 +429,7 @@ export default function Sales() {
   return (
     <div dir={directionOf(language)} lang={language} className="w-full space-y-6 p-4 sm:p-6 lg:p-8">
       <ScreenDataNotice failedKeys={dataHealth.failedKeys} message={dataHealth.message} onRetry={dataHealth.retry} what={t('sales.screen')} />
-      <FreeInvoiceDraftBanner uid={sampleSession ? undefined : signedInUid} workspaceId={sampleSession ? undefined : workspaceIdNow || undefined} language={language} hidden={Boolean(freeDraft) || freeDraftDismissed} onClaimed={draft => { setFreeDraft(draft); setNewInvoiceFor(withCustomer(draft, customers)); setIsInvoiceModalOpen(true); }} />
+      <FreeInvoiceDraftBanner uid={sampleSession ? undefined : signedInUid} workspaceId={sampleSession ? undefined : workspaceIdNow || undefined} language={language} hidden={freeDraftHidden} onClaimed={claimFreeDraft} />
       {loading && (invoices.length > 0 || customers.length > 0) && (
         <p role="status" className="text-xs text-[var(--muted)] px-1">{salesText('status.refreshing', 'Refreshing this screen…')}</p>
       )}
@@ -528,7 +451,7 @@ export default function Sales() {
             type="button"
             onClick={() => { setReceiptMode(true); setIsInvoiceModalOpen(true); }}
             title={t('sales.salePaidSpotInvoiceIts')}
-            className="flex items-center gap-1.5 px-4 py-2 border border-[var(--line)] text-[var(--text)] rounded-xl text-xs font-bold hover:bg-[var(--ink)] transition-all cursor-pointer"
+            className="btn-tonal min-h-0 gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-transparent hover:bg-[var(--ink)]"
           >
             <Plus aria-hidden="true" size={15} />
             {salesText('action.saleReceipt', 'Sale receipt')}
@@ -539,7 +462,7 @@ export default function Sales() {
             type="button"
             onClick={() => setOpeningOpen(true)}
             title={t('sales.invoicesStillUnpaidWhenYou')}
-            className="px-3 py-2 text-[var(--muted)] rounded-xl text-xs font-semibold hover:text-[var(--text)] hover:underline"
+            className="btn-quiet min-h-0 border-0 px-3 py-2 rounded-xl text-xs font-semibold hover:underline"
           >
             {salesText('action.openingInvoices', 'Opening invoices')}
           </button>
@@ -549,7 +472,7 @@ export default function Sales() {
           <button
             type="button"
             onClick={() => (subTab === 'invoices' ? setIsInvoiceModalOpen(true) : setIsCustomerModalOpen(true))}
-            className="flex items-center gap-1.5 px-4 py-2 bg-[var(--brass)] text-[var(--on-brass)] rounded-xl text-xs font-bold hover:bg-[var(--brass-hover)] transition-all shadow-md hover:shadow-lg cursor-pointer active:scale-95"
+            className="btn-primary min-h-0 border-0 gap-1.5 px-4 py-2 rounded-xl text-xs font-bold shadow-md hover:shadow-lg"
           >
             <Plus aria-hidden="true" size={15} />
             {subTab === 'invoices' ? salesText('action.addInvoice', 'Add Invoice') : salesText('action.addCustomer', 'Add Customer')}
@@ -681,100 +604,7 @@ export default function Sales() {
       )}
 
       {subTab === 'customers' && (
-        <div className="ledger-card p-3 sm:p-4 rounded-xl overflow-hidden space-y-4">
-          {customers.length > 0 && (
-            <div className="space-y-2">
-              <TagFilter tags={customerTags} value={customerTag} onChange={setCustomerTag} label={t('sales.showCustomersTag')} />
-              <div className="flex flex-wrap items-center gap-2">
-                <EmailStatementsButton className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-[var(--line)] text-xs font-semibold text-[var(--muted)] hover:text-[var(--text)] disabled:opacity-50" />
-                <ShowArchivedToggle count={archivedCustomers} on={showArchivedCustomers} onChange={setShowArchivedCustomers} noun="customer" />
-              </div>
-            </div>
-          )}
-          {canEditContacts && (
-            <InlineAdd
-              label={t('sales.newCustomerName')}
-              placeholder={t('sales.addCustomerTypeNamePress')}
-              existing={customers.map(c => c.name)}
-              onAdd={name => addEntity('customers', { name, status: 'active' }, t('sales.customerAdded', { name }))}
-            />
-          )}
-          <TanStackDataGrid
-            dir={directionOf(language)}
-            caption={salesText('tab.customers', 'Customers')}
-            data={filteredCustomers}
-            columns={customerList.columns} columnNames={customerList.columnNames} exportConfig={customerList.exportConfig}
-            totalCount={customers.length}
-            loading={loading}
-            loadingWhat={t('sales.customers')}
-            loadingState={<LoadingState what={t('sales.customers')} />}
-            searchValue={customerSearchTerm}
-            onSearchChange={setCustomerSearchTerm}
-            manualFilter
-            searchPlaceholder={salesText('search.customers', 'Search customers by name or email...')}
-            pageSize={50}
-            hidePaginationOnSinglePage
-            columnScope="sales-customers"
-            columnLabel={t('sales.customers2')}
-            mobileLayout="cards"
-            renderCard={cust => (
-              <div className="space-y-3">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <InlineEdit
-                      value={cust.name}
-                      label={t('sales.name', { name: cust.name })}
-                      canEdit={canEditContacts}
-                      validate={v => (String(v) ? null : t('sales.customerNeedsName'))}
-                      onSave={v => updateEntity('customers', cust.id, { name: v }, t('sales.nameSaved'))}
-                      className="font-bold text-[var(--text)] text-base"
-                    />
-                    <ArchivedBadge party={cust} />
-                    <p className="text-xs text-[var(--muted)] truncate">{cust.email || cust.phone || '—'}</p>
-                  </div>
-                  <span className="font-mono font-bold text-sm tabular-nums text-[var(--text)] shrink-0">
-                    {formatCurrency(customerBalances[cust.id] ?? 0, homeCurrency)}
-                  </span>
-                </div>
-                <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--line)]">
-                  <PartyDetailButton id={detailOpenerId(cust.id)} side="customer" name={cust.name} onOpen={() => setSelectedCustomerId(cust.id)} />
-                  <div className="flex items-center gap-1">
-                    {canEditContacts && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setNewInvoiceFor({ customerId: cust.id, customerName: cust.name });
-                          setIsInvoiceModalOpen(true);
-                        }}
-                        className="inline-flex items-center justify-center min-h-11 min-w-11 p-2 text-[var(--pos)] hover:bg-[var(--pos)]/10 rounded"
-                        title={t('sales.enterInvoice')}
-                        aria-label={t('sales.enterInvoice2', { name: cust.name })}
-                      >
-                        <Plus aria-hidden="true" size={16} />
-                      </button>
-                    )}
-                    {canEditContacts && <PartyRowActions side="customer" party={cust} />}
-                  </div>
-                </div>
-              </div>
-            )}
-            getRowProps={() => ({ className: 'group' })}
-            emptyState={(
-              <EmptyState
-                title={salesText('empty.noCustomers', 'No customers yet')}
-                description={salesText('empty.addCustomerFirst', 'Add a customer before creating their first invoice.')}
-                actionLabel={canEditContacts ? salesText('empty.addFirstCustomer', 'Add first customer') : undefined}
-                onAction={canEditContacts ? () => setIsCustomerModalOpen(true) : undefined}
-              />
-            )}
-            filteredEmptyState={(
-              <EmptyState
-                title={salesText('empty.noCustomerMatches', 'No customers match these filters')}
-                description={salesText('empty.changeCustomerFilters', 'Choose another tag or show archived customers.')}
-              />
-            )}
-          />
-        </div>
+        <CustomersTab list={customersTab} loading={loading} detailOpenerId={detailOpenerId} onOpenCustomer={setSelectedCustomerId} onEnterInvoice={enterInvoiceFor} onAddCustomer={() => setIsCustomerModalOpen(true)} />
       )}
 
       {estimatesModuleOn && subTab === 'estimates' && (

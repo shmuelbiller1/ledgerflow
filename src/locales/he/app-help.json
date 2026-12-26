@@ -197,7 +197,7 @@
   "mainPathGuide.workspaceCanBeDeletedIts": "בעלים יכול למחוק סביבת עבודה; הנתונים שלה נשמרים 30 יום לפני שהם נמחקים סופית.",
   "mainPathGuide.workspaceYouNotMemberDoes": "סביבת עבודה שאינכם חברים בה אינה מופיעה ואי אפשר לפתוח אותה.",
   "mainPathGuide.workspaceYouOpenRememberedAs": "סביבת העבודה שפתחתם נזכרת כאחרונה, ולכן בפעם הבאה היא ראשונה ברשימה.",
-  "mainPathGuide.workThroughReviewChooseAccount": "עברו על המסך לסקירה; בחרו את החשבון, ותגיות (פרויקט, מיקום, נכס…) בכל שורה שצריך.",
+  "mainPathGuide.workThroughReviewChooseAccount": "עברו על המסך לסקירה; בחרו את החשבון, ותגיות (פרויקט, מיקום, מחלקה…) בכל שורה שצריך.",
   "mainPathGuide.yourBankLoginConnectionStatement": "פרטי הכניסה לבנק (לחיבור) או קובץ דף חשבון (CSV, OFX, QBO, QIF או BAI2).",
   "nextSteps.newInvoice": "חשבונית חדשה",
   "nextSteps.send": "שליחה",

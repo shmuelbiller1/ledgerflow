@@ -1,9 +1,13 @@
 /** The screen setup: which keys are layout, the reset, and putting a saved setup back (src/lib/layoutPreferences.ts). */
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { applyLayout, belongsTo, isLayoutKey, isSyncedKey, resetLayout, snapshotLayout } from '../lib/layoutPreferences';
+import { applyLayout, belongsTo, coversKey, editedSince, isLayoutKey, isSyncedKey, resetLayout, snapshotLayout, takeSavedWork } from '../lib/layoutPreferences';
 import { buttonOrderStorageKey } from '../lib/buttonOrder';
 import { bookmarkStorageKey } from '../lib/bookmarks';
+import { exportTemplateKey } from '../lib/exportTemplates';
+import { layoutScope, layoutsKey } from '../lib/compareLayouts';
+import { listSavedFiltersKey } from '../lib/listSavedFilters';
+import { reportViewsKey } from '../lib/reportViews';
 
 class Mem {
   m = new Map<string, string>();
@@ -81,4 +85,90 @@ test('the language follows the person, and a setup saved before it was part of i
   const elsewhere = new Mem();
   assert.equal(applyLayout({ lf_language: 'he' }, 'u', elsewhere), true);
   assert.equal(elsewhere.getItem('lf_language'), 'he');
+});
+
+const VIEWS = 'lf_saved_views_v3:u:w', FILTERS = listSavedFiltersKey('u', 'w', 'invoices');
+const names = (raw: string | null | undefined, list?: string) => { const v = JSON.parse(raw || 'null'); return (list ? v[list] : v).map((x: { name: string }) => x.name); };
+
+test('what a person saved under a name follows them, belongs to them alone, and a layout reset keeps it', () => {
+  for (const k of [VIEWS, FILTERS, reportViewsKey('u', 'w'), exportTemplateKey('u', 'w', 'pnl'), layoutsKey(layoutScope('u', 'w'))]) {
+    assert.ok(isSyncedKey(k) && !isLayoutKey(k), k);
+    assert.ok(belongsTo(k, 'u') && !belongsTo(k, 'other'), k);
+  }
+  assert.ok(isSyncedKey('lf_print_paper'));
+});
+
+test('two browsers with saved work of their own: the first time it is joined, after that a deleted view is deleted', () => {
+  const profile = { lf_theme: 'dark', [coversKey('u')]: '1', [VIEWS]: '[{"id":"a","name":"Rent"}]', [FILTERS]: '{"version":1,"filters":[{"name":"Late"}]}' };
+  const here = new Mem();
+  here.setItem(VIEWS, '[{"id":"b","name":"Fuel"},{"id":"a","name":"Rent, old"}]'); here.setItem(FILTERS, '{"version":1,"filters":[{"name":"Mine"},{"name":"Late"}]}'); here.setItem(reportViewsKey('u', 'w'), '{"version":1,"views":[]}');
+  assert.equal(applyLayout(profile, 'u', here), true);
+  assert.deepEqual(names(here.getItem(VIEWS)), ['Rent', 'Fuel']);
+  assert.deepEqual(names(here.getItem(FILTERS), 'filters'), ['Late', 'Mine']);
+  assert.ok(here.getItem(reportViewsKey('u', 'w')), 'what only this browser has stays');
+  applyLayout({ [coversKey('u')]: '1', [VIEWS]: '[{"id":"b","name":"Fuel"}]' }, 'u', here);
+  assert.deepEqual(names(here.getItem(VIEWS)), ['Fuel'], 'deleted in the other browser');
+  assert.equal(here.getItem(FILTERS), null);
+});
+
+test('a copy saved by a version that did not know the saved work deletes none of it', () => {
+  const here = new Mem();
+  here.setItem(coversKey('u'), '1'); here.setItem(VIEWS, '[{"id":"a","name":"Rent"}]'); here.setItem('lf_speed_dials', '{}');
+  applyLayout({ lf_theme: 'dark' }, 'u', here);
+  assert.ok(here.getItem(VIEWS));
+  assert.equal(here.getItem('lf_speed_dials'), null, 'the setup itself follows as before');
+});
+
+test('a browser whose setup is newer than the profile still takes the saved work from it, once', () => {
+  const here = new Mem();
+  here.setItem('lf_theme', 'light'); here.setItem(VIEWS, '[{"id":"b","name":"Fuel"}]');
+  const profile = { lf_theme: 'dark', [coversKey('u')]: '1', [VIEWS]: '[{"id":"a","name":"Rent"}]' };
+  takeSavedWork(profile, 'u', here);
+  assert.deepEqual([names(here.getItem(VIEWS)), here.getItem('lf_theme')], [['Rent', 'Fuel'], 'light']);
+  here.setItem(coversKey('u'), '1'); here.setItem(VIEWS, '[]');
+  takeSavedWork(profile, 'u', here);
+  assert.equal(here.getItem(VIEWS), '[]', 'what was deleted since does not come back');
+});
+
+test('a copy saved before the saved work was kept does not make old saved work look like a new change', () => {
+  const now = { [FILTERS]: '{}', lf_theme: 'dark' };
+  assert.equal(editedSince('{"lf_theme":"dark"}', now, 'u'), false);
+  assert.equal(editedSince('{"lf_theme":"light"}', now, 'u'), true);
+  assert.equal(editedSince(JSON.stringify({ [coversKey('u')]: '1', lf_theme: 'dark' }), now, 'u'), true);
+});
+
+test('compare layouts of two joined browsers: changing one keeps the others, and a full list takes no new one', async () => {
+  const { readLayouts, saveLayout } = await import('../lib/compareLayouts');
+  const kept = new Mem();
+  const before = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  Object.defineProperty(globalThis, 'localStorage', { value: kept, configurable: true });
+  try {
+    const layout = (name: string) => ({ name, pivotMode: 'matrix', rowDim: 'a', colDim: 'b', groupBy: 'month', period: 'all' }) as Parameters<typeof saveLayout>[1];
+    kept.setItem(layoutsKey('u:w'), JSON.stringify(Array.from({ length: 21 }, (_, i) => layout(`L${i}`))));
+    assert.equal(saveLayout('u:w', layout('l0'))?.length, 21);
+    assert.equal(saveLayout('u:w', layout('New')), null);
+    assert.equal(readLayouts('u:w').length, 21);
+  } finally { if (before) Object.defineProperty(globalThis, 'localStorage', before); else Reflect.deleteProperty(globalThis, 'localStorage'); }
+});
+
+test('saved work too large for the profile is named there, so another browser keeps its own and loses nothing', () => {
+  const key = exportTemplateKey('u', 'w', 'pl');
+  const list = (...names: string[]) => JSON.stringify({ version: 1, templates: names.map(name => ({ name, columns: ['x'.repeat(name === 'Big' ? 21_000 : 5)] })) });
+  const names = (store: Mem) => (JSON.parse(store.getItem(key) ?? '{"templates":[]}') as { templates: { name: string }[] }).templates.map(t => t.name).sort((a, b) => a.localeCompare(b));
+  const one = new Mem(), two = new Mem();
+  for (const store of [one, two]) store.setItem(coversKey('u'), '1');
+  one.setItem(key, list('Small', 'Big')); two.setItem(key, list('Small', 'Other'));
+  const copy = snapshotLayout('u', one)!;
+  assert.equal(key in copy, false);
+  assert.deepEqual(JSON.parse(copy[coversKey('u')]), [key]);
+  applyLayout(copy, 'u', two);
+  assert.deepEqual(names(two), ['Other', 'Small']);
+  assert.equal(two.getItem(coversKey('u')), '1');
+  // and back: the smaller copy joins the large one instead of taking its place
+  applyLayout(snapshotLayout('u', two)!, 'u', one);
+  assert.deepEqual(names(one), ['Big', 'Other', 'Small']);
+  // one that does fit and is gone was deleted
+  two.removeItem(key); one.setItem(key, list('Small'));
+  applyLayout(snapshotLayout('u', two)!, 'u', one);
+  assert.equal(one.getItem(key), null);
 });

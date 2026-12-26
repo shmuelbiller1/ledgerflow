@@ -1,4 +1,4 @@
-import { COMMAND_MANIFEST } from './commands.generated';
+import { COMMAND_MANIFEST } from '../generated/commands';
 import { ROLE_HIERARCHY, type WorkspaceRole } from '../hooks/useCurrentRole';
 
 /**

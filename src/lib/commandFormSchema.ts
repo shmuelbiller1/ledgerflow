@@ -19,7 +19,7 @@
  * objects. A `$ref` is not followed — it means the schema is more complicated than a flat form can
  * honestly render, and the caller gets a single note instead of a broken field.
  */
-import { COMMAND_MANIFEST } from './commands.generated';
+import { COMMAND_MANIFEST } from '../generated/commands';
 import { appHelpWords } from '../locales/areas/app-help';
 import { appShared } from '../locales/areas/app-shared';
 

@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useUIStore } from '../../stores/useUIStore';
 import { useDialog, useUnsavedChangesGuard } from '../../hooks/useDialog';
-import { sendFeedback, FEEDBACK_APP_VERSION, FEEDBACK_KINDS, feedbackReference, feedbackScreenshotProblem, feedbackSubject, type FeedbackKind } from '../../lib/feedbackTicket';
+import { keepFoundFeature, sendFeedback, FEEDBACK_APP_VERSION, FEEDBACK_KINDS, feedbackReference, feedbackScreenshotProblem, feedbackSubject, type FeedbackKind } from '../../lib/feedbackTicket';
 import { attachFiles, readAsDataUrl } from '../../services/attachmentActions';
 import { MAX_ATTACHMENT_BYTES, formatBytes } from '../../lib/attachments';
 import { toast } from 'sonner';
@@ -35,7 +35,6 @@ function FeedbackForm({ workspaceId, uid }: { workspaceId: string | null; uid?: 
   const pinned = useUIStore(s => s.pinnedPages);
   const togglePinnedPage = useUIStore(s => s.togglePinnedPage);
   const [suggestions, setSuggestions] = useState<FeatureSearchResult[]>([]);
-  const [outcome, setOutcome] = useState('');
   const reportTab = useUIStore(s => s.activeReportTab);
   const settingsTab = useUIStore(s => s.activeSettingsTab);
   const savedDraft = draftData<{ body?: string; kind?: FeedbackKind; origin?: string }>(uid || null, workspaceId, 'feedback');
@@ -77,7 +76,7 @@ function FeedbackForm({ workspaceId, uid }: { workspaceId: string | null; uid?: 
   useEffect(() => {
     const typed = body.trim();
     const needsHelp = kind === 'missing' || kind === 'question';
-    const intentWords = `${ft('feedback.intentWords', undefined, 'en')},${ft('feedback.intentWords', undefined, 'he')}`.split(',').map(word => word.trim().toLowerCase()).filter(Boolean);
+    const intentWords = `${ft('feedback.intentWords', undefined, 'en')},${ft('feedback.intentWords', undefined, 'he')},${ft('feedback.intentWords')}`.split(',').map(word => word.trim().toLowerCase()).filter(Boolean);
     const lower = typed.toLowerCase();
     const lookingFor = intentWords.some(word => word && lower.includes(word));
     const searchable = typed.length >= 3 && (needsHelp || lookingFor);
@@ -123,6 +122,17 @@ function FeedbackForm({ workspaceId, uid }: { workspaceId: string | null; uid?: 
     togglePinnedPage(entry.page);
     toast.success(ft('feedback.addedShortcut'));
   };
+  /** The person says this one was the answer: nothing they typed is sent, and support has nothing to answer. */
+  const foundIt = async (entry: FeatureEntry) => {
+    if (!uid || !workspaceId || pending.current || !current()) return;
+    pending.current = true; setBusy(true); setError('');
+    try {
+      const kept = await keepFoundFeature(workspaceId, origin, entry.labels.en || entry.id, entry.id);
+      if (!current()) return;
+      if (!kept) { setError(ft('feedback.couldNotNoteFeature')); return; }
+      finish(ft('feedback.resolvedNote'));
+    } finally { pending.current = false; if (current()) setBusy(false); }
+  };
   const finish = (message: string) => {
     if (uid && workspaceId) removeDraft(uid, workspaceId, 'feedback');
     ticketRef.current = null; setSavedTicket(null); setBody(''); setKind('problem'); setScreenshot(null); setPreview(null); setOpen(false); toast.success(message);
@@ -136,7 +146,7 @@ function FeedbackForm({ workspaceId, uid }: { workspaceId: string | null; uid?: 
     }
     pending.current = true; setBusy(true); setError('');
     try {
-      const ticketId = ticketRef.current || await sendFeedback(workspaceId, uid, origin, body, kind);
+      const ticketId = ticketRef.current || await sendFeedback(workspaceId, uid, origin, body, kind, suggestions.map(result => result.entry.labels.en || result.entry.id), suggestions.map(result => result.entry.id));
       if (!current()) return;
       ticketRef.current = ticketId; setSavedTicket(ticketId);
       if (screenshot) {
@@ -178,6 +188,7 @@ function FeedbackForm({ workspaceId, uid }: { workspaceId: string | null; uid?: 
                     {!available && <p className="text-xs text-[var(--warn)]">{entry.availability === 'module-off' ? ft('guidance.moduleOff') : entry.availability === 'permission-limited' ? ft('guidance.permission') : ft('guidance.developer')}</p>}
                     <div className="flex flex-wrap gap-2">
                       <button type="button" className="btn-tonal min-h-11" onClick={() => openSuggestion(result)}>{ft('feedback.openFeature')}</button>
+                      {uid && workspaceId && <button type="button" className="btn-quiet min-h-11" disabled={busy} onClick={() => void foundIt(entry)}>{ft('feedback.thatWasIt')}</button>}
                       {entry.page && available && (
                         <button type="button" className="btn-tonal min-h-11 option-state" aria-pressed={pinnedHere} onClick={() => pinSuggestion(entry)}>
                           {pinnedHere ? ft('search.pinned') : ft('feedback.addShortcut')}
@@ -188,10 +199,6 @@ function FeedbackForm({ workspaceId, uid }: { workspaceId: string | null; uid?: 
                 );
               })}
             </ul>
-            <div className="flex flex-wrap items-center gap-2">
-              <button type="button" className="btn-quiet min-h-11" onClick={() => { setOutcome(ft('feedback.resolvedNote')); setOpen(false); }}>{ft('feedback.thatWasIt')}</button>
-              {outcome && <p role="status" className="text-xs text-[var(--muted)]">{outcome}</p>}
-            </div>
           </section>
         )}
         <div className="space-y-2">

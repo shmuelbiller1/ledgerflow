@@ -189,13 +189,27 @@ function labelledBalance(value: unknown): Row {
 const linesWithoutAccount = (d: Row): Row => (Array.isArray(d.orphanedLines) && d.orphanedLines.length > 0 ? { incomplete: `${d.orphanedLines.length} posted line(s) are on accounts that no longer exist and are in none of these totals, also when it says balanced. Tell the person.` } : {});
 const stock = (value: unknown) => ({ quantity: num(row(value).quantity), valueCents: num(row(value).valueCents) });
 
+/** The reports of the overview the chat opens without `registry/`. */
+const LIVE_REPORT_NAMED = new Set(['profit-and-loss', 'balance-sheet']);
+
+/** Which labels a registered report was asked for, when it was. */
+const labelledPart = (d: Row): Row => (str(row(row(d.scope).labelFilter).expression) ? { onlyFor: str(row(row(d.scope).labelFilter).expression) } : {});
+
+/** What is open by days late; open credits are taken off on a line of their own. */
+function openByAge(d: Row, who: 'customers' | 'suppliers'): Row {
+  const ages = (c: Row): Row => ({ notLateCents: num(c.currentCents), late1To30Cents: num(c.d1_30Cents), late31To60Cents: num(c.d31_60Cents), late61To90Cents: num(c.d61_90Cents), lateOver90Cents: num(c.d90PlusCents), totalCents: num(c.totalCents) });
+  return { asOfDate: day(row(d.metadata).asOfDate), ...labelledPart(d), ...capped(who, rows(d.rows).filter(r => row(r.drilldown).targetId).map(r => ({ partyId: str(row(r.drilldown).targetId), name: str(row(r.cells).party), ...ages(row(r.cells)) }))),
+    openCreditsTakenOffCents: num(row(d.metadata).openCreditsCents), total: ages(row(d.totals)) };
+}
+
 /** Sales by customer and spending by supplier, the largest first (the report's own order). */
 function partyVolume(d: Row, side: 'customer' | 'vendor'): Row {
   const [count, gross, credits, net] = side === 'customer' ? ['invoiceCount', 'grossSalesCents', 'creditNotesCents', 'netSalesCents'] : ['billCount', 'grossBilledCents', 'vendorCreditsCents', 'netExpensesCents'];
   const figures = (cells: Row): Row => ({ documentCount: num(cells[count]), documentsCents: num(cells[gross]), creditsCents: num(cells[credits]), netCents: num(cells[net]) });
   return { ...capped(side === 'customer' ? 'customers' : 'suppliers', rows(d.rows).map(r => ({ partyId: str(row(r.drilldown).targetId), name: str(row(r.cells)[side]), ...figures(row(r.cells)),
     ...(num(row(r.cells).shareBps) === undefined ? {} : { sharePercent: (row(r.cells).shareBps as number) / 100 }) }))),
-    total: figures(row(d.totals)), amountsAre: 'whole documents, with any sales tax in them, by document date; not what was paid' };
+    total: figures(row(d.totals)), ...(str(row(row(d.scope).labelFilter).expression) ? { onlyFor: str(row(row(d.scope).labelFilter).expression), amountsAre: 'the part of each document under these labels, with its sales tax, by document date; not what was paid' }
+      : { amountsAre: 'whole documents, with any sales tax in them, by document date; not what was paid' }) };
 }
 
 /**
@@ -243,6 +257,16 @@ const LIVE_REPORT_SHAPES: Readonly<Record<string, (data: Row) => Row>> = {
         ...capped('documents', documents.map(x => ({ documentId: str(x.id), number: str(x.number), partyId: str(x.partyId), partyName: str(x.partyName), date: day(x.date), dueDate: day(x.dueDate), ...(x.noDueDate === true ? { noDueDateSoCountedFromItsDate: true } : {}), daysOverdue: num(x.daysOverdue),
           openCents: num(x.openBaseCents), asIssued: { currency: str(x.currency), amountCents: num(x.amountCents) } }))) } : {}) };
   },
+  'registry/ar-aging-summary': d => openByAge(d, 'customers'),
+  'registry/ap-aging-summary': d => openByAge(d, 'suppliers'),
+  'registry/books-overview': d => {
+    const about = row(d.metadata), days = (value: unknown) => ({ startDate: day(row(value).startDate), endDate: day(row(value).endDate) }), end = row(about.monthEnd);
+    return { asOfDate: day(about.asOfDate), thisMonth: days(about.thisMonth), before: days(about.sameDaysBefore), ...labelledPart(d),
+      figures: rows(d.rows).map(r => row(r.cells)).map(c => ({ what: str(c.item), ...(num(c.amountCents) === undefined ? {} : { amountCents: num(c.amountCents) }), ...(num(c.beforeCents) === undefined ? {} : { beforeCents: num(c.beforeCents) }),
+        ...(num(c.count) === undefined ? {} : { count: num(c.count) }), ...(str(c.report) ? { detailsIn: LIVE_REPORT_NAMED.has(str(c.report)!) ? str(c.report) : `registry/${str(c.report)}` } : {}) })),
+      ...(row(row(d.scope).labelFilter).expression ? { notSaid: 'The money in the bank for this label: bank lines often carry none.' } : {}),
+      ...(about.monthEnd ? { monthEnd: { month: str(end.month), monthIs: str(end.monthIs) } } : {}) };
+  },
   'registry/sales-by-customer': d => partyVolume(d, 'customer'),
   'registry/expenses-by-vendor': d => partyVolume(d, 'vendor'),
   'registry/tax-summary': d => {
@@ -254,7 +278,9 @@ const LIVE_REPORT_SHAPES: Readonly<Record<string, (data: Row) => Row>> = {
   // the steps of the month's checklist and, for each, which records are left: their number and id, never their text
   'registry/month-end-checklist': d => {
     const about = row(d.metadata), all = rows(d.rows), steps = all.filter(r => !num(r.depth));
-    return { month: str(about.month), monthIs: str(about.monthIs), readyToClose: about.readyToClose === true, steps: steps.map(r => ({ step: str(row(r.cells).item), state: str(row(r.cells).state), leftCount: num(row(r.cells).count),
+    return { month: str(about.month), monthIs: str(about.monthIs), readyToClose: about.readyToClose === true,
+      agreements: rows(about.agreements).map(a => ({ of: str(a.id), recordsCents: num(a.recordsCents), accountsCents: num(a.booksCents) })),
+      ...(about.rates ? { monthEndRates: { waitingForRates: num(row(about.rates).open), posted: row(about.rates).done === true } } : {}), steps: steps.map(r => ({ step: str(row(r.cells).item), state: str(row(r.cells).state), leftCount: num(row(r.cells).count),
       ...capped('records', all.filter(x => num(x.depth) && str(x.id)?.startsWith(`${str(r.id)}:`)).map(x => ({ collection: str(row(x.cells).kind), id: str(x.id)?.slice(`${str(r.id)}:${str(row(x.cells).kind)}:`.length), number: str(row(x.cells).record), date: day(row(x.cells).date) }))) })),
       whoCloses: 'You can prepare what is left as a draft. Only a person signs a step off and closes the month.' };
   },

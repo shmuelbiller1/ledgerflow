@@ -37,7 +37,9 @@ import OrderInvoiceDialog from './OrderInvoiceDialog';
 import OrderDeliveryDialog from './OrderDeliveryDialog';
 import { goodsLeaveWith } from '../../lib/deliveries';
 import { EstimateLinesEditor } from './EstimateLinesEditor';
+import { ExtrasOffered, QuoteOffer, TakeExtras } from '../../areas/sales/ui/QuoteOffer';
 import { blankEstimateLine, estimateLinesProblem, type EstimateLineDraft, toEstimateLines } from '../../lib/estimateLines';
+import { stateWord } from '../../lib/stateWord';
 import { type OrderPart, type OrderStage, hasItemLines, isOrder, orderPartInvoice, orderProgress, orderStage, partCents, partLabel, resolvePart, orderPartSelectionKey } from '../../lib/salesOrders';
 import type { Estimate } from '../../types';
 import { saveEstimate, setEstimateStatus } from '../../lib/recordWrites';
@@ -149,12 +151,20 @@ function EstimatesView() {
   const [amountDollars, setAmountDollars] = useState('');
   // BF-08: a quote can have lines (items, quantities, prices) instead of one amount
   const [lines, setLines] = useState<EstimateLineDraft[]>([]);
+  // CC-03: a few words to the customer, and extras outside the total
+  const [coverLetter, setCoverLetter] = useState('');
+  const [extras, setExtras] = useState<EstimateLineDraft[]>([]);
+  const [takenExtras, setTakenExtras] = useState<string[]>([]);
   const [expiryDate, setExpiryDate] = useState('');
   // an estimate that nobody gave a date stays open for a month: one that ends today could not be signed tomorrow
   const shownExpiry = expiryDate || addCalendarDays(getLocalDateISO(), USUAL_DAYS_OPEN);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [createError, setCreateError] = useState<{ area: 'lines' | 'form'; message: string; detail?: string } | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [saveError, setSaveError] = useState('');
+  const clearFieldError = (id: string) => setFieldErrors(prev => (prev[id] ? { ...prev, [id]: '' } : prev));
   const [previewEstimate, setPreviewEstimate] = useState<import("../../types").Estimate | null>(null);
-  const estimateDirty = Boolean(customerId || description.trim() || amountDollars.trim() || expiryDate || lines.length > 0);
+  const estimateDirty = Boolean(customerId || description.trim() || amountDollars.trim() || expiryDate || lines.length > 0 || coverLetter.trim() || extras.length > 0);
   const resetCreateEstimate = () => {
     setIsCreating(false);
     setCustomerId('');
@@ -162,12 +172,25 @@ function EstimatesView() {
     setAmountDollars('');
     setExpiryDate('');
     setLines([]);
+    setCoverLetter('');
+    setExtras([]);
+    setCreateError(null);
+    setFieldErrors({});
+    setSaveError('');
+  };
+  const changeLines = (next: EstimateLineDraft[]) => {
+    setLines(next);
+    if (createError?.area === 'lines') setCreateError(null);
+  };
+  const changeExtras = (next: EstimateLineDraft[]) => {
+    setExtras(next);
+    if (createError?.area === 'lines') setCreateError(null);
   };
   // EASY-6: a half-written estimate is still there after going to another page
-  const draftValue = { customerId, customerName: customers.find(c => c.id === customerId)?.name || '', description, amountDollars, lines, expiryDate, currency: workspaceCurrency };
+  const draftValue = { customerId, customerName: customers.find(c => c.id === customerId)?.name || '', description, amountDollars, lines, coverLetter, extras, expiryDate, currency: workspaceCurrency };
   const draft = useFormDraft({
     form: 'estimate', workspaceId: currentWorkspaceId, open: isCreating, dirty: estimateDirty, value: draftValue,
-    restore: kept => { setCustomerId(kept.customerId); setDescription(kept.description); setAmountDollars(kept.amountDollars); setLines(kept.lines); setExpiryDate(kept.expiryDate); },
+    restore: kept => { setCustomerId(kept.customerId); setDescription(kept.description); setAmountDollars(kept.amountDollars); setLines(kept.lines); setCoverLetter(kept.coverLetter ?? ''); setExtras(kept.extras ?? []); setExpiryDate(kept.expiryDate); },
     // the amounts were typed in that currency, so a draft in another one cannot be taken back
     valid: (v: unknown): v is typeof draftValue => keptWith(v, ['customerId', 'description', 'amountDollars', 'expiryDate'], 'lines') && v.currency === workspaceCurrency,
   });
@@ -177,19 +200,26 @@ function EstimatesView() {
   const handleCreateEstimate = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!currentWorkspaceId || !user) return;
-    const linesProblem = lines.length > 0 ? estimateLinesProblem(lines, workspaceCurrency) : null;
+    setCreateError(null);
+    setSaveError('');
+    const linesProblem = lines.length > 0 ? estimateLinesProblem(lines, workspaceCurrency) ?? estimateLinesProblem(extras, workspaceCurrency, true) : null;
     if (linesProblem) {
       toast.error(linesProblem);
+      setCreateError({ area: 'lines', message: linesProblem });
       return;
     }
     // MU-01: the amount is typed in the workspace currency, so its own minor units
     const typedCents = readAmountCents(amountDollars, { currency: workspaceCurrency });
     if (lines.length === 0 && (typedCents === null || typedCents <= 0)) {
-      toast.error(t('estimatesView.pleaseEnterValidAmount'));
+      const message = t('estimatesView.pleaseEnterValidAmount');
+      setFieldErrors(prev => ({ ...prev, 'estimate-amount': message }));
+      document.getElementById('estimate-amount')?.focus();
       return;
     }
     if (!customerId) {
-      toast.error(t('estimatesView.pleaseSelectCustomer'));
+      const message = t('estimatesView.pleaseSelectCustomer');
+      setFieldErrors(prev => ({ ...prev, 'estimate-customer': message }));
+      document.getElementById('estimate-customer')?.focus();
       return;
     }
 
@@ -201,7 +231,10 @@ function EstimatesView() {
       try {
         allocatedEstNumber = await nextDocumentNumber(currentWorkspaceId, 'estimate');
       } catch (e) {
-        toast.error(t('estimatesView.notSavedNoEstimateNumber'), { description: e instanceof Error ? e.message : String(e) });
+        const detail = e instanceof Error ? e.message : String(e);
+        const message = t('estimatesView.notSavedNoEstimateNumber');
+        toast.error(message, { description: detail });
+        setCreateError({ area: 'form', message, detail });
         return;
       }
 
@@ -214,7 +247,11 @@ function EstimatesView() {
         date: getLocalDateISO(),
         expiryDate: shownExpiry,
         amountCents: lines.length > 0 ? lines.reduce((sum, l) => sum + l.amountCents, 0) : (typedCents ?? 0),
-        ...(lines.length > 0 ? { lines: toEstimateLines(lines) } : {}),
+        ...(lines.length > 0 ? {
+          lines: toEstimateLines(lines),
+          ...(extras.length > 0 ? { optionalLines: toEstimateLines(extras) } : {}),
+          ...(coverLetter.trim() ? { coverLetter: coverLetter.trim() } : {}),
+        } : {}),
         currency: workspaceCurrency,
         status: 'draft' as const,
         description: description || 'Quote / Estimate',
@@ -226,7 +263,9 @@ function EstimatesView() {
       draft.clear();
       resetCreateEstimate();
     } catch (err) {
-      toast.error((err as Error).message || t('estimatesView.failedCreateEstimate'));
+      const message = (err as Error).message || t('estimatesView.failedCreateEstimate');
+      setSaveError(message);
+      toast.error(message);
     } finally {
       setIsSubmitting(false);
     }
@@ -288,7 +327,8 @@ function EstimatesView() {
     if (!user) return;
     try {
       await setEstimateStatus(currentWorkspaceId || '', est.id, 'accepted', {
-        ...(customerReference.trim() ? { customerReference: customerReference.trim().slice(0, 100) } : {}) });
+        ...(customerReference.trim() ? { customerReference: customerReference.trim().slice(0, 100) } : {}),
+        ...(takenExtras.length ? { extras: takenExtras } : {}) });
       setOrdering(null);
       setCustomerReference('');
       toast.success(t('estimatesView.estimateNowOrderInvoiceBills', { number: est.number || '' }));
@@ -392,40 +432,57 @@ function EstimatesView() {
 
       {/* New Estimate Modal / Form */}
       {isCreating && (
-        <form onSubmit={handleCreateEstimate} className="p-6 bg-[var(--surface)] border border-[var(--line)] rounded-xl space-y-4">
+        <form onSubmit={handleCreateEstimate} onInvalid={e => {
+          const field = e.target as unknown as HTMLInputElement;
+          if (!field.id) return;
+          const message = field.id === 'estimate-customer' ? t('estimatesView.pleaseSelectCustomer')
+            : field.id === 'estimate-amount' ? t('estimatesView.pleaseEnterValidAmount')
+              : field.validationMessage;
+          setFieldErrors(prev => ({ ...prev, [field.id]: message }));
+        }} className="p-6 bg-[var(--surface)] border border-[var(--line)] rounded-xl space-y-4">
           <h2 className="text-sm font-bold text-[var(--text)]">{t('estimatesView.createNewQuoteEstimate')}</h2>
           {draft.banner}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div>
               <Labelled labelClassName="block text-xs font-semibold text-[var(--text)] mb-1" label={t('estimatesView.customer')}>
                 <select
+                  id="estimate-customer"
                   value={customerId}
-                  onChange={e => setCustomerId(e.target.value)}
+                  onChange={e => { setCustomerId(e.target.value); clearFieldError('estimate-customer'); }}
                   required
+                  aria-invalid={Boolean(fieldErrors['estimate-customer'])}
+                  aria-describedby={fieldErrors['estimate-customer'] ? 'estimate-customer-error' : undefined}
                   className="input-field w-full px-3 py-2 text-xs bg-[var(--surface)] border border-[var(--line)] rounded-lg text-[var(--text)]"
                 >
                   <option value="">{t('estimatesView.selectCustomer')}</option>
                   {customers.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
                 </select>
               </Labelled>
+              {fieldErrors['estimate-customer'] && <p id="estimate-customer-error" role="alert" className="text-xs text-[var(--neg)] mt-1">{fieldErrors['estimate-customer']}</p>}
               <AddPartyInline collection="customers" label={t('estimatesView.newCustomerName')} placeholder={t('estimatesView.notListTypeName')}
                 added={name => t('estimatesView.customerAdded', { name })} several={name => t('estimatesView.severalCustomersCalled', { name })}
-                onPick={party => setCustomerId(party.id)} />
+                onPick={party => { setCustomerId(party.id); clearFieldError('estimate-customer'); }} />
             </div>
             <div>
               {lines.length === 0 ? (
-                <Labelled labelClassName="block text-xs font-semibold text-[var(--text)] mb-1" label={t('estimatesView.amount', { workspaceCurrency: workspaceCurrency === 'USD' ? '$' : workspaceCurrency })}>
-                  <input
-                    type="number"
-                    step={amountStep(workspaceCurrency)}
-                    min={amountStep(workspaceCurrency)}
-                    placeholder="0.00"
-                    value={amountDollars}
-                    onChange={e => setAmountDollars(e.target.value)}
-                    required
-                    className="input-field w-full px-3 py-2 text-xs bg-[var(--surface)] border border-[var(--line)] rounded-lg text-[var(--text)] font-mono"
-                  />
-                </Labelled>
+                <>
+                  <Labelled labelClassName="block text-xs font-semibold text-[var(--text)] mb-1" label={t('estimatesView.amount', { workspaceCurrency: workspaceCurrency === 'USD' ? '$' : workspaceCurrency })}>
+                    <input
+                      id="estimate-amount"
+                      type="number"
+                      step={amountStep(workspaceCurrency)}
+                      min={amountStep(workspaceCurrency)}
+                      placeholder="0.00"
+                      value={amountDollars}
+                      onChange={e => { setAmountDollars(e.target.value); clearFieldError('estimate-amount'); }}
+                      required
+                      aria-invalid={Boolean(fieldErrors['estimate-amount'])}
+                      aria-describedby={fieldErrors['estimate-amount'] ? 'estimate-amount-error' : undefined}
+                      className="input-field w-full px-3 py-2 text-xs bg-[var(--surface)] border border-[var(--line)] rounded-lg text-[var(--text)] font-mono"
+                    />
+                  </Labelled>
+                  {fieldErrors['estimate-amount'] && <p id="estimate-amount-error" role="alert" className="text-xs text-[var(--neg)] mt-1">{fieldErrors['estimate-amount']}</p>}
+                </>
               ) : (
                 <p className="text-xs"><span className="block font-semibold text-[var(--text)] mb-1">{t('estimateLinesEditor.amount')}</span>
                   {fillNodes(t('estimatesView.fromLines'), { amount: <span className="font-mono font-bold">{formatCurrency(lines.reduce((sum, l) => sum + l.amountCents, 0), workspaceCurrency)}</span> })}</p>
@@ -434,13 +491,17 @@ function EstimatesView() {
             <div>
               <Labelled labelClassName="block text-xs font-semibold text-[var(--text)] mb-1" label={t('estimatesView.expirationDate')}>
                 <input
+                  id="estimate-expiry"
                   type="date"
                   value={shownExpiry}
                   required
-                  onChange={e => setExpiryDate(e.target.value)}
+                  onChange={e => { setExpiryDate(e.target.value); clearFieldError('estimate-expiry'); }}
+                  aria-invalid={Boolean(fieldErrors['estimate-expiry'])}
+                  aria-describedby={fieldErrors['estimate-expiry'] ? 'estimate-expiry-error' : undefined}
                   className="input-field w-full px-3 py-2 text-xs bg-[var(--surface)] border border-[var(--line)] rounded-lg text-[var(--text)]"
                 />
               </Labelled>
+              {fieldErrors['estimate-expiry'] && <p id="estimate-expiry-error" role="alert" className="text-xs text-[var(--neg)] mt-1">{fieldErrors['estimate-expiry']}</p>}
             </div>
           </div>
           <div>
@@ -455,13 +516,24 @@ function EstimatesView() {
             </Labelled>
           </div>
           {lines.length > 0 ? (
-            <EstimateLinesEditor lines={lines} onChange={setLines} currency={workspaceCurrency} customerId={customerId} />
+            <>
+              <EstimateLinesEditor lines={lines} onChange={changeLines} currency={workspaceCurrency} customerId={customerId} />
+              <QuoteOffer letter={coverLetter} onLetter={setCoverLetter} lines={lines} extras={extras} onExtras={changeExtras} currency={workspaceCurrency} customerId={customerId} />
+            </>
           ) : (
-            <button type="button" onClick={() => setLines([blankEstimateLine(description, amountDollars, workspaceCurrency)])}
+            <button type="button" onClick={() => changeLines([blankEstimateLine(description, amountDollars, workspaceCurrency)])}
               className="text-xs font-semibold text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline">
               {t('estimatesView.addLinesItemsQuantitiesPrices')}
             </button>
           )}
+          {createError?.area === 'lines' && <p id="estimate-lines-error" role="alert" className="text-xs text-[var(--neg)]">{createError.message}</p>}
+          {createError?.area === 'form' && (
+            <p id="estimate-save-error" role="alert" className="text-xs font-semibold text-[var(--neg)]">
+              {createError.message}
+              {createError.detail && <span className="block font-normal">{createError.detail}</span>}
+            </p>
+          )}
+          {saveError && <p id="estimate-save-error" role="alert" className="text-xs text-[var(--neg)]">{saveError}</p>}
           <div className="flex justify-end gap-2">
             <button
               type="button"
@@ -516,7 +588,7 @@ columnLabel={t('estimatesView.estimates2')}
 rowHeaderColumn="estimate"
 hidePaginationOnSinglePage
 enableGlobalFilter={false}
-emptyState={<div className="p-4 text-center">{t('estimatesView.nothingHere')}</div>}
+emptyState={<EmptyState title={t('estimatesView.noEstimatesMatchFilter')} description={t('estimatesView.chooseAllEstimatesSeeEvery')} actionLabel={t('estimatesView.showAllEstimates')} onAction={() => setFilter('all')} />}
 getRowProps={() => ({ className: "hover:bg-[var(--elevated)]/30" })}
 renderDetail={({ est, attachmentKey, label }) => (filesOpen(attachmentKey) && (<AttachmentsPanel target={{ collection: 'estimates', id: est.id, label }} workspaceId={est.workspaceId} />))}
 columns={[
@@ -524,7 +596,7 @@ columns={[
 { id: 'customer', header: t('estimatesView.customer2'), accessorFn: ({ est }) => est.customerName, cell: ({ row: { original: { est } } }) => (est.customerName) },
 { id: 'date', header: t('estimatesView.date'), accessorFn: ({ est }) => est.date, cell: ({ row: { original: { est, label: _label } } }) => (<><RecordInlineField collection="estimates" record={est} field="date" kind="date" label={t('estimatesView.dateEstimate', { number: String(est.number) })} canEdit={canWrite && est.status === 'draft'} /><div>{t('estimatesView.expires')} <RecordInlineField collection="estimates" record={est} field="expiryDate" kind="date" label={t('estimatesView.expiryEstimate', { number: String(est.number) })} canEdit={canWrite && est.status === 'draft'} placeholder={t('estimatesView.addExpiry')} /></div></>) },
 { id: 'status', header: t('estimatesView.status'), accessorFn: ({ est }) => est.status, cell: ({ row: { original: { est, progress, stage } } }) => (<><span className={`px-2 py-0.5 rounded-full text-xs font-bold uppercase ${STAGE_STYLE[stage]}`}>
-                      {stage}
+                      {stateWord(stage.replace(' ', '_'))}
                     </span>
                     {isOrder(est) && (
                       <div className="mt-1 text-xs text-[var(--muted)]">
@@ -537,7 +609,8 @@ columns={[
                         {progress.leftCents > 0 && <div className="font-semibold text-[var(--text)]">{t('estimatesView.leftInvoice', { amount: formatCurrency(progress.leftCents, est.currency) })}</div>}
                       </div>
                     )}</>) },
-{ id: 'amount', header: t('estimateLinesEditor.amount'), accessorFn: ({ est }) => est.amountCents, cell: ({ row: { original: { est } } }) => (<div className="text-end tabular-nums">{<>{formatCurrency(est.amountCents, est.currency)}
+{ id: 'amount', header: t('estimateLinesEditor.amount'), accessorFn: ({ est }) => est.amountCents, cell: ({ row: { original: { est, stage } } }) => (<div className="text-end tabular-nums">{<>{formatCurrency(est.amountCents, est.currency)}
+                    {stage === 'quote' && <ExtrasOffered quote={est} currency={est.currency || workspaceCurrency} />}
                     {(() => {
                       const deposit = estimateDeposits(payments || [], est.id);
                       return deposit.receivedCents > 0 ? (
@@ -546,7 +619,7 @@ columns={[
                         </div>
                       ) : null;
                     })()}</>}</div>) },
-{ id: 'actions', header: t('estimatesView.actions'), enableSorting: false, cell: ({ row: { original: { est, progress, stage, attachmentKey, label: _label } } }) => (<div className="text-end tabular-nums">{<><div className="flex items-center justify-end gap-1.5">
+{ id: 'actions', header: t('estimatesView.actions'), enableSorting: false, cell: ({ row: { original: { est, progress, stage, attachmentKey, label: _label } } }) => (<div className="text-end tabular-nums">{<><div className="flex flex-wrap items-center justify-end gap-1.5">
                       <button type="button" aria-expanded={filesOpen(attachmentKey)} aria-label={t('estimatesView.manageFilesEstimate', { number: est.number || est.id })}
                         onClick={() => toggleFiles(attachmentKey)} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md text-[var(--muted)] hover:text-[var(--brass-text)] focus-visible:outline focus-visible:outline-2" title={t('estimatesView.files')}>
                         <Paperclip className="w-4 h-4" aria-hidden="true" />
@@ -571,7 +644,7 @@ columns={[
                       )}
                       {canWrite && stage === 'quote' && (
                         <>
-                          <button type="button" onClick={() => { setOrdering(est.id); setCustomerReference(''); }}
+                          <button type="button" onClick={() => { setOrdering(est.id); setCustomerReference(''); setTakenExtras([]); }}
                             className="px-2.5 py-1 text-xs font-semibold border border-[var(--brass)]/40 text-[var(--brass-text)] dark:text-[var(--brass-text)] rounded-md hover:bg-[var(--brass)]/10"
                             aria-label={t('estimatesView.makeEstimateOrder', { number: est.number || est.id })} title={t('estimatesView.customerSaidYesInvoiceOne')}>
                             {t('estimatesView.order')}
@@ -621,6 +694,7 @@ columns={[
                     {dueMilestones(est.milestones, getLocalDateISO()).slice(0, 1).map(m => <p key={m.id} className="mt-1 text-right text-xs font-semibold text-[var(--warn)] dark:text-[var(--warn)]">{fillNodes(t('estimatesView.milestoneDue'), { label: <bdi>{m.label}</bdi>, percent: m.percent, date: formatDate(m.due!) })}</p>)}
                     {ordering === est.id && (
                       <div className="mt-2 flex flex-wrap items-center justify-end gap-2">
+                        <TakeExtras quote={est} currency={est.currency || workspaceCurrency} taken={takenExtras} onChange={setTakenExtras} />
                         <label className="flex items-center gap-1 text-[var(--muted)]">{t('estimatesView.customersReference')}
                           <input value={customerReference} onChange={e => setCustomerReference(e.target.value)} placeholder={t('estimatesView.theirPoNumberOptional')}
                             className="input-field px-2 py-1 border border-[var(--line)] rounded bg-[var(--panel)] text-[var(--text)]" />

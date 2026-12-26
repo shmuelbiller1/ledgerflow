@@ -4,7 +4,6 @@ import { PartyDetailButton } from '../common/PartyDetailButton';
 import { PageHeader } from '../ui/PageHeader';
 import { useDetailReturnFocus } from '../../hooks/useDetailReturnFocus';
 import React, { useCallback, useMemo, useState } from 'react';
-import type { ColumnDef } from '@tanstack/react-table';
 import { useCurrentRole } from '../../hooks/useCurrentRole';
 import InlineEdit from '../ui/InlineEdit';
 import InlineAdd from '../ui/InlineAdd';
@@ -29,6 +28,7 @@ import ExpenseClaims, { type NewClaim } from './ExpenseClaims';
 import { claimBill, claimDecision, claimOf } from '../../lib/expenseClaims';
 import { calculateAmountDue } from '../../lib/documentMath';
 import BillModal from './BillModal';
+import ManyBillsDialog from '../../areas/purchases/ui/ManyBillsDialog';
 import VendorModal from './VendorModal';
 import TagFilter from '../common/TagFilter';
 import DocumentTotalsFoot from '../ui/DocumentTotalsFoot';
@@ -40,6 +40,7 @@ import PartyRowActions, { ArchivedBadge, ShowArchivedToggle } from '../common/Pa
 import VendorRecordPage from './VendorRecordPage';
 import BillRecordPage from './BillRecordPage';
 import { buildBillColumns } from './billColumns';
+import { buildVendorColumns } from '../../areas/purchases/ui/vendorColumns';
 import { useOwnFieldColumns } from '../../hooks/useOwnFieldColumns';
 import { ownFieldText } from '../../lib/customFields';
 import { billApprovalInbox, billHeldForApproval, mayDecideHeldBills } from '../../lib/billApproval';
@@ -102,6 +103,7 @@ export default function Purchases() {
   const [spreadingBill, setSpreadingBill] = useState<Bill | null>(null);
   const [paymentRunOpen, setPaymentRunOpen] = useState(false);
   const [openingOpen, setOpeningOpen] = useState(false);
+  const [manyOpen, setManyOpen] = useState(false);
   const [pickedBills, setPickedBills] = useState<Set<string>>(() => new Set());
   const pdfWorkspaceId = useAuthStore(s => s.currentWorkspaceId);
   const homeCurrency = useBookCurrency();
@@ -117,6 +119,7 @@ export default function Purchases() {
   useNewRecord('bill', canEditContacts, () => {
     setActiveSubTab('bills'); setSelectedVendorId(null); setEditingBill(undefined); setIsBillModalOpen(true);
   });
+  useNewRecord('bills', canEditContacts, () => { setActiveSubTab('bills'); setSelectedVendorId(null); setManyOpen(true); });
   useNewRecord('vendor', canEditContacts, () => {
     setActiveSubTab('vendors'); setSelectedVendorId(null); setIsVendorModalOpen(true);
   });
@@ -347,102 +350,8 @@ export default function Purchases() {
     isHeld,
   }), [purchasesText, canEditContacts, updateEntity, billOpenerId, openRecord, openBillEditor, handleUndoSpread, openBillPayment, handleVoidBill, handleDeleteBill, isHeld]);
 
-  const vendorColumns = useMemo<ColumnDef<Vendor, unknown>[]>(() => {
-    const base: ColumnDef<Vendor, unknown>[] = [
-      {
-        accessorKey: 'name',
-        header: purchasesText('col.vendorName', 'Vendor Name'),
-        cell: ({ row }) => {
-          const v = row.original;
-          return (
-            <div>
-              <InlineEdit
-                value={v.name}
-                label={`${purchasesText('label.nameOf', 'Name of')} ${v.name}`}
-                canEdit={canEditContacts}
-                validate={x => (String(x) ? null : t('purchases.vendorNeedsName'))}
-                onSave={x => updateEntity('vendors', v.id, { name: x }, t('purchases.nameSaved'))}
-                className="font-semibold text-[var(--text)]"
-              />
-              <ArchivedBadge party={v} />
-              <PartyDetailButton id={detailOpenerId(v.id)} side="vendor" name={v.name} onOpen={() => setSelectedVendorId(v.id)} />
-            </div>
-          );
-        },
-      },
-      {
-        accessorKey: 'category',
-        header: purchasesText('col.category', 'Category'),
-        cell: ({ row }) => {
-          const v = row.original;
-          return (
-            <InlineEdit
-              value={v.category}
-              label={`${purchasesText('label.categoryOf', 'Category of')} ${v.name}`}
-              placeholder={purchasesText('fallback.standard', 'Standard')}
-              canEdit={canEditContacts}
-              suggestions={vendorCategories}
-              onSave={x => updateEntity('vendors', v.id, { category: x }, t('purchases.categorySaved'))}
-            />
-          );
-        },
-      },
-      {
-        accessorKey: 'email',
-        header: purchasesText('col.email', 'Email'),
-        cell: ({ row }) => {
-          const v = row.original;
-          return (
-            <InlineEdit
-              kind="email"
-              value={v.email}
-              label={`${purchasesText('label.emailOf', 'Email of')} ${v.name}`}
-              placeholder={purchasesText('placeholder.email', 'Add email')}
-              canEdit={canEditContacts}
-              onSave={x => updateEntity('vendors', v.id, { email: x }, t('purchases.emailSaved'))}
-            />
-          );
-        },
-      },
-      {
-        accessorKey: 'phone',
-        header: purchasesText('col.phone', 'Phone'),
-        cell: ({ row }) => {
-          const v = row.original;
-          return (
-            <InlineEdit
-              kind="tel"
-              value={v.phone}
-              label={`${purchasesText('label.phoneOf', 'Phone of')} ${v.name}`}
-              placeholder={purchasesText('placeholder.phone', 'Add phone')}
-              canEdit={canEditContacts}
-              onSave={x => updateEntity('vendors', v.id, { phone: x }, t('purchases.phoneSaved'))}
-            />
-          );
-        },
-      },
-      {
-        id: 'balanceCents', accessorFn: v => vendorBalances[v.id] ?? 0,
-        header: purchasesText('col.outstanding', 'Outstanding balance'),
-        cell: ({ row }) => (
-          <span className="block text-right font-mono font-bold text-[var(--text)] tabular-nums">
-            {formatCurrency(vendorBalances[row.original.id] ?? 0, homeCurrency)}
-          </span>
-        ),
-      },
-    ];
-    const actionsCol: ColumnDef<Vendor, unknown> = {
-      id: 'actions',
-      enableSorting: false,
-      header: () => <span className="sr-only">{purchasesText('col.actions', 'Actions')}</span>,
-      cell: ({ row }) => (
-        <div className="flex justify-end">
-          <PartyRowActions side="vendor" party={row.original} />
-        </div>
-      ),
-    };
-    return canEditContacts ? [...base, actionsCol] : base;
-  }, [purchasesText, canEditContacts, detailOpenerId, vendorCategories, updateEntity, vendorBalances, homeCurrency, t]);
+  const vendorColumns = useMemo(() => buildVendorColumns({ purchasesText, t, canEditContacts, detailOpenerId, vendorCategories, updateEntity, vendorBalances, homeCurrency, onOpenVendor: setSelectedVendorId }),
+    [purchasesText, canEditContacts, detailOpenerId, vendorCategories, updateEntity, vendorBalances, homeCurrency, t]);
   // the owner's own fields are columns of the list, of its chooser and of its file
   const billList = useOwnFieldColumns('bill', { columns: billColumns, exportConfig: billExport,
     columnNames: [t('purchases.selection'), t('billModal.vendor'), t('purchases.bill'), t('purchases.date'), t('billModal.dueDate'), t('billModal.status'), t('purchases.amount'), t('purchases.actions')] });
@@ -460,6 +369,7 @@ export default function Purchases() {
           vendors={vendors}
           accounts={accounts}
           initialBill={editingBill}
+          onSeveral={() => { setIsBillModalOpen(false); setEditingBill(undefined); setManyOpen(true); }}
           saveFailure={lastSaveFailure}
           onRetrySave={async () => {
             const failed = lastSaveFailure;
@@ -491,6 +401,7 @@ export default function Purchases() {
 
       {spreadingBill && <SpreadBillDialog bill={spreadingBill} onClose={() => setSpreadingBill(null)} />}
       {paymentRunOpen && <PaymentRunDialog bills={bills} vendors={vendors} onClose={() => setPaymentRunOpen(false)} />}
+      {manyOpen && <ManyBillsDialog onClose={() => setManyOpen(false)} />}
       {openingOpen && <OpeningDocumentsDialog side="vendor" onClose={() => setOpeningOpen(false)} />}
       {isPaymentModalOpen && paymentDocumentId && paymentContactId && (
         <ReceivePaymentModal
@@ -553,7 +464,7 @@ export default function Purchases() {
             type="button"
             onClick={() => setPaymentRunOpen(true)}
             title={purchasesText('title.payRun', 'Pay every bill due by a date and download the bank file')}
-            className="px-4 py-2 bg-[var(--surface)] hover:bg-[var(--elevated)] dark:bg-[var(--surface)] dark:hover:bg-[var(--surface)] text-[var(--text)] font-semibold rounded-lg flex items-center gap-2 text-sm shadow-sm transition-colors border border-[var(--line)]"
+            className="btn-tonal min-h-0 py-2 font-semibold shadow-sm dark:hover:bg-[var(--surface)]"
           >
             <DollarSign className="w-4 h-4" aria-hidden="true" />
             {purchasesText('action.paymentRun', 'Payment run')}
@@ -564,7 +475,7 @@ export default function Purchases() {
             type="button"
             onClick={() => setOpeningOpen(true)}
             title={purchasesText('title.openBills', 'The bills still unpaid when you started: paste them from a spreadsheet')}
-            className="px-3 py-2 text-[var(--muted)] text-sm font-semibold hover:underline"
+            className="btn-quiet min-h-0 border-0 rounded-none px-3 py-2 text-sm font-semibold hover:underline"
           >
             {purchasesText('action.openingBills', 'Opening bills')}
           </button>
@@ -579,7 +490,7 @@ export default function Purchases() {
               setIsVendorModalOpen(true);
             }
           }}
-          className="px-4 py-2 bg-[var(--pos)] hover:bg-[var(--pos)] text-[var(--on-pos)] font-semibold rounded-lg flex items-center gap-2 text-sm shadow-sm transition-colors"
+          className="btn-primary min-h-0 border-0 bg-[var(--pos)] py-2 text-[var(--on-pos)] font-semibold shadow-sm hover:bg-[var(--pos)]"
         >
           <Plus className="w-4 h-4" aria-hidden="true" />
           {activeSubTab === 'bills' ? purchasesText('action.recordBill', 'Record Bill') : purchasesText('action.addVendor', 'Add Vendor')}
@@ -662,9 +573,7 @@ export default function Purchases() {
               <>
                 {heldCount > 0 || heldOnly ? (
                   <button type="button" aria-pressed={heldOnly} onClick={() => setHeldOnly(on => !on)}
-                    className={`option-state min-h-11 px-3 py-2 rounded-xl border text-xs font-semibold ${heldOnly
-                      ? ''
-                      : 'border-[var(--line)] bg-[var(--surface)] text-[var(--text)] hover:bg-[var(--elevated)]'}`}>
+                    className="option-state btn-tonal min-h-11 px-3 py-2 text-xs font-semibold">
                     {purchasesText('filter.waitingApproval', 'Waiting for approval only')} ({heldCount})
                   </button>
                 ) : null}
@@ -690,7 +599,7 @@ export default function Purchases() {
                 <button
                   type="button"
                   onClick={() => setBillLimit(n => n + 200)}
-                  className="min-h-11 px-4 py-2 text-xs font-bold text-[var(--text)] bg-[var(--surface)] border border-[var(--line)] rounded-xl hover:bg-[var(--surface)] dark:hover:bg-[var(--surface)] transition-all"
+                  className="btn-tonal"
                 >
                   {purchasesText('list.showMore', 'Show more bills')} ({visibleBills.length} {purchasesText('list.of', 'of')} {filteredBills.length})
                 </button>

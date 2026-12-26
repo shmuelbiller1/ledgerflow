@@ -4,6 +4,7 @@ import { uiLanguageNow } from '../../lib/i18n/uiLanguageNow';
 import { useUIStore } from '../../stores/useUIStore';
 import { translateScreenString } from '../../lib/i18n/screenTranslations';
 import React, { useEffect, useState } from 'react';
+import { RefreshCw } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useCurrentRole } from '../../hooks/useCurrentRole';
@@ -22,7 +23,12 @@ const tone = { ok: 'text-[var(--muted)]', behind: 'text-[var(--warn)] dark:text-
  * each), "Reconnect" when its login expired, and "Disconnect" for owners and accountants (Z-30): the
  * bank is told to stop and the stored connection is removed; the bank lines already imported stay.
  */
-export default function ConnectedBanks() {
+export default function ConnectedBanks({ refresh = 0, syncingId = null, onSync }: {
+  /** counts up when the connections changed elsewhere on the page: they are read again */
+  refresh?: number;
+  syncingId?: string | null;
+  onSync?: (bank: BankStatus) => void;
+}) {
   const t = useArea(bankingWords);
   const workspaceId = useAuthStore(s => s.currentWorkspaceId);
   const language = useUIStore(st => st.language);
@@ -55,7 +61,7 @@ export default function ConnectedBanks() {
       if (live) setRead({ workspace: ws, state: 'error', banks: [], error: err instanceof Error ? err.message : bankingWords.t('connectedBanks.serverCouldNotListYour') });
     });
     return () => { live = false; };
-  }, [noServer, workspaceId, reload]);
+  }, [noServer, workspaceId, reload, refresh]);
   // another workspace's connections are never shown while the new ones are read
   const fresh = read.workspace === workspaceId;
   const banks = fresh ? read.banks : [];
@@ -86,7 +92,7 @@ export default function ConnectedBanks() {
         <button
           type="button"
           onClick={retry}
-          className="mt-3 min-h-11 px-4 py-2 rounded-xl border border-[var(--line)] bg-[var(--ink)] text-xs font-bold text-[var(--text)]"
+          className="btn-tonal mt-3"
         >
           {bankText('connected.retry', 'Try again')}
         </button>
@@ -120,9 +126,15 @@ export default function ConnectedBanks() {
               )}
             </span>
             <span className="flex items-center gap-2">
+              {onSync && bank.status !== 'login_required' && (
+                <button type="button" disabled={syncingId !== null} onClick={() => onSync(bank)} className="btn-tonal min-h-11 inline-flex items-center gap-1.5 text-xs disabled:opacity-50">
+                  <RefreshCw aria-hidden="true" className={`w-3.5 h-3.5 ${syncingId === bank.id ? 'animate-spin' : ''}`} />
+                  {syncingId === bank.id ? bankText('status.syncing', 'Syncing...') : bankText('action.syncFeed', 'Sync Feed')}<span className="sr-only"> {bank.institutionName}</span>
+                </button>
+              )}
               {bank.status === 'login_required' && role !== 'viewer' && <PlaidConnectButton bankId={bank.id} label={bankText('connected.reconnect', 'Reconnect')} onSuccessSync={() => setReload(n => n + 1)} />}
               {(role === 'owner' || role === 'accountant') && (
-                <button type="button" disabled={busy !== ''} onClick={() => void disconnect(bank)} className="text-xs text-[var(--neg)] hover:underline disabled:opacity-50">
+                <button type="button" disabled={busy !== ''} onClick={() => void disconnect(bank)} className="btn-quiet text-[var(--neg)]">
                   {bankText('connected.disconnect', 'Disconnect')}<span className="sr-only"> {bank.institutionName}</span>
                 </button>
               )}

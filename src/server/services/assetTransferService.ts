@@ -9,7 +9,7 @@ import { labelKey } from '../../kernel/templates/TransactionTemplates';
 import { lineLabels } from '../../services/ledgerPost/creditLabels';
 import { resolveDimensionLabel } from '../../lib/dimensionUtils';
 import { isStockMovesAccount } from '../../lib/stockMoves';
-import { describeTransfer } from '../../lib/assetTransfer';
+import { describeTransfer } from '../../areas/assets/domain/assetTransfer';
 import { formatTzDate } from '../../lib/calendarDate';
 import type { AssetTransfer, ChartAccount, DimensionDefinition, DimensionNode, FixedAsset } from '../../types';
 import { defaultDepreciationAccounts } from './depreciationService';

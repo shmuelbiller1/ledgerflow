@@ -1,5 +1,7 @@
+import { chosenCashFlowSection, chosenKind } from '../../areas/accounting/domain/accountKind';
 import { calculateNetIncome, isPostable, isRevenueAccount, isExpenseAccount, lineAmount, isTransactionInDateRange } from "../../lib/txFilters";
 import { isUndepositedFundsAccount, openingDebitCents, resolveAccountRole } from "../../lib/accountUtils";
+import { byCodeUnit } from "../../lib/codeUnitOrder";
 import { isCostOfGoods } from "../../lib/costOfGoods";
 import type { Invoice, Bill, Payment, Customer, Vendor, Transaction, ChartAccount, TransactionLine, CreditNote, VendorCredit } from "../../types";
 import { INVOICE_IS_ISSUED, BILL_IS_ISSUED } from "./partyReports";
@@ -234,7 +236,8 @@ export function computeTrialBalance(accounts: ChartAccount[], transactions: Tran
 
 /** Bank and cash accounts for the cash flow statement, including money received but not yet deposited. */
 export function isCashFlowCashAccount(acc: ChartAccount): boolean {
-  return resolveAccountRole(acc) === 'cash' || isUndepositedFundsAccount(acc) || (acc.type === 'asset' && Boolean(acc.code?.startsWith('10')));
+  // the usual number (10xx) counts only while nobody said what the account is
+  return resolveAccountRole(acc) === 'cash' || isUndepositedFundsAccount(acc) || (acc.type === 'asset' && !chosenKind(acc) && Boolean(acc.code?.startsWith('10')));
 }
 
 /**
@@ -280,6 +283,9 @@ const FINANCING_LIABILITY = /long[- ]?term|loan|mortgage|note[s]? payable|bond|d
 export function cashFlowSection(acc: ChartAccount): 'operating' | 'investing' | 'financing' {
   const text = `${acc.category || ''} ${acc.subtype || ''} ${acc.name || ''}`.toLowerCase();
   if (acc.type === 'equity') return 'financing';
+  // what the person said the account is comes before the words in its name (CE-01)
+  const said = chosenCashFlowSection(acc);
+  if (said) return said;
   if (acc.type === 'liability' && FINANCING_LIABILITY.test(text)) return 'financing';
   if (acc.type === 'asset' && INVESTING_ASSET.test(text)) return 'investing';
   return 'operating';
@@ -390,6 +396,14 @@ export function computeCashFlow(accounts: ChartAccount[], transactions: Transact
 }
 
 /** CUR-1b: the books' currency, for lines without a stored home amount (server callers pass the workspace's) */
+/** Entries of one day in the order they were entered, so an entry that takes another back never stands before it. */
+function byDayThenEntered(a: Transaction, b: Transaction): number {
+  const entered = (tx: Transaction) => (typeof tx.createdAt === 'string' ? tx.createdAt : '');
+  const undoes = (tx: Transaction) => String((tx.metadata as Record<string, unknown> | undefined)?.reversesTxId ?? '');
+  return byCodeUnit(String(a.date || '').slice(0, 10), String(b.date || '').slice(0, 10)) || byCodeUnit(entered(a), entered(b))
+    || Number(undoes(a) !== '') - Number(undoes(b) !== '') || byCodeUnit(a.id, b.id);
+}
+
 export function computeGeneralLedger(accounts: ChartAccount[], transactions: Transaction[], startDate: string | undefined, endDate: string | undefined, targetAccountId: string | undefined, opening: OpeningCents | undefined, homeCurrency: string | undefined) {
   const start = startDate || "1970-01-01";
   const end = endDate || "2099-12-31";
@@ -397,6 +411,9 @@ export function computeGeneralLedger(accounts: ChartAccount[], transactions: Tra
   const targetAccounts = targetAccountId
     ? accounts.filter((a) => a.id === targetAccountId)
     : accounts;
+
+  // put in order once, not again for every account
+  const periodTxs = transactions.filter((tx) => isPostable(tx) && isTransactionInDateRange(tx, start, end)).sort(byDayThenEntered);
 
   const resultAccounts = targetAccounts.map((acc) => {
     let openingBalanceCents = acc.openingBalanceCents || 0;
@@ -417,10 +434,6 @@ export function computeGeneralLedger(accounts: ChartAccount[], transactions: Tra
       }
     });
 
-    const periodTxs = transactions.filter((tx) => {
-      if (!isPostable(tx)) return false;
-      return isTransactionInDateRange(tx, start, end);
-    }).sort((a, b) => (a.date || '').localeCompare(b.date || ''));
 
     let runningBalanceCents = openingBalanceCents;
     let periodDebitsCents = 0;

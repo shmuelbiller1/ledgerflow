@@ -10,6 +10,7 @@
 import ts from 'typescript';
 import fs from 'node:fs';
 import path from 'node:path';
+import { allRouteFiles } from './source-sets.mjs';
 
 export interface WriteRouteFinding {
   file: string;
@@ -21,7 +22,7 @@ export interface WriteRouteFinding {
 }
 
 const WRITE_METHODS = new Set(['post', 'put', 'patch', 'delete']);
-const HELPERS = new Set(['executeIdempotent', 'executeCommand']);
+const HELPERS = new Set(['executeIdempotent', 'executeCommand', 'executeLegacyCommand']);
 
 function hasHelperCall(node: ts.Node): boolean {
   let found = false;
@@ -67,21 +68,14 @@ export function inspectRouteSource(source: string, file: string): WriteRouteFind
   return findings;
 }
 
-function findSourceFiles(dir: string): string[] {
-  if (!fs.existsSync(dir)) return [];
-  return fs.readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
-    const file = path.join(dir, entry.name);
-    return entry.isDirectory() ? findSourceFiles(file) :
-      /\.(ts|tsx)$/.test(entry.name) ? [file] : [];
-  });
-}
-
 export function getWriteRouteInventory(root = process.cwd()): WriteRouteFinding[] {
-  const dir = path.join(root, 'src/server/routes');
-  return findSourceFiles(dir).flatMap(file => {
-    const content = fs.readFileSync(file, 'utf8');
-    return inspectRouteSource(content, path.relative(root, file).replaceAll('\\', '/'));
-  }).sort((a, b) => a.file.localeCompare(b.file) || a.line - b.line);
+  return allRouteFiles(root)
+    .filter(file => /\.(ts|tsx)$/.test(file))
+    .map(file => path.join(root, file))
+    .flatMap(file => {
+      const content = fs.readFileSync(file, 'utf8');
+      return inspectRouteSource(content, path.relative(root, file).replaceAll('\\', '/'));
+    }).sort((a, b) => a.file.localeCompare(b.file) || a.line - b.line);
 }
 
 export function inventoryMarkdown(routes: WriteRouteFinding[]): string {

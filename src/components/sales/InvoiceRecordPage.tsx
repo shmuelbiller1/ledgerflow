@@ -6,9 +6,12 @@ import type { Customer, Invoice, Payment, Transaction } from '../../types';
 import { canDraftCreditNoteFromInvoice } from '../../lib/draftCreditNoteFromInvoice';
 import { useDraftCreditNoteFromInvoice } from '../../hooks/useDraftCreditNoteFromInvoice';
 import { calculateAmountDue } from '../../lib/documentMath';
+import { daysOverdue } from '../../lib/aging';
+import { AskForPart } from '../../areas/sales/ui/AskForPart';
+import { LateFeeOffer } from '../../areas/sales/ui/LateFeeOffer';
+import { askableCents, HELD_BACK_DAY, heldBackCents, heldBackDay } from '../../areas/sales/domain/heldBack';
 import { calculateDueDate, isFixedTerm } from '../../lib/paymentTerms';
-import { formatCurrency, formatDate, getLocalDateISO, parseLocalDate, safeConfirm } from '../../lib/utils';
-import { differenceInDays } from 'date-fns/differenceInDays';
+import { formatCurrency, formatDate, getLocalDateISO, safeConfirm } from '../../lib/utils';
 import { approvalDetail, approvalStatus, holdsSending } from '../../lib/invoiceApproval';
 import { isPostable } from '../../lib/txFilters';
 import { useAuthStore } from '../../stores/useAuthStore';
@@ -41,6 +44,8 @@ interface InvoiceRecordPageProps {
   scopedLink?: boolean;
   onBack: () => void;
   onEdit: (invoice: Invoice) => void;
+  /** opens the form with a new invoice filled in, such as a late fee */
+  onPrepare?: (draft: Partial<Invoice>) => void;
   onSendEmail: (invoice: Invoice) => void;
   onReceivePayment: (invoice: Invoice) => void;
   onPreviewPdf: (invoice: Invoice) => void;
@@ -56,6 +61,7 @@ export default function InvoiceRecordPage({
   scopedLink = false,
   onBack,
   onEdit,
+  onPrepare,
   onSendEmail,
   onReceivePayment,
   onPreviewPdf,
@@ -173,7 +179,7 @@ export default function InvoiceRecordPage({
   }
 
   if (!invoice && scopedLink && direct.status === 'loading') return <div className="p-4 sm:p-6"><LoadingState what={words('invoiceModal.invoice')} /></div>;
-  if (!invoice && scopedLink && direct.status === 'error') return <div className="p-4 sm:p-6 space-y-3"><EmptyState title={words('invoiceRecordPage.invoiceUnavailable')} description={words('invoiceRecordPage.invoiceCouldNotBeChecked')} actionLabel={words('invoiceRecordPage.backInvoices')} onAction={onBack} /><button type="button" onClick={direct.retry}>{words('invoiceRecordPage.tryAgain')}</button></div>;
+  if (!invoice && scopedLink && direct.status === 'error') return <div className="p-4 sm:p-6 space-y-3"><EmptyState title={words('invoiceRecordPage.invoiceUnavailable')} description={words('invoiceRecordPage.invoiceCouldNotBeChecked')} actionLabel={words('invoiceRecordPage.backInvoices')} onAction={onBack} /><button type="button" className="btn-tonal" onClick={direct.retry}>{words('invoiceRecordPage.tryAgain')}</button></div>;
   if (!invoice && scopedLink && capped && direct.status === 'idle') return <div className="p-4 sm:p-6"><EmptyState title={words('invoiceRecordPage.invoiceNotLoadedList')} description={words('invoiceRecordPage.invoiceListIncompleteSoRecord')} actionLabel={words('invoiceRecordPage.backInvoices')} onAction={onBack} /></div>;
 
   if (!invoice) {
@@ -192,11 +198,12 @@ export default function InvoiceRecordPage({
   const invLabel = invoice.number ? words('invoiceModal.invoice2', { number: invoice.number }) : words('invoiceRecordPage.invoice2', { id: invoice.id });
   const currency = invoice.currency || homeCurrency;
   const amountDue = calculateAmountDue(invoice);
+  const held = heldBackCents(invoice);
   const isSettled = invoice.status === 'paid' || amountDue <= 0;
   const isDraft = invoice.status === 'draft';
   const isClosed = invoice.status === 'void' || invoice.status === 'cancelled' || (invoice.writtenOffCents || 0) > 0;
   const isSentOrOpen = !isDraft && !isClosed;
-  const isOverdue = isSentOrOpen && !isSettled && (invoice.status === 'overdue' || differenceInDays(parseLocalDate(getLocalDateISO()), parseLocalDate(invoice.dueDate)) > 0);
+  const isOverdue = isSentOrOpen && !isSettled && (daysOverdue(invoice, getLocalDateISO()) > 0 || (invoice.status === 'overdue' && askableCents(invoice, getLocalDateISO()) > 0));
   const apprState = approvalStatus(invoice, approvalSettings, homeCurrency);
   const blockedFromSending = holdsSending(invoice, approvalSettings, homeCurrency);
 
@@ -307,7 +314,7 @@ export default function InvoiceRecordPage({
             <button
               type="button"
               onClick={() => onEdit(invoice)}
-              className="inline-flex min-h-11 items-center gap-1.5 px-3 py-2 rounded-xl border border-[var(--line)] bg-[var(--surface)] text-xs font-semibold hover:bg-[var(--elevated)]"
+              className="btn-tonal"
             >
               <Pencil aria-hidden="true" size={14} />
               <span>{words('invoiceRecordPage.editInvoice')}</span>
@@ -317,7 +324,7 @@ export default function InvoiceRecordPage({
             <button
               type="button"
               onClick={() => onSendEmail(invoice)}
-              className="inline-flex min-h-11 items-center gap-1.5 px-3 py-2 rounded-xl border border-[var(--line)] bg-[var(--surface)] text-xs font-semibold hover:bg-[var(--elevated)]"
+              className="btn-tonal"
             >
               <Mail aria-hidden="true" size={14} />
               <span>{words('invoiceEmailDialog.email2')}</span>
@@ -326,7 +333,7 @@ export default function InvoiceRecordPage({
           <button
             type="button"
             onClick={() => onPreviewPdf(invoice)}
-            className="inline-flex min-h-11 items-center gap-1.5 px-3 py-2 rounded-xl border border-[var(--line)] bg-[var(--surface)] text-xs font-semibold hover:bg-[var(--elevated)]"
+            className="btn-tonal"
           >
             <Eye aria-hidden="true" size={14} />
             <span>{words('invoiceModalOptionsAndFooter.previewPdf')}</span>
@@ -334,7 +341,7 @@ export default function InvoiceRecordPage({
           <button
             type="button"
             onClick={() => onDownloadPdf(invoice)}
-            className="inline-flex min-h-11 items-center gap-1.5 px-3 py-2 rounded-xl border border-[var(--line)] bg-[var(--surface)] text-xs font-semibold hover:bg-[var(--elevated)]"
+            className="btn-tonal"
           >
             <Download aria-hidden="true" size={14} />
             <span>{words('invoiceModalOptionsAndFooter.downloadPdf')}</span>
@@ -343,7 +350,7 @@ export default function InvoiceRecordPage({
             <button
               type="button"
               onClick={() => void draftCreditNoteFromInvoice(invoice)}
-              className="inline-flex min-h-11 items-center gap-1.5 px-3 py-2 rounded-xl border border-[var(--line)] bg-[var(--surface)] text-xs font-semibold hover:bg-[var(--elevated)]"
+              className="btn-tonal"
             >
               <RotateCcw aria-hidden="true" size={14} />
               <span>{words('invoiceRecordPage.draftCreditNote')}</span>
@@ -357,7 +364,7 @@ export default function InvoiceRecordPage({
                   onVoid(invoice);
                 }
               }}
-              className="inline-flex min-h-11 items-center gap-1.5 px-3 py-2 rounded-xl border border-[var(--line)] bg-[var(--surface)] text-xs font-semibold text-[var(--neg)] hover:bg-[var(--neg)]/10 dark:hover:bg-[var(--neg)]/30"
+              className="btn-danger"
             >
               <Trash2 aria-hidden="true" size={14} />
               <span>{words('invoiceRecordPage.void')}</span>
@@ -400,6 +407,21 @@ export default function InvoiceRecordPage({
                 className="font-semibold text-[var(--text)]"
               />
             </div>
+            {held > 0 && <div>
+              <p className="text-xs text-[var(--muted)] mb-1">{words('heldBack.onInvoice', { amount: formatCurrency(held, currency) })}</p>
+              <InlineEdit
+                kind="date"
+                value={heldBackDay(invoice)}
+                display={heldBackDay(invoice) ? words('heldBack.dueOn', { date: formatDate(heldBackDay(invoice)) }) : words('heldBack.setDay')}
+                label={words('heldBack.dayOf', { invLabel })}
+                canEdit={canEditDue}
+                validate={v => (invoice.date && v && String(v) < invoice.date.slice(0, 10) ? words('invoiceRecordPage.dueDateBeforeInvoiceDate') : null)}
+                onSave={v => updateEntity('invoices', invoice.id, { metadata: { ...invoice.metadata, [HELD_BACK_DAY]: String(v) } }, words('heldBack.daySaved'))}
+                className="font-semibold text-[var(--text)]"
+              />
+            </div>}
+            {isSentOrOpen && !isSettled && <AskForPart invoice={invoice} invLabel={invLabel} currency={currency} canEdit={canEditDue} />}
+            {onPrepare && <LateFeeOffer invoice={invoice} currency={currency} canEdit={canEdit} onPrepare={onPrepare} />}
             <div>
               <p className="text-xs text-[var(--muted)] mb-1">{words('invoiceRecordPage.milestoneReference')}</p>
               <InlineEdit

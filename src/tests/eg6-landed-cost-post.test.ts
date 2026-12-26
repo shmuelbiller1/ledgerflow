@@ -44,7 +44,7 @@ import { postInvoiceLedger } from '../services/ledgerPost/invoicePosting';
 import type { LedgerPostContext } from '../services/ledgerPost/postingKit';
 import type { ChartAccount, InventoryItem, Transaction, Workspace } from '../types';
 import { formatTzDate } from '../lib/utils';
-import { landedCostBaseId, remainingShare } from '../server/services/landedCostService';
+import { landedCostBaseId, remainingShare } from '../areas/stock/server/landedCostService';
 import type { StockMove } from '../lib/stockMoves';
 import '../services/ledgerPost/postingKit';
 

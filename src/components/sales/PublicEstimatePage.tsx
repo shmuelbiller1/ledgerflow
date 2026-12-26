@@ -12,6 +12,11 @@ interface SignView {
   company: string; number: string; date: string; expiryDate: string; customerName: string; currency: string;
   /** `key`: the line's place on the estimate, given by the server */
   lines: Array<{ key: string; description: string; quantity: number; amountCents: number }>;
+  /** what the customer may add; outside the total until it is ticked */
+  extras?: Array<{ key: string; description: string; quantity: number; amountCents: number }>;
+  coverLetter?: string;
+  /** a mark of all that is shown here, sent back with the signature */
+  terms?: string;
   taxCents: number; amountCents: number; notes: string; state: SignState; signedBy?: string; signedAt?: string;
 }
 
@@ -27,7 +32,10 @@ export default function PublicEstimatePage() {
   const [error, setError] = useState('');
   const [name, setName] = useState('');
   const [agree, setAgree] = useState(false);
+  const [extras, setExtras] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
+  const [nameError, setNameError] = useState('');
+  const [agreeError, setAgreeError] = useState('');
   const [problem, setProblem] = useState('');
 
   useEffect(() => {
@@ -43,13 +51,32 @@ export default function PublicEstimatePage() {
 
   const sign = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!view) return;
+    const taken = (view.extras ?? []).filter(extra => extras.includes(extra.key));
+    const totalCents = view.amountCents + taken.reduce((sum, extra) => sum + extra.amountCents, 0);
+    const nameProblem = signatureProblem({ name, agree: true });
+    if (nameProblem) {
+      setNameError(nameProblem);
+      setAgreeError('');
+      setProblem('');
+      document.getElementById('estimate-signer-name')?.focus();
+      return;
+    }
     const local = signatureProblem({ name, agree });
-    if (local) { setProblem(local); return; }
+    if (local) {
+      setNameError('');
+      setAgreeError(local);
+      setProblem('');
+      document.getElementById('estimate-accept')?.focus();
+      return;
+    }
     setBusy(true);
+    setNameError('');
+    setAgreeError('');
     setProblem('');
     try {
-      const body = await runCommand<{ signedBy?: string; signedAt?: string }>({ path: `/api/v1/invoices/public/estimate/${encodeURIComponent(token)}/sign`, method: 'POST', token: null, body: { name: name.trim(), agree } });
-      setView(v => v && { ...v, state: 'signed', signedBy: body.signedBy, signedAt: body.signedAt });
+      const body = await runCommand<{ signedBy?: string; signedAt?: string }>({ path: `/api/v1/invoices/public/estimate/${encodeURIComponent(token)}/sign`, method: 'POST', token: null, body: { name: name.trim(), agree, totalCents, ...(view.terms ? { terms: view.terms } : {}), ...(taken.length ? { extras: taken.map(extra => extra.key) } : {}) } });
+      setView(v => v && { ...v, lines: [...v.lines, ...taken], extras: [], amountCents: totalCents, state: 'signed', signedBy: body.signedBy, signedAt: body.signedAt });
     } catch (err) {
       setProblem(commandErrorMessage(err, uiLanguageNow()));
     } finally {
@@ -60,6 +87,8 @@ export default function PublicEstimatePage() {
   if (error) return <main className="min-h-screen bg-[var(--surface)] p-6 text-[var(--text)]"><p role="alert" className="mx-auto max-w-xl">{error}</p></main>;
   if (!view) return <main className="min-h-screen bg-[var(--surface)] p-6 text-[var(--text)]"><p role="status" className="mx-auto max-w-xl">{t('publicEstimatePage.loading')}</p></main>;
   const money = (cents: number) => formatCurrency(cents, view.currency);
+  const offered = view.state === 'open' ? view.extras ?? [] : [];
+  const totalCents = view.amountCents + offered.reduce((sum, extra) => sum + (extras.includes(extra.key) ? extra.amountCents : 0), 0);
   return (
     <main className="min-h-screen bg-[var(--surface)] p-4 sm:p-8 text-[var(--text)]">
       <article aria-labelledby="estimate-title" className="mx-auto max-w-2xl rounded-2xl bg-[var(--panel)] p-6 shadow-sm space-y-4">
@@ -68,6 +97,7 @@ export default function PublicEstimatePage() {
           <h1 id="estimate-title" className="text-2xl font-bold">{t('publicEstimatePage.estimate', { number: view.number })}</h1>
           <p className="text-sm text-[var(--muted)]">{view.expiryDate ? fillNodes(t('publicEstimatePage.validUntil'), { customerName: <bdi>{view.customerName}</bdi>, date: formatDate(view.date), date2: formatDate(view.expiryDate) }) : fillNodes(t('publicEstimatePage.for'), { customerName: <bdi>{view.customerName}</bdi>, date: formatDate(view.date) })}</p>
         </header>
+        {view.coverLetter && <p className="whitespace-pre-line text-sm"><bdi>{view.coverLetter}</bdi></p>}
         <RowTable
           rowHeaderColumn={false}
           rowClassName="border-b border-[var(--line)]"
@@ -85,6 +115,19 @@ export default function PublicEstimatePage() {
             { header: t('freeInvoiceMaker.amount'), align: 'right', className: "py-1 font-mono", headClassName: "py-1", cell: (l) => money(l.amountCents) },
           ]}
         />
+        {offered.length > 0 && (
+          <fieldset className="space-y-2 rounded-lg border border-[var(--line)] p-3">
+            <legend className="px-1 text-sm font-semibold">{t('publicEstimatePage.extras')}</legend>
+            {offered.map(extra => (
+              <label key={extra.key} className="flex min-h-11 items-center gap-3 text-sm">
+                <input type="checkbox" checked={extras.includes(extra.key)} onChange={e => setExtras(all => (e.target.checked ? [...all, extra.key] : all.filter(key => key !== extra.key)))} />
+                <span className="flex-1"><bdi>{extra.description}</bdi>{extra.quantity !== 1 && <span className="text-[var(--muted)]"> × {extra.quantity}</span>}</span>
+                <span className="font-mono">{money(extra.amountCents)}</span>
+              </label>
+            ))}
+            <p role="status" className="border-t border-[var(--line)] pt-2 text-end text-sm font-semibold">{t('publicEstimatePage.totalWithExtras', { amount: money(totalCents) })}</p>
+          </fieldset>
+        )}
         {view.notes && <p className="whitespace-pre-line text-sm text-[var(--muted)]"><bdi>{view.notes}</bdi></p>}
         {view.state === 'signed' && <p role="status" className="rounded-lg bg-[var(--pos)]/10 p-3 text-[var(--pos)]">{fillNodes(
           view.signedBy
@@ -97,15 +140,34 @@ export default function PublicEstimatePage() {
         {view.state === 'open' && (
           <form onSubmit={e => void sign(e)} className="space-y-3 border-t pt-4">
             <h2 className="font-semibold">{t('publicEstimatePage.acceptSign')}</h2>
-            <label className="flex flex-col gap-1 text-sm">{t('publicEstimatePage.yourFullName')}
-              <input value={name} maxLength={MAX_SIGNER_NAME} onChange={e => setName(e.target.value)} autoComplete="name" className="input-field rounded-lg border border-[var(--line)] px-3 py-2" />
+            <label htmlFor="estimate-signer-name" className="flex flex-col gap-1 text-sm">{t('publicEstimatePage.yourFullName')}
+              <input
+                id="estimate-signer-name"
+                value={name}
+                maxLength={MAX_SIGNER_NAME}
+                onChange={e => { setName(e.target.value); setNameError(''); setProblem(''); }}
+                autoComplete="name"
+                aria-invalid={Boolean(nameError)}
+                aria-describedby={nameError ? 'estimate-signer-name-error' : undefined}
+                className="input-field rounded-lg border border-[var(--line)] px-3 py-2"
+              />
             </label>
+            {nameError && <p id="estimate-signer-name-error" role="alert" className="text-sm text-[var(--neg)]">{nameError}</p>}
             <label className="flex items-start gap-2 text-sm">
-              <input type="checkbox" checked={agree} onChange={e => setAgree(e.target.checked)} className="mt-1" />
-              <span>{fillNodes(t('publicEstimatePage.iAcceptEstimateFromTyping'), { amount: money(view.amountCents), company: <bdi>{view.company}</bdi> })}</span>
+              <input
+                id="estimate-accept"
+                type="checkbox"
+                checked={agree}
+                onChange={e => { setAgree(e.target.checked); setAgreeError(''); setProblem(''); }}
+                aria-invalid={Boolean(agreeError)}
+                aria-describedby={agreeError ? 'estimate-accept-error' : undefined}
+                className="mt-1"
+              />
+              <span>{fillNodes(t('publicEstimatePage.iAcceptEstimateFromTyping'), { amount: money(totalCents), company: <bdi>{view.company}</bdi> })}</span>
             </label>
-            {problem && <p role="alert" className="text-sm text-[var(--neg)]">{problem}</p>}
-            <button type="submit" disabled={busy} className="rounded-lg bg-[var(--brass)] px-4 py-2 font-semibold text-[var(--on-brass)] disabled:opacity-50">{busy ? t('publicEstimatePage.signing') : t('publicEstimatePage.signAccept')}</button>
+            {agreeError && <p id="estimate-accept-error" role="alert" className="text-sm text-[var(--neg)]">{agreeError}</p>}
+            {problem && <p id="estimate-sign-error" role="alert" className="text-sm text-[var(--neg)]">{problem}</p>}
+            <button type="submit" disabled={busy} className="btn-primary">{busy ? t('publicEstimatePage.signing') : t('publicEstimatePage.signAccept')}</button>
           </form>
         )}
       </article>

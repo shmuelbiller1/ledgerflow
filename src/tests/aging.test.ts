@@ -1,7 +1,7 @@
 /** One aging rule for the screens and the API (L-159). */
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { agingBucket, computePartyAging, daysOverdue, openDocuments, outstandingBaseCents, partyStats } from '../lib/aging';
+import { agingBucket, computePartyAging, daysOverdue, openDocuments, outstandingAsOfCents, outstandingBaseCents, partyStats } from '../lib/aging';
 import { makeBill, makeCustomer, makeInvoice, makePayment } from './fixtures';
 
 const today = '2026-06-30';
@@ -20,6 +20,36 @@ describe('aging', () => {
   test('buckets', () => {
     assert.deepEqual([-5, 0, 1, 30, 31, 60, 61, 90, 91].map(agingBucket),
       ['current', 'current', 'd1_30', 'd1_30', 'd31_60', 'd31_60', 'd61_90', 'd61_90', 'd90plus']);
+  });
+
+  test('a rate corrected after a part was paid leaves open what the books hold: the paid part stays at the rate of its day', () => {
+    // 1,000.00 euros at 1.10, 400.00 of them paid (440.00 dollars); then the rate is corrected to 1.20
+    const bill = makeBill({ id: 'b1', vendorId: 'v1', date: '2026-05-01', dueDate: '2026-05-31', amountCents: 100000, amountPaidCents: 40000, settledByRecordsCents: 40000, currency: 'EUR', exchangeRate: 1.2, status: 'partially_paid' });
+    const paid = { documentId: 'b1', documentType: 'bill' as const, date: '2026-05-10', amountCents: 44000, documentCents: 40000 };
+    assert.equal(outstandingAsOfCents(bill, [paid], today, 'USD'), 76000);
+    // and a part no event knows is still counted as settled
+    assert.equal(outstandingAsOfCents({ ...bill, amountPaidCents: 50000, settledByRecordsCents: 50000, updatedAt: '2026-05-20' } as typeof bill, [paid], today, 'USD'), 64000);
+  });
+
+  test('an invoice in the books own currency that still carries an old rate stays settled', () => {
+    const invoice = makeInvoice({ id: 'i9', customerId: 'c1', date: '2026-05-01', dueDate: '2026-05-31', amountCents: 100000, amountPaidCents: 100000, settledByRecordsCents: 100000, currency: 'USD', exchangeRate: 3.65, status: 'paid' });
+    assert.equal(outstandingAsOfCents(invoice, [{ documentId: 'i9', documentType: 'invoice', date: '2026-05-10', amountCents: 100000, documentCents: 100000 }], today, 'USD'), 0);
+  });
+
+  test('a part marked paid on the invoice itself is taken off once, also where a row was made for it later', () => {
+    const invoice = makeInvoice({ id: 'i8', customerId: 'c1', date: '2026-05-01', dueDate: '2026-05-31', paymentDate: '2026-05-10', amountCents: 100000, amountPaidCents: 40000, settledByRecordsCents: 0, currency: 'USD', status: 'partially_paid' });
+    const made = { documentId: 'i8', documentType: 'invoice' as const, date: '2026-05-01', amountCents: 40000, documentCents: 40000, kind: 'manual' };
+    assert.equal(outstandingAsOfCents(invoice, [made], today, 'USD'), 60000);
+    assert.equal(outstandingAsOfCents(invoice, [], today, 'USD'), 60000);
+    // re-dated to June after it was paid in May: on the days between the books hold the payment and not the invoice
+    const later = { ...invoice, date: '2026-06-01' };
+    for (const rows of [[made], []]) assert.equal(outstandingAsOfCents(later, rows, '2026-05-31', 'USD'), -40000);
+    assert.equal(outstandingAsOfCents(later, [made], '2026-05-09', 'USD'), 0);
+    assert.equal(outstandingAsOfCents(later, [made], '2026-06-01', 'USD'), 60000);
+    // voided in June: at the end of May the part was paid, and only the row still says so
+    const voided = { ...invoice, status: 'void' } as typeof invoice;
+    assert.equal(outstandingAsOfCents(voided, [made], '2026-05-31', 'USD', new Map([['i8', '2026-06-10']])), 60000);
+    assert.equal(outstandingAsOfCents(voided, [made], '2026-06-10', 'USD', new Map([['i8', '2026-06-10']])), 0);
   });
 
   test('an earlier day on which an invoice had been paid twice says what was paid too much, as the books do', () => {

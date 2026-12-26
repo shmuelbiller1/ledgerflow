@@ -45,7 +45,7 @@ export default function ArchitectureViewer() {
             {fillNodes(words('architectureViewer.comprehensiveRealTimeMapApplications'), { dataFlow: <strong>{words('architectureViewer.dataFlow')}</strong>, activeModules: <strong>{words('architectureViewer.activeModules')}</strong>, computationalAlgorithms: <strong>{words('architectureViewer.computationalAlgorithms')}</strong> })}
           </p>
         </div>
-        <div className="flex gap-2 bg-[var(--surface)] dark:bg-[var(--elevated)] p-1.5 rounded-2xl">
+        <div className="flex flex-wrap gap-2 bg-[var(--surface)] dark:bg-[var(--elevated)] p-1.5 rounded-2xl">
           {['topology', 'modules', 'algorithms', 'data'].map((tab) => (
             <button
               key={tab}

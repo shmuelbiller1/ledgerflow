@@ -27,13 +27,14 @@ import { useAuthStore } from '../../stores/useAuthStore';
 import { useDataNeedsStore } from '../../stores/useDataNeedsStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { isCollectionCapped } from '../../lib/ledgerCollections';
+import { chosenKind, kindIsFixed, kindsForType } from '../../areas/accounting/domain/accountKind';
 import { ledgerWords } from '../../locales/areas/ledger';
 import { useArea } from '../../locales/useArea';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
 import { stateWord } from '../../lib/stateWord';
 
 /** Edit in place (I-22): one field of an account. System accounts keep their code (the database refuses it). */
-async function saveAccountField(account: ChartAccount, field: 'name' | 'code' | 'description' | 'category', value: string | number) {
+async function saveAccountField(account: ChartAccount, field: 'name' | 'code' | 'description' | 'category' | 'subtype', value: string | number | null) {
   await saveChartAccount(account.workspaceId, { id: account.id, [field]: value });
   toast.success(ledgerWords.t('chartOfAccountsView.saved'));
 }
@@ -65,9 +66,11 @@ interface ChartOfAccountsViewProps {
   onDeleteAccount: (id: string) => void;
   /** opens the add-account form — the empty chart's "Add your first account" action (A-262) */
   onAddAccount?: () => void;
+  /** clears the search when no account matches it */
+  onClearSearch?: () => void;
 }
 
-export default function ChartOfAccountsView({ accounts: allAccounts, searchTerm, formatCurrency, onDrillDown, onDeleteAccount, onAddAccount }: ChartOfAccountsViewProps) {
+export default function ChartOfAccountsView({ accounts: allAccounts, searchTerm, formatCurrency, onDrillDown, onDeleteAccount, onAddAccount, onClearSearch }: ChartOfAccountsViewProps) {
   const t = useArea(ledgerWords);
   const requestedAccount = useUIStore(s => s.focusRecord?.type === 'account' ? s.focusRecord.id : null);
   const workspaceId = useAuthStore(s => s.currentWorkspaceId);
@@ -171,7 +174,7 @@ export default function ChartOfAccountsView({ accounts: allAccounts, searchTerm,
           <div>
             {archivedCount > 0 && (
               <button type="button" aria-pressed={showArchived} onClick={() => setShowArchived(v => !v)}
-                className="option-state inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-[var(--line)] text-xs font-semibold text-[var(--muted)] hover:text-[var(--text)]">
+                className="option-state btn-quiet rounded-full text-xs font-semibold">
                 <Archive aria-hidden="true" size={13} /> {showArchived ? t('chartOfAccountsView.hideArchivedAccounts') : t('chartOfAccountsView.showArchivedAccounts', { archivedCount })}
               </button>
             )}
@@ -184,7 +187,7 @@ export default function ChartOfAccountsView({ accounts: allAccounts, searchTerm,
                 ['Code', 'Name', 'Type', 'Category', 'Description', 'Currency', 'Balance'],
                 listed.map(a => [a.code, a.name, a.type, a.category || '', a.description || '', bookCurrency || '', csvMoneyIn(bookCurrency)(a.balanceCents || 0)]),
               )}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[var(--line)] bg-[var(--surface)] text-xs font-semibold text-[var(--text)] hover:border-[var(--brass-line)]"
+              className="btn-tonal"
             >
               <Download aria-hidden="true" size={13} /> {t('accountantQueueView.exportCsv')}
             </button>
@@ -212,13 +215,22 @@ rowClassName={({ depth, account }) => cn(
           depth > 0 && "bg-[var(--ink)]/20", focusedAccount === account.id && 'ring-2 ring-inset ring-[var(--focus)]'
         )}
 rowProps={({ account }) => ({ id: recordElementId('account', account.id), 'aria-current': focusedAccount === account.id ? 'true' : undefined })}
-emptyRow={accounts.length === 0 && !requestedAccount && !capped ? <tr>
+emptyRow={(accounts.length === 0 && !requestedAccount && !capped && !failed && (loaded || guest)) ? <tr>
                 <td colSpan={6}>
                   <EmptyState
                     title={t('chartOfAccountsView.noAccountsYet')}
                     description={t('chartOfAccountsView.chooseChartAccountsGetStarted')}
                     actionLabel={onAddAccount ? t('chartOfAccountsView.addYourFirstAccount') : undefined}
                     onAction={onAddAccount}
+                  />
+                </td>
+              </tr> : (searchTerm.trim() !== '' && accounts.length > 0 && filteredFlat.length === 0 && !failed && (loaded || guest)) ? <tr>
+                <td colSpan={6}>
+                  <EmptyState
+                    title={t('chartOfAccountsView.noAccountsMatchSearch')}
+                    description={t('chartOfAccountsView.tryAnotherAccountNameCode')}
+                    actionLabel={onClearSearch ? t('chartOfAccountsView.clearSearch') : undefined}
+                    onAction={onClearSearch}
                   />
                 </td>
               </tr> : undefined}
@@ -240,7 +252,7 @@ columns={[
             {account.isArchived && <span className="inline-block mt-0.5 px-2 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider bg-[var(--ink)] text-[var(--muted)] border border-[var(--line)]">{t('chartOfAccountsView.archived3')}</span>}
             <InlineEdit value={account.description} label={t('chartOfAccountsView.description', { name: account.name })} placeholder={canEdit ? t('chartOfAccountsView.addDescription') : undefined} canEdit={canEdit}
               onSave={v => saveAccountField(account, 'description', v)} className="text-xs text-[var(--muted)] mt-0.5 truncate max-w-md block" /></>) },
-{ header: reportText('r.type', 'Type'), headClassName: "p-4 font-bold text-xs text-[var(--muted)]", className: "p-4", cell: ({ account }) => (<span className={cn(
+{ header: reportText('r.type', 'Type'), headClassName: "p-4 font-bold text-xs text-[var(--muted)]", className: "p-4", cell: ({ account }) => (<><span className={cn(
               "px-2 py-0.5 rounded text-xs font-bold uppercase tracking-wider border",
               account.type === 'asset' ? "bg-[var(--brass-soft)] border-[var(--brass-line)] text-[var(--brass-text)]" :
               account.type === 'liability' ? "bg-[var(--warn-soft)] border-[var(--warn-line)] text-[var(--warn)]" :
@@ -248,7 +260,13 @@ columns={[
               isIncomeAccount(account) ? "bg-[var(--pos)]/10 border-[var(--pos)]/30 text-[var(--pos)]" : "bg-[var(--neg)]/10 border-[var(--neg)]/30 text-[var(--neg)]"
             )}>
               {stateWord(account.type)}
-            </span>) },
+            </span>
+            {(chosenKind(account) || (canEdit && !kindIsFixed(account) && kindsForType(account.type).length > 0)) && <div className="mt-1 text-xs text-[var(--muted)]">
+              <InlineEdit kind="select" value={chosenKind(account) || ''} label={t('accountKind.of', { name: account.name })} canEdit={canEdit && !kindIsFixed(account)}
+                display={t(`accountKind.${chosenKind(account) || 'byNameShort'}`)}
+                options={[{ value: '', label: t('accountKind.byName') }, ...kindsForType(account.type).map(kind => ({ value: kind, label: t(`accountKind.${kind}`) }))]}
+                onSave={value => saveAccountField(account, 'subtype', String(value) || null)} />
+            </div>}</>) },
 { header: reportText('r.category', 'Category'), headClassName: "p-4 font-bold text-xs text-[var(--muted)]", className: "p-4 text-[var(--muted)] text-xs font-medium", cell: ({ account, parent }) => (<><InlineEdit value={account.category} label={t('chartOfAccountsView.category', { name: account.name })} placeholder={t('chartOfAccountsView.uncategorized')} canEdit={canEdit}
               suggestions={categories} onSave={v => saveAccountField(account, 'category', v)} />
             {/* K-14: which account this one sits inside, chosen in place; a viewer reads it */}
@@ -269,7 +287,7 @@ columns={[
                 e.stopPropagation();
                 setShowOptionsId(showOptionsId === account.id ? null : account.id);
               }}
-              className="p-1.5 text-[var(--muted)] hover:text-[var(--text)] transition-colors rounded hover:bg-[var(--surface)]"
+              className="btn-quiet btn-icon"
             >
               <MoreVertical aria-hidden="true" size={14} />
             </button>}
@@ -285,7 +303,7 @@ columns={[
                   >
                     <button type="button"
                       onClick={() => { void setAccountArchived(account, !account.isArchived); setShowOptionsId(null); }}
-                      className="w-full flex items-center gap-2 px-3 py-2 text-[var(--text)] hover:bg-[var(--ink)] rounded transition-all text-xs font-bold uppercase tracking-wider"
+                      className="btn-quiet w-full justify-start text-xs font-bold uppercase tracking-wider"
                     >
                       {account.isArchived ? <ArchiveRestore aria-hidden="true" size={12} /> : <Archive aria-hidden="true" size={12} />}
                       {account.isArchived ? t('chartOfAccountsView.restore') : t('chartOfAccountsView.archive')}
@@ -293,7 +311,7 @@ columns={[
                     {canMerge && !account.isSystem && !account.role && (
                       <button type="button"
                         onClick={() => { setMerging(account); setShowOptionsId(null); }}
-                        className="w-full flex items-center gap-2 px-3 py-2 text-[var(--text)] hover:bg-[var(--ink)] rounded transition-all text-xs font-bold uppercase tracking-wider"
+                        className="btn-quiet w-full justify-start text-xs font-bold uppercase tracking-wider"
                       >
                         <GitMerge aria-hidden="true" size={12} />
                         {t('chartOfAccountsView.mergeInto')}
@@ -305,7 +323,7 @@ columns={[
                         onDeleteAccount(account.id);
                         setShowOptionsId(null);
                       }}
-                      className="w-full flex items-center gap-2 px-3 py-2 text-[var(--neg)] hover:bg-[var(--neg)]/10 rounded transition-all text-xs font-bold uppercase tracking-wider"
+                      className="btn-danger w-full justify-start text-xs font-bold uppercase tracking-wider"
                     >
                       <Trash2 aria-hidden="true" size={12} />
                       {t('chartOfAccountsView.delete')}

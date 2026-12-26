@@ -5,7 +5,7 @@ import { useState, useEffect, useRef, useId, useMemo } from 'react';
 import { Transaction, TransactionLine, ChartAccount } from '../../types';
 
 import { toast } from 'sonner';
-import { getLocalDateISO } from '../../lib/utils';
+import { formatDate, getLocalDateISO } from '../../lib/utils';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { DEFAULT_WORKSPACE_DIMENSIONS } from '../../lib/dimensionUtils';
@@ -15,7 +15,7 @@ import { isLockedDate } from '../../lib/periodLock';
 import { isDocumentEntry } from '../../lib/transactionEdits';
 import { TransactionEditModalView } from './TransactionEditModalView';
 import { accountUses, fieldUses, rankBest, rankStrings, todayKey, fieldValues } from '../../lib/suggestionRanking';
-import { suggestCategory } from '../../lib/entrySuggestions';
+import { suggestCategory, suggestPayee } from '../../lib/entrySuggestions';
 import { previewExchangeDifference, includeExchangeDifference, exchangeDifferenceAccount, sharedExchangeLabels, type ExchangeDifferenceLabels } from '../../lib/exchangeDifferenceDraft';
 import { transactionsWords } from '../../locales/areas/transactions';
 import { useArea } from '../../locales/useArea';
@@ -100,7 +100,8 @@ function useTransactionEditModalModel({
   const transactions = useLedgerStore(s => s.transactions);
   // KBD-2: best first in the payee, project and account lists
   const today = todayKey();
-  const payeeChoices = useMemo(() => rankStrings(fieldValues(transactions, t => t.payee), fieldUses(transactions, t => t.payee, today)), [transactions, today]);
+  const guessedPayee = useMemo(() => suggestPayee(description, transactions || []), [description, transactions]);
+  const payeeChoices = useMemo(() => rankStrings(fieldValues(transactions, t => t.payee), fieldUses(transactions, t => t.payee, today), guessedPayee), [transactions, today, guessedPayee]);
   const projectChoices = useMemo(() => rankStrings([...(projects || []).filter(p => p.status !== 'archived').map(p => p.name), ...fieldValues(transactions, t => t.project)], fieldUses(transactions, t => t.project, today)), [projects, transactions, today]);
   const guessedAccountId = useMemo(() => suggestCategory(description, transactions || [], accounts)?.id ?? null, [description, transactions, accounts]);
   const rankedAccounts = useMemo(() => rankBest(accounts, { idOf: a => a.id, nameOf: a => a.name, uses: accountUses(transactions, today), firstId: guessedAccountId }), [accounts, transactions, today, guessedAccountId]);
@@ -343,7 +344,7 @@ function useTransactionEditModalModel({
         return false;
       }
       if (closed(date)) {
-        toast.error(words('transactionEditModal.replacementDateMustBeOpen', { date, lockDate: String(lockDate) }));
+        toast.error(words('transactionEditModal.replacementDateMustBeOpen', { date: formatDate(date), lockDate: formatDate(lockDate) }));
         return false;
       }
       if (!onReverseAndCorrect) {
@@ -428,6 +429,7 @@ function useTransactionEditModalModel({
     if (!isOpen) return;
     const handleGlobalKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+        e.preventDefault(); // and no second save by the app-wide key
         void handleSaveRef.current();
       }
     };
@@ -438,7 +440,7 @@ function useTransactionEditModalModel({
   const { dialogProps, titleId } = useDialog(requestClose, isOpen);
   if (!isOpen) return null;
 
-  return { refreshError, onRetryRefresh, fxPreview, fxAccounts, fxAccountId, setFxAccountId, fxLabels, setFxLabelsChosen, fxApproved, setFxApprovedKey, fxPreviewKey, transaction, accounts, lockDate, onClose: requestClose, onReverseAndCorrect, withOccurrenceKeys, formId, baseCurrency, isDocBacked, dimensionNodes, isReverseMode, setIsReverseMode, reversalDate, setReversalDate, correctionReason, setCorrectionReason, date, setDate, description, setDescription, payee, setPayee, type, setType, status, setStatus, project, setProject, isCleared, setIsCleared, isFlagged, setIsFlagged, fileUrls, setFileUrls, originalCurrency, setOriginalCurrency, exchangeRate, setExchangeRate, isFetchingRate, setIsFetchingRate, transactions, payeeChoices, projectChoices, rankedAccounts, guessedAccountId, activeDimensions, lines, lineKeys, isLocked, totalAmountCents, sumLines, handleAddLine, handleRemoveLine, handleLineChange, handleSave, dialogProps, titleId };
+  return { refreshError, onRetryRefresh, fxPreview, fxAccounts, fxAccountId, setFxAccountId, fxLabels, setFxLabelsChosen, fxApproved, setFxApprovedKey, fxPreviewKey, transaction, accounts, lockDate, onClose: requestClose, onReverseAndCorrect, withOccurrenceKeys, formId, baseCurrency, isDocBacked, dimensionNodes, isReverseMode, setIsReverseMode, reversalDate, setReversalDate, correctionReason, setCorrectionReason, date, setDate, description, setDescription, payee, setPayee, type, setType, status, setStatus, project, setProject, isCleared, setIsCleared, isFlagged, setIsFlagged, fileUrls, setFileUrls, originalCurrency, setOriginalCurrency, exchangeRate, setExchangeRate, isFetchingRate, setIsFetchingRate, transactions, payeeChoices, guessedPayee, projectChoices, rankedAccounts, guessedAccountId, activeDimensions, lines, lineKeys, isLocked, totalAmountCents, sumLines, handleAddLine, handleRemoveLine, handleLineChange, handleSave, dialogProps, titleId };
 }
 
 export type TransactionEditModalModel = NonNullable<ReturnType<typeof useTransactionEditModalModel>>;

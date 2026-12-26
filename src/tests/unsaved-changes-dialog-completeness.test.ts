@@ -9,19 +9,17 @@
  */
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import path from 'node:path';
 import test from 'node:test';
+import { allScreenFiles } from '../../scripts/source-sets.mjs';
 
-function listComponentFiles(dir: string): string[] {
-  return fs.readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
-    const full = path.join(dir, entry.name).replace(/\\/g, '/');
-    if (entry.isDirectory()) return listComponentFiles(full);
-    return /\.(?:ts|tsx)$/.test(entry.name) ? [full] : [];
-  }).sort();
+function listComponentFiles(): string[] {
+  return allScreenFiles(process.cwd(), { includeTests: true, includeGenerated: true, includeDeclarations: false })
+    .filter(file => /\.(?:ts|tsx)$/.test(file))
+    .sort();
 }
 
-function listDialogs(dir: string): string[] {
-  return listComponentFiles(dir).filter(file => /(?:Modal|Dialog)\.tsx$/.test(file));
+function listDialogs(): string[] {
+  return listComponentFiles().filter(file => /(?:Modal|Dialog)\.tsx$/.test(file));
 }
 
 const DELEGATED_WRAPPERS: Record<string, string> = {
@@ -31,7 +29,8 @@ const DELEGATED_WRAPPERS: Record<string, string> = {
 };
 
 const READ_ONLY_OR_DEFERRED_DIALOGS = new Set<string>([
-  'src/components/inventory/StockHistoryDialog.tsx',
+  'src/areas/platform/ui/AskDialog.tsx',
+  'src/areas/stock/ui/StockHistoryDialog.tsx',
   'src/components/layout/DrillDownModal.tsx',
   'src/components/layout/SnapReceiptDialog.tsx',
   'src/components/ledger/TransactionRecordLoadDialog.tsx',
@@ -43,6 +42,7 @@ const READ_ONLY_OR_DEFERRED_DIALOGS = new Set<string>([
 ]);
 
 const CLASSIFIED_UNGUARDED_USE_DIALOG_CALLERS: Record<string, string> = {
+  'src/areas/platform/ui/AskDialog.tsx': 'one short question with one field; closing it is an answer too',
   'src/components/assets/AssetLabels.tsx': 'read-only printable QR/barcode label sheet preview',
   'src/components/common/AttachmentsPanel.tsx': 'attachment list / file upload drawer without text draft state',
   'src/components/common/RecordDetailsDrawer.tsx': 'read-only record inspector drawer',
@@ -56,7 +56,7 @@ const CLASSIFIED_UNGUARDED_USE_DIALOG_CALLERS: Record<string, string> = {
   'src/components/intelligence/AICommandCenter.tsx': 'AI assistant command drawer with persistent chat session store',
   'src/components/intelligence/AICustomBlueprint.tsx': 'multi-step AI blueprint generator wizard',
   'src/components/intelligence/FloDraftSteps.tsx': 'AI step-approval review modal',
-  'src/components/inventory/StockHistoryDialog.tsx': 'read-only stock movement history dialog',
+  'src/areas/stock/ui/StockHistoryDialog.tsx': 'read-only stock movement history dialog',
   'src/components/layout/CommandPalette.tsx': 'ephemeral command/search navigation palette',
   'src/components/layout/DrillDownModal.tsx': 'read-only report drill-down ledger modal',
   'src/components/layout/NotificationDrawer.tsx': 'read-only notification feed drawer',
@@ -89,7 +89,7 @@ const CLASSIFIED_UNGUARDED_USE_DIALOG_CALLERS: Record<string, string> = {
 };
 
 test('every standalone *Modal.tsx and *Dialog.tsx in src/components guards unsaved edits or is an explicit read-only/wrapper surface', () => {
-  const discovered = listDialogs('src/components');
+  const discovered = listDialogs();
   assert.ok(discovered.length >= 45, 'sanity floor on discovered modal/dialog files');
 
   const unguarded: string[] = [];
@@ -127,7 +127,7 @@ test('every standalone *Modal.tsx and *Dialog.tsx in src/components guards unsav
 });
 
 test('every useDialog( caller in src/components either wires useGuardedClose/useUnsavedChangesGuard or has an explicit classification', () => {
-  const callers = listComponentFiles('src/components').filter(file =>
+  const callers = listComponentFiles().filter(file =>
     /\buseDialog\s*\(/.test(fs.readFileSync(file, 'utf8')),
   );
   assert.ok(callers.length >= 95, `expected >= 95 useDialog callers, found ${callers.length}`);

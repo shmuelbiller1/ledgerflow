@@ -183,7 +183,7 @@ export default function SupportView() {
       setSelectedTicketId(ticketId);
     } catch (err) {
       console.error(err);
-      alert(supportText('supportView.failedCreate', 'Failed to create ticket'));
+      toast.error(supportText('supportView.failedCreate', 'Failed to create ticket'));
     } finally {
       setIsSending(false);
     }
@@ -207,7 +207,7 @@ export default function SupportView() {
       setMessageInput('');
     } catch (err) {
       console.error(err);
-      alert(supportText('supportView.failedSend', 'Failed to send message'));
+      toast.error(supportText('supportView.failedSend', 'Failed to send message'));
     } finally {
       setIsSending(false);
     }
@@ -236,7 +236,7 @@ export default function SupportView() {
       console.error(err);
       // nothing was saved: a ticket must not stay "done" on screen (a newer status set meanwhile is left alone)
       show(saved.status, status);
-      alert(supportText('supportView.failedStatus', 'Failed to update status'));
+      toast.error(supportText('supportView.failedStatus', 'Failed to update status'));
     } finally {
       saved.open -= 1;
       if (!saved.open) savedStatus.current.delete(ticketId);

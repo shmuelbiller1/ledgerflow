@@ -7,12 +7,13 @@ import './helpers/dom';
 import test, { afterEach, beforeEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import MonthEndCloseView from '../components/ledger/MonthEndCloseView';
 import { markComponentCollectionsLoaded, setComponentWorkspace } from './helpers/componentFixtures';
 import { useDataNeedsStore } from '../stores/useDataNeedsStore';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import { useAuthStore } from '../stores/useAuthStore';
+import { useUIStore } from '../stores/useUIStore';
 import { getSupabase } from '../lib/db/client';
 import type { CloseStep } from '../lib/closeSteps';
 
@@ -25,9 +26,11 @@ const steps: CloseStep[] = [
 describe('Month-End Close: this client\'s own steps', () => {
   let calls: Call[] = [];
   let refusePeriods: boolean;
+  let compared: () => Response | Promise<Response>;
   beforeEach(() => {
     calls = [];
     refusePeriods = false;
+    compared = () => Response.json({ metadata: { agreements: [] } });
     useLedgerStore.setState({ truncatedCollections: {}, isDataTruncated: false });
     globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
@@ -37,6 +40,7 @@ describe('Month-End Close: this client\'s own steps', () => {
         ...(init?.headers ? { headers: init.headers as Record<string, string> } : {}),
       });
       if (refusePeriods && url.includes('/rest/v1/periods')) return new Response('{}', { status: 403 });
+      if (url.includes('/registry/month-end-checklist')) return compared();
       let answer: unknown = url.includes('/rest/v1/') ? [] : null;
       if (url.endsWith('/api/v1/commands/period.yearclose')) {
         answer = { status: 'success', command: 'period.yearclose', data: { yearStart: '2025-01-01', closingDate: '2025-12-31', lockPeriod: false, year: { netIncome: 25_000 }, closingVersion: null } };
@@ -65,6 +69,37 @@ describe('Month-End Close: this client\'s own steps', () => {
     const close = calls.find(call => call.url.endsWith('/api/v1/commands/period.yearclose'))!;
     assert.deepEqual(close.body, { workspaceId: 'component-workspace', input: { closingDate: '2025-12-31', lockPeriod: false } });
     assert.ok(close.headers?.['Idempotency-Key']);
+  });
+
+  test('what the server compared with the accounts is in the list, and a month is not closed while it is still comparing', async () => {
+    let answer: ((response: Response) => void) | undefined;
+    compared = () => new Promise(resolve => { answer = resolve; });
+    open('owner');
+    assert.ok(await screen.findByText(/^Comparing the open documents/));
+    await waitFor(() => assert.ok(answer));
+    await act(async () => { answer!(Response.json({ metadata: { agreements: [{ id: 'receivables', recordsCents: 100_00, booksCents: 110_00 }, { id: 'payables', recordsCents: 5_00, booksCents: 5_00 }] } })); });
+    assert.ok(screen.getByText(/the receivable accounts hold/));
+    assert.ok(screen.getByText('What you owe suppliers agrees with the books'));
+    assert.equal(screen.queryByText(/^Comparing the open documents/), null);
+    assert.ok(calls.some(c => c.url.includes('month-end-checklist') && c.url.includes('asOfDate=2026-05-31')));
+  });
+
+  test('month-end rates that are not posted open the page that posts them', async () => {
+    compared = () => Response.json({ metadata: { agreements: [], rates: { open: 2, currencies: ['GBP', 'JPY'], done: false } } });
+    open('owner');
+    const step = (await screen.findByText(/^2 open in GBP, JPY on 2026-05-31/)).closest('li')!;
+    fireEvent.click(within(step).getByRole('button', { name: 'Open' }));
+    assert.deepEqual([useUIStore.getState().activeTab, useUIStore.getState().activeSettingsTab], ['settings', 'currencies']);
+  });
+
+  test('when the comparison cannot be read, the screen says so and asks again', async () => {
+    compared = () => new Response('{}', { status: 500 });
+    open('owner');
+    const again = await screen.findByRole('button', { name: 'Compare again' });
+    compared = () => Response.json({ metadata: { agreements: [{ id: 'stock', recordsCents: 7_00, booksCents: 7_00 }] } });
+    fireEvent.click(again);
+    assert.ok(await screen.findByText('The value of the stock agrees with the books'));
+    assert.equal(screen.queryByRole('button', { name: 'Compare again' }), null);
   });
 
   test('the steps due that month are in the checklist and signed off through the server', async () => {

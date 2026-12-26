@@ -144,7 +144,7 @@ export default function SpreadDialog({ kind, document: doc, onClose }: { kind: '
   const party = kind === 'bill' ? (doc.vendorName ? t('spreadDialog.from', { vendorName: doc.vendorName }) : '') : (doc.customerName ? t('spreadDialog.to', { customerName: doc.customerName }) : '');
   return (
     <div {...dialogProps} className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-      <form onSubmit={submit} className="max-h-[90vh] w-full max-w-md space-y-4 overflow-y-auto rounded-2xl border border-[var(--line)] bg-[var(--panel)] p-6 text-[var(--text)]">
+      <form onSubmit={submit} className="max-h-[90vh] w-full max-w-md space-y-4 overflow-y-auto rounded-xl border border-[var(--line)] bg-[var(--panel)] p-6 text-[var(--text)]">
         <div>
           <h2 id={titleId} className="text-lg font-bold">{t('spreadDialog.spreadOverMonths2')}</h2>
           <p className="text-xs text-[var(--muted)]">

@@ -21,12 +21,31 @@ const FIRST: Record<string, string> = {
   'credit memo': 'creditnote.create', 'invoice a client': 'invoice.create', 'log hours': 'time.log', timesheet: 'time.log', 'new job': 'project.create',
   reminder: 'tasks.create', 'rename an account': 'chartaccount.update', 'buy equipment': 'asset.placeservice', 'prepaid expense': 'bill.spread',
   'owner contribution': 'journal.create', 'petty cash': 'journal.create', 'recurring invoice': 'record.save', 'split a transaction': 'reconciliations.banklinesplit',
+  'stripe payout': 'reconciliations.banklinedeposit', 'one deposit for several customers': 'reconciliations.banklinedeposit',
   'record depreciation': 'period.depreciation', 'match a bank line': 'reconciliations.bankline', 'write off a bad debt': 'invoice.writeoff',
 };
 
 test('everyday words find the action, first', () => {
   const commands = stepCommandNames().map(stepCommand);
   assert.deepEqual(Object.fromEntries(Object.keys(FIRST).map(words => [words, findActions(commands, words)[0]?.name])), FIRST);
+});
+
+test('what people keep apart in their books is a label, whatever they call it', () => {
+  const commands = stepCommandNames().map(stepCommand);
+  for (const words of ['axis', 'company world entity', 'new company', 'add a branch', 'add a vehicle', 'property', 'department', 'cost center', 'track expenses by property and by project']) {
+    assert.match(findActions(commands, words)[0]?.name ?? '', /^workspace\.dimension/, words);
+  }
+});
+
+test('a word such as company beside another thing does not turn the question into one about labels', () => {
+  const commands = stepCommandNames().map(stepCommand);
+  const first = (words: string) => findActions(commands, words)[0]?.name;
+  assert.equal(first('company card expense'), 'bill.create');
+  assert.equal(first('track fixed assets')?.startsWith('asset.'), true);
+  assert.equal(first('fund petty cash'), 'journal.create');
+  for (const words of ['track a customer payment', 'track vendor payments', 'track inventory', 'track time', 'record vehicle expense', 'company settings', 'cost of goods']) {
+    assert.doesNotMatch(first(words) ?? '', /^workspace\.dimension/, words);
+  }
 });
 
 test('words that name nothing here find nothing', () => {

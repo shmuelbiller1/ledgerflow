@@ -12,20 +12,25 @@ Never a filter: `workspaceId` (every route) and `_read` (cache bypass, on every 
 
 | Report | Parameters | Dates | Basis | Figures | Opening balances | Labels |
 | --- | --- | --- | --- | --- | --- | --- |
-| `ap-aging-summary` | `asOfDate` | as-of | accrual | documents | n/a | ⛔ refused |
-| `ar-aging-summary` | `asOfDate` | as-of | accrual | documents | n/a | ⛔ refused |
+| `ap-aging-summary` | `asOfDate`, `labels` | as-of | accrual | documents | n/a | ✅ and, or, not, beneath (*), split lines |
+| `ar-aging-summary` | `asOfDate`, `labels` | as-of | accrual | documents | n/a | ✅ and, or, not, beneath (*), split lines |
 | `balance-sheet` | `endDate`, `basis`, `labels` | as-of | accrual, cash | balance | included; with labels: left out (carry no label), said in labelScope | ✅ and, or, not, beneath (*), split lines; refused on cash basis |
+| `books-overview` | `asOfDate`, `labels` | as-of | accrual | activity-and-balance | included; with labels: left out (carry no label), said in labelScope | ✅ and, or, not, beneath (*), split lines |
 | `budget-vs-actual` | `startDate`, `endDate`, `budgetId` | period | accrual | activity | n/a | ⛔ refused |
 | `cash-flow-statement` | `startDate`, `endDate`, `labels` | period | cash | activity | n/a | ✅ and, or, not, beneath (*), split lines |
-| `expenses-by-vendor` | `startDate`, `endDate` | period | accrual | documents | n/a | ⛔ refused |
+| `depreciation-ledger` | `startDate`, `endDate` | period | accrual | activity-and-balance | included | ⛔ refused |
+| `expenses-by-vendor` | `startDate`, `endDate`, `labels` | period | accrual | documents | n/a | ✅ and, or, not, beneath (*), split lines |
 | `general-ledger` | `startDate`, `endDate`, `accountId`, `labels` | period | accrual | activity-and-balance | included; with labels: left out (carry no label), said in labelScope | ✅ and, or, not, beneath (*), split lines |
 | `inventory-valuation` | `asOfDate` | as-of | accrual | balance | included | ⛔ refused |
 | `month-end-checklist` | `asOfDate` | as-of | accrual | documents | n/a | ⛔ refused |
 | `payment-ledger` | `startDate`, `endDate`, `partyId`, `documentId` | period | accrual | activity | n/a | ⛔ refused |
 | `profit-and-loss` | `startDate`, `endDate`, `basis`, `labels` | period | accrual, cash | activity | n/a | ✅ and, or, not, beneath (*), split lines |
-| `sales-by-customer` | `startDate`, `endDate` | period | accrual | documents | n/a | ⛔ refused |
+| `profitability` | `by`, `startDate`, `endDate` | period | accrual | activity | n/a | ⛔ refused |
+| `sales-by-customer` | `startDate`, `endDate`, `labels` | period | accrual | documents | n/a | ✅ and, or, not, beneath (*), split lines |
 | `tax-summary` | `startDate`, `endDate` | period | accrual | documents | n/a | ⛔ refused |
 | `trial-balance` | `asOfDate`, `labels` | as-of | accrual | balance | included; with labels: left out (carry no label), said in labelScope | ✅ and, or, not, beneath (*), split lines |
+| `vendor-1099-readiness` | `asOfDate` | as-of | cash | documents | n/a | ⛔ refused |
+| `vendor-withholding` | `startDate`, `endDate` | period | cash | documents | n/a | ⛔ refused |
 
 ## Report routes (`/api/v1/reports/*`, also `/api/reports/*`)
 

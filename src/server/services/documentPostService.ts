@@ -19,18 +19,19 @@ import {
   claimedConsignmentSaleTxIds,
   validateConsignmentSettlement,
 } from '../../lib/consignmentStock';
-import { agreedPostingDay, DOCUMENT_ENTRY_KEY, loadPostingContext, todayIn } from './postingContextLoader';
+import { agreedPostingDay, DOCUMENT_ENTRY_KEY, entriesOfBill, loadPostingContext, todayIn } from './postingContextLoader';
 import { assertPostingOpen, workspaceRole, worldValuesOfEntry } from '../../lib/periodLock';
 import { claimOf, decisionProblem } from '../../lib/expenseClaims';
 import { BulkRefusal, commitLedgerBulk, readLegacyBulkReplay, type BeforeWrite, type LedgerBulkPreflight } from './ledgerBulkCommit';
 import { requestPayloadHash } from '../utils/idempotency';
 import { enforceCreditLimit } from './creditLimitGuard';
 import { TimeOnAnotherInvoice, timeFollowsInvoice } from './timeBilling';
+import { refuseSecondLateFee } from '../../areas/sales/server/secondLateFee';
 import { refuseSecondBillFromFile, UNPOSTED_DOCUMENT_STATUSES } from './billSourceGuard';
 import { TransactionValidator } from '../../kernel/validation/TransactionValidator';
 import { budgetWarningsFor, type BudgetWarning } from './budgetGuard';
 import { changedSinceOpened, documentChangedMeanwhile, samePostingValue } from './documentChangedMeanwhile';
-import { liveLandedCostsForBill } from './landedCostService';
+import { liveLandedCostsForBill } from '../../areas/stock/server/landedCostService';
 
 /**
  * L-94 step 2 (docs/design/L-94-server-postings.md): an invoice or bill is saved and its entries are built **here**,
@@ -425,6 +426,11 @@ export async function prepareDocumentPost(db: Firestore, user: RequestUser, inpu
   } catch (err) {
     throw new BulkRefusal(409, { error: err instanceof Error ? err.message : String(err) });
   }
+  // an invoice dated after its own write-off would leave the receivables below zero on the days between
+  if (collection === 'invoices' && action !== 'delete' && asNonNegativeNumber(existing?.writtenOffCents) > 0 && document.date !== existing?.date) {
+    const writeOffDate = String((context.transactions || []).find(tx => tx.id === existing?.writeOffTransactionId)?.date || '').slice(0, 10);
+    if (writeOffDate && String(document.date).slice(0, 10) > writeOffDate) throw new BulkRefusal(409, { error: `This invoice was written off on ${writeOffDate}, so its date cannot be later. Undo the write-off first, then change the date` });
+  }
   // audit F8: a sent invoice or bill whose total is less than its items allow is refused, not posted at that total
   // (draft, rejected, void and cancelled only reverse, as the posting services treat them; a bill's lines are its splits)
   if (action !== 'delete' && (collection === 'invoices' || collection === 'bills') && !['draft', 'rejected', 'void', 'cancelled'].includes(String(document.status))) {
@@ -529,6 +535,8 @@ export async function prepareDocumentPost(db: Firestore, user: RequestUser, inpu
   const captured = context.capture || [];
   if (captured.length !== 1) throw new BulkRefusal(500, { error: `The ${NAMES[collection]} could not be posted (built ${captured.length} saves)` });
   const transactions = captured[0].txs.map(tx => ({ ...tx, id: commandStageId(db, 'transactions', () => tx.id || crypto.randomUUID()) })) as unknown as Transaction[];
+  const assetIds = new Set((context.accounts || []).filter(a => a.type === 'asset').map(a => a.id));
+  const takesFromAsset = Boolean(document.billId) && transactions.some(tx => (tx.lines || []).some(l => assetIds.has(l.accountId)));
   const accruedAccountId = CONSIGNMENT_ACCRUED_ACCOUNT_ID(workspaceId);
   const ensureAccounts: ChartAccount[] = (context.accounts || []).filter(
     a => a.id === accruedAccountId && !initialAccountIds.has(a.id) && transactions.some(tx => (tx.lines || []).some(l => l.accountId === accruedAccountId)),
@@ -576,6 +584,11 @@ export async function prepareDocumentPost(db: Firestore, user: RequestUser, inpu
       const next = { ...state.existingEntity, ...sanitizedData, metadata, id: docId, workspaceId };
       if (!UNPOSTED_DOCUMENT_STATUSES.has(String((next as Record<string, unknown>).status))) await refuseSecondBillFromFile(db, t, next, state.workspace);
     }
+    if (collection === 'invoices' && action !== 'delete') {
+      const metadata = { ...(state.existingEntity?.metadata as object | undefined), ...(sanitizedData.metadata as object | undefined) };
+      const next: Record<string, unknown> = { ...state.existingEntity, ...sanitizedData, metadata };
+      if (!UNPOSTED_DOCUMENT_STATUSES.has(String(next.status))) await refuseSecondLateFee(db, t, workspaceId, { ...next, id: docId }, !wasIssued);
+    }
     // Preserve the same invariant when the parent changes, including unapplied issued credits.
     if (collection === 'invoices' && state.existingEntity) {
       const linked = await t.get(db.collection('creditNotes').where('workspaceId', '==', workspaceId).where('invoiceId', '==', docId));
@@ -602,6 +615,16 @@ export async function prepareDocumentPost(db: Firestore, user: RequestUser, inpu
         .reduce((sum, d) => sum + Number(d.data().amountCents || 0), 0);
       if (issued + Number(document.amountCents) > Number(invoice.amountCents)) {
         throw new BulkRefusal(409, { error: 'Issued credits would exceed the current linked invoice total. Reduce this draft before issuing.' });
+      }
+    }
+
+    // SF-11: what is left on an asset was worked out from the bill's entries and its other credits as they stood. The
+    // same reads inside the SERIALIZABLE commit, so two credits saved at once cannot both use the same amount.
+    if (collection === 'vendorCredits' && takesFromAsset) {
+      const now = await entriesOfBill(db, workspaceId, String(document.billId), docId, t);
+      const known = new Set((context.transactions || []).map(tx => tx.id));
+      if (now.entries.some(tx => !known.has(tx.id))) {
+        throw new BulkRefusal(409, { error: 'The credited bill or another of its credits was changed at the same moment, so nothing was saved. Save this credit again.' });
       }
     }
 

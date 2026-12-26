@@ -3,7 +3,9 @@ import { Banknote, Download, Mail, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { downloadDocumentsZip } from '../../services/documentDownloads';
 import { emailInvoices } from '../../services/bulkDocumentActions';
-import { sendPlan, type BulkDocument } from '../../lib/bulkDocuments';
+import { selectionTotals, sendPlan, type BulkDocument } from '../../lib/bulkDocuments';
+import { useBookCurrency } from '../../hooks/useBookCurrency';
+import { formatMoney } from '../../lib/moneyFormat';
 import { useCurrentRole } from '../../hooks/useCurrentRole';
 import BulkPaymentDialog from './BulkPaymentDialog';
 import type { PdfDocumentKind } from './PdfPreviewModal';
@@ -31,6 +33,7 @@ export default function DocumentBulkBar({ type, noun: documentKind, ids, workspa
   const [sending, setSending] = useState(false);
   const [paying, setPaying] = useState(false);
   const role = useCurrentRole();
+  const home = useBookCurrency();
   if (ids.length === 0) return null;
   const canAct = !!documents?.length && role !== 'viewer' && (type === 'invoice' || type === 'bill');
   const email = async () => {
@@ -60,6 +63,9 @@ export default function DocumentBulkBar({ type, noun: documentKind, ids, workspa
   return (
     <div role="toolbar" aria-label={documentKind === 'invoice' ? t('documentBulkBar.selectedInvoices') : t('documentBulkBar.selectedBills')} className="flex flex-wrap items-center gap-3 px-4 py-2 rounded-xl border border-[var(--brass-line)] bg-[var(--brass-soft)] text-sm text-[var(--text)]">
       <span className="font-semibold">{documentKind === 'invoice' ? ids.length === 1 ? t('documentBulkBar.1InvoiceSelected') : t('documentBulkBar.invoicesSelected', { count: ids.length }) : ids.length === 1 ? t('documentBulkBar.1BillSelected') : t('documentBulkBar.billsSelected', { count: ids.length })}</span>
+      {documents && selectionTotals(documents, home).map(sum => (
+        <span key={sum.currency} className="tabular-nums">{t('documentBulkBar.sum', { total: formatMoney(sum.totalCents, sum.currency), owed: formatMoney(sum.owedCents, sum.currency) })}</span>
+      ))}
       <button type="button" disabled={busy} onClick={download} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--surface)] border border-[var(--line)] font-semibold disabled:opacity-50">
         <Download aria-hidden="true" className="w-4 h-4" /> {busy ? t('documentBulkBar.preparing') : t('documentBulkBar.downloadPdfsZip')}
       </button>

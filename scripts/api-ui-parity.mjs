@@ -3,25 +3,23 @@
 import ts from 'typescript';
 import fs from 'node:fs';
 import path from 'node:path';
+import { allApiFiles, allServerFiles, allSourceFiles, serverEntryFiles } from './source-sets.mjs';
 
 // Scan the current checkout only; fixtures run the script with their own working directory.
 const root = process.cwd();
 const rel = f => path.relative(root, f).split(path.sep).join('/');
-const extensions = /\.(?:[cm]?[jt]sx?)$/;
 const testFile = p => p.split('/').some(part => /^(?:tests?|__tests__|fixtures?|__fixtures__)$/.test(part)) || /(?:^|\.)(?:test|spec)\.[cm]?[jt]sx?$/.test(p.split('/').at(-1));
-function walk(dir) {
-  if (!fs.existsSync(dir)) return [];
-  return fs.readdirSync(dir, { withFileTypes: true }).sort((a,b) => a.name.localeCompare(b.name)).flatMap(d => {
-    const p = path.join(dir,d.name);
-    return d.isDirectory() ? walk(p) : d.isFile() && extensions.test(p) ? [p] : [];
-  });
-}
-const backend = [...walk(path.join(root,'api')), ...walk(path.join(root,'src/server'))];
-const allSrc = walk(path.join(root,'src'));
-const frontend = allSrc.filter(f => !rel(f).startsWith('src/server/') && !testFile(rel(f)) && !/\.generated\./.test(f));
-const entry = path.join(root,'server.ts');
+const toAbsolute = file => path.resolve(root, file);
+const allOptions = { includeTests: true, includeGenerated: true, includeDeclarations: true };
+const backendRel = [...allApiFiles(root, allOptions), ...allServerFiles(root, allOptions)];
+const backend = backendRel.map(toAbsolute);
+const serverSet = new Set(allServerFiles(root, allOptions).map(toAbsolute));
+const allSrc = allSourceFiles(root).map(toAbsolute);
+const frontend = allSrc.filter(f => !serverSet.has(f) && !testFile(rel(f)) && !/\.generated\./.test(f));
+const entries = serverEntryFiles(root).map(toAbsolute);
+const entry = entries[0] ?? path.join(root,'server.ts');
 const backendProduction = backend.filter(f => !testFile(rel(f)));
-const inputs = [...new Set([...backendProduction, ...frontend, ...(fs.existsSync(entry) ? [entry] : [])])];
+const inputs = [...new Set([...backendProduction, ...frontend, ...entries])];
 const program = ts.createProgram(inputs, { allowJs:true, checkJs:false, noResolve:false, noLib:true, module:ts.ModuleKind.ESNext, moduleResolution:ts.ModuleResolutionKind.Bundler, jsx:ts.JsxEmit.Preserve, allowImportingTsExtensions:true });
 const checker = program.getTypeChecker();
 const location = node => ({file:rel(node.getSourceFile().fileName), line:node.getSourceFile().getLineAndCharacterOfPosition(node.getStart()).line+1});
@@ -72,7 +70,7 @@ const value = p => p && (ts.isPropertyAssignment(p) ? p.initializer : p.name);
 const methods = new Set(['get','post','put','patch','delete','head','options','all']);
 const edges=[], rawRoutes=[], unresolvedRoutes=[], middlewareMounts=[], roots=new Set();
 const sources = inputs.map(f => program.getSourceFile(f)).filter(Boolean);
-const backendSet = new Set([...backendProduction,entry]);
+const backendSet = new Set([...backendProduction, ...entries]);
 const visit = (n, fn) => { fn(n); ts.forEachChild(n, c => visit(c,fn)); };
 const callsByFunction=new Map();
 for (const sf of sources.filter(s=>backendSet.has(s.fileName))) visit(sf,n=>{

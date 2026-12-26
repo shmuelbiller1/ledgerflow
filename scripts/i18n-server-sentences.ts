@@ -8,13 +8,24 @@
  *   npx tsx scripts/i18n-server-sentences.ts        prints the sentences that have no row yet
  */
 import fs from 'node:fs';
-import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import ts from 'typescript';
 import { bareSentence } from '../src/locales/serverSentence';
+import { allServerFilesWithEntry } from './source-sets.mjs';
 
 /** Nobody reads these on a screen: start-up checks, the database's own layer, and what only a log or another company's program gets. */
-const NOT_ON_A_SCREEN = /^src\/server\/(config|db|jobs)\/|^src\/server\/(auth\/agentOAuth|routes\/developerApiRoutes|commands\/registry|integrations\/mcpAdapter|services\/agent(Operations|Prepare|Partner\w*|Handoff\w*|Questions|WorkRequests))\.ts$|^src\/server\/(openapi|vite|bootstrapEnv)|^src\/server\/reports\/reportNotes\.ts$|^src\/server\/services\/(fieldReencryption|statusService|floQuality\w*|modelEval\w*)\.ts$|^src\/server\/http\/(cspReport|vite)\w*\.ts$/;
+const SERVER = '(?:src\\/server|src\\/areas\\/[^/]+\\/server)';
+const AREA = 'src\\/areas\\/[^/]+';
+const NOT_ON_A_SCREEN = new RegExp(
+  `^${SERVER}\\/(?:config|db|jobs)\\/`
+  + `|^${SERVER}\\/(?:auth\\/agentOAuth|integrations\\/mcpAdapter|services\\/agent(?:Operations|Books|Prepare|Partner\\w*|Handoff\\w*|Questions|WorkRequests))\\.ts$`
+  + `|^${SERVER}\\/(?:openapi|vite|bootstrapEnv)`
+  + `|^${SERVER}\\/services\\/(?:fieldReencryption|statusService|floQuality\\w*|modelEval\\w*)\\.ts$`
+  + `|^${SERVER}\\/http\\/(?:cspReport|vite)\\w*\\.ts$`
+  + '|^src\\/server\\/(?:routes\\/developerApiRoutes|commands\\/registry|reports\\/reportNotes)\\.ts$'
+  + `|^${AREA}\\/(?:routes\\/developerApiRoutes|commands\\/registry)\\.ts$`
+  + `|^${AREA}\\/reads\\/reportNotes\\.ts$`,
+);
 /** An error the server raises for itself (a missing setting, a broken promise in its own code); the person gets a general sentence. */
 const FOR_THE_OPERATOR = /\b[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+\b|\b(?:callback|registry|command definition|transaction handle|must be registered|savepoint|serverless|[Tt]est database|requires the live database|for tests only|shared rate-limit|rate-limit counter)\b|already_eliminated|safeFetch: |=\(|coalesce\(|::text|^<\?xml|^Bearer |^vercel\.json|^You have used all your steps|^Read this receipt or invoice/;
 const REFUSES = /^(sendError|sendRefusal|sendSettingsError|fail|failure|refuse|refused|reject|refusal|deny|bad|invalid|httpError|httpErr|commandError|composioError|composioRefusal|commandFailureResponse|reportError|handleCommonError|assetAnswer|answer|paused|requireRole|requirePartnerWriter|ask|badRequest)$/;
@@ -168,8 +179,11 @@ export function serverSentencesIn(file: string, source: string, only?: 'notices'
 
 /** Every sentence, with the files that say it. */
 export function serverSentences(only?: 'notices'): Map<string, string[]> {
-  const inServer = fs.readdirSync('src/server', { recursive: true, encoding: 'utf8' }).map(file => `src/server/${file.split(path.sep).join('/')}`).sort((a, b) => (a < b ? -1 : 1));
-  const files = [...inServer, 'server.ts'].filter(file => file.endsWith('.ts') && !/\.test\.|\/tests?\//.test(file) && !NOT_ON_A_SCREEN.test(file));
+  // Shared file set: today's src/server plus every new area server/commands/routes and server.ts.
+  // Put server.ts last and keep declarations in, as the old scan did (548 files on main 92162c6a8).
+  const files = allServerFilesWithEntry(process.cwd(), { includeDeclarations: true })
+    .sort((a, b) => (a === 'server.ts' ? 1 : b === 'server.ts' ? -1 : a < b ? -1 : a > b ? 1 : 0))
+    .filter(file => file.endsWith('.ts') && !NOT_ON_A_SCREEN.test(file));
   const all = new Map<string, string[]>();
   for (const file of files) for (const sentence of serverSentencesIn(file, fs.readFileSync(file, 'utf8'), only)) all.set(sentence, [...(all.get(sentence) ?? []), file]);
   return all;

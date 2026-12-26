@@ -197,7 +197,7 @@
   "mainPathGuide.workspaceCanBeDeletedIts": "Un espacio de trabajo lo puede eliminar su propietario; sus datos se conservan 30 días antes de purgarse.",
   "mainPathGuide.workspaceYouNotMemberDoes": "Un espacio de trabajo del que no eres miembro no aparece y no se puede abrir.",
   "mainPathGuide.workspaceYouOpenRememberedAs": "El espacio de trabajo que abres se recuerda como reciente, así que es el primero de la lista la próxima vez.",
-  "mainPathGuide.workThroughReviewChooseAccount": "Repasa Por revisar; elige la cuenta y las etiquetas (proyecto, ubicación, propiedad…) en cada línea donde haga falta.",
+  "mainPathGuide.workThroughReviewChooseAccount": "Repasa Por revisar; elige la cuenta y las etiquetas (proyecto, ubicación, departamento…) en cada línea donde haga falta.",
   "mainPathGuide.yourBankLoginConnectionStatement": "Tu acceso al banco (para una conexión) o un archivo de extracto (CSV, OFX, QBO, QIF o BAI2).",
   "nextSteps.newInvoice": "Nueva factura",
   "nextSteps.send": "Enviarla",

@@ -10,15 +10,18 @@ import type { TimeRates } from '../../lib/timeEntries';
 import { collaborationWords } from '../../locales/areas/collaboration';
 import { useArea } from '../../locales/useArea';
 import { fillNodes } from '../../locales/fillNodes';
+import { activitiesOf, activityKey } from '../../areas/work/domain/activities';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
 
-type Kind = 'people' | 'customers' | 'projects';
-const KIND_LABEL: Record<Kind, string> = { projects: 'A project', customers: 'A customer', people: 'A person' };
+type Kind = 'activities' | 'people' | 'customers' | 'projects';
+/** in the order they are looked at */
+const KINDS: Kind[] = ['activities', 'projects', 'customers', 'people'];
+const KIND_LABEL = { activities: 'timeRatesPanel.aKindOfWork', projects: 'timeRatesPanel.aProject', customers: 'timeRatesPanel.aCustomer', people: 'timeRatesPanel.aPerson' } as const;
 const field = 'px-2 py-1.5 text-sm border border-[var(--line)] rounded bg-[var(--panel)] text-[var(--text)]';
 
 /**
- * Hourly rates (V-04) on Time, for owners and accountants: by project, customer and person; for an
- * entry the first that applies is used (its own, then its project's, its customer's, its person's).
+ * Hourly rates (V-04) on Time, for owners and accountants: by kind of work of a project (CF-02), project, customer and person; for an
+ * entry the first that applies is used (its own, then its kind of work's, its project's, its customer's, its person's).
  */
 export default function TimeRatesPanel({ workspaceId, rates, onSaved, people }: { workspaceId: string; rates: TimeRates; onSaved: (rates: TimeRates) => void; people: Array<{ uid: string; email?: string; role: string }> }) {
   const t = useArea(collaborationWords);
@@ -31,6 +34,7 @@ export default function TimeRatesPanel({ workspaceId, rates, onSaved, people }: 
   // MU-01: hourly rates are in the books' currency's minor units (whole yen, three-decimal dinars)
   const currency = useBookCurrency();
   const names: Record<Kind, Array<{ id: string; name: string }>> = {
+    activities: (projects || []).flatMap(p => activitiesOf(p).map(a => ({ id: activityKey(p.id, a.id), name: `${p.name} · ${a.name}` }))),
     projects: (projects || []).map(p => ({ id: p.id, name: p.name })),
     customers: (customers || []).map(c => ({ id: c.id, name: c.name })),
     people: people.map(p => ({ id: p.uid, name: p.email || t('handOver.teammate2', { role: p.role }) })),
@@ -51,9 +55,9 @@ export default function TimeRatesPanel({ workspaceId, rates, onSaved, people }: 
     <ExpandableSection title={t('timeRatesPanel.hourlyRates')} className="bg-[var(--surface)] text-sm">
       <p className="mt-2 text-xs text-[var(--muted)]">{t('timeRatesPanel.eachEntryFirstAppliesUsed')}</p>
       <ul className="mt-2 space-y-1">
-        {(['projects', 'customers', 'people'] as Kind[]).flatMap(k => Object.entries(rates[k] || {}).map(([key, value]) => (
+        {KINDS.flatMap(k => Object.entries(rates[k] || {}).map(([key, value]) => (
           <li key={`${k}-${key}`} className="flex items-center justify-between gap-2">
-            <span>{fillNodes(t('timeRatesPanel.hour'), { kindLabel: KIND_LABEL[k], nameOf: <bdi>{nameOf(k, key)}</bdi>, amount: formatCurrency(value, currency) })}</span>
+            <span>{fillNodes(t('timeRatesPanel.hour'), { kindLabel: t(KIND_LABEL[k]), nameOf: <bdi>{nameOf(k, key)}</bdi>, amount: formatCurrency(value, currency) })}</span>
             <button type="button" onClick={() => drop(k, key)} className="text-xs text-[var(--neg)] hover:underline">{t('tasksView.remove')}<span className="sr-only"> {t('timeRatesPanel.rate', { nameOf: nameOf(k, key) })}</span></button>
           </li>
         )))}
@@ -61,7 +65,7 @@ export default function TimeRatesPanel({ workspaceId, rates, onSaved, people }: 
       <div className="mt-3 flex flex-wrap items-end gap-2">
         <label className="flex flex-col gap-1 text-[var(--muted)]">{t('timeRatesPanel.for')}
           <select value={kind} onChange={e => { setKind(e.target.value as Kind); setId(''); }} className={['input-field', field].filter(Boolean).join(' ')}>
-            {(['projects', 'customers', 'people'] as Kind[]).map(k => <option key={k} value={k}>{KIND_LABEL[k]}</option>)}
+            {KINDS.map(k => <option key={k} value={k}>{t(KIND_LABEL[k])}</option>)}
           </select>
         </label>
         <label className="flex flex-col gap-1 text-[var(--muted)]">{t('timeRatesPanel.which')}

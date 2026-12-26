@@ -18,6 +18,7 @@ import { ENTRY_QUERY_TEXT_MAX, typedAmountCents } from '../../lib/entryQuery';
 import { useReportText } from '../reporting/useReportText';
 import { ledgerWords } from '../../locales/areas/ledger';
 import { useArea } from '../../locales/useArea';
+import { typedAmountText } from '../../lib/currencySign';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
 import { sendOnEnter } from '../../lib/sendOnEnter';
 
@@ -283,7 +284,7 @@ export default function QueryView() {
       {/* Save Query Modal */}
       {showSaveModal && (
         <div {...overlayDialogProps} className="fixed inset-0 z-50 bg-[var(--surface)]/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-[var(--panel)] rounded-2xl shadow-2xl border border-[var(--line)] p-6 max-w-md w-full">
+          <div className="bg-[var(--panel)] rounded-xl shadow-2xl border border-[var(--line)] p-6 max-w-md w-full">
             <h2 id={overlayTitleId} className="text-base font-bold text-[var(--text)] mb-2">{t('queryView.saveCustomLedgerQuery')}</h2>
             <p className="text-xs text-[var(--muted)] mb-4">{t('queryView.savedQueriesCanBeExecuted')}</p>
             <input aria-label={t('queryView.savedQueryName')}
@@ -291,7 +292,7 @@ export default function QueryView() {
               value={savedQueryName}
               onChange={e => setSavedQueryName(e.target.value)}
               onKeyDown={sendOnEnter(() => void handleSaveQuery())}
-              placeholder={t('queryView.eGTransactions5kQ3')}
+              placeholder={t('queryView.eGTransactions5kQ3', { amount: typedAmountText(5000, bookCurrency) })}
               className="input-field w-full px-3.5 py-2.5 bg-[var(--surface)] border border-[var(--line)] rounded-xl text-xs font-semibold text-[var(--text)] mb-6 focus:outline-none focus:ring-2 focus:ring-[var(--focus)]"
             />
             <div className="flex items-center justify-end gap-3">

@@ -231,3 +231,27 @@ changed. This is the author's re-check, not an independent security review.
 - 25 Dec, the owner's stop for everything that works by itself (`workspace.automationstop`): owners only, in person, never by an API key or an assistant draft. `agentGrant.ts`, `partnerPolicy.ts` and `connectionKey.ts` only refuse more than before; reading and revoking stay as they were. Tested on a real database (`automation-stop-postgres.test.ts`).
 
 - 25 Dec, the month-end checklist as a report (`agentOperations.ts`, one name added to the reports Flo may read): it goes through the same report route as the others, so who may open reports is unchanged. Flo and connected apps get steps, counts and record numbers, never a typed text or who signed off. Signing off and closing stay with a person (`month-end-checklist-postgres.test.ts`).
+
+- 25 Dec, syncing a bank (`Banking.tsx`): the button sends the id of the connection instead of the id of an account. The route, who may call it and its check of the books are unchanged; the server only ever looks among the connections of these books.
+
+- 25 Dec, the overview an outside app reads (`agentOverview.ts`): it also names how to offer the person a page of reports as a link. The link holds the id of the books the connection is for and report names, no figures; opening it needs the person's own sign-in, and each report on it is read with that person's rights. `agentOperations.ts`: a report asked for as a file is refused at once instead of waiting for ever. No role, scope or tool changed. This is the author's re-check, not an independent security review.
+
+- 25 Dec, what a customer holds back until the work is done: `GET /:token` (`publicInvoiceRoutes.ts`) also tells the customer how much of their own invoice is held back and the day it is due, two facts of the invoice the link is for. `GET /aging` (`reportRoutes.ts`) puts that part under its own due day; totals are unchanged. Who may read either is unchanged. Read again and tested (`held-back-postgres.test.ts`, `customer-portal.test.ts`, `security-sec13i-reports-analytics-and-devapi-routes.test.ts`). This is the author's re-check, not an independent security review.
+
+- 26 Dec, optional extras on a quote and who opened an invoice: `estimate.save` and `estimate.status` take the extras a quote offers and the ones taken; roles, the check of the books and the rule that an accepted order keeps its terms are unchanged (`convert` and `dropship` share the file). `POST /:token/sign` still needs the private link; it accepts only extras the quote offers, at the total the customer saw, once (`estimate-signature.test.tsx`). `GET /:token` of an invoice also notes which email was opened: the note is written only for an email of the same invoice and books, and nothing about it is answered (`invoice-viewed.test.ts`).
+
+- 26 Dec, the reading tools know who reads: `agentOperations.ts` now passes the person and their role to list, get and search, so papers such as hourly rates and other people's hours are left out. No proposal tool changed. All eleven test files the entries name were run again and pass (174 tests with the guards), and `app-tries-and-reads-postgres.test.ts` proves the new limits on the real database. This is the author's re-check, not an independent one.
+
+## 26 Dec: goods received on a purchase order
+
+`purchaseorder` is a new area Flo may draft in: `purchaseorder.receive` and `purchaseorder.undoreceipt`, for owners, accountants and
+bookkeepers, posting nothing. No other tool changed. The test files the entries name were run again and pass (208 tests), and
+`goods-received-postgres.test.ts` proves both on the real database.
+
+- 26 Dec, with `main` taken in (#1861): Flo may also read `registry/books-overview` and the two short aging reports, through the same report route and the same check of who may open reports. The tests the entries name ran again with both changes together and pass.
+
+- 26 Dec, how to pay on invoices (EASE P-16): only a person who may change the branding (owner or accountant) can say where customers pay. Flo's branding tools refuse the field, a save that does not name it keeps the stored details, and the audit log keeps the details from before each change. The test files the entries name were run and pass, and `how-to-pay-postgres.test.ts` proves the saving on the real database.
+
+- 26 Dec, prices on invoices somebody typed: a new invoice also reads the items its lines name and the price lists of the same books, only to say which lines are not at the usual price. An item of other books is left out without a word. Who may record, and what is recorded, did not change. The test files the entries name were run and pass.
+
+- 26 Dec, company name on documents (SF-34): a new branding field, saved by the same two commands and roles (owner, accountant). Flo's branding tools refuse it, and a save that does not name it keeps the stored one (`company-name-on-documents.test.tsx`, `how-to-pay-postgres.test.ts`). The public invoice, estimate and customer pages show this name where they showed the name of the books; nothing else is added to them. The test files the entries name were run and pass.

@@ -1,7 +1,7 @@
 import type { DocumentData } from '../db/firestore';
 import { workspaceRole } from '../../lib/periodLock';
 import { approvesInPlace, workspaceToday } from '../../lib/approvalDelegation';
-import { billBookCents, billLimitCents, type BillApprovalRecord } from '../../lib/billApproval';
+import { BILL_WAS_APPROVED as LIVE, billBookCents, billLimitFor, type BillApprovalRecord } from '../../lib/billApproval';
 import { ApprovalRefused } from './invoiceApprovalGuard';
 import { BOOK_CURRENCY_MISSING, bookCurrencyFrom } from '../../lib/bookCurrency';
 
@@ -42,9 +42,6 @@ const fullRecord = (r: BillApprovalRecord): Record<string, unknown> => ({
 const CASH_PAID = new Set(['paid', 'partially_paid']);
 export const BILL_PAID_BEFORE_APPROVAL = 'A bill over the approval limit is approved before it is paid';
 
-/** Statuses that mean the bill was approved and is owed (or paid): reaching one is an approval. */
-const LIVE = new Set(['approved', 'unpaid', 'partially_paid', 'paid', 'overdue']);
-
 export function serverBillApproval(existing: DocumentData | undefined, incoming: DocumentData, workspace: DocumentData, uid: string, now: string): { status?: string; metadata?: Record<string, unknown> } {
   const merged = { ...(existing || {}), ...incoming };
   const status = String(merged.status || '');
@@ -52,7 +49,7 @@ export function serverBillApproval(existing: DocumentData | undefined, incoming:
   const entering = status === 'pending' && before !== 'pending';
   const approving = LIVE.has(status) && !LIVE.has(before);
   const book = bookCurrency(workspace);
-  const limit = billLimitCents(workspace.invoiceApproval);
+  const limit = billLimitFor(existing, workspace.invoiceApproval);
   const amount = billBookCents(merged, book);
   // a live bill whose amount grows over the limit and past what was decided is a new submission
   const grown = amount > limit && amount > billBookCents(existing || {}, book);
@@ -119,5 +116,5 @@ export function keepStoredBillApproval(data: Record<string, unknown>, existing: 
 export function billAwaitsApproval(bill: DocumentData, workspace: DocumentData): boolean {
   const status = String(bill.status || '');
   if (status !== 'pending' && status !== 'rejected') return false;
-  return billBookCents(bill, bookCurrency(workspace)) > billLimitCents(workspace.invoiceApproval);
+  return billBookCents(bill, bookCurrency(workspace)) > billLimitFor(bill, workspace.invoiceApproval);
 }

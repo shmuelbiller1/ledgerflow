@@ -5,7 +5,9 @@
 import assert from 'node:assert/strict';
 import type { ReportOutput } from '../../server/reports/registry/types';
 import type { Row } from './companyJourney';
-import { filesAgree, type FilesAsked } from './filesAgree';
+import { formatLabelExpression, singleLabelExpression } from '../../lib/labelExpression';
+import { monthEnd } from '../../lib/periodLock';
+import { filesAgree, filesAsText, profitSheetAgrees, type FilesAsked, type ProfitAnswer } from './filesAgree';
 
 export interface Asked {
   /** a report under /api/v1/reports that the server must give */
@@ -84,6 +86,17 @@ export async function reportsAgree({ report, books, from, to, dimension, story }
     profitOf: async (startDate, endDate) => { const past = await report('profit-and-loss', { startDate, endDate }); return { income: past.income.total, costs: past.cogs.total + past.expense.total, profit: past.netIncome }; },
   });
 
+  // beside the period before it, the way the file is made with the comparison on; and the other way round
+  const earlier = await report('profit-and-loss', { startDate: `${from.slice(0, 4)}-01-01`, endDate: dayBefore(from) });
+  profitSheetAgrees(pl as ProfitAnswer, earlier as ProfitAnswer, books, say);
+  profitSheetAgrees(earlier as ProfitAnswer, pl as ProfitAnswer, books, say);
+
+  // the month-end checklist's own comparison: open documents and stock beside their accounts, on a month's last day
+  if (to === monthEnd(to.slice(0, 7))) {
+    const { metadata } = await report('registry/month-end-checklist', { asOfDate: to });
+    for (const one of metadata.agreements) assert.equal(one.recordsCents, one.booksCents, say(`the month-end checklist: ${one.id} against its accounts`));
+  }
+
   if (!dimension) return;
   const labelled = await report('by-label', { ...period, dimensionId: dimension });
   const ids = Object.keys(kept(only(moved, 'income', 'revenue', 'expense')));
@@ -96,5 +109,13 @@ export async function reportsAgree({ report, books, from, to, dimension, story }
     const [own, ownTb, ownLedger] = await Promise.all([report('profit-and-loss', { ...period, ...label }), report('trial-balance', { asOfDate: to, ...label }), report('general-ledger', { ...period, ...label })]);
     assert.equal(own.netIncome, column.netIncome, say(`the profit of ${column.value} as a filter and as a column`));
     assert.deepEqual(kept(Object.fromEntries(ownLedger.accounts.map((a: Row) => [a.accountId, a.endingBalanceCents * sign(a.accountId)]))), kept(heldBy(ownTb)), say(`the general ledger of ${column.value} is its trial balance`));
+    // and the files narrowed to the label, as text too
+    const labels = formatLabelExpression(singleLabelExpression({ dimensionId: dimension, value: column.value })!);
+    const [plOwn, tbOwn, glOwn] = await Promise.all([report('registry/profit-and-loss', { ...period, labels }), report('registry/trial-balance', { asOfDate: to, labels }), report('registry/general-ledger', { ...period, labels })]);
+    assert.deepEqual([plOwn.metadata.incomeTotalCents, plOwn.metadata.netIncomeCents], [own.income.total, own.netIncome], say(`the profit and loss of ${column.value} as a file`));
+    assert.deepEqual([tbOwn.metadata.totalDebitCents, tbOwn.metadata.totalCreditCents], [ownTb.totalDebit, ownTb.totalCredit], say(`the trial balance of ${column.value} as a file`));
+    const ends = (glOwn.rows as Row[]).filter(row => row.id.startsWith('gl:account:')).map(row => { const id = row.id.slice('gl:account:'.length); return [id, row.cells.runningBalanceCents * sign(id)]; });
+    assert.deepEqual(kept(Object.fromEntries(ends)), kept(heldBy(ownTb)), say(`the general ledger of ${column.value} as a file`));
+    filesAsText([plOwn, tbOwn, glOwn] as ReportOutput[], books, say);
   }
 }

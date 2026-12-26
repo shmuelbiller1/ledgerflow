@@ -41,14 +41,14 @@ import { booksAcross, booksOfRead, readsTheBooks, scopeOfRead } from './figureSc
 import { effectivePlanLimits } from './planLimitEnforcement';
 import { PARTNER_PLAN_OPERATIONS } from './partnerPolicy';
 import { planFor, type PlanId } from '../../lib/plans';
-import { PARTNER_BOOK_REPORTS, PARTNER_REPORTS, PARTNER_REPORT_NAMES as CONTRACT_PARTNER_REPORT_NAMES } from '../../lib/agentPartnerContract';
+import { partnerBookReportPath, PARTNER_BOOK_REPORTS, PARTNER_REPORTS, PARTNER_REPORT_NAMES as CONTRACT_PARTNER_REPORT_NAMES } from '../../lib/agentPartnerContract';
 
 // ── Draftable commands: admission, risk overrides, narrowed Flo definitions ─────────────────────
 
 const STEP_AREAS: ReadonlySet<string> = new Set([
   'alerts', 'asset', 'autorule', 'bill', 'budget', 'chartaccount', 'contact', 'creditnote', 'customer', 'document',
   'employee', 'entrylink', 'estimate', 'inventory', 'inventoryitem', 'invoice', 'journal', 'journaltemplate', 'loan',
-  'payment', 'payroll', 'period', 'project', 'record', 'reconciliations', 'rma', 'savedlist', 'tag', 'tasks', 'time', 'vendor',
+  'payment', 'payroll', 'period', 'project', 'purchaseorder', 'record', 'reconciliations', 'rma', 'savedlist', 'tag', 'tasks', 'time', 'vendor',
   'vendorcredit', 'warranty', 'watches',
 ]);
 const EXTRA_STEPS: ReadonlySet<string> = new Set([
@@ -74,7 +74,8 @@ export const floMoneyDisplay = z.object({
   locale: nonempty.max(64).regex(/^[A-Za-z0-9-]+$/).refine(validDisplayLocale, 'Use a valid locale'),
   negativeStyle: z.enum(['minus', 'accounting']),
 }).strict();
-export const floBranding = BrandingSchema.omit({ logoDataUrl: true });
+/** Flo neither sends a logo nor says where customers pay: details already there stay (keepHowToPay). */
+export const floBranding = BrandingSchema.omit({ logoDataUrl: true, howToPay: true, companyName: true });
 const ratesMap = z.record(id200, integer.nonnegative().safe());
 export const floRates = z.object({ projects: ratesMap.optional(), customers: ratesMap.optional(), people: ratesMap.optional() }).strict()
   .refine(value => Object.values(value).reduce((count, map) => count + Object.keys(map ?? {}).length, 0) <= 50, 'At most 50 rates per replacement');
@@ -312,7 +313,7 @@ const PARTNER_REPORT_PARAMS_BY_REPORT = new Map<string, ReadonlySet<string>>(
 
 /** With `books.read`: records, and the registered reports whose own contract checks every parameter. */
 const PARTNER_BOOK_TOOLS: ReadonlySet<string> = new Set(['list_records', 'get_record', 'search_records']);
-const PARTNER_BOOK_REPORT_PATHS: ReadonlySet<string> = new Set(PARTNER_BOOK_REPORTS.map(id => `registry/${id}`));
+const PARTNER_BOOK_REPORT_PATHS: ReadonlySet<string> = new Set(PARTNER_BOOK_REPORTS.map(partnerBookReportPath));
 
 export interface AgentCaller {
   /** The authenticated person or assistant-token principal. */
@@ -357,7 +358,8 @@ export const DEFAULT_LIVE_SEARCH = ['customers', 'vendors', 'invoices', 'bills',
  * `budget-vs-actual` stays out: it sets one month against a whole year's or quarter's budget (HARD-6).
  */
 export const LIVE_REPORTS: ReadonlySet<string> = new Set(['aging', 'profit-and-loss', 'balance-sheet', 'by-label', 'budget-actual-periods', 'inventory-details', 'party-aging',
-  'registry/sales-by-customer', 'registry/expenses-by-vendor', 'registry/tax-summary', 'cash-flow', 'trial-balance', 'general-ledger', 'balance-sheet-by-label', 'stock-aging', 'payment-methods', 'registry/month-end-checklist']);
+  'registry/sales-by-customer', 'registry/expenses-by-vendor', 'registry/tax-summary', 'cash-flow', 'trial-balance', 'general-ledger', 'balance-sheet-by-label', 'stock-aging', 'payment-methods', 'registry/month-end-checklist', 'registry/books-overview',
+  'registry/ar-aging-summary', 'registry/ap-aging-summary']);
 export const LIVE_BALANCES: ReadonlySet<string> = new Set<string>();
 /** C02 plan policy for in-app assistant reads. No plan gate is added here: every current plan allows the same reads. */
 export const ASSISTANT_PLAN_READ_TOOLS: Readonly<Record<PlanId, readonly string[]>> = {
@@ -476,39 +478,29 @@ async function callBoundRouter(live: Firestore, books: Firestore, source: 'repor
   const [path, search = ''] = url.split('?');
   const query: Record<string, string> = {};
   for (const [key, value] of new URLSearchParams(search)) query[key] = value;
-  let status = 200;
-  let payload: unknown;
   const req = {
     method, url, originalUrl: url, baseUrl: '', path, params: {}, query, body, headers: {}, user,
   } as unknown as express.Request;
-  let settled = false;
-  const res = {
-    statusCode: 200,
-    setHeader() { return res; },
-    set() { return res; },
-    status(code: number) { status = code; return res; },
-    send(data: unknown) { payload = data; settled = true; return res; },
-    json(data: unknown) { payload = data; settled = true; return res; },
-    end() { settled = true; return res; },
-  } as unknown as express.Response;
-  await new Promise<void>(resolve => {
-    const finish = () => resolve();
-    const originalJson = res.json.bind(res);
-    (res as unknown as { json: (data: unknown) => unknown }).json = data => {
-      payload = data; settled = true;
-      finish();
-      return originalJson(data);
-    };
+  let status = 200;
+  const payload = await new Promise<unknown>(answered => {
+    // every way a route can end its answer is noticed: one that is not would leave the person waiting for good
+    const res = {
+      statusCode: 200, req,
+      setHeader: () => res, set: () => res,
+      status(code: number) { status = code; return res; },
+      json(data: unknown) { answered(data); return res; },
+      send(data: unknown) { answered(data); return res; },
+      end() { answered(undefined); return res; },
+    } as unknown as express.Response;
     router(req, res, err => {
       if (err) {
         const message = err instanceof Error ? err.message : String(err);
         status = /Forbidden|FORBIDDEN/.test(message) ? 403 : /not found|NOT_FOUND/i.test(message) ? 404 : 500;
-        payload = { status: 'error', message };
-      } else if (!settled) {
+        answered({ status: 'error', message });
+      } else {
         status = 404;
-        payload = { status: 'error', code: 'REPORT_NOT_FOUND', message: `No such report: ${url.split('?')[0]}` };
+        answered({ status: 'error', code: 'REPORT_NOT_FOUND', message: `No such report: ${path}` });
       }
-      finish();
     });
   });
   return { status, body: payload };
@@ -546,11 +538,12 @@ export async function executeAgentRead(caller: AgentCaller, handle: AgentBookHan
   // An outside assistant sees records through its own view (partnerRecordView.ts). With a world boundary the narrow live view
   // is used instead: it is the one that checks the boundary on every line.
   const recordReadPolicy = caller.policy === 'partner' && worldScope ? 'live-assistant' : caller.policy;
+  const reader = { uid: user.uid, role: roleInWorkspace(currentWorkspace, user.uid) };
   const compute = async (): Promise<{ status: number; body: unknown }> => {
     switch (tool) {
-      case 'list_records': return ok(await listRecords(books, workspaceId, input, recordReadPolicy, worldScope));
-      case 'get_record': return ok(await getRecord(books, workspaceId, input, recordReadPolicy, worldScope));
-      case 'search_records': return ok(await searchRecords(books, workspaceId, input, recordReadPolicy, worldScope));
+      case 'list_records': return ok(await listRecords(books, workspaceId, input, recordReadPolicy, worldScope, reader));
+      case 'get_record': return ok(await getRecord(books, workspaceId, input, recordReadPolicy, worldScope, reader));
+      case 'search_records': return ok(await searchRecords(books, workspaceId, input, recordReadPolicy, worldScope, reader));
       case 'calculate': return ok(calculate(input, typeof currentWorkspace.currency === 'string' && getIsoCurrency(currentWorkspace.currency) ? currentWorkspace.currency : undefined));
       case 'list_proposals': {
         parse(listProposalsInput, input);
@@ -580,6 +573,9 @@ export async function executeAgentRead(caller: AgentCaller, handle: AgentBookHan
       }
       case 'run_report': {
         const { report, source, params } = parse(runReportInput, input);
+        if (params.format !== undefined && params.format !== 'json') {
+          throw new CommandRefusal('This gives the figures only. The person can download the report as a file under Reports.', 400, 'REPORT_FILE_NOT_HERE');
+        }
         const search = new URLSearchParams(Object.entries(params).map(([key, value]) => [key, String(value)]));
         search.set('workspaceId', workspaceId);
         if (source !== 'reports' && source !== 'balances') throw new CommandRefusal('Unknown report source', 404, 'REPORT_SOURCE_NOT_FOUND');

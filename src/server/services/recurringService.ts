@@ -10,6 +10,7 @@
  *    workspace and balance; otherwise nothing is written and the schedule shows the problem.
  * Before this, invoice schedules wrote ledger entries with blank accounts and no workspace.
  */
+import { booksAtRest } from '../../lib/scheduledWork';
 import { withEntryOrigin } from '../utils/entryOriginContext';
 import { getDb, FieldValue, isWorkspaceMemberData } from '../db/firestore';
 import type { DocumentData, Firestore, Transaction as DbTransaction } from '../db/firestore';
@@ -17,6 +18,7 @@ import type { Bill, Estimate, Invoice, RecurringTransaction, Transaction } from 
 import { freshCopy } from '../../lib/freshCopy';
 import { nextEstimateDraft } from '../../lib/recurringEstimates';
 import { isRetryable } from '../db/pg/sql';
+import { isPastEnd } from '../../areas/accounting/domain/scheduleEnd';
 import { findDueRecurring } from '../../lib/recurringEngine';
 import { addDaysYMD } from '../../lib/fiscalCalendar';
 import { assertPostingOpen, worldValuesOfEntry } from '../../lib/periodLock';
@@ -87,6 +89,8 @@ function bookCurrencyOf(workspace: DocumentData): string {
 /** A schedule after it made one: its next day, its count, and no trouble left on it. */
 const movedOn = (rule: DocumentData | undefined, date: string, nextOccurrence: string) => ({
   nextOccurrence, lastOccurrence: date, generatedCount: (Number(rule?.generatedCount) || 0) + 1,
+  // CD-01: that was the last one before its last day
+  ...(isPastEnd({ endDate: rule?.endDate }, nextOccurrence) ? { isActive: false, status: 'completed' } : {}),
   lastErrorCode: FieldValue.delete(), lastErrorAt: FieldValue.delete(), updatedAt: new Date().toISOString(),
 });
 
@@ -364,14 +368,14 @@ export async function processRecurring(db: Firestore, asOf?: string, workspaceId
   const { generatedTransactions } = findDueRecurring([...rules.values()], asOf);
   result.totalDue = generatedTransactions.length;
   const failedRules = new Set<string>();
-  // books that moved to another home currency are read only: their schedules stop without a complaint every day
+  // books at rest are read only: their schedules stop without a complaint every day, and catch up if the books come back
   const owners = [...new Set(generatedTransactions.map(item => rules.get(item.templateId)?.workspaceId).filter((id): id is string => Boolean(id)))];
-  const moved = new Set((owners.length ? await db.getAll(...owners.map(id => db.collection('workspaces').doc(id))) : []).filter(doc => doc.data()?.movedTo).map(doc => doc.id));
+  const resting = new Set((owners.length ? await db.getAll(...owners.map(id => db.collection('workspaces').doc(id))) : []).filter(doc => booksAtRest(doc.data())).map(doc => doc.id));
 
   for (const item of generatedTransactions) {
     const rule = rules.get(item.templateId);
     const operationId = `${item.templateId}:${item.transaction.date}`;
-    if (!rule?.workspaceId || failedRules.has(item.templateId) || moved.has(rule.workspaceId)) continue; // later occurrences wait for the first
+    if (!rule?.workspaceId || failedRules.has(item.templateId) || resting.has(rule.workspaceId)) continue; // later occurrences wait for the first
     try {
       const out = await againWhenBusy<Partial<Record<'invoiceId' | 'billId' | 'estimateId' | 'txId', string>>>(() => withEntryOrigin({ via: 'recurring', from: { kind: 'recurring', id: rule.id } }, () => isInvoiceSchedule(rule)
         ? generateInvoice(db, rule, String(item.transaction.date), item.updatedNextOccurrence)

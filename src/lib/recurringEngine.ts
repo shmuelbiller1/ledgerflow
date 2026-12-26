@@ -48,12 +48,14 @@ export function findDueRecurring(recurringList: RecurringTransaction[], asOfDate
   const generatedTransactions: DueRecurringResult['generatedTransactions'] = [];
 
   for (const item of recurringList) {
-    if (!item.isActive) continue;
-    
-    const currentNextOccStr = item.nextOccurrence || item.createdAt.slice(0, 10);
+    // a schedule that names no day is never due; it must not stop the others
+    const currentNextOccStr = item.nextOccurrence || item.createdAt?.slice(0, 10);
+    if (!item.isActive || !currentNextOccStr) continue;
     let nextOccTime = parseDateStrToDayNumber(currentNextOccStr);
 
-    if (!Number.isNaN(nextOccTime) && nextOccTime <= asOfTime) {
+    // CD-01: nothing after its last day
+    const lastTime = Math.min(asOfTime, /^\d{4}-\d{2}-\d{2}$/.test(item.endDate ?? '') ? parseDateStrToDayNumber(item.endDate!) : asOfTime);
+    if (!Number.isNaN(nextOccTime) && nextOccTime <= lastTime) {
       dueTemplates.push(item);
 
       const template = (item.template || {}) as Partial<Transaction>;
@@ -86,7 +88,7 @@ export function findDueRecurring(recurringList: RecurringTransaction[], asOfDate
 
       // Handle catch-up loop if overdue
       let latestNextOccStr = currentNextOccStr;
-      while (nextOccTime <= asOfTime) {
+      while (nextOccTime <= lastTime) {
         const newTx: Partial<Transaction> = {
           description: item.description,
           totalAmountCents: amount,

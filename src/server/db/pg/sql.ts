@@ -84,7 +84,7 @@ export function compileFilter(f: Filter, p: Params): string {
   const j = jsonExpr(segments);
   const t = textExpr(segments);
   const value = f.value === undefined ? undefined : queryValue(f.value);
-  if (value === undefined && op !== 'in' && op !== 'not-in' && op !== 'array-contains-any') {
+  if (value === undefined && op !== 'in' && op !== 'not-in' && op !== 'none-of' && op !== 'array-contains-any') {
     throw invalid(`Filter on "${segments.join('.')}" has an undefined value`);
   }
   switch (op) {
@@ -116,6 +116,8 @@ export function compileFilter(f: Filter, p: Params): string {
       if (list.length === 0) return `(${j} is not null and ${j} <> 'null'::jsonb)`;
       return `(${j} is not null and ${j} <> 'null'::jsonb and not (${j} = any(${p.add(list.map(v => JSON.stringify(v)))}::jsonb[])))`;
     }
+    case 'none-of':
+      return `(${j} is null or not (${j} = any(${p.add(asList(f.value, op).map(v => JSON.stringify(v)))}::jsonb[])))`;
     case 'array-contains':
       return `(jsonb_typeof(${j}) = 'array' and ${j} @> ${p.add(JSON.stringify([value]))}::jsonb)`;
     case 'array-contains-any': {

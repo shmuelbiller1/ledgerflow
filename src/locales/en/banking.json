@@ -22,5 +22,6 @@
   "transferModal.transferredFrom": "Transferred {amount} from {name} to {name2}",
   "banking.failedSyncInstitution": "Failed to sync with institution.",
   "cashMovementDialog.needsYouBeSigned": "This needs you to be signed in.",
-  "bankLinesWaiting.notMatchedYet": "Bank lines came in that are not matched to your books yet."
+  "bankLinesWaiting.notMatchedYet": "Bank lines came in that are not matched to your books yet.",
+  "banking.balanceInBooks": "Balance in the books"
 }

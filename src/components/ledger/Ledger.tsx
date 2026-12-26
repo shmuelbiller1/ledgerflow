@@ -68,12 +68,18 @@ const TabButton = ({ label, icon: Icon, active, onClick }: { id: SubTab, label: 
 
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
+import { useEntityOperations } from '../../hooks/useEntityOperations';
+import { repeatingEntry } from '../../areas/accounting/domain/scheduleEnd';
+import type { EntryRepeat } from '../../areas/accounting/ui/RepeatEntryForm';
 import { useTransactionActions } from '../../hooks/useTransactionActions';
 import { useCommandDispatcher } from '../../hooks/useSystemContext';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
+import { useScreenDataHealth } from '../../hooks/useScreenDataHealth';
+import { ScreenDataNotice } from '../ui/ScreenDataNotice';
 import { Labelled } from '../ui/Labelled';
 import { useServerOpening } from '../../hooks/useServerOpening';
 import { entriesAfter, withServerOpening } from '../../lib/serverBalances';
+import { kindsForType } from '../../areas/accounting/domain/accountKind';
 import { ledgerWords } from '../../locales/areas/ledger';
 import { useArea } from '../../locales/useArea';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
@@ -109,6 +115,7 @@ const Ledger = React.memo(() => {
     reversedBy: (tx as { reversalEventId?: string }).reversalEventId || undefined,
     autoReverseOn: typeof tx.metadata?.autoReverseOn === 'string' ? tx.metadata.autoReverseOn : undefined,
     adjusting: tx.metadata?.adjusting === true,
+    foreign: Boolean(tx.currency && tx.currency !== bookCurrency),
     uid: tx.uid || 'system',
     workspaceId: tx.workspaceId || '',
     date: tx.date || '',
@@ -134,8 +141,15 @@ const Ledger = React.memo(() => {
   useLedgerStore(s => s.taxRates);
   useLedgerCollections('auditLogs', 'bankLines', 'budgets', 'reconciliations');
   const { loading: transactionsLoading } = useLedgerCollections('transactions');
+  const dataHealth = useScreenDataHealth(['accounts', 'transactions']);
+  const transactionsFailed = dataHealth.failedKeys.includes('transactions');
   const { handleAction: onAction } = useCommandDispatcher();
   const txActions = useTransactionActions();
+  const { addEntity } = useEntityOperations();
+  const repeatEntry = async (entry: JournalListEntry, repeat: EntryRepeat) => {
+    const recorded = transactions.find(tx => tx.id === entry.id);
+    return Boolean(recorded && await addEntity('recurring', repeatingEntry(recorded, repeat), words('repeatEntry.saved', { date: repeat.first })));
+  };
 
   const onCompleteReconciliation = async (data: ReconciliationResult) => {
     if (!workspaceId) throw new Error(words('ledger.workspaceContextRequired'));
@@ -185,6 +199,7 @@ const Ledger = React.memo(() => {
     code: '',
     name: '',
     type: 'asset' as ChartAccount['type'],
+    subtype: '',
     category: '',
     description: '',
     parentId: '',
@@ -195,6 +210,7 @@ const Ledger = React.memo(() => {
     newAccount.code.trim() ||
     newAccount.name.trim() ||
     newAccount.type !== 'asset' ||
+    newAccount.subtype !== '' ||
     newAccount.category.trim() ||
     newAccount.description.trim() ||
     newAccount.parentId.trim() ||
@@ -210,6 +226,7 @@ const Ledger = React.memo(() => {
         code: '',
         name: '',
         type: 'asset',
+        subtype: '',
         category: '',
         description: '',
         parentId: '',
@@ -243,6 +260,7 @@ const Ledger = React.memo(() => {
         code: newAccount.code,
         name: newAccount.name,
         type: newAccount.type,
+        ...(newAccount.subtype ? { subtype: newAccount.subtype } : {}),
         category: newAccount.category || newAccount.type,
         description: newAccount.description || "",
         parentId: newAccount.parentId || null,
@@ -302,7 +320,8 @@ const Ledger = React.memo(() => {
         code: '', 
         name: '', 
         type: 'asset', 
-        category: '', 
+        subtype: '',
+        category: '',
         description: '',
         parentId: '',
         openingBalanceCents: 0,
@@ -321,6 +340,7 @@ const Ledger = React.memo(() => {
 
   return (
     <div className="space-y-6 pb-12">
+      <ScreenDataNotice failedKeys={dataHealth.failedKeys} message={dataHealth.message} onRetry={dataHealth.retry} what={words('ledger.pageTitle')} />
       {/* Page heading */}
       <div className="relative overflow-hidden bg-gradient-to-r from-[var(--brass-soft)] via-[var(--surface)]/40 to-[var(--panel)] p-6 rounded-2xl border border-[var(--brass-line)]/50 shadow-sm">
         <div className="absolute -top-16 -left-16 w-56 h-56 bg-[var(--brass)] opacity-10 rounded-full blur-3xl hidden md:block pointer-events-none" />
@@ -419,13 +439,15 @@ const Ledger = React.memo(() => {
               onDrillDown={(name) => onAction('drill-down', { account: name })}
               onAddAccount={ledgerRole !== 'viewer' ? () => setActiveModal('account') : undefined}
               onDeleteAccount={onDeleteAccount}
+              onClearSearch={() => setSearchTerm('')}
             />
           )}
           {activeSubTab === 'journal' && (
-            <JournalView journalEntries={journalEntries} formatCurrency={formatCurrency} loading={transactionsLoading}
+            <JournalView journalEntries={journalEntries} formatCurrency={formatCurrency} loading={transactionsLoading && !transactionsFailed} failed={transactionsFailed}
               canEdit={ledgerRole !== 'viewer'}
               onAddEntry={() => setActiveModal('journal')}
               onReverse={(entry, date, reason) => txActions.handleReverseTransaction(entry.id, date, reason)}
+              onRepeat={repeatEntry}
               onDuplicate={entry => { setDuplicateOf(entry); setActiveModal('journal'); }} />
           )}
           {activeSubTab === 'trial' && (
@@ -483,7 +505,7 @@ const Ledger = React.memo(() => {
                     <Labelled labelClassName="block text-xs font-black text-[var(--muted)] uppercase tracking-widest opacity-50" label={words('ledger.accountType')}>
                       <select 
                         value={newAccount.type}
-                        onChange={(e) => setNewAccount({ ...newAccount, type: e.target.value as ChartAccount['type'] })}
+                        onChange={(e) => setNewAccount({ ...newAccount, type: e.target.value as ChartAccount['type'], subtype: '' })}
                         className="input-field w-full px-5 py-3.5 bg-[var(--surface)] border border-[var(--line)] rounded-xl focus:outline-none focus:ring-2 focus:ring-[var(--focus)] focus:bg-[var(--ink)] transition-all font-bold text-[var(--text)] appearance-none cursor-pointer"
                       >
                         <option value="asset">{words('ledger.asset')}</option>
@@ -508,6 +530,21 @@ const Ledger = React.memo(() => {
                     />
                   </Labelled>
                 </div>
+
+                {kindsForType(newAccount.type).length > 0 && <div className="space-y-2">
+                  <Labelled labelClassName="block text-xs font-black text-[var(--muted)] uppercase tracking-widest opacity-50" label={words('accountKind.label')}>
+                    <select
+                      value={newAccount.subtype}
+                      onChange={(e) => setNewAccount({ ...newAccount, subtype: e.target.value })}
+                      aria-describedby={`${formId}-kind-help`}
+                      className="input-field w-full px-5 py-3.5 rounded-xl font-bold cursor-pointer"
+                    >
+                      <option value="">{words('accountKind.byName')}</option>
+                      {kindsForType(newAccount.type).map(kind => <option key={kind} value={kind}>{words(`accountKind.${kind}`)}</option>)}
+                    </select>
+                  </Labelled>
+                  <p id={`${formId}-kind-help`} className="text-xs text-[var(--muted)]">{words('accountKind.help')}</p>
+                </div>}
 
                 <div className="space-y-2">
                   <Labelled labelClassName="block text-xs font-black text-[var(--muted)] uppercase tracking-widest opacity-50" label={words('ledger.categoryOptional')}>

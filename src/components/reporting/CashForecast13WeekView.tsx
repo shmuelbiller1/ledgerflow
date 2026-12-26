@@ -5,13 +5,16 @@ import { useAuthStore } from '../../stores/useAuthStore';
 import { useDataNeedsStore } from '../../stores/useDataNeedsStore';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import {
-  CASH_FORECAST_CSV_HEADERS, DEFAULT_FORECAST_WEEKS, cashForecast13Week, cashForecastCsvRows, recurringDirection,
-  type CashForecastReport, type ForecastRecurringRule, type ForecastDocument,
+  CASH_FORECAST_CSV_HEADERS, DEFAULT_FORECAST_WEEKS, cashForecast13Week, cashForecastCsvRows, owedByDay, recurringDirection,
+  type CashForecastReport, type ForecastRecurringRule,
 } from '../../lib/cashForecast13Week';
 import { formatCurrency, getLocalDateISO, readAmountCents } from '../../lib/utils';
 import { downloadCsv } from '../../lib/csvExport';
 import ReportTableScroll from './ReportTableScroll';
-import type { Bill, Invoice } from '../../types';
+import { MoneyCalendar } from '../../areas/reports/ui/MoneyCalendar';
+import { useKeptState } from '../../hooks/useKeptState';
+import { useBooksCash } from '../../areas/reports/ui/useBooksCash';
+import { formatDecimal } from '../../lib/moneyFormat';
 import { RowTable } from '../ui/RowTable';
 import { useReportText, fill } from './useReportText';
 import { reportingWords } from '../../locales/areas/reporting';
@@ -43,8 +46,11 @@ export default function CashForecast13WeekView() {
   const workspace = useAuthStore(state => state.getCurrentWorkspace());
   const { loading } = useLedgerCollections('invoices', 'bills', 'recurring');
   const [asOf, setAsOf] = useState(getLocalDateISO());
-  const [openingCashText, setOpeningCashText] = useState('0');
+  const [typedCash, setTypedCash] = useState<string | null>(null);
   const homeCurrency = workspace?.currency || openBooksCurrency();
+  // what the books hold in the bank and in cash that day, until somebody types what the bank says
+  const booksCash = useBooksCash(asOf, workspaceId, homeCurrency);
+  const openingCashText = typedCash ?? (booksCash.cents === null ? '' : formatDecimal(booksCash.cents, homeCurrency));
 
   const openingCashCents = centsFromText(openingCashText, homeCurrency);
   const validDay = /^\d{4}-\d{2}-\d{2}$/.test(asOf);
@@ -59,26 +65,18 @@ export default function CashForecast13WeekView() {
       amountCents: rule.amountCents,
       frequency: rule.frequency,
       nextOccurrence: rule.nextOccurrence,
+      endDate: rule.endDate,
       isActive: rule.isActive,
       status: rule.status,
       ...{ direction: recurringDirection(rule, accountsById) },
     }));
-    const toDocument = (row: Invoice | Bill, label: string): ForecastDocument => ({
-      id: row.id,
-      label: row.number || label,
-      expectedDate: (row as { dueDate?: string }).dueDate || row.date,
-      amountCents: row.amountCents,
-      paidCents: row.amountPaidCents,
-      currency: row.currency,
-      status: row.status,
-    });
     return cashForecast13Week({
       asOf,
       homeCurrency,
       openingCashCents,
       weeks: DEFAULT_FORECAST_WEEKS,
-      invoices: invoices.filter(inWorkspace).map(invoice => toDocument(invoice, invoice.customerName || t('partyTransactionsShared.type.Invoice'))),
-      bills: bills.filter(inWorkspace).map(bill => toDocument(bill, bill.vendorName || t('partyTransactionsShared.type.Bill'))),
+      invoices: invoices.filter(inWorkspace).flatMap(invoice => owedByDay(invoice, invoice.number || invoice.customerName || t('partyTransactionsShared.type.Invoice'))),
+      bills: bills.filter(inWorkspace).flatMap(bill => owedByDay(bill, bill.number || bill.vendorName || t('partyTransactionsShared.type.Bill'))),
       recurring: rules,
     });
   }, [invoices, bills, recurring, accounts, workspaceId, homeCurrency, asOf, openingCashCents, validDay, reportText, t]);
@@ -90,21 +88,26 @@ export default function CashForecast13WeekView() {
     asOf={asOf}
     onAsOfChange={setAsOf}
     openingCashText={openingCashText}
-    onOpeningCashChange={setOpeningCashText}
-    loading={loading}
+    onOpeningCashChange={setTypedCash}
+    cashFromBooks={typedCash === null}
+    cashUnknown={typedCash === null && booksCash.cents === null && !booksCash.loading}
+    loading={loading || (typedCash === null && booksCash.loading)}
     partial={partial}
     validDay={validDay}
-    openingCashValid={openingCashCents !== undefined}
+    openingCashValid={openingCashCents !== undefined || typedCash === null}
   />;
 }
 
-export function CashForecast13WeekPanel({ report, currency = openBooksCurrency(), asOf, onAsOfChange, openingCashText = '0', onOpeningCashChange, loading = false, partial = false, validDay = true, openingCashValid = true }: {
+export function CashForecast13WeekPanel({ report, currency = openBooksCurrency(), asOf, onAsOfChange, openingCashText = '0', onOpeningCashChange, cashFromBooks = false, cashUnknown = false, loading = false, partial = false, validDay = true, openingCashValid = true }: {
   report: CashForecastReport | null;
   currency?: string;
   asOf: string;
   onAsOfChange: (value: string) => void;
   openingCashText?: string;
   onOpeningCashChange: (value: string) => void;
+  cashFromBooks?: boolean;
+  /** some entries are missing here, so the cash of the books is not known: it has to be typed */
+  cashUnknown?: boolean;
   loading?: boolean;
   partial?: boolean;
   validDay?: boolean;
@@ -112,6 +115,7 @@ export function CashForecast13WeekPanel({ report, currency = openBooksCurrency()
 }) {
   const t = useArea(reportingWords);
   const reportText = useReportText();
+  const [layout, setLayout] = useKeptState<'weeks' | 'month'>('cash-forecast:layout', 'weeks');
   const lines = report ? report.weeks.flatMap(week => week.lines.map(line => ({ ...line, week: week.index }))) : [];
   return <section aria-label={reportText('r.13-week-cash-forecast', '13-week cash forecast')} className="p-4 space-y-4 min-w-0">
     <h2>{reportText('r.13-week-cash-forecast', '13-week cash forecast')}</h2>
@@ -122,6 +126,7 @@ export function CashForecast13WeekPanel({ report, currency = openBooksCurrency()
     {loading && <p role="status">{reportText('r.loading-invoices-bills-and-recurring-rules', 'Loading invoices, bills and recurring rules…')}</p>}
     {partial && <p role="alert">{reportText('r.a-loaded-list-is-capped-or-failed-the-weeks-and', 'A loaded list is capped or failed. The weeks and the export are provisional until every list is complete.')}</p>}
     {!validDay && <p role="alert">{reportText('r.choose-a-real-assessment-day-yyyy-mm-dd-to-see-t', 'Choose a real assessment day (YYYY-MM-DD) to see the forecast.')}</p>}
+    {cashUnknown && <p role="alert">{t('moneyCalendar.cashUnknown')}</p>}
     {!openingCashValid && <p role="alert">{reportText('r.the-starting-cash-amount-is-not-a-number-type-an', 'The starting cash amount is not a number; type an amount like 12500.00.')}</p>}
 
     <div className="flex flex-wrap items-end gap-3" data-print-hide>
@@ -131,10 +136,15 @@ export function CashForecast13WeekPanel({ report, currency = openBooksCurrency()
       <label className="flex flex-col gap-1 text-sm">{reportText('r.cash-and-bank-today', 'Cash and bank today (')}{currency})
         <input aria-label={fill(reportText('r.cash-today-currency', 'Cash and bank today ({currency})'), { currency })} className={['input-field', field].filter(Boolean).join(' ')} inputMode="decimal" value={openingCashText} onChange={event => onOpeningCashChange(event.target.value)} placeholder="0.00" />
       </label>
+      {report && <div role="group" aria-label={t('moneyCalendar.show')} className="flex gap-2">
+        <button type="button" aria-pressed={layout === 'weeks'} onClick={() => setLayout('weeks')} className="option-state btn-quiet">{t('moneyCalendar.weeks')}</button>
+        <button type="button" aria-pressed={layout === 'month'} onClick={() => setLayout('month')} className="option-state btn-quiet">{t('moneyCalendar.month')}</button>
+      </div>}
       <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]" disabled={!report || loading || partial}
         onClick={() => report && downloadCsv('cash-forecast-13-week', CASH_FORECAST_CSV_HEADERS, cashForecastCsvRows(report))}>{reportText('r.export-csv', 'Export CSV')}</button>
     </div>
 
+    {cashFromBooks && report && <p className="text-sm text-[var(--muted)]">{t('moneyCalendar.cashFromBooks')}</p>}
     {report && <>
       <p className="text-sm">
         <b>{reportText('r.expected-in', 'Expected in:')}</b> {formatCurrency(report.totalInflowCents, currency)} · <b>{reportText('r.expected-out', 'Expected out:')}</b> {formatCurrency(report.totalOutflowCents, currency)} ·
@@ -150,6 +160,7 @@ export function CashForecast13WeekPanel({ report, currency = openBooksCurrency()
         {', '}{report.unclassifiedRecurring} {reportText('r.recurring-rule-s-whose-accounts-do-not-say-wheth', 'recurring rule(s) whose accounts do not say whether money comes in or goes out, and')} {report.inactiveRecurring} {reportText('r.paused-or-finished-rule-s', 'paused or finished rule(s).')}
       </p>}
 
+      {layout === 'month' ? <MoneyCalendar report={report} currency={currency} /> : <>
       <ReportTableScroll nameFromCaption allowDisplayedExport={false}>
         <RowTable
           caption={
@@ -216,7 +227,7 @@ export function CashForecast13WeekPanel({ report, currency = openBooksCurrency()
           columns={[
             { header: reportText('r.date-2', 'Date'), className: "text-left font-normal py-1 px-2 tabular-nums", headClassName: "text-left py-1 px-2", cell: (line) => (<>{line.date}{line.overdue ? ` ${reportText('r.past-due', '(past due)')}` : ''}</>) },
             { header: reportText('r.week', 'Week'), className: "py-1 px-2 tabular-nums", headClassName: "text-left py-1 px-2", cell: (line) => line.week },
-            { header: reportText('r.direction', 'Direction'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (line) => line.kind === 'bill' ? t('bankClearanceReportView.out') : t('bankClearanceReportView.in') },
+            { header: reportText('r.direction', 'Direction'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (line) => line.direction === 'outflow' ? t('bankClearanceReportView.out') : t('bankClearanceReportView.in') },
             { header: reportText('r.document', 'Document'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (line) => <bdi>{line.label}</bdi> },
             { header: reportText('r.amount', 'Amount'), className: "text-end py-1 px-2 tabular-nums whitespace-nowrap", headClassName: "text-end py-1 px-2", cell: (line) => formatCurrency(line.cents, currency) },
           ]}
@@ -224,6 +235,7 @@ export function CashForecast13WeekPanel({ report, currency = openBooksCurrency()
         {lines.length > MAX_LINE_ROWS && <p className="text-sm text-[var(--muted)]">{reportText('r.showing-the-first', 'Showing the first')} {MAX_LINE_ROWS} {reportText('r.of', 'of')} {lines.length} {reportText('r.dated-lines-the-weekly-totals-and-the-csv-includ', 'dated lines; the weekly totals and the CSV include all of them.')}</p>}
         {!lines.length && <p className="text-sm text-[var(--muted)]">{reportText('r.nothing-dated-in-the-next-13-weeks-no-open-invoi', 'Nothing dated in the next 13 weeks: no open invoice, open bill or active recurring rule falls inside it.')}</p>}
       </ReportTableScroll>
+      </>}
     </>}
   </section>;
 }

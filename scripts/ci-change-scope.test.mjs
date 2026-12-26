@@ -239,6 +239,13 @@ test('the workflow names a merge of main only when it is safe, and falls back to
   assert.match(workflow, /^  changes:\n(?:.*\n)*? {4}permissions:\n {6}contents: read\n {6}actions: read$/m);
 });
 
+test('the CLI refuses a new source file in an old folder', () => {
+  const cli = new URL('./ci-change-scope.mjs', import.meta.url);
+  const run = spawnSync(process.execPath, [cli.pathname], { input: 'A\0src/lib/new.ts\0', encoding: 'utf8' });
+  assert.equal(run.status, 1);
+  assert.match(run.stderr, /Old folders are closed/);
+});
+
 test('the CLI reads CI_TIER for the quick tier', () => {
   const cli = new URL('./ci-change-scope.mjs', import.meta.url);
   const run = spawnSync(process.execPath, [cli.pathname], { input: 'M\0src/App.tsx\0M\0e2e/a.spec.ts\0', encoding: 'utf8', env: { ...process.env, CI_TIER: 'quick' } });
@@ -350,7 +357,7 @@ test("the robot's refresh of OPEN.md runs what a pull request with the same file
     const everything = ['false', 'full', 'full', 'full'];
     const list = ['docs/OPEN.md', 'docs/open-registry-github.json'];
     assert.deepEqual(all(decides(list)), ['true', 'skip', 'skip', 'full']);
-    assert.deepEqual(all(decides([...list, 'src/app.ts'])), everything, 'code in that branch');
+    assert.deepEqual(all(decides([...list, 'src/kernel/app.ts'])), everything, 'code in that branch');
     assert.deepEqual(all(decides([])), everything, 'nothing to compare');
     assert.deepEqual(all(decides(list, { ref: 'refs/heads/main' })), everything, 'main by hand');
     assert.deepEqual(all(decides(list, { event: 'schedule' })), everything, 'nightly');

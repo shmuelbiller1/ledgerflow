@@ -230,7 +230,7 @@ export default function SavedViewsManagerModal({ isOpen, onClose }: SavedViewsMa
 
   return (
     <div {...overlayDialogProps} className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200">
-      <div className="relative w-full max-w-4xl max-h-[90vh] bg-[var(--panel)] border border-[var(--line)] rounded-2xl shadow-2xl flex flex-col overflow-hidden text-[var(--text)]">
+      <div className="relative w-full max-w-4xl max-h-[90vh] bg-[var(--panel)] border border-[var(--line)] rounded-xl shadow-2xl flex flex-col overflow-hidden text-[var(--text)]">
         
         {/* Header */}
         <div className="flex items-center justify-between p-5 border-b border-[var(--line)] bg-[var(--elevated)]/50">

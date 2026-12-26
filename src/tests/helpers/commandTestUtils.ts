@@ -77,6 +77,9 @@ export class MemoryDb {
 
   collection(name: string): MemoryCollection { return new MemoryCollection(this, name); }
 
+  /** There are no SQL tables here, so a search that runs over them finds none to look in. */
+  async tables(): Promise<Set<string>> { return new Set(); }
+
   async runTransaction<T>(handler: (tx: MemoryTransaction) => Promise<T>): Promise<T> {
     this.beforeTransaction?.();
     const tx = new MemoryTransaction(this);

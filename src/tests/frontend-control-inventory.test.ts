@@ -45,6 +45,29 @@ test('frontend control inventory emits stable source-candidate data and readable
   }
 });
 
+test('every source area with controls has a business-area label', () => {
+  const dir = mkdtempSync(join(process.cwd(), '.tmp-ledgerflow-ui-inventory-areas-'));
+  try {
+    const output = join(dir, 'inventory.json');
+    const run = spawnSync(process.execPath, ['scripts/frontend-control-inventory.mjs', output], { encoding: 'utf8' });
+    assert.equal(run.status, 0, run.stderr || run.stdout);
+    const result = JSON.parse(readFileSync(output, 'utf8')) as {
+      summary: { byArea: Record<string, number>; unlabelledAreas: Record<string, number> };
+      controls: Array<{ file: string; area: string | null; sourceArea: string | null }>;
+    };
+    const unlabelled = [...new Set(result.controls
+      .filter((row) => !row.area || !row.area.trim() || !row.sourceArea)
+      .map((row) => row.sourceArea ?? 'unknown'))];
+    assert.deepEqual(unlabelled, [], `source areas with controls need a business-area label: ${unlabelled.join(', ')}`);
+    assert.deepEqual(result.summary.unlabelledAreas, {});
+    assert.equal(Object.values(result.summary.byArea).filter((count) => count > 0).length,
+      new Set(result.controls.map((row) => row.area)).size,
+      'every area represented by controls must be counted in summary.byArea');
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test('hardcoded foreground color detector catches black/white and opacity variants the shade pattern missed', () => {
   assert.deepEqual(hardcodedColorCandidates('<div className="bg-[var(--brass)] text-black" />'), ['text-black']);
   assert.deepEqual(hardcodedColorCandidates('<div className="text-black/75" />'), ['text-black/75']);

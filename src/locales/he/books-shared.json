@@ -260,5 +260,15 @@
   "closeChecklist.fixedAssetsNotDepreciatedThrough": "{undepreciated} נכסים קבועים עוד לא הופחתו עד סוף החודש הזה (מרשם הרכוש הקבוע ← רישום פחת).",
   "closeChecklist.flaggedTransactionsReview": "{flagged} תנועות מסומנות לבדיקה.",
   "closeChecklist.invoicesBillsMoreThan60": "{old} חשבוניות באיחור של יותר מ-60 יום, לפי {end} כתאריך הייחוס לפירעון ולפי היתרות הלא משולמות של היום.",
-  "closeChecklist.transactionsWithoutAccount": "{uncategorized} תנועות בלי חשבון."
+  "closeChecklist.transactionsWithoutAccount": "{uncategorized} תנועות בלי חשבון.",
+  "closeChecklist.receivablesAgree": "מה שהלקוחות חייבים תואם לספרים",
+  "closeChecklist.payablesAgree": "מה שחייבים לספקים תואם לספרים",
+  "closeChecklist.stockAgrees": "שווי המלאי תואם לספרים",
+  "closeChecklist.bothSay": "בשניהם {amount} ב־{end}.",
+  "closeChecklist.receivablesDiffer": "ב־{end} החשבוניות הפתוחות, פחות זיכויים ותשלומים שעוד לא שויכו, מסתכמות ב־{records}; בחשבונות הלקוחות יש {books} (הפרש {difference}). חפשו רישומים שנעשו ישירות בחשבונות האלה.",
+  "closeChecklist.payablesDiffer": "ב־{end} החשבוניות הפתוחות של ספקים, פחות זיכויים ותשלומים שעוד לא שויכו, מסתכמות ב־{records}; בחשבונות הספקים יש {books} (הפרש {difference}). חפשו רישומים שנעשו ישירות בחשבונות האלה.",
+  "closeChecklist.stockDiffer": "ב־{end} המלאי שווה {records}; בחשבונות המלאי יש {books} (הפרש {difference}). מלאי ← בדיקת מלאי מראה באילו פריטים.",
+  "closeChecklist.ratesDone": "שערי סוף החודש נרשמו",
+  "closeChecklist.ratesPosted": "החשבוניות הפתוחות במטבעות אחרים רשומות לפי השערים של {end}.",
+  "closeChecklist.ratesMissing": "{count} פתוחות ב־{currencies} ב־{end}: בספרים הן עדיין לפי השער שבו נוצרו. רשמו את שערי אותו יום בהגדרות ← מטבעות. אם זה כבר לא אפשרי (אחת מהן שולמה מאז, או שליום כבר יש שערים) או ששום דבר לא ישתנה, אשרו את השלב."
 }

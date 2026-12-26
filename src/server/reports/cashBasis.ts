@@ -12,6 +12,14 @@
  *   are not income or costs.
  * - Everything else (bank entries, cash sales, journals, depreciation) counts as entered.
  *
+ * What settles a document: a payment applied to it, what was marked paid on the document itself (its `invoice-payment` or
+ * `bill-payment` entry), and a deposit used on it (`invoice-deposit`). Each brings in its share from its own day, and takes it
+ * back on the day it is undone or the document's posting is reversed, so every month can be read alone and they add up.
+ *
+ * An entry that reverses a document's posting goes out with that posting, whatever account the posting used: of an unpaid
+ * invoice nothing counted, so its void takes nothing back. The cash that was in the posting itself came in on the document's
+ * date and goes back on the reversal's, each in its own period.
+ *
  * Receivables and payables are the trade accounts (accounts receivable and payable), not tax, wages
  * or loans that happen to be called "payable". An invoice's share paid is the payment over its
  * receivable (the posting's debits there); a bill's, over its payable (the credits there).
@@ -53,6 +61,8 @@ export interface CashBasisEntries {
 }
 
 const ACCRUAL = { 'invoice-accrual': 'invoiceId', 'bill-accrual': 'billId' } as const;
+/** what a document's own entries settled of it: money marked paid on the document, and a deposit used on it */
+const SETTLES_ITSELF = { 'invoice-payment': 'invoiceId', 'bill-payment': 'billId', 'invoice-deposit': 'invoiceId' } as const;
 /** accounts the books call receivable or payable that are not trade accounts */
 const NOT_TRADE = /tax|vat|gst|withholding|wage|salar|payroll|pension|social|interest|loan|note|dividend|employee|מס|מע"?מ|שכר|הלוואה/i;
 
@@ -83,30 +93,61 @@ export function cashBasisEntries(accounts: ChartAccount[], transactions: Transac
 
   const entries: Transaction[] = [];
   let leftOut = 0;
-  // each document's posting in force, to bring in as it is paid
-  const accruals = new Map<string, Transaction>();
+  const metaOf = (tx: Transaction | undefined) => (tx?.metadata || {}) as Record<string, unknown>;
+  const dayOf = (value: unknown) => String(value || '').slice(0, 10);
+  const documentOf = (tx: Transaction | undefined, types: Readonly<Record<string, 'invoiceId' | 'billId'>>): { kind: 'invoice' | 'bill'; key: string } | null => {
+    const key = Object.hasOwn(types, String(metaOf(tx).type)) ? types[String(metaOf(tx).type)] : undefined;
+    const id = key && metaOf(tx)[key];
+    return key && id ? { kind: key === 'invoiceId' ? 'invoice' : 'bill', key: `${key === 'invoiceId' ? 'invoice' : 'bill'}:${String(id)}` } : null;
+  };
+  const byTxId = new Map(transactions.map(tx => [tx.id, tx]));
+  const undoneBy = (tx: Transaction) => byTxId.get(String(metaOf(tx).reversesTxId || metaOf(tx).reversedTransactionId || ''));
+  // the day each entry was taken back, as far as these transactions go
+  const takenBack = new Map<string, string>();
+  for (const tx of transactions) { const original = isPostable(tx) ? undoneBy(tx) : undefined; if (original) takenBack.set(original.id, dayOf(tx.date)); }
+  /** the lines in the books' cents at rate 1: the entry's own baseAmountCents is dropped, or a share of a line would be read at the whole line's value */
+  const inBooks = (tx: Transaction, sign: 1 | -1 = 1) => (tx.lines || []).map(l => ({ ...l, amountCents: sign * lineAmount(l, tx, baseCurrency), baseAmountCents: undefined, exchangeRate: 1 }));
+  /**
+   * Cash in the posting itself counts on the posting's own date: its cash lines stay (the balance sheet's bank balance), with
+   * the paid share of the rest. `sign` -1 reads an entry that takes such a posting back.
+   */
+  const cashInPosting = (tx: Transaction, kind: 'invoice' | 'bill', sign: 1 | -1) => {
+    const lines = inBooks(tx, sign);
+    const cash = lines.filter(isCash).reduce((s, l) => s + (kind === 'invoice' ? Math.max(0, l.amountCents) : Math.max(0, -l.amountCents)), 0);
+    if (cash <= 0) return;
+    const counted = [...lines.filter(isCash), ...shareOfLines(lines.filter(l => !onArAp(l) && !isCash(l)), cash / (cash + owedOn(lines, kind)))];
+    entries.push({ ...tx, id: `${tx.id}:cash`, exchangeRate: 1, lines: counted.map(l => ({ ...l, amountCents: sign * l.amountCents })) } as Transaction);
+  };
+
+  /** each document's postings: a corrected document has several, one after the other */
+  const accruals = new Map<string, Array<{ tx: Transaction; until?: string }>>();
+  interface Settlement { document: string; kind: 'invoice' | 'bill'; date: string; until?: string; baseCents: number }
+  const settlements: Settlement[] = [];
   for (const tx of transactions) {
     if (!isPostable(tx)) continue;
-    const meta = (tx.metadata || {}) as Record<string, unknown>;
-    const key = ACCRUAL[String(meta.type) as keyof typeof ACCRUAL];
-    if (key && meta[key]) {
-      if (reversed.has(tx.id)) continue;
-      const kind = key === 'invoiceId' ? 'invoice' : 'bill';
-      accruals.set(`${kind}:${String(meta[key])}`, tx);
-      // cash in the posting itself (a document marked paid) counts on its own date
-      // the lines are now in the books' cents at rate 1, so the accrual's own baseAmountCents is dropped:
-      // `lineAmount` prefers it, and a share of these lines would then be read at the whole document's value
-      const lines = (tx.lines || []).map(l => ({ ...l, amountCents: lineAmount(l, tx, baseCurrency), baseAmountCents: undefined, exchangeRate: 1 }));
-      const cash = lines.filter(isCash).reduce((s, l) => s + (kind === 'invoice' ? Math.max(0, l.amountCents) : Math.max(0, -l.amountCents)), 0);
-      const owed = owedOn(lines, kind);
-      // its cash lines stay (the balance sheet's bank balance), with the paid share of the rest
-      if (cash > 0) entries.push({ ...tx, id: `${tx.id}:cash`, exchangeRate: 1, lines: [...lines.filter(isCash), ...shareOfLines(lines.filter(l => !onArAp(l) && !isCash(l)), cash / (cash + owed))] } as Transaction);
+    const meta = metaOf(tx), original = undoneBy(tx);
+    const posting = documentOf(tx, ACCRUAL);
+    if (posting) {
+      const until = takenBack.get(tx.id);
+      // marked as reversed while the reversal is not among these entries: taken as reversed, as before
+      if (until !== undefined || !reversed.has(tx.id)) accruals.set(posting.key, [...(accruals.get(posting.key) || []), { tx, ...(until !== undefined ? { until } : {}) }]);
+      cashInPosting(tx, posting.kind, 1);
       continue;
     }
+    const undone = documentOf(original, ACCRUAL);
+    if (undone) { cashInPosting(tx, undone.kind, -1); continue; }
+    const settles = documentOf(tx, SETTLES_ITSELF);
+    if (settles) {
+      const baseCents = inBooks(tx).filter(onArAp).reduce((s, l) => s + (settles.kind === 'invoice' ? -l.amountCents : l.amountCents), 0);
+      const until = takenBack.get(tx.id);
+      if (baseCents > 0) settlements.push({ document: settles.key, kind: settles.kind, date: dayOf(tx.date), ...(until !== undefined ? { until } : {}), baseCents });
+    }
+    // a deposit used on an invoice moves no cash, but the money is no longer owed back to the customer
+    if (settles || documentOf(original, SETTLES_ITSELF)) { entries.push(tx); continue; }
     // RP-08: an accrual-only deferral schedule (revenue spread, prepaid recognition) is not a cash
     // movement. The cash-basis engine's rule is that a document counts when it is paid; the
     // schedule's installments move no cash and must not silently override it, so they are excluded
-    // from the cash-basis entries (the payment-dated share above is the recognition).
+    // from the cash-basis entries (the payment-dated share is the recognition).
     if (meta.spreadOfInvoiceId || meta.spreadOfBillId) continue;
     const lines = tx.lines || [];
     if (lines.some(onArAp) && !lines.some(isCash) && meta.type !== 'payment-application') {
@@ -119,38 +160,12 @@ export function cashBasisEntries(accounts: ChartAccount[], transactions: Transac
     entries.push(tx);
   }
 
-  // RP-05: a payment settled a document as of the report end only while no void of it was
-  // effective by then. The route passes the report end: a void dated after it (a later
-  // reversal) must not rewrite the earlier cash-basis period, while a payment voided within
-  // the period is not settled there. Without asOf the current status alone decides.
-  const cutoff = asOf ? String(asOf).slice(0, 10) : undefined;
-  const settledBy = (p: CashBasisPayment) => {
-    if (p.status !== 'void') return true;
-    if (!cutoff) return false;
-    const voided = String(p.voidDate || '').slice(0, 10);
-    return voided && voided > cutoff;
-  };
-
-  // RP-05: a payment voided on or before the cutoff is a dated settlement event in the opposite
-  // direction (the settlement is unwound from its void date on). Its share of the document's
-  // posting is brought in negated on the void date; the reversing journal the void service also
-  // writes stays out (it is a reversal), so the period of the void carries exactly the unwind.
-  const voidedBy = (p: CashBasisPayment) => {
-    if (p.status !== 'void') return false;
-    if (!cutoff) return false;
-    const voided = String(p.voidDate || '').slice(0, 10);
-    return Boolean(voided) && voided <= cutoff;
-  };
-
-  // each payment applied to a document brings in its share of that document's posting
+  // RP-05: a void counts from its own day, and only when that day is within the report. A void dated after the report's end
+  // must not rewrite an earlier period. Without a report end the current status alone decides.
+  const cutoff = asOf ? dayOf(asOf) : undefined;
   for (const p of payments) {
-    if (!settledBy(p) && !voidedBy(p)) continue;
-    // RP-05: a payment voided by the cutoff is a dated settlement in the opposite direction: its
-    // share is brought in negated, dated with the void (so it lands in the void's period), and the
-    // payment-posting journal the void service wrote stays out as a reversal. The original positive
-    // settlement is ALSO emitted, dated with the payment, so the original period carries its share
-    // and the void period carries the unwind — the two are additive and sum to zero over both.
-    const voided = voidedBy(p);
+    const voidedOn = p.status === 'void' ? dayOf(p.voidDate) : undefined;
+    if (p.status === 'void' && (!cutoff || !voidedOn)) continue;
     const rate = typeof p.exchangeRate === 'number' && p.exchangeRate > 0 ? p.exchangeRate : 1;
     // RP-07: each advance application is its own dated event. applyUnappliedPayment appends every
     // installment to payment.allocations in the order it happened, so a document's last K allocations
@@ -162,7 +177,7 @@ export function cashBasisEntries(accounts: ChartAccount[], transactions: Transac
     const appsByDoc = new Map<string, string[]>();
     for (const x of p.applications || []) {
       const list = appsByDoc.get(docKey(x)) ?? [];
-      list.push(String(x.date).slice(0, 10));
+      list.push(dayOf(x.date));
       appsByDoc.set(docKey(x), list);
     }
     for (const [key, dates] of appsByDoc) {
@@ -173,40 +188,46 @@ export function cashBasisEntries(accounts: ChartAccount[], transactions: Transac
       tail.forEach((allocationIndex, n) => applicationDateOf.set(allocationIndex, sorted[offset + n]));
     }
     for (const [allocationIndex, a] of allocations.entries()) {
-      const accrual = accruals.get(`${a.documentType}:${a.documentId}`);
-      if (!accrual || !(a.amountCents > 0)) continue;
-      // RP-07: an advance applied to this document later is dated with the application, not with
-      // the original payment. The February report then leaves the March invoice's revenue to March,
-      // and the disjoint monthly figures add up to their union.
-      const paidDate = String(p.paymentDate || p.date || '').slice(0, 10);
-      const settledDate = applicationDateOf.get(allocationIndex) ?? paidDate;
-      const lines = (accrual.lines || []).map(l => ({ ...l, amountCents: lineAmount(l, accrual, baseCurrency), baseAmountCents: undefined, exchangeRate: 1 }));
-      const owed = owedOn(lines, a.documentType);
+      if (!(a.amountCents > 0)) continue;
+      settlements.push({
+        document: docKey(a), kind: a.documentType,
+        // RP-07: an advance applied to this document later is dated with the application, not with the original payment
+        date: applicationDateOf.get(allocationIndex) ?? dayOf(p.paymentDate || p.date),
+        ...(voidedOn && voidedOn <= cutoff! ? { until: voidedOn } : {}),
+        // BM-04 (#651): both sides of a share must be in the books' cents: the allocation is in the payment's minor units, so it
+        // is converted with the rate AND the minor-unit shift; what the document owed is already in the books' cents
+        baseCents: convertMinorUnits(a.amountCents, rate, p.currency || baseCurrency, baseCurrency),
+      });
+    }
+  }
+
+  // For each posting: how much of it was settled on each day while it stood, all settlements together and never more than it
+  // was for. What counts on a day is the difference with the day before, so many small payments add up to the whole to the cent.
+  const settledOf = new Map<string, Settlement[]>();
+  for (const settled of settlements) settledOf.set(settled.document, [...(settledOf.get(settled.document) || []), settled]);
+  for (const [document, versions] of accruals) {
+    const paid = settledOf.get(document);
+    if (!paid) continue;
+    for (const { tx: accrual, until: end } of versions) {
+      const lines = inBooks(accrual), start = dayOf(accrual.date);
+      const owed = owedOn(lines, paid[0].kind);
       if (owed === 0) continue;
-      // BM-04 (#651): both sides of this share must be in the books' cents. The allocation is in the
-      // payment's minor units, so it is converted with the rate AND the minor-unit shift; `owed` is the
-      // accrual's own posting, which is already base cents. Without the shift a fully paid ¥100,000
-      // invoice at 0.0067 recognised 670 of 67,000 (1% of its revenue).
-      const paidBaseCents = convertMinorUnits(a.amountCents, rate, p.currency || baseCurrency, baseCurrency);
-      const share = Math.min(1, paidBaseCents / owed);
-      // the original settlement (positive), dated with the payment
-      const settledLines = shareOfLines(lines.filter(l => !onArAp(l) && !isCash(l)), share);
-      entries.push({
-        ...accrual, id: `${accrual.id}:paid:${p.id}`, date: settledDate, exchangeRate: 1,
-        description: `${accrual.description || ''} (paid ${settledDate})`, lines: settledLines,
-      } as Transaction);
-      // the void reversal (negated), dated with the void
-      if (voided) {
-        const voidDate = String(p.voidDate || '').slice(0, 10);
-        if (voidDate) {
-          // the exact negation of the settlement lines: re-allocating a negative share would round
-          // half-cent ties the other way and leave a cent behind after the void
-          const voidLines = settledLines.map(l => ({ ...l, amountCents: -l.amountCents }));
-          entries.push({
-            ...accrual, id: `${accrual.id}:voided:${p.id}`, date: voidDate, exchangeRate: 1,
-            description: `${accrual.description || ''} (voided)`, lines: voidLines,
-          } as Transaction);
-        }
+      const counted = lines.filter(l => !onArAp(l) && !isCash(l));
+      const stands = (day: string) => day >= start && (end === undefined || day < end);
+      // money settled before the posting's day counts from that day: there was nothing to count it for yet
+      const days = [...new Set([start, ...paid.flatMap(p => [p.date, ...(p.until !== undefined ? [p.until] : [])])])].filter(stands).sort((x, y) => x.localeCompare(y));
+      if (end !== undefined && end > start) days.push(end);
+      let before = 0, shown = counted.map(() => 0);
+      for (const day of days) {
+        const now = stands(day) ? Math.min(owed, paid.reduce((sum, p) => sum + (p.date <= day && (p.until === undefined || p.until > day) ? p.baseCents : 0), 0)) : 0;
+        if (now === before) continue;
+        const share = shareOfLines(counted, now / owed).map(l => l.amountCents);
+        entries.push({
+          ...accrual, id: `${accrual.id}:${now > before ? 'paid' : 'undone'}:${day}`, date: day, exchangeRate: 1,
+          description: `${accrual.description || ''} (${now > before ? 'paid' : 'voided'}${now > before ? ` ${day}` : ''})`,
+          lines: counted.map((l, i) => ({ ...l, amountCents: share[i] - shown[i] })),
+        } as Transaction);
+        before = now; shown = share;
       }
     }
   }
@@ -228,7 +249,7 @@ export function tradeAccountIds(accounts: ChartAccount[]): Set<string> {
  */
 export function cashBasisBalanceSheet(accounts: ChartAccount[], transactions: Transaction[], payments: CashBasisPayment[], endDate: string | undefined, baseCurrency: string) {
   const accrual = computeBalanceSheet(accounts, transactions, endDate, undefined, baseCurrency);
-  const { entries, leftOut } = cashBasisEntries(accounts, transactions, payments, baseCurrency);
+  const { entries, leftOut } = cashBasisEntries(accounts, transactions, payments, baseCurrency, endDate);
   const trade = tradeAccountIds(accounts);
   const kept = accounts.filter(a => !trade.has(a.id));
   const without = entries.map(t => ({ ...t, lines: (t.lines || []).filter(l => !trade.has(l.accountId)) }));

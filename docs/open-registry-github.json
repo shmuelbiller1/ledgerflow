@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-25T15:49:40.312Z",
+  "generatedAt": "2026-12-26T15:22:00.811Z",
   "issues": [
     {
       "number": 150,
@@ -1928,7 +1928,7 @@
     {
       "number": 1333,
       "title": "Frontend unification, readable controls & feature discoverability — master customer-experience checklist",
-      "state": "open",
+      "state": "closed",
       "owner": "AI #3",
       "checkboxes": [
         {
@@ -1983,7 +1983,7 @@
           "id": "P1.2",
           "checked": false,
           "partial": true,
-          "text": "P1.2 (OPEN-037) Define approved primary, secondary, destructive, icon, link/quiet, toggle, tab/segmented, dropdown/menu, inline edit and upload variants; consistent size, spacing, label, affordance, disabled/loading/focus and semantic color rules. — partly done in #1457 (d0964a8) and #1465 (9a4ddce). Left: a written rule for dropdown/menu variants",
+          "text": "P1.2 (OPEN-037) Define approved primary, secondary, destructive, icon, link/quiet, toggle, tab/segmented, dropdown/menu, inline edit and upload variants; consistent size, spacing, label, affordance, disabled/loading/focus and semantic color rules. — partly done in #1457 (d0964a8) and #1465 (9a4ddce). Left: a written rule for dropdown/menu variants; menus and lists: rule and repairs in #1830 (0c69b443a), 8 column-filter windows and 1 info window left",
           "grade": "P1"
         },
         {
@@ -2019,9 +2019,8 @@
         },
         {
           "id": "P1.8",
-          "checked": false,
-          "partial": true,
-          "text": "P1.8 (OPEN-043) Record starting counts by area and control type: total controls, shared vs custom, native file inputs, unclassified clickable elements, selected controls, approved exceptions, and confirmed visual defects. Distinguish source inventory from rendered instances. — partly done in #1457 (d0964a8) and #1465 (9a4ddce). Left: counts by area and confirmed visual defects are not written down (counts by type are)",
+          "checked": true,
+          "text": "P1.8 (OPEN-043) Record starting counts by area and control type: total controls, shared vs custom, native file inputs, unclassified clickable elements, selected controls, approved exceptions, and confirmed visual defects. Distinguish source inventory from rendered instances. — partly done in #1457 (d0964a8) and #1465 (9a4ddce). Left: counts by area and confirmed visual defects are not written down (counts by type are) — fixed in #1868 (b2ec31ab5)",
           "grade": "P1"
         },
         {
@@ -2137,16 +2136,14 @@
         },
         {
           "id": "P3.6",
-          "checked": false,
-          "partial": true,
-          "text": "P3.6 (OPEN-458) Record resolved-with-suggestion vs still submitted only if user explicitly indicates outcome; repeated reports about existing features should guide better default navigation, not be dismissed as user error. — partly done in #1580 (e62330f00): \"That was it\" closes the box without sending a ticket. Left: the outcome is not recorded anywhere.",
+          "checked": true,
+          "text": "P3.6 (OPEN-458) Record resolved-with-suggestion vs still submitted only if user explicitly indicates outcome; repeated reports about existing features should guide better default navigation, not be dismissed as user error. — partly done in #1580 (e62330f00): \"That was it\" closes the box without sending a ticket. Left: the outcome is not recorded anywhere. — fixed in #1812 (10065575b)",
           "grade": "P3"
         },
         {
           "id": "P3.7",
-          "checked": false,
-          "partial": true,
-          "text": "P3.7 (OPEN-459) Regression tests: estimate/quote misspelling suggestion, unrelated bug/no-match still sends, disabled/unauthorized destinations, pin and reopen, draft restoration, screenshot attachment and retry remain intact. Real browser journey using visible controls. — partly done in #1580 (e62330f00): component tests cover suggestions, no match, the kept draft and shortcuts. Left: a real browser journey.",
+          "checked": true,
+          "text": "P3.7 (OPEN-459) Regression tests: estimate/quote misspelling suggestion, unrelated bug/no-match still sends, disabled/unauthorized destinations, pin and reopen, draft restoration, screenshot attachment and retry remain intact. Real browser journey using visible controls. — partly done in #1580 (e62330f00): component tests cover suggestions, no match, the kept draft and shortcuts. Left: a real browser journey. — fixed in #1812 (10065575b)",
           "grade": "P3"
         },
         {
@@ -2171,7 +2168,8 @@
         {
           "id": "P4.4",
           "checked": false,
-          "text": "P4.4 (OPEN-463) Review all module/role combinations by representative coverage; include real test-account data without private customer records. No hidden/disabled capability bypass or authorization weakening.",
+          "partial": true,
+          "text": "P4.4 (OPEN-463) Review all module/role combinations by representative coverage; include real test-account data without private customer records. No hidden/disabled capability bypass or authorization weakening. — partly done in #1784 (a86c38c36): every module's screen for owner, accountant, bookkeeper, viewer and a member without a role, in the browser and on the server. Left: the same with real test-account data.",
           "grade": "P3"
         },
         {
@@ -3088,9 +3086,8 @@
         },
         {
           "id": "D14",
-          "checked": false,
-          "partial": true,
-          "text": "D14 Reserve and settle actual model usage once. Separate external tool consumption, storage and Flo costs. Honor current entitlements. — partly done in #1504 (5301a6e07): a run that calls no AI model uses no allowance. #1616 (f436e19a9): failed calls are free to the customer, calls that worked are charged at their real cost plus markup, and our own cost stays in the trace. Left: separating outside tools, storage and Flo costs."
+          "checked": true,
+          "text": "D14 Reserve and settle actual model usage once. Separate external tool consumption, storage and Flo costs. Honor current entitlements. — partly done in #1504 (5301a6e07): a run that calls no AI model uses no allowance. #1616 (f436e19a9): failed calls are free to the customer, calls that worked are charged at their real cost plus markup, and our own cost stays in the trace. Finished in #1802 (625008444): what connected apps used is counted apart from Flo's own cost, storage was apart already. The"
         },
         {
           "id": "D15",
@@ -3640,13 +3637,13 @@
         },
         {
           "id": "SF-11",
-          "checked": false,
-          "text": "SF-11 [P3] A supplier's credit on a bill for equipment (an asset) can only go to a cost account, not to the asset the bill was on, so the asset stays too high until someone corrects it by hand. Where: `src/lib/creditEdits.ts` `isVendorCreditAccount`, `src/services/ledgerPost/creditPosting.ts`. From: #1703."
+          "checked": true,
+          "text": "SF-11 [P3] A supplier's credit on a bill for equipment (an asset) can only go to a cost account, not to the asset the bill was on, so the asset stays too high until someone corrects it by hand. Where: `src/lib/creditEdits.ts` `isVendorCreditAccount`, `src/services/ledgerPost/creditPosting.ts`. From: #1703. — fixed in #1852 (cbe81c7cf)"
         },
         {
           "id": "SF-12",
-          "checked": false,
-          "text": "SF-12 [P3] An account of the kind \"Notes/Loan Receivable\" cannot take an opening balance when books are moved in, because it counts as the customers' account. Where: `src/lib/openingFromTrialBalance.ts`. From: #1725."
+          "checked": true,
+          "text": "SF-12 [P3] An account of the kind \"Notes/Loan Receivable\" cannot take an opening balance when books are moved in, because it counts as the customers' account. Where: `src/lib/openingFromTrialBalance.ts`. From: #1725. — fixed in #1852 (cbe81c7cf)"
         },
         {
           "id": "SF-13",
@@ -3655,8 +3652,8 @@
         },
         {
           "id": "SF-14",
-          "checked": false,
-          "text": "SF-14 [P2] A bill of 100.00 whose lines add up to 90.00 is recorded without a word, with the difference put on the lines. A connected app should be told the two numbers. Where: `bill.create` and `invoice.create`. From: #1725."
+          "checked": true,
+          "text": "SF-14 [P2] A bill of 100.00 whose lines add up to 90.00 is recorded without a word, with the difference put on the lines. A connected app should be told the two numbers. Where: `bill.create` and `invoice.create`. From: #1725. — fixed in #1852 (cbe81c7cf)"
         },
         {
           "id": "SF-15",
@@ -3684,44 +3681,74 @@
           "text": "SF-19 [P3] The same screen has two names on the way there: \"Record a payment\" opens \"Receive Customer Payment\"; \"Recurring Items\" opens \"Recurring Transactions\"; \"Edit Transaction Details\" opens \"Edit Ledger Entry details\". Where: `src/components/sales/ReceivePaymentModal.tsx`, `src/components/ledger/RecurringTransactionsView.tsx`, `src/components/transactions/TransactionRow.tsx`, `src/components/transactions/TransactionEditModalView.tsx`. From: #1747. — fixed in #1779 (11000068f)"
         },
         {
+          "id": "SF-32",
+          "checked": true,
+          "text": "SF-32 [P3] Links drawn with `btn-quiet` and a brass text colour lose that colour change when pointed at, so nothing shows that the mouse is on them. Where: `src/components/purchases/billColumns.tsx`, `src/components/sales/salesColumns.tsx`, `CustomersTab.tsx`. From: #1875. — checked, no fault: pointing at them still changes the background (`.btn-quiet` and the shared hover rule in `src/index.css`)."
+        },
+        {
+          "id": "SF-33",
+          "checked": false,
+          "text": "SF-33 [P3] While a public invoice loads, the page has no main area for a screen reader (`<main role=\"status\">`: the role replaces it). Where: `src/components/sales/PublicInvoicePage.tsx`. From: #1902."
+        },
+        {
+          "id": "SF-34",
+          "checked": false,
+          "text": "SF-34 [P3] The public invoice and estimate pages show the name of the books; when the books hold several companies by label, the PDF can print another company's name, so the customer sees two names. Where: `src/server/routes/publicInvoiceRoutes.ts`, `publicEstimateRoutes`. From: #1902."
+        },
+        {
+          "id": "SF-31",
+          "checked": false,
+          "text": "SF-31 [P3] \"Save templates\" and \"Save automatic emails\" look like plain text: `btn-tonal border-0` takes away the only thing that shows a button. Where: `src/components/platform/settings/EmailSettings.tsx`. From: #1878."
+        },
+        {
           "id": "SF-21",
           "checked": false,
           "text": "SF-21 [P3] A document in another currency that was paid in several parts can show one smallest unit (a cent) more or less per extra part on the overview and in the packs than in the books, because a document does not say how each part was rounded. Where: `openBaseCents` in `src/server/reports/partyReports.ts`. From: #1778."
         },
         {
           "id": "SF-22",
-          "checked": false,
-          "text": "SF-22 [P3] On a phone, the message \"Open a signed-in workspace to manage its team.\" that comes up when Settings opens covers the \"Pin this page\" button; the browser test `design-system-interactions` \"phone dark\" times out on it now and then. Where: `useTeamRequests` (`actions.json` `useTeamRequests.openSignedWorkspaceManageIts`). From: #1778 (not caused by it)."
+          "checked": true,
+          "text": "SF-22 [P3] On a phone, the message \"Open a signed-in workspace to manage its team.\" that comes up when Settings opens covers the \"Pin this page\" button; the browser test `design-system-interactions` \"phone dark\" times out on it now and then. Where: `useTeamRequests` (`actions.json` `useTeamRequests.openSignedWorkspaceManageIts`). From: #1778 (not caused by it). — fixed in #1812 (10065575b)"
         },
         {
           "id": "SF-23",
-          "checked": false,
-          "text": "SF-23 [P3] A payment's entry is named by its internal id (\"Payment 5BExUc16… (bank_transfer) - …\") on Overview, Transactions and bank matching; use the payment number or the document it pays. Where: `src/server/services/paymentService.ts` (posting text). From: #1803."
+          "checked": true,
+          "text": "SF-23 [P3] A payment's entry is named by its internal id (\"Payment 5BExUc16… (bank_transfer) - …\") on Overview, Transactions and bank matching; use the payment number or the document it pays. Where: `src/server/services/paymentService.ts` (posting text). From: #1803. — fixed in #1812 (10065575b)"
         },
         {
           "id": "SF-24",
-          "checked": false,
-          "text": "SF-24 [P3] Bank shows \"Sync Feed\" and \"Ready\" on accounts that have no bank connection, says \"Bank feed synced\" when pressed, and shows no balance. Where: `src/components/banking/Banking.tsx`. From: #1803."
+          "checked": true,
+          "text": "SF-24 [P3] Bank shows \"Sync Feed\" and \"Ready\" on accounts that have no bank connection, says \"Bank feed synced\" when pressed, and shows no balance. Where: `src/components/banking/Banking.tsx`. From: #1803. — fixed in #1812 (10065575b)"
         },
         {
           "id": "SF-25",
-          "checked": false,
-          "text": "SF-25 [P3] A customer's own page has no way to their statement; it is only under Reports, which does not open on that customer. Where: `src/components/sales/CustomerRecordPage.tsx`, `src/components/reporting/StatementView.tsx`. From: #1803."
+          "checked": true,
+          "text": "SF-25 [P3] A customer's own page has no way to their statement; it is only under Reports, which does not open on that customer. Where: `src/components/sales/CustomerRecordPage.tsx`, `src/components/reporting/StatementView.tsx`. From: #1803. — fixed in #1812 (10065575b)"
         },
         {
           "id": "SF-26",
-          "checked": false,
-          "text": "SF-26 [P3] The estimate row's \"Declined\" and \"Order\" are buttons that read like the estimate's status. Where: `src/components/sales/EstimatesView.tsx`. From: #1803."
+          "checked": true,
+          "text": "SF-26 [P3] The estimate row's \"Declined\" and \"Order\" are buttons that read like the estimate's status. Where: `src/components/sales/EstimatesView.tsx`. From: #1803. — fixed in #1812 (10065575b)"
         },
         {
           "id": "SF-27",
-          "checked": false,
-          "text": "SF-27 [P3] The sign-in button reads \"Sign in with Email\" but is announced as \"Submit Login\", so voice control cannot find it. Where: `onboarding.json` `auth.aria.submitLogin`. From: #1803."
+          "checked": true,
+          "text": "SF-27 [P3] The sign-in button reads \"Sign in with Email\" but is announced as \"Submit Login\", so voice control cannot find it. Where: `onboarding.json` `auth.aria.submitLogin`. From: #1803. — fixed in #1812 (10065575b)"
         },
         {
           "id": "SF-28",
-          "checked": false,
-          "text": "SF-28 [P3] The floating Ask Flo button covers the Save Estimate button and the cookie notice's Privacy link at some page positions. Where: the floating launcher. From: #1803."
+          "checked": true,
+          "text": "SF-28 [P3] The floating Ask Flo button covers the Save Estimate button and the cookie notice's Privacy link at some page positions. Where: the floating launcher. From: #1803. — fixed in #1812 (10065575b)"
+        },
+        {
+          "id": "SF-29",
+          "checked": true,
+          "text": "SF-29 [P2] An invoice's own \"deposit\" box takes money out of Customer Deposits without touching the customer's waiting payments, so a deposit received as a payment can be used twice (once typed there, once with \"Apply deposit\") and the account goes below nothing. Tell the person in the invoice form that this customer has a payment waiting, and offer to use that. Where: `InvoiceModalOptionsAndFooter.tsx`, `invoicePosting.ts`. From: #1809. — fixed in #1815 (4d1a7ccbe)"
+        },
+        {
+          "id": "SF-30",
+          "checked": true,
+          "text": "SF-30 [P3] Profit and loss beside another period: the \"Cost of goods sold\" section is left out on the page when only the other period has some; the spreadsheet shows it. Where: `src/components/ledger/ProfitAndLossView.tsx`. From: #1815. — fixed in #1819 (a74976023)"
         }
       ]
     },
@@ -4243,6 +4270,10 @@
     "1780": {
       "type": "pr",
       "state": "merged"
+    },
+    "1810": {
+      "type": "pr",
+      "state": "open"
     }
   },
   "stale": []

@@ -1,3 +1,4 @@
+import { isFull, MAX_LAYOUTS } from '../../lib/compareLayouts';
 import React from 'react';
 import { Table as TableIcon, Search, Download, ChevronDown, ChevronRight, Calculator, Grid3X3, ListCollapse, ExternalLink, Calendar } from 'lucide-react';
 import { toast } from 'sonner';
@@ -458,7 +459,7 @@ function CompareLayouts({ layouts, onSave, onApply, onRemove }: { layouts: Pivot
         className="input-field min-h-11 px-2 py-1.5 rounded-lg border border-[var(--line)] bg-[var(--surface)] text-xs w-36" />
       <button type="button" disabled={!name.trim()} onClick={() => {
         if (onSave(name)) { toast.success(words('pivotSheetView.layoutSaved', { name: name.trim() })); setChosen(name.trim()); setName(''); }
-        else toast.error(words('pivotSheetView.browserCouldNotKeepLayout'));
+        else toast.error(isFull(layouts) ? words('pivotSheetView.layoutsFull', { count: MAX_LAYOUTS }) : words('pivotSheetView.browserCouldNotKeepLayout'));
       }} className="min-h-11 px-2.5 py-1.5 rounded-lg border border-[var(--line)] text-xs font-semibold disabled:opacity-40">{words('pivotSheetView.saveLayout')}</button>
     </div>
   );

@@ -1,5 +1,5 @@
 import { TanStackDataGrid } from '../../ui/TanStackDataGrid';
-import { formatCurrency } from '../../../lib/utils';
+import { formatDate, formatCurrency } from '../../../lib/utils';
 import { SlidersHorizontal, Plus, Play, Trash2, Copy, CheckCircle2, AlertCircle, Filter, Tag, RotateCw, Search, Eye, Check, X, Sparkles } from 'lucide-react';
 import InlineEdit from '../../ui/InlineEdit';
 import { Labelled } from '../../ui/Labelled';
@@ -10,6 +10,7 @@ import { inBackground } from '../../../lib/inBackground';
 import { settingsRulesWords } from '../../../locales/areas/settings-rules';
 import { useArea } from '../../../locales/useArea';
 import { fillNodes } from '../../../locales/fillNodes';
+import { currencyName, typedAmountText } from '../../../lib/currencySign';
 import { useBookCurrency } from '../../../hooks/useBookCurrency';
 import { baseAbsoluteTotal } from '../../../lib/txFilters';
 
@@ -67,7 +68,7 @@ export function RulesSettingsView({ formError, draftActionPreview, formTargetAcc
                 value={aiSentence}
                 onChange={(e) => setAiSentence(e.target.value)}
                 onKeyDown={(e) => { if (e.key === 'Enter') inBackground(handleGenerateAiRule()); }}
-                placeholder={t('rulesSettingsView.eGSetCategoryMarketing')}
+                placeholder={t('rulesSettingsView.eGSetCategoryMarketing', { amount: typedAmountText(100, bookCurrency) })}
                 className="input-field flex-1 w-full bg-[var(--surface)]/80 border border-[var(--line)] rounded-lg px-3 py-2 text-xs text-[var(--text)] placeholder:text-[var(--faint)] focus:outline-hidden focus:border-[var(--warn-line)]"
               />
               <button
@@ -527,7 +528,7 @@ columns={[
                     </Labelled>
                   </div>
                   <div>
-                    <Labelled labelClassName="block text-[var(--muted)] mb-1" label={t('rulesSettingsView.amountThreshold')}>
+                    <Labelled labelClassName="block text-[var(--muted)] mb-1" label={t('rulesSettingsView.amountThreshold', { currency: currencyName(bookCurrency) })}>
                       <input
                         type="number"
                         placeholder="e.g. 500"
@@ -659,7 +660,7 @@ columns={[
                         <div className="max-h-32 overflow-y-auto space-y-1 bg-[var(--panel)] p-2 rounded-sm border border-[var(--line)]">
                           {singleRuleTestResult.slice(0, 5).map(tx => (
                             <div key={tx.id} className="text-xs text-[var(--muted)] truncate">
-                              {tx.date} — {tx.description} ({formatCurrency(baseAbsoluteTotal(tx, bookCurrency), bookCurrency)})
+                              {formatDate(tx.date)} — {tx.description} ({formatCurrency(baseAbsoluteTotal(tx, bookCurrency), bookCurrency)})
                             </div>
                           ))}
                           {singleRuleTestResult.length > 5 && (

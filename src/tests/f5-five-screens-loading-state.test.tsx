@@ -2,6 +2,7 @@ import './helpers/dom';
 import React from 'react';
 import fs from 'node:fs';
 import path from 'node:path';
+import { allScreenFiles } from '../../scripts/source-sets.mjs';
 import { afterEach, beforeEach, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { act, cleanup, render } from '@testing-library/react';
@@ -118,18 +119,11 @@ describe('F-5 Loading states: shared LoadingState on 5 screens without empty-sta
   }
 
   test('codebase guard: all LoadingState imports across src/components resolve to src/components/ui/LoadingState.tsx', () => {
-    const compRoot = path.resolve(process.cwd(), 'src/components');
-    const canonical = path.resolve(compRoot, 'ui/LoadingState.tsx');
+    const canonical = path.resolve(process.cwd(), 'src/components/ui/LoadingState.tsx');
     assert.ok(fs.existsSync(canonical));
 
-    const walk = (dir: string): string[] =>
-      fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
-        const full = path.join(dir, entry.name);
-        return entry.isDirectory() ? walk(full) : /\.[jt]sx?$/.test(entry.name) ? [full] : [];
-      });
-
     let consumers = 0;
-    for (const file of walk(compRoot)) {
+    for (const file of allScreenFiles(process.cwd(), { includeTests: true, includeGenerated: true, includeDeclarations: false }).filter(f => /\.[jt]sx?$/.test(f)).map(f => path.resolve(process.cwd(), f))) {
       if (file === canonical) continue;
       const src = fs.readFileSync(file, 'utf8');
       const match = src.match(/from\s+['"]([^'"]*LoadingState)['"]/);

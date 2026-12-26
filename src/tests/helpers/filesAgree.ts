@@ -17,6 +17,9 @@ import { billListExport, invoiceListExport, listExportTable, vendorListExport } 
 import { buildSaftLedgerExport } from '../../lib/saftLedgerExport';
 import { foldServerOpening, withServerOpening } from '../../lib/serverBalances';
 import { isCashAccount } from '../../lib/txFilters';
+import { generateOFX } from '../../lib/ofx-exporter';
+import { plSheetRows } from '../../lib/plExport';
+import { minorToMajor } from '../../lib/currencyMinorUnits';
 import { bankExportLines, generateQIF, ledgerExportTable, trialBalanceExportTable, type ExportTable } from '../../lib/workspaceExports';
 import { formatRegisteredReportCsv } from '../../server/reports/registry/formatters';
 import type { ReportOutput } from '../../server/reports/registry/types';
@@ -78,14 +81,21 @@ function exportsAgree({ books, from, to, accounts, transactions, held, moved, re
   for (const account of accounts.filter(a => a.type === 'asset' && isCashAccount(a) && (!a.currency || a.currency === books))) {
     const amounts = generateQIF(bankExportLines(transactions, account, period, books), books).split('\n').filter(line => line.startsWith('T'));
     assert.equal(total(amounts, line => money(line.slice(1), 'the bank file')), moved[account.id] ?? 0, say(`the bank file of ${account.name}`));
+    const ofx = generateOFX(bankExportLines(transactions, account, period, books), { ...account, currency: books, balanceCents: held[account.id] ?? 0 }, period), amountsOf = (tag: string) => [...ofx.matchAll(new RegExp(`<${tag}>([^\\n<]*)`, 'g'))].map(found => money(found[1], 'the OFX file'));
+    assert.deepEqual([total(amountsOf('TRNAMT'), x => x), amountsOf('BALAMT')], [moved[account.id] ?? 0, [held[account.id] ?? 0]], say(`the OFX file of ${account.name}`));
   }
-  for (const output of registered) {
+  filesAsText(registered, books, say);
+}
+
+/** A registered report as a CSV file: every amount as the report has it, in the decimals of the books. */
+export function filesAsText(outputs: readonly ReportOutput[], books: string, say: (what: string) => string): void {
+  for (const output of outputs) {
     const lines = readBack(formatRegisteredReportCsv(output)), columns = output.columns.filter(c => c.kind === 'money_cents');
     assert.ok(columns.length > 0, say(`${output.reportId} has amounts`));
     for (const column of columns) {
       const cells = [...output.rows.map(row => row.cells[column.id]), ...(output.totals ? [output.totals[column.id]] : [])];
       const read = lines.slice(0, cells.length).map(line => line[column.header]);
-      assert.deepEqual(read.map(text => (text === '' ? null : money(text, output.reportId))), cells.map(cents => (typeof cents === 'number' ? cents : null)), say(`${output.reportId} as text, its column ${column.header}`));
+      assert.deepEqual(read.map(text => (text === '' ? null : amountIn(books, text, say(output.reportId)))), cells.map(cents => (typeof cents === 'number' ? cents : null)), say(`${output.reportId} as text, its column ${column.header}`));
     }
   }
 }
@@ -144,6 +154,29 @@ async function overviewAgrees({ books, from, to, accounts, transactions, held, o
   const own = booksOverview({ transactions: until, accounts: withServerOpening(accounts.map(a => ({ ...a, openingBalanceCents: 0 })), [], { workspaceId: 'w', asOf: to, accounts: held }, books), currency: books, today: to, days });
   assert.deepEqual([own.incomeCents, own.costsCents, own.profitCents, own.cashCents, own.unbalanced], [figures.income, figures.costs, figures.profit, figures.cash, 0], say('the analysis page'));
   assert.deepEqual(own.months.map(m => [m.label, m.income, m.costs]), all.months.map(m => [m.label, m.revenue, m.expenses]), say('the months of the analysis page and of the overview'));
+}
+
+export type ProfitAnswer = NonNullable<Parameters<typeof plSheetRows>[0]['data']>;
+/** The sheet of the profit and loss beside another period: in both columns the lines of a section add up to its total, and the totals to the profit. */
+export function profitSheetAgrees(now: ProfitAnswer, before: ProfitAnswer, books: string, say: (what: string) => string): void {
+  // the server lists every account; the page's own figures, and a budget, only those with an amount
+  const section = <S extends NonNullable<ProfitAnswer['cogs']>>(of: S): S => ({ ...of, accounts: Object.fromEntries(Object.entries(of.accounts).filter(([, account]) => account.balance)) });
+  const [data, prevData] = [now, before].map(of => ({ ...of, income: section(of.income), expense: section(of.expense), ...(of.cogs ? { cogs: section(of.cogs) } : {}) }));
+  const labels = { title: 'P', revenueStreams: 'Earned', expenseClusters: 'Spent', netLabel: 'Left', exportName: 'p' };
+  for (const [column, told] of [['amount', data], ['priorAmount', prevData]] as const) {
+    let lines = 0, left = 0;
+    const totals: number[] = [];
+    for (const row of plSheetRows({ data, prevData, isComparative: true, labels }, books)) {
+      if (Array.isArray(row)) continue;
+      const amount = Number(row[column]);
+      if (row.account === 'LEFT') { left = amount; continue; }
+      if (!/^Total /.test(String(row.account))) { lines += amount; continue; }
+      assert.ok(Math.abs(lines - amount) < 0.0005, say(`the sheet of the profit and loss, ${column}: the lines before "${row.account}" are ${lines}, the total says ${amount}`));
+      totals.push(amount); lines = 0;
+    }
+    const major = (cents: number) => minorToMajor(cents, books);
+    assert.deepEqual([totals[0], totals.at(-1), left], [major(told.income.total), major(told.expense.total), major(told.netIncome)], say(`the totals of the sheet of the profit and loss, ${column}`));
+  }
 }
 
 export interface OwedAsked {

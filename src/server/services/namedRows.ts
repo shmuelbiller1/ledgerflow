@@ -28,7 +28,7 @@ export async function rowsNaming(db: Firestore, workspaceId: string, recordId: s
   const found: Array<{ table: string; id: string }> = [];
   const needle = JSON.stringify(recordId);
   // a table whose migration is not applied yet is skipped (it has no rows to change)
-  const existing = await (tx ? tx.tables() : db.tables());
+  const existing = await db.tables();
   for (const table of TABLES.filter(name => existing.has(name))) {
     const rows = await (tx ?? db).readRows<{ id: string }>(
       `select id from ${db.tableSource(table)} where workspace_id = $1 and position($2 in data::text) > 0`,

@@ -30,7 +30,7 @@ const SECTION_ORDER: Section[] = ['income', 'cogs', 'expense'];
 const field = 'px-2 py-1.5 border border-[var(--line)] rounded bg-[var(--panel)] text-[var(--text)]';
 
 /**
- * Profit by label (CB-25): choose a label (Property, Project, Location…) and a period; the income,
+ * Profit by label (CB-25): choose a label (Project, Location, Department…) and a period; the income,
  * cost of goods sold, expenses and result of each of its values, and of the lines without one, account
  * by account, with the profit and loss total they add back to. Read by the server from the full history
  * (src/server/reports/byLabel.ts); each figure opens the entries behind it.
@@ -91,7 +91,7 @@ export default function LabelProfitReportView() {
       <h2 id="by-label-title" className="text-lg font-bold text-[var(--text)]">{reportText('r.profit-by-label', 'Profit by label')}</h2>
       {dimensions.length === 0 ? (
         <ReportEmptyState
-          title={reportText('r.no-labels-yet-add-one-property-project-location', 'No labels yet: add one (Property, Project, Location…) in Settings → Labels, and put it on lines.')}
+          title={reportText('r.no-labels-yet-add-one-property-project-location', 'No labels yet: add one (Project, Location, Department…) in Settings → Labels, and put it on lines.')}
           description={reportText('r.this-report-shows-profit-and-loss-by-one-label-a', 'This report shows profit and loss by one label at a time; with no labels it has nothing to group.')}
         />
       ) : (

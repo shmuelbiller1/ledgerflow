@@ -11,6 +11,7 @@
   "timeEntries.chooseDay": "Choose the day",
   "timeEntries.eachRateAmountHour0": "Each rate is an amount an hour, 0 or more",
   "timeEntries.howLongBetween1Minute": "How long: between 1 minute and 24 hours",
+  "timeEntries.kindOfWorkNeedsProject": "A kind of work belongs to a project: choose the project too",
   "timeEntries.rateAmountHour0More": "The rate is an amount an hour, 0 or more",
   "timeEntries.ratesMustBeList": "The rates must be a list",
   "timeEntries.sayWhatWasDone2": "Say what was done (2 to {maxDescription} characters)",
@@ -44,5 +45,6 @@
   "accessReview.verifiedServer": "On (verified on server)",
   "accessReview.viewer": "Viewer",
   "accessReview.workspaceRequiresTwoStepLogin": "This workspace requires two-step login for everyone, so the server refuses a password-only session. A sign-in recorded after the rule was turned on is shown as proof; no later sign-in shown does not prove the person lacks an authenticator.",
-  "accessReview.yourAccount": "On (your account)"
+  "accessReview.yourAccount": "On (your account)",
+  "timeEntries.weekHasHours": "A week has at most 168 hours"
 }

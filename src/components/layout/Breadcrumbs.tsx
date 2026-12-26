@@ -31,11 +31,11 @@ export default function Breadcrumbs() {
       >
         <ArrowLeft aria-hidden="true" size={15} className="rtl:rotate-180" />
       </button>
-      <ol className="flex min-w-0 flex-wrap items-center gap-1">
-        {workspaceName && <li className="max-w-[140px] truncate" title={workspaceName}>{workspaceName}</li>}
-        {workspaceName && <li aria-hidden="true"><ChevronRight size={12} className="rtl:rotate-180" /></li>}
-        <li className="shrink-0">{area}</li>
-        <li aria-hidden="true"><ChevronRight size={12} className="rtl:rotate-180" /></li>
+      <ol className="flex min-w-0 items-center gap-1 sm:flex-wrap">
+        {workspaceName && <li className="hidden max-w-[140px] truncate sm:block" title={workspaceName}>{workspaceName}</li>}
+        {workspaceName && <li aria-hidden="true" className="hidden sm:block"><ChevronRight size={12} className="rtl:rotate-180" /></li>}
+        <li className="hidden shrink-0 sm:block">{area}</li>
+        <li aria-hidden="true" className="hidden sm:block"><ChevronRight size={12} className="rtl:rotate-180" /></li>
         <li aria-current="page" className="min-w-0 truncate font-medium text-[var(--text)]">{label}</li>
       </ol>
     </nav>

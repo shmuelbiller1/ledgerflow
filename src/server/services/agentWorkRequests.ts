@@ -15,8 +15,9 @@ import {
 import { removeUnusedOAuthClients } from '../auth/agentOAuth';
 import { returnEndedHandoffs } from './agentHandoffReturn';
 import { questionsStatus } from './agentQuestions';
+import { bringNewAbilities } from './agentPermissions';
 import { tellUntoldWork, tellWaiting } from './agentWaiting';
-import { automationStopped } from '../../lib/scheduledWork';
+import { automationStopped, booksAtRest } from '../../lib/scheduledWork';
 import { daysInMonth } from '../../lib/calendarDate';
 import {
   PARTNER_AUDIENCE, PARTNER_ISSUER, PARTNER_MAX_WORK_REQUESTS, PARTNER_PAGE_SIZE_DEFAULT, PARTNER_PAGE_SIZE_MAX, PARTNER_QUESTIONS_ID,
@@ -300,7 +301,8 @@ export async function runDuePartnerWorkRequests(db: Firestore, now = Date.now())
     const grant = doc.data() as AgentGrantRecord;
     const schedules = (grant.schedules ?? []).filter(schedule => schedule.enabled && schedule.nextRunAt <= nowIso);
     // its turn is not used up: what is due runs once after the owner's stop ends
-    if (schedules.length && automationStopped((await db.collection('workspaces').doc(grant.workspaceId).get()).data())) continue;
+    const workspace = schedules.length ? (await db.collection('workspaces').doc(grant.workspaceId).get()).data() : undefined;
+    if (automationStopped(workspace) || booksAtRest(workspace)) continue;
     for (const schedule of schedules) {
       let claimed: { slot: string; record?: PartnerWorkRequestRecord } | null = null;
       await db.runTransaction(async tx => {
@@ -367,6 +369,7 @@ export async function runDailyPartnerWorkRequests(): Promise<void> {
   await returnEndedHandoffs(getDb());
   await removeUnusedOAuthClients(getDb());
   await tellUntoldWork(getDb());
+  await bringNewAbilities(getDb());
 }
 
 /** Row helper used by status lookup so a work request id resolves to its own view. */
@@ -426,6 +429,8 @@ async function statusOf(db: Firestore, context: AgentGrantContext, id: string, n
     };
   }
   const questions = id === PARTNER_QUESTIONS_ID ? await questionsStatus(db, context) : null;
+  // the assistant is told to look here for answers: before it asked anything there is nothing yet, which is not an error
+  if (id === PARTNER_QUESTIONS_ID && !questions) return { id, kind: 'questions', status: 'none', questions: [], createdAt: context.grant.createdAt, updatedAt: context.grant.createdAt };
   if (questions) {
     // the answers are private: a connection that ended while they were read gets none
     await assertAgentGrantUsable(db, { grantId: context.grant.id, workspaceId: context.workspaceId, personId: context.personId, tokenVersion: context.grant.tokenVersion, now });

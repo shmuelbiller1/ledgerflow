@@ -6,6 +6,7 @@ import type { TaxProfiles } from '../../lib/tax/profile';
 import crypto from 'crypto';
 import type { DocumentData, Firestore } from '../db/firestore';
 import { calculateAmountDue } from '../../lib/documentMath';
+import { askableCents, openDueDay } from '../../areas/sales/domain/heldBack';
 import { dayNumber } from '../../lib/fiscalCalendar';
 import { workspaceRole } from '../../lib/periodLock';
 import { formatMoney as formatCurrency } from '../../lib/moneyFormat';
@@ -23,7 +24,7 @@ import {
 } from '../../lib/dunningLetters';
 import { isMailConfigured, sendMail } from './mailer';
 import { notify } from './notificationService';
-import { contactAddress, generateDocumentPdf, labelBranding } from './pdfService';
+import { contactAddress, documentCompany, generateDocumentPdf, labelBranding } from './pdfService';
 import { contactTerms, documentLanguage } from '../../lib/documentLanguage';
 import { loadStatement, StatementEntityError, StatementScopeError } from './statementService';
 import { isArchivedParty } from '../../lib/contacts';
@@ -91,8 +92,8 @@ export async function isSuppressed(db: Firestore, address: string): Promise<bool
   return !snap.empty;
 }
 
-export async function logEmailEvent(db: Firestore, event: DocumentData) {
-  const ref = db.collection('emailEvents').doc();
+export async function logEmailEvent(db: Firestore, event: DocumentData, id = db.collection('emailEvents').doc().id) {
+  const ref = db.collection('emailEvents').doc(id);
   await ref.set({ id: ref.id, ...event, recipient: String(event.recipient || '').toLowerCase(), timestamp: new Date().toISOString() });
   return ref.id;
 }
@@ -163,10 +164,15 @@ export async function emailInvoice(db: Firestore, input: EmailInvoiceInput) {
 
   const currency = emailCurrency(invoice.currency, workspace);
   const today = formatTzDate(new Date(), typeof workspace.timezone === 'string' ? workspace.timezone : 'UTC');
-  const due = typeof invoice.dueDate === 'string' ? invoice.dueDate.slice(0, 10) : '';
-  const outstandingCents = calculateAmountDue(invoice);
+  // a reminder asks for what is due by now; what the customer holds back until the work is done waits for its own day
+  const chasing = input.template === 'reminder' || input.template === 'dunning';
+  const due = typeof invoice.dueDate === 'string' ? openDueDay(invoice) : '';
+  const outstandingCents = (chasing && askableCents(invoice, today)) || calculateAmountDue(invoice);
   const daysOverdue = due && /^\d{4}-\d{2}-\d{2}$/.test(due) ? Math.max(0, dayNumber(today) - dayNumber(due)) : 0;
-  const link = `${trimEndChar(input.baseUrl, '/')}/i/${token}`;
+  // CC-01: the link carries this email's own row in the send log, so opening it says who opened the invoice. A payment
+  // letter's row is named after its step, which is what keeps a step from being sent twice.
+  let eventId = db.collection('emailEvents').doc().id;
+  const linkOf = () => `${trimEndChar(input.baseUrl, '/')}/i/${token}?e=${eventId}`;
   const docLang = documentLanguage(labelBranding({ ...invoice, id: input.invoiceId }, workspace), customer);
   const effectiveLanguage = input.language ?? docLang;
 
@@ -176,7 +182,7 @@ export async function emailInvoice(db: Firestore, input: EmailInvoiceInput) {
   let letterLang: DunningLanguage | undefined;
 
   if (input.template === 'dunning') {
-    if (!(outstandingCents > 0) || !(daysOverdue > 0)) {
+    if (!(askableCents(invoice, today) > 0) || !(daysOverdue > 0)) {
       throw new EmailSendError(409, 'This invoice is not overdue with an open balance');
     }
     const schedule = resolveWorkspaceDunningSchedule(workspace);
@@ -194,11 +200,12 @@ export async function emailInvoice(db: Firestore, input: EmailInvoiceInput) {
       throw new EmailSendError(409, 'No new dunning step is due for this invoice; each step is sent only once');
     }
     dunningStep = dueStep;
+    eventId = `dunning-${crypto.createHash('sha256').update(JSON.stringify([input.workspaceId, input.invoiceId, dunningStep])).digest('hex')}`;
     letterLang = effectiveLanguage;
     const letter = dunningLetter({
       invoiceNumber: String(invoice.number || input.invoiceId),
       customerName: String(invoice.customerName || customer?.name || ''),
-      companyName: String(workspace.name || ''),
+      companyName: documentCompany(invoice, workspace),
       dueDate: due,
       outstandingCents,
       currency,
@@ -208,19 +215,19 @@ export async function emailInvoice(db: Firestore, input: EmailInvoiceInput) {
     });
     message = renderEmail(
       { subject: input.subject?.trim() || letter.subject, body: input.body?.trim() || letter.body },
-      { link },
+      { link: linkOf() },
       { language: letter.language },
     );
   } else {
     const values: TemplateValues = {
-      company: String(workspace.name || ''),
+      company: documentCompany(invoice, workspace),
       customer: String(invoice.customerName || customer?.name || ''),
       number: String(invoice.number || input.invoiceId),
       amount: formatCurrency(Number(invoice.amountCents) || 0, currency),
       amount_due: formatCurrency(outstandingCents, currency),
-      due_date: due,
+      due_date: due || String(invoice.dueDate || '').slice(0, 10),
       days_overdue: String(daysOverdue),
-      link,
+      link: linkOf(),
     };
     const template = resolveTemplate(input.template, workspace.emailTemplates as EmailTemplates | undefined, effectiveLanguage);
     message = renderEmail({ subject: input.subject?.trim() || template.subject, body: input.body?.trim() || template.body }, values, { language: effectiveLanguage });
@@ -243,7 +250,7 @@ export async function emailInvoice(db: Firestore, input: EmailInvoiceInput) {
   };
   // Claim the workspace/invoice/step before the external effect. A pending/ambiguous claim is
   // never automatically expired: Postmark/SendGrid cannot guarantee an idempotent retry.
-  const claimRef = dunningStep ? db.collection('emailEvents').doc(`dunning-${crypto.createHash('sha256').update(JSON.stringify([input.workspaceId, input.invoiceId, dunningStep])).digest('hex')}`) : undefined;
+  const claimRef = dunningStep ? db.collection('emailEvents').doc(eventId) : undefined;
   const providerKey = claimRef ? await db.runTransaction(async tx => {
     const claim = (await tx.get(claimRef)).data();
     const fresh = (await tx.get(invoiceRef)).data();
@@ -258,7 +265,7 @@ export async function emailInvoice(db: Firestore, input: EmailInvoiceInput) {
   let attachments;
   try {
     const copyMark = await takeCopyMark(db, 'invoice', input.invoiceId, workspace as { taxProfiles?: TaxProfiles });
-    const pdf = await generateDocumentPdf('invoice', { ...invoice, id: input.invoiceId }, workspace, { paymentUrl: link, language: effectiveLanguage, terms: contactTerms(customer), ...contactAddress(customer), ...(copyMark ? { copyMark } : {}) });
+    const pdf = await generateDocumentPdf('invoice', { ...invoice, id: input.invoiceId }, workspace, { paymentUrl: linkOf(), language: effectiveLanguage, terms: contactTerms(customer), ...contactAddress(customer), ...(copyMark ? { copyMark } : {}) });
     attachments = [{ filename: `invoice_${String(invoice.number || input.invoiceId)}.pdf`, content: pdf, contentType: 'application/pdf' }];
   } catch {
     attachments = undefined;
@@ -274,7 +281,7 @@ export async function emailInvoice(db: Firestore, input: EmailInvoiceInput) {
   }
   const delivery = { event: 'sent', provider: result.provider, messageId: result.messageId || null };
   if (claimRef) await claimRef.update(delivery);
-  else await logEmailEvent(db, { ...logBase, ...delivery });
+  else await logEmailEvent(db, { ...logBase, ...delivery }, eventId);
 
   now = new Date().toISOString();
   const metadata: Record<string, unknown> = {
@@ -330,7 +337,7 @@ export async function emailInvoice(db: Firestore, input: EmailInvoiceInput) {
     subject: message.subject,
     provider: result.provider,
     messageId: result.messageId || null,
-    invoiceUrl: link,
+    invoiceUrl: linkOf(),
     ...(dunningStep ? { dunningStep, dunningLog: nextDunningLog } : {}),
   };
 }
@@ -431,7 +438,7 @@ async function sendReceipt(
   }
   const currency = emailCurrency(invoice.currency, workspace);
   const values: TemplateValues = {
-    company: String(workspace.name || ''),
+    company: documentCompany(invoice, workspace),
     customer: String(invoice.customerName || customer?.name || ''),
     number: String(invoice.number || invoiceId),
     amount: formatCurrency(amountCents, currency),
@@ -464,7 +471,7 @@ export async function emailLog(db: Firestore, workspaceId: string, documentId: s
   const snap = await db.collection('emailEvents').where('workspaceId', '==', workspaceId).where('documentId', '==', documentId).limit(200).get();
   return snap.docs
     .map(d => d.data())
-    .map(e => ({ id: e.id || null, event: e.event, recipient: e.recipient, subject: e.subject || null, template: e.template || null, provider: e.provider || null, error: e.error || null, againstPreference: e.againstPreference || null, timestamp: e.timestamp }))
+    .map(e => ({ id: e.id || null, event: e.event, recipient: e.recipient, subject: e.subject || null, template: e.template || null, provider: e.provider || null, error: e.error || null, againstPreference: e.againstPreference || null, times: Number(e.times) || null, timestamp: e.timestamp }))
     .sort((a, b) => String(b.timestamp).localeCompare(String(a.timestamp)));
 }
 
@@ -599,7 +606,7 @@ export async function emailStatements(db: Firestore, input: { workspaceId: strin
     const balance = formatCurrency(statement.endingBalanceCents, currency);
     const statementLanguage = documentLanguage(labelBranding(statement.pdf, workspace), statement.contact);
     const template = resolveTemplate('statement', workspace.emailTemplates as EmailTemplates | undefined, statementLanguage);
-    const message = renderEmail(template, { company: String(workspace.name || ''), customer: name, amount: balance, amount_due: balance, number: statement.pdf.number }, { language: statementLanguage });
+    const message = renderEmail(template, { company: documentCompany(statement.pdf, workspace), customer: name, amount: balance, amount_due: balance, number: statement.pdf.number }, { language: statementLanguage });
     const paper = againstPreference(statement.contact);
     const logBase = { workspaceId: input.workspaceId, documentType: 'statement', documentId: id, customerId: id, template: 'statement', subject: message.subject, recipient: to, sentBy: input.system ? 'schedule' : input.uid, ...(paper ? { againstPreference: paper } : {}),
       // #1293 audit S2: which statement was sent, so an entity statement and a whole-account one can be told apart
@@ -653,7 +660,7 @@ export async function emailRemittance(db: Firestore, payment: DocumentData): Pro
   }
   const currency = emailCurrency(payment.currency, workspace);
   const values: TemplateValues = {
-    company: String(workspace.name || ''),
+    company: documentCompany(undefined, workspace),
     vendor: String(vendor.name || payment.contactName || ''),
     customer: String(vendor.name || payment.contactName || ''),
     amount: formatCurrency(Number(payment.amountCents) || 0, currency),

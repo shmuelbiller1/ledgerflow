@@ -6,7 +6,7 @@ export type FeatureAreaId = 'sales' | 'purchases' | 'banking' | 'accounting' | '
 
 /** What the person gets when they choose an entry. */
 export type FeatureActionId =
-  | 'newInvoice' | 'newBill' | 'newCustomer' | 'newVendor' | 'journalEntry'
+  | 'newInvoice' | 'newBill' | 'newBills' | 'newCustomer' | 'newVendor' | 'journalEntry'
   | 'recordExpense' | 'importBank' | 'reconcile' | 'estimateToInvoice'
   | 'bringBooks' | 'severalCompanies' | 'whoOwesMe' | 'whoDoIOwe';
 

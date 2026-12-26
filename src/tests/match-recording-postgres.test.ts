@@ -173,7 +173,7 @@ describe('recording clear bank matches alone on PostgreSQL', { skip: !url && 'LF
     const without = await press(b, bankLinePayCommand, pay, 'a');
     assert.ok(!without.ok && /exchange rate of EUR on 2026-12-10 is not available/.test(without.message), JSON.stringify(without));
     const split = await press(b, bankLineSplitCommand, { id: `${b.id}-eur`, bankAccountId: `${b.id}-cash`, splits: [{ accountId: `${b.id}-sales`, amountCents: 45_000 }] }, 'b');
-    assert.ok(!split.ok && /in EUR, not USD/.test(split.message), JSON.stringify(split));
+    assert.ok(!split.ok && /exchange rate of EUR on 2026-12-10 is not available/.test(split.message), JSON.stringify(split));
     rates = { 'EUR 2026-12-10': 1.12 };
     await b.invoice('usd', 45_000);
     const mixed = await press(b, bankLinePayCommand, { ...pay, allocations: [{ documentId: `${b.id}-usd`, amountCents: 45_000 }] }, 'c');

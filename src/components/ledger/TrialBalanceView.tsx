@@ -327,8 +327,8 @@ export default function TrialBalanceView({ accounts, formatCurrency, onDrillDown
       { header: t('trialBalanceView.accountCode'), key: 'code', width: 15 },
       { header: t('balanceSheetView.accountName'), key: 'name', width: 35 },
       { header: t('trialBalanceView.classification'), key: 'type', width: 18 },
-      { header: t('trialBalanceView.debit'), key: 'debit', width: 16 },
-      { header: t('trialBalanceView.credit'), key: 'credit', width: 16 },
+      { header: t('trialBalanceView.debit', { currency: baseCurrency }), key: 'debit', width: 16 },
+      { header: t('trialBalanceView.credit', { currency: baseCurrency }), key: 'credit', width: 16 },
     ];
 
     const rows = trialBalance.lines.map(line => ({

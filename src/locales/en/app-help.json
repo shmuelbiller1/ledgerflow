@@ -197,7 +197,7 @@
   "mainPathGuide.workspaceCanBeDeletedIts": "A workspace can be deleted by its owner; its data is kept for 30 days before it is purged.",
   "mainPathGuide.workspaceYouNotMemberDoes": "A workspace you are not a member of does not appear and cannot be opened.",
   "mainPathGuide.workspaceYouOpenRememberedAs": "The workspace you open is remembered as recent, so it is first in the list next time.",
-  "mainPathGuide.workThroughReviewChooseAccount": "Work through To Review; choose the account, and labels (project, location, property…) on each line where needed.",
+  "mainPathGuide.workThroughReviewChooseAccount": "Work through To Review; choose the account, and labels (project, location, department…) on each line where needed.",
   "mainPathGuide.yourBankLoginConnectionStatement": "Your bank login (for a connection) or a statement file (CSV, OFX, QBO, QIF or BAI2).",
   "nextSteps.newInvoice": "New invoice",
   "nextSteps.send": "Send it",

@@ -33,7 +33,7 @@ export default function HealthCheckModal({ isOpen, onClose }: HealthCheckModalPr
     <AnimatePresence>
       <ModalShell dialogProps={overlayDialogProps} onClose={onClose} layer="z-50"
         backdropClassName="absolute inset-0 bg-[var(--surface)]/40 backdrop-blur-sm"
-        panelClassName="bg-[var(--panel)] rounded-2xl shadow-xl w-full max-w-2xl z-10 overflow-hidden flex flex-col max-h-[90vh]">
+        panelClassName="bg-[var(--panel)] rounded-xl shadow-xl w-full max-w-2xl z-10 overflow-hidden flex flex-col max-h-[90vh]">
           <div className="p-6 border-b border-[var(--line)] flex items-center justify-between bg-[var(--surface)]">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 bg-[var(--brass-soft)] text-[var(--brass-text)] rounded-xl flex items-center justify-center">

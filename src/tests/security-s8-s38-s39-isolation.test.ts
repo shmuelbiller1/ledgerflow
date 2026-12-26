@@ -510,7 +510,7 @@ describe('S-8 / S-38 / S-39: tenant BOLA, role escalation, and PostgreSQL RLS is
 
     const bankAndImportCommands = [
       'reconciliations.reconcile', 'reconciliations.clear', 'reconciliations.bankline',
-      'reconciliations.complete', 'reconciliations.banklinepay', 'reconciliations.banklinesplit',
+      'reconciliations.complete', 'reconciliations.banklinepay', 'reconciliations.banklinedeposit', 'reconciliations.banklinesplit',
       'reconciliations.bankrules', 'workspace.importrecords', 'workspace.undoimport',
     ];
 

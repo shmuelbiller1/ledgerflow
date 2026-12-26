@@ -216,6 +216,8 @@ describe('Outside assistant C01/C02/E03/E07/E09/E10 (PostgreSQL)', { skip: !hasD
     });
     for (const scope of ['capabilities.read reports.read status.read', undefined]) assert.equal((await ask(scope)).status, 200);
     assert.equal((await ask('reports.read evidence.submit')).status, 403);
+    // it registered before "report a problem" existed: the person may still tick that box
+    assert.equal((await ask('reports.read support.report')).status, 200);
     await db.pool.query(`delete from public."agentClients" where data->>'clientId' = $1`, [registered.json.client_id]);
   });
 
@@ -261,7 +263,7 @@ describe('Outside assistant C01/C02/E03/E07/E09/E10 (PostgreSQL)', { skip: !hasD
       assert.equal(result.status, 200, `${name}: ${result.text}`);
       assert.equal(result.json.report, name);
       assert.equal(result.json.status, 'success');
-      assert.equal((result.json.period as { basis?: string }).basis, 'accrual');
+      assert.equal((result.json.period as { basis?: string }).basis, name === 'cash-flow' ? 'cash' : 'accrual', 'cash flow is about cash whatever the books are kept on');
     }
     const extra = await api(base, 'GET', '/api/v1/agent/v1/reports/trial-balance?asOfDate=2026-12-31&basis=accrual', partnerToken);
     assert.equal(extra.status, 400, extra.text);

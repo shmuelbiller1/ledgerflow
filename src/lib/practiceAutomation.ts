@@ -10,7 +10,6 @@ import { DUPLICATE_DETECTION_ALGO } from './algorithms/duplicate-detection';
 import { fingerprintBusiness } from './algorithms/auto-setup';
 import { runContinuousCloseCheck } from './algorithms/continuous-close';
 import { evaluateAmountExpression } from './amountExpression';
-import { calculateLateFee } from './paymentTerms';
 import { calculateAmountDue } from './documentMath';
 import { baseAbsoluteTotal, isPostable } from './txFilters';
 import { shellWords } from '../locales/areas/shell-words';
@@ -445,7 +444,6 @@ export interface ConnectedAlgorithmSignals {
   duplicateInsights: string[];
   industryFingerprint: ReturnType<typeof fingerprintBusiness>;
   continuousClose: ReturnType<typeof runContinuousCloseCheck>;
-  overdueLateFees: Array<{ invoiceId: string; invoiceNumber: string; daysOverdue: number; lateFeeCents: number }>;
 }
 
 /**
@@ -457,7 +455,6 @@ export function buildConnectedAlgorithmSignals(params: {
   invoices?: readonly Invoice[];
   bankDepositTargetCents?: number;
   trialBalanceDiscrepancyCents?: number;
-  asOfDateIso?: string;
   /** the books' currency */
   homeCurrency: string;
 }): ConnectedAlgorithmSignals {
@@ -466,7 +463,6 @@ export function buildConnectedAlgorithmSignals(params: {
     invoices = [],
     bankDepositTargetCents,
     trialBalanceDiscrepancyCents = 0,
-    asOfDateIso = new Date().toISOString().slice(0, 10),
     homeCurrency,
   } = params;
 
@@ -511,22 +507,6 @@ export function buildConnectedAlgorithmSignals(params: {
     { timeWindowDays: 3 },
   );
 
-  const overdueLateFees = invoices
-    .filter(inv => inv.status !== 'paid' && inv.status !== 'void' && inv.status !== 'draft' && inv.dueDate)
-    .map(inv => {
-      const due = calculateAmountDue(inv);
-      const fee = calculateLateFee(due, String(inv.dueDate).slice(0, 10), asOfDateIso);
-      return {
-        invoiceId: inv.id,
-        invoiceNumber: inv.number || inv.id,
-        daysOverdue: fee.daysOverdue,
-        lateFeeCents: fee.lateFeeCents,
-        isOverdue: fee.isOverdue,
-      };
-    })
-    .filter(x => x.isOverdue && x.lateFeeCents > 0)
-    .map(({ isOverdue: _over, ...rest }) => rest);
-
   return {
     inducedRules,
     crossDimensionRules,
@@ -536,7 +516,6 @@ export function buildConnectedAlgorithmSignals(params: {
     duplicateInsights: dupResult.insights || [],
     industryFingerprint: fingerprintBusiness(transactions),
     continuousClose: runContinuousCloseCheck(transactions, homeCurrency),
-    overdueLateFees,
   };
 }
 
