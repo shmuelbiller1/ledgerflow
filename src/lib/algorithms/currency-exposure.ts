@@ -15,7 +15,7 @@ export const CURRENCY_EXPOSURE_ALGO: AlgorithmDefinition = {
   ],
   compute: (ctx, inputs: { "shockPct": number; [key: string]: unknown }): AlgoResult => {
     const shockPct = (inputs.shockPct ?? 10) / 100;
-    const positions = foreignPositions({ accounts: ctx.accounts, invoices: ctx.entities?.invoices, bills: ctx.entities?.bills }, ctx.reportingCurrency);
+    const positions = foreignPositions({ accounts: ctx.accounts, entries: ctx.entriesToDate ?? ctx.transactions, invoices: ctx.entities?.invoices, bills: ctx.entities?.bills }, ctx.reportingCurrency, ctx.asOfDate);
     const totalBaseExposure = positions.reduce((sum, p) => sum + Math.abs(p.netBaseCents), 0);
     const currencyExposureData = positions.map(p => ({
       currency: p.currency,

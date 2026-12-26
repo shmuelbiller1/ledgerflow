@@ -10,7 +10,7 @@ import { isCollectionCapped, type LedgerKey } from '../../lib/ledgerCollections'
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { useScreenDataHealth } from '../../hooks/useScreenDataHealth';
 import { usePageSyncedState } from '../../hooks/usePageSyncedState';
-import { formatCurrency, getLocalDateISO, workspaceYearMonth } from '../../lib/utils';
+import { formatCurrency, getLocalDateISO, workspaceYearMonth, formatDate } from '../../lib/utils';
 import { downloadCsv, labelFilterCsvRows, type CsvValue } from '../../lib/csvExport';
 import { taxCapabilityCsvValue } from '../../lib/tax/capability';
 import { printElementById } from '../../lib/printRoot';
@@ -285,7 +285,7 @@ export function IsraelVatReportPanel({
             >
               {registrations.map(r => (
                 <option key={r.registration} value={r.registration}>
-                  {r.number} ({r.from})
+                  {r.number} ({formatDate(r.from)})
                 </option>
               ))}
             </select>
@@ -362,7 +362,7 @@ export function IsraelVatReportPanel({
         <div className="space-y-4">
           <div className="text-sm text-[var(--muted)] flex flex-wrap gap-x-6 gap-y-1">
             <span>{reportText('r.dealer-number', 'Dealer number:')} <b><bdi>{dealerNumber}</bdi></b></span>
-            <span>{reportText('r.period-2', 'Period:')} <b><bdi>{report.startDate}</bdi></b> {reportText('r.to-2', 'to')} <b><bdi>{report.endDate}</bdi></b></span>
+            <span>{reportText('r.period-2', 'Period:')} <b><bdi>{formatDate(report.startDate)}</bdi></b> {reportText('r.to-2', 'to')} <b><bdi>{formatDate(report.endDate)}</bdi></b></span>
             <span>{reportText('r.documents-evaluated', 'Documents evaluated:')} <b>{report.documentCount}</b></span>
             <span>{reportText('r.currency', 'Currency:')} <b><bdi>{currency}</bdi></b></span>
           </div>

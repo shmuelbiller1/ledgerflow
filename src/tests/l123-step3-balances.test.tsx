@@ -102,7 +102,7 @@ describe('L-123 step 3: browser balances from the server (screen, fetch stubbed)
     assert.ok(shownIn('4000').includes(formatCurrency(3_750_000, undefined)), shownIn('4000'));
     assert.ok(shownIn('6000').includes(formatCurrency(1_250_000, undefined)), shownIn('6000'));
     assert.ok(urls.some(u => u === `/api/v1/balances?workspaceId=${ws}&asOf=2020-12-15`), urls.join('\n'));
-    assert.match(screen.getByTestId('balances-source').textContent || '', /through 2020-12-15 as summed by the server, plus the 19995 loaded entries/);
+    assert.match(screen.getByTestId('balances-source').textContent || '', /through Dec 15, 2020 as summed by the server, plus the 19995 loaded entries/);
     cleanup();
 
     stubFetch(404);

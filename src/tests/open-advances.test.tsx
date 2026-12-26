@@ -41,8 +41,8 @@ describe('On screen', () => {
     markComponentCollectionsLoaded('payments');
     useLedgerStore.setState({ payments: payments as never });
     render(<OpenAdvancesView startDate="2026-09-01" endDate="2026-09-30" />);
-    const table = screen.getByRole('table', { name: 'Open customer deposits as of 2026-09-30' });
-    assert.match(table.textContent || '', /AcmePAY-12026-06-01\$500\.00\$300\.00\$200\.00121/);
+    const table = screen.getByRole('table', { name: 'Open customer deposits as of Sep 30, 2026' });
+    assert.match(table.textContent || '', /AcmePAY-1Jun 01, 2026\$500\.00\$300\.00\$200\.00121/);
     assert.match(table.textContent || '', /Total still open\$300\.00/);
     fireEvent.change(screen.getByLabelText('Which advances'), { target: { value: 'made' } });
     assert.match(screen.getByRole('table').textContent || '', /Paper CoPAY-6/);
