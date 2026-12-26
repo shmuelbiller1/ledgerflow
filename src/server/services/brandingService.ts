@@ -26,19 +26,23 @@ function compactPay(pay: HowToPay | null | undefined): HowToPay | undefined {
 }
 
 /**
- * P-16: where customers send their money changes only when somebody says so. A save that does not mention it (Flo, an
- * app, a screen opened before the field existed) keeps what is there; null or empty fields clear it.
+ * P-16: where customers send their money, and the company name they see, change only when somebody says so. A save that
+ * does not mention one (Flo, an app, a screen opened before the field existed) keeps it; null or empty fields clear it.
  */
-export function keepHowToPay(sent: unknown, next: WorkspaceBranding, stored: unknown): WorkspaceBranding {
-  const kept = (stored as WorkspaceBranding | undefined)?.howToPay;
-  const mentioned = typeof sent === 'object' && sent !== null && (sent as WorkspaceBranding).howToPay !== undefined;
-  return !mentioned && kept ? { ...next, howToPay: kept } : next;
+export function keepUnmentioned(sent: unknown, next: WorkspaceBranding, stored: unknown): WorkspaceBranding {
+  const { howToPay, companyName } = (stored ?? {}) as WorkspaceBranding;
+  const said = (typeof sent === 'object' && sent !== null ? sent : {}) as WorkspaceBranding;
+  return {
+    ...next,
+    ...(howToPay && said.howToPay === undefined ? { howToPay } : {}),
+    ...(companyName && said.companyName === undefined ? { companyName } : {}),
+  };
 }
 
-/** Branding as Flo sees it: without the bank details. */
-export function withoutHowToPay(branding: unknown): unknown {
-  if (typeof branding !== 'object' || branding === null || !('howToPay' in branding)) return branding;
-  const { howToPay: _kept, ...rest } = branding;
+/** Branding as Flo sees it and checks it: without what only a person may change. */
+export function brandingForFlo(branding: unknown): unknown {
+  if (typeof branding !== 'object' || branding === null) return branding;
+  const { howToPay: _howToPay, companyName: _companyName, ...rest } = branding as WorkspaceBranding;
   return rest;
 }
 
@@ -58,6 +62,7 @@ export function compactBranding(branding: SentBranding): WorkspaceBranding {
   const out: WorkspaceBranding = {};
   if (branding.logoDataUrl) out.logoDataUrl = branding.logoDataUrl;
   if (branding.color) out.color = branding.color.toUpperCase();
+  if (branding.companyName?.trim()) out.companyName = branding.companyName.trim();
   if (branding.address?.trim()) out.address = branding.address.trim();
   if (branding.footer?.trim()) out.footer = branding.footer.trim();
   if (Object.keys(terms).length) out.terms = terms;

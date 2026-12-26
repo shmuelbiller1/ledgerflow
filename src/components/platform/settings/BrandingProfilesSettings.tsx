@@ -6,7 +6,7 @@ import { useLedgerStore } from '../../../stores/useLedgerStore';
 import { useCurrentRole } from '../../../hooks/useCurrentRole';
 import { getIdToken, db } from '../../../firebase';
 import { doc, getDoc } from '../../../lib/db/firestore';
-import { DEFAULT_BRAND_COLOR, DOCUMENT_STYLES, MAX_LOGO_BYTES } from '../../../lib/brandingConstants';
+import { companyNameOf, DEFAULT_BRAND_COLOR, DOCUMENT_STYLES, MAX_LOGO_BYTES } from '../../../lib/brandingConstants';
 import { DOCUMENT_LANGUAGES } from '../../../lib/documentLanguage';
 import type { WorkspaceBranding } from '../../../lib/brandingConstants';
 import { HowToPayFields } from '../../../areas/sales/ui/HowToPayFields';
@@ -230,6 +230,7 @@ function Scoped() {
           {([
             [t('brandingProfilesSettings.field.logo'), selected.logoDataUrl ? t('brandingProfilesSettings.value.set') : '', 'logoDataUrl' as const],
             [t('brandingProfilesSettings.field.color'), selected.color || DEFAULT_BRAND_COLOR, 'color' as const],
+            [t('brandingProfilesSettings.companyName'), companyNameOf(selected, workspace), 'companyName' as const],
             [t('brandingProfilesSettings.field.address'), selected.address || '', 'address' as const],
             [t('brandingProfilesSettings.field.footer'), selected.footer || '', 'footer' as const],
             [t('brandingProfilesSettings.field.howToPay'), [selected.howToPay?.text, ...Object.entries(selected.howToPay?.currencies ?? {}).map(([code, text]) => `${code}: ${text}`), selected.howToPay?.link].filter(Boolean).join('\n'), 'howToPay' as const],
@@ -290,6 +291,11 @@ function Scoped() {
                 <span className="font-mono text-xs text-[var(--muted)]">{(editing.draft.color || DEFAULT_BRAND_COLOR).toUpperCase()}</span>
                 <button type="button" onClick={() => change({ ...editing.draft, color: '' })} className="text-xs underline">{t('brandingProfilesSettings.inherit')}</button>
               </div>
+            </div>
+            <div>
+              <label htmlFor="branding-company" className="block text-xs font-semibold mb-1 text-[var(--text)]">{t('brandingProfilesSettings.companyName')}</label>
+              <input id="branding-company" type="text" dir="auto" maxLength={120} value={editing.draft.companyName || ''} placeholder={companyNameOf(workspaceBranding, workspace)} onChange={e => change({ ...editing.draft, companyName: e.target.value })} className={['input-field', field].filter(Boolean).join(' ')} />
+              <p className="mt-1 text-xs text-[var(--muted)]">{t('brandingProfilesSettings.companyNameWhere')}</p>
             </div>
             <div>
               <label htmlFor="branding-address" className="block text-xs font-semibold mb-1 text-[var(--text)]">{t('brandingProfilesSettings.addressUnderCompanyName')}</label>

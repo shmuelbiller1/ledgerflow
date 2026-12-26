@@ -80,7 +80,7 @@ export default function PublicInvoicePage() {
   };
 
   if (loading) {
-    return <main className="min-h-screen flex items-center justify-center bg-[var(--surface)]" role="status" aria-label={t('publicInvoicePage.loadingInvoice')}><div className="animate-spin w-8 h-8 border-4 border-[var(--pos)]/30 border-t-transparent rounded-full" aria-hidden="true" /></main>;
+    return <main className="min-h-screen flex items-center justify-center bg-[var(--surface)]"><div role="status" aria-label={t('publicInvoicePage.loadingInvoice')}><div className="animate-spin w-8 h-8 border-4 border-[var(--pos)]/30 border-t-transparent rounded-full" aria-hidden="true" /></div></main>;
   }
 
   if (error || !invoice) {

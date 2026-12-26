@@ -45,6 +45,8 @@ export function howToPayFor(branding: WorkspaceBranding | undefined, currency: s
 }
 
 export interface WorkspaceBranding {
+  /** the company's name on documents, emails and customer pages, when it is not the name of the books */
+  companyName?: string;
   logoDataUrl?: string;
   color?: string;
   address?: string;
@@ -63,6 +65,10 @@ export interface WorkspaceBranding {
   /** EU-I2: leave out the small "Sent with …" line on the customer portal */
   hidePoweredBy?: boolean;
 }
+
+/** The company a customer or vendor sees: the one of the label or the books' own, else the name of the books. */
+export const companyNameOf = (branding: WorkspaceBranding | undefined, books: { name?: unknown } | null | undefined): string =>
+  branding?.companyName?.trim() || String(books?.name || '');
 
 export const DEFAULT_BRAND_COLOR = '#1F2937';
 

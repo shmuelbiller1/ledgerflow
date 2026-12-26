@@ -101,6 +101,8 @@
   "appearanceSettings.utcCoordinatedUniversalTime": "UTC (זמן אוניברסלי מתואם)",
   "appearanceSettings.workspaceTimezone": "אזור הזמן של סביבת העבודה",
   "brandingProfilesSettings.addressUnderCompanyName": "כתובת מתחת לשם החברה",
+  "brandingProfilesSettings.companyName": "שם החברה על המסמכים",
+  "brandingProfilesSettings.companyNameWhere": "מודפס על חשבוניות, הצעות מחיר ודפי חשבון, ומופיע באימיילים ובעמודים של הלקוח. ריק: שם הספרים.",
   "brandingProfilesSettings.anotherLabelValueKey": "מפתח label:value אחר",
   "brandingProfilesSettings.books": "הספרים",
   "brandingProfilesSettings.booksBrandingEditedSettingsBranding": "מיתוג הספרים נערך בהגדרות ← מיתוג ומסמכי PDF. המסך הזה מיועד לשינויים לפי תגית.",

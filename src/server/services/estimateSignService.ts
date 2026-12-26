@@ -1,4 +1,5 @@
 import { workspaceIn } from '../db/oneSaving';
+import { documentCompany } from './pdfService';
 import crypto from 'crypto';
 import type { DocumentData, Firestore, Transaction } from '../db/firestore';
 import { BOOK_CURRENCY_MISSING, bookCurrencyFrom } from '../../lib/bookCurrency';
@@ -152,7 +153,7 @@ export async function signView(db: Firestore, token: string, today: string) {
   const offer = offerOf(est, ws);
   const signature = est.signature as EstimateSignature | undefined;
   return {
-    company: String(ws.name || ''),
+    company: documentCompany(est, ws),
     ...offer,
     terms: markOf(offer),
     state: signState(est, today),

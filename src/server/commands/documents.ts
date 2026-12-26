@@ -2,6 +2,8 @@ import { documentCurrency } from '../../lib/bookCurrency';
 import { formatMoney } from '../../lib/moneyFormat';
 import { id200, trimmedNonempty, positiveInt, optionalText, optionalId200, trimmedId200, optionalText500, optionalDict, z } from '../../lib/validation';
 import { totalDifference, type TotalDifference } from '../../lib/documentItemsCheck';
+import { remarkLines } from '../../areas/sales/domain/documentRemarks';
+import { itemIdsOf, priceDifferences, type PriceDifference } from '../../areas/sales/domain/priceDifferences';
 import { writerRoleRequired } from './sharedRefusals';
 
 import { createHash } from 'node:crypto';
@@ -20,7 +22,8 @@ import {
 } from '../services/documentPostService';
 import type { Transaction } from '../db/firestore';
 import type { CommandContext, CommandDefinition, CommandPreview } from './types';
-import type { Transaction as LedgerTransaction } from '../../types';
+import type { InventoryItem, Transaction as LedgerTransaction } from '../../types';
+import type { PriceList } from '../../lib/priceLists';
 
 const optionalDocumentId = id200.refine(id => !id.includes('/'), 'Document id cannot contain a slash').optional();
 const requiredDocumentId = id200.refine(id => !id.includes('/'), 'Document id cannot contain a slash');
@@ -118,6 +121,8 @@ type PreparedDocumentCommand = {
   documentId: string;
   document: Record<string, unknown>;
   plan: PreparedDocumentPost;
+  /** a new invoice only: its lines that are not at this customer's price */
+  prices?: PriceDifference[];
 };
 
 type DocumentCommandResult = {
@@ -127,7 +132,10 @@ type DocumentCommandResult = {
   documentNumber: string;
   body: Record<string, unknown>;
   transactions: LedgerTransaction[];
+  /** the currency the differences below are in */
+  documentCurrency?: string;
   totalDifference?: TotalDifference;
+  priceDifferences?: PriceDifference[];
   cogsPendingReason?: string;
   approvalNotice?: {
     invoiceId: string;
@@ -214,6 +222,17 @@ function prepareCreate(
   return preparePost(ctx, collection, id, 'create', document, postingDay, creditLimitOverride);
 }
 
+/** An invoice names few items; one with more is an import, and is not judged. */
+const MAX_PRICED_ITEMS = 50;
+async function pricesOf(ctx: PrepareContext, invoice: Record<string, unknown>): Promise<PriceDifference[]> {
+  const ids = itemIdsOf(invoice);
+  if (!ids.length || ids.length > MAX_PRICED_ITEMS) return [];
+  const items = (await Promise.all(ids.map(id => ctx.db.collection('inventory').doc(id).get())))
+    .filter(doc => doc.exists && doc.data()?.workspaceId === ctx.workspaceId)
+    .map(doc => ({ ...doc.data(), id: doc.id }) as InventoryItem);
+  return priceDifferences(invoice, items, ctx.workspace.priceLists as PriceList[] | undefined, ctx.workspace);
+}
+
 /** Only a bill or an invoice has lines of its own that its total can disagree with. */
 function differenceOf(prepared: PreparedDocumentCommand): TotalDifference | null {
   return prepared.action !== 'delete' && (prepared.collection === 'bills' || prepared.collection === 'invoices') ? totalDifference(prepared.document as never) : null;
@@ -221,14 +240,12 @@ function differenceOf(prepared: PreparedDocumentCommand): TotalDifference | null
 
 function previewLines(prepared: PreparedDocumentCommand, workspace: { currency?: unknown }): string[] {
   const entry = prepared.plan.transactions[0];
-  const off = differenceOf(prepared);
-  const money = (cents: number) => formatMoney(cents, documentCurrency(prepared.document, workspace));
   return [
     String(prepared.document.date || entry?.date || ''),
     `${String(prepared.document.status || 'document')} — ${formatMoney(Number(prepared.document.amountCents) || 0, documentCurrency(prepared.document, workspace))}`,
     `${prepared.plan.transactions.length} ledger posting${prepared.plan.transactions.length === 1 ? '' : 's'} prepared`,
     `${NAME[prepared.collection]} ${String(prepared.document.number || prepared.documentId)}`,
-    ...(off ? [`The lines are ${money(off.linesCents)}${off.taxCents ? `, the tax ${money(off.taxCents)}` : ''}${off.discountCents ? `, the discount ${money(off.discountCents)}` : ''}, but the total is ${money(off.totalCents)}: a difference of ${money(off.differenceCents)} that nothing explains. It is recorded at the total.`] : []),
+    ...remarkLines({ totalDifference: differenceOf(prepared), priceDifferences: prepared.prices }, documentCurrency(prepared.document, workspace)),
   ];
 }
 
@@ -263,7 +280,9 @@ async function commitPrepared(ctx: CommandContext, transaction: Transaction): Pr
     documentNumber: String(prepared.document.number || prepared.documentId),
     body: result.body,
     transactions: result.transactions,
+    ...(off || prepared.prices?.length ? { documentCurrency: documentCurrency(prepared.document, ctx.workspace) } : {}),
     ...(off ? { totalDifference: off } : {}),
+    ...(prepared.prices?.length ? { priceDifferences: prepared.prices } : {}),
     ...(result.cogsPendingReason ? { cogsPendingReason: result.cogsPendingReason } : {}),
     ...(result.approvalNotice ? { approvalNotice: result.approvalNotice } : {}),
   };
@@ -334,16 +353,17 @@ function createCommand<Schema extends z.ZodTypeAny>(config: {
   input: Schema;
 }): CommandDefinition<Schema, DocumentCommandResult, PreparedDocumentCommand> {
   const { collection, field, input } = config;
-  const prepare = (ctx: PrepareContext, raw: z.output<Schema>) => {
+  const prepare = async (ctx: PrepareContext, raw: z.output<Schema>) => {
     const inputRecord = raw as Record<string, unknown>;
     const document = recordAt(inputRecord, field);
-    return prepareCreate(
+    const prepared = await prepareCreate(
       ctx,
       collection,
       document,
       typeof inputRecord.postingDay === 'string' ? inputRecord.postingDay : undefined,
       inputRecord.creditLimitOverride as { reason: string } | undefined,
     );
+    return collection === 'invoices' ? { ...prepared, prices: await pricesOf(ctx, prepared.document) } : prepared;
   };
   return {
     name: config.name,

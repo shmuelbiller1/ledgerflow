@@ -101,6 +101,8 @@
   "appearanceSettings.utcCoordinatedUniversalTime": "UTC (hora universal coordinada)",
   "appearanceSettings.workspaceTimezone": "Zona horaria del espacio de trabajo",
   "brandingProfilesSettings.addressUnderCompanyName": "Dirección bajo el nombre de la empresa",
+  "brandingProfilesSettings.companyName": "Nombre de la empresa en los documentos",
+  "brandingProfilesSettings.companyNameWhere": "Se imprime en facturas, presupuestos y extractos, y se muestra en los correos y en las páginas del cliente. Vacío: el nombre de los libros.",
   "brandingProfilesSettings.anotherLabelValueKey": "Otra clave etiqueta:valor",
   "brandingProfilesSettings.books": "los libros",
   "brandingProfilesSettings.booksBrandingEditedSettingsBranding": "La marca de los libros se edita en Ajustes → Marca y PDF. Esta pantalla es para cambios por etiqueta.",
