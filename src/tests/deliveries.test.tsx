@@ -25,7 +25,7 @@ import { useLedgerStore } from '../stores/useLedgerStore';
 import { getSupabase } from '../lib/db/client';
 import OrderDeliveryDialog from '../components/sales/OrderDeliveryDialog';
 import { layoutDeliveryNote } from '../server/services/deliveryNotePdf';
-import StockPolicySwitch from '../components/inventory/StockPolicySwitch';
+import StockPolicySwitch from '../areas/stock/ui/StockPolicySwitch';
 import type { Estimate, Transaction } from '../types';
 
 const order = { id: 'o1', lines: [

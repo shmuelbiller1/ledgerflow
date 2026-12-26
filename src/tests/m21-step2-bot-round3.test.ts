@@ -20,7 +20,7 @@ import { postBillLedger } from '../services/ledgerPost/billPosting';
 import { postCreditNoteLedger } from '../services/ledgerPost/creditPosting';
 import { estimateDropshipCommand, estimateStatusCommand } from '../server/commands/estimates';
 import { workspaceStandardCostingCommand } from '../server/commands/workspaceSettings';
-import { inventoryCogsCommand } from '../server/commands/inventoryStock';
+import { inventoryCogsCommand } from '../areas/stock/commands/inventoryStock';
 import { INVOICE_COGS_TYPE } from '../services/invoiceCogs';
 import type { LedgerPostContext } from '../services/ledgerPost/postingCore';
 import type { Invoice, Transaction } from '../types';

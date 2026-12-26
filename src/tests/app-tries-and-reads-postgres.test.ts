@@ -144,7 +144,8 @@ describe('Trying out, hours and more reports for a connected app', { skip: !hasD
     assert.deepEqual(list(await post('/books/list', { collection: 'recordStages' })).records.map(row => row.stage), ['Checked']);
     const found = await post('/books/search', { text: 'Painting', collections: ['documents', 'timeEntries'] });
     assert.deepEqual((found.json as unknown as { result: { matches: Array<{ collection: string }> } }).result.matches.map(row => row.collection), ['timeEntries']);
-    for (const answer of [files, hours, rules, found]) assert.doesNotMatch(answer.text, /7771|7772|run-secret|someone-else|watched-secret|rule-secret|4455667788/);
+    // the whole amounts: four digits alone can stand in a random id too
+    for (const answer of [files, hours, rules, found]) assert.doesNotMatch(answer.text, /\b777[12]00\b|7,?77[12]\.00|777\.[12]00|run-secret|someone-else|watched-secret|rule-secret|4455667788/);
     for (const [collection, id] of [['documents', 'timeRates'], ['documents', 'hours'], ['documents', 'watch'], ['timeEntries', 'timeRates'], ['timeEntries', 'file'], ['recordStages', 'hours']]) {
       assert.equal((await post('/books/get', { collection, id: `${ws}_${id}` })).status, 404, `${collection}/${id}`);
     }
@@ -156,6 +157,37 @@ describe('Trying out, hours and more reports for a connected app', { skip: !hasD
     const { listRecords } = await import('../server/services/sandboxTools');
     const own = await listRecords(db, ws, { collection: 'timeEntries' }, 'partner', undefined, { uid: owner, role: 'bookkeeper' });
     assert.deepEqual(own.records.map(row => row.description), ['Fitting']);
+  });
+
+  test('price lists, customer groups, payment types and split rules can be read, and nothing else of the settings', async () => {
+    await db.collection('workspaces').doc(ws).update({
+      priceLists: [{ id: 'pl_trade1', name: 'Trade 4455667788', prices: { frame: 900, print: 450 }, customerIds: ['c1'], inner: 'list-secret' }, { id: 'pl_spring', name: 'Spring', discountPercent: 10, everyone: true, code: 'SPRING-10' }],
+      customerGroups: [{ id: 'schools', name: 'Schools', paymentTerms: 'net_30' }],
+      allocationRules: [{ id: 'ar_shared1', name: 'Shared bill', match: 'Harbor 4455667788', shares: [{ percent: 60, labels: { department: 'SHOP' } }, { percent: 40 }] }],
+      salesReps: [{ id: 'rep', name: 'Sam', commissionPercent: 7 }],
+    });
+    const list = async (collection: string, more: object = {}) => {
+      const answer = await post('/books/list', { collection, ...more });
+      assert.doesNotMatch(answer.text, /list-secret|4455667788/);
+      return { status: answer.status, ...(answer.json as unknown as { result: { total: number; records: unknown[]; booksCurrency: string } }).result };
+    };
+    const prices = await list('priceLists');
+    assert.deepEqual([prices.total, prices.records], [2, [
+      { id: 'pl_trade1', name: 'Trade …7788', currency: prices.booksCurrency, priceCount: 2, customerCount: 1 },
+      { id: 'pl_spring', name: 'Spring', discountPercent: 10, everyone: true, code: 'SPRING-10' },
+    ]]);
+    const opened = await post('/books/get', { collection: 'priceLists', id: 'pl_trade1' });
+    assert.deepEqual((opened.json as unknown as { result: { record: { prices: object } } }).result.record.prices, { frame: 900, print: 450 });
+    assert.deepEqual((await list('customerGroups')).records, [{ id: 'schools', name: 'Schools', paymentTerms: 'net_30' }]);
+    assert.deepEqual((await list('allocationRules')).records, [{ id: 'ar_shared1', name: 'Shared bill', match: 'Harbor …7788', shares: [{ percent: 60, labels: { department: 'SHOP' } }, { percent: 40 }] }]);
+    assert.deepEqual((await list('paymentTypes')).records, []);
+    assert.equal((await post('/books/get', { collection: 'priceLists', id: 'pl_none' })).status, 404);
+    for (const body of [{ collection: 'salesReps' }, { collection: 'priceLists', where: [{ field: 'name', op: '==', value: 'x' }] }]) assert.equal((await post('/books/list', body)).status, 400);
+    assert.equal((await post('/books/list', { collection: 'priceLists' }, (await connect('no_reading', ['drafts.prepare'])).token)).status, 403);
+    // an owner who keeps assistants to one company: these lists are for all of them
+    await db.collection('workspaces').doc(ws).update({ assistantWorldScope: 'NORTH' });
+    assert.equal((await post('/books/list', { collection: 'priceLists' })).status, 403);
+    await db.collection('workspaces').doc(ws).update({ assistantWorldScope: null });
   });
 
   test('a member signed in to the database directly reads files and tasks, never rates, hours or what others follow', async () => {

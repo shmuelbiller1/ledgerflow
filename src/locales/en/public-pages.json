@@ -124,5 +124,8 @@
   "freeInvoiceMaker.invoiceEmailed": "Invoice emailed to {to}.{value}",
   "freeInvoiceMaker.pdfDownloadedFromServer": "PDF downloaded from the server.",
   "publicInvoicePage.payWhole": "Pay all of it: {amount}",
-  "publicInvoicePage.askedNow": "To pay now: {amount}"
+  "publicInvoicePage.askedNow": "To pay now: {amount}",
+  "publicInvoicePage.howToPay": "How to pay",
+  "publicInvoicePage.payReference": "Please write {number} as the reference.",
+  "publicInvoicePage.payAt": "Pay at {site}"
 }

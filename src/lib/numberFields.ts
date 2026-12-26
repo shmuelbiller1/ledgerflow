@@ -27,8 +27,13 @@ export function pastedNumber(text: string): string | null {
   return plain === null ? null : `${negative ? '-' : ''}${plain}`;
 }
 
-const numberBox = (target: EventTarget | null): HTMLInputElement | null =>
+export const numberBox = (target: EventTarget | null): HTMLInputElement | null =>
   target instanceof HTMLInputElement && target.type === 'number' && !target.readOnly && !target.disabled ? target : null;
+
+export const setValue = (box: HTMLInputElement, value: string) =>
+  // React reads the value the browser's own setter leaves
+  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(box, value);
+export const tell = (box: HTMLInputElement) => box.dispatchEvent(new window.Event('input', { bubbles: true }));
 
 export function guardNumberFields(page: Document = document): () => void {
   // the page scrolls as the person meant; the box keeps what was typed
@@ -45,9 +50,8 @@ export function guardNumberFields(page: Document = document): () => void {
     if (plain === null && !/\d/.test(text)) return;
     event.preventDefault();
     if (plain === null) return;
-    // React reads the value the browser's own setter leaves
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(box, plain);
-    box.dispatchEvent(new window.Event('input', { bubbles: true }));
+    setValue(box, plain);
+    tell(box);
   };
   page.addEventListener('wheel', onWheel, { capture: true, passive: true });
   page.addEventListener('paste', onPaste, true);

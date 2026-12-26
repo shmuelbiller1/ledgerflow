@@ -159,6 +159,9 @@ export const PARTNER_COLLECTIONS = [
   'purchaseOrders', 'reconciliations', 'recordStages', 'recurring', 'stockMoves', 'taxRates', 'timeEntries', 'transactions', 'vendorCredits', 'vendors',
 ] as const;
 export type PartnerCollection = typeof PARTNER_COLLECTIONS[number];
+/** Short lists the owner keeps with the books' settings; they can be listed and opened, not filtered. */
+export const PARTNER_SAVED_LISTS = ['allocationRules', 'customerGroups', 'paymentTypes', 'priceLists'] as const;
+export type PartnerSavedList = typeof PARTNER_SAVED_LISTS[number];
 /** The registered reports `books.read` can run, with every row. */
 export const PARTNER_BOOK_REPORTS = [
   'books-overview',

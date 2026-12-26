@@ -67,7 +67,7 @@ test('W13 browser: the valuation agrees with the books, a revaluation sends the 
   await expect(page.getByText('The stock list and the Inventory account agree.', { exact: true })).toBeVisible();
 
   // 2. Revalue the 8 chairs to 45.00: the dialog shows +16.00 and the request carries exactly the change.
-  await remountJourney(page, [{ module: '/src/components/inventory/StockRevalueDialog.tsx', props: { item: CHAIR, workspaceId: WORKSPACE, accounts: [INVENTORY, AP, COGS, REVAL], currency: 'USD' } }]);
+  await remountJourney(page, [{ module: '/src/areas/stock/ui/StockRevalueDialog.tsx', props: { item: CHAIR, workspaceId: WORKSPACE, accounts: [INVENTORY, AP, COGS, REVAL], currency: 'USD' } }]);
   const dialog = page.getByRole('dialog', { name: 'Revalue stock' });
   await dialog.getByLabel('New cost per unit').fill('45.00');
   await dialog.getByLabel('Revaluation gain or loss account').selectOption(REVAL.id);

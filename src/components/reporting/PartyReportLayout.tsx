@@ -138,7 +138,7 @@ export function PartyReportLayout<T>({
           <button
             onClick={onExportCSV}
             disabled={exportDisabled}
-            className="px-3.5 py-2 bg-[var(--brass)] hover:bg-[var(--brass-hover)] text-[var(--on-brass)] font-medium rounded-xl flex items-center gap-2 text-xs shadow-sm transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
+            className="btn-primary text-xs"
           >
             <Download aria-hidden="true" className="w-3.5 h-3.5" />
             {reportText('r.export-csv', 'Export CSV')}

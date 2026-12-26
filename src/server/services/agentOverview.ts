@@ -5,14 +5,14 @@
  */
 import type { Firestore } from '../db/firestore';
 import { AGENT_GRANTS_COLLECTION, AgentGrantRefused, type AgentGrantContext, type AgentGrantRecord } from '../auth/agentGrant';
-import { PARTNER_COLLECTIONS, PARTNER_REPORTS_PER_DAY, type PartnerBooksShape, type PartnerCapabilities, type PartnerLeft, type PartnerStatusView } from '../../lib/agentPartnerContract';
+import { PARTNER_COLLECTIONS, PARTNER_REPORTS_PER_DAY, PARTNER_SAVED_LISTS, type PartnerBooksShape, type PartnerCapabilities, type PartnerLeft, type PartnerStatusView } from '../../lib/agentPartnerContract';
 import { byCodeUnit } from '../../lib/codeUnitOrder';
 import { labelRole } from '../../lib/labelRoles';
 import { MAX_PAGE_PARTS, OWN_PAGE_PERIODS, OWN_PAGE_REPORTS } from '../../lib/ownPages';
 import { getTrustedAppUrl } from '../utils/urlHelper';
 import { plainDimensionName, reportFilterLabels } from '../../lib/dimensionUtils';
 import type { DimensionDefinition, DimensionNode } from '../../types';
-import { partnerBookReports, partnerReadBooks } from './agentBooks';
+import { partnerBookReports, partnerReadBooks, savedRows } from './agentBooks';
 import { configuredAssistantWorldScope } from './agentOperations';
 import { partnerModel } from './agentPartnerModel';
 import { partnerCapabilities, sha256 } from './agentPartner';
@@ -118,7 +118,7 @@ async function booksShape(db: Firestore, context: AgentGrantContext, now: number
     reportsByLabel: partnerBookReports().filter(report => report.parameters.includes('labels')).map(report => report.name),
     labelFilter: 'labels: "labelId=valueId|valueId;otherLabel!=valueId". ";" means and, "|" means or, "!=" leaves a value out. A * after a value takes in the values under it.',
     postedEntriesIn: 'transactions',
-    ...(accountRows ? { recordCounts: await countsOf(db, workspaceId, { uid: context.personId, role: context.role }), ...accountsInUse(accountRows.docs.map(doc => ({ ...doc.data(), id: doc.id }))) } : {}),
+    ...(accountRows ? { recordCounts: { ...await countsOf(db, workspaceId, { uid: context.personId, role: context.role }), ...Object.fromEntries(PARTNER_SAVED_LISTS.map(list => [list, savedRows(workspace, list).length] as const).filter(([, n]) => n > 0)) }, ...accountsInUse(accountRows.docs.map(doc => ({ ...doc.data(), id: doc.id }))) } : {}),
     ownPage: ownPageOffer(workspaceId),
   };
 }

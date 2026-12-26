@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-26T03:45:36.327Z",
+  "generatedAt": "2026-12-26T10:05:19.849Z",
   "issues": [
     {
       "number": 150,
@@ -2019,9 +2019,8 @@
         },
         {
           "id": "P1.8",
-          "checked": false,
-          "partial": true,
-          "text": "P1.8 (OPEN-043) Record starting counts by area and control type: total controls, shared vs custom, native file inputs, unclassified clickable elements, selected controls, approved exceptions, and confirmed visual defects. Distinguish source inventory from rendered instances. — partly done in #1457 (d0964a8) and #1465 (9a4ddce). Left: counts by area and confirmed visual defects are not written down (counts by type are)",
+          "checked": true,
+          "text": "P1.8 (OPEN-043) Record starting counts by area and control type: total controls, shared vs custom, native file inputs, unclassified clickable elements, selected controls, approved exceptions, and confirmed visual defects. Distinguish source inventory from rendered instances. — partly done in #1457 (d0964a8) and #1465 (9a4ddce). Left: counts by area and confirmed visual defects are not written down (counts by type are) — fixed in #1868 (b2ec31ab5)",
           "grade": "P1"
         },
         {
@@ -3680,6 +3679,11 @@
           "id": "SF-19",
           "checked": true,
           "text": "SF-19 [P3] The same screen has two names on the way there: \"Record a payment\" opens \"Receive Customer Payment\"; \"Recurring Items\" opens \"Recurring Transactions\"; \"Edit Transaction Details\" opens \"Edit Ledger Entry details\". Where: `src/components/sales/ReceivePaymentModal.tsx`, `src/components/ledger/RecurringTransactionsView.tsx`, `src/components/transactions/TransactionRow.tsx`, `src/components/transactions/TransactionEditModalView.tsx`. From: #1747. — fixed in #1779 (11000068f)"
+        },
+        {
+          "id": "SF-31",
+          "checked": false,
+          "text": "SF-31 [P3] \"Save templates\" and \"Save automatic emails\" look like plain text: `btn-tonal border-0` takes away the only thing that shows a button. Where: `src/components/platform/settings/EmailSettings.tsx`. From: #1878."
         },
         {
           "id": "SF-21",

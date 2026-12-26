@@ -31,7 +31,7 @@ test('item bundle and unit settings retain mixed text, validate quantities and w
   const refresh=await import('/@react-refresh');refresh.default.injectIntoGlobalHook(window);
   Object.assign(window,{$RefreshReg$:()=>{},$RefreshSig$:()=>(type:unknown)=>type,__vite_plugin_react_preamble_installed__:true});
   await import('/src/index.css');
-  const paths=['/node_modules/.vite/deps/react.js','/node_modules/.vite/deps/react-dom_client.js','/src/stores/useAuthStore.ts','/src/components/inventory/InventoryItemDialog.tsx'];
+  const paths=['/node_modules/.vite/deps/react.js','/node_modules/.vite/deps/react-dom_client.js','/src/stores/useAuthStore.ts','/src/areas/stock/ui/InventoryItemDialog.tsx'];
   const [r,d,a,m]=await Promise.all(paths.map(path=>import(path)));
   const workspaceId='inventory-image-browser';
   const user={uid:'inventory-image-user',email:'image@example.test',displayName:'Image Tester',isAnonymous:false,getIdToken:async()=> 'fixture-token'};

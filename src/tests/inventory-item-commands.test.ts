@@ -11,7 +11,7 @@ import { executeCommand } from '../server/utils/commandExecutor';
 import {
   inventoryItemDeleteCommand, inventoryItemDeleteInput, inventoryItemFieldCommand, inventoryItemFieldInput,
   inventoryItemSaveCommand, inventoryItemSaveInput,
-} from '../server/commands/inventoryItems';
+} from '../areas/stock/commands/inventoryItems';
 import { captureResponse, fakeRequest, MemoryDb, owner, runnerDependencies, seedWorkspace, workspaceId } from './helpers/commandTestUtils';
 
 const runSave = (input: unknown, db: MemoryDb, user = owner) =>
