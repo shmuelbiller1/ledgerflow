@@ -167,3 +167,17 @@ test('EU-C2: a rule made with a changed account keeps the labels of the entry\'s
   const rule = JSON.stringify(sent.find(s => s.url.includes('autorule.create'))!.body);
   assert.ok(rule.includes('"property":"maui"'), `the rule carries the property too: ${rule}`);
 });
+
+test('EASE P-21: a swipe accepts a guess, the other way goes to its account', async () => {
+  render(<InboxView />);
+  const push = async (row: HTMLElement, from: number, to: number) => { await act(async () => {
+    fireEvent.touchStart(row, { touches: [{ clientX: from, clientY: 50 }] });
+    fireEvent.touchMove(row, { touches: [{ clientX: to, clientY: 50 }] });
+    fireEvent.touchEnd(row, { touches: [] });
+  }); };
+  await push(reviewRows()[1], 300, 180);
+  assert.equal(document.activeElement, screen.getByLabelText('Account for Deli'));
+  assert.equal(sent.some(s => s.url.includes('/transactions/batch')), false);
+  await push(reviewRows()[1], 100, 220);
+  assert.deepEqual(sent.find(s => s.url.includes('/transactions/batch'))?.body.updates?.map(u => u.id), ['deli']);
+});
