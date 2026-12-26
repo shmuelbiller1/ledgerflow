@@ -178,7 +178,7 @@ export async function updateBankLineInTransaction(
           if (snap.exists) accounts.set(snap.id, snap.data() || {});
         }
       }
-      const refusal = currencyRefusal(input.id, stored, booksCurrency(workspace)) ?? cashMovementRefusal(stored, entryLines, accounts, matched.data() || {}, booksCurrency(workspace))
+      const refusal = currencyRefusal(input.id, stored, booksCurrency(workspace), matched.data()) ?? cashMovementRefusal(stored, entryLines, accounts, matched.data() || {}, booksCurrency(workspace))
         ?? takenMovementRefusal(await readMovementOwners(db, t, input.workspaceId, [finalMatch]), finalMatch, stored, input.id);
       if (refusal) throw new UpdateBankLineError(400, refusal);
     }

@@ -13,6 +13,8 @@ import { createPaymentInTransaction, planPaymentInTransaction, withPaymentRefusa
 import { planDeposit, waitingPayments, type DepositOtherLine } from './depositService';
 import { allocateSeveralInTransaction } from './numberingService';
 import { heldByLabels } from '../../services/ledgerPost/ownLabels';
+import { convertMinorUnits } from '../../lib/currencyMinorUnits';
+import { shareOverLines } from '../../kernel/templates/TransactionTemplates';
 import { dayRateOf } from './dayRateService';
 import { refusedLabels, refusedLabelsMessage } from '../../lib/requiredLabels';
 import { budgetWarningsFor, enforceBudgetControl, type BudgetWarning } from './budgetGuard';
@@ -86,7 +88,9 @@ export interface PayFromBankLineInput {
   allocations: { documentId: string; amountCents: number }[];
 }
 
-interface DayRate { currency: string; home: string; date: string; rate: number }
+interface DayRate { currency: string; home: string; date: string; rate: number; typed?: true }
+/** A typed rate further from the day's own than this many times is a slip (1350 typed as 1.350), not a bank's rate. */
+const RATE_SLIP = 10;
 
 /** What paying a line needs read before the transaction opens. */
 export interface PayFromBankLinePrepared {
@@ -102,17 +106,19 @@ export function preparePayFromBankLine(input: PayFromBankLineInput): PayFromBank
 }
 
 /** A line's own money and, when that is not the books', the rate of its day: nothing may be fetched once the transaction is open. */
-export async function bankLineMoney(db: Firestore, input: { workspaceId: string; bankLineId: string; bankAccountId?: string }, typedRate?: number): Promise<{ currency?: string; dayRate?: DayRate }> {
+export async function bankLineMoney(db: Firestore, input: { workspaceId: string; bankLineId: string; bankAccountId?: string }, { typedRate, withoutRate = false }: { typedRate?: number; withoutRate?: boolean } = {}): Promise<{ currency?: string; dayRate?: DayRate }> {
   const line = (await db.collection('bankLines').doc(input.bankLineId).get()).data();
   if (line?.workspaceId !== input.workspaceId) return {};
   const accountId = input.bankAccountId || line.accountId;
   const account = accountId ? (await db.collection('chartAccounts').doc(String(accountId)).get()).data() : undefined;
   const home = bookCurrencyFrom((await db.collection('workspaces').doc(input.workspaceId).get()).data());
   const currency = moneyOf(line, account?.workspaceId === input.workspaceId ? account : undefined) || home || undefined;
-  if (!home || !currency || currency === home) return { currency };
+  if (!home || !currency || currency === home || withoutRate) return { currency };
   const date = String(line.date).slice(0, 10);
-  const rate = typedRate ?? await dayRateOf(currency, home, date);
-  return { currency, ...(rate ? { dayRate: { currency, home, date, rate } } : {}) };
+  const read = await dayRateOf(currency, home, date);
+  if (typedRate === undefined) return { currency, ...(read ? { dayRate: { currency, home, date, rate: read } } : {}) };
+  if (read && (typedRate / read > RATE_SLIP || read / typedRate > RATE_SLIP)) throw new BankLineError(400, `The exchange rate ${typedRate} is far from ${read}, what 1 ${currency} was worth in ${home} on ${date}: check it`);
+  return { currency, dayRate: { currency, home, date, rate: typedRate, typed: true } };
 }
 
 /** What a payment needs read before the transaction opens. */
@@ -209,7 +215,7 @@ export interface SplitBankLinePrepared {
 /** Read budget exposure before the ledger transaction opens; policy is re-read and enforced inside it. */
 export async function prepareSplitBankLineBudget(db: Firestore, input: SplitBankLineInput): Promise<SplitBankLinePrepared> {
   const base = prepareSplitBankLine(input);
-  const { dayRate } = await bankLineMoney(db, input, input.exchangeRate);
+  const { dayRate } = await bankLineMoney(db, input, { typedRate: input.exchangeRate });
   if (dayRate) base.dayRate = dayRate;
   const [lineSnap, wsSnap] = await Promise.all([db.collection('bankLines').doc(input.bankLineId).get(), db.collection('workspaces').doc(input.workspaceId).get()]);
   const line = lineSnap.data(); const workspace = wsSnap.data();
@@ -235,6 +241,17 @@ export async function splitBankLine(db: Firestore, input: SplitBankLineInput) {
   return db.runTransaction(async (t) => splitBankLineInTransaction(db, t, input, prepared));
 }
 
+/** The parts of an amount in the books' currency: together exactly what the whole amount is worth. */
+function homeAmounts(parts: number[], { currency, home, rate }: DayRate): { total: number; parts: number[] } {
+  const worth = (cents: number) => convertMinorUnits(cents, rate, currency, home);
+  const total = worth(parts.reduce((sum, cents) => sum + cents, 0));
+  if (parts.every(cents => cents > 0)) return { total, parts: shareOverLines(total, parts) };
+  // with a fee taken off, each part is converted and the largest one takes the rounding
+  const each = parts.map(worth), largest = parts.reduce((at, cents, i) => (Math.abs(cents) > Math.abs(parts[at]) ? i : at), 0);
+  each[largest] += total - each.reduce((sum, cents) => sum + cents, 0);
+  return { total, parts: each };
+}
+
 /** One line spread over several accounts, written inside the caller's transaction. */
 export async function splitBankLineInTransaction(
   db: Firestore,
@@ -258,6 +275,10 @@ export async function splitBankLineInTransaction(
     if (total !== Math.abs(amountCents)) {
       throw new BankLineError(400, `The lines add up to ${formatMoney(total, money)}; the bank line is ${formatMoney(Math.abs(amountCents), money)}`);
     }
+    // in the books' currency the bank's side is the whole amount converted, and the parts share exactly that: a cent of
+    // rounding never moves the bank's own balance, and a rate of 1 between yen and dollars still means dollars
+    const inBooks = dayRate ? homeAmounts(input.splits.map(s => s.amountCents), dayRate) : undefined;
+    if (inBooks?.total === 0) throw new BankLineError(400, `At the exchange rate ${dayRate!.rate} this bank line is worth nothing in ${home}: check the rate`);
     const sign = amountCents > 0 ? 1 : -1; // money in: DR bank, CR each split; money out: the reverse
     const description = String(line.description || 'Bank line');
     const ledgerTx = await TransactionValidator.validateAndPrepare({
@@ -272,10 +293,10 @@ export async function splitBankLineInTransaction(
       status: 'completed',
       type: 'actual',
       ...(input.entry?.payee ? { payee: input.entry.payee } : {}), ...(input.entry?.tags?.length ? { tags: input.entry.tags } : {}),
-      metadata: { ...input.entry?.metadata, type: 'bank-line-split', bankLineId: input.bankLineId, ...(dayRate ? { exchangeRateSource: input.exchangeRate === undefined ? 'live' : 'typed' } : {}) },
+      metadata: { ...input.entry?.metadata, type: 'bank-line-split', bankLineId: input.bankLineId, ...(dayRate ? { exchangeRateSource: dayRate.typed ? 'typed' : 'live' } : {}) },
       lines: [
-        { accountId: bank.id, accountName: bank.name, amountCents: sign * Math.abs(amountCents), description },
-        ...input.splits.map(s => ({ accountId: s.accountId, amountCents: -sign * s.amountCents, description: s.description || description,
+        { accountId: bank.id, accountName: bank.name, amountCents: sign * Math.abs(amountCents), ...(inBooks ? { baseAmountCents: sign * inBooks.total } : {}), description },
+        ...input.splits.map((s, i) => ({ accountId: s.accountId, amountCents: -sign * s.amountCents, ...(inBooks ? { baseAmountCents: -sign * inBooks.parts[i] } : {}), description: s.description || description,
           ...(s.dimensions && Object.keys(s.dimensions).length ? { dimensions: s.dimensions } : {}) })),
       ],
     }, { workspaceId: input.workspaceId, user: { uid: input.uid }, wsData: workspace }, undefined, t);

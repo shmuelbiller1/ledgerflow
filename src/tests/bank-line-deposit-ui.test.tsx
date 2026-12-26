@@ -126,11 +126,9 @@ describe('splitting a bank line in another currency', () => {
     split('GBP');
     fill();
     const rate = screen.getByLabelText<HTMLInputElement>('Exchange rate: 1 GBP in USD');
-    assert.equal(rate.placeholder, 'Empty: the rate of 2026-03-10');
-    fireEvent.change(rate, { target: { value: 'about one' } });
-    await press('Split');
-    assert.deepEqual(sent(), [], 'not a number');
-    fireEvent.change(rate, { target: { value: '1,25' } });
+    assert.ok(screen.getByText('Empty: the rate of 2026-03-10'));
+    fireEvent.change(rate, { target: { value: '1.25' } });
+    assert.ok(screen.getByText('£10.00 = $12.50'), 'what the rate makes of it is shown before it is saved');
     await press('Split');
     assert.deepEqual(sent().map(c => c.body), [{ workspaceId: 'component-workspace', bankAccountId: 'bank', exchangeRate: 1.25, splits: [{ accountId: 'fees', amountCents: 10_00 }] }]);
   });

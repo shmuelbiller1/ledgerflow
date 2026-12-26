@@ -258,7 +258,6 @@
   "bankLineActionDialog.otherMoneyIn": "כסף אחר בהפקדה הזו",
   "bankLineActionDialog.rateOf": "שער חליפין: 1 {currency} ב־{home}",
   "bankLineActionDialog.rateOfDay": "ריק: השער של {date}",
-  "bankLineActionDialog.rateMustBeNumber": "שער החליפין חייב להיות מספר גדול מאפס",
   "bankLineActionDialog.removeLine": "הסרת השורה",
   "bankLineActionDialog.severalPaymentsNote": "לכל לקוח נרשם תשלום, ורישום אחד מעביר את כולם לבנק.",
   "bankLineActionDialog.takenOff": "ירד מההפקדה (עמלה או החזר)",

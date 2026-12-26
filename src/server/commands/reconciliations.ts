@@ -371,7 +371,7 @@ export const bankLinePayCommand: CommandDefinition<typeof bankLinePayInput, { pa
       allocations: input.allocations,
     });
     const total = input.allocations.reduce((sum, a) => sum + a.amountCents, 0);
-    const { currency = booksCurrency(ctx.workspace) } = await bankLineMoney(ctx.db, { workspaceId: ctx.workspaceId, bankLineId: input.id, bankAccountId: input.bankAccountId });
+    const { currency = booksCurrency(ctx.workspace) } = await bankLineMoney(ctx.db, { workspaceId: ctx.workspaceId, bankLineId: input.id, bankAccountId: input.bankAccountId }, { withoutRate: true });
     return {
       title: `Pay ${input.allocations.length} document(s) with bank line ${input.id}`,
       lines: [
@@ -527,13 +527,13 @@ export const bankLineSplitCommand: CommandDefinition<typeof bankLineSplitInput, 
       splits: input.splits,
     });
     const total = input.splits.reduce((sum, s) => sum + s.amountCents, 0);
-    const { currency = booksCurrency(ctx.workspace), dayRate } = await bankLineMoney(ctx.db, { workspaceId: ctx.workspaceId, bankLineId: input.id, bankAccountId: input.bankAccountId }, input.exchangeRate);
+    const { currency = booksCurrency(ctx.workspace), dayRate } = await bankLineMoney(ctx.db, { workspaceId: ctx.workspaceId, bankLineId: input.id, bankAccountId: input.bankAccountId }, { typedRate: input.exchangeRate });
     return {
       title: `Split bank line ${input.id} over ${input.splits.length} account(s)`,
       lines: [
         ...input.splits.map(s => `${s.accountId}: ${formatMoney(s.amountCents, currency)}`),
         `Total ${formatMoney(total, currency)}`,
-        ...(dayRate ? [`At ${dayRate.rate} ${dayRate.home} for 1 ${dayRate.currency}, the rate of ${dayRate.date}`] : []),
+        ...(dayRate ? [`At ${dayRate.rate} ${dayRate.home} for 1 ${dayRate.currency}, ${dayRate.typed ? 'the rate given' : `the rate of ${dayRate.date}`}`] : []),
         'One entry is posted and the line is marked matched',
       ],
     };

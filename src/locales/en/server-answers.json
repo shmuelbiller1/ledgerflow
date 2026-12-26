@@ -1459,6 +1459,8 @@
   "bankLineService.linesAddUpBankLine": "The lines add up to {money}; the bank line is {money2}",
   "bankLineService.rateNotForOwnMoney": "This bank line is in {home}, the books' own currency: leave the exchange rate out",
   "bankLineService.rateOfDayMissing": "The exchange rate of {money} on {day} is not available right now; give the rate you know",
+  "bankLineService.rateFarFromTheDay": "The exchange rate {typedRate} is far from {read}, what 1 {currency} was worth in {home} on {date}: check it",
+  "bankLineService.rateMakesNothing": "At the exchange rate {rate} this bank line is worth nothing in {home}: check the rate",
   "bankLineService.splitLineUseBankAccountItself": "A split line cannot use the bank account itself",
   "bankRuleService.ownersAccountantsReRunBankRules": "Only owners and accountants re-run the bank rules",
   "billApprovalGuard.ownersAccountantsApproveRejectBillOver": "Only owners and accountants approve or reject a bill over the approval limit",

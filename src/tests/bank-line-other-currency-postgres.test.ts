@@ -30,15 +30,18 @@ describe('a bank line in another currency over several accounts', { skip: !proce
     const accounts = app.db.collection('chartAccounts');
     await accounts.doc(c.account('1015')).update({ currency: 'GBP' });
     await accounts.doc(c.account('1016')).update({ currency: 'JPY' });
-    await c.importStatement(['Date,Description,Amount', '2026-01-14,PRINT SHOP,-100.10', '2026-01-14,INTEREST,5000', '2026-02-20,STAMPS,-10.00', '2026-01-15,CARDS,-7.00'].join('\n'));
+    await c.importStatement(['Date,Description,Amount', '2026-01-14,PRINT SHOP,-100.10', '2026-01-14,INTEREST,5000', '2026-02-20,STAMPS,-10.00', '2026-01-15,CARDS,-7.00', '2026-02-21,YEN FEE,-5000', '2026-01-14,SMALL,-0.50'].join('\n'));
     const lineOf = async (text: string, change: Row) => { const { id } = await c.bankLine(text); await app.db.collection('bankLines').doc(id).update(change); return id as string; };
     const print = await lineOf('PRINT', { accountId: c.account('1015') });
     const interest = await lineOf('INTEREST', { accountId: c.account('1016'), amountCents: 5_000, currency: 'JPY' });
     const stamps = await lineOf('STAMPS', { accountId: c.account('1015') });
+    const yen = await lineOf('YEN FEE', { accountId: c.account('1016'), amountCents: -5_000, currency: 'JPY' });
+    const small = await lineOf('SMALL', { accountId: c.account('1015') });
     const cards = await lineOf('CARDS', { accountId: c.account('1010') });
     const parts = [{ accountId: c.account('6810'), amountCents: 60_05 }, { accountId: c.account('6820'), amountCents: 40_05 }];
 
     assert.match(say(await c.refused(SPLIT, { id: print, splits: parts.slice(1) })), /^400 .*£40\.05.*£100\.10/, 'a refusal speaks the line\'s money');
+    assert.match(say(await c.refused(SPLIT, { id: print, exchangeRate: 12.345, splits: parts })), /^400 The exchange rate 12\.345 is far from 1\.2345/);
     const paper = await c.run(SPLIT, { id: print, splits: parts });
     const entry = (await app.db.collection('transactions').doc(paper.transactionId).get()).data()!;
     assert.deepEqual([entry.currency, entry.exchangeRate, entry.date, entry.metadata.exchangeRateSource], ['GBP', 1.2345, '2026-01-14', 'live']);
@@ -46,8 +49,21 @@ describe('a bank line in another currency over several accounts', { skip: !proce
     assert.equal((await c.bankLine('PRINT')).status, 'matched');
     assert.deepEqual(await c.trialBalance('2026-01-31'), { 1015: -123_57, 6810: 74_13, 6820: 49_44 });
 
-    await c.run(SPLIT, { id: interest, splits: [{ accountId: c.account('4810'), amountCents: 5_000 }] });
+    const interest1 = await c.run(SPLIT, { id: interest, splits: [{ accountId: c.account('4810'), amountCents: 5_000 }] });
     assert.deepEqual(await c.trialBalance('2026-01-31'), { 1015: -123_57, 1016: 32_50, 4810: -32_50, 6810: 74_13, 6820: 49_44 });
+
+    // taken off its entry and put back: pounds are compared with pounds
+    const match = (data: Row) => ({ operations: [{ id: print, type: 'updateBankLine', data }] });
+    await c.run('reconciliations.reconcile', match({ status: 'pending', matchedTransactionId: null }));
+    assert.equal((await c.bankLine('PRINT')).status, 'pending');
+    assert.match(say(await c.refused('reconciliations.reconcile', match({ status: 'matched', matchedTransactionId: interest1.transactionId }))), /^400 /, 'an entry in yen does not clear pounds');
+    await c.run('reconciliations.reconcile', match({ status: 'matched', matchedTransactionId: paper.transactionId }));
+    assert.equal((await c.bankLine('PRINT')).matchedTransactionId, paper.transactionId);
+
+    // half a pound in fifty parts is 0.62 at the bank, not fifty times a rounded cent
+    const before = (await c.trialBalance('2026-01-31'))[1015];
+    await c.run(SPLIT, { id: small, splits: Array.from({ length: 50 }, () => ({ accountId: c.account('6820'), amountCents: 1 })) });
+    assert.equal((await c.trialBalance('2026-01-31'))[1015], before - 62);
 
     const post = [{ accountId: c.account('6820'), amountCents: 10_00 }];
     assert.match(say(await c.refused(SPLIT, { id: stamps, splits: post })), /^409 The exchange rate of GBP on 2026-02-20 is not available/);
@@ -61,7 +77,14 @@ describe('a bank line in another currency over several accounts', { skip: !proce
 
     const typed = await c.run(SPLIT, { id: stamps, exchangeRate: 1.3, splits: post });
     assert.equal((await app.db.collection('transactions').doc(typed.transactionId).get()).data()!.metadata.exchangeRateSource, 'typed');
-    assert.equal((await c.trialBalance('2026-02-28'))[1015], -136_57);
+    assert.equal((await c.trialBalance('2026-02-28'))[1015], -137_19, 'and the 0.62 above');
+
+    // a rate of 1 is one dollar for one yen, not one cent for one yen
+    const yenPart = [{ accountId: c.account('6820'), amountCents: 5_000 }];
+    assert.match(say(await c.refused(SPLIT, { id: yen, exchangeRate: 0.000000001, splits: yenPart })), /^400 At the exchange rate 1e-9 this bank line is worth nothing in USD/);
+    const had = (await c.trialBalance('2026-02-28'))[1016];
+    await c.run(SPLIT, { id: yen, exchangeRate: 1, splits: yenPart });
+    assert.equal((await c.trialBalance('2026-02-28'))[1016], had - 5_000_00);
 
     assert.match(say(await c.refused(SPLIT, { id: cards, exchangeRate: 1.3, splits: [{ accountId: c.account('6820'), amountCents: 7_00 }] })), /^400 This bank line is in USD/);
     await c.booksAgree('2026-01-01', '2026-12-31', 'location', ['Mill Lane']);

@@ -1459,6 +1459,8 @@
   "bankLineService.linesAddUpBankLine": "Las líneas suman {money}; el movimiento bancario es {money2}",
   "bankLineService.rateNotForOwnMoney": "Este movimiento bancario está en {home}, la moneda de los libros: deja fuera el tipo de cambio",
   "bankLineService.rateOfDayMissing": "El tipo de cambio de {money} el {day} no está disponible ahora; indica el tipo que conoces",
+  "bankLineService.rateFarFromTheDay": "El tipo de cambio {typedRate} está lejos de {read}, lo que valía 1 {currency} en {home} el {date}: compruébalo",
+  "bankLineService.rateMakesNothing": "Con el tipo de cambio {rate} este movimiento bancario no vale nada en {home}: comprueba el tipo",
   "bankLineService.splitLineUseBankAccountItself": "Una línea de reparto no puede usar la propia cuenta bancaria",
   "bankRuleService.ownersAccountantsReRunBankRules": "Solo propietarios y contables vuelven a ejecutar las reglas bancarias",
   "billApprovalGuard.ownersAccountantsApproveRejectBillOver": "Solo propietarios y contables aprueban o rechazan una factura de proveedor por encima del límite de aprobación",

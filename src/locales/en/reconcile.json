@@ -258,7 +258,6 @@
   "bankLineActionDialog.otherMoneyIn": "Other money in this deposit",
   "bankLineActionDialog.rateOf": "Exchange rate: 1 {currency} in {home}",
   "bankLineActionDialog.rateOfDay": "Empty: the rate of {date}",
-  "bankLineActionDialog.rateMustBeNumber": "The exchange rate must be a number above zero",
   "bankLineActionDialog.removeLine": "Remove this line",
   "bankLineActionDialog.severalPaymentsNote": "Each customer gets a payment, and one entry takes them all to the bank.",
   "bankLineActionDialog.takenOff": "Taken off (a fee or refund)",

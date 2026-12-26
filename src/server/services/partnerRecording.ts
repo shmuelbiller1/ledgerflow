@@ -228,7 +228,7 @@ async function stepMoneyFacts(db: Firestore, workspaceId: string, step: StoredSt
   }
   // The parts of a bank line are in the line's own money, which the step does not say.
   if (step.command === 'reconciliations.banklinesplit') {
-    const { currency: money } = await bankLineMoney(db, { workspaceId, bankLineId: text(wrapper.id) || '-', bankAccountId: text(wrapper.bankAccountId) || undefined }, 1);
+    const { currency: money } = await bankLineMoney(db, { workspaceId, bankLineId: text(wrapper.id) || '-', bankAccountId: text(wrapper.bankAccountId) || undefined }, { withoutRate: true });
     if (money && money !== home) problem = 'A bank line in another currency waits for a person';
   }
   // A customer payment has no currency of its own: it is in the currency and at the rate of the documents it pays.
