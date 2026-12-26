@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useDialog, useGuardedClose } from '../../../hooks/useDialog';
+import { useLedgerCollections } from '../../../hooks/useLedgerCollections';
 import { resolveAccountRole } from '../../../lib/accountUtils';
 import { addDaysYMD, workspaceToday } from '../../../lib/calendarDate';
 import { formatDecimal, formatMoney, parseAmountToCents } from '../../../lib/moneyFormat';
@@ -11,7 +12,6 @@ import { useUIStore } from '../../../stores/useUIStore';
 import type { Invoice } from '../../../types';
 import { feesFor, LATE_FEE, lastTerms, lateDaysToCharge, lateFeeCents, lateFeeMark, type LateDays, type LateFeeMark } from '../domain/lateFee';
 
-const FEE_ACCOUNT = /late|overdue|interest|arrears|פיגור|ריבית|demora|mora|interés/i;
 const shown = (bps: number) => String(bps / 100);
 /** 12 or 12.5 percent as hundredths; null for anything else */
 const readBps = (text: string): number | null => {
@@ -49,7 +49,8 @@ function LateFeeDialog({ invoice, currency, late, today, onPrepare, onClose }: D
     if (!valid || fee <= 0) return;
     const before = [...invoices].filter(i => lateFeeMark(i) && i.status !== 'void').sort((a, b) => String(b.date).localeCompare(String(a.date)))[0];
     const income = accounts.filter(a => !a.isArchived && resolveAccountRole(a) === 'revenue');
-    const accountId = income.find(a => a.id === before?.items?.[0]?.accountId)?.id || income.find(a => FEE_ACCOUNT.test(a.name))?.id || '';
+    const names = words('lateFee.accountWords').toLowerCase().split(',').map(word => word.trim());
+    const accountId = income.find(a => a.id === before?.items?.[0]?.accountId)?.id || income.find(a => names.some(word => a.name.toLowerCase().includes(word)))?.id || '';
     const mark: LateFeeMark = { invoiceId: invoice.id, through: today, yearlyBps, fixedCents };
     onPrepare({
       customerId: invoice.customerId, customerName: invoice.customerName, currency, date: today, dueDate: today,
@@ -66,7 +67,7 @@ function LateFeeDialog({ invoice, currency, late, today, onPrepare, onClose }: D
   };
 
   const label = 'block text-xs font-semibold text-[var(--text)] mb-1';
-  const field = 'input-field w-full px-3 py-2 text-sm bg-[var(--surface)] border border-[var(--line)] rounded-lg text-[var(--text)]';
+  const field = 'w-full px-3 py-2 text-sm bg-[var(--surface)] border border-[var(--line)] rounded-lg text-[var(--text)]';
   return (
     <div {...dialogProps} className="fixed inset-0 z-[220] flex items-center justify-center bg-black/50 p-4">
       <form onSubmit={prepare} className="w-full max-w-md max-h-full overflow-y-auto rounded-xl bg-[var(--panel)] border border-[var(--line)] shadow-xl p-6 space-y-4">
@@ -78,11 +79,11 @@ function LateFeeDialog({ invoice, currency, late, today, onPrepare, onClose }: D
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <label htmlFor="late-fee-percent" className={label}>{words('lateFee.percent')}</label>
-            <input id="late-fee-percent" inputMode="decimal" value={percent} aria-invalid={yearlyBps === null} onChange={e => setPercent(e.target.value)} className={field} />
+            <input id="late-fee-percent" inputMode="decimal" value={percent} aria-invalid={yearlyBps === null} onChange={e => setPercent(e.target.value)} className={`input-field ${field}`} />
           </div>
           <div>
             <label htmlFor="late-fee-fixed" className={label}>{words('lateFee.fixed', { currency })}</label>
-            <input id="late-fee-fixed" type="number" inputMode="decimal" min="0" step={amountStep(currency)} value={fixed} onChange={e => setFixed(e.target.value)} className={field} />
+            <input id="late-fee-fixed" type="number" inputMode="decimal" min="0" step={amountStep(currency)} value={fixed} onChange={e => setFixed(e.target.value)} className={`input-field ${field}`} />
           </div>
         </div>
         <p role="status" className="text-sm font-semibold text-[var(--text)]">
@@ -104,6 +105,7 @@ export function LateFeeOffer({ invoice, currency, canEdit, onPrepare }: { invoic
   const invoices = useLedgerStore(s => s.invoices);
   const openRecord = useUIStore(s => s.openRecord);
   const [open, setOpen] = useState(false);
+  useLedgerCollections('invoices', 'accounts');
   const today = workspaceToday();
   const late = lateDaysToCharge(invoice, invoices, today);
   const fees = feesFor(invoice.id, invoices);

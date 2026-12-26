@@ -479,5 +479,6 @@
   "lateFee.prepare": "פתיחת החשבונית",
   "lateFee.lineDays": "דמי פיגור על חשבונית {number}, {from} עד {to}, {percent}% לשנה",
   "lateFee.line": "דמי פיגור על חשבונית {number}",
-  "lateFee.made": "{number}: {amount}, חושב עד {to}"
+  "lateFee.made": "{number}: {amount}, חושב עד {to}",
+  "lateFee.accountWords": "פיגור, ריבית"
 }

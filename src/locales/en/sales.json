@@ -479,5 +479,6 @@
   "lateFee.prepare": "Open the invoice",
   "lateFee.lineDays": "Late fee for invoice {number}, {from} to {to}, {percent}% a year",
   "lateFee.line": "Late fee for invoice {number}",
-  "lateFee.made": "{number}: {amount}, counted to {to}"
+  "lateFee.made": "{number}: {amount}, counted to {to}",
+  "lateFee.accountWords": "late fee, interest, overdue"
 }

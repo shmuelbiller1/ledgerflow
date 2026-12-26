@@ -66,5 +66,5 @@ test('Working Capital & Invoice Aging: late is counted to the day asked for, and
   const result = WORKING_CAPITAL_AGING_ALGO.compute(ctx, { lateThresholdDays: 30 });
   assert.equal(result.insights.some(line => /late.fee|18%/i.test(line)), false);
   // 31 January to 15 March is 43 days: not the days up to the clock's own today
-  assert.deepEqual(result.charts?.[0].data.map(row => Number(row.AR)), [0, 0, 1000, 0]);
+  assert.deepEqual(result.charts?.[0].data.map(row => Number((row as Record<string, unknown>).AR)), [0, 0, 1000, 0]);
 });

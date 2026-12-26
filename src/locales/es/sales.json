@@ -479,5 +479,6 @@
   "lateFee.prepare": "Abrir la factura",
   "lateFee.lineDays": "Recargo por demora de la factura {number}, del {from} al {to}, {percent}% al año",
   "lateFee.line": "Recargo por demora de la factura {number}",
-  "lateFee.made": "{number}: {amount}, contado hasta el {to}"
+  "lateFee.made": "{number}: {amount}, contado hasta el {to}",
+  "lateFee.accountWords": "demora, interés, intereses"
 }
