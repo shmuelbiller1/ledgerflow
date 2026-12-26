@@ -3,7 +3,7 @@ import './helpers/dom';
 import test, { afterEach, beforeEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import React, { useState } from 'react';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { goodsCentsOf, shippingPrice } from '../areas/sales/domain/shippingPrice';
 import { cataloguePricer } from '../lib/cataloguePrice';
 import { blankEstimateLine, type EstimateLineDraft } from '../lib/estimateLines';
@@ -112,5 +112,25 @@ describe('on screen', () => {
     assert.ok(screen.getByText(/^Free: the order is/));
     fireEvent.click(screen.getAllByRole('button', { name: /^Remove/ })[0]);
     assert.deepEqual([lines.length, lines[0].rateCents, lines[0].amountCents], [1, 1500, 1500]);
+  });
+
+  test('shipping among a quote’s extras is free by the quote itself, not by other extras', () => {
+    let extras: EstimateLineDraft[] = [];
+    let order: (cents: number) => void = () => {};
+    function Form() {
+      const [now, setNow] = useState([blankEstimateLine(), blankEstimateLine()]);
+      const [ordered, setOrdered] = useState([{ ...blankEstimateLine(), description: 'Setup', amountCents: 15000 }]);
+      extras = now;
+      order = amountCents => setOrdered(all => [{ ...all[0], amountCents }]);
+      return <EstimateLinesEditor lines={now} onChange={setNow} currency={currency} ordered={ordered} />;
+    }
+    render(<Form />);
+    fireEvent.change(screen.getByLabelText('Item or description, line 2'), { target: { value: 'Courier' } });
+    assert.equal(extras[1].amountCents, 0);
+    act(() => order(9000));
+    assert.equal(extras[1].amountCents, 1500, 'the quote went below the amount');
+    fireEvent.change(screen.getByLabelText('Item or description, line 1'), { target: { value: 'Lamp' } });
+    fireEvent.change(screen.getByLabelText('Quantity, line 1'), { target: { value: '9' } });
+    assert.equal(extras[1].amountCents, 1500, 'lamps that may not be taken');
   });
 });

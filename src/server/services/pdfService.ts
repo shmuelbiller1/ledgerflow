@@ -44,6 +44,11 @@ export interface PdfDocument {
   /** draft / void / paid … decides the watermark (Y-16) */
   status?: string;
   dueDate?: string;
+  /** an estimate's last day to say yes */
+  expiryDate?: string;
+  /** CC-03: an estimate's letter, and the extras it offers beside its lines */
+  coverLetter?: string;
+  optionalLines?: PdfLine[];
   paymentTerms?: string;
   customerName?: string;
   vendorName?: string;
@@ -129,6 +134,9 @@ export interface PdfLayout {
   summary: Array<{ label: string; value: string; strong?: boolean }>;
   /** a by-entity statement's "not in this statement" lines, full width under the totals */
   entityNote?: string[];
+  noteHeading?: string;
+  /** a quote's words to the customer, above the lines */
+  letter?: string;
   terms?: string;
   footer?: string;
   qrUrl?: string;
@@ -226,8 +234,8 @@ export function layoutDocumentPdf(
   const totalCents = Number(doc.amountCents) || 0;
 
   const meta: Array<[string, string]> = [[words.number, clean(doc.number || doc.id || 'N/A', 60)], [words.date, clean(doc.date || getDateInTimezoneISO(new Date(), workspace?.timezone), 10)]];
-  if ((type === 'invoice' || type === 'estimate' || type === 'bill' || type === 'purchaseOrder') && doc.dueDate) {
-    meta.push([type === 'estimate' ? words.validUntil : type === 'purchaseOrder' ? words.deliverBy : words.due, clean(doc.dueDate, 10)]);
+  if ((type === 'invoice' || type === 'estimate' || type === 'bill' || type === 'purchaseOrder') && (doc.dueDate || (type === 'estimate' && doc.expiryDate))) {
+    meta.push([type === 'estimate' ? words.validUntil : type === 'purchaseOrder' ? words.deliverBy : words.due, clean(doc.dueDate || doc.expiryDate, 10)]);
   }
   if (type === 'statement' && doc.period) meta.push([words.period, `${clean(doc.period.startDate, 10)} – ${clean(doc.period.endDate, 10)}`]);
   if (type === 'statement' && doc.entity) meta.push([words.entity, clean(doc.entity.name, 120) || words.noEntityLabel]);
@@ -281,6 +289,11 @@ export function layoutDocumentPdf(
     if (cents(e.mixedLabelDocuments) > 0) entityNote.push(words.entityMixed(Math.trunc(cents(e.mixedLabelDocuments))));
   }
 
+  // CC-03: extras still open on a quote; an order has only what the customer took
+  if (type === 'estimate' && !salesOrder && Array.isArray(doc.optionalLines)) {
+    for (const extra of doc.optionalLines) entityNote.push(`${clean(extra.description || words.item, 300)}${Number(extra.quantity) === 1 ? '' : ` × ${extra.quantity}`} · ${money(Number(extra.amountCents) || 0)}`);
+  }
+
   // a sale receipt (K-03) is an invoice paid on the spot: titled as a receipt, nothing to pay
   const saleReceipt = type === 'invoice' && Boolean(doc.metadata?.saleReceipt);
   const qrWanted = type === 'invoice' && !saleReceipt && branding.showPaymentQr !== false && /^https?:\/\//.test(options.paymentUrl || '') && totalCents - depositCents > 0;
@@ -300,7 +313,8 @@ export function layoutDocumentPdf(
     recipientAddressLines: splitTrimmedLines(clean((doc as { recipientAddress?: unknown }).recipientAddress || options.recipientAddress, 300)).slice(0, 5),
     rows,
     summary,
-    ...(entityNote.length ? { entityNote } : {}),
+    ...(type === 'estimate' && doc.coverLetter ? { letter: clean(doc.coverLetter, 4000) } : {}),
+    ...(entityNote.length ? { entityNote, noteHeading: type === 'estimate' ? words.optionalExtras : words.entityNoteHeading } : {}),
     terms: clean(options.terms || (branding.terms as Partial<Record<PdfDocumentType, string>> | undefined)?.[type], 2000) || undefined,
     footer: clean(branding.footer, 300) || undefined,
     qrUrl: qrWanted ? options.paymentUrl : undefined,
@@ -414,6 +428,15 @@ export async function generateDocumentPdf(
     y += 26;
   };
   const newPage = () => { pdf.addPage(); y = PAGE.margin; };
+  if (layout.letter) {
+    pdf.font(body).fontSize(10); ink();
+    for (const line of wrapText(pdf, latin(layout.letter), RIGHT - PAGE.margin)) {
+      if (y + 13 > bottom) { newPage(); pdf.font(body).fontSize(10); ink(); }
+      text(line, PAGE.margin, y, RIGHT - PAGE.margin); y += 13;
+    }
+    y += 10;
+    if (y + 46 > bottom) newPage();
+  }
   tableHeader();
   pdf.font(body).fontSize(10);
   for (const row of layout.rows) {
@@ -464,7 +487,7 @@ export async function generateDocumentPdf(
     pdf.font(body).fontSize(9);
     const lines = layout.entityNote.flatMap(line => wrapText(pdf, latin(line), RIGHT - PAGE.margin));
     if (y + 26 > bottom) newPage();
-    pdf.font(bold).fontSize(9); ink(); text(layout.words.entityNoteHeading, PAGE.margin, y, 260); y += 14;
+    pdf.font(bold).fontSize(9); ink(); text(layout.noteHeading || layout.words.entityNoteHeading, PAGE.margin, y, 260); y += 14;
     pdf.font(body).fontSize(9); ink();
     for (const line of lines) {
       if (y + 12 > bottom) { newPage(); pdf.font(body).fontSize(9); ink(); }

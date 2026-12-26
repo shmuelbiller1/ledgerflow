@@ -13236,7 +13236,7 @@
       "kind": "command",
       "operation": "estimate.convert",
       "source": "src/server/commands/estimates.ts",
-      "fingerprint": "231e0ee41f284dc79566aec5f6eec695c6aa9d28568f40d3a36e913f7fda994a",
+      "fingerprint": "3075849f4ca02a5c4f72802213429b421c77cc6d2932222c9b23ed08d5e8354d",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13263,7 +13263,7 @@
       "kind": "command",
       "operation": "estimate.dropship",
       "source": "src/server/commands/estimates.ts",
-      "fingerprint": "231e0ee41f284dc79566aec5f6eec695c6aa9d28568f40d3a36e913f7fda994a",
+      "fingerprint": "3075849f4ca02a5c4f72802213429b421c77cc6d2932222c9b23ed08d5e8354d",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13290,7 +13290,7 @@
       "kind": "command",
       "operation": "estimate.save",
       "source": "src/server/commands/estimates.ts",
-      "fingerprint": "231e0ee41f284dc79566aec5f6eec695c6aa9d28568f40d3a36e913f7fda994a",
+      "fingerprint": "3075849f4ca02a5c4f72802213429b421c77cc6d2932222c9b23ed08d5e8354d",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13317,7 +13317,7 @@
       "kind": "command",
       "operation": "estimate.status",
       "source": "src/server/commands/estimates.ts",
-      "fingerprint": "231e0ee41f284dc79566aec5f6eec695c6aa9d28568f40d3a36e913f7fda994a",
+      "fingerprint": "3075849f4ca02a5c4f72802213429b421c77cc6d2932222c9b23ed08d5e8354d",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -24565,7 +24565,7 @@
       "kind": "express-route",
       "source": "src/server/routes/estimateSignRoutes.ts",
       "operation": "publicEstimateRouter.post '/:token/sign'",
-      "fingerprint": "be5ac7dd9bff707fa1d824aa361781b1496369ef606cad908bffc9912010deea",
+      "fingerprint": "5c60a1f30b5bc4a3ea3691431a593a91d18fe3811c70e9f62faa93db243a7c34",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -26870,7 +26870,7 @@
       "kind": "express-route",
       "source": "src/server/routes/publicInvoiceRoutes.ts",
       "operation": "publicInvoiceRouter.get '/:token'",
-      "fingerprint": "393f189daef9e424323d881157286ddc60b24fc6b6e753aac53e510916c4f996",
+      "fingerprint": "4a3434ed520a7d30512d354ed3554c3375c83abf86963b763d1df619e32d4e80",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",

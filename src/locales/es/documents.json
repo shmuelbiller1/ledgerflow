@@ -55,6 +55,7 @@
   "documentLanguage.noEntityLabel": "Sin etiqueta de entidad",
   "documentLanguage.accountBalance": "Saldo total de la cuenta (todas las entidades, todos los pagos)",
   "documentLanguage.entityNoteHeading": "No incluido en este extracto",
+  "documentLanguage.optionalExtras": "Opcional, no incluido en el total",
   "documentLanguage.entityElsewhere": "{amount} de pagos se aplicaron a documentos de otras entidades.",
   "documentLanguage.entityUnapplied": "{amount} se pagó pero aún no se ha aplicado a ningún documento. Reduce el saldo total de la cuenta, no el de esta entidad.",
   "documentLanguage.entityMixed": "1 documento tiene más de una entidad y no aparece en el extracto de ninguna entidad.",

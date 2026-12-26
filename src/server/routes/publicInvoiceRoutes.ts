@@ -12,7 +12,7 @@ import { computePlatformFeeQuote } from '../../lib/paymentVolumeFee';
 import { checkoutIdempotencyKey, checkoutParamsFingerprint, getStripe, isIdempotencyInFlight } from '../services/stripeService';
 import { publicPortalRouter } from './customerPortalRoutes';
 import { publicEstimateRouter } from './estimateSignRoutes';
-import { recordInvoiceView } from '../services/invoiceViewService';
+import { recordInvoiceView, recordOpenedBy } from '../services/invoiceViewService';
 import { connectedPaymentAccount } from '../services/onlinePaymentAccount';
 import { recordForCode } from '../services/publicLinkCodes';
 
@@ -93,7 +93,10 @@ publicInvoiceRouter.get('/:token', async (req, res) => {
     // What is still due, by the one money rule (discounts, retainage, credits, payments)
     const remainingBalance = calculateAmountDue(invoice);
     // S-02: the customer opened it (recorded before answering: work after the answer may not run on the host)
-    if (!['draft', 'void', 'voided'].includes(String(invoice.status || '').toLowerCase())) await recordInvoiceView(db, doc.ref, { ...invoice, currency });
+    if (!['draft', 'void', 'voided'].includes(String(invoice.status || '').toLowerCase())) {
+      await recordInvoiceView(db, doc.ref, { ...invoice, currency });
+      await recordOpenedBy(db, doc.id, invoice, req.query.e);
+    }
     // the button is shown only when pressing it can work: the same checks as POST /pay
     const payNow = payNowCents(invoice, todayOf(books));
     const payOnline = Boolean(bookCurrencyFrom(books)) && (toStripeAmount(payNow, currency) ?? toStripeAmount(remainingBalance, currency)) !== null && Boolean(await connectedPaymentAccount(db, invoice.workspaceId));

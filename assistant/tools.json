@@ -4727,7 +4727,7 @@
     },
     {
       "name": "propose_estimate_save",
-      "description": "Propose estimate.save for review; never apply it to the live books. Write a quote or change its terms, lines and milestone schedule while it is still a quote; do not use it to invoice it, which invoice.create does.\nExample input: {\"number\":\"EST-1042\",\"customerId\":\"cust_1\",\"customerName\":\"Acme\",\"date\":\"2026-11-16\",\"expiryDate\":\"2026-12-16\",\"amountCents\":250000,\"currency\":\"USD\"}\nINVALID_INPUT: A line, a milestone (>20, adding past 100%) or a date is not one the screen could have produced, or a new quote has no number. Send the number the series gave it, whole cents, and dates as YYYY-MM-DD.\nCONFLICT: The quote is already accepted, declined or converted and the change touches its lines or total, or somebody saved one of these fields after `opened` was read. Write a new quote; an accepted order's terms are what the customer agreed to.\nNOT_FOUND: The quote is not in the selected workspace. Reload the quotes and choose one in this workspace.\nROLE_REQUIRED: The caller is a viewer. Ask an owner, accountant or bookkeeper to write the quote.",
+      "description": "Propose estimate.save for review; never apply it to the live books. Write a quote or change its terms, lines and milestone schedule while it is still a quote; do not use it to invoice it, which invoice.create does.\nExample input: {\"number\":\"EST-1042\",\"customerId\":\"cust_1\",\"customerName\":\"Acme\",\"date\":\"2026-11-16\",\"expiryDate\":\"2026-12-16\",\"amountCents\":250000,\"currency\":\"USD\"}\nINVALID_INPUT: A line, a milestone (>20, adding past 100%) or a date is not one the screen could have produced, or a new quote has no number. Send the number the series gave it, whole cents, and dates as YYYY-MM-DD.\nCONFLICT: The quote is already accepted, declined or converted and the change touches its letter, lines or total, or somebody saved one of these fields after `opened` was read. Write a new quote; an accepted order's terms are what the customer agreed to.\nNOT_FOUND: The quote is not in the selected workspace. Reload the quotes and choose one in this workspace.\nROLE_REQUIRED: The caller is a viewer. Ask an owner, accountant or bookkeeper to write the quote.",
       "parametersJsonSchema": {
         "type": "object",
         "properties": {
@@ -4825,6 +4825,53 @@
               ],
               "additionalProperties": false
             }
+          },
+          "optionalLines": {
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "itemId": {
+                  "type": "string",
+                  "maxLength": 200
+                },
+                "dropShip": {
+                  "type": "boolean"
+                },
+                "description": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 300
+                },
+                "quantity": {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "maximum": 1000000
+                },
+                "unitPriceCents": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "amountCents": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "description",
+                "quantity",
+                "unitPriceCents",
+                "amountCents"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "coverLetter": {
+            "type": "string",
+            "maxLength": 4000
           },
           "milestones": {
             "maxItems": 20,
@@ -4925,6 +4972,15 @@
           "customerReference": {
             "type": "string",
             "maxLength": 100
+          },
+          "extras": {
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            }
           },
           "convertedInvoiceId": {
             "type": "string",

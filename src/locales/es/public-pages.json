@@ -82,6 +82,8 @@
   "publicEstimatePage.estimateCanNoLongerBe": "Este presupuesto ya no se puede aceptar.",
   "publicEstimatePage.estimateHasExpiredAskNew": "Este presupuesto ha caducado. Pide uno nuevo a {company}.",
   "publicEstimatePage.estimatesLines": "Las líneas del presupuesto",
+  "publicEstimatePage.extras": "Añade lo que quieras",
+  "publicEstimatePage.totalWithExtras": "Total con lo que elegiste: {amount}",
   "publicEstimatePage.for": "Para {customerName} · {date}",
   "publicEstimatePage.iAcceptEstimateFromTyping": "Acepto este presupuesto de {amount} de {company}, y al escribir mi nombre firmo.",
   "publicEstimatePage.loading": "Cargando…",
