@@ -78,6 +78,9 @@ async function currentSubscription(sub: SubscriptionLike): Promise<SubscriptionL
   }
 }
 
+/** What an earlier subscription left on the books: its end day and its late payment say nothing about the next one. */
+export const NO_EARLIER_SUBSCRIPTION = { currentPeriodEnd: null, paymentStatus: null } as const;
+
 export async function recordSubscriptionUpdated(db: Firestore, eventId: string, eventType: string, delivered: SubscriptionLike): Promise<Result> {
   const eventRef = db.collection('stripeProcessedEvents').doc(eventId);
   if ((await eventRef.get()).exists) return 'already_processed';

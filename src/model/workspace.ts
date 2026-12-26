@@ -155,7 +155,7 @@ export interface Workspace {
   // Billing & Tenant Resource Constraints
   plan?: 'free' | 'growth' | 'pro' | 'enterprise';
   billingCycle?: 'monthly' | 'yearly' | 'free';
-  paymentStatus?: 'active' | 'past_due' | 'unpaid' | string;
+  paymentStatus?: 'active' | 'past_due' | 'unpaid' | string | null;
   trialEndsAt?: string;
   stripeSubscriptionId?: string | null;
   stripeCustomerId?: string | null;

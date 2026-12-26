@@ -1,4 +1,5 @@
 import { errorMessage, requestUser, type RequestUser } from '../auth/requestUser';
+import { NO_EARLIER_SUBSCRIPTION } from '../services/subscriptionLifecycleService';
 import { billingCycleOf, planFor, planPriceCents, seatLimitFor, type PlanPeriod } from '../../lib/plans';
 import { resolveEffectiveEntitlement } from '../../lib/entitlements';
 import { workspaceGrantState, workspaceOwnerUids } from '../services/platformGrantService';
@@ -182,8 +183,7 @@ billingRouter.post("/verify-session", async (req: express.Request, res: express.
           computeLimit: creditsToGrant,
           stripeCustomerId: session.customer || null,
           stripeSubscriptionId: session.subscription || null,
-          // the end day of an earlier subscription says nothing about this one
-          ...(incoming !== current ? { currentPeriodEnd: null } : {}),
+          ...(incoming !== current ? NO_EARLIER_SUBSCRIPTION : {}),
           lastUpgradedAt: new Date().toISOString()
         }, { merge: true });
         return {};

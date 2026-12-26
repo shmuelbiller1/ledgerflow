@@ -5,7 +5,7 @@ import { getDb, FieldValue } from "../db/firestore";
 import { checkoutSessionClaimId, getStripe, stripeId, type Stripe } from "../services/stripeService";
 import { recordStripeInvoicePayment } from "../services/onlinePaymentService";
 import { recordInvoicePaymentFailed, recordSubscriptionPaymentFailed } from "../services/paymentFailureService";
-import { planCredits, recordSubscriptionRenewed, recordSubscriptionUpdated } from "../services/subscriptionLifecycleService";
+import { NO_EARLIER_SUBSCRIPTION, planCredits, recordSubscriptionRenewed, recordSubscriptionUpdated } from "../services/subscriptionLifecycleService";
 import { refundSecondSubscription, reportFailedRefund, stillCharging } from "../services/secondSubscription";
 import { logger } from "../utils/logger";
 import { billingCycleOf } from "../../lib/plans";
@@ -99,8 +99,7 @@ export function registerStripeWebhookRoutes(app: express.Express, _ctx: ServerCo
                 stripeSubscriptionId: incomingSubId,
                 subscriptionStatus: 'active',
                 planEndsAt: null,
-                // the end day of an earlier subscription says nothing about this one; Stripe's next notice brings the new one
-                ...(isNewSubscription ? { currentPeriodEnd: null } : {}),
+                ...(isNewSubscription ? NO_EARLIER_SUBSCRIPTION : {}),
                 lastUpgradedAt: new Date().toISOString()
               };
 
@@ -176,7 +175,7 @@ export function registerStripeWebhookRoutes(app: express.Express, _ctx: ServerCo
               // plan as a current entitlement.
               subscriptionPlan: null,
               planEndsAt: null,
-              currentPeriodEnd: null,
+              ...NO_EARLIER_SUBSCRIPTION,
               // The grant baseline captured the entitlement this cancellation just removed (review
               // P1): leaving planBeforeGrant at 'pro' would restore Pro allowances once the grant
               // ends, though Stripe no longer bills for it. Downgrade it to the plan they now have,

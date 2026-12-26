@@ -23916,7 +23916,7 @@
       "kind": "express-route",
       "source": "src/server/routes/billingRoutes.ts",
       "operation": "billingRouter.post \"/verify-session\"",
-      "fingerprint": "7db783b04e0bc2fcbe7a077b094606589a11d6fe50ed9856ebc9c601047efe6f",
+      "fingerprint": "0a308827cf6bcbf9348e95d2dede52bf83e85560cc64a69e615d53ae074f2b58",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -28549,7 +28549,7 @@
       "kind": "express-route",
       "source": "src/server/routes/stripeWebhookRoutes.ts",
       "operation": "app.post '/api/webhook/stripe'",
-      "fingerprint": "07a4f551d4286a87d970631d1b88571f22bf1aec6130f01d6aa501b28d1c8c76",
+      "fingerprint": "22babacc8b29f0b21874b24458df633d09122aa787cb61aa0aa4d0bb3e1513f7",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",

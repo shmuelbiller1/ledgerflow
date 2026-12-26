@@ -55,8 +55,8 @@ before(async () => {
   if (!dbUrl) return;
   h = await startBillingWebhookServer(dbUrl, uid);
   await h.db.collection('workspaces').doc(ws).set({ currency: 'USD', uid, name: 'Yearly plan books', members: [uid], roles: { [uid]: 'owner' }, computeCreditBalance: 0,
-    // the end day of a subscription these books had before
-    currentPeriodEnd: '2025-11-01T00:00:00.000Z', subscriptionStatus: 'canceled' });
+    // what a subscription these books had before left behind
+    currentPeriodEnd: '2025-11-01T00:00:00.000Z', paymentStatus: 'past_due', subscriptionStatus: 'canceled' });
 });
 after(async () => { if (h) await h.close([ws]); });
 
@@ -81,6 +81,7 @@ test('checkout, books and nightly credits of a yearly plan', { skip }, async t =
   const paid = await books();
   assert.deepEqual([paid.plan, paid.billingCycle, paid.computeCreditBalance], ['pro', 'yearly', planCredits('pro')], 'the credits came once');
   assert.equal(paid.currentPeriodEnd, null, 'the end day of the earlier subscription is gone');
+  assert.equal(paid.paymentStatus, null, 'and so is its late payment');
   assert.equal(yearlyRefillDue(paid, new Date(Date.now() + 40 * 86_400_000).toISOString().slice(0, 10)), true, 'so the second month comes');
 
   const price = (unit_amount: number, interval: string) => ({ items: { data: [{ price: { unit_amount, currency: 'usd', recurring: { interval } } }] } });
@@ -112,9 +113,9 @@ test('checkout, books and nightly credits of a yearly plan', { skip }, async t =
   assert.ok((await books()).currentPeriodEnd);
   await h.send(`evt_y4_${run}`, 'customer.subscription.deleted', { id: sub, customer });
   assert.equal((await books()).currentPeriodEnd, null);
-  await h.db.collection('workspaces').doc(ws).set({ currentPeriodEnd: '2025-11-01T00:00:00.000Z' }, { merge: true });
+  await h.db.collection('workspaces').doc(ws).set({ currentPeriodEnd: '2025-11-01T00:00:00.000Z', paymentStatus: 'past_due' }, { merge: true });
   const again = { ...session, id: `cs_y2_${run}`, subscription: `${sub}_2` };
   await h.send(`evt_y5_${run}`, 'checkout.session.completed', again);
   const back = await books();
-  assert.deepEqual([back.billingCycle, back.stripeSubscriptionId, back.currentPeriodEnd], ['yearly', `${sub}_2`, null]);
+  assert.deepEqual([back.billingCycle, back.stripeSubscriptionId, back.currentPeriodEnd, back.paymentStatus], ['yearly', `${sub}_2`, null, null]);
 });
