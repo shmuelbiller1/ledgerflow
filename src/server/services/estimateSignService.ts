@@ -123,7 +123,7 @@ function offerOf(est: Record<string, unknown>, ws: Record<string, unknown>) {
     expiryDate: est.expiryDate ? String(est.expiryDate).slice(0, 10) : '',
     customerName: String(est.customerName || ''),
     currency: signingCurrency(est, ws),
-    lines: lines.slice(0, 500).map((l, i) => ({ key: `line-${i + 1}`, description: String(l.description || ''), quantity: Number(l.quantity) || 0, amountCents: Number(l.amountCents) || 0 })),
+    lines: lines.slice(0, 500 + MAX_EXTRAS).map((l, i) => ({ key: `line-${i + 1}`, description: String(l.description || ''), quantity: Number(l.quantity) || 0, amountCents: Number(l.amountCents) || 0 })),
     extras: extrasOf(est).map(l => ({ key: l.key, description: String(l.description || ''), quantity: Number(l.quantity) || 0, amountCents: Number(l.amountCents) || 0 })),
     coverLetter: typeof est.coverLetter === 'string' ? est.coverLetter.slice(0, 4000) : '',
     taxCents: Number(est.taxAmountCents) || 0,
