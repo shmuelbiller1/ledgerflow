@@ -12,7 +12,7 @@ import Us1099PreviewReportView from '../components/reporting/Us1099PreviewReport
 import Vendor1099ReadinessReportView from '../components/reporting/Vendor1099ReadinessReportView';
 import { build1099Preview, threshold1099Cents } from '../lib/tax/us1099Preview';
 import { mileageRateOn } from '../lib/tax/usMileageRates';
-import { contractorsToReport, necThresholdCents } from '../lib/payRunPosting';
+import { contractorsToReport, necThresholdCents } from '../areas/payroll/domain/payRunPosting';
 import { useAuthStore } from '../stores/useAuthStore';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import { useDataNeedsStore } from '../stores/useDataNeedsStore';

@@ -16,10 +16,10 @@
  * The column sets are the ones this importer accepts (below), not a claim about every export a provider offers.
  * Posting, the open-period check and refusing the same file twice are on the server (payrollImportService.ts).
  */
-import { parseCsv } from './csv';
-import { byCodeUnit } from './codeUnitOrder';
-import { groupThousands } from './textShape';
-import { importShared } from '../locales/areas/import-shared';
+import { parseCsv } from '../../../lib/csv';
+import { byCodeUnit } from '../../../lib/codeUnitOrder';
+import { groupThousands } from '../../../lib/textShape';
+import { importShared } from '../../../locales/areas/import-shared';
 
 export type PayrollProvider = 'adp' | 'gusto' | 'paychex';
 

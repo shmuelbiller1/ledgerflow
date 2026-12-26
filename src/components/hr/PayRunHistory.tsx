@@ -16,7 +16,7 @@ import { useLedgerStore } from '../../stores/useLedgerStore';
 import { formatCurrency, formatDate } from '../../lib/utils';
 import type { PayRun } from '../../types';
 import { DirectDepositDialog } from './DirectDepositDialog';
-import { LocalTaxNotCalculatedNote } from './LocalTaxNotCalculatedNote';
+import { LocalTaxNotCalculatedNote } from '../../areas/payroll/ui/LocalTaxNotCalculatedNote';
 import { hrWords } from '../../locales/areas/hr';
 import { useArea } from '../../locales/useArea';
 import { useBookCurrency } from '../../hooks/useBookCurrency';

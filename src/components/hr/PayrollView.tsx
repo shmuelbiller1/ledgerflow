@@ -5,17 +5,17 @@ import { runCommand, commandErrorMessage, ServerCommandError } from '../../lib/r
 import { uiLanguageNow } from '../../lib/i18n/uiLanguageNow';
 import { inlineRecordAdapter } from '../../lib/inlineRecordAdapter';
 import { useCurrentRole } from '../../hooks/useCurrentRole';
-import { EmployeeInlineDetails } from './EmployeeInlineDetails';
+import { EmployeeInlineDetails } from '../../areas/payroll/ui/EmployeeInlineDetails';
 import { AddEmployeeModal, ExecutePayRunModal } from './PayrollModals';
 import { useDialog, useGuardedClose } from '../../hooks/useDialog';
 import React, { useEffect, useState, useMemo, useRef } from 'react';
 import { ChartAccount, Employee, PayRun } from '../../types';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
-import { computePeriodPayroll, REGIONAL_TAX_LOOKUPS } from '../../lib/payroll-engine';
+import { computePeriodPayroll, REGIONAL_TAX_LOOKUPS } from '../../areas/payroll/domain/payroll-engine';
 import { formatCurrency, formatDate, getLocalDateISO, readAmountCents } from '../../lib/utils';
 import { isCashAccount } from '../../lib/txFilters';
-import { contractorsToReport, necThresholdCents, yearToDate, ytdFicaWages } from '../../lib/payRunPosting';
+import { contractorsToReport, necThresholdCents, yearToDate, ytdFicaWages } from '../../areas/payroll/domain/payRunPosting';
 import { useTimeout } from '../../hooks/useTimeout';
 import { 
   Users, 
@@ -34,10 +34,10 @@ import { PayRunHistory } from './PayRunHistory';
 import { IsraelForm102Review } from './IsraelForm102Review';
 import { UsW2Review } from './UsW2Review';
 import PayrollImportDialog from './PayrollImportDialog';
-import { paidOn } from '../../lib/payFrequency';
+import { paidOn } from '../../areas/payroll/domain/payFrequency';
 import { EmployeeLabelsCell } from './EmployeeLabelsCell';
 import { HourlyPayCell } from './HourlyPayCell';
-import { asPaidFor, hoursToPay, isHourly, type PayableTime } from '../../lib/hourlyPay';
+import { asPaidFor, hoursToPay, isHourly, type PayableTime } from '../../areas/payroll/domain/hourlyPay';
 import { isEmailShape } from '../../lib/textShape';
 import { secureId } from '../../lib/secureId';
 import { addEmployee } from '../../lib/recordWrites';

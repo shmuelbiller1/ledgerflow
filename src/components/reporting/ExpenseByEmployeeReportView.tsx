@@ -9,7 +9,7 @@ import { formatCurrency } from '../../lib/utils';
 import { downloadCsv } from '../../lib/csvExport';
 import {
   expenseByEmployee, expenseByEmployeeCsvRows, EXPENSE_BY_EMPLOYEE_CSV_HEADERS,
-} from '../../lib/expenseByEmployee';
+} from '../../areas/payroll/reads/expenseByEmployee';
 import type { ReceiptChecklistRow } from '../../lib/receiptChecklist';
 import ReportTableScroll from './ReportTableScroll';
 import { useReportText, fill } from './useReportText';

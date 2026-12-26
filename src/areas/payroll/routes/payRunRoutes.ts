@@ -11,14 +11,14 @@
  * The payslip PDF (U-01) is a read and stays here.
  */
 import express from 'express';
-import { getDb } from '../db/firestore';
+import { getDb } from '../../../server/db/firestore';
 import {
   payRunApprovalCommand, payRunApproveCommand, payRunPostCommand, payRunRejectCommand, payRunUndoCommand, payrollPostingCommand,
 } from '../commands/payroll';
-import type { AnyCommandDefinition, CommandExecutionOutcome } from '../commands/types';
-import { executeCommand } from '../utils/commandExecutor';
-import { layoutPayslip, generatePayslipPdf } from '../services/payslipPdf';
-import type { PayRunEmployeeLine } from '../../lib/payRunPosting';
+import type { AnyCommandDefinition, CommandExecutionOutcome } from '../../../server/commands/types';
+import { executeCommand } from '../../../server/utils/commandExecutor';
+import { layoutPayslip, generatePayslipPdf } from '../server/payslipPdf';
+import type { PayRunEmployeeLine } from '../domain/payRunPosting';
 import { payrollImportRouter } from './payrollImportRoutes';
 
 export const payRunRouter = express.Router({ mergeParams: true });

@@ -26,7 +26,7 @@ import { accountMergeRouter } from './accountMergeRoutes';
 import { assetDisposalRouter } from './assetDisposalRoutes';
 import { assetTransferRouter } from './assetTransferRoutes';
 import { placeInServiceRouter } from './placeInServiceRoutes';
-import { payRunRouter } from './payRunRoutes';
+import { payRunRouter } from '../../areas/payroll/routes/payRunRoutes';
 import { twoStepPolicyRouter } from './twoStepPolicyRoutes';
 import { AlertSettingsError } from '../services/bookAlertService';
 import { alertSettingsUpdateCommand } from '../commands/alerts';

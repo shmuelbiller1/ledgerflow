@@ -1,12 +1,12 @@
-import { booksCurrency } from '../../lib/bookCurrency';
+import { booksCurrency } from '../../../lib/bookCurrency';
 import PDFDocument from 'pdfkit';
-import { currencyDigits } from '../../lib/currencyMinorUnits';
-import { fonts } from './pdfService';
-import { FRAME_FOOTER_SPACE, FRAME_INK, drawReportFooters, drawReportHeader, frameText } from './pdfFrame';
-import { taxCapabilityPdfLine } from '../../lib/tax/capability';
-import { yearToDate, type PayRunEmployeeLine } from '../../lib/payRunPosting';
+import { currencyDigits } from '../../../lib/currencyMinorUnits';
+import { fonts } from '../../../server/services/pdfService';
+import { FRAME_FOOTER_SPACE, FRAME_INK, drawReportFooters, drawReportHeader, frameText } from '../../../server/services/pdfFrame';
+import { taxCapabilityPdfLine } from '../../../lib/tax/capability';
+import { yearToDate, type PayRunEmployeeLine } from '../domain/payRunPosting';
 
-import { BRAND_NAME } from '../../config/brand';
+import { BRAND_NAME } from '../../../config/brand';
 /**
  * Payslips (U-01): one employee's pay for one posted pay run, as a PDF: gross pay, pre-tax
  * deductions, each kind of tax withheld, garnishments and after-tax deductions (U-05, U-06, each by

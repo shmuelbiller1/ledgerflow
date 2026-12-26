@@ -1,10 +1,10 @@
 import { filingStatusOf, payFrequencyOf, periodsPerYear } from './payFrequency';
-import { Employee, TemporalValidity } from '../types';
-import { TruthEngine } from '../modules/integrity/TruthEngine';
-import { getLocalDateISO } from './calendarDate';
+import { Employee, TemporalValidity } from '../../../types';
+import { TruthEngine } from '../../../modules/integrity/TruthEngine';
+import { getLocalDateISO } from '../../../lib/calendarDate';
 import { afterTaxLines, preTaxLines, type DeductionLine } from './payrollDeductions';
-import { calculateFederalIncomeTaxWithholding, calculateFicaTax, calculateFutaTax, type UsPayFrequency, type UsPayrollFilingStatus } from './tax/usFederalPayroll';
-import { peopleShared } from '../locales/areas/people-shared';
+import { calculateFederalIncomeTaxWithholding, calculateFicaTax, calculateFutaTax, type UsPayFrequency, type UsPayrollFilingStatus } from '../../../lib/tax/usFederalPayroll';
+import { peopleShared } from '../../../locales/areas/people-shared';
 
 export const PAYROLL_DISCLAIMER = 'Estimations for financial forecasting, budgeting, and enterprise liability planning only. Not a certified tax calculation for official IRS/state tax returns.';
 

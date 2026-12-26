@@ -11,7 +11,7 @@
  */
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, describe, test } from 'node:test';
-import { contractorsToReport, yearToDate } from '../lib/payRunPosting';
+import { contractorsToReport, yearToDate } from '../areas/payroll/domain/payRunPosting';
 import { startCompanies, type Companies, type Row } from './helpers/companyJourney';
 import { dice, playsOf } from './helpers/dice';
 import { reportsAgree } from './helpers/reportsAgree';

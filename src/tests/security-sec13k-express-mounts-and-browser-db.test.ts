@@ -165,7 +165,7 @@ const EXPECTED_MOUNT_COUNTS_BY_SOURCE: Record<string, number> = {
   // F09 (#1470): named-workspace freeze and approve router, mounted from server.ts behind apiAuthenticate
   'src/server/routes/namedApprovalRoutes.ts': 1,
   'src/server/routes/invitePublicRoutes.ts': 1,
-  'src/server/routes/payRunRoutes.ts': 1,
+  'src/areas/payroll/routes/payRunRoutes.ts': 1,
   'src/server/routes/publicFreeInvoiceRoutes.ts': 1,
   'src/server/routes/publicInvoiceRoutes.ts': 2,
   'src/server/routes/reportRoutes.ts': 4,
@@ -221,7 +221,7 @@ describe('SEC-13(k) Part 1 — All express-mount surfaces & runtime guard inheri
       import('../server/routes/documentRoutes'),
       import('../server/routes/inventoryRoutes'),
       import('../server/routes/invitePublicRoutes'),
-      import('../server/routes/payRunRoutes'),
+      import('../areas/payroll/routes/payRunRoutes'),
       import('../server/routes/publicInvoiceRoutes'),
       import('../server/routes/reportRoutes'),
       import('../server/routes/sandboxRoutes'),
