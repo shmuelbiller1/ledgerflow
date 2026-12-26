@@ -3,8 +3,8 @@
  * `src/tests` and the Agent #13 audit probe must measure the same modules with the same stores and
  * the same props, otherwise a figure from one cannot be checked against the other.
  */
-import fs from 'node:fs';
 import path from 'node:path';
+import { allReportScreenFiles } from '../../../scripts/source-sets.mjs';
 import { performance } from 'node:perf_hooks';
 import React from 'react';
 import { act, cleanup, render } from '@testing-library/react';
@@ -35,18 +35,11 @@ export function seedSampleYear(fixture: SampleBusinessYearFixture): void {
 }
 
 /** Absolute paths of the report screen modules, sorted so two runs measure the same order. */
-export function reportScreenPaths(root = path.resolve('src/components')): string[] {
-  const found: string[] = [];
-  for (const dir of REPORT_DIRS) {
-    const folder = path.join(root, dir);
-    if (!fs.existsSync(folder)) continue;
-    for (const file of fs.readdirSync(folder)) {
-      if (!file.endsWith('.tsx') || file.includes('.test.')) continue;
-      if (!REPORT_SCREEN.test(file)) continue;
-      found.push(path.join(folder, file));
-    }
-  }
-  return found.sort((a, b) => a.localeCompare(b));
+export function reportScreenPaths(root = process.cwd()): string[] {
+  return allReportScreenFiles(root, { includeTests: true, includeGenerated: true, includeDeclarations: false })
+    .filter(file => file.endsWith('.tsx') && !file.includes('.test.') && REPORT_SCREEN.test(path.basename(file)))
+    .map(file => path.join(root, file))
+    .sort((a, b) => a.localeCompare(b));
 }
 
 /** The props the report screens share; anything extra a screen needs is what makes it "needs props". */

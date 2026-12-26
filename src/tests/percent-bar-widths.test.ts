@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { clampPercentWidth } from '../lib/percentBar';
+import { allScreenFiles } from '../../scripts/source-sets.mjs';
 
 /**
  * The #909 class, guarded for good.
@@ -19,17 +20,11 @@ import { clampPercentWidth } from '../lib/percentBar';
  * later cannot quietly bring the bug back.
  */
 
-const COMPONENTS = path.join(process.cwd(), 'src/components');
-
-/** Every `.tsx` under src/components, except test files. */
-function componentFiles(dir: string = COMPONENTS): string[] {
-  const found: string[] = [];
-  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) found.push(...componentFiles(full));
-    else if (entry.name.endsWith('.tsx') && !entry.name.endsWith('.test.tsx')) found.push(full);
-  }
-  return found;
+/** Every `.tsx` screen, old src/components and new src/ui and src/areas/<area>/ui, except test files. */
+function componentFiles(): string[] {
+  return allScreenFiles(process.cwd(), { includeTests: true, includeGenerated: true, includeDeclarations: false })
+    .filter(file => file.endsWith('.tsx') && !file.endsWith('.test.tsx'))
+    .map(file => path.join(process.cwd(), file));
 }
 
 /** `${...}%` inside an inline style width/animate width. */

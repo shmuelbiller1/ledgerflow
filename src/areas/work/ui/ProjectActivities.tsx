@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
+import { RowTable } from '../../../components/ui/RowTable';
 import { useCurrentRole } from '../../../hooks/useCurrentRole';
 import { uiLanguageNow } from '../../../lib/i18n/uiLanguageNow';
 import { commandErrorMessage, runCommand } from '../../../lib/runCommand';
@@ -83,31 +84,17 @@ export default function ProjectActivities({ project, canWrite, onSave }: {
         ? <p className="text-[var(--muted)]">{t('projectActivities.none')}</p>
         : (
           <div className="relative overflow-x-auto">
-            <table className="w-full text-start">
-              <caption className="sr-only">{t('projectActivities.title')}</caption>
-              <thead className="text-[var(--muted)]"><tr>
-                <th scope="col" className="py-1 text-start font-normal">{t('projectActivities.name')}</th>
-                <th scope="col" className="py-1 text-end font-normal">{t('projectActivities.planned')}</th>
-                {showLogged && <th scope="col" className="ps-2 py-1 text-end font-normal">{t('projectActivities.logged')}</th>}
-                {showLogged && <th scope="col" className="ps-2 py-1 text-end font-normal">{t('projectActivities.left')}</th>}
-                {canWrite && <th scope="col"><span className="sr-only">{t('projectActivities.remove')}</span></th>}
-              </tr></thead>
-              <tbody>
-                {rows.map(row => (
-                  <tr key={row.id} className="border-t border-[var(--line)]">
-                    <th scope="row" className="py-1.5 text-start font-medium text-[var(--text)] break-words"><bdi>{row.name}</bdi></th>
-                    <td className="py-1.5 text-end">{canWrite
-                      ? <input inputMode="decimal" placeholder="—" disabled={busy} aria-label={t('projectActivities.plannedOf', { name: row.name })} value={typed[row.id] ?? hoursText(row.plannedMinutes)}
-                          onChange={e => setTyped({ ...typed, [row.id]: e.target.value })} onBlur={() => void plan(row)}
-                          onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); }} className={`input-field ${field} w-16 text-end`} />
-                      : hoursText(row.plannedMinutes) || '—'}</td>
-                    {showLogged && <td className="ps-2 py-1.5 text-end tabular-nums"><bdi dir="ltr">{formatDuration(row.loggedMinutes)}</bdi></td>}
-                    {showLogged && <td className="ps-2 py-1.5 text-end tabular-nums">{left(row.leftMinutes)}</td>}
-                    {canWrite && <td className="ps-2 text-end"><button type="button" disabled={busy} onClick={() => void remove(row)} className="min-h-8 text-[var(--neg)] hover:underline">{t('projectActivities.remove')}<span className="sr-only"> {row.name}</span></button></td>}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <RowTable caption={t('projectActivities.title')} rows={rows} rowKey={row => row.id} tableClassName="w-full text-start" bodyClassName="" rowClassName="border-t border-[var(--line)]" columns={[
+              { header: t('projectActivities.name'), headClassName: 'py-1 text-start font-normal', className: 'py-1.5 text-start font-medium text-[var(--text)] break-words', cell: row => <bdi>{row.name}</bdi> },
+              { header: t('projectActivities.planned'), headClassName: 'py-1 text-end font-normal', className: 'py-1.5 text-end', cell: row => (canWrite
+                ? <input inputMode="decimal" placeholder="—" disabled={busy} aria-label={t('projectActivities.plannedOf', { name: row.name })} value={typed[row.id] ?? hoursText(row.plannedMinutes)}
+                    onChange={e => setTyped({ ...typed, [row.id]: e.target.value })} onBlur={() => void plan(row)}
+                    onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); }} className={`input-field ${field} w-16 text-end`} />
+                : hoursText(row.plannedMinutes) || '—') },
+              showLogged && { header: t('projectActivities.logged'), headClassName: 'ps-2 py-1 text-end font-normal', className: 'ps-2 py-1.5 text-end tabular-nums', cell: row => <bdi dir="ltr">{formatDuration(row.loggedMinutes)}</bdi> },
+              showLogged && { header: t('projectActivities.left'), headClassName: 'ps-2 py-1 text-end font-normal', className: 'ps-2 py-1.5 text-end tabular-nums', cell: row => left(row.leftMinutes) },
+              canWrite && { header: <span className="sr-only">{t('projectActivities.remove')}</span>, headClassName: '', className: 'ps-2 text-end', cell: row => <button type="button" disabled={busy} onClick={() => void remove(row)} className="min-h-8 text-[var(--neg)] hover:underline">{t('projectActivities.remove')}<span className="sr-only"> {row.name}</span></button> },
+            ]} />
           </div>
         )}
       {showLogged && otherMinutes > 0 && <p className="text-[var(--muted)]">{t('projectActivities.other', { time: formatDuration(otherMinutes) })}</p>}

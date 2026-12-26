@@ -10,17 +10,17 @@ import { describeRefusalCode, loadRefusalWords, refusalCodeOf } from '../lib/ref
 import { REFUSAL_CODES } from '../lib/refusalCodeWords';
 import { describeError } from '../lib/errorRemedies';
 import { ServerCommandError, commandErrorMessage } from '../lib/runCommand';
+import { allServerFiles } from '../../scripts/source-sets.mjs';
 
-function serverFiles(dir: string): string[] {
-  return fs.readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
-    const full = path.join(dir, entry.name);
-    return entry.isDirectory() ? serverFiles(full) : entry.name.endsWith('.ts') ? [full] : [];
-  });
+function serverFiles(): string[] {
+  return allServerFiles(process.cwd(), { includeTests: true, includeGenerated: true, includeDeclarations: false })
+    .filter(file => file.endsWith('.ts'))
+    .map(file => path.join(process.cwd(), file));
 }
 
 function topRefusalCodes(count: number): string[] {
   const uses = new Map<string, number>();
-  for (const file of serverFiles('src/server')) {
+  for (const file of serverFiles()) {
     for (const match of fs.readFileSync(file, 'utf8').matchAll(/code: '([A-Z][A-Z0-9_]{3,})'/g)) uses.set(match[1], (uses.get(match[1]) ?? 0) + 1);
   }
   return [...uses].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, count).map(([code]) => code);
