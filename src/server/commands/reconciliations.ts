@@ -478,7 +478,7 @@ export const bankLineSplitInput = z.object({
   bankAccountId: optionalNonempty,
   splits: z.array(z.object({
     accountId: nonempty,
-    amountCents: positiveInt,
+    amountCents: integer.refine(cents => cents !== 0, 'Enter an amount'),
     description: optionalText500,
     /** labels for this line, by label type: the value's own id, such as a branch */
     dimensions: z.record(nonempty.max(120), nonempty.max(200)).optional(),
