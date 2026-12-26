@@ -1,12 +1,11 @@
 import { useUIStore } from '../stores/useUIStore';
+import { canRoleEdit } from './pageAccess';
 import type { FeatureActionId, FeatureEntry } from './featureSearch';
 import type { NewRecordType } from './recordLinks';
 import type { PinnedPage } from './pinnedPages';
 
 /** Whether the person's role may change records. Viewers can open pages and search, not create. */
-export function featureRoleCanEdit(role: string | null | undefined): boolean {
-  return role !== 'viewer';
-}
+export const featureRoleCanEdit = canRoleEdit;
 
 const RECORD_ACTIONS: Partial<Record<FeatureActionId, NewRecordType>> = {
   newInvoice: 'invoice', newBill: 'bill', newBills: 'bills', newCustomer: 'customer', newVendor: 'vendor', journalEntry: 'journalEntry',
@@ -38,15 +37,12 @@ export function actionNeedsEdit(actionId: FeatureActionId): boolean {
 export function runFeatureAction(actionId: FeatureActionId): boolean {
   const ui = useUIStore.getState();
   const record = RECORD_ACTIONS[actionId];
-  if (record) {
-    ui.openNewRecord(record);
-    return true;
-  }
-  if (actionId === 'recordExpense') { ui.setQuickEntryOpen(true); return true; }
-  if (actionId === 'importBank') { ui.setImporterOpen(true); return true; }
-  if (actionId === 'bringBooks') { (ui as typeof ui & { setQBOMigrationOpen: (value: boolean) => void }).setQBOMigrationOpen(true); return true; }
+  if (record) return ui.openNewRecord(record);
+  if (actionId === 'recordExpense') { if (!ui.guardEditAccess({ tab: 'transactions' })) return false; ui.setQuickEntryOpen(true); return true; }
+  if (actionId === 'importBank') { if (!ui.guardEditAccess({ tab: 'banking' })) return false; ui.setImporterOpen(true); return true; }
+  if (actionId === 'bringBooks') { if (!ui.guardEditAccess({ tab: 'settings' })) return false; (ui as typeof ui & { setQBOMigrationOpen: (value: boolean) => void }).setQBOMigrationOpen(true); return true; }
   const page = PAGE_ACTIONS[actionId];
-  if (page) { ui.goToPage(page); return true; }
+  if (page) return ui.goToPage(page);
   return false;
 }
 
@@ -92,6 +88,6 @@ export interface BookmarkTarget { page?: PinnedPage; actionId?: FeatureActionId 
 
 export function resolveBookmarkTarget(target: BookmarkTarget): boolean {
   if (target.actionId) return FEATURE_ACTION_IDS.includes(target.actionId) && runFeatureAction(target.actionId);
-  if (target.page) { useUIStore.getState().goToPage(target.page); return true; }
+  if (target.page) return useUIStore.getState().goToPage(target.page);
   return false;
 }

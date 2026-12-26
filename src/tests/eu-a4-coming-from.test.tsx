@@ -17,7 +17,7 @@ test('EU-A4: "Bring in my books" on step 1 opens Settings → Import Data and cl
     workspaces: [{ id: 'w1', uid: 'u1', name: 'Acme', currency: 'USD', roles: { u1: 'owner' } }] as never });
   const went: unknown[] = [];
   const real = useUIStore.getState().goToPage;
-  useUIStore.setState({ goToPage: page => { went.push(page); } });
+  useUIStore.setState({ goToPage: page => { went.push(page); return true; } });
   let done = false;
   try {
     render(<SetupWizard onStarted={() => {}} onDone={() => { done = true; }} />);

@@ -7,7 +7,18 @@ import {
   type ReportPreferencesSyncStatus,
 } from '../lib/reportPreferences';
 import { create } from 'zustand';
+import { toast } from 'sonner';
 import { isLanguage, type Language } from '../locales/config';
+import {
+  canRoleEdit,
+  checkHashAccess,
+  checkNewRecordAccess,
+  checkPageAccess,
+  checkRecordAccess,
+  currentPageAccessContext,
+  pageAccessMessage,
+  type PageAccessResult,
+} from '../lib/pageAccess';
 import type { AppTab, FilterCriteria } from '../types';
 import { parseRecordHash, recordHash, newRecordHash, NEW_RECORD_TABS } from '../lib/recordLinks';
 import { setDateDisplayFormat } from '../lib/utils';
@@ -50,6 +61,11 @@ function storedHiddenTabs(workspaceId: string | null | undefined): string[] {
   }
 }
 
+function showRefusal(result: PageAccessResult, language: Language): false {
+  toast.error(pageAccessMessage(result, language));
+  return false;
+}
+
 const initialHash = typeof window !== 'undefined' ? parseRecordHash(window.location.hash) : { tab: '' };
 const initialHashSub = (() => {
   if (typeof window === 'undefined' || (initialHash.tab !== 'reports' && initialHash.tab !== 'settings')) return '';
@@ -62,12 +78,12 @@ interface UIState {
   activeTab: AppTab;
   /** The record a link (`#sales/invoice/<id>`) points to; its screen highlights and opens it (Z-32). */
   focusRecord: RecordRef | null;
-  openRecord: (record: RecordRef) => void;
+  openRecord: (record: RecordRef) => boolean;
   clearFocusRecord: () => void;
   /** the record whose own page is on screen (useShownRecord), so it can be bookmarked */
   shownRecord: RecordRef | null;
   newRecord: NewRecordType | null;
-  openNewRecord: (type: NewRecordType) => void;
+  openNewRecord: (type: NewRecordType) => boolean;
   clearNewRecord: () => void;
   isSidebarOpen: boolean;
   isCompactMode: boolean;
@@ -127,7 +143,7 @@ interface UIState {
   setDateFormatPref: (fmt: string) => void;
   setNumberDecimals: (num: number) => void;
   
-  setActiveTab: (tab: AppTab) => void;
+  setActiveTab: (tab: AppTab) => boolean;
   setActiveIntelChannel: (channel: string) => void;
   activeSettingsTab: string;
   setActiveSettingsTab: (tab: string) => void;
@@ -137,7 +153,7 @@ interface UIState {
   groupSummaryRequest: { startDate: string; endDate: string } | null;
   openGroupSummary: (period: { startDate: string; endDate: string }) => void;
   takeGroupSummaryRequest: () => { startDate: string; endDate: string } | null;
-  navigateTool: (id: string) => void;
+  navigateTool: (id: string) => boolean;
   toggleSidebar: () => void;
   setSidebarOpen: (val: boolean) => void;
   toggleQuietMode: () => void;
@@ -182,7 +198,9 @@ interface UIState {
   recordRecentReport: (reportId: string) => void;
   reportPreferencesStatus: ReportPreferencesSyncStatus;
   reportPreferencesDeviceError: boolean;
-  goToPage: (page: PinnedPage) => void;
+  goToPage: (page: PinnedPage) => boolean;
+  /** Refuse creates/changes when the role is a viewer or the destination page is not open to it. */
+  guardEditAccess: (page: PinnedPage) => boolean;
 }
 
 export const useUIStore = create<UIState>((set, get) => ({
@@ -191,11 +209,15 @@ export const useUIStore = create<UIState>((set, get) => ({
   shownRecord: null,
   newRecord: initialHash.create || null,
   openNewRecord: (type) => {
+    const state = get();
+    const access = checkNewRecordAccess(type, currentPageAccessContext(state.developerMode));
+    if (!access.allowed) return showRefusal(access, state.language);
     // pushState avoids a delayed hashchange re-delivering a consumed creation request.
     if (typeof window !== 'undefined') window.history.pushState(null, '', `#${newRecordHash(type)}`);
     set({ activeTab: NEW_RECORD_TABS[type] as AppTab, focusRecord: null, newRecord: type,
       // on a phone the menu lies over the form; on a wide screen it stays as the person left it
       ...(typeof window !== 'undefined' && window.innerWidth < 1024 ? { isSidebarOpen: false } : {}) });
+    return true;
   },
   clearNewRecord: () => {
     if (typeof window !== 'undefined') {
@@ -205,9 +227,13 @@ export const useUIStore = create<UIState>((set, get) => ({
     set({ newRecord: null });
   },
   openRecord: (record) => {
+    const state = get();
+    const access = checkRecordAccess(record, currentPageAccessContext(state.developerMode));
+    if (!access.allowed) return showRefusal(access, state.language);
     const { tab } = parseRecordHash(recordHash(record));
     if (typeof window !== 'undefined') window.location.hash = recordHash(record);
     set({ activeTab: tab as AppTab, focusRecord: record, newRecord: null });
+    return true;
   },
   clearFocusRecord: () => {
     if (typeof window !== 'undefined') {
@@ -322,6 +348,9 @@ export const useUIStore = create<UIState>((set, get) => ({
   reportPreferencesStatus: 'device',
   reportPreferencesDeviceError: false,
   goToPage: (page) => {
+    const state = get();
+    const access = checkPageAccess(page, currentPageAccessContext(state.developerMode));
+    if (!access.allowed) return showRefusal(access, state.language);
     if (typeof window !== 'undefined' && window.location.hash !== `#${page.tab}`) window.location.hash = page.tab;
     set({
       activeTab: page.tab as AppTab,
@@ -330,6 +359,15 @@ export const useUIStore = create<UIState>((set, get) => ({
       ...(page.tab === 'reports' && page.sub ? { activeReportTab: page.sub } : {}),
       ...(page.tab === 'settings' && page.sub ? { activeSettingsTab: page.sub } : {}),
     });
+    return true;
+  },
+  guardEditAccess: (page) => {
+    const state = get();
+    const context = currentPageAccessContext(state.developerMode);
+    const access = checkPageAccess(page, context);
+    if (!access.allowed) return showRefusal(access, state.language);
+    if (!canRoleEdit(context.role)) return showRefusal({ allowed: false, reason: 'role-cannot-edit', page }, state.language);
+    return true;
   },
   speedDials: (() => {
     try {
@@ -431,42 +469,42 @@ export const useUIStore = create<UIState>((set, get) => ({
   setActiveReportTab: (activeReportTab) => set({ activeReportTab }),
   openGroupSummary: (period) => set({ groupSummaryRequest: period, activeReportTab: 'group-summary', activeTab: 'reports' }),
   takeGroupSummaryRequest: () => { const request = get().groupSummaryRequest; if (request) set({ groupSummaryRequest: null }); return request; },
-  navigateTool: (id: string) => set((state) => {
-    // Basic heuristics:
-    const s = { ...state, newRecord: null };
-    
-    // Check Intelligence & Lenses
+  navigateTool: (id: string) => {
+    const state = get();
+    let page: PinnedPage;
+    let channel = state.activeIntelChannel;
+    // Intelligence & Lenses
     if (['radar', 'roi', 'signals', 'yield', 'burn', 'fx-exposure', 'growth-model', 'working-capital', 'pricing-optimizer', 'valuation'].includes(id)) {
-      s.activeTab = 'intelligence' as AppTab;
-      s.activeIntelChannel = id;
+      page = { tab: 'intelligence' };
+      channel = id;
     }
-    // Check Settings
+    // Settings
     else if (['billing', 'rule', 'blueprint', 'developer', 'security', 'shortcuts'].includes(id)) {
-      s.activeTab = 'settings' as AppTab;
-      s.activeSettingsTab = id;
+      page = { tab: 'settings', sub: id };
     }
-    // Check Reports
+    // Reports
     else if (['pnl', 'balance-sheet', 'cash-flow', 'trial-balance', 'general-ledger', 'tax', 'segment', 'compliance', 'financial-goals', 'ratios', 'profitability', 'forecast'].includes(id)) {
-      s.activeTab = 'reports' as AppTab;
-      s.activeReportTab = id;
+      page = { tab: 'reports', sub: id };
     }
-    // Default to main tab
+    // Main tab
     else {
-      s.activeTab = id as AppTab;
+      page = { tab: id };
     }
-    
-    if (typeof window !== 'undefined') {
-      window.location.hash = s.activeTab;
-    }
-    
-    return s;
-  }),
+    const opened = get().goToPage(page);
+    if (opened && channel !== get().activeIntelChannel) set({ activeIntelChannel: channel });
+    return opened;
+  },
   setActiveTab: (activeTab) => {
-    if (activeTab !== get().activeTab && !confirmUnsavedLeave()) return;
-    if (typeof window !== 'undefined' && window.location.hash !== `#${activeTab}`) {
-      window.location.hash = activeTab;
+    const state = get();
+    const tabId = String(activeTab);
+    const access = checkPageAccess({ tab: tabId }, currentPageAccessContext(state.developerMode));
+    if (!access.allowed) return showRefusal(access, state.language);
+    if (tabId !== state.activeTab && !confirmUnsavedLeave()) return false;
+    if (typeof window !== 'undefined' && window.location.hash !== `#${tabId}`) {
+      window.location.hash = tabId;
     }
-    set({ activeTab, focusRecord: null, newRecord: null });
+    set({ activeTab: activeTab, focusRecord: null, newRecord: null });
+    return true;
   },
   toggleSidebar: () => set((state) => ({ isSidebarOpen: !state.isSidebarOpen })),
   setSidebarOpen: (isSidebarOpen) => set({ isSidebarOpen }),
@@ -582,10 +620,21 @@ if (typeof window !== 'undefined') {
     const hash = window.location.hash;
     const { tab, record, create } = parseRecordHash(hash);
     const state = useUIStore.getState();
+    if (!tab) return;
+    const access = checkHashAccess(tab, record, create, currentPageAccessContext(state.developerMode));
+    if (!access.allowed) {
+      showRefusal(access, state.language);
+      // Revert the address so it names the page still on screen; replaceState does not fire hashchange.
+      const restore = `#${state.activeTab}`;
+      if (window.location.hash !== restore) {
+        window.history.replaceState(window.history.state, '', `${window.location.pathname}${window.location.search}${restore}`);
+      }
+      return;
+    }
     const parts = hash.replace(/^#/, '').split('/');
     const sub = (tab === 'reports' || tab === 'settings') && parts.length === 2 && parts[0] === tab && !parts[1].includes('=') ? (() => { try { return decodeURIComponent(parts[1]); } catch { return ''; } })() : '';
     const subState = sub ? (tab === 'reports' ? { activeReportTab: sub } : { activeSettingsTab: sub }) : {};
-    if (tab && (state.activeTab !== tab || record || create || state.newRecord || sub)) {
+    if (state.activeTab !== tab || record || create || state.newRecord || sub) {
       useUIStore.setState({ activeTab: tab as AppTab, focusRecord: record || null, newRecord: create || null, ...subState });
     }
   });

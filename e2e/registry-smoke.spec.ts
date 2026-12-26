@@ -21,7 +21,6 @@ const mainViews = [
   'ask',
   'sandbox-review',
   'magic',
-  'system-command-center',
 ] as const;
 
 const reports = [
@@ -50,7 +49,7 @@ const lenses = [
   ['forensics_1', 'ToolSandbox'],
 ] as const;
 
-async function openGuest(page: Page, url: string) {
+async function openGuest(page: Page, url: string, expectRefusal = false) {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.addInitScript(() => {
     localStorage.setItem('isGuest', 'true');
@@ -59,7 +58,11 @@ async function openGuest(page: Page, url: string) {
   await page.goto(url);
   const main = page.locator('#main-content');
   await main.waitFor({ timeout: 15_000 });
-  await expect(page.locator('h1:visible')).toHaveCount(1, { timeout: 15_000 });
+  if (expectRefusal) {
+    await expect(main.getByRole('alert')).toBeVisible({ timeout: 15_000 });
+  } else {
+    await expect(page.locator('h1:visible')).toHaveCount(1, { timeout: 15_000 });
+  }
   await expect.poll(() => main.evaluate(element => element.innerText.trim().length)).toBeGreaterThan(20);
   // Let lazy data/report effects settle so a later render error cannot escape the assertion.
   await settleAnimations(page, 600);
@@ -95,6 +98,14 @@ for (const id of mainViews) {
     expect(errors).toEqual([]);
   });
 }
+
+test('A-213 main registry smoke: system-command-center refuses a guest without the owner flag', async ({ page }) => {
+  const errors = watchCodeErrors(page);
+  await openGuest(page, '/#system-command-center', true);
+  await expect(page.locator('#main-content').getByRole('alert')).toContainText('You do not have access to Admin Panel.');
+  await expectHealthyScreen(page);
+  expect(errors).toEqual([]);
+});
 
 for (const [id, componentName] of reports) {
   test(`A-213 report registry smoke: ${componentName}`, async ({ page }) => {

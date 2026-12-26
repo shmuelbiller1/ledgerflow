@@ -1,0 +1,19 @@
+{
+  "pageAccess.title": "This page is unavailable to your role",
+  "pageAccess.refused": "You do not have access to {page}.",
+  "pageAccess.notAvailable": "This page is not available.",
+  "pageAccess.editRefused": "Your role cannot create or change records.",
+  "pageAccess.page.systemCommandCenter": "Admin Panel",
+  "pageAccess.page.estimates": "Estimates & Quotes",
+  "pageAccess.page.purchaseOrders": "Purchase Orders",
+  "pageAccess.page.payroll": "Payroll & Wages",
+  "pageAccess.page.assets": "Fixed Asset Register",
+  "pageAccess.page.loans": "Loans",
+  "pageAccess.page.pettyCash": "Petty Cash",
+  "pageAccess.page.intercompany": "Intercompany",
+  "pageAccess.page.forecaster": "Forecasting",
+  "pageAccess.page.queryBuilder": "Advanced search",
+  "pageAccess.page.inventory": "Inventory",
+  "pageAccess.page.projects": "Projects",
+  "pageAccess.page.budgets": "Budgets"
+}

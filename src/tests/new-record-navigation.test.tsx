@@ -14,10 +14,11 @@ import { useUIStore } from "../stores/useUIStore";
 import { useNewRecord } from "../hooks/useNewRecord";
 
 beforeEach(() => {
+  // Creation actions require an editor role on the selected workspace; a viewer is refused.
   useAuthStore.setState({
-    user: null,
-    workspaces: [],
-    currentWorkspaceId: null,
+    user: { uid: "owner" } as never,
+    workspaces: [{ id: "test-books", uid: "owner" }] as never,
+    currentWorkspaceId: "test-books",
   });
   window.history.replaceState(null, "", "#dashboard");
   useUIStore.setState({
@@ -126,9 +127,11 @@ test("a cold creation link waits for workspace membership instead of mistaking l
   };
   useAuthStore.setState({
     user: { uid: "owner" } as never,
+    workspaces: [],
     currentWorkspaceId: "cold-books",
   });
-  useUIStore.getState().openNewRecord("invoice");
+  // A cold creation hash starts as initial store state, before workspace membership loads.
+  useUIStore.setState({ newRecord: "invoice" });
   const view = render(<Target allowed={false} create={create} />);
   assert.equal(useUIStore.getState().newRecord, "invoice");
   assert.equal(calls, 0);

@@ -45,7 +45,7 @@ describe('DataStatusBar', () => {
     assert.match(screen.getByRole('status').textContent || '', /Only the most recent 10,000 invoices are loaded: totals on screen may be incomplete\./);
   });
 
-  test('F-2: a cut list links to the server report worked out over every record', () => {
+  test('F-2: a cut list names the full reports, and page access refuses a report id used as a screen', () => {
     useLedgerStore.setState({ truncatedCollections: { invoices: true, payments: true, inventory: true } });
     useUIStore.getState().setActiveTab('dashboard');
     render(<DataStatusBar />);
@@ -53,7 +53,7 @@ describe('DataStatusBar', () => {
     assert.deepEqual(buttons, ['See the full Customer Balance Summary', 'See the full Vendor Balance Summary', 'See the full Inventory Valuation'],
       'one link per report, not per list; payments include bill payments, so the vendor summary too');
     fireEvent.click(screen.getByRole('button', { name: 'See the full Inventory Valuation' }));
-    assert.equal(useUIStore.getState().activeTab, 'inventory-valuation');
+    assert.equal(useUIStore.getState().activeTab, 'dashboard', 'inventory-valuation is a report id, so page access refuses it as a screen and leaves the current page open');
   });
 
   test('F-2: each cut list maps to its report once; lists with no full report get no link', () => {

@@ -29,8 +29,7 @@ import { focusOnMount } from '../../lib/focusOnMount';
 import { type PinnedPage } from '../../lib/pinnedPages';
 import { featureCatalog, featureAreaLabel } from '../../lib/featureCatalog';
 import { searchFeatures } from '../../lib/featureSearch';
-import { canUseFeature, guidanceFor, runFeatureAction } from '../../lib/featureActions';
-import { moduleOfTab, isModuleOn } from '../../lib/modules';
+import { guidanceFor, runFeatureAction } from '../../lib/featureActions';
 import { featureSearch } from '../../locales/areas/featureSearch';
 import { useArea } from '../../locales/useArea';
 import { useCurrentRole } from '../../hooks/useCurrentRole';
@@ -46,7 +45,7 @@ import { useLabelCatalog } from '../../hooks/useLabelCatalog';
 interface CommandPaletteProps {
   isOpen: boolean;
   onClose: () => void;
-  onAction?: (action: string, details?: unknown) => void;
+  onAction?: (action: string, details?: unknown) => boolean | void;
   onQuery?: (q: string) => Promise<unknown>;
   recentQueries?: string[];
 }
@@ -497,7 +496,7 @@ const pageResults: PaletteResult[] = useMemo(() => {
     }
     if (item.type === 'feature-action') {
       const entry = item.payload as import('../../lib/featureSearch').FeatureEntry;
-      if (canUseFeature(entry, { modules, isOwner: isAdmin, developerMode, role }, moduleOfTab, isModuleOn) && entry.actionId && runFeatureAction(entry.actionId)) {
+      if (entry.actionId && runFeatureAction(entry.actionId)) {
         setQuery('');
         onClose();
         return;
@@ -510,11 +509,16 @@ const pageResults: PaletteResult[] = useMemo(() => {
     }
     setIsExecuting(true);
 
-    // Core Application Action Mappings
-    if (item.record) {
-      useUIStore.getState().openRecord(item.record);
-    } else if (onAction && item.actionId) {
-      onAction(item.actionId, item.payload);
+    // Core Application Action Mappings; a refused result must not also claim it opened.
+    const opened = item.record
+      ? useUIStore.getState().openRecord(item.record)
+      : item.actionId && onAction
+        ? onAction(item.actionId, item.payload) !== false
+        : true;
+    if (!opened) {
+      setIsExecuting(false);
+      onClose();
+      return;
     }
     toast.success(words('commandPalette.opened', { label: item.label }));
     setIsExecuting(false);
