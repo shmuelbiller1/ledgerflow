@@ -6,7 +6,7 @@ import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { reviewUseTax, reviewUseTaxCsvRows, USE_TAX_CSV_HEADERS, USE_TAX_STATES, type UseTaxRow } from '../../lib/tax/usUseTax';
 import { US_STATE_SALES_TAX, NO_STATE_SALES_TAX } from '../../lib/tax/usStateSalesTax';
 import { validCustomReportPeriod } from '../../lib/reportCustomPeriod';
-import { formatCurrency, getLocalDateISO } from '../../lib/utils';
+import { formatDate, formatCurrency, getLocalDateISO } from '../../lib/utils';
 import { downloadCsv } from '../../lib/csvExport';
 import { taxCapabilityCsvValue } from '../../lib/tax/capability';
 import ReportTableScroll from './ReportTableScroll';
@@ -100,7 +100,7 @@ export default function UseTaxReportView({ endDate = '' }: { endDate?: string })
       headRowClassName=""
       bodyClassName=""
       columns={[
-        { header: reportText('r.bill-2', 'Bill'), className: "text-left", headClassName: "", cell: (row) => (<><bdi>{row.date} · {row.billNumber || row.billId}</bdi>{row.note && <div className="text-xs text-[var(--muted)]">{row.note}</div>}</>) },
+        { header: reportText('r.bill-2', 'Bill'), className: "text-left", headClassName: "", cell: (row) => (<><bdi>{formatDate(row.date)} · {row.billNumber || row.billId}</bdi>{row.note && <div className="text-xs text-[var(--muted)]">{row.note}</div>}</>) },
         { header: reportText('r.vendor', 'Vendor'), headClassName: "", cell: (row) => <bdi>{row.vendor || '—'}</bdi> },
         { header: reportText('r.taxable', 'Taxable'), align: 'right', className: "tabular-nums", headClassName: "", cell: (row) => money(row.taxableCents) },
         { header: reportText('r.reduced', 'Reduced'), align: 'right', className: "tabular-nums", headClassName: "", cell: (row) => row.reducedCents ? money(row.reducedCents) : '—' },

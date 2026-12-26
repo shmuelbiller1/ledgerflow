@@ -34,6 +34,8 @@ export default function PublicEstimatePage() {
   const [agree, setAgree] = useState(false);
   const [extras, setExtras] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
+  const [nameError, setNameError] = useState('');
+  const [agreeError, setAgreeError] = useState('');
   const [problem, setProblem] = useState('');
 
   useEffect(() => {
@@ -52,9 +54,25 @@ export default function PublicEstimatePage() {
     if (!view) return;
     const taken = (view.extras ?? []).filter(extra => extras.includes(extra.key));
     const totalCents = view.amountCents + taken.reduce((sum, extra) => sum + extra.amountCents, 0);
+    const nameProblem = signatureProblem({ name, agree: true });
+    if (nameProblem) {
+      setNameError(nameProblem);
+      setAgreeError('');
+      setProblem('');
+      document.getElementById('estimate-signer-name')?.focus();
+      return;
+    }
     const local = signatureProblem({ name, agree });
-    if (local) { setProblem(local); return; }
+    if (local) {
+      setNameError('');
+      setAgreeError(local);
+      setProblem('');
+      document.getElementById('estimate-accept')?.focus();
+      return;
+    }
     setBusy(true);
+    setNameError('');
+    setAgreeError('');
     setProblem('');
     try {
       const body = await runCommand<{ signedBy?: string; signedAt?: string }>({ path: `/api/v1/invoices/public/estimate/${encodeURIComponent(token)}/sign`, method: 'POST', token: null, body: { name: name.trim(), agree, totalCents, ...(view.terms ? { terms: view.terms } : {}), ...(taken.length ? { extras: taken.map(extra => extra.key) } : {}) } });
@@ -122,14 +140,33 @@ export default function PublicEstimatePage() {
         {view.state === 'open' && (
           <form onSubmit={e => void sign(e)} className="space-y-3 border-t pt-4">
             <h2 className="font-semibold">{t('publicEstimatePage.acceptSign')}</h2>
-            <label className="flex flex-col gap-1 text-sm">{t('publicEstimatePage.yourFullName')}
-              <input value={name} maxLength={MAX_SIGNER_NAME} onChange={e => setName(e.target.value)} autoComplete="name" className="input-field rounded-lg border border-[var(--line)] px-3 py-2" />
+            <label htmlFor="estimate-signer-name" className="flex flex-col gap-1 text-sm">{t('publicEstimatePage.yourFullName')}
+              <input
+                id="estimate-signer-name"
+                value={name}
+                maxLength={MAX_SIGNER_NAME}
+                onChange={e => { setName(e.target.value); setNameError(''); setProblem(''); }}
+                autoComplete="name"
+                aria-invalid={Boolean(nameError)}
+                aria-describedby={nameError ? 'estimate-signer-name-error' : undefined}
+                className="input-field rounded-lg border border-[var(--line)] px-3 py-2"
+              />
             </label>
+            {nameError && <p id="estimate-signer-name-error" role="alert" className="text-sm text-[var(--neg)]">{nameError}</p>}
             <label className="flex items-start gap-2 text-sm">
-              <input type="checkbox" checked={agree} onChange={e => setAgree(e.target.checked)} className="mt-1" />
+              <input
+                id="estimate-accept"
+                type="checkbox"
+                checked={agree}
+                onChange={e => { setAgree(e.target.checked); setAgreeError(''); setProblem(''); }}
+                aria-invalid={Boolean(agreeError)}
+                aria-describedby={agreeError ? 'estimate-accept-error' : undefined}
+                className="mt-1"
+              />
               <span>{fillNodes(t('publicEstimatePage.iAcceptEstimateFromTyping'), { amount: money(totalCents), company: <bdi>{view.company}</bdi> })}</span>
             </label>
-            {problem && <p role="alert" className="text-sm text-[var(--neg)]">{problem}</p>}
+            {agreeError && <p id="estimate-accept-error" role="alert" className="text-sm text-[var(--neg)]">{agreeError}</p>}
+            {problem && <p id="estimate-sign-error" role="alert" className="text-sm text-[var(--neg)]">{problem}</p>}
             <button type="submit" disabled={busy} className="btn-primary">{busy ? t('publicEstimatePage.signing') : t('publicEstimatePage.signAccept')}</button>
           </form>
         )}

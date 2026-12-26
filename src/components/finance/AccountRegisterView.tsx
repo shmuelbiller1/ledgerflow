@@ -5,7 +5,7 @@ import { ShowMoreRows } from '../common/ShowMoreRows';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { Transaction } from '../../types';
 import { isExpenseAccount, isPostable, lineAmount, transactionDate } from '../../lib/txFilters';
-import { formatDecimal, formatCurrency, cn, getLocalDateISO } from '../../lib/utils';
+import { formatDate, formatDecimal, formatCurrency, cn, getLocalDateISO } from '../../lib/utils';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useCurrentRole } from '../../hooks/useCurrentRole';
 import { setCleared } from '../../services/clearanceActions';
@@ -235,7 +235,7 @@ export const AccountRegisterView: React.FC = () => {
 
       {/* L-123: the balances are totals of every entry, the rows are the loaded entries */}
       <p className="px-4 pt-3 text-xs text-[var(--text-muted)]" data-testid="register-balances-source">
-        {serverOpening ? words('accountRegisterView.balancesIncludeEveryEntryThrough', { asOf: serverOpening.asOf }) : words('accountRegisterView.balancesRowsLoadedEntries')}
+        {serverOpening ? words('accountRegisterView.balancesIncludeEveryEntryThrough', { asOf: formatDate(serverOpening.asOf) }) : words('accountRegisterView.balancesRowsLoadedEntries')}
       </p>
       {/* Metric Cards Banner */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 p-4 border-b border-[var(--border)] bg-[var(--surface)]">

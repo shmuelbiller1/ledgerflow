@@ -14,7 +14,7 @@ export function parseExportTemplates(raw: string | null): ExportTemplate[] {
       if (typeof row.name !== 'string' || !row.name.trim() || row.name.length > 80 || names.has(row.name) || !Array.isArray(row.columns) || !row.columns.length || row.columns.length > 500 || !row.columns.every(column => typeof column === 'string' && column.length <= 300)) return [];
       names.add(row.name);
       return [{ name: row.name, columns: row.columns, layout: validPeriodLayout(row.layout, row.columns.map((_, index) => String(index))) }];
-    }).slice(0, MAX_EXPORT_TEMPLATES);
+    }).slice(0, 5 * MAX_EXPORT_TEMPLATES); // two browsers that were joined (layoutPreferences.ts) may hold more than one may add
   } catch { return []; }
 }
 export function templateMatches(template: ExportTemplate, columns: string[]): boolean {

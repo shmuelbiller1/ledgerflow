@@ -14,7 +14,7 @@ import { useLedgerStore } from '../../../stores/useLedgerStore';
 import { useCurrentRole } from '../../../hooks/useCurrentRole';
 import { DEFAULT_WORKSPACE_DIMENSIONS } from '../../../lib/dimensionUtils';
 import { withRequiredOn, type RequiredOn } from '../../../lib/requiredLabels';
-import { getLocalDateISO } from '../../../lib/utils';
+import { formatDate, getLocalDateISO } from '../../../lib/utils';
 import type { DimensionDefinition } from '../../../types';
 
 import { BRAND_NAME } from '../../../config/brand';
@@ -108,7 +108,7 @@ export function RequiredLabelRules({ dimensions, onSaved }: { dimensions: Dimens
                   )}
                 </div>
               )}
-              {!canChange && rule && <p className="text-[var(--muted)]">{rule.refuse ? t('requiredLabelRules.fromEntriesWithoutNotSaved', { since: rule.since }) : t('requiredLabelRules.from2', { since: rule.since })}</p>}
+              {!canChange && rule && <p className="text-[var(--muted)]">{rule.refuse ? t('requiredLabelRules.fromEntriesWithoutNotSaved', { since: formatDate(rule.since) }) : t('requiredLabelRules.from2', { since: formatDate(rule.since) })}</p>}
             </li>
           );
         })}

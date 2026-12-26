@@ -18,7 +18,7 @@ import type { BankLineMatch, WaitingBankLine } from '../../lib/bankLineMatches';
 import { bookCurrencyFrom } from '../../lib/bookCurrency';
 import { formatCurrency } from '../../lib/moneyFormat';
 import { workspaceRole } from '../../lib/periodLock';
-import { automationStopped, RECORD_MATCHES, recordMatchesOn, type RecordMatchesSwitch } from '../../lib/scheduledWork';
+import { automationStopped, booksAtRest, RECORD_MATCHES, recordMatchesOn, type RecordMatchesSwitch } from '../../lib/scheduledWork';
 import type { BankStatementLine } from '../../types';
 import { bankLinePayCommand, bankLineSplitCommand } from '../commands/reconciliations';
 import { OWNERS, type CommandContext } from '../commands/types';
@@ -138,7 +138,7 @@ export async function recordClearMatches(db: Firestore): Promise<MatchRecordingR
     const home = bookCurrencyFrom(data as never) ?? '';
     const on = recordMatchesOn(data, home);
     // the person who said yes must still be an owner of these books
-    if (data.deletedAt || automationStopped(data) || !on || workspaceRole(data as never, on.byUid) !== 'owner') continue;
+    if (booksAtRest(data) || automationStopped(data) || !on || workspaceRole(data as never, on.byUid) !== 'owner') continue;
     run.workspaces++;
     try {
       const rates: ReadRates = new Map();

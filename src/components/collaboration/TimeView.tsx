@@ -348,7 +348,7 @@ export default function TimeView() {
             hidePaginationOnSinglePage
 
             columns={[
-              { id: 'day', header: listText('list.day'), accessorFn: (e) => e.date, cell: ({ row: { original: e } }) => <div className="font-mono">{e.date}</div> },
+              { id: 'day', header: listText('list.day'), accessorFn: (e) => e.date, cell: ({ row: { original: e } }) => <div className="font-mono">{formatDate(e.date)}</div> },
               ...(canApprove
                 ? [{ id: 'who', header: listText('list.who'), accessorFn: (e) => personName(e.person), cell: ({ row: { original: e } }) => <bdi>{personName(e.person)}</bdi> }] satisfies ColumnDef<TimeEntry>[]
                 : []),

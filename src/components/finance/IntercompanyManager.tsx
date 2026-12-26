@@ -15,7 +15,7 @@ import {
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useCurrentRole } from '../../hooks/useCurrentRole';
-import { formatCurrency, getLocalDateISO } from '../../lib/utils';
+import { formatDate, formatCurrency, getLocalDateISO } from '../../lib/utils';
 import { amountStep, UNNAMED_BOOKS_CURRENCY } from '../../lib/currencyMinorUnits';
 import { typedMinorUnits } from '../../lib/typedMinorUnits';
 import { toast } from 'sonner';
@@ -236,7 +236,7 @@ export default function IntercompanyManager() {
                   </td>
                 </tr>}
             columns={[
-              { header: words('creditActionDialog.date'), className: "px-6 py-4 text-sm font-bold text-[var(--muted)]", headClassName: "px-6 py-4 text-left", cell: (t) => t.date },
+              { header: words('creditActionDialog.date'), className: "px-6 py-4 text-sm font-bold text-[var(--muted)]", headClassName: "px-6 py-4 text-left", cell: (t) => formatDate(t.date) },
               { header: words('intercompanyManager.sourceEntity'), className: "px-6 py-4", headClassName: "px-6 py-4 text-left", cell: (t) => <span className="text-sm font-black text-[var(--text)] uppercase tracking-tight">
                          {workspaces.find(w => w.id === t.workspaceId)?.name || words('intercompanyManager.unknown')}
                        </span> },

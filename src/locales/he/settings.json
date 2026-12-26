@@ -406,7 +406,7 @@
   "resetLayoutPanel.resetting": "מאפס…",
   "resetLayoutPanel.screenLayout": "פריסת המסך",
   "resetLayoutPanel.signSaveYourLayoutYour": "התחברו כדי לשמור את הפריסה בחשבון שלכם וכדי לאפס אותה.",
-  "resetLayoutPanel.yourButtonOrderPinnedPages": "סדר הכפתורים, העמודים המוצמדים, הסימניות, הווידג'טים בלוח הבקרה ובחירת העמודות נשמרים בחשבון שלכם, ולכן יהיו זהים אחרי התנתקות או במכשיר אחר.",
+  "resetLayoutPanel.yourButtonOrderPinnedPages": "סדר הכפתורים, הדפים המוצמדים, הסימניות, הווידג'טים בלוח הבקרה ובחירת העמודות נשמרים בחשבון, וגם התצוגות, המסננים ופריסות הייצוא ששמרת. הכול נשאר אותו דבר אחרי יציאה או במכשיר אחר.",
   "salesRepsSettings.addItemGroupRate": "הוספת שיעור לקבוצת פריטים",
   "salesRepsSettings.changeSalesRep": "שינוי נציג המכירות",
   "salesRepsSettings.commission": "העמלה של {name}, %",

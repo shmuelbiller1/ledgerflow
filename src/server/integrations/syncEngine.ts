@@ -5,7 +5,7 @@ import type { Firestore } from '../db/firestore';
 import { logger } from '../utils/logger';
 import { fingerprintIngestInput, ingestExternalRecordViaCommand, type IngestExternalRecordInput } from './commandIngestion';
 import { bookCurrencyFrom } from '../../lib/bookCurrency';
-import { automationStopped } from '../../lib/scheduledWork';
+import { automationStopped, booksAtRest } from '../../lib/scheduledWork';
 import {
   getIntegrationCredentials,
   markConnectionReauthRequired,
@@ -707,7 +707,8 @@ export async function sweepScheduledIntegrationSyncs(
       summary.scanned++;
       try {
         // only this nightly round waits while the owner stopped automatic work; a person can still collect by hand
-        if (automationStopped((await db.collection('workspaces').doc(conn.workspaceId).get()).data())) { summary.stopped++; continue; }
+        const workspace = (await db.collection('workspaces').doc(conn.workspaceId).get()).data();
+        if (automationStopped(workspace) || booksAtRest(workspace)) { summary.stopped++; continue; }
         const out = await runIntegrationConnectionSync(db, { workspaceId: conn.workspaceId, connectionId: conn.id, now: options.now });
         if (out.kind === 'completed') summary.synced++;
         else if (out.kind === 'busy') summary.busy++;

@@ -6,7 +6,7 @@ import { X, Calendar, FileText, Building2, Trash2, Plus, ShieldAlert, Hash, Slid
 import { motion, AnimatePresence } from 'motion/react';
 import { toast } from 'sonner';
 import { auth } from '../../firebase';
-import { amountStep, formatCurrency, formatDecimal, getLocalDateISO, parseAmountToCents, cn } from '../../lib/utils';
+import { formatDate, amountStep, formatCurrency, formatDecimal, getLocalDateISO, parseAmountToCents, cn } from '../../lib/utils';
 import CategoryWhyPopover from '../common/CategoryWhyPopover';
 import { DimensionValueActions, InlineAddDimensionAxis } from '../common/DimensionValueActions';
 import { getLineDimension, extractUniqueDimensionPaths } from '../../lib/dimensionUtils';
@@ -143,7 +143,7 @@ export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPrevi
                   <div className="text-xs space-y-1">
                     <p className="font-bold">{t('transactionEditModalView.periodLockedAbsoluteIntegrityPrinciple')}</p>
                     <p className="text-[var(--warn)]/90 leading-relaxed">
-                      {t('transactionEditModalView.transactionDatePriorLockDate', { date, lockDate: lockDate ?? '' })}
+                      {t('transactionEditModalView.transactionDatePriorLockDate', { date: formatDate(date), lockDate: formatDate(lockDate) })}
                     </p>
                   </div>
                 </div>

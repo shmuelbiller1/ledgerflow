@@ -69,7 +69,8 @@ export function parseReportViews(raw: string | null): SavedReportView[] {
         params: normalized,
         createdAt: typeof row.createdAt === 'string' && row.createdAt.length <= 40 ? row.createdAt : '',
       });
-      if (parsed.length === MAX_REPORT_VIEWS) break;
+      // two browsers that were joined (layoutPreferences.ts) may hold more than one may add
+      if (parsed.length === 5 * MAX_REPORT_VIEWS) break;
     }
     return parsed;
   } catch {

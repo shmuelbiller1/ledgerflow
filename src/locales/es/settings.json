@@ -406,7 +406,7 @@
   "resetLayoutPanel.resetting": "Restableciendo…",
   "resetLayoutPanel.screenLayout": "Diseño de pantalla",
   "resetLayoutPanel.signSaveYourLayoutYour": "Inicia sesión para guardar tu diseño en tu cuenta y para restablecerlo.",
-  "resetLayoutPanel.yourButtonOrderPinnedPages": "El orden de tus botones, páginas fijadas, marcadores, widgets del panel y columnas se guardan en tu cuenta, así que son los mismos después de cerrar sesión o usar otro dispositivo.",
+  "resetLayoutPanel.yourButtonOrderPinnedPages": "El orden de los botones, las páginas fijadas, los marcadores, los widgets del panel y las columnas se guardan en su cuenta, y también sus vistas, filtros y diseños de exportación guardados. Siguen iguales al cerrar sesión o usar otro dispositivo.",
   "salesRepsSettings.addItemGroupRate": "Añadir tarifa de grupo de artículos",
   "salesRepsSettings.changeSalesRep": "Cambiar el comercial",
   "salesRepsSettings.commission": "Comisión de {name}, %",

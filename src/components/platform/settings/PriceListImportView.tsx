@@ -16,6 +16,7 @@ import {
 } from '../../../lib/priceListImport';
 import type { PriceList } from '../../../lib/priceLists';
 import { RowTable } from '../../ui/RowTable';
+import { importWords } from '../../../locales/areas/import-words';
 import { settingsImportWords } from '../../../locales/areas/settings-import';
 import { useArea } from '../../../locales/useArea';
 import { fillNodes } from '../../../locales/fillNodes';
@@ -37,18 +38,26 @@ export default function PriceListImportView() {
   const setWorkspaces = useAuthStore(s => s.setWorkspaces);
   const isGuest = useAuthStore(s => s.isGuest);
   const localSample = isGuest && workspace?.id === SAMPLE_WORKSPACE_ID && guestReady();
-  const items = useLedgerStore(s => s.inventory) || [];
+  const inventory = useLedgerStore(s => s.inventory);
+  const items = useMemo(() => inventory || [], [inventory]);
   const failed = useDataNeedsStore(s => s.failed);
   const role = useCurrentRole();
   const canChange = role === 'owner' || role === 'accountant';
   const [text, setText] = useState('');
-  const [read, setRead] = useState<PriceListImportReadResult | null>(null);
+  // what was asked to be read; its answer is worked out again when the words of its problems arrive in the person's language
+  const [asked, setAsked] = useState<string | null>(null);
+  const problemWords = useArea(importWords);
   const [undoPlan, setUndoPlan] = useState<PriceListImportPlan | null>(null);
   const [busy, setBusy] = useState(false);
 
   const lists = useMemo(() => workspace?.priceLists || [], [workspace?.priceLists]);
   const home = workspace?.currency || openBooksCurrency();
   const itemName = (id: string) => items.find(i => i.id === id)?.name || id;
+
+  const read = useMemo<PriceListImportReadResult | null>(() => {
+    void problemWords; // the problems are sentences, written while reading
+    return asked === null ? null : readPriceListCsv(asked, items.filter(i => i.sku).map(i => ({ id: i.id, sku: i.sku })), home);
+  }, [asked, items, home, problemWords]);
 
   const plan = useMemo(() => {
     if (!read || !read.rows.length) return null;
@@ -70,7 +79,7 @@ export default function PriceListImportView() {
 
   const runRead = () => {
     setUndoPlan(null);
-    setRead(readPriceListCsv(text, items.filter(i => i.sku).map(i => ({ id: i.id, sku: i.sku })), home));
+    setAsked(text);
   };
 
   const save = async (next: PriceList[], done: string, undo?: PriceListImportPlan) => {
@@ -85,7 +94,7 @@ export default function PriceListImportView() {
       setWorkspaces(useAuthStore.getState().workspaces.map(w => (w.id === workspaceWroteTo ? { ...w, priceLists: saved } : w)));
       toast.success(done);
       if (undo) setUndoPlan(undo);
-      if (undo) setRead(null); else setUndoPlan(null);
+      if (undo) setAsked(null); else setUndoPlan(null);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : String(err));
     } finally {
@@ -108,7 +117,7 @@ export default function PriceListImportView() {
     <div className="space-y-2">
       <label className="flex flex-col gap-1 text-sm">{t('priceListImportView.csvTextChooseFileBelow')}
         <textarea aria-label={t('priceListImportView.csvImport')} rows={7} className="input-field border rounded p-2 bg-[var(--panel)] text-[var(--text)] font-mono text-xs"
-          placeholder={example} value={text} onChange={event => { setText(event.target.value); setRead(null); setUndoPlan(null); }} />
+          placeholder={example} value={text} onChange={event => { setText(event.target.value); setAsked(null); setUndoPlan(null); }} />
       </label>
       <input type="file" accept=".csv,text/csv,text/plain" aria-label={t('priceListImportView.chooseCsvFile')}
         className="text-sm" data-print-hide
@@ -120,7 +129,7 @@ export default function PriceListImportView() {
           const text = await file.text();
           if (!input.isConnected) return;
           setText(text);
-          setRead(null);
+          setAsked(null);
           setUndoPlan(null);
         }} />
       <div className="flex flex-wrap gap-3" data-print-hide>

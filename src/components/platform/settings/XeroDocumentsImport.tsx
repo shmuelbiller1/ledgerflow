@@ -19,7 +19,7 @@ import { hasRoleAtLeast, useCurrentRole } from '../../../hooks/useCurrentRole';
 import { lineLabelRows, lineLabels, prepareImportLabels, type ImportLabelsOptions } from '../../../lib/importLineLabels';
 import { useLedgerCollections } from '../../../hooks/useLedgerCollections';
 import { useEntityOperations } from '../../../hooks/useEntityOperations';
-import { cn, formatCurrency } from '../../../lib/utils';
+import { formatDate, cn, formatCurrency } from '../../../lib/utils';
 import { readXeroDocumentsCsv, type XeroDateOrder, type XeroDocumentKind, type XeroDraftDocument } from '../../../lib/xeroDocumentsImport';
 import { useLedgerStore } from '../../../stores/useLedgerStore';
 import { allSettledWrites } from '../../../lib/serverAction';
@@ -357,8 +357,8 @@ export default function XeroDocumentsImport({ onSave, labelsIo }: XeroDocumentsI
                 columns={[
                   { header: t('xeroDocumentsImport.number'), className: "py-1 pr-3 font-semibold text-[var(--text)]", headClassName: "py-1 pr-3", cell: (doc) => doc.number },
                   { header: kind === 'invoices' ? t('xeroDocumentsImport.customer') : t('xeroDocumentsImport.vendor'), className: "py-1 pr-3 text-[var(--text)]", headClassName: "py-1 pr-3", cell: (doc) => doc.contactName },
-                  { header: t('importIifTransactions.date'), className: "py-1 pr-3", headClassName: "py-1 pr-3", cell: (doc) => doc.date },
-                  { header: t('xeroDocumentsImport.due'), className: "py-1 pr-3", headClassName: "py-1 pr-3", cell: (doc) => doc.dueDate },
+                  { header: t('importIifTransactions.date'), className: "py-1 pr-3", headClassName: "py-1 pr-3", cell: (doc) => formatDate(doc.date) },
+                  { header: t('xeroDocumentsImport.due'), className: "py-1 pr-3", headClassName: "py-1 pr-3", cell: (doc) => formatDate(doc.dueDate) },
                   { header: t('xeroDocumentsImport.lines'), align: 'right', className: "py-1 pr-3", headClassName: "py-1 pr-3", cell: (doc) => doc.lines.length },
                   { header: t('xeroDocumentsImport.net'), align: 'right', className: "py-1 pr-3", headClassName: "py-1 pr-3", cell: (doc) => money(doc.netCents) },
                   { header: t('xeroDocumentsImport.tax'), align: 'right', className: "py-1 pr-3", headClassName: "py-1 pr-3", cell: (doc) => money(doc.taxCents) },
