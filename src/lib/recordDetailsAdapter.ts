@@ -18,5 +18,6 @@ export const recordDetailsAdapter: DetailAdapter = {
     const changes = job ? { ...sent, name: job.name } : sent;
     await saveRecordFields(workspaceId, target.kind, target.id, changes, expected);
     const current = recordDetailsAdapter.session();
-    if (current && current.uid === session?.uid && current.workspaceId === session.workspaceId && current.sampleSession === session.sampleSession) { job?.saved(); useLedgerStore.setState(state => ({ [target.kind]: state[target.kind].map(record => record.id === target.id ? { ...record, ...changes } : record) })); } },
+    if (current && current.uid === session?.uid && current.workspaceId === session.workspaceId && current.sampleSession === session.sampleSession) { job?.saved(); useLedgerStore.setState(state => ({ [target.kind]: state[target.kind].map(record => record.id === target.id ? { ...record, ...changes } : record) })); }
+    return changes; },
 };

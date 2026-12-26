@@ -228,9 +228,10 @@ describe('jobs in a random order say the same everywhere', { skip: !process.env.
     await moves.buy();
     if (next() < 0.6) {
       // books from before names were kept apart: two jobs of one name, both renamed, in either order. What says only the name is the older one's
-      const older = pick(jobs), [name] = older.names, twin = `${c.id}_twin`, row = Object.fromEntries(Object.entries((await c.rows('projects')).find(p => p.id === older.id)!).filter(([field]) => !/budget/i.test(field)));
+      const name = 'Cellar', older = { id: (await c.run('project.create', { name }) as Row).project.id as string, names: [name] }, twin = `${c.id}_twin`, row = Object.fromEntries(Object.entries((await c.rows('projects')).find(p => p.id === older.id)!).filter(([field]) => !/budget/i.test(field)));
       await app.db.collection('projects').doc(twin).set({ ...row, id: twin, createdAt: '2099-01-01T00:00:00.000Z' });
-      await moves.buy();
+      jobs.push(older);
+      assert.ok(await step(`a cost that says only ${name}`, 'journal.create', { transaction: { workspaceId: c.id, date: dateOf(day), description: 'Van hire', currency: books, status: 'completed', type: 'actual', lines: [{ accountId: c.account('5990'), amountCents: price, dimensions: { project: name } }, { accountId: bank, amountCents: -price }] } }));
       for (const [id, to] of next() < 0.5 ? [[older.id, 'Elder'], [twin, 'Younger']] : [[twin, 'Younger'], [older.id, 'Elder']]) assert.ok(await step(`two are called ${name}: rename the ${id === twin ? 'newer' : 'older'} to ${to}`, 'record.save', { collection: 'projects', id, data: { name: to } }), story());
       older.names.push('Elder');
       jobs.push({ id: twin, names: ['Younger'] });
