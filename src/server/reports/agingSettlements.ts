@@ -2,7 +2,8 @@ import type { Firestore } from '../db/firestore';
 import type { SettlementEvent } from '../../lib/aging';
 import { convertMinorUnits } from '../../lib/currencyMinorUnits';
 import { isPostable } from '../../lib/txFilters';
-import { takenByRefund } from './partySettlements';
+import type { OpenPart } from '../../lib/openParts';
+import { partsOfRefund, takenByRefund } from './partySettlements';
 
 export interface LedgerRow { documentId?: unknown; documentType?: unknown; date?: unknown; amountCents?: unknown; baseClearedCents?: unknown; kind?: unknown; sourceType?: unknown; sourceId?: unknown }
 interface PaymentRecord {
@@ -73,18 +74,18 @@ export function agingSettlementEvents(
   return events;
 }
 
-/** One dated use of a credit on an invoice (bill), or one dated refund of it, in base cents. */
+/** One dated use of a credit on an invoice (bill), or one dated refund of it (and by label), in base cents. */
 export interface CreditOpenSettlements {
   uses: Array<{ creditId: string; date: string; baseSettledCents: number }>;
-  refunds: Array<{ creditId: string; date: string; cents: number; baseTakenCents: number }>;
+  refunds: Array<{ creditId: string; date: string; cents: number; baseTakenCents: number; entryId: string; parts: OpenPart[] }>;
 }
 
 /** What one refund entry took off its credit, and when. */
-const asRefund = (doc: { data(): unknown }) => {
+const asRefund = (doc: { id: string; data(): unknown }) => {
   const entry = doc.data() as Record<string, unknown>;
   const meta = (entry.metadata || {}) as Record<string, unknown>;
   const taken = takenByRefund(entry);
-  return { creditId: String(meta.refundOfCreditId || ''), date: String(entry.date || '').slice(0, 10), cents: Number(meta.documentAmountCents ?? taken) || 0, baseTakenCents: taken };
+  return { creditId: String(meta.refundOfCreditId || ''), date: String(entry.date || '').slice(0, 10), cents: Number(meta.documentAmountCents ?? taken) || 0, baseTakenCents: taken, entryId: doc.id, parts: partsOfRefund(entry) };
 };
 
 /**

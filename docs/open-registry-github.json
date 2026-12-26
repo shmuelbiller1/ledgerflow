@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-26T01:34:34.890Z",
+  "generatedAt": "2026-12-26T03:45:36.327Z",
   "issues": [
     {
       "number": 150,
@@ -3604,7 +3604,7 @@
       "number": 1620,
       "title": "Small findings from pull requests (inbox, stays open)",
       "state": "open",
-      "owner": "AI #3",
+      "owner": "unassigned",
       "checkboxes": [
         {
           "id": "SF-05",
@@ -3638,13 +3638,13 @@
         },
         {
           "id": "SF-11",
-          "checked": false,
-          "text": "SF-11 [P3] A supplier's credit on a bill for equipment (an asset) can only go to a cost account, not to the asset the bill was on, so the asset stays too high until someone corrects it by hand. Where: `src/lib/creditEdits.ts` `isVendorCreditAccount`, `src/services/ledgerPost/creditPosting.ts`. From: #1703."
+          "checked": true,
+          "text": "SF-11 [P3] A supplier's credit on a bill for equipment (an asset) can only go to a cost account, not to the asset the bill was on, so the asset stays too high until someone corrects it by hand. Where: `src/lib/creditEdits.ts` `isVendorCreditAccount`, `src/services/ledgerPost/creditPosting.ts`. From: #1703. — fixed in #1852 (cbe81c7cf)"
         },
         {
           "id": "SF-12",
-          "checked": false,
-          "text": "SF-12 [P3] An account of the kind \"Notes/Loan Receivable\" cannot take an opening balance when books are moved in, because it counts as the customers' account. Where: `src/lib/openingFromTrialBalance.ts`. From: #1725."
+          "checked": true,
+          "text": "SF-12 [P3] An account of the kind \"Notes/Loan Receivable\" cannot take an opening balance when books are moved in, because it counts as the customers' account. Where: `src/lib/openingFromTrialBalance.ts`. From: #1725. — fixed in #1852 (cbe81c7cf)"
         },
         {
           "id": "SF-13",
@@ -3653,8 +3653,8 @@
         },
         {
           "id": "SF-14",
-          "checked": false,
-          "text": "SF-14 [P2] A bill of 100.00 whose lines add up to 90.00 is recorded without a word, with the difference put on the lines. A connected app should be told the two numbers. Where: `bill.create` and `invoice.create`. From: #1725."
+          "checked": true,
+          "text": "SF-14 [P2] A bill of 100.00 whose lines add up to 90.00 is recorded without a word, with the difference put on the lines. A connected app should be told the two numbers. Where: `bill.create` and `invoice.create`. From: #1725. — fixed in #1852 (cbe81c7cf)"
         },
         {
           "id": "SF-15",

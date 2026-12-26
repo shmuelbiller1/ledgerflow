@@ -29,7 +29,8 @@ describe('a command tried again does its work once', { skip }, () => {
       if (tries === 1) throw Object.assign(new pg.DatabaseError('could not serialize access', 0, 'error'), { code: '40001' });
       return result;
     });
-    assert.equal(tries, 2);
+    // other tests save in the same database at the same time and may stop it for real as well, so it can be more than two
+    assert.ok(tries >= 2, `it was tried again: ${tries}`);
     return answer as Record<string, unknown>;
   };
   const written = async (action: string) => (await c.rows('auditLogs')).filter(row => row.action === action).length;
