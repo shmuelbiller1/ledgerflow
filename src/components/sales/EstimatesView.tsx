@@ -184,7 +184,7 @@ function EstimatesView() {
   const handleCreateEstimate = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!currentWorkspaceId || !user) return;
-    const linesProblem = lines.length > 0 ? estimateLinesProblem(lines, workspaceCurrency) ?? (extras.length > 0 ? estimateLinesProblem(extras, workspaceCurrency) : null) : null;
+    const linesProblem = lines.length > 0 ? estimateLinesProblem(lines, workspaceCurrency) ?? estimateLinesProblem(extras, workspaceCurrency, true) : null;
     if (linesProblem) {
       toast.error(linesProblem);
       return;
