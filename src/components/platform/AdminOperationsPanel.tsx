@@ -69,8 +69,8 @@ function Field({ label, children }: { label: string; children: React.ReactElemen
   return <Labelled label={<span className="text-xs font-bold text-[var(--muted)]">{label}</span>} labelClassName="block space-y-1">{children}</Labelled>;
 }
 const inputCls = 'w-full min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 text-sm';
-const btnCls = 'min-h-11 rounded-lg border border-[var(--line)] px-3 text-sm font-semibold disabled:opacity-50';
-const primaryCls = 'min-h-11 rounded-lg bg-[var(--text)] px-4 text-sm font-semibold text-[var(--surface)] disabled:opacity-50';
+const btnCls = 'btn-tonal';
+const primaryCls = 'btn-primary';
 
 export function AdminOperationsPanel() {
   const words = useArea(adminWords);
@@ -245,7 +245,7 @@ export function AdminOperationsPanel() {
       <div role="tablist" aria-label={words('adminOperationsPanel.operationsSections')} className="flex flex-wrap gap-2 border-b border-[var(--line)] pb-3">
         {TABS.map(t => (
           <button key={t.id} id={`${ids.tab}-${t.id}`} role="tab" aria-selected={tab === t.id} type="button" onClick={() => selectTab(t.id)}
-            className={`option-state ${tab === t.id ? 'bg-[var(--brass)] text-[var(--ink)]' : 'bg-[var(--surface)] text-[var(--muted)]'} min-h-11 rounded-lg px-3 text-xs font-bold uppercase tracking-wider border border-[var(--line)]`}>
+            className="option-state btn-tonal min-h-11 px-3 text-xs uppercase tracking-wider">
             {t.label}
           </button>
         ))}

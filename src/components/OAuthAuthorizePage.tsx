@@ -156,9 +156,9 @@ export default function OAuthAuthorizePage() {
           {client ? <p className="text-sm">{t('asks', { name: client.client_name })}</p> : !notice && <p className="text-sm text-[var(--muted)]">{t('checking')}</p>}
         </div>
         {notice && <p role="alert" className="text-sm text-[var(--neg)]">{notice}</p>}
-        {isGuest && <button type="button" className="btn-tonal text-sm min-h-11 px-4" onClick={() => useAuthStore.getState().setIsGuest(false)}>{t('signIn')}</button>}
+        {isGuest && <button type="button" className="btn-tonal" onClick={() => useAuthStore.getState().setIsGuest(false)}>{t('signIn')}</button>}
         {client && redirectUrl && (
-          <p role="status" className="text-sm">{t('back')} <a className="underline" href={redirectUrl}>{t('continue')}</a></p>
+          <p role="status" className="text-sm">{t('back')} <a className="link-affordance" href={redirectUrl}>{t('continue')}</a></p>
         )}
         {client && !redirectUrl && (
           <form onSubmit={approve} className="space-y-5">
@@ -213,10 +213,10 @@ export default function OAuthAuthorizePage() {
               <input className="input-field w-full text-sm" value={purpose} onChange={e => setPurpose(e.target.value)} maxLength={200} />
             </label>
             <div className="flex flex-wrap gap-2">
-              <button type="submit" disabled={busy || !workspaceId} className="btn-primary text-sm min-h-11 px-4 disabled:opacity-50">
+              <button type="submit" disabled={busy || !workspaceId} className="btn-primary">
                 {busy ? t('allowing') : t('allow')}
               </button>
-              <button type="button" className="btn-tonal text-sm min-h-11 px-4" onClick={() => window.location.assign(refusalAddress(redirectUri, state))}>{t('cancel')}</button>
+              <button type="button" className="btn-tonal" onClick={() => window.location.assign(refusalAddress(redirectUri, state))}>{t('cancel')}</button>
             </div>
           </form>
         )}

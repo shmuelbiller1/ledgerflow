@@ -65,9 +65,9 @@ export function PolicyAcceptanceScreen({ language, onAccept, onSignOut }: Policy
           />
           <label htmlFor="policy-gate-agree" className="text-sm text-[var(--muted)] leading-snug">
             {t('auth.agree.prefix')}{' '}
-            <button type="button" onClick={() => openLegal('terms')} className="font-semibold text-[var(--text)] underline underline-offset-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus)] rounded-sm">{t('auth.terms')}</button>{' '}
+            <button type="button" onClick={() => openLegal('terms')} className="link-affordance rounded-sm font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus)]">{t('auth.terms')}</button>{' '}
             {t('auth.agree.and')}{' '}
-            <button type="button" onClick={() => openLegal('privacy')} className="font-semibold text-[var(--text)] underline underline-offset-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus)] rounded-sm">{t('auth.privacy')}</button>.
+            <button type="button" onClick={() => openLegal('privacy')} className="link-affordance rounded-sm font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus)]">{t('auth.privacy')}</button>.
           </label>
         </div>
         {error && <p id="policy-gate-error" role="alert" className="mt-2 text-xs text-[var(--neg)]">{error}</p>}
