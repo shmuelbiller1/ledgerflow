@@ -239,7 +239,7 @@ export function buildInvoiceColumns(deps: InvoiceColumnDeps): ColumnDef<Invoice,
               <button
                 type="button"
                 onClick={() => void applyEstimateDeposits(currentWorkspaceId || '', inv, deposit.waiting, due)}
-                className="btn-tonal min-h-0 min-w-0 inline-block border-[var(--pos)]/30 bg-transparent px-3 py-2 rounded-lg text-xs font-semibold text-[var(--pos)] hover:bg-[var(--pos)]/10"
+                className="btn-tonal min-h-0 min-w-0 inline-block border-[var(--pos)]/30 bg-transparent px-3 py-2 rounded-lg text-xs font-semibold text-[var(--pos)] whitespace-normal hover:bg-[var(--pos)]/10"
                 aria-label={salesWords.t('salesColumns.applyEstimatesDepositInvoice', { number: inv.number || '' }).trim()}
               >
                 {salesText('action.applyDeposit', 'Apply deposit')} {formatCurrency(Math.min(deposit.unappliedCents, due), inv.currency)}
@@ -252,7 +252,7 @@ export function buildInvoiceColumns(deps: InvoiceColumnDeps): ColumnDef<Invoice,
                   if (safeConfirm(salesWords.t('salesColumns.undoSpreadInvoiceItsMonthly', { number: inv.number || '' }))
                     && await undoSpreadRequest('invoice', currentWorkspaceId || '', inv.id)) toast.success(salesWords.t('salesColumns.spreadUndone'));
                 }}
-                className="btn-quiet min-h-0 min-w-0 inline-block border-0 px-3 py-2 rounded-xl text-xs font-normal"
+                className="btn-quiet min-h-0 min-w-0 inline-block border-0 px-3 py-2 rounded-xl text-xs font-normal whitespace-normal"
                 aria-label={salesWords.t('salesColumns.undoSpreadInvoice', { number: inv.number || '' }).trim()}
               >
                 {salesText('action.undoSpread', 'Undo spread')}
@@ -261,7 +261,7 @@ export function buildInvoiceColumns(deps: InvoiceColumnDeps): ColumnDef<Invoice,
               <button
                 type="button"
                 onClick={() => onSpreadInvoice(inv)}
-                className="btn-quiet min-h-0 min-w-0 inline-block border-0 px-3 py-2 rounded-lg text-xs font-normal text-[var(--brass-text)] hover:underline"
+                className="btn-quiet min-h-0 min-w-0 inline-block border-0 px-3 py-2 rounded-lg text-xs font-normal text-[var(--brass-text)] whitespace-normal hover:underline"
                 title={salesWords.t('salesColumns.incomeEarnedOverTimeSubscription')}
                 aria-label={salesWords.t('salesColumns.spreadInvoiceOverMonths', { number: inv.number || '' }).replace('  ', ' ')}
               >
