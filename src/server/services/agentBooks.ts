@@ -10,7 +10,7 @@ import { z } from 'zod';
 import type { Firestore } from '../db/firestore';
 import { AgentGrantRefused, agentRequestUser, assertAgentGrantUsable, requireAgentOperation, type AgentGrantContext } from '../auth/agentGrant';
 import { CommandRefusal } from '../utils/commandExecutor';
-import { isSideBySideReport, partnerBookReportPath, PARTNER_BOOK_REPORTS, PARTNER_REPORT_ROWS_MAX, type PartnerBookRead, type PartnerBookReport } from '../../lib/agentPartnerContract';
+import { isSideBySideReport, partnerBookReportPath, PARTNER_BOOK_REPORTS, PARTNER_REPORT_ROWS_MAX, PARTNER_SAVED_LISTS, type PartnerBookRead, type PartnerBookReport, type PartnerSavedList } from '../../lib/agentPartnerContract';
 import { LabelExpressionError, LABEL_UNASSIGNED, resolveLabelExpression } from '../../lib/labelExpression';
 import { getFiscalQuarter, getFiscalYearBounds } from '../../lib/fiscalCalendar';
 import { addDaysYMD, monthBoundsISO } from '../../lib/calendarDate';
@@ -189,6 +189,41 @@ function withoutPeopleIds(value: unknown): unknown {
   return Object.fromEntries(Object.entries(value).filter(([key]) => key !== 'uid' && key !== 'byUid').map(([key, inner]) => [key, withoutPeopleIds(inner)]));
 }
 
+type SavedRow = Record<string, unknown> & { id: string };
+/** What a price list and a split rule hold beside their name; the other two lists are short enough to give whole. */
+const SAVED_FIELDS: Record<PartnerSavedList, readonly string[]> = {
+  allocationRules: ['id', 'name', 'match', 'shares'],
+  customerGroups: ['id', 'name', 'paymentTerms'],
+  paymentTypes: ['id', 'name', 'method'],
+  priceLists: ['id', 'name', 'discountPercent', 'prices', 'customerIds', 'currency', 'everyone', 'from', 'until', 'steps', 'code'],
+};
+const isSavedList = (collection: unknown): collection is PartnerSavedList => (PARTNER_SAVED_LISTS as readonly unknown[]).includes(collection);
+export const savedRows = (workspace: Record<string, unknown>, list: PartnerSavedList): SavedRow[] =>
+  (Array.isArray(workspace[list]) ? workspace[list] as unknown[] : []).filter((row): row is SavedRow => typeof (row as SavedRow | null)?.id === 'string');
+
+/** A list the owner keeps with the settings of the books. Listed, a price list says how many prices and customers it has; opened, which. */
+function readSavedList(context: AgentGrantContext, read: PartnerBookRead, collection: PartnerSavedList, input: Record<string, unknown>, currency: string): Record<string, unknown> {
+  if (configuredAssistantWorldScope(context.workspace)) throw new AgentGrantRefused('The owner keeps assistants to one company of these books, so this list is not available.', 403, 'ASSISTANT_WORLD_SCOPE');
+  const rows = savedRows(context.workspace, collection);
+  const shown = (row: SavedRow): Record<string, unknown> => ({
+    ...Object.fromEntries(SAVED_FIELDS[collection].filter(key => row[key] !== undefined).map(key => [key, row[key]])),
+    name: cutLongNumbers(String(row.name ?? '')), ...(row.match === undefined ? {} : { match: cutLongNumbers(String(row.match)) }),
+    // a list without a currency of its own has its prices in the currency of the books
+    ...(collection === 'priceLists' && row.prices ? { currency: row.currency || currency } : {}),
+  });
+  if (read === 'get') {
+    const row = rows.find(one => one.id === input.id);
+    if (!row) throw new AgentGrantRefused('No such record in these books', 404, 'NOT_FOUND');
+    return { collection, record: shown(row) };
+  }
+  const asked = ['where', 'orderBy', 'cursor', 'fields'].filter(key => input[key] !== undefined);
+  if (asked.length) throw new AgentGrantRefused('This list is short and is given whole: leave out where, orderBy, cursor and fields', 400, 'INVALID_INPUT', { parameters: asked });
+  return { collection, total: rows.length, records: rows.map(row => {
+    const { prices, customerIds, ...record } = shown(row);
+    return { ...record, ...(prices ? { priceCount: Object.keys(prices).length } : {}), ...(Array.isArray(customerIds) ? { customerCount: customerIds.length } : {}) };
+  }) };
+}
+
 export async function partnerReadBooks(db: Firestore, context: AgentGrantContext, read: PartnerBookRead, raw: unknown, now = Date.now()): Promise<Record<string, unknown>> {
   requireAgentOperation(context, 'books.read');
   const { tool, schema } = READS[read];
@@ -201,9 +236,11 @@ export async function partnerReadBooks(db: Firestore, context: AgentGrantContext
   const checked = byLabel ? await checkedLabel(db, context, given, now) : null;
   const input = checked?.input ?? given;
   const { caller, handle, options } = partnerReader(db, context);
+  const saved = read === 'report' || read === 'search' || !isSavedList(input.collection) ? null : input.collection;
   let result: Awaited<ReturnType<typeof executeAgentRead>>;
   try {
-    result = await executeAgentRead(caller, handle, tool, read === 'report' ? { ...input, report: partnerBookReportPath(String(input.report)), source: 'reports' } : input, options);
+    // for a saved list this only decides whether these books may be read at all now
+    result = saved ? await executeAgentRead(caller, handle, 'list_records', { collection: 'chartAccounts', limit: 1 }, options) : await executeAgentRead(caller, handle, tool, read === 'report' ? { ...input, report: partnerBookReportPath(String(input.report)), source: 'reports' } : input, options);
   } catch (error) {
     if (error instanceof CommandRefusal) throw new AgentGrantRefused(error.message, error.status, error.code || 'FORBIDDEN', error.details);
     throw error;
@@ -215,7 +252,7 @@ export async function partnerReadBooks(db: Firestore, context: AgentGrantContext
   // Stopped while it was being read: the answer is not given out.
   await assertAgentGrantUsable(db, { grantId: context.grant.id, workspaceId: context.workspaceId, personId: context.personId, tokenVersion: context.grant.tokenVersion, now });
   return {
-    ...(checked ? shownByLabel(String(input.report), result.body, checked.values) : read === 'report' ? shownWhole(String(input.report), result.body, input.params) : withoutPeopleIds(result.body) as Record<string, unknown>),
+    ...(saved ? readSavedList(context, read, saved, input, currency) : checked ? shownByLabel(String(input.report), result.body, checked.values) : read === 'report' ? shownWhole(String(input.report), result.body, input.params) : withoutPeopleIds(result.body) as Record<string, unknown>),
     booksCurrency: currency, amountUnit: 'minor units of the record’s own currency, else of booksCurrency',
   };
 }

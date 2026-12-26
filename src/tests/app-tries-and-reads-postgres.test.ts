@@ -158,6 +158,37 @@ describe('Trying out, hours and more reports for a connected app', { skip: !hasD
     assert.deepEqual(own.records.map(row => row.description), ['Fitting']);
   });
 
+  test('price lists, customer groups, payment types and split rules can be read, and nothing else of the settings', async () => {
+    await db.collection('workspaces').doc(ws).update({
+      priceLists: [{ id: 'pl_trade1', name: 'Trade 4455667788', prices: { frame: 900, print: 450 }, customerIds: ['c1'], inner: 'list-secret' }, { id: 'pl_spring', name: 'Spring', discountPercent: 10, everyone: true, code: 'SPRING-10' }],
+      customerGroups: [{ id: 'schools', name: 'Schools', paymentTerms: 'net_30' }],
+      allocationRules: [{ id: 'ar_shared1', name: 'Shared bill', match: 'Harbor 4455667788', shares: [{ percent: 60, labels: { department: 'SHOP' } }, { percent: 40 }] }],
+      salesReps: [{ id: 'rep', name: 'Sam', commissionPercent: 7 }],
+    });
+    const list = async (collection: string, more: object = {}) => {
+      const answer = await post('/books/list', { collection, ...more });
+      assert.doesNotMatch(answer.text, /list-secret|4455667788/);
+      return { status: answer.status, ...(answer.json as unknown as { result: { total: number; records: unknown[]; booksCurrency: string } }).result };
+    };
+    const prices = await list('priceLists');
+    assert.deepEqual([prices.total, prices.records], [2, [
+      { id: 'pl_trade1', name: 'Trade …7788', currency: prices.booksCurrency, priceCount: 2, customerCount: 1 },
+      { id: 'pl_spring', name: 'Spring', discountPercent: 10, everyone: true, code: 'SPRING-10' },
+    ]]);
+    const opened = await post('/books/get', { collection: 'priceLists', id: 'pl_trade1' });
+    assert.deepEqual((opened.json as unknown as { result: { record: { prices: object } } }).result.record.prices, { frame: 900, print: 450 });
+    assert.deepEqual((await list('customerGroups')).records, [{ id: 'schools', name: 'Schools', paymentTerms: 'net_30' }]);
+    assert.deepEqual((await list('allocationRules')).records, [{ id: 'ar_shared1', name: 'Shared bill', match: 'Harbor …7788', shares: [{ percent: 60, labels: { department: 'SHOP' } }, { percent: 40 }] }]);
+    assert.deepEqual((await list('paymentTypes')).records, []);
+    assert.equal((await post('/books/get', { collection: 'priceLists', id: 'pl_none' })).status, 404);
+    for (const body of [{ collection: 'salesReps' }, { collection: 'priceLists', where: [{ field: 'name', op: '==', value: 'x' }] }]) assert.equal((await post('/books/list', body)).status, 400);
+    assert.equal((await post('/books/list', { collection: 'priceLists' }, (await connect('no_reading', ['drafts.prepare'])).token)).status, 403);
+    // an owner who keeps assistants to one company: these lists are for all of them
+    await db.collection('workspaces').doc(ws).update({ assistantWorldScope: 'NORTH' });
+    assert.equal((await post('/books/list', { collection: 'priceLists' })).status, 403);
+    await db.collection('workspaces').doc(ws).update({ assistantWorldScope: null });
+  });
+
   test('a member signed in to the database directly reads files and tasks, never rates, hours or what others follow', async () => {
     const { default: pg } = await import('pg');
     const { asPgBrowser } = await import('./helpers/pgWriteBoundary');
