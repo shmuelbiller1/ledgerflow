@@ -245,7 +245,7 @@ function EmailSettingsContent({ scopeVersion }: { scopeVersion: React.RefObject<
                 type="button"
                 aria-pressed={lang === code}
                 onClick={() => setLang(code)}
-                className={`option-state min-h-11 px-3 py-1.5 rounded-lg text-xs font-semibold border ${lang === code ? '' : 'border-[var(--line)] text-[var(--muted)]'}`}
+                className={`option-state btn-quiet px-3 py-1.5 text-xs font-semibold ${lang === code ? '' : 'border-[var(--line)] text-[var(--muted)]'}`}
               >
                 {TEMPLATE_LANGUAGE_LABELS[code]}
               </button>
@@ -256,7 +256,7 @@ function EmailSettingsContent({ scopeVersion }: { scopeVersion: React.RefObject<
         <div className="flex gap-2 flex-wrap" role="tablist" aria-label={t('emailSettings.emailTemplates')}>
           {EMAIL_TEMPLATE_KEYS.map(k => (
             <button key={k} type="button" role="tab" aria-selected={key === k} onClick={() => setKey(k)}
-              className={`option-state min-h-11 px-3 py-1.5 rounded-lg text-xs font-semibold border ${key === k ? '' : 'border-[var(--line)] text-[var(--muted)]'}`}>
+              className={`option-state btn-quiet px-3 py-1.5 text-xs font-semibold ${key === k ? '' : 'border-[var(--line)] text-[var(--muted)]'}`}>
               {TEMPLATE_LABELS[k]}{hasCustomVariant(k) ? ' ·' : ''}
             </button>
           ))}
@@ -281,8 +281,8 @@ function EmailSettingsContent({ scopeVersion }: { scopeVersion: React.RefObject<
             {canEdit && (
               <div className="flex gap-2">
                 <button type="button" disabled={saving} onClick={() => void save({ emailTemplates: drafts }, t('emailSettings.emailTemplatesSaved'), templatesSectionRef.current)}
-                  className="px-4 py-2 rounded-lg bg-[var(--brass)] text-[var(--ink)] text-sm font-bold disabled:opacity-50">{t('emailSettings.saveTemplates')}</button>
-                <button type="button" onClick={resetTemplate} className="px-3 py-2 rounded-lg border border-[var(--line)] text-sm text-[var(--text)] inline-flex items-center gap-1.5">
+                  className="btn-primary font-bold">{t('emailSettings.saveTemplates')}</button>
+                <button type="button" onClick={resetTemplate} className="btn-tonal">
                   <RotateCcw className="w-4 h-4" aria-hidden="true" /> {t('emailSettings.useDefault')}
                 </button>
               </div>
@@ -327,7 +327,7 @@ function EmailSettingsContent({ scopeVersion }: { scopeVersion: React.RefObject<
           </span>
         </label>
         {canEdit && (
-          <button type="button" disabled={saving} onClick={saveReminders} className="px-4 py-2 rounded-lg bg-[var(--brass)] text-[var(--ink)] text-sm font-bold disabled:opacity-50">{t('emailSettings.saveAutomaticEmails')}</button>
+          <button type="button" disabled={saving} onClick={saveReminders} className="btn-primary font-bold">{t('emailSettings.saveAutomaticEmails')}</button>
         )}
         {!canEdit && <p className="text-xs text-[var(--muted)]">{t('emailSettings.ownersAccountantsChangeTheseSettings')}</p>}
       </section>
@@ -403,7 +403,7 @@ function EmailSettingsContent({ scopeVersion }: { scopeVersion: React.RefObject<
           </div>
 
           {canEdit && (
-            <button type="button" disabled={saving} onClick={saveApproval} className="min-h-11 px-4 py-2 rounded-lg bg-[var(--brass)] text-[var(--ink)] text-sm font-bold disabled:opacity-50">{t('emailSettings.saveApprovalRule')}</button>
+            <button type="button" disabled={saving} onClick={saveApproval} className="btn-primary font-bold">{t('emailSettings.saveApprovalRule')}</button>
           )}
           {!canEdit && <p className="text-xs text-[var(--muted)]">{t('emailSettings.ownersAccountantsChangeTheseSettings')}</p>}
         </div>

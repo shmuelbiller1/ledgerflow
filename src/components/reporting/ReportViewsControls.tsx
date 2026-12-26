@@ -107,7 +107,7 @@ function ScopedViews({ state, onUse, storageKey, user, workspace }: Props & {
           <input value={name} onChange={event => setName(event.target.value)} onKeyDown={sendOnEnter(saveView)} maxLength={80}
             className="input-field block min-h-11 max-w-full rounded border px-2" />
         </label>
-        <button type="button" onClick={saveView} className="min-h-11 rounded border px-3">{reportText('r.save-this-report-view', 'Save this report view')}</button>
+        <button type="button" onClick={saveView} className="btn-tonal">{reportText('r.save-this-report-view', 'Save this report view')}</button>
       </div>
       {views.length === 0 && <p className="mt-2 text-xs">{reportText('r.no-saved-report-views-yet', 'No saved report views yet.')}</p>}
       <ul>
@@ -115,9 +115,9 @@ function ScopedViews({ state, onUse, storageKey, user, workspace }: Props & {
           <li key={view.name} className="mt-2 flex flex-wrap items-center gap-2">
             <bdi dir="auto" className="break-words">{view.name}</bdi>
             <button type="button" onClick={() => applyView(view)} aria-label={fill(reportText('r.use-report-view-0', 'Use report view {0}'), { 0: view.name })}
-              className="min-h-11 rounded border px-3">{reportText('r.use', 'Use')}</button>
+              className="btn-tonal">{reportText('r.use', 'Use')}</button>
             <button type="button" onClick={() => persist(views.filter(item => item.name !== view.name))}
-              aria-label={fill(reportText('r.remove-report-view-0', 'Remove report view {0}'), { 0: view.name })} className="min-h-11 rounded border px-3">{reportText('r.remove', 'Remove')}</button>
+              aria-label={fill(reportText('r.remove-report-view-0', 'Remove report view {0}'), { 0: view.name })} className="btn-quiet text-[var(--neg)] hover:text-[var(--neg)]">{reportText('r.remove', 'Remove')}</button>
           </li>
         ))}
       </ul>
