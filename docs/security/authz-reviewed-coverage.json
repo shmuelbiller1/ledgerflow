@@ -25116,7 +25116,7 @@
     },
     {
       "id": "express-route:src/server/routes/publicInvoiceRoutes.ts:publicInvoiceRouter.get '/:token'#1",
-      "fingerprint": "ba665609c5cfd7e2be86b4df8a1b0166db5670de5a5aebe9af969913fc79f52d",
+      "fingerprint": "a608d719c53f4853fc240d06e598cdfdef76afa1ac3772e13831d6fe3248049d",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -25139,7 +25139,7 @@
     },
     {
       "id": "express-route:src/server/routes/publicInvoiceRoutes.ts:publicInvoiceRouter.post '/:token/pay'#1",
-      "fingerprint": "12837d1e7e972920c0e22fe8f5254d618652edcb51afca922c1c3e1580441a4f",
+      "fingerprint": "903cae5eaf02a03b492b049d3a1c3203d11aa4df23aa49e7c0999e2c03b40d08",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",

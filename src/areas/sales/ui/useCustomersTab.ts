@@ -4,6 +4,7 @@ import { useBookCurrency } from '../../../hooks/useBookCurrency';
 import { useCurrentRole } from '../../../hooks/useCurrentRole';
 import { useEntityOperations } from '../../../hooks/useEntityOperations';
 import { useKeptState } from '../../../hooks/useKeptState';
+import { useLedgerCollections } from '../../../hooks/useLedgerCollections';
 import { useOwnFieldColumns } from '../../../hooks/useOwnFieldColumns';
 import { useCustomerBalances } from '../../../hooks/usePartyBalances';
 import { allTags, hasTag, isArchivedParty } from '../../../lib/contacts';
@@ -20,6 +21,7 @@ export function useCustomersTab({ detailOpenerId, onOpenCustomer, onEnterInvoice
 }) {
   const language = useUIStore(s => s.language);
   const salesText = useCallback((key: string, fallback: string) => translateScreenString('sales', key, language, fallback), [language]);
+  useLedgerCollections('customers');
   const customers = useLedgerStore(s => s.customers);
   const homeCurrency = useBookCurrency();
   const { addEntity, updateEntity } = useEntityOperations();
