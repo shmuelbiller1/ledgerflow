@@ -89,7 +89,7 @@
   "algorithmHelp.groupsPostedCashAccountMovements": "Groups posted cash-account movements by transaction date, estimates drift and volatility, and simulates paths from the current loaded cash balance. Requires at least five distinct days with cash movements. Simulations (x100) sets the number of paths.",
   "algorithmHelp.looksCombinationsCandidateEntriesMatching": "Looks for combinations of candidate entries matching a target amount within the declared tolerance. Review each suggested match against the actual bank/document evidence.",
   "algorithmHelp.reconstructsCashFromOpeningBalances": "Reconstructs cash from opening balances and posted cash-account movements, then averages net cash movement across the selected trailing calendar months.",
-  "algorithmHelp.selectsAccountLevelBudgetsWhose": "Selects account-level budgets whose period exactly matches the Budget Period value, then compares them with posted activity for the same account and period.",
+  "algorithmHelp.selectsAccountLevelBudgetsWhose": "Selects account budgets, monthly, quarterly or yearly, that hold in the Budget Period, counts the part of each that falls in it, then compares them with posted activity for the same account and period.",
   "algorithmHelp.usesOpenInvoicesBillsRemaining": "Uses open invoices and bills, remaining amounts after payments/credits and base-currency conversion. Buckets follow due date (or document date when due date is missing); the warning threshold changes the overdue warning.",
   "algorithmHelp.usesPostedIncomeExpenseActivity": "Uses posted income and expense activity, the selected flat tax-reserve assumption, available cash and the implementation’s operating reserve."
 }

@@ -74,6 +74,8 @@
   "budgetVsActual.budgetPeriod": "תקופת התקציב",
   "budgetVsActual.budgetVsActualVariance": "סטיית תקציב מול ביצוע",
   "budgetVsActual.comparesBudgetedAmountsAgainstActual": "משווה סכומי תקציב מול הפעילות שנרשמה בספר הראשי, ומחשב סטייה ואחוז ביצוע.",
+  "budgetVsActual.incomeActual": "הכנסות: בפועל",
+  "budgetVsActual.incomeBudget": "הכנסות: תקציב",
   "budgetVsActual.march2026": "מרץ 2026",
   "budgetVsActual.netVariance": "סטייה נטו",
   "budgetVsActual.totalActuals": "סך הביצוע בפועל",
