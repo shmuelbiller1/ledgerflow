@@ -142,7 +142,7 @@ export default function BankLineActionDialog({ target, onClose }: { target: Bank
   const title = mode === 'pay' ? (isDeposit ? t('bankLineActionDialog.payInvoicesDeposit') : t('bankLineActionDialog.payBillsPayment')) : t('bankLineActionDialog.splitBankLine');
   return (
     <div {...dialogProps} className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-      <form onSubmit={submit} className="max-h-[90vh] w-full max-w-lg space-y-4 overflow-y-auto rounded-2xl border border-[var(--line)] bg-[var(--panel)] p-6 text-[var(--text)]">
+      <form onSubmit={submit} className="max-h-[90vh] w-full max-w-lg space-y-4 overflow-y-auto rounded-xl border border-[var(--line)] bg-[var(--panel)] p-6 text-[var(--text)]">
         <div>
           <h2 id={titleId} className="text-lg font-bold">{title}</h2>
           <p className="text-xs text-[var(--muted)]">{line.date} · {line.description} · {formatCurrency(line.amountCents, lineCurrency)}</p>

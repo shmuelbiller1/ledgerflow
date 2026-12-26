@@ -435,7 +435,7 @@ export default function MagicEntry({ isOpen, onClose }: { isOpen?: boolean; onCl
     return (
       <div {...overlayDialogProps} className="fixed inset-0 z-[300] flex items-center justify-center p-4">
         <div role="presentation" aria-hidden="true" className="absolute inset-0 bg-[var(--surface)]/60 backdrop-blur-sm" onClick={requestClose} />
-        <div className="relative w-full max-w-2xl bg-[var(--surface)] rounded-2xl shadow-2xl border border-[var(--line)] overflow-hidden">
+        <div className="relative w-full max-w-2xl bg-[var(--surface)] rounded-xl shadow-2xl border border-[var(--line)] overflow-hidden">
           <div className="flex items-center justify-between p-6 border-b border-[var(--line)]">
             <div>
               <h2 id={overlayTitleId} className="text-2xl font-bold tracking-tight">{words('magicEntry.magicEntry')}</h2>

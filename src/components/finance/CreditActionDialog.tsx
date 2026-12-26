@@ -91,7 +91,7 @@ export default function CreditActionDialog({ target, onClose }: { target: Credit
     : t(target.mode === 'apply' ? 'creditActionDialog.applyCredit' : 'creditActionDialog.refundCredit');
   return (
     <div {...dialogProps} className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-      <form onSubmit={submit} className="w-full max-w-md space-y-4 rounded-2xl border border-[var(--line)] bg-[var(--panel)] p-6 text-[var(--text)]">
+      <form onSubmit={submit} className="w-full max-w-md space-y-4 rounded-xl border border-[var(--line)] bg-[var(--panel)] p-6 text-[var(--text)]">
         <div>
           <h2 id={titleId} className="text-lg font-bold">{title}</h2>
           <p className="text-xs text-[var(--muted)]">{t('creditActionDialog.left', { partyName: target.partyName ?? '', showMoney: showMoney(target.remainingCents) })}</p>
