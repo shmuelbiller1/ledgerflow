@@ -10,7 +10,7 @@ const NAMED_IN = ['creditNotes', 'customers', 'invoices'] as const;
 
 /** L-123 step 4e: income by source (customer, else payee, line description or account), from the server when the loaded lists may be short. */
 export function useServerIncomeBySource(from: string | undefined, to: string | undefined): { sources: IncomeBySourceBreakdown[] } & RangeReportRead {
-  useLedgerCollections(...NAMED_IN);
+  useLedgerCollections('creditNotes', 'customers', 'invoices');
   const customers = useLedgerStore(s => s.customers);
   const invoices = useLedgerStore(s => s.invoices);
   const creditNotes = useLedgerStore(s => s.creditNotes);
