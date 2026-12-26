@@ -7,7 +7,6 @@ import { findDueRecurring } from '../lib/recurringEngine';
 import { CURRENCY_EXPOSURE_ALGO } from '../lib/algorithms/currency-exposure';
 import { chargeableFee, fromStripeAmount, toStripeAmount } from '../lib/stripeAmount';
 import { currencyDigits, WORLD_CURRENCIES } from '../lib/currencyMinorUnits';
-import { makeTransaction } from './fixtures';
 
 test('a document is in its own currency, else its books\', else the one default', () => {
   assert.equal(documentCurrency({ currency: 'eur' }, { currency: 'ILS' }), 'EUR');
@@ -34,9 +33,8 @@ test('a schedule that names no currency leaves it to its books, and keeps one it
 });
 
 test('shekel books are not exposed to shekels', () => {
-  const lines = [{ accountId: 'bank', amountCents: 10_000 }, { accountId: 'loan', amountCents: -10_000 }] as never;
-  const home = makeTransaction({ id: 'h', lines, currency: 'ILS', exchangeRate: 1 }), foreign = makeTransaction({ id: 'f', lines, currency: 'USD', exchangeRate: 3.5 });
-  const run = (transactions: unknown[]) => JSON.stringify(CURRENCY_EXPOSURE_ALGO.compute({ transactions, accounts: [], reportingCurrency: 'ILS', accounting: { isLiability: (id: string) => id === 'loan', isEquity: () => false } } as never, { shockPct: 10 }));
+  const home = { id: 'bank', type: 'asset', currency: 'ILS', balanceCents: 10_000 }, foreign = { id: 'dollars', type: 'asset', currency: 'USD', balanceCents: 35_000 };
+  const run = (accounts: unknown[]) => JSON.stringify(CURRENCY_EXPOSURE_ALGO.compute({ transactions: [], accounts, reportingCurrency: 'ILS' } as never, { shockPct: 10 }));
   assert.match(run([home]), /No foreign currency/);
   assert.match(run([home, foreign]), /"currency":"USD"/);
   assert.doesNotMatch(run([home, foreign]), /"currency":"ILS"/);

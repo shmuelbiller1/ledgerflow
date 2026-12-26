@@ -1,6 +1,8 @@
 import { AlgorithmDefinition, AlgoResult } from './types';
 import { parseLocalDate } from '../../lib/utils';
 import { insightWords } from '../../locales/areas/insight-words';
+import { partyOfEntries, isPurchase, takenBackEntries } from '../../areas/reports/domain/partyOfEntry';
+import { isPostable, lineAmount } from '../../lib/txFilters';
 import { insightShared } from '../../locales/areas/insight-shared';
 
 export const VENDOR_CHURN_ALGO: AlgorithmDefinition = {
@@ -20,17 +22,22 @@ export const VENDOR_CHURN_ALGO: AlgorithmDefinition = {
     }
   ],
   compute: (ctx, inputs: { "inactivityDays": number; [key: string]: unknown }): AlgoResult => {
-    const { transactions } = ctx;
+    const { transactions, accounts } = ctx;
     const inactivityDays = inputs['inactivityDays'] ?? 90;
-    const now = new Date().getTime();
+    const now = parseLocalDate(ctx.asOfDate).getTime();
     
     // Group transactions by Payee/Description
     const vendorHistory: Record<string, number[]> = {};
     
+    const byId = new Map(accounts.map(a => [a.id, a]));
+    const partyOf = partyOfEntries('vendor', ctx.entities, transactions);
+    const takenBack = takenBackEntries(transactions);
     transactions.forEach(tx => {
-      // Look for outgoing payments (negative net amount, or just filter on expenses)
-      // We will look at payee or description
-      const name = (tx.payee || tx.description || 'Unknown').trim();
+      // only what was bought: a sale, a transfer or an entry that was taken back says nothing about a supplier
+      if (!isPostable(tx) || takenBack.has(tx.id)) return;
+      const bought = tx.lines.reduce((sum, l) => (isPurchase(byId.get(l.accountId)) ? sum + lineAmount(l, tx, ctx.reportingCurrency) : sum), 0);
+      if (bought <= 0) return;
+      const name = partyOf(tx);
       if (!name || name.toLowerCase() === 'unknown') return;
       
       const txTime = parseLocalDate(tx.date).getTime();
@@ -105,7 +112,7 @@ export const VENDOR_CHURN_ALGO: AlgorithmDefinition = {
       metrics: [
         { label: insightWords.t('vendorChurn.activeVendors'), value: activeVendors },
         { label: insightWords.t('vendorChurn.silentVendors'), value: churnedVendors, color: churnedVendors > 0 ? 'text-amber-500' : 'text-slate-500' },
-        { label: insightWords.t('vendorChurn.topSilentGap'), value: churnRiskScores.length > 0 ? `${Math.round(churnRiskScores[0].daysSince)}d` : '0d' }
+        { label: insightWords.t('vendorChurn.topSilentGap'), value: `${Math.round(Math.max(0, ...churnRiskScores.map(v => v.daysSince)))}d` }
       ],
       charts: [
         {

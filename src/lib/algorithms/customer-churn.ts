@@ -4,6 +4,7 @@ import { parseLocalDate } from '../../lib/utils';
 import { isPostable, lineAmount } from '../../lib/txFilters';
 import { percentOf } from '../percentBar';
 import { insightWords } from '../../locales/areas/insight-words';
+import { partyOfEntries, takenBackEntries } from '../../areas/reports/domain/partyOfEntry';
 
 export const CUSTOMER_CHURN_ALGO: AlgorithmDefinition = {
   id: 'intelligence_6',
@@ -24,6 +25,8 @@ export const CUSTOMER_CHURN_ALGO: AlgorithmDefinition = {
     
     let maxTxDate = 0;
 
+    const partyOf = partyOfEntries('customer', ctx.entities, transactions);
+    const takenBack = takenBackEntries(transactions);
     transactions.forEach(tx => {
        if (!isPostable(tx)) return;
        if (tx.date) {
@@ -41,8 +44,10 @@ export const CUSTOMER_CHURN_ALGO: AlgorithmDefinition = {
           }
        });
 
-       if (isRevenue && txAmount > 0) {
-          const payee = (tx.payee || tx.description || 'Unknown Customer').toUpperCase().trim();
+       const payee = (partyOf(tx) || 'Unknown Customer').toUpperCase();
+       if (isRevenue && txAmount < 0 && !takenBack.has(tx.id)) customerValue[payee] = (customerValue[payee] || 0) + txAmount; // a credit note
+       // a sale that was taken back is no visit, and neither is the entry that takes it back
+       if (isRevenue && txAmount > 0 && !takenBack.has(tx.id)) {
           const txDate = parseLocalDate(tx.date).getTime();
           
           if (!customerLastSeen[payee] || txDate > customerLastSeen[payee]) {

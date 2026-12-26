@@ -5,6 +5,7 @@ import { isPostable, lineAmount } from '../../lib/txFilters';
 import { resultKind } from '../projectResults';
 import { percentOf } from '../percentBar';
 import { insightWords } from '../../locales/areas/insight-words';
+import { partyOfEntries } from '../../areas/reports/domain/partyOfEntry';
 
 export const PARETO_ANALYSIS_ALGO: AlgorithmDefinition = {
   id: 'intelligence_pareto',
@@ -31,6 +32,7 @@ export const PARETO_ANALYSIS_ALGO: AlgorithmDefinition = {
     let totalVolume = 0;
     const byId = new Map(accounts.map(a => [a.id, a]));
     
+    const partyOf = partyOfEntries(isRevenue ? 'customer' : 'vendor', ctx.entities, transactions);
     transactions.forEach(tx => {
       if (!isPostable(tx)) return;
 
@@ -43,7 +45,7 @@ export const PARETO_ANALYSIS_ALGO: AlgorithmDefinition = {
       }, 0);
       if (volume === 0) return;
 
-      const name = (tx.payee || tx.description || 'Unknown').trim();
+      const name = partyOf(tx) || 'Unknown';
       if (!name || name.toLowerCase() === 'unknown') return;
       entityVolume[name] = (entityVolume[name] || 0) + volume;
     });

@@ -1,6 +1,7 @@
 import { AlgorithmDefinition, AlgoResult } from './types';
 import { isPostable, lineAmount } from '../../lib/txFilters';
 import { insightWords } from '../../locales/areas/insight-words';
+import { entriesOfLastDays, profitInAccounts } from '../../areas/reports/domain/bookRatios';
 
 export const DUPONT_ANALYSIS_ALGO: AlgorithmDefinition = {
   id: 'valuation_3',
@@ -23,12 +24,14 @@ export const DUPONT_ANALYSIS_ALGO: AlgorithmDefinition = {
       if (accounting.isAsset(acc.id)) {
         totalAssets += bal;
       } else if (accounting.isEquity(acc.id)) {
-        equity -= bal;
+        equity += bal; // a balance is kept in the account's own direction
       }
     });
 
-    // Approximate revenue and net income from transactions
-    transactions.forEach(tx => {
+    equity += profitInAccounts(accounts); // as on the balance sheet: the owners' share includes the profit so far
+
+    // a year's revenue and net income: every one of these ratios is a yearly one
+    entriesOfLastDays(transactions, ctx.asOfDate, 365).forEach(tx => {
        if (!isPostable(tx)) return;
        tx.lines.forEach(l => {
           const amt = lineAmount(l, tx, ctx.reportingCurrency);

@@ -155,7 +155,7 @@ test("DuPont decomposes supplied closing balances and a 40% profit margin into 4
     account.id === "cash"
       ? { ...account, balanceCents: 120000 }
       : account.id === "equity"
-        ? { ...account, balanceCents: -100000 }
+        ? { ...account, balanceCents: 100000 }
         : account,
   );
   const result = FINANCIAL_ALGORITHMS.valuation_3.compute(

@@ -1,18 +1,9 @@
 import { AlgorithmDefinition, AlgoResult } from './types';
 import type { ChartAccount } from '../../types';
-import { isExpenseAccount, isPostable, lineAmount } from '../../lib/txFilters';
-import { isCostOfGoods } from '../costOfGoods';
-import { isBetweenCompanies, isUndepositedFundsAccount, resolveAccountRole } from '../accountUtils';
+import { isPostable, lineAmount } from '../../lib/txFilters';
 import { currencyDigits } from '../../lib/currencyMinorUnits';
 import { insightWords } from '../../locales/areas/insight-words';
-
-/** An account a purchase lands on: a cost, stock, or another asset that is not money held or owed to the business. */
-function isPurchase(account: ChartAccount | undefined): boolean {
-  if (!account) return false;
-  if (isCostOfGoods(account) || isExpenseAccount(account)) return true;
-  const role = resolveAccountRole(account);
-  return role === 'inventory' || (role === 'asset' && !isUndepositedFundsAccount(account) && !isBetweenCompanies(account));
-}
+import { partyOfEntries, isPurchase } from '../../areas/reports/domain/partyOfEntry';
 
 export const VENDOR_CONCENTRATION_ALGO: AlgorithmDefinition = {
   id: 'intelligence_4',
@@ -30,6 +21,7 @@ export const VENDOR_CONCENTRATION_ALGO: AlgorithmDefinition = {
     let totalSpend = 0;
     const byId = new Map(accounts.map(a => [a.id, a as unknown as ChartAccount]));
 
+    const partyOf = partyOfEntries('vendor', ctx.entities, transactions);
     transactions.forEach(tx => {
       if (!isPostable(tx)) return;
 
@@ -37,7 +29,7 @@ export const VENDOR_CONCENTRATION_ALGO: AlgorithmDefinition = {
       // away, and paying a bill, moving money or booking the cost of goods sold (stock out) buys nothing new.
       const spend = tx.lines.reduce((sum, l) => (isPurchase(byId.get(l.accountId)) ? sum + lineAmount(l, tx, ctx.reportingCurrency) : sum), 0);
       if (spend === 0) return;
-      const payee = (tx.payee || tx.description || 'Unknown Vendor').toUpperCase().trim();
+      const payee = (partyOf(tx) || 'Unknown Vendor').toUpperCase();
       vendorSpend[payee] = (vendorSpend[payee] || 0) + spend;
     });
     // a vendor that gave back as much as it charged (or more) is not one the business depends on
