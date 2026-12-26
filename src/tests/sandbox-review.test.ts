@@ -12,7 +12,7 @@ import { customerCreateCommand } from '../server/commands/customers';
 import { runRegisteredCommand } from '../server/utils/commandExecutor';
 import { moduleRecords } from '../server/services/moduleService';
 import { setMailTransportForTests } from '../server/services/mailer';
-import { MAX_OPEN_TASKS } from '../lib/tasks';
+import { MAX_OPEN_TASKS } from '../areas/work/domain/tasks';
 import { billFieldsOf, withBillFields } from '../lib/sandboxReviewContract';
 import { startBooksReadApi } from './helpers/sandboxReadApi';
 

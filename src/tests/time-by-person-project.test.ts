@@ -5,7 +5,7 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { timeByPersonProject, timeByProjectCsvRows } from '../lib/timeByPersonProject';
+import { timeByPersonProject, timeByProjectCsvRows } from '../areas/work/domain/timeByPersonProject';
 
 const entry = (over: Record<string, unknown>) => ({
   id: 'e', kind: 'timeEntry', workspaceId: 'w1', person: 'Noa Levi', date: '2026-10-03',

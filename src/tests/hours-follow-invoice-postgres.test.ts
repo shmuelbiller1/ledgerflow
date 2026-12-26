@@ -9,7 +9,7 @@
  */
 import assert from 'node:assert/strict';
 import { after, before, describe, test } from 'node:test';
-import { invoiceLinesFromTime, type TimeEntry, type TimeRates } from '../lib/timeEntries';
+import { invoiceLinesFromTime, type TimeEntry, type TimeRates } from '../areas/work/domain/timeEntries';
 import { startCompanies, type Companies, type Company, type Row } from './helpers/companyJourney';
 
 describe('hours and what they belong to', { skip: !process.env.LF_TEST_DATABASE_URL && 'LF_TEST_DATABASE_URL not set' }, () => {

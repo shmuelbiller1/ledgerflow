@@ -3,7 +3,7 @@
  * too, and the screens show those only to the people they are for. A reading tool that is asked for `documents` leaves
  * them out; `timeEntries` and `recordStages` are lists of their own for a connected app, without rates or people.
  */
-import { RATES_KIND, TIME_KIND } from '../../../lib/timeEntries';
+import { RATES_KIND, TIME_KIND } from './timeEntries';
 import { WATCH_KIND } from '../../../lib/watches';
 
 export const PRIVATE_PAPER_KINDS: readonly string[] = [RATES_KIND, TIME_KIND, WATCH_KIND];

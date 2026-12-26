@@ -6,7 +6,7 @@ import { toast } from 'sonner';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { formatCurrency, readAmountCents } from '../../lib/utils';
-import type { TimeRates } from '../../lib/timeEntries';
+import type { TimeRates } from '../../areas/work/domain/timeEntries';
 import { collaborationWords } from '../../locales/areas/collaboration';
 import { useArea } from '../../locales/useArea';
 import { fillNodes } from '../../locales/fillNodes';

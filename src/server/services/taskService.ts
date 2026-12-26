@@ -1,7 +1,7 @@
 import { workspaceIn } from '../db/oneSaving';
 import type { Firestore, Transaction as FirestoreTransaction } from '../db/firestore';
 import { workspaceRole } from '../../lib/periodLock';
-import { MAX_OPEN_TASKS, TASK_KIND, taskProblem, type Task, type TaskInput } from '../../lib/tasks';
+import { MAX_OPEN_TASKS, TASK_KIND, taskProblem, type Task, type TaskInput } from '../../areas/work/domain/tasks';
 import { writeServerAuditLog } from './auditLogService';
 import { notify } from './notificationService';
 import { notifyMentions } from './mentionService';

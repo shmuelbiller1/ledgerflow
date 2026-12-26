@@ -8,7 +8,7 @@ import test, { afterEach, beforeEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import MilestoneBillingReportView from '../components/reporting/MilestoneBillingReportView';
+import MilestoneBillingReportView from '../areas/work/ui/MilestoneBillingReportView';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import { useDataNeedsStore } from '../stores/useDataNeedsStore';
 import { useAuthStore } from '../stores/useAuthStore';

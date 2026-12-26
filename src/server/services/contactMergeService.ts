@@ -1,6 +1,6 @@
 import { inOneSaving, workspaceIn } from '../db/oneSaving';
 import type { DocumentData, Firestore, Transaction } from '../db/firestore';
-import { RATES_KIND } from '../../lib/timeEntries';
+import { RATES_KIND } from '../../areas/work/domain/timeEntries';
 import { workspaceRole } from '../../lib/periodLock';
 import { cleanContacts, MAX_NOTES, parseTags, type ContactNote, type ContactPerson } from '../../lib/contacts';
 import { writeServerAuditLog } from './auditLogService';

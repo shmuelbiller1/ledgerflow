@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useDataNeedsStore } from '../../stores/useDataNeedsStore';
-import { assertProjectRenameSafe } from '../../lib/projectRenameGuard';
+import { assertProjectRenameSafe } from '../../areas/work/domain/projectRenameGuard';
 import InlineEdit, { type InlineEditProps } from './InlineEdit';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';

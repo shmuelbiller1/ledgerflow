@@ -6,7 +6,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import Consolidation from '../components/finance/Consolidation';
 import TaxManager from '../components/finance/TaxManager';
-import ProjectProfitabilityView from '../components/ledger/ProjectProfitabilityView';
+import ProjectProfitabilityView from '../areas/work/ui/ProjectProfitabilityView';
 import DeveloperSettings from '../components/platform/settings/DeveloperSettings';
 import { ProjectsView } from '../components/projects/ProjectsView';
 import { PricingPage } from '../components/commercial/PricingPage';

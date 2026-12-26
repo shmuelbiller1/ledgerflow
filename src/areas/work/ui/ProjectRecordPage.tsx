@@ -1,11 +1,11 @@
-import { useAuthStore } from '../../stores/useAuthStore';
-import { useUIStore } from '../../stores/useUIStore';
-import { useScopedRecord } from '../../hooks/useScopedRecord';
-import { workspaceActor } from '../../lib/guestActor';
-import type { Project } from '../../types';
-import { projectsWords } from '../../locales/areas/projects';
-import { useArea } from '../../locales/useArea';
-import { stateWord } from '../../lib/stateWord';
+import { useAuthStore } from '../../../stores/useAuthStore';
+import { useUIStore } from '../../../stores/useUIStore';
+import { useScopedRecord } from '../../../hooks/useScopedRecord';
+import { workspaceActor } from '../../../lib/guestActor';
+import type { Project } from '../../../types';
+import { projectsWords } from '../../../locales/areas/projects';
+import { useArea } from '../../../locales/useArea';
+import { stateWord } from '../../../lib/stateWord';
 
 /**
  * A link is a live, exact read, never a lookup in the capped project list. The full project screen

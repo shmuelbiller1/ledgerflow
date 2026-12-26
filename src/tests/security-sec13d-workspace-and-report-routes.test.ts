@@ -62,7 +62,7 @@ import {
   taxProfileRouter,
 } from '../server/routes/savedListRoutes';
 import { tagRouter } from '../server/routes/tagRoutes';
-import { entryLinkRouter, mountTeamRoutes, stageRouter, taskRouter, timeRouter } from '../server/routes/taskRoutes';
+import { entryLinkRouter, mountTeamRoutes, stageRouter, taskRouter, timeRouter } from '../areas/work/routes/taskRoutes';
 import { taxRouter } from '../server/routes/taxRoutes';
 import { twoStepPolicyRouter } from '../server/routes/twoStepPolicyRoutes';
 import type { ReportReadScope } from '../server/reports/readScope';

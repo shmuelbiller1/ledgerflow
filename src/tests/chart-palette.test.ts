@@ -78,7 +78,7 @@ describe('D-52 chart palette', () => {
     const files = [
       'src/components/charts/AccountIcicle.tsx', 'src/components/charts/CashRunwayChart.tsx', 'src/components/reporting/TaxChart.tsx', 'src/components/charts/AlgorithmChart.tsx', 'src/components/charts/ChartExploration.tsx',
       'src/components/charts/FinancialChartPanels.tsx', 'src/components/charts/FinancialSeriesPlot.tsx', 'src/components/forensics/ForensicAudit.tsx',
-      'src/components/intelligence/BooksOverviewPanel.tsx', 'src/components/intelligence/D3LedgerVisualizer.tsx', 'src/components/intelligence/ProjectProfitMatrix.tsx', 'src/components/ledger/ProjectProfitabilityView.tsx',
+      'src/components/intelligence/BooksOverviewPanel.tsx', 'src/components/intelligence/D3LedgerVisualizer.tsx', 'src/areas/work/ui/ProjectProfitMatrix.tsx', 'src/areas/work/ui/ProjectProfitabilityView.tsx',
     ];
     for (const file of files) {
       const source = fs.readFileSync(file, 'utf8');

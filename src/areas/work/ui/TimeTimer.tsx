@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { formatDuration, timerMinutes } from '../../lib/timeEntries';
-import { collaborationWords } from '../../locales/areas/collaboration';
-import { useArea } from '../../locales/useArea';
+import { formatDuration, timerMinutes } from '../domain/timeEntries';
+import { collaborationWords } from '../../../locales/areas/collaboration';
+import { useArea } from '../../../locales/useArea';
 
 const key = (workspaceId: string) => `lf_time_timer:${workspaceId}`;
 interface Running { startedAt: number; description: string }

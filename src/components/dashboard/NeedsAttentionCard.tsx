@@ -17,7 +17,7 @@ import { doc, getDoc } from '../../lib/db/firestore';
 import { readBankStatuses, type BankStatus } from '../../lib/bankFeedStatus';
 import type { PurchaseOrder } from '../../types';
 import { onOpenDrafts } from '../../lib/draftToReview';
-import { TASK_KIND, type Task } from '../../lib/tasks';
+import { TASK_KIND, type Task } from '../../areas/work/domain/tasks';
 import { dashboardWords } from '../../locales/areas/dashboard';
 import { useArea } from '../../locales/useArea';
 

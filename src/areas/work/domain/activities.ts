@@ -4,7 +4,7 @@
  * Kept in the project's `laborBuckets`.
  */
 import type { Project } from '../../../model/operations';
-import type { TimeEntry } from '../../../lib/timeEntries';
+import type { TimeEntry } from './timeEntries';
 
 export interface Activity { id: string; name: string; plannedMinutes: number }
 

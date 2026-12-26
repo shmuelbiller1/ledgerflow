@@ -11437,6 +11437,254 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
+      "id": "command:src/areas/work/commands/tasks.ts:tasks.create#1",
+      "kind": "command",
+      "operation": "tasks.create",
+      "source": "src/areas/work/commands/tasks.ts",
+      "fingerprint": "5d24c9fd0d6603b00045fa24cdfd9b13041912c364cf677bf0786126e27d42c5",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner",
+          "accountant",
+          "bookkeeper"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": false,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "command:src/areas/work/commands/tasks.ts:tasks.remove#1",
+      "kind": "command",
+      "operation": "tasks.remove",
+      "source": "src/areas/work/commands/tasks.ts",
+      "fingerprint": "5d24c9fd0d6603b00045fa24cdfd9b13041912c364cf677bf0786126e27d42c5",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner",
+          "accountant",
+          "bookkeeper",
+          "viewer"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": false,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "command:src/areas/work/commands/tasks.ts:tasks.status#1",
+      "kind": "command",
+      "operation": "tasks.status",
+      "source": "src/areas/work/commands/tasks.ts",
+      "fingerprint": "5d24c9fd0d6603b00045fa24cdfd9b13041912c364cf677bf0786126e27d42c5",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner",
+          "accountant",
+          "bookkeeper",
+          "viewer"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": false,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "command:src/areas/work/commands/time.ts:time.invoice#1",
+      "kind": "command",
+      "operation": "time.invoice",
+      "source": "src/areas/work/commands/time.ts",
+      "fingerprint": "a58ed6b28e7c97d86d2c85a0ef32d69b7e51af5933a924275f6db9915f7aec2a",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner",
+          "accountant",
+          "bookkeeper"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": false,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "command:src/areas/work/commands/time.ts:time.log#1",
+      "kind": "command",
+      "operation": "time.log",
+      "source": "src/areas/work/commands/time.ts",
+      "fingerprint": "a58ed6b28e7c97d86d2c85a0ef32d69b7e51af5933a924275f6db9915f7aec2a",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner",
+          "accountant",
+          "bookkeeper",
+          "viewer"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": false,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "command:src/areas/work/commands/time.ts:time.move#1",
+      "kind": "command",
+      "operation": "time.move",
+      "source": "src/areas/work/commands/time.ts",
+      "fingerprint": "a58ed6b28e7c97d86d2c85a0ef32d69b7e51af5933a924275f6db9915f7aec2a",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner",
+          "accountant",
+          "bookkeeper",
+          "viewer"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": false,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "command:src/areas/work/commands/time.ts:time.rates#1",
+      "kind": "command",
+      "operation": "time.rates",
+      "source": "src/areas/work/commands/time.ts",
+      "fingerprint": "a58ed6b28e7c97d86d2c85a0ef32d69b7e51af5933a924275f6db9915f7aec2a",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner",
+          "accountant"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": false,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "command:src/areas/work/commands/time.ts:time.remove#1",
+      "kind": "command",
+      "operation": "time.remove",
+      "source": "src/areas/work/commands/time.ts",
+      "fingerprint": "a58ed6b28e7c97d86d2c85a0ef32d69b7e51af5933a924275f6db9915f7aec2a",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner",
+          "accountant",
+          "bookkeeper",
+          "viewer"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": false,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "command:src/areas/work/commands/time.ts:time.update#1",
+      "kind": "command",
+      "operation": "time.update",
+      "source": "src/areas/work/commands/time.ts",
+      "fingerprint": "a58ed6b28e7c97d86d2c85a0ef32d69b7e51af5933a924275f6db9915f7aec2a",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner",
+          "accountant",
+          "bookkeeper",
+          "viewer"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": false,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
       "id": "command:src/server/commands/account.ts:account.makerecoverycodes#1",
       "kind": "command",
       "operation": "account.makerecoverycodes",
@@ -16587,254 +16835,6 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
-      "id": "command:src/server/commands/tasks.ts:tasks.create#1",
-      "kind": "command",
-      "operation": "tasks.create",
-      "source": "src/server/commands/tasks.ts",
-      "fingerprint": "a0ece017ec15176dbf0ed2c4cb9f281646e72895c934603ca42cacd6c545dd5b",
-      "policy": "command-workspace",
-      "details": {
-        "roles": [
-          "owner",
-          "accountant",
-          "bookkeeper"
-        ],
-        "scope": "workspace",
-        "risk": "normal",
-        "apiKeyScope": "write:workspaces",
-        "peopleOnly": false,
-        "apiKeyAllowed": false,
-        "denyWorkspaceApiKey": false,
-        "allowPlatformAdmin": false,
-        "recentSignInSec": null,
-        "authorizeInput": false,
-        "dated": null,
-        "capacity": null
-      },
-      "evidence": "SOURCE_PATTERN"
-    },
-    {
-      "id": "command:src/server/commands/tasks.ts:tasks.remove#1",
-      "kind": "command",
-      "operation": "tasks.remove",
-      "source": "src/server/commands/tasks.ts",
-      "fingerprint": "a0ece017ec15176dbf0ed2c4cb9f281646e72895c934603ca42cacd6c545dd5b",
-      "policy": "command-workspace",
-      "details": {
-        "roles": [
-          "owner",
-          "accountant",
-          "bookkeeper",
-          "viewer"
-        ],
-        "scope": "workspace",
-        "risk": "normal",
-        "apiKeyScope": "write:workspaces",
-        "peopleOnly": false,
-        "apiKeyAllowed": false,
-        "denyWorkspaceApiKey": false,
-        "allowPlatformAdmin": false,
-        "recentSignInSec": null,
-        "authorizeInput": false,
-        "dated": null,
-        "capacity": null
-      },
-      "evidence": "SOURCE_PATTERN"
-    },
-    {
-      "id": "command:src/server/commands/tasks.ts:tasks.status#1",
-      "kind": "command",
-      "operation": "tasks.status",
-      "source": "src/server/commands/tasks.ts",
-      "fingerprint": "a0ece017ec15176dbf0ed2c4cb9f281646e72895c934603ca42cacd6c545dd5b",
-      "policy": "command-workspace",
-      "details": {
-        "roles": [
-          "owner",
-          "accountant",
-          "bookkeeper",
-          "viewer"
-        ],
-        "scope": "workspace",
-        "risk": "normal",
-        "apiKeyScope": "write:workspaces",
-        "peopleOnly": false,
-        "apiKeyAllowed": false,
-        "denyWorkspaceApiKey": false,
-        "allowPlatformAdmin": false,
-        "recentSignInSec": null,
-        "authorizeInput": false,
-        "dated": null,
-        "capacity": null
-      },
-      "evidence": "SOURCE_PATTERN"
-    },
-    {
-      "id": "command:src/server/commands/time.ts:time.invoice#1",
-      "kind": "command",
-      "operation": "time.invoice",
-      "source": "src/server/commands/time.ts",
-      "fingerprint": "5a268bfe5a1161ddb04c845f69598ba3995d14eca25213c1af7f39886f466a4a",
-      "policy": "command-workspace",
-      "details": {
-        "roles": [
-          "owner",
-          "accountant",
-          "bookkeeper"
-        ],
-        "scope": "workspace",
-        "risk": "normal",
-        "apiKeyScope": "write:workspaces",
-        "peopleOnly": false,
-        "apiKeyAllowed": false,
-        "denyWorkspaceApiKey": false,
-        "allowPlatformAdmin": false,
-        "recentSignInSec": null,
-        "authorizeInput": false,
-        "dated": null,
-        "capacity": null
-      },
-      "evidence": "SOURCE_PATTERN"
-    },
-    {
-      "id": "command:src/server/commands/time.ts:time.log#1",
-      "kind": "command",
-      "operation": "time.log",
-      "source": "src/server/commands/time.ts",
-      "fingerprint": "5a268bfe5a1161ddb04c845f69598ba3995d14eca25213c1af7f39886f466a4a",
-      "policy": "command-workspace",
-      "details": {
-        "roles": [
-          "owner",
-          "accountant",
-          "bookkeeper",
-          "viewer"
-        ],
-        "scope": "workspace",
-        "risk": "normal",
-        "apiKeyScope": "write:workspaces",
-        "peopleOnly": false,
-        "apiKeyAllowed": false,
-        "denyWorkspaceApiKey": false,
-        "allowPlatformAdmin": false,
-        "recentSignInSec": null,
-        "authorizeInput": false,
-        "dated": null,
-        "capacity": null
-      },
-      "evidence": "SOURCE_PATTERN"
-    },
-    {
-      "id": "command:src/server/commands/time.ts:time.move#1",
-      "kind": "command",
-      "operation": "time.move",
-      "source": "src/server/commands/time.ts",
-      "fingerprint": "5a268bfe5a1161ddb04c845f69598ba3995d14eca25213c1af7f39886f466a4a",
-      "policy": "command-workspace",
-      "details": {
-        "roles": [
-          "owner",
-          "accountant",
-          "bookkeeper",
-          "viewer"
-        ],
-        "scope": "workspace",
-        "risk": "normal",
-        "apiKeyScope": "write:workspaces",
-        "peopleOnly": false,
-        "apiKeyAllowed": false,
-        "denyWorkspaceApiKey": false,
-        "allowPlatformAdmin": false,
-        "recentSignInSec": null,
-        "authorizeInput": false,
-        "dated": null,
-        "capacity": null
-      },
-      "evidence": "SOURCE_PATTERN"
-    },
-    {
-      "id": "command:src/server/commands/time.ts:time.rates#1",
-      "kind": "command",
-      "operation": "time.rates",
-      "source": "src/server/commands/time.ts",
-      "fingerprint": "5a268bfe5a1161ddb04c845f69598ba3995d14eca25213c1af7f39886f466a4a",
-      "policy": "command-workspace",
-      "details": {
-        "roles": [
-          "owner",
-          "accountant"
-        ],
-        "scope": "workspace",
-        "risk": "normal",
-        "apiKeyScope": "write:workspaces",
-        "peopleOnly": false,
-        "apiKeyAllowed": false,
-        "denyWorkspaceApiKey": false,
-        "allowPlatformAdmin": false,
-        "recentSignInSec": null,
-        "authorizeInput": false,
-        "dated": null,
-        "capacity": null
-      },
-      "evidence": "SOURCE_PATTERN"
-    },
-    {
-      "id": "command:src/server/commands/time.ts:time.remove#1",
-      "kind": "command",
-      "operation": "time.remove",
-      "source": "src/server/commands/time.ts",
-      "fingerprint": "5a268bfe5a1161ddb04c845f69598ba3995d14eca25213c1af7f39886f466a4a",
-      "policy": "command-workspace",
-      "details": {
-        "roles": [
-          "owner",
-          "accountant",
-          "bookkeeper",
-          "viewer"
-        ],
-        "scope": "workspace",
-        "risk": "normal",
-        "apiKeyScope": "write:workspaces",
-        "peopleOnly": false,
-        "apiKeyAllowed": false,
-        "denyWorkspaceApiKey": false,
-        "allowPlatformAdmin": false,
-        "recentSignInSec": null,
-        "authorizeInput": false,
-        "dated": null,
-        "capacity": null
-      },
-      "evidence": "SOURCE_PATTERN"
-    },
-    {
-      "id": "command:src/server/commands/time.ts:time.update#1",
-      "kind": "command",
-      "operation": "time.update",
-      "source": "src/server/commands/time.ts",
-      "fingerprint": "5a268bfe5a1161ddb04c845f69598ba3995d14eca25213c1af7f39886f466a4a",
-      "policy": "command-workspace",
-      "details": {
-        "roles": [
-          "owner",
-          "accountant",
-          "bookkeeper",
-          "viewer"
-        ],
-        "scope": "workspace",
-        "risk": "normal",
-        "apiKeyScope": "write:workspaces",
-        "peopleOnly": false,
-        "apiKeyAllowed": false,
-        "denyWorkspaceApiKey": false,
-        "allowPlatformAdmin": false,
-        "recentSignInSec": null,
-        "authorizeInput": false,
-        "dated": null,
-        "capacity": null
-      },
-      "evidence": "SOURCE_PATTERN"
-    },
-    {
       "id": "command:src/server/commands/transactionHousekeeping.ts:dimensions.migrate#1",
       "kind": "command",
       "operation": "dimensions.migrate",
@@ -18968,6 +18968,86 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
+      "id": "express-mount:src/areas/work/routes/taskRoutes.ts:workspaceRouter.use '/:workspaceId/entry-links'#1",
+      "kind": "express-mount",
+      "source": "src/areas/work/routes/taskRoutes.ts",
+      "operation": "workspaceRouter.use '/:workspaceId/entry-links'",
+      "fingerprint": "21f4bd4a2e4b18d39c8537e9d99aa2f0416856b1c665f3ddfe0b2b09af6e5087",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "USE",
+        "pathExpression": "'/:workspaceId/entry-links'",
+        "middleware": [
+          "members",
+          "entryLinkRouter"
+        ],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-mount:src/areas/work/routes/taskRoutes.ts:workspaceRouter.use '/:workspaceId/stages'#1",
+      "kind": "express-mount",
+      "source": "src/areas/work/routes/taskRoutes.ts",
+      "operation": "workspaceRouter.use '/:workspaceId/stages'",
+      "fingerprint": "51e64c5a781e4b7a19b88755cd99195fa6ff24710abf060d778928c616a918bc",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "USE",
+        "pathExpression": "'/:workspaceId/stages'",
+        "middleware": [
+          "members",
+          "stageRouter"
+        ],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-mount:src/areas/work/routes/taskRoutes.ts:workspaceRouter.use '/:workspaceId/tasks'#1",
+      "kind": "express-mount",
+      "source": "src/areas/work/routes/taskRoutes.ts",
+      "operation": "workspaceRouter.use '/:workspaceId/tasks'",
+      "fingerprint": "609460a92cce1938bde9a0bf0716127c03c32234daff37b69810c604d9005929",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "USE",
+        "pathExpression": "'/:workspaceId/tasks'",
+        "middleware": [
+          "members",
+          "taskRouter"
+        ],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-mount:src/areas/work/routes/taskRoutes.ts:workspaceRouter.use '/:workspaceId/time'#1",
+      "kind": "express-mount",
+      "source": "src/areas/work/routes/taskRoutes.ts",
+      "operation": "workspaceRouter.use '/:workspaceId/time'",
+      "fingerprint": "bf24e5f849810379e3de194c748083b608cf06c14f431ed766166b946e281c82",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "USE",
+        "pathExpression": "'/:workspaceId/time'",
+        "middleware": [
+          "members",
+          "timeRouter"
+        ],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
       "id": "express-mount:src/server/http/securityMiddleware.ts:app.use '/api'#1",
       "kind": "express-mount",
       "source": "src/server/http/securityMiddleware.ts",
@@ -19681,86 +19761,6 @@
         "middleware": [
           "apiAuthenticate",
           "scheduleRouter"
-        ],
-        "guardCallCandidates": [],
-        "pathResolution": "literal-local-path",
-        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
-      },
-      "evidence": "SOURCE_PATTERN"
-    },
-    {
-      "id": "express-mount:src/server/routes/taskRoutes.ts:workspaceRouter.use '/:workspaceId/entry-links'#1",
-      "kind": "express-mount",
-      "source": "src/server/routes/taskRoutes.ts",
-      "operation": "workspaceRouter.use '/:workspaceId/entry-links'",
-      "fingerprint": "21f4bd4a2e4b18d39c8537e9d99aa2f0416856b1c665f3ddfe0b2b09af6e5087",
-      "policy": "route-unreviewed",
-      "details": {
-        "method": "USE",
-        "pathExpression": "'/:workspaceId/entry-links'",
-        "middleware": [
-          "members",
-          "entryLinkRouter"
-        ],
-        "guardCallCandidates": [],
-        "pathResolution": "literal-local-path",
-        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
-      },
-      "evidence": "SOURCE_PATTERN"
-    },
-    {
-      "id": "express-mount:src/server/routes/taskRoutes.ts:workspaceRouter.use '/:workspaceId/stages'#1",
-      "kind": "express-mount",
-      "source": "src/server/routes/taskRoutes.ts",
-      "operation": "workspaceRouter.use '/:workspaceId/stages'",
-      "fingerprint": "51e64c5a781e4b7a19b88755cd99195fa6ff24710abf060d778928c616a918bc",
-      "policy": "route-unreviewed",
-      "details": {
-        "method": "USE",
-        "pathExpression": "'/:workspaceId/stages'",
-        "middleware": [
-          "members",
-          "stageRouter"
-        ],
-        "guardCallCandidates": [],
-        "pathResolution": "literal-local-path",
-        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
-      },
-      "evidence": "SOURCE_PATTERN"
-    },
-    {
-      "id": "express-mount:src/server/routes/taskRoutes.ts:workspaceRouter.use '/:workspaceId/tasks'#1",
-      "kind": "express-mount",
-      "source": "src/server/routes/taskRoutes.ts",
-      "operation": "workspaceRouter.use '/:workspaceId/tasks'",
-      "fingerprint": "609460a92cce1938bde9a0bf0716127c03c32234daff37b69810c604d9005929",
-      "policy": "route-unreviewed",
-      "details": {
-        "method": "USE",
-        "pathExpression": "'/:workspaceId/tasks'",
-        "middleware": [
-          "members",
-          "taskRouter"
-        ],
-        "guardCallCandidates": [],
-        "pathResolution": "literal-local-path",
-        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
-      },
-      "evidence": "SOURCE_PATTERN"
-    },
-    {
-      "id": "express-mount:src/server/routes/taskRoutes.ts:workspaceRouter.use '/:workspaceId/time'#1",
-      "kind": "express-mount",
-      "source": "src/server/routes/taskRoutes.ts",
-      "operation": "workspaceRouter.use '/:workspaceId/time'",
-      "fingerprint": "bf24e5f849810379e3de194c748083b608cf06c14f431ed766166b946e281c82",
-      "policy": "route-unreviewed",
-      "details": {
-        "method": "USE",
-        "pathExpression": "'/:workspaceId/time'",
-        "middleware": [
-          "members",
-          "timeRouter"
         ],
         "guardCallCandidates": [],
         "pathResolution": "literal-local-path",
@@ -20705,6 +20705,346 @@
           "executeCommand",
           "requireWorkspaceRole"
         ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/areas/work/routes/taskRoutes.ts:entryLinkRouter.delete '/:linkId'#1",
+      "kind": "express-route",
+      "source": "src/areas/work/routes/taskRoutes.ts",
+      "operation": "entryLinkRouter.delete '/:linkId'",
+      "fingerprint": "a8bae1d3cac9b765ca07556d33127bfd35e5963c812ee66e411be208319483a7",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "DELETE",
+        "pathExpression": "'/:linkId'",
+        "middleware": [],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/areas/work/routes/taskRoutes.ts:entryLinkRouter.get '/'#1",
+      "kind": "express-route",
+      "source": "src/areas/work/routes/taskRoutes.ts",
+      "operation": "entryLinkRouter.get '/'",
+      "fingerprint": "a1a130e039801d1eb0176b1521c93c6b34f0108fbafb1598c4d41bb3285a82b3",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "GET",
+        "pathExpression": "'/'",
+        "middleware": [],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/areas/work/routes/taskRoutes.ts:entryLinkRouter.post '/'#1",
+      "kind": "express-route",
+      "source": "src/areas/work/routes/taskRoutes.ts",
+      "operation": "entryLinkRouter.post '/'",
+      "fingerprint": "f84091bc55cd3b9469db91e3a7733b0331b67af4177231d91bd3680887469de8",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "'/'",
+        "middleware": [],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/areas/work/routes/taskRoutes.ts:stageRouter.get '/'#1",
+      "kind": "express-route",
+      "source": "src/areas/work/routes/taskRoutes.ts",
+      "operation": "stageRouter.get '/'",
+      "fingerprint": "48f607abbcb86fb86858e98d601cdbee2fac5df56e4df40225272946ee2a62ea",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "GET",
+        "pathExpression": "'/'",
+        "middleware": [],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/areas/work/routes/taskRoutes.ts:stageRouter.put '/'#1",
+      "kind": "express-route",
+      "source": "src/areas/work/routes/taskRoutes.ts",
+      "operation": "stageRouter.put '/'",
+      "fingerprint": "34b049f62308e2d0800f4da3f38c5378d08a31102d4d84e9cde5423f9c3039d7",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "PUT",
+        "pathExpression": "'/'",
+        "middleware": [],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/areas/work/routes/taskRoutes.ts:stageRouter.put '/sets'#1",
+      "kind": "express-route",
+      "source": "src/areas/work/routes/taskRoutes.ts",
+      "operation": "stageRouter.put '/sets'",
+      "fingerprint": "dc080f8d6e6d474ad4c3d1d122bd0037881fee3bc692c2e1716545774ac5e789",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "PUT",
+        "pathExpression": "'/sets'",
+        "middleware": [],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/areas/work/routes/taskRoutes.ts:taskRouter.delete '/:taskId'#1",
+      "kind": "express-route",
+      "source": "src/areas/work/routes/taskRoutes.ts",
+      "operation": "taskRouter.delete '/:taskId'",
+      "fingerprint": "fe4d0c19cfe18e946347d92df73a85f933df3bf00577e37acd22a15a233282fd",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "DELETE",
+        "pathExpression": "'/:taskId'",
+        "middleware": [],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/areas/work/routes/taskRoutes.ts:taskRouter.delete '/watching/:watchId'#1",
+      "kind": "express-route",
+      "source": "src/areas/work/routes/taskRoutes.ts",
+      "operation": "taskRouter.delete '/watching/:watchId'",
+      "fingerprint": "a74a2a3189c7d68d5e34a94529ca0cd58afc0ab9524859798d3800270fc600c1",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "DELETE",
+        "pathExpression": "'/watching/:watchId'",
+        "middleware": [],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/areas/work/routes/taskRoutes.ts:taskRouter.get '/'#1",
+      "kind": "express-route",
+      "source": "src/areas/work/routes/taskRoutes.ts",
+      "operation": "taskRouter.get '/'",
+      "fingerprint": "bee66a62486ddcc486d324ed41cfb1a47601a86f9015d19a2ca989c2bc4bee68",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "GET",
+        "pathExpression": "'/'",
+        "middleware": [],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/areas/work/routes/taskRoutes.ts:taskRouter.get '/watching'#1",
+      "kind": "express-route",
+      "source": "src/areas/work/routes/taskRoutes.ts",
+      "operation": "taskRouter.get '/watching'",
+      "fingerprint": "6938bb1207cbc89bd5551585818de8cf82a693aecba4feec802cc519baa66b42",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "GET",
+        "pathExpression": "'/watching'",
+        "middleware": [],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/areas/work/routes/taskRoutes.ts:taskRouter.patch '/:taskId'#1",
+      "kind": "express-route",
+      "source": "src/areas/work/routes/taskRoutes.ts",
+      "operation": "taskRouter.patch '/:taskId'",
+      "fingerprint": "6f6ac2ba9f7e10dde7b969d90133e8e048fcba40bc60d558a427c9960f9425c6",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "PATCH",
+        "pathExpression": "'/:taskId'",
+        "middleware": [],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/areas/work/routes/taskRoutes.ts:taskRouter.post '/'#1",
+      "kind": "express-route",
+      "source": "src/areas/work/routes/taskRoutes.ts",
+      "operation": "taskRouter.post '/'",
+      "fingerprint": "f152807404f9e6b4b8105cbac9cf0f7a4aeef70a9001ac6f13a950f42cb874a3",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "'/'",
+        "middleware": [],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/areas/work/routes/taskRoutes.ts:taskRouter.post '/watching'#1",
+      "kind": "express-route",
+      "source": "src/areas/work/routes/taskRoutes.ts",
+      "operation": "taskRouter.post '/watching'",
+      "fingerprint": "5a0e7e2aa5d187bb9e47c772efb6782cfa3145452ba6f022be3351101c9a1f94",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "'/watching'",
+        "middleware": [],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/areas/work/routes/taskRoutes.ts:timeRouter.delete '/:entryId'#1",
+      "kind": "express-route",
+      "source": "src/areas/work/routes/taskRoutes.ts",
+      "operation": "timeRouter.delete '/:entryId'",
+      "fingerprint": "64682f0da5548727bc5cd3404d6ff648949f1d893af1d23df6d5ca378bbc7d79",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "DELETE",
+        "pathExpression": "'/:entryId'",
+        "middleware": [],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/areas/work/routes/taskRoutes.ts:timeRouter.get '/'#1",
+      "kind": "express-route",
+      "source": "src/areas/work/routes/taskRoutes.ts",
+      "operation": "timeRouter.get '/'",
+      "fingerprint": "645a42598c1343bcade62fc375a9285f80bbe61d9c5b31f47ee48c2c66ade6f3",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "GET",
+        "pathExpression": "'/'",
+        "middleware": [],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/areas/work/routes/taskRoutes.ts:timeRouter.patch '/:entryId'#1",
+      "kind": "express-route",
+      "source": "src/areas/work/routes/taskRoutes.ts",
+      "operation": "timeRouter.patch '/:entryId'",
+      "fingerprint": "4871a9f951744709c1c4d6b210c84c1feb25e5b60ca0a4c63a9405d6719f3170",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "PATCH",
+        "pathExpression": "'/:entryId'",
+        "middleware": [],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/areas/work/routes/taskRoutes.ts:timeRouter.post '/'#1",
+      "kind": "express-route",
+      "source": "src/areas/work/routes/taskRoutes.ts",
+      "operation": "timeRouter.post '/'",
+      "fingerprint": "36ed4f346e66e32a142b859af6e17a623d6a9529338b2051c43b42f2c91b156b",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "'/'",
+        "middleware": [],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/areas/work/routes/taskRoutes.ts:timeRouter.post '/invoiced'#1",
+      "kind": "express-route",
+      "source": "src/areas/work/routes/taskRoutes.ts",
+      "operation": "timeRouter.post '/invoiced'",
+      "fingerprint": "c756225d2e6ebc35d1420393db7ef4f48a5726ff324416cd5c61d8eb308a9129",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "'/invoiced'",
+        "middleware": [],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/areas/work/routes/taskRoutes.ts:timeRouter.post '/move'#1",
+      "kind": "express-route",
+      "source": "src/areas/work/routes/taskRoutes.ts",
+      "operation": "timeRouter.post '/move'",
+      "fingerprint": "aed87ad8d0d0df54626e9c20feee6eb50a598259fbf95aee556071f7ddfa3223",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "'/move'",
+        "middleware": [],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/areas/work/routes/taskRoutes.ts:timeRouter.put '/rates'#1",
+      "kind": "express-route",
+      "source": "src/areas/work/routes/taskRoutes.ts",
+      "operation": "timeRouter.put '/rates'",
+      "fingerprint": "3d4f6c0b8759b87e2027ea083fb75eca943d19d9b809e49f7ecb2b88cca4a09d",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "PUT",
+        "pathExpression": "'/rates'",
+        "middleware": [],
+        "guardCallCandidates": [],
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
@@ -28634,346 +28974,6 @@
         "guardCallCandidates": [
           "executeCommand"
         ],
-        "pathResolution": "literal-local-path",
-        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
-      },
-      "evidence": "SOURCE_PATTERN"
-    },
-    {
-      "id": "express-route:src/server/routes/taskRoutes.ts:entryLinkRouter.delete '/:linkId'#1",
-      "kind": "express-route",
-      "source": "src/server/routes/taskRoutes.ts",
-      "operation": "entryLinkRouter.delete '/:linkId'",
-      "fingerprint": "a8bae1d3cac9b765ca07556d33127bfd35e5963c812ee66e411be208319483a7",
-      "policy": "route-unreviewed",
-      "details": {
-        "method": "DELETE",
-        "pathExpression": "'/:linkId'",
-        "middleware": [],
-        "guardCallCandidates": [],
-        "pathResolution": "literal-local-path",
-        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
-      },
-      "evidence": "SOURCE_PATTERN"
-    },
-    {
-      "id": "express-route:src/server/routes/taskRoutes.ts:entryLinkRouter.get '/'#1",
-      "kind": "express-route",
-      "source": "src/server/routes/taskRoutes.ts",
-      "operation": "entryLinkRouter.get '/'",
-      "fingerprint": "a1a130e039801d1eb0176b1521c93c6b34f0108fbafb1598c4d41bb3285a82b3",
-      "policy": "route-unreviewed",
-      "details": {
-        "method": "GET",
-        "pathExpression": "'/'",
-        "middleware": [],
-        "guardCallCandidates": [],
-        "pathResolution": "literal-local-path",
-        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
-      },
-      "evidence": "SOURCE_PATTERN"
-    },
-    {
-      "id": "express-route:src/server/routes/taskRoutes.ts:entryLinkRouter.post '/'#1",
-      "kind": "express-route",
-      "source": "src/server/routes/taskRoutes.ts",
-      "operation": "entryLinkRouter.post '/'",
-      "fingerprint": "f84091bc55cd3b9469db91e3a7733b0331b67af4177231d91bd3680887469de8",
-      "policy": "route-unreviewed",
-      "details": {
-        "method": "POST",
-        "pathExpression": "'/'",
-        "middleware": [],
-        "guardCallCandidates": [],
-        "pathResolution": "literal-local-path",
-        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
-      },
-      "evidence": "SOURCE_PATTERN"
-    },
-    {
-      "id": "express-route:src/server/routes/taskRoutes.ts:stageRouter.get '/'#1",
-      "kind": "express-route",
-      "source": "src/server/routes/taskRoutes.ts",
-      "operation": "stageRouter.get '/'",
-      "fingerprint": "48f607abbcb86fb86858e98d601cdbee2fac5df56e4df40225272946ee2a62ea",
-      "policy": "route-unreviewed",
-      "details": {
-        "method": "GET",
-        "pathExpression": "'/'",
-        "middleware": [],
-        "guardCallCandidates": [],
-        "pathResolution": "literal-local-path",
-        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
-      },
-      "evidence": "SOURCE_PATTERN"
-    },
-    {
-      "id": "express-route:src/server/routes/taskRoutes.ts:stageRouter.put '/'#1",
-      "kind": "express-route",
-      "source": "src/server/routes/taskRoutes.ts",
-      "operation": "stageRouter.put '/'",
-      "fingerprint": "34b049f62308e2d0800f4da3f38c5378d08a31102d4d84e9cde5423f9c3039d7",
-      "policy": "route-unreviewed",
-      "details": {
-        "method": "PUT",
-        "pathExpression": "'/'",
-        "middleware": [],
-        "guardCallCandidates": [],
-        "pathResolution": "literal-local-path",
-        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
-      },
-      "evidence": "SOURCE_PATTERN"
-    },
-    {
-      "id": "express-route:src/server/routes/taskRoutes.ts:stageRouter.put '/sets'#1",
-      "kind": "express-route",
-      "source": "src/server/routes/taskRoutes.ts",
-      "operation": "stageRouter.put '/sets'",
-      "fingerprint": "dc080f8d6e6d474ad4c3d1d122bd0037881fee3bc692c2e1716545774ac5e789",
-      "policy": "route-unreviewed",
-      "details": {
-        "method": "PUT",
-        "pathExpression": "'/sets'",
-        "middleware": [],
-        "guardCallCandidates": [],
-        "pathResolution": "literal-local-path",
-        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
-      },
-      "evidence": "SOURCE_PATTERN"
-    },
-    {
-      "id": "express-route:src/server/routes/taskRoutes.ts:taskRouter.delete '/:taskId'#1",
-      "kind": "express-route",
-      "source": "src/server/routes/taskRoutes.ts",
-      "operation": "taskRouter.delete '/:taskId'",
-      "fingerprint": "fe4d0c19cfe18e946347d92df73a85f933df3bf00577e37acd22a15a233282fd",
-      "policy": "route-unreviewed",
-      "details": {
-        "method": "DELETE",
-        "pathExpression": "'/:taskId'",
-        "middleware": [],
-        "guardCallCandidates": [],
-        "pathResolution": "literal-local-path",
-        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
-      },
-      "evidence": "SOURCE_PATTERN"
-    },
-    {
-      "id": "express-route:src/server/routes/taskRoutes.ts:taskRouter.delete '/watching/:watchId'#1",
-      "kind": "express-route",
-      "source": "src/server/routes/taskRoutes.ts",
-      "operation": "taskRouter.delete '/watching/:watchId'",
-      "fingerprint": "a74a2a3189c7d68d5e34a94529ca0cd58afc0ab9524859798d3800270fc600c1",
-      "policy": "route-unreviewed",
-      "details": {
-        "method": "DELETE",
-        "pathExpression": "'/watching/:watchId'",
-        "middleware": [],
-        "guardCallCandidates": [],
-        "pathResolution": "literal-local-path",
-        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
-      },
-      "evidence": "SOURCE_PATTERN"
-    },
-    {
-      "id": "express-route:src/server/routes/taskRoutes.ts:taskRouter.get '/'#1",
-      "kind": "express-route",
-      "source": "src/server/routes/taskRoutes.ts",
-      "operation": "taskRouter.get '/'",
-      "fingerprint": "bee66a62486ddcc486d324ed41cfb1a47601a86f9015d19a2ca989c2bc4bee68",
-      "policy": "route-unreviewed",
-      "details": {
-        "method": "GET",
-        "pathExpression": "'/'",
-        "middleware": [],
-        "guardCallCandidates": [],
-        "pathResolution": "literal-local-path",
-        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
-      },
-      "evidence": "SOURCE_PATTERN"
-    },
-    {
-      "id": "express-route:src/server/routes/taskRoutes.ts:taskRouter.get '/watching'#1",
-      "kind": "express-route",
-      "source": "src/server/routes/taskRoutes.ts",
-      "operation": "taskRouter.get '/watching'",
-      "fingerprint": "6938bb1207cbc89bd5551585818de8cf82a693aecba4feec802cc519baa66b42",
-      "policy": "route-unreviewed",
-      "details": {
-        "method": "GET",
-        "pathExpression": "'/watching'",
-        "middleware": [],
-        "guardCallCandidates": [],
-        "pathResolution": "literal-local-path",
-        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
-      },
-      "evidence": "SOURCE_PATTERN"
-    },
-    {
-      "id": "express-route:src/server/routes/taskRoutes.ts:taskRouter.patch '/:taskId'#1",
-      "kind": "express-route",
-      "source": "src/server/routes/taskRoutes.ts",
-      "operation": "taskRouter.patch '/:taskId'",
-      "fingerprint": "6f6ac2ba9f7e10dde7b969d90133e8e048fcba40bc60d558a427c9960f9425c6",
-      "policy": "route-unreviewed",
-      "details": {
-        "method": "PATCH",
-        "pathExpression": "'/:taskId'",
-        "middleware": [],
-        "guardCallCandidates": [],
-        "pathResolution": "literal-local-path",
-        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
-      },
-      "evidence": "SOURCE_PATTERN"
-    },
-    {
-      "id": "express-route:src/server/routes/taskRoutes.ts:taskRouter.post '/'#1",
-      "kind": "express-route",
-      "source": "src/server/routes/taskRoutes.ts",
-      "operation": "taskRouter.post '/'",
-      "fingerprint": "f152807404f9e6b4b8105cbac9cf0f7a4aeef70a9001ac6f13a950f42cb874a3",
-      "policy": "route-unreviewed",
-      "details": {
-        "method": "POST",
-        "pathExpression": "'/'",
-        "middleware": [],
-        "guardCallCandidates": [],
-        "pathResolution": "literal-local-path",
-        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
-      },
-      "evidence": "SOURCE_PATTERN"
-    },
-    {
-      "id": "express-route:src/server/routes/taskRoutes.ts:taskRouter.post '/watching'#1",
-      "kind": "express-route",
-      "source": "src/server/routes/taskRoutes.ts",
-      "operation": "taskRouter.post '/watching'",
-      "fingerprint": "5a0e7e2aa5d187bb9e47c772efb6782cfa3145452ba6f022be3351101c9a1f94",
-      "policy": "route-unreviewed",
-      "details": {
-        "method": "POST",
-        "pathExpression": "'/watching'",
-        "middleware": [],
-        "guardCallCandidates": [],
-        "pathResolution": "literal-local-path",
-        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
-      },
-      "evidence": "SOURCE_PATTERN"
-    },
-    {
-      "id": "express-route:src/server/routes/taskRoutes.ts:timeRouter.delete '/:entryId'#1",
-      "kind": "express-route",
-      "source": "src/server/routes/taskRoutes.ts",
-      "operation": "timeRouter.delete '/:entryId'",
-      "fingerprint": "64682f0da5548727bc5cd3404d6ff648949f1d893af1d23df6d5ca378bbc7d79",
-      "policy": "route-unreviewed",
-      "details": {
-        "method": "DELETE",
-        "pathExpression": "'/:entryId'",
-        "middleware": [],
-        "guardCallCandidates": [],
-        "pathResolution": "literal-local-path",
-        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
-      },
-      "evidence": "SOURCE_PATTERN"
-    },
-    {
-      "id": "express-route:src/server/routes/taskRoutes.ts:timeRouter.get '/'#1",
-      "kind": "express-route",
-      "source": "src/server/routes/taskRoutes.ts",
-      "operation": "timeRouter.get '/'",
-      "fingerprint": "645a42598c1343bcade62fc375a9285f80bbe61d9c5b31f47ee48c2c66ade6f3",
-      "policy": "route-unreviewed",
-      "details": {
-        "method": "GET",
-        "pathExpression": "'/'",
-        "middleware": [],
-        "guardCallCandidates": [],
-        "pathResolution": "literal-local-path",
-        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
-      },
-      "evidence": "SOURCE_PATTERN"
-    },
-    {
-      "id": "express-route:src/server/routes/taskRoutes.ts:timeRouter.patch '/:entryId'#1",
-      "kind": "express-route",
-      "source": "src/server/routes/taskRoutes.ts",
-      "operation": "timeRouter.patch '/:entryId'",
-      "fingerprint": "4871a9f951744709c1c4d6b210c84c1feb25e5b60ca0a4c63a9405d6719f3170",
-      "policy": "route-unreviewed",
-      "details": {
-        "method": "PATCH",
-        "pathExpression": "'/:entryId'",
-        "middleware": [],
-        "guardCallCandidates": [],
-        "pathResolution": "literal-local-path",
-        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
-      },
-      "evidence": "SOURCE_PATTERN"
-    },
-    {
-      "id": "express-route:src/server/routes/taskRoutes.ts:timeRouter.post '/'#1",
-      "kind": "express-route",
-      "source": "src/server/routes/taskRoutes.ts",
-      "operation": "timeRouter.post '/'",
-      "fingerprint": "36ed4f346e66e32a142b859af6e17a623d6a9529338b2051c43b42f2c91b156b",
-      "policy": "route-unreviewed",
-      "details": {
-        "method": "POST",
-        "pathExpression": "'/'",
-        "middleware": [],
-        "guardCallCandidates": [],
-        "pathResolution": "literal-local-path",
-        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
-      },
-      "evidence": "SOURCE_PATTERN"
-    },
-    {
-      "id": "express-route:src/server/routes/taskRoutes.ts:timeRouter.post '/invoiced'#1",
-      "kind": "express-route",
-      "source": "src/server/routes/taskRoutes.ts",
-      "operation": "timeRouter.post '/invoiced'",
-      "fingerprint": "c756225d2e6ebc35d1420393db7ef4f48a5726ff324416cd5c61d8eb308a9129",
-      "policy": "route-unreviewed",
-      "details": {
-        "method": "POST",
-        "pathExpression": "'/invoiced'",
-        "middleware": [],
-        "guardCallCandidates": [],
-        "pathResolution": "literal-local-path",
-        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
-      },
-      "evidence": "SOURCE_PATTERN"
-    },
-    {
-      "id": "express-route:src/server/routes/taskRoutes.ts:timeRouter.post '/move'#1",
-      "kind": "express-route",
-      "source": "src/server/routes/taskRoutes.ts",
-      "operation": "timeRouter.post '/move'",
-      "fingerprint": "aed87ad8d0d0df54626e9c20feee6eb50a598259fbf95aee556071f7ddfa3223",
-      "policy": "route-unreviewed",
-      "details": {
-        "method": "POST",
-        "pathExpression": "'/move'",
-        "middleware": [],
-        "guardCallCandidates": [],
-        "pathResolution": "literal-local-path",
-        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
-      },
-      "evidence": "SOURCE_PATTERN"
-    },
-    {
-      "id": "express-route:src/server/routes/taskRoutes.ts:timeRouter.put '/rates'#1",
-      "kind": "express-route",
-      "source": "src/server/routes/taskRoutes.ts",
-      "operation": "timeRouter.put '/rates'",
-      "fingerprint": "3d4f6c0b8759b87e2027ea083fb75eca943d19d9b809e49f7ecb2b88cca4a09d",
-      "policy": "route-unreviewed",
-      "details": {
-        "method": "PUT",
-        "pathExpression": "'/rates'",
-        "middleware": [],
-        "guardCallCandidates": [],
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },

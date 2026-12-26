@@ -1,7 +1,7 @@
 import { workspaceIn } from '../db/oneSaving';
 import { isWorkspaceMemberData, type Firestore, type Transaction as FirestoreTransaction } from '../db/firestore';
 import { workspaceRole } from '../../lib/periodLock';
-import { MAX_TIME_PER_INVOICE, RATES_KIND, ratesProblem, ratesUsedBy, TIME_KIND, timeProblem, type TimeEntry, type TimeInput, type TimeRates, type TimeStatus } from '../../lib/timeEntries';
+import { MAX_TIME_PER_INVOICE, RATES_KIND, ratesProblem, ratesUsedBy, TIME_KIND, timeProblem, type TimeEntry, type TimeInput, type TimeRates, type TimeStatus } from '../../areas/work/domain/timeEntries';
 import { activitiesOf } from '../../areas/work/domain/activities';
 import type { Project } from '../../types';
 import { currentEntryOrigin } from '../utils/entryOriginContext';

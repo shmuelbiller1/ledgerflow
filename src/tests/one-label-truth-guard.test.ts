@@ -18,8 +18,8 @@ const ALLOWED: Record<string, number> = {
   'src/kernel/ledger/LedgerEngine.ts': 6,
   'src/lib/dimensionNodeActions.ts': 3,
   'src/lib/dimensionUtils.ts': 8,
-  'src/lib/projectLines.ts': 3,
-  'src/lib/projectRenameGuard.ts': 1,
+  'src/areas/work/domain/projectLines.ts': 3,
+  'src/areas/work/domain/projectRenameGuard.ts': 1,
   'src/services/auditor.ts': 3,
 };
 const DIRECT = /(?:\b(?:l|ln|line|leg|orig|original|labelLine|firstLine)|\blines(?:\?\.)?\[[^\]]*\])[!?]*\.(?:project|class|location|department)\b/g;
