@@ -158,6 +158,9 @@ function EstimatesView() {
   // an estimate that nobody gave a date stays open for a month: one that ends today could not be signed tomorrow
   const shownExpiry = expiryDate || addCalendarDays(getLocalDateISO(), USUAL_DAYS_OPEN);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [saveError, setSaveError] = useState('');
+  const clearFieldError = (id: string) => setFieldErrors(prev => (prev[id] ? { ...prev, [id]: '' } : prev));
   const [previewEstimate, setPreviewEstimate] = useState<import("../../types").Estimate | null>(null);
   const estimateDirty = Boolean(customerId || description.trim() || amountDollars.trim() || expiryDate || lines.length > 0 || coverLetter.trim() || extras.length > 0);
   const resetCreateEstimate = () => {
@@ -169,6 +172,8 @@ function EstimatesView() {
     setLines([]);
     setCoverLetter('');
     setExtras([]);
+    setFieldErrors({});
+    setSaveError('');
   };
   // EASY-6: a half-written estimate is still there after going to another page
   const draftValue = { customerId, customerName: customers.find(c => c.id === customerId)?.name || '', description, amountDollars, lines, coverLetter, extras, expiryDate, currency: workspaceCurrency };
@@ -184,6 +189,7 @@ function EstimatesView() {
   const handleCreateEstimate = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!currentWorkspaceId || !user) return;
+    setSaveError('');
     const linesProblem = lines.length > 0 ? estimateLinesProblem(lines, workspaceCurrency) ?? estimateLinesProblem(extras, workspaceCurrency, true) : null;
     if (linesProblem) {
       toast.error(linesProblem);
@@ -192,11 +198,15 @@ function EstimatesView() {
     // MU-01: the amount is typed in the workspace currency, so its own minor units
     const typedCents = readAmountCents(amountDollars, { currency: workspaceCurrency });
     if (lines.length === 0 && (typedCents === null || typedCents <= 0)) {
-      toast.error(t('estimatesView.pleaseEnterValidAmount'));
+      const message = t('estimatesView.pleaseEnterValidAmount');
+      setFieldErrors(prev => ({ ...prev, 'estimate-amount': message }));
+      document.getElementById('estimate-amount')?.focus();
       return;
     }
     if (!customerId) {
-      toast.error(t('estimatesView.pleaseSelectCustomer'));
+      const message = t('estimatesView.pleaseSelectCustomer');
+      setFieldErrors(prev => ({ ...prev, 'estimate-customer': message }));
+      document.getElementById('estimate-customer')?.focus();
       return;
     }
 
@@ -237,7 +247,9 @@ function EstimatesView() {
       draft.clear();
       resetCreateEstimate();
     } catch (err) {
-      toast.error((err as Error).message || t('estimatesView.failedCreateEstimate'));
+      const message = (err as Error).message || t('estimatesView.failedCreateEstimate');
+      setSaveError(message);
+      toast.error(message);
     } finally {
       setIsSubmitting(false);
     }
@@ -404,40 +416,57 @@ function EstimatesView() {
 
       {/* New Estimate Modal / Form */}
       {isCreating && (
-        <form onSubmit={handleCreateEstimate} className="p-6 bg-[var(--surface)] border border-[var(--line)] rounded-xl space-y-4">
+        <form onSubmit={handleCreateEstimate} onInvalid={e => {
+          const field = e.target as unknown as HTMLInputElement;
+          if (!field.id) return;
+          const message = field.id === 'estimate-customer' ? t('estimatesView.pleaseSelectCustomer')
+            : field.id === 'estimate-amount' ? t('estimatesView.pleaseEnterValidAmount')
+              : field.validationMessage;
+          setFieldErrors(prev => ({ ...prev, [field.id]: message }));
+        }} className="p-6 bg-[var(--surface)] border border-[var(--line)] rounded-xl space-y-4">
           <h2 className="text-sm font-bold text-[var(--text)]">{t('estimatesView.createNewQuoteEstimate')}</h2>
           {draft.banner}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div>
               <Labelled labelClassName="block text-xs font-semibold text-[var(--text)] mb-1" label={t('estimatesView.customer')}>
                 <select
+                  id="estimate-customer"
                   value={customerId}
-                  onChange={e => setCustomerId(e.target.value)}
+                  onChange={e => { setCustomerId(e.target.value); clearFieldError('estimate-customer'); }}
                   required
+                  aria-invalid={Boolean(fieldErrors['estimate-customer'])}
+                  aria-describedby={fieldErrors['estimate-customer'] ? 'estimate-customer-error' : undefined}
                   className="input-field w-full px-3 py-2 text-xs bg-[var(--surface)] border border-[var(--line)] rounded-lg text-[var(--text)]"
                 >
                   <option value="">{t('estimatesView.selectCustomer')}</option>
                   {customers.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
                 </select>
               </Labelled>
+              {fieldErrors['estimate-customer'] && <p id="estimate-customer-error" role="alert" className="text-xs text-[var(--neg)] mt-1">{fieldErrors['estimate-customer']}</p>}
               <AddPartyInline collection="customers" label={t('estimatesView.newCustomerName')} placeholder={t('estimatesView.notListTypeName')}
                 added={name => t('estimatesView.customerAdded', { name })} several={name => t('estimatesView.severalCustomersCalled', { name })}
-                onPick={party => setCustomerId(party.id)} />
+                onPick={party => { setCustomerId(party.id); clearFieldError('estimate-customer'); }} />
             </div>
             <div>
               {lines.length === 0 ? (
-                <Labelled labelClassName="block text-xs font-semibold text-[var(--text)] mb-1" label={t('estimatesView.amount', { workspaceCurrency: workspaceCurrency === 'USD' ? '$' : workspaceCurrency })}>
-                  <input
-                    type="number"
-                    step={amountStep(workspaceCurrency)}
-                    min={amountStep(workspaceCurrency)}
-                    placeholder="0.00"
-                    value={amountDollars}
-                    onChange={e => setAmountDollars(e.target.value)}
-                    required
-                    className="input-field w-full px-3 py-2 text-xs bg-[var(--surface)] border border-[var(--line)] rounded-lg text-[var(--text)] font-mono"
-                  />
-                </Labelled>
+                <>
+                  <Labelled labelClassName="block text-xs font-semibold text-[var(--text)] mb-1" label={t('estimatesView.amount', { workspaceCurrency: workspaceCurrency === 'USD' ? '$' : workspaceCurrency })}>
+                    <input
+                      id="estimate-amount"
+                      type="number"
+                      step={amountStep(workspaceCurrency)}
+                      min={amountStep(workspaceCurrency)}
+                      placeholder="0.00"
+                      value={amountDollars}
+                      onChange={e => { setAmountDollars(e.target.value); clearFieldError('estimate-amount'); }}
+                      required
+                      aria-invalid={Boolean(fieldErrors['estimate-amount'])}
+                      aria-describedby={fieldErrors['estimate-amount'] ? 'estimate-amount-error' : undefined}
+                      className="input-field w-full px-3 py-2 text-xs bg-[var(--surface)] border border-[var(--line)] rounded-lg text-[var(--text)] font-mono"
+                    />
+                  </Labelled>
+                  {fieldErrors['estimate-amount'] && <p id="estimate-amount-error" role="alert" className="text-xs text-[var(--neg)] mt-1">{fieldErrors['estimate-amount']}</p>}
+                </>
               ) : (
                 <p className="text-xs"><span className="block font-semibold text-[var(--text)] mb-1">{t('estimateLinesEditor.amount')}</span>
                   {fillNodes(t('estimatesView.fromLines'), { amount: <span className="font-mono font-bold">{formatCurrency(lines.reduce((sum, l) => sum + l.amountCents, 0), workspaceCurrency)}</span> })}</p>
@@ -446,13 +475,17 @@ function EstimatesView() {
             <div>
               <Labelled labelClassName="block text-xs font-semibold text-[var(--text)] mb-1" label={t('estimatesView.expirationDate')}>
                 <input
+                  id="estimate-expiry"
                   type="date"
                   value={shownExpiry}
                   required
-                  onChange={e => setExpiryDate(e.target.value)}
+                  onChange={e => { setExpiryDate(e.target.value); clearFieldError('estimate-expiry'); }}
+                  aria-invalid={Boolean(fieldErrors['estimate-expiry'])}
+                  aria-describedby={fieldErrors['estimate-expiry'] ? 'estimate-expiry-error' : undefined}
                   className="input-field w-full px-3 py-2 text-xs bg-[var(--surface)] border border-[var(--line)] rounded-lg text-[var(--text)]"
                 />
               </Labelled>
+              {fieldErrors['estimate-expiry'] && <p id="estimate-expiry-error" role="alert" className="text-xs text-[var(--neg)] mt-1">{fieldErrors['estimate-expiry']}</p>}
             </div>
           </div>
           <div>
@@ -477,6 +510,7 @@ function EstimatesView() {
               {t('estimatesView.addLinesItemsQuantitiesPrices')}
             </button>
           )}
+          {saveError && <p id="estimate-save-error" role="alert" className="text-xs text-[var(--neg)]">{saveError}</p>}
           <div className="flex justify-end gap-2">
             <button
               type="button"
