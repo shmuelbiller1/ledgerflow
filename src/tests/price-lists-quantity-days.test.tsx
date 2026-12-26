@@ -168,6 +168,18 @@ describe('on screen', () => {
     assert.equal(rate(), typed(4000));
   });
 
+  test('a quantity changed before the items are loaded is priced when they arrive', () => {
+    const draft = makeInvoice({ status: 'draft', customerId: 'c1', date: '2026-03-05', items: [{ id: 'l1', itemId: 'lamp', description: 'Lamp', quantity: 2, rateCents: 4600, amountCents: 9200, accountId: 'rev' }], metadata: { catalogueLines: [['l1', 'lamp']] } });
+    useLedgerStore.setState({ inventory: [] });
+    render(<InvoiceModal isOpen onClose={() => {}} onSave={() => {}} initialInvoice={draft} customers={[makeCustomer({ id: 'c1', name: 'Northwind Studio' })]} accounts={[makeChartAccount({ id: 'rev', name: 'Sales', type: 'income' })]} />);
+    fireEvent.change(screen.getByLabelText('Qty'), { target: { value: '30' } });
+    assert.equal(rate(), typed(4600));
+    act(() => { useLedgerStore.setState({ inventory: [lamp, rug] }); });
+    assert.equal(rate(), typed(4000));
+    fireEvent.change(screen.getByLabelText('Qty'), { target: { value: '2' } });
+    assert.equal(rate(), typed(4400));
+  });
+
   test('an estimate: the same', () => {
     let lines: EstimateLineDraft[] = [];
     const currency = useAuthStore.getState().getCurrentWorkspace()!.currency!;
@@ -181,6 +193,10 @@ describe('on screen', () => {
     fireEvent.change(screen.getByLabelText(/^Price/), { target: { value: inputMoney(3900) } });
     fireEvent.change(screen.getByLabelText('Quantity, line 1'), { target: { value: '1' } });
     assert.equal(lines[0].rateCents, 3900);
+    // a typed price that happens to be the list's price of that quantity is still the person's own
+    fireEvent.change(screen.getByLabelText(/^Price/), { target: { value: inputMoney(4400) } });
+    fireEvent.change(screen.getByLabelText('Quantity, line 1'), { target: { value: '10' } });
+    assert.equal(lines[0].rateCents, 4400);
   });
 
   test('Settings: a list for everyone with days and quantities is made, sent and read back in words', async () => {

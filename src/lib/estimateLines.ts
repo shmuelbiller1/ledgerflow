@@ -12,6 +12,8 @@ import { tradeWords } from '../locales/areas/trade-words';
 export interface EstimateLineDraft extends InvoiceLineDraft {
   quantityText: string;
   priceText: string;
+  /** the price came with a picked item and nobody typed another: it follows the price list */
+  catalogued?: boolean;
 }
 
 let made = 0;

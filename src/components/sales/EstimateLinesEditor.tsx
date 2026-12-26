@@ -37,9 +37,9 @@ export function EstimateLinesEditor({ lines, onChange, currency, customerId }: {
   /** another quantity can have another price on a list; a price the person typed stays */
   const ofQuantity = (line: EstimateLineDraft, quantity: number): EstimateLineDraft => {
     const item = itemOf(line);
-    if (!item || line.rateCents !== pricer(item, line.quantity)) return line;
+    if (!item || !line.catalogued) return line;
     const rateCents = pricer(item, quantity);
-    return rateCents === line.rateCents ? line : { ...line, rateCents, priceText: formatDecimal(rateCents, currency) };
+    return rateCents === pricer(item, line.quantity) ? line : { ...line, rateCents, priceText: formatDecimal(rateCents, currency) };
   };
   const listOf = (line: EstimateLineDraft) => {
     const item = itemOf(line), found = item && find(item, line.quantity);
@@ -70,7 +70,7 @@ columns={[
                   onChange={e => change(line.id, l => {
                     const next = setLineDescription(l, e.target.value, items, pricer);
                     // a picked item (a service fills the price without linking) shows its price
-                    return (next.itemId && next.itemId !== l.itemId) || (!next.itemId && next.rateCents !== l.rateCents) ? { ...next, priceText: formatDecimal(next.rateCents, currency) } : next;
+                    return (next.itemId && next.itemId !== l.itemId) || (!next.itemId && next.rateCents !== l.rateCents) ? { ...next, priceText: formatDecimal(next.rateCents, currency), catalogued: true } : next;
                   })} />
                 {line.itemId && <span className="text-xs text-[var(--pos)] dark:text-[var(--pos)]">{t('estimateLinesEditor.stockItemInvoicedQuantity')}</span>}</>) },
 { header: t('estimateLinesEditor.quantity'), headClassName: "text-right font-semibold py-1 w-20", className: "py-1 px-1", cell: ({ line, i }) => (<><input aria-label={t('estimateLinesEditor.quantityLine', { i: i + 1 })} inputMode="decimal" value={line.quantityText} className={`input-field ${input} text-right font-mono`}
@@ -83,7 +83,7 @@ columns={[
                   onChange={e => change(line.id, l => {
                     // a half-typed or mistyped price ('1.2.3') is not a price yet: -1 keeps the line unsaveable, the box keeps typing
                     const rateCents = readAmountCents(e.target.value, { currency }) ?? -1; // MU-01: the estimate's minor units
-                    return { ...l, priceText: e.target.value, rateCents, amountCents: rateCents < 0 ? 0 : lineAmountCents(l.quantity, rateCents) };
+                    return { ...l, catalogued: undefined, priceText: e.target.value, rateCents, amountCents: rateCents < 0 ? 0 : lineAmountCents(l.quantity, rateCents) };
                   })} />
                 {listOf(line) && <span className="block text-end text-[var(--muted)]">{t('estimateLinesEditor.fromPriceList')} <bdi>{listOf(line)}</bdi></span>}</>) },
 { header: t('estimateLinesEditor.amount'), headClassName: "text-right font-semibold py-1 w-28", className: "py-1 px-1 text-right font-mono", cell: ({ line }) => (formatCurrency(line.amountCents, currency)) },

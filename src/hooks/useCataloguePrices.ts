@@ -13,8 +13,8 @@ export type CatalogueLines = Record<string, string>;
 const fromDraft = (document: { status?: string; metadata?: Record<string, unknown> } | undefined): CatalogueLines =>
   (document?.status === 'draft' && Array.isArray(document.metadata?.catalogueLines) ? Object.fromEntries(document.metadata.catalogueLines as Array<[string, string]>) : {});
 
-/** What a price on a list also depends on: the day, a code, and how many. */
-interface Basis { date?: string; code?: string; quantities: Record<string, number> }
+/** What a line's price on a list also depends on: the day, a code, and how many. */
+interface Basis { date?: string; code?: string; quantity: number }
 
 /**
  * A line picked from the catalogue stays at the catalogue's price, for this customer and in this currency at this rate,
@@ -36,8 +36,8 @@ export function useCataloguePrices<L extends Line>({ items, customerId, home, pr
   const [pricedFor, setPricedFor] = useState<string | null>(null);
   // lines a change could not price yet: the item list was still loading
   const [waiting, setWaiting] = useState<string[]>([]);
-  // the day and the quantities the lines were last priced for
-  const [basis, setBasis] = useState<Basis | null>(null);
+  // what each line was last priced for
+  const [basis, setBasis] = useState<Record<string, Basis> | null>(null);
   const lists = useAuthStore(s => s.getCurrentWorkspace()?.priceLists);
   const itemOf = (lineId: string | undefined) => items.find(item => item.id === followed[lineId || '']);
   const arrived = waiting.filter(lineId => itemOf(lineId));
@@ -46,14 +46,16 @@ export function useCataloguePrices<L extends Line>({ items, customerId, home, pr
     setLines(lines => lines.map(line => (lineIds.includes(line.id || '') ? atCataloguePrice(line, itemOf(line.id), priceOf) : line)));
     setWaiting(all => [...new Set([...all, ...lineIds])].filter(lineId => followed[lineId] && !itemOf(lineId)));
   };
-  const now: Basis = { date: pricing.date, code: pricing.code, quantities: Object.fromEntries(lines.map(line => [line.id || '', line.quantity || 0])) };
+  // a line whose item is still loading keeps what it was priced for: the change is worked out when the item arrives
+  const now: Record<string, Basis> = Object.fromEntries(lines.map(({ id = '', quantity = 0 }) =>
+    [id, basis?.[id] && followed[id] && !itemOf(id) ? basis[id] : { date: pricing.date, code: pricing.code, quantity }]));
   // only where the day, the code or the quantity itself makes another price: opening an older draft changes nothing
   const pricedOtherwise = () => {
     if (!basis || !lists?.length) return [];
-    const priceThen = cataloguePricer(lists, customerId, home, { ...pricing, date: basis.date, code: basis.code }), priceNow = cataloguePricer(lists, customerId, home, pricing);
+    const priceFor = (item: Item, { date, code, quantity }: Basis) => cataloguePricer(lists, customerId, home, { ...pricing, date, code })(item, quantity);
     return Object.keys(followed).filter(lineId => {
-      const item = itemOf(lineId), before = basis.quantities[lineId], after = now.quantities[lineId];
-      return item && before !== undefined && after !== undefined && priceThen(item, before) !== priceNow(item, after);
+      const item = itemOf(lineId), before = basis[lineId], after = now[lineId];
+      return item && before && after && JSON.stringify(before) !== JSON.stringify(after) && priceFor(item, before) !== priceFor(item, after);
     });
   };
   const wanted = JSON.stringify([customerId, pricing.currency, pricing.rate]);
