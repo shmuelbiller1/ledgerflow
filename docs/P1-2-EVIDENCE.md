@@ -42,3 +42,5 @@ These controls were not changed in this batch. Some are other custom popovers; t
 - No browser or end-to-end run was made locally. The radius, spacing and focus-entry changes are source- and component-tested, not visually reviewed in Chromium or in Hebrew RTL.
 - Existing tests that expected the old physical classes were not weakened or skipped; no test assertions were relaxed.
 - The remaining controls listed above need a separate batch before they can claim full §9.1 conformance.
+
+<!-- Branch re-pushed on 2026-12-26 so CI records a workflow run for this head. -->
