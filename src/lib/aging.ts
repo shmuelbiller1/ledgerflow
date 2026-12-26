@@ -134,8 +134,14 @@ export function outstandingAsOfCents(
   // or written off those figures no longer say it was paid, and only the row made for it does.
   const own = settlements.filter(e => e.documentId === doc.id && e.documentType === (sideOf(doc) === 'customer' ? 'invoice' : 'bill') && e.kind !== 'deposit' && !(e.kind === 'manual' && markedPaidCents > 0));
   const settled = own.filter(e => String(e.date).slice(0, 10) <= day).reduce((sum, e) => sum + (Number(e.amountCents) || 0), 0);
+  // the settlement posted with the document itself ("Mark as paid"), dated with its payment
+  const paidOn = String(doc.paymentDate || doc.paidAt || '').slice(0, 10);
+  const documentSettled = markedPaidCents > 0 && (!paidOn || paidOn <= day)
+    ? toBaseCents(markedPaidCents, doc.exchangeRate, doc.currency, baseCurrency)
+    : 0;
   // re-dated to after it was paid or written off: on the days between the books hold what settled it, and not the document
-  if (issued && issued > day) return 0 - settled;
+  // (of a payment without a day of its own nothing says when it was)
+  if (issued && issued > day) return 0 - settled - (paidOn ? documentSettled : 0);
   // history no dated event covers (a settlement from before the payment ledger, e.g. an old credit
   // application): the document's own counters say it was settled by records, so it still is — from the
   // day the document was last paid or changed — rather than coming back as owed. A cent or two per
@@ -151,12 +157,6 @@ export function outstandingAsOfCents(
   const undated = UNPOSTED.has(status) ? 0 : uncovered;
   const undatedOn = String(doc.paymentDate || doc.paidAt || (doc as { updatedAt?: unknown }).updatedAt || doc.date || '').slice(0, 10);
   const undatedSettled = undated > own.length + 2 && (!undatedOn || undatedOn <= day) ? undated : 0;
-  // the settlement posted with the document itself ("Mark as paid"), dated with its payment
-  const paidOn = String(doc.paymentDate || doc.paidAt || '').slice(0, 10);
-  const postedWithDocument = UNPOSTED.has(status) ? 0 : markedPaidCents;
-  const documentSettled = postedWithDocument > 0 && (!paidOn || paidOn <= day)
-    ? toBaseCents(postedWithDocument, doc.exchangeRate, doc.currency, baseCurrency)
-    : 0;
   const due = Math.max(0, toBaseCents(doc.amountCents || 0, doc.exchangeRate, doc.currency, baseCurrency)
     - toBaseCents(depositAppliedCents(doc), doc.exchangeRate, doc.currency, baseCurrency));
   const open = due - settled - documentSettled - undatedSettled;

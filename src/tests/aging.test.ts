@@ -41,6 +41,11 @@ describe('aging', () => {
     const made = { documentId: 'i8', documentType: 'invoice' as const, date: '2026-05-01', amountCents: 40000, documentCents: 40000, kind: 'manual' };
     assert.equal(outstandingAsOfCents(invoice, [made], today, 'USD'), 60000);
     assert.equal(outstandingAsOfCents(invoice, [], today, 'USD'), 60000);
+    // re-dated to June after it was paid in May: on the days between the books hold the payment and not the invoice
+    const later = { ...invoice, date: '2026-06-01' };
+    for (const rows of [[made], []]) assert.equal(outstandingAsOfCents(later, rows, '2026-05-31', 'USD'), -40000);
+    assert.equal(outstandingAsOfCents(later, [made], '2026-05-09', 'USD'), 0);
+    assert.equal(outstandingAsOfCents(later, [made], '2026-06-01', 'USD'), 60000);
     // voided in June: at the end of May the part was paid, and only the row still says so
     const voided = { ...invoice, status: 'void' } as typeof invoice;
     assert.equal(outstandingAsOfCents(voided, [made], '2026-05-31', 'USD', new Map([['i8', '2026-06-10']])), 60000);
