@@ -1,7 +1,7 @@
 import React from 'react';
 import type { FixedAsset } from '../../types';
 import { RecordInlineField } from '../ui/RecordInlineField';
-import { assetRemindersDue, reminderText } from '../../lib/assetReminders';
+import { assetRemindersDue, reminderText } from '../../areas/assets/reads/assetReminders';
 import { getLocalDateISO } from '../../lib/utils';
 import { MaintenanceLog } from './MaintenanceLog';
 import { assetTagAdapter } from '../../lib/assetTagAdapter';

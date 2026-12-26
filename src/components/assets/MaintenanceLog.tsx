@@ -9,7 +9,7 @@ import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { formatCurrency, getLocalDateISO, readAmountCents } from '../../lib/utils';
 import { currencyDigits } from '../../lib/currencyMinorUnits';
-import { MAX_MAINTENANCE, maintenanceCost, maintenanceProblem, withEntry } from '../../lib/assetMaintenance';
+import { MAX_MAINTENANCE, maintenanceCost, maintenanceProblem, withEntry } from '../../areas/assets/domain/assetMaintenance';
 import { inlineRecordAdapter } from '../../lib/inlineRecordAdapter';
 import AttachmentsPanel from '../common/AttachmentsPanel';
 import { assetsWords } from '../../locales/areas/assets';

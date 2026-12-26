@@ -9,7 +9,7 @@ import { formatMoney } from './moneyFormat';
 import { isOpenInvoice, isPostable, lineAmount } from './txFilters';
 import { addDaysYMD } from './fiscalCalendar';
 import { monthEnd } from './periodLock';
-import { depreciationThrough } from './depreciationEngine';
+import { depreciationThrough } from '../areas/assets/domain/depreciationEngine';
 import { calculateAmountDue } from './documentMath';
 import { openDueDay } from '../areas/sales/domain/heldBack';
 import { findPostingMismatches } from './postingCheck';

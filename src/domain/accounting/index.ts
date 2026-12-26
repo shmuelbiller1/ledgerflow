@@ -11,7 +11,7 @@ export * from '../../lib/documentTotals';
 export * from '../../lib/postingCheck';
 export * from '../../lib/periodLock';
 export * from '../../lib/allocationRules';
-export * from '../../lib/depreciationEngine';
+export * from '../../areas/assets/domain/depreciationEngine';
 export * from '../../lib/fxRevaluation';
 export * from '../../lib/stockValuation';
 export * from '../../lib/stockInvariants';

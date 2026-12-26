@@ -1,6 +1,6 @@
 import { requireLiveDb } from '../db/firestore';
 import type { Firestore } from '../db/firestore';
-import { assetRemindersDue, reminderText } from '../../lib/assetReminders';
+import { assetRemindersDue, reminderText } from '../../areas/assets/reads/assetReminders';
 import { formatTzDate } from '../../lib/calendarDate';
 import { logger } from '../utils/logger';
 import { notify } from './notificationService';

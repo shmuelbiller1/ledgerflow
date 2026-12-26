@@ -2,7 +2,7 @@ import { collection, getDocs, query, where } from './db/firestore';
 import { db } from '../firebase';
 import { inlineRecordAdapter } from './inlineRecordAdapter';
 import type { InlineRecordAdapter } from './inlineRecordFields';
-import { assetTagProblem } from './assetTags';
+import { assetTagProblem } from '../areas/assets/domain/assetTags';
 import { stockWords } from '../locales/areas/stock-words';
 
 interface TaggedAsset { id: string; workspaceId?: string; assetTag?: string }
