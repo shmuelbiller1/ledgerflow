@@ -12,8 +12,8 @@ describe('Israel self-employed national insurance report', () => {
     // a day the 2026 row covers, not today: past the table's last covered day the figures are not shown (A-295)
     fireEvent.change(screen.getByLabelText('Check date'), { target: { value: '2026-06-15' } });
     const text = document.body.textContent || '';
-    assert.match(text, /2025-02-01/);
-    assert.match(text, /2026-01-01/);
+    assert.match(text, /Feb 01, 2025/);
+    assert.match(text, /Jan 01, 2026/);
     assert.ok(screen.getByRole('table'), 'the bands are a table');
     // the Authority's example is on the screen and the default income reproduces it
     assert.match(text, /₪3,864/);
@@ -30,7 +30,7 @@ describe('Israel self-employed national insurance report', () => {
     render(<IlSelfEmploymentNiReportView />);
     fireEvent.change(screen.getByLabelText('Check date'), { target: { value: '2024-06-15' } });
     const text = document.body.textContent || '';
-    assert.match(text, /No row of this table covers 2024-06-15/);
+    assert.match(text, /No row of this table covers Jun 15, 2024/);
     assert.equal(document.body.querySelector('[data-figure="Advance, a month"]'), null);
   });
 });

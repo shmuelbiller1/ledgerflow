@@ -7,7 +7,7 @@ import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { useCollection } from '../../hooks/useCollection';
 import { threeWayReview, threeWayReviewCsvRows, THREE_WAY_REVIEW_CSV_HEADERS, type ThreeWayStatus } from '../../lib/threeWayReview';
 import type { PurchaseOrder } from '../../types';
-import { formatCurrency } from '../../lib/utils';
+import { formatCurrency, formatDate } from '../../lib/utils';
 import { downloadCsv } from '../../lib/csvExport';
 import ReportTableScroll from './ReportTableScroll';
 import { RowTable } from '../ui/RowTable';
@@ -66,7 +66,7 @@ export function ThreeWayMatchReviewPanel({ from = '', to = '', orders, ordersLoa
   return <section aria-label={reportText('r.three-way-match-review', 'Three-way match review')} className="p-4 space-y-4 min-w-0">
     <h2>{reportText('r.three-way-match-review', 'Three-way match review')}</h2>
     <p className="text-sm text-[var(--muted)]">
-      {reportText('r.every-purchase-order-whose-issue-date-is-in-the', 'Every purchase order whose issue date is in the window, checked against its goods receipts and its supplier\'s bill')}{from || to ? ` (${from || 'start'} – ${to || 'today'})` : ''}{reportText('r.the-result-and-the-sentences-come-from-the-same', '. The result and the sentences come from the same check the Purchase orders screen runs; the amounts are each order\'s own figures in the order\'s own currency and are never added across currencies. Read-only: nothing is approved, posted or changed, and the tolerance stays what the check uses (whole minor units, 0 by default).')}
+      {reportText('r.every-purchase-order-whose-issue-date-is-in-the', 'Every purchase order whose issue date is in the window, checked against its goods receipts and its supplier\'s bill')}{from || to ? ` (${formatDate(from) || 'start'} – ${formatDate(to) || 'today'})` : ''}{reportText('r.the-result-and-the-sentences-come-from-the-same', '. The result and the sentences come from the same check the Purchase orders screen runs; the amounts are each order\'s own figures in the order\'s own currency and are never added across currencies. Read-only: nothing is approved, posted or changed, and the tolerance stays what the check uses (whole minor units, 0 by default).')}
     </p>
 
     <div className="flex flex-wrap items-end gap-3" data-print-hide>
@@ -93,7 +93,7 @@ export function ThreeWayMatchReviewPanel({ from = '', to = '', orders, ordersLoa
     <ReportTableScroll>
       <RowTable
         rowClassName="border-b border-[var(--line)]/50"
-        caption={(<>{reportText('r.three-way-match', 'Three-way match')}{from || to ? fill(reportText('r.orders-issued-range', ': orders issued {from} – {to}'), { from: from || reportText('r.any-date', 'any date'), to: to || reportText('r.today', 'Today').toLowerCase() }) : reportText('r.every-loaded-order', ': every loaded order')}</>)}
+        caption={(<>{reportText('r.three-way-match', 'Three-way match')}{from || to ? fill(reportText('r.orders-issued-range', ': orders issued {from} – {to}'), { from: formatDate(from) || reportText('r.any-date', 'any date'), to: formatDate(to) || reportText('r.today', 'Today').toLowerCase() }) : reportText('r.every-loaded-order', ': every loaded order')}</>)}
         rows={report.rows}
         rowKey={row => row.poId}
         captionClassName=""
@@ -103,7 +103,7 @@ export function ThreeWayMatchReviewPanel({ from = '', to = '', orders, ordersLoa
         columns={[
           { header: reportText('r.order', 'Order'), className: "text-left font-normal py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => <bdi>{row.poNumber}</bdi> },
           { header: reportText('r.vendor', 'Vendor'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => <bdi>{row.vendorName}</bdi> },
-          { header: reportText('r.issued', 'Issued'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => row.issueDate || '—' },
+          { header: reportText('r.issued', 'Issued'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => formatDate(row.issueDate) || '—' },
           { header: reportText('r.currency-2', 'Currency'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => row.currency || home },
           { header: reportText('r.result', 'Result'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => STATUS_LABEL[row.status] },
           { header: reportText('r.ordered', 'Ordered'), className: "text-end py-1 px-2", headClassName: "text-end py-1 px-2", cell: (row) => formatCurrency(row.orderedCents, row.currency || home) },

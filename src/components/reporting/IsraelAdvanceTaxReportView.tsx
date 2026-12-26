@@ -13,7 +13,7 @@ import {
   type IlAdvanceTaxFrequency,
 } from '../../lib/tax/ilAdvanceTaxCalendar';
 import { workspaceYearMonth } from '../../lib/calendarDate';
-import { formatCurrency, getLocalDateISO } from '../../lib/utils';
+import { formatCurrency, getLocalDateISO, formatDate } from '../../lib/utils';
 import { downloadCsv } from '../../lib/csvExport';
 import { taxCapabilityCsvValue } from '../../lib/tax/capability';
 import ReportTableScroll from './ReportTableScroll';
@@ -217,10 +217,10 @@ export default function IsraelAdvanceTaxReportView() {
                 {nextPeriod.name} (<bdi>{nextPeriod.nameHe}</bdi>)
               </div>
               <div className="text-xs text-[var(--muted)]">
-                {reportText('r.statutory', 'Statutory:')} {nextPeriod.statutoryDueDate} {reportText('r.15th', '(15th)')}
+                {reportText('r.statutory', 'Statutory:')} {formatDate(nextPeriod.statutoryDueDate)} {reportText('r.15th', '(15th)')}
                 {nextPeriod.wasPostponedForRestDay && (
                   <span className="ml-1 text-[var(--warn)] font-medium">
-                    {reportText('r.postponed-to', '→ Postponed to')} {nextPeriod.adjustedDueDate} {reportText('r.sunday', '(Sunday)')}
+                    {reportText('r.postponed-to', '→ Postponed to')} {formatDate(nextPeriod.adjustedDueDate)} {reportText('r.sunday', '(Sunday)')}
                   </span>
                 )}
               </div>
@@ -231,7 +231,7 @@ export default function IsraelAdvanceTaxReportView() {
               )}
             </div>
           ) : (
-            <div className="text-[var(--muted)]">{reportText('r.no-remaining-periods-in', 'No remaining periods in')} {year} {reportText('r.after', 'after')} {asOfDate}.</div>
+            <div className="text-[var(--muted)]">{reportText('r.no-remaining-periods-in', 'No remaining periods in')} {year} {reportText('r.after', 'after')} {formatDate(asOfDate)}.</div>
           )}
         </div>
       </div>
@@ -286,21 +286,21 @@ export default function IsraelAdvanceTaxReportView() {
               headClassName: 'text-left py-2 px-3', className: 'py-2 px-3 text-xs whitespace-nowrap text-[var(--muted)]',
               cell: ({ period }) => (
                 <>
-                  {period.startDate} {reportText('r.to-2', 'to')} {period.endDate}
+                  {formatDate(period.startDate)} {reportText('r.to-2', 'to')} {formatDate(period.endDate)}
                 </>
               ),
             },
             {
               header: reportText('r.statutory-due-date', 'Statutory Due Date'),
               headClassName: 'text-left py-2 px-3', className: 'py-2 px-3 text-xs whitespace-nowrap',
-              cell: ({ period }) => period.statutoryDueDate,
+              cell: ({ period }) => formatDate(period.statutoryDueDate),
             },
             {
               header: reportText('r.adjusted-due-date', 'Adjusted Due Date'),
               headClassName: 'text-left py-2 px-3', className: 'py-2 px-3 text-xs whitespace-nowrap',
               cell: ({ period }) => (
                 <>
-                  <span className={period.wasPostponedForRestDay ? 'font-semibold text-[var(--warn)]' : ''}>{period.adjustedDueDate}</span>
+                  <span className={period.wasPostponedForRestDay ? 'font-semibold text-[var(--warn)]' : ''}>{formatDate(period.adjustedDueDate)}</span>
                   {period.wasPostponedForRestDay && <span className="text-xs text-[var(--warn)] block">{reportText('r.postponed-to-sunday', 'Postponed to Sunday')}</span>}
                 </>
               ),

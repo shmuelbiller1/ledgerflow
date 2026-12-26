@@ -6,7 +6,7 @@ import { useSavedViewsStore, SavedViewFilter } from '../../stores/useSavedViewsS
 import { getAbsoluteTotal } from '../../lib/txFilters';
 import { useServerEntryQuery } from '../../hooks/useServerEntryQuery';
 import { RangeReportSourceNote } from '../reporting/RangeReportSourceNote';
-import { formatCurrency, getLocalDateISO } from '../../lib/utils';
+import { formatCurrency, getLocalDateISO, formatDate } from '../../lib/utils';
 import { TanStackDataGrid } from '../ui/TanStackDataGrid';
 import { ColumnDef } from '@tanstack/react-table';
 import { Filter, Download, Bookmark } from 'lucide-react';
@@ -75,7 +75,7 @@ export default function QueryView() {
     {
       accessorKey: 'date',
       header: reportText('r.rov.col.date', 'Date'),
-      cell: (info) => <span className="font-mono text-[var(--text)]">{info.getValue() as string}</span>
+      cell: (info) => <span className="font-mono text-[var(--text)]">{formatDate(info.getValue() as string)}</span>
     },
     {
       accessorKey: 'id',

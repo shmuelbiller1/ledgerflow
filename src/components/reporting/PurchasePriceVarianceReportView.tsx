@@ -7,7 +7,7 @@ import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { purchasePriceVariance, purchasePriceVarianceCsvRows, PURCHASE_PRICE_VARIANCE_CSV_HEADERS, type PurchasePriceVarianceRow } from '../../lib/purchasePriceVariance';
 import { validCustomReportPeriod } from '../../lib/reportCustomPeriod';
 import { normalizeSearchText } from '../../lib/textNormalization';
-import { formatCurrency } from '../../lib/utils';
+import { formatCurrency, formatDate } from '../../lib/utils';
 import { downloadCsv } from '../../lib/csvExport';
 import ReportTableScroll from './ReportTableScroll';
 import { RowTable } from '../ui/RowTable';
@@ -94,7 +94,7 @@ export function PurchasePriceVariancePanel({ rows, from = '', to = '', loading =
     <ReportTableScroll>
       <RowTable
         rowClassName="border-b border-[var(--line)]/50"
-        caption={(<>{reportText('r.purchase-price-variance', 'Purchase-price variance')}{from || to ? ` ${fill(reportText('r.from-0-to-1', 'from {0} to {1}'), { 0: from || t('expenseByEmployeeReportView.anyDate'), 1: to || t('expenseByEmployeeReportView.anyDate') })}` : ` ${reportText('r.in-the-loaded-bill-history', 'in the loaded bill history')}`}{reportText('r.peer-comparisons-remain-within-currency', '; peer comparisons remain within currency')}</>)}
+        caption={(<>{reportText('r.purchase-price-variance', 'Purchase-price variance')}{from || to ? ` ${fill(reportText('r.from-0-to-1', 'from {0} to {1}'), { 0: formatDate(from) || t('expenseByEmployeeReportView.anyDate'), 1: formatDate(to) || t('expenseByEmployeeReportView.anyDate') })}` : ` ${reportText('r.in-the-loaded-bill-history', 'in the loaded bill history')}`}{reportText('r.peer-comparisons-remain-within-currency', '; peer comparisons remain within currency')}</>)}
         rows={visible}
         rowKey={row => `${row.vendorId}:${row.itemId}:${row.currency}`}
         captionClassName=""

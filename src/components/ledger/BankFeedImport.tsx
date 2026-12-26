@@ -9,7 +9,7 @@ import { Upload, Check, AlertCircle, Loader2, ArrowRight } from 'lucide-react';
 import { motion } from 'motion/react';
 import { Transaction, ChartAccount, AutoRule } from '../../types';
 import { suggestFromRules } from '../../lib/bankRules';
-import { cn, reportError, OperationType, formatCurrency } from '../../lib/utils';
+import { cn, reportError, OperationType, formatCurrency, formatDate } from '../../lib/utils';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { toast } from 'sonner';
@@ -475,7 +475,7 @@ columns={[
                           >
                             {selectedIndices.has(idx) && <Check aria-hidden="true" size={14} />}
                           </button>) },
-{ header: words('bankFeedImport.date'), headClassName: "px-4 py-4 font-black text-[var(--muted)] uppercase tracking-widest text-xs", className: "px-4 py-4 text-xs font-mono font-bold text-[var(--muted)]", cell: ({ tx }) => (tx.date) },
+{ header: words('bankFeedImport.date'), headClassName: "px-4 py-4 font-black text-[var(--muted)] uppercase tracking-widest text-xs", className: "px-4 py-4 text-xs font-mono font-bold text-[var(--muted)]", cell: ({ tx }) => formatDate(tx.date) },
 { header: words('bankFeedImport.description'), rowHeader: true, headClassName: "px-4 py-4 font-black text-[var(--muted)] uppercase tracking-widest text-xs", className: "px-4 py-4 font-black text-[var(--text)] italic uppercase tracking-tight text-xs", cell: ({ tx }) => (tx.description) },
 { header: words('bankFeedImport.amount'), headClassName: "px-4 py-4 font-black text-[var(--muted)] uppercase tracking-widest text-xs", className: "px-4 py-4 font-mono font-black text-[var(--text)] text-sm tabular-nums", cell: ({ tx }) => (formatCurrency(tx.amountCents, bookCurrency)) },
 { header: words('bankFeedImport.suggestedCategory'), headClassName: "px-4 py-4 font-black text-[var(--muted)] uppercase tracking-widest text-xs", className: "px-4 py-4", cell: ({ tx }) => (isMapping ? (

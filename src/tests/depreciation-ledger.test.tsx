@@ -59,7 +59,7 @@ describe('Asset depreciation ledger', () => {
     fireEvent.change(screen.getByLabelText('To'), { target: { value: '2026-03-31' } });
     assert.match(screen.getByRole('rowheader', { name: /^Van/ }).parentElement!.textContent || '', new RegExp(String.raw`${moneyPattern(1200000)}${moneyPattern(120000)}${moneyPattern(40000)}${moneyPattern(160000)}${moneyPattern(1040000)}`));
     assert.match(screen.getByRole('rowheader', { name: 'Total' }).parentElement!.textContent || '', new RegExp(String.raw`${moneyPattern(1440000)}${moneyPattern(130000)}${moneyPattern(50000)}${moneyPattern(180000)}${moneyPattern(1260000)}`));
-    assert.match(screen.getByRole('rowheader', { name: /^Computer/ }).textContent || '', /disposed 2026-03-15/);
+    assert.match(screen.getByRole('rowheader', { name: /^Computer/ }).textContent || '', /disposed Mar 15, 2026/);
   });
 });
 

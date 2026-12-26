@@ -3,7 +3,7 @@ import { ShowMoreRows } from '../common/ShowMoreRows';
 import { usePagedRows } from '../../hooks/usePagedRows';
 import { BookOpen, AlertTriangle, CheckCircle2 } from 'lucide-react';
 import { useLedgerStore } from '../../stores/useLedgerStore';
-import { formatCurrency, cn } from '../../lib/utils';
+import { formatCurrency, cn, formatDate } from '../../lib/utils';
 import { computeJournalSheet, yearRange } from '../../server/reports/itemReports';
 import { RowTable } from '../ui/RowTable';
 import { useReportText, fill } from './useReportText';
@@ -93,7 +93,7 @@ export const JournalSheetReportView: React.FC<Props> = ({ selectedYear, startDat
             >
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-[var(--line)]">
                 <div className="flex items-center gap-3">
-                  <span className="font-mono text-xs font-bold text-[var(--muted)]">{entry.date}</span>
+                  <span className="font-mono text-xs font-bold text-[var(--muted)]">{formatDate(entry.date)}</span>
                   <span className="font-bold text-sm">{entry.description}</span>
                   {entry.type && (
                     <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-[var(--surface)] text-[var(--muted)] uppercase">{stateWord(entry.type)}</span>

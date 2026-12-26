@@ -40,7 +40,9 @@ export async function openComparison(page: Page, mount: JourneyMount, width: num
   const handle = await mountJourney(page, { workspaceId, role, ledger, ...fixture, mounts: [] });
   await page.evaluate(async ({ theme, he }) => {
     const { useUIStore } = await import('/src/stores/useUIStore.ts');
+    const { setChosenLanguage } = await import('/src/locales/table.ts');
     useUIStore.setState({ language: he ? 'he' : 'en' });
+    setChosenLanguage(he ? 'he' : 'en'); // the app's own frame does this; these screens stand alone
     Object.assign(document.documentElement, { className: theme, lang: he ? 'he' : 'en', dir: he ? 'rtl' : 'ltr' });
     // The native item selector retained a one-pixel text offset when first laid out in
     // the light fixture with fallback metrics. Load the real UI face before mounting it.

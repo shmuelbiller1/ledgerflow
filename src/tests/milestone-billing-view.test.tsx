@@ -50,16 +50,16 @@ describe('Milestone billing screen', () => {
       /1 order\(s\) with a schedule · 1 milestone\(s\) due to bill · left to bill \$700\.00/);
     const rows = orderRow(/Sales orders with a milestone schedule/);
     assert.equal(rows.length, 1, 'only the order still being billed');
-    assert.match(rows[0], /^SO-1012026-03-01Acme Ltd\$1,000\.00\$300\.00\$700\.00Halfway \(due\) · 2020-01-01/);
+    assert.match(rows[0], /^SO-101Mar 01, 2026Acme Ltd\$1,000\.00\$300\.00\$700\.00Halfway \(due\) · Jan 01, 2020/);
     assert.ok(!rows[0].includes('Beta GmbH'), 'the converted order waits for the all filter');
   });
 
   test('the breakdown hand-checks the milestone shares of the order total', () => {
     render(<MilestoneBillingReportView />);
     const rows = orderRow(/Milestones of SO-101/);
-    assert.match(rows[0], /^Signing30%\$300\.00—Invoiced2026-03-05$/);
-    assert.match(rows[1], /^Halfway40%\$400\.002020-01-01Due—$/);
-    assert.match(rows[2], /^End30%\$300\.002999-01-01Upcoming—$/);
+    assert.match(rows[0], /^Signing30%\$300\.00—InvoicedMar 05, 2026$/);
+    assert.match(rows[1], /^Halfway40%\$400\.00Jan 01, 2020Due—$/);
+    assert.match(rows[2], /^End30%\$300\.00Jan 01, 2999Upcoming—$/);
     const foot = within(screen.getByRole('table', { name: /Milestones of SO-101/ })).getAllByRole('row').at(-1)!;
     assert.match(foot.textContent || '', /Total100%\$1,000\.00invoiced \$300\.00 · left \$700\.00/);
   });

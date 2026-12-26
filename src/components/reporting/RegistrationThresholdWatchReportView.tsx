@@ -10,7 +10,7 @@ import { useServerRegistrationThreshold } from '../../hooks/useServerRegistratio
 import { RangeReportSourceNote } from './RangeReportSourceNote';
 import { IL_OSEK_PATUR_CEILINGS } from '../../lib/tax/ilOsekPaturThresholds';
 import { validCustomReportPeriod } from '../../lib/reportCustomPeriod';
-import { formatCurrency, getLocalDateISO } from '../../lib/utils';
+import { formatCurrency, getLocalDateISO, formatDate } from '../../lib/utils';
 import ReportTableScroll from './ReportTableScroll';
 import { RowTable } from '../ui/RowTable';
 import { useReportText } from './useReportText';
@@ -115,7 +115,7 @@ export default function RegistrationThresholdWatchReportView({ endDate = '' }: {
 
     {report && report.rows.length > 0 && <ReportTableScroll><RowTable
       rowClassName="border-t border-[var(--line)] align-top"
-      caption={(<>{reportText('r.posted-sales-threshold-comparisons-as-of', 'Posted-sales threshold comparisons as of')} {asOf}</>)}
+      caption={(<>{reportText('r.posted-sales-threshold-comparisons-as-of', 'Posted-sales threshold comparisons as of')} {formatDate(asOf)}</>)}
       rows={report.rows}
       rowKey={row => row.id}
       captionClassName=""
@@ -124,7 +124,7 @@ export default function RegistrationThresholdWatchReportView({ endDate = '' }: {
       bodyClassName=""
       columns={[
         { header: reportText('r.entity-2', 'Entity'), className: "text-left", headClassName: "", cell: (row) => (<><bdi>{row.entityName}</bdi><div className="text-xs text-[var(--muted)]">{row.activityLabel}</div></>) },
-        { header: reportText('r.threshold-test', 'Threshold / test'), headClassName: "", cell: (row) => (<><bdi>{row.rule.name}</bdi><div className="text-xs text-[var(--muted)]">{row.rule.source.authority}</div><div className="text-xs text-[var(--muted)]"><bdi>{reportText('r.effective', 'Effective')} {row.rule.validFrom}{row.rule.validTo ? ` – ${row.rule.validTo}` : ` ${reportText('r.onward', 'onward')}`}</bdi></div></>) },
+        { header: reportText('r.threshold-test', 'Threshold / test'), headClassName: "", cell: (row) => (<><bdi>{row.rule.name}</bdi><div className="text-xs text-[var(--muted)]">{row.rule.source.authority}</div><div className="text-xs text-[var(--muted)]"><bdi>{reportText('r.effective', 'Effective')} {formatDate(row.rule.validFrom)}{row.rule.validTo ? ` – ${formatDate(row.rule.validTo)}` : ` ${reportText('r.onward', 'onward')}`}</bdi></div></>) },
         { header: reportText('r.col-period', 'Period'), headClassName: "", cell: (row) => (<><bdi>{row.periodLabel}</bdi><div className="text-xs text-[var(--muted)]">{row.periodStart} – {row.periodEnd}</div></>) },
         { header: reportText('r.posted-sales', 'Posted sales'), className: "text-right tabular-nums", headClassName: "", cell: (row) => (<>{money(row.salesCents, row.baseCurrency)}{row.notCountedCents ? <div className="text-xs text-[var(--muted)]" data-not-counted>{reportText('r.not-counted', 'Not counted:')} {money(row.notCountedCents, row.baseCurrency)} {reportText('r.on-days-the-entity-s-facts-did-not-meet-this-rule', '(on days the entity’s facts did not meet this rule)')}</div> : null}{row.undecidedCents ? <div className="text-xs text-[var(--muted)]" data-undecided>{reportText('r.not-counted', 'Not counted:')} {money(row.undecidedCents, row.baseCurrency)} {reportText('r.on-days-the-entity-s-facts-for-this-rule-conflict', '(on days the entity’s facts for this rule conflicted or were not verified)')}</div> : null}</>) },
         { header: reportText('r.threshold', 'Threshold'), className: "text-right tabular-nums", headClassName: "", cell: (row) => formatCurrency(row.thresholdCents, row.thresholdCurrency) },
@@ -164,8 +164,8 @@ export default function RegistrationThresholdWatchReportView({ endDate = '' }: {
         columns={[
           { header: reportText('r.tax-year', 'Tax year'), className: "text-left font-normal", headClassName: "text-left", cell: (row) => row.year },
           { header: reportText('r.ceiling', 'Ceiling'), className: "text-right tabular-nums", headClassName: "text-left", cell: (row) => formatCurrency(row.ceilingCents, 'ILS') },
-          { header: reportText('r.from', 'From'), headClassName: "text-left", cell: (row) => row.validFrom },
-          { header: reportText('r.until', 'Until'), headClassName: "text-left", cell: (row) => row.validTo || t('registrationThresholdWatchReportView.openAuthoritySetsEachYear') },
+          { header: reportText('r.from', 'From'), headClassName: "text-left", cell: (row) => formatDate(row.validFrom) },
+          { header: reportText('r.until', 'Until'), headClassName: "text-left", cell: (row) => formatDate(row.validTo) || t('registrationThresholdWatchReportView.openAuthoritySetsEachYear') },
           { header: reportText('r.how-the-year-s-figure-came-about', 'How the year\'s figure came about'), headClassName: "text-left", cell: (row) => row.basis === 'indexed' ? t('registrationThresholdWatchReportView.indexedConsumerPriceIndex1') : row.basis === 'statute' ? 'fixed in the definition of "עוסק פטור"' : t('registrationThresholdWatchReportView.publishedFigureDidNotMove') },
           { header: reportText('r.read-from', 'Read from'), headClassName: "text-left", cell: (row) => (<><a className="underline" href={row.source.url} target="_blank" rel="noopener noreferrer">{row.source.authority}</a>
             {row.corroboratedBy ? <> · <a className="underline" href={row.corroboratedBy} target="_blank" rel="noopener noreferrer">{reportText('r.also-cited', 'also cited')}</a></> : null}

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { CheckCircle2, AlertTriangle } from 'lucide-react';
-import { formatCurrency } from '../../lib/utils';
+import { formatCurrency, formatDate } from '../../lib/utils';
 import type { SnapshotChange } from '../../lib/closingSnapshot';
 import { TanStackDataGrid } from '../ui/TanStackDataGrid';
 import { EmptyState } from '../ui/EmptyState';
@@ -10,6 +10,7 @@ import { runCommand } from '../../lib/runCommand';
 import { closeWords } from '../../locales/areas/close';
 import { useArea } from '../../locales/useArea';
 import { openBooksCurrency } from '../../lib/currencyMinorUnits';
+import { monthTitle } from '../../lib/monthTitle';
 
 /**
  * Closing balance check (CA-06): a closed month's balances on its last day, worked out again by
@@ -60,7 +61,7 @@ export default function ClosingBalanceCheck({ workspaceId, month, currency }: { 
     { id: 'now', accessorFn: row => row.nowCents, header: t('closingBalanceCheck.now'), cell: info => <span className="tabular-nums">{money(Number(info.getValue()))}</span> },
     { id: 'difference', accessorFn: row => row.differenceCents, header: t('closingBalanceCheck.difference'), cell: info => <span className="tabular-nums font-semibold">{money(Number(info.getValue()))}</span> },
   ];
-  const closedOn = snapshot.takenAt.slice(0, 10);
+  const closedOn = formatDate(snapshot.takenAt.slice(0, 10));
 
   return (
     <section aria-labelledby="closing-balance-check" className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5 space-y-3">
@@ -68,18 +69,18 @@ export default function ClosingBalanceCheck({ workspaceId, month, currency }: { 
       {changes.length === 0 ? (
         <p className="text-sm text-[var(--pos)] flex items-center gap-2">
           <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
-          {t('closingBalanceCheck.everyBalanceStillWhatWas', { asOfDate: snapshot.asOfDate, month, closedOn, accounts: snapshot.accounts, entries: snapshot.entries })}
+          {t('closingBalanceCheck.everyBalanceStillWhatWas', { asOfDate: formatDate(snapshot.asOfDate), month: monthTitle(month), closedOn, accounts: snapshot.accounts, entries: snapshot.entries })}
         </p>
       ) : (
         <>
           <p className="text-sm text-[var(--warn)] dark:text-[var(--warn)] flex items-start gap-2">
             <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0" aria-hidden="true" />
             <span>
-              {changes.length === 1 ? typeof result.entriesNow === 'number' && result.entriesNow !== snapshot.entries ? `${t('closingBalanceCheck.1AccountHasDifferentBalance', { asOfDate: snapshot.asOfDate, month, closedOn, entries: snapshot.entries, entriesNow: result.entriesNow })} ` : `${t('closingBalanceCheck.1AccountHasDifferentBalance2', { asOfDate: snapshot.asOfDate, month, closedOn })} ` : typeof result.entriesNow === 'number' && result.entriesNow !== snapshot.entries ? `${t('closingBalanceCheck.accountsHaveDifferentBalanceThan', { count: changes.length, asOfDate: snapshot.asOfDate, month, closedOn, entries: snapshot.entries, entriesNow: result.entriesNow })} ` : `${t('closingBalanceCheck.accountsHaveDifferentBalanceThan2', { count: changes.length, asOfDate: snapshot.asOfDate, month, closedOn })} `}{t('closingBalanceCheck.auditTrailShowsWhatWas')}
+              {changes.length === 1 ? typeof result.entriesNow === 'number' && result.entriesNow !== snapshot.entries ? `${t('closingBalanceCheck.1AccountHasDifferentBalance', { asOfDate: formatDate(snapshot.asOfDate), month: monthTitle(month), closedOn, entries: snapshot.entries, entriesNow: result.entriesNow })} ` : `${t('closingBalanceCheck.1AccountHasDifferentBalance2', { asOfDate: formatDate(snapshot.asOfDate), month: monthTitle(month), closedOn })} ` : typeof result.entriesNow === 'number' && result.entriesNow !== snapshot.entries ? `${t('closingBalanceCheck.accountsHaveDifferentBalanceThan', { count: changes.length, asOfDate: formatDate(snapshot.asOfDate), month: monthTitle(month), closedOn, entries: snapshot.entries, entriesNow: result.entriesNow })} ` : `${t('closingBalanceCheck.accountsHaveDifferentBalanceThan2', { count: changes.length, asOfDate: formatDate(snapshot.asOfDate), month: monthTitle(month), closedOn })} `}{t('closingBalanceCheck.auditTrailShowsWhatWas')}
             </span>
           </p>
           <TanStackDataGrid
-            caption={t('closingBalanceCheck.balancesCloseNow', { asOfDate: snapshot.asOfDate })}
+            caption={t('closingBalanceCheck.balancesCloseNow', { asOfDate: formatDate(snapshot.asOfDate) })}
             data={changes}
             columns={columns}
             rowHeaderColumn="account"

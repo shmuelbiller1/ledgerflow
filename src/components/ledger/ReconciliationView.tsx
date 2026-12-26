@@ -428,7 +428,7 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
                              {/* Statement Info */}
                              <button type="button" aria-expanded={isSelected} className="btn-quiet w-full flex-col items-start gap-0 whitespace-normal text-start">
                                <div className="flex items-center gap-2 flex-wrap mb-1">
-                                 <span className="text-xs font-black uppercase text-[var(--muted)] font-mono tracking-wider">{line.date}</span>
+                                 <span className="text-xs font-black uppercase text-[var(--muted)] font-mono tracking-wider">{formatDate(line.date)}</span>
                                  <span className="px-2 py-0.2 bg-[var(--pos)]/10 text-[var(--pos)] border border-[var(--pos)]/30 rounded text-xs font-black uppercase tracking-wider">{words('reconciliationView.cleared')}</span>
                                  {line.bankChange && (
                                    <span role="status" className="px-2 py-0.2 bg-[var(--warn-soft)] text-[var(--warn)] border border-[var(--warn-line)] rounded text-xs font-black uppercase tracking-wider">
@@ -439,7 +439,7 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
                                <h4 className="font-extrabold text-sm text-[var(--text)] min-w-0"><BankLineName text={line.description} /></h4>
                                <p className="text-xs text-[var(--muted)] font-mono mt-0.5 tabular-nums">{words('reconciliationView.statementAmount', { amount: formatCurrency(line.amountCents, line.currency) })}</p>
                                {line.bankChange === 'modified' && line.bankCorrection && (
-                                 <p className="text-xs text-[var(--warn)] font-mono mt-0.5 tabular-nums">{words('reconciliationView.bankNowSays', { date: line.bankCorrection.date, description: line.bankCorrection.description, amount: formatCurrency(line.bankCorrection.amountCents, line.bankCorrection.currency || line.currency) })}</p>
+                                 <p className="text-xs text-[var(--warn)] font-mono mt-0.5 tabular-nums">{words('reconciliationView.bankNowSays', { date: formatDate(line.bankCorrection.date), description: line.bankCorrection.description, amount: formatCurrency(line.bankCorrection.amountCents, line.bankCorrection.currency || line.currency) })}</p>
                                )}
                              </button>
 
@@ -503,7 +503,7 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
                   <span className="text-xs font-bold text-[var(--pos)] uppercase tracking-wider font-mono">{words('reconciliationView.bankStatement')}</span>
                   <BankLineName text={selectedBankLine.description} className="text-md font-bold mt-1 tracking-tight" />
                   <div className="flex items-center justify-between mt-3 flex-wrap gap-1">
-                    <span className="text-xs font-mono text-[var(--muted)]">{selectedBankLine.date}</span>
+                    <span className="text-xs font-mono text-[var(--muted)]">{formatDate(selectedBankLine.date)}</span>
                     <span className="text-sm font-bold font-mono text-[var(--text)] tabular-nums">{formatCurrency(selectedBankLine.amountCents, selectedBankLine.currency)}</span>
                   </div>
                 </div>
@@ -543,7 +543,7 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
                   <span className="text-xs font-bold text-[var(--brass-text)] uppercase tracking-wider font-mono">{words('reconciliationView.ledgerEntry')}</span>
                   <span className="text-md font-bold break-words mt-1 tracking-tight">{selectedLedgerTx?.description || words('reconciliationView.noLedgerEntrySelected')}</span>
                   <div className="flex items-center justify-between mt-3 flex-wrap gap-1">
-                    <span className="text-xs font-mono text-[var(--muted)]">{selectedLedgerTx?.date || 'N/A'}</span>
+                    <span className="text-xs font-mono text-[var(--muted)]">{formatDate(selectedLedgerTx?.date) || 'N/A'}</span>
                     <span className="text-sm font-bold font-mono text-[var(--text)] tabular-nums">
                       {selectedLedgerTx
                         ? checkSimilarity.ledgerCashCents !== null ? formatCurrency(checkSimilarity.ledgerCashCents, homeCurrency) : formatCurrency(baseAbsoluteTotal(selectedLedgerTx, homeCurrency), homeCurrency)
@@ -741,7 +741,7 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
                                 <div className="md:col-span-5 overflow-hidden">
                                    <span className="text-xs uppercase tracking-widest font-black text-[var(--muted)] block mb-0.5">{words('reconciliationView.bankStatementLine')}</span>
                                    <div className="font-bold text-[var(--text)] text-sm"><BankLineName text={btx.description} /></div>
-                                   <p className="text-xs font-semibold text-[var(--muted)] font-mono mt-0.5">{btx.date} • {formatCurrency(btx.amountCents, btx.currency)}</p>
+                                   <p className="text-xs font-semibold text-[var(--muted)] font-mono mt-0.5">{formatDate(btx.date)} • {formatCurrency(btx.amountCents, btx.currency)}</p>
                                 </div>
 
                                 {/* Flow indicator status line */}
@@ -753,7 +753,7 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
                                 <div className="md:col-span-5 overflow-hidden text-right">
                                    <span className="text-xs uppercase tracking-widest font-black text-[var(--muted)] block mb-0.5">{words('reconciliationView.ledgerEntry')}</span>
                                    <p className="font-bold text-[var(--text)] break-words text-sm">{matchedLtx.description}</p>
-                                   <p className="text-xs font-semibold text-[var(--muted)] font-mono mt-0.5">{matchedLtx.date} • {formatCurrency(baseAbsoluteTotal(matchedLtx, homeCurrency), homeCurrency)}</p>
+                                   <p className="text-xs font-semibold text-[var(--muted)] font-mono mt-0.5">{formatDate(matchedLtx.date)} • {formatCurrency(baseAbsoluteTotal(matchedLtx, homeCurrency), homeCurrency)}</p>
                                    {Math.abs(btx.amountCents) !== baseAbsoluteTotal(matchedLtx, homeCurrency) && (
                                      <span className="text-xs text-[var(--warn)] font-bold uppercase tracking-wider block mt-1 bg-[var(--warn-soft)] inline-block px-1.5 py-0.5 rounded border border-[var(--warn-line)] tabular-nums">
                                        {words('reconciliationView.diff', { amount: formatCurrency(Math.abs(Math.abs(btx.amountCents) - baseAbsoluteTotal(matchedLtx, homeCurrency)), homeCurrency) })}

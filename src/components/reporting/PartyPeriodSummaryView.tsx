@@ -11,7 +11,7 @@ import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { partyPeriodSummary, type PartyPeriodRow } from '../../lib/partyPeriodSummary';
 import { validCustomReportPeriod } from '../../lib/reportCustomPeriod';
 import { normalizeSearchText } from '../../lib/textNormalization';
-import { formatCurrency } from '../../lib/utils';
+import { formatCurrency, formatDate } from '../../lib/utils';
 import { csvMoneyForBook, downloadCsv } from '../../lib/csvExport';
 import { useReportText } from './useReportText';
 import { reportingWords } from '../../locales/areas/reporting';
@@ -48,14 +48,14 @@ function PartyPeriodSummaryView({kind,startDate='',endDate='',compareStartDate='
   const exportRows=()=>{if(partial||loading||!valid)return;downloadCsv(`${kind}_period_${startDate}_${endDate}.csv`,['Party',...columns.map(column=>column.label)],visible.map(row=>[row.name,...columns.map(column=>moneyCell(row[column.key]))]));};
   return <section className="space-y-4 p-4 min-w-0" aria-label={title}>
     <h2 className="text-lg font-semibold">{title}</h2>
-    <p>{reportText('r.opening-is-the-existing-balance-at-the-end-of-th', 'Opening is the existing balance at the end of the day before')} {startDate}{reportText('r.movements-run-through', '. Movements run through')} {endDate}{reportText('r.inclusive-closing-opening-invoiced-billed-paid-c', ', inclusive. Closing = opening + invoiced/billed − paid − credits net of refunds. All amounts use the workspace base currency.')}</p>
+    <p>{reportText('r.opening-is-the-existing-balance-at-the-end-of-th', 'Opening is the existing balance at the end of the day before')} {formatDate(startDate)}{reportText('r.movements-run-through', '. Movements run through')} {formatDate(endDate)}{reportText('r.inclusive-closing-opening-invoiced-billed-paid-c', ', inclusive. Closing = opening + invoiced/billed − paid − credits net of refunds. All amounts use the workspace base currency.')}</p>
     <p className="text-sm text-[var(--muted)]">{reportText('r.uses-existing-document-statuses-payment-attribut', 'Uses existing document statuses, payment attribution and FX rules. Undated documents follow the existing balance-summary rules; this is document settlement activity, not a bank cash-flow statement.')}</p>
     {loading&&<p role="status">{reportText('r.loading-report-records', 'Loading report records…')}</p>}
     {partial&&<p role="alert">{reportText('r.loaded-history-is-incomplete-or-failed-these-fig-2', 'Loaded history is incomplete or failed. These figures are provisional; CSV export is disabled.')}</p>}
     {!valid&&<p role="alert">{reportText('r.choose-a-valid-period-in-the-report-controls', 'Choose a valid period in the report controls.')}</p>}
     <div data-print-hide className="flex flex-wrap gap-3"><label>{reportText('r.search-party', 'Search party')} <input value={search} onChange={event=>setSearch(event.target.value)} className="input-field min-h-11 border rounded px-3 bg-[var(--panel)]" /></label><button type="button" disabled={partial||loading||!valid} onClick={exportRows} className="min-h-11 border rounded px-3">{reportText('r.export-csv', 'Export CSV')}</button></div>
     {valid&&!loading&&<ReportTableScroll><RowTable
-caption={<>{title}: {startDate} – {endDate}</>}
+caption={<>{title}: {formatDate(startDate)} – {formatDate(endDate)}</>}
 captionClassName={''}
 tableClassName={"w-full text-sm"}
 headRowClassName={''}

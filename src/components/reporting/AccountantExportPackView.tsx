@@ -22,7 +22,7 @@ import {
 } from '../../lib/accountantExportPack';
 import type { AccountantPack, AccountantPackSection } from '../../lib/accountantExportPack';
 import { downloadCsv } from '../../lib/csvExport';
-import { formatCurrency, getLocalDateISO, workspaceYearMonth } from '../../lib/utils';
+import { formatCurrency, getLocalDateISO, workspaceYearMonth, formatDate } from '../../lib/utils';
 import ReportTableScroll from './ReportTableScroll';
 import ExpandableSection from '../ui/ExpandableSection';
 import { useReportText, fill } from './useReportText';
@@ -264,9 +264,9 @@ export default function AccountantExportPackView({ startDate: pageStartDate, end
 
           <div data-print-root className="space-y-4">
             <div className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-4 text-sm">
-              <h3 className="text-base font-semibold"><bdi dir="auto">{pack.workspaceName}</bdi> · {pack.startDate} – {pack.endDate}</h3>
+              <h3 className="text-base font-semibold"><bdi dir="auto">{pack.workspaceName}</bdi> · {formatDate(pack.startDate)} – {formatDate(pack.endDate)}</h3>
               <p className="text-xs text-[var(--muted)]">
-                {reportText('r.prepared', 'Prepared')} {pack.generatedAt.slice(0, 16).replace('T', ' ')} {reportText('r.utc-a-r-and-a-p-open-balances-read-on', 'UTC · A/R and A/P open balances read on')} {pack.asOfDate} · {currency} {reportText('r.format', '· format')} {pack.format}
+                {reportText('r.prepared', 'Prepared')} {pack.generatedAt.slice(0, 16).replace('T', ' ')} {reportText('r.utc-a-r-and-a-p-open-balances-read-on', 'UTC · A/R and A/P open balances read on')} {formatDate(pack.asOfDate)} · {currency} {reportText('r.format', '· format')} {pack.format}
               </p>
               <dl className="mt-3 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
                 <div><dt className="text-xs text-[var(--muted)]">{reportText('r.trial-balance-debits-credits', 'Trial balance debits / credits')}</dt>

@@ -9,7 +9,7 @@ import { useAuthStore } from '../../stores/useAuthStore';
 import { useDataNeedsStore } from '../../stores/useDataNeedsStore';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { useCurrentRole } from '../../hooks/useCurrentRole';
-import { formatCurrency, getLocalDateISO } from '../../lib/utils';
+import { formatCurrency, getLocalDateISO, formatDate } from '../../lib/utils';
 import { downloadCsv } from '../../lib/csvExport';
 import { isOpenInvoice } from '../../lib/txFilters';
 import { askableCents, openDueDay } from '../../areas/sales/domain/heldBack';
@@ -394,7 +394,7 @@ export default function DunningLettersReportView() {
       {selected.sentLog.length > 0 && (
         <p className="text-xs text-[var(--muted)]" data-testid="dunning-invoice-log">
           {fill(reportText('r.dunning-sent-steps', 'Sent: {0}'), {
-            0: selected.sentLog.map(entry => `${fill(reportText('r.step-0', 'Step {0}'), { 0: entry.step })} · ${entry.sentAt.slice(0, 10)}${entry.recipient ? ` (${entry.recipient})` : ''}`).join(' | '),
+            0: selected.sentLog.map(entry => `${fill(reportText('r.step-0', 'Step {0}'), { 0: entry.step })} · ${formatDate(entry.sentAt.slice(0, 10))}${entry.recipient ? ` (${entry.recipient})` : ''}`).join(' | '),
           })}
         </p>
       )}

@@ -10,7 +10,7 @@ import { type SpreadSide } from '../../lib/spreadWaterfall';
 import { useServerSpreadWaterfall } from '../../hooks/useServerSpreadWaterfall';
 import { RangeReportSourceNote } from './RangeReportSourceNote';
 import { validCustomReportPeriod } from '../../lib/reportCustomPeriod';
-import { formatCurrency } from '../../lib/utils';
+import { formatCurrency, formatDate } from '../../lib/utils';
 import ReportTableScroll from './ReportTableScroll';
 import { useReportText } from './useReportText';
 import { reportingWords } from '../../locales/areas/reporting';
@@ -40,7 +40,7 @@ export default function SpreadWaterfallView({ startDate = '', endDate = '' }: { 
     <section aria-label={reportText('r.deferred-revenue-waterfall', 'Deferred revenue waterfall')} className="p-4 space-y-4 min-w-0">
       <h2>{side === 'invoice' ? t('spreadWaterfallView.deferredRevenueWaterfall') : t('spreadWaterfallView.prepaidExpensesWaterfall')}</h2>
       <p>
-        {startDate} – {endDate}. {side === 'invoice'
+        {formatDate(startDate)} – {formatDate(endDate)}. {side === 'invoice'
           ? reportText('r.invoices-spread-over-the-months-their-income-is', 'Invoices spread over the months their income is earned in (Sales → Spread): what is earned each month, by the end of the period, and what is still deferred after it.')
           : reportText('r.bills-spread-over-the-months-they-cover-purchase', 'Bills spread over the months they cover (Purchases → Spread): what is expensed each month, by the end of the period, and what is still prepaid after it.')}
       </p>
@@ -60,7 +60,7 @@ export default function SpreadWaterfallView({ startDate = '', endDate = '' }: { 
           <RowTable
             caption={
               <>
-                {side === 'invoice' ? t('spreadWaterfallView.deferredRevenueWaterfall2', { startDate, endDate }) : t('spreadWaterfallView.prepaidExpensesWaterfall2', { startDate, endDate })}
+                {side === 'invoice' ? t('spreadWaterfallView.deferredRevenueWaterfall2', { startDate: formatDate(startDate), endDate: formatDate(endDate) }) : t('spreadWaterfallView.prepaidExpensesWaterfall2', { startDate: formatDate(startDate), endDate: formatDate(endDate) })}
               </>
             }
             captionClassName=""
@@ -95,7 +95,7 @@ export default function SpreadWaterfallView({ startDate = '', endDate = '' }: { 
               {
                 header: (
                   <>
-                    {side === 'invoice' ? t('spreadWaterfallView.earnedBy', { endDate }) : t('spreadWaterfallView.expensedBy', { endDate })}
+                    {side === 'invoice' ? t('spreadWaterfallView.earnedBy', { endDate: formatDate(endDate) }) : t('spreadWaterfallView.expensedBy', { endDate: formatDate(endDate) })}
                   </>
                 ),
                 headClassName: '', className: 'text-right font-mono',
@@ -104,7 +104,7 @@ export default function SpreadWaterfallView({ startDate = '', endDate = '' }: { 
               {
                 header: (
                   <>
-                    {side === 'invoice' ? t('spreadWaterfallView.deferredAfter', { endDate }) : t('spreadWaterfallView.prepaidAfter', { endDate })}
+                    {side === 'invoice' ? t('spreadWaterfallView.deferredAfter', { endDate: formatDate(endDate) }) : t('spreadWaterfallView.prepaidAfter', { endDate: formatDate(endDate) })}
                   </>
                 ),
                 headClassName: '', className: 'text-right font-mono',

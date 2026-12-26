@@ -90,7 +90,7 @@ describe('L-123 step 3c: balance screens read the server opening', () => {
   test('trial balance: 150,000 / 150,000 with the server (53,500 from the loaded entries alone)', async () => {
     render(<TrialBalanceView accounts={chart} formatCurrency={formatCurrency} onDrillDown={() => {}} />);
     await waitFor(() => assert.ok(screen.getByTestId('tb-balances-source')));
-    assert.match(screen.getByTestId('tb-balances-source').textContent || '', /through 2026-02-05/);
+    assert.match(screen.getByTestId('tb-balances-source').textContent || '', /through Feb 05, 2026/);
     for (const cents of [100_000, 16_500, 33_500, 150_000]) assert.ok(text().includes(formatCurrency(cents, undefined)), `${formatCurrency(cents, undefined)} shown`);
     cleanup();
     useLedgerStore.setState({ serverOpening: null });

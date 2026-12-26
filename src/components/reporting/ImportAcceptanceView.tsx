@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
-import { formatCurrency, getLocalDateISO } from '../../lib/utils';
+import { formatCurrency, getLocalDateISO, formatDate } from '../../lib/utils';
 import { compareImport, readSourceTrialBalance, type LedgerRow, type SourceTrialBalance } from '../../lib/importAcceptance';
 import ReportEmptyState from './ReportEmptyState';
 
@@ -74,13 +74,13 @@ export default function ImportAcceptanceView() {
         <div className="space-y-3" data-testid="import-acceptance">
           <p role="status" className={`text-sm font-semibold ${acceptance.accepted ? 'text-[var(--pos)] dark:text-[var(--pos)]' : 'text-[var(--warn)] dark:text-[var(--warn)]'}`}>
             {acceptance.accepted
-              ? fill(reportText('r.accepted-every-account-in-0-agrees-with-1-on-2', 'Accepted: every account in {0} agrees with {1} on {2}.'), { 0: source.name, 1: BRAND_NAME, 2: asOf })
+              ? fill(reportText('r.accepted-every-account-in-0-agrees-with-1-on-2', 'Accepted: every account in {0} agrees with {1} on {2}.'), { 0: source.name, 1: BRAND_NAME, 2: formatDate(asOf) })
               : `${acceptance.differences.length === 1 ? fill(reportText('r.not-accepted-one', 'Not accepted yet: {0} account differs'), { 0: acceptance.differences.length }) : fill(reportText('r.not-accepted-many', 'Not accepted yet: {0} accounts differ'), { 0: acceptance.differences.length })}${acceptance.problems.length ? (acceptance.problems.length === 1 ? fill(reportText('r.file-problem-one', ', and the file has {0} problem'), { 0: acceptance.problems.length }) : fill(reportText('r.file-problem-many', ', and the file has {0} problems'), { 0: acceptance.problems.length })) : ''}.`}
           </p>
           {acceptance.problems.map(p => <p key={p} className="text-xs text-[var(--warn)] dark:text-[var(--warn)]">{p}</p>)}
           <div className="overflow-x-auto rounded-xl border border-[var(--line)] bg-[var(--surface)] p-3">
             <RowTable
-caption={<>{reportText('r.totals-on', 'Totals on')} {asOf}</>}
+caption={<>{reportText('r.totals-on', 'Totals on')} {formatDate(asOf)}</>}
 captionClassName={"text-left font-semibold text-[var(--text)] pb-1"}
 tableClassName={"w-full text-sm"}
 headRowClassName={''}

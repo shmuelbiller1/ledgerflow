@@ -1,4 +1,5 @@
 import { directionOf } from '../../../lib/i18n/uiLanguage';
+import { monthTitle } from '../../../lib/monthTitle';
 import ReportSchedule from '../ReportSchedule';
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -168,7 +169,7 @@ export default function ReportPackDialog({ startDate, endDate, onClose }: { star
         <p>{fill(reportText('r.pack.cover-period', 'Reporting period: {period}'), { period: reportDates.periodText(startDate, endDate) })}</p><p>{fill(reportText('r.pack.cover-basis', 'P&L / balance sheet basis: accrual · Currency: {currency}'), { currency: workspace?.currency || openBooksCurrency() })}</p>
         <p>{fill(reportText('r.pack.cover-made', 'Made: {made}'), { made: snapshot.made })}</p><ol>{snapshot.sections.map(section => <li key={section.kind}>{kindName(section.kind)}</li>)}</ol>
         {snapshot.sections.some(s => s.kind === 'ar' || s.kind === 'ap') && <p>{fill(reportText('r.pack.cover-aging', 'Aging shows current outstanding balances retrieved at {made}. It is not a historical balance at {date}.'), { made: snapshot.made, date: reportDates.dateText(endDate) })}</p>}
-        {snapshot.sections.some(s => s.kind === 'budget') && <p>{fill(reportText('r.pack.cover-budget', 'Budget vs actual covers one month only: {month} (the month the reporting period ends in). It compares the budgets saved in the workspace with that month’s posted entries.'), { month: endDate.slice(0, 7) })}</p>}
+        {snapshot.sections.some(s => s.kind === 'budget') && <p>{fill(reportText('r.pack.cover-budget', 'Budget vs actual covers one month only: {month} (the month the reporting period ends in). It compares the budgets saved in the workspace with that month’s posted entries.'), { month: monthTitle(endDate.slice(0, 7)) })}</p>}
         {snapshot.sections.some(s => s.kind === 'stock') && <p>{fill(reportText('r.pack.cover-stock', 'Stock on hand is a position at {date}, from the stock-moves history; it is not a movement report for the period.'), { date: reportDates.dateText(endDate) })}</p>}
         {snapshot.sections.some(s => s.kind === 'tax') && <p>{reportText('r.pack.cover-tax', 'The tax summary reads the registered Tax Summary report for the reporting period: taxable base and tax per jurisdiction/rate, ending on the net tax liability for the period.')}</p>}
         {snapshot.sections.some(s => s.kind === 'ilvat') && <p>{reportText('r.pack.cover-ilvat', 'The Israel VAT return is computed from this workspace\'s invoices and bills with the same function as the VAT report, for every Israeli registration in force at the period end; figures are the workspace\'s base currency, not a converted ILS filing amount.')}</p>}
@@ -190,7 +191,7 @@ export default function ReportPackDialog({ startDate, endDate, onClose }: { star
             : section.kind === 'stock'
               ? fill(reportText('r.pack.sub-stock', 'Units and value on hand at {date}'), { date: reportDates.dateText(endDate) })
               : section.kind === 'budget'
-                ? fill(reportText('r.pack.sub-month', 'Month of {month}'), { month: endDate.slice(0, 7) })
+                ? fill(reportText('r.pack.sub-month', 'Month of {month}'), { month: monthTitle(endDate.slice(0, 7)) })
                 : <>
                     {reportDates.periodText(startDate, endDate)}
                     {section.kind === 'pl' && reportText('r.pack.accrual-suffix', ' · accrual')}

@@ -8,7 +8,7 @@ import {
   CASH_FORECAST_CSV_HEADERS, DEFAULT_FORECAST_WEEKS, cashForecast13Week, cashForecastCsvRows, owedByDay, recurringDirection,
   type CashForecastReport, type ForecastRecurringRule,
 } from '../../lib/cashForecast13Week';
-import { formatCurrency, getLocalDateISO, readAmountCents } from '../../lib/utils';
+import { formatCurrency, getLocalDateISO, readAmountCents, formatDate } from '../../lib/utils';
 import { downloadCsv } from '../../lib/csvExport';
 import ReportTableScroll from './ReportTableScroll';
 import { MoneyCalendar } from '../../areas/reports/ui/MoneyCalendar';
@@ -165,7 +165,7 @@ export function CashForecast13WeekPanel({ report, currency = openBooksCurrency()
         <RowTable
           caption={
             <>
-              {reportText('r.thirteen-weeks-from', 'Thirteen weeks from')} {asOf}
+              {reportText('r.thirteen-weeks-from', 'Thirteen weeks from')} {formatDate(asOf)}
               {reportText('r.expected-money-in-expected-money-out-and-the-pro', ': expected money in, expected money out and the projected balance')}
             </>
           }
@@ -186,8 +186,8 @@ export function CashForecast13WeekPanel({ report, currency = openBooksCurrency()
                 </>
               ),
             },
-            { header: reportText('r.start', 'Start'), headClassName: 'text-left py-1 px-2', className: 'py-1 px-2 tabular-nums', cell: (week) => week.startDate },
-            { header: reportText('r.end', 'End'), headClassName: 'text-left py-1 px-2', className: 'py-1 px-2 tabular-nums', cell: (week) => week.endDate },
+            { header: reportText('r.start', 'Start'), headClassName: 'text-left py-1 px-2', className: 'py-1 px-2 tabular-nums', cell: (week) => formatDate(week.startDate) },
+            { header: reportText('r.end', 'End'), headClassName: 'text-left py-1 px-2', className: 'py-1 px-2 tabular-nums', cell: (week) => formatDate(week.endDate) },
             {
               header: reportText('r.expected-in-2', 'Expected in'),
               headClassName: 'text-left py-1 px-2', className: 'py-1 px-2 tabular-nums whitespace-nowrap',
@@ -225,7 +225,7 @@ export function CashForecast13WeekPanel({ report, currency = openBooksCurrency()
           headRowClassName="border-b border-[var(--line)] text-xs text-[var(--muted)]"
           bodyClassName=""
           columns={[
-            { header: reportText('r.date-2', 'Date'), className: "text-left font-normal py-1 px-2 tabular-nums", headClassName: "text-left py-1 px-2", cell: (line) => (<>{line.date}{line.overdue ? ` ${reportText('r.past-due', '(past due)')}` : ''}</>) },
+            { header: reportText('r.date-2', 'Date'), className: "text-left font-normal py-1 px-2 tabular-nums", headClassName: "text-left py-1 px-2", cell: (line) => (<>{formatDate(line.date)}{line.overdue ? ` ${reportText('r.past-due', '(past due)')}` : ''}</>) },
             { header: reportText('r.week', 'Week'), className: "py-1 px-2 tabular-nums", headClassName: "text-left py-1 px-2", cell: (line) => line.week },
             { header: reportText('r.direction', 'Direction'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (line) => line.direction === 'outflow' ? t('bankClearanceReportView.out') : t('bankClearanceReportView.in') },
             { header: reportText('r.document', 'Document'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (line) => <bdi>{line.label}</bdi> },

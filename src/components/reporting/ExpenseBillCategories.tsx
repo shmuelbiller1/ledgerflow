@@ -1,7 +1,7 @@
 
 import { useMemo, useState } from 'react';
 import type { Bill, ChartAccount } from '../../types';
-import { formatCurrency } from '../../lib/utils';
+import { formatCurrency, formatDate } from '../../lib/utils';
 import { billsInExpenseCategory, expenseAccountCategories, UNMAPPED_BILL_CATEGORY } from '../../lib/expenseAccountCategories';
 import { RowTable } from '../ui/RowTable';
 import { useReportText } from './useReportText';
@@ -123,7 +123,7 @@ export default function ExpenseBillCategories({
             columns={[
               { header: reportText('r.vendor', 'Vendor'), className: "p-2", headClassName: "p-2", cell: (bill) => bill.vendorName || bill.vendorId },
               { header: reportText('r.bill-2', 'Bill'), className: "p-2", headClassName: "p-2", cell: (bill) => bill.number || bill.id },
-              { header: reportText('r.date-2', 'Date'), className: "p-2", headClassName: "p-2", cell: (bill) => bill.date || bill.issueDate || t('expenseBillCategories.unknown') },
+              { header: reportText('r.date-2', 'Date'), className: "p-2", headClassName: "p-2", cell: (bill) => formatDate(bill.date || bill.issueDate) || t('expenseBillCategories.unknown') },
               { header: reportText('r.status', 'Status'), className: "p-2", headClassName: "p-2", cell: (bill) => bill.status },
               { header: reportText('r.document-amount', 'Document amount'), align: 'right', className: "p-2", headClassName: "p-2", cell: (bill) => formatCurrency(bill.amountCents, bill.currency || currency) },
             ]}

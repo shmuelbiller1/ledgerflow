@@ -7,7 +7,7 @@ import { useAuthStore } from '../../stores/useAuthStore';
 import { useDataNeedsStore } from '../../stores/useDataNeedsStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { downloadCsv } from '../../lib/csvExport';
-import { getLocalDateISO } from '../../lib/utils';
+import { getLocalDateISO, formatDate } from '../../lib/utils';
 import {
   warrantyCandidates,
   warrantyRecordForCandidate,
@@ -129,7 +129,7 @@ export default function WarrantyRegisterPanel() {
       <TanStackDataGrid
         data={rows}
         getRowId={({ candidate }) => candidate.id}
-        caption={`${reportText('r.items-by-customer-from-issued-invoice-serials-wa', 'Items by customer from issued invoice serials — warranty status as of')} ${today}`}
+        caption={`${reportText('r.items-by-customer-from-issued-invoice-serials-wa', 'Items by customer from issued invoice serials — warranty status as of')} ${formatDate(today)}`}
         emptyState={<></>}
         columnScope="warranty-register"
         columnLabel={reportText('r.warranty-register', 'Warranty register')}
@@ -146,7 +146,7 @@ export default function WarrantyRegisterPanel() {
             cell: ({ row: { original: { candidate } } }) => (
               <>
                 {candidate.invoiceNumber}
-                <span className="block text-xs text-[var(--muted)]">{candidate.invoiceDate || reportText('r.date-not-recorded', 'date not recorded')}</span>
+                <span className="block text-xs text-[var(--muted)]">{formatDate(candidate.invoiceDate) || reportText('r.date-not-recorded', 'date not recorded')}</span>
               </>
             ),
           },

@@ -47,7 +47,7 @@ test('W9 browser: a sealed month refuses a September entry until it is reopened 
   await fillEntry(journal, '2026-09-15');
 
   // 2. Posting is refused: the date is named as sealed, and the commit control is disabled.
-  await expect(journal.getByText(/falls within a closed and sealed ledger accounting period \(Lock ended: 2026-09-30\)/)).toBeVisible();
+  await expect(journal.getByText(/falls within a closed and sealed ledger accounting period \(Lock ended: Sep 30, 2026\)/)).toBeVisible();
   await expect(journal.getByRole('button', { name: 'PERIOD IS SEALED', exact: true })).toBeDisabled();
   await expect(journal.getByRole('button', { name: 'RECORD THE ENTRY', exact: true })).toHaveCount(0);
 

@@ -329,7 +329,7 @@ export async function handleJobFailure(
   // a row without its payload fails alone: a throw here would end the drain, and with it the work behind this row
   const payload = job.payload ?? {};
   const runId = String(payload.runId || '');
-  const run = await findRun(db, job.workspaceId, runId);
+  const run = runId ? await findRun(db, job.workspaceId, runId) : null;
   if (!run) {
     // A row without its run still releases the usage hold it was created with.
     const reservationId = typeof payload.reservationId === 'string' ? payload.reservationId : '';

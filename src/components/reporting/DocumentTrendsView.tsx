@@ -9,12 +9,13 @@ import { useServerSalesTrends } from '../../hooks/useServerProfitability';
 import { useServerPurchaseTrends } from '../../hooks/useServerPurchaseTrends';
 import { RangeReportSourceNote } from './RangeReportSourceNote';
 import { validCustomReportPeriod } from '../../lib/reportCustomPeriod';
-import { formatCurrency } from '../../lib/utils';
+import { formatCurrency, formatDate } from '../../lib/utils';
 import { RowTable } from '../ui/RowTable';
 import ReportTableScroll from './ReportTableScroll';
 import ReportEmptyState from './ReportEmptyState';
 import PurchaseItemTrendsView from './PurchaseItemTrendsView';
 import { useReportText } from './useReportText';
+import { monthTitle } from '../../lib/monthTitle';
 
 interface Props { endDate?: string; compareEndDate?: string }
 
@@ -52,13 +53,13 @@ function DocumentTrendsView({ kind, endDate = '', compareEndDate = '' }: Props &
   const noActivity = reportText('r.no-included-activity-in-the-current-twelve-month', 'No included activity in the current twelve-month window.');
 
   const table = <RowTable
-    caption={<>{title}{reportText('r.12-months-through', ': 12 months through')} <bdi dir="ltr" className="whitespace-nowrap">{endDate}</bdi></>}
+    caption={<>{title}{reportText('r.12-months-through', ': 12 months through')} <bdi dir="ltr" className="whitespace-nowrap">{formatDate(endDate)}</bdi></>}
     captionClassName="" tableClassName="comparison-report-table w-full text-sm" headRowClassName="" bodyClassName=""
     rows={displayRows} rowKey={row => `${row.period}:${row.id}`}
     emptyRow={<tr><td colSpan={compared ? 4 : 3} className="text-center text-[var(--muted)]">{noActivity}</td></tr>}
     columns={[
       compared ? { header: reportText('r.window', 'Window'), headClassName: 'text-start', cell: row => row.period === 'Current' ? reportText('r.period-current', 'Current') : reportText('r.period-previous', 'Previous') } : false,
-      { header: reportText('r.month', 'Month'), headClassName: 'text-start', className: 'whitespace-nowrap tabular-nums', cell: row => <bdi>{row.month}</bdi> },
+      { header: reportText('r.month', 'Month'), headClassName: 'text-start', className: 'whitespace-nowrap tabular-nums', cell: row => <bdi>{monthTitle(row.month)}</bdi> },
       { header: party, rowHeader: true, headClassName: 'text-start', className: 'text-start', cell: row => <bdi>{row.name}</bdi> },
       { header: reportText('r.amount', 'Amount'), align: 'right', headClassName: '', className: 'whitespace-nowrap tabular-nums', cell: row => <bdi dir="ltr">{formatCurrency(row.cents, currency)}</bdi> },
     ]}
@@ -66,7 +67,7 @@ function DocumentTrendsView({ kind, endDate = '', compareEndDate = '' }: Props &
 
   return <section aria-label={title} className="p-4 space-y-4 min-w-0">
     <h2 className="text-lg font-semibold">{title}</h2>
-    <p>{reportText('r.twelve-calendar-months-ending', 'Twelve calendar months ending')} <bdi dir="ltr" className="whitespace-nowrap">{endDate}</bdi>{reportText('r.the-final-month-stops-on-that-date-the-report-st', '; the final month stops on that date. The report start-date control does not shorten this twelve-month window. Only recorded monthly activity is listed; absent rows mean no included document activity.')}</p>
+    <p>{reportText('r.twelve-calendar-months-ending', 'Twelve calendar months ending')} <bdi dir="ltr" className="whitespace-nowrap">{formatDate(endDate)}</bdi>{reportText('r.the-final-month-stops-on-that-date-the-report-st', '; the final month stops on that date. The report start-date control does not shorten this twelve-month window. Only recorded monthly activity is listed; absent rows mean no included document activity.')}</p>
     <p>{selling
       ? reportText('r.sales-use-the-existing-issued-invoice-item-amoun', 'Sales use the existing issued-invoice item amounts, grouped by customer or item. Drafts and opening documents are excluded; credit notes and document-level tax/discount allocation are outside this item calculation.')
       : reportText('r.purchases-use-the-existing-issued-bill-totals-in', 'Purchases use the existing issued-bill totals in base currency, grouped by vendor. Totals include the document taxes/discounts; opening balances, drafts and undated bills are excluded. Choose Item for the bill-line purchase register, with currencies kept separate; it has a different scope from these vendor totals.')}</p>

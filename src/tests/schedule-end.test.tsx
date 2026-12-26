@@ -87,7 +87,7 @@ describe('the screens', () => {
     let ok = false;
     render(<JournalView journalEntries={[entry, { ...entry, id: 'e2', description: 'Undone', reversedBy: 'x' }]} formatCurrency={String} canEdit onRepeat={async (e, repeat) => { asked.push([e.id, repeat]); return ok; }} />);
     assert.equal(screen.queryByRole('button', { name: /Repeat Undone/ }), null);
-    fireEvent.click(screen.getByRole('button', { name: 'Repeat Van loan (2026-01-05)' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Repeat Van loan (Jan 05, 2026)' }));
     const save = () => screen.getByRole<HTMLButtonElement>('button', { name: 'Schedule it' });
     assert.ok(save().disabled, 'no day yet');
     const first = addDaysYMD(getLocalDateISO(), 10);

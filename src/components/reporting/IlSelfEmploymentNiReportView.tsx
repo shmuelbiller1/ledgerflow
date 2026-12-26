@@ -10,7 +10,7 @@ import {
 } from '../../lib/tax/ilSelfEmploymentNationalInsurance';
 import { downloadCsv } from '../../lib/csvExport';
 import { taxCapabilityCsvValue } from '../../lib/tax/capability';
-import { formatCurrency, getLocalDateISO } from '../../lib/utils';
+import { formatCurrency, getLocalDateISO, formatDate } from '../../lib/utils';
 import ReportTableScroll from './ReportTableScroll';
 import { RowTable } from '../ui/RowTable';
 import { useReportText, fill } from './useReportText';
@@ -85,7 +85,7 @@ export default function IlSelfEmploymentNiReportView() {
       {stale ? null : row ? (
         <div className="space-y-1">
           <p className="text-sm">
-            {reportText('r.in-force-on', 'In force on')} {date}{reportText('r.reduced-to', ': reduced to')} <b>{money(row.reducedBandCeilingCents)}</b> {reportText('r.a-month-at', 'a month at')} {pct(row.niReducedBp + row.healthReducedBp)}{reportText('r.above-it', ', above it')} <b>{pct(row.niFullBp + row.healthFullBp)}</b> {reportText('r.up-to', 'up to')} <b>{money(row.maxMonthlyIncomeCents)}</b>{reportText('r.minimum-income-charged', '; minimum income charged')}{' '}
+            {reportText('r.in-force-on', 'In force on')} {formatDate(date)}{reportText('r.reduced-to', ': reduced to')} <b>{money(row.reducedBandCeilingCents)}</b> {reportText('r.a-month-at', 'a month at')} {pct(row.niReducedBp + row.healthReducedBp)}{reportText('r.above-it', ', above it')} <b>{pct(row.niFullBp + row.healthFullBp)}</b> {reportText('r.up-to', 'up to')} <b>{money(row.maxMonthlyIncomeCents)}</b>{reportText('r.minimum-income-charged', '; minimum income charged')}{' '}
             <b>{money(row.minMonthlyIncomeCents)}</b>.
             {row.publishedMinMonthlyAdvanceCents !== undefined
               ? ` ${fill(reportText('r.published-advance-range', 'The Authority\'s published advance for 2026 runs from {min} to {max} a month.'), { min: money(row.publishedMinMonthlyAdvanceCents), max: money(row.publishedMaxMonthlyAdvanceCents) })}`
@@ -99,7 +99,7 @@ export default function IlSelfEmploymentNiReportView() {
           </p>
         </div>
       ) : (
-        <p className="text-sm">{reportText('r.no-row-of-this-table-covers', 'No row of this table covers')} {date}{reportText('r.the-table-carries-the-years-read-from-the-author', '. The table carries the years read from the Authority — an earlier year is not guessed, and its amounts and rates are published back to 1986 in')}{' '}
+        <p className="text-sm">{reportText('r.no-row-of-this-table-covers', 'No row of this table covers')} {formatDate(date)}{reportText('r.the-table-carries-the-years-read-from-the-author', '. The table carries the years read from the Authority — an earlier year is not guessed, and its amounts and rates are published back to 1986 in')}{' '}
           <a className="underline" href="https://www.btl.gov.il/Mediniyut/GeneralData/rates_1954_2007/Hachnasa/Pages/ovedAtzmaii.aspx">{reportText('r.the-authoritys-own-list', 'the Authority\'s own list')}</a>{reportText('r.one-row-per-date-each-needing-the-circular-of-it', ', one row per date, each needing the circular of its year for the percentages.')}</p>
       )}
 
@@ -115,8 +115,8 @@ export default function IlSelfEmploymentNiReportView() {
           headRowClassName="border-b border-[var(--line)] text-xs text-[var(--muted)]"
           bodyClassName=""
           columns={[
-            { header: reportText('r.from', 'From'), className: "py-1 px-2 whitespace-nowrap", headClassName: "text-left py-1 px-2", cell: (r) => r.validFrom },
-            { header: reportText('r.until', 'Until'), className: "py-1 px-2 whitespace-nowrap", headClassName: "text-left py-1 px-2", cell: (r) => r.validTo || '—' },
+            { header: reportText('r.from', 'From'), className: "py-1 px-2 whitespace-nowrap", headClassName: "text-left py-1 px-2", cell: (r) => formatDate(r.validFrom) },
+            { header: reportText('r.until', 'Until'), className: "py-1 px-2 whitespace-nowrap", headClassName: "text-left py-1 px-2", cell: (r) => formatDate(r.validTo) || '—' },
             { header: reportText('r.minimum-income', 'Minimum income'), className: "text-end py-1 px-2 tabular-nums", headClassName: "text-end py-1 px-2", cell: (r) => money(r.minMonthlyIncomeCents) },
             { header: reportText('r.reduced-grade', 'Reduced grade'), className: "text-end py-1 px-2 tabular-nums", headClassName: "text-end py-1 px-2", cell: (r) => money(r.reducedBandCeilingCents) },
             { header: reportText('r.maximum-income', 'Maximum income'), className: "text-end py-1 px-2 tabular-nums", headClassName: "text-end py-1 px-2", cell: (r) => money(r.maxMonthlyIncomeCents) },

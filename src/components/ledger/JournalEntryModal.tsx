@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import DocumentLineEditor, { type JournalEditorLine } from '../common/DocumentLineEditor';
 import { motion, AnimatePresence } from 'motion/react';
-import { cn, getLocalDateISO, formatCurrency, safeConfirm } from '../../lib/utils';
+import { cn, getLocalDateISO, formatCurrency, safeConfirm, formatDate } from '../../lib/utils';
 import { getIdToken } from '../../firebase';
 import { toast } from 'sonner';
 import { useLedgerStore } from '../../stores/useLedgerStore';
@@ -455,7 +455,7 @@ export default function JournalEntryModal({ isOpen, onClose, user, accounts, wor
 
       // PREV-5: another workspace was opened while the entry was on its way: say where it went
       if (workspaceChangedSince(workspaceId)) toast.info(savedInOtherWorkspace(tx('journalEntryModal.journalEntry2'), workspaceId));
-      else toast.success(autoReverse ? tx('journalEntryModal.journalEntryRecordedReverses', { reverseOn }) : tx('journalEntryModal.journalEntryRecorded'));
+      else toast.success(autoReverse ? tx('journalEntryModal.journalEntryRecordedReverses', { reverseOn: formatDate(reverseOn) }) : tx('journalEntryModal.journalEntryRecorded'));
       if (stagedFiles.length > 0 && workspaceId && user.uid && !useAuthStore.getState().isGuest) {
         const { ok, message } = attachSummary(
           await attachFiles(
@@ -531,7 +531,7 @@ export default function JournalEntryModal({ isOpen, onClose, user, accounts, wor
                   <div>
                     <p className="font-bold text-xs uppercase tracking-wider">{tx('journalEntryModal.accountingPeriodSealed')}</p>
                     <p className="text-xs opacity-90 leading-relaxed mt-0.5">
-                      {tx('journalEntryModal.dateFallsWithinClosedSealed', { date, lockDate: lockDate ?? '' })}
+                      {tx('journalEntryModal.dateFallsWithinClosedSealed', { date: formatDate(date), lockDate: formatDate(lockDate) })}
                     </p>
                   </div>
                 </div>

@@ -25,8 +25,8 @@ describe('Sales tax holidays screen', () => {
     const text = table.textContent || '';
     assert.match(text, /Texas \(TX\)/);
     assert.match(text, /Florida \(FL\)/);
-    assert.match(text, /2026-08-07 → 2026-08-09/);
-    assert.match(text, /2026-07-20 → 2026-08-20/);
+    assert.match(text, /Aug 07, 2026 → Aug 09, 2026/);
+    assert.match(text, /Jul 20, 2026 → Aug 20, 2026/);
     assert.match(text, /below 100\.00/, 'the Texas exclusive cap, in words');
     assert.match(text, /at or below 100\.00/, 'the Florida inclusive cap, in words');
     const hrefs = within(table).getAllByRole('link').map(link => (link as HTMLAnchorElement).href).join('\n');
@@ -36,7 +36,7 @@ describe('Sales tax holidays screen', () => {
 
   test('the checker answers within and over the cap on the chosen date', () => {
     render(<SalesTaxHolidaysReportView today="2026-08-07" />);
-    assert.match(screen.getByTestId('holiday-in-force').textContent || '', /2026-08-07 to 2026-08-09/);
+    assert.match(screen.getByTestId('holiday-in-force').textContent || '', /Aug 07, 2026 to Aug 09, 2026/);
     const answer = screen.getByTestId('holiday-answer');
     assert.match(answer.textContent || '', /Within the cap/, '$45.00 is below the Texas $100 cap');
     fireEvent.change(screen.getByLabelText('Checker price'), { target: { value: '120' } });
@@ -52,9 +52,9 @@ describe('Sales tax holidays screen', () => {
     const body = document.body;
     assert.match(screen.getByRole('heading', { name: /A-109: the calendar/ }).textContent || '', /which states run a window/);
     const va = body.querySelector('[data-calendar-row="va-sales-tax-holiday-2026"]');
-    assert.match(va?.textContent || '', /2026-08-07 → 2026-08-09/, 'the window the Department itself publishes');
+    assert.match(va?.textContent || '', /Aug 07, 2026 → Aug 09, 2026/, 'the window the Department itself publishes');
     assert.match(va?.textContent || '', /opened for this table/, 'and the row says its state page was read');
-    assert.match(body.textContent || '', /Next window dated after 2026-08-01/);
+    assert.match(body.textContent || '', /Next window dated after Aug 01, 2026/);
     assert.match(body.textContent || '', /Arkansas — Back-to-School Sales Tax Holiday/);
     // Illinois cuts the rate rather than removing the tax; the screen must not let it read as tax-free
     const il = body.querySelector('[data-calendar-row="il-back-to-school-2026"]');
@@ -65,7 +65,7 @@ describe('Sales tax holidays screen', () => {
     // the calendar is a list on purpose: this screen's rules table stays the one table it exports
     assert.equal(screen.getAllByRole('table').length, 1, 'a second table would break A-58 and the CSV');
     fireEvent.change(screen.getByLabelText('Calendar year'), { target: { value: '2027' } });
-    assert.match(body.textContent || '', /2027-01-08 → 2027-01-09/u, "Puerto Rico's January window is already published");
+    assert.match(body.textContent || '', /Jan 08, 2027 → Jan 09, 2027/u, "Puerto Rico's January window is already published");
   });
 
   test('a guest can read and export the calendar', () => {

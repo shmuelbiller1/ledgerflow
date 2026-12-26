@@ -29,13 +29,13 @@ export default function OneSidedTransfersReportView({ endDate = '' }: { endDate?
   ) : [], [accounts, transactions, lines, workspace, endDate, valid, loading, currency]);
   return <section aria-label={reportText('r.transfer-counterpart-review', 'Transfer counterpart review')} className="p-4 space-y-4 min-w-0">
     <h2 className="text-lg font-semibold">{reportText('r.transfers-needing-counterpart-review', 'Transfers needing counterpart review')}</h2>
-    <p className="text-sm text-[var(--muted)]">{reportText('r.as-of-2', 'As of')} {endDate}{reportText('r.review-posted-transfers-between-your-own-cash-or', ', review posted transfers between your own cash or bank accounts when only one ledger cash side exists, the cash sides are unequal, or exactly one side has a matched bank statement line. An unmatched side does not prove the funds never arrived. Separate bank-feed records may be missing their account IDs; those cannot establish a match here.')}</p>
+    <p className="text-sm text-[var(--muted)]">{reportText('r.as-of-2', 'As of')} {formatDate(endDate)}{reportText('r.review-posted-transfers-between-your-own-cash-or', ', review posted transfers between your own cash or bank accounts when only one ledger cash side exists, the cash sides are unequal, or exactly one side has a matched bank statement line. An unmatched side does not prove the funds never arrived. Separate bank-feed records may be missing their account IDs; those cannot establish a match here.')}</p>
     {loading && <p role="status">{reportText('r.loading-transactions-and-bank-statements', 'Loading transactions and bank statements…')}</p>}
     {!valid && <p role="alert">{reportText('r.choose-a-valid-report-end-date', 'Choose a valid report end date.')}</p>}
     {partial && <p role="alert">{reportText('r.history-is-incomplete-or-failed-to-load-missing', 'History is incomplete or failed to load. Missing counterpart warnings are provisional.')}</p>}
     {valid && !loading && <ReportTableScroll><RowTable
       rowClassName="border-t border-[var(--line)]"
-      caption={(<>{reportText('r.transfer-counterpart-review-as-of', 'Transfer counterpart review as of')} {endDate}</>)}
+      caption={(<>{reportText('r.transfer-counterpart-review-as-of', 'Transfer counterpart review as of')} {formatDate(endDate)}</>)}
       rows={rows}
       rowKey={row => row.id}
       captionClassName=""
