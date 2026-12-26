@@ -38,3 +38,24 @@ export async function rowsNaming(db: Firestore, workspaceId: string, recordId: s
   }
   return found;
 }
+
+/** Which of these records another row or a default setting names, looked up for all of them at once. `except`: tables the caller has looked in itself. */
+export async function namedElsewhere(db: Firestore, tx: Transaction, workspaceId: string, recordIds: string[], except: string[]): Promise<Set<string>> {
+  if (!recordIds.length) return new Set();
+  const existing = await db.tables();
+  const named = new Set<string>();
+  for (const table of TABLES.filter(name => existing.has(name) && !except.includes(name))) {
+    // every text in the row and every name of a field: some settings are kept by the record's id. A row naming itself is no use of it.
+    const rows = await tx.readRows<{ name: string }>(
+      `select distinct w.name from ${db.tableSource(table)} t, lateral (
+         select v #>> '{}' as name from jsonb_path_query(t.data, '$.**') v where jsonb_typeof(v) = 'string'
+         union all select k #>> '{}' from jsonb_path_query(t.data, '$.** ? (@.type() == "object").keyvalue().key') k
+       ) w where t.workspace_id = $1 and w.name = any($2::text[]) and w.name <> t.id`,
+      [workspaceId, recordIds],
+    );
+    rows.forEach(row => named.add(row.name));
+  }
+  const settings = JSON.stringify((await tx.get(db.collection('workspaces').doc(workspaceId))).data() ?? {});
+  recordIds.forEach(id => { if (settings.includes(JSON.stringify(id))) named.add(id); });
+  return named;
+}

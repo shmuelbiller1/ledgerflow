@@ -14583,7 +14583,7 @@
       "kind": "command",
       "operation": "journal.reverse",
       "source": "src/server/commands/journalReverse.ts",
-      "fingerprint": "e73323772a72b89e2890729a082844b3a9b766732bc49ac826f1bf92b8a5eeda",
+      "fingerprint": "d154b936a7e589b0717c45bb8c4df66fac07839ba297a868f7399f61831bd42e",
       "policy": "command-workspace",
       "details": {
         "roles": [
