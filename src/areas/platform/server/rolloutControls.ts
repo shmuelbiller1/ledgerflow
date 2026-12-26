@@ -3,8 +3,8 @@
  * kind of work; a missing row or switch means off. Only an owner changes a switch, and the change
  * is audited by the workspace.rollout command.
  */
-import type { Firestore, Transaction } from '../db/firestore';
-import { workspaceRole } from '../../lib/periodLock';
+import type { Firestore, Transaction } from '../../../server/db/firestore';
+import { workspaceRole } from '../../../lib/periodLock';
 import {
   isRolloutControl,
   rolloutOffCode,
@@ -12,7 +12,7 @@ import {
   rolloutOn,
   type RolloutControl,
   type RolloutControls,
-} from '../../lib/rolloutControls';
+} from '../domain/rolloutControls';
 
 export class RolloutSettingError extends Error {
   constructor(readonly status: number, message: string, readonly code?: string) {

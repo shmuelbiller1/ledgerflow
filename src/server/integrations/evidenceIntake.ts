@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import type { Firestore } from '../db/firestore';
-import { rolloutOffMessage, rolloutOn } from '../../lib/rolloutControls';
+import { rolloutOffMessage, rolloutOn } from '../../areas/platform/domain/rolloutControls';
 import { getIntegrationCredentials, type IntegrationConnectionRecord } from './connectionVault';
 import {
   claimExternalEntityLinkInTx,

@@ -6,7 +6,7 @@ import { decodeProtectedHeader, importJWK, jwtVerify, type JWK } from "jose";
 import { getDb } from "../db/firestore.ts";
 import { getPlaidClient, syncOneBank } from "./plaidRoutes.ts";
 import { plaidWebhookLimiter } from "../middleware/rateLimiters.ts";
-import { rolloutOffMessage, rolloutOn } from "../../lib/rolloutControls";
+import { rolloutOffMessage, rolloutOn } from "../../areas/platform/domain/rolloutControls";
 
 /**
  * AU-1: Plaid's transactions webhook. When Plaid says a connection has new changes

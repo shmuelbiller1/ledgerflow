@@ -18,7 +18,7 @@ import type express from 'express';
 import { z } from 'zod';
 import { isWorkspaceMemberData, type DocumentReference, type Firestore } from '../db/firestore';
 import { LEDGER_WRITER_ROLES, roleInWorkspace } from '../middleware/requireLedgerWriter';
-import { rolloutOffMessage, rolloutOn } from '../../lib/rolloutControls';
+import { rolloutOffMessage, rolloutOn } from '../../areas/platform/domain/rolloutControls';
 import { writeServerAuditLog } from '../services/auditLogService';
 import type { RequestUser } from './requestUser';
 import { agentDigest as secretDigest, agentGrantKey, constantTimeEqualHex } from './agentSecrets';

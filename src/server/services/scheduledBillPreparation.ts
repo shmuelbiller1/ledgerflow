@@ -5,7 +5,7 @@ import { workspaceRole } from '../../lib/periodLock';
 import { automationStopped, type ScheduledWorkSwitch } from '../../lib/scheduledWork';
 import { normalizeEvidenceSource, type EvidenceSourceDocument } from '../integrations/evidenceIntake';
 import { NIGHT_KEY } from '../jobs/backgroundJobs';
-import { rolloutOn } from '../../lib/rolloutControls';
+import { rolloutOn } from '../../areas/platform/domain/rolloutControls';
 import { startEvidenceIntakeRun } from './agentRuns';
 import { addDays, RUN_KEPT_DAYS } from './agentRunWorkerSupport';
 

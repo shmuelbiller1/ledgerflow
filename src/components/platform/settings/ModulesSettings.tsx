@@ -8,7 +8,7 @@ import { runCommand, commandErrorMessage } from '../../../lib/runCommand';
 import { isModuleOn, MODULES } from '../../../lib/modules';
 import { settingsWords } from '../../../locales/areas/settings';
 import { useArea } from '../../../locales/useArea';
-import RolloutSettings from './RolloutSettings';
+import RolloutSettings from '../../../areas/platform/ui/RolloutSettings';
 
 /**
  * Settings → Modules (BB-07): which sets of screens this workspace uses. A module turned off leaves

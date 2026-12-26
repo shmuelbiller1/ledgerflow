@@ -11,7 +11,7 @@ import type { AddressInfo } from 'node:net';
 import { quoteIdent } from '../../server/db/pg/sql';
 import type { Firestore } from '../../server/db/firestore';
 import type { ModelClient } from '../../server/services/assistantTurn';
-import { ROLLOUT_ALL_ON } from '../../lib/rolloutControls';
+import { ROLLOUT_ALL_ON } from '../../areas/platform/domain/rolloutControls';
 // aliased: the helper's name starts with "use", which the react-hooks lint mistakes for a Hook
 import { useLiveApiEnv as configureLiveApiEnv } from './liveApiServer';
 

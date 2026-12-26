@@ -11,7 +11,7 @@ import type { AddressInfo } from 'node:net';
 import type { Server } from 'node:http';
 import { SignJWT, exportJWK, generateKeyPair, type JWK } from 'jose';
 import type { Firestore } from '../server/db/pgFirestore';
-import { ROLLOUT_ALL_ON } from '../lib/rolloutControls';
+import { ROLLOUT_ALL_ON } from '../areas/platform/domain/rolloutControls';
 
 const url = process.env.LF_TEST_DATABASE_URL;
 

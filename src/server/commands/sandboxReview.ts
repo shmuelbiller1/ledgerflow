@@ -25,7 +25,7 @@ import type { CommandRisk } from './types';
 import type { Runner } from '../db/pg/sql';
 import type { EntryOrigin } from '../../lib/entryOrigin';
 import { recordingRuleOf } from '../../lib/recordingRules';
-import { rolloutOffMessage, rolloutOn } from '../../lib/rolloutControls';
+import { rolloutOffMessage, rolloutOn } from '../../areas/platform/domain/rolloutControls';
 import { correctionOwnWorkProblem, correctionReadWithRunner } from '../services/recordingCorrections';
 
 export interface SandboxReviewOptions {

@@ -9,7 +9,7 @@
 import crypto from 'node:crypto';
 import { z } from 'zod';
 import type { Firestore } from '../db/firestore';
-import { rolloutOffMessage, rolloutOn } from '../../lib/rolloutControls';
+import { rolloutOffMessage, rolloutOn } from '../../areas/platform/domain/rolloutControls';
 import { writeServerAuditLog } from '../services/auditLogService';
 import { alertConnectionKeyCreated } from '../services/securityAlertService';
 import { assertWorkspaceActiveForCommand } from '../utils/commandExecutor';

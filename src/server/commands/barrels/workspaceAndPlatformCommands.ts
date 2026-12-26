@@ -27,7 +27,7 @@ import { workspaceBudgetEditorsCommand } from '../budgetEditors';
 import { workspaceCorrectCurrencyCommand } from '../correctCurrency';
 import { workspaceMoveCurrencyCommand, workspaceReopenMovedCommand } from '../moveCurrency';
 import { workspaceAutomationStopCommand } from '../automationStop';
-import { workspaceRolloutControlCommand } from '../rolloutControls';
+import { workspaceRolloutControlCommand } from '../../../areas/platform/commands/rolloutControls';
 import { workspaceScheduledWorkCommand } from '../scheduledWork';
 import { SELLER_BILLING_COMMANDS } from '../sellerBilling';
 import { CLIENT_QUERY_COMMANDS } from '../clientQueries';

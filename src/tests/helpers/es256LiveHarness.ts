@@ -11,7 +11,7 @@ import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT } from 'jose';
 import { setSigningKeysForTests } from '../../server/auth/supabaseAuth';
 import type { MemoryDb } from './commandTestUtils';
 import { TEST_CURRENCY } from './testCurrency';
-import { ROLLOUT_ALL_ON } from '../../lib/rolloutControls';
+import { ROLLOUT_ALL_ON } from '../../areas/platform/domain/rolloutControls';
 
 export type LiveDb = Awaited<ReturnType<(typeof import('../../server/db/firestore'))['getDb']>>;
 export type Es256Actor = 'ownerA' | 'accountantA' | 'bookkeeperA' | 'viewerA' | 'ownerB';

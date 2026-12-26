@@ -9653,7 +9653,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_workspace_rollout",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "0da15896b4d3a05e97414d5c2ca7b665f979f79c194a81d2b0ce0c384b0b124f",
+      "fingerprint": "8964a0a896ee195fa2d8e27935200ad4f491927f6faf41ac7b1eb6f3b14229f2",
       "policy": "assistant-proposal",
       "details": {
         "command": "workspace.rollout",
@@ -10956,6 +10956,31 @@
       "fingerprint": "a04906fe9c55e4070545d2450687e62cdbf1586dae1ec384270e5b221c6bf9c8",
       "policy": "browser-rls",
       "details": {},
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "command:src/areas/platform/commands/rolloutControls.ts:workspace.rollout#1",
+      "kind": "command",
+      "operation": "workspace.rollout",
+      "source": "src/areas/platform/commands/rolloutControls.ts",
+      "fingerprint": "a083b4a5dcd9dab2f9f56aedd892212cc340eccf01810ca660ad3d43df53cead",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": true,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -13762,7 +13787,7 @@
       "kind": "command",
       "operation": "integration.dismissexception",
       "source": "src/server/commands/integrations.ts",
-      "fingerprint": "7c4d28d224341dcaa91b2852505d592980342053e03036e49f6ed15db554638d",
+      "fingerprint": "ca115a8a795c125faf49c252527fbec1567c7963b9740bffd388b528a863b8c2",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13788,7 +13813,7 @@
       "kind": "command",
       "operation": "integration.gmailconnectrefresh",
       "source": "src/server/commands/integrations.ts",
-      "fingerprint": "7c4d28d224341dcaa91b2852505d592980342053e03036e49f6ed15db554638d",
+      "fingerprint": "ca115a8a795c125faf49c252527fbec1567c7963b9740bffd388b528a863b8c2",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13814,7 +13839,7 @@
       "kind": "command",
       "operation": "integration.gmailconnectstart",
       "source": "src/server/commands/integrations.ts",
-      "fingerprint": "7c4d28d224341dcaa91b2852505d592980342053e03036e49f6ed15db554638d",
+      "fingerprint": "ca115a8a795c125faf49c252527fbec1567c7963b9740bffd388b528a863b8c2",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13840,7 +13865,7 @@
       "kind": "command",
       "operation": "integration.gmaildisconnect",
       "source": "src/server/commands/integrations.ts",
-      "fingerprint": "7c4d28d224341dcaa91b2852505d592980342053e03036e49f6ed15db554638d",
+      "fingerprint": "ca115a8a795c125faf49c252527fbec1567c7963b9740bffd388b528a863b8c2",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13866,7 +13891,7 @@
       "kind": "command",
       "operation": "integration.retryexception",
       "source": "src/server/commands/integrations.ts",
-      "fingerprint": "7c4d28d224341dcaa91b2852505d592980342053e03036e49f6ed15db554638d",
+      "fingerprint": "ca115a8a795c125faf49c252527fbec1567c7963b9740bffd388b528a863b8c2",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13892,7 +13917,7 @@
       "kind": "command",
       "operation": "integration.stripeaccounts",
       "source": "src/server/commands/integrations.ts",
-      "fingerprint": "7c4d28d224341dcaa91b2852505d592980342053e03036e49f6ed15db554638d",
+      "fingerprint": "ca115a8a795c125faf49c252527fbec1567c7963b9740bffd388b528a863b8c2",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13918,7 +13943,7 @@
       "kind": "command",
       "operation": "integration.stripeconnectrefresh",
       "source": "src/server/commands/integrations.ts",
-      "fingerprint": "7c4d28d224341dcaa91b2852505d592980342053e03036e49f6ed15db554638d",
+      "fingerprint": "ca115a8a795c125faf49c252527fbec1567c7963b9740bffd388b528a863b8c2",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13944,7 +13969,7 @@
       "kind": "command",
       "operation": "integration.stripeconnectstart",
       "source": "src/server/commands/integrations.ts",
-      "fingerprint": "7c4d28d224341dcaa91b2852505d592980342053e03036e49f6ed15db554638d",
+      "fingerprint": "ca115a8a795c125faf49c252527fbec1567c7963b9740bffd388b528a863b8c2",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13970,7 +13995,7 @@
       "kind": "command",
       "operation": "integration.sync",
       "source": "src/server/commands/integrations.ts",
-      "fingerprint": "7c4d28d224341dcaa91b2852505d592980342053e03036e49f6ed15db554638d",
+      "fingerprint": "ca115a8a795c125faf49c252527fbec1567c7963b9740bffd388b528a863b8c2",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -15812,31 +15837,6 @@
         "risk": "normal",
         "apiKeyScope": "write:transactions",
         "peopleOnly": false,
-        "apiKeyAllowed": false,
-        "denyWorkspaceApiKey": false,
-        "allowPlatformAdmin": false,
-        "recentSignInSec": null,
-        "authorizeInput": false,
-        "dated": null,
-        "capacity": null
-      },
-      "evidence": "SOURCE_PATTERN"
-    },
-    {
-      "id": "command:src/server/commands/rolloutControls.ts:workspace.rollout#1",
-      "kind": "command",
-      "operation": "workspace.rollout",
-      "source": "src/server/commands/rolloutControls.ts",
-      "fingerprint": "adb3a7e59fb199220ae1bb75c3a7a948b5031f69dc22d1672b95d672df96d556",
-      "policy": "command-workspace",
-      "details": {
-        "roles": [
-          "owner"
-        ],
-        "scope": "workspace",
-        "risk": "normal",
-        "apiKeyScope": "write:workspaces",
-        "peopleOnly": true,
         "apiKeyAllowed": false,
         "denyWorkspaceApiKey": false,
         "allowPlatformAdmin": false,

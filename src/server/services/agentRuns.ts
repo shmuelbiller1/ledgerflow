@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import { AgentRunRefused, agentRunIdForJob, hasControlChars, normalizeDocumentIds, sha256 } from './agentRunInput';
 import type { Firestore } from '../db/firestore';
-import { rolloutOffMessage, rolloutOn } from '../../lib/rolloutControls';
+import { rolloutOffMessage, rolloutOn } from '../../areas/platform/domain/rolloutControls';
 import type { RequestUser } from '../auth/requestUser';
 import { attachServerlessWaitUntil } from '../events/outboxDispatcher';
 import {

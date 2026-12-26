@@ -12,7 +12,7 @@ import { ASSISTANT_TOKEN_TTL_MS, issueAssistantToken, verifyAssistantToken } fro
 import { highRiskGate } from '../server/commands/sandboxReview';
 import type { StoredStep } from '../server/db/pg/sandboxReviewStore';
 import type { CommandRisk } from '../server/commands/types';
-import { ROLLOUT_ALL_ON } from '../lib/rolloutControls';
+import { ROLLOUT_ALL_ON } from '../areas/platform/domain/rolloutControls';
 
 const url = process.env.LF_TEST_DATABASE_URL;
 const date = '2026-10-01';

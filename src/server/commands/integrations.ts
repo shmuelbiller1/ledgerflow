@@ -1,5 +1,5 @@
 import { optionalNonempty, trimmedText, trimmedNonempty, optionalTrimmedLabel120, optionalTrimmedLabel160, trimmedLabel120, z } from '../../lib/validation';
-import { rolloutOffMessage, rolloutOn } from '../../lib/rolloutControls';
+import { rolloutOffMessage, rolloutOn } from '../../areas/platform/domain/rolloutControls';
 
 import { SecurityService } from '../../services/securityService';
 import type {

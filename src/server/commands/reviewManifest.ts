@@ -15,7 +15,7 @@ import { canonicalJson, sha256Hex } from '../../lib/auditHashChain';
 import type { Request } from 'express';
 import { getDb, type Firestore } from '../db/firestore';
 import { CommandRefusal as CR } from '../utils/commandExecutor';
-import { rolloutOffMessage, rolloutOn } from '../../lib/rolloutControls';
+import { rolloutOffMessage, rolloutOn } from '../../areas/platform/domain/rolloutControls';
 import { requestUser } from '../auth/requestUser';
 import { reviewSandbox, type SandboxReviewIntent } from './sandboxReview';
 import { parentsOf } from './sandboxRebuild';

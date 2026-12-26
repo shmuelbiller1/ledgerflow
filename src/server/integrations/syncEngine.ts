@@ -6,7 +6,7 @@ import { logger } from '../utils/logger';
 import { fingerprintIngestInput, ingestExternalRecordViaCommand, type IngestExternalRecordInput } from './commandIngestion';
 import { bookCurrencyFrom } from '../../lib/bookCurrency';
 import { automationStopped } from '../../lib/scheduledWork';
-import { rolloutOffMessage, rolloutOn } from '../../lib/rolloutControls';
+import { rolloutOffMessage, rolloutOn } from '../../areas/platform/domain/rolloutControls';
 import {
   getIntegrationCredentials,
   markConnectionReauthRequired,

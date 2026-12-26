@@ -58,8 +58,8 @@ import { RetentionError } from '../services/retentionService';
 import { budgetControlRouter } from './budgetControlRoutes';
 import { SetupError } from '../services/openingBalanceService';
 import { ModuleSettingError, moduleRecords } from '../services/moduleService';
-import { RolloutSettingError } from '../services/rolloutControls';
-import { workspaceRolloutControlCommand } from '../commands/rolloutControls';
+import { RolloutSettingError } from '../../areas/platform/server/rolloutControls';
+import { workspaceRolloutControlCommand } from '../../areas/platform/commands/rolloutControls';
 import { allocationRuleRouter, priceListRouter, salesRepRouter, roleDashboardRouter, approvalDelegateRouter, taxProfileRouter, factSourceRouter, entityProfileRouter, paymentTypeRouter, customerGroupRouter } from './savedListRoutes';
 import { recentAssistantTurns, workspaceUsage } from '../middleware/planCapacity';
 

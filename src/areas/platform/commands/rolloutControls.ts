@@ -1,8 +1,8 @@
-import { z } from '../../lib/validation';
-import { ROLLOUT_CONTROLS, rolloutOn } from '../../lib/rolloutControls';
-import { CommandRefusal } from '../utils/commandExecutor';
-import { setRolloutControlInTransaction } from '../services/rolloutControls';
-import { OWNERS, type CommandDefinition } from './types';
+import { z } from '../../../lib/validation';
+import { ROLLOUT_CONTROLS, rolloutOn } from '../domain/rolloutControls';
+import { CommandRefusal } from '../../../server/utils/commandExecutor';
+import { setRolloutControlInTransaction } from '../server/rolloutControls';
+import { OWNERS, type CommandDefinition } from '../../../server/commands/types';
 
 const ROLLOUT_CONTROL_NAMES: Record<(typeof ROLLOUT_CONTROLS)[number], string> = {
   review: 'Editable review',

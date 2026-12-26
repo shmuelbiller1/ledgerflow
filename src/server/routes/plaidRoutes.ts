@@ -37,7 +37,7 @@ const ledgerWriters = requireWorkspaceRole(['owner', 'accountant', 'bookkeeper']
 
 /** H04 (#1470): when ingestion is off, new bank connections and syncs are refused with a clear message. */
 async function refuseIngestionOff(res: express.Response, db: ReturnType<typeof getDb>, workspaceId: string): Promise<boolean> {
-  const { rolloutBlock } = await import('../services/rolloutControls');
+  const { rolloutBlock } = await import('../../areas/platform/server/rolloutControls');
   const blocked = await rolloutBlock(db, workspaceId, 'ingestion');
   if (!blocked) return false;
   res.status(blocked.status).json({ status: 'error', code: blocked.code, message: blocked.message });
@@ -273,7 +273,7 @@ export async function syncOneBank(
   ctx: { workspaceId: string; uid: string; workspaceCurrency: string; workspaceTimezone?: string },
 ): Promise<BankSyncResult> {
   guardEffect({ kind: 'bank', action: 'sync', target: doc.id }, db);
-  const { rolloutBlock } = await import('../services/rolloutControls');
+  const { rolloutBlock } = await import('../../areas/platform/server/rolloutControls');
   const blocked = await rolloutBlock(db, ctx.workspaceId, 'ingestion');
   if (blocked) throw Object.assign(new Error(blocked.message), { status: blocked.status, code: blocked.code });
   const plaidClient = getPlaidClient();

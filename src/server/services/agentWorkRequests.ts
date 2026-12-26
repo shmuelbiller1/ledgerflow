@@ -7,7 +7,7 @@ import { withDecision } from './agentDecision';
 import { lastRestoreAt } from './restoreRules';
 import { z } from 'zod';
 import { getDb, type Firestore } from '../db/firestore';
-import { rolloutOn } from '../../lib/rolloutControls';
+import { rolloutOn } from '../../areas/platform/domain/rolloutControls';
 import {
   AGENT_EVIDENCE_COLLECTION, AGENT_GRANTS_COLLECTION, AgentGrantRefused, assertAgentGrantUsable, publicGrantView,
   recordAgentGrantError, requireAgentOperation, resolveAgentGrantContext, type AgentAccessClaims,

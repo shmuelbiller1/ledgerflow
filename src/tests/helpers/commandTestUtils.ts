@@ -3,7 +3,7 @@ import type { Request, Response } from 'express';
 import type { AddressInfo } from 'node:net';
 import { z } from 'zod';
 import type { RequestUser } from '../../server/auth/requestUser';
-import { ROLLOUT_ALL_ON } from '../../lib/rolloutControls';
+import { ROLLOUT_ALL_ON } from '../../areas/platform/domain/rolloutControls';
 import type { Firestore } from '../../server/db/firestore';
 import type { AnyCommandDefinition, CommandDefinition, CommandRole } from '../../server/commands/types';
 import type { CommandRunnerDependencies } from '../../server/utils/commandExecutor';

@@ -4,7 +4,7 @@ import { toast } from 'sonner';
 import { useAuthStore } from '../../../stores/useAuthStore';
 import { useCurrentRole } from '../../../hooks/useCurrentRole';
 import { runCommand, commandErrorMessage } from '../../../lib/runCommand';
-import { ROLLOUT_CONTROLS, rolloutOn, type RolloutControl, type RolloutControls } from '../../../lib/rolloutControls';
+import { ROLLOUT_CONTROLS, rolloutOn, type RolloutControl, type RolloutControls } from '../domain/rolloutControls';
 import { settingsWords } from '../../../locales/areas/settings';
 import { useArea } from '../../../locales/useArea';
 import { uiLanguageNow } from '../../../lib/i18n/uiLanguageNow';

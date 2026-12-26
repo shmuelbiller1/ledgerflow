@@ -3,7 +3,7 @@ import type { Request } from 'express';
 import type { RequestUser } from '../auth/requestUser';
 import type { CommandRegistry } from '../commands/registry';
 import type { Firestore } from '../db/firestore';
-import { rolloutOffMessage, rolloutOn } from '../../lib/rolloutControls';
+import { rolloutOffMessage, rolloutOn } from '../../areas/platform/domain/rolloutControls';
 import { runRegisteredCommand, type CommandRunnerDependencies } from '../utils/commandExecutor';
 import type { IntegrationProvider } from './connectionVault';
 import {

@@ -13,9 +13,9 @@ import {
   rolloutOffMessage,
   rolloutOn,
   type RolloutControls,
-} from '../lib/rolloutControls';
-import { rolloutBlock, RolloutSettingError, setRolloutControl } from '../server/services/rolloutControls';
-import { workspaceRolloutControlCommand } from '../server/commands/rolloutControls';
+} from '../areas/platform/domain/rolloutControls';
+import { rolloutBlock, RolloutSettingError, setRolloutControl } from '../areas/platform/server/rolloutControls';
+import { workspaceRolloutControlCommand } from '../areas/platform/commands/rolloutControls';
 import type { Firestore } from '../server/db/firestore';
 import { startEvidenceIntakeRun } from '../server/services/agentRuns';
 import { consentAgentGrant } from '../server/auth/agentGrant';
