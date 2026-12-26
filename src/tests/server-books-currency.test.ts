@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { booksCurrency, documentCurrency } from '../lib/bookCurrency';
 import { IntentResolver } from '../lib/intentResolver';
 import { findDueRecurring } from '../lib/recurringEngine';
+import { buildAlgorithmContext } from '../lib/algorithms/types';
 import { foreignPositions } from '../areas/reports/domain/bookRatios';
 import { CURRENCY_EXPOSURE_ALGO } from '../lib/algorithms/currency-exposure';
 import { chargeableFee, fromStripeAmount, toStripeAmount } from '../lib/stripeAmount';
@@ -50,6 +51,13 @@ test('currency exposure: a later invoice is not in it yet, and money owed to us 
   assert.deepEqual(exposure({ accounts: [owed] }), [{ currency: 'USD', netBaseCents: 42_000 }], 'brought in as an opening balance, no invoice');
   const posted = { lines: [{ accountId: 'dollars-owed' }], metadata: { invoiceId: 'i1' } };
   assert.deepEqual(exposure({ accounts: [owed], invoices: [{ ...invoice, date: '2026-12-01' }], entries: [posted] }), [{ currency: 'USD', netBaseCents: 42_000 }], 'the invoice is inside that balance already');
+  // the invoice's own entry is older than the period looked at: still not counted twice
+  const ctx = buildAlgorithmContext([{ id: 'old', date: '2026-01-05', status: 'completed', type: 'actual', ...posted }] as never, [owed] as never, '2026-12-26', { start: '2026-12-01', end: '2026-12-26' }, 'ILS', { invoices: [{ ...invoice, date: '2026-01-05' }] } as never);
+  assert.equal(ctx.transactions.length, 0);
+  assert.deepEqual(foreignPositions({ accounts: ctx.accounts, entries: ctx.entriesToDate ?? [], invoices: ctx.entities?.invoices }, 'ILS', ctx.asOfDate), [{ currency: 'USD', netBaseCents: 42_000 }]);
+  // posted there first, taken back, and posted again on an account in the books' own currency: the account is empty, the invoice open
+  const moved = [{ id: 'e1', ...posted }, { id: 'e2', ...posted, metadata: { invoiceId: 'i1', reversesTxId: 'e1' } }, { id: 'e3', lines: [{ accountId: 'owed' }], metadata: { invoiceId: 'i1' } }];
+  assert.deepEqual(exposure({ accounts: [{ ...owed, balanceCents: 0 }], invoices: [{ ...invoice, date: '2026-12-01' }], entries: moved }), [{ currency: 'USD', netBaseCents: 35_000 }]);
   // 100 dollars sold, 20 of them received into a dollar bank: 20 in the bank and 80 still owed, at 3.5
   const bank = { id: 'dollar-bank', type: 'asset', role: 'cash', currency: 'USD', balanceCents: 7_000 };
   const received = { lines: [{ accountId: 'dollar-bank' }, { accountId: 'owed' }], metadata: { invoiceId: 'i1' } };

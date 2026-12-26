@@ -5,6 +5,7 @@ import { addDaysYMD } from '../../../lib/calendarDate';
 import { convertMinorUnits } from '../../../lib/currencyMinorUnits';
 import { calculateAmountDue } from '../../../lib/documentMath';
 import { isOpenBill, isOpenInvoice } from '../../../lib/txFilters';
+import { takenBackEntries } from './partyOfEntry';
 
 /** The entries of the last `days` days up to a day. A rate "a year" is made from a year's entries, not from all there ever were. */
 export function entriesOfLastDays<T extends Pick<Transaction, 'date'>>(entries: readonly T[], asOfDate: string, days: number): T[] {
@@ -23,7 +24,7 @@ type OpenDocument = Parameters<typeof calculateAmountDue>[0] & { id?: string; st
 export interface ForeignPosition { currency: string; netBaseCents: number }
 export interface ForeignBooks {
   accounts: readonly ChartAccount[];
-  entries: readonly Pick<Transaction, 'lines' | 'metadata'>[];
+  entries: readonly Transaction[];
   invoices?: readonly OpenDocument[];
   bills?: readonly OpenDocument[];
 }
@@ -49,7 +50,10 @@ export function foreignPositions(books: ForeignBooks, home: string, asOfDate: st
     add(currency, account.type === 'asset' ? account.balanceCents || 0 : -(account.balanceCents || 0));
   }
   const inKeptAccount = new Set<string>();
-  for (const { lines, metadata } of books.entries) {
+  // where a document stands now: an entry that was taken back holds nothing any more
+  const takenBack = takenBackEntries(books.entries);
+  for (const { id: entryId, lines, metadata } of books.entries) {
+    if (takenBack.has(entryId)) continue;
     const id = metadata?.invoiceId ?? metadata?.billId;
     const owed = metadata?.invoiceId ? kept.asset : kept.liability;
     if (typeof id === 'string' && lines?.some(line => owed.has(line.accountId))) inKeptAccount.add(id);
