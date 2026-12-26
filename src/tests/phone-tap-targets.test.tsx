@@ -3,7 +3,7 @@
  *
  * The two lists are sub-tabs of Sales and Purchases, so they are not on the screens the visual
  * references photograph — a phone tap target there can only be checked by rendering the row.
- * jsdom has no layout, so the class is the contract: `min-h-11` and `min-w-11` are Tailwind's 44 px.
+ * jsdom has no layout, so the class is the contract: `min-h-11` and `min-w-11` are Tailwind's 44 px. The shared .btn-* primitives carry the same 44 px minimum (min-height on every variant, min-width on .btn-icon), so a shared button also meets the contract.
  */
 import './helpers/dom';
 import test, { afterEach, beforeEach } from 'node:test';
@@ -33,8 +33,9 @@ afterEach(async () => { cleanup(); globalThis.fetch = realFetch; await getSupaba
 function assert44(what: string, element: Element | null, { width = true } = {}) {
   assert.ok(element, `${what} is on the screen`);
   const classes = element!.className;
-  assert.match(classes, /\bmin-h-11\b/, `${what} is at least 44 px tall`);
-  if (width) assert.match(classes, /\bmin-w-11\b/, `${what} is at least 44 px wide`);
+  const shared = /\bbtn-(primary|tonal|quiet|danger|icon)\b/.test(classes);
+  assert.ok(/\bmin-h-11\b/.test(classes) || shared, `${what} is at least 44 px tall`);
+  if (width) assert.ok(/\bmin-w-11\b/.test(classes) || /\bbtn-icon\b/.test(classes), `${what} is at least 44 px wide`);
 }
 
 test('a customer row at 390 px: the row actions and the inline "Enter Invoice" are 44 px', () => {

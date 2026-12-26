@@ -19,7 +19,7 @@ export default function SalesSubTabs({ active, estimatesModuleOn, labels, onSele
       type="button"
       onClick={() => onSelect(id)}
       aria-pressed={active === id}
-      className="option-state btn-quiet min-h-11 px-3.5 py-1.5 text-xs font-semibold"
+      className={`option-state btn-quiet min-h-11 px-3.5 py-1.5 text-xs font-semibold ${active === id ? 'border' : 'border-0'}`}
     >
       {labels[id]}
     </button>
