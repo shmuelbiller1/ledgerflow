@@ -1,10 +1,11 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useId } from 'react';
 import { BrainCircuit, ShieldCheck, Cpu, ArrowRight } from 'lucide-react';
 import { MatchingEngine } from '../../lib/MatchingEngine';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { LoadedEntriesOnlyNote } from './LoadedEntriesOnlyNote';
 import { matchLayerText } from './matchLayerText';
+import { useDialog } from '../../hooks/useDialog';
 import { commonWords } from '../../locales/areas/common';
 import { useArea } from '../../locales/useArea';
 import { fillNodes } from '../../locales/fillNodes';
@@ -18,6 +19,8 @@ interface CategoryWhyPopoverProps {
 export default function CategoryWhyPopover({ description, accountName, className = '' }: CategoryWhyPopoverProps) {
   const t = useArea(commonWords);
   const [isOpen, setIsOpen] = useState(false);
+  const panelId = `${useId()}-why-panel`;
+  const { dialogProps, titleId } = useDialog(() => setIsOpen(false), isOpen);
 
   const autoRules = useLedgerStore(s => s.autoRules);
   const analyticalPatternCache = useLedgerStore(s => s.analyticalPatternCache);
@@ -71,9 +74,12 @@ export default function CategoryWhyPopover({ description, accountName, className
     <div className={`relative inline-block ${className}`} role="presentation" onClick={(e) => e.stopPropagation()}>
       <button
         type="button"
+        aria-haspopup="dialog"
+        aria-expanded={isOpen}
+        aria-controls={panelId}
         onClick={() => setIsOpen(!isOpen)}
         title={t('categoryWhyPopover.categoryResolutionAuditTrailWhy')}
-        className="inline-flex items-center gap-1 px-1.5 py-0.5 text-xs font-bold tracking-wider text-[var(--brass-text)] dark:text-[var(--brass-text)] bg-[var(--brass-soft)] hover:bg-[var(--brass-soft)] dark:hover:bg-[var(--brass)]/60 rounded border border-[var(--brass-line)] transition-colors cursor-pointer group"
+        className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1 px-2 py-1 text-xs font-bold tracking-wider text-[var(--brass-text)] dark:text-[var(--brass-text)] bg-[var(--brass-soft)] hover:bg-[var(--brass-soft)] dark:hover:bg-[var(--brass)]/60 rounded-lg border border-[var(--brass-line)] transition-colors cursor-pointer group"
       >
         <BrainCircuit size={10} className="text-[var(--brass-text)] group-hover:scale-110 transition-transform" />
         <span>{t('categoryWhyPopover.why')}</span>
@@ -85,9 +91,9 @@ export default function CategoryWhyPopover({ description, accountName, className
             className="fixed inset-0 z-[100]" 
             role="presentation" aria-hidden="true" onClick={() => setIsOpen(false)} 
           />
-          <div className="absolute top-full left-0 mt-1 z-[110] w-72 p-3 bg-[var(--surface)] text-[var(--faint)] rounded-xl shadow-2xl border border-[var(--brass)]/30 text-xs font-sans space-y-2 animate-in fade-in zoom-in-95 duration-100">
+          <div {...dialogProps} id={panelId} className="absolute top-full start-0 mt-1 z-[110] w-72 p-3 bg-[var(--surface)] text-[var(--faint)] rounded-xl shadow-2xl border border-[var(--brass)]/30 text-xs font-sans space-y-2 animate-in fade-in zoom-in-95 duration-100">
             <div className="flex items-center justify-between border-b border-[var(--line)] pb-1.5">
-              <span className="font-bold text-xs uppercase tracking-wider text-[var(--brass-text)] flex items-center gap-1">
+              <span id={titleId} className="font-bold text-xs uppercase tracking-wider text-[var(--brass-text)] flex items-center gap-1">
                 <Cpu size={12} /> {t('categoryWhyPopover.resolutionAuditTrail')}
               </span>
               <span className={`text-xs font-mono px-1.5 py-0.5 rounded border font-bold ${badgeClasses}`}>

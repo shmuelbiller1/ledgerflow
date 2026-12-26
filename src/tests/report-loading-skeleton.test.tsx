@@ -55,7 +55,8 @@ describe('F-5: no report screen falls back to a bare loading paragraph', () => {
   // ReportProvenanceNote uses it inline; those are not page loading and keep their own wording.
   const CONVERTED = [
     'BackordersReportView.tsx', 'CommissionReportView.tsx', 'DepreciationLedgerReportView.tsx',
-    'Form856ReportView.tsx', 'GoodsNotBilledReportView.tsx', 'ImportAcceptanceView.tsx',
+    'EcSalesListReportView.tsx', 'Form856ReportView.tsx', 'GoodsNotBilledReportView.tsx',
+    'ImportAcceptanceView.tsx', 'IntrastatReportView.tsx',
     'InventoryDetailsReportView.tsx', 'ItemRegisterReportView.tsx', 'LabelBalanceSheetReportView.tsx',
     'LabelProfitReportView.tsx', 'ProfitabilityByView.tsx', 'StockAgingReportView.tsx',
     'StockSourcesUsesReportView.tsx',
