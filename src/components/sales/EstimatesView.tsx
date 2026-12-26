@@ -39,6 +39,7 @@ import { goodsLeaveWith } from '../../lib/deliveries';
 import { EstimateLinesEditor } from './EstimateLinesEditor';
 import { ExtrasOffered, QuoteOffer, TakeExtras } from '../../areas/sales/ui/QuoteOffer';
 import { blankEstimateLine, estimateLinesProblem, type EstimateLineDraft, toEstimateLines } from '../../lib/estimateLines';
+import { stateWord } from '../../lib/stateWord';
 import { type OrderPart, type OrderStage, hasItemLines, isOrder, orderPartInvoice, orderProgress, orderStage, partCents, partLabel, resolvePart, orderPartSelectionKey } from '../../lib/salesOrders';
 import type { Estimate } from '../../types';
 import { saveEstimate, setEstimateStatus } from '../../lib/recordWrites';
@@ -539,7 +540,7 @@ columns={[
 { id: 'customer', header: t('estimatesView.customer2'), accessorFn: ({ est }) => est.customerName, cell: ({ row: { original: { est } } }) => (est.customerName) },
 { id: 'date', header: t('estimatesView.date'), accessorFn: ({ est }) => est.date, cell: ({ row: { original: { est, label: _label } } }) => (<><RecordInlineField collection="estimates" record={est} field="date" kind="date" label={t('estimatesView.dateEstimate', { number: String(est.number) })} canEdit={canWrite && est.status === 'draft'} /><div>{t('estimatesView.expires')} <RecordInlineField collection="estimates" record={est} field="expiryDate" kind="date" label={t('estimatesView.expiryEstimate', { number: String(est.number) })} canEdit={canWrite && est.status === 'draft'} placeholder={t('estimatesView.addExpiry')} /></div></>) },
 { id: 'status', header: t('estimatesView.status'), accessorFn: ({ est }) => est.status, cell: ({ row: { original: { est, progress, stage } } }) => (<><span className={`px-2 py-0.5 rounded-full text-xs font-bold uppercase ${STAGE_STYLE[stage]}`}>
-                      {stage}
+                      {stateWord(stage.replace(' ', '_'))}
                     </span>
                     {isOrder(est) && (
                       <div className="mt-1 text-xs text-[var(--muted)]">

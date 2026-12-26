@@ -10,7 +10,7 @@ import { useUIStore } from '../../stores/useUIStore';
 import { useCurrentRole } from '../../hooks/useCurrentRole';
 import { db } from '../../firebase';
 import { collection, doc, getDoc, getDocs, limit, query, where } from '../../lib/db/firestore';
-import { cn, formatCurrency, getCurrencyFractionDigits, getLocalDateISO } from '../../lib/utils';
+import { formatDate, cn, formatCurrency, getCurrencyFractionDigits, getLocalDateISO } from '../../lib/utils';
 import { downloadWorkbook, createWorkbook } from '../../lib/excelExport';
 import { buildCloseChecklist, postingMismatchesThrough, readyToClose } from '../../lib/closeChecklist';
 import { useEntityOperations } from '../../hooks/useEntityOperations';
@@ -505,7 +505,7 @@ function WorkspaceCloseView({ workspaceId }: { workspaceId: string }) {
             <div className="p-4 border-t border-[var(--line)] text-sm text-[var(--text)]" role="alert">
               <p className="font-medium text-[var(--neg)]">{t('monthEndCloseView.draftsDatedPeriodBeingClosed')}</p>
               <ul className="mt-1 list-disc pl-5 text-[var(--muted)]">
-                {blockedDrafts.map(d => <li key={`${d.collection}:${d.id}`}>{d.label} ({d.collection}, {d.date})</li>)}
+                {blockedDrafts.map(d => <li key={`${d.collection}:${d.id}`}>{d.label} ({d.collection}, {formatDate(d.date)})</li>)}
               </ul>
             </div>
           )}
