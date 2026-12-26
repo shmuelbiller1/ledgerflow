@@ -4,6 +4,7 @@
 import { crc32, deflateRawSync } from 'node:zlib';
 import { currencyDigits, minorToMajor } from '../../../lib/currencyMinorUnits';
 import { describeProvenance } from '../../../lib/reportProvenance';
+import { cellFor } from './formatters';
 import type { ReportColumnSpec, ReportOutput } from './types';
 import { isRtl, localized, type Language } from '../../../locales/config';
 
@@ -182,7 +183,7 @@ export function formatRegisteredReportXlsx(output: ReportOutput, locale: Languag
     const bold = row.emphasis === 'total' || row.emphasis === 'subtotal';
     rows.push(
       output.columns.map((col, idx) =>
-        mapCell(row.cells[col.id], col, ccy, bold, idx === 0 && row.depth && row.depth > 0 ? row.depth : 0),
+        mapCell(cellFor(row, col.id, locale), col, ccy, bold, idx === 0 && row.depth && row.depth > 0 ? row.depth : 0),
       ),
     );
   }

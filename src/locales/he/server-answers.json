@@ -3111,5 +3111,7 @@
   "returnedPayment.lineOnAnotherAccount": "שורת הבנק הזאת היא בחשבון בנק אחר מזה של התשלום",
   "paymentVoidService.lineAmountNotPayment": "הסכום של שורת הבנק הזאת אינו סכום התשלום",
   "chartAccounts.cannotBeThatKind": "\"{name}\" לא יכול להיות מסוג זה: הסוג שייך לסיווג חשבון אחר",
-  "chartAccounts.systemAccountKindFixed": "\"{id}\" הוא חשבון מערכת: הייעוד שלו קבוע"
+  "chartAccounts.systemAccountKindFixed": "\"{id}\" הוא חשבון מערכת: הייעוד שלו קבוע",
+  "badDebtService.writeOffEarlierThanInvoice": "תאריך המחיקה ({date}) לא יכול להיות מוקדם מתאריך החשבונית ({invoiceDate})",
+  "documentPostService.datedAfterWriteOff": "החשבונית נמחקה כחוב אבוד ב-{writeOffDate}, ולכן התאריך שלה לא יכול להיות מאוחר יותר. קודם מבטלים את המחיקה ואז משנים את התאריך"
 }

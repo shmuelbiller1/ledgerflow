@@ -46,6 +46,7 @@ export function agingSettlementEvents(
       documentId: String(r.documentId), documentType, date: r.date,
       // baseClearedCents is what the control account cleared (not the cash settlement value)
       amountCents: Number(r.baseClearedCents) || 0,
+      ...(Number.isSafeInteger(r.amountCents) ? { documentCents: r.amountCents as number } : {}),
       ...(r.kind === undefined ? {} : { kind: String(r.kind) }),
     });
   }
@@ -67,8 +68,8 @@ export function agingSettlementEvents(
       const cents = allocated - (inLedger.get(pair(p.id, documentId)) ?? 0);
       if (cents <= 0) continue;
       const base = convertMinorUnits(cents, rate, currency, baseCurrency);
-      events.push({ documentId, documentType, date: paidOn, amountCents: base, kind: 'payment' });
-      if (voided) events.push({ documentId, documentType, date: voidOn, amountCents: -base, kind: 'reversal' });
+      events.push({ documentId, documentType, date: paidOn, amountCents: base, documentCents: cents, kind: 'payment' });
+      if (voided) events.push({ documentId, documentType, date: voidOn, amountCents: -base, documentCents: -cents, kind: 'reversal' });
     }
   }
   return events;

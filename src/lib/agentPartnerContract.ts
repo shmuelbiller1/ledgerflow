@@ -161,6 +161,7 @@ export const PARTNER_COLLECTIONS = [
 export type PartnerCollection = typeof PARTNER_COLLECTIONS[number];
 /** The registered reports `books.read` can run, with every row. */
 export const PARTNER_BOOK_REPORTS = [
+  'books-overview',
   'profit-and-loss', 'balance-sheet', 'trial-balance', 'cash-flow-statement', 'general-ledger', 'ar-aging-summary', 'ap-aging-summary',
   'sales-by-customer', 'expenses-by-vendor', 'payment-ledger', 'budget-vs-actual', 'inventory-valuation', 'tax-summary', 'month-end-checklist',
   'by-label', 'balance-sheet-by-label',

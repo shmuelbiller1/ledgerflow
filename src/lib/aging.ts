@@ -85,6 +85,8 @@ export interface SettlementEvent {
   date: string;
   /** Base-currency cents, signed: a reversal is negative. */
   amountCents: number;
+  /** the same in the document's own currency, which a rate corrected later does not change; left out where it is not known */
+  documentCents?: number;
   kind?: string;
 }
 
@@ -136,7 +138,12 @@ export function outstandingAsOfCents(
   // event is foreign-rate rounding between the counters and the cleared amounts, not missing history.
   const recordsPart = Math.max(0, (Number(doc.amountPaidCents) || 0) - cashPostedWithDocumentCents(doc));
   const allTime = own.reduce((sum, e) => sum + (Number(e.amountCents) || 0), 0);
-  const undated = UNPOSTED.has(status) ? 0 : toBaseCents(recordsPart, doc.exchangeRate, doc.currency, baseCurrency) - allTime;
+  const inBooks = (cents: number) => toBaseCents(cents, doc.exchangeRate, doc.currency, baseCurrency);
+  // counted in the document's own currency where every event knows it: what was cleared stays at the rate of its day, so
+  // a rate corrected after a payment made the difference look like missing history
+  const known = own.every(e => e.documentCents !== undefined);
+  const uncovered = known ? inBooks(recordsPart - own.reduce((sum, e) => sum + e.documentCents!, 0)) : inBooks(recordsPart) - allTime;
+  const undated = UNPOSTED.has(status) ? 0 : uncovered;
   const undatedOn = String(doc.paymentDate || doc.paidAt || (doc as { updatedAt?: unknown }).updatedAt || doc.date || '').slice(0, 10);
   const undatedSettled = undated > own.length + 2 && (!undatedOn || undatedOn <= day) ? undated : 0;
   // the settlement posted with the document itself ("Mark as paid"), dated with its payment

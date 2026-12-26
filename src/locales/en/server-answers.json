@@ -3111,5 +3111,7 @@
   "returnedPayment.lineOnAnotherAccount": "This bank line is on another bank account than the payment",
   "paymentVoidService.lineAmountNotPayment": "The amount of this bank line is not the amount of the payment",
   "chartAccounts.cannotBeThatKind": "\"{name}\" cannot be of that kind: the kind belongs to another type of account",
-  "chartAccounts.systemAccountKindFixed": "\"{id}\" is a system account: what it is for is fixed"
+  "chartAccounts.systemAccountKindFixed": "\"{id}\" is a system account: what it is for is fixed",
+  "badDebtService.writeOffEarlierThanInvoice": "The write-off date ({date}) cannot be earlier than the invoice date ({invoiceDate})",
+  "documentPostService.datedAfterWriteOff": "This invoice was written off on {writeOffDate}, so its date cannot be later. Undo the write-off first, then change the date"
 }
