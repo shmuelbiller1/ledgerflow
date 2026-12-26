@@ -42,7 +42,9 @@ test('P1.9 source: Settings navigation, appearance and email selected controls u
   noOld('src/components/platform/Settings.tsx', 'min-h-11 px-3 underline');
   hasShared('src/components/platform/settings/AppearanceSettings.tsx', 'btn-quiet');
   noOld('src/components/platform/settings/AppearanceSettings.tsx', '"option-state p-3.5 rounded-xl', '"option-state p-5 rounded-xl');
-  hasShared('src/components/platform/settings/EmailSettings.tsx', 'btn-primary', 'btn-tonal');
+  const emailControls = hasShared('src/components/platform/settings/EmailSettings.tsx', 'btn-primary', 'btn-tonal');
+  assert.doesNotMatch(emailControls, /className="btn-(?:primary|tonal|quiet|danger)\b[^"]*\bborder-0\b/,
+    'shared buttons in Email settings keep their shared border edge');
   noOld('src/components/platform/settings/EmailSettings.tsx', 'px-4 py-2 rounded-lg bg-[var(--brass)]', 'min-h-11 px-4 py-2 rounded-lg bg-[var(--brass)]');
   for (const file of [
     'src/components/platform/Settings.tsx',
