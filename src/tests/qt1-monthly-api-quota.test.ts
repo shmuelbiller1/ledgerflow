@@ -24,7 +24,8 @@ import {
   quotaMeterId, quotaMonth, withMonthlyQuota,
 } from '../server/quotaMeter';
 import { requirePlanCapacity } from '../server/middleware/planCapacity';
-import { errorOutcome, executeCommand } from '../server/utils/commandExecutor';
+import { errorOutcome } from '../server/utils/commandExecutor';
+import { executeLegacyCommand } from '../areas/accounting/server/legacyCommand';
 import { fakeRequest, MemoryDb, owner, workspaceId } from './helpers/commandTestUtils';
 import type { CapturedResponse, TestResponseBody } from './helpers/mockTypes';
 
@@ -294,7 +295,7 @@ describe('QT1: the legacy routes (POST /transactions, /batch-create) take their 
   const legacy = (body: unknown, capacity: boolean) => {
     const { response, captured } = res();
     const req = { ...fakeRequest(owner, body), user: owner } as unknown as Request;
-    return { run: (db: MemoryDb) => executeCommand(req, response as never, workspaceId, 'TRANSACTION_CREATE',
+    return { run: (db: MemoryDb) => executeLegacyCommand(req, response as never, workspaceId, 'TRANSACTION_CREATE',
       async (_ctx, t) => { saved++; void t; return { saved }; }, undefined,
       { ...(capacity ? { capacity: 'transactions' as const } : {}), getDb: () => db as never }), captured };
   };

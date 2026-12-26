@@ -141,19 +141,19 @@ function ScopedAccessReview({ workspaceId }: { workspaceId: string }) {
         </div>
         <div className="flex flex-wrap gap-2" data-print-hide>
           <button type="button" onClick={exportCsv} disabled={review.status !== 'ready' || review.rows.length === 0}
-            className="min-h-11 px-4 border border-[var(--line)] rounded-xl text-xs font-bold flex items-center gap-2 disabled:opacity-50">
+            className="btn-tonal text-xs font-bold">
             <Download aria-hidden="true" size={14} /> {t('accessReviewPanel.exportCsv')}
           </button>
           <button type="button" onClick={exportAuditorCsv} disabled={review.status !== 'ready' || review.rows.length === 0}
-            className="min-h-11 px-4 border border-[var(--line)] rounded-xl text-xs font-bold flex items-center gap-2 disabled:opacity-50">
+            className="btn-tonal text-xs font-bold">
             <Download aria-hidden="true" size={14} /> {t('accessReviewPanel.auditorCsv')}
           </button>
           <button type="button" onClick={() => printElementById('access-review-sheet')} disabled={review.status !== 'ready'}
-            className="min-h-11 px-4 border border-[var(--line)] rounded-xl text-xs font-bold flex items-center gap-2 disabled:opacity-50">
+            className="btn-tonal text-xs font-bold">
             <Printer aria-hidden="true" size={14} /> {t('accessReviewPanel.print')}
           </button>
           <button type="button" onClick={() => review.reload()} disabled={review.status === 'loading'}
-            className="min-h-11 px-4 border border-[var(--line)] rounded-xl text-xs font-bold flex items-center gap-2 disabled:opacity-50">
+            className="btn-tonal text-xs font-bold">
             <RefreshCw aria-hidden="true" size={14} className={review.status === 'loading' ? 'animate-spin' : ''} /> {t('accessReviewPanel.refresh')}
           </button>
         </div>
@@ -178,10 +178,10 @@ function ScopedAccessReview({ workspaceId }: { workspaceId: string }) {
             </div>
           </div>
           <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={markReviewed} className="min-h-11 px-3 border border-[var(--line)] bg-[var(--surface)] rounded-xl text-xs font-bold flex items-center gap-1.5">
+            <button type="button" onClick={markReviewed} className="btn-tonal text-xs font-bold">
               <CheckCircle2 aria-hidden="true" size={14} /> {t('accessReviewPanel.markMonthlyReviewDone')}
             </button>
-            <button type="button" onClick={downloadReminderIcs} className="min-h-11 px-3 border border-[var(--line)] bg-[var(--surface)] rounded-xl text-xs font-bold flex items-center gap-1.5">
+            <button type="button" onClick={downloadReminderIcs} className="btn-tonal text-xs font-bold">
               <CalendarClock aria-hidden="true" size={14} /> {t('accessReviewPanel.monthlyReminderIcs')}
             </button>
           </div>
@@ -193,7 +193,7 @@ function ScopedAccessReview({ workspaceId }: { workspaceId: string }) {
       {review.status === 'error' && (
         <div role="alert" className="p-4 border border-[var(--neg)]/30/30 bg-[var(--neg)]/5 rounded-xl space-y-2">
           <p className="text-sm text-[var(--text)]">{t('accessReviewPanel.accessReviewCouldNotBe', { error: review.error })}</p>
-          <button type="button" onClick={() => review.reload()} className="min-h-11 px-4 border border-[var(--line)] rounded-xl text-xs font-bold">{t('accessReviewPanel.tryAgain')}</button>
+          <button type="button" onClick={() => review.reload()} className="btn-tonal text-xs font-bold">{t('accessReviewPanel.tryAgain')}</button>
         </div>
       )}
 

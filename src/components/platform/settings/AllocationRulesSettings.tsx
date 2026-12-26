@@ -120,8 +120,8 @@ export default function AllocationRulesSettings() {
             </div>
             {canChange && (
               <div className="flex gap-2 text-xs">
-                <button type="button" disabled={busy} onClick={() => setEditing({ index, shown: rules, draft: toDraft(r) })} className="text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline">{t('allocationRulesSettings.change')}<span className="sr-only"> {r.name}</span></button>
-                <button type="button" disabled={busy} onClick={() => void save(rules.filter((_, i) => i !== index), t('allocationRulesSettings.ruleRemoved', { name: r.name }))} className="text-[var(--neg)] hover:underline">{t('allocationRulesSettings.remove')}<span className="sr-only"> {r.name}</span></button>
+                <button type="button" disabled={busy} onClick={() => setEditing({ index, shown: rules, draft: toDraft(r) })} className="btn-quiet min-h-11 px-2 text-xs font-semibold text-[var(--brass-text)] hover:text-[var(--brass-text)]">{t('allocationRulesSettings.change')}<span className="sr-only"> {r.name}</span></button>
+                <button type="button" disabled={busy} onClick={() => void save(rules.filter((_, i) => i !== index), t('allocationRulesSettings.ruleRemoved', { name: r.name }))} className="btn-quiet min-h-11 px-2 text-xs font-semibold text-[var(--neg)] hover:text-[var(--neg)]">{t('allocationRulesSettings.remove')}<span className="sr-only"> {r.name}</span></button>
               </div>
             )}
           </li>
@@ -154,22 +154,22 @@ export default function AllocationRulesSettings() {
                   </select>
                 ))}
                 {draft.shares.length > 2 && (
-                  <button type="button" onClick={() => setEditing(x => x && ({ ...x, draft: { ...x.draft, shares: x.draft.shares.filter((_, j) => j !== i) } }))} className="text-xs text-[var(--neg)] hover:underline">{t('allocationRulesSettings.removeShare', { i: i + 1 })}</button>
+                  <button type="button" onClick={() => setEditing(x => x && ({ ...x, draft: { ...x.draft, shares: x.draft.shares.filter((_, j) => j !== i) } }))} className="btn-quiet min-h-11 px-2 text-xs text-[var(--neg)] hover:text-[var(--neg)]">{t('allocationRulesSettings.removeShare', { i: i + 1 })}</button>
                 )}
               </div>
             ))}
-            <button type="button" onClick={() => setEditing(x => x && ({ ...x, draft: { ...x.draft, shares: [...x.draft.shares, { key: newKey(), percent: '', accountId: '', labels: {} }] } }))} className="text-xs text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline">{t('allocationRulesSettings.addShare')}</button>
+            <button type="button" onClick={() => setEditing(x => x && ({ ...x, draft: { ...x.draft, shares: [...x.draft.shares, { key: newKey(), percent: '', accountId: '', labels: {} }] } }))} className="btn-quiet min-h-11 px-2 text-xs text-[var(--brass-text)] hover:text-[var(--brass-text)]">{t('allocationRulesSettings.addShare')}</button>
           </div>
           {problem && <p role="status" className="text-xs text-[var(--warn)] dark:text-[var(--warn)]">{problem}</p>}
           <div className="flex gap-2">
-            <button type="button" disabled={Boolean(problem)} onClick={() => void save(nextRules(draft), t('allocationRulesSettings.ruleSaved', { name: draft.name.trim() }), false, editing?.shown)} className="rounded-lg bg-[var(--brass)] px-3 py-1.5 font-semibold text-[var(--on-brass)] disabled:opacity-50">{t('allocationRulesSettings.saveRule')}</button>
-            <button type="button" onClick={() => setEditing(null)} className="text-[var(--muted)] hover:underline">{t('allocationRulesSettings.cancel')}</button>
+            <button type="button" disabled={Boolean(problem)} onClick={() => void save(nextRules(draft), t('allocationRulesSettings.ruleSaved', { name: draft.name.trim() }), false, editing?.shown)} className="btn-primary text-xs font-semibold">{t('allocationRulesSettings.saveRule')}</button>
+            <button type="button" onClick={() => setEditing(null)} className="btn-quiet text-xs">{t('allocationRulesSettings.cancel')}</button>
           </div>
         </fieldset>
       )}
       {canChange && !draft && (
         <button type="button" onClick={() => setEditing({ index: null, shown: rules, draft: { name: '', match: '', shares: [{ key: newKey(), percent: '50', accountId: '', labels: {} }, { key: newKey(), percent: '50', accountId: '', labels: {} }] } })}
-          className="rounded-lg border border-[var(--line)] px-3 py-1.5 text-sm font-semibold text-[var(--text)] hover:bg-[var(--elevated)]">{t('allocationRulesSettings.newSplitRule')}</button>
+          className="btn-tonal text-sm font-semibold">{t('allocationRulesSettings.newSplitRule')}</button>
       )}
     </section>
   );

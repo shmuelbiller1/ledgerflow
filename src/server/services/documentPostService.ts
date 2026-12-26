@@ -30,7 +30,7 @@ import { refuseSecondBillFromFile, UNPOSTED_DOCUMENT_STATUSES } from './billSour
 import { TransactionValidator } from '../../kernel/validation/TransactionValidator';
 import { budgetWarningsFor, type BudgetWarning } from './budgetGuard';
 import { changedSinceOpened, documentChangedMeanwhile, samePostingValue } from './documentChangedMeanwhile';
-import { liveLandedCostsForBill } from './landedCostService';
+import { liveLandedCostsForBill } from '../../areas/stock/server/landedCostService';
 
 /**
  * L-94 step 2 (docs/design/L-94-server-postings.md): an invoice or bill is saved and its entries are built **here**,

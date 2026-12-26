@@ -6,7 +6,7 @@ import { formatCurrency, getLocalDateISO } from '../../lib/utils';
 import { csvMoneyForBook, downloadCsv } from '../../lib/csvExport';
 import { resolveDimensionLabel } from '../../lib/dimensionUtils';
 import type { ItemDetails } from '../../lib/stockMoves';
-import { stockSourcesUses, stockSourcesUsesCsv, type FlowLine, type ItemSourcesUses } from '../../lib/stockSourcesUses';
+import { stockSourcesUses, stockSourcesUsesCsv, type FlowLine, type ItemSourcesUses } from '../../areas/stock/reads/stockSourcesUses';
 import { runCommand } from '../../lib/runCommand';
 import { GroupedRowTable } from '../ui/RowTable';
 import type { BandRow } from '../../lib/tableBands';

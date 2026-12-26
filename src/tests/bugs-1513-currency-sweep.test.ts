@@ -9,7 +9,7 @@ import { parseMoneyCents as recordCents, prepareImport } from '../lib/recordImpo
 import { approvalLimitUnits, parseApprovalLimit } from '../lib/invoiceApproval';
 import { evaluateRuleCondition } from '../lib/rulesEngine';
 import { quoteChangeList } from '../lib/quoteVersions';
-import { money } from '../server/commands/inventoryStock';
+import { money } from '../areas/stock/commands/inventoryStock';
 import { deletionSentence } from '../server/services/deletionRecord';
 import type { AutoRule, Transaction } from '../types';
 

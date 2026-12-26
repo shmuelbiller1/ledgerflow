@@ -1,8 +1,8 @@
 /** A-9 (W-09): hand-checked dates. Report day 2026-10-11 unless a case says otherwise. */
 import test, { describe } from 'node:test';
 import assert from 'node:assert/strict';
-import type { SlowMovingItemInput } from '../lib/slowMovingStock';
-import { daysBetween, lastSaleDates, noSaleInDays, slowMovingBucket, slowMovingRows, slowMovingTotals } from '../lib/slowMovingStock';
+import type { SlowMovingItemInput } from '../areas/stock/reads/slowMovingStock';
+import { daysBetween, lastSaleDates, noSaleInDays, slowMovingBucket, slowMovingRows, slowMovingTotals } from '../areas/stock/reads/slowMovingStock';
 
 const ASOF = '2026-10-11';
 

@@ -18,7 +18,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import { NO_LOCATION, stockByLocation, transferProblem, type StockMove } from '../lib/stockMoves';
 import { planInvoiceCogs } from '../services/invoiceCogs';
 import { planReturnEntries, returnableLines } from '../lib/salesReturns';
-import StockHistoryDialog from '../components/inventory/StockHistoryDialog';
+import StockHistoryDialog from '../areas/stock/ui/StockHistoryDialog';
 import { setComponentWorkspace } from './helpers/componentFixtures';
 import { makeInvoice } from './fixtures';
 import { getSupabase } from '../lib/db/client';
