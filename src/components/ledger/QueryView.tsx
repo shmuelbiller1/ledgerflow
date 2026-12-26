@@ -284,7 +284,7 @@ export default function QueryView() {
       {/* Save Query Modal */}
       {showSaveModal && (
         <div {...overlayDialogProps} className="fixed inset-0 z-50 bg-[var(--surface)]/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-[var(--panel)] rounded-2xl shadow-2xl border border-[var(--line)] p-6 max-w-md w-full">
+          <div className="bg-[var(--panel)] rounded-xl shadow-2xl border border-[var(--line)] p-6 max-w-md w-full">
             <h2 id={overlayTitleId} className="text-base font-bold text-[var(--text)] mb-2">{t('queryView.saveCustomLedgerQuery')}</h2>
             <p className="text-xs text-[var(--muted)] mb-4">{t('queryView.savedQueriesCanBeExecuted')}</p>
             <input aria-label={t('queryView.savedQueryName')}

@@ -203,7 +203,7 @@ export function FloFeedbackDialog({ workspaceId, executionId, rating, question, 
   // backdrop is a plain layer rather than a second focusable "Close" in the tab order.
   return <div {...dialogProps} className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-0 sm:items-center sm:p-4">
     <div aria-hidden="true" onClick={close} className="absolute inset-0" />
-    <div className="relative max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-t-2xl bg-[var(--surface)] p-4 shadow-xl sm:rounded-2xl sm:p-5">
+    <div className="relative max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-t-2xl bg-[var(--surface)] p-4 shadow-xl sm:rounded-xl sm:p-5">
       <div className="flex items-start justify-between gap-3">
         <h2 id={titleId} className="text-lg font-semibold text-[var(--text)]">{sent ? t('Thank you') : t('How was this answer?')}</h2>
         <button type="button" onClick={close} aria-label={t('Close')} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-[var(--muted)] hover:bg-[var(--elevated)]">

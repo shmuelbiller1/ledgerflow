@@ -731,7 +731,7 @@ export function GrantManagementPanel() {
       {/* extend dialog */}
       {extending && (
         <div className="fixed inset-0 bg-[var(--surface)]/60 flex items-center justify-center z-[250] p-4" role="dialog" aria-modal="true" aria-labelledby={`${ids.grantsTitle}-extend`}>
-          <form onSubmit={submitExtend} className="bg-[var(--surface)] rounded-2xl border border-[var(--line)] shadow-2xl p-6 space-y-4 w-full max-w-sm">
+          <form onSubmit={submitExtend} className="bg-[var(--surface)] rounded-xl border border-[var(--line)] shadow-2xl p-6 space-y-4 w-full max-w-sm">
             <h3 id={`${ids.grantsTitle}-extend`} className="text-sm font-bold text-[var(--text)]">{t('grantManagementPanel.extendGrant', { email: extending.email })}</h3>
             <label htmlFor={`${ids.grantDuration}-ext`} className="text-xs text-[var(--muted)] flex flex-col gap-1">{t('grantManagementPanel.newExpiryDate')}
               <input id={`${ids.grantDuration}-ext`} type="datetime-local" required value={extendExpiry} onChange={e => setExtendExpiry(e.target.value)} className="input-field min-h-11 px-3 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-[var(--text)]" />

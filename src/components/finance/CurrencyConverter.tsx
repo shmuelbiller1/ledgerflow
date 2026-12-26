@@ -139,7 +139,7 @@ export default function CurrencyConverter({ isOpen, onClose }: CurrencyConverter
           initial={{ opacity: 0, scale: 0.95, y: 10 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.95, y: 10 }}
-          className="relative w-full max-w-xl bg-[var(--surface)] dark:bg-[var(--surface)] rounded-2xl shadow-xl border border-[var(--line)] dark:border-[var(--line)] overflow-hidden"
+          className="relative w-full max-w-xl bg-[var(--surface)] dark:bg-[var(--surface)] rounded-xl shadow-xl border border-[var(--line)] dark:border-[var(--line)] overflow-hidden"
         >
           {onClose && (
             <button aria-label={t('currencyConverter.close')} 

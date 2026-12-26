@@ -29,6 +29,7 @@ import { runCommand, type CommandBody } from '../../lib/runCommand';
 import { inventoryWords } from '../../locales/areas/inventory';
 import { useArea } from '../../locales/useArea';
 import { fillNodes } from '../../locales/fillNodes';
+import { LoadingState } from '../ui/LoadingState';
 
 export default function StockHistoryDialog({ item, workspaceId, currency, onClose }: { item: InventoryItem; workspaceId: string; currency: string; onClose: () => void }) {
   const t = useArea(inventoryWords);
@@ -140,7 +141,7 @@ export default function StockHistoryDialog({ item, workspaceId, currency, onClos
               {moveProblem && <p role="status" className="w-full text-[var(--warn)] dark:text-[var(--warn)]">{moveProblem}</p>}
             </fieldset>
           )}
-          {moves === null ? <p className="text-xs text-[var(--muted)]">{t('stockHistoryDialog.loading')}</p> : moves.length === 0 ? (
+          {moves === null ? <LoadingState label={t('stockHistoryDialog.loading')} rows={3} /> : moves.length === 0 ? (
             <p className="text-xs text-[var(--muted)]">{t('stockHistoryDialog.noRecordedChangesYetChanges')}</p>
           ) : (
             <ReportSchedule

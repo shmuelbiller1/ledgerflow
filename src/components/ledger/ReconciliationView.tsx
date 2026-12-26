@@ -486,7 +486,7 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
             exit={{ y: 50, opacity: 0, x: '-50%' }}
             className="fixed bottom-20 lg:bottom-10 left-1/2 w-full max-w-6xl z-[80] px-4 md:px-6"
           >
-            <div className="bg-[var(--surface)] text-[var(--text)] p-5 md:p-6 rounded-2xl border border-[var(--line)] shadow-2xl flex flex-col gap-5 relative max-h-[calc(100dvh-6rem)] overflow-y-auto overscroll-contain">
+            <div className="bg-[var(--surface)] text-[var(--text)] p-5 md:p-6 rounded-xl border border-[var(--line)] shadow-2xl flex flex-col gap-5 relative max-h-[calc(100dvh-6rem)] overflow-y-auto overscroll-contain">
               {/* Top row - Side-by-side nodes comparison matrix */}
               <div className="grid grid-cols-1 md:grid-cols-5 gap-6 items-center">
 

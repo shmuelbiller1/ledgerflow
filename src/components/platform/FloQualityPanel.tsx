@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AlertTriangle, CheckCircle2, RefreshCw, ShieldAlert, ShieldCheck } from 'lucide-react';
 import { runCommand } from '../../lib/runCommand';
 import { RowTable } from '../ui/RowTable';
+import { LoadingState } from '../ui/LoadingState';
 import { useArea } from '../../locales/useArea';
 import { floQuality } from '../../locales/areas/flo-quality';
 import { useUiLanguage } from '../../lib/i18n/useUiLanguage';
@@ -319,7 +320,7 @@ export function FloQualityPanel() {
     {error && <p role="alert" className="rounded-lg border border-[var(--neg)]/40 bg-[var(--neg)]/10 p-2 text-sm text-[var(--text)]">{error}</p>}
 
     {section === 'quality' && <div className="space-y-4">
-      {!overview && <p className={card}>{loading ? t('Loading…') : t('No data for this window.')}</p>}
+      {!overview && (loading ? <LoadingState label={t('Loading…')} rows={3} /> : <p className={card}>{t('No data for this window.')}</p>)}
       {overview && <>
         {(truncated?.executions || truncated?.feedback) && <p role="status" className="rounded-lg border border-[var(--warn-line)] bg-[var(--warn-soft)] p-2 text-sm text-[var(--text)]">
           {t(truncationKey)}

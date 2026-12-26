@@ -188,7 +188,7 @@ function ReceiptFollowUpDialog({
   return (
     <div {...dialogProps} role="dialog" aria-modal="true" aria-labelledby={titleId}
       className="fixed inset-0 z-[500] flex items-center justify-center bg-black/60 p-3 sm:p-6">
-      <section className="relative flex max-h-[92dvh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--surface)] shadow-2xl">
+      <section className="relative flex max-h-[92dvh] w-full max-w-5xl flex-col overflow-hidden rounded-xl border border-[var(--line)] bg-[var(--surface)] shadow-2xl">
         <header className="flex flex-col gap-4 border-b border-[var(--line)] p-4 sm:flex-row sm:items-start sm:justify-between sm:p-6">
           <div className="min-w-0">
             <h2 id={titleId} className="text-xl font-bold text-[var(--text)]">{t('receiptFollowUpInbox.receiptFollowUp')}</h2>
@@ -320,7 +320,7 @@ function ReceiptFollowUpDialog({
               });
             }} role="dialog" aria-modal="true" aria-labelledby={previewTitleId}
             className="fixed inset-0 z-[510] flex items-center justify-center bg-black/70 p-3 sm:p-6">
-            <section className="flex max-h-[92dvh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--surface)]">
+            <section className="flex max-h-[92dvh] w-full max-w-4xl flex-col overflow-hidden rounded-xl border border-[var(--line)] bg-[var(--surface)]">
               <header className="flex items-center justify-between gap-3 border-b border-[var(--line)] p-4">
                 <h3 id={previewTitleId} className="min-w-0 truncate font-semibold text-[var(--text)]"><bdi>{selected.name}</bdi></h3>
                 <button ref={previewCloseButtonRef} type="button" onClick={() => setSelected(null)} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg hover:bg-[var(--elevated)]" aria-label={t('receiptFollowUpInbox.closeReceiptPreview')}><X size={18} aria-hidden="true" /></button>

@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { MoneyInput } from '../ui/MoneyInput';
+import { LoadingState } from '../ui/LoadingState';
 import { useAssistantText } from '../intelligence/assistantText';
 import { useReportDates } from '../reporting/useReportDates';
 import { resolveAccountRole } from '../../lib/accountUtils';
@@ -80,10 +81,9 @@ export function MatchFields({ id, value, currency, disabled, onChange }: {
     <div className="space-y-3">
       <div>
         <p className={labelClass}>{t('Bank line')}</p>
-        <p className="text-sm text-[var(--text)]">
-          {line ? <><bdi>{dates.dateText(line.date)} · {line.description}</bdi> · <bdi className="tabular-nums">{formatCurrency(line.amountCents, line.currency || currency)}</bdi></>
-            : loading ? t('Loading…') : <><bdi>{value.bankLineId}</bdi> · {t('This bank line is not loaded here, so other entries cannot be offered.')}</>}
-        </p>
+        {line ? <p className="text-sm text-[var(--text)]"><bdi>{dates.dateText(line.date)} · {line.description}</bdi> · <bdi className="tabular-nums">{formatCurrency(line.amountCents, line.currency || currency)}</bdi></p>
+          : loading ? <LoadingState label={t('Loading…')} rows={1} />
+          : <p className="text-sm text-[var(--text)]"><bdi>{value.bankLineId}</bdi> · {t('This bank line is not loaded here, so other entries cannot be offered.')}</p>}
       </div>
       <div>
         <label htmlFor={`${id}-entry`} className={labelClass}>{t('Matched entry')}</label>
@@ -162,7 +162,7 @@ export function PaymentFields({ id, value, steps, currency, disabled, onChange }
             onChange={amountCents => onChange({ ...value, allocations: value.allocations.map((other, index) => index === position ? { ...other, amountCents } : other) })} />
         </div>
       ))}
-      {!paidIn && <p className="text-sm text-[var(--muted)]">{loading ? t('Loading…') : t('The documents this payment settles are not loaded here, so their currency is not known and the amounts cannot be changed.')}</p>}
+      {!paidIn && (loading ? <LoadingState label={t('Loading…')} rows={1} /> : <p className="text-sm text-[var(--muted)]">{t('The documents this payment settles are not loaded here, so their currency is not known and the amounts cannot be changed.')}</p>)}
     </div>
   );
 }

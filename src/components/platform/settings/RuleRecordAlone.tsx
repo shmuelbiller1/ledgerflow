@@ -79,7 +79,7 @@ function Ask({ title, close, children, foot }: { title: string; close: () => voi
   const { dialogProps, titleId } = useDialog(close);
   return (
     <div {...dialogProps} className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-      <div className="max-h-[90vh] w-full max-w-lg space-y-3 overflow-y-auto rounded-2xl border border-[var(--line)] bg-[var(--panel)] p-6 text-start text-sm text-[var(--text)]">
+      <div className="max-h-[90vh] w-full max-w-lg space-y-3 overflow-y-auto rounded-xl border border-[var(--line)] bg-[var(--panel)] p-6 text-start text-sm text-[var(--text)]">
         <h2 id={titleId} className="text-lg font-bold">{title}</h2>
         {children}
         <div className="flex flex-wrap justify-end gap-2">{foot}</div>

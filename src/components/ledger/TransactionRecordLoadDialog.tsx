@@ -31,7 +31,7 @@ export function TransactionRecordLoadDialog({ id, health, capped, current = true
   return createPortal(
     <div {...dialogProps} className="fixed inset-0 z-[210] flex items-center justify-center p-4">
       <div aria-hidden="true" className="absolute inset-0 bg-[var(--surface)]/70" />
-      <div className="relative w-full max-w-xl max-h-[90dvh] overflow-y-auto rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5 sm:p-6 shadow-2xl space-y-4 text-[var(--text)]">
+      <div className="relative w-full max-w-xl max-h-[90dvh] overflow-y-auto rounded-xl border border-[var(--line)] bg-[var(--surface)] p-5 sm:p-6 shadow-2xl space-y-4 text-[var(--text)]">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <h2 id={titleId} className="text-lg font-bold">{title}</h2>
