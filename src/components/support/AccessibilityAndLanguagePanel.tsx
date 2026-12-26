@@ -69,7 +69,7 @@ export default function AccessibilityAndLanguagePanel({ onOpenSupport, bundles: 
                 lang={code}
                 onClick={() => setLanguage(code)}
                 aria-pressed={language === code}
-                className="option-state min-h-11 px-3 text-xs font-medium border border-transparent bg-[var(--surface)] text-[var(--text)] hover:bg-[var(--elevated)]"
+                className="option-state btn-quiet min-h-11 rounded-none px-3 text-xs"
               >
                 {localized({ en: helpHeaderRows['helpLanguagePicker.english'].en, he: helpHeaderRows['helpLanguagePicker.english'].he, es: languageEndonym('es') }, code)}
               </button>
@@ -124,7 +124,7 @@ export default function AccessibilityAndLanguagePanel({ onOpenSupport, bundles: 
               type="button"
               onClick={() => setSelectedScreen(row.screenId)}
               aria-pressed={selectedScreen === row.screenId}
-              className="option-state min-h-11 px-3 rounded-lg text-xs font-medium border border-[var(--line)] bg-[var(--surface)] text-[var(--text)] hover:bg-[var(--elevated)] inline-flex items-center gap-1.5"
+              className="option-state btn-tonal min-h-11 px-3 text-xs"
             >
               <CheckCircle2 className="w-3.5 h-3.5 text-[var(--pos)]" aria-hidden="true" />
               <bdi>{localized({ en: row.screenNameEn, he: row.screenNameHe }, language)}</bdi>

@@ -21,8 +21,8 @@ export function FloMemoryOffer({ offer, workspaceId, onSaved, onClose }: { offer
       { days: offer.retentionDays, tokens: offer.maxTokens.toLocaleString(screenLocale()) })}</p>
     {error && <p role="alert" className="text-[var(--neg)]">{error}</p>}
     <div className="flex flex-wrap gap-2">
-      <button type="button" onClick={() => void accept()} disabled={busy} className="min-h-11 rounded-lg bg-[var(--brass)] px-4 font-semibold text-[var(--on-brass)] disabled:opacity-50">{t('Yes, remember')}</button>
-      <button type="button" onClick={onClose} disabled={busy} className="min-h-11 rounded-lg border border-[var(--line)] px-4 font-semibold disabled:opacity-50">{t('No, thanks')}</button>
+      <button type="button" onClick={() => void accept()} disabled={busy} className="btn-primary">{t('Yes, remember')}</button>
+      <button type="button" onClick={onClose} disabled={busy} className="btn-tonal">{t('No, thanks')}</button>
     </div>
   </div>;
 }
