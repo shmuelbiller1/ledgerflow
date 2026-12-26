@@ -3,7 +3,7 @@ import { entryOriginFilterOf } from './entryOrigin';
 import { normalizeSearchText, unquoteSearchValue } from './textNormalization';
 import { FilterCriteria, ChartAccount, Transaction, TransactionLine, DimensionNode } from '../types';
 import { resolveAccountRole } from './accountUtils';
-import { lineLabelIsOneOf, lineLabelText } from './dimensionUtils';
+import { entryLabel, picksAccounts } from '../areas/reports/domain/entryLabels';
 import { createLabelSearch, entryMeetsLabels, labelTextMatches, readLabelAsks, resolveSavedLabels, searchLabelsOf, type SearchLabels } from './labelSearch';
 import type { SavedView } from '../stores/useSavedViewsStore';
 import { LedgerEngine } from '../kernel/ledger/LedgerEngine';
@@ -45,6 +45,16 @@ type NormalizedTransaction = Pick<Transaction, 'id' | 'date' | 'description' | '
   _normalized?: { absAmount: number; sanitizedDescription: string; searchStr?: string };
 };
 type QuerySavedView = Pick<SavedView, 'filter'> & Partial<Omit<SavedView, 'filter'>> & { filter: SavedView['filter'] & { includeSimulations?: boolean } };
+
+/** The chosen accounts and label values, each as a test on an entry's lines. */
+function pickedBy(criteria: FilterCriteria | null, accounts: ChartAccount[], nodes: DimensionNode[]): Array<(tx: Transaction) => boolean> {
+  if (!criteria) return [];
+  const one = (value?: string) => (value && value !== 'All' ? [value] : []);
+  const onAccounts = [criteria.selectedCategories, one(criteria.category), one(criteria.account)].filter(chosen => chosen?.length).map(chosen => picksAccounts(chosen!, accounts));
+  const labels = ([['project', criteria.selectedProjects], ['project', one(criteria.project)], ['class', criteria.selectedClasses], ['location', criteria.selectedLocations]] as const)
+    .flatMap(([label, chosen]) => (chosen?.length ? [entryLabel(label, nodes || []).picks(chosen)] : []));
+  return [...onAccounts, ...labels];
+}
 
 /** FilterCriteria amount bounds use the ledger's normalized base-minor-units / 100 scale. */
 export function amountFilterValueFromMinorUnits(minorUnits: number): number {
@@ -283,6 +293,7 @@ export class TransactionQueryEngine {
     ).map(a => a.name))]) : []);
     const accountMap = new Set(accounts.map(a => a.id));
     const accountsById = new Map(accounts.map(a => [a.id, a]));
+    const picked = pickedBy(filterCriteria, accounts, dimensionNodes);
 
     // Helper function to test keyword presence across all searchable transaction fields
     const checkKeywordMatch = (t: NormalizedTransaction, kw: string): boolean => {
@@ -418,19 +429,7 @@ export class TransactionQueryEngine {
 
       // Filter Criteria (UI Overrides) - Optimized Procedural Filtering
       if (filterCriteria) {
-        if ((filterCriteria.selectedCategories?.length ?? 0) > 0) {
-          const account = resolveAccountName(accounts, t.lines?.[0]?.accountId, t.lines?.[0]?.accountName);
-          if (!filterCriteria.selectedCategories?.includes(account || '')) return false;
-        }
-        if ((filterCriteria.selectedProjects?.length ?? 0) > 0) {
-          if (!filterCriteria.selectedProjects?.includes(t.project || '')) return false;
-        }
-        if ((filterCriteria.selectedClasses?.length ?? 0) > 0) {
-          const first = t.lines?.[0];
-          const selected = filterCriteria.selectedClasses || [];
-          const unlabelled = !first || !lineLabelText(first, 'class');
-          if (unlabelled ? !(selected.includes('Unspecified') || selected.includes('')) : !lineLabelIsOneOf(first, 'class', selected, dimensionNodes)) return false;
-        }
+        if (!picked.every(meets => meets(t as Transaction))) return false;
         if ((filterCriteria.selectedStatuses?.length ?? 0) > 0) {
           if (!filterCriteria.selectedStatuses?.includes(t.status || '')) return false;
         }
@@ -439,28 +438,11 @@ export class TransactionQueryEngine {
           if (!filterCriteria.selectedTypes?.includes(t.type || '')) return false;
         }
 
-        const categoryName = resolveAccountName(accounts, t.lines?.[0]?.accountId, t.lines?.[0]?.accountName);
-        if (filterCriteria.category && filterCriteria.category !== 'All' && categoryName !== filterCriteria.category) return false;
-        const { account: asked } = filterCriteria;
-        if (asked && !t.lines?.some(l => l.accountId === asked || (!accountsById.has(asked) && resolveAccountName(accounts, l.accountId, l.accountName) === asked))) return false;
-        if (filterCriteria.project && filterCriteria.project !== 'All' && t.project !== filterCriteria.project) return false;
         if (filterCriteria.type && filterCriteria.type !== 'All' && t.type !== filterCriteria.type) return false;
         
         if (!isTransactionInDateRange(t, filterCriteria.startDate, filterCriteria.endDate)) return false;
         if (filterCriteria.minAmount !== undefined && t._normalized.absAmount < filterCriteria.minAmount) return false;
         if (filterCriteria.maxAmount !== undefined && t._normalized.absAmount > filterCriteria.maxAmount) return false;
-
-        // Class and Location arrays
-        if (filterCriteria.selectedClasses && filterCriteria.selectedClasses.length > 0) {
-          const match = t.lines?.some((l) => lineLabelIsOneOf(l, 'class', filterCriteria.selectedClasses || [], dimensionNodes)
-            || (!lineLabelText(l, 'class') && filterCriteria.selectedClasses?.includes('Unspecified')));
-          if (!match) return false;
-        }
-        if (filterCriteria.selectedLocations && filterCriteria.selectedLocations.length > 0) {
-          const match = t.lines?.some((l) => lineLabelIsOneOf(l, 'location', filterCriteria.selectedLocations || [], dimensionNodes)
-            || (!lineLabelText(l, 'location') && filterCriteria.selectedLocations?.includes('Unspecified')));
-          if (!match) return false;
-        }
       }
 
       // Smart Multi-Token Search Logic (Conjunctive & Precision Engine)

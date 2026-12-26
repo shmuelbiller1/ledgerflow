@@ -25,6 +25,7 @@ import { VirtualRow } from './TransactionGridShared';
 import type { TransactionGridModel } from './TransactionGrid';
 import { ledgerWords } from '../../locales/areas/ledger';
 import { useArea } from '../../locales/useArea';
+import { ColumnChoices } from '../../areas/reports/ui/ColumnChoices';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
 import { useCurrentRole } from '../../hooks/useCurrentRole';
 export function TransactionGridBody({ model }: { model: TransactionGridModel }) {
@@ -172,23 +173,8 @@ export function TransactionGridBody({ model }: { model: TransactionGridModel }) 
                           onChange={(e) => setColumnSearchTerms(prev => ({ ...prev, category: e.target.value }))}
                         />
                       </div>
-                      <div className="max-h-64 overflow-y-auto space-y-1 custom-scrollbar">
-                        {columnFilterValues.category
-                          .filter(val => !columnSearchTerms.category || (val || '').toLowerCase().includes(columnSearchTerms.category.toLowerCase()))
-                          .map(val => (
-                          <label htmlFor={`${formId}-category-${encodeURIComponent(val)}`} key={val} className="flex items-center gap-3 p-2 hover:bg-[var(--ink)] rounded-lg cursor-pointer transition-colors">
-                            <input
-                              id={`${formId}-category-${encodeURIComponent(val)}`}
-                              aria-label={words('transactionGridBody.categoryFilter', { val: val || words('transactionGridBody.unassigned') })}
-                              type="checkbox"
-                              checked={filterCriteria?.selectedCategories?.includes(val)}
-                              onChange={() => toggleColumnFilter('category', val)}
-                              className="w-4 h-4 rounded border-[var(--line)] text-[var(--brass-text)]"
-                            />
-                            <span className="text-sm text-[var(--text)] truncate">{val}</span>
-                          </label>
-                        ))}
-                      </div>
+                      <ColumnChoices id={`${formId}-category`} choices={columnFilterValues.category} chosen={filterCriteria?.selectedCategories} search={columnSearchTerms.category}
+                        nameless={words('transactionGridBody.unassigned')} label={val => words('transactionGridBody.categoryFilter', { val })} onToggle={val => toggleColumnFilter('category', val)} />
                       <div className="mt-4 pt-3 border-t border-[var(--line)] flex justify-between">
                          <button
                            onClick={() => onFilterApplied({ ...filterCriteria, selectedCategories: [] })}
@@ -235,23 +221,8 @@ export function TransactionGridBody({ model }: { model: TransactionGridModel }) 
                           onChange={(e) => setColumnSearchTerms(prev => ({ ...prev, project: e.target.value }))}
                         />
                       </div>
-                      <div className="max-h-64 overflow-y-auto space-y-1 custom-scrollbar">
-                        {columnFilterValues.project
-                          .filter(val => !columnSearchTerms.project || (val || '').toLowerCase().includes(columnSearchTerms.project.toLowerCase()))
-                          .map(val => (
-                          <label htmlFor={`${formId}-project-${encodeURIComponent(val)}`} key={val} className="flex items-center gap-3 p-2 hover:bg-[var(--ink)] rounded-lg cursor-pointer transition-colors">
-                            <input
-                              id={`${formId}-project-${encodeURIComponent(val)}`}
-                              aria-label={words('transactionGridBody.projectFilter', { val: val || words('transactionGridBody.unassigned') })}
-                              type="checkbox"
-                              checked={filterCriteria?.selectedProjects?.includes(val)}
-                              onChange={() => toggleColumnFilter('project', val)}
-                              className="w-4 h-4 rounded border-[var(--line)] text-[var(--brass-text)]"
-                            />
-                            <span className="text-sm text-[var(--text)] truncate">{val}</span>
-                          </label>
-                        ))}
-                      </div>
+                      <ColumnChoices id={`${formId}-project`} choices={columnFilterValues.project} chosen={filterCriteria?.selectedProjects} search={columnSearchTerms.project}
+                        nameless={words('transactionGridBody.unassigned')} label={val => words('transactionGridBody.projectFilter', { val })} onToggle={val => toggleColumnFilter('project', val)} />
                     </div>
                   )}
                 </div>
@@ -273,21 +244,8 @@ export function TransactionGridBody({ model }: { model: TransactionGridModel }) 
                   {activeFilterColumn === 'class' && (
                     <div role="presentation" className="absolute top-full left-0 z-[100] mt-1 w-64 bg-[var(--ink)] border border-[var(--line)] rounded-xl shadow-2xl p-4 normal-case font-medium text-[var(--text)] cursor-default" onClick={e => e.stopPropagation()}>
                       <p className="text-xs font-bold text-[var(--muted)] uppercase tracking-widest mb-3">{words('transactionGridBody.filterClass2')}</p>
-                      <div className="max-h-64 overflow-y-auto space-y-1 custom-scrollbar">
-                        {useLedgerStore.getState().classes?.map(val => (
-                          <label htmlFor={`${formId}-class-${encodeURIComponent(val)}`} key={val} className="flex items-center gap-3 p-2 hover:bg-[var(--ink)] rounded-lg cursor-pointer transition-colors">
-                            <input
-                              id={`${formId}-class-${encodeURIComponent(val)}`}
-                              aria-label={words('transactionGridBody.classFilter', { val: val || words('transactionGridBody.unassigned') })}
-                              type="checkbox"
-                              checked={filterCriteria?.selectedClasses?.includes(val)}
-                              onChange={() => toggleColumnFilter('class', val)}
-                              className="w-4 h-4 rounded border-[var(--line)] text-[var(--brass-text)]"
-                            />
-                            <span className="text-sm text-[var(--text)] truncate">{val}</span>
-                          </label>
-                        ))}
-                      </div>
+                      <ColumnChoices id={`${formId}-class`} choices={columnFilterValues.class} chosen={filterCriteria?.selectedClasses}
+                        nameless={words('transactionGridBody.unassigned')} label={val => words('transactionGridBody.classFilter', { val })} onToggle={val => toggleColumnFilter('class', val)} />
                     </div>
                   )}
                 </div>
@@ -309,21 +267,8 @@ export function TransactionGridBody({ model }: { model: TransactionGridModel }) 
                   {activeFilterColumn === 'location' && (
                     <div role="presentation" className="absolute top-full left-0 z-[100] mt-1 w-64 bg-[var(--ink)] border border-[var(--line)] rounded-xl shadow-2xl p-4 normal-case font-medium text-[var(--text)] cursor-default" onClick={e => e.stopPropagation()}>
                       <p className="text-xs font-bold text-[var(--muted)] uppercase tracking-widest mb-3">{words('transactionGridBody.filterLocation2')}</p>
-                      <div className="max-h-64 overflow-y-auto space-y-1 custom-scrollbar">
-                        {useLedgerStore.getState().locations?.map(val => (
-                          <label htmlFor={`${formId}-location-${encodeURIComponent(val)}`} key={val} className="flex items-center gap-3 p-2 hover:bg-[var(--ink)] rounded-lg cursor-pointer transition-colors">
-                            <input
-                              id={`${formId}-location-${encodeURIComponent(val)}`}
-                              aria-label={words('transactionGridBody.locationFilter', { val: val || words('transactionGridBody.unassigned') })}
-                              type="checkbox"
-                              checked={filterCriteria?.selectedLocations?.includes(val)}
-                              onChange={() => toggleColumnFilter('location', val)}
-                              className="w-4 h-4 rounded border-[var(--line)] text-[var(--brass-text)]"
-                            />
-                            <span className="text-sm text-[var(--text)] truncate">{val}</span>
-                          </label>
-                        ))}
-                      </div>
+                      <ColumnChoices id={`${formId}-location`} choices={columnFilterValues.location} chosen={filterCriteria?.selectedLocations}
+                        nameless={words('transactionGridBody.unassigned')} label={val => words('transactionGridBody.locationFilter', { val })} onToggle={val => toggleColumnFilter('location', val)} />
                     </div>
                   )}
                 </div>
