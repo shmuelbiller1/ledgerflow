@@ -39,7 +39,7 @@
   "legalModal.fixImproveAsDescribedSection": "To fix and improve it, as described in section 5.",
   "legalModal.floReadsYourBooksAnswer": "Flo reads your books to answer questions and can prepare drafts. You review and accept every change, unless an owner of the books turns on recording by itself: then Flo records the kinds of work they chose, up to their amount, each one marked. It never pays, sends, files or deletes by itself.",
   "legalModal.floUsageNumbers90Days": "Flo usage numbers: 90 days. Cleaned diagnostics: 30 days. Shared reports: 30 days after they are closed. Security logs: as long as needed to protect the service. During the beta, automatic deletion on these schedules is still being set up.",
-  "legalModal.freePlanCostsNothingPaid": "The Free plan costs nothing. Paid plans are billed monthly in US dollars through Stripe, per workspace. AI credits are used when Flo or other AI features work for you; the Billing page shows your balance.",
+  "legalModal.freePlanCostsNothingPaid": "The Free plan costs nothing. Paid plans are billed monthly or yearly in US dollars through Stripe, per workspace. AI credits are used when Flo or other AI features work for you; the Billing page shows your balance.",
   "legalModal.ifCleaningFailsNothingBut": "If cleaning fails, nothing but the usage numbers is kept. Cleaned text is still treated as confidential.",
   "legalModal.ifPolicyChangesWayMatters": "If this policy changes in a way that matters, we will ask you to read and agree again. For questions or requests, use Report a problem in the app.",
   "legalModal.keepSafeDetectAbuseInvestigate": "To keep it safe: detect abuse and investigate security problems.",

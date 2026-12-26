@@ -862,6 +862,7 @@
   "billingRoutes.paidPlansOpenYetNothingCharged": "Paid plans are not open yet. Nothing was charged and your books keep working as they are",
   "billingRoutes.requiresRole": "requires the {roles} role",
   "billingRoutes.userDoesBelongWorkspace": "User does not belong to this workspace",
+  "billingRoutes.planPaidMonthYear": "A plan is paid by the month or by the year",
   "billingRoutes.freePlanNeedsCheckout": "The free plan needs no checkout",
   "billingRoutes.workspaceAlreadyPaysPlanChangeCancel": "This workspace already pays for a plan. Change or cancel it in Manage subscription; a second plan is not started",
   "billingRoutes.checkoutAlreadyBeingOpenedWaitMoment": "This checkout is already being opened. Wait a moment and try again",
