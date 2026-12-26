@@ -445,7 +445,7 @@ form, ask for the password in place and continue.
 
 **P-20. Address lookup.** *How:* suggest the address while it is typed on customers and vendors.
 
-**P-21. Swipe on a phone.** *How:* swipe a row in To review to accept, the other way to change the
+**P-21. Swipe on a phone.** *Done in #1906 (29faa9de7).* *How:* swipe a row in To review to accept, the other way to change the
 account.
 
 **P-22. A money calendar.** *Done in #1897 (a506e2497).* *How:* a month view of what is due in and out each day, from open
