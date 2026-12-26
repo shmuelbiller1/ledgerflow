@@ -3106,5 +3106,7 @@
   "returnedPayment.notTakenToBank": "This payment was not taken to the bank yet, so the bank cannot have returned it. Undo the payment instead",
   "returnedPayment.chooseExpenseAccount": "Choose an expense account for the bank’s charge",
   "returnedPayment.lineOnAnotherAccount": "This bank line is on another bank account than the payment",
-  "paymentVoidService.lineAmountNotPayment": "The amount of this bank line is not the amount of the payment"
+  "paymentVoidService.lineAmountNotPayment": "The amount of this bank line is not the amount of the payment",
+  "chartAccounts.cannotBeThatKind": "\"{name}\" cannot be of that kind: the kind belongs to another type of account",
+  "chartAccounts.systemAccountKindFixed": "\"{id}\" is a system account: what it is for is fixed"
 }

@@ -3106,5 +3106,7 @@
   "returnedPayment.notTakenToBank": "Este pago aún no se llevó al banco, así que el banco no puede haberlo devuelto. Anule el pago en su lugar",
   "returnedPayment.chooseExpenseAccount": "Elija una cuenta de gastos para el cargo del banco",
   "returnedPayment.lineOnAnotherAccount": "Esta línea del banco está en otra cuenta bancaria que el pago",
-  "paymentVoidService.lineAmountNotPayment": "El importe de esta línea del banco no es el del pago"
+  "paymentVoidService.lineAmountNotPayment": "El importe de esta línea del banco no es el del pago",
+  "chartAccounts.cannotBeThatKind": "«{name}» no puede ser de esa clase: corresponde a otro tipo de cuenta",
+  "chartAccounts.systemAccountKindFixed": "«{id}» es una cuenta del sistema: su función es fija"
 }

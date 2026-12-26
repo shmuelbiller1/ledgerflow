@@ -460,10 +460,10 @@ Measured at `origin/main` @ `936add6` · tsc 0 real errors · 293 tests (291 pas
 - [ ] CA-05 Finance books
 - [x] CA-13 Bank transaction rules with conditions — the conditions exist (AutoRule) and the groups are K-38; closes with K-39 (roadmap 7 Oct, Later P1) — 22 Dec check (AI #1): K-38 and K-39 are both done, and this item closes with them
 - [ ] CA-14 Bank guarantee
-- [ ] CA-17 Tax rule engine
+- [x] CA-17 Tax rule engine — same item as T-01/T-02 (merged-duplicates list): compound taxes and tax codes with several parts (checked on main 26 Dec, AI #1)
 - [ ] CA-18 Withholding category
 - [ ] CA-19 TDS summary
-- [ ] CA-20 Tax category per party
+- [x] CA-20 Tax category per party — same item as T-01/T-02; per customer: the exemption certificate (T-05) and the tax place that suggests the code, `tax-exemption.test.tsx` (checked on main 26 Dec, AI #1)
 - [~] CA-21 Pricing rules — 17 Nov code check (Claude): price lists exist (`PriceListImportView`, line pricing); conditional pricing rules not found
 - [ ] CA-22 Coupons
 - [ ] CA-23 Loyalty
@@ -471,13 +471,13 @@ Measured at `origin/main` @ `936add6` · tsc 0 real errors · 293 tests (291 pas
 *Finished [x] items from this section were moved to [docs/archive/TRACKER_DONE.md](archive/TRACKER_DONE.md) on 10 Nov 2026 (AI #13 cleanup).*
 
 - [ ] CA-30 Payment request
-- [ ] CA-31 Payment order
+- [x] CA-31 Payment order — same item as K-24: Purchases → Payment run, one payment per vendor and a bank file, `payment-run.test.tsx` (checked on main 26 Dec, AI #1)
 - [ ] CB-15 Partner commission
 - [~] CB-22 Discount mismatch
-- [~] CB-26 Consolidated TB — **step 1 done 8 Oct (Claude), on the group summary:** what the companies owe each other (balances on intercompany accounts: role 'intercompany' or "Intercompany" in the name) is taken out of the group's total assets and liabilities, at the closing rate when translated; if the two sides differ, the difference is said and kept in equity so the total balances (`groupReport.ts`, tests `group-summary.test.tsx`). **Step 2 done 8 Oct (Claude):** sales between the companies (the income and costs of intercompany entries in force between members, in the period) are taken out of the group's income, cost of goods sold and expenses, at the average rate when translated; net income stays the companies' own, so a difference between the two sides is said and stays in it (tests `main-path-group.test.ts` through the app's own intercompany posting, `group-summary.test.tsx`). **Account by account:** on Group Summary since 8 Oct (Z-20), matched by code or name. **Mapping for charts whose codes and names both differ: done 10 Oct** (Z-20, combining lines).
+- [x] CB-26 Consolidated TB — **step 1 done 8 Oct (Claude), on the group summary:** what the companies owe each other (balances on intercompany accounts: role 'intercompany' or "Intercompany" in the name) is taken out of the group's total assets and liabilities, at the closing rate when translated; if the two sides differ, the difference is said and kept in equity so the total balances (`groupReport.ts`, tests `group-summary.test.tsx`). **Step 2 done 8 Oct (Claude):** sales between the companies (the income and costs of intercompany entries in force between members, in the period) are taken out of the group's income, cost of goods sold and expenses, at the average rate when translated; net income stays the companies' own, so a difference between the two sides is said and stays in it (tests `main-path-group.test.ts` through the app's own intercompany posting, `group-summary.test.tsx`). **Account by account:** on Group Summary since 8 Oct (Z-20), matched by code or name. **Mapping for charts whose codes and names both differ: done 10 Oct** (Z-20, combining lines).
 - [P] CB-28 POS register — 22 Dec check (AI #1): parked, agreed not to build (FOR_YOU, 22 Oct)
 - [~] CC-01 Per-recipient invitation links + view tracking — 17 Nov code check (Claude): `viewCount` is tracked on invoices; per-recipient links not found
-- [ ] CC-02 Design templates
+- [x] CC-02 Design templates — same item as Y-11/Y-12/Y-13: Settings → Branding, three page styles, logo and colour (checked on main 26 Dec, AI #1)
 - [ ] CC-03 Proposals
 - [ ] CC-06 Gateway tokens
 - [ ] CC-07 Multiple gateways
@@ -487,7 +487,7 @@ Measured at `origin/main` @ `936add6` · tsc 0 real errors · 293 tests (291 pas
 - [ ] CD-03 Query language
 - [ ] CD-04 Formula engine
 - [ ] CD-05 E2E encryption
-- [ ] CE-01 Account subtypes
+- [x] CE-01 Account subtypes — say what an account is (bank, savings, card, tax, deposits, cost of sales …) and posting, cash flow and gross profit follow it — fixed in #1841 (940e32974)
 - [ ] CE-02 Holdings
 - [ ] CE-03 Securities + prices
 - [ ] CE-04 Trades with cost basis
@@ -502,7 +502,7 @@ Measured at `origin/main` @ `936add6` · tsc 0 real errors · 293 tests (291 pas
 - [x] CF-04 Working time / capacity — fixed in #1824 (fcdbafcd8): hours a week per person, on "Time by person and project"
 - [x] CF-05 Per-user bookmarks — 22 Dec check (AI #1): built: sidebar bookmarks per person and workspace, kept in that browser (f046fd74, 12 Oct)
 - [~] CF-08 Meta fields on any entity — **14 Oct (AI #3)**: A-36 keeps notes as meta fields on eight record kinds and A-37 defines custom fields (text/number/date/choice) on customers, vendors and items with their values in each record's metadata; “any entity” beyond those kinds waits on the reserved document forms.
-- [~] CG-04 Exchange rate provider + log — 22 Dec check (AI #1): rates come from free providers (`freeFxRates.ts`). Left: a log of the rates used
+- [x] CG-04 Exchange rate provider + log — rates come from free providers (`freeFxRates.ts`); the report "Exchange Rates Used" lists each rate, its day and how many documents used it (`ExchangeRateHistoryView.tsx`, K-29, `rate-history.test.tsx`; checked on main 26 Dec, AI #1)
 - [ ] CG-05 File disk abstraction
 - [ ] CG-06 Teams
 - [ ] CG-07 Role permissions as data
@@ -513,7 +513,7 @@ Measured at `origin/main` @ `936add6` · tsc 0 real errors · 293 tests (291 pas
 - [x] CG-12 Stock location — 22 Dec check (AI #1): built as W-01: stock per location and moves between locations (7ba94d7c, 7 Oct)
 - [P] CG-13 Workflow engine — 22 Dec check (AI #1): parked, agreed not to build (FOR_YOU, 22 Oct)
 - [x] CG-14 Locking module — 25 Dec check (AI #1): built before: months are closed, reopened, some of its days unlocked with a reason and locked again (`src/server/commands/periods.ts`), and every posting asks `src/lib/periodLock.ts`
-- [ ] CG-15 Translation module — *(corrected 21 Dec, AI #1)* not done: ~70 % of Hebrew text is still written inside 1,429 source files and only `en`/`he` are possible. Owner's plan (21 Dec): one table, one column per language — [`docs/design/I18N-ONE-TABLE.md`](design/I18N-ONE-TABLE.md); work items I18N-1…I18N-9 in `docs/coordination/AI-3.md` and `AI-17.md`.
+- [~] CG-15 Translation module — *(26 Dec, AI #1)* the words are in `src/locales/{en,he,es}/*.json` and Spanish is a third language; left: Hebrew still inside code (the count only goes down, `quality-ratchet.test.ts`). As it was on 21 Dec: ~70 % of Hebrew text is still written inside 1,429 source files and only `en`/`he` are possible. Owner's plan (21 Dec): one table, one column per language — [`docs/design/I18N-ONE-TABLE.md`](design/I18N-ONE-TABLE.md); work items I18N-1…I18N-9 in `docs/coordination/AI-3.md` and `AI-17.md`.
 
 # SECTION DA — CONNECTED WORKFLOWS (owner's roadmap, 7 Oct; `docs/ROADMAP.md`)
 

@@ -4,7 +4,7 @@ import { postedControl } from '../../lib/postedControl';
 import { roundCents } from '../../lib/cents';
 import { calculateDocumentTax } from '../../lib/documentMath';
 import { planReturnEntries, returnableLines, returnProblem } from '../../lib/salesReturns';
-import { isCustomersAccount, isIncomeAccount, isSuppliersAccount, resolveAccountRole, tradeFirst } from '../../lib/accountUtils';
+import { isCustomersAccount, isIncomeAccount, isPurchaseTaxAccount, isSalesTaxAccount, isSuppliersAccount, resolveAccountRole, tradeFirst } from '../../lib/accountUtils';
 import { CreditNote, VendorCredit } from '../../types';
 import { BookCurrencyMissingError, bookCurrencyFrom } from '../../lib/bookCurrency';
 import { getAccounts, getTransactions, getWorkspaces, inBaseCurrency, verifyLockDate, resolveAccount, postTxsServerApi, findAccount, getInvoices, postingToday, documentMinorRate, liveDocumentPostings, reversalEntries } from './postingCore';
@@ -106,7 +106,7 @@ export async function postCreditNoteLedger(
     accounts,
     mappings,
     ['tax payable', 'sales tax', 'tax liability', 'tax'],
-    a => a.type === 'liability' && (a.name.toLowerCase().includes('tax') || a.category === 'Taxes'),
+    isSalesTaxAccount,
     'Sales Tax Payable'
   ) : null;
 
@@ -293,7 +293,7 @@ export async function postVendorCreditLedger(
     accounts,
     mappings,
     ['tax paid', 'input tax', 'tax asset', 'tax', 'tax expense'],
-    a => (a.type === 'asset' || a.type === 'expense' || a.type === 'liability') && a.name.toLowerCase().includes('tax'),
+    isPurchaseTaxAccount,
     'Tax Paid'
   ) : null;
 
