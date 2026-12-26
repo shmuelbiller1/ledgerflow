@@ -189,7 +189,6 @@ function labelledBalance(value: unknown): Row {
 const linesWithoutAccount = (d: Row): Row => (Array.isArray(d.orphanedLines) && d.orphanedLines.length > 0 ? { incomplete: `${d.orphanedLines.length} posted line(s) are on accounts that no longer exist and are in none of these totals, also when it says balanced. Tell the person.` } : {});
 const stock = (value: unknown) => ({ quantity: num(row(value).quantity), valueCents: num(row(value).valueCents) });
 
-/** Sales by customer and spending by supplier, the largest first (the report's own order). */
 /** The reports of the overview the chat opens without `registry/`. */
 const LIVE_REPORT_NAMED = new Set(['profit-and-loss', 'balance-sheet']);
 
@@ -203,6 +202,7 @@ function openByAge(d: Row, who: 'customers' | 'suppliers'): Row {
     openCreditsTakenOffCents: num(row(d.metadata).openCreditsCents), total: ages(row(d.totals)) };
 }
 
+/** Sales by customer and spending by supplier, the largest first (the report's own order). */
 function partyVolume(d: Row, side: 'customer' | 'vendor'): Row {
   const [count, gross, credits, net] = side === 'customer' ? ['invoiceCount', 'grossSalesCents', 'creditNotesCents', 'netSalesCents'] : ['billCount', 'grossBilledCents', 'vendorCreditsCents', 'netExpensesCents'];
   const figures = (cells: Row): Row => ({ documentCount: num(cells[count]), documentsCents: num(cells[gross]), creditsCents: num(cells[credits]), netCents: num(cells[net]) });

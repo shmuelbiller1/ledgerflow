@@ -99,8 +99,8 @@ const UNPOSTED = new Set(['void', 'cancelled']);
  * RP-01: what was still owed on a document at a cutoff, from dated settlement events:
  * the document's amount less its deposit, less every settlement event dated on or before the
  * cutoff (reversals net out; events after the cutoff are ignored, so later payments and voids
- * leave the snapshot alone). 0 when the document is draft/rejected, was issued after the cutoff,
- * or nothing is left.
+ * leave the snapshot alone). 0 when the document is draft/rejected, when nothing is left, or when it
+ * was issued after the cutoff and nothing had settled it before (else the settled part, below zero).
  *
  * A void is applied from its effective date: `voidDates` maps a document id to the date its posting
  * was reversed (the void's reversal entry), so a January invoice voided in February is still owed
@@ -129,9 +129,10 @@ export function outstandingAsOfCents(
     if (!voided || voided <= day) return 0;
   }
   const issued = String(doc.date || '').slice(0, 10);
-  if (issued && issued > day) return 0;
   const own = settlements.filter(e => e.documentId === doc.id && e.documentType === (sideOf(doc) === 'customer' ? 'invoice' : 'bill') && e.kind !== 'deposit');
   const settled = own.filter(e => String(e.date).slice(0, 10) <= day).reduce((sum, e) => sum + (Number(e.amountCents) || 0), 0);
+  // re-dated to after it was paid or written off: on the days between the books hold what settled it, and not the document
+  if (issued && issued > day) return 0 - settled;
   // history no dated event covers (a settlement from before the payment ledger, e.g. an old credit
   // application): the document's own counters say it was settled by records, so it still is — from the
   // day the document was last paid or changed — rather than coming back as owed. A cent or two per

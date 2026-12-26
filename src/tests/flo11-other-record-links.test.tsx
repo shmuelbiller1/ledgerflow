@@ -146,8 +146,10 @@ test('live record identifiers are searchable and disclosed only on their reviewe
     for (const [collection, field, value] of checks) {
       for (const [book, suffix] of [[workspaceId, 'own'], [foreign, 'foreign']] as const) {
         const id = `${workspaceId}_${field}_${suffix}`;
-        await db.collection(collection).doc(id).set({ workspaceId: book, [field]: value, bankAccountNumber: 'never expose' });
-        created.push([collection, id]);
+        // the program saves fixed assets in `assets`
+        const table = collection === 'fixedAssets' ? 'assets' : collection;
+        await db.collection(table).doc(id).set({ workspaceId: book, [field]: value, bankAccountNumber: 'never expose' });
+        created.push([table, id]);
       }
       const result = await searchRecords(db, workspaceId, { text: value, collections: [collection] }, 'live-assistant');
       assert.equal(result.matches.length, 1);

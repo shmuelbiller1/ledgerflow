@@ -456,6 +456,7 @@ function describeStep(command: string, input: unknown, result: unknown, beforeQu
     'Receivables and payables come from unpaid invoices and bills, not this entry. This posts to the ledger and cannot be undone by Flo.',
   ] : [];
 
+  const deliveryLines = (command === 'purchaseorder.receive' || command === 'purchaseorder.undoreceipt') && Array.isArray(saved?.delivery) ? saved.delivery.map(String) : [];
   const payLines = payroll ? payrollLines(command, saved, payroll) : [];
   const transactions = Array.isArray(saved?.transactions) && saved.transactions.length > 0 ? saved.transactions
     : saved?.ledgerTransaction ? [saved.ledgerTransaction]
@@ -486,10 +487,12 @@ function describeStep(command: string, input: unknown, result: unknown, beforeQu
       lines: openingRows, debits: saved?.debitsCents, credits: saved?.creditsCents, equity: saved?.equityCents, transactionId: saved?.transactionId })
     // a pay run decides its own people and amounts from the employees and time on file: the reviewed date, run
     // status and every total are part of the fingerprint, so a changed salary needs a fresh review
-    : payroll ? requestPayloadHash({ lines: payLines, awaiting: payroll.run.awaitingApproval === true, withdrawn: payroll.run.withdrawn === true }) : undefined;
+    : payroll ? requestPayloadHash({ lines: payLines, awaiting: payroll.run.awaitingApproval === true, withdrawn: payroll.run.withdrawn === true })
+      // a delivery without a day is dated the day it is accepted: another day, or other goods, is reviewed again
+      : deliveryLines.length ? requestPayloadHash(deliveryLines) : undefined;
   return {
     title: summary?.description || ownWords(command, input, saved) || command,
-    lines: provisionalNumber ? [`Provisional number ${provisionalNumber}; the real series assigns the number when accepted.`] : [...mapLines, ...restoreLines, ...budgetLines, ...stageLines, ...settingsLines, ...nodeLines, ...axesLines, ...batchNodeLines, ...queryLines, ...sendQueryLines, ...templateLines, ...rateLines, ...brandingLines, ...openingLines, ...costingLines, ...payLines],
+    lines: provisionalNumber ? [`Provisional number ${provisionalNumber}; the real series assigns the number when accepted.`] : [...deliveryLines, ...mapLines, ...restoreLines, ...budgetLines, ...stageLines, ...settingsLines, ...nodeLines, ...axesLines, ...batchNodeLines, ...queryLines, ...sendQueryLines, ...templateLines, ...rateLines, ...brandingLines, ...openingLines, ...costingLines, ...payLines],
     effects,
     ...(summary?.entityId ? { entityId: summary.entityId } : {}),
     ...(ledger.length ? { ledgerHash: requestPayloadHash(ledger) } : {}),

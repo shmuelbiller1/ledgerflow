@@ -30,6 +30,10 @@ export const OWN_PAGE_REPORTS: Readonly<Record<string, OwnPageReport>> = {
   'payment-ledger': { dates: 'period', labels: false, compare: false },
   'general-ledger': { dates: 'period', labels: true, compare: false, tab: 'general-ledger' },
   'month-end-checklist': { dates: 'as-of', labels: false, compare: false },
+  profitability: { dates: 'period', labels: false, compare: false },
+  'depreciation-ledger': { dates: 'period', labels: false, compare: false },
+  'vendor-withholding': { dates: 'period', labels: false, compare: false, tab: 'vendor-withholding' },
+  'vendor-1099-readiness': { dates: 'as-of', labels: false, compare: false },
 };
 
 export const OWN_PAGE_PERIODS = [

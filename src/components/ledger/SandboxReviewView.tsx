@@ -12,7 +12,7 @@ import { onDraftRequested, shareOpenDrafts, takeRequestedDraft, type OpenDraft }
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { RowTable } from '../ui/RowTable';
-import { assistantDate, assistantErrorText, assistantTextIn, useAssistantText, type AssistantString, type AssistantText } from '../intelligence/assistantText';
+import { assistantDate, assistantTextIn, useAssistantText, type AssistantString } from '../intelligence/assistantText';
 import { useUiLanguage } from '../../lib/i18n/useUiLanguage';
 import { displayDimensionName } from '../../lib/dimensionUtils';
 import { uiLanguageNow } from '../../lib/i18n/uiLanguageNow';
@@ -26,11 +26,14 @@ import SandboxBulkEdit from './SandboxBulkEdit';
 import { StepFilterBar, StepPager } from './SandboxStepFilter';
 import { FILTER_FROM, useStepFilter } from './useStepFilter';
 import {
-  billFieldsOf, editableKind,
-  type MoneyField, type MoneySummary, type ReviewBulkPatch, type ReviewPlan, type ReviewSelectionPlan, type ReviewStep, type SandboxReview,
-  type SkippedStep, type StepPreview, type StepState,
+  editableKind,
+  type ReviewBulkPatch, type ReviewPlan, type ReviewSelectionPlan, type ReviewStep, type SandboxReview,
+  type StepPreview,
 } from '../../lib/sandboxReviewContract';
-import { serverAnswer } from '../../locales/serverAnswer';
+import {
+  amountText, notEstablishedSteps, parseManifest, parseManifestApprove, parseReview, parseTrialBalance, propertyOf, reasonText, reviewMessage,
+  sourceReferenceOf, STATE_LABEL, type TrialBalance,
+} from '../../areas/assistant/ui/draftReview';
 /**
  * The review screen: what the assistant proposed, kept apart from the books until the signed-in person
  * accepts it. The server calculates every count, eligible group, prerequisite, skipped reason and
@@ -40,105 +43,9 @@ import { serverAnswer } from '../../locales/serverAnswer';
 
 type Review = SandboxReview;
 type Step = ReviewStep;
-/** One line of the trial balance route's answer (`computeTrialBalance`): whole cents. */
-interface BalanceRow { id: string; name: string; code?: string; type: string; debit: number; credit: number; netSigned: number }
-interface TrialBalance { accounts: BalanceRow[]; totalDebit: number; totalCredit: number; isBalanced: boolean }
-
-/** In English; shown through the assistant's text table (A-286). */
-const STATE_LABEL: Record<StepState, AssistantString> = {
-  pending: 'Ready to accept', accepted: 'Accepted', rejected: 'Rejected', 'needs-recheck': 'Books changed: recheck', failed: 'Could not be rebuilt', undone: 'Undone',
-};
 const sectionTitleClass = 'text-sm font-semibold text-[var(--text)]';
 const button = 'btn-tonal text-xs min-h-9 px-2.5';
 const primary = 'btn-primary text-sm';
-function parseReview(raw: unknown): Review {
-  const body = raw as Review;
-  if (!body || !Array.isArray(body.steps) || typeof body.revision !== 'string') throw new ServerCommandError(200, assistantTextIn(uiLanguageNow())('The sandbox could not be read'));
-  return body;
-}
-
-/** The server's words, or a known refusal in the reader's language (A-286). */
-function message(err: unknown): string {
-  const language = uiLanguageNow();
-  const t = assistantTextIn(language);
-  if (err instanceof Error || err instanceof ServerCommandError) return assistantErrorText(err, t, language, 'The assistant could not answer.');
-  return String(err);
-}
-
-function parseManifest(raw: unknown): ReviewManifestView {
-  const body = raw as ReviewManifestView;
-  if (!body || typeof body.id !== 'string' || !Array.isArray(body.groups)) throw new ServerCommandError(200, assistantTextIn(uiLanguageNow())('The frozen selection could not be read'));
-  return body;
-}
-
-function parseManifestApprove(raw: unknown) {
-  const body = raw as { receipt: ReviewManifestView['receipts'][number]; manifest: unknown };
-  return { receipt: body.receipt, manifest: parseManifest(body.manifest) };
-}
-
-function parseTrialBalance(raw: unknown): TrialBalance {
-  const body = raw as TrialBalance;
-  if (!body || !Array.isArray(body.accounts)) throw new ServerCommandError(200, assistantTextIn(uiLanguageNow())('The trial balance could not be calculated'));
-  return body;
-}
-
-function reasonText(t: AssistantText, entry: SkippedStep): string {
-  switch (entry.reason) {
-    case 'dimension-required': {
-      const name = entry.message.replace(/^Choose\s+/i, '').trim();
-      return name ? t('Choose {name}', { name }) : t('Choose project');
-    }
-    case 'duplicate': {
-      const step = /step\s+(\S+)/.exec(entry.message)?.[1] ?? '';
-      return entry.message.startsWith('Probable') ? t('Probable duplicate of step {step}', { step }) : t('Duplicate: same evidence as step {step}', { step });
-    }
-    case 'high-risk': return t('High-risk: confirm separately');
-    case 'needs-recheck': return t('Books changed: recheck');
-    case 'dependency': return t('Depends on an earlier step that is not ready');
-    case 'not-selected': return t('Not selected');
-    default: return serverAnswer(entry.message) || t('Not ready');
-  }
-}
-function moneyList(amounts: MoneySummary[], field: MoneyField): string {
-  return amounts.filter(row => row[field] !== 0).map(row => formatCurrency(row[field], row.currency)).join(' + ');
-}
-
-/** A calculated figure, marked unavailable when any step's posting cannot establish it. */
-function amountText(amounts: MoneySummary[], field: MoneyField, fallbackCurrency: string, t: AssistantText): string {
-  if (amounts.length === 0) return formatCurrency(0, fallbackCurrency);
-  const calculated = moneyList(amounts, field);
-  if (amounts.some(row => row.unestablishedFields.includes(field))) {
-    return calculated ? `${calculated} + ${t('Unavailable')}` : t('Unavailable');
-  }
-  return calculated || formatCurrency(0, fallbackCurrency);
-}
-
-function notEstablishedSteps(amounts: MoneySummary[], byId: Map<string, Step>): string {
-  return [...new Set(amounts.flatMap(row => row.unestablishedStepIds))]
-    .map(id => { const row = byId.get(id); return row ? `${row.position}. ${row.preview.title}` : id; })
-    .join(', ');
-}
-
-function sourceReferenceOf(step: Step): string {
-  const wrapper = step.input && typeof step.input === 'object' ? step.input as Record<string, unknown> : undefined;
-  const key = step.command === 'bill.create' ? 'bill' : step.command === 'invoice.create' ? 'invoice' : undefined;
-  const doc = key && wrapper && typeof wrapper[key] === 'object' && wrapper[key] !== null ? wrapper[key] as Record<string, unknown> : undefined;
-  const metadata = doc && typeof doc.metadata === 'object' && doc.metadata !== null ? doc.metadata as Record<string, unknown> : undefined;
-  for (const name of ['sourceRef', 'sourceDocumentId', 'evidenceRef', 'externalId', 'messageId']) {
-    const value = metadata?.[name];
-    if (typeof value === 'string' && value.trim()) return value.trim();
-  }
-  return '';
-}
-
-function propertyOf(step: Step, projects: Array<{ id: string; name?: string }>): string | null {
-  if (step.command !== 'bill.create') return null;
-  const fields = billFieldsOf(step.input);
-  if (!fields) return null;
-  if (!fields.projectId) return '';
-  return projects.find(project => project.id === fields.projectId)?.name || fields.projectId;
-}
-
 /** Another person or workspace starts from nothing: the last person's draft is never on screen while theirs loads. */
 export default function SandboxReviewView() {
   const uid = useAuthStore(s => s.user?.uid);
@@ -236,7 +143,7 @@ function DraftReview() {
         setSandboxId(current => requested && body.sandboxes.some(s => s.id === requested) ? requested
           : current && body.sandboxes.some(s => s.id === current) ? current : ((body.sandboxes.find(s => s.pendingSteps > 0) ?? body.sandboxes[0])?.id || ''));
       })
-      .catch(err => { if (on) setError(message(err)); });
+      .catch(err => { if (on) setError(reviewMessage(err)); });
     return () => { on = false; };
   }, [workspaceId, uid, listTick]);
   useEffect(() => {
@@ -244,7 +151,7 @@ function DraftReview() {
     let on = true;
     runCommand({ path: base, parse: parseReview })
       .then(next => { if (on) { setReview(next); setError(null); } })
-      .catch(err => { if (on) setError(message(err)); });
+      .catch(err => { if (on) setError(reviewMessage(err)); });
     return () => { on = false; };
   }, [base, reviewTick]);
   useEffect(() => {
@@ -277,7 +184,7 @@ function DraftReview() {
     const confirmRechecked = acceptIds.filter(id => shownReview?.steps.find(step => step.id === id)?.state === 'needs-recheck');
     runCommand({ path: `${base}/plan`, method: 'POST', body: { stepIds: acceptIds, ...(confirmRechecked.length ? { confirmRechecked } : {}), revision }, parse: parseReview })
       .then(next => { if (on) { setSelectionPlan(next.plan?.selected ?? null); setSelectionError(null); } })
-      .catch(err => { if (on) { setSelectionPlan(null); setSelectionError(message(err)); } });
+      .catch(err => { if (on) { setSelectionPlan(null); setSelectionError(reviewMessage(err)); } });
     return () => { on = false; };
   }, [base, plan, revision, acceptIds, shownReview]);
 
@@ -288,7 +195,7 @@ function DraftReview() {
     const today = getLocalDateISO();
     runCommand({ path: `${base}/tools/run_report`, method: 'POST', body: { report: 'trial-balance', source: 'reports', params: { asOfDate: today } }, parse: parseTrialBalance })
       .then(data => { if (on) setBooks({ revision, data }); })
-      .catch(err => { if (on) setBooks({ revision, error: message(err) }); });
+      .catch(err => { if (on) setBooks({ revision, error: reviewMessage(err) }); });
     return () => { on = false; };
   }, [base, revision]);
 
@@ -307,7 +214,7 @@ function DraftReview() {
       if (body?.code === 'SANDBOX_HIGH_RISK_CONFIRM' && body.details?.stepId && body.details.preview) {
         setConfirming({ stepId: body.details.stepId, preview: body.details.preview });
       } else {
-        toast.error(message(err));
+        toast.error(reviewMessage(err));
         refresh();
       }
     } finally { setBusy(false); }
@@ -338,7 +245,7 @@ function DraftReview() {
       const next = await runCommand({ path: `${base}/manifests`, method: 'POST', body: ready.length ? { stepIds: ready } : {}, parse: parseManifest });
       setManifest(next); setManifests(list => [next, ...list.filter(row => row.id !== next.id)]);
       toast.success(t('Selection frozen'));
-    } catch (err) { toast.error(message(err)); }
+    } catch (err) { toast.error(reviewMessage(err)); }
     finally { setBusy(false); }
   };
 
@@ -352,7 +259,7 @@ function DraftReview() {
       if (body.receipt.status === 'accepted') toast.success(t('Group accepted'));
       else if (body.receipt.status === 'uncertain') toast.error(body.receipt.note);
       else toast.warning(body.receipt.note || body.receipt.reason || t('Group paused'));
-    } catch (err) { toast.error(message(err)); }
+    } catch (err) { toast.error(reviewMessage(err)); }
     finally { setBusy(false); }
   };
 
@@ -367,7 +274,7 @@ function DraftReview() {
       }
       setReview(next); refreshList(); setEditing(null); setEditorDirty(false); toast.success(t('Changes saved to the draft'));
     } catch (err) {
-      throw new Error(message(err), { cause: err });
+      throw new Error(reviewMessage(err), { cause: err });
     } finally { setBusy(false); }
   };
 
@@ -733,7 +640,7 @@ function DraftReview() {
             {!shownBooks ? <p className="text-sm text-[var(--muted)]">{t('Calculating…')}</p>
               : shownBooks.error ? <p role="alert" className="text-sm text-[var(--neg)]">{shownBooks.error}</p>
                 : (
-                  <RowTable<BalanceRow>
+                  <RowTable<TrialBalance['accounts'][number]>
                     caption={t('Trial balance with the draft applied')}
                     rows={shownBooks.data?.accounts || []}
                     rowKey={row => row.id}

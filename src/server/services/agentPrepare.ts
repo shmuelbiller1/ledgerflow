@@ -9,6 +9,7 @@
  * and removing, payroll and employees, closing or opening a month, and the settings of the books. The owner can keep a
  * connection to some kinds of work as well.
  */
+import { randomUUID } from 'node:crypto';
 import type express from 'express';
 import { z } from 'zod';
 import type { Firestore } from '../db/firestore';
@@ -16,7 +17,7 @@ import {
   AGENT_GRANTS_COLLECTION, AgentGrantRefused, agentRequestUser, assertAgentGrantUsable, requireAgentOperation,
   type AgentGrantContext, type AgentGrantRecord, type AgentPreparedDraft,
 } from '../auth/agentGrant';
-import { reviewSandbox } from '../commands/sandboxReview';
+import { reviewSandbox, trySteps } from '../commands/sandboxReview';
 import { isUnresolved } from '../commands/sandboxReviewPlan';
 import { listOpenSandboxes, stepsOf, type StoredStep } from '../db/pg/sandboxReviewStore';
 import { stepRisk } from '../commands/sandboxStepCommands';
@@ -32,12 +33,12 @@ import { cutLongNumbers } from './partnerRecordView';
 import { learnedDifferences } from './rememberedDecisions';
 import { tellWaiting } from './agentWaiting';
 import { isSensitiveKey } from './sandboxTools';
-import type { PartnerDraftStep, PartnerDraftView, PartnerStatusView, PartnerWorkKind } from '../../lib/agentPartnerContract';
+import type { PartnerDraftStep, PartnerDraftView, PartnerStatusView, PartnerTryOutView, PartnerWorkKind } from '../../lib/agentPartnerContract';
 
 /** Every area an outside assistant may prepare, and the kind of work it is. An area that is not here is not for it. */
 const KIND_OF_AREA = new Map<string, PartnerWorkKind>(Object.entries({
   invoice: 'sales', estimate: 'sales', customer: 'sales', creditnote: 'sales', rma: 'sales', warranty: 'sales', savedlist: 'sales',
-  bill: 'purchases', vendor: 'purchases', vendorcredit: 'purchases',
+  bill: 'purchases', vendor: 'purchases', vendorcredit: 'purchases', purchaseorder: 'purchases',
   payment: 'payments', loan: 'payments',
   reconciliations: 'bank', autorule: 'bank',
   journal: 'entries', journaltemplate: 'entries', chartaccount: 'entries', budget: 'entries', asset: 'entries', tag: 'entries', workspace: 'entries',
@@ -130,7 +131,10 @@ export const partnerPrepareInput = z.object({
     action: z.string().min(3).max(120),
     input: z.record(z.string(), z.unknown()),
   }).strict()).min(1).max(50),
+  tryOut: z.boolean().optional(),
 }).strict();
+/** A try-out keeps nothing, so it is no proposal of the day. */
+export const triesOut = (raw: unknown): boolean => (raw as { tryOut?: unknown } | null | undefined)?.tryOut === true;
 
 function commandsFor(context: AgentGrantContext) {
   return draftableCommands(context.workspace, agentRequestUser(context), context.role).filter(command => partnerMayPrepare(command.name, context.grant.work));
@@ -311,12 +315,24 @@ async function accountsOfSteps(db: Firestore, context: AgentGrantContext, steps:
   throw new AgentGrantRefused('That account is not in these books. Read chartAccounts and send the id of the account.', 422, 'ACCOUNT_NOT_FOUND', { ...wrong, ...(didYouMean.length ? { didYouMean } : {}) });
 }
 
-export async function partnerPrepareDrafts(db: Firestore, context: AgentGrantContext, raw: unknown, idempotencyKeyHeader: unknown, now = Date.now()): Promise<PartnerDraftView> {
+/**
+ * SF-15: a learned account is books data. It is only for a caller allowed to read the books; a caller that may
+ * only prepare gets the same steps without `suggestions`, never an account name from these books.
+ */
+async function withLearned<T extends object>(db: Firestore, context: AgentGrantContext, steps: StoredStep[], views: T[]): Promise<T[]> {
+  if (!context.operations.includes('books.read')) return views;
+  const learned = await Promise.all(steps.map(step => (isUnresolved(step) ? learnedDifferences(db, context.workspaceId, step.command, step.input) : [])));
+  return views.map((view, index) => (learned[index]?.length
+    ? { ...view, suggestions: learned[index].map(row => ({ field: row.field, value: row.value, name: cutLongNumbers(row.valueName), from: row.label, cases: row.cases })) } : view));
+}
+
+export async function partnerPrepareDrafts(db: Firestore, context: AgentGrantContext, raw: unknown, idempotencyKeyHeader: unknown, now = Date.now()): Promise<PartnerDraftView | PartnerTryOutView> {
   requireAgentOperation(context, 'drafts.prepare');
   requirePartnerWriter(context, 'This person’s role cannot prepare drafts');
   const parsed = partnerPrepareInput.safeParse(raw ?? {});
   if (!parsed.success) throw new AgentGrantRefused('Give 1 to 50 steps, each with an action and its input', 400, 'INVALID_INPUT', parsed.error.issues);
-  const key = parseIdempotencyKey(idempotencyKeyHeader);
+  const tryOut = triesOut(parsed.data), { steps: sent } = parsed.data;
+  const key = tryOut ? '' : parseIdempotencyKey(idempotencyKeyHeader);
   const allowed = new Map<string, z.ZodType>(commandsFor(context).map(command => [command.name, command.input]));
   parsed.data.steps.forEach((step, index) => {
     if (!allowed.has(step.action)) throw new AgentGrantRefused(`This connection cannot prepare ${step.action}. Find an action it can prepare first.`, 403, 'OPERATION_NOT_GRANTED', { step: index, action: step.action });
@@ -326,9 +342,19 @@ export async function partnerPrepareDrafts(db: Firestore, context: AgentGrantCon
     if (books) throw new AgentGrantRefused('This connection works in one set of books only. Leave the id of the books out.', 422, 'INVALID_INPUT', { step: index, field: books });
   });
   const live = await assertAgentGrantUsable(db, { grantId: context.grant.id, workspaceId: context.workspaceId, personId: context.personId, tokenVersion: context.grant.tokenVersion, now });
+  const batch = (draftId: string) => ({ kind: 'add-batch' as const, steps: sent.map(step => ({ command: step.action, input: inOwnBooks(allowed.get(step.action)!, step.input, context.workspaceId) })), draftId });
+  const asRefusal = (error: unknown): unknown => (error instanceof CommandRefusal ? new AgentGrantRefused(cutLongNumbers(error.message), error.status, error.code || 'INVALID_INPUT', error.details) : error);
+  const grantRequest = { user: agentRequestUser(context), headers: {} } as unknown as express.Request;
+  if (tryOut) {
+    await accountsOfSteps(db, context, sent);
+    // beside the work that already waits from this app, as the real call would be
+    const waiting = (await listOpenSandboxes(db.pool, context.workspaceId, context.personId)).find(row => row.id === live.openSandboxId);
+    const tried = await trySteps(grantRequest, { workspaceId: context.workspaceId, sandboxId: waiting?.id ?? randomUUID() }, batch(`try_${randomUUID()}`), db).catch(error => { throw asRefusal(error); });
+    return { triedOut: true, steps: await withLearned(db, context, tried, tried.map(step => { const { stepId: _id, status: _status, ...view } = stepView(step); return view; })) };
+  }
   const at = new Date(now).toISOString();
   const id = `dr_${sha256(`${context.workspaceId}\u001f${context.grant.id}\u001f${key}`).slice(0, 40)}`;
-  const requestHash = sha256(canonicalJson(parsed.data));
+  const requestHash = sha256(canonicalJson({ steps: sent }));
   const earlier = (live.drafts ?? []).find(row => row.id === id);
   if (earlier) {
     if (earlier.requestHash !== requestHash) throw new AgentGrantRefused('That Idempotency-Key was already used with different steps', 409, 'IDEMPOTENCY_CONFLICT');
@@ -336,20 +362,16 @@ export async function partnerPrepareDrafts(db: Firestore, context: AgentGrantCon
     if (steps.length) return draftView(context, earlier, steps, false);
   }
   // after the look for the same work sent before: that one is answered as it stands
-  await accountsOfSteps(db, context, parsed.data.steps);
+  await accountsOfSteps(db, context, sent);
   const personReq = { user: { uid: context.personId, ...(context.grant.personEmail ? { email: context.grant.personEmail } : {}), admin: false }, headers: {} } as unknown as express.Request;
   const open = earlier && (await listOpenSandboxes(db.pool, context.workspaceId, context.personId)).some(row => row.id === earlier.sandboxId);
   const sandboxId = open ? earlier.sandboxId : await chooseProposalSandbox(db, context, live, personReq, at);
   const draft = await reserveDraft(db, context, { id, requestHash, sandboxId, createdAt: earlier?.createdAt ?? at });
   let steps: StoredStep[];
   try {
-    const review = await reviewSandbox({ user: agentRequestUser(context), headers: {} } as unknown as express.Request, { workspaceId: context.workspaceId, sandboxId },
-      { kind: 'add-batch', steps: parsed.data.steps.map(step => ({ command: step.action, input: inOwnBooks(allowed.get(step.action)!, step.input, context.workspaceId) })), draftId: id }, db);
+    const review = await reviewSandbox(grantRequest, { workspaceId: context.workspaceId, sandboxId }, batch(id), db);
     steps = (review.steps as StoredStep[]).filter(step => step.preview.submittedDraft === id);
-  } catch (error) {
-    if (error instanceof CommandRefusal) throw new AgentGrantRefused(cutLongNumbers(error.message), error.status, error.code || 'INVALID_INPUT', error.details);
-    throw error;
-  }
+  } catch (error) { throw asRefusal(error); }
   const preparedEffect = draftEffectHash(id, steps);
   let keptDraft = await rememberEffect(db, context, draft, preparedEffect);
   // E14: record alone inside the owner's limits. Anything outside them, or any doubt, waits as a draft.
@@ -379,12 +401,7 @@ export async function partnerPrepareDrafts(db: Firestore, context: AgentGrantCon
     recordId: sandboxId,
   }, now);
   const view = draftView(context, keptDraft, steps, true);
-  // SF-15: a learned account is books data. It is only for a caller allowed to read the books; a caller that may
-  // only prepare gets the same draft without `suggestions`, never an account name from these books.
-  if (!context.operations.includes('books.read')) return view;
-  const learned = await Promise.all(steps.map(step => (isUnresolved(step) ? learnedDifferences(db, context.workspaceId, step.command, step.input) : [])));
-  return { ...view, steps: view.steps.map((step, index) => (learned[index]?.length
-    ? { ...step, suggestions: learned[index].map(row => ({ field: row.field, value: row.value, name: cutLongNumbers(row.valueName), from: row.label, cases: row.cases })) } : step)) };
+  return { ...view, steps: await withLearned(db, context, steps, view.steps) };
 }
 
 export const partnerRecordInput = z.object({ revision: z.string().trim().min(1).max(200) }).strict();

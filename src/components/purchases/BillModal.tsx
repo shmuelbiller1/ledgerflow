@@ -11,14 +11,14 @@ import { hasBillOptions } from '../../lib/documentOptions';
 import { useDialog } from '../../hooks/useDialog';
 import { useSuggestedRate } from '../../hooks/useSuggestedRate';
 import { documentCurrencies } from '../../lib/exchangeRates';
-import { documentInCurrency, linesInCurrency, mustAskForRate, NO_CURRENCY, rateMissing, rateWasTyped, takenAway } from '../../lib/documentCurrencyChange';
+import { documentInCurrency, linesInCurrency, mustAskForRate, NO_CURRENCY, rateMissing, rateWasTyped } from '../../lib/documentCurrencyChange';
 import { latestDocumentFor } from '../../lib/repeatDocument';
 import { isArchivedParty } from '../../lib/contacts';
 import { SaveRetryBanner } from '../ui/SaveRetryBanner';
 import type { SaveFailure } from '../../lib/saveRetry';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useFormDraft } from '../../hooks/useFormDraft';
-import { X, Save, CreditCard } from 'lucide-react';
+import { X, CreditCard } from 'lucide-react';
 import { motion } from 'motion/react';
 import { Bill, Vendor, ChartAccount } from '../../types';
 import { format } from 'date-fns/format';
@@ -28,10 +28,8 @@ import { applyRule, suggestRule } from '../../lib/allocationRules';
 import { billItemProblem } from '../../lib/billStock';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { nextDocumentNumber } from '../../services/documentNumbers';
-import AsyncButton from '../ui/AsyncButton';
 import ExchangeRateInput from '../common/ExchangeRateInput';
-import { evaluateApprovalRequirement } from '../../lib/approvalWorkflow';
-import { billBookCents, billLimitCents, mayDecideHeldBills } from '../../lib/billApproval';
+import { billLimitFor, mayDecideHeldBills } from '../../lib/billApproval';
 import { TaxCodeSuggestionPanel } from '../transactions/TaxCodeSuggestionPanel';
 import { addComment } from '../../lib/commentService';
 import { documentTotals, taxCodeFromRate, TAX_TREATMENTS } from '../../lib/taxCodes';
@@ -43,8 +41,9 @@ import CustomFieldInputs from '../ui/CustomFieldInputs';
 import { customFieldRequiredProblem, type CustomFieldDef } from '../../lib/customFields';
 import StagedAttachmentsField from '../common/StagedAttachmentsField';
 import DocumentLineEditor, { type BillEditorLine } from '../common/DocumentLineEditor';
-import { normalizeDimensionsMap } from '../../lib/dimensionNodeActions';
 import { useUnsavedChangesGuard } from '../../hooks/useUnsavedChangesGuard';
+import { billDecision, billToSave, copyBillLine } from '../../areas/purchases/domain/billEntry';
+import BillFooter from '../../areas/purchases/ui/BillFooter';
 import { purchases } from '../../locales/areas/purchases';
 import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
@@ -64,16 +63,6 @@ interface BillModalProps {
   onRetrySave?: () => void | Promise<unknown>;
   onDismissSaveFailure?: () => void;
 }
-
-/** A bill line as the dialog edits it: everything it carries (labels, J-08 stock item and units, BA-03 landed cost). */
-const copyLine = (s: NonNullable<Bill['splits']>[number], keepOrder = true) => ({
-  id: crypto.randomUUID(), amountCents: s.amountCents, accountId: s.accountId || '', description: s.description || '',
-  ...(s.dimensions ? { dimensions: { ...s.dimensions } } : {}),
-  ...(s.itemId ? { itemId: s.itemId, ...(s.quantity !== undefined ? { quantity: s.quantity } : {}) } : {}),
-  ...(s.landedCost ? { landedCost: true } : {}),
-  // CB-17: the order line it bills stays with the bill (not with a copy for a new bill)
-  ...(keepOrder && s.orderLine !== undefined ? { orderLine: s.orderLine, ...(s.orderQuantity !== undefined ? { orderQuantity: s.orderQuantity } : {}) } : {}),
-});
 
 /** Modal form for creating or editing a vendor bill and its line-level accounts, stock items, and dimension labels. */
 export default function BillModal({ isOpen, onClose, onSave, vendors = [], accounts = [], initialBill, saveFailure, onRetrySave, onDismissSaveFailure }: BillModalProps) {
@@ -183,7 +172,7 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
     });
     const savedMemo = initialBill.metadata?.memo;
     setMemo(typeof savedMemo === 'string' ? savedMemo : '');
-    if (initialSplits?.length) setSplits(initialSplits.map(s => defaults.fill(copyLine(s), hints)));
+    if (initialSplits?.length) setSplits(initialSplits.map(s => defaults.fill(copyBillLine(s), hints)));
     else if (!initialBill.id) setSplits(prev => prev.map(line => defaults.fill(line, hints)));
   }
 
@@ -234,7 +223,7 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
     if (!lastForVendor?.splits) return;
     // the copied amounts are in that bill's currency
     starting.follow(lastForVendor.currency || workspaceCurrency);
-    setSplits(lastForVendor.splits.map(s => copyLine(s, false)));
+    setSplits(lastForVendor.splits.map(s => copyBillLine(s, false)));
     setBill(prev => ({
       ...prev,
       ...(lastForVendor.taxCodeId ? { taxCodeId: lastForVendor.taxCodeId } : {}),
@@ -246,7 +235,6 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
     // BM-06: where the rate came from, kept with the bill
     onRate: (rate, from) => setBill(prev => ({ ...prev, exchangeRate: rate, metadata: { ...prev.metadata, rateUsed: { rate, ...from } } })),
   });
-  const money = (cents: number) => formatCurrency(cents, billCurrency);
 
   // I-23: a new bill falls due as many days after its date as this vendor's latest bill did, until the
   // person types a due date themselves; changing the bill date then moves the due date with it
@@ -291,39 +279,18 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
       return;
     }
 
-    const wsId = useAuthStore.getState().currentWorkspaceId || 'default';
-    const billLimit = billLimitCents(workspace?.invoiceApproval);
-    const userEmail = useAuthStore.getState().user?.email || 'user';
-    // G-19: a bill already held for approval (status 'pending') is being *decided* by the reviewer,
-    // not submitted again — re-applying the submission threshold there loops the decision back to
-    // 'pending' forever, so the reviewer can never finish. But 'pending' is also how an ordinary new
-    // bill is first saved (Save & Close), so status alone does not prove a hold: only a bill whose
-    // amount has not grown since it was saved is being decided. Raising the amount re-applies the
-    // threshold (Gitar review on #911), so a bill cannot be pushed over the limit and approved in one go.
-    const savedTotalCents = initialBill
-      ? Number(initialBill.amountCents ?? (initialBill.splits || []).reduce((sum, line) => sum + (Number(line.amountCents) || 0), 0))
-      : 0;
-    const isReviewingPending = initialBill?.status === 'pending' && total > 0 && total <= savedTotalCents;
-    const approval = evaluateApprovalRequirement(
-      { ...bill, amountCents: billBookCents({ ...bill, amountCents: total }, workspace?.currency || openBooksCurrency()) } as Bill,
-      'bill',
-      { id: 'rule_1', workspaceId: wsId, entityType: 'bill', thresholdCents: billLimit, approverRoles: ['owner', 'accountant'], autoApproveBelowThreshold: true }
-    );
-
-    let finalStatus = actionStatus;
-    if (statusLockedToPending && !['pending', 'draft', 'void', 'rejected', 'cancelled'].includes(actionStatus)) {
-      finalStatus = 'pending';
-      toast.info(t('billModal.billHeldApprovalOwnerAccountant'));
-    }
-    const heldForApproval = !isReviewingPending && approval.requiresApproval && actionStatus === 'approved';
-    if (heldForApproval) {
-      finalStatus = 'pending';
-      toast.info(t('billModal.billAmountExceedsApprovalLimit', { amount: formatCurrency(billLimit, workspace?.currency || openBooksCurrency()) }));
+    const decision = billDecision({
+      asked: actionStatus, bill: { ...bill, currency: billCurrency, amountCents: totals.amountCents }, saved: initialBill, home: workspaceCurrency,
+      invoiceApproval: workspace?.invoiceApproval, lockedToPending: statusLockedToPending,
+    });
+    if (decision.notTheirs) toast.info(t('billModal.billHeldApprovalOwnerAccountant'));
+    if (decision.overLimit) {
+      toast.info(t('billModal.billAmountExceedsApprovalLimit', { amount: formatCurrency(billLimitFor(initialBill, workspace?.invoiceApproval), workspaceCurrency) }));
       addComment({
-        workspaceId: wsId,
+        workspaceId: useAuthStore.getState().currentWorkspaceId || 'default',
         entityType: 'bill',
         entityId: bill.number || 'bill_new',
-        authorEmail: userEmail,
+        authorEmail: useAuthStore.getState().user?.email || 'user',
         comment: 'Bill held for dual approval threshold.'
       });
     }
@@ -331,36 +298,11 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
     setIsSubmitting(true);
     try {
       await onSave({
-        ...bill,
-        ...(repeat ? { recurringInterval: repeat } : {}),
-        currency: billCurrency,
-        exchangeRate: billCurrency === workspaceCurrency ? 1 : (bill.exchangeRate || 1),
-        status: finalStatus,
-        // the total owed (tax included) and the tax, explicitly (taxCodes.ts)
-        amountCents: totals.amountCents,
-        lineSumCents: totals.subtotalCents,
-        taxAmountCents: totals.taxCents,
-        taxInclusive: true,
-        taxVersion: 2,
-        pricesIncludeTax,
-        taxCodeId: taxCode?.id,
-        taxTreatment: taxCode?.treatment,
-        taxBreakdown: totals.components,
-        selfAssessedTaxCents: totals.selfAssessedCents || undefined,
-        splits: splits.map(split => {
-          const normalized = normalizeDimensionsMap(split.dimensions, useLedgerStore.getState().dimensionNodes || []);
-          return normalized !== split.dimensions ? { ...split, dimensions: normalized } : split;
+        ...billToSave({
+          bill, saved: initialBill, lines: splits, decision, currency: billCurrency, home: workspaceCurrency, totals, taxCode, pricesIncludeTax,
+          customFields: billCustomValues, memo, labels: useLedgerStore.getState().dimensionNodes || [],
         }),
-        metadata: {
-          ...(bill.metadata || {}),
-          ...takenAway({ rateUsed: initialBill?.metadata?.rateUsed }, { rateUsed: bill.metadata?.rateUsed }),
-          customFields: billCustomValues,
-          memo,
-          // keep the hold with the bill so a reviewer (and the audit trail) can see it was held, and
-          // clear it once the decision is taken
-          ...(heldForApproval ? { approvalHeld: true } : {}),
-          ...(!heldForApproval && isReviewingPending && initialBill?.metadata?.approvalHeld ? { approvalHeld: false } : {}),
-        },
+        ...(repeat ? { recurringInterval: repeat } : {}),
         // files picked for a new bill are kept with it once it has an id (Purchases.tsx)
         ...(attachments.length > 0 && !bill.id ? { attachmentFiles: attachments } : {}),
       });
@@ -702,59 +644,7 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
           />
         </div>
 
-        <div id="bill-save-footer" className="shrink-0 p-3 md:p-6 border-t border-[var(--line)] bg-[var(--ink)]/50 flex flex-col sm:flex-row items-center justify-between gap-2">
-          <div className="flex flex-col w-full sm:w-auto min-w-0">
-            <dl className="text-xs text-[var(--muted)] grid grid-cols-[auto_auto] gap-x-4 mb-1 tabular-nums" aria-label={t('billModal.billTotals')}>
-              <dt>{t('billModal.lines')}</dt><dd className="text-right font-mono">{money(totals.subtotalCents)}</dd>
-              {totals.components.map(c => <React.Fragment key={c.name}><dt>{totals.selfAssessedCents ? t('billModal.reverseChargeYouAccount', { name: c.name, rate: c.rate }) : pricesIncludeTax ? t('billModal.included', { name: c.name, rate: c.rate }) : `${c.name} ${c.rate}%`}</dt><dd className="text-right font-mono">{money(c.taxCents)}</dd></React.Fragment>)}
-            </dl>
-            <span className="text-xs font-bold text-[var(--muted)] uppercase tracking-widest">{t('billModal.totalBillAmount')}</span>
-            <span className="text-2xl sm:text-3xl font-black text-[var(--text)] font-mono tabular-nums">
-              {money(totals.amountCents)}
-            </span>
-          </div>
-          <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center justify-end gap-2 w-full sm:w-auto">
-            <button
-              type="button"
-              onClick={requestClose}
-              className="min-h-11 px-4 sm:px-6 py-3 bg-[var(--surface)] border border-[var(--line)] text-[var(--text)] rounded-xl font-medium uppercase tracking-wider text-xs hover:bg-[var(--ink)] transition-all"
-             aria-label={t('billApproval.cancel')}>
-              {t('billApproval.cancel')}
-            </button>
-            <AsyncButton
-              type="button"
-              disabled={isSubmitting}
-              onClick={(e) => handleAction(e, 'draft')}
-              loadingText={t('billModal.saving')}
-              className="min-h-11 px-4 sm:px-6 py-3 bg-[var(--surface)] border border-[var(--line)] text-[var(--text)] rounded-xl font-medium uppercase tracking-wider text-xs hover:bg-[var(--elevated)] transition-all flex items-center justify-center gap-2"
-            >
-              {t('billModal.saveDraft')}
-            </AsyncButton>
-            <AsyncButton
-              type="submit"
-              disabled={isSubmitting}
-              onClick={(e) => handleAction(e, 'pending')}
-              loadingText={t('billModal.saving')}
-              className="min-h-11 px-4 sm:px-6 py-3 bg-[var(--contrast-bg)] text-[var(--contrast-fg)] rounded-xl font-medium uppercase tracking-wider text-xs hover:brightness-95 transition-all shadow-lg flex items-center justify-center gap-2"
-            >
-              <Save size={16} />
-              {t('billModal.saveClose')}
-            </AsyncButton>
-            {mayApproveBill ? (
-              <AsyncButton
-                type="button"
-                disabled={isSubmitting}
-                onClick={(e) => handleAction(e, 'approved')}
-                loadingText={t('billModal.approving')}
-                className="min-h-11 px-4 sm:px-6 py-3 bg-transparent border border-[var(--pos)]/30 text-[var(--pos)] dark:text-[var(--pos)] rounded-xl font-medium uppercase tracking-wider text-xs hover:bg-[var(--pos)]/10 transition-all flex items-center justify-center gap-2"
-              >
-                {t('billModal.approveBill')}
-              </AsyncButton>
-            ) : (
-              <p className="self-center text-xs font-medium text-[var(--muted)]">{t('billModal.ownerAccountantApprovesBill')}</p>
-            )}
-          </div>
-        </div>
+        <BillFooter totals={totals} currency={billCurrency} pricesIncludeTax={pricesIncludeTax} mayApprove={mayApproveBill} busy={isSubmitting} onCancel={requestClose} onSave={handleAction} />
       </motion.div>
     </div>
   );
