@@ -69,8 +69,9 @@ columns={[
 { header: t('estimateLinesEditor.itemDescription'), headClassName: "text-left font-semibold py-1", className: "py-1 pr-2", cell: ({ line, i }) => (<><input aria-label={t('estimateLinesEditor.itemDescriptionLine', { i: i + 1 })} list="estimate-line-items" value={line.description} className={['input-field', input].filter(Boolean).join(' ')}
                   onChange={e => change(line.id, l => {
                     const next = setLineDescription(l, e.target.value, items, pricer);
-                    // a picked item (a service fills the price without linking) shows its price
-                    return (next.itemId && next.itemId !== l.itemId) || (!next.itemId && next.rateCents !== l.rateCents) ? { ...next, priceText: formatDecimal(next.rateCents, currency), catalogued: true } : next;
+                    const picked = findInventoryItem(items, e.target.value);
+                    // a picked item (a service is not linked) shows its price and follows it, also when the line happened to cost the same
+                    return picked && next.rateCents === pricer(picked, l.quantity) ? { ...next, priceText: formatDecimal(next.rateCents, currency), catalogued: true } : next;
                   })} />
                 {line.itemId && <span className="text-xs text-[var(--pos)] dark:text-[var(--pos)]">{t('estimateLinesEditor.stockItemInvoicedQuantity')}</span>}</>) },
 { header: t('estimateLinesEditor.quantity'), headClassName: "text-right font-semibold py-1 w-20", className: "py-1 px-1", cell: ({ line, i }) => (<><input aria-label={t('estimateLinesEditor.quantityLine', { i: i + 1 })} inputMode="decimal" value={line.quantityText} className={`input-field ${input} text-right font-mono`}

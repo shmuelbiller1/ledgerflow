@@ -197,6 +197,13 @@ describe('on screen', () => {
     fireEvent.change(screen.getByLabelText(/^Price/), { target: { value: inputMoney(4400) } });
     fireEvent.change(screen.getByLabelText('Quantity, line 1'), { target: { value: '10' } });
     assert.equal(lines[0].rateCents, 4400);
+    // picking an item makes the line follow it, also when the line already cost the same
+    const { quantityText } = lines[0];
+    fireEvent.change(screen.getByLabelText(/^Price/), { target: { value: inputMoney(4000) } });
+    fireEvent.change(screen.getByLabelText('Item or description, line 1'), { target: { value: 'Lam' } });
+    fireEvent.change(screen.getByLabelText('Item or description, line 1'), { target: { value: 'Lamp' } });
+    fireEvent.change(screen.getByLabelText('Quantity, line 1'), { target: { value: '1' } });
+    assert.deepEqual([quantityText, lines[0].rateCents], ['10', 4400]);
   });
 
   test('Settings: a list for everyone with days and quantities is made, sent and read back in words', async () => {
