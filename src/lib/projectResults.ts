@@ -6,23 +6,12 @@
  * the income or the cost it corrects instead of adding to it.
  */
 import type { ChartAccount, DimensionNode, Project, Transaction, TransactionLine } from '../types';
-import { isCostOfGoods } from './costOfGoods';
+import { resultKind, type ResultKind } from '../areas/reports/domain/resultKind';
 import { resolveDimensionLabel } from './dimensionUtils';
 import { lineLabelShares, UNLABELLED } from './labelShares';
 import { jobReader } from '../areas/work/domain/jobNames';
 import { entriesAfter } from './serverBalances';
-import { isExpenseAccount, isPostable, isRevenueAccount, lineAmount } from './txFilters';
-
-export type ResultKind = 'income' | 'cost';
-
-/** Income or cost, by the profit and loss's own rule; null for the balance sheet. */
-export function resultKind(line: TransactionLine, account: ChartAccount | undefined): ResultKind | null {
-  if (account) return isRevenueAccount(account) ? 'income' : isCostOfGoods(account) || isExpenseAccount(account) ? 'cost' : null;
-  // an account that is not loaded: only the name kept on the line can tell
-  const name = (line.accountName || '').toLowerCase();
-  if (/income|revenue|sales/.test(name)) return 'income';
-  return /expense|cost|cogs/.test(name) ? 'cost' : null;
-}
+import { isPostable, lineAmount } from './txFilters';
 
 export interface ResultShare {
   /** the project the line names (its id, name or node), "Unassigned" without one */
