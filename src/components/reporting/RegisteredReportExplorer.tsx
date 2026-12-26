@@ -21,24 +21,17 @@ interface CatalogOption {
   id: string;
   title: string;
   titleHe?: string;
+  titleEs?: string;
 }
 
-const DEFAULT_CANONICAL_REPORTS: readonly CatalogOption[] = [
-  { id: 'books-overview', title: registeredReportScreensRows['registeredReportExplorer.books-overview.title'].en, titleHe: registeredReportScreensRows['registeredReportExplorer.books-overview.title'].he },
-  { id: 'profit-and-loss', title: registeredReportScreensRows['registeredReportExplorer.profit-and-loss.title'].en, titleHe: registeredReportScreensRows['registeredReportExplorer.profit-and-loss.title'].he },
-  { id: 'balance-sheet', title: registeredReportScreensRows['registeredReportExplorer.balance-sheet.title'].en, titleHe: registeredReportScreensRows['registeredReportExplorer.balance-sheet.title'].he },
-  { id: 'trial-balance', title: registeredReportScreensRows['registeredReportExplorer.trial-balance.title'].en, titleHe: registeredReportScreensRows['registeredReportExplorer.trial-balance.title'].he },
-  { id: 'cash-flow-statement', title: registeredReportScreensRows['registeredReportExplorer.cash-flow-statement.title'].en, titleHe: registeredReportScreensRows['registeredReportExplorer.cash-flow-statement.title'].he },
-  { id: 'general-ledger', title: registeredReportScreensRows['registeredReportExplorer.general-ledger.title'].en, titleHe: registeredReportScreensRows['registeredReportExplorer.general-ledger.title'].he },
-  { id: 'ar-aging-summary', title: registeredReportScreensRows['registeredReportExplorer.ar-aging-summary.title'].en, titleHe: registeredReportScreensRows['registeredReportExplorer.ar-aging-summary.title'].he },
-  { id: 'ap-aging-summary', title: registeredReportScreensRows['registeredReportExplorer.ap-aging-summary.title'].en, titleHe: registeredReportScreensRows['registeredReportExplorer.ap-aging-summary.title'].he },
-  { id: 'sales-by-customer', title: registeredReportScreensRows['registeredReportExplorer.sales-by-customer.title'].en, titleHe: registeredReportScreensRows['registeredReportExplorer.sales-by-customer.title'].he },
-  { id: 'expenses-by-vendor', title: registeredReportScreensRows['registeredReportExplorer.expenses-by-vendor.title'].en, titleHe: registeredReportScreensRows['registeredReportExplorer.expenses-by-vendor.title'].he },
-  { id: 'budget-vs-actual', title: registeredReportScreensRows['registeredReportExplorer.budget-vs-actual.title'].en, titleHe: registeredReportScreensRows['registeredReportExplorer.budget-vs-actual.title'].he },
-  { id: 'tax-summary', title: registeredReportScreensRows['registeredReportExplorer.tax-summary.title'].en, titleHe: registeredReportScreensRows['registeredReportExplorer.tax-summary.title'].he },
-  { id: 'inventory-valuation', title: registeredReportScreensRows['registeredReportExplorer.inventory-valuation.title'].en, titleHe: registeredReportScreensRows['registeredReportExplorer.inventory-valuation.title'].he },
-  { id: 'payment-ledger', title: registeredReportScreensRows['registeredReportExplorer.payment-ledger.title'].en, titleHe: registeredReportScreensRows['registeredReportExplorer.payment-ledger.title'].he },
-];
+/** What is offered until the server's own list is here, or when it cannot be read. */
+const DEFAULT_CANONICAL_REPORTS: readonly CatalogOption[] = ([
+  'books-overview', 'profit-and-loss', 'balance-sheet', 'trial-balance', 'cash-flow-statement', 'general-ledger', 'ar-aging-summary',
+  'ap-aging-summary', 'sales-by-customer', 'expenses-by-vendor', 'budget-vs-actual', 'tax-summary', 'inventory-valuation', 'payment-ledger',
+] as const).map(id => {
+  const { en, he, es } = registeredReportScreensRows[`registeredReportExplorer.${id}.title`];
+  return { id, title: en, titleHe: he, titleEs: es };
+});
 
 const TAB_TO_REGISTERED_ID: Readonly<Record<string, string>> = {
   pnl: 'profit-and-loss',
@@ -60,6 +53,7 @@ const AS_OF_DATE_REPORTS = new Set([
   'ap-aging-summary',
   'inventory-valuation',
   'month-end-checklist',
+  'vendor-1099-readiness',
 ]);
 
 function buildRegisteredReportQuery(
@@ -118,14 +112,14 @@ export default function RegisteredReportExplorer({
     let cancelled = false;
     void (async () => {
       try {
-        const body = await runCommand<{ reports?: Array<{ id?: string; title?: string; titleHe?: string }> }>({
+        const body = await runCommand<{ reports?: Array<{ id?: string; title?: string; titleHe?: string; titleEs?: string }> }>({
           path: `/api/v1/reports/registry?workspaceId=${encodeURIComponent(workspaceId)}`,
         });
         if (!cancelled && Array.isArray(body?.reports) && body.reports.length > 0) {
           setCatalog(
             body.reports
-              .filter((r): r is { id: string; title: string; titleHe?: string } => Boolean(r?.id && r?.title))
-              .map(r => ({ id: r.id, title: r.title, titleHe: r.titleHe })),
+              .filter((r): r is CatalogOption => Boolean(r?.id && r?.title))
+              .map(r => ({ id: r.id, title: r.title, titleHe: r.titleHe, titleEs: r.titleEs })),
           );
         }
       } catch {
@@ -250,7 +244,7 @@ export default function RegisteredReportExplorer({
           >
             {catalog.map(item => (
               <option key={item.id} value={item.id}>
-                {item.titleHe ? localized({ en: item.title, he: item.titleHe }, locale) : item.title}
+                {localized({ en: item.title, he: item.titleHe ?? item.title, es: item.titleEs ?? item.title }, locale)}
               </option>
             ))}
           </select>

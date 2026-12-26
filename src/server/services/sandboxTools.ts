@@ -11,8 +11,9 @@ import { parseFields, pickFields } from '../http/sparseFields';
 import { CommandRefusal } from '../utils/commandExecutor';
 import { runReportNamesDescription, runReportParamsDescription } from '../reports/reportContracts';
 import { applyFieldPolicy, fieldPolicyFor, isReadablePath, RECORD_METADATA } from './assistantFieldPolicy';
+import { PAPER_LISTS, PRIVATE_PAPER_KINDS } from '../../areas/work/domain/papers';
 import { PARTNER_COLLECTIONS } from '../../lib/agentPartnerContract';
-import { BANK_LINE_POLICY, cutTypedText, isTypedText } from './partnerRecordView';
+import { partnerPolicyOf, cutTypedText, isTypedText } from './partnerRecordView';
 
 /**
  * The assistant's read tools (CMD-1 "Tools for the assistant", built here on the sandbox handle as
@@ -50,7 +51,7 @@ const LIVE_RECORD_FIELDS = new Set([
 ]);
 // Additional identifiers are only exposed on the record type where they have reviewed meaning.
 const LIVE_TYPE_FIELDS: Readonly<Record<string, readonly string[]>> = {
-  invoices: ['exchangeRate'], bills: ['exchangeRate'], purchaseOrders: ['poNumber'], fixedAssets: ['assetTag'], payments: ['contactName'], loans: ['lender', 'reference'], periods: ['periodId'], stockMoves: ['itemName'],
+  invoices: ['exchangeRate'], bills: ['exchangeRate'], purchaseOrders: ['poNumber'], fixedAssets: ['assetTag', 'purchaseDate', 'purchasePriceCents', 'salvageValueCents', 'usefulLifeYears', 'accumulatedDepreciationCents', 'depreciatedThrough', 'disposedOn'], payments: ['contactName'], loans: ['lender', 'reference'], periods: ['periodId'], stockMoves: ['itemName'],
 };
 // On a person/party collection the live projection is narrowed by that collection's field policy as well.
 const liveFields = (collection: string) => {
@@ -194,8 +195,9 @@ function sandboxField(field: string, collection: string) {
 function shownRecord(record: Record<string, unknown>, collection: string, policy: ReadPolicy): Record<string, unknown> {
   if (policy === 'live-assistant') return liveRecord(record, collection);
   if (policy === 'sandbox') return sandboxRecord(record, collection);
+  const own = partnerPolicyOf(collection);
   if (collection === 'chartAccounts') return cutTypedText(withoutStoredBalance(sandboxRecord(record, collection)));
-  const shown = cutTypedText(collection === 'bankLines' ? applyFieldPolicy(record, BANK_LINE_POLICY) : sandboxRecord(record, collection));
+  const shown = cutTypedText(own ? applyFieldPolicy(record, own) : sandboxRecord(record, collection));
   // what is still open, so nobody has to work it out from what was paid, credited and deposited
   return collection === 'invoices' || collection === 'bills' ? { ...shown, balanceDueCents: OWES_NOTHING.has(String(record.status)) ? 0 : calculateAmountDue(record as Parameters<typeof calculateAmountDue>[0]) } : shown;
 }
@@ -228,8 +230,31 @@ async function withOwnCurrency(db: Firestore, workspaceId: string, collection: s
 }
 function partnerField(field: string, collection: string) {
   if (isTypedText(field)) refuse('That field cannot be filtered or sorted on; search for words in it instead');
-  if (collection === 'bankLines' ? !isReadablePath(field, BANK_LINE_POLICY) : false) refuse('That field is not readable');
+  const own = partnerPolicyOf(collection);
+  if (own && !isReadablePath(field, own)) refuse('That field is not readable');
   sandboxField(field, collection);
+}
+
+/** Who reads: other people's hours are for owners and accountants, as on the Time page. */
+interface Reader { uid: string; role?: string }
+const tableOf = (collection: string) => (Object.hasOwn(PAPER_LISTS, collection) ? 'documents'
+  // the program keeps them in `assets`; the table called fixedAssets is never written
+  : collection === 'fixedAssets' ? 'assets' : collection);
+const onlyOwnHours = (collection: string, reader?: Reader) => collection === 'timeEntries' && reader?.role !== 'owner' && reader?.role !== 'accountant';
+
+/** The rows of one list: `documents` without the papers that are not for every member, or one kind of paper by its own name. */
+export function recordsIn(db: Firestore, workspaceId: string, collection: string, reader?: Reader): Query {
+  const rows = db.collection(tableOf(collection)).where('workspaceId', '==', workspaceId);
+  if (collection === 'documents') return rows.where('kind', 'none-of', PRIVATE_PAPER_KINDS);
+  if (!Object.hasOwn(PAPER_LISTS, collection)) return rows;
+  const kind = rows.where('kind', '==', PAPER_LISTS[collection]);
+  return onlyOwnHours(collection, reader) ? kind.where('person', '==', reader?.uid ?? '') : kind;
+}
+/** The same for one row that was asked for by its id. */
+function isIn(collection: string, row: Record<string, unknown>, reader?: Reader): boolean {
+  if (collection === 'documents') return !PRIVATE_PAPER_KINDS.includes(String(row.kind));
+  if (!Object.hasOwn(PAPER_LISTS, collection)) return true;
+  return row.kind === PAPER_LISTS[collection] && (!onlyOwnHours(collection, reader) || row.person === reader?.uid);
 }
 
 const MAX_LIMIT = 100;
@@ -349,7 +374,7 @@ function fieldValue(record: Record<string, unknown>, path: string): unknown {
   return path.split('.').reduce<unknown>((value, part) => (value && typeof value === 'object' ? (value as Record<string, unknown>)[part] : undefined), record);
 }
 
-export async function listRecords(db: Firestore, workspaceId: string, raw: unknown, policy: ReadPolicy = 'sandbox', worldScope?: string) {
+export async function listRecords(db: Firestore, workspaceId: string, raw: unknown, policy: ReadPolicy = 'sandbox', worldScope?: string, reader?: Reader) {
   const input = (policy === 'partner' ? partnerListInput : listRecordsInput).parse(raw);
   const checkField = policy === 'live-assistant' ? liveField : policy === 'partner' ? partnerField : sandboxField;
   if (policy === 'live-assistant') liveCollection(input.collection);
@@ -359,7 +384,7 @@ export async function listRecords(db: Firestore, workspaceId: string, raw: unkno
   if (input.orderBy) checkField(input.orderBy.field, input.collection);
   // a chosen field is only shown, so cut text may be chosen
   for (const field of input.fields ?? []) (policy === 'partner' && isTypedText(field) ? sandboxField : checkField)(field, input.collection);
-  let query: Query = db.collection(input.collection).where('workspaceId', '==', workspaceId);
+  let query = recordsIn(db, workspaceId, input.collection, reader);
   for (const filter of input.where ?? []) {
     if (filter.field === 'workspaceId') continue;
     query = query.where(filter.field, filter.op, filter.value);
@@ -409,20 +434,20 @@ export async function listRecords(db: Firestore, workspaceId: string, raw: unkno
   return { collection: input.collection, records, nextCursor, ...(total !== undefined ? { total } : {}) };
 }
 
-export async function getRecord(db: Firestore, workspaceId: string, raw: unknown, policy: ReadPolicy = 'sandbox', worldScope?: string) {
+export async function getRecord(db: Firestore, workspaceId: string, raw: unknown, policy: ReadPolicy = 'sandbox', worldScope?: string, reader?: Reader) {
   const input = (policy === 'partner' ? partnerGetInput : getRecordInput).parse(raw);
   if (policy === 'live-assistant') liveCollection(input.collection);
   if (input.id.includes('/')) refuse('An id cannot contain a slash');
-  const doc = await db.collection(input.collection).doc(input.id).get();
+  const doc = await db.collection(tableOf(input.collection)).doc(input.id).get();
   const data = doc.data();
-  if (!doc.exists || data?.workspaceId !== workspaceId || (policy === 'live-assistant' && worldScope && !hasExplicitWorld(data, worldScope, input.collection))) refuse('No such record in these books', 404, 'NOT_FOUND');
+  if (!doc.exists || data?.workspaceId !== workspaceId || !isIn(input.collection, data, reader) || (policy === 'live-assistant' && worldScope && !hasExplicitWorld(data, worldScope, input.collection))) refuse('No such record in these books', 404, 'NOT_FOUND');
   const record = shownRecord({ ...data, id: doc.id }, input.collection, policy);
   return { collection: input.collection, record: policy === 'live-assistant' ? (await withOwnCurrency(db, workspaceId, input.collection, [{ raw: data!, shown: record }]))[0] : record };
 }
 
 /** The records of a kind, page by page in the order of their ids, until the reader has enough. Stops short at `most` and says so. */
-async function* recordsOfKind(db: Firestore, workspaceId: string, collection: string, most: number, cutShort: () => void): AsyncGenerator<QueryDocumentSnapshot> {
-  const all = db.collection(collection).where('workspaceId', '==', workspaceId);
+async function* recordsOfKind(db: Firestore, workspaceId: string, collection: string, most: number, cutShort: () => void, reader?: Reader): AsyncGenerator<QueryDocumentSnapshot> {
+  const all = recordsIn(db, workspaceId, collection, reader);
   let last: string | undefined;
   for (let read = 0; ;) {
     const page = Math.min(SEARCH_PAGE, most - read);
@@ -440,7 +465,7 @@ async function* recordsOfKind(db: Firestore, workspaceId: string, collection: st
 
 const norm = (s: unknown) => (typeof s === 'string' ? s.normalize('NFC').toLocaleLowerCase() : typeof s === 'number' ? String(s) : '');
 
-export async function searchRecords(db: Firestore, workspaceId: string, raw: unknown, policy: ReadPolicy = 'sandbox', worldScope?: string): Promise<{
+export async function searchRecords(db: Firestore, workspaceId: string, raw: unknown, policy: ReadPolicy = 'sandbox', worldScope?: string, reader?: Reader): Promise<{
   text: string; matches: Array<{ collection: string; id: string; matched: string; record: Record<string, unknown> }>; scannedPerCollection: number;
   onlySomeWordsMatched?: boolean; notSearched?: string; notAllSearched?: string[]; next?: string;
 }> {
@@ -467,7 +492,7 @@ export async function searchRecords(db: Firestore, workspaceId: string, raw: unk
     const availableFields = policy === 'live-assistant' ? liveFields(collection) : null;
     const fieldPolicy = fieldPolicyFor(collection);
     const searchFields = SEARCH_FIELDS.filter(field => (availableFields ? availableFields.has(field) : !fieldPolicy || isReadablePath(field, fieldPolicy)));
-    for await (const doc of recordsOfKind(db, workspaceId, collection, most, () => cut.push(collection))) {
+    for await (const doc of recordsOfKind(db, workspaceId, collection, most, () => cut.push(collection), reader)) {
       read++;
       const data = doc.data() as Record<string, unknown>;
       if (policy === 'live-assistant' && worldScope && !hasExplicitWorld(data, worldScope, collection)) continue;

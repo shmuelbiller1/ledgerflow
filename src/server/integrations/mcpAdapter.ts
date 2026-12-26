@@ -21,7 +21,7 @@ import {
 } from '../services/agentPartner';
 import { partnerGetStatus, partnerListStatus, createPartnerWorkRequest, workRequestBudget } from '../services/agentWorkRequests';
 import { PARTNER_PERIODS, partnerBookReports, partnerReadBooks, partnerReadSchema } from '../services/agentBooks';
-import { partnerFindAction, partnerFindInput, partnerPrepareDrafts, partnerPrepareInput, partnerRecordDraft } from '../services/agentPrepare';
+import { partnerFindAction, partnerFindInput, partnerPrepareDrafts, partnerPrepareInput, partnerRecordDraft, triesOut } from '../services/agentPrepare';
 import { partnerAskInput, partnerAskQuestions } from '../services/agentQuestions';
 import { partnerOverview, partnerStatusByKey } from '../services/agentOverview';
 import { partnerRunInput, savePartnerRun } from '../services/agentRunsOfApps';
@@ -176,7 +176,7 @@ export function mcpToolsFor(context: AgentGrantContext): Tool[] {
     annotations: { readOnlyHint: true, openWorldHint: false },
   }, {
     name: 'ledgerflow_prepare',
-    description: 'Prepare 1 to 50 actions for the person. Put the books’ own labels (company, branch, project and others, from ledgerflow_capabilities) on each line, and do not make a new account for them. Where a step carries `suggestions`, these books learned another choice from its people: tell the person, never treat it as permission. Nothing is recorded unless the owner turned on recording alone for this connection and the work is inside the owner’s limits; anything else waits as a draft for the person, so give them reviewUrl. If one step is refused, none is prepared. A step in a closed month is kept as a question for the owner (status closed_month, with the reason): do not send it again with another date unless they ask. Use the same idempotencyKey when you send the same work again.',
+    description: 'Prepare 1 to 50 actions for the person. With `tryOut: true` you only see what each step would be, or why it is refused, and nothing is kept: use it when you are not sure, then send the same steps without it. Put the books’ own labels (company, branch, project and others, from ledgerflow_capabilities) on each line, and do not make a new account for them. Where a step carries `suggestions`, these books learned another choice from its people: tell the person, never treat it as permission. Nothing is recorded unless the owner turned on recording alone for this connection and the work is inside the owner’s limits; anything else waits as a draft for the person, so give them reviewUrl. If one step is refused, none is prepared. A step in a closed month is kept as a question for the owner (status closed_month, with the reason): do not send it again with another date unless they ask. Use the same idempotencyKey when you send the same work again.',
     inputSchema: toolSchema(partnerPrepareInput.extend({ idempotencyKey: z.string().min(8).max(120).optional() })),
     annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
   }, {
@@ -255,7 +255,7 @@ async function callMcpTool(db: Firestore, context: AgentGrantContext, name: stri
     case 'ledgerflow_prepare': {
       const { idempotencyKey, ...payload } = args;
       const key = typeof idempotencyKey === 'string' && idempotencyKey.trim() ? idempotencyKey : `mcp-${correlationId}`;
-      const result = await runPartnerOperation(db, context, 'drafts.prepare', () => partnerPrepareDrafts(db, context, payload, key, now), { budgetKind: 'proposal', now });
+      const result = await runPartnerOperation(db, context, 'drafts.prepare', () => partnerPrepareDrafts(db, context, payload, key, now), { ...(triesOut(payload) ? {} : { budgetKind: 'proposal' as const }), now });
       return { status: 'success', ...result, correlationId };
     }
     case 'ledgerflow_ask':
