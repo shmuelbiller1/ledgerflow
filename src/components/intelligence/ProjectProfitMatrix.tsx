@@ -1,5 +1,8 @@
-import ChartFrame, { ChartTooltip } from '../charts/ChartFrame';
+import ChartFrame, { ChartTooltip, type ChartRow } from '../charts/ChartFrame';
 import { useAuthStore } from '../../stores/useAuthStore';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { formatDollars } from '../../lib/moneyFormat';
+import { isGridNavKey, moveGridFocus, startGridFocus, type GridFocus } from '../../lib/ledgerGridNav';
 
 
 import { motion } from 'motion/react';
@@ -19,6 +22,63 @@ interface ProjectProfitMatrixProps {
  onAction: ReturnType<typeof useCommandDispatcher>['handleAction'];
 }
 
+function ProjectProfitKeyboardChart({ title, rows, currency, onSelect, children }: {
+  title: string; rows: ChartRow[]; currency?: string; onSelect: (projectId: string) => void; children: ReactNode;
+}) {
+  const t = useArea(intelligenceWords);
+  const id = useId();
+  const regionRef = useRef<HTMLDivElement>(null);
+  const [focus, setFocus] = useState<GridFocus | null>(null);
+  const latest = useRef({ rows, focus, onSelect });
+  useEffect(() => {
+    latest.current = { rows, focus, onSelect };
+  });
+  useEffect(() => {
+    const node = regionRef.current;
+    if (!node) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.target !== node || event.altKey || event.ctrlKey || event.metaKey) return;
+      const state = latest.current;
+      if (event.key === 'Escape') {
+        if (!state.focus) return;
+        event.preventDefault();
+        setFocus(null);
+        return;
+      }
+      if (!state.rows.length) return;
+      if (!state.focus) {
+        if (!isGridNavKey(event.key)) return;
+        const started = startGridFocus(state.rows, ['profit'], event.key === 'End' || event.key === 'ArrowLeft' || event.key === 'ArrowUp' ? 'end' : 'start');
+        if (!started) return;
+        event.preventDefault();
+        setFocus(started);
+        return;
+      }
+      if (isGridNavKey(event.key)) {
+        event.preventDefault();
+        setFocus(moveGridFocus(state.focus, event.key, ['profit'], state.rows));
+        return;
+      }
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        const project = state.rows[state.focus.index];
+        if (project?.id) state.onSelect(String(project.id));
+      }
+    };
+    node.addEventListener('keydown', onKeyDown);
+    return () => node.removeEventListener('keydown', onKeyDown);
+  }, []);
+  const selected = focus ? rows[focus.index] : undefined;
+  const selectedText = selected
+    ? `${String(selected.label ?? selected.name ?? '')}: ${t('projectProfitMatrix.profit')} ${formatDollars(Number(selected.profit ?? 0), currency)}`
+    : '';
+  return <div ref={regionRef} role="region" aria-label={t('projectProfitMatrix.profitChartKeyboard', { title })} aria-describedby={`${id}-keyboard-help`} tabIndex={0} className="h-full w-full">
+    {children}
+    <p id={`${id}-keyboard-help`} className="sr-only">{t('projectProfitMatrix.chartKeyboardHelp')}</p>
+    {selectedText && <p role="status" aria-live="polite" aria-label={selectedText} className="sr-only">{selectedText}</p>}
+  </div>;
+}
+
 export function ProjectProfitMatrix({ projectStats, onAction }: ProjectProfitMatrixProps) {
  const t = useArea(intelligenceWords);
  const currency = useAuthStore(state => state.getCurrentWorkspace()?.currency);
@@ -33,11 +93,11 @@ export function ProjectProfitMatrix({ projectStats, onAction }: ProjectProfitMat
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
                    <div className="min-w-0">
                      <ChartFrame title={t('projectProfitMatrix.projectRawRevenueProfitMatrix')} rows={rows} currency={currency} series={[{key:'profit',name:t('projectProfitMatrix.profit'),unit:'majorMoney'}]}>
-                       {({rows:visible,hidden}) => <ResponsiveContainer width="100%" height="100%"><BarChart data={visible} onClick={event => { const project = event?.activePayload?.[0]?.payload; if (project?.id) onAction('filter_project',{projectId:project.id}); }}>
+                       {({rows:visible,hidden}) => <ProjectProfitKeyboardChart title={t('projectProfitMatrix.projectRawRevenueProfitMatrix')} rows={visible} currency={currency} onSelect={projectId => onAction('filter_project', { projectId })}><ResponsiveContainer width="100%" height="100%"><BarChart data={visible} onClick={event => { const project = event?.activePayload?.[0]?.payload; if (project?.id) onAction('filter_project',{projectId:project.id}); }}>
                          <CartesianGrid strokeDasharray="3 3" stroke={chartColors.grid} /><XAxis dataKey="label" tick={chartTick} /><YAxis tick={chartTick} />
                          <Tooltip content={<ChartTooltip currency={currency} series={[{key:'profit',name:t('projectProfitMatrix.profit'),unit:'majorMoney'}]} />} />
                          <Bar dataKey="profit" name="Profit" fill={chartColors.profit} hide={hidden.has('profit')} />
-                       </BarChart></ResponsiveContainer>}
+                       </BarChart></ResponsiveContainer></ProjectProfitKeyboardChart>}
                      </ChartFrame>
                      <p className="text-sm text-[var(--muted)]">{t('projectProfitMatrix.clickColumnsFilterTransactionsProject')}</p>
                    </div>

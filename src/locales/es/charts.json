@@ -20,6 +20,7 @@
   "algorithmChart.operationalTopologyProjection": "Cómo se relacionan las cifras",
   "chartDragBrush.dragBrush": "Arrastrar en {title}",
   "chartDragBrush.dragSelectReportMonthsFrom": "Arrastra para seleccionar los meses del informe. Los controles deslizantes De/A se pueden usar con el teclado.",
+  "chartDragBrush.keyboardHelp": "Usa las flechas izquierda y derecha para elegir un mes, Intro para aplicarlo y Escape para borrar la selección.",
   "chartDragBrush.selected": "Seleccionado: {label} a {label2}",
   "chartExploration.daysPay": "Días hasta el pago",
   "chartExploration.expenseCategorySunburstExactValues": "Sunburst de categorías de gasto; valores exactos en Tabla",
