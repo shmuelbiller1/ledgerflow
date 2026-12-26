@@ -4,7 +4,7 @@ import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { formatCurrency, getLocalDateISO } from '../../lib/utils';
 import { csvMoneyForBook, downloadCsv } from '../../lib/csvExport';
-import { SLOW_MOVING_BUCKETS, noSaleInDays, slowMovingRows, slowMovingTotals } from '../../lib/slowMovingStock';
+import { SLOW_MOVING_BUCKETS, noSaleInDays, slowMovingRows, slowMovingTotals } from '../../areas/stock/reads/slowMovingStock';
 import { RowTable } from '../ui/RowTable';
 import { useReportText } from './useReportText';
 import ReportEmptyState from './ReportEmptyState';

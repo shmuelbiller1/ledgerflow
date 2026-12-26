@@ -6,9 +6,10 @@ import { useLedgerStore } from '../../../stores/useLedgerStore';
 import { useCurrentRole } from '../../../hooks/useCurrentRole';
 import { getIdToken, db } from '../../../firebase';
 import { doc, getDoc } from '../../../lib/db/firestore';
-import { DEFAULT_BRAND_COLOR, DOCUMENT_STYLES, MAX_LOGO_BYTES } from '../../../lib/brandingConstants';
+import { companyNameOf, DEFAULT_BRAND_COLOR, DOCUMENT_STYLES, MAX_LOGO_BYTES } from '../../../lib/brandingConstants';
 import { DOCUMENT_LANGUAGES } from '../../../lib/documentLanguage';
 import type { WorkspaceBranding } from '../../../lib/brandingConstants';
+import { HowToPayFields } from '../../../areas/sales/ui/HowToPayFields';
 import { brandingForLabels, brandingProfilesProblem, labelKey } from '../../../lib/entityBranding';
 import type { BrandingProfiles } from '../../../lib/entityBranding';
 import { registerUnsavedWorkGuard } from '../../../lib/pwaUpdateManager';
@@ -81,7 +82,7 @@ function Scoped() {
     if (key === 'books') return workspaceBranding;
     const dimensionId = key.slice(0, key.indexOf(':'));
     const nodeId = key.slice(key.indexOf(':') + 1);
-    return brandingForLabels(workspaceBranding, profiles, { [dimensionId]: nodeId }, order.length ? order : [dimensionId]);
+    return brandingForLabels(workspaceBranding, profiles, { [dimensionId]: nodeId }, order.length ? order : [dimensionId], workspace?.taxProfiles?.family);
   };
   const selected = resolved(target);
   const ownSelected = own(target);
@@ -229,8 +230,10 @@ function Scoped() {
           {([
             [t('brandingProfilesSettings.field.logo'), selected.logoDataUrl ? t('brandingProfilesSettings.value.set') : '', 'logoDataUrl' as const],
             [t('brandingProfilesSettings.field.color'), selected.color || DEFAULT_BRAND_COLOR, 'color' as const],
+            [t('brandingProfilesSettings.companyName'), companyNameOf(selected, workspace), 'companyName' as const],
             [t('brandingProfilesSettings.field.address'), selected.address || '', 'address' as const],
             [t('brandingProfilesSettings.field.footer'), selected.footer || '', 'footer' as const],
+            [t('brandingProfilesSettings.field.howToPay'), [selected.howToPay?.text, ...Object.entries(selected.howToPay?.currencies ?? {}).map(([code, text]) => `${code}: ${text}`), selected.howToPay?.link].filter(Boolean).join('\n'), 'howToPay' as const],
             [t('brandingProfilesSettings.field.style'), DOCUMENT_STYLES.find(style => style.value === (selected.style || 'classic'))?.label ?? '', 'style' as const],
             [t('brandingProfilesSettings.field.language'), DOCUMENT_LANGUAGES.find(language => language.value === (selected.language || 'en'))?.label ?? '', 'language' as const],
           ] as Array<[string, string, keyof WorkspaceBranding]>).map(([label, value, key]) => {
@@ -290,6 +293,11 @@ function Scoped() {
               </div>
             </div>
             <div>
+              <label htmlFor="branding-company" className="block text-xs font-semibold mb-1 text-[var(--text)]">{t('brandingProfilesSettings.companyName')}</label>
+              <input id="branding-company" type="text" dir="auto" maxLength={120} value={editing.draft.companyName || ''} placeholder={companyNameOf(workspaceBranding, workspace)} onChange={e => change({ ...editing.draft, companyName: e.target.value })} className={['input-field', field].filter(Boolean).join(' ')} />
+              <p className="mt-1 text-xs text-[var(--muted)]">{t('brandingProfilesSettings.companyNameWhere')}</p>
+            </div>
+            <div>
               <label htmlFor="branding-address" className="block text-xs font-semibold mb-1 text-[var(--text)]">{t('brandingProfilesSettings.addressUnderCompanyName')}</label>
               <textarea id="branding-address" ref={draftAddress} rows={3} maxLength={300} value={editing.draft.address || ''} onChange={e => change({ ...editing.draft, address: e.target.value })} className={['input-field', areaField].filter(Boolean).join(' ')} placeholder={t('brandingProfilesSettings.leaveEmptyInherit')} />
             </div>
@@ -297,6 +305,7 @@ function Scoped() {
               <label htmlFor="branding-footer" className="block text-xs font-semibold mb-1 text-[var(--text)]">{t('brandingProfilesSettings.footerEveryPage')}</label>
               <textarea id="branding-footer" rows={3} maxLength={300} value={editing.draft.footer || ''} onChange={e => change({ ...editing.draft, footer: e.target.value })} className={['input-field', areaField].filter(Boolean).join(' ')} placeholder={t('brandingProfilesSettings.leaveEmptyInherit')} />
             </div>
+            <HowToPayFields inherits value={editing.draft.howToPay} onChange={howToPay => change({ ...editing.draft, howToPay })} />
             <button type="submit" disabled={!canSave} className="min-h-11 border rounded px-3 text-sm font-semibold bg-[var(--brass)] text-[var(--ink)] disabled:opacity-50">{busy ? t('alertsSettings.saving') : t('brandingProfilesSettings.saveBranding')}</button>
           </fieldset>
           <button type="button" disabled={busy} onClick={() => { setEditing(null); setError(''); }} className="min-h-11 border rounded px-3 text-sm">{t('brandingProfilesSettings.cancel')}</button>

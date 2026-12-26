@@ -17,7 +17,7 @@ import {
   LOT_AGE_BUCKETS,
   type LotAgeBucketKey,
   type AgedLotRow,
-} from '../../lib/agedInventoryByLot';
+} from '../../areas/stock/reads/agedInventoryByLot';
 import { TanStackDataGrid } from '../ui/TanStackDataGrid';
 import { LoadingState } from '../ui/LoadingState';
 import { EmptyState } from '../ui/EmptyState';

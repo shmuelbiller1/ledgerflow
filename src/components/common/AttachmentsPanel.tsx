@@ -59,7 +59,7 @@ function AttachmentsPanelContent({ target, className = '', workspaceId, uid, rol
   const mounted = useRef(true);
   const requestId = useRef(0);
 
-  useEffect(() => () => { mounted.current = false; }, []);
+  useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
 
   const { collection: targetCollection, id: targetId, scope: targetScope } = target;
   useEffect(() => {

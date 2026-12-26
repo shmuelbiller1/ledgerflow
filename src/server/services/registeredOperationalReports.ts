@@ -114,7 +114,7 @@ function buildAgingReportDefinition(side: 'ar' | 'ap') {
 
       for (const doc of docs) {
         const docDate = effectiveDocDate(doc);
-        if (!docDate || docDate > asOfIso) continue;
+        if (!docDate) continue;
         const rec = doc as unknown as Record<string, unknown>;
         const pid = String(rec[isAr ? 'customerId' : 'vendorId'] || 'unassigned');
         const norm = { ...doc, date: docDate, ...(isAr ? { customerId: pid } : { vendorId: pid }) } as Invoice | Bill;

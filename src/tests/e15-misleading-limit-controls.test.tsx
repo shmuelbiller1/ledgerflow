@@ -18,6 +18,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import SystemCommandCenter from '../components/platform/SystemCommandCenter';
 import { setComponentWorkspace } from './helpers/componentFixtures';
 import { getSupabase } from '../lib/db/client';
+import { answerQuestion } from './helpers/answerQuestion';
 
 beforeEach(() => setComponentWorkspace());
 afterEach(async () => { cleanup(); getSupabase().realtime.disconnect(); await getSupabase().auth.dispose(); });
@@ -78,10 +79,9 @@ test('#1335 E15: no God Mode/Restrict presets, role-only saves, and explicit sus
     assert.deepEqual(JSON.parse(String(put!.options!.body)), { role: 'client' });
   });
 
-  // Suspension confirms first (prompt), posts the reason, and reports the effective result.
-  const promptMock = t.mock.method(window, 'prompt', () => 'E15 regression test suspension');
+  // Suspension confirms first (its own window), posts the reason, and reports the effective result.
   fireEvent.click(screen.getByRole('button', { name: 'Suspend' }));
-  await waitFor(() => assert.equal(promptMock.mock.callCount(), 1));
+  assert.match(await answerQuestion('E15 regression test suspension'), /^Suspend /);
   await waitFor(() => {
     const suspendCall = calls.find(call => call.url.endsWith('/suspend'));
     assert.ok(suspendCall, 'the suspend endpoint was called');
@@ -110,12 +110,13 @@ test('#1335 E15: a too-short suspension reason never reaches the server', async 
     if (url === '/api/v1/admin/global-config') return new Response('refused', { status: 403 });
     return Response.json({ status: 'success' });
   });
-  t.mock.method(window, 'prompt', () => 'short');
   render(<SystemCommandCenter />);
   fireEvent.click(screen.getByRole('button', { name: /Deep User Matrix/ }));
   await waitFor(() => assert.ok(screen.getAllByText('active@example.com').length >= 1));
   // The row's actions render after the directory loads; wait for the button itself, not just the email.
   fireEvent.click(await screen.findByRole('button', { name: 'Suspend' }));
-  await new Promise(resolve => setTimeout(resolve, 50));
+  await answerQuestion('short');
+  assert.ok(screen.getByText('A reason of at least 8 characters is required to suspend an account.'));
   assert.equal(calls.find(call => call.url.endsWith('/suspend')), undefined, 'no suspend request for a short reason');
+  await answerQuestion(null);
 });

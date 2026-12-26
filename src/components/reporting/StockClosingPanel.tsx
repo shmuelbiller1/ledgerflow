@@ -1,7 +1,7 @@
 import { runCommand } from '../../lib/runCommand';
 import React, { useEffect, useState } from 'react';
 import { formatCurrency } from '../../lib/utils';
-import type { StockCheckReport } from '../../server/services/stockClosingService';
+import type { StockCheckReport } from '../../areas/stock/server/stockClosingService';
 import { RowTable } from '../ui/RowTable';
 import { useReportText } from './useReportText';
 import { reportingWords } from '../../locales/areas/reporting';

@@ -124,5 +124,8 @@
   "freeInvoiceMaker.invoiceEmailed": "החשבונית נשלחה במייל אל {to}.{value}",
   "freeInvoiceMaker.pdfDownloadedFromServer": "ה־PDF הורד מהשרת.",
   "publicInvoicePage.payWhole": "לתשלום הכול: {amount}",
-  "publicInvoicePage.askedNow": "לתשלום עכשיו: {amount}"
+  "publicInvoicePage.askedNow": "לתשלום עכשיו: {amount}",
+  "publicInvoicePage.howToPay": "איך משלמים",
+  "publicInvoicePage.payReference": "כדאי לכתוב {number} באסמכתה.",
+  "publicInvoicePage.payAt": "תשלום באתר {site}"
 }

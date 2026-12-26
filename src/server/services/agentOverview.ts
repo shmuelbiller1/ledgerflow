@@ -5,14 +5,14 @@
  */
 import type { Firestore } from '../db/firestore';
 import { AGENT_GRANTS_COLLECTION, AgentGrantRefused, type AgentGrantContext, type AgentGrantRecord } from '../auth/agentGrant';
-import { PARTNER_COLLECTIONS, PARTNER_REPORTS_PER_DAY, type PartnerBooksShape, type PartnerCapabilities, type PartnerLeft, type PartnerStatusView } from '../../lib/agentPartnerContract';
+import { PARTNER_COLLECTIONS, PARTNER_REPORTS_PER_DAY, PARTNER_SAVED_LISTS, type PartnerBooksShape, type PartnerCapabilities, type PartnerLeft, type PartnerStatusView } from '../../lib/agentPartnerContract';
 import { byCodeUnit } from '../../lib/codeUnitOrder';
 import { labelRole } from '../../lib/labelRoles';
 import { MAX_PAGE_PARTS, OWN_PAGE_PERIODS, OWN_PAGE_REPORTS } from '../../lib/ownPages';
 import { getTrustedAppUrl } from '../utils/urlHelper';
 import { plainDimensionName, reportFilterLabels } from '../../lib/dimensionUtils';
 import type { DimensionDefinition, DimensionNode } from '../../types';
-import { partnerBookReports, partnerReadBooks } from './agentBooks';
+import { partnerBookReports, partnerReadBooks, savedRows } from './agentBooks';
 import { configuredAssistantWorldScope } from './agentOperations';
 import { partnerModel } from './agentPartnerModel';
 import { partnerCapabilities, sha256 } from './agentPartner';
@@ -21,6 +21,7 @@ import { partnerGetStatus } from './agentWorkRequests';
 import { partnerRecordingLimit, recordedTodayCents, recordingDay, type PartnerRecordingMode } from './partnerRecording';
 import { unfinishedRuns } from './agentRunsOfApps';
 import { cutLongNumbers } from './partnerRecordView';
+import { recordsIn } from './sandboxTools';
 
 /** Values of one label in the answer; the rest are listed with ledgerflow_list_records. */
 const VALUES_SHOWN = 50;
@@ -56,8 +57,8 @@ function accountsInUse(rows: Array<{ id: string; name?: unknown; type?: unknown;
 }
 
 /** Which kinds of record these books use at all. */
-async function countsOf(db: Firestore, workspaceId: string): Promise<Record<string, number>> {
-  const counted = await Promise.all(PARTNER_COLLECTIONS.map(async name => [name, (await db.collection(name).where('workspaceId', '==', workspaceId).count().get()).data().count] as const));
+async function countsOf(db: Firestore, workspaceId: string, reader: { uid: string; role: string }): Promise<Record<string, number>> {
+  const counted = await Promise.all(PARTNER_COLLECTIONS.map(async name => [name, (await recordsIn(db, workspaceId, name, reader).count().get()).data().count] as const));
   return Object.fromEntries(counted.filter(([, n]) => n > 0));
 }
 
@@ -117,7 +118,7 @@ async function booksShape(db: Firestore, context: AgentGrantContext, now: number
     reportsByLabel: partnerBookReports().filter(report => report.parameters.includes('labels')).map(report => report.name),
     labelFilter: 'labels: "labelId=valueId|valueId;otherLabel!=valueId". ";" means and, "|" means or, "!=" leaves a value out. A * after a value takes in the values under it.',
     postedEntriesIn: 'transactions',
-    ...(accountRows ? { recordCounts: await countsOf(db, workspaceId), ...accountsInUse(accountRows.docs.map(doc => ({ ...doc.data(), id: doc.id }))) } : {}),
+    ...(accountRows ? { recordCounts: { ...await countsOf(db, workspaceId, { uid: context.personId, role: context.role }), ...Object.fromEntries(PARTNER_SAVED_LISTS.map(list => [list, savedRows(workspace, list).length] as const).filter(([, n]) => n > 0)) }, ...accountsInUse(accountRows.docs.map(doc => ({ ...doc.data(), id: doc.id }))) } : {}),
     ownPage: ownPageOffer(workspaceId),
   };
 }

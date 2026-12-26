@@ -1,4 +1,5 @@
 import { reviewKeys } from '../../lib/reviewKeys';
+import { SwipeRow } from '../../areas/platform/ui/SwipeRow';
 import { uiLanguageNow } from '../../lib/i18n/uiLanguageNow';
 import React, { useState, useMemo, useRef } from 'react';
 import { CheckCircle2, CheckSquare, Zap, AlertCircle, HelpCircle, Check, BrainCircuit, MessageSquare, Layers, Calculator } from 'lucide-react';
@@ -177,6 +178,12 @@ export default function InboxView() {
         if (saved && alwaysFor.has(t.id)) await makeRuleFor(t, accountId, label);
       } finally { accepting.current.delete(t.id); }
     })());
+  };
+  /** The row's account list, opened where the browser lets a page open one. */
+  const openAccounts = (id: string) => {
+    const list = accountRefs.current[id];
+    list?.focus();
+    try { list?.showPicker?.(); } catch { /* best-effort: it has the focus, one more tap opens it */ }
   };
   const lowConfidence = pendingTransactions.filter(t => t.reason.kind === 'none');
 
@@ -443,6 +450,7 @@ export default function InboxView() {
                 <div>
                   <h2 className="font-bold text-[var(--text)] text-lg">{words('inboxView.checkTheseGuesses', { count: mediumConfidence.length })}</h2>
                   <p className="text-sm text-[var(--muted)]">{words('inboxView.accountFilledButNoRule')}</p>
+                  <p className="mt-1 hidden text-sm text-[var(--muted)] pointer-coarse:block">{words('inboxView.swipeHelp')}</p>
                 </div>
               </div>
               <button 
@@ -456,7 +464,8 @@ export default function InboxView() {
             
             <div className="space-y-2" role="listbox" aria-label={words('inboxView.guessesReview')}>
               {mediumConfidence.map(t => (
-                <div key={t.id} data-review-row tabIndex={0} role="option" aria-selected={false}
+                <SwipeRow key={t.id} forward={{ label: words('inboxView.accept2'), run: () => acceptGuess(t) }} back={{ label: words('inboxView.changeAccount'), run: () => openAccounts(t.id) }}
+                  data-review-row tabIndex={0} role="option" aria-selected={false}
                   aria-label={words('inboxView.acceptJKMoveC', { description: t.description, text: t.reason.text })}
                   onKeyDown={e => {
                     reviewKeys(e, () => acceptGuess(t));
@@ -530,7 +539,7 @@ export default function InboxView() {
                     <p className="font-mono font-bold text-[var(--text)] tabular-nums">{formatCurrency(baseAbsoluteTotal(t, homeCurrency), homeCurrency)}</p>
                     <HandOver record={entry(t)} hand={hand} />
                   </div>
-                </div>
+                </SwipeRow>
               ))}
             </div>
           </div>

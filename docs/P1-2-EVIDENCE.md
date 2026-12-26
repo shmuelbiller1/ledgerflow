@@ -4,7 +4,7 @@
 
 ## Written rule added
 
-- `docs/DESIGN_SYSTEM.md:162-180` — new §9.1 "Dropdown and menu variants": action menu, selection listbox, filter/popover dialog, action launcher and native select, with trigger, panel, item, keyboard, focus, disabled, radius, color and RTL rules. It reuses `useDialog`, `.btn-*`, `.input-field`, `.option-state` and the semantic tokens.
+- `docs/DESIGN_SYSTEM.md` §9.1 "Dropdown, menu, segmented and list variants": action menu, selection listbox, filter/popover dialog, action launcher and native select, plus when to use a segmented control or a plain list; trigger look, panel/items, open/hover/focus/selected/disabled states, keyboard keys and what a menu must never do. It reuses `useDialog`, `.btn-*`, `.input-field`, `.option-state` and the semantic tokens. The doc now matches the code for the workspace listbox active/current markers and the brass-filled quick-create trigger.
 - `docs/frontend-control-inventory.md:65` — the Dropdown / menu row now points to §9.1 and those shared owners.
 
 ## Before and after faults

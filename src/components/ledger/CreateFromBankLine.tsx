@@ -83,7 +83,7 @@ export function CreateFromBankLine({ line, accounts, onCreate }: {
         </label>
       </div>
       <button type="button" disabled={busy || !accountId} onClick={submit}
-        className="self-end min-h-11 px-5 py-2.5 bg-[var(--surface)]/10 hover:bg-[var(--surface)]/20 rounded-xl text-xs font-black uppercase tracking-[0.1em] transition-all cursor-pointer border border-white/10 hover:border-white/20 shadow-sm whitespace-nowrap disabled:opacity-50">
+        className="btn-primary self-end whitespace-nowrap">
         {words('createFromBankLine.createEntry')}
       </button>
     </div>

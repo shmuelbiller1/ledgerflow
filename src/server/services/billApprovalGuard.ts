@@ -1,7 +1,7 @@
 import type { DocumentData } from '../db/firestore';
 import { workspaceRole } from '../../lib/periodLock';
 import { approvesInPlace, workspaceToday } from '../../lib/approvalDelegation';
-import { billBookCents, billLimitFor, type BillApprovalRecord } from '../../lib/billApproval';
+import { BILL_WAS_APPROVED as LIVE, billBookCents, billLimitFor, type BillApprovalRecord } from '../../lib/billApproval';
 import { ApprovalRefused } from './invoiceApprovalGuard';
 import { BOOK_CURRENCY_MISSING, bookCurrencyFrom } from '../../lib/bookCurrency';
 
@@ -41,9 +41,6 @@ const fullRecord = (r: BillApprovalRecord): Record<string, unknown> => ({
 /** Statuses where money has left: a bill that has to wait for approval cannot be saved as paid. */
 const CASH_PAID = new Set(['paid', 'partially_paid']);
 export const BILL_PAID_BEFORE_APPROVAL = 'A bill over the approval limit is approved before it is paid';
-
-/** Statuses that mean the bill was approved and is owed (or paid): reaching one is an approval. */
-const LIVE = new Set(['approved', 'unpaid', 'partially_paid', 'paid', 'overdue']);
 
 export function serverBillApproval(existing: DocumentData | undefined, incoming: DocumentData, workspace: DocumentData, uid: string, now: string): { status?: string; metadata?: Record<string, unknown> } {
   const merged = { ...(existing || {}), ...incoming };

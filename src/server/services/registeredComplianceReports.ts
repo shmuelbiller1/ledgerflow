@@ -8,6 +8,7 @@ import { budgetAccount, budgetForMonths, budgetInForce, type SavedBudget } from 
 import { isIncomeAccount } from '../../lib/accountUtils';
 import { budgetLabel } from '../../lib/budgetByLabel';
 import { addDaysYMD, getDateInTimezoneISO } from '../../lib/calendarDate';
+import { creditsOfSellers } from '../../lib/tax/profile';
 import { purchaseTaxClaimable } from '../../lib/tax/purchaseTax';
 import { calculateDocumentTax, normalizeTaxRate, type DocumentTaxInput } from '../../lib/documentMath';
 import { inventoryAsOf } from '../../lib/inventoryAsOf';
@@ -304,7 +305,7 @@ export const taxSummaryReport = defineReport({
     for (const inv of invoices) if (INVOICE_IS_ISSUED.has(inv.status) && inOptionalDateRange(docDateIso(inv), startDate, endDate)) acc('Output Tax (Sales)', inv, 1, 1);
     for (const cn of creditNotes) if (cn.status !== 'void' && cn.status !== 'draft' && inOptionalDateRange(docDateIso(cn), startDate, endDate)) acc('Output Tax (Sales)', cn, -1, 1);
     for (const bill of bills) if (BILL_IS_ISSUED.has(bill.status) && inOptionalDateRange(docDateIso(bill), startDate, endDate)) acc('Input Tax (Purchases)', bill, 1, -1);
-    for (const vc of vendorCredits) if (vc.status !== 'void' && vc.status !== 'draft' && inOptionalDateRange(docDateIso(vc), startDate, endDate)) acc('Input Tax (Purchases)', vc, -1, -1);
+    for (const vc of creditsOfSellers(vendorCredits, bills)) if (vc.status !== 'void' && vc.status !== 'draft' && inOptionalDateRange(docDateIso(vc), startDate, endDate)) acc('Input Tax (Purchases)', vc, -1, -1);
 
     const sorted = [...buckets.values()].sort((a, b) => a.direction.localeCompare(b.direction) || a.taxName.localeCompare(b.taxName));
     let outputTaxCents = 0;

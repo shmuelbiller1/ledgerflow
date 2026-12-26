@@ -46,6 +46,7 @@ export function agingSettlementEvents(
       documentId: String(r.documentId), documentType, date: r.date,
       // baseClearedCents is what the control account cleared (not the cash settlement value)
       amountCents: Number(r.baseClearedCents) || 0,
+      ...(Number.isSafeInteger(r.amountCents) && Number.isSafeInteger(r.baseClearedCents) ? { documentCents: r.amountCents as number } : {}),
       ...(r.kind === undefined ? {} : { kind: String(r.kind) }),
     });
   }
@@ -54,6 +55,8 @@ export function agingSettlementEvents(
     if (!paidOn) continue;
     const rate = typeof p.exchangeRate === 'number' && p.exchangeRate > 0 ? p.exchangeRate : 1;
     const currency = typeof p.currency === 'string' && p.currency ? p.currency : baseCurrency;
+    // without its rate the amount in the books is only a guess, and nothing is worked out from it
+    const rated = currency === baseCurrency || (typeof p.exchangeRate === 'number' && p.exchangeRate > 0);
     const voided = p.status === 'void';
     const voidOn = String(p.voidDate || p.voidedAt || '').slice(0, 10) || paidOn;
     // the payment's allocations, per document, less what the ledger holds of them
@@ -67,8 +70,8 @@ export function agingSettlementEvents(
       const cents = allocated - (inLedger.get(pair(p.id, documentId)) ?? 0);
       if (cents <= 0) continue;
       const base = convertMinorUnits(cents, rate, currency, baseCurrency);
-      events.push({ documentId, documentType, date: paidOn, amountCents: base, kind: 'payment' });
-      if (voided) events.push({ documentId, documentType, date: voidOn, amountCents: -base, kind: 'reversal' });
+      events.push({ documentId, documentType, date: paidOn, amountCents: base, ...(rated ? { documentCents: cents } : {}), kind: 'payment' });
+      if (voided) events.push({ documentId, documentType, date: voidOn, amountCents: -base, ...(rated ? { documentCents: -cents } : {}), kind: 'reversal' });
     }
   }
   return events;

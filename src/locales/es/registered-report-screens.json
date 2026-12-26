@@ -22,5 +22,6 @@
   "registeredReportView.selectReportView": "Elige un informe para ver.",
   "registeredReportView.cashBasis": "Base de caja",
   "registeredReportView.accrualBasis": "Base de devengo",
-  "registeredReportView.refresh": "Actualizar"
+  "registeredReportView.refresh": "Actualizar",
+  "registeredReportExplorer.books-overview.title": "Cómo están los libros"
 }

@@ -44,7 +44,9 @@ export function performThreeWayMatch(
       r.items.forEach(item => {
         if (item.condition === 'good') {
           totalReceivedCents += Math.round(item.quantityReceived * item.unitPriceCents);
-          receivedQtyMap[item.description] = (receivedQtyMap[item.description] || 0) + item.quantityReceived;
+          // by the order's line: two lines may carry the same words
+          const line = item.poItemId || item.description;
+          receivedQtyMap[line] = (receivedQtyMap[line] || 0) + item.quantityReceived;
         }
       });
     });
@@ -71,7 +73,7 @@ export function performThreeWayMatch(
     } else {
       // Check quantity received vs ordered
       po.items.forEach(poItem => {
-        const received = receivedQtyMap[poItem.description] || 0;
+        const received = receivedQtyMap[poItem.id] || receivedQtyMap[poItem.description] || 0;
         if (received < poItem.quantity) {
           discrepancies.push(appHelpWords.t('threeWayMatchEngine.quantityDeficitOrderedReceived', { description: poItem.description, quantity: poItem.quantity, received }));
           if (status === 'matched') status = 'quantity_variance';

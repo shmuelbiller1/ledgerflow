@@ -4,7 +4,7 @@ import { useAuthStore } from '../../../stores/useAuthStore';
 import { useLedgerStore } from '../../../stores/useLedgerStore';
 import { useCurrentRole } from '../../../hooks/useCurrentRole';
 import { runCommand } from '../../../lib/runCommand';
-import { formatCurrency } from '../../../lib/utils';
+import { formatDate, formatCurrency } from '../../../lib/utils';
 import { sourceLineKey, type AccountChoices, type LedgerRow, type SourceTrialBalance } from '../../../lib/importAcceptance';
 import type { MigrationReadinessResult } from '../../../lib/migrationTrialBalanceProof';
 import { accountsToPick, LEAVE_OUT, planOpening } from '../../../lib/openingFromTrialBalance';
@@ -103,7 +103,7 @@ export function MoveBooksSteps({ workspaceId, date, source, ledger, proof, choic
 
       {plan.rows.length > 0 && (
         <div className="space-y-2">
-          <p className="text-sm text-[var(--text)]">{t('moveBooks.openingBalances', { date })}</p>
+          <p className="text-sm text-[var(--text)]">{t('moveBooks.openingBalances', { date: formatDate(date) })}</p>
           {plan.hasResult && <p className="text-xs text-[var(--muted)]">{t('moveBooks.withResult')}</p>}
           {plan.hasStock && <p className="text-xs text-[var(--muted)]">{t('moveBooks.stockFirst')}</p>}
           <div className="max-h-[32rem] overflow-auto" role="region" aria-label={t('moveBooks.toRecord')} tabIndex={0}>{/* NOSONAR: S6845 — named, keyboard-scrollable list */}

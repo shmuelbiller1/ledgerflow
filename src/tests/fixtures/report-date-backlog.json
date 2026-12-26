@@ -1,5 +1,4 @@
 [
-  "src/components/ledger/AskLoop.tsx",
   "src/components/ledger/BalanceSheetReport.tsx",
   "src/components/ledger/BalanceSheetView.tsx",
   "src/components/ledger/BankLineActionDialog.tsx",
@@ -30,7 +29,6 @@
   "src/components/reporting/EverydayReportViews.tsx",
   "src/components/reporting/ExchangeRateHistoryView.tsx",
   "src/components/reporting/ExpensePolicyReportView.tsx",
-  "src/components/reporting/GroupSummaryReportView.tsx",
   "src/components/reporting/IlSelfEmploymentNiReportView.tsx",
   "src/components/reporting/ImportAcceptanceView.tsx",
   "src/components/reporting/ImportServicesReportView.tsx",

@@ -5,7 +5,7 @@ import { useAuthStore } from '../../stores/useAuthStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useUIStore } from '../../stores/useUIStore';
 import { useCurrentRole } from '../../hooks/useCurrentRole';
-import { formatCurrency } from '../../lib/utils';
+import { formatDate, formatCurrency } from '../../lib/utils';
 import { MAX_LINK_NOTE, otherEnd, type EntryLink } from '../../lib/entryLinks';
 import { runCommand, type CommandBody } from '../../lib/runCommand';
 import { transactionsWords } from '../../locales/areas/transactions';
@@ -73,7 +73,7 @@ function EntryLinksForScope({ workspaceId, uid, transactionId }: { workspaceId: 
   if (!workspaceId || !uid || (!canLink && currentRead?.links && links.length === 0)) return null;
   const describe = (id: string) => {
     const t = (transactions || []).find(x => x.id === id);
-    return t ? `${t.date} · ${t.description || words('entryLinks.entry')} · ${formatCurrency(baseAbsoluteTotal(t, bookCurrency), bookCurrency)}` : words('entryLinks.entryNotLoadedHere');
+    return t ? `${formatDate(t.date)} · ${t.description || words('entryLinks.entry')} · ${formatCurrency(baseAbsoluteTotal(t, bookCurrency), bookCurrency)}` : words('entryLinks.entryNotLoadedHere');
   };
   const linked = new Set(links.map(l => otherEnd(l, transactionId)));
   const choices = [...(transactions || [])].filter(t => t.id !== transactionId && !linked.has(t.id)).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 300);

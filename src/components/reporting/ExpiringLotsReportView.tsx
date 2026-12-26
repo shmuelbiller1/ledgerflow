@@ -19,7 +19,7 @@ import { getLocalDateISO } from '../../lib/utils';
 import {
   expiringLotRows, expiringLotsCsvRows, EXPIRING_LOTS_CSV_HEADERS,
   type LotExpiryStatus, type ReceivedLot, type SaleLotRef,
-} from '../../lib/expiringLots';
+} from '../../areas/stock/reads/expiringLots';
 import type { InventoryItem, Invoice, PurchaseOrder } from '../../types';
 import ReportTableScroll from './ReportTableScroll';
 import { RowTable } from '../ui/RowTable';

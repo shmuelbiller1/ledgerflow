@@ -1,3 +1,4 @@
+import { namedElsewhere } from './namedRows';
 import { REFERENCES, SCHEDULED } from './contactReferences';
 import { workspaceIn } from '../db/oneSaving';
 import crypto from 'crypto';
@@ -439,6 +440,8 @@ async function usedIds(db: Firestore, t: Transaction, workspaceId: string, kind:
     await byLine('invoices', 'lines', 'accountId');
     await byField('payments', 'depositAccountId');
   }
+  // drafts, orders, rules, schedules, other records and settings; entries and stock moves are looked at above, where the import's own do not count
+  if (kind === 'items' || kind === 'accounts') (await namedElsewhere(db, t, workspaceId, ids, ['transactions', 'stockMoves'])).forEach(id => used.add(id));
   return used;
 }
 

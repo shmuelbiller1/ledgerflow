@@ -1,0 +1,55 @@
+/**
+ * Who an entry is with. The program's own entries say it by id (the customer's or supplier's, or the document's); their description
+ * is a sentence about the document ("Bill B-1 - Claywork"), so a list made by description counts every bill as a supplier of its own.
+ */
+import type { ChartAccount, Transaction } from '../../../types';
+import { isBetweenCompanies, isUndepositedFundsAccount, resolveAccountRole } from '../../../lib/accountUtils';
+import { isCostOfGoods } from '../../../lib/costOfGoods';
+import { isExpenseAccount } from '../../../lib/txFilters';
+
+type Side = 'customer' | 'vendor';
+interface Named { id: string; name?: string }
+interface Paper { id: string; customerId?: string; customerName?: string; vendorId?: string; vendorName?: string }
+export interface Papers { customers?: readonly Named[]; vendors?: readonly Named[]; invoices?: readonly unknown[]; bills?: readonly unknown[] }
+
+const text = (value: unknown) => (typeof value === 'string' ? value.trim() : '');
+
+/** The name of the customer or supplier of each entry; an entry that names nobody is known by its payee, else by its description. */
+export function partyOfEntries(side: Side, papers: Papers | undefined, entries: readonly Transaction[]): (tx: Transaction) => string {
+  const people = (side === 'customer' ? papers?.customers : papers?.vendors) ?? [];
+  const byId = new Map(people.map(p => [p.id, text(p.name)]));
+  const byName = new Map(people.map(p => [text(p.name).toLowerCase(), text(p.name)]));
+  const paper = new Map(((side === 'customer' ? papers?.invoices : papers?.bills) as readonly Paper[] | undefined ?? []).map(p => [p.id, p]));
+  const entry = new Map(entries.map(tx => [tx.id, tx]));
+  const named = (tx: Transaction, first = true): string => {
+    const meta = (tx.metadata ?? {}) as Record<string, unknown>;
+    const document = paper.get(text(meta[side === 'customer' ? 'invoiceId' : 'billId']));
+    const found = byId.get(text(meta[`${side}Id`])) || byId.get(text(document?.[`${side}Id`])) || text(document?.[`${side}Name`]);
+    if (found) return found;
+    // what takes an entry back is with the same party
+    const original = first ? entry.get(text(meta.reversesTxId)) : undefined;
+    return original ? named(original, false) : '';
+  };
+  return tx => {
+    const written = named(tx) || text(tx.payee) || text(tx.description);
+    return byName.get(written.toLowerCase()) ?? written;
+  };
+}
+
+/** Entries that were taken back, and the entries that took them back: together they are nothing. */
+export function takenBackEntries(entries: readonly Transaction[]): Set<string> {
+  const ids = new Set<string>();
+  for (const tx of entries) {
+    const original = (tx.metadata as Record<string, unknown> | undefined)?.reversesTxId;
+    if (typeof original === 'string' && original) ids.add(tx.id).add(original);
+  }
+  return ids;
+}
+
+/** An account a purchase lands on: a cost, stock, or another asset that is not money held or owed to the business. */
+export function isPurchase(account: ChartAccount | undefined): boolean {
+  if (!account) return false;
+  if (isCostOfGoods(account) || isExpenseAccount(account)) return true;
+  const role = resolveAccountRole(account);
+  return role === 'inventory' || (role === 'asset' && !isUndepositedFundsAccount(account) && !isBetweenCompanies(account));
+}

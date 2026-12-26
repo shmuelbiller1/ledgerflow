@@ -37,6 +37,11 @@ describe('the last day of a schedule', () => {
     assert.equal(estimateDraftsDue([plan], '2026-12-25').length, 4);
   });
 
+  test('a schedule without any day is never due and does not stop the others', () => {
+    const dayless = { ...plan, id: 'r2', nextOccurrence: undefined, createdAt: undefined } as unknown as RecurringTransaction;
+    assert.deepEqual(findDueRecurring([dayless, plan], '2026-12-25').generatedTransactions.map(g => g.templateId), ['r1', 'r1', 'r1', 'r1']);
+  });
+
   test('the cash forecast stops with it', () => {
     const forecast = (endDate?: string) => cashForecast13Week({ asOf: '2026-01-01', homeCurrency: 'USD', openingCashCents: 0, invoices: [], bills: [],
       recurring: [{ id: 'r1', label: 'Van loan', amountCents: 1_000, frequency: 'weekly', nextOccurrence: '2026-01-05', endDate, isActive: true, status: 'active', direction: 'outflow' }] });

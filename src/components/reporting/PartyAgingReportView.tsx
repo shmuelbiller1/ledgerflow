@@ -178,7 +178,7 @@ export default function PartyAgingReportView({ side }: PartyAgingReportViewProps
             type="button"
             onClick={exportToCSV}
             disabled={partial || !canShowFigures}
-            className="min-h-11 px-4 py-2 bg-[var(--surface)] hover:bg-[var(--elevated)] dark:bg-[var(--surface)] dark:hover:bg-[var(--surface)] text-[var(--text)] font-semibold rounded-lg flex items-center gap-2 text-sm shadow-sm transition-colors border border-[var(--line)]"
+            className="btn-tonal font-semibold text-sm"
           >
             <Download aria-hidden="true" className="w-4 h-4" />
             {reportText('r.export-csv', 'Export CSV')}
@@ -289,7 +289,7 @@ columns={[
               <div>
                 <button
                   onClick={closeDrillDown}
-                  className="flex items-center gap-1 text-xs text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline font-bold mb-1"
+                  className="btn-quiet mb-1 justify-start px-2 text-xs font-bold text-[var(--brass-text)] hover:text-[var(--brass-text)]"
                 >
                   <ArrowLeft aria-hidden="true" className="w-3 h-3" /> {reportText('r.back-to-aging-schedule', 'Back to Aging Schedule')}
                 </button>
@@ -299,7 +299,7 @@ columns={[
               </div>
               <button
                 onClick={closeDrillDown}
-                className="px-3 py-1.5 bg-[var(--elevated)] hover:bg-[var(--elevated)] dark:bg-[var(--surface)] dark:hover:bg-[var(--surface)] text-[var(--text)] text-xs font-semibold rounded-lg"
+                className="btn-tonal text-xs font-semibold"
               >
                 {reportText('r.close', 'Close')}
               </button>
@@ -335,7 +335,7 @@ columns={[
                       <div className="text-lg font-mono font-black text-[var(--text)]">
                         <bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(owed, doc.currency)}</bdi>
                       </div>
-                      <button type="button" className="text-xs text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline"
+                      <button type="button" className="btn-quiet min-h-11 px-2 text-xs font-bold text-[var(--brass-text)] hover:text-[var(--brass-text)]"
                         onClick={() => { setSelectedPartyId(null); openRecord({ type: isCustomer ? 'invoice' : 'bill', id: doc.id }); }}>
                         {reportText('r.open', 'Open')}<span className="sr-only"> {isCustomer ? reportText('r.invoice', 'invoice') : reportText('r.bill', 'bill')} {doc.number || doc.id}</span>
                       </button>

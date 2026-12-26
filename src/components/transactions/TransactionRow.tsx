@@ -204,7 +204,7 @@ const TransactionRow = React.memo(({
           />}
         </div>
         <div className={cn(
-          "px-4 text-[var(--muted)] font-mono whitespace-nowrap text-xs h-full flex items-center border-r border-[var(--line)]/50 transition-colors group-hover/active:text-[var(--ink)]/60", 
+          "px-4 max-md:px-1 text-[var(--muted)] font-mono whitespace-nowrap max-md:whitespace-normal text-xs h-full flex items-center border-r border-[var(--line)]/50 transition-colors group-hover/active:text-[var(--ink)]/60", 
           isProMode && "px-2 text-xs",
           isCompactMode && "px-1 text-xs",
           isFocused && focusedField === 'date' && "ring-2 ring-inset ring-[var(--focus)] bg-[var(--brass)]/5"
@@ -215,7 +215,7 @@ const TransactionRow = React.memo(({
         </div>
         <div 
           className={cn(
-            "px-4 font-bold text-[var(--text)] transition-colors text-xs h-full flex flex-col justify-center relative border-r border-[var(--line)]/50 group-hover/active:text-[var(--ink)]", 
+            "px-4 max-md:px-2 font-bold text-[var(--text)] transition-colors text-xs h-full flex flex-col justify-center relative border-r border-[var(--line)]/50 group-hover/active:text-[var(--ink)]", 
             isProMode && "px-2 text-xs",
             isFocused && focusedField === 'description' && "ring-2 ring-inset ring-[var(--focus)] bg-[var(--brass)]/5",
             "overflow-hidden"

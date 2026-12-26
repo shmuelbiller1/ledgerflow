@@ -5,7 +5,7 @@ import { useDataNeedsStore } from '../../stores/useDataNeedsStore';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { importBillsReview, importBillsCsvRows, IMPORT_BILLS_CSV_HEADERS } from '../../lib/tax/ilImportServices';
 import { validCustomReportPeriod } from '../../lib/reportCustomPeriod';
-import { formatCurrency, getLocalDateISO } from '../../lib/utils';
+import { formatDate, formatCurrency, getLocalDateISO } from '../../lib/utils';
 import { downloadCsv } from '../../lib/csvExport';
 import { taxCapabilityCsvValue } from '../../lib/tax/capability';
 import ReportTableScroll from './ReportTableScroll';
@@ -82,7 +82,7 @@ export default function ImportServicesReportView({ endDate = '' }: { endDate?: s
       headRowClassName=""
       bodyClassName=""
       columns={[
-        { header: reportText('r.bill-2', 'Bill'), className: "text-left", headClassName: "", cell: (row) => (<><bdi>{row.date} · {row.billNumber || row.billId}</bdi><div className="text-xs text-[var(--muted)]"><bdi>{row.note}</bdi></div></>) },
+        { header: reportText('r.bill-2', 'Bill'), className: "text-left", headClassName: "", cell: (row) => (<><bdi>{formatDate(row.date)} · {row.billNumber || row.billId}</bdi><div className="text-xs text-[var(--muted)]"><bdi>{row.note}</bdi></div></>) },
         { header: reportText('r.vendor', 'Vendor'), headClassName: "", cell: (row) => <bdi>{row.vendor || '—'}</bdi> },
         { header: reportText('r.country', 'Country'), headClassName: "", cell: (row) => row.vendorCountry },
         { header: reportText('r.amount', 'Amount'), align: 'right', className: "tabular-nums", headClassName: "", cell: (row) => money(row.amountCents) },

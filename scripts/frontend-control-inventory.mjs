@@ -72,10 +72,56 @@ function missingStateCandidate(node, role) {
   const required = ({ switch: 'aria-checked', checkbox: 'aria-checked', radio: 'aria-checked', option: 'aria-selected', tab: 'aria-selected', menuitemradio: 'aria-checked', menuitemcheckbox: 'aria-checked' })[role];
   return Boolean(required && !prop(node, required));
 }
-function areaFor(file) {
-  const parts = file.split(path.sep);
-  const componentIndex = parts.indexOf('components');
-  return componentIndex >= 0 ? (parts[componentIndex + 1] || 'components-root') : (parts[1] || 'src-root');
+const BUSINESS_AREA_LABELS = [
+  'Sales', 'Purchases', 'Banking', 'Journal and Accounts', 'Reports', 'Settings', 'Inbox', 'Documents',
+  'Support', 'Payroll', 'Inventory', 'Assets', 'Projects', 'Other modules', 'Public pages',
+];
+// Repeatable source-path mapping. A new folder with controls must be added here (or deliberately
+// mapped to Other modules); otherwise its rows get area null and the inventory guard test fails.
+const SOURCE_AREA_LABELS = {
+  'areas/accounting': 'Journal and Accounts', 'areas/sales': 'Sales', 'areas/purchases': 'Purchases',
+  'areas/banking': 'Banking', 'areas/stock': 'Inventory', 'areas/assets': 'Assets', 'areas/payroll': 'Payroll',
+  'areas/work': 'Projects', 'areas/tax': 'Journal and Accounts', 'areas/reports': 'Reports',
+  'areas/assistant': 'Other modules', 'areas/platform': 'Other modules',
+  'components/sales': 'Sales', 'components/purchases': 'Purchases', 'components/banking': 'Banking',
+  'components/ledger': 'Journal and Accounts', 'components/finance': 'Journal and Accounts',
+  'components/transactions': 'Journal and Accounts', 'components/reporting': 'Reports',
+  'components/platform/settings': 'Settings', 'components/platform': 'Other modules',
+  'components/hr': 'Payroll', 'components/inventory': 'Inventory', 'components/assets': 'Assets',
+  'components/projects': 'Projects', 'components/support': 'Support', 'components/forensics': 'Other modules',
+  'components/common': 'Other modules', 'components/collaboration': 'Other modules',
+  'components/intelligence': 'Other modules', 'components/ui': 'Other modules', 'components/layout': 'Other modules',
+  'components/dashboard': 'Other modules', 'components/admin': 'Other modules', 'components/system': 'Other modules',
+  'components/dev': 'Other modules', 'components/planning': 'Other modules', 'components/charts': 'Other modules',
+  'components/migration': 'Other modules', 'components/onboarding': 'Other modules',
+  'components/commercial': 'Other modules', 'components/(root)': 'Other modules',
+  'components/auth': 'Public pages', 'components/public': 'Public pages', 'components/legal': 'Public pages',
+  'core': 'Other modules', 'hooks': 'Other modules',
+};
+function sourceAreaFor(file) {
+  const rel = file.split(path.sep).join('/').replace(/^src\//, '');
+  const parts = rel.split('/');
+  if (parts[0] === 'areas') return parts[1] ? `areas/${parts[1]}` : 'areas';
+  if (parts[0] === 'components') {
+    if (parts.length === 2) return 'components/(root)';
+    if (parts[1] === 'platform' && parts.length > 3) return `components/platform/${parts[2]}`;
+    return `components/${parts[1]}`;
+  }
+  return parts[0];
+}
+function businessAreaFor(file) {
+  const rel = file.split(path.sep).join('/').replace(/^src\//, '');
+  const base = path.posix.basename(rel);
+  if (rel.startsWith('core/auth/') || rel === 'components/OAuthAuthorizePage.tsx') return 'Public pages';
+  if (rel.startsWith('areas/platform/ui/settings/')) return 'Settings';
+  if (/inbox/i.test(base)) return 'Inbox';
+  if (rel.startsWith('components/ledger/') && /^(?:Bank|Reconciliation|Statement|CreateFromBankLine|useReconciliationModel)/.test(base)) return 'Banking';
+  if (
+    (rel.startsWith('components/common/') && /^(?:AttachmentsPanel|Document|OpeningDocumentsDialog|StagedAttachmentsField)/.test(base))
+    || rel === 'components/ui/DocumentBulkBar.tsx'
+    || /^components\/forensics\/(?:DocumentEntanglement|EvidenceIntakePanel|Vault)\.tsx$/.test(rel)
+  ) return 'Documents';
+  return SOURCE_AREA_LABELS[sourceAreaFor(file)] ?? null;
 }
 for (const file of files) {
   const text = fs.readFileSync(file, 'utf8');
@@ -121,7 +167,7 @@ for (const file of files) {
         const isSharedDeclaration = /src[\\/](?:components[\\/]ui|ui)[\\/]/.test(file);
         const customInteractionCandidate = click && type === 'custom-clickable';
         rows.push({
-          file: fileRelative, line, area: areaFor(fileRelative), type,
+          file: fileRelative, line, area: businessAreaFor(fileRelative), sourceArea: sourceAreaFor(fileRelative), type,
           sourceGroup: isSharedDeclaration ? 'shared-ui-declaration' : 'other-source',
           role: role || null,
           inputType,
@@ -151,7 +197,7 @@ rows.sort((a, b) => a.file.localeCompare(b.file) || a.line - b.line);
 const summary = rows.reduce((acc, row) => {
   acc.total++;
   acc.byType[row.type] = (acc.byType[row.type] || 0) + 1;
-  acc.byArea[row.area] = (acc.byArea[row.area] || 0) + 1;
+  acc.bySourceArea[row.sourceArea] = (acc.bySourceArea[row.sourceArea] || 0) + 1;
   acc.bySourceGroup[row.sourceGroup] = (acc.bySourceGroup[row.sourceGroup] || 0) + 1;
   if (row.customInteractionCandidate) acc.customClickable++;
   if (row.inputType === 'file') acc.nativeFileInputs++;
@@ -175,10 +221,33 @@ const summary = rows.reduce((acc, row) => {
   if (row.candidatePlainTextAffordance) acc.plainTextAffordanceCandidates++;
   if (row.type === 'link' && row.candidatePlainTextAffordance) acc.plainTextLinkCandidates++;
   return acc;
-}, { total: 0, byType: {}, byArea: {}, bySourceGroup: {}, customClickable: 0, nativeFileInputs: 0, selectedStateCandidates: 0, selectedWithoutSharedState: 0, fieldCandidates: 0, fieldsWithSharedClass: 0, fieldsWithoutSharedClass: 0, menuExpandedStateCandidates: 0, accessibleNameCandidates: 0, missingStateSemanticsCandidates: 0, documentedExceptions: 0, nodesWithHardcodedColorCandidates: 0, nodesWithVisibilityGates: 0, plainTextAffordanceCandidates: 0, plainTextLinkCandidates: 0 });
+}, { total: 0, byType: {}, bySourceArea: {}, bySourceGroup: {}, customClickable: 0, nativeFileInputs: 0, selectedStateCandidates: 0, selectedWithoutSharedState: 0, fieldCandidates: 0, fieldsWithSharedClass: 0, fieldsWithoutSharedClass: 0, menuExpandedStateCandidates: 0, accessibleNameCandidates: 0, missingStateSemanticsCandidates: 0, documentedExceptions: 0, nodesWithHardcodedColorCandidates: 0, nodesWithVisibilityGates: 0, plainTextAffordanceCandidates: 0, plainTextLinkCandidates: 0 });
+const byBusinessArea = Object.fromEntries(BUSINESS_AREA_LABELS.map(area => [area, {
+  total: 0, sharedUiDeclarations: 0, otherSource: 0, nativeFileInputs: 0, customClickable: 0,
+  selectedControls: 0, approvedExceptions: 0, byType: {},
+}]));
+const unlabelledAreas = {};
+for (const row of rows) {
+  if (!row.area) {
+    unlabelledAreas[row.sourceArea] = (unlabelledAreas[row.sourceArea] || 0) + 1;
+    continue;
+  }
+  const metrics = byBusinessArea[row.area];
+  metrics.total += 1;
+  metrics.byType[row.type] = (metrics.byType[row.type] || 0) + 1;
+  if (row.sourceGroup === 'shared-ui-declaration') metrics.sharedUiDeclarations += 1;
+  else metrics.otherSource += 1;
+  if (row.inputType === 'file') metrics.nativeFileInputs += 1;
+  if (row.customInteractionCandidate) metrics.customClickable += 1;
+  if (row.selectedState) metrics.selectedControls += 1;
+  if (row.documentedException) metrics.approvedExceptions += 1;
+}
+summary.byArea = Object.fromEntries(BUSINESS_AREA_LABELS.map(area => [area, byBusinessArea[area].total]));
+summary.byBusinessArea = byBusinessArea;
+summary.unlabelledAreas = unlabelledAreas;
 summary.sharedUiConsumers = sharedConsumers.size;
 summary.sharedPrimitiveConsumers = Object.fromEntries(Object.entries(sharedPrimitiveConsumers).sort(([a], [b]) => a.localeCompare(b)));
-const result = { generatedAt: new Date().toISOString(), scope: 'Static JSX source candidates under src; not rendered instances or proof of behavior/contrast.', summary, controls: rows };
+const result = { generatedAt: new Date().toISOString(), scope: 'Static JSX source candidates under src; not rendered instances or proof of behavior/contrast. Each control carries a source-path business-area label; source counts are not rendered counts.', summary, controls: rows };
 const requestedPath = process.argv[2] || 'artifacts/frontend-control-inventory.json';
 const jsonPath = path.resolve(root, requestedPath);
 if (jsonPath !== root && !jsonPath.startsWith(`${root}${path.sep}`)) {
@@ -207,7 +276,20 @@ const report = [
   `- Documented exceptions: ${summary.documentedExceptions} (no exceptions are inferred/approved automatically)`,
   `- Files outside src/components/ui importing a shared primitive (direct imports only, not rendered instances): ${summary.sharedUiConsumers}`, '',
   ...counts('Shared primitive direct-import consumers (files)', summary.sharedPrimitiveConsumers),
-  ...counts('Counts by type', summary.byType), ...counts('Counts by area', summary.byArea),
+  ...counts('Counts by type', summary.byType),
+  '## Counts by business area (source candidates, not rendered instances)', '',
+  'Area labels come from the source-path rules in scripts/frontend-control-inventory.mjs',
+  '(sourceAreaFor and businessAreaFor), including narrow file-name rules for Inbox, ledger bank/reconciliation',
+  'files and shared document/attachment panels. Source counts are not rendered counts.', '',
+  '| Area | Controls | Shared UI declarations | Other source | Custom clickable | Native file inputs | Selected controls | Approved exceptions |',
+  '| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |',
+  ...BUSINESS_AREA_LABELS.map(area => {
+    const m = summary.byBusinessArea[area];
+    return `| ${area} | ${m.total} | ${m.sharedUiDeclarations} | ${m.otherSource} | ${m.customClickable} | ${m.nativeFileInputs} | ${m.selectedControls} | ${m.approvedExceptions} |`;
+  }), '',
+  ...(Object.keys(summary.unlabelledAreas).length
+    ? [`Unlabelled source areas with controls: ${JSON.stringify(summary.unlabelledAreas)}`, ''] : []),
+  ...counts('Counts by source folder bucket', summary.bySourceArea),
   ...counts('Source declaration group (not runtime usage)', summary.bySourceGroup),
   `Full file/line detail: ${path.basename(jsonPath)}`, '',
 ].join('\n');

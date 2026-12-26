@@ -26,11 +26,12 @@ import { BulkRefusal, commitLedgerBulk, readLegacyBulkReplay, type BeforeWrite, 
 import { requestPayloadHash } from '../utils/idempotency';
 import { enforceCreditLimit } from './creditLimitGuard';
 import { TimeOnAnotherInvoice, timeFollowsInvoice } from './timeBilling';
+import { refuseSecondLateFee } from '../../areas/sales/server/secondLateFee';
 import { refuseSecondBillFromFile, UNPOSTED_DOCUMENT_STATUSES } from './billSourceGuard';
 import { TransactionValidator } from '../../kernel/validation/TransactionValidator';
 import { budgetWarningsFor, type BudgetWarning } from './budgetGuard';
 import { changedSinceOpened, documentChangedMeanwhile, samePostingValue } from './documentChangedMeanwhile';
-import { liveLandedCostsForBill } from './landedCostService';
+import { liveLandedCostsForBill } from '../../areas/stock/server/landedCostService';
 
 /**
  * L-94 step 2 (docs/design/L-94-server-postings.md): an invoice or bill is saved and its entries are built **here**,
@@ -425,6 +426,11 @@ export async function prepareDocumentPost(db: Firestore, user: RequestUser, inpu
   } catch (err) {
     throw new BulkRefusal(409, { error: err instanceof Error ? err.message : String(err) });
   }
+  // an invoice dated after its own write-off would leave the receivables below zero on the days between
+  if (collection === 'invoices' && action !== 'delete' && asNonNegativeNumber(existing?.writtenOffCents) > 0 && document.date !== existing?.date) {
+    const writeOffDate = String((context.transactions || []).find(tx => tx.id === existing?.writeOffTransactionId)?.date || '').slice(0, 10);
+    if (writeOffDate && String(document.date).slice(0, 10) > writeOffDate) throw new BulkRefusal(409, { error: `This invoice was written off on ${writeOffDate}, so its date cannot be later. Undo the write-off first, then change the date` });
+  }
   // audit F8: a sent invoice or bill whose total is less than its items allow is refused, not posted at that total
   // (draft, rejected, void and cancelled only reverse, as the posting services treat them; a bill's lines are its splits)
   if (action !== 'delete' && (collection === 'invoices' || collection === 'bills') && !['draft', 'rejected', 'void', 'cancelled'].includes(String(document.status))) {
@@ -577,6 +583,11 @@ export async function prepareDocumentPost(db: Firestore, user: RequestUser, inpu
       const metadata = { ...(state.existingEntity?.metadata as object | undefined), ...(sanitizedData.metadata as object | undefined) };
       const next = { ...state.existingEntity, ...sanitizedData, metadata, id: docId, workspaceId };
       if (!UNPOSTED_DOCUMENT_STATUSES.has(String((next as Record<string, unknown>).status))) await refuseSecondBillFromFile(db, t, next, state.workspace);
+    }
+    if (collection === 'invoices' && action !== 'delete') {
+      const metadata = { ...(state.existingEntity?.metadata as object | undefined), ...(sanitizedData.metadata as object | undefined) };
+      const next: Record<string, unknown> = { ...state.existingEntity, ...sanitizedData, metadata };
+      if (!UNPOSTED_DOCUMENT_STATUSES.has(String(next.status))) await refuseSecondLateFee(db, t, workspaceId, { ...next, id: docId }, !wasIssued);
     }
     // Preserve the same invariant when the parent changes, including unapplied issued credits.
     if (collection === 'invoices' && state.existingEntity) {

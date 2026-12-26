@@ -50,6 +50,7 @@ export const QUESTION_AREAS: ReadonlyArray<readonly [RegExp, readonly string[]]>
   [/\b(customers?|clients?)\b/i, ['customer', 'invoice', 'contact']],
   [/\b(bills?|suppliers?|vendors?|purchases?)\b/i, ['bill', 'vendor', 'vendorcredit']],
   [/\b(pay|paid|payments?|receipts?|received|deposits?|refunds?|settle)\b/i, ['payment', 'invoice', 'bill']],
+  [/\b(purchase orders?|pos?|deliver(?:y|ies|ed)|goods (?:received|arrived|came))\b/i, ['purchaseorder', 'record', 'bill']],
   [/\b(credit notes?|credit memos?|vendor credits?)\b/i, ['creditnote', 'vendorcredit', 'payment']],
   [/\b(estimates?|quotes?|quotations?)\b/i, ['estimate', 'customer']],
   [/\b(journals?|entries|entry|reclass\w*|recategori[sz]\w*|accruals?|reverse|reversal|intercompany)\b/i, ['journal', 'journaltemplate', 'chartaccount']],

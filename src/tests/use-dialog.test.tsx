@@ -76,6 +76,30 @@ describe('useDialog', () => {
     assert.equal(document.activeElement, save);
   });
 
+  test('a tabindex="-1" backdrop is skipped when wrapping Tab and Shift+Tab', () => {
+    function BackdropDialog() {
+      const { dialogProps, titleId } = useDialog(() => {});
+      return (
+        <div {...dialogProps}>
+          <button type="button" tabIndex={-1} aria-hidden="true">Backdrop</button>
+          <h2 id={titleId}>New thing</h2>
+          <button type="button">Close</button>
+          <input aria-label="New thing name" />
+          <button type="button">Save</button>
+        </div>
+      );
+    }
+    render(<BackdropDialog />);
+    const dialog = screen.getByRole('dialog', { name: 'New thing' });
+    const close = screen.getByText('Close');
+    const save = screen.getByText('Save');
+    save.focus();
+    fireEvent.keyDown(dialog, { key: 'Tab' });
+    assert.equal(document.activeElement, close, 'Tab from the last control wraps to the first real control, not the backdrop');
+    fireEvent.keyDown(dialog, { key: 'Tab', shiftKey: true });
+    assert.equal(document.activeElement, save, 'Shift+Tab from the first real control wraps to the last real control');
+  });
+
   test('Escape closes it and focus goes back to the button that opened it', () => {
     let closed = 0;
     render(<Page onClose={() => { closed++; }} />);
@@ -170,8 +194,8 @@ describe('useDialog', () => {
       'src/components/sales/InvoiceModal.tsx', 'src/components/purchases/BillModal.tsx', 'src/components/sales/ReceivePaymentModal.tsx',
       'src/components/common/PartyModal.tsx', 'src/components/transactions/TransactionEditModal.tsx',
       'src/components/ledger/JournalEntryModal.tsx', 'src/components/purchases/PurchaseOrdersView.tsx', 'src/components/finance/CreditNotesView.tsx',
-      'src/components/inventory/InventoryItemDialog.tsx', 'src/components/inventory/StockAdjustDialog.tsx', 'src/components/inventory/StockCountDialog.tsx',
-      'src/components/inventory/CogsDialog.tsx', 'src/components/sales/WriteOffModal.tsx', 'src/components/common/MergePartyDialog.tsx',
+      'src/areas/stock/ui/InventoryItemDialog.tsx', 'src/areas/stock/ui/StockAdjustDialog.tsx', 'src/areas/stock/ui/StockCountDialog.tsx',
+      'src/areas/stock/ui/CogsDialog.tsx', 'src/components/sales/WriteOffModal.tsx', 'src/components/common/MergePartyDialog.tsx',
       'src/components/ledger/MergeAccountDialog.tsx', 'src/components/assets/DisposeAssetDialog.tsx',
     ];
     for (const f of files) assert.match(fs.readFileSync(f, 'utf8'), /useDialog\(/, f);

@@ -687,5 +687,6 @@
   "workspaceDetailPanel.until": "עד {date}",
   "workspaceDetailPanel.stripeStillCharges": "Stripe עדיין גובה תשלום עבור סביבת העבודה הזו ({status}).",
   "workspaceDetailPanel.statusNotRecorded": "הסטטוס לא נרשם",
-  "workspaceDetailPanel.noStripeSubscription": "לא רשום מנוי Stripe לסביבת העבודה הזו."
+  "workspaceDetailPanel.noStripeSubscription": "לא רשום מנוי Stripe לסביבת העבודה הזו.",
+  "auditLogViewer.makeFile": "יצירת הקובץ"
 }

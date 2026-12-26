@@ -10,23 +10,26 @@ import { z } from 'zod';
 import type { Firestore } from '../db/firestore';
 import { AgentGrantRefused, agentRequestUser, assertAgentGrantUsable, requireAgentOperation, type AgentGrantContext } from '../auth/agentGrant';
 import { CommandRefusal } from '../utils/commandExecutor';
-import { isSideBySideReport, partnerBookReportPath, PARTNER_BOOK_REPORTS, PARTNER_REPORT_ROWS_MAX, type PartnerBookRead, type PartnerBookReport } from '../../lib/agentPartnerContract';
+import { isSideBySideReport, partnerBookReportPath, PARTNER_BOOK_REPORTS, PARTNER_REPORT_ROWS_MAX, PARTNER_SAVED_LISTS, type PartnerBookRead, type PartnerBookReport, type PartnerSavedList } from '../../lib/agentPartnerContract';
 import { LabelExpressionError, LABEL_UNASSIGNED, resolveLabelExpression } from '../../lib/labelExpression';
 import { getFiscalQuarter, getFiscalYearBounds } from '../../lib/fiscalCalendar';
 import { addDaysYMD, monthBoundsISO } from '../../lib/calendarDate';
 import { todayIn } from './assistantFacts';
 import type { DimensionNode } from '../../types';
+import { recordHash, type RecordType } from '../../lib/recordLinks';
+import { getTrustedAppUrl } from '../utils/urlHelper';
 import { loadLabelCatalog } from '../reports/labelledReports';
 import { routeContract } from '../reports/reportContracts';
 import { shapeAgentToolResult } from './assistantFieldPolicy';
 import { configuredAssistantWorldScope, executeAgentRead } from './agentOperations';
 import { cutLongNumbers, cutTypedText } from './partnerRecordView';
 import { reportParameterNames } from './registeredReportsService';
+import type { StatementEntitySummary } from './statementService';
 import { partnerGetInput, partnerListInput, partnerSearchInput, redactLiveReport } from './sandboxTools';
 
 /** Every report `books.read` can run, with the parameters each one takes. */
 export const partnerBookReports = (): PartnerBookReport[] => PARTNER_BOOK_REPORTS.map(name => ({
-  name, parameters: isSideBySideReport(name) ? routeContract('reports', 'GET', `/${name}`)!.params.filter(param => param !== 'workspaceId') : reportParameterNames(name),
+  name, parameters: isSideBySideReport(name) || name === 'contact-statement' ? routeContract('reports', 'GET', `/${partnerBookReportPath(name)}`)!.params.filter(param => param !== 'workspaceId') : reportParameterNames(name),
 }));
 
 export const partnerReportInput = z.object({
@@ -108,8 +111,8 @@ function shownReport(body: unknown, labels?: unknown): Record<string, unknown> {
     // a label without a list of values takes any text, so a typing mistake looks like a true zero
     if (typeof labels === 'string' && labels) report.checkTheLabel = 'Nothing carries these labels in this period. If a label keeps no list of values, any text is taken: read by-label to see the values in use before you tell the person it is zero.';
   }
-  const rows = report.rows as Array<{ cells?: Record<string, unknown> }>;
-  const shown = rows.slice(0, PARTNER_REPORT_ROWS_MAX).map(row => ({
+  const rows = report.rows as Array<{ cells?: Record<string, unknown>; cellWords?: unknown }>;
+  const shown = rows.slice(0, PARTNER_REPORT_ROWS_MAX).map(({ cellWords: _words, ...row }) => ({
     ...row,
     ...(row.cells ? { cells: Object.fromEntries(Object.entries(row.cells).map(([key, cell]) => [key, typeof cell === 'string' && !/id$/i.test(key) ? cutLongNumbers(cell) : cell])) } : {}),
   }));
@@ -153,11 +156,72 @@ function shownByLabel(report: string, body: unknown, values: readonly DimensionN
   return named({ ...shaped, ...(Array.isArray(shaped.columns) ? { columns: (shaped.columns as Array<{ value?: unknown }>).map(named) } : {}) } as { value?: unknown });
 }
 
+function shownWhole(report: string, body: unknown, params: unknown): Record<string, unknown> {
+  if (report === 'contact-statement') {
+    // what it owes (or is owed) before the period, each document and payment after that, and what is left; no address or bank account
+    const { contactId, contactName, type, startDate, endDate, openingBalanceCents, entries, endingBalanceCents, entity } = body as { contactName: string; entity?: StatementEntitySummary; entries: Array<Record<string, unknown>> } & Record<string, unknown>;
+    const shown = shownReport({ rows: entries.map(({ id, date, type: kind, amountCents, runningBalanceCents, reference }) => ({ id, cells: { date, type: kind, reference, amountCents, runningBalanceCents } })) });
+    return { reportId: report, type, contactId, contactName: cutLongNumbers(contactName), period: { startDate, endDate }, openingBalanceCents, ...shown, endingBalanceCents,
+      // what a statement for one entity leaves out, and what the whole account owes: its own balance can be the larger one
+      ...(entity ? { entity: { ...entity, label: cutLongNumbers(entity.label), ...(entity.name ? { name: cutLongNumbers(entity.name) } : {}) } } : {}) };
+  }
+  const shown = shownReport(body, (params as Record<string, unknown> | undefined)?.labels);
+  return report === 'month-end-checklist' && Array.isArray(shown.rows) ? withLinks(shown) : shown;
+}
+
+/** Where the person deals with an open step: the closing page, and each record behind it. */
+function withLinks(report: Record<string, unknown>): Record<string, unknown> {
+  let app = '';
+  try { app = getTrustedAppUrl(); } catch { /* no address is set: the person adds their own */ }
+  const types: Record<string, RecordType> = { transactions: 'transaction', invoices: 'invoice', bills: 'bill', creditNotes: 'creditNote', vendorCredits: 'vendorCredit', bankLines: 'bankLine', journalEntries: 'journalEntry' };
+  const rows = (report.rows as Array<{ id: string; depth?: number; cells: Record<string, unknown> }>).map(row => {
+    // `<step>:<collection>:<record id>`; a step of the owner's own has a colon in its name too
+    const type = types[String(row.cells.kind)], at = `:${String(row.cells.kind)}:`;
+    return row.depth && type ? { ...row, link: `${app}/#${recordHash({ type, id: row.id.slice(row.id.indexOf(at) + at.length) })}` } : row;
+  });
+  return { ...report, rows, closePage: `${app}/#month-end-close` };
+}
+
 /** The numbers LedgerFlow gives people inside itself say nothing to an app outside. */
 function withoutPeopleIds(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(withoutPeopleIds);
   if (!value || typeof value !== 'object') return value;
   return Object.fromEntries(Object.entries(value).filter(([key]) => key !== 'uid' && key !== 'byUid').map(([key, inner]) => [key, withoutPeopleIds(inner)]));
+}
+
+type SavedRow = Record<string, unknown> & { id: string };
+/** What a price list and a split rule hold beside their name; the other two lists are short enough to give whole. */
+const SAVED_FIELDS: Record<PartnerSavedList, readonly string[]> = {
+  allocationRules: ['id', 'name', 'match', 'shares'],
+  customerGroups: ['id', 'name', 'paymentTerms'],
+  paymentTypes: ['id', 'name', 'method'],
+  priceLists: ['id', 'name', 'discountPercent', 'prices', 'customerIds', 'currency', 'everyone', 'from', 'until', 'steps', 'code'],
+};
+const isSavedList = (collection: unknown): collection is PartnerSavedList => (PARTNER_SAVED_LISTS as readonly unknown[]).includes(collection);
+export const savedRows = (workspace: Record<string, unknown>, list: PartnerSavedList): SavedRow[] =>
+  (Array.isArray(workspace[list]) ? workspace[list] as unknown[] : []).filter((row): row is SavedRow => typeof (row as SavedRow | null)?.id === 'string');
+
+/** A list the owner keeps with the settings of the books. Listed, a price list says how many prices and customers it has; opened, which. */
+function readSavedList(context: AgentGrantContext, read: PartnerBookRead, collection: PartnerSavedList, input: Record<string, unknown>, currency: string): Record<string, unknown> {
+  if (configuredAssistantWorldScope(context.workspace)) throw new AgentGrantRefused('The owner keeps assistants to one company of these books, so this list is not available.', 403, 'ASSISTANT_WORLD_SCOPE');
+  const rows = savedRows(context.workspace, collection);
+  const shown = (row: SavedRow): Record<string, unknown> => ({
+    ...Object.fromEntries(SAVED_FIELDS[collection].filter(key => row[key] !== undefined).map(key => [key, row[key]])),
+    name: cutLongNumbers(String(row.name ?? '')), ...(row.match === undefined ? {} : { match: cutLongNumbers(String(row.match)) }),
+    // a list without a currency of its own has its prices in the currency of the books
+    ...(collection === 'priceLists' && row.prices ? { currency: row.currency || currency } : {}),
+  });
+  if (read === 'get') {
+    const row = rows.find(one => one.id === input.id);
+    if (!row) throw new AgentGrantRefused('No such record in these books', 404, 'NOT_FOUND');
+    return { collection, record: shown(row) };
+  }
+  const asked = ['where', 'orderBy', 'cursor', 'fields'].filter(key => input[key] !== undefined);
+  if (asked.length) throw new AgentGrantRefused('This list is short and is given whole: leave out where, orderBy, cursor and fields', 400, 'INVALID_INPUT', { parameters: asked });
+  return { collection, total: rows.length, records: rows.map(row => {
+    const { prices, customerIds, ...record } = shown(row);
+    return { ...record, ...(prices ? { priceCount: Object.keys(prices).length } : {}), ...(Array.isArray(customerIds) ? { customerCount: customerIds.length } : {}) };
+  }) };
 }
 
 export async function partnerReadBooks(db: Firestore, context: AgentGrantContext, read: PartnerBookRead, raw: unknown, now = Date.now()): Promise<Record<string, unknown>> {
@@ -172,9 +236,11 @@ export async function partnerReadBooks(db: Firestore, context: AgentGrantContext
   const checked = byLabel ? await checkedLabel(db, context, given, now) : null;
   const input = checked?.input ?? given;
   const { caller, handle, options } = partnerReader(db, context);
+  const saved = read === 'report' || read === 'search' || !isSavedList(input.collection) ? null : input.collection;
   let result: Awaited<ReturnType<typeof executeAgentRead>>;
   try {
-    result = await executeAgentRead(caller, handle, tool, read === 'report' ? { ...input, report: partnerBookReportPath(String(input.report)), source: 'reports' } : input, options);
+    // for a saved list this only decides whether these books may be read at all now
+    result = saved ? await executeAgentRead(caller, handle, 'list_records', { collection: 'chartAccounts', limit: 1 }, options) : await executeAgentRead(caller, handle, tool, read === 'report' ? { ...input, report: partnerBookReportPath(String(input.report)), source: 'reports' } : input, options);
   } catch (error) {
     if (error instanceof CommandRefusal) throw new AgentGrantRefused(error.message, error.status, error.code || 'FORBIDDEN', error.details);
     throw error;
@@ -186,7 +252,7 @@ export async function partnerReadBooks(db: Firestore, context: AgentGrantContext
   // Stopped while it was being read: the answer is not given out.
   await assertAgentGrantUsable(db, { grantId: context.grant.id, workspaceId: context.workspaceId, personId: context.personId, tokenVersion: context.grant.tokenVersion, now });
   return {
-    ...(checked ? shownByLabel(String(input.report), result.body, checked.values) : read === 'report' ? shownReport(result.body, (input.params as Record<string, unknown> | undefined)?.labels) : withoutPeopleIds(result.body) as Record<string, unknown>),
+    ...(saved ? readSavedList(context, read, saved, input, currency) : checked ? shownByLabel(String(input.report), result.body, checked.values) : read === 'report' ? shownWhole(String(input.report), result.body, input.params) : withoutPeopleIds(result.body) as Record<string, unknown>),
     booksCurrency: currency, amountUnit: 'minor units of the record’s own currency, else of booksCurrency',
   };
 }

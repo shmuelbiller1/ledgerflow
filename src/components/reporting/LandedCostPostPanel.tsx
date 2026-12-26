@@ -10,7 +10,7 @@ import React, { useMemo, useRef, useState } from 'react';
 import { formatCurrency } from '../../lib/utils';
 import { TruthEngine } from '../../modules/integrity/TruthEngine';
 import { LandedCostRequestError, landedCostRequest, undoLandedCostRequest, type LandedCostPostResult } from '../../services/stockRequests';
-import type { SpreadBasis } from '../../lib/landedCostPreview';
+import type { SpreadBasis } from '../../areas/stock/domain/landedCostPreview';
 import type { Bill, ChartAccount } from '../../types';
 import { RowTable } from '../ui/RowTable';
 import { useReportText, fill } from './useReportText';

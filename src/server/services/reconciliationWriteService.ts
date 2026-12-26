@@ -4,7 +4,7 @@ import { FieldValue, isWorkspaceMemberData } from '../db/firestore';
 import { ledgerCreate, ledgerRewrite } from './ledgerDoor';
 import { currencyRefusal, onAnyStatement, readMovementOwners, takeMovement, takenMovementRefusal, type MovementOwners } from './bankLineOwners';
 import { readReplacedSuggestion, replacedSuggestionId, retireReplacedSuggestion, type ReplacedSuggestion } from './bankLineSuggestion';
-import { revaluationEntryLock } from './stockRevaluationService';
+import { revaluationEntryLock } from '../../areas/stock/server/stockRevaluationService';
 import { LEDGER_WRITER_ROLES, roleInWorkspace } from '../middleware/requireLedgerWriter';
 import { TransactionValidator } from '../../kernel/validation/TransactionValidator';
 import { BankLineUpdateSchema } from '../../schemas';

@@ -12,7 +12,7 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { inventoryTurnover, turnoverCsvRows } from '../lib/inventoryTurnover';
+import { inventoryTurnover, turnoverCsvRows } from '../areas/stock/reads/inventoryTurnover';
 
 const move = (kind: string, quantity: number, valueCents: number) => ({
   key: `${kind}-${quantity}`, date: '2026-01-15', kind, quantity, quantityAfter: 0, valueCents, unitCostCents: 400,

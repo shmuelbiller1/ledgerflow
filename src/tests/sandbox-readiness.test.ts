@@ -7,7 +7,7 @@ import { verifyAuditHashChain, writeServerAuditLog } from '../server/services/au
 import { periodClosingsReady, resetPeriodClosingsReadyForTests } from '../server/services/periodClosingService';
 import { repostQueueReady } from '../server/services/repostMarker';
 import { runRepost } from '../server/services/repostService';
-import { stockClosingsReady } from '../server/services/stockClosingService';
+import { stockClosingsReady } from '../areas/stock/server/stockClosingService';
 import { resetStockMovesReadyForTests, stockMovesReady, writeStockMoves } from '../server/services/stockMoveService';
 import { seedSandbox } from './helpers/sandbox';
 

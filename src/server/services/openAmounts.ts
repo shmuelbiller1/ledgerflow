@@ -41,9 +41,16 @@ export function takeFrom(open: OpenAmounts, cents: number, prefer?: readonly Lab
   return taken;
 }
 
+/**
+ * The rate a document is settled at: 1 when it names the books' own currency, whatever an old version saved on it (Data
+ * Health points at those). One that names no currency keeps its own rate: nothing says what that rate stood for.
+ */
+export const settlingRate = (doc: DocumentData, books: string): number =>
+  (doc.currency !== books && typeof doc.exchangeRate === 'number' && doc.exchangeRate > 0 ? doc.exchangeRate : 1);
+
 /** As the posting converts it (`documentMinorRate`): by the document's own rate, also where it names no currency. */
 function converter(doc: DocumentData, books: string): { inBooks: (cents: number) => number; same: boolean } {
-  const currency = String(doc.currency || books), rate = typeof doc.exchangeRate === 'number' && doc.exchangeRate > 0 ? doc.exchangeRate : 1;
+  const currency = String(doc.currency || books), rate = settlingRate(doc, books);
   const same = currency === books && rate === 1;
   return { same, inBooks: cents => (same ? cents : convertMinorUnits(cents, rate, currency, books)) };
 }

@@ -10,7 +10,7 @@ import { readReportFile, REPORT_FILES } from '../../lib/movedReports';
 import { readUnpaidReport, type DayOrder } from '../../lib/unpaidReport';
 import { openingRowsCsv } from '../../lib/partyOpeningBalance';
 import type { OpenItemRow } from '../../lib/openItemImport';
-import { formatCurrency } from '../../lib/utils';
+import { formatDate, formatCurrency } from '../../lib/utils';
 
 import { BRAND_NAME } from '../../config/brand';
 import { commandErrorMessage, runCommand, ServerCommandError } from '../../lib/runCommand';
@@ -204,7 +204,7 @@ function ScopedOpeningDocumentsDialog({ side, onClose }: { side: 'customer' | 'v
                 { header: t('openingDocumentsDialog.line'), headClassName: 'text-left', cell: (r) => pastedLine(r) },
                 { header: side === 'customer' ? t('openingDocumentsDialog.customer') : t('openingDocumentsDialog.vendor'), headClassName: 'text-left', cell: (r) => <bdi>{r.contactName}</bdi> },
                 { header: t('openingDocumentsDialog.number2'), headClassName: 'text-left', cell: (r) => r.number },
-                { header: t('openingDocumentsDialog.date2'), headClassName: 'text-left', cell: (r) => r.date },
+                { header: t('openingDocumentsDialog.date2'), headClassName: 'text-left', cell: (r) => formatDate(r.date) },
                 { header: t('openingDocumentsDialog.due'), headClassName: 'text-left', cell: (r) => r.dueDate },
                 {
                   header: t('openingDocumentsDialog.owed'),

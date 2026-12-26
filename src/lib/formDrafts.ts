@@ -27,6 +27,7 @@ const FORMS = {
   invoice: { create: 'invoice', record: 'invoice', about: v => part(v, 'invoice').customerName },
   'sale-receipt': { create: 'invoice', about: v => part(v, 'invoice').customerName },
   bill: { create: 'bill', record: 'bill', about: v => part(v, 'bill').vendorName },
+  bills: { create: 'bills', about: v => (Array.isArray(v.rows) ? v.rows.find(row => row?.sent)?.sent.bill.vendorName : '') },
   'journal-entry': { create: 'journalEntry', about: v => v.description },
   estimate: { create: 'estimate', about: v => v.customerName || v.description },
   'purchase-order': { create: 'purchaseOrder', about: v => v.vendorName },

@@ -27,6 +27,9 @@ export interface BillApprovalRecord {
   selfApproved?: boolean;
 }
 
+/** Statuses that mean the bill was approved and is owed (or paid): reaching one is an approval. */
+export const BILL_WAS_APPROVED: ReadonlySet<string> = new Set(['approved', 'unpaid', 'partially_paid', 'paid', 'overdue']);
+
 export function billLimitCents(invoiceApproval: unknown): number {
   const raw = (invoiceApproval && typeof invoiceApproval === 'object' ? invoiceApproval : {}) as { billThresholdCents?: unknown };
   const cents = Number(raw.billThresholdCents);

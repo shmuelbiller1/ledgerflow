@@ -7,8 +7,8 @@ import test, { afterEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
-import StockRevalueDialog from '../components/inventory/StockRevalueDialog';
-import InventoryItemDialog from '../components/inventory/InventoryItemDialog';
+import StockRevalueDialog from '../areas/stock/ui/StockRevalueDialog';
+import InventoryItemDialog from '../areas/stock/ui/InventoryItemDialog';
 import type { InventoryItem } from '../types';
 import { makeChartAccount } from './fixtures';
 

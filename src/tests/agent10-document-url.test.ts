@@ -103,7 +103,7 @@ describe('the screens that paint a stored file use the shared rule', () => {
       /href=\{downloadUrl\}/,
       /const response = await fetch\(sourceUrl\);/,
     ],
-    'src/components/inventory/ItemImagePanel.tsx': [
+    'src/areas/stock/ui/ItemImagePanel.tsx': [
       /safeEmbeddedDocumentUrl\(image\.fileUrl\)/,
     ],
     'src/components/common/AttachmentsPanel.tsx': [

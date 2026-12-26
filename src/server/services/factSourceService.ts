@@ -10,6 +10,7 @@ import { workspaceToday } from '../../lib/approvalDelegation';
 import type { FactSources } from '../../lib/rules/facts';
 import { factSourcesProblem, stampFactSources } from '../../lib/rules/factSourcesSave';
 import { writeServerAuditLog } from './auditLogService';
+import { withLabelFamily } from '../../areas/accounting/server/labelFamilies';
 
 export class FactSourceError extends Error {
   constructor(readonly status: number, message: string) {
@@ -31,7 +32,8 @@ export async function setFactSources(db: Firestore, input: { workspaceId: string
     if (role !== 'owner' && role !== 'accountant') throw new FactSourceError(403, 'Only owners and accountants keep the facts');
     const now = input.now || new Date().toISOString();
     const { facts, verified } = stampFactSources(input.facts as FactSources, workspace.factSources as FactSources | undefined, input.uid, workspaceToday(workspace, now));
-    t.update(ref, { factSources: facts, updatedAt: now });
+    const taxProfiles = await withLabelFamily(db, t, input.workspaceId, { ...workspace, factSources: facts });
+    t.update(ref, { factSources: facts, ...(taxProfiles ? { taxProfiles } : {}), updatedAt: now });
     const count = (facts.books?.length || 0) + Object.values(facts.labels || {}).reduce((n, list) => n + list.length, 0);
     await writeServerAuditLog({
       workspaceId: input.workspaceId, uid: input.uid, email: input.email, action: 'FACT_SOURCES_SET', entityType: 'workspaces', entityId: input.workspaceId,
