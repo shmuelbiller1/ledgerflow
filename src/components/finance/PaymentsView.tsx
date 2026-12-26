@@ -51,7 +51,7 @@ function PaymentsView() {
   const { loading } = useLedgerCollections('bills', 'customers', 'invoices', 'payments', 'vendors');
   const dataHealth = useScreenDataHealth(['bills', 'customers', 'invoices', 'payments', 'vendors']);
   const loadFailed = dataHealth.failedKeys.length > 0;
-  const showLoading = loading && dataHealth.loadingKeys.length > 0;
+  const showLoading = loading && payments.length === 0 && dataHealth.loadingKeys.length > 0;
   // the paid document's number (the id's second half was shown: 'undefined' for most ids)
   // #642: the numbers are looked up from a map built once, not by searching every invoice and bill per allocation
   const numbers = useMemo(() => ({
