@@ -54,7 +54,7 @@ export default function ScreenTextCoverageSection({ language, load = fetchScreen
     { id: 'files', header: supportCopyWords.t('screenTextCoverageSection.files', undefined, language), accessorFn: row => row.filesWithText, cell: ({ row: { original } }) => <span className="tabular-nums">{original.filesWithText}</span> },
     { id: 'inline', header: supportCopyWords.t('screenTextCoverageSection.translatedPlace', undefined, language), accessorFn: row => row.inline, cell: ({ row: { original } }) => <span className="tabular-nums">{original.inline}</span> },
     { id: 'actions', header: supportCopyWords.t('screenTextCoverageSection.strings', undefined, language), enableSorting: false, cell: ({ row: { original } }) => original.untranslated > 0 ? (
-      <button type="button" className="min-h-11 px-3 rounded-lg text-xs font-medium border border-[var(--line)]" aria-expanded={open === original.screenId}
+      <button type="button" className="btn-tonal min-h-11 px-3 text-xs" aria-expanded={open === original.screenId}
         aria-label={`${supportCopyWords.t('screenTextCoverageSection.showStrings', undefined, language)} ${original.screenId}`}
         onClick={() => setOpen(current => (current === original.screenId ? null : original.screenId))}>
         {open === original.screenId ? supportCopyWords.t('screenTextCoverageSection.hide', undefined, language) : supportCopyWords.t('screenTextCoverageSection.show', undefined, language)}
@@ -75,7 +75,7 @@ export default function ScreenTextCoverageSection({ language, load = fetchScreen
       </div>
 
       {status.state !== 'ready' && (
-        <button type="button" onClick={run} disabled={status.state === 'loading'} className="min-h-11 px-4 rounded-lg text-sm font-medium border border-[var(--line)] bg-[var(--surface)] text-[var(--text)]">
+        <button type="button" onClick={run} disabled={status.state === 'loading'} className="btn-tonal">
           {status.state === 'loading' ? supportCopyWords.t('screenTextCoverageSection.readingList', undefined, language) : supportCopyWords.t('screenTextCoverageSection.checkEveryScreen', undefined, language)}
         </button>
       )}

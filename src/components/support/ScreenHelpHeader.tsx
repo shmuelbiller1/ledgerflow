@@ -60,7 +60,7 @@ export function ScreenHelpDialog({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <button
               type="button"
-              className="min-h-11 px-4 border rounded"
+              className="btn-tonal"
               onClick={onClose}
             >
               {helpHeaderWords.t('screenHelpHeader.closeHelp', undefined, lang)}
@@ -79,7 +79,7 @@ export function ScreenHelpDialog({
           <div className="pt-1">
             <button
               type="button"
-              className="min-h-11 px-4 border rounded"
+              className="btn-tonal"
               onClick={() => {
                 onClose();
                 useUIStore.getState().goToPage({ tab: "help" });
@@ -109,7 +109,7 @@ function HelpControl({
     <>
       <button
         type="button"
-        className="shrink-0 min-h-11 min-w-11 px-3 border rounded-lg text-xs"
+        className="btn-tonal shrink-0 px-3 text-xs"
         aria-label={t('screenHelpHeader.help', { label })}
         title={t('screenHelpHeader.help', { label })}
         onClick={() => setOpen(true)}

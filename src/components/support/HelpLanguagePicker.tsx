@@ -12,7 +12,7 @@ export default function HelpLanguagePicker({ language, onChange }: {
       className="inline-flex overflow-hidden rounded border border-[var(--line)]">
       {MENU_LANGUAGES.map(code => (
         <button key={code} type="button" lang={code} aria-pressed={language === code} onClick={() => onChange(code)}
-          className="option-state min-h-11 px-3 text-xs font-medium bg-[var(--surface)] text-[var(--text)]">
+          className="option-state btn-quiet min-h-11 rounded-none px-3 text-xs">
           {code === 'es' ? languageEndonym('es') : helpHeaderWords.t('helpLanguagePicker.english', undefined, code)}
         </button>
       ))}

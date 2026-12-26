@@ -150,7 +150,7 @@ export default function GuestCountrySamplePicker() {
               lang={code}
               onClick={() => setLanguage(code)}
               aria-pressed={language === code}
-              className="option-state min-h-11 px-3 text-xs font-medium border border-transparent bg-[var(--surface)] text-[var(--text)] hover:bg-[var(--elevated)]"
+              className="option-state btn-quiet min-h-11 rounded-none px-3 text-xs"
             >
               {localized({ en: helpHeaderRows['helpLanguagePicker.english'].en, he: helpHeaderRows['helpLanguagePicker.english'].he, es: languageEndonym('es') }, code)}
             </button>

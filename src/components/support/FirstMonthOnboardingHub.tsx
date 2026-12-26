@@ -117,7 +117,7 @@ function FirstMonthOnboardingContent() {
                 lang={code}
                 onClick={() => setLanguage(code)}
                 aria-pressed={language === code}
-                className="option-state min-h-11 px-3 text-xs font-medium border border-transparent bg-[var(--surface)] text-[var(--text)] hover:bg-[var(--elevated)]"
+                className="option-state btn-quiet min-h-11 rounded-none px-3 text-xs"
               >
                 {localized({ en: helpHeaderRows['helpLanguagePicker.english'].en, he: helpHeaderRows['helpLanguagePicker.english'].he, es: languageEndonym('es') }, code)}
               </button>
@@ -137,7 +137,7 @@ function FirstMonthOnboardingContent() {
                   onClick={() => handleToggleManual(step.id, step.manualDone)}
                   aria-label={supportCopyWords.t('firstMonthOnboardingHub.markComplete', { title: localized({ en: step.titleEn, he: step.titleHe }, language) }, language)}
                   aria-pressed={step.manualDone}
-                  className="option-state min-h-11 min-w-11 inline-flex items-center justify-center rounded-lg border border-[var(--line)] bg-[var(--surface)] text-[var(--text)] shrink-0"
+                  className="option-state btn-tonal min-h-11 shrink-0 px-3"
                 >
                   {step.done ? (
                     <CheckCircle2 className="w-5 h-5 text-[var(--pos)]" aria-hidden="true" />
@@ -186,7 +186,7 @@ function FirstMonthOnboardingContent() {
                 type="button"
                 onClick={() => setSelectedDay(day)}
                 aria-pressed={selectedDay === day}
-                className="option-state min-h-11 px-3 rounded-lg text-xs font-medium border border-[var(--line)] bg-[var(--surface)] text-[var(--text)] hover:bg-[var(--elevated)]"
+                className="option-state btn-tonal min-h-11 px-3 text-xs"
               >
                 {supportCopyWords.t('firstMonthOnboardingHub.day', { day }, language)}
               </button>
