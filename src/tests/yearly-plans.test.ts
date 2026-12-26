@@ -33,6 +33,9 @@ test('the monthly credits of a yearly plan: due once each month from the day the
   assert.equal(yearlyRefillDue(march, '2026-03-31'), true);
   assert.equal(yearlyRefillDue(march, '2026-04-02'), true, 'a night that did not run is made up');
   assert.equal(yearlyRefillDue({ ...march, lastRenewedAt: '2026-12-31T06:10:00.000Z' }, '2027-01-31'), false, 'the new year is Stripe\'s renewal');
+  const renewing = { ...march, lastRenewedAt: '2026-12-31T06:10:00.000Z', currentPeriodEnd: '2028-01-31T10:00:00.000Z' };
+  assert.equal(yearlyRefillDue(renewing, '2027-02-01'), false, 'also when the new end day arrives before the payment');
+  assert.equal(yearlyRefillDue(renewing, '2027-02-28'), true, 'its second month is ours again');
   for (const change of [{ billingCycle: 'monthly' }, { stripeSubscriptionId: null }, { subscriptionStatus: 'canceled' }, { subscriptionStatus: 'past_due' }, { paymentStatus: 'past_due' }]) {
     assert.equal(yearlyRefillDue({ ...march, ...change }, '2026-04-02'), false, JSON.stringify(change));
   }

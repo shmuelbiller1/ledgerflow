@@ -128,7 +128,8 @@ async function creditsMissing(db: Firestore, t: Transaction, workspaceId: string
 
 /**
  * Whether a plan paid by the year is due its next month of credits on `today`: a month has begun, counted from the
- * day the year started, since the last top-up. The first day of a new year is left to Stripe's own renewal.
+ * day the year started, since the last top-up. The first month of each year is left to the checkout and to Stripe's own
+ * renewal, whichever of its notices arrives first, so nobody is topped up twice for it.
  */
 export function yearlyRefillDue(books: Record<string, unknown>, today: string): boolean {
   if (books.billingCycle !== 'yearly' || !books.stripeSubscriptionId || books.paymentStatus === 'past_due') return false;
@@ -139,7 +140,8 @@ export function yearlyRefillDue(books: Record<string, unknown>, today: string): 
   if (!last || (paidUntil && paidUntil <= today)) return false;
   const anchor = Number((paidUntil || upgraded || last).slice(8, 10));
   const thisMonth = addMonthsYMD(today, 0, anchor);
-  return last < (thisMonth <= today ? thisMonth : addMonthsYMD(today, -1, anchor));
+  const began = thisMonth <= today ? thisMonth : addMonthsYMD(today, -1, anchor);
+  return last < began && began.slice(5, 7) !== paidUntil.slice(5, 7);
 }
 
 /** The nightly run: tops up the plans paid by the year whose next month began. Returns how many. */
