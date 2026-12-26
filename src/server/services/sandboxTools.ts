@@ -6,7 +6,7 @@ import { answerCents, readQuestion, type AskReading } from '../../lib/askBooks';
 import { entryCurrencyTotal } from '../../lib/txFilters';
 import { calculateAmountDue } from '../../lib/documentMath';
 import type { ChartAccount, DimensionDefinition, DimensionNode, Transaction, TransactionLine } from '../../types';
-import { FieldPath, type Firestore, type Query } from '../db/firestore';
+import { FieldPath, type Firestore, type Query, type QueryDocumentSnapshot } from '../db/firestore';
 import { parseFields, pickFields } from '../http/sparseFields';
 import { CommandRefusal } from '../utils/commandExecutor';
 import { runReportNamesDescription, runReportParamsDescription } from '../reports/reportContracts';
@@ -234,7 +234,8 @@ function partnerField(field: string, collection: string) {
 
 const MAX_LIMIT = 100;
 export const RECORDS_PER_ANSWER_MAX = MAX_LIMIT;
-const SEARCH_SCAN = 500;
+/** One search reads a page at a time, and at most this many records of a kind and in all: it stays quick in large books. */
+const SEARCH_PAGE = 500, SEARCH_SCAN = 10_000, SEARCH_SCAN_ALL = 30_000;
 
 export function redact<T>(value: T): T {
   if (Array.isArray(value)) return value.map(redact) as unknown as T;
@@ -419,6 +420,24 @@ export async function getRecord(db: Firestore, workspaceId: string, raw: unknown
   return { collection: input.collection, record: policy === 'live-assistant' ? (await withOwnCurrency(db, workspaceId, input.collection, [{ raw: data!, shown: record }]))[0] : record };
 }
 
+/** The records of a kind, page by page in the order of their ids, until the reader has enough. Stops short at `most` and says so. */
+async function* recordsOfKind(db: Firestore, workspaceId: string, collection: string, most: number, cutShort: () => void): AsyncGenerator<QueryDocumentSnapshot> {
+  const all = db.collection(collection).where('workspaceId', '==', workspaceId);
+  let last: string | undefined;
+  for (let read = 0; ;) {
+    const page = Math.min(SEARCH_PAGE, most - read);
+    if (page <= 0) {
+      const more = last === undefined || !(await all.orderBy(FieldPath.documentId()).startAfter(last).limit(1).get()).empty;
+      return more ? cutShort() : undefined;
+    }
+    const { docs } = await (last === undefined ? all : all.orderBy(FieldPath.documentId()).startAfter(last)).limit(page).get();
+    yield* docs;
+    read += docs.length;
+    if (docs.length < page) return;
+    last = docs[docs.length - 1].id;
+  }
+}
+
 const norm = (s: unknown) => (typeof s === 'string' ? s.normalize('NFC').toLocaleLowerCase() : typeof s === 'number' ? String(s) : '');
 
 export async function searchRecords(db: Firestore, workspaceId: string, raw: unknown, policy: ReadPolicy = 'sandbox', worldScope?: string): Promise<{
@@ -439,21 +458,25 @@ export async function searchRecords(db: Firestore, workspaceId: string, raw: unk
   // "not found" is not "not there" when a collection holds more than was read
   const cut: string[] = [];
   const notAll = (): { notAllSearched?: string[]; next?: string } => (cut.length ? { notAllSearched: cut, next: 'These hold more records than one search reads. Before you say something is not there, list them with a filter on date, name or number.' } : {});
-  for (const collection of input.collections) {
+  let read = 0;
+  for (const [at, collection] of input.collections.entries()) {
     if (matches.length >= input.limit) break;
-    const snap = await db.collection(collection).where('workspaceId', '==', workspaceId).limit(SEARCH_SCAN).get();
-    if (snap.docs.length === SEARCH_SCAN) cut.push(collection);
+    // the long lists never use up what the kinds after them need: each of those keeps a page of its own
+    const most = Math.min(SEARCH_SCAN, SEARCH_SCAN_ALL - read - SEARCH_PAGE * (input.collections.length - at - 1));
     // matching a hidden field would say what is in it, so only readable fields are searched
     const availableFields = policy === 'live-assistant' ? liveFields(collection) : null;
     const fieldPolicy = fieldPolicyFor(collection);
     const searchFields = SEARCH_FIELDS.filter(field => (availableFields ? availableFields.has(field) : !fieldPolicy || isReadablePath(field, fieldPolicy)));
-    for (const doc of snap.docs) {
+    for await (const doc of recordsOfKind(db, workspaceId, collection, most, () => cut.push(collection))) {
+      read++;
       const data = doc.data() as Record<string, unknown>;
       if (policy === 'live-assistant' && worldScope && !hasExplicitWorld(data, worldScope, collection)) continue;
       const shown = policy === 'partner' ? shownRecord({ ...data, id: doc.id }, collection, policy) : data;
-      if (policy === 'live-assistant') raws.set(`${collection}/${doc.id}`, data);
       const field = searchFields.find(name => norm(shown[name]).includes(needle)) ?? (doc.id.toLowerCase().includes(needle) ? 'id' : undefined);
-      const found = (matched: string) => ({ collection, id: doc.id, matched, record: policy === 'partner' ? shown : shownRecord({ ...data, id: doc.id }, collection, policy) });
+      const found = (matched: string) => {
+        if (policy === 'live-assistant') raws.set(`${collection}/${doc.id}`, data);
+        return { collection, id: doc.id, matched, record: policy === 'partner' ? shown : shownRecord({ ...data, id: doc.id }, collection, policy) };
+      };
       if (!field) {
         if (worldScope || words.length < 2 || matches.length) continue;
         const best = searchFields.map(name => ({ name, hits: words.filter(word => norm(shown[name]).includes(word)).length })).sort((a, b) => b.hits - a.hits)[0];
