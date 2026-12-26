@@ -168,7 +168,7 @@ export default function TransferAssetDialog({ asset, accounts, workspaceId, toda
           </p>
           <div className="flex justify-end gap-3 pt-1">
             <button type="button" onClick={requestClose} className="px-4 py-2 text-sm rounded-lg text-[var(--text)] hover:bg-[var(--ink)]">{t('constructionActions.cancel')}</button>
-            <button type="button" disabled={saving || !summary || !/^\d{4}-\d{2}-\d{2}$/.test(date)} onClick={submit} className="px-4 py-2 text-sm font-semibold rounded-lg bg-[var(--text)] text-[var(--ink)] disabled:opacity-50">
+            <button type="button" disabled={saving || !summary || !/^\d{4}-\d{2}-\d{2}$/.test(date)} onClick={submit} className="px-4 py-2 text-sm font-semibold rounded-lg bg-[var(--text)] text-[var(--ink)] disabled:opacity-100 disabled:cursor-not-allowed disabled:bg-[var(--surface)] disabled:text-[var(--muted)]">
               {saving ? t('transferAssetDialog.moving') : t('transferAssetDialog.move2')}
             </button>
           </div>

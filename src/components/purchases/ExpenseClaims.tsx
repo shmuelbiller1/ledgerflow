@@ -468,7 +468,7 @@ function NewClaimDialog({ bills, vendors, accounts, currency, draft, onClose, on
             <div className="flex gap-2">
               <button type="button" onClick={requestClose} className="px-3 py-2 text-[var(--muted)] hover:underline">{t('billApproval.cancel')}</button>
               <button type="button" onClick={() => void submit()} disabled={Boolean(problem) || saving}
-                className="px-4 py-2 rounded-lg bg-[var(--brass)] text-[var(--on-brass)] font-semibold disabled:opacity-50">{saving ? t('expenseClaims.submitting') : t('expenseClaims.submitApproval')}</button>
+                className="px-4 py-2 rounded-lg bg-[var(--brass)] text-[var(--on-brass)] font-semibold disabled:opacity-100 disabled:cursor-not-allowed disabled:bg-[var(--surface)] disabled:text-[var(--muted)]">{saving ? t('expenseClaims.submitting') : t('expenseClaims.submitApproval')}</button>
             </div>
           </div>
         </div>
