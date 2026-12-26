@@ -371,7 +371,7 @@ can type the sum instead of reaching for a calculator.
 
 ## Typing and forms
 
-**P-3. Browser pop-ups in eight places.** Plain `alert`, `confirm` and `prompt` boxes, which ignore
+**P-3. Browser pop-ups in eight places.** *Done in #1897 (a506e2497): questions with an answer open in the app's own window; the plain yes/no box of the browser stays for now.* Plain `alert`, `confirm` and `prompt` boxes, which ignore
 the theme and cannot be styled or translated: `Sales.tsx:233` and `TimeView.tsx:197` (ask for a
 note), `SavedViewsManagerModal.tsx:650` and `ApiHubKeys.tsx:153` (confirm), `SupportView.tsx:188`,
 `:249`, `:289` and `TransferModal.tsx:72` (errors). *How:* the app's own dialog and an error under
@@ -393,31 +393,31 @@ shared `useDialog` hook.
 **P-7. Recently used first.** *Done in #1831 (3648cc651, KBD-2): the best match for the vendor or customer stands first.* Account, customer and vendor pickers list everything in the same
 order. *How:* show the five most recently used at the top.
 
-**P-8. Batch entry.** *How:* a spreadsheet-like screen for entering twenty bills or expenses in
+**P-8. Batch entry.** *Done in #1897 (a506e2497): Several bills.* *How:* a spreadsheet-like screen for entering twenty bills or expenses in
 rows, with the previous row's date and vendor carried down. The fastest way to catch up a month.
 
-**P-9. Total of the selected rows.** *How:* tick rows in any list and see count and sum at the
+**P-9. Total of the selected rows.** *Done in #1897 (a506e2497), in the lists where rows can be ticked.* *How:* tick rows in any list and see count and sum at the
 bottom, as a spreadsheet does.
 
 ## Reading
 
-**P-10. Very small text.** Text of 10px or smaller is used 1,286 times in 154 screen files. The
+**P-10. Very small text.** *Text under 12px: gone, checked 26 Dec. Still open: the heaviest weight and wide-spaced capitals.* Text of 10px or smaller is used 1,286 times in 154 screen files. The
 heaviest font weight appears 679 times in 93 files and wide-spaced capitals in 77, both of which
 `UI_GUIDE.md` rules out. *How:* a codemod with a floor of 12px, normal weight for ordinary rows, and
 a lint rule so they do not return.
 
-**P-11. A dollar sign whatever the currency.** `FinancialCalculatorView.tsx` (lines 116 to 391),
+**P-11. A dollar sign whatever the currency.** *Already fixed in the code, checked 26 Dec.* `FinancialCalculatorView.tsx` (lines 116 to 391),
 `RulesSettingsView.tsx:285` and `ApiHubBilling.tsx:97` print `$` directly. (L-145 fixed six others.)
 
 **P-12. Hints that never show on a phone.** 268 hints use the browser's `title`, which touch
 screens do not show. *How:* one shared tooltip that opens on tap.
 
-**P-13. Screens with light colours only.** Ten payroll files under `src/components/hr/` and seven
+**P-13. Screens with light colours only.** *Already fixed in the code, checked 26 Dec.* Ten payroll files under `src/components/hr/` and seven
 report views (`ExpenseByCategoryReportView.tsx`, `TagBreakdownReportView.tsx`,
 `IncomeBySourceReportView.tsx` and others) use white and pale grey backgrounds with no dark-mode
 or theme-variable styling in the file.
 
-**P-14. Two leftover jargon lines (the second is gone: the card was rewritten).** The command palette says "Amount Search Matrix active"
+**P-14. Two leftover jargon lines (the second is gone: the card was rewritten).** *Both gone, checked 26 Dec.* The command palette says "Amount Search Matrix active"
 (`CommandPalette.tsx:522`) and the tax reserve card says "You can safely deploy up to…"
 (`TaxReserveWidget.tsx:145`). *How:* "Searching by amount" and "Safe to spend:".
 
@@ -448,7 +448,7 @@ form, ask for the password in place and continue.
 **P-21. Swipe on a phone.** *How:* swipe a row in To review to accept, the other way to change the
 account.
 
-**P-22. A money calendar.** *How:* a month view of what is due in and out each day, from open
+**P-22. A money calendar.** *Done in #1897 (a506e2497).* *How:* a month view of what is due in and out each day, from open
 invoices, bills and recurring items.
 
 **P-23. Speak an expense.** *How:* a microphone button on the phone that feeds the existing typed
