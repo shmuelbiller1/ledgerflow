@@ -92,8 +92,8 @@ export async function isSuppressed(db: Firestore, address: string): Promise<bool
   return !snap.empty;
 }
 
-export async function logEmailEvent(db: Firestore, event: DocumentData) {
-  const ref = db.collection('emailEvents').doc();
+export async function logEmailEvent(db: Firestore, event: DocumentData, id = db.collection('emailEvents').doc().id) {
+  const ref = db.collection('emailEvents').doc(id);
   await ref.set({ id: ref.id, ...event, recipient: String(event.recipient || '').toLowerCase(), timestamp: new Date().toISOString() });
   return ref.id;
 }
@@ -169,7 +169,10 @@ export async function emailInvoice(db: Firestore, input: EmailInvoiceInput) {
   const due = typeof invoice.dueDate === 'string' ? openDueDay(invoice) : '';
   const outstandingCents = (chasing && askableCents(invoice, today)) || calculateAmountDue(invoice);
   const daysOverdue = due && /^\d{4}-\d{2}-\d{2}$/.test(due) ? Math.max(0, dayNumber(today) - dayNumber(due)) : 0;
-  const link = `${trimEndChar(input.baseUrl, '/')}/i/${token}`;
+  // CC-01: the link carries this email's own row in the send log, so opening it says who opened the invoice. A payment
+  // letter's row is named after its step, which is what keeps a step from being sent twice.
+  let eventId = db.collection('emailEvents').doc().id;
+  const linkOf = () => `${trimEndChar(input.baseUrl, '/')}/i/${token}?e=${eventId}`;
   const docLang = documentLanguage(labelBranding({ ...invoice, id: input.invoiceId }, workspace), customer);
   const effectiveLanguage = input.language ?? docLang;
 
@@ -197,6 +200,7 @@ export async function emailInvoice(db: Firestore, input: EmailInvoiceInput) {
       throw new EmailSendError(409, 'No new dunning step is due for this invoice; each step is sent only once');
     }
     dunningStep = dueStep;
+    eventId = `dunning-${crypto.createHash('sha256').update(JSON.stringify([input.workspaceId, input.invoiceId, dunningStep])).digest('hex')}`;
     letterLang = effectiveLanguage;
     const letter = dunningLetter({
       invoiceNumber: String(invoice.number || input.invoiceId),
@@ -211,7 +215,7 @@ export async function emailInvoice(db: Firestore, input: EmailInvoiceInput) {
     });
     message = renderEmail(
       { subject: input.subject?.trim() || letter.subject, body: input.body?.trim() || letter.body },
-      { link },
+      { link: linkOf() },
       { language: letter.language },
     );
   } else {
@@ -223,7 +227,7 @@ export async function emailInvoice(db: Firestore, input: EmailInvoiceInput) {
       amount_due: formatCurrency(outstandingCents, currency),
       due_date: due || String(invoice.dueDate || '').slice(0, 10),
       days_overdue: String(daysOverdue),
-      link,
+      link: linkOf(),
     };
     const template = resolveTemplate(input.template, workspace.emailTemplates as EmailTemplates | undefined, effectiveLanguage);
     message = renderEmail({ subject: input.subject?.trim() || template.subject, body: input.body?.trim() || template.body }, values, { language: effectiveLanguage });
@@ -246,7 +250,7 @@ export async function emailInvoice(db: Firestore, input: EmailInvoiceInput) {
   };
   // Claim the workspace/invoice/step before the external effect. A pending/ambiguous claim is
   // never automatically expired: Postmark/SendGrid cannot guarantee an idempotent retry.
-  const claimRef = dunningStep ? db.collection('emailEvents').doc(`dunning-${crypto.createHash('sha256').update(JSON.stringify([input.workspaceId, input.invoiceId, dunningStep])).digest('hex')}`) : undefined;
+  const claimRef = dunningStep ? db.collection('emailEvents').doc(eventId) : undefined;
   const providerKey = claimRef ? await db.runTransaction(async tx => {
     const claim = (await tx.get(claimRef)).data();
     const fresh = (await tx.get(invoiceRef)).data();
@@ -261,7 +265,7 @@ export async function emailInvoice(db: Firestore, input: EmailInvoiceInput) {
   let attachments;
   try {
     const copyMark = await takeCopyMark(db, 'invoice', input.invoiceId, workspace as { taxProfiles?: TaxProfiles });
-    const pdf = await generateDocumentPdf('invoice', { ...invoice, id: input.invoiceId }, workspace, { paymentUrl: link, language: effectiveLanguage, terms: contactTerms(customer), ...contactAddress(customer), ...(copyMark ? { copyMark } : {}) });
+    const pdf = await generateDocumentPdf('invoice', { ...invoice, id: input.invoiceId }, workspace, { paymentUrl: linkOf(), language: effectiveLanguage, terms: contactTerms(customer), ...contactAddress(customer), ...(copyMark ? { copyMark } : {}) });
     attachments = [{ filename: `invoice_${String(invoice.number || input.invoiceId)}.pdf`, content: pdf, contentType: 'application/pdf' }];
   } catch {
     attachments = undefined;
@@ -277,7 +281,7 @@ export async function emailInvoice(db: Firestore, input: EmailInvoiceInput) {
   }
   const delivery = { event: 'sent', provider: result.provider, messageId: result.messageId || null };
   if (claimRef) await claimRef.update(delivery);
-  else await logEmailEvent(db, { ...logBase, ...delivery });
+  else await logEmailEvent(db, { ...logBase, ...delivery }, eventId);
 
   now = new Date().toISOString();
   const metadata: Record<string, unknown> = {
@@ -333,7 +337,7 @@ export async function emailInvoice(db: Firestore, input: EmailInvoiceInput) {
     subject: message.subject,
     provider: result.provider,
     messageId: result.messageId || null,
-    invoiceUrl: link,
+    invoiceUrl: linkOf(),
     ...(dunningStep ? { dunningStep, dunningLog: nextDunningLog } : {}),
   };
 }
@@ -467,7 +471,7 @@ export async function emailLog(db: Firestore, workspaceId: string, documentId: s
   const snap = await db.collection('emailEvents').where('workspaceId', '==', workspaceId).where('documentId', '==', documentId).limit(200).get();
   return snap.docs
     .map(d => d.data())
-    .map(e => ({ id: e.id || null, event: e.event, recipient: e.recipient, subject: e.subject || null, template: e.template || null, provider: e.provider || null, error: e.error || null, againstPreference: e.againstPreference || null, timestamp: e.timestamp }))
+    .map(e => ({ id: e.id || null, event: e.event, recipient: e.recipient, subject: e.subject || null, template: e.template || null, provider: e.provider || null, error: e.error || null, againstPreference: e.againstPreference || null, times: Number(e.times) || null, timestamp: e.timestamp }))
     .sort((a, b) => String(b.timestamp).localeCompare(String(a.timestamp)));
 }
 

@@ -42,7 +42,7 @@ import type { Server } from 'node:http';
 import type { Firestore } from '../server/db/pgFirestore';
 import type { StockMove } from '../lib/stockMoves';
 import type { ChartAccount, Transaction } from '../types';
-import { buildStockClosing, checkStockAgainstBooks, closingFreshness, datedQuantities, fnv64, inventoryEntriesChecksum, negativeStockDays, STOCK_INVARIANT_CHECKS } from '../areas/stock/domain/stockInvariants';
+import { buildStockClosing, checkStockAgainstBooks, closingFreshness, datedQuantities, fnv64, inventoryEntriesChecksum, negativeStockDays, STOCK_INVARIANT_CHECKS } from '../lib/stockInvariants';
 import { runDataChecks } from '../lib/dataChecks';
 
 const url = process.env.LF_TEST_DATABASE_URL;

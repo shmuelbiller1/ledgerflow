@@ -1,7 +1,12 @@
 import test, { describe } from 'node:test';
 import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import esbuild from 'esbuild';
+import { mkdtemp } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { noticeIn } from '../server/services/noticeWords';
 import { importsAtStart, serverBuild } from '../../scripts/build-server.mjs';
 
 const FORBIDDEN_CLIENT_PATH_PREFIXES = [
@@ -73,6 +78,18 @@ describe('Server and serverless bundle boundary isolation', () => {
     assert.equal(importsAtStart("import x from './x';"), "import x from './x';");
   });
 
+  test('the built server still writes a notice in Hebrew and in Spanish: their words travel compressed', async () => {
+    const outfile = path.join(await mkdtemp(path.join(tmpdir(), 'notice-words-')), 'words.cjs');
+    await esbuild.build({ ...serverBuild(), entryPoints: ['src/server/services/noticeWords.ts'], outfile });
+    const built = createRequire(import.meta.url)(outfile) as typeof import('../server/services/noticeWords');
+    const notice = { title: 'ana@quay.test asked you', message: 'Nothing is recorded until you decide.' };
+    for (const language of ['he', 'es'] as const) {
+      const read = built.noticeIn(language, notice);
+      assert.deepEqual(read, noticeIn(language, notice), 'the same as from the source');
+      assert.notEqual(read.message, notice.message, `${language} was translated`);
+    }
+  });
+
   test('standalone production server source graph excludes client UI, Vite, and Supabase umbrella packages', async () => {
     // what `npm run build` builds, its packages left out and before whitespace goes
     const result = await esbuild.build({ ...serverBuild(), external: [], packages: 'external', minifyWhitespace: false, ...MEASURED });
@@ -140,6 +157,19 @@ describe('Server and serverless bundle boundary isolation', () => {
     // Owner-approved growth ceiling: 5.0 MB (10 Dec), 5.5 MB (22 Dec), 6.0 MB (24 Dec: all of it server code).
     console.log(`Server source bundle: ${outputBytes} / 6000000 B`);
     assert.ok(outputBytes > 0 && outputBytes < 6_000_000, `Unexpected server source bundle size: ${outputBytes} B`);
+  });
+
+  test('a word table that travels compressed says exactly what its file says, in every language', async () => {
+    const files = ['emails', 'documents', 'extensions', 'registered-reports', 'tax-both', 'flo-quality-shared', 'setup-files']
+      .flatMap(area => ['en', 'he', 'es'].map(language => `${language}/${area}`)).concat('he/notices', 'en/notices', 'en/modules', 'en/report-shared', 'es/server-answers');
+    const contents = `${files.map((file, i) => `import t${i} from './src/locales/${file}.json';`).join('')}export const tables = [${files.map((_, i) => `t${i}`).join()}];`;
+    const { entryPoints: _server, ...build } = serverBuild();
+    const result = await esbuild.build({ ...build, stdin: { contents, resolveDir: process.cwd(), loader: 'js' }, ...MEASURED });
+    const built = { exports: {} as { tables: unknown[] } };
+    new Function('module', 'exports', 'require', result.outputFiles[0].text)(built, built.exports, createRequire(import.meta.url));
+    files.forEach((file, i) => assert.deepEqual(built.exports.tables[i], JSON.parse(fs.readFileSync(`src/locales/${file}.json`, 'utf8')), file));
+    const plain = Object.entries(Object.values(result.metafile.outputs)[0].inputs).filter(([file, { bytesInOutput }]) => file.endsWith('.json') && bytesInOutput > 300);
+    assert.deepEqual(plain, [], 'none of them travels as it is');
   });
 
   test('Vercel serverless API source graph and minified self-contained bundle stay compact and isolated', async () => {

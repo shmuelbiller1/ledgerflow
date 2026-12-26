@@ -82,6 +82,8 @@
   "publicEstimatePage.estimateCanNoLongerBe": "This estimate can no longer be accepted.",
   "publicEstimatePage.estimateHasExpiredAskNew": "This estimate has expired. Ask {company} for a new one.",
   "publicEstimatePage.estimatesLines": "The estimate's lines",
+  "publicEstimatePage.extras": "Add if you like",
+  "publicEstimatePage.totalWithExtras": "Total with what you chose: {amount}",
   "publicEstimatePage.for": "For {customerName} · {date}",
   "publicEstimatePage.iAcceptEstimateFromTyping": "I accept this estimate of {amount} from {company}, and typing my name is my signature.",
   "publicEstimatePage.loading": "Loading…",

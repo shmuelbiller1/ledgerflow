@@ -314,6 +314,10 @@ export interface Estimate {
     unitPriceCents: number;
     amountCents: number;
   }>;
+  /** CC-03: extras the customer may take, outside the total; the ones taken move to `lines` when the quote is accepted */
+  optionalLines?: Estimate['lines'];
+  /** CC-03: a few words to the customer above the lines */
+  coverLetter?: string;
   /** A-65: tracking annotations only; shipment metadata never changes stock or posting state. */
   metadata?: EntityMetadata;
   notes?: string;

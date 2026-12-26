@@ -15,7 +15,7 @@ import type { Firestore, Transaction as DbTransaction } from '../../../server/db
 import type { StockMove } from '../../../lib/stockMoves';
 import { BookCurrencyMissingError, booksCurrency } from '../../../lib/bookCurrency';
 import { resolveAccountRole } from '../../../lib/accountUtils';
-import { buildStockClosing, checkStockAgainstBooks, closingFreshness, inventoryEntriesChecksum, negativeStockDays, type StockClosing } from '../domain/stockInvariants';
+import { buildStockClosing, checkStockAgainstBooks, closingFreshness, inventoryEntriesChecksum, negativeStockDays, type StockClosing } from '../../../lib/stockInvariants';
 import { balancesAsOf, bookCurrencyOf, snapshotFromEntries } from '../../../server/services/balanceService';
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;

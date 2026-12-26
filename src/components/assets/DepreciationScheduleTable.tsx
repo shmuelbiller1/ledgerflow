@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import { Download } from 'lucide-react';
-import { depreciationSchedule, scheduleByYear } from '../../lib/depreciationEngine';
+import { depreciationSchedule, scheduleByYear } from '../../areas/assets/domain/depreciationEngine';
 import { downloadCsv } from '../../lib/csvExport';
 import { formatCurrency, formatDecimal } from '../../lib/utils';
 import type { FixedAsset } from '../../types';

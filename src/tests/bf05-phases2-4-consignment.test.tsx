@@ -35,7 +35,7 @@ import { billCreateCommand, billUpdateCommand, invoiceCreateCommand, invoiceUpda
 import { inventoryConsignmentMoveCommand, inventoryTransferCommand } from '../areas/stock/commands/inventoryFlow';
 import { inventoryAsOf } from '../lib/inventoryAsOf';
 import { valuationByLocation } from '../areas/stock/domain/stockValuation';
-import { checkStockAgainstBooks } from '../areas/stock/domain/stockInvariants';
+import { checkStockAgainstBooks } from '../lib/stockInvariants';
 import { itemDetails, type StockMove } from '../lib/stockMoves';
 import { lineAmount, isPostable } from '../lib/txFilters';
 import {

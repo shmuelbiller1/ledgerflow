@@ -36,7 +36,9 @@ export default function PublicInvoicePage() {
     //
     // A dead link is answered 404 *with a sentence for the customer in it* ("Invoice not found", "This invoice was
     // cancelled"), so the refusal body is what the page shows — not a generic failure line.
-    runCommand<{ invoice?: Invoice }>({ path: `/api/v1/invoices/public/${token}`, token: null })
+    // the link from an email says which email it was, so the business sees who opened the invoice
+    const email = new URLSearchParams(window.location.search).get('e');
+    runCommand<{ invoice?: Invoice }>({ path: `/api/v1/invoices/public/${token}${email ? `?e=${encodeURIComponent(email)}` : ''}`, token: null })
       .then(data => setInvoice(data?.invoice as PublicInvoice))
       .catch(err => {
         const said = err instanceof ServerCommandError ? (err.body as { error?: string } | null)?.error : null;

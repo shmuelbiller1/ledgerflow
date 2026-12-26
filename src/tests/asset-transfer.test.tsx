@@ -13,7 +13,7 @@ import React from 'react';
 import type { AddressInfo } from 'node:net';
 import type { Server } from 'node:http';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { describeTransfer, transferLines } from '../lib/assetTransfer';
+import { describeTransfer, transferLines } from '../areas/assets/domain/assetTransfer';
 import FixedAssetsView from '../components/assets/FixedAssetsView';
 import { markComponentCollectionsLoaded, setComponentWorkspace } from './helpers/componentFixtures';
 import { useLedgerStore } from '../stores/useLedgerStore';

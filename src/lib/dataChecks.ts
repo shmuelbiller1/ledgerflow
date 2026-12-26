@@ -15,7 +15,7 @@ import { findTaxDifferences } from './taxRecompute';
 import { missingLabels } from './requiredLabels';
 import { labelRoleFindings } from './labelRoles';
 import { stockHistoryProblem, type StockMove } from './stockMoves';
-import { STOCK_INVARIANT_CHECKS, type StockClosing } from '../areas/stock/domain/stockInvariants';
+import { STOCK_INVARIANT_CHECKS, type StockClosing } from '../lib/stockInvariants';
 import { contactsMissingFilingDetails, filingDetailsSkippedChecks, itemsMissingPricing } from './dataQualityChecks';
 import { formatCurrency } from './moneyFormat';
 import { openingDebitCents, resolveAccountRole } from './accountUtils';

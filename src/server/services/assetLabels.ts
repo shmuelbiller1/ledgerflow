@@ -7,7 +7,7 @@
  */
 import type { Firestore, Transaction as DbTransaction } from '../db/firestore';
 import { labelKey } from '../../kernel/templates/TransactionTemplates';
-import { disposalLines, type DisposalAccounts, type DisposalInput, type DisposalLine } from '../../lib/assetDisposal';
+import { disposalLines, type DisposalAccounts, type DisposalInput, type DisposalLine } from '../../areas/assets/domain/assetDisposal';
 import { lineLabels } from '../../services/ledgerPost/creditLabels';
 import type { Bill, FixedAsset } from '../../types';
 

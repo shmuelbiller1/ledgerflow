@@ -13,14 +13,14 @@
  *       when each move, in the order written, stayed above it);
  *   (c) a snapshot's checksum still matches the moves it covers; otherwise it is stale.
  */
-import type { ChartAccount, Transaction } from '../../../types';
-import { resolveAccountRole } from '../../../lib/accountUtils';
-import { isPostable, lineAmount, transactionDate } from '../../../lib/txFilters';
-import { datedMoves, NO_LOCATION, orderedMoves, ownedStockMoves, type StockMove } from '../../../lib/stockMoves';
-import type { CheckFinding, DataCheck } from '../../../lib/dataChecks';
-import { formatCurrency } from '../../../lib/moneyFormat';
-import { byCodeUnit } from '../../../lib/codeUnitOrder';
-import { stockShared } from '../../../locales/areas/stock-shared';
+import type { ChartAccount, Transaction } from '../types';
+import { resolveAccountRole } from './accountUtils';
+import { isPostable, lineAmount, transactionDate } from './txFilters';
+import { datedMoves, NO_LOCATION, orderedMoves, ownedStockMoves, type StockMove } from './stockMoves';
+import type { CheckFinding, DataCheck } from './dataChecks';
+import { formatCurrency } from './moneyFormat';
+import { byCodeUnit } from './codeUnitOrder';
+import { stockShared } from '../locales/areas/stock-shared';
 
 export interface StockClosingRow {
   itemId: string;
