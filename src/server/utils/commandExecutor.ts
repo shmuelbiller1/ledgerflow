@@ -288,7 +288,7 @@ export function errorOutcome(error: unknown, command: string): CommandExecutionO
   const body = (error as { body?: unknown } | null)?.body;
   const code = typeof (error as { code?: unknown } | null)?.code === 'string'
     ? String((error as { code: string }).code)
-    : periodLocked ? 'PERIOD_LOCKED' : status === 409 ? 'CONFLICT' : status === 403 ? 'FORBIDDEN' : undefined;
+    : periodLocked ? 'PERIOD_LOCKED' : status === 409 ? 'CONFLICT' : status === 403 ? 'FORBIDDEN' : (error as { reason?: unknown } | null)?.reason === 'INVALID_INPUT' ? 'INVALID_INPUT' : undefined;
   const message = status >= 500 ? 'An internal server error occurred.' : errorMessage(error);
   return {
     ok: false,
