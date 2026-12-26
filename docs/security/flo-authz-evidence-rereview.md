@@ -239,3 +239,9 @@ changed. This is the author's re-check, not an independent security review.
 - 25 Dec, what a customer holds back until the work is done: `GET /:token` (`publicInvoiceRoutes.ts`) also tells the customer how much of their own invoice is held back and the day it is due, two facts of the invoice the link is for. `GET /aging` (`reportRoutes.ts`) puts that part under its own due day; totals are unchanged. Who may read either is unchanged. Read again and tested (`held-back-postgres.test.ts`, `customer-portal.test.ts`, `security-sec13i-reports-analytics-and-devapi-routes.test.ts`). This is the author's re-check, not an independent security review.
 
 - 26 Dec, optional extras on a quote and who opened an invoice: `estimate.save` and `estimate.status` take the extras a quote offers and the ones taken; roles, the check of the books and the rule that an accepted order keeps its terms are unchanged (`convert` and `dropship` share the file). `POST /:token/sign` still needs the private link; it accepts only extras the quote offers, at the total the customer saw, once (`estimate-signature.test.tsx`). `GET /:token` of an invoice also notes which email was opened: the note is written only for an email of the same invoice and books, and nothing about it is answered (`invoice-viewed.test.ts`).
+
+## 26 Dec: the reading tools know who reads
+
+`agentOperations.ts` now passes the person and their role to list, get and search, so papers such as hourly rates and other
+people's hours are left out. No proposal tool changed. All eleven test files the entries name were run again and pass (174 tests with the
+guards), and `app-tries-and-reads-postgres.test.ts` proves the new limits on the real database.
