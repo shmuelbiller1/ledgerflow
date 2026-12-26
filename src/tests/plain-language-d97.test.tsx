@@ -65,7 +65,7 @@ describe('D-97 plain language on the first-hour screens', () => {
     assert.ok(screen.getByText('Bank account'));
     assert.ok(screen.getByRole('option', { name: 'Select an account...' }));
     assert.ok(screen.getByText('Statement date'));
-    assert.ok(screen.getByText('Statement ending balance ($)'));
+    assert.ok(screen.getByText(/^Statement ending balance \(/));
     assert.ok(screen.getByText(/Enter the ending date and balance exactly as shown on the bank statement/));
     assert.ok(screen.getByRole('button', { name: 'Continue' }));
 

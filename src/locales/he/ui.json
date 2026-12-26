@@ -233,7 +233,7 @@
   "savedViewsManagerModal.removeLabels": "הסרת התגיות",
   "savedView.view-liquid-cash.name": "מזומן וכספים בבנק",
   "savedView.view-liquid-cash.about": "כמה כסף זמין עכשיו במזומן ובחשבונות הבנק",
-  "savedView.view-high-revenue.name": "הכנסות גדולות (מעל $1,000)",
+  "savedView.view-high-revenue.name": "הכנסות גדולות",
   "savedView.view-high-revenue.about": "מכירות גדולות, תקבולים מלקוחות והכנסות בסכום גבוה",
   "savedView.view-major-expenses.name": "הוצאות גדולות ותשלומים לספקים",
   "savedView.view-major-expenses.about": "הוצאות גדולות של העסק ועלויות תפעול קבועות",
@@ -241,6 +241,6 @@
   "savedView.view-tax-deductible.about": "קניות של העסק שאפשר לנכות במס, לקראת ביקורת",
   "savedView.view-pending-audit.name": "ממתינות ועדיין לא נפרעו",
   "savedView.view-pending-audit.about": "תנועות שלא הותאמו, שממתינות או שצריך לבדוק",
-  "savedView.view-large-outflows.name": "תשלומים חריגים (מעל $5,000)",
+  "savedView.view-large-outflows.name": "תשלומים חריגים",
   "savedView.view-large-outflows.about": "סכומים גדולים שיוצאים"
 }

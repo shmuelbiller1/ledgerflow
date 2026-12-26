@@ -24,7 +24,7 @@ const SECTIONS = (): Array<[Kind, string, 'assets' | 'liabilities' | 'equity']> 
 const field = 'px-2 py-1.5 border border-[var(--line)] rounded bg-[var(--panel)] text-[var(--text)]';
 
 /**
- * Balance sheet by label (W5-BS): choose a label (Property, Project, Location…), one of its values and a date; the
+ * Balance sheet by label (W5-BS): choose a label (Project, Location, Department…), one of its values and a date; the
  * assets, liabilities, equity and profit to date of the posted lines that carry that value. Lines with no value for
  * the label, and opening balances, are shown in their own column and never shared out, so a value whose sheet does
  * not balance says so. Read by the server from the full history (src/server/reports/byLabel.ts).
@@ -75,7 +75,7 @@ export default function LabelBalanceSheetReportView() {
       <h2 id="bs-by-label-title" className="text-lg font-bold text-[var(--text)]">{reportText('r.balance-sheet-by-label', 'Balance sheet by label')}</h2>
       {dimensions.length === 0 ? (
         <ReportEmptyState
-          title={reportText('r.no-labels-yet-add-one-property-project-location', 'No labels yet: add one (Property, Project, Location…) in Settings → Labels, and put it on lines.')}
+          title={reportText('r.no-labels-yet-add-one-property-project-location', 'No labels yet: add one (Project, Location, Department…) in Settings → Labels, and put it on lines.')}
           description={reportText('r.this-statement-splits-the-balance-sheet-by-one-labe', 'This statement splits the balance sheet by one label at a time; with no labels it has nothing to split.')}
         />
       ) : (

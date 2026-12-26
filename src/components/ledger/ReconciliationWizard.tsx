@@ -27,6 +27,7 @@ import { reconcileWords } from '../../locales/areas/reconcile';
 import { useArea } from '../../locales/useArea';
 import { useOlderEntries } from '../../hooks/useOlderEntries';
 import { OlderEntriesNote } from '../common/OlderEntriesNote';
+import { currencyName } from '../../lib/currencySign';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 /** What a finished reconciliation reports back (saved by the Ledger screen). */
@@ -243,7 +244,7 @@ export default function ReconciliationWizard({ isOpen, onClose, accounts, onComp
                       </Labelled>
                     </div>
                     <div className="space-y-3">
-                      <Labelled labelClassName="block text-xs font-black text-[var(--muted)] uppercase tracking-[0.2em] italic ms-2" label={words('reconciliationWizard.statementEndingBalance')}>
+                      <Labelled labelClassName="block text-xs font-black text-[var(--muted)] uppercase tracking-[0.2em] italic ms-2" label={words('reconciliationWizard.statementEndingBalance', { currency: currencyName(reconCurrency) })}>
                         <input 
                           type="number"
                           step={amountStep(reconCurrency)}

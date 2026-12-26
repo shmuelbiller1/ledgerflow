@@ -17,7 +17,7 @@ const accounts = expenseAccounts('office', 'fuel', 'hosting');
 const gasRule = { id: 'r1', uid: 'u', name: 'Gas', condition: { descriptionContains: 'gas' }, action: { targetAccountId: 'fuel' }, isActive: true } as unknown as AutoRule;
 const nodes = [{ id: 'maui', dimensionId: 'property', description: 'Maui house' }];
 const ils = (c: number) => formatCurrency(c, 'ILS');
-const base = { amountCents: 4000, isExpense: true, accounts, rules: [] as AutoRule[], history: [], nodes, labelNames: { property: 'Property' }, format: ils };
+const base = { amountCents: 4000, isExpense: true, accounts, rules: [] as AutoRule[], history: [], nodes, labelNames: { property: 'Property' }, format: ils, currency: 'ILS' };
 const hosting = (n: number) => makeTransaction({ id: `h${n}`, description: 'Acme Hosting', payee: 'Acme Hosting', status: 'completed', totalAmountCents: 4000,
   lines: [{ accountId: 'hosting', accountName: 'Hosting', amountCents: 4000 }, { accountId: 'bank', amountCents: -4000 }] });
 
@@ -63,7 +63,7 @@ const many = [
   makeChartAccount({ id: 'sales', code: '4000', name: 'Consulting', type: 'income', category: 'Revenue' }),
 ];
 const jpy = (c: number) => formatCurrency(c, 'JPY');
-const yenBase = { ...base, amountCents: 4000, accounts: many, format: jpy, rules: [gasRule] };
+const yenBase = { ...base, amountCents: 4000, accounts: many, format: jpy, currency: 'JPY', rules: [gasRule] };
 
 test('EU-B6 money side: several bank/cash/card accounts and nothing said — it asks', () => {
   const plan = planTypedEntry({ ...yenBase, text: 'paid 4000 gas', description: 'gas' });

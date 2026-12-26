@@ -233,7 +233,7 @@
   "savedViewsManagerModal.removeLabels": "Remove labels",
   "savedView.view-liquid-cash.name": "Liquid Cash & Bank Funds",
   "savedView.view-liquid-cash.about": "Real-time liquidity across cash and liquid bank asset accounts",
-  "savedView.view-high-revenue.name": "High-Value Revenue (> $1,000)",
+  "savedView.view-high-revenue.name": "High-Value Revenue",
   "savedView.view-high-revenue.about": "Major sales, customer receipts, and high-value income streams",
   "savedView.view-major-expenses.name": "Major Outflows & Vendor Expenses",
   "savedView.view-major-expenses.about": "Substantial company expenses and recurring operational costs",
@@ -241,6 +241,6 @@
   "savedView.view-tax-deductible.about": "Schedule C / Business tax deductible purchases for audit prep",
   "savedView.view-pending-audit.name": "Pending & Uncleared Items",
   "savedView.view-pending-audit.about": "Unreconciled, pending, or review-required transactions",
-  "savedView.view-large-outflows.name": "Critical Outflows (> $5,000)",
+  "savedView.view-large-outflows.name": "Critical Outflows",
   "savedView.view-large-outflows.about": "Large amounts going out"
 }

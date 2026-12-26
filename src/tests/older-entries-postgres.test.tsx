@@ -157,7 +157,7 @@ describe('older entries from the server', { skip: url ? false : 'LF_TEST_DATABAS
     render(<ReconciliationWizard isOpen onClose={() => {}} accounts={accounts} onComplete={r => { done = r; }} formatCurrency={n => String(n)} />);
     fireEvent.change(screen.getByRole('combobox'), { target: { value: 'Main bank' } });
     fireEvent.change(screen.getByLabelText('Statement date'), { target: { value: `${Y}-01-31` } });
-    fireEvent.change(screen.getByLabelText('Statement ending balance ($)'), { target: { value: '55' } });
+    fireEvent.change(screen.getByLabelText(/^Statement ending balance \(/), { target: { value: '55' } });
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
     fireEvent.click(await screen.findByRole('button', { name: /open cheque/ }, { timeout: 8000 }));
     fireEvent.click(screen.getByRole('button', { name: /sale/ }));

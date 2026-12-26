@@ -75,7 +75,7 @@ export const EXPENSE_POLICY_ALGO: AlgorithmDefinition = {
       insights.push(insightWords.t('expensePolicyViolator.noSignificantPolicyViolationsDetected'));
     } else {
       insights.push(insightWords.t('expensePolicyViolator.detectedTransactionsOccurringWeekends', { weekendCount }));
-      insights.push(insightWords.t('expensePolicyViolator.detectedRoundNumberTransactionsMultiples', { roundNumberCount }));
+      insights.push(insightWords.t('expensePolicyViolator.detectedRoundNumberTransactionsMultiples', { roundNumberCount, amount: formatCurrency(100 * unit, ctx.reportingCurrency) }));
       insights.push(insightWords.t('expensePolicyViolator.totalPotentialOutPolicySpending', { amount: formatCurrency(totalRiskAmount, ctx.reportingCurrency) }));
     }
 

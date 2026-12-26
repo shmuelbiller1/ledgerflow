@@ -80,29 +80,30 @@ export class IntentResolver {
     result.project = findEntity(projects, lowerQuery);
 
     // 3. Precision Pattern Extraction
-    const parseAmt = (valStr: string) => {
-        let cents = TruthEngine.parseAmountToCents(valStr, currency);
-        if (lowerQuery.includes('grand') || lowerQuery.includes('thousand') || lowerQuery.includes(' k ')) cents *= 1000;
-        if (lowerQuery.includes('mil') || lowerQuery.includes('million') || lowerQuery.includes(' m ')) cents *= 1000000;
-        return cents;
-    };
+    // "5k" and "2 million" say how large their own number is; "mileage over 100" says nothing about the 100
+    const parseAmt = (valStr: string, size = '') => amountWithSuffixToCents(`${valStr}${size.replace(/^(?:t|g).*/, 'k').charAt(0)}`, currency);
+    // the currency sign stands between the word and its number: "> $5k", "over €100"
+    const amounts = lowerQuery.replace(/[$€£₪¥₹]\s*/g, '');
+    const AMOUNT = String.raw`(\d[\d,]*(?:\.\d+)?)(?:\s*(k|thousand|grand|m|mil|millions?)(?![a-z\d]))?`;
 
-    const opMatch = lowerQuery.match(/([><=])\s*([\d,]+(\.\d+)?)/);
-    const textOpMatch = lowerQuery.match(/(greater than|more than|over|above|at least|at most|less than|under|below|around|about|approx|approximately)\s*([\d,]+(\.\d+)?)/);
-    const rangeMatch = lowerQuery.match(/between\s*([\d,]+(\.\d+)?)\s*and\s*([\d,]+(\.\d+)?)/);
+    const opMatch = amounts.match(new RegExp(String.raw`([><=])\s*${AMOUNT}`));
+    const textOpMatch = amounts.match(new RegExp(String.raw`(greater than|more than|over|above|at least|at most|less than|under|below|around|about|approx|approximately)\s*${AMOUNT}`));
+    const rangeMatch = amounts.match(new RegExp(String.raw`between\s*${AMOUNT}\s*and\s*${AMOUNT}`));
 
     if (opMatch) {
-        const val = parseAmt(opMatch[2]);
+        const val = parseAmt(opMatch[2], opMatch[3]);
         if (opMatch[1] === '>') result.minAmountCents = val;
         else if (opMatch[1] === '<') result.maxAmountCents = val;
     } else if (textOpMatch) {
-        const val = parseAmt(textOpMatch[2]);
+        const val = parseAmt(textOpMatch[2], textOpMatch[3]);
         const phrase = textOpMatch[1];
         if (/greater|more|over|above|at least/.test(phrase)) result.minAmountCents = val;
         else if (/less|under|below|at most/.test(phrase)) result.maxAmountCents = val;
     } else if (rangeMatch) {
-        result.minAmountCents = parseAmt(rangeMatch[1]);
-        result.maxAmountCents = parseAmt(rangeMatch[3]); // [4] is the second number's decimals (L-176)
+        // "between 5 and 10k" is 5 to 10 thousand; "between 500 and 2k" is not 500 thousand
+        const shared = Number(rangeMatch[1].replace(/,/g, '')) < Number(rangeMatch[3].replace(/,/g, '')) ? rangeMatch[4] : undefined;
+        result.minAmountCents = parseAmt(rangeMatch[1], rangeMatch[2] ?? shared);
+        result.maxAmountCents = parseAmt(rangeMatch[3], rangeMatch[4]); // each number, then its size (L-176)
     }
 
     // 4. Enhanced Temporal Logic

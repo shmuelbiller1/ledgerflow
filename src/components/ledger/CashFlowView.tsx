@@ -242,8 +242,8 @@ export default function CashFlowView({ startDate, endDate, compareStartDate, com
     const isComp = isComparative;
     const columns = [
       { header: words('cashFlowView.metric'), key: 'metric', width: 40 },
-      { header: words('cashFlowView.amount'), key: 'amount', width: 20 },
-      { header: isComp ? words('cashFlowView.priorPeriod') : '', key: 'prior', width: 20 },
+      { header: words('cashFlowView.amount', { currency: baseCurrency }), key: 'amount', width: 20 },
+      { header: isComp ? words('cashFlowView.priorPeriod', { currency: baseCurrency }) : '', key: 'prior', width: 20 },
       { header: isComp ? words('balanceSheetView.variance2') : '', key: 'variance', width: 15 },
     ];
 

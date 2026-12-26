@@ -51,7 +51,7 @@
   "commandPalette.searchCommandsEnterTransaction": "Busca comandos o escribe un asiento",
   "commandPalette.switch": "Cambiar a {name}",
   "commandPalette.trySearchingTagsUnitsCategories": "Prueba a buscar por etiquetas, unidades, categorías o importes.",
-  "commandPalette.type40GasCashPaid": "Escribe $40 gasolina efectivo, pagado a María 150, nuevo proyecto: Aspen, o busca...",
+  "commandPalette.type40GasCashPaid": "Escribe {amount} gasolina efectivo, pagado a María 150, nuevo proyecto: Aspen, o busca...",
   "commandPalette.typeAnyTagLocationClass": "Escribe cualquier etiqueta, ubicación, clase o entidad para filtrar tu espacio de trabajo al instante.",
   "commandPortal.aiBlueprint": "Plano de IA",
   "commandPortal.aiCommandCenter": "Centro de comandos de IA",
