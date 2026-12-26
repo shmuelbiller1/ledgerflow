@@ -10,14 +10,14 @@ enabled/disabled module status, roles, business types, direct routes/subpages an
 distinguish implemented, partial, unavailable and internal-only commands."
 
 Code read: open PR #1869, head `40978467a`, branch `ai3/p22-feature-catalog` (commits `9b3f589fc`
-and `62418f159`), and current `main` `463d64960`.
+and `62418f159`), and current `main` `e636ac703`.
 
 ## Short answer
 
 The four parts live in one catalog, `src/lib/featureCatalog.ts` (with its types in
 `src/lib/featureSearch.ts`), **on PR #1869**. PR #1869 is open, not merged.
 
-On current `main` `463d64960`, `featureCatalog` returns 250 entries, but 0 entries have
+On current `main` `e636ac703`, `featureCatalog` returns 250 entries, but 0 entries have
 `permissions`, `availabilityReason` or `businessTypes`. The main catalog has stable IDs, page and
 action destinations, `availability` values for module-off, permission-limited and developer-only,
 and 13 hand-written action specs. It does not yet have the roles metadata, business types
@@ -145,7 +145,7 @@ screen action or every command is in the catalog.
 ## Counts on this machine
 
 Counted on PR #1869 head `40978467a` with a small Node script over `featureCatalog` (English,
-Hebrew and Spanish text tables registered), and on current `main` `463d64960` with the same
+Hebrew and Spanish text tables registered), and on current `main` `e636ac703` with the same
 options. The option sets are named because the catalog is context-dependent.
 
 **Full catalog** — `featureCatalog({ language: 'en', isOwner: true, developerMode: true, role:
@@ -192,7 +192,7 @@ all 13 modules false, businessType: 'service' })`:
 | `availabilityReason` with code `module-disabled` | 14 |
 | `guidancePage` present | 14 |
 
-**Current `main` `463d64960`** — same full options:
+**Current `main` `e636ac703`** — same full options:
 
 | Measure | Count |
 |---|---|
