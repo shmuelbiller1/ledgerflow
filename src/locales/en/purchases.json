@@ -399,6 +399,7 @@
   "purchases.vendors": "vendors",
   "purchases.vendors2": "Vendors",
   "purchases.vendorSuccessfullyCreated": "Vendor successfully created",
+  "purchases.deleteDraftBill": "Delete {describeBill}? You can undo for a few seconds.",
   "purchases.voidStaysRecordAsVoid": "Void {describeBill}? It stays on record as void and its entries are reversed.{spread}",
   "receiptEmailInboxLauncher.loadingReceiptInbox": "Loading receipt inbox…",
   "receiptEmailInboxModal.1DraftBillStagedFrom": "1 draft bill staged from e-mail",

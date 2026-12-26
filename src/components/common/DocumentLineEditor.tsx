@@ -3,6 +3,7 @@ import { MoneyInput } from '../ui/MoneyInput';
 import { itemDocumentDefaultsOf, type DocumentDefaults } from '../../lib/documentDefaults';
 import { bundleInvoiceLines, isBundle } from '../../lib/itemBundles';
 import { displayDimensionName } from '../../lib/dimensionUtils';
+import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react';
 import { billItemProblem } from '../../lib/billStock';
@@ -161,6 +162,8 @@ export default function DocumentLineEditor<T extends DocumentEditorLine>({
   const accountRanking = useAccountRanking(accounts);
   const itemRanking = useItemRanking(side === 'invoice' ? inventoryItems : NO_ITEMS, customerId, lines);
   const billTexts = useBillLineTexts(vendorId, side === 'bill');
+  const [rateInvalid, setRateInvalid] = useState<Record<string, boolean>>({});
+  const setRateBad = (lineId: string, bad: boolean) => setRateInvalid(prev => (Boolean(prev[lineId]) === bad ? prev : { ...prev, [lineId]: bad }));
   /** Updates a single line functionally by stable `line.id` (ignoring completions for deleted lines) or fallback index. */
   const updateAt = (index: number, update: (line: T) => T, lineId?: string) => {
     onChange(prev => {
@@ -497,12 +500,15 @@ return (<MoneyInput
                     currency={currency}
                     value={line.rateCents}
                     min={0}
-                    invalid={Boolean(fieldErrors[`inv-item-rate-${idx}`])}
-                    ariaDescribedBy={fieldErrors[`inv-item-rate-${idx}`] ? `inv-item-rate-${idx}-error` : undefined}
+                    invalid={Boolean(fieldErrors[`inv-item-rate-${idx}`]) || Boolean(rateInvalid[line.id])}
+                    ariaDescribedBy={fieldErrors[`inv-item-rate-${idx}`] || rateInvalid[line.id] ? `inv-item-rate-${idx}-error` : undefined}
                     className="w-full min-h-11 px-3 py-2 bg-[var(--surface)] border border-[var(--line)] rounded-xl outline-none focus:ring-2 focus:ring-[var(--line)] font-mono"
                     onChange={rateCents => { onFieldEdit?.(line.id, 'price'); updateAt(idx, current => ({ ...current, rateCents, amountCents: lineAmountCents(current.quantity || 0, rateCents) }) as T); }}
+                    onInvalidChange={bad => setRateBad(line.id, bad)}
                   />
-                  <EditorFieldError id={`inv-item-rate-${idx}`} errors={fieldErrors} />
+                  {rateInvalid[line.id]
+                    ? <p id={`inv-item-rate-${idx}-error`} role="alert" className="text-xs text-[var(--neg)] mt-1">{t('documentLineEditor.enterValidAmount')}</p>
+                    : <EditorFieldError id={`inv-item-rate-${idx}`} errors={fieldErrors} />}
                 </div>
               </>
             )}

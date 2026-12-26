@@ -53,6 +53,7 @@
   "documentLineEditor.actions": "פעולות",
   "documentLineEditor.addItem": "הוספת פריט",
   "documentLineEditor.addLine": "הוספת שורה",
+  "documentLineEditor.enterValidAmount": "הזינו סכום תקין",
   "documentLineEditor.addSplit": "הוספת פיצול",
   "documentLineEditor.addSplitExpense": "הוספת פיצול הוצאה",
   "documentLineEditor.amount": "סכום ({currency})",

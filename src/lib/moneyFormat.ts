@@ -1,11 +1,12 @@
 import Decimal from 'decimal.js';
-import { currencyDigits, openBooksCurrency, UNNAMED_BOOKS_CURRENCY } from './currencyMinorUnits';
+import { currencyDigits, openBooksCurrency, UNNAMED_BOOKS_CURRENCY, WORLD_CURRENCIES, THREE_DECIMAL_CURRENCIES, FOUR_DECIMAL_CURRENCIES, ZERO_DECIMAL_CURRENCIES } from './currencyMinorUnits';
 import { readBrowserWorkspacePrefs } from './workspacePrefs';
 import { isPlainDecimal } from './textShape';
 import { startupWords } from '../locales/areas/startup';
 
 // Set default rounding mode to HALF_UP (standard financial rounding)
 Decimal.set({ rounding: Decimal.ROUND_HALF_UP });
+const KNOWN_CURRENCY_CODES = new Set<string>([...WORLD_CURRENCIES, ...THREE_DECIMAL_CURRENCIES, ...FOUR_DECIMAL_CURRENCIES, ...ZERO_DECIMAL_CURRENCIES]);
 
 export interface MoneyDisplaySettings {
   locale?: string;
@@ -237,7 +238,7 @@ export function readAmountCents(val: string | null | undefined, opts: { locale?:
   const text = val == null ? '' : String(val);
   if (!text.trim() || !isAmountText(text, { complete: true, locale: opts.locale, currency: opts.currency })) return null;
   const letters = plainAmountText(text).replace(/[A-Za-z]{1,3}(?=\s*\p{Sc})/gu, '').match(/[A-Za-z]+/g) || [];
-  if (letters.some(w => w.length !== 3)) return null;
+  if (letters.some(w => w.length !== 3 || !KNOWN_CURRENCY_CODES.has(w.toUpperCase()))) return null;
   try {
     // currency-fixed: the caller's, in opts
     return parseAmountToCents(text, opts);

@@ -271,6 +271,7 @@ export default function Purchases() {
   };
 
   const handleDeleteBill = useCallback(async (b: Bill) => {
+    if (!safeConfirm(t('purchases.deleteDraftBill', { describeBill: describeBill(b) }))) return;
     const at = useLedgerStore.getState().bills.findIndex(x => x.id === b.id);
     deleteWithUndo({
       key: `bills/${b.id}`,
@@ -283,7 +284,7 @@ export default function Purchases() {
       }),
       commit: async () => { await deleteEntity('bills', b.id); },
     });
-  }, [deleteEntity]);
+  }, [deleteEntity, t]);
 
   const undoSpread = useCallback((b: Bill) => undoSpreadRequest('bill', b.workspaceId, b.id), []);
 

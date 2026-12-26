@@ -273,6 +273,8 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
     e?.preventDefault();
     if (isSubmitting) return;
     if (!formRef.current?.reportValidity()) return;
+    const badAmount = formRef.current.querySelector<HTMLInputElement>('[data-money-input][aria-invalid="true"]');
+    if (badAmount) { badAmount.focus(); return; }
     const customProblem = customFieldRequiredProblem(invoiceCustomFields, 'invoice', invoiceCustomValues);
     if (customProblem) { toast.error(customProblem); return; }
     if (!invoice.customerId) {

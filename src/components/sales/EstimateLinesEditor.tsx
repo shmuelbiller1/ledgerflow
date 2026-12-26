@@ -18,6 +18,7 @@ import { blankEstimateLine, type EstimateLineDraft } from '../../lib/estimateLin
 import { formatCurrency, formatDecimal, readAmountCents } from '../../lib/utils';
 import { LineUnitNote } from '../common/LineUnitNote';
 import { estimatesWords } from '../../locales/areas/estimates';
+import { tradeWords } from '../../locales/areas/trade-words';
 import { useItemRanking } from '../../hooks/useBestFirst';
 import type { InventoryItem } from '../../types';
 import { useArea } from '../../locales/useArea';
@@ -95,14 +96,19 @@ columns={[
                     return { ...l, quantityText: e.target.value, quantity, amountCents: l.rateCents < 0 ? 0 : lineAmountCents(quantity, l.rateCents) };
                   })} />
                 <LineUnitNote quantity={line.quantity} itemId={line.itemId} description={line.description} items={items} /></>) },
-{ header: t('estimateLinesEditor.price'), headClassName: "text-right font-semibold py-1 w-28", className: "py-1 px-1", cell: ({ line, i }) => (<><input aria-label={t('estimateLinesEditor.priceLine', { i: i + 1, currency })} inputMode="decimal" value={line.priceText} className={`input-field ${input} text-right font-mono`}
+{ header: t('estimateLinesEditor.price'), headClassName: "text-right font-semibold py-1 w-28", className: "py-1 px-1", cell: ({ line, i }) => {
+                const priceWrong = line.priceText.trim() !== '' && (line.rateCents < 0 || readAmountCents(line.priceText, { currency }) === null);
+                const priceMessage = priceWrong ? tradeWords.t('estimateLines.enterPrice', { which: line.description.trim() || tradeWords.t('estimateLines.line', { i: i + 1 }) }) : '';
+                return (<><input aria-label={t('estimateLinesEditor.priceLine', { i: i + 1, currency })} inputMode="decimal" value={line.priceText}
+                  aria-invalid={priceWrong || undefined} aria-describedby={priceWrong ? `estimate-price-${line.id}-error` : undefined} className={`input-field ${input} text-right font-mono`}
                   onChange={e => change(line.id, l => {
                     // a half-typed or mistyped price ('1.2.3') is not a price yet: -1 keeps the line unsaveable, the box keeps typing
                     const rateCents = readAmountCents(e.target.value, { currency }) ?? -1; // MU-01: the estimate's minor units
                     return { ...l, catalogued: undefined, priceText: e.target.value, rateCents, amountCents: rateCents < 0 ? 0 : lineAmountCents(l.quantity, rateCents) };
                   })} />
+                {priceWrong && <span id={`estimate-price-${line.id}-error`} role="alert" className="block text-end text-xs text-[var(--neg)]">{priceMessage}</span>}
                 {listOf(line) && <span className="block text-end text-[var(--muted)]">{t('estimateLinesEditor.fromPriceList')} <bdi>{listOf(line)}</bdi></span>}
-                <ShippingNote line={line} lines={ordered ?? lines} items={items} currency={currency} home={currency} rate={1} className="text-end text-[var(--muted)]" /></>) },
+                <ShippingNote line={line} lines={ordered ?? lines} items={items} currency={currency} home={currency} rate={1} className="text-end text-[var(--muted)]" /></>); } },
 { header: t('estimateLinesEditor.amount'), headClassName: "text-right font-semibold py-1 w-28", className: "py-1 px-1 text-right font-mono", cell: ({ line }) => (formatCurrency(line.amountCents, currency)) },
 { header: <span className="sr-only">{t('estimateLinesEditor.remove')}</span>, headClassName: "w-16", className: "py-1 pl-1 text-right", cell: ({ line, i }) => (<button type="button" onClick={() => save(lines.filter(l => l.id !== line.id))} className="text-[var(--muted)] hover:underline">
                   {t('estimateLinesEditor.remove')}<span className="sr-only"> {t('estimateLinesEditor.line', { i: i + 1 })}</span>
