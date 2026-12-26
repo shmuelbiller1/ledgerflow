@@ -55,6 +55,7 @@
   "documentLanguage.noEntityLabel": "ללא תווית ישות",
   "documentLanguage.accountBalance": "יתרת החשבון כולו (כל הישויות וכל התשלומים)",
   "documentLanguage.entityNoteHeading": "לא נכלל בדוח זה",
+  "documentLanguage.optionalExtras": "תוספות לבחירה, לא כלולות בסך הכול",
   "documentLanguage.entityElsewhere": "{amount} מהתשלומים הוקצו למסמכים של ישויות אחרות.",
   "documentLanguage.entityUnapplied": "{amount} שולמו אך טרם הוקצו למסמך כלשהו. הסכום מקטין את יתרת החשבון כולו, לא את יתרת הישות.",
   "documentLanguage.entityMixed": "מסמך אחד נושא יותר מישות אחת ואינו בדוח של אף ישות.",

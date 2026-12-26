@@ -26,7 +26,7 @@ const input = 'w-full px-2 py-1.5 text-xs bg-[var(--surface)] border border-[var
 
 const EMPTY_ITEMS: InventoryItem[] = [];
 
-export function EstimateLinesEditor({ lines, onChange, currency, customerId }: { lines: EstimateLineDraft[]; onChange: (lines: EstimateLineDraft[]) => void; currency: string; customerId?: string }) {
+export function EstimateLinesEditor({ lines, onChange, currency, customerId, caption, listId = 'estimate-line-items' }: { lines: EstimateLineDraft[]; onChange: (lines: EstimateLineDraft[]) => void; currency: string; customerId?: string; /** another heading and list name, for a second set of lines on the same form */ caption?: string; listId?: string }) {
   const t = useArea(estimatesWords);
   useLedgerCollections('inventory');
   const items = useLedgerStore(s => s.inventory || EMPTY_ITEMS);
@@ -61,7 +61,7 @@ export function EstimateLinesEditor({ lines, onChange, currency, customerId }: {
   return (
     <div className="space-y-2">
       <RowTable
-caption={t('estimateLinesEditor.lines')}
+caption={caption ?? t('estimateLinesEditor.lines')}
 captionClassName={"text-left text-xs font-semibold text-[var(--text)] mb-1"}
 tableClassName={"w-full text-xs"}
 headRowClassName={''}
@@ -76,7 +76,7 @@ bodyEnd={<tr className="border-t border-[var(--line)] font-semibold">
             <td />
           </tr>}
 columns={[
-{ header: t('estimateLinesEditor.itemDescription'), headClassName: "text-left font-semibold py-1", className: "py-1 pr-2", cell: ({ line, i }) => (<><input aria-label={t('estimateLinesEditor.itemDescriptionLine', { i: i + 1 })} list="estimate-line-items" value={line.description} className={['input-field', input].filter(Boolean).join(' ')}
+{ header: t('estimateLinesEditor.itemDescription'), headClassName: "text-left font-semibold py-1", className: "py-1 pr-2", cell: ({ line, i }) => (<><input aria-label={t('estimateLinesEditor.itemDescriptionLine', { i: i + 1 })} list={listId} value={line.description} className={['input-field', input].filter(Boolean).join(' ')}
                   onChange={e => change(line.id, l => {
                     const next = setLineDescription(l, e.target.value, items, pricer);
                     const picked = findInventoryItem(items, e.target.value);
@@ -104,7 +104,7 @@ columns={[
                 </button>) }
 ]}
 />
-      <datalist id="estimate-line-items">
+      <datalist id={listId}>
         {ranking.items.map(item => <option key={item.id} value={item.name} data-suggested={item.id === ranking.guessId ? 'true' : undefined}>{item.sku ? `[${item.sku}] ` : ''}{item.name} · {formatCurrency(item.unitPriceCents, currency)}</option>)}
       </datalist>
       <button type="button" onClick={() => onChange([...lines, blankEstimateLine()])} className="text-xs font-semibold text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline">

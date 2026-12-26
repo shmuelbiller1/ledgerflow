@@ -16,6 +16,7 @@ import { signatureProblem, signState } from '../lib/estimateSignature';
 import { layoutDocumentPdf } from '../server/services/pdfService';
 import PublicEstimatePage from '../components/sales/PublicEstimatePage';
 import { EstimateSignLink } from '../components/sales/EstimateSignLink';
+import { stubFetchWithBodies } from './helpers/dom';
 import { setComponentWorkspace } from './helpers/componentFixtures';
 import { useAuthStore } from '../stores/useAuthStore';
 import { estimateSignLinkId, hashSigningToken } from '../server/services/estimateSignService';
@@ -32,6 +33,14 @@ describe('The rules', () => {
     assert.match(String(signatureProblem({ name: 'D', agree: true })), /full name/);
     assert.match(String(signatureProblem({ name: '12345', agree: true })), /full name/);
     assert.match(String(signatureProblem({ name: 'Dana Levi', agree: false })), /I accept/);
+  });
+
+  test('the PDF of a quote prints its letter, its last day and the extras apart from the total', () => {
+    const quote = { number: 'EST-2', amountCents: 100000, currency: 'USD', expiryDate: '2026-11-30', coverLetter: 'Thank you for asking.', lines: [{ description: 'Kitchen', quantity: 1, amountCents: 100000 }], optionalLines: [{ description: 'Lights', quantity: 2, amountCents: 8000 }] };
+    const layout = layoutDocumentPdf('estimate', quote, { name: 'Shop' });
+    assert.deepEqual([layout.letter, layout.noteHeading, layout.entityNote, layout.meta.at(-1)], ['Thank you for asking.', 'Optional, not in the total', ['Lights × 2 · USD 80.00'], ['Valid until', '2026-11-30']]);
+    assert.match(String(layout.summary.at(-1)?.value), /1,000\.00$/);
+    assert.equal(layoutDocumentPdf('estimate', { ...quote, orderedAt: '2026-10-10' }, { name: 'Shop' }).entityNote, undefined, 'an order has only what was taken');
   });
 
   test('the PDF of a signed estimate says who signed and when', () => {
@@ -65,6 +74,8 @@ describe('Against the database', { skip: !process.env.LF_TEST_DATABASE_URL && 'L
     const est = (id: string, fields: Record<string, unknown>) => db.collection('estimates').doc(`${ws}_${id}`).set({ workspaceId: ws, customerId: 'c1', customerName: 'Acme Ltd', number: id.toUpperCase(), date: '2026-10-01', amountCents: 117000, taxAmountCents: 17000, lines: [{ description: 'Kitchen', quantity: 1, unitPriceCents: 100000, amountCents: 100000 }], ...fields });
     await est('e1', { status: 'sent', expiryDate: '2099-12-31' });
     await est('draft', { status: 'draft' });
+    await est('extras', { status: 'draft', taxAmountCents: 0, amountCents: 100000, coverLetter: 'Thank you for asking.', optionalLines: [{ description: 'Walnut top', quantity: 1, unitPriceCents: 30000, amountCents: 30000 }, { description: 'Lights', quantity: 2, unitPriceCents: 4000, amountCents: 8000 }] });
+    await est('stale', { status: 'draft', expiryDate: '2020-01-01' });
     await est('old', { status: 'sent', expiryDate: '2020-01-01' });
     const app = express();
     app.use(express.json());
@@ -82,7 +93,9 @@ describe('Against the database', { skip: !process.env.LF_TEST_DATABASE_URL && 'L
 
   test('a link, the page, one signature, and the estimate becomes an order', async () => {
     assert.equal((await link('view-1', `${ws}_e1`)).status, 403);
-    assert.equal((await link('book-1', `${ws}_draft`)).status, 409);
+    assert.equal((await link('book-1', `${ws}_stale`)).status, 409, 'past its last day');
+    assert.equal((await link('book-1', `${ws}_draft`)).status, 200, 'asking to sign sends the quote');
+    assert.equal((await db.collection('estimates').doc(`${ws}_draft`).get()).data()?.status, 'sent');
     const made = await link('book-1', `${ws}_e1`);
     assert.equal(made.status, 200, JSON.stringify(made.body));
     const token = String(made.body.token);
@@ -113,6 +126,23 @@ describe('Against the database', { skip: !process.env.LF_TEST_DATABASE_URL && 'L
     assert.equal((await link('book-1', `${ws}_e1`)).status, 409, 'no new link for a signed estimate');
   });
 
+  test('optional extras: only what the customer ticks joins the order, at the total they saw', async () => {
+    const token = String((await link('book-1', `${ws}_extras`)).body.token);
+    const shown = await (await page(token)).json() as { estimate: Record<string, unknown> };
+    assert.deepEqual([shown.estimate.coverLetter, shown.estimate.amountCents, (shown.estimate.extras as Array<{ key: string; amountCents: number }>).map(e => [e.key, e.amountCents])], ['Thank you for asking.', 100000, [['extra-1', 30000], ['extra-2', 8000]]]);
+    const say = { name: 'Dana Levi', agree: true };
+    for (const wrong of [{ extras: ['extra-2'] }, { extras: ['extra-2'], totalCents: 100000 }, { totalCents: 99999 }, { extras: ['extra-9'], totalCents: 100000 }, { extras: [{ $gt: '' }], totalCents: 100000 }]) {
+      assert.equal((await sign(token, { ...say, ...wrong })).status, 409, JSON.stringify(wrong));
+    }
+    const signed = await sign(token, { ...say, extras: ['extra-2', 'extra-2'], totalCents: 108000 });
+    assert.equal(signed.status, 200, JSON.stringify(signed.body));
+    const est = (await db.collection('estimates').doc(`${ws}_extras`).get()).data()!;
+    assert.deepEqual([est.amountCents, est.lines.map((l: { description: string }) => l.description), est.optionalLines.map((l: { description: string }) => l.description)], [108000, ['Kitchen', 'Lights'], ['Walnut top']]);
+    assert.equal(JSON.stringify(est.lines).includes('"key"'), false);
+    const told = await db.pool.query(`select data->>'message' as m from public.notifications where workspace_id = $1 and data->>'kind' = 'estimate.signed' and data->>'title' like '%EXTRAS'`, [ws]);
+    assert.match(told.rows[0].m, /\$1,080\.00/);
+  });
+
   test('an expired estimate cannot be signed', async () => {
     const token = `es_${'a'.repeat(48)}`;
     await db.collection('estimateSignLinks').doc(estimateSignLinkId(ws, `${ws}_old`)).set({
@@ -141,8 +171,24 @@ describe('On screen', () => {
     assert.match(screen.getByRole('alert').textContent || '', /I accept/, 'the box must be ticked');
     fireEvent.click(screen.getByRole('checkbox'));
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Sign and accept' })); });
-    assert.deepEqual(posts, [{ name: 'Dana Levi', agree: true }]);
+    assert.deepEqual(posts, [{ name: 'Dana Levi', agree: true, totalCents: 117000 }]);
     await waitFor(() => assert.match(screen.getByRole('status').textContent || '', /Accepted and signed by Dana Levi/));
+    window.history.pushState({}, '', '/');
+  });
+
+  test('the customer ticks an extra: the total, the sentence they sign and what is sent follow', async () => {
+    window.history.pushState({}, '', `/e/es_${'d'.repeat(48)}`);
+    const calls = stubFetchWithBodies(200, { status: 'success', signedBy: 'Dana Levi', signedAt: '2026-10-10T09:00:00.000Z', estimate: { company: 'Sign Co', number: 'E2', date: '2026-10-01', expiryDate: '', customerName: 'Acme Ltd', currency: 'USD', coverLetter: 'Thank you for asking.', lines: [{ key: 'line-1', description: 'Kitchen', quantity: 1, amountCents: 100000 }], extras: [{ key: 'extra-1', description: 'Walnut top', quantity: 1, amountCents: 30000 }, { key: 'extra-2', description: 'Lights', quantity: 2, amountCents: 8000 }], taxCents: 0, amountCents: 100000, notes: '', state: 'open' } });
+    render(<PublicEstimatePage />);
+    assert.ok(await screen.findByText('Thank you for asking.'));
+    fireEvent.click(screen.getByRole('checkbox', { name: /Lights/ }));
+    assert.ok(screen.getByText('Total with what you chose: $1,080.00'));
+    fireEvent.change(screen.getByLabelText('Your full name'), { target: { value: 'Dana Levi' } });
+    fireEvent.click(screen.getByRole('checkbox', { name: /I accept.*\$1,080\.00/ }));
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Sign and accept' })); });
+    assert.deepEqual(calls.find(c => c.method === 'POST')?.body, { name: 'Dana Levi', agree: true, totalCents: 108000, extras: ['extra-2'] });
+    assert.equal(screen.queryByRole('checkbox'), null);
+    assert.ok(screen.getByText('Lights'), 'what was taken is on the estimate now');
     window.history.pushState({}, '', '/');
   });
 

@@ -82,6 +82,8 @@
   "publicEstimatePage.estimateCanNoLongerBe": "כבר אי אפשר לאשר את הצעת המחיר הזו.",
   "publicEstimatePage.estimateHasExpiredAskNew": "תוקף הצעת המחיר הזו פג. בקשו מ־{company} הצעה חדשה.",
   "publicEstimatePage.estimatesLines": "שורות הצעת המחיר",
+  "publicEstimatePage.extras": "אפשר להוסיף",
+  "publicEstimatePage.totalWithExtras": "סך הכול עם מה שנבחר: {amount}",
   "publicEstimatePage.for": "עבור {customerName} · {date}",
   "publicEstimatePage.iAcceptEstimateFromTyping": "אני מאשר/ת את הצעת המחיר הזו בסך {amount} מאת {company}, והקלדת שמי היא החתימה שלי.",
   "publicEstimatePage.loading": "טוען…",

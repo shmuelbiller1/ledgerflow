@@ -4826,6 +4826,53 @@
               "additionalProperties": false
             }
           },
+          "optionalLines": {
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "itemId": {
+                  "type": "string",
+                  "maxLength": 200
+                },
+                "dropShip": {
+                  "type": "boolean"
+                },
+                "description": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 300
+                },
+                "quantity": {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "maximum": 1000000
+                },
+                "unitPriceCents": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "amountCents": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "description",
+                "quantity",
+                "unitPriceCents",
+                "amountCents"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "coverLetter": {
+            "type": "string",
+            "maxLength": 4000
+          },
           "milestones": {
             "maxItems": 20,
             "type": "array",
@@ -4925,6 +4972,15 @@
           "customerReference": {
             "type": "string",
             "maxLength": 100
+          },
+          "extras": {
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            }
           },
           "convertedInvoiceId": {
             "type": "string",

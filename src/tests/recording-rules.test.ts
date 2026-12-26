@@ -16,7 +16,7 @@ import {
 import { partnerMayRecordCommand, stepMayRecordAlone, agentRecordingSchema, nextAgentRecordingSwitch } from '../server/services/partnerRecording';
 import { correctionOwnWorkProblem } from '../server/services/recordingCorrections';
 import { paymentReceiveInput } from '../server/commands/payments';
-import { estimateSaveInput } from '../server/commands/estimates';
+import { estimateSaveInput } from '../areas/sales/commands/estimateInputs';
 import { documentSaveInput } from '../server/commands/attachments';
 
 const HOME = 'USD';

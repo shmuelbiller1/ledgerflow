@@ -50,14 +50,15 @@ const SERVER_ANSWER_AREAS = [
 ];
 
 /**
- * Ships the server-answer en/es columns compressed, so the bundle holds them within its size ceiling. The areas read the
- * same files themselves (src/locales/areas); in the build they get the column from here, so no text travels twice.
+ * Ships the server-answer en/es columns (and the Hebrew notices, for the emails) compressed, so the bundle holds them
+ * within its size ceiling. The areas read the same files themselves (src/locales/areas); in the build they get the column
+ * from here, so no text travels twice.
  */
 function serverAnswerColumnsPlugin() {
   return {
     name: 'server-answer-columns',
     setup(build) {
-      build.onLoad({ filter: /[\\/]src[\\/]locales[\\/](?:en|es)[\\/][\w-]+\.json$/ }, args => {
+      build.onLoad({ filter: /[\\/]src[\\/]locales[\\/](?:(?:en|es)[\\/][\w-]+|he[\\/]notices)\.json$/ }, args => {
         const [language, area] = args.path.replace(/\\/g, '/').replace(/\.json$/, '').split('/').slice(-2);
         if (!SERVER_ANSWER_AREAS.includes(area)) return undefined;
         return {
@@ -72,7 +73,7 @@ function serverAnswerColumnsPlugin() {
         const columns = {};
         for (const area of SERVER_ANSWER_AREAS) {
           const read = language => JSON.parse(fs.readFileSync(path.join(root, 'src/locales', language, `${area}.json`), 'utf8'));
-          columns[area] = { en: read('en'), es: read('es') };
+          columns[area] = { en: read('en'), es: read('es'), ...(area === 'notices' && { he: read('he') }) };
         }
         const compressed = zlib.brotliCompressSync(Buffer.from(JSON.stringify(columns)), {
           params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 11 },

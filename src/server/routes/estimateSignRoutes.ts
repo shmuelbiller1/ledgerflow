@@ -42,7 +42,7 @@ publicEstimateRouter.get('/:token', async (req, res) => {
 
 publicEstimateRouter.post('/:token/sign', async (req, res) => {
   try {
-    const signed = await signEstimate(getDb(), String(req.params.token || ''), { name: req.body?.name, agree: req.body?.agree }, { ip: req.ip, userAgent: req.get('user-agent') || undefined }, today());
+    const signed = await signEstimate(getDb(), String(req.params.token || ''), { name: req.body?.name, agree: req.body?.agree, extras: req.body?.extras, totalCents: req.body?.totalCents }, { ip: req.ip, userAgent: req.get('user-agent') || undefined }, today());
     res.json({ status: 'success', ...signed });
   } catch (err) { fail(res, err, 'The signature could not be saved'); }
 });

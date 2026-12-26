@@ -12470,7 +12470,7 @@
     },
     {
       "id": "command:src/server/commands/estimates.ts:estimate.convert#1",
-      "fingerprint": "231e0ee41f284dc79566aec5f6eec695c6aa9d28568f40d3a36e913f7fda994a",
+      "fingerprint": "ce22b1dbcc74cc4e8a4184721cb67b69bd7ee37433a8547ef8a3222c29f3c7f7",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -12498,7 +12498,7 @@
     },
     {
       "id": "command:src/server/commands/estimates.ts:estimate.dropship#1",
-      "fingerprint": "231e0ee41f284dc79566aec5f6eec695c6aa9d28568f40d3a36e913f7fda994a",
+      "fingerprint": "ce22b1dbcc74cc4e8a4184721cb67b69bd7ee37433a8547ef8a3222c29f3c7f7",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -12529,7 +12529,7 @@
     },
     {
       "id": "command:src/server/commands/estimates.ts:estimate.save#1",
-      "fingerprint": "231e0ee41f284dc79566aec5f6eec695c6aa9d28568f40d3a36e913f7fda994a",
+      "fingerprint": "ce22b1dbcc74cc4e8a4184721cb67b69bd7ee37433a8547ef8a3222c29f3c7f7",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -12560,7 +12560,7 @@
     },
     {
       "id": "command:src/server/commands/estimates.ts:estimate.status#1",
-      "fingerprint": "231e0ee41f284dc79566aec5f6eec695c6aa9d28568f40d3a36e913f7fda994a",
+      "fingerprint": "ce22b1dbcc74cc4e8a4184721cb67b69bd7ee37433a8547ef8a3222c29f3c7f7",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -23026,7 +23026,7 @@
     },
     {
       "id": "express-route:src/server/routes/estimateSignRoutes.ts:publicEstimateRouter.post '/:token/sign'#1",
-      "fingerprint": "be5ac7dd9bff707fa1d824aa361781b1496369ef606cad908bffc9912010deea",
+      "fingerprint": "69e2534620e8bc4e6c59d9910778076bb30c207dd48a3039d07906bf7120e60c",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -25116,7 +25116,7 @@
     },
     {
       "id": "express-route:src/server/routes/publicInvoiceRoutes.ts:publicInvoiceRouter.get '/:token'#1",
-      "fingerprint": "393f189daef9e424323d881157286ddc60b24fc6b6e753aac53e510916c4f996",
+      "fingerprint": "4a3434ed520a7d30512d354ed3554c3375c83abf86963b763d1df619e32d4e80",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",

@@ -29,6 +29,23 @@ test('invoice send-log refusal is visible and retry retrieves the actual log', a
   assert.equal(calls.length, 2);
 });
 
+test('several people: an email each, who opened it is in the list, and an address that failed stays in the box', async t => {
+  const sent: string[] = [];
+  t.mock.method(globalThis, 'fetch', async (_input: RequestInfo | URL, options?: RequestInit) => {
+    if (options?.method !== 'POST') return Response.json({ events: [{ event: 'opened', recipient: 'ana@birch.test', times: 3, timestamp: '2026-11-23T12:00:00Z' }, { event: 'sent', recipient: 'ana@birch.test', timestamp: '2026-11-23T11:00:00Z' }] });
+    const { to } = JSON.parse(String(options.body)) as { to: string };
+    sent.push(to);
+    return to.startsWith('bad') ? Response.json({ message: 'This address bounced before' }, { status: 409 }) : Response.json({ status: 'success', to });
+  });
+  render(<InvoiceEmailDialog invoice={invoice('i3')} onClose={() => {}} />);
+  assert.ok(await screen.findByText(/^Opened · ana@birch\.test · 3 times$/));
+  const box = screen.getByLabelText('To') as HTMLInputElement;
+  fireEvent.change(box, { target: { value: 'ana@birch.test, bad@birch.test; Ana@Birch.test, lee@birch.test' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+  await waitFor(() => assert.equal(box.value, 'bad@birch.test'));
+  assert.deepEqual(sent, ['ana@birch.test', 'bad@birch.test', 'lee@birch.test']);
+});
+
 test('malformed successful send-log response is not described as an empty log', async t => {
   t.mock.method(globalThis, 'fetch', async () => Response.json({ status: 'success' }));
   render(<InvoiceEmailDialog invoice={invoice('i2')} onClose={() => {}} />);

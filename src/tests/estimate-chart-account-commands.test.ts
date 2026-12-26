@@ -9,7 +9,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { executeCommand } from '../server/utils/commandExecutor';
-import { estimateSaveCommand, estimateSaveInput, estimateStatusCommand, estimateStatusInput } from '../server/commands/estimates';
+import { estimateSaveCommand, estimateStatusCommand } from '../server/commands/estimates';
+import { estimateSaveInput, estimateStatusInput } from '../areas/sales/commands/estimateInputs';
 import { chartAccountCreateCommand, chartAccountCreateInput, chartAccountUpdateCommand, chartAccountUpdateInput } from '../server/commands/chartAccounts';
 import { captureResponse, fakeRequest, MemoryDb, owner, runnerDependencies, seedWorkspace, workspaceId } from './helpers/commandTestUtils';
 
@@ -30,6 +31,24 @@ const quote = {
   number: 'EST-1042', customerId: 'cust_1', customerName: 'Acme', date: '2026-11-16', expiryDate: '2026-12-16',
   amountCents: 250000, currency: 'USD', description: 'Three chairs',
 } as const;
+
+test('optional extras stay outside the total until the quote is accepted with them (CC-03)', async () => {
+  const db = new MemoryDb();
+  seedWorkspace(db);
+  const line = (description: string, amountCents: number) => ({ description, quantity: 1, unitPriceCents: amountCents, amountCents });
+  const extras = [line('Cushions', 30000), line('Delivery', 5000)];
+  assert.equal((await runEstimateSave(estimateSaveInput.parse({ ...quote, optionalLines: extras }), db)).ok, false, 'one amount has no lines to add them to');
+  const made = await runEstimateSave(estimateSaveInput.parse({ ...quote, lines: [line('Three chairs', 250000)], optionalLines: extras, coverLetter: 'Thank you.' }), db);
+  const { id } = (made as unknown as { data: { id: string } }).data;
+  assert.equal(db.read(`estimates/${id}`)!.amountCents, 250000);
+  assert.equal((await runEstimateStatus(estimateStatusInput.parse({ id, status: 'declined', extras: ['extra-1'] }), db)).ok, false);
+  assert.equal((await runEstimateStatus(estimateStatusInput.parse({ id, status: 'accepted', extras: ['extra-3'] }), db)).ok, false, 'never offered');
+  assert.equal(db.read(`estimates/${id}`)!.status, 'draft', 'a refusal changes nothing');
+  assert.equal((await runEstimateStatus(estimateStatusInput.parse({ id, status: 'accepted', extras: ['extra-2'] }), db)).ok, true);
+  const row = db.read(`estimates/${id}`)!;
+  assert.deepEqual([row.amountCents, (row.lines as unknown[]).length, row.optionalLines], [255000, 2, [extras[0]]]);
+  assert.equal((await runEstimateSave(estimateSaveInput.parse({ id, optionalLines: extras }), db)).ok, false, 'an order keeps what was agreed');
+});
 
 test('a quote is written with the number its series gave it, as a draft', async () => {
   const db = new MemoryDb();
