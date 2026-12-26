@@ -206,7 +206,9 @@ export const PurchaseOrdersView: React.FC = () => {
       };
     });
     // a delivery that was not saved has told the person why (a colleague was first, or the line dropped): what was typed stays
-    setReceiving(await goods.receive(po, { receivedDate, condition: receivedCondition, lines }) ? null : { po, refused: true });
+    const outcome = await goods.receive(po, { receivedDate, condition: receivedCondition, lines });
+    // unanswered: the order stays as it was opened, so a changed delivery is refused if the first one was saved after all
+    if (outcome !== 'unknown') setReceiving(outcome === 'saved' ? null : { po, refused: true });
   };
 
   const handleBillSaved = async (bill: Partial<Bill>) => {

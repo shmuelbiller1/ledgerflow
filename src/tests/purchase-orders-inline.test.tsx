@@ -28,10 +28,13 @@ const vendors = [{ id: 'paper', name: 'Paper Co' }, { id: 'ink', name: 'Ink Ltd'
 
 let refuse = false;
 let orders: PurchaseOrder[] = [];
+let dropped = false;
+let keys: Array<string | null> = [];
 let writes: { fn: string; body: Record<string, unknown> }[] = [];
 beforeEach(() => {
   writes = [];
-  refuse = false;
+  refuse = dropped = false;
+  keys = [];
   orders = [open, partly];
   setComponentWorkspace('owner');
   markComponentCollectionsLoaded('bills', 'vendors');
@@ -43,6 +46,8 @@ beforeEach(() => {
       const body = JSON.parse(String(init?.body || '{}'));
       const name = url.split('/commands/')[1];
       writes.push({ fn: name, body: body.input });
+      keys.push(new Headers(init?.headers).get('Idempotency-Key'));
+      if (dropped) throw new TypeError('Failed to fetch');
       if (refuse) return new Response(JSON.stringify({ status: 'error', code: 'CONFLICT', message: CHANGED }), { status: 409, headers: { 'Content-Type': 'application/json' } });
       const answer = name === 'record.save'
         ? { ok: true, data: { collection: body.input.collection, id: body.input.id, created: Boolean(body.input.create), updatedAt: new Date().toISOString() } }
@@ -140,6 +145,30 @@ test('a colleague was first: the window shows their delivery, keeps what was typ
   await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Save' })); });
   await waitFor(() => assert.equal(writes.length, 2));
   assert.deepEqual(writes.map(write => write.body.deliveriesSeen), [(seen.receipts ?? []).length, (seen.receipts ?? []).length + 1]);
+});
+
+test('the line drops after Save: the same delivery is sent again as the same one, a changed one by the count first seen', async () => {
+  captureToasts();
+  render(<PurchaseOrdersView />);
+  await waitFor(() => assert.equal(screen.getAllByRole('button', { name: 'Receive goods' }).length, 2));
+  fireEvent.click(screen.getAllByRole('button', { name: 'Receive goods' })[0]);
+  const quantity = screen.getByLabelText(/^(Paper|Toner) .* so far/) as HTMLInputElement;
+  const save = async () => { await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Save' })); }); await waitFor(() => assert.equal((screen.getByRole('button', { name: 'Save' }) as HTMLButtonElement).disabled, false)); };
+  fireEvent.change(quantity, { target: { value: '0.5' } });
+  dropped = true;
+  await save();
+  const [first] = writes;
+  // it had arrived: the order now shows it
+  orders = orders.map(po => (po.id === first.body.id ? { ...po, receipts: [...(po.receipts ?? []), { id: 'mine', receiptNumber: 'GR-9' } as never] } : po));
+  await save();
+  assert.equal(new Set(keys).size, 1, 'one delivery, however often it is sent');
+  assert.deepEqual(writes.at(-1), first);
+  fireEvent.change(quantity, { target: { value: '0.75' } });
+  dropped = false;
+  refuse = true;
+  await save();
+  assert.equal(new Set(keys).size, 2);
+  assert.equal(writes.at(-1)?.body.deliveriesSeen, first.body.deliveriesSeen, 'so the server can say that the first one is there');
 });
 
 test('delete only when nothing was received or billed; a viewer edits nothing', async () => {
