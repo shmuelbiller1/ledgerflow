@@ -7,7 +7,7 @@
  *                     filtered by a project and the Projects screen say the same for every job, and the jobs with what
  *                     carries no job add up to the profit and loss; what was sold by item and by customer is the income of
  *                     the invoices and credit notes; the hours billed are on their job's invoice. A job that got another name
- *                     keeps what was written under every name it had, and two jobs never have one name
+ *                     keeps what was written under every name it had, and two jobs never have one name; of two that had one name, the older keeps what says only the name
  *   at the end        the statements and their job columns agree, as the server answers them
  * A failure prints the seed and the steps: LF_PLAY_SEED=7 runs only that one (7,8,9 those three), LF_PLAY_STEPS=45 makes
  * them longer, LF_PLAY_STORY=1 prints the steps of a play that passes too.
@@ -226,6 +226,16 @@ describe('jobs in a random order say the same everywhere', { skip: !process.env.
     };
     const often = ['sell', 'sell', 'sell', 'sell', 'buy', 'buy', 'buy', 'credit', 'credit', 'supplierCredit', 'pay', 'pay', 'voidPayment', 'entry', 'entry', 'reverse', 'correct', 'correct', 'void', 'rename', 'rename', 'sameName'];
     await moves.buy();
+    if (next() < 0.6) {
+      // books from before names were kept apart: two jobs of one name, both renamed, in either order. What says only the name is the older one's
+      const older = pick(jobs), [name] = older.names, twin = `${c.id}_twin`, row = Object.fromEntries(Object.entries((await c.rows('projects')).find(p => p.id === older.id)!).filter(([field]) => !/budget/i.test(field)));
+      await app.db.collection('projects').doc(twin).set({ ...row, id: twin, createdAt: '2099-01-01T00:00:00.000Z' });
+      await moves.buy();
+      for (const [id, to] of next() < 0.5 ? [[older.id, 'Elder'], [twin, 'Younger']] : [[twin, 'Younger'], [older.id, 'Elder']]) assert.ok(await step(`two are called ${name}: rename the ${id === twin ? 'newer' : 'older'} to ${to}`, 'record.save', { collection: 'projects', id, data: { name: to } }), story());
+      older.names.push('Elder');
+      jobs.push({ id: twin, names: ['Younger'] });
+      await holds();
+    }
     for (let i = 0; i < STEPS; i += 1) {
       await moves[pick(often)]();
       await holds();
