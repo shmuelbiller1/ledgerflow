@@ -91,7 +91,7 @@ export function SystemTelemetryPanel({ model }: { model: SystemCommandCenterMode
                   type="button"
                   disabled={!workspacePolicyWritesAvailable || bulkSyncing || telemetry.tenants.length === 0}
                   onClick={handleBulkApplyBaseline}
-                  className="btn-primary uppercase tracking-widest shadow-md"
+                  className="btn-tonal uppercase tracking-widest"
                  aria-label={t('systemTelemetryPanel.syncAllWorkspaces')}>
                   <RefreshCw aria-hidden="true" size={11} className={cn(bulkSyncing && "animate-spin")} />
                   {t('systemTelemetryPanel.syncAllWorkspaces')}
