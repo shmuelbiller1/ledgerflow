@@ -202,12 +202,10 @@ test('W12 browser: fills multi-currency translation rates, shows CTA & intercomp
 
   expect(csvText).toContain('Parent US');
   expect(csvText).toContain('Dublin EU');
-  expect(csvText).toContain('$18,640.00');
-  expect(csvText).toContain('$11,360.00');
-  expect(csvText).toContain('of which translation difference');
-  expect(csvText).toContain('$140.00');
-  expect(csvText).toContain('$5,000.00');
-  expect(csvText).toContain('$31,500.00');
+  // the file says each column's currency once and gives plain numbers, which a spreadsheet can add up
+  const cells = (parse(csvText, { bom: true }) as string[][]).flat();
+  for (const figure of ['18640.00', '11360.00', 'of which translation difference', '140.00', '5000.00', '31500.00']) expect(cells).toContain(figure);
+  expect(csvText).not.toContain('$');
 
   await settleStyles(page);
   const axe = await new AxeBuilder({ page }).include('table').analyze();
@@ -313,13 +311,17 @@ for (const width of [1280, 390]) {
     const download = await downloadPromise;
     const csvText = await readFile((await download.path())!, 'utf8');
     const csvRows = parse(csvText, { bom: true }) as string[][];
-    expect(csvRows[0]).toEqual(['Line', 'Parent Co', 'Daughter GmbH', 'Group total']);
-    expect(csvRows.slice(1, 1 + expectedRows.length)).toEqual(screenRows);
-    expect(csvRows.slice(1 + expectedRows.length, 5 + expectedRows.length)).toEqual([
-      ['Eliminated intercompany assets', '', '', '$110.00'],
-      ['Eliminated intercompany liabilities', '', '', '$120.00'],
-      ['Eliminated intercompany income', '', '', '$110.00'],
-      ['Eliminated intercompany costs', '', '', '$110.00'],
+    // the same figures as the screen, as plain numbers under each column's currency
+    const asNumbers = ([label, ...money]: string[]) => [label, ...money.map(cell => cell.replace(/[$,]/g, ''))];
+    expect(csvRows).toEqual([
+      ['Figure', 'Parent Co', 'Daughter GmbH', 'Group total'],
+      ['Currency', 'USD', 'USD', 'USD'],
+      ...screenRows.map(asNumbers),
+      ['Taken out: what the companies are owed by each other', '', '', '110.00'],
+      ['Taken out: what the companies owe each other', '', '', '120.00'],
+      ['Difference between those two (kept in equity)', '', '', '-10.00'],
+      ['Taken out: income from each other', '', '', '110.00'],
+      ['Taken out: costs from each other', '', '', '110.00'],
     ]);
 
     await settleStyles(page);
