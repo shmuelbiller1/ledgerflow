@@ -48,8 +48,18 @@ export const SCREEN_SHORTCUTS: ScreenShortcutGroup[] = [
     { keys: 'Alt + ↑ / ↓', get label() { return shortcutsWords.t('screenShortcuts.moveFocusedButtonUpDown'); } },
     { keys: 'Escape', get label() { return shortcutsWords.t('screenShortcuts.putButtonYouDraggingBack'); } },
   ] },
+  { id: 'amounts', get title() { return shortcutsWords.t('screenShortcuts.amountFields'); }, shortcuts: [
+    { keys: '1200/12', get label() { return shortcutsWords.t('screenShortcuts.sumWorkedOut'); } },
+    { keys: 'Escape', get label() { return shortcutsWords.t('screenShortcuts.sumForgotten'); } },
+  ] },
+  { id: 'dates', get title() { return shortcutsWords.t('screenShortcuts.dateFields'); }, shortcuts: [
+    { keys: 'T', get label() { return shortcutsWords.t('screenShortcuts.dateToday'); } },
+    { keys: '+ / -', get label() { return shortcutsWords.t('screenShortcuts.dateDayOn'); } },
+    { keys: 'M / H', get label() { return shortcutsWords.t('screenShortcuts.dateMonthEnds'); } },
+  ] },
   { id: 'dialogs', get title() { return shortcutsWords.t('screenShortcuts.dialogsNativeControls'); }, shortcuts: [
     { keys: 'Tab / Shift + Tab', get label() { return shortcutsWords.t('screenShortcuts.moveThroughControlsDialogFocus'); } },
+    { keys: 'mod+Enter', get label() { return shortcutsWords.t('screenShortcuts.dialogSave'); } },
     { keys: 'Escape', get label() { return shortcutsWords.t('screenShortcuts.closeTopDialogReturnFocus'); } },
     { keys: 'Enter / Space', get label() { return shortcutsWords.t('screenShortcuts.activateFocusedButtonSpaceToggles'); } },
   ] },

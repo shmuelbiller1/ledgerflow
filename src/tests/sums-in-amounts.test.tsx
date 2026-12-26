@@ -1,0 +1,78 @@
+/** EASE P-1: "1200/12" typed into any amount box becomes its answer, and the form hears only of finished amounts. */
+import './helpers/dom';
+import test, { afterEach } from 'node:test';
+import assert from 'node:assert/strict';
+import React, { useState } from 'react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { MoneyInput } from '../components/ui/MoneyInput';
+import { decimalText, isSum } from '../lib/amountExpression';
+import { parseInlineValue } from '../lib/inlineEdit';
+import { guardNumberFields, sumCents } from '../lib/numberFields';
+
+afterEach(cleanup);
+
+test('what a sum is, and its answer in the currency', () => {
+  assert.deepEqual(['1200/12', '100*1.17', '(40 + 5) / 3', '10-3', '1,200/12', '1200/12=', '=2×3'].map(t => sumCents(t, 'USD')), [10_000, 11_700, 1_500, 700, 10_000, null, 600]);
+  assert.deepEqual(['100/3', '1.25*3'].map(t => [sumCents(t, 'JPY'), sumCents(t, 'KWD')]), [[33, 33_333], [4, 3_750]]);
+  assert.deepEqual(['-5', '12.50', '100/0', '(5+3', '5+abc', '1,2.3+1', ''].map(t => sumCents(t, 'USD')), [null, null, null, null, null, null, null]);
+  assert.equal(isSum('-5'), false);
+  assert.deepEqual([decimalText(-1250, 2), decimalText(1200, 2), decimalText(5, 3), decimalText(7, 0)], ['-12.50', '12', '0.005', '7']);
+  assert.equal(parseInlineValue('money', '250 + 49.90', 'USD'), 29_990);
+  assert.equal(parseInlineValue('money', '250 / 0', 'USD'), null);
+});
+
+test('the money box: the amount follows while the sum is typed, and the answer is shown on leaving', () => {
+  const heard: number[] = [];
+  const Field = () => { const [v, set] = useState(0); return <MoneyInput value={v} currency="USD" onChange={x => { heard.push(x); set(x); }} />; };
+  render(<Field />);
+  const box = screen.getByRole<HTMLInputElement>('textbox');
+  for (const text of ['1200', '1200/', '1200/1', '1200/12']) {
+    fireEvent.change(box, { target: { value: text } });
+    assert.notEqual(box.getAttribute('aria-invalid'), 'true', text);
+  }
+  assert.deepEqual(heard.slice(-1), [10_000]);
+  fireEvent.blur(box);
+  assert.equal(box.value, '100');
+  fireEvent.change(box, { target: { value: '5/0' } });
+  fireEvent.blur(box);
+  assert.equal(box.getAttribute('aria-invalid'), 'true');
+  assert.equal(heard.at(-1), 10_000, 'nothing is made of a sum without an answer');
+});
+
+test('a number box: a sum begins after a typed digit, Enter shows the answer, Escape forgets it', () => {
+  const stop = guardNumberFields();
+  let saved = 0;
+  const Form = () => {
+    const [value, setValue] = useState('');
+    return <><input aria-label="Amount" type="number" step="0.01" value={value} onChange={e => setValue(e.target.value)}
+      onKeyDown={e => { if (e.key === 'Enter') saved++; }} /><output>{value}</output></>;
+  };
+  try {
+    render(<Form />);
+    const box = screen.getByLabelText<HTMLInputElement>('Amount');
+    const heard = () => screen.getByRole('status').textContent;
+    const type = (text: string) => { for (const key of text) if (fireEvent.keyDown(box, { key })) fireEvent.input(box, { target: { value: `${box.value}${key}` } }); };
+    type('1200/7');
+    assert.equal(box.value, '1200/7');
+    assert.equal(heard(), '1200', 'the form does not hear of half a sum');
+    fireEvent.keyDown(box, { key: 'Enter' });
+    assert.deepEqual([box.value, heard(), box.type, saved], ['171.43', '171.43', 'number', 0]);
+    fireEvent.keyDown(box, { key: 'Enter' });
+    assert.equal(saved, 1, 'the next Enter is the form’s');
+    type('0+1');
+    fireEvent.keyDown(box, { key: 'Escape' });
+    assert.deepEqual([box.value, heard()], ['171.430', '171.430']);
+    // over a selected amount a minus begins a new amount: the browser's own business
+    fireEvent.pointerDown(box);
+    assert.equal(fireEvent.keyDown(box, { key: '-' }), true);
+    assert.equal(box.type, 'number');
+    fireEvent.input(box, { target: { value: '80' } });
+    type('0*2');
+    box.dispatchEvent(new window.Event('change', { bubbles: true })); // as the browser does before a box is left
+    assert.equal(heard(), '800');
+    fireEvent.focusOut(box);
+    assert.deepEqual([box.value, heard()], ['1600', '1600']);
+  } finally {
+    stop();
+  }
+});

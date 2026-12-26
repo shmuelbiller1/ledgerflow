@@ -4,6 +4,8 @@
 import { TruthEngine } from '../modules/integrity/TruthEngine';
 import { isEmailShape } from './textShape';
 import { formatDecimal } from './moneyFormat';
+import { isSum } from './amountExpression';
+import { sumCents } from './numberFields';
 
 export type InlineKind = 'text' | 'email' | 'tel' | 'number' | 'money' | 'date' | 'textarea' | 'select';
 
@@ -12,6 +14,7 @@ export function parseInlineValue(kind: InlineKind, raw: string, currency?: strin
   const text = raw.trim();
   if (kind === 'money') {
     if (!text) return 0;
+    if (isSum(text)) return sumCents(text, currency);
     if (!/^-?[\d.,\s]+$/.test(text.replace(/[^\d.,\s-]/g, '')) || !/\d/.test(text)) return null;
     // MU-01: in the currency's own minor units (whole yen, three-decimal dinars); cents when none is given
     return TruthEngine.parseAmountToCents(text, currency);
