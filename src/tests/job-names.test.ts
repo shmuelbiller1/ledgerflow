@@ -91,3 +91,18 @@ test('a project called by a path is one value, whichever name of the value above
   const code = labelValueReader('project', valuesWithProjects([value('K', 'Kitchen', ['Scullery'])], [{ id: 'p2', name: 'Kitchen/Phase' }]));
   assert.deepEqual(['K/Phase', 'Kitchen/Phase', 'Scullery/Phase', 'p2', 'K'].map(code), ['p2', 'p2', 'p2', 'p2', 'K']);
 });
+
+test('a project called by a path keeps every way that path was written when it gets another name', () => {
+  const nodes = [value('K', 'Kitchen', ['Scullery'])], plan = planJobName({ id: 'p2', name: 'Pantry', before: 'Kitchen/Phase' }, [], nodes);
+  assert.deepEqual(plan.value?.aliases, ['Kitchen/Phase', 'K/Phase', 'Scullery/Phase']);
+  const after = [...nodes, plan.value!], code = labelValueReader('project', valuesWithProjects(after, [{ id: 'p2', name: 'Pantry' }]));
+  assert.deepEqual(['K/Phase', 'Kitchen/Phase', 'Scullery/Phase', 'Pantry', 'K'].map(code), ['p2', 'p2', 'p2', 'p2', 'K']);
+  assert.equal(jobReader([{ id: 'p2', name: 'Pantry' }], after).of('K/Phase')?.id, 'p2');
+});
+
+test('a path is one value too when its project has a value of its own, however the label is spelled', () => {
+  const nodes = [value('K', 'Kitchen'), value('V', 'Kitchen/Phase')].map(node => ({ ...node, dimensionId: 'Project' }));
+  const all = valuesWithProjects(nodes, [{ id: 'p2', name: 'Kitchen/Phase' }, { id: 'p3', name: 'Garden' }]), code = labelValueReader('project', all);
+  assert.deepEqual(['K/Phase', 'V', 'p2', 'Garden'].map(code), ['V', 'V', 'V', 'p3']);
+  assert.deepEqual([...new Set(all.map(node => node.dimensionId))], ['Project']);
+});
