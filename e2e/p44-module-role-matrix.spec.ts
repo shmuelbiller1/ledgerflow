@@ -68,7 +68,7 @@ const SCREEN_ROWS: ScreenRow[] = [
   ['purchase-orders', '/src/components/purchases/PurchaseOrdersView.tsx', 'Purchase orders', [['New purchase order']]],
   ['payroll', '/src/components/hr/PayrollView.tsx', 'Payroll', [
     ['Add Employee'],
-    ['Generate Pay Run'],
+    ['Generate Pay Run', ['owner', 'accountant']],
     ['Import from payroll provider', ['owner', 'accountant']],
   ], 'Payroll records are restricted to book writers. Ask an authorized person for payroll details.'],
   ['fixed-assets', '/src/components/assets/FixedAssetsView.tsx', 'Fixed Asset Register', [['Add asset']]],
@@ -141,12 +141,11 @@ for (const role of ROLES) {
       }
 
       if (screen.id === 'payroll' && role === 'bookkeeper') {
-        // A bookkeeper keeps the roster but cannot post a pay run; opening the dialog shows the
-        // inert post control with the server's own role reason.
-        await page.getByRole('button', { name: 'Generate Pay Run', exact: true }).click();
-        const post = page.getByRole('button', { name: 'Post the pay run to the ledger', exact: true });
-        await expect(post).toBeDisabled();
-        await expect(post).toHaveAttribute('title', 'Owners and accountants post pay runs');
+        // A bookkeeper keeps the roster but cannot run payroll: no run or import control, and a plain line why.
+        await expect(page.getByText('Only owners and accountants can run payroll.', { exact: true })).toBeVisible();
+        for (const name of ['Generate Pay Run', 'Generate First Pay Run', 'Import from payroll provider']) {
+          await expect(page.getByRole('button', { name, exact: true }), `payroll: bookkeeper must not see ${name}`).toHaveCount(0);
+        }
       }
     }
 
