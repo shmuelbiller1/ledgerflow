@@ -5,6 +5,7 @@ import { operationIdFor } from '../../lib/serverAction';
 import React, { useRef, useState, useMemo } from 'react';
 import { X, DollarSign, Sparkles } from 'lucide-react';
 import { useLedgerStore } from '../../stores/useLedgerStore';
+import { chosenKind } from '../../areas/accounting/domain/accountKind';
 import { isUndepositedFundsAccount } from '../../lib/accountUtils';
 import { fitsPaymentAccount, paymentModeAccountId } from '../../lib/accountDefaults';
 import { normalizePaymentTypes } from '../../lib/paymentTypes';
@@ -110,7 +111,7 @@ export default function ReceivePaymentModal({
     // CA-28: also every account Settings → Defaults offers for a payment method (the same rule), active ones only
     return (accounts || []).filter(a =>
       !a.isArchived && a.isActive !== false && (fitsPaymentAccount(a) || (
-      a.type === 'asset' &&
+      !chosenKind(a) && a.type === 'asset' &&
       (a.category === 'Cash' || a.category === 'Bank' || a.name.toLowerCase().includes('bank') || a.name.toLowerCase().includes('cash') || a.name.toLowerCase().includes('checking') || isUndepositedFundsAccount(a))))
     );
   }, [accounts]);

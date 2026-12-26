@@ -1,5 +1,5 @@
 import { roundConverted } from '../../lib/currencyMinorUnits';
-import { isCustomersAccount, isIncomeAccount, isRetainageReceivableAccount, resolveAccountRole, RETAINAGE_RECEIVABLE_KEYS, tradeFirst } from '../../lib/accountUtils';
+import { isCustomerDepositsAccount, isCustomersAccount, isIncomeAccount, isRetainageReceivableAccount, isSalesTaxAccount, resolveAccountRole, RETAINAGE_RECEIVABLE_KEYS, tradeFirst } from '../../lib/accountUtils';
 import { postedControl } from '../../lib/postedControl';
 import { BookCurrencyMissingError, bookCurrencyFrom } from '../../lib/bookCurrency';
 import { Invoice } from '../../types';
@@ -128,7 +128,7 @@ export async function postInvoiceLedger(
     accounts,
     mappings,
     ['tax payable', 'sales tax', 'tax liability', 'tax'],
-    a => a.type === 'liability' && (a.name.toLowerCase().includes('tax') || a.category === 'Taxes'),
+    isSalesTaxAccount,
     'Sales Tax Payable'
   ) : null;
 
@@ -195,7 +195,7 @@ export async function postInvoiceLedger(
       accounts,
       mappings,
       ['customer deposits', 'deposits', 'customer advances'],
-      a => resolveAccountRole(a) === 'liability' && /deposit|advance|unearned|retainer/i.test(a.name || ''),
+      isCustomerDepositsAccount,
       'Customer Deposits'
     );
     const description = `Deposit applied to Invoice ${invoiceNum} - ${customer}`;

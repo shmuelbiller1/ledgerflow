@@ -1,3 +1,4 @@
+import { chosenCashFlowSection, chosenKind } from '../../areas/accounting/domain/accountKind';
 import { calculateNetIncome, isPostable, isRevenueAccount, isExpenseAccount, lineAmount, isTransactionInDateRange } from "../../lib/txFilters";
 import { isUndepositedFundsAccount, openingDebitCents, resolveAccountRole } from "../../lib/accountUtils";
 import { byCodeUnit } from "../../lib/codeUnitOrder";
@@ -235,7 +236,8 @@ export function computeTrialBalance(accounts: ChartAccount[], transactions: Tran
 
 /** Bank and cash accounts for the cash flow statement, including money received but not yet deposited. */
 export function isCashFlowCashAccount(acc: ChartAccount): boolean {
-  return resolveAccountRole(acc) === 'cash' || isUndepositedFundsAccount(acc) || (acc.type === 'asset' && Boolean(acc.code?.startsWith('10')));
+  // the usual number (10xx) counts only while nobody said what the account is
+  return resolveAccountRole(acc) === 'cash' || isUndepositedFundsAccount(acc) || (acc.type === 'asset' && !chosenKind(acc) && Boolean(acc.code?.startsWith('10')));
 }
 
 /**
@@ -281,6 +283,9 @@ const FINANCING_LIABILITY = /long[- ]?term|loan|mortgage|note[s]? payable|bond|d
 export function cashFlowSection(acc: ChartAccount): 'operating' | 'investing' | 'financing' {
   const text = `${acc.category || ''} ${acc.subtype || ''} ${acc.name || ''}`.toLowerCase();
   if (acc.type === 'equity') return 'financing';
+  // what the person said the account is comes before the words in its name (CE-01)
+  const said = chosenCashFlowSection(acc);
+  if (said) return said;
   if (acc.type === 'liability' && FINANCING_LIABILITY.test(text)) return 'financing';
   if (acc.type === 'asset' && INVESTING_ASSET.test(text)) return 'investing';
   return 'operating';

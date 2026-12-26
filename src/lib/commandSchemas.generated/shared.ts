@@ -858,6 +858,27 @@ const schemaPart284 = {
   "required": schemaPart2,
   "additionalProperties": false
 } as const;
+const schemaPart_662aa17c87159cda991fc1fe2c4f4880c2008744cea00965e8803701fe01ef97 = [
+  "bank",
+  "savings",
+  "cash",
+  "undeposited_funds",
+  "receivable",
+  "inventory",
+  "fixed_asset",
+  "prepaid",
+  "loan_given",
+  "other_asset",
+  "payable",
+  "credit_card",
+  "loan",
+  "tax",
+  "payroll",
+  "customer_deposits",
+  "other_liability",
+  "cost_of_goods",
+  "operating_expense"
+] as const;
 const schemaPart285 = { "minItems": 1, "maxItems": 500, "type": "array", "items": schemaPart272 } as const;
 const schemaPart286 = { "type": "object", "properties": schemaPart263, "required": schemaPart44 } as const;
 const schemaPart287 = {
@@ -885,6 +906,10 @@ const schemaPart290 = {
   "properties": schemaPart225,
   "required": schemaPart18,
   "additionalProperties": false
+} as const;
+const schemaPart_b2d9666b2648219a0fcbbeee8ad0d4bc1a4a93eec707958013a83ec8640e314c = {
+  "type": "string",
+  "enum": schemaPart_662aa17c87159cda991fc1fe2c4f4880c2008744cea00965e8803701fe01ef97
 } as const;
 const schemaPart291 = {
   "type": "object",
@@ -1537,12 +1562,14 @@ export const COMMAND_SCHEMA_PARTS = {
   part283: schemaPart283,
   part_d90cabddcc9f5208340fd3ac12d961fdd5ffd9c16c99b52caf67472df48039ca: schemaPart_d90cabddcc9f5208340fd3ac12d961fdd5ffd9c16c99b52caf67472df48039ca,
   part284: schemaPart284,
+  part_662aa17c87159cda991fc1fe2c4f4880c2008744cea00965e8803701fe01ef97: schemaPart_662aa17c87159cda991fc1fe2c4f4880c2008744cea00965e8803701fe01ef97,
   part285: schemaPart285,
   part286: schemaPart286,
   part287: schemaPart287,
   part289: schemaPart289,
   part_a26d4f769ca0354c928a92b9a0cb609ffbab7e0cdc645f1b1aa9c2a6e6233e4f: schemaPart_a26d4f769ca0354c928a92b9a0cb609ffbab7e0cdc645f1b1aa9c2a6e6233e4f,
   part290: schemaPart290,
+  part_b2d9666b2648219a0fcbbeee8ad0d4bc1a4a93eec707958013a83ec8640e314c: schemaPart_b2d9666b2648219a0fcbbeee8ad0d4bc1a4a93eec707958013a83ec8640e314c,
   part291: schemaPart291,
   part292: schemaPart292,
   part293: schemaPart293,

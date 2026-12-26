@@ -4,7 +4,7 @@
  * is kept in its own account (Customer Deposits, a liability; Vendor Prepayments, an asset) and is
  * applied to the invoice or bill later. Without such an account it stays on A/R or A/P (as before).
  */
-import { resolveAccountRole } from './accountUtils';
+import { isCustomerDepositsAccount, isVendorPrepaymentsAccount } from './accountUtils';
 import type { ChartAccount } from '../types';
 import { calculateAmountDue } from './documentMath';
 
@@ -19,10 +19,7 @@ export function advanceAccount(
   const usable = accounts.filter(a => !a.isArchived && a.isActive !== false);
   const mapped = usable.find(a => a.id === (direction === 'received' ? mappings?.['customer deposits'] : mappings?.['vendor prepayments']));
   if (mapped) return mapped;
-  if (direction === 'received') {
-    return usable.find(a => resolveAccountRole(a) === 'liability' && /deposit|advance|unearned|retainer/i.test(a.name || ''));
-  }
-  return usable.find(a => resolveAccountRole(a) === 'asset' && /prepa|advance|deposit/i.test(a.name || '') && !/undeposited/i.test(a.name || ''));
+  return usable.find(direction === 'received' ? isCustomerDepositsAccount : isVendorPrepaymentsAccount);
 }
 
 /** A payment as the screens hold it (only the fields used here). */

@@ -5,6 +5,7 @@
  * the remainder in the last month, so the shares always add up to the amount. Shared by the server
  * (src/server/services/prepaidService.ts) and the screen.
  */
+import { chosenKind } from '../areas/accounting/domain/accountKind';
 import { resolveAccountRole } from './accountUtils';
 import { convertMinorUnits } from './currencyMinorUnits';
 import type { ChartAccount } from '../types';
@@ -64,7 +65,8 @@ export function spreadPlan(input: SpreadInput): Array<{ date: string; amountCent
 export function prepaidAccount(accounts: ChartAccount[], mappings?: Record<string, string | undefined>): ChartAccount | undefined {
   const usable = accounts.filter(a => !a.isArchived && a.isActive !== false);
   return usable.find(a => a.id === mappings?.['prepaid expenses'] && resolveAccountRole(a) === 'asset')
-    || usable.find(a => resolveAccountRole(a) === 'asset' && /prepaid|prepayment/i.test(a.name || '') && !/vendor/i.test(a.name || ''));
+    || usable.find(a => chosenKind(a) === 'prepaid')
+    || usable.find(a => !chosenKind(a) && resolveAccountRole(a) === 'asset' && /prepaid|prepayment/i.test(a.name || '') && !/vendor/i.test(a.name || ''));
 }
 
 interface BillLines {

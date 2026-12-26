@@ -77,6 +77,7 @@ import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { Labelled } from '../ui/Labelled';
 import { useServerOpening } from '../../hooks/useServerOpening';
 import { entriesAfter, withServerOpening } from '../../lib/serverBalances';
+import { kindsForType } from '../../areas/accounting/domain/accountKind';
 import { ledgerWords } from '../../locales/areas/ledger';
 import { useArea } from '../../locales/useArea';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
@@ -194,6 +195,7 @@ const Ledger = React.memo(() => {
     code: '',
     name: '',
     type: 'asset' as ChartAccount['type'],
+    subtype: '',
     category: '',
     description: '',
     parentId: '',
@@ -204,6 +206,7 @@ const Ledger = React.memo(() => {
     newAccount.code.trim() ||
     newAccount.name.trim() ||
     newAccount.type !== 'asset' ||
+    newAccount.subtype !== '' ||
     newAccount.category.trim() ||
     newAccount.description.trim() ||
     newAccount.parentId.trim() ||
@@ -219,6 +222,7 @@ const Ledger = React.memo(() => {
         code: '',
         name: '',
         type: 'asset',
+        subtype: '',
         category: '',
         description: '',
         parentId: '',
@@ -252,6 +256,7 @@ const Ledger = React.memo(() => {
         code: newAccount.code,
         name: newAccount.name,
         type: newAccount.type,
+        ...(newAccount.subtype ? { subtype: newAccount.subtype } : {}),
         category: newAccount.category || newAccount.type,
         description: newAccount.description || "",
         parentId: newAccount.parentId || null,
@@ -311,7 +316,8 @@ const Ledger = React.memo(() => {
         code: '', 
         name: '', 
         type: 'asset', 
-        category: '', 
+        subtype: '',
+        category: '',
         description: '',
         parentId: '',
         openingBalanceCents: 0,
@@ -493,7 +499,7 @@ const Ledger = React.memo(() => {
                     <Labelled labelClassName="block text-xs font-black text-[var(--muted)] uppercase tracking-widest opacity-50" label={words('ledger.accountType')}>
                       <select 
                         value={newAccount.type}
-                        onChange={(e) => setNewAccount({ ...newAccount, type: e.target.value as ChartAccount['type'] })}
+                        onChange={(e) => setNewAccount({ ...newAccount, type: e.target.value as ChartAccount['type'], subtype: '' })}
                         className="input-field w-full px-5 py-3.5 bg-[var(--surface)] border border-[var(--line)] rounded-xl focus:outline-none focus:ring-2 focus:ring-[var(--focus)] focus:bg-[var(--ink)] transition-all font-bold text-[var(--text)] appearance-none cursor-pointer"
                       >
                         <option value="asset">{words('ledger.asset')}</option>
@@ -518,6 +524,21 @@ const Ledger = React.memo(() => {
                     />
                   </Labelled>
                 </div>
+
+                {kindsForType(newAccount.type).length > 0 && <div className="space-y-2">
+                  <Labelled labelClassName="block text-xs font-black text-[var(--muted)] uppercase tracking-widest opacity-50" label={words('accountKind.label')}>
+                    <select
+                      value={newAccount.subtype}
+                      onChange={(e) => setNewAccount({ ...newAccount, subtype: e.target.value })}
+                      aria-describedby={`${formId}-kind-help`}
+                      className="input-field w-full px-5 py-3.5 rounded-xl font-bold cursor-pointer"
+                    >
+                      <option value="">{words('accountKind.byName')}</option>
+                      {kindsForType(newAccount.type).map(kind => <option key={kind} value={kind}>{words(`accountKind.${kind}`)}</option>)}
+                    </select>
+                  </Labelled>
+                  <p id={`${formId}-kind-help`} className="text-xs text-[var(--muted)]">{words('accountKind.help')}</p>
+                </div>}
 
                 <div className="space-y-2">
                   <Labelled labelClassName="block text-xs font-black text-[var(--muted)] uppercase tracking-widest opacity-50" label={words('ledger.categoryOptional')}>

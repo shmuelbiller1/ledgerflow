@@ -27,13 +27,14 @@ import { useAuthStore } from '../../stores/useAuthStore';
 import { useDataNeedsStore } from '../../stores/useDataNeedsStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { isCollectionCapped } from '../../lib/ledgerCollections';
+import { chosenKind, kindIsFixed, kindsForType } from '../../areas/accounting/domain/accountKind';
 import { ledgerWords } from '../../locales/areas/ledger';
 import { useArea } from '../../locales/useArea';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
 import { stateWord } from '../../lib/stateWord';
 
 /** Edit in place (I-22): one field of an account. System accounts keep their code (the database refuses it). */
-async function saveAccountField(account: ChartAccount, field: 'name' | 'code' | 'description' | 'category', value: string | number) {
+async function saveAccountField(account: ChartAccount, field: 'name' | 'code' | 'description' | 'category' | 'subtype', value: string | number | null) {
   await saveChartAccount(account.workspaceId, { id: account.id, [field]: value });
   toast.success(ledgerWords.t('chartOfAccountsView.saved'));
 }
@@ -240,7 +241,7 @@ columns={[
             {account.isArchived && <span className="inline-block mt-0.5 px-2 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider bg-[var(--ink)] text-[var(--muted)] border border-[var(--line)]">{t('chartOfAccountsView.archived3')}</span>}
             <InlineEdit value={account.description} label={t('chartOfAccountsView.description', { name: account.name })} placeholder={canEdit ? t('chartOfAccountsView.addDescription') : undefined} canEdit={canEdit}
               onSave={v => saveAccountField(account, 'description', v)} className="text-xs text-[var(--muted)] mt-0.5 truncate max-w-md block" /></>) },
-{ header: reportText('r.type', 'Type'), headClassName: "p-4 font-bold text-xs text-[var(--muted)]", className: "p-4", cell: ({ account }) => (<span className={cn(
+{ header: reportText('r.type', 'Type'), headClassName: "p-4 font-bold text-xs text-[var(--muted)]", className: "p-4", cell: ({ account }) => (<><span className={cn(
               "px-2 py-0.5 rounded text-xs font-bold uppercase tracking-wider border",
               account.type === 'asset' ? "bg-[var(--brass-soft)] border-[var(--brass-line)] text-[var(--brass-text)]" :
               account.type === 'liability' ? "bg-[var(--warn-soft)] border-[var(--warn-line)] text-[var(--warn)]" :
@@ -248,7 +249,13 @@ columns={[
               isIncomeAccount(account) ? "bg-[var(--pos)]/10 border-[var(--pos)]/30 text-[var(--pos)]" : "bg-[var(--neg)]/10 border-[var(--neg)]/30 text-[var(--neg)]"
             )}>
               {stateWord(account.type)}
-            </span>) },
+            </span>
+            {(chosenKind(account) || (canEdit && !kindIsFixed(account) && kindsForType(account.type).length > 0)) && <div className="mt-1 text-xs text-[var(--muted)]">
+              <InlineEdit kind="select" value={chosenKind(account) || ''} label={t('accountKind.of', { name: account.name })} canEdit={canEdit && !kindIsFixed(account)}
+                display={t(`accountKind.${chosenKind(account) || 'byNameShort'}`)}
+                options={[{ value: '', label: t('accountKind.byName') }, ...kindsForType(account.type).map(kind => ({ value: kind, label: t(`accountKind.${kind}`) }))]}
+                onSave={value => saveAccountField(account, 'subtype', String(value) || null)} />
+            </div>}</>) },
 { header: reportText('r.category', 'Category'), headClassName: "p-4 font-bold text-xs text-[var(--muted)]", className: "p-4 text-[var(--muted)] text-xs font-medium", cell: ({ account, parent }) => (<><InlineEdit value={account.category} label={t('chartOfAccountsView.category', { name: account.name })} placeholder={t('chartOfAccountsView.uncategorized')} canEdit={canEdit}
               suggestions={categories} onSave={v => saveAccountField(account, 'category', v)} />
             {/* K-14: which account this one sits inside, chosen in place; a viewer reads it */}
