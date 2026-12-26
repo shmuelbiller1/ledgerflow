@@ -271,7 +271,7 @@ const LIVE_REPORT_SHAPES: Readonly<Record<string, (data: Row) => Row>> = {
   'registry/expenses-by-vendor': d => partyVolume(d, 'vendor'),
   'registry/tax-summary': d => {
     const total = row(d.metadata);
-    return { ...capped('taxes', rows(d.rows).map(r => row(r.cells)).map(c => ({ side: c.direction === 'Output Tax (Sales)' ? 'sales' : 'purchases', taxName: str(c.taxName), documentCount: num(c.documentCount),
+    return { ...labelledPart(d), ...capped('taxes', rows(d.rows).map(r => row(r.cells)).map(c => ({ side: c.direction === 'Output Tax (Sales)' ? 'sales' : 'purchases', taxName: str(c.taxName), documentCount: num(c.documentCount),
       beforeTaxCents: num(c.taxableBaseCents), addsToTaxOwedCents: num(c.taxCents) }))),
       taxOnSalesCents: num(total.outputTaxCents), taxClaimedOnPurchasesCents: num(total.inputTaxCents), taxOwedCents: num(total.netTaxLiabilityCents), amountsAre: 'tax on documents dated in the period; payments already made to the tax office are not taken off' };
   },
