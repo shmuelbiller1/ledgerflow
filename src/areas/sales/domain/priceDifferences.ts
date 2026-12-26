@@ -7,7 +7,7 @@ import { cataloguePriceFinder } from '../../../lib/cataloguePrice';
 import { documentCurrency } from '../../../lib/bookCurrency';
 import type { PriceList } from '../../../lib/priceLists';
 import type { InventoryItem } from '../../../types';
-import { goodsCentsOf, isShippingMethod } from './shippingPrice';
+import { goodsCentsOf, isShippingMethod, shippingPrice } from './shippingPrice';
 
 export interface PriceDifference { line: number; itemId: string; item: string; rateCents: number; usualCents: number; /** the price list the usual price is from; none is the item's own price */ priceList?: string }
 interface Line { id?: string; itemId?: string; description?: string; quantity?: number; rateCents?: number; amountCents: number }
@@ -22,14 +22,17 @@ export function priceDifferences(invoice: Invoice, items: InventoryItem[], lists
   const rate = currency === home ? 1 : Number(invoice.exchangeRate) || 0;
   const lines = (Array.isArray(invoice.items) ? invoice.items : []) as Line[];
   const code = (invoice.metadata as { priceCode?: unknown } | undefined)?.priceCode;
+  const asked = { currency, rate, goodsCents: goodsCentsOf(lines, items) };
   const find = cataloguePriceFinder(lists, typeof invoice.customerId === 'string' ? invoice.customerId : undefined, home, {
-    currency, rate, goodsCents: goodsCentsOf(lines, items),
+    ...asked,
     ...(typeof invoice.date === 'string' ? { date: invoice.date } : {}), ...(typeof code === 'string' ? { code } : {}),
   });
   return lines.flatMap((line, index) => {
     const item = line?.itemId ? items.find(one => one.id === line.itemId) : undefined;
     const rateCents = line?.rateCents;
     if (!item || rateCents === undefined || !Number.isSafeInteger(rateCents)) return [];
+    // a shipping method in a currency this invoice cannot be worked out in
+    if (shippingPrice(item, { ...asked, home })?.pricedIn) return [];
     const { cents: usualCents, list } = find(item, line.quantity);
     // no usual price: an item without one, or another currency without a rate
     if (!list && (!(rate > 0) || (usualCents <= 0 && !(isShippingMethod(item) && item.unitPriceCents > 0)))) return [];

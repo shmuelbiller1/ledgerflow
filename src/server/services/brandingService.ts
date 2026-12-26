@@ -39,10 +39,10 @@ export function keepUnmentioned(sent: unknown, next: WorkspaceBranding, stored: 
   };
 }
 
-/** Branding as Flo sees it: without the bank details. */
-export function withoutHowToPay(branding: unknown): unknown {
-  if (typeof branding !== 'object' || branding === null || !('howToPay' in branding)) return branding;
-  const { howToPay: _kept, ...rest } = branding;
+/** Branding as Flo sees it and checks it: without what only a person may change. */
+export function brandingForFlo(branding: unknown): unknown {
+  if (typeof branding !== 'object' || branding === null) return branding;
+  const { howToPay: _howToPay, companyName: _companyName, ...rest } = branding as WorkspaceBranding;
   return rest;
 }
 

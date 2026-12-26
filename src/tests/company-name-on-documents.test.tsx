@@ -3,9 +3,10 @@ import './helpers/dom';
 import test, { afterEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import BrandingProfilesSettings from '../components/platform/settings/BrandingProfilesSettings';
 import BrandingSettings from '../components/platform/settings/BrandingSettings';
+import PublicInvoicePage from '../components/sales/PublicInvoicePage';
 import { BrandingSchema } from '../lib/branding';
 import { floBranding } from '../server/services/agentOperations';
 import { compactBranding, keepUnmentioned } from '../server/services/brandingService';
@@ -36,6 +37,16 @@ describe('the name on a document', () => {
     assert.equal(BrandingSchema.safeParse({ companyName: 'x'.repeat(121) }).success, false);
     assert.equal(floBranding.safeParse({ companyName: 'Somebody else' }).success, false);
   });
+});
+
+test('a public invoice that is still loading says so, inside the main part of the page', () => {
+  const real = globalThis.fetch;
+  globalThis.fetch = () => new Promise<Response>(() => {});
+  try {
+    window.history.pushState({}, '', '/i/tok');
+    render(<PublicInvoicePage />);
+    assert.ok(within(screen.getByRole('main')).getByRole('status'));
+  } finally { cleanup(); globalThis.fetch = real; }
 });
 
 describe('in Settings', () => {

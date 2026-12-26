@@ -28,6 +28,8 @@ describe('the prices on an invoice somebody typed', () => {
   });
   test('shipping is free from its amount, and an item without a price of its own has no usual price', () => {
     assert.deepEqual(asked([line('Lamp', 4500, 5), line('Courier', 900)], {}, [{ ...trade, discountPercent: 10 }]).map(one => [one.line, one.usualCents]), [[2, 0]]);
+    const abroad = item('Abroad', 900, { shippingMethod: { currency: 'GBP' } });
+    assert.deepEqual(priceDifferences({ items: [line('Abroad', 1100)] }, [abroad], [], books), [], 'priced in pounds, on an invoice in euro');
     assert.deepEqual(priceDifferences({ items: [line('Repair', 7000)] }, [item('Repair', 0)], [], books), []);
     assert.deepEqual(priceDifferences({ items: [line('Gone', 7000)] }, [lamp], [], books), [], 'an item that is not there');
   });

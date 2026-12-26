@@ -192,6 +192,16 @@ describe('template, rates and branding sandbox with PostgreSQL', { skip: !url &&
     assert.deepEqual((await f.data(`workspaces/${f.workspaceId}`))?.brandingProfiles, { labels: { 'property:north': { footer: 'New north' }, 'property:south': { footer: 'Keep south' } } });
   });
 
+  test('a company name stays as a person wrote it, and Flo can still change the rest', async t => {
+    const f = await sandboxFixture(live, t, { prefix: 'flo15-brand-name', workspace: { branding: { footer: 'Old', companyName: 'Copper Kite Ltd' }, brandingProfiles: { labels: { 'brand:north': { companyName: 'North Kite' } } } } });
+    await f.add('workspace.branding', { branding: { footer: 'New' } });
+    const draft = await f.add('workspace.brandingprofiles', { label: 'brand:north', branding: { footer: 'North' } });
+    assert.equal((await f.change({ kind: 'accept', revision: draft.revision })).outcome, 'accepted');
+    const saved = await f.data(`workspaces/${f.workspaceId}`);
+    assert.deepEqual(saved?.branding, { footer: 'New', companyName: 'Copper Kite Ltd' });
+    assert.deepEqual(saved?.brandingProfiles, { labels: { 'brand:north': { footer: 'North', companyName: 'North Kite' } } });
+  });
+
   test('payment details stay as the owner wrote them, and Flo is not shown them', async t => {
     const howToPay = { text: 'Kite Bank 12-345' };
     const f = await sandboxFixture(live, t, { prefix: 'flo15-brand-pay', workspace: { branding: { footer: 'Old', howToPay } } });

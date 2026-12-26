@@ -34,7 +34,7 @@ import type { AnyCommandDefinition, CommandAuditSummary } from './types';
  * Drafted stock moves get a provisional `dbSeq` from the overlay trigger (no public sequence is
  * advanced); the accepted replay's posting hash must still equal the preview's.
  */
-import { withoutHowToPay } from '../services/brandingService';
+import { brandingForFlo } from '../services/brandingService';
 import { floBranding, floMoneyDisplay, floOpening, floRates, parseAgentStepInput, safeSandboxInverse, stepRisk } from '../services/agentOperations';
 export { floBranding, floMoneyDisplay, floOpening, floRates, safeSandboxInverse, stepCommand, stepCommandNames, stepRisk } from '../services/agentOperations';
 const hourlyOnly = (rates: unknown) => {
@@ -160,7 +160,7 @@ async function executeStep(actor: StepActor, db: Firestore, tx: Transaction, com
     const stored = profile ? object(ws?.brandingProfiles) : undefined;
     const labels = object(stored?.labels);
     // where customers pay is not Flo's to change: the save keeps it, and the draft only says that it stays
-    const old = withoutHowToPay(profile && typeof fields?.label === 'string' ? labels?.[fields.label] : ws?.branding);
+    const old = brandingForFlo(profile && typeof fields?.label === 'string' ? labels?.[fields.label] : ws?.branding);
     const validStored = !profile || ws?.brandingProfiles === undefined || (stored && Object.keys(stored).every(k => k === 'labels') && (stored.labels === undefined || labels));
     if (!validStored || (old !== undefined && !floBranding.safeParse(old).success) ||
       (profile && (typeof fields?.label !== 'string' || fields.profiles !== undefined || fields.expected !== undefined)) ||
@@ -374,11 +374,11 @@ function describeStep(command: string, input: unknown, result: unknown, beforeQu
   const priorProfile = object(object(brandingBefore?.brandingProfiles)?.labels)?.[profileLabel];
   const nextProfile = object(object(saved?.profiles)?.labels)?.[profileLabel];
   const brandingLines = command === 'workspace.branding' ? [
-    `Replace document branding: before ${shown(withoutHowToPay(brandingBefore?.branding))}; after ${shown(withoutHowToPay(saved?.branding))}.`,
+    `Replace document branding: before ${shown(brandingForFlo(brandingBefore?.branding))}; after ${shown(brandingForFlo(saved?.branding))}.`,
     ...(object(saved?.branding)?.howToPay ? ['The payment details on invoices stay as they are.'] : []),
     'This changes future document appearance and default text.',
   ] : command === 'workspace.brandingprofiles' ? [
-    `Label ${JSON.stringify(profileLabel)} branding: before ${shown(withoutHowToPay(priorProfile))}; after ${shown(withoutHowToPay(nextProfile))}.`,
+    `Label ${JSON.stringify(profileLabel)} branding: before ${shown(brandingForFlo(priorProfile))}; after ${shown(brandingForFlo(nextProfile))}.`,
     ...(object(nextProfile)?.howToPay ? ['The payment details on invoices stay as they are.'] : []),
     'This changes future documents for this label; other labels stay unchanged.',
   ] : [];
