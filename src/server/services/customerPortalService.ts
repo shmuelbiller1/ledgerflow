@@ -1,4 +1,5 @@
 import { workspaceIn } from '../db/oneSaving';
+import { documentCompany } from './pdfService';
 import { booksCurrency, documentCurrency } from '../../lib/bookCurrency';
 import type { Firestore, Transaction } from '../db/firestore';
 import { workspaceRole } from '../../lib/periodLock';
@@ -157,7 +158,7 @@ export async function portalView(db: Firestore, token: string, today: string): P
   rows.sort((a, b) => (a.status === 'paid' ? 1 : 0) - (b.status === 'paid' ? 1 : 0) || a.dueDate.localeCompare(b.dueDate) || a.number.localeCompare(b.number));
   const currency = booksCurrency(ws);
   return {
-    business: String(ws.name || ''), customer: String(customer.name || ''), currency,
+    business: documentCompany(undefined, ws), customer: String(customer.name || ''), currency,
     poweredBy: (ws.branding as { hidePoweredBy?: boolean } | undefined)?.hidePoweredBy !== true,
     owedCents: rows.filter(r => r.currency === currency).reduce((s, r) => s + r.dueCents, 0),
     invoices: rows.filter(r => r.status !== 'paid' || r.date >= `${Number(today.slice(0, 4)) - 1}${today.slice(4)}`),

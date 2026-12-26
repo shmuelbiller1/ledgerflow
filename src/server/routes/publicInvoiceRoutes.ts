@@ -15,7 +15,7 @@ import { publicEstimateRouter } from './estimateSignRoutes';
 import { recordInvoiceView, recordOpenedBy } from '../services/invoiceViewService';
 import { connectedPaymentAccount } from '../services/onlinePaymentAccount';
 import { recordForCode } from '../services/publicLinkCodes';
-import { labelBranding, type PdfWorkspace } from '../services/pdfService';
+import { documentCompany, labelBranding, type PdfWorkspace } from '../services/pdfService';
 import { howToPayFor } from '../../lib/brandingConstants';
 
 export const publicInvoiceRouter = express.Router();
@@ -124,7 +124,7 @@ publicInvoiceRouter.get('/:token', async (req, res) => {
         // BI-07: the part the customer keeps back until the work is done, and its own day
         ...(heldBackCents(invoice) > 0 ? { heldBackCents: heldBackCents(invoice), heldBackDay: heldBackDay(invoice) } : {}),
         currency,
-        business: String(books?.name || ''),
+        business: documentCompany(invoice, books),
         ...(typeof (invoice.metadata as { memo?: unknown } | undefined)?.memo === 'string'
           ? { metadata: { memo: (invoice.metadata as { memo: string }).memo } }
           : {}),
