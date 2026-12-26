@@ -172,6 +172,7 @@
   "documents.dateRealDateYyyyMmDd": "date must be a real date (YYYY-MM-DD)",
   "documents.missingDocument": "Missing {key} document",
   "documents.emailReceiptsStagedAsDraftBills": "Email receipts must be staged as draft bills",
+  "documents.documentTotalMismatch": "The total {money} does not match the sum of its lines, {money2}; the difference is {money3}. Correct the total or the lines and save",
   "employees.personRosterSelectedWorkspace": "This person is not on the roster of the selected workspace",
   "employees.rosterIdAlreadyUsedAnotherWorkspace": "That roster id is already used in another workspace",
   "employees.signTwoFactorAuthenticationChangeBank": "Sign in with two-factor authentication to change bank details or pay rates",

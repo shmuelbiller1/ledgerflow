@@ -172,6 +172,7 @@
   "documents.dateRealDateYyyyMmDd": "התאריך חייב להיות תאריך אמיתי (YYYY-MM-DD)",
   "documents.missingDocument": "חסר מסמך {key}",
   "documents.emailReceiptsStagedAsDraftBills": "קבלות מאימייל חייבות להיכנס כטיוטות של חשבונות ספק",
+  "documents.documentTotalMismatch": "הסכום הכולל {money} אינו תואם את סכום השורות שלו, {money2}; ההפרש הוא {money3}. יש לתקן את הסכום הכולל או את השורות ולשמור",
   "employees.personRosterSelectedWorkspace": "האדם הזה אינו ברשימת העובדים של סביבת העבודה שנבחרה",
   "employees.rosterIdAlreadyUsedAnotherWorkspace": "מזהה העובד הזה כבר בשימוש בסביבת עבודה אחרת",
   "employees.signTwoFactorAuthenticationChangeBank": "יש להתחבר בהתחברות דו־שלבית כדי לשנות פרטי בנק או תעריפי שכר",

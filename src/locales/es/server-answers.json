@@ -172,6 +172,7 @@
   "documents.dateRealDateYyyyMmDd": "date debe ser una fecha real (AAAA-MM-DD)",
   "documents.missingDocument": "Falta el documento {key}",
   "documents.emailReceiptsStagedAsDraftBills": "Los recibos de correo deben quedar como facturas de proveedor en borrador",
+  "documents.documentTotalMismatch": "El total {money} no coincide con la suma de sus líneas, {money2}; la diferencia es {money3}. Corrige el total o las líneas y guarda",
   "employees.personRosterSelectedWorkspace": "Esta persona no está en la plantilla del espacio de trabajo seleccionado",
   "employees.rosterIdAlreadyUsedAnotherWorkspace": "Ese id de plantilla ya se usa en otro espacio de trabajo",
   "employees.signTwoFactorAuthenticationChangeBank": "Inicia sesión con autenticación en dos factores para cambiar datos bancarios o tarifas",

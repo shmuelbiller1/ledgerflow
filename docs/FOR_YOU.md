@@ -14,6 +14,9 @@ removed from this list.
 
 Last updated: 2026-12-24 (free and tester access rewritten as six short questions).
 
+## 26 Dec — Bills and invoices whose lines do not add up (#1620, SF-14)
+
+A connected app that sends `bill.create` or `invoice.create` with a total that does not match its lines is now refused, with the total it sent, the sum of its lines and the difference; no line is changed. Real document differences that the books already allow (tax, a discount, a rounding line) stay.
 
 ## 25 Dec — May a customer see what an AI answer costs you? (#1810)
 

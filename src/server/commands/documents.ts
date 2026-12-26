@@ -1,5 +1,6 @@
 import { documentCurrency } from '../../lib/bookCurrency';
 import { formatMoney } from '../../lib/moneyFormat';
+import { documentHeaderTotalMismatch } from '../../areas/accounting/domain/documentHeaderTotal';
 import { id200, trimmedNonempty, positiveInt, optionalText, optionalId200, trimmedId200, optionalText500, optionalDict, z } from '../../lib/validation';
 import { writerRoleRequired } from './sharedRefusals';
 
@@ -209,6 +210,20 @@ function prepareCreate(
   assertWorkspaceId(typeof data.workspaceId === 'string' ? data.workspaceId : undefined, ctx.workspaceId);
   const id = typeof data.id === 'string' && data.id ? data.id : ctx.db.collection(collection).doc().id;
   const document = { ...data, id, workspaceId: ctx.workspaceId };
+  // SF-14 (#1620): a create must not silently spread a header total that disagrees with its own lines;
+  // the app gets the total it sent, the sum of its lines and the difference, and nothing is changed.
+  if (collection === 'invoices' || collection === 'bills') {
+    const mismatch = documentHeaderTotalMismatch(document, collection === 'bills' ? 'bill' : 'invoice');
+    if (mismatch) {
+      const money = documentCurrency(document as never, ctx.workspace as never);
+      throw new CommandRefusal(
+        `The total ${formatMoney(mismatch.totalCents, money)} does not match the sum of its lines, ${formatMoney(mismatch.linesCents, money)}; the difference is ${formatMoney(Math.abs(mismatch.differenceCents), money)}. Correct the total or the lines and save.`,
+        400,
+        'INVALID_INPUT',
+        mismatch,
+      );
+    }
+  }
   return preparePost(ctx, collection, id, 'create', document, postingDay, creditLimitOverride);
 }
 
