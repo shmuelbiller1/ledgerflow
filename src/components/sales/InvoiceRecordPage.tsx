@@ -7,6 +7,7 @@ import { canDraftCreditNoteFromInvoice } from '../../lib/draftCreditNoteFromInvo
 import { useDraftCreditNoteFromInvoice } from '../../hooks/useDraftCreditNoteFromInvoice';
 import { calculateAmountDue } from '../../lib/documentMath';
 import { daysOverdue } from '../../lib/aging';
+import { AskForPart } from '../../areas/sales/ui/AskForPart';
 import { askableCents, HELD_BACK_DAY, heldBackCents, heldBackDay } from '../../areas/sales/domain/heldBack';
 import { calculateDueDate, isFixedTerm } from '../../lib/paymentTerms';
 import { formatCurrency, formatDate, getLocalDateISO, safeConfirm } from '../../lib/utils';
@@ -415,6 +416,7 @@ export default function InvoiceRecordPage({
                 className="font-semibold text-[var(--text)]"
               />
             </div>}
+            {isSentOrOpen && !isSettled && <AskForPart invoice={invoice} invLabel={invLabel} currency={currency} canEdit={canEditDue} />}
             <div>
               <p className="text-xs text-[var(--muted)] mb-1">{words('invoiceRecordPage.milestoneReference')}</p>
               <InlineEdit

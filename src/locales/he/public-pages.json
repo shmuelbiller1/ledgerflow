@@ -120,5 +120,7 @@
   "customerPortalPage.pay": "לתשלום ({count})",
   "customerPortalPage.signed": "נחתם",
   "freeInvoiceMaker.invoiceEmailed": "החשבונית נשלחה במייל אל {to}.{value}",
-  "freeInvoiceMaker.pdfDownloadedFromServer": "ה־PDF הורד מהשרת."
+  "freeInvoiceMaker.pdfDownloadedFromServer": "ה־PDF הורד מהשרת.",
+  "publicInvoicePage.payWhole": "לתשלום הכול: {amount}",
+  "publicInvoicePage.askedNow": "לתשלום עכשיו: {amount}"
 }

@@ -13,7 +13,7 @@ import { serverAnswer } from '../../locales/serverAnswer';
 /** The invoice as the public link returns it, with what is still due. */
 /** `payOnline`: the business connected its own Stripe account, so this invoice can be paid online (fail closed). */
 /** What the server sends for a pay link; it always names the currency (publicInvoiceRoutes). */
-type PublicInvoice = Invoice & { currency: string; remainingBalanceCents?: number; heldBackCents?: number; heldBackDay?: string; payOnline?: boolean };
+type PublicInvoice = Invoice & { currency: string; remainingBalanceCents?: number; payNowCents?: number; payPartOnline?: boolean; heldBackCents?: number; heldBackDay?: string; payOnline?: boolean };
 
 export default function PublicInvoicePage() {
   const t = useArea(publicPagesWords);
@@ -48,7 +48,7 @@ export default function PublicInvoicePage() {
       });
   }, [setSafeTimeout]);
 
-  const handlePay = async (paymentMethod: 'card' | 'us_bank_account') => {
+  const handlePay = async (paymentMethod: 'card' | 'us_bank_account', whole = false) => {
     if (!invoice) return;
     setIsPaying(true);
     try {
@@ -56,7 +56,7 @@ export default function PublicInvoicePage() {
         path: `/api/v1/invoices/public/${invoice.paymentToken}/pay`,
         method: 'POST',
         token: null,
-        body: { paymentMethod },
+        body: whole ? { paymentMethod, whole } : { paymentMethod },
       }) ?? {};
       if (data.url) {
         window.location.href = data.url;
@@ -89,6 +89,11 @@ export default function PublicInvoicePage() {
 
   const currency = invoice.currency;
   const dueCents = invoice.remainingBalanceCents ?? Math.max(0, invoice.amountCents - (invoice.depositCents || 0) - (invoice.amountPaidCents || 0));
+  // a part that was asked for, or what is due without what may still be held back; the customer may always pay all
+  const nowCents = Math.min(invoice.payNowCents ?? dueCents, dueCents);
+  // the asked part may be one that cannot be charged exactly: then the button pays the whole invoice
+  const buttonCents = invoice.payPartOnline === false ? dueCents : nowCents;
+  const payAll = buttonCents > nowCents;
   const isPaid = invoice.status === 'paid' || dueCents <= 0;
 
   return (
@@ -120,7 +125,7 @@ export default function PublicInvoicePage() {
                 {currency.toUpperCase() === 'USD' && (
                   <button
                     type="button"
-                    onClick={() => void handlePay('us_bank_account')}
+                    onClick={() => void handlePay('us_bank_account', payAll)}
                     disabled={isPaying}
                     className="px-4 py-2 bg-[var(--panel)] hover:bg-[var(--surface)] text-[var(--text)] border border-[var(--line)] rounded-lg text-sm font-medium shadow-sm transition-all disabled:opacity-50"
                   >
@@ -128,12 +133,17 @@ export default function PublicInvoicePage() {
                   </button>
                 )}
                 <button
-                  onClick={() => void handlePay('card')}
+                  onClick={() => void handlePay('card', payAll)}
                   disabled={isPaying}
                   className="px-6 py-2 bg-[var(--pos)] hover:bg-[var(--pos)] text-[var(--on-pos)] rounded-lg font-medium shadow-md transition-all flex items-center gap-2 disabled:opacity-50 tabular-nums"
                 >
-                  {isPaying ? t('publicInvoicePage.processing') : t('publicInvoicePage.payCard', { amount: formatCurrency(dueCents, currency) })}
+                  {isPaying ? t('publicInvoicePage.processing') : t('publicInvoicePage.payCard', { amount: formatCurrency(buttonCents, currency) })}
                 </button>
+                {buttonCents < dueCents && (
+                  <button type="button" onClick={() => void handlePay('card', true)} disabled={isPaying} className="min-h-11 px-2 text-sm underline text-[var(--text)] disabled:opacity-50">
+                    {t('publicInvoicePage.payWhole', { amount: formatCurrency(dueCents, currency) })}
+                  </button>
+                )}
               </div>
             )}
           </div>
@@ -158,6 +168,9 @@ export default function PublicInvoicePage() {
                 )}
                 {!isPaid && (
                   <p className="text-sm text-[var(--text)] mt-1 tabular-nums">{t('publicInvoicePage.amountDue', { amount: formatCurrency(dueCents, currency), date: formatDate(invoice.dueDate || '') })}</p>
+                )}
+                {!isPaid && nowCents < dueCents && (
+                  <p className="text-sm font-semibold text-[var(--text)] mt-1 tabular-nums">{t('publicInvoicePage.askedNow', { amount: formatCurrency(nowCents, currency) })}</p>
                 )}
                 {!isPaid && (invoice.heldBackCents || 0) > 0 && (
                   <p className="text-sm text-[var(--muted)] mt-1 tabular-nums">{invoice.heldBackDay

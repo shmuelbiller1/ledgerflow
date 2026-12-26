@@ -29,7 +29,7 @@
   "r.printable-delivery-note": "תעודת משלוח להדפסה",
   "r.loading-shipping-methods": "טוען שיטות משלוח…",
   "r.shipping-methods-rates": "שיטות ותעריפי משלוח",
-  "r.each-method-is-saved-as-a-service-item-in-your-c": "כל שיטה נשמרת כפריט שירות בקטלוג, כדי שאפשר יהיה להוסיף אותה ישירות כשורה בחשבוניות, בהצעות מחיר ובהזמנות רכש עם כללי המס הרגילים.",
+  "r.each-method-is-saved-as-a-service-item-in-your-c": "כל שיטה נשמרת כשירות ברשימת הפריטים. בחירה בה כשורה בחשבונית או בהצעת מחיר ממלאת את המחיר; הוא הופך ל-0 כששאר השורות מגיעות לסכום שממנו המשלוח חינם.",
   "r.preview-order-subtotal-rate-calculator": "סכום ביניים לתצוגה (מחשבון תעריף)",
   "r.enter-the-subtotal-as-an-amount-for-example-100": "הזינו את סכום הביניים כסכום, למשל 100.00",
   "r.order-currency": "מטבע ההזמנה",
