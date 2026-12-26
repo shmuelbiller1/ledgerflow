@@ -93,6 +93,18 @@ describe('L-123 step 5c: query and years (no database)', () => {
     await waitFor(() => assert.ok(asked.some(u => u.includes('&min=500000000001')), asked.join('\n')), { timeout: 5000 });
   });
 
+  test('query: the loaded entries are found by the same names of today', async () => {
+    setComponentWorkspace('owner');
+    markComponentCollectionsLoaded('transactions', 'customers', 'vendors', 'invoices', 'bills', 'payments', 'creditNotes', 'vendorCredits');
+    const withCustomer = all.map((t, k) => (k === 1 ? { ...t, metadata: { customerId: 'c1' } } : t));
+    useLedgerStore.setState({ accounts: chart(ws), transactions: withCustomer, customers: [{ id: 'c1', name: 'Orchard Bakery' }], truncatedCollections: {} } as never);
+    for (const [searchTerm, want] of [['orchard ', 'E2'], ['6000', 'E1 E4'], ['nobody', '']]) {
+      render(<QueryProbe filter={{ searchTerm }} />);
+      await waitFor(() => assert.equal(screen.getByTestId('probe').textContent!.split('|').slice(2).join(), want), { timeout: 5000 });
+      cleanup();
+    }
+  });
+
   test('years: asked only when capped; the server\'s years are given', async () => {
     setComponentWorkspace('owner');
     let asked = 0;
@@ -190,6 +202,29 @@ describe('L-123 step 5c: GET /api/v1/balances/entry-query and /entry-years', { s
     assert.equal(names((await db.get<{ entries: Transaction[] }>('entry-query', { workspaceId: ws, from, to, q: 'e2' })).body.entries), 'E2');
     assert.equal((await db.get('entry-query', { workspaceId: ws, from, to, min: '1.5' })).status, 400);
     assert.equal((await db.get('entry-query', { workspaceId: ws, from, to }, 'stranger')).status, 403);
+  });
+
+  test('text finds the name and code an account has today, and who an entry is with by its document or payment', async () => {
+    const { getDb } = await import('../server/db/firestore');
+    const store = getDb(), made = [
+      ['customers', 'c1', { name: 'Orchard Bakery' }], ['vendors', 'v1', { name: 'Harbour Fuel' }], ['customers', 'c2', { name: 'Orchard Elsewhere' }],
+      ['invoices', 'i1', { customerId: `${ws}_c1` }], ['payments', 'p1', { vendorId: `${ws}_v1` }],
+    ] as const;
+    for (const [table, id, data] of made) await store.collection(table).doc(`${ws}_${id}`).set({ ...data, workspaceId: ws });
+    const pointed = { e2: { invoiceId: `${ws}_i1` }, e3: { paymentId: `${ws}_p1` }, e6: { vendorId: `${ws}_v1` } };
+    try {
+      for (const [id, metadata] of Object.entries(pointed)) await store.collection('transactions').doc(`${ws}_${id}`).update({ metadata });
+      const asked = async (q: string) => names((await db.get<{ entries: Transaction[] }>('entry-query', { workspaceId: ws, from, to, q })).body.entries);
+      assert.equal(await asked('orchard'), 'E2');
+      // E7 takes E3 back, so it is with the same supplier
+      assert.equal(await asked('harbour fuel'), 'E7 E6 E3');
+      assert.equal(await asked('6000'), 'E4 E1', 'the code of Rent, which no entry holds');
+      assert.equal(await asked('sales'), 'E5 E2', 'no line keeps a name');
+      assert.equal(await asked('elsewhere'), '');
+    } finally {
+      for (const [table, id] of made) await store.collection(table).doc(`${ws}_${id}`).delete();
+      for (const id of Object.keys(pointed)) await store.collection('transactions').doc(`${ws}_${id}`).update({ metadata: {} });
+    }
   });
 
   test('years: every year with an entry, newest first; members only', async () => {
