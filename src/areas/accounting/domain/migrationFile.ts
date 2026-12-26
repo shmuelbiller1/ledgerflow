@@ -223,7 +223,7 @@ export function readMigrationTable(table: readonly (readonly Cell[])[], currency
     date: col(['date', 'transaction date', 'txn date', 'tx_date'], /due|added|modified|created/), type: col(['transaction type', 'txn type']),
     group: col(['transaction id', 'transaction #', 'trans #', 'trans id', 'txn id', 'journal id', 'entry id', 'entry number', 'journal entry number']),
     num: col(['num', 'no.', 'ref', 'check', 'doc', 'invoice number'], /account|transaction id|entry|phone/), payee: col(['name', 'payee', 'customer', 'vendor', 'entity'], /account/),
-    memo: col(['memo/description', 'memo', 'transaction description', 'description', 'desc'], /account/), account: col(['account', 'account name', 'posting account', 'bank account', 'source'], /other|expense account|type|group|number|id$/),
+    memo: col(['memo/description', 'memo', 'transaction description', 'description', 'desc'], /account/), account: col(['account', 'account name', 'posting account', 'bank account', 'source'], /other|expense account|type|group|number|(?:id$)/),
     accountType: col(['account type']), split: col(['split', 'category', 'expense account', 'offset']),
     debit: col(['debit']), credit: col(['credit'], /card/), amount: col(['amount', 'total', 'net']), class: col(['class']), location: col(['location', 'site']),
   };
