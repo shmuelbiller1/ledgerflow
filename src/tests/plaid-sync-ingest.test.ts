@@ -52,6 +52,7 @@ describe('AF-001: Plaid sync stores its rows before the cursor moves', { skip: !
       }) as never,
     });
     await db.collection('workspaces').doc(ws).set({ currency: 'USD', uid: 'owner-1', name: 'AF-001', members: ['owner-1'] });
+    await db.collection('chartAccounts').doc(`${ws}_bank`).set({ workspaceId: ws, name: 'AF Checking', type: 'asset', category: 'Cash', code: '1000' });
     const app = express();
     app.use(express.json());
     app.use((req, _res, next) => { (req as unknown as { user: { uid: string } }).user = { uid: String(req.header('x-test-uid')) }; next(); });
@@ -62,7 +63,7 @@ describe('AF-001: Plaid sync stores its rows before the cursor moves', { skip: !
 
   after(async () => {
     server?.close();
-    for (const table of ['banks', 'bankLines', 'auditLogs', 'workspaces']) {
+    for (const table of ['banks', 'bankLines', 'auditLogs', 'chartAccounts', 'workspaces']) {
       await db.pool.query(`delete from public."${table}" where workspace_id = $1 or id = $1`, [ws]);
     }
     await db.terminate();
@@ -271,7 +272,7 @@ describe('AF-001: Plaid sync stores its rows before the cursor moves', { skip: !
     dayRateSource.read = async () => undefined;
     try {
       await db.collection('workspaces').doc(ws).update({ currency: 'USD' });
-      await db.collection('bankLines').doc(`eur_${suffix}`).set({ workspaceId: ws, status: 'pending', amountCents: -1050, currency: 'EUR', date: '2026-10-20', description: 'Paris' });
+      await db.collection('bankLines').doc(`eur_${suffix}`).set({ workspaceId: ws, accountId: `${ws}_bank`, status: 'pending', amountCents: -1050, currency: 'EUR', date: '2026-10-20', description: 'Paris' });
       await assert.rejects(
         splitBankLine(db, { workspaceId: ws, uid: 'owner-1', bankLineId: `eur_${suffix}`, splits: [{ accountId: 'acc-x', amountCents: 1050 }] } as never),
         /exchange rate of EUR to USD on 2026-10-20/,
