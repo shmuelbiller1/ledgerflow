@@ -45,8 +45,8 @@ export default function AssetLabels({ assets, company, onClose }: { assets: Arra
         <div className="flex items-center justify-between gap-2 mb-3 print:hidden">
           <h2 id={titleId} className="text-sm font-bold text-[var(--text)]">{t('assetLabels.assetLabels', { count: tagged.length })}</h2>
           <div className="flex gap-2">
-            <button type="button" onClick={() => window.print()} disabled={tagged.length === 0} className="min-h-11 rounded-lg bg-[var(--brass)] px-3 py-1.5 text-sm font-semibold text-[var(--ink)] disabled:opacity-50">{t('assetLabels.print')}</button>
-            <button type="button" onClick={onClose} className="min-h-11 rounded-lg border border-[var(--line)] px-3 py-1.5 text-sm">{t('assetLabels.close')}</button>
+            <button type="button" onClick={() => window.print()} disabled={tagged.length === 0} className="btn-primary min-h-11 border-0 px-3 py-1.5 text-sm font-semibold">{t('assetLabels.print')}</button>
+            <button type="button" onClick={onClose} className="btn-tonal min-h-11 px-3 py-1.5 text-sm font-normal">{t('assetLabels.close')}</button>
           </div>
         </div>
         {tagged.length === 0 && <p className="text-sm text-[var(--muted)]">{t('assetLabels.noAssetHasTagYet')}</p>}

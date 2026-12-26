@@ -113,7 +113,7 @@ export default function PayrollImportDialog({ workspaceId, accounts, dimensions,
             <h2 id={titleId} className="text-lg font-bold text-[var(--text)]">{t('payrollImportDialog.importPayrollFromProvider')}</h2>
             <p className="text-xs text-[var(--muted)]">{t('payrollImportDialog.recordsWhatYourPayrollProvider')}</p>
           </div>
-          <button type="button" onClick={guardedClose} aria-label={t('payrollImportDialog.closePayrollImport')} className="min-h-11 min-w-11 p-1 rounded-lg text-[var(--muted)] hover:text-[var(--text)]">
+          <button type="button" onClick={guardedClose} aria-label={t('payrollImportDialog.closePayrollImport')} className="btn-quiet btn-icon">
             <X aria-hidden="true" className="w-5 h-5" />
           </button>
         </div>
@@ -200,8 +200,8 @@ export default function PayrollImportDialog({ workspaceId, accounts, dimensions,
 
           <p className="text-xs text-[var(--muted)]">{t('payrollImportDialog.sameFileRefusedSecondTime')}</p>
           <div className="flex justify-end gap-3">
-            <button type="button" onClick={guardedClose} className="min-h-11 px-4 py-2 text-sm rounded-lg text-[var(--text)] hover:bg-[var(--elevated)]">{t('directDepositDialog.cancel')}</button>
-            <button type="submit" disabled={saving || !!problems.length || !preview.payDates.length} className="min-h-11 px-4 py-2 text-sm font-semibold rounded-lg bg-[var(--contrast-bg)] text-[var(--contrast-fg)] disabled:opacity-50">
+            <button type="button" onClick={guardedClose} className="btn-quiet">{t('directDepositDialog.cancel')}</button>
+            <button type="submit" disabled={saving || !!problems.length || !preview.payDates.length} className="btn-primary font-semibold">
               {saving ? t('payrollImportDialog.recording') : !preview.payDates.length ? t('payrollImportDialog.recordNoEntries') : t(preview.payDates.length === 1 ? 'payrollImportDialog.recordOneEntry' : 'payrollImportDialog.recordEntries', { count: preview.payDates.length })}
             </button>
           </div>

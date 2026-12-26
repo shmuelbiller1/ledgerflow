@@ -66,7 +66,7 @@ export function IsraelForm102Review({
         </div>
         <button type="button" aria-expanded={expanded} aria-controls="il102-review-body"
           onClick={() => setExpanded(value => !value)}
-          className="min-h-11 px-3 rounded-lg border border-[var(--line)] text-xs font-semibold">
+          className="btn-tonal px-3 text-xs font-semibold">
           {expanded ? t('israelForm102Review.closeReview') : t('israelForm102Review.reviewMonthlyTotals')}
         </button>
       </div>

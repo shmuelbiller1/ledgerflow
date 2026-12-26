@@ -87,7 +87,7 @@ export function DirectDepositDialog({ run, workspace, onClose }: { run: PayRun; 
       <div className="bg-[var(--surface)] rounded-xl shadow-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-5 space-y-4 text-xs text-left font-sans">
         <div className="flex items-start justify-between gap-3">
           <h2 id={titleId} className="text-base font-bold text-[var(--text)]">{t('directDepositDialog.directDepositFilePayRun', { date: formatDate(run.date) })}</h2>
-          <button type="button" onClick={requestClose} className="text-[var(--muted)] hover:underline">{t('deductionsCell.close')}</button>
+          <button type="button" onClick={requestClose} className="btn-quiet text-xs font-semibold">{t('deductionsCell.close')}</button>
         </div>
         <p className="text-[var(--text)]">{t('directDepositDialog.nachaAchFileEachPersons')}</p>
         <fieldset className="space-y-2">
@@ -152,11 +152,11 @@ export function DirectDepositDialog({ run, workspace, onClose }: { run: PayRun; 
                     type="button"
                     disabled={busy}
                     onClick={() => void saveBank()}
-                    className="px-2.5 py-1 rounded-md bg-[var(--contrast-bg)] text-[var(--contrast-fg)] font-semibold disabled:opacity-50"
+                    className="btn-tonal px-2.5 text-xs font-semibold disabled:opacity-50"
                   >
                     {t('directDepositDialog.saveAccount')}
                   </button>
-                  <button type="button" onClick={() => setEditing(null)} className="text-[var(--muted)] hover:underline">
+                  <button type="button" onClick={() => setEditing(null)} className="btn-quiet text-xs font-semibold">
                     {t('directDepositDialog.cancel')}
                   </button>
                 </div>
@@ -187,7 +187,7 @@ export function DirectDepositDialog({ run, workspace, onClose }: { run: PayRun; 
                 <button
                   type="button"
                   onClick={() => setEditing({ id: l.employeeId, bank: { bankAccountType: 'checking', ...l.bank } })}
-                  className="text-[var(--text)] underline"
+                  className="btn-quiet min-h-0 min-w-0 px-0 py-0 text-xs font-semibold text-[var(--text)] underline"
                 >
                   {bankProblem(l.bank) ? t('deductionsCell.add') : t('directDepositDialog.change')}
                   <span className="sr-only"> {t('directDepositDialog.bankAccount', { name: l.name })}</span>
@@ -197,7 +197,7 @@ export function DirectDepositDialog({ run, workspace, onClose }: { run: PayRun; 
           ]}
         />
         {ready.length < lines.length && <p className="text-[var(--warn)] dark:text-[var(--warn)]">{t('directDepositDialog.peopleWithoutBankAccountLeft')}</p>}
-        <button type="button" disabled={Boolean(companyIssue) || ready.length === 0} onClick={download} className="px-3 py-1.5 rounded-lg bg-[var(--contrast-bg)] text-[var(--contrast-fg)] font-semibold disabled:opacity-50">{t('directDepositDialog.downloadFile')}</button>
+        <button type="button" disabled={Boolean(companyIssue) || ready.length === 0} onClick={download} className="btn-primary px-3 text-xs font-semibold disabled:opacity-50">{t('directDepositDialog.downloadFile')}</button>
       </div>
     </div>
   );

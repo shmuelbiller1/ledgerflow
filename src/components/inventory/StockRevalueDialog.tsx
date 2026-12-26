@@ -87,7 +87,7 @@ export default function StockRevalueDialog({ item, workspaceId, accounts, curren
             <h2 id={titleId} className="text-lg font-bold text-[var(--text)]">{t('stockRevalueDialog.revalueStock')}</h2>
             <p className="text-xs text-[var(--muted)]">{t('stockRevalueDialog.hand', { name: item.name, value: item.sku ? ` (${item.sku})` : '', quantity, amount: formatCurrency(item.unitCostCents || 0, currency) })}</p>
           </div>
-          <button type="button" onClick={guardedClose} aria-label={t('stockRevalueDialog.closeRevalueStock')} className="min-h-11 min-w-11 p-1 rounded-lg text-[var(--muted)] hover:text-[var(--text)]">
+          <button type="button" onClick={guardedClose} aria-label={t('stockRevalueDialog.closeRevalueStock')} className="btn-quiet btn-icon min-h-11 min-w-11 rounded-lg p-1">
             <X aria-hidden="true" className="w-5 h-5" />
           </button>
         </div>
@@ -109,8 +109,8 @@ export default function StockRevalueDialog({ item, workspaceId, accounts, curren
           <p className="text-xs text-[var(--muted)]">{t('stockRevalueDialog.salesAlreadyPostedKeepCost')}</p>
           {problem && cost !== '' && <p role="alert" className="text-xs text-[var(--neg)]">{problem}</p>}
           <div className="flex justify-end gap-3">
-            <button type="button" onClick={guardedClose} className="min-h-11 px-4 py-2 text-sm rounded-lg text-[var(--text)] hover:bg-[var(--ink)]">{t('stockAdjustDialog.cancel')}</button>
-            <button type="submit" disabled={saving || !!problem} className="min-h-11 px-4 py-2 text-sm font-semibold rounded-lg bg-[var(--pos)] text-[var(--on-pos)] disabled:opacity-50">
+            <button type="button" onClick={guardedClose} className="btn-quiet py-2 text-sm font-normal">{t('stockAdjustDialog.cancel')}</button>
+            <button type="submit" disabled={saving || !!problem} className="btn-primary py-2 text-sm font-semibold">
               {saving ? t('itemImagePanel.saving') : t('stockRevalueDialog.saveRevaluation')}
             </button>
           </div>
