@@ -50,6 +50,10 @@ test('currency exposure: a later invoice is not in it yet, and money owed to us 
   assert.deepEqual(exposure({ accounts: [owed] }), [{ currency: 'USD', netBaseCents: 42_000 }], 'brought in as an opening balance, no invoice');
   const posted = { lines: [{ accountId: 'dollars-owed' }], metadata: { invoiceId: 'i1' } };
   assert.deepEqual(exposure({ accounts: [owed], invoices: [{ ...invoice, date: '2026-12-01' }], entries: [posted] }), [{ currency: 'USD', netBaseCents: 42_000 }], 'the invoice is inside that balance already');
+  // 100 dollars sold, 20 of them received into a dollar bank: 20 in the bank and 80 still owed, at 3.5
+  const bank = { id: 'dollar-bank', type: 'asset', role: 'cash', currency: 'USD', balanceCents: 7_000 };
+  const received = { lines: [{ accountId: 'dollar-bank' }, { accountId: 'owed' }], metadata: { invoiceId: 'i1' } };
+  assert.deepEqual(exposure({ accounts: [bank], invoices: [{ ...invoice, date: '2026-12-01', amountPaidCents: 2_000 }], entries: [received] }), [{ currency: 'USD', netBaseCents: 35_000 }]);
 });
 
 test('Stripe gets the same money, in its own units, and it comes back the same', () => {

@@ -1,5 +1,6 @@
 /** What the ratio tools (return on equity, solvency, cash cycle, currency exposure) read from the books, each by one rule. */
 import type { ChartAccount, Transaction } from '../../../types';
+import { isUndepositedFundsAccount, resolveAccountRole } from '../../../lib/accountUtils';
 import { addDaysYMD } from '../../../lib/calendarDate';
 import { convertMinorUnits } from '../../../lib/currencyMinorUnits';
 import { calculateAmountDue } from '../../../lib/documentMath';
@@ -39,23 +40,25 @@ export function foreignPositions(books: ForeignBooks, home: string, asOfDate: st
     return code === home.toUpperCase() ? '' : code;
   };
   const add = (currency: string, cents: number) => net.set(currency, (net.get(currency) ?? 0) + cents);
-  const kept = new Set<string>();
+  // the accounts kept in another currency that can hold what customers owe us, and what we owe: never where the money itself is
+  const kept = { asset: new Set<string>(), liability: new Set<string>() };
   for (const account of books.accounts) {
     const currency = foreign(account.currency);
     if (!currency || (account.type !== 'asset' && account.type !== 'liability')) continue;
-    kept.add(account.id);
+    if (resolveAccountRole(account) !== 'cash' && !isUndepositedFundsAccount(account)) kept[account.type].add(account.id);
     add(currency, account.type === 'asset' ? account.balanceCents || 0 : -(account.balanceCents || 0));
   }
   const inKeptAccount = new Set<string>();
   for (const { lines, metadata } of books.entries) {
     const id = metadata?.invoiceId ?? metadata?.billId;
-    if (typeof id === 'string' && lines?.some(line => kept.has(line.accountId))) inKeptAccount.add(id);
+    const owed = metadata?.invoiceId ? kept.asset : kept.liability;
+    if (typeof id === 'string' && lines?.some(line => owed.has(line.accountId))) inKeptAccount.add(id);
   }
   const addOpen = (docs: readonly OpenDocument[] | undefined, isOpen: (doc: OpenDocument) => boolean, sign: 1 | -1) => {
     for (const doc of docs ?? []) {
       const currency = foreign(doc.currency);
       if (!currency || !isOpen(doc) || String(doc.date ?? '').slice(0, 10) > asOfDate) continue;
-      if (inKeptAccount.has(String(doc.id)) || kept.has(String(sign === 1 ? doc.arAccountId : doc.apAccountId))) continue;
+      if (inKeptAccount.has(String(doc.id)) || (sign === 1 ? kept.asset.has(String(doc.arAccountId)) : kept.liability.has(String(doc.apAccountId)))) continue;
       add(currency, sign * convertMinorUnits(calculateAmountDue(doc), doc.exchangeRate ?? 1, currency, home));
     }
   };
