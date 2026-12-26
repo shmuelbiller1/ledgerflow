@@ -37,6 +37,7 @@ import OrderInvoiceDialog from './OrderInvoiceDialog';
 import OrderDeliveryDialog from './OrderDeliveryDialog';
 import { goodsLeaveWith } from '../../lib/deliveries';
 import { EstimateLinesEditor } from './EstimateLinesEditor';
+import { ExtrasOffered, QuoteOffer, TakeExtras } from '../../areas/sales/ui/QuoteOffer';
 import { blankEstimateLine, estimateLinesProblem, type EstimateLineDraft, toEstimateLines } from '../../lib/estimateLines';
 import { type OrderPart, type OrderStage, hasItemLines, isOrder, orderPartInvoice, orderProgress, orderStage, partCents, partLabel, resolvePart, orderPartSelectionKey } from '../../lib/salesOrders';
 import type { Estimate } from '../../types';
@@ -149,12 +150,16 @@ function EstimatesView() {
   const [amountDollars, setAmountDollars] = useState('');
   // BF-08: a quote can have lines (items, quantities, prices) instead of one amount
   const [lines, setLines] = useState<EstimateLineDraft[]>([]);
+  // CC-03: a few words to the customer, and extras outside the total
+  const [coverLetter, setCoverLetter] = useState('');
+  const [extras, setExtras] = useState<EstimateLineDraft[]>([]);
+  const [takenExtras, setTakenExtras] = useState<string[]>([]);
   const [expiryDate, setExpiryDate] = useState('');
   // an estimate that nobody gave a date stays open for a month: one that ends today could not be signed tomorrow
   const shownExpiry = expiryDate || addCalendarDays(getLocalDateISO(), USUAL_DAYS_OPEN);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [previewEstimate, setPreviewEstimate] = useState<import("../../types").Estimate | null>(null);
-  const estimateDirty = Boolean(customerId || description.trim() || amountDollars.trim() || expiryDate || lines.length > 0);
+  const estimateDirty = Boolean(customerId || description.trim() || amountDollars.trim() || expiryDate || lines.length > 0 || coverLetter.trim() || extras.length > 0);
   const resetCreateEstimate = () => {
     setIsCreating(false);
     setCustomerId('');
@@ -162,12 +167,14 @@ function EstimatesView() {
     setAmountDollars('');
     setExpiryDate('');
     setLines([]);
+    setCoverLetter('');
+    setExtras([]);
   };
   // EASY-6: a half-written estimate is still there after going to another page
-  const draftValue = { customerId, customerName: customers.find(c => c.id === customerId)?.name || '', description, amountDollars, lines, expiryDate, currency: workspaceCurrency };
+  const draftValue = { customerId, customerName: customers.find(c => c.id === customerId)?.name || '', description, amountDollars, lines, coverLetter, extras, expiryDate, currency: workspaceCurrency };
   const draft = useFormDraft({
     form: 'estimate', workspaceId: currentWorkspaceId, open: isCreating, dirty: estimateDirty, value: draftValue,
-    restore: kept => { setCustomerId(kept.customerId); setDescription(kept.description); setAmountDollars(kept.amountDollars); setLines(kept.lines); setExpiryDate(kept.expiryDate); },
+    restore: kept => { setCustomerId(kept.customerId); setDescription(kept.description); setAmountDollars(kept.amountDollars); setLines(kept.lines); setCoverLetter(kept.coverLetter ?? ''); setExtras(kept.extras ?? []); setExpiryDate(kept.expiryDate); },
     // the amounts were typed in that currency, so a draft in another one cannot be taken back
     valid: (v: unknown): v is typeof draftValue => keptWith(v, ['customerId', 'description', 'amountDollars', 'expiryDate'], 'lines') && v.currency === workspaceCurrency,
   });
@@ -177,7 +184,7 @@ function EstimatesView() {
   const handleCreateEstimate = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!currentWorkspaceId || !user) return;
-    const linesProblem = lines.length > 0 ? estimateLinesProblem(lines, workspaceCurrency) : null;
+    const linesProblem = lines.length > 0 ? estimateLinesProblem(lines, workspaceCurrency) ?? estimateLinesProblem(extras, workspaceCurrency, true) : null;
     if (linesProblem) {
       toast.error(linesProblem);
       return;
@@ -214,7 +221,11 @@ function EstimatesView() {
         date: getLocalDateISO(),
         expiryDate: shownExpiry,
         amountCents: lines.length > 0 ? lines.reduce((sum, l) => sum + l.amountCents, 0) : (typedCents ?? 0),
-        ...(lines.length > 0 ? { lines: toEstimateLines(lines) } : {}),
+        ...(lines.length > 0 ? {
+          lines: toEstimateLines(lines),
+          ...(extras.length > 0 ? { optionalLines: toEstimateLines(extras) } : {}),
+          ...(coverLetter.trim() ? { coverLetter: coverLetter.trim() } : {}),
+        } : {}),
         currency: workspaceCurrency,
         status: 'draft' as const,
         description: description || 'Quote / Estimate',
@@ -288,7 +299,8 @@ function EstimatesView() {
     if (!user) return;
     try {
       await setEstimateStatus(currentWorkspaceId || '', est.id, 'accepted', {
-        ...(customerReference.trim() ? { customerReference: customerReference.trim().slice(0, 100) } : {}) });
+        ...(customerReference.trim() ? { customerReference: customerReference.trim().slice(0, 100) } : {}),
+        ...(takenExtras.length ? { extras: takenExtras } : {}) });
       setOrdering(null);
       setCustomerReference('');
       toast.success(t('estimatesView.estimateNowOrderInvoiceBills', { number: est.number || '' }));
@@ -455,7 +467,10 @@ function EstimatesView() {
             </Labelled>
           </div>
           {lines.length > 0 ? (
-            <EstimateLinesEditor lines={lines} onChange={setLines} currency={workspaceCurrency} customerId={customerId} />
+            <>
+              <EstimateLinesEditor lines={lines} onChange={setLines} currency={workspaceCurrency} customerId={customerId} />
+              <QuoteOffer letter={coverLetter} onLetter={setCoverLetter} lines={lines} extras={extras} onExtras={setExtras} currency={workspaceCurrency} customerId={customerId} />
+            </>
           ) : (
             <button type="button" onClick={() => setLines([blankEstimateLine(description, amountDollars, workspaceCurrency)])}
               className="text-xs font-semibold text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline">
@@ -537,7 +552,8 @@ columns={[
                         {progress.leftCents > 0 && <div className="font-semibold text-[var(--text)]">{t('estimatesView.leftInvoice', { amount: formatCurrency(progress.leftCents, est.currency) })}</div>}
                       </div>
                     )}</>) },
-{ id: 'amount', header: t('estimateLinesEditor.amount'), accessorFn: ({ est }) => est.amountCents, cell: ({ row: { original: { est } } }) => (<div className="text-end tabular-nums">{<>{formatCurrency(est.amountCents, est.currency)}
+{ id: 'amount', header: t('estimateLinesEditor.amount'), accessorFn: ({ est }) => est.amountCents, cell: ({ row: { original: { est, stage } } }) => (<div className="text-end tabular-nums">{<>{formatCurrency(est.amountCents, est.currency)}
+                    {stage === 'quote' && <ExtrasOffered quote={est} currency={est.currency || workspaceCurrency} />}
                     {(() => {
                       const deposit = estimateDeposits(payments || [], est.id);
                       return deposit.receivedCents > 0 ? (
@@ -546,7 +562,7 @@ columns={[
                         </div>
                       ) : null;
                     })()}</>}</div>) },
-{ id: 'actions', header: t('estimatesView.actions'), enableSorting: false, cell: ({ row: { original: { est, progress, stage, attachmentKey, label: _label } } }) => (<div className="text-end tabular-nums">{<><div className="flex items-center justify-end gap-1.5">
+{ id: 'actions', header: t('estimatesView.actions'), enableSorting: false, cell: ({ row: { original: { est, progress, stage, attachmentKey, label: _label } } }) => (<div className="text-end tabular-nums">{<><div className="flex flex-wrap items-center justify-end gap-1.5">
                       <button type="button" aria-expanded={filesOpen(attachmentKey)} aria-label={t('estimatesView.manageFilesEstimate', { number: est.number || est.id })}
                         onClick={() => toggleFiles(attachmentKey)} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md text-[var(--muted)] hover:text-[var(--brass-text)] focus-visible:outline focus-visible:outline-2" title={t('estimatesView.files')}>
                         <Paperclip className="w-4 h-4" aria-hidden="true" />
@@ -571,7 +587,7 @@ columns={[
                       )}
                       {canWrite && stage === 'quote' && (
                         <>
-                          <button type="button" onClick={() => { setOrdering(est.id); setCustomerReference(''); }}
+                          <button type="button" onClick={() => { setOrdering(est.id); setCustomerReference(''); setTakenExtras([]); }}
                             className="px-2.5 py-1 text-xs font-semibold border border-[var(--brass)]/40 text-[var(--brass-text)] dark:text-[var(--brass-text)] rounded-md hover:bg-[var(--brass)]/10"
                             aria-label={t('estimatesView.makeEstimateOrder', { number: est.number || est.id })} title={t('estimatesView.customerSaidYesInvoiceOne')}>
                             {t('estimatesView.order')}
@@ -621,6 +637,7 @@ columns={[
                     {dueMilestones(est.milestones, getLocalDateISO()).slice(0, 1).map(m => <p key={m.id} className="mt-1 text-right text-xs font-semibold text-[var(--warn)] dark:text-[var(--warn)]">{fillNodes(t('estimatesView.milestoneDue'), { label: <bdi>{m.label}</bdi>, percent: m.percent, date: formatDate(m.due!) })}</p>)}
                     {ordering === est.id && (
                       <div className="mt-2 flex flex-wrap items-center justify-end gap-2">
+                        <TakeExtras quote={est} currency={est.currency || workspaceCurrency} taken={takenExtras} onChange={setTakenExtras} />
                         <label className="flex items-center gap-1 text-[var(--muted)]">{t('estimatesView.customersReference')}
                           <input value={customerReference} onChange={e => setCustomerReference(e.target.value)} placeholder={t('estimatesView.theirPoNumberOptional')}
                             className="input-field px-2 py-1 border border-[var(--line)] rounded bg-[var(--panel)] text-[var(--text)]" />

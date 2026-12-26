@@ -15,9 +15,9 @@ import type { FloVersions } from './types';
  * Bump when the model-facing tool declarations change (assistant/tools.json or the declaration shape in
  * assistantToolDefinitions.ts). The versions test prints the new hash and fails until this moves.
  */
-export const FLO_TOOL_SCHEMA_VERSION = 'flo-tools-39';
+export const FLO_TOOL_SCHEMA_VERSION = 'flo-tools-40';
 /** SHA-256 of the sorted declarations (name + parameter schema) in assistant/tools.json. */
-export const FLO_TOOL_SCHEMA_HASH = '94bf98a3e81f48401b2b97a054261588da55b966e4b5b97d6b41f9ebaea253ed';
+export const FLO_TOOL_SCHEMA_HASH = '2ad05fbad5e9da14d1c62adb49ae477d9071e0b5f8e8e8f67f5dd4af95ecedca';
 
 /** Bump when `routeQuestion` changes which path a question takes. */
 export const FLO_ROUTING_VERSION = 'flo-routing-3';

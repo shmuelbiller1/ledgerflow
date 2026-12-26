@@ -1,4 +1,4 @@
-import { trimmedText, optionalDict, recordId, nonnegativeSafeInteger, trimmedLabel120, z } from '../../lib/validation';
+import { recordId, nonnegativeSafeInteger, trimmedLabel120, z } from '../../lib/validation';
 import { refuseIfChangedSinceOpened } from '../services/documentChangedMeanwhile';
 import { HttpError } from '../auth/requestUser';
 import { bookCurrencyFrom, BOOK_CURRENCY_MISSING } from '../../lib/bookCurrency';
@@ -12,8 +12,9 @@ import { nextPoNumber } from '../../lib/purchaseOrderNumbering';
 import { invoiceCreateCommand, invoiceCreateInput } from './documents';
 import type { CommandContext, CommandDefinition, CommandPreview } from './types';
 import type { Estimate, Invoice } from '../../types';
+import { withExtras } from '../../areas/sales/domain/quoteExtras';
 import { milestoneInvoiced, type Milestone } from '../../lib/milestones';
-import { lineSchema, milestoneSchema } from './estimateLineSchemas';
+import { estimateSaveInput, estimateStatusInput } from '../../areas/sales/commands/estimateInputs';
 import { estimateStatusTransitionProblem } from './estimateStatusRules';
 
 const quoteMissing = { code: 'NOT_FOUND', when: 'The quote is not in the selected workspace.', next: 'Reload the quotes and choose one in this workspace.' };
@@ -34,44 +35,6 @@ function ownQuote(ctx: Pick<CommandContext, 'workspaceId'>, snapshot: { exists: 
  * Conversion is a one-way door. `estimate.status` links the quote to an invoice; `invoice.create` creates it.
  * This command does not post balances or change reports: an estimate is a promise, not a posting.
  */
-const idSchema = recordId;
-const cents = nonnegativeSafeInteger;
-const text = (max: number) => trimmedText.max(max);
-const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'A date is YYYY-MM-DD');
-
-const STATUSES = ['draft', 'sent', 'accepted', 'declined', 'converted', 'expired'] as const;
-
-export const estimateSaveInput = z.object({
-  /** absent when a new quote is written; present when its terms or milestones change */
-  id: idSchema.optional(),
-  /** the number the estimate series gave it; required for a new quote, never re-chosen for an existing one */
-  number: text(40).optional(),
-  /** required when the quote is written (no `id`); a change may name only what it touches */
-  customerId: text(200).min(1).optional(),
-  customerName: text(200).min(1).optional(),
-  date: day.optional(),
-  expiryDate: day.optional(),
-  amountCents: cents.optional(),
-  currency: text(8).min(3).max(8).optional(),
-  description: text(400).optional(),
-  status: z.enum(STATUSES).optional(),
-  lines: z.array(lineSchema).max(500).optional(),
-  milestones: z.array(milestoneSchema).max(20).optional(),
-  /** the milestone an invoice was just made for: only that one is marked, whatever happened to the others meanwhile */
-  invoicedMilestoneId: trimmedLabel120.optional(),
-  /** the record as the screen showed it, with its `updatedAt`: a colleague's later change is then not put back unseen */
-  opened: optionalDict,
-}).strict();
-
-export const estimateStatusInput = z.object({
-  id: idSchema,
-  status: z.enum(['accepted', 'declined', 'converted']),
-  /** the customer's own reference, for an accepted order */
-  customerReference: text(100).optional(),
-  /** the invoice that took the order over, for `converted` */
-  convertedInvoiceId: idSchema.optional(),
-}).strict();
-
 const ROLES = ['owner', 'accountant', 'bookkeeper'] as const;
 type SaveInput = z.output<typeof estimateSaveInput>;
 type StatusInput = z.output<typeof estimateStatusInput>;
@@ -81,6 +44,7 @@ export type EstimateSaved = { id: string; created: boolean; status: string };
 
 /** Stages a quote can still be rewritten in: once an order is accepted, its terms are what the customer agreed to. */
 const EDITABLE = new Set(['draft', 'sent']);
+const EXTRAS_NEED_LINES = 'A quote with optional extras needs lines of its own, not one amount: write the quote as lines first.';
 
 export const estimateSaveCommand: CommandDefinition<typeof estimateSaveInput, EstimateSaved> = {
   name: 'estimate.save', apiKeyScope: 'write:transactions',
@@ -100,6 +64,7 @@ export const estimateSaveCommand: CommandDefinition<typeof estimateSaveInput, Es
       if (input.status !== undefined && !EDITABLE.has(input.status)) {
         throw Object.assign(new HttpError('A new quote starts as a draft; accept, decline or convert it with estimate.status.', 409), { code: 'CONFLICT' });
       }
+      if (input.optionalLines?.length && !input.lines?.length) commandError(EXTRAS_NEED_LINES, 400, 'INVALID_INPUT');
       const ref = ctx.db.collection('estimates').doc();
       const id = (ref as unknown as { id: string }).id;
       const { id: _id, opened: _opened, invoicedMilestoneId: _invoiced, ...fields } = input;
@@ -122,9 +87,10 @@ export const estimateSaveCommand: CommandDefinition<typeof estimateSaveInput, Es
     if (input.status !== undefined && input.status !== String(existing.status || 'draft')) {
       throw Object.assign(new HttpError(`This quote is ${String(existing.status || 'draft')}: its stage is changed by accepting, declining or converting it, not by saving its terms.`, 409), { code: 'CONFLICT' });
     }
-    if (!EDITABLE.has(String(existing.status || 'draft')) && (input.lines !== undefined || input.amountCents !== undefined)) {
-      throw Object.assign(new HttpError(`This quote is ${String(existing.status)}, so its lines and total are what the customer agreed to; a change to them is a new quote.`, 409), { code: 'CONFLICT' });
+    if (!EDITABLE.has(String(existing.status || 'draft')) && (input.lines !== undefined || input.amountCents !== undefined || input.optionalLines !== undefined || input.coverLetter !== undefined)) {
+      throw Object.assign(new HttpError(`This quote is ${String(existing.status)}, so its letter, lines and total are what the customer agreed to; a change to them is a new quote.`, 409), { code: 'CONFLICT' });
     }
+    if (input.optionalLines?.length && !((input.lines ?? existing.lines) as unknown[] | undefined)?.length) commandError(EXTRAS_NEED_LINES, 400, 'INVALID_INPUT');
     const { id: _id, number: _number, opened, invoicedMilestoneId, ...fields } = input;
     refuseIfChangedSinceOpened(opened, existing, fields);
     const milestones = invoicedMilestoneId ? { milestones: milestoneInvoiced(fields.milestones ?? (existing.milestones as Milestone[] | undefined), invoicedMilestoneId, now) } : {};
@@ -154,7 +120,7 @@ export const estimateSaveCommand: CommandDefinition<typeof estimateSaveInput, Es
     example: { number: 'EST-1042', customerId: 'cust_1', customerName: 'Acme', date: '2026-11-16', expiryDate: '2026-12-16', amountCents: 250000, currency: 'USD' },
     refusals: [
       { code: 'INVALID_INPUT', when: 'A line, a milestone (>20, adding past 100%) or a date is not one the screen could have produced, or a new quote has no number.', next: 'Send the number the series gave it, whole cents, and dates as YYYY-MM-DD.' },
-      { code: 'CONFLICT', when: 'The quote is already accepted, declined or converted and the change touches its lines or total, or somebody saved one of these fields after `opened` was read.', next: 'Write a new quote; an accepted order\'s terms are what the customer agreed to.' },
+      { code: 'CONFLICT', when: 'The quote is already accepted, declined or converted and the change touches its letter, lines or total, or somebody saved one of these fields after `opened` was read.', next: 'Write a new quote; an accepted order\'s terms are what the customer agreed to.' },
       quoteMissing,
       { code: 'ROLE_REQUIRED', when: 'The caller is a viewer.', next: 'Ask an owner, accountant or bookkeeper to write the quote.' },
     ],
@@ -176,6 +142,7 @@ export const estimateStatusCommand: CommandDefinition<typeof estimateStatusInput
     if (current === input.status) return { id: input.id, created: false, status: current };
     const transitionProblem = estimateStatusTransitionProblem(current, input.status);
     if (transitionProblem) throw Object.assign(new HttpError(transitionProblem, 409), { code: 'CONFLICT' });
+    if (input.extras?.length && input.status !== 'accepted') commandError('Extras are chosen when the quote is accepted.', 400, 'INVALID_INPUT');
     if (input.status === 'converted' && !input.convertedInvoiceId) {
       throw Object.assign(new HttpError('A converted quote names the invoice that took it over.', 400), { code: 'INVALID_INPUT' });
     }
@@ -185,6 +152,11 @@ export const estimateStatusCommand: CommandDefinition<typeof estimateStatusInput
       patch.orderedAt = now;
       patch.orderedBy = ctx.actor;
       if (input.customerReference) patch.customerReference = input.customerReference;
+      if (input.extras?.length) {
+        const taken = withExtras(existing as unknown as Estimate, input.extras);
+        if (!taken) commandError('One of these extras is not offered on the quote any more. Reload it and choose again.', 409, 'CONFLICT');
+        Object.assign(patch, taken);
+      }
     }
     if (input.status === 'converted') {
       // The link is set only to an invoice that exists here and was made from this quote — the same
@@ -245,9 +217,9 @@ const commandError = (message: string, status: number, code: string): never => {
 export const estimateConvertInput = invoiceCreateInput.extend({
   // Preserve unknown invoice keys so the conversion allowlist can refuse fields added by new callers/schema versions.
   invoice: invoiceCreateInput.shape.invoice.passthrough(),
-  id: idSchema,
+  id: recordId,
   /** Bills part of an accepted order instead of converting the whole quote: the exact cents this invoice stands for. */
-  partCents: cents.optional(),
+  partCents: nonnegativeSafeInteger.optional(),
   /** SF-16: the order milestone this part pays for; marked invoiced in the same transaction as the invoice. */
   milestoneId: trimmedLabel120.optional(),
 }).strict();
@@ -712,8 +684,8 @@ export const estimateConvertCommand: CommandDefinition<typeof estimateConvertInp
 };
 
 export const estimateDropshipInput = z.object({
-  id: idSchema,
-  vendorId: idSchema,
+  id: recordId,
+  vendorId: recordId,
 }).strict();
 type DropshipInput = z.output<typeof estimateDropshipInput>;
 type DropshipEstimateRow = EstimateRow & {

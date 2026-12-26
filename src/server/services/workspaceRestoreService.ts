@@ -481,8 +481,8 @@ export async function restoreWorkspaceBackup(db: Firestore, workspaceId: string,
   };
   if (transaction) await restore(transaction);
   else {
-    // it reads and replaces every record, so others saving meanwhile can stop it each time: then it gets a turn of its own
-    await db.runTransaction(restore, { mayTakeTurn: true });
+    // it reads and writes every list of the books: as patient as the command that restores for a person (workspace.restorebackup)
+    await db.runTransaction(restore, { maxAttempts: 16, mayTakeTurn: true });
     await verifyAndRebuildWorkspaceTransactionLines(db, workspaceId);
   }
 

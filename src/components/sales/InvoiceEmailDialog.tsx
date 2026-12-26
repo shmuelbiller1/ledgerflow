@@ -13,15 +13,17 @@ import { useDialog, useGuardedClose } from '../../hooks/useDialog';
 import { salesWords } from '../../locales/areas/sales';
 import { useArea } from '../../locales/useArea';
 import { openBooksCurrency } from '../../lib/currencyMinorUnits';
+import { addressesOf, MOST_ADDRESSES, notAnAddress, sendToEach } from '../../areas/sales/domain/emailRecipients';
 
 /**
  * Email an invoice or a payment reminder to the customer, and see every email sent for it
  * (send log with bounces and complaints, BL-05). Server: src/server/routes/emailRoutes.ts.
  */
 
-interface LogEvent { event: string; recipient: string; subject: string | null; template: string | null; error: string | null; againstPreference: string | null; timestamp: string }
+interface LogEvent { event: string; recipient: string; subject: string | null; template: string | null; error: string | null; againstPreference: string | null; times?: number | null; timestamp: string }
 
-const EVENT_LABEL: Record<string, string> = { get sent() { return salesWords.t('invoiceEmailDialog.sent'); }, get failed() { return salesWords.t('invoiceEmailDialog.failed'); }, get bounced() { return salesWords.t('invoiceEmailDialog.bounced'); }, get complaint() { return salesWords.t('invoiceEmailDialog.markedAsSpam'); }, get delivered() { return salesWords.t('invoiceEmailDialog.delivered'); } };
+const EVENT_LABEL: Record<string, string> = { get sent() { return salesWords.t('invoiceEmailDialog.sent'); }, get failed() { return salesWords.t('invoiceEmailDialog.failed'); }, get bounced() { return salesWords.t('invoiceEmailDialog.bounced'); }, get complaint() { return salesWords.t('invoiceEmailDialog.markedAsSpam'); }, get delivered() { return salesWords.t('invoiceEmailDialog.delivered'); }, get opened() { return salesWords.t('invoiceEmailDialog.opened'); } };
+const GOOD = new Set(['sent', 'delivered', 'opened']);
 
 interface SendAnswer { to?: string }
 interface LogAnswer { events?: LogEvent[] }
@@ -74,14 +76,25 @@ export default function InvoiceEmailDialog({ invoice, onClose }: { invoice: Invo
   }, [base, invoice.id, logKey]);
 
   const send = async () => {
+    const wrong = notAnAddress(to);
+    if (wrong) { toast.error(t('invoiceEmailDialog.notAnAddress', { wrong })); return; }
+    if (addressesOf(to).length > MOST_ADDRESSES) { toast.error(t('invoiceEmailDialog.tooManyPeople', { most: MOST_ADDRESSES })); return; }
     setBusy(true);
     try {
-      const data = await authorized(`${base}/invoices/${encodeURIComponent(invoice.id)}`, { method: 'POST', body: { template, to } });
-      toast.success(t(template === 'reminder' ? 'invoiceEmailDialog.reminderEmailed' : 'invoiceEmailDialog.invoiceEmailed', { to: String(data.to) }));
-      setSavedDraft({ to, template });
-      setVersion(v => v + 1);
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : t('invoiceEmailDialog.emailCouldNotBeSent'));
+      // each person gets an email of their own, so the log says who opened the invoice
+      const { sent, failed } = await sendToEach(addressesOf(to), async address => {
+        const data = await authorized(`${base}/invoices/${encodeURIComponent(invoice.id)}`, { method: 'POST', body: { template, to: address } });
+        return String(data.to);
+      });
+      if (sent.length) {
+        toast.success(t(template === 'reminder' ? 'invoiceEmailDialog.reminderEmailed' : 'invoiceEmailDialog.invoiceEmailed', { to: sent.join(', ') }));
+        setVersion(v => v + 1);
+      }
+      // what did not go out stays in the box, so pressing Send again does not email the others twice
+      const left = failed.length ? failed.map(one => one.address).join(', ') : to;
+      setTo(left);
+      if (sent.length) setSavedDraft({ to: left, template });
+      for (const one of failed) toast.error(addressesOf(to).length > 1 ? t('invoiceEmailDialog.notSentTo', { to: one.address, reason: one.reason || t('invoiceEmailDialog.emailCouldNotBeSent') }) : one.reason || t('invoiceEmailDialog.emailCouldNotBeSent'));
     } finally {
       setBusy(false);
     }
@@ -99,7 +112,8 @@ export default function InvoiceEmailDialog({ invoice, onClose }: { invoice: Invo
         <div className="space-y-3 p-4 text-sm">
           <div>
             <label htmlFor="email-to" className="mb-1 block text-xs font-semibold text-[var(--text)]">{t('invoiceEmailDialog.to')}</label>
-            <input id="email-to" type="email" value={to} onChange={e => setTo(e.target.value)} className="input-field w-full rounded-lg border border-[var(--line)] bg-[var(--panel)] px-3 py-2 text-[var(--text)]" />
+            <input id="email-to" type="text" inputMode="email" autoComplete="email" aria-describedby="email-to-help" value={to} onChange={e => setTo(e.target.value)} className="input-field w-full rounded-lg border border-[var(--line)] bg-[var(--panel)] px-3 py-2 text-[var(--text)]" />
+            <p id="email-to-help" className="mt-1 text-xs text-[var(--muted)]">{t('invoiceEmailDialog.severalPeople')}</p>
           </div>
           <div>
             <label htmlFor="email-template" className="mb-1 block text-xs font-semibold text-[var(--text)]">{t('invoiceEmailDialog.email2')}</label>
@@ -119,7 +133,7 @@ export default function InvoiceEmailDialog({ invoice, onClose }: { invoice: Invo
               {t(canSign ? 'invoiceEmailDialog.pressingSendEmailsRecordsYour' : 'invoiceEmailDialog.ownerAccountantApprovesFromInvoice', { approvalDetail: approvalDetail(approvalState, workspace?.invoiceApproval, invoice.approval, workspace?.currency) })}
             </p>
           )}
-          <button type="button" disabled={busy || !to.includes('@') || invoice.status === 'draft'} onClick={send}
+          <button type="button" disabled={busy || !addressesOf(to).length || invoice.status === 'draft'} onClick={send}
             className="rounded-lg bg-[var(--brass)] px-4 py-2 text-sm font-bold text-[var(--on-brass)] disabled:opacity-50">
             {busy ? t('emailStatementsButton.sending') : held && canSign ? t('invoiceEmailDialog.approveSend') : paperCopy ? t('invoiceEmailDialog.emailAnyway') : t('invoiceEmailDialog.send')}
           </button>
@@ -138,8 +152,9 @@ export default function InvoiceEmailDialog({ invoice, onClose }: { invoice: Invo
                 <ul className="max-h-48 space-y-1 overflow-auto text-xs">
                   {events.map(e => (
                     <li key={`${e.timestamp}:${e.event}:${e.recipient}`} className="flex justify-between gap-3">
-                      <span className={e.event === 'sent' || e.event === 'delivered' ? 'text-[var(--text)]' : 'text-[var(--neg)]'}>
+                      <span className={GOOD.has(e.event) ? 'text-[var(--text)]' : 'text-[var(--neg)]'}>
                         {EVENT_LABEL[e.event] || e.event}{e.template === 'reminder' ? ` ${t('invoiceEmailDialog.reminder', { recipient: e.recipient, value: e.error ? ` · ${e.error}` : '' })}` : ` · ${e.recipient}${e.error ? ` · ${e.error}` : ''}`}
+                        {(e.times || 0) > 1 ? ` · ${t('invoiceEmailDialog.times', { count: String(e.times) })}` : null}
                         {e.againstPreference ? <span className="text-[var(--neg)]"> {t('invoiceEmailDialog.againstTheirChoice', { deliveryLabel: deliveryLabel(e.againstPreference) })}</span> : null}
                       </span>
                       <span className="shrink-0 text-[var(--muted)]">{e.timestamp.slice(0, 16).replace('T', ' ')}</span>

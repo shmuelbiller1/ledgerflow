@@ -5,7 +5,7 @@ import { RowTable } from '../ui/RowTable';
  * src/lib/invoiceLines.ts), so the order is later invoiced by quantity and each invoice lowers stock
  * and books the cost of exactly the units it bills. Any other text is a plain line with no stock.
  */
-import React from 'react';
+import React, { useEffect } from 'react';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { findInventoryItem, lineAmountCents, setLineDescription } from '../../lib/invoiceLines';
@@ -26,14 +26,14 @@ const input = 'w-full px-2 py-1.5 text-xs bg-[var(--surface)] border border-[var
 
 const EMPTY_ITEMS: InventoryItem[] = [];
 
-export function EstimateLinesEditor({ lines, onChange, currency, customerId }: { lines: EstimateLineDraft[]; onChange: (lines: EstimateLineDraft[]) => void; currency: string; customerId?: string }) {
+export function EstimateLinesEditor({ lines, onChange, currency, customerId, caption, listId = 'estimate-line-items', ordered }: { lines: EstimateLineDraft[]; onChange: (lines: EstimateLineDraft[]) => void; currency: string; customerId?: string; /** another heading and list name, for a second set of lines on the same form */ caption?: string; listId?: string; /** for extras: the quote's own lines. Shipping is free by what is ordered in any case, not by other extras */ ordered?: EstimateLineDraft[] }) {
   const t = useArea(estimatesWords);
   useLedgerCollections('inventory');
   const items = useLedgerStore(s => s.inventory || EMPTY_ITEMS);
   const ranking = useItemRanking(items, customerId, lines);
   // M-11: the customer's price list, when they are on one
   const priceLists = useAuthStore(s => s.getCurrentWorkspace()?.priceLists);
-  const finderFor = (all: EstimateLineDraft[], except?: string) => cataloguePriceFinder(priceLists, customerId, currency, { currency, rate: 1, date: getLocalDateISO(), goodsCents: goodsCentsOf(all, items, except) });
+  const finderFor = (all: EstimateLineDraft[], except?: string) => cataloguePriceFinder(priceLists, customerId, currency, { currency, rate: 1, date: getLocalDateISO(), goodsCents: goodsCentsOf(ordered ?? all, items, except) });
   const find = finderFor(lines);
   const pricer = (item: { id: string; unitPriceCents: number }, quantity?: number) => find(item, quantity).cents;
   const itemOf = (line: EstimateLineDraft) => (line.itemId ? items.find(item => item.id === line.itemId) : findInventoryItem(items, line.description));
@@ -49,19 +49,24 @@ export function EstimateLinesEditor({ lines, onChange, currency, customerId }: {
     return found?.cents === line.rateCents ? found.list?.name : undefined;
   };
   /** a shipping line taken from the item list follows what the other lines come to: free from the method's own amount */
-  const save = (next: EstimateLineDraft[]) => onChange(next.map(line => {
+  const shipped = (next: EstimateLineDraft[]) => next.map(line => {
     const item = line.catalogued ? itemOf(line) : undefined;
     if (!item || !isShippingMethod(item)) return line;
     const rateCents = finderFor(next)(item, line.quantity).cents;
     return rateCents === line.rateCents ? line : { ...line, rateCents, priceText: formatDecimal(rateCents, currency), amountCents: lineAmountCents(line.quantity, rateCents) };
-  }));
+  });
+  const save = (next: EstimateLineDraft[]) => onChange(shipped(next));
+  // the quote's own lines changed: shipping among the extras follows them
+  const followed = ordered ? shipped(lines) : lines;
+  const moved = followed.some((line, i) => line !== lines[i]);
+  useEffect(() => { if (moved) onChange(followed); });
   const change = (id: string, next: (line: EstimateLineDraft) => EstimateLineDraft) => save(lines.map(l => (l.id === id ? next(l) : l)));
   const total = lines.reduce((s, l) => s + l.amountCents, 0);
 
   return (
     <div className="space-y-2">
       <RowTable
-caption={t('estimateLinesEditor.lines')}
+caption={caption ?? t('estimateLinesEditor.lines')}
 captionClassName={"text-left text-xs font-semibold text-[var(--text)] mb-1"}
 tableClassName={"w-full text-xs"}
 headRowClassName={''}
@@ -76,7 +81,7 @@ bodyEnd={<tr className="border-t border-[var(--line)] font-semibold">
             <td />
           </tr>}
 columns={[
-{ header: t('estimateLinesEditor.itemDescription'), headClassName: "text-left font-semibold py-1", className: "py-1 pr-2", cell: ({ line, i }) => (<><input aria-label={t('estimateLinesEditor.itemDescriptionLine', { i: i + 1 })} list="estimate-line-items" value={line.description} className={['input-field', input].filter(Boolean).join(' ')}
+{ header: t('estimateLinesEditor.itemDescription'), headClassName: "text-left font-semibold py-1", className: "py-1 pr-2", cell: ({ line, i }) => (<><input aria-label={t('estimateLinesEditor.itemDescriptionLine', { i: i + 1 })} list={listId} value={line.description} className={['input-field', input].filter(Boolean).join(' ')}
                   onChange={e => change(line.id, l => {
                     const next = setLineDescription(l, e.target.value, items, pricer);
                     const picked = findInventoryItem(items, e.target.value);
@@ -97,14 +102,14 @@ columns={[
                     return { ...l, catalogued: undefined, priceText: e.target.value, rateCents, amountCents: rateCents < 0 ? 0 : lineAmountCents(l.quantity, rateCents) };
                   })} />
                 {listOf(line) && <span className="block text-end text-[var(--muted)]">{t('estimateLinesEditor.fromPriceList')} <bdi>{listOf(line)}</bdi></span>}
-                <ShippingNote line={line} lines={lines} items={items} currency={currency} home={currency} rate={1} className="text-end text-[var(--muted)]" /></>) },
+                <ShippingNote line={line} lines={ordered ?? lines} items={items} currency={currency} home={currency} rate={1} className="text-end text-[var(--muted)]" /></>) },
 { header: t('estimateLinesEditor.amount'), headClassName: "text-right font-semibold py-1 w-28", className: "py-1 px-1 text-right font-mono", cell: ({ line }) => (formatCurrency(line.amountCents, currency)) },
 { header: <span className="sr-only">{t('estimateLinesEditor.remove')}</span>, headClassName: "w-16", className: "py-1 pl-1 text-right", cell: ({ line, i }) => (<button type="button" onClick={() => save(lines.filter(l => l.id !== line.id))} className="text-[var(--muted)] hover:underline">
                   {t('estimateLinesEditor.remove')}<span className="sr-only"> {t('estimateLinesEditor.line', { i: i + 1 })}</span>
                 </button>) }
 ]}
 />
-      <datalist id="estimate-line-items">
+      <datalist id={listId}>
         {ranking.items.map(item => <option key={item.id} value={item.name} data-suggested={item.id === ranking.guessId ? 'true' : undefined}>{item.sku ? `[${item.sku}] ` : ''}{item.name} · {formatCurrency(item.unitPriceCents, currency)}</option>)}
       </datalist>
       <button type="button" onClick={() => onChange([...lines, blankEstimateLine()])} className="text-xs font-semibold text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline">

@@ -27,7 +27,7 @@ export class RetentionError extends Error {
 }
 
 /** Email log entries that may expire (bounced/complaint stay: the suppression list). */
-const PRUNABLE_EMAIL_EVENTS = ['sent', 'failed', 'delivered'];
+const PRUNABLE_EMAIL_EVENTS = ['sent', 'failed', 'delivered', 'opened'];
 const BATCH = 400;
 
 export interface RetentionWriteResult {

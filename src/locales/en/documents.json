@@ -55,6 +55,7 @@
   "documentLanguage.noEntityLabel": "No entity label",
   "documentLanguage.accountBalance": "Whole account balance (all entities, all payments)",
   "documentLanguage.entityNoteHeading": "Not in this statement",
+  "documentLanguage.optionalExtras": "Optional, not in the total",
   "documentLanguage.entityElsewhere": "{amount} of payments was applied to other entities' documents.",
   "documentLanguage.entityUnapplied": "{amount} was paid but not yet applied to any document. It lowers the whole account balance, not this entity's.",
   "documentLanguage.entityMixed": "1 document carries more than one entity and is in no entity's statement.",

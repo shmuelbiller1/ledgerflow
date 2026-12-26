@@ -14,6 +14,11 @@ export const COMMAND_INPUT_SCHEMA = {
       ]
     },
     "customerReference": COMMAND_SCHEMA_PARTS.part62,
+    "extras": {
+      "maxItems": 50,
+      "type": "array",
+      "items": COMMAND_SCHEMA_PARTS.part109
+    },
     "convertedInvoiceId": COMMAND_SCHEMA_PARTS.part112
   },
   "required": [

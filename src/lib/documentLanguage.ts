@@ -57,6 +57,8 @@ export interface DocumentWords {
   accountBalance: string;
   /** what a by-entity statement leaves out, printed under it (the screen's note on paper); amounts arrive formatted */
   entityNoteHeading: string;
+  /** CC-03: the extras a quote offers, which are not in its total */
+  optionalExtras: string;
   entityElsewhere: (amount: string) => string;
   entityUnapplied: (amount: string) => string;
   entityMixed: (count: number) => string;
@@ -109,6 +111,7 @@ export function documentWords(language: DocumentLanguage): DocumentWords {
     noEntityLabel: t('documentLanguage.noEntityLabel'),
     accountBalance: t('documentLanguage.accountBalance'),
     entityNoteHeading: t('documentLanguage.entityNoteHeading'),
+    optionalExtras: t('documentLanguage.optionalExtras'),
     entityElsewhere: amount => t('documentLanguage.entityElsewhere', { amount }),
     entityUnapplied: amount => t('documentLanguage.entityUnapplied', { amount }),
     entityMixed: count => (count === 1 ? t('documentLanguage.entityMixed') : t('documentLanguage.entityMixed2', { count })),

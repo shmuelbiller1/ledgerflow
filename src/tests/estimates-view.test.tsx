@@ -1,10 +1,11 @@
 import { stubFetchWithBodies } from './helpers/dom';
+import { extrasOf } from '../areas/sales/domain/quoteExtras';
 import { TEST_CURRENCY } from './helpers/testCurrency';
-import { TEST_DIGITS, inputMoney } from './helpers/currencyExpectations';
+import { TEST_DIGITS, expectedMoney, inputMoney, moneyMatcher } from './helpers/currencyExpectations';
 import test, { beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
-import { cleanup, fireEvent, render, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, waitFor, within } from '@testing-library/react';
 import { setComponentWorkspace, markComponentCollectionsLoaded } from './helpers/componentFixtures';
 import { makeCustomer } from './fixtures';
 import { useLedgerStore } from '../stores/useLedgerStore';
@@ -40,6 +41,36 @@ test('estimate creation preserves mixed-language fields in the persisted request
   for (const [key, value] of Object.entries({ number: 'EST-2026-1', customerId: 'cust-1', customerName: 'לקוח Acme', amountCents: 12345, expiryDate: '2026-12-31', description: 'מערכת ERP / פרויקט א', status: 'draft' })) assert.equal(body.input[key], value);
   assert.deepEqual(calls.find(c => c.url.endsWith('/next-number'))!.body, { type: 'estimate' });
   await waitFor(() => assert.equal(view.queryByRole('button', { name: 'Save Estimate' }), null));
+});
+
+test('a quote with a letter and an optional extra; the extra taken when it becomes an order', async () => {
+  const calls = stubFetchWithBodies(200, { number: 'EST-2026-2' });
+  const view = render(<EstimatesView />);
+  fireEvent.click(view.getByRole('button', { name: 'New Estimate' }));
+  fireEvent.change(view.getByLabelText('Customer *'), { target: { value: 'cust-1' } });
+  assert.equal(view.queryByRole('button', { name: 'Add optional extras' }), null, 'one amount has no lines to add to');
+  fireEvent.click(view.getByRole('button', { name: /^Add lines/ }));
+  fireEvent.change(view.getByLabelText('Item or description, line 1'), { target: { value: 'Kitchen' } });
+  fireEvent.change(view.getByLabelText(/^Price, line 1/), { target: { value: inputMoney(100_000) } });
+  fireEvent.change(view.getByLabelText(/^A few words to the customer/), { target: { value: ' Thank you. ' } });
+  fireEvent.click(view.getByRole('button', { name: 'Add optional extras' }));
+  const extra = within(view.getByRole('group', { name: 'Optional extras' }));
+  fireEvent.change(extra.getByLabelText('Item or description, line 1'), { target: { value: 'Lights' } });
+  fireEvent.change(extra.getByLabelText(/^Price, line 1/), { target: { value: inputMoney(8_000) } });
+  fireEvent.click(view.getByRole('button', { name: 'Save Estimate' }));
+  await waitFor(() => assert.ok(calls.some(c => c.url.includes('/commands/estimate.save'))));
+  const { input } = calls.find(c => c.url.includes('/commands/estimate.save'))!.body as { input: Record<string, unknown> };
+  assert.deepEqual([input.amountCents, input.coverLetter, input.optionalLines], [100_000, 'Thank you.', [{ description: 'Lights', quantity: 1, unitPriceCents: 8_000, amountCents: 8_000 }]]);
+
+  cleanup();
+  useLedgerStore.setState({ estimates: [{ ...input, id: 'est-2', uid: 'test-user', workspaceId: 'component-workspace', status: 'sent', createdAt: '2026-10-01T00:00:00Z' } as never] });
+  const list = render(<EstimatesView />);
+  assert.ok(list.getByText(moneyMatcher(`+ ${expectedMoney(8_000)} of optional extras`)));
+  fireEvent.click(list.getByRole('button', { name: 'Make it an order: estimate EST-2026-2' }));
+  fireEvent.click(list.getByRole('checkbox', { name: /Lights/ }));
+  fireEvent.click(list.getByRole('button', { name: 'Make it an order' }));
+  await waitFor(() => assert.ok(calls.some(c => c.url.includes('/commands/estimate.status'))));
+  assert.deepEqual((calls.find(c => c.url.includes('/commands/estimate.status'))!.body as { input: unknown }).input, { id: 'est-2', status: 'accepted', extras: [extrasOf(input)[0].key] });
 });
 
 test('saved estimates have a linked-file panel in the workspace scope', async () => {

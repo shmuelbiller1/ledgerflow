@@ -31,28 +31,16 @@ export const COMMAND_INPUT_SCHEMA = {
     "lines": {
       "maxItems": 500,
       "type": "array",
-      "items": {
-        "type": "object",
-        "properties": {
-          "itemId": COMMAND_SCHEMA_PARTS.part64,
-          "dropShip": COMMAND_SCHEMA_PARTS.part30,
-          "description": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 300
-          },
-          "quantity": COMMAND_SCHEMA_PARTS.part141,
-          "unitPriceCents": COMMAND_SCHEMA_PARTS.part144,
-          "amountCents": COMMAND_SCHEMA_PARTS.part144
-        },
-        "required": [
-          "description",
-          "quantity",
-          "unitPriceCents",
-          "amountCents"
-        ],
-        "additionalProperties": false
-      }
+      "items": COMMAND_SCHEMA_PARTS.part_ad61442e8b5418204a187f2880b85f6a6e856849c6c0b0e7efa8503fd6b00ae1
+    },
+    "optionalLines": {
+      "maxItems": 50,
+      "type": "array",
+      "items": COMMAND_SCHEMA_PARTS.part_ad61442e8b5418204a187f2880b85f6a6e856849c6c0b0e7efa8503fd6b00ae1
+    },
+    "coverLetter": {
+      "type": "string",
+      "maxLength": 4000
     },
     "milestones": {
       "maxItems": 20,

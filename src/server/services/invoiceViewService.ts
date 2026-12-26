@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import { documentCurrency } from '../../lib/bookCurrency';
 import type { DocumentData, DocumentReference, Firestore } from '../db/firestore';
 import { calculateAmountDue } from '../../lib/documentMath';
@@ -12,6 +13,34 @@ import { notify } from './notificationService';
  * logged and ignored. The app itself never opens this page, so a view is the customer's.
  */
 const HOUR_MS = 60 * 60 * 1000;
+
+/**
+ * CC-01: the link in an email carries that email's row in the send log, so opening it says who opened the invoice. Kept
+ * as one row per person in the same log ("opened", the last time, how many times), at most one count an hour. A link
+ * without it, or with one of another invoice, is an opening by nobody in particular. Never breaks the page.
+ */
+export async function recordOpenedBy(db: Firestore, invoiceId: string, invoice: DocumentData, eventId: unknown, now = new Date()): Promise<'recorded' | 'skipped'> {
+  try {
+    if (typeof eventId !== 'string' || !/^[\w-]{8,100}$/.test(eventId)) return 'skipped';
+    const sent = (await db.collection('emailEvents').doc(eventId).get()).data();
+    if (!sent || sent.workspaceId !== invoice.workspaceId || sent.documentId !== invoiceId || sent.event !== 'sent' || !sent.recipient) return 'skipped';
+    const id = `opened-${crypto.createHash('sha256').update(JSON.stringify([invoice.workspaceId, invoiceId, sent.recipient])).digest('hex')}`;
+    const ref = db.collection('emailEvents').doc(id);
+    return await db.runTransaction(async t => {
+      const before = (await t.get(ref)).data();
+      if (before && now.getTime() - Date.parse(String(before.timestamp)) < HOUR_MS) return 'skipped' as const;
+      const at = now.toISOString();
+      t.set(ref, {
+        id, workspaceId: invoice.workspaceId, documentType: 'invoice', documentId: invoiceId, invoiceId, ...(sent.customerId ? { customerId: sent.customerId } : {}),
+        event: 'opened', recipient: sent.recipient, firstAt: before?.firstAt || at, times: (Number(before?.times) || 0) + 1, timestamp: at,
+      });
+      return 'recorded' as const;
+    });
+  } catch (err) {
+    logger.warn('could not record who opened an invoice', { invoiceId, error: err instanceof Error ? err.message : String(err) });
+    return 'skipped';
+  }
+}
 
 export async function recordInvoiceView(db: Firestore, ref: DocumentReference, invoice: DocumentData, now = new Date()): Promise<'first' | 'again' | 'skipped'> {
   try {

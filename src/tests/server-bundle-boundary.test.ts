@@ -3,6 +3,10 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import esbuild from 'esbuild';
+import { mkdtemp } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { noticeIn } from '../server/services/noticeWords';
 import { importsAtStart, serverBuild } from '../../scripts/build-server.mjs';
 
 const FORBIDDEN_CLIENT_PATH_PREFIXES = [
@@ -72,6 +76,18 @@ describe('Server and serverless bundle boundary isolation', () => {
       "let row: Map<string, import('./types').Row>;",
     ].join('\n'));
     assert.equal(importsAtStart("import x from './x';"), "import x from './x';");
+  });
+
+  test('the built server still writes a notice in Hebrew and in Spanish: their words travel compressed', async () => {
+    const outfile = path.join(await mkdtemp(path.join(tmpdir(), 'notice-words-')), 'words.cjs');
+    await esbuild.build({ ...serverBuild(), entryPoints: ['src/server/services/noticeWords.ts'], outfile });
+    const built = createRequire(import.meta.url)(outfile) as typeof import('../server/services/noticeWords');
+    const notice = { title: 'ana@quay.test asked you', message: 'Nothing is recorded until you decide.' };
+    for (const language of ['he', 'es'] as const) {
+      const read = built.noticeIn(language, notice);
+      assert.deepEqual(read, noticeIn(language, notice), 'the same as from the source');
+      assert.notEqual(read.message, notice.message, `${language} was translated`);
+    }
   });
 
   test('standalone production server source graph excludes client UI, Vite, and Supabase umbrella packages', async () => {
