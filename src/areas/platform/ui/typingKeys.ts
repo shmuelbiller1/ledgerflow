@@ -3,8 +3,8 @@
  * - in a date box, T is today in the books' time zone, + and - go a day on or back, M and H to the start and end of the month;
  * - Ctrl/⌘+Enter in a dialog presses its save button, as a click would: a button that is off, or a choice between two, stays the person's.
  */
-import { addDaysYMD, workspaceToday } from '../lib/calendarDate';
-import { monthEnd } from '../lib/periodLock';
+import { addDaysYMD, workspaceToday } from '../../../lib/calendarDate';
+import { monthEnd } from '../../../lib/periodLock';
 
 /** The date a key gives, or null when the key means nothing here. Letters go by their place on the keyboard: it works in Hebrew too. */
 export function dateForKey(key: { key: string; code: string }, value: string, today: string): string | null {

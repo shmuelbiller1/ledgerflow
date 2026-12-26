@@ -4,7 +4,7 @@ import test, { afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import React, { useState } from 'react';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { dateForKey, installTypingKeys } from '../ui/typingKeys';
+import { dateForKey, installTypingKeys } from '../areas/platform/ui/typingKeys';
 import { workspaceToday } from '../lib/calendarDate';
 
 afterEach(cleanup);

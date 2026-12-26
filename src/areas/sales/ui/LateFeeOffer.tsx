@@ -18,7 +18,8 @@ const readBps = (text: string): number | null => {
   const value = text.trim().replace(',', '.');
   if (!value) return 0;
   if (!/^\d{1,3}(\.\d{1,2})?$/.test(value)) return null;
-  return Math.round(Number(value) * 100);
+  const [whole, part = ''] = value.split('.');
+  return Number(`${whole}${part.padEnd(2, '0')}`);
 };
 
 interface DialogProps { invoice: Invoice; currency: string; late: LateDays; today: string; onPrepare: (draft: Partial<Invoice>) => void; onClose: () => void }

@@ -14,7 +14,7 @@ import { applyRobotsDirective } from './lib/privacyRobots';
 import { installKeyboardSuggest } from './lib/keyboardSuggest';
 import { installFullTextOnHover } from './lib/fullTextOnHover';
 import { guardNumberFields } from './lib/numberFields';
-import { installTypingKeys } from './ui/typingKeys';
+import { installTypingKeys } from './areas/platform/ui/typingKeys';
 import { wordsReady } from './locales/load';
 import { setChosenLanguage } from './locales/table';
 import { BASE_LANGUAGE } from './locales/config';

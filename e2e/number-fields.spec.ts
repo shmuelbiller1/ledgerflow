@@ -52,7 +52,7 @@ test('date keys and Ctrl+Enter in a real browser', async ({ page }) => {
     ] },
     mounts: [{ module: '/src/components/banking/TransferModal.tsx', props: { isOpen: true } }],
   });
-  await page.evaluate(async () => { (await import('/src/ui/typingKeys.ts' as string)).installTypingKeys(); });
+  await page.evaluate(async () => { (await import('/src/areas/platform/ui/typingKeys.ts' as string)).installTypingKeys(); });
   const day = page.locator('input[type=date]').first();
   await day.fill('2026-03-01');
   await day.press('-');
