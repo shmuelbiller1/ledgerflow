@@ -141,8 +141,8 @@ export default function SavedViewsBar({ currentSearchTerm, className, compact = 
                   aria-pressed={isActive}
                   onClick={() => setActiveView(isActive ? null : view.id)}
                   className={cn(
-                    "option-state flex min-w-0 max-w-full items-center gap-2 rounded-lg border text-start transition-colors duration-150 select-none max-md:shrink-0",
-                    compact ? "min-h-9 px-2 py-1" : "min-h-11 px-3 py-1.5",
+                    "option-state flex min-w-0 max-w-full items-center gap-2 rounded-lg border text-start transition-colors duration-150 select-none",
+                    compact ? "min-h-9 px-2 py-1 max-md:shrink-0" : "min-h-11 px-3 py-1.5",
                     isActive
                       ? "text-[var(--text)]"
                       : "border-transparent text-[var(--muted)] hover:bg-[var(--elevated)] hover:text-[var(--text)]"
