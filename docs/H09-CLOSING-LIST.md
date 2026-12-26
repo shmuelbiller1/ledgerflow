@@ -18,6 +18,10 @@ after #1770 fixed that gap.
 Independent review is not recorded as one closing approval in the tracker. F04 names independent
 review in its own row (fixed in #1527); no separate independent-review record is linked in #1470.
 
+Gate and matrix pages on main: `docs/RELEASE_GATE.md`, `docs/FIRST_TESTERS_GATE.md`
+(Status: NOT CERTIFIED) and `docs/AGENT_PROVIDER_MATRIX.md`. The older draft #1807 cited the same
+pages.
+
 ## Items
 
 ### A · Confirm the baseline and coordinate ongoing work
@@ -168,6 +172,88 @@ review in its own row (fixed in #1527); no separate independent-review record is
   official MCP client (#1587, 1c94fef5c); Claude Code and Claude on the web are tested since 25 Dec.
   Left: ChatGPT and Cursor. Gap: no owner decision or issue is quoted in the tracker; E09 stays open
   as written. Open PR #1816 adds E09 material and is not merged.
+
+## Owner decisions still needed
+
+The older draft PR #1807 also added owner questions to `docs/FOR_YOU.md`. Two of its five questions
+are no longer open under the tracker today: H04 is ticked done with #1780 (draft #1858 adds
+workspace rollout controls), and D14 is ticked done with #1802 (the owner question on showing our
+cost is in #1810). These three questions remain, and are now in `docs/FOR_YOU.md` under
+"26 Dec — H09 closing tracker":
+
+- **E09** — ChatGPT and Cursor are not live-tested. Default: leave them untested and mark them
+  unsupported.
+- **D13** — one watched daily run is still left. Default: record D13 as not done and leave the live
+  run for after testers.
+- **Independent review** — no separate independent sign-off for the whole H set is in `main`.
+  Default: do not close #1470 until independent review signs off.
+
+No item is explicitly deferred by the owner with a linked issue in the tracker. C01 has the 25 Dec
+owner decision that the shared layer stays as it is.
+
+## Evidence from the older draft #1807
+
+The older draft PR [#1807](https://github.com/shmuelbiller1/ledgerflow/pull/1807)
+(`docs/H09-CLOSING-EVIDENCE.md`, dated 25 Dec against main `2f1e5d2d0`) has an 85-row table with
+per-row test file pointers. Its status column is out of date: it counts 77 done, treats H04 and D14
+differently, and lists draft PRs #1791, #1794, #1796 and #1799 that the 26 Dec tracker no longer
+names. This page keeps the tracker statuses from 26 Dec. The table below carries over file pointers
+from #1807 that exist in `origin/main` and were placed on rows where this page says "no linked
+proof". Each file is given by #1807 as proof for that row. Files that exist only on unmerged branches
+(for example `docs/H01-EVIDENCE.md`, `src/tests/h02-restore-isolation-postgres.test.ts` and
+`docs/H07-EVIDENCE.md`) and the old page name itself are not carried.
+
+| Item | Test file pointers from #1807 |
+| --- | --- |
+| A03 | `src/tests/sandbox-db.test.ts`, `src/tests/sandbox-review-corrections.test.ts` |
+| B02 | `src/tests/sandbox-review-screen.test.tsx`, `e2e/sandbox-review-flo15.spec.ts` |
+| B03 | `src/tests/sandbox-review-contract.test.ts`, `src/tests/sandbox-review-screen.test.tsx` |
+| B08 | `src/tests/sandbox-review.test.ts`, `e2e/sandbox-review-keyboard.spec.ts` |
+| B09 | `src/tests/sandbox-review-many.test.tsx`, `src/tests/sandbox-batch-isolation.test.ts` |
+| B10 | `src/tests/sandbox-review-plan.test.ts` |
+| B11 | `src/tests/sandbox-review-many.test.tsx` |
+| B12 | `src/tests/sandbox-review.test.ts`, `src/tests/security-sec2f-sandbox-postgres.test.ts` |
+| B13 | `src/tests/sandbox-review-corrections.test.ts`, `src/tests/sandbox-effects.test.ts` |
+| B15 | `src/tests/sandbox-review-editor.test.tsx`, `src/tests/sandbox-review-flo15.test.tsx` |
+| C01 | `src/tests/agent-operations-boundary.test.ts`, `src/tests/outside-assistant-books-postgres.test.ts` |
+| C02 | `src/tests/agent-grant-auth.test.ts`, `src/tests/outside-assistant-c-e-postgres.test.ts` |
+| C04 | `src/tests/outside-assistant-books-postgres.test.ts` |
+| C05 | `docs/security/flo-authz-evidence-rereview.md`, `src/tests/agent-partner-contract.test.ts` |
+| C06 | `src/tests/outside-assistant-c-e-postgres.test.ts`, `src/tests/agent-grant-auth.test.ts` |
+| C07 | `src/tests/outside-assistant-c-e-postgres.test.ts`, `src/tests/outside-assistant-sdk-postgres.test.ts` |
+| D01 | `src/tests/section-d-evidence-safety.test.ts` |
+| D02 | `src/tests/section-d-evidence-parsing.test.ts`, `src/tests/section-d-evidence-intake-worker.test.ts` |
+| D03 | `src/tests/duplicate-bills.test.ts`, `src/tests/section-d-evidence-safety.test.ts` |
+| D04 | `src/tests/idempotency-identity.test.ts`, `src/tests/section-d-evidence-intake-worker.test.ts` |
+| D05 | `src/tests/int1-composio-gmail.test.ts`, `src/tests/section-d-evidence-staging.test.ts` |
+| D06 | `src/tests/section-d-mapping-preview-postgres.test.ts` |
+| D08 | `src/tests/section-d-evidence-intake-worker.test.ts`, `src/tests/aud05-job-registry.test.ts` |
+| D09 | `src/tests/section-d-pause.test.ts`, `src/tests/section-d-scheduled-preparation.test.ts` |
+| D10 | `src/tests/section-d-evidence-parsing.test.ts`, `src/tests/section-d-mapping-preview-postgres.test.ts` |
+| D11 | `src/tests/section-d-pause.test.ts`, `src/tests/section-d-pause-panel.test.tsx`, `src/tests/d11-d15-ai-allowance.test.ts` |
+| D12 | `src/tests/section-d-evidence-staging.test.ts`, `src/tests/sandbox-review-plan.test.ts` |
+| D13 | `src/tests/section-d-scheduled-preparation.test.ts`, `src/tests/section-f-scheduled-workflows-postgres.test.ts` |
+| D14 | `src/tests/d11-d15-ai-allowance.test.ts`, `src/tests/w11-daily-usage-limit.test.ts` |
+| D15 | `src/tests/d11-d15-ai-allowance.test.ts`, `src/tests/section-d-pause.test.ts` |
+| E01 | `src/tests/agent-grant-auth.test.ts`, `src/tests/connection-key-postgres.test.ts`, `src/tests/outside-assistant-c-e-postgres.test.ts` |
+| E02 | `src/tests/agent-grant-auth.test.ts`, `src/tests/agent-partner-routes.test.ts` |
+| E03 | `src/tests/outside-assistant-c-e-postgres.test.ts`, `src/tests/agent-partner-routes.test.ts` |
+| E04 | `src/tests/outside-assistant-c-e-postgres.test.ts` |
+| E05 | `src/tests/agent-mcp.test.ts` |
+| E07 | `src/tests/connection-key-ui.test.tsx`, `src/tests/outside-assistant-c-e-postgres.test.ts` |
+| E10 | `src/tests/section-gh-named-approval-postgres.test.ts`, `src/tests/section-gh-named-approval-route.test.ts` |
+| F09 | `src/tests/section-f-financial-answers.test.ts`, `src/tests/section-gh-budget-evidence-postgres.test.ts` |
+| G01 | `src/tests/budget-actual.test.ts`, `src/tests/section-gh-budget-evidence-postgres.test.ts` |
+| G02 | `src/tests/section-gh-budget-evidence-postgres.test.ts`, `src/tests/section-f-financial-answers.test.ts` |
+| G03 | `src/tests/section-f-financial-answers.test.ts`, `src/tests/section-gh-budget-evidence-postgres.test.ts` |
+| G06 | `src/tests/section-f-financial-answers.test.ts`, `src/tests/section-gh-budget-evidence-postgres.test.ts` |
+| H02 | `src/tests/restore-with-agents-postgres.test.ts` |
+| H03 | `src/tests/section-h-upgrade-compatibility.test.ts` |
+| H04 | `src/tests/scheduled-work-postgres.test.ts`, `src/tests/automation-stop-postgres.test.ts`, `src/tests/scheduled-work-ui.test.tsx` |
+| H05 | `src/tests/section-h-monitoring-postgres.test.ts` |
+| H06 | `src/tests/automation-stop-postgres.test.ts`, `src/tests/h06-stop-receipts-postgres.test.ts`, `docs/H06-EVIDENCE.md` |
+| H07 | `src/tests/agent-partner-contract.test.ts`, `src/tests/agent-mcp.test.ts`, `src/tests/agent-partner-routes.test.ts` |
+| H10 | `src/tests/sandbox-batch-isolation.test.ts` |
 
 ## Remaining exclusions
 
