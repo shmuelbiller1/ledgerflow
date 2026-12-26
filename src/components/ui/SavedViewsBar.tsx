@@ -119,7 +119,9 @@ export default function SavedViewsBar({ currentSearchTerm, className, compact = 
         <div
           id={`saved-views-chips-${chipsId}`}
           className={cn(
-            "min-w-0 flex-1 flex-wrap items-center gap-2 py-0.5",
+            "min-w-0 items-center gap-2 py-0.5 md:flex-1 md:flex-wrap",
+            // on a phone the short bar is one row that scrolls sideways, not a tall column of squeezed names
+            compact ? "basis-full overflow-x-auto md:basis-0 md:overflow-visible" : "flex-1 flex-wrap",
             compact || viewsExpanded ? "flex" : "hidden md:flex"
           )}
         >
@@ -133,14 +135,14 @@ export default function SavedViewsBar({ currentSearchTerm, className, compact = 
             const isActive = activeViewId === view.id;
 
             return (
-              <div key={view.id} className="group relative flex min-w-0 max-w-full items-center gap-1">
+              <div key={view.id} className={cn("group relative flex min-w-0 max-w-full items-center gap-1", compact && "max-md:shrink-0")}>
                 <button
                   type="button"
                   aria-pressed={isActive}
                   onClick={() => setActiveView(isActive ? null : view.id)}
                   className={cn(
                     "option-state flex min-w-0 max-w-full items-center gap-2 rounded-lg border text-start transition-colors duration-150 select-none",
-                    compact ? "min-h-9 px-2 py-1" : "min-h-11 px-3 py-1.5",
+                    compact ? "min-h-9 px-2 py-1 max-md:shrink-0" : "min-h-11 px-3 py-1.5",
                     isActive
                       ? "text-[var(--text)]"
                       : "border-transparent text-[var(--muted)] hover:bg-[var(--elevated)] hover:text-[var(--text)]"

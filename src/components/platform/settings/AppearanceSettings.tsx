@@ -344,7 +344,7 @@ export default function AppearanceSettings() {
               <Grid aria-hidden="true" size={15} className="text-[var(--brass-text)]" />
               {t('appearanceSettings.tableRowDensity')}
             </span>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               {[
                 { id: 'compact', label: t('appearanceSettings.compact') },
                 { id: 'normal', label: t('appearanceSettings.normal') },
@@ -355,7 +355,7 @@ export default function AppearanceSettings() {
                   aria-pressed={rowDensity === d.id}
                   onClick={() => setRowDensity(d.id as unknown as "normal" | "compact" | "comfortable")}
                   className={cn(
-                    "option-state btn-quiet min-h-11 flex-1 px-2 py-2 text-xs font-semibold uppercase tracking-wider rounded-lg border transition-colors cursor-pointer whitespace-normal",
+                    "option-state btn-quiet min-h-11 flex-auto px-2 py-2 text-xs font-semibold uppercase tracking-wider rounded-lg border transition-colors cursor-pointer whitespace-normal",
                     "bg-[var(--surface)] border-[var(--line)] text-[var(--muted)] hover:text-[var(--text)]"
                   )}
                 >
@@ -377,14 +377,14 @@ export default function AppearanceSettings() {
               <Calendar aria-hidden="true" size={15} className="text-[var(--brass-text)]" />
               {t('appearanceSettings.dateDisplayFormat')}
             </span>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               {DATE_DISPLAY_FORMATS.map((fmt) => (
                 <button
                   key={fmt}
                   aria-pressed={dateFormatPref === fmt}
                   onClick={() => setDateFormatPref(fmt)}
                   className={cn(
-                    "option-state btn-quiet min-h-11 flex-1 px-2 py-2 text-xs font-mono font-semibold rounded-lg border transition-colors cursor-pointer whitespace-normal",
+                    "option-state btn-quiet min-h-11 flex-auto px-2 py-2 text-xs font-mono font-semibold rounded-lg border transition-colors cursor-pointer whitespace-normal",
                     "bg-[var(--surface)] border-[var(--line)] text-[var(--muted)] hover:text-[var(--text)]"
                   )}
                 >

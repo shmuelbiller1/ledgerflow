@@ -205,13 +205,13 @@ export const AccountRegisterView: React.FC = () => {
 
         {/* Account Selector & Filters */}
         <div className="flex flex-wrap items-center gap-3">
-          <div className="flex items-center gap-2">
-            <Building2 aria-hidden="true" className="w-4 h-4 text-[var(--text-muted)]" />
+          <div className="flex min-w-0 max-w-full items-center gap-2">
+            <Building2 aria-hidden="true" className="w-4 h-4 shrink-0 text-[var(--text-muted)]" />
             <select aria-label={words('accountRegisterView.registerAccount')}
               id="select-register-account"
               value={selectedAccount?.id || ''}
               onChange={e => setSelectedAccountId(e.target.value)}
-              className="input-field bg-[var(--surface)] border border-[var(--border)] rounded-md px-3 py-1.5 text-sm font-medium focus:outline-none focus:ring-1 focus:ring-[var(--accent)]"
+              className="input-field min-w-0 bg-[var(--surface)] border border-[var(--border)] rounded-md px-3 py-1.5 text-sm font-medium focus:outline-none focus:ring-1 focus:ring-[var(--accent)]"
             >
               {accounts.map(acc => (
                 <option key={acc.id} value={acc.id}>
