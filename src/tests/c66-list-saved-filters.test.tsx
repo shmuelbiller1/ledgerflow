@@ -68,11 +68,11 @@ describe('C-66 saved filter storage', () => {
     assert.equal(parseListSavedFilters(null).length, 0);
   });
 
-  test('parse keeps at most twenty entries and prune drops empty or foreign keys', () => {
-    const filters = Array.from({ length: 25 }, (_, index) => ({
+  test('parse keeps what two joined browsers hold, up to a hundred, and prune drops empty or foreign keys', () => {
+    const filters = Array.from({ length: 120 }, (_, index) => ({
       name: `Filter ${index}`, payload: { search: `s${index}` }, createdAt: '',
     }));
-    assert.equal(parseListSavedFilters(JSON.stringify({ version: 1, filters })).length, MAX_SAVED_LIST_FILTERS);
+    assert.equal(parseListSavedFilters(JSON.stringify({ version: 1, filters })).length, 100);
     assert.deepEqual(pruneFilterPayload({ search: '', heldOnly: 'true', 'Bad-Key': 'x', note: 'ok' }), { heldOnly: 'true', note: 'ok' });
   });
 

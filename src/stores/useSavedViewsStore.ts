@@ -142,10 +142,12 @@ let person = 'guest';
 const openBooks = (workspaceId?: string | null): string => workspaceId || (typeof localStorage === 'undefined' ? null : localStorage.getItem('ledgerflow_current_workspace')) || 'none';
 const getSavedViewsStorageKey = (workspaceId?: string | null): string => `lf_saved_views_v3:${person}:${openBooks(workspaceId)}`;
 
-const BEFORE = 'lf_saved_views_v2_';
-/** Views saved before they were kept per person, in a browser where nobody signed in since. */
+const BEFORE = 'lf_saved_views_v2';
+/** The oldest views, from when all books shared them, once they are a person's: shown in books without views of their own. */
+const everyBooks = (uid: string) => `lf_saved_views_v3:${uid}:*`;
+/** Views saved before they were kept per person: the person's own, or in a browser where nobody signed in since, whatever is there. */
 const viewsBefore = (workspaceId?: string | null): string | null =>
-  localStorage.getItem(`${BEFORE}${openBooks(workspaceId)}`) || localStorage.getItem('lf_saved_views_v2');
+  person !== 'guest' ? localStorage.getItem(everyBooks(person)) : localStorage.getItem(`${BEFORE}_${openBooks(workspaceId)}`) || localStorage.getItem(BEFORE);
 
 /**
  * Once, when somebody signs in: the views saved before, of all books, become those of the person whose setup this
@@ -155,9 +157,9 @@ const viewsBefore = (workspaceId?: string | null): string | null =>
 const giveViewsBeforeToTheirOwner = (uid: string) => {
   try {
     const owner = localStorage.getItem('lf_layout_owner') || uid;
-    const keys = Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i)).filter((key): key is string => Boolean(key?.startsWith(BEFORE)));
+    const keys = Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i)).filter((key): key is string => key === BEFORE || Boolean(key?.startsWith(`${BEFORE}_`)));
     for (const key of keys) {
-      const own = `lf_saved_views_v3:${owner}:${key.slice(BEFORE.length)}`;
+      const own = key === BEFORE ? everyBooks(owner) : `lf_saved_views_v3:${owner}:${key.slice(BEFORE.length + 1)}`;
       const views = localStorage.getItem(key);
       if (views !== null && localStorage.getItem(own) === null) localStorage.setItem(own, views);
       localStorage.removeItem(key);

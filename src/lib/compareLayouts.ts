@@ -12,7 +12,7 @@ export const MAX_LAYOUTS = 20;
 export function readLayouts(workspaceId: string): CompareLayout[] {
   try {
     const parsed = JSON.parse(localStorage.getItem(layoutsKey(workspaceId)) || '[]');
-    return Array.isArray(parsed) ? parsed.filter(l => l && typeof l.name === 'string').slice(0, MAX_LAYOUTS) : [];
+    return Array.isArray(parsed) ? parsed.filter(l => l && typeof l.name === 'string').slice(0, 5 * MAX_LAYOUTS) : []; // two browsers that were joined (layoutPreferences.ts) may hold more
   } catch {
     return [];
   }
@@ -23,7 +23,7 @@ export function saveLayout(workspaceId: string, layout: CompareLayout): CompareL
   const name = layout.name.trim();
   if (!name) return null;
   const rest = readLayouts(workspaceId).filter(l => l.name.toLowerCase() !== name.toLowerCase());
-  const next = [{ ...layout, name }, ...rest].slice(0, MAX_LAYOUTS);
+  const next = [{ ...layout, name }, ...rest].slice(0, Math.max(MAX_LAYOUTS, rest.length));
   try { localStorage.setItem(layoutsKey(workspaceId), JSON.stringify(next)); return next; } catch { return null; }
 }
 

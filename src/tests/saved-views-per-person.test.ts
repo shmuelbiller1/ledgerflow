@@ -22,7 +22,7 @@ test('a view belongs to the person who saved it', () => {
 });
 test('views from before go, for all books, to the person who last used the browser, whoever signs in first', () => {
   const old = (name: string) => JSON.stringify([{ id: 'old', name, filter: {} } as unknown as SavedView]);
-  localStorage.setItem('lf_saved_views_v2_one', old('Rent')); localStorage.setItem('lf_saved_views_v2_two', old('Fuel'));
+  localStorage.setItem('lf_saved_views_v2_one', old('Rent')); localStorage.setItem('lf_saved_views_v2_two', old('Fuel')); localStorage.setItem('lf_saved_views_v2', old('Oldest'));
   localStorage.setItem('lf_layout_owner', 'ann');
   store().loadViewsForWorkspace('one', 'ben');
   assert.deepEqual(mine(), [], 'not another person’s');
@@ -31,7 +31,12 @@ test('views from before go, for all books, to the person who last used the brows
   assert.deepEqual(mine(), ['Rent']);
   store().loadViewsForWorkspace('two');
   assert.deepEqual(mine(), ['Fuel'], 'also of books that were not open');
-  assert.equal(localStorage.getItem('lf_saved_views_v3:ben:one'), null);
+  store().loadViewsForWorkspace('three');
+  assert.deepEqual(mine(), ['Oldest'], 'and the ones all books shared');
+  store().loadViewsForWorkspace('three', 'ben');
+  assert.deepEqual(mine(), []);
+  store().loadViewsForWorkspace('two', 'ann');
+  assert.deepEqual(Object.keys(localStorage).filter(key => key.startsWith('lf_saved_views_v3:ben:') && !key.endsWith(':w')), []);
   localStorage.setItem('ledgerflow_current_workspace', 'two');
   store().resetToDefaultViews();
   store().loadViewsForWorkspace('two');
