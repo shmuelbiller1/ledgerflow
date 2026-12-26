@@ -41,6 +41,10 @@ describe('aging', () => {
     const made = { documentId: 'i8', documentType: 'invoice' as const, date: '2026-05-01', amountCents: 40000, documentCents: 40000, kind: 'manual' };
     assert.equal(outstandingAsOfCents(invoice, [made], today, 'USD'), 60000);
     assert.equal(outstandingAsOfCents(invoice, [], today, 'USD'), 60000);
+    // voided in June: at the end of May the part was paid, and only the row still says so
+    const voided = { ...invoice, status: 'void' } as typeof invoice;
+    assert.equal(outstandingAsOfCents(voided, [made], '2026-05-31', 'USD', new Map([['i8', '2026-06-10']])), 60000);
+    assert.equal(outstandingAsOfCents(voided, [made], '2026-06-10', 'USD', new Map([['i8', '2026-06-10']])), 0);
   });
 
   test('an earlier day on which an invoice had been paid twice says what was paid too much, as the books do', () => {
