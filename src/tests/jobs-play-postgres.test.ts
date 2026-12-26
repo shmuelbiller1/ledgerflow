@@ -6,7 +6,8 @@
  *   after every step  for any range of days, Profitability by project, the profit and loss by project, the profit and loss
  *                     filtered by a project and the Projects screen say the same for every job, and the jobs with what
  *                     carries no job add up to the profit and loss; what was sold by item and by customer is the income of
- *                     the invoices and credit notes; the hours billed are on their job's invoice
+ *                     the invoices and credit notes; the hours billed are on their job's invoice. A job that got another name
+ *                     keeps what was written under every name it had, and two jobs never have one name
  *   at the end        the statements and their job columns agree, as the server answers them
  * A failure prints the seed and the steps: LF_PLAY_SEED=7 runs only that one (7,8,9 those three), LF_PLAY_STEPS=45 makes
  * them longer, LF_PLAY_STORY=1 prints the steps of a play that passes too.
@@ -49,7 +50,9 @@ describe('jobs in a random order say the same everywhere', { skip: !process.env.
     await c.addAccount('4900', 'Other income', 'revenue', 'Income');
     await c.addAccount('1210', 'Retainage Receivable', 'asset', 'Receivables');
     await c.addAccount('5990', 'Subcontractors', 'expense', 'Expense');
-    for (const name of JOBS) await c.run('project.create', { name, budgetLimitCents: price * 10 });
+    /** every name a job had, the present one last; the first three also have a value under the label, with its first name as code */
+    const jobs: Array<{ id: string; names: string[] }> = [];
+    for (const name of JOBS) jobs.push({ id: (await c.run('project.create', { name, budgetLimitCents: price * 10 }) as Row).project.id, names: [name] });
     await c.run('workspace.settings', { defaultAccountMappings: { revenue: c.account('4000') } });
     const items = (await c.rows('inventory')).sort((a, b) => a.name.localeCompare(b.name)).map(i => i.id as string);
     const customers = new Map(await Promise.all(['Fernhollow', 'Quillfeather'].map(async n => [n, await c.idOf('customers', n)] as const)));
@@ -67,25 +70,28 @@ describe('jobs in a random order say the same everywhere', { skip: !process.env.
       assert.ok(answer.status < 500 && answer.status !== 429, `a step failed (${answer.status})\n${story()}`);
       return answer.status < 300 ? (answer.body.data ?? answer.body) as Row : null;
     };
-    const job = () => (next() < 0.8 ? { project: pick(JOBS) } : undefined);
+    const job = () => (next() < 0.8 ? { project: pick(pick(jobs).names) } : undefined);
     const toldJob = (l?: Record<string, string>) => l?.project ?? 'no job';
     const amountIn = (rate: Row) => Math.max(2, Math.round(price * (0.2 + next()) / (rate.exchangeRate ? rate.exchangeRate * 10 ** (digits(books) - digits(rate.currency)) : 1)));
     const open = async (table: string) => (await c.rows(table)).filter(d => d.status !== 'void' && d.status !== 'draft').sort((a, b) => String(a.number).localeCompare(String(b.number)));
 
     /** What must hold after every step. */
     const holds = async () => {
-      const [entries, accounts, invoices, creditNotes, inventory, customerRows, projects] = await Promise.all(['transactions', 'chartAccounts', 'invoices', 'creditNotes', 'inventory', 'customers', 'projects'].map(c.rows)) as [never[], never[], Row[], Row[], never[], never[], never[]];
+      const [entries, accounts, invoices, creditNotes, inventory, customerRows, projects, valueRows] = await Promise.all(['transactions', 'chartAccounts', 'invoices', 'creditNotes', 'inventory', 'customers', 'projects', 'dimensionNodes'].map(c.rows)) as [never[], never[], Row[], Row[], never[], never[], never[], Row[]];
+      // a value's code, without the workspace and the label its row is kept under
+      const nodes = valueRows.map(n => ({ ...n, id: n.id.slice(`${c.id}_${n.dimensionId}_`.length) })) as never[];
       const days = [upTo(day), upTo(day)].sort((a, b) => a - b).map(dateOf);
       for (const [from, to] of [['2026-01-01', '2026-12-31'], days]) {
         const profit = computeProfitAndLoss(accounts, entries, from, to, books);
-        const byJob = profitByLabel(accounts, entries, 'project', from, to, books).columns;
+        const byJob = profitByLabel(accounts, entries, 'project', from, to, books, nodes).columns;
         const { lines } = await profitabilityOver(app.db, c.id, 'project', from, to);
         const at = `${from} to ${to}`;
-        for (const name of [...JOBS, 'Unassigned']) {
-          const column = byJob.find(x => x.value === name), line = lines.find(x => x.label === name);
+        for (const { id, names } of [...jobs, { id: '', names: ['Unassigned'] }]) {
+          const name = names.at(-1)!, column = byJob.find(x => x.value === id || names.includes(x.value)), line = lines.find(x => x.label === name);
+          assert.equal(byJob.filter(x => x.value === id || names.includes(x.value)).length, column ? 1 : 0, `${name}, ${at}: one column for the job, whichever name its lines say\n${story()}`);
           assert.deepEqual([line?.revenueCents ?? 0, line?.costCents ?? 0], [column?.income ?? 0, (column?.cogs ?? 0) + (column?.expense ?? 0)], `${name}, ${at}: Profitability by project and the profit and loss by project\n${story()}`);
           if (name === 'Unassigned') continue;
-          const own = computeProfitAndLoss(accounts, scopeTransactionsToLabel(entries, { dimensionId: 'project', value: name }, [], books), from, to, books);
+          const own = computeProfitAndLoss(accounts, scopeTransactionsToLabel(entries, { dimensionId: 'project', value: name }, nodes, books), from, to, books);
           assert.deepEqual([own.income.total, own.cogs.total, own.expense.total], [column?.income ?? 0, column?.cogs ?? 0, column?.expense ?? 0], `${name}, ${at}: the profit and loss filtered by the job and its column\n${story()}`);
         }
         assert.equal(lines.some(l => l.estimate), false, `every cost is posted, none is a guess\n${story()}`);
@@ -98,10 +104,11 @@ describe('jobs in a random order say the same everywhere', { skip: !process.env.
         assert.equal(sum(byCustomer.map(r => r.salesCents)), byItem.salesCents, `${at}: sales by customer and by item\n${story()}`);
         assert.equal(sum(byCustomer.map(r => r.costCents)), byItem.costCents, `${at}: their cost by customer and by item\n${story()}`);
       }
-      const all = profitByLabel(accounts, entries, 'project', '1970-01-01', '2099-12-31', books).columns;
-      const screen = projectResults(projects, entries, accounts, [], books);
+      const all = profitByLabel(accounts, entries, 'project', '1970-01-01', '2099-12-31', books, nodes).columns;
+      const screen = projectResults(projects, entries, accounts, nodes, books);
       for (const p of projects as Row[]) {
-        const column = all.find(x => x.value === p.name);
+        const { names } = jobs.find(j => j.id === p.id)!, column = all.find(x => x.value === p.id || names.includes(x.value));
+        assert.equal(p.name, names.at(-1), `the job's name\n${story()}`);
         assert.deepEqual([screen[p.id].incomeCents, screen[p.id].expenseCents, screen[p.id].actualCents], [column?.income ?? 0, (column?.cogs ?? 0) + (column?.expense ?? 0), column?.netIncome ?? 0], `${p.name}: the Projects screen and the books\n${story()}`);
       }
       // the income of each live invoice is its lines without the tax inside them
@@ -173,7 +180,7 @@ describe('jobs in a random order say the same everywhere', { skip: !process.env.
       },
       entry: async () => {
         const amount = amountIn(money[0]), earned = next() < 0.4, at = job(), split = next() < 0.5;
-        const parts: Row = split ? { splitAllocations: pick([[0.5, 0.5], [0.7, 0.3], [0.2, 0.3, 0.5]]).map((weight, i) => ({ dimensions: { project: JOBS[i] }, weight })) } : at ? { dimensions: at } : {};
+        const parts: Row = split ? { splitAllocations: pick([[0.5, 0.5], [0.7, 0.3], [0.2, 0.3, 0.5]]).map((weight, i) => ({ dimensions: { project: pick(jobs[i].names) }, weight })) } : at ? { dimensions: at } : {};
         const line = (code: string, amountCents: number, more: Row = {}) => ({ accountId: c.account(code), amountCents, ...more });
         const done = await step(`entry: ${earned ? 'income' : 'cost'} of ${amount}, ${JSON.stringify(parts)}`, 'journal.create', { transaction: { workspaceId: c.id, date: someDay(), description: earned ? 'Grant received' : 'Van hire', currency: books, status: 'completed', type: 'actual',
           lines: earned ? [line('1010', amount), line('4900', -amount, parts)] : [line('5990', amount, parts), line('1010', -amount)] } });
@@ -199,15 +206,30 @@ describe('jobs in a random order say the same everywhere', { skip: !process.env.
         const collection = pick(['bills', 'invoices', 'creditNotes', 'vendorCredits']), document = pick(await open(collection));
         if (document) await step(`void ${document.number}`, 'document.post', { action: 'update', collection, docId: document.id, data: { ...document, status: 'void' } });
       },
+      rename: async () => {
+        const one = pick(jobs), names = one.names, to = pick([`Site ${++number}`, `Site ${++number}`, names[0], pick(jobs).names.at(-1)!, pick(jobs).names[0]]);
+        const answer = next() < 0.5 ? await step(`rename ${names.at(-1)} to ${to}`, 'record.save', { collection: 'projects', id: one.id, data: { name: to } })
+          : await step(`rename ${names.at(-1)} to ${to}`, 'record.fields', { collection: 'projects', id: one.id, fields: { name: to } });
+        assert.ok(answer, `a job can always get another name\n${story()}`);
+        const got = (await c.rows('projects')).find(p => p.id === one.id)!.name as string;
+        const others = jobs.filter(j => j !== one).flatMap(j => j.names);
+        assert.ok(!others.includes(got) && (others.includes(to) ? /^.* \(\d+\)$/.test(got) : got === to), `it is now called "${got}"\n${story()}`);
+        one.names = [...names.filter(n => n !== got), got];
+      },
+      sameName: async () => {
+        const name = pick(pick(jobs).names), made = (await step(`another job called ${name}`, 'project.create', { name }))!.project;
+        assert.ok(!jobs.some(j => j.names.includes(made.name)), `the new job "${made.name}" has a name of its own\n${story()}`);
+        jobs.push({ id: made.id, names: [made.name] });
+      },
     };
-    const often = ['sell', 'sell', 'sell', 'sell', 'buy', 'buy', 'buy', 'credit', 'credit', 'supplierCredit', 'pay', 'pay', 'voidPayment', 'entry', 'entry', 'reverse', 'correct', 'correct', 'void'];
+    const often = ['sell', 'sell', 'sell', 'sell', 'buy', 'buy', 'buy', 'credit', 'credit', 'supplierCredit', 'pay', 'pay', 'voidPayment', 'entry', 'entry', 'reverse', 'correct', 'correct', 'void', 'rename', 'rename', 'sameName'];
     await moves.buy();
     for (let i = 0; i < STEPS; i += 1) {
       await moves[pick(often)]();
       await holds();
       day += upTo(6) - 1;
     }
-    await c.booksAgree('2026-01-01', '2026-12-31', 'project', JOBS);
+    await c.booksAgree('2026-01-01', '2026-12-31', 'project', jobs.map(j => j.names.at(-1)!));
     if (process.env.LF_PLAY_STORY) console.log(story());
   });
 });

@@ -4,8 +4,9 @@ import { Transaction } from '../../types';
 import { resolveAccountName } from '../../lib/utils';
 import { isPostable, isTransactionInDateRange, lineAmount } from '../../lib/txFilters';
 import { labelTextMatches, levelsAbove } from '../../lib/labelSearch';
-import { getLineDimension, DEFAULT_WORKSPACE_DIMENSIONS } from '../../lib/dimensionUtils';
-import { lineAllocationParts } from '../../lib/labelShares';
+import { storedLineDimension, DEFAULT_WORKSPACE_DIMENSIONS } from '../../lib/dimensionUtils';
+import { labelValueReader, lineAllocationParts } from '../../lib/labelShares';
+import { labelTitles, valuesWithProjects } from '../../areas/reports/domain/labelTitles';
 import { bookCurrencyFrom } from '../../lib/bookCurrency';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
@@ -28,7 +29,9 @@ function usePivotSheetModel({ transactions, isEmbedded = false, homeCurrency }: 
   const words = useArea(statementsWords);
   const currentWorkspace = useAuthStore(s => s.getCurrentWorkspace());
   const accounts = useLedgerStore(s => s.accounts);
-  const dimensionNodes = useLedgerStore(s => s.dimensionNodes);
+  const savedNodes = useLedgerStore(s => s.dimensionNodes);
+  const projects = useLedgerStore(s => s.projects);
+  const dimensionNodes = useMemo(() => valuesWithProjects(savedNodes || [], projects || []), [savedNodes, projects]);
   const customers = useLedgerStore(s => s.customers);
   const vendors = useLedgerStore(s => s.vendors);
   const invoices = useLedgerStore(s => s.invoices);
@@ -130,6 +133,9 @@ function usePivotSheetModel({ transactions, isEmbedded = false, homeCurrency }: 
     });
   }, [transactions, startDate, endDate]);
 
+  // one row for a value, whichever way its lines name it; two values of one name stay two rows
+  const readers = useMemo(() => new Map(activeDimensions.map(d => [d.id, labelValueReader(d.id, dimensionNodes)])), [activeDimensions, dimensionNodes]);
+  const titleOf = useMemo(() => labelTitles(dimensionNodes), [dimensionNodes]);
   // Helper code to map a Transaction/Line to a group key representation
   const getLineDimensionValue = useCallback((t: Transaction, line: TransactionLine, dim: GroupBy): string => {
     if (dim === 'payee') {
@@ -143,24 +149,25 @@ function usePivotSheetModel({ transactions, isEmbedded = false, homeCurrency }: 
       return resolveAccountName(accounts, line?.accountId, line?.accountName) || 'Unassigned';
     }
 
-    const lineVal = line ? getLineDimension(line, t, dim, dimensionNodes) : 'Unassigned';
-    return lineVal || 'Unassigned';
-  }, [accounts, dimensionNodes, payeeOf]);
+    const lineVal = line ? storedLineDimension(line, t, dim) : null;
+    return lineVal && lineVal !== 'Unassigned' ? readers.get(dim)?.(lineVal) ?? lineVal : 'Unassigned';
+  }, [accounts, readers, payeeOf]);
 
-  const hasLevels = (pivotMode === 'flat' ? [groupBy] : [rowDim, colDim]).some(dim => (dimensionNodes || []).some(n => n.dimensionId === dim && n.parentId));
+  const hasLevels = (pivotMode === 'flat' ? [groupBy] : [rowDim, colDim]).some(dim => dimensionNodes.some(n => n.dimensionId === dim && n.parentId));
   const addLevels = withLevels && hasLevels;
-  /** the names of the values above the one a line carries, nearest first; none for a month, a payee or a label without levels */
-  const valuesAbove = useMemo(() => (addLevels ? levelsAbove(dimensionNodes || []) : () => []), [addLevels, dimensionNodes]);
+  /** the codes of the values above the one a line carries, nearest first; none for a month, a payee or a label without levels */
+  const valuesAbove = useMemo(() => (addLevels ? levelsAbove(dimensionNodes) : () => []), [addLevels, dimensionNodes]);
 
-  const formatDimensionDisplay = (dim: GroupBy, key: string): string => {
+  const formatDimensionDisplay = useCallback((dim: GroupBy, key: string): string => {
     if (dim === 'month' && /^\d{4}-\d{2}$/.test(key)) {
       const [year, month] = key.split('-');
       const d = new Date(Number(year), Number(month) - 1, 1);
       return d.toLocaleString('default', { month: 'short', year: 'numeric' });
     }
+    if (dim === 'month' || dim === 'payee' || dim === 'account' || dim === 'accountId') return key;
     // the group is found by this word; only its name on the screen is translated
-    return key === 'Unassigned' ? statementsWords.t('pivotSheetView.unassigned') : key;
-  };
+    return key === 'Unassigned' ? statementsWords.t('pivotSheetView.unassigned') : titleOf(dim, key);
+  }, [titleOf]);
 
   // 1. FLAT MODE COMPILATION (Line-accurate Aggregation)
   const groupedData = useMemo(() => {
@@ -177,7 +184,7 @@ function usePivotSheetModel({ transactions, isEmbedded = false, homeCurrency }: 
         const key = getLineDimensionValue(t, line, groupBy);
 
         if (searchTerm && 
-            ![key, ...valuesAbove(t, line, groupBy)].some(name => labelTextMatches(name, searchTerm)) &&
+            ![key, ...valuesAbove(t, line, groupBy)].some(value => labelTextMatches(formatDimensionDisplay(groupBy, value), searchTerm)) &&
             !t.description.toLowerCase().includes(searchTerm.toLowerCase()) &&
             !payeeOf(t).toLowerCase().includes(searchTerm.toLowerCase())) {
           return;
@@ -203,7 +210,7 @@ function usePivotSheetModel({ transactions, isEmbedded = false, homeCurrency }: 
     });
 
     return Object.entries(groups).sort((a, b) => Math.abs(b[1].total) - Math.abs(a[1].total));
-  }, [scopedTransactions, groupBy, searchTerm, getLineDimensionValue, valuesAbove, homeCurrency, payeeOf]);
+  }, [scopedTransactions, groupBy, searchTerm, getLineDimensionValue, formatDimensionDisplay, valuesAbove, homeCurrency, payeeOf]);
 
   // 2. CROSS-TAB MATRIX MODE COMPILATION
   const matrixData = useMemo(() => {
@@ -237,7 +244,7 @@ function usePivotSheetModel({ transactions, isEmbedded = false, homeCurrency }: 
         const cKey = getLineDimensionValue(t, line, colDim);
 
         if (searchTerm && 
-            ![rKey, cKey, ...valuesAbove(t, line, rowDim), ...valuesAbove(t, line, colDim)].some(name => labelTextMatches(name, searchTerm)) &&
+            !([[rowDim, rKey], [colDim, cKey]] as const).some(([dim, key]) => [key, ...valuesAbove(t, line, dim)].some(value => labelTextMatches(formatDimensionDisplay(dim, value), searchTerm))) &&
             !t.description.toLowerCase().includes(searchTerm.toLowerCase()) &&
             !payeeOf(t).toLowerCase().includes(searchTerm.toLowerCase())) {
           return;
@@ -288,7 +295,8 @@ function usePivotSheetModel({ transactions, isEmbedded = false, homeCurrency }: 
     const sortedRows = Array.from(rowKeys).sort((a, b) => Math.abs(rowTotals[b] || 0) - Math.abs(rowTotals[a] || 0));
     
     // Alphanumeric ISO sort (e.g. YYYY-MM is chronological in every locale)
-    const sortedCols = Array.from(colKeys).sort((a, b) => a.localeCompare(b));
+    const shown = (key: string) => (colDim === 'month' ? key : formatDimensionDisplay(colDim, key));
+    const sortedCols = Array.from(colKeys).sort((a, b) => shown(a).localeCompare(shown(b)));
 
     return {
       rows: sortedRows,
@@ -303,7 +311,7 @@ function usePivotSheetModel({ transactions, isEmbedded = false, homeCurrency }: 
       grandTotal
     };
 
-  }, [scopedTransactions, pivotMode, rowDim, colDim, searchTerm, getLineDimensionValue, valuesAbove, homeCurrency, payeeOf]);
+  }, [scopedTransactions, pivotMode, rowDim, colDim, searchTerm, getLineDimensionValue, formatDimensionDisplay, valuesAbove, homeCurrency, payeeOf]);
 
   return { homeCurrency, layouts, saveCurrentLayout, applyLayout, removeLayout, transactions, isEmbedded, accounts, activeDimensions, pivotMode, setPivotMode, rowDim, setRowDim, colDim, setColDim, groupBy, setGroupBy, searchTerm, setSearchTerm, hasLevels, withLevels, setWithLevels, period, setPeriod, customStartDate, setCustomStartDate, customEndDate, setCustomEndDate, expandedGroups, drillDownTarget, setDrillDownTarget, toggleGroup, scopedTransactions, formatDimensionDisplay, groupedData, matrixData };
 }

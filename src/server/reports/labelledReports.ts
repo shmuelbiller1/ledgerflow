@@ -23,6 +23,7 @@ import {
 import { openingDebitCents } from '../../lib/accountUtils';
 import { REPORT_DEFAULT_LABELS } from '../../lib/dimensionUtils';
 import { bookCurrencyFrom } from '../../lib/bookCurrency';
+import { valuesWithProjects } from '../../areas/reports/domain/labelTitles';
 import { scopeCashFlowToLabels } from './computeReports';
 
 export interface LabelScopeNote {
@@ -44,8 +45,11 @@ export interface LabelScopeNote {
 
 /** The values of the workspace's labels. The stored row id is `${workspace}_${label}_${code}`; what lines carry is the code (`data.id`). */
 export async function loadLabelValues(db: Firestore, workspaceId: string): Promise<DimensionNode[]> {
-  const snap = await db.collection('dimensionNodes').where('workspaceId', '==', workspaceId).get();
-  return snap.docs.map(doc => ({ id: doc.id, ...doc.data() }) as DimensionNode);
+  const own = (table: string) => db.collection(table).where('workspaceId', '==', workspaceId).get();
+  const nodes = (await own('dimensionNodes')).docs.map(doc => ({ id: doc.id, ...doc.data() }) as DimensionNode);
+  // where projects are values of the label, one opened since is a value too, though nobody added it to the list
+  if (!nodes.some(node => node.dimensionId === 'project')) return nodes;
+  return valuesWithProjects(nodes, (await own('projects')).docs.map(doc => ({ ...(doc.data() as { name: string; createdAt?: string }), id: doc.id })));
 }
 
 /** The workspace's labels and their values (the node's own code is its id, not the storage row id). */

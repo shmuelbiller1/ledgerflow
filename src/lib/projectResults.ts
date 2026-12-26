@@ -9,7 +9,7 @@ import type { ChartAccount, DimensionNode, Project, Transaction, TransactionLine
 import { isCostOfGoods } from './costOfGoods';
 import { resolveDimensionLabel } from './dimensionUtils';
 import { lineLabelShares, UNLABELLED } from './labelShares';
-import { isProjectLine } from './projectLines';
+import { jobReader } from '../areas/work/domain/jobNames';
 import { entriesAfter } from './serverBalances';
 import { isExpenseAccount, isPostable, isRevenueAccount, lineAmount } from './txFilters';
 
@@ -58,14 +58,13 @@ export interface ProjectBooks {
   opening?: ProjectOpening | null;
 }
 
-/** Every income and cost part of the entries with the projects its label names. */
+/** Every income and cost part of the entries with the project its label names. */
 function eachProjectShare(projects: readonly Project[], { transactions, accounts, nodes, homeCurrency, opening }: ProjectBooks, visit: (project: Project, share: ResultShare) => void): void {
   const accountById = new Map(accounts.map(a => [a.id, a]));
-  const named = new Map<string, Project[]>();
+  const jobs = jobReader(projects, nodes);
   const add = (share: ResultShare) => {
-    let found = named.get(share.value);
-    if (!found) named.set(share.value, found = projects.filter(p => isProjectLine({ dimensions: { project: share.value } } as unknown as TransactionLine, p, nodes)));
-    for (const p of found) visit(p, share);
+    const project = jobs.of(share.value);
+    if (project) visit(project, share);
   };
   for (const [value, sums] of Object.entries(opening?.byProject || {})) {
     for (const [accountId, cents] of Object.entries(sums)) {
@@ -109,13 +108,13 @@ export interface ProjectNameResult { project: string | null; income: number; exp
 /** The given entries' income and cost by project, one row for a project whether a line says its id, its name or its label value; null = lines without a project. */
 export function resultsByProjectName(transactions: readonly Transaction[], books: { accounts?: readonly ChartAccount[]; projects?: readonly Project[]; nodes?: readonly DimensionNode[]; homeCurrency: string | undefined }): ProjectNameResult[] {
   const accountById = new Map((books.accounts || []).map(a => [a.id, a]));
-  const nameById = new Map((books.projects || []).map(p => [p.id, p.name]));
+  const jobs = jobReader(books.projects || [], books.nodes);
   const names = new Map<string, string | null>([[UNLABELLED, null]]);
   const nameOf = (value: string) => {
     let found = names.get(value);
     if (found === undefined) {
-      const label = nameById.get(value) ?? resolveDimensionLabel(books.nodes as DimensionNode[] | undefined, 'project', value);
-      names.set(value, found = nameById.get(label) ?? label);
+      const project = jobs.of(value);
+      names.set(value, found = project ? jobs.title(project) : resolveDimensionLabel(books.nodes as DimensionNode[] | undefined, 'project', value));
     }
     return found;
   };

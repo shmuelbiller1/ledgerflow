@@ -184,3 +184,23 @@ test('by payee: a customer\'s invoices, payment and taken-back invoice are one r
     useLedgerStore.setState({ customers: [], vendors: [], invoices: [], payments: [] } as never);
   }
 });
+
+test('labels out: two values of one name stay two rows, a line may name a value by code, name or older name', async () => {
+  setComponentWorkspace('owner', 'USD');
+  const ws = useAuthStore.getState().getCurrentWorkspace()!;
+  useAuthStore.setState({ workspaces: [{ ...ws, dimensions: [...DEFAULT_WORKSPACE_DIMENSIONS, { id: 'property', name: 'Property', sortOrder: 5 }, { id: 'project', name: 'Project', sortOrder: 6 }] }] });
+  useLedgerStore.setState({ accounts: [], projects: [{ id: 'p1', name: 'Kitchen', createdAt: '2026-01-01' }, { id: 'p2', name: 'Kitchen', createdAt: '2026-02-01' }], dimensionNodes: [
+    { id: 'N', dimensionId: 'property', description: 'North' }, { id: 'S', dimensionId: 'property', description: 'South' },
+    { id: 'N1', dimensionId: 'property', description: 'Flat 1', parentId: 'N' }, { id: 'S1', dimensionId: 'property', description: 'Flat 1', parentId: 'S' },
+    { id: 'S2', dimensionId: 'property', description: 'Loft', aliases: ['Attic'], parentId: 'S' },
+  ] } as never);
+  const line = (amountCents: number, property: string, project?: string) => ({ accountId: 'a-rep', accountName: 'Repairs', amountCents, dimensions: { property, ...(project ? { project } : {}) } });
+  render(<PivotSheet transactions={[{ ...base, id: 'e1', date: '2026-03-01', description: 'Repairs', lines: [line(10000, 'N1', 'Kitchen'), line(25000, 'S1', 'p2'), line(300, 'S2', 'p1'), line(20, 'Loft'), line(1, 'Attic')] }] as unknown as Transaction[]} />);
+  fireEvent.click(screen.getByRole('button', { name: 'Property' }));
+  const rows = async () => (await csvOf((await download('Pivot CSV')).blob)).slice(1).map(r => [r[0], r[3]]);
+  assert.deepEqual((await rows()).filter(r => /North|South/.test(r[0])).sort((a, b) => a[0].localeCompare(b[0])), [['Flat 1 (North)', '100.00'], ['Flat 1 (South)', '250.00'], ['North', '100.00'], ['South', '253.21']]);
+  fireEvent.click(screen.getByLabelText('Add lower levels into the ones above'));
+  assert.deepEqual(await rows(), [['Flat 1 (South)', '250.00'], ['Flat 1 (North)', '100.00'], ['Loft', '3.21'], ['Total', '353.21']]);
+  fireEvent.click(screen.getByRole('button', { name: 'Project' }));
+  assert.deepEqual(await rows(), [['Kitchen (2)', '250.00'], ['Kitchen', '103.00'], ['Unassigned', '0.21'], ['Total', '353.21']]);
+});

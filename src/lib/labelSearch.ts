@@ -284,14 +284,14 @@ function coverage(tx: Transaction, expr: ResolvedLabelExpression, labels: readon
   };
 }
 
-/** For a table by label: the names of the values above the one a line carries, nearest first, remembered per value. */
+/** For a table by label: the codes of the values above the one a line carries, nearest first, remembered per value. */
 export function levelsAbove(nodes: readonly DimensionNode[]): (tx: Transaction, line: TransactionLine, dimensionId: string) => string[] {
   const known = new Map<string, string[]>();
   return (tx, line, dimensionId) => {
     const raw = storedLineDimension(line, tx, dimensionId);
     if (!raw) return [];
     const memo = JSON.stringify([dimensionId, raw]);
-    const above = known.get(memo) ?? ancestors(nodes, dimensionId, stableLabelValue(raw, dimensionId, nodes)).map(n => n.description || n.id);
+    const above = known.get(memo) ?? ancestors(nodes, dimensionId, stableLabelValue(raw, dimensionId, nodes)).map(n => n.id);
     known.set(memo, above);
     return above;
   };
