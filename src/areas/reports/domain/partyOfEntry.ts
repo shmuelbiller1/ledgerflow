@@ -18,7 +18,7 @@ const text = (value: unknown) => (typeof value === 'string' ? value.trim() : '')
  * What each customer or supplier is called in a report's rows. Two of one name are two people: each is told by its email
  * address, else by a number, oldest first. A name alone (an entry that says no id) means neither of them.
  */
-function titles(people: readonly Named[]): Map<string, string> {
+export function partyTitles(people: readonly Named[]): Map<string, string> {
   const alike = new Map<string, Named[]>();
   for (const person of people) {
     const key = text(person.name).toLowerCase();
@@ -35,7 +35,7 @@ function titles(people: readonly Named[]): Map<string, string> {
 
 /** The name an entry's own ids lead to on one side: the party's, its document's, its payment's, or those of the entry it takes back. */
 export function namedParty(side: Side, papers: Papers | undefined, entries: readonly Transaction[]): (tx: Transaction) => string {
-  const byId = titles((side === 'customer' ? papers?.customers : papers?.vendors) ?? []);
+  const byId = partyTitles((side === 'customer' ? papers?.customers : papers?.vendors) ?? []);
   const index = (list: readonly unknown[] | undefined) => new Map((list as readonly Paper[] | undefined ?? []).map(p => [p.id, p]));
   const sold = index(side === 'customer' ? papers?.invoices : papers?.bills), credited = index(side === 'customer' ? papers?.creditNotes : papers?.vendorCredits);
   const payments = index(papers?.payments);
