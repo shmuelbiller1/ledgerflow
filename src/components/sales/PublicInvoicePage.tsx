@@ -129,7 +129,7 @@ export default function PublicInvoicePage() {
                     type="button"
                     onClick={() => void handlePay('us_bank_account', payAll)}
                     disabled={isPaying}
-                    className="px-4 py-2 bg-[var(--panel)] hover:bg-[var(--surface)] text-[var(--text)] border border-[var(--line)] rounded-lg text-sm font-medium shadow-sm transition-all disabled:opacity-50"
+                    className="btn-tonal"
                   >
                     {t('publicInvoicePage.bankTransferAch')}
                   </button>
@@ -137,12 +137,12 @@ export default function PublicInvoicePage() {
                 <button
                   onClick={() => void handlePay('card', payAll)}
                   disabled={isPaying}
-                  className="px-6 py-2 bg-[var(--pos)] hover:bg-[var(--pos)] text-[var(--on-pos)] rounded-lg font-medium shadow-md transition-all flex items-center gap-2 disabled:opacity-50 tabular-nums"
+                  className="btn-primary tabular-nums"
                 >
                   {isPaying ? t('publicInvoicePage.processing') : t('publicInvoicePage.payCard', { amount: formatCurrency(buttonCents, currency) })}
                 </button>
                 {buttonCents < dueCents && (
-                  <button type="button" onClick={() => void handlePay('card', true)} disabled={isPaying} className="min-h-11 px-2 text-sm underline text-[var(--text)] disabled:opacity-50">
+                  <button type="button" onClick={() => void handlePay('card', true)} disabled={isPaying} className="btn-quiet">
                     {t('publicInvoicePage.payWhole', { amount: formatCurrency(dueCents, currency) })}
                   </button>
                 )}

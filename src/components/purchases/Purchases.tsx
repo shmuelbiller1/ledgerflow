@@ -464,7 +464,7 @@ export default function Purchases() {
             type="button"
             onClick={() => setPaymentRunOpen(true)}
             title={purchasesText('title.payRun', 'Pay every bill due by a date and download the bank file')}
-            className="px-4 py-2 bg-[var(--surface)] hover:bg-[var(--elevated)] dark:bg-[var(--surface)] dark:hover:bg-[var(--surface)] text-[var(--text)] font-semibold rounded-lg flex items-center gap-2 text-sm shadow-sm transition-colors border border-[var(--line)]"
+            className="btn-tonal min-h-0 py-2 font-semibold shadow-sm dark:hover:bg-[var(--surface)]"
           >
             <DollarSign className="w-4 h-4" aria-hidden="true" />
             {purchasesText('action.paymentRun', 'Payment run')}
@@ -475,7 +475,7 @@ export default function Purchases() {
             type="button"
             onClick={() => setOpeningOpen(true)}
             title={purchasesText('title.openBills', 'The bills still unpaid when you started: paste them from a spreadsheet')}
-            className="px-3 py-2 text-[var(--muted)] text-sm font-semibold hover:underline"
+            className="btn-quiet min-h-0 border-0 rounded-none px-3 py-2 text-sm font-semibold hover:underline"
           >
             {purchasesText('action.openingBills', 'Opening bills')}
           </button>
@@ -490,7 +490,7 @@ export default function Purchases() {
               setIsVendorModalOpen(true);
             }
           }}
-          className="px-4 py-2 bg-[var(--pos)] hover:bg-[var(--pos)] text-[var(--on-pos)] font-semibold rounded-lg flex items-center gap-2 text-sm shadow-sm transition-colors"
+          className="btn-primary min-h-0 border-0 bg-[var(--pos)] py-2 text-[var(--on-pos)] font-semibold shadow-sm hover:bg-[var(--pos)]"
         >
           <Plus className="w-4 h-4" aria-hidden="true" />
           {activeSubTab === 'bills' ? purchasesText('action.recordBill', 'Record Bill') : purchasesText('action.addVendor', 'Add Vendor')}
@@ -573,9 +573,7 @@ export default function Purchases() {
               <>
                 {heldCount > 0 || heldOnly ? (
                   <button type="button" aria-pressed={heldOnly} onClick={() => setHeldOnly(on => !on)}
-                    className={`option-state min-h-11 px-3 py-2 rounded-xl border text-xs font-semibold ${heldOnly
-                      ? ''
-                      : 'border-[var(--line)] bg-[var(--surface)] text-[var(--text)] hover:bg-[var(--elevated)]'}`}>
+                    className="option-state btn-tonal min-h-11 px-3 py-2 text-xs font-semibold">
                     {purchasesText('filter.waitingApproval', 'Waiting for approval only')} ({heldCount})
                   </button>
                 ) : null}
@@ -601,7 +599,7 @@ export default function Purchases() {
                 <button
                   type="button"
                   onClick={() => setBillLimit(n => n + 200)}
-                  className="min-h-11 px-4 py-2 text-xs font-bold text-[var(--text)] bg-[var(--surface)] border border-[var(--line)] rounded-xl hover:bg-[var(--surface)] dark:hover:bg-[var(--surface)] transition-all"
+                  className="btn-tonal"
                 >
                   {purchasesText('list.showMore', 'Show more bills')} ({visibleBills.length} {purchasesText('list.of', 'of')} {filteredBills.length})
                 </button>

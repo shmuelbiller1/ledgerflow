@@ -130,7 +130,7 @@ export default function PublicEstimatePage() {
               <span>{fillNodes(t('publicEstimatePage.iAcceptEstimateFromTyping'), { amount: money(totalCents), company: <bdi>{view.company}</bdi> })}</span>
             </label>
             {problem && <p role="alert" className="text-sm text-[var(--neg)]">{problem}</p>}
-            <button type="submit" disabled={busy} className="rounded-lg bg-[var(--brass)] px-4 py-2 font-semibold text-[var(--on-brass)] disabled:opacity-50">{busy ? t('publicEstimatePage.signing') : t('publicEstimatePage.signAccept')}</button>
+            <button type="submit" disabled={busy} className="btn-primary">{busy ? t('publicEstimatePage.signing') : t('publicEstimatePage.signAccept')}</button>
           </form>
         )}
       </article>

@@ -62,7 +62,7 @@ export default function EmailStatementsButton({ className, scope, label, confirm
 
   return (
     <button type="button" disabled={busy} onClick={run}
-      className={className || 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[var(--line)] text-xs font-semibold text-[var(--text)] hover:border-[var(--brass-line)] disabled:opacity-50'}>
+      className={className || 'btn-tonal'}>
       <Mail aria-hidden="true" className="w-3.5 h-3.5" /> {busy ? t('emailStatementsButton.sending') : label || t('emailStatementsButton.emailStatements')}
     </button>
   );

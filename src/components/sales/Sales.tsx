@@ -451,7 +451,7 @@ export default function Sales() {
             type="button"
             onClick={() => { setReceiptMode(true); setIsInvoiceModalOpen(true); }}
             title={t('sales.salePaidSpotInvoiceIts')}
-            className="flex items-center gap-1.5 px-4 py-2 border border-[var(--line)] text-[var(--text)] rounded-xl text-xs font-bold hover:bg-[var(--ink)] transition-all cursor-pointer"
+            className="btn-tonal min-h-0 gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-transparent hover:bg-[var(--ink)]"
           >
             <Plus aria-hidden="true" size={15} />
             {salesText('action.saleReceipt', 'Sale receipt')}
@@ -462,7 +462,7 @@ export default function Sales() {
             type="button"
             onClick={() => setOpeningOpen(true)}
             title={t('sales.invoicesStillUnpaidWhenYou')}
-            className="px-3 py-2 text-[var(--muted)] rounded-xl text-xs font-semibold hover:text-[var(--text)] hover:underline"
+            className="btn-quiet min-h-0 border-0 px-3 py-2 rounded-xl text-xs font-semibold hover:underline"
           >
             {salesText('action.openingInvoices', 'Opening invoices')}
           </button>
@@ -472,7 +472,7 @@ export default function Sales() {
           <button
             type="button"
             onClick={() => (subTab === 'invoices' ? setIsInvoiceModalOpen(true) : setIsCustomerModalOpen(true))}
-            className="flex items-center gap-1.5 px-4 py-2 bg-[var(--brass)] text-[var(--on-brass)] rounded-xl text-xs font-bold hover:bg-[var(--brass-hover)] transition-all shadow-md hover:shadow-lg cursor-pointer active:scale-95"
+            className="btn-primary min-h-0 border-0 gap-1.5 px-4 py-2 rounded-xl text-xs font-bold shadow-md hover:shadow-lg"
           >
             <Plus aria-hidden="true" size={15} />
             {subTab === 'invoices' ? salesText('action.addInvoice', 'Add Invoice') : salesText('action.addCustomer', 'Add Customer')}

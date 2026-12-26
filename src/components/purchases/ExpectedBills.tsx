@@ -47,9 +47,9 @@ export default function ExpectedBills({ bills, vendors, schedules, canEdit, onRe
             {canEdit && (
               <span className="flex gap-2">
                 <button type="button" onClick={() => onRecord(e)} aria-label={t('expectedBills.recordBillFrom', { vendorName: e.vendorName })}
-                  className="rounded-md border border-[var(--line)] px-2 py-1 text-xs font-bold hover:border-[var(--brass-line)]">{t('expectedBills.recordBill')}</button>
+                  className="btn-tonal">{t('expectedBills.recordBill')}</button>
                 <button type="button" onClick={() => onDismiss(e)} aria-label={t('expectedBills.stopExpectingBillsFrom', { vendorName: e.vendorName })}
-                  className="rounded-md px-2 py-1 text-xs text-[var(--muted)] hover:text-[var(--text)]">{t('expectedBills.notExpected')}</button>
+                  className="btn-quiet">{t('expectedBills.notExpected')}</button>
               </span>
             )}
           </li>
