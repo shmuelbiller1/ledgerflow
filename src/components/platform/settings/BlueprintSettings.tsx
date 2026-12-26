@@ -216,7 +216,7 @@ export default function BlueprintSettings() {
                   aria-pressed={baseCurrency === curr}
                   type="button"
                   onClick={() => handleSaveCurrency(curr)}
-                  className="option-state min-h-11 py-2 text-xs font-medium rounded-lg border border-transparent text-[var(--muted)] hover:bg-[var(--elevated)] hover:text-[var(--text)]"
+                  className="option-state btn-quiet min-h-11 px-2 py-2 text-xs font-medium"
                 >
                   {curr}
                 </button>
@@ -246,9 +246,10 @@ export default function BlueprintSettings() {
               </div>
               <AsyncButton
                 type="button"
+                variant="primary"
                 onClick={handleSaveLockDate}
                 loadingText={t('blueprintSettings.applying')}
-                className="px-6 bg-[var(--contrast-bg)] hover:brightness-95 text-[var(--contrast-fg)] rounded-xl text-xs font-bold uppercase tracking-wider flex items-center gap-2 transition-all self-stretch"
+                className="self-stretch text-xs font-bold uppercase tracking-wider"
               >
                 <Check aria-hidden="true" size={13} />
                 {t('blueprintSettings.apply')}
@@ -273,9 +274,10 @@ export default function BlueprintSettings() {
           
           <AsyncButton
             type="button"
+            variant="primary"
             onClick={handleSaveMappings}
             loadingText={t('blueprintSettings.syncing')}
-            className="px-6 py-3 bg-[var(--contrast-bg)] hover:brightness-95 disabled:bg-[var(--muted)] text-[var(--contrast-fg)] rounded-xl text-xs font-bold uppercase tracking-wider flex items-center gap-2 transition-all self-stretch sm:self-auto justify-center"
+            className="self-stretch justify-center text-xs font-bold uppercase tracking-wider sm:self-auto"
           >
             <Save aria-hidden="true" size={12} />
             {t('blueprintSettings.saveMappings')}
@@ -369,7 +371,7 @@ export default function BlueprintSettings() {
                       type="button"
                       aria-label={t('blueprintSettings.deleteCategoryMappingRule', { categoryKey })}
                       onClick={() => handleRemoveCategoryMapping(categoryKey)}
-                      className="p-2 text-[var(--muted)] hover:text-[var(--neg)] hover:bg-[var(--neg)]/10 rounded-xl transition-all cursor-pointer"
+                      className="btn-quiet btn-icon text-[var(--neg)] hover:bg-[var(--neg)]/10 hover:text-[var(--neg)]"
                       title={t('blueprintSettings.deleteCategoryMappingRule2')}
                     >
                       <Trash2 aria-hidden="true" size={14} />
@@ -412,7 +414,7 @@ export default function BlueprintSettings() {
             <button
               type="button"
               onClick={handleAddCategoryMapping}
-              className="py-3 bg-[var(--contrast-bg)] hover:brightness-95 text-[var(--contrast-fg)] rounded-xl text-xs font-medium uppercase tracking-wider flex items-center justify-center gap-2 transition-all cursor-pointer shadow-md"
+              className="btn-primary text-xs font-medium uppercase tracking-wider"
              aria-label={t('blueprintSettings.addOverrideRule')}>
               <Plus aria-hidden="true" size={14} strokeWidth={3} />
               {t('blueprintSettings.addOverrideRule')}
@@ -445,7 +447,7 @@ export default function BlueprintSettings() {
                 key={tab.id}
                 aria-pressed={!isHidden}
                 onClick={() => toggleTabVisibility(tab.id)}
-                className="option-state w-full text-start p-4 rounded-xl border border-[var(--line)] bg-[var(--surface)] text-[var(--text)] hover:border-[var(--brass-line)] transition-all flex items-center justify-between cursor-pointer group"
+                className="option-state btn-tonal w-full justify-between p-4 text-start whitespace-normal"
               >
                 <div className="flex items-center gap-3.5">
                   <div className={`w-9 h-9 rounded-xl flex items-center justify-center transition-colors ${
@@ -558,13 +560,13 @@ export default function BlueprintSettings() {
                       )}
                       <button
                         onClick={() => saveGlossaryOverride(key)}
-                        className="px-3 py-1.5 bg-[var(--pos)] hover:bg-[var(--pos)] text-[var(--on-pos)] text-xs font-medium uppercase tracking-wider rounded-xl transition-all"
+                        className="btn-primary text-xs font-medium uppercase tracking-wider"
                       >
                         {t('blueprintSettings.save')}
                       </button>
                       <button
                         onClick={() => setEditingKey(null)}
-                        className="px-3 py-1.5 border border-[var(--line)] hover:bg-[var(--surface)] text-[var(--muted)] text-xs font-medium uppercase tracking-wider rounded-xl transition-all"
+                        className="btn-tonal text-xs font-medium uppercase tracking-wider"
                       >
                         {t('allocationRulesSettings.cancel')}
                       </button>
@@ -572,7 +574,7 @@ export default function BlueprintSettings() {
                   ) : (
                     <button
                       onClick={() => startEditingGlossary(key)}
-                      className="px-4 py-2 border border-[var(--line)] hover:border-[var(--line)] bg-[var(--surface)] rounded-xl text-xs font-medium uppercase tracking-wider text-[var(--muted)] transition-all"
+                      className="btn-tonal text-xs font-medium uppercase tracking-wider"
                     >
                       {t('blueprintSettings.customizeOverride')}
                     </button>
