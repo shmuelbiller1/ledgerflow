@@ -25,14 +25,14 @@ const TYPE_ONLY_MODELS = new Set([
  * bytes stay pinned by src/tests/commands-generated.test.ts, so a stale commit still fails CI.
  */
 const BUILD_TIME_GENERATED_DIRS = [
-  'src/lib/commandSchemas.generated/',
-  'src/lib/commandManifests.generated/',
+  'src/generated/commands/schemas/',
+  'src/generated/commands/manifests/',
 ];
 
 const BUILD_TIME_GENERATED_FILES = new Set([
   'assistant/systemPrompt.generated.ts',
   'sdk/commands.generated.ts',
-  'src/lib/commands.generated.ts',
+  'src/generated/commands/index.ts',
 ]);
 
 const isBuildTimeGenerated = (relPath: string) =>
