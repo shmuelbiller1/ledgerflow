@@ -108,8 +108,8 @@ function shownReport(body: unknown, labels?: unknown): Record<string, unknown> {
     // a label without a list of values takes any text, so a typing mistake looks like a true zero
     if (typeof labels === 'string' && labels) report.checkTheLabel = 'Nothing carries these labels in this period. If a label keeps no list of values, any text is taken: read by-label to see the values in use before you tell the person it is zero.';
   }
-  const rows = report.rows as Array<{ cells?: Record<string, unknown> }>;
-  const shown = rows.slice(0, PARTNER_REPORT_ROWS_MAX).map(row => ({
+  const rows = report.rows as Array<{ cells?: Record<string, unknown>; cellWords?: unknown }>;
+  const shown = rows.slice(0, PARTNER_REPORT_ROWS_MAX).map(({ cellWords: _words, ...row }) => ({
     ...row,
     ...(row.cells ? { cells: Object.fromEntries(Object.entries(row.cells).map(([key, cell]) => [key, typeof cell === 'string' && !/id$/i.test(key) ? cutLongNumbers(cell) : cell])) } : {}),
   }));

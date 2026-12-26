@@ -24,6 +24,7 @@ interface CatalogOption {
 }
 
 const DEFAULT_CANONICAL_REPORTS: readonly CatalogOption[] = [
+  { id: 'books-overview', title: registeredReportScreensRows['registeredReportExplorer.books-overview.title'].en, titleHe: registeredReportScreensRows['registeredReportExplorer.books-overview.title'].he },
   { id: 'profit-and-loss', title: registeredReportScreensRows['registeredReportExplorer.profit-and-loss.title'].en, titleHe: registeredReportScreensRows['registeredReportExplorer.profit-and-loss.title'].he },
   { id: 'balance-sheet', title: registeredReportScreensRows['registeredReportExplorer.balance-sheet.title'].en, titleHe: registeredReportScreensRows['registeredReportExplorer.balance-sheet.title'].he },
   { id: 'trial-balance', title: registeredReportScreensRows['registeredReportExplorer.trial-balance.title'].en, titleHe: registeredReportScreensRows['registeredReportExplorer.trial-balance.title'].he },
@@ -53,6 +54,7 @@ const TAB_TO_REGISTERED_ID: Readonly<Record<string, string>> = {
 };
 
 const AS_OF_DATE_REPORTS = new Set([
+  'books-overview',
   'trial-balance',
   'ar-aging-summary',
   'ap-aging-summary',

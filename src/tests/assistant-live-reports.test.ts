@@ -32,6 +32,10 @@ describe('What the model sees of a report', () => {
       documents: [{ id: 'i', number: 'INV-1', partyId: 'c', partyName: 'Acme', dueDate: '2026-10-01', daysOverdue: 9, currency: 'EUR', amountCents: 40, openBaseCents: 50, ...extra }, { id: 'j', number: 'INV-2', daysOverdue: 0, openBaseCents: 100 }] },
     'inventory-details': { ...extra, items: [{ itemId: 'i', itemName: 'Valve', opening: { quantity: 0, valueCents: 0 }, received: 9, issued: 2, closing: { quantity: 7, valueCents: 700 }, ...extra, atLocations: [{ location: 'Hillcrest', quantity: 7, ...extra }],
       moves: [{ quantity: 9, locationId: 'Hillcrest', customerId: SECRET, purpose: SECRET }, { quantity: -2, locationId: 'Hillcrest' }] }] },
+    ...Object.fromEntries(['ar', 'ap'].map(side => [`registry/${side}-aging-summary`, { ...extra, rows: [{ id: SECRET, cells: { party: 'Acme', currentCents: 100, d1_30Cents: 50, d31_60Cents: 0, d61_90Cents: 0, d90PlusCents: 0, totalCents: 150, ...extra }, drilldown: { targetId: 'c', ...extra } }],
+      totals: { totalCents: 140 }, metadata: { asOfDate: '2026-11-30', openCreditsCents: 10, ...extra }, scope: { labelFilter: { expression: 'location=Hillcrest', note: SECRET } } }])),
+    'registry/books-overview': { ...extra, rows: [{ id: SECRET, cells: { item: 'Income this month', amountCents: 900, beforeCents: 700, count: null, report: 'profit-and-loss', ...extra } }, { cells: { item: 'Bank lines to match', count: 2, report: '' } }],
+      metadata: { asOfDate: '2026-12-10', thisMonth: { startDate: '2026-12-01', endDate: '2026-12-10', ...extra }, sameDaysBefore: { startDate: '2026-11-01', endDate: '2026-11-10' }, monthEnd: { month: '2026-11', monthIs: 'open', stepsLeft: [SECRET] }, ...extra } },
     'registry/sales-by-customer': { ...extra, title: SECRET, rows: [{ id: SECRET, cells: { customer: 'Acme', invoiceCount: 2, grossSalesCents: 900, creditNotesCents: 100, netSalesCents: 800, shareBps: 6667, ...extra }, drilldown: { targetId: 'c', ...extra } }], totals: { invoiceCount: 2, grossSalesCents: 900, creditNotesCents: 100, netSalesCents: 800, ...extra } },
     'registry/expenses-by-vendor': { ...extra, rows: [{ cells: { vendor: 'Pipes Ltd', billCount: 1, grossBilledCents: 500, vendorCreditsCents: 0, netExpensesCents: 500, shareBps: 10000, ...extra }, drilldown: { targetId: 'v' } }], totals: { billCount: 1, grossBilledCents: 500, vendorCreditsCents: 0, netExpensesCents: 500 } },
     'registry/tax-summary': { ...extra, rows: [{ cells: { direction: 'Input Tax (Purchases)', taxName: 'VAT', documentCount: 1, taxableBaseCents: 1000, taxCents: -180, ...extra } }], metadata: { outputTaxCents: 360, inputTaxCents: 180, netTaxLiabilityCents: 180, ...extra } },
@@ -63,6 +67,13 @@ describe('What the model sees of a report', () => {
     assert.deepEqual((shape('balance-sheet', bodies['balance-sheet'])).assets, [{ accountId: 'bank', balanceCents: 900 }]);
     assert.deepEqual((shape('budget-actual-periods', bodies['budget-actual-periods']).report as { periods: unknown[] }).periods,
       [{ startDate: '2026-10-01', endDate: '2026-10-31', budgetCents: 1000, actualCents: 1200, budgetMinusActualCents: -200, percentUsed: 120 }]);
+  });
+
+  test('how the books stand, and what is owed by days late', () => {
+    assert.deepEqual(shape('registry/books-overview', bodies['registry/books-overview']), { asOfDate: '2026-12-10', thisMonth: { startDate: '2026-12-01', endDate: '2026-12-10' }, before: { startDate: '2026-11-01', endDate: '2026-11-10' },
+      figures: [{ what: 'Income this month', amountCents: 900, beforeCents: 700, detailsIn: 'profit-and-loss' }, { what: 'Bank lines to match', count: 2 }], monthEnd: { month: '2026-11', monthIs: 'open' } });
+    const owed = shape('registry/ar-aging-summary', bodies['registry/ar-aging-summary']);
+    assert.deepEqual([owed.onlyFor, owed.openCreditsTakenOffCents, (owed.customers as Array<Record<string, unknown>>)[0].late1To30Cents, (owed.total as Record<string, unknown>).totalCents], ['location=Hillcrest', 10, 50, 140]);
   });
 
   test('the reports added on 24 December say what they are and what is missing', () => {

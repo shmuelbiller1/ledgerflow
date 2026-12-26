@@ -3117,5 +3117,7 @@
   "returnedPayment.lineOnAnotherAccount": "Esta línea del banco está en otra cuenta bancaria que el pago",
   "paymentVoidService.lineAmountNotPayment": "El importe de esta línea del banco no es el del pago",
   "chartAccounts.cannotBeThatKind": "«{name}» no puede ser de esa clase: corresponde a otro tipo de cuenta",
-  "chartAccounts.systemAccountKindFixed": "«{id}» es una cuenta del sistema: su función es fija"
+  "chartAccounts.systemAccountKindFixed": "«{id}» es una cuenta del sistema: su función es fija",
+  "badDebtService.writeOffEarlierThanInvoice": "La fecha de cancelación ({date}) no puede ser anterior a la fecha de la factura ({invoiceDate})",
+  "documentPostService.datedAfterWriteOff": "Esta factura se canceló como incobrable el {writeOffDate}, así que su fecha no puede ser posterior. Primero deshaga la cancelación y después cambie la fecha"
 }

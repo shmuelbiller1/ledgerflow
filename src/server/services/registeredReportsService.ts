@@ -48,6 +48,7 @@ import {
   paymentLedgerReport,
   taxSummaryReport,
 } from './registeredComplianceReports';
+import { booksOverviewReport } from '../../areas/reports/server/booksOverview';
 import { monthEndChecklistReport } from './registeredCloseReports';
 
 export {
@@ -412,6 +413,7 @@ registerReport(taxSummaryReport);
 registerReport(inventoryValuationReport);
 registerReport(paymentLedgerReport);
 registerReport(monthEndChecklistReport);
+registerReport(booksOverviewReport);
 
 export async function executeRegisteredReport(
   readScope: ReportReadScope,

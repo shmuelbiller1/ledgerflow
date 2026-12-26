@@ -69,6 +69,8 @@ export interface ReportDrilldownTarget {
 export interface ReportRow {
   id: string;
   cells: Record<string, string | number | null>;
+  /** what a person reads in place of a cell's own text, in each language; `cells` keeps what a program reads */
+  cellWords?: Record<string, { en: string; he: string; es: string }>;
   depth?: number;
   emphasis?: 'normal' | 'subtotal' | 'total';
   drilldown?: ReportDrilldownTarget;

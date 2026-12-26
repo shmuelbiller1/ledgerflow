@@ -6,7 +6,7 @@
  */
 import { formatMoney } from '../../../lib/moneyFormat';
 import { currencyDigits } from '../../../lib/currencyMinorUnits';
-import type { ReportColumnSpec, ReportOutput } from './types';
+import type { ReportColumnSpec, ReportOutput, ReportRow } from './types';
 import { localized, type Language } from '../../../locales/config';
 
 /** Neutralize spreadsheet formula triggers while keeping signed numeric values intact. */
@@ -72,6 +72,10 @@ export function formatReportCellCsvValue(
   return String(value);
 }
 
+/** A cell as a person reads it in their language. */
+export const cellFor = (row: ReportRow, columnId: string, locale: Language): string | number | null | undefined =>
+  (row.cellWords?.[columnId] ? localized(row.cellWords[columnId], locale) : row.cells[columnId]);
+
 export function buildRegisteredReportCsvTable(
   output: ReportOutput,
   locale: Language = 'en',
@@ -81,7 +85,7 @@ export function buildRegisteredReportCsvTable(
   );
   const rows: string[][] = output.rows.map(row =>
     output.columns.map((col, idx) => {
-      const raw = formatReportCellCsvValue(row.cells[col.id], col, output.scope.baseCurrency);
+      const raw = formatReportCellCsvValue(cellFor(row, col.id, locale), col, output.scope.baseCurrency);
       return idx === 0 && row.depth && row.depth > 0 ? `${'  '.repeat(row.depth)}${raw}` : raw;
     }),
   );
