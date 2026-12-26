@@ -152,7 +152,7 @@ export async function playCurrencies(app: Companies, seed: number, steps: number
     },
     revalue: async () => {
       const day = next() < 0.6 || !monthEnds.length ? today : pick(monthEnds), then = day === today ? open() : docs.filter(d => d.date <= day && d.left > 0);
-      const settledLater = day !== today && (payments.some(p => !p.void && p.date > day && p.parts.some(x => x.doc.date <= day)) || uses.some(u => u.date > day && u.doc.date <= day));
+      const settledLater = day !== today && (payments.some(p => !p.void && p.date > day && p.parts.some(x => x.doc.currency !== books && x.doc.date <= day)) || uses.some(u => u.date > day && u.doc.currency !== books && u.doc.date <= day));
       const moves = then.filter(d => d.currency !== books).map(d => ({ d, by: worth(d.left, rateOn(d.currency, day), d.currency, books) - d.held })).filter(m => m.by !== 0);
       const by = BRANCHES.map(branch => ({ branch, move: (['invoices', 'bills'] as const).map(side => moves.filter(m => m.d.side === side && m.d.branch === branch).reduce((s, m) => s + own(m.d) * m.by, 0)) }));
       const again = revalued.has(day), nothing = by.every(b => b.move.every(x => x === 0));

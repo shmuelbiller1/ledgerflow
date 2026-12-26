@@ -6,8 +6,9 @@ import { TruthEngine } from '../../modules/integrity/TruthEngine';
 import { calculateAmountDue } from '../../lib/documentMath';
 import { isUndepositedFundsAccount, resolveAccountRole } from '../../lib/accountUtils';
 import { formatCurrency, formatDecimal } from '../../lib/utils';
-import { openBooksCurrency } from '../../lib/currencyMinorUnits';
+import { convertMinorUnits, openBooksCurrency } from '../../lib/currencyMinorUnits';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
+import ExchangeRateInput from '../common/ExchangeRateInput';
 import { LineLabels } from '../common/LineLabels';
 import { usePaymentsWaiting } from '../../hooks/usePaymentsWaiting';
 import { useDialog, useGuardedClose } from '../../hooks/useDialog';
@@ -51,12 +52,15 @@ export default function BankLineActionDialog({ target, onClose }: { target: Bank
   /** payments recorded before that wait in Undeposited Funds and are in this deposit */
   const [taken, setTaken] = useState<string[]>([]);
   const [others, setOthers] = useState<Array<ReturnType<typeof newSplit> & { added: boolean }>>([]);
+  /** for a split in another currency: what one unit was worth; empty takes the rate of the line's day */
+  const [rate, setRate] = useState<number>();
   const [busy, setBusy] = useState(false);
   const dirty = bankAccountId !== initialBankAccountId
     || Object.keys(amounts).length > 0
     || splits.length > 1
     || others.length > 0
     || taken.length > 0
+    || rate !== undefined
     || splits.some(s => Boolean(s.accountId || s.amount.trim() || s.description.trim() || Object.keys(s.dimensions).length));
   const guardedClose = useGuardedClose(dirty && !busy, mode === 'pay' ? t('bankLineActionDialog.paymentMatch') : t('bankLineActionDialog.bankSplit'), onClose);
   const { dialogProps, titleId } = useDialog(guardedClose);
@@ -116,7 +120,7 @@ export default function BankLineActionDialog({ target, onClose }: { target: Bank
       } else {
         const body = mode === 'pay'
           ? { workspaceId, bankAccountId, allocations: chosen }
-          : { workspaceId, bankAccountId, splits: splits.map(x => ({ accountId: x.accountId, amountCents: cents(x.amount), description: x.description || undefined, ...(Object.keys(x.dimensions).length ? { dimensions: x.dimensions } : {}) })) };
+          : { workspaceId, bankAccountId, ...(rate === undefined || lineCurrency === bookCurrency ? {} : { exchangeRate: rate }), splits: splits.map(x => ({ accountId: x.accountId, amountCents: cents(x.amount), description: x.description || undefined, ...(Object.keys(x.dimensions).length ? { dimensions: x.dimensions } : {}) })) };
         await runCommand({
           path: `/api/v1/transactions/bank-lines/${encodeURIComponent(line.id)}/${mode}`,
           method: 'POST',
@@ -217,6 +221,11 @@ export default function BankLineActionDialog({ target, onClose }: { target: Bank
                 </div>
               </div>
             ))}
+            {lineCurrency !== bookCurrency && <div className="space-y-1">
+              <label htmlFor="bank-line-rate" className="text-xs font-bold">{t('bankLineActionDialog.rateOf', { currency: lineCurrency, home: bookCurrency })}</label>
+              <ExchangeRateInput id="bank-line-rate" rate={rate} onRate={setRate} size="px-3 py-2 text-sm font-mono" />
+              <p className="text-xs text-[var(--muted)]">{rate === undefined ? t('bankLineActionDialog.rateOfDay', { date: line.date }) : `${formatCurrency(lineCents, lineCurrency)} = ${formatCurrency(convertMinorUnits(lineCents, rate, lineCurrency, bookCurrency), bookCurrency)}`}</p>
+            </div>}
             <button type="button" onClick={() => setSplits(s => [...s, newSplit()])} className="text-xs font-bold underline">{t('bankLineActionDialog.addLine')}</button>
           </fieldset>
         )}

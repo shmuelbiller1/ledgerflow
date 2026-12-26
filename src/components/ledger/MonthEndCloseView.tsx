@@ -14,7 +14,7 @@ import { cn, formatCurrency, getCurrencyFractionDigits, getLocalDateISO } from '
 import { downloadWorkbook, createWorkbook } from '../../lib/excelExport';
 import { buildCloseChecklist, postingMismatchesThrough, readyToClose } from '../../lib/closeChecklist';
 import { useEntityOperations } from '../../hooks/useEntityOperations';
-import type { CloseAgreement, CloseItem } from '../../lib/closeChecklist';
+import type { CloseAgreement, CloseItem, CloseRates } from '../../lib/closeChecklist';
 import { useBrowserProvenance } from '../../hooks/useBrowserProvenance';
 import { identityScope } from '../../lib/serverAction';
 import { useScreenDataHealth } from '../../hooks/useScreenDataHealth';
@@ -53,6 +53,7 @@ const ITEM_TABS: Partial<Record<CloseItem['id'], AppTab>> = {
   reconcile: 'reconciliation',
   anomalies: 'audit-trail',
   depreciation: 'assets',
+  rates: 'settings',
 };
 
 const AGREEMENT_REPORTS: Record<CloseAgreement['id'], string> = { receivables: 'ar-aging', payables: 'ap-aging', stock: 'inventory-valuation' };
@@ -159,7 +160,7 @@ function WorkspaceCloseView({ workspaceId }: { workspaceId: string }) {
 
   const baseCurrency = useBookCurrency();
   // what was open on a past day needs every settlement since, so the server compares it with the accounts
-  const [agreed, setAgreed] = useState<{ source: object; agreements?: CloseAgreement[]; failed?: true }>();
+  const [agreed, setAgreed] = useState<{ source: object; agreements?: CloseAgreement[]; rates?: CloseRates; failed?: true }>();
   const [agreementsRetry, setAgreementsRetry] = useState(0);
   // a new object whenever something it was worked out from changes: an answer to an older one is not shown
   const agreementsSource = useMemo(() => [workspaceId, month, agreementsRetry, transactions, invoices, bills, creditNotes, vendorCredits], [workspaceId, month, agreementsRetry, transactions, invoices, bills, creditNotes, vendorCredits]);
@@ -168,18 +169,18 @@ function WorkspaceCloseView({ workspaceId }: { workspaceId: string }) {
     let live = true;
     // many changes in a row (posting again in bulk) ask once
     const wait = setTimeout(() => {
-      runCommand<{ metadata?: { agreements?: CloseAgreement[] } }>({ path: `/api/v1/reports/registry/month-end-checklist?${new URLSearchParams({ workspaceId, asOfDate: monthEnd(month), _read: String(Date.now()) })}` })
-        .then(report => { if (live) setAgreed(Array.isArray(report?.metadata?.agreements) ? { source: agreementsSource, agreements: report.metadata.agreements } : { source: agreementsSource, failed: true }); })
+      runCommand<{ metadata?: { agreements?: CloseAgreement[]; rates?: CloseRates } }>({ path: `/api/v1/reports/registry/month-end-checklist?${new URLSearchParams({ workspaceId, asOfDate: monthEnd(month), _read: String(Date.now()) })}` })
+        .then(report => { if (live) setAgreed(Array.isArray(report?.metadata?.agreements) ? { source: agreementsSource, agreements: report.metadata.agreements, rates: report.metadata.rates } : { source: agreementsSource, failed: true }); })
         .catch(() => { if (live) setAgreed({ source: agreementsSource, failed: true }); });
     }, 400);
     return () => { live = false; clearTimeout(wait); };
   }, [workspaceId, isGuest, dataReady, month, agreementsSource]);
-  const agreements = agreed?.source === agreementsSource ? agreed.agreements : undefined;
+  const { agreements, rates } = agreed?.source === agreementsSource ? agreed : {};
   // a month is not closed over a difference that is still being looked for
   const comparing = Boolean(workspaceId) && !isGuest && dataReady && agreed?.source !== agreementsSource;
   const items = useMemo(() => buildCloseChecklist({
-    month, baseCurrency, agreements, transactions: transactions || [], bankLines: bankLines || [], invoices: invoices || [], bills: bills || [], creditNotes: creditNotes || [], vendorCredits: vendorCredits || [], journalEntries: journalEntries || [], assets: assets || [],
-  }), [month, baseCurrency, agreements, transactions, bankLines, invoices, bills, creditNotes, vendorCredits, journalEntries, assets]);
+    month, baseCurrency, agreements, rates, transactions: transactions || [], bankLines: bankLines || [], invoices: invoices || [], bills: bills || [], creditNotes: creditNotes || [], vendorCredits: vendorCredits || [], journalEntries: journalEntries || [], assets: assets || [],
+  }), [month, baseCurrency, agreements, rates, transactions, bankLines, invoices, bills, creditNotes, vendorCredits, journalEntries, assets]);
   const mismatches = useMemo(() => postingMismatchesThrough({ invoices: invoices || [], bills: bills || [], creditNotes: creditNotes || [], vendorCredits: vendorCredits || [], transactions: transactions || [], baseCurrency }, monthEnd(month)), [invoices, bills, creditNotes, vendorCredits, transactions, baseCurrency, month]);
   const stepItems = useMemo(() => closeStepItems(workspace?.closeSteps, month, workspace?.fiscalYearStartMonth || 1), [workspace?.closeSteps, workspace?.fiscalYearStartMonth, month]);
   const signOffs = period?.signOffs || {};
@@ -431,7 +432,7 @@ function WorkspaceCloseView({ workspaceId }: { workspaceId: string }) {
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
                     {item.status !== 'done' && tab && (
-                      <button type="button" onClick={() => setActiveTab(tab)} className="text-xs font-semibold text-[var(--brass-text)] hover:underline inline-flex items-center gap-1">
+                      <button type="button" onClick={() => { if (item.id === 'rates') useUIStore.getState().setActiveSettingsTab('currencies'); setActiveTab(tab); }} className="text-xs font-semibold text-[var(--brass-text)] hover:underline inline-flex items-center gap-1">
                         {t('groupCloseStatus.open')} <ArrowRight className="w-3 h-3" aria-hidden="true" />
                       </button>
                     )}

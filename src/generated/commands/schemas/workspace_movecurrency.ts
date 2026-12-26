@@ -10,11 +10,7 @@ export const COMMAND_INPUT_SCHEMA = {
     "rates": {
       "type": "object",
       "propertyNames": COMMAND_SCHEMA_PARTS.part_1774e2011e36f196a9e051959e0668326a221e2fd11aca9e6b83236e11c672d4,
-      "additionalProperties": {
-        "type": "number",
-        "exclusiveMinimum": 0,
-        "maximum": 1000000000
-      }
+      "additionalProperties": COMMAND_SCHEMA_PARTS.part_1b0198d500d761b2649f791c8a6d0474fdfd7c7ac32ed5d4288cd64649b5d270
     },
     "name": COMMAND_SCHEMA_PARTS.part109
   },
