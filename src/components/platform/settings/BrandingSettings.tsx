@@ -11,6 +11,7 @@ import { DOCUMENT_LANGUAGE_CHOICES } from '../../../lib/documentLanguage';
 import { clearDirtyTracking, registerUnsavedWorkGuard } from '../../../lib/pwaUpdateManager';
 import { runCommand } from '../../../lib/runCommand';
 import FileField from '../../ui/FileField';
+import { HowToPayFields } from '../../../areas/sales/ui/HowToPayFields';
 import { settingsWords } from '../../../locales/areas/settings';
 import { useArea } from '../../../locales/useArea';
 import { serverAnswer } from '../../../locales/serverAnswer';
@@ -162,6 +163,8 @@ function BrandingSettingsContent() {
             <textarea id={`${formId}-footer`} rows={3} maxLength={300} value={draft.footer || ''} onChange={e => set({ footer: e.target.value })} className={['input-field', inputClass].filter(Boolean).join(' ')} placeholder={t('brandingSettings.bankDetailsRegistrationNumberThank')} />
           </div>
         </div>
+
+        <HowToPayFields value={draft.howToPay} onChange={howToPay => set({ howToPay })} />
 
         <div className="space-y-3">
           <h3 className="text-sm font-bold text-[var(--text)] flex items-center gap-2"><FileText aria-hidden="true" className="w-4 h-4" /> {t('brandingSettings.termsPrintedEnd')}</h3>

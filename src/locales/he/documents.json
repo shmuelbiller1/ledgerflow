@@ -42,6 +42,8 @@
   "documentLanguage.item": "פריט",
   "documentLanguage.client": "לקוח",
   "documentLanguage.scanToPay": "סרקו לצפייה ולתשלום",
+  "documentLanguage.howToPay": "איך משלמים",
+  "documentLanguage.howToPayNamed": "איך משלמים (אסמכתה: {number})",
   "documentLanguage.termsHeading": "תנאים",
   "documentLanguage.page": "עמוד {n} מתוך {of}",
   "documentLanguage.watermark.DRAFT": "טיוטה",

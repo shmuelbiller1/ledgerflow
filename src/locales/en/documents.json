@@ -42,6 +42,8 @@
   "documentLanguage.item": "Item",
   "documentLanguage.client": "Valued Client",
   "documentLanguage.scanToPay": "Scan to view and pay",
+  "documentLanguage.howToPay": "How to pay",
+  "documentLanguage.howToPayNamed": "How to pay (reference: {number})",
   "documentLanguage.termsHeading": "Terms",
   "documentLanguage.page": "Page {n} of {of}",
   "documentLanguage.watermark.DRAFT": "DRAFT",

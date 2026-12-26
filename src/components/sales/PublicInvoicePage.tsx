@@ -13,7 +13,7 @@ import { serverAnswer } from '../../locales/serverAnswer';
 /** The invoice as the public link returns it, with what is still due. */
 /** `payOnline`: the business connected its own Stripe account, so this invoice can be paid online (fail closed). */
 /** What the server sends for a pay link; it always names the currency (publicInvoiceRoutes). */
-type PublicInvoice = Invoice & { currency: string; remainingBalanceCents?: number; payNowCents?: number; payPartOnline?: boolean; heldBackCents?: number; heldBackDay?: string; payOnline?: boolean };
+type PublicInvoice = Invoice & { currency: string; remainingBalanceCents?: number; payNowCents?: number; payPartOnline?: boolean; heldBackCents?: number; heldBackDay?: string; payOnline?: boolean; howToPay?: { text: string; link: string } };
 
 export default function PublicInvoicePage() {
   const t = useArea(publicPagesWords);
@@ -120,7 +120,7 @@ export default function PublicInvoicePage() {
                 <CheckCircle2 size={18} />
                 {t('publicInvoicePage.paid')}
               </div>
-            ) : invoice.payOnline !== true ? (
+            ) : invoice.payOnline !== true ? invoice.howToPay ? null : (
               <p role="status" className="max-w-xs text-sm text-[var(--muted)]">{t('publicInvoicePage.onlinePaymentIsntSetUp')}</p>
             ) : (
               <div className="flex flex-wrap items-center gap-2">
@@ -181,6 +181,15 @@ export default function PublicInvoicePage() {
                 )}
               </div>
             </div>
+
+            {!isPaid && invoice.howToPay && (
+              <section aria-labelledby="how-to-pay" className="mb-8 rounded-xl border border-[var(--line)] bg-[var(--surface)] p-5 space-y-2">
+                <h3 id="how-to-pay" className="text-base font-bold text-[var(--text)]">{t('publicInvoicePage.howToPay')}</h3>
+                {invoice.howToPay.text && <p dir="auto" className="whitespace-pre-wrap break-words text-[var(--text)]">{invoice.howToPay.text}</p>}
+                {invoice.number && <p className="text-sm text-[var(--muted)]">{t('publicInvoicePage.payReference', { number: invoice.number })}</p>}
+                {invoice.howToPay.link.startsWith('https://') && <a href={invoice.howToPay.link} target="_blank" rel="noopener noreferrer nofollow" className="btn-primary">{t('publicInvoicePage.payAt', { site: new URL(invoice.howToPay.link).hostname })}</a>}
+              </section>
+            )}
 
             <div className="mb-8">
               <h3 className="text-sm font-semibold text-[var(--faint)] uppercase tracking-wider mb-4">{t('freeInvoiceMaker.description')}</h3>
