@@ -124,6 +124,10 @@ publicInvoiceRouter.get('/:token', async (req, res) => {
         // BI-07: the part the customer keeps back until the work is done, and its own day
         ...(heldBackCents(invoice) > 0 ? { heldBackCents: heldBackCents(invoice), heldBackDay: heldBackDay(invoice) } : {}),
         currency,
+        business: String(books?.name || ''),
+        ...(typeof (invoice.metadata as { memo?: unknown } | undefined)?.memo === 'string'
+          ? { metadata: { memo: (invoice.metadata as { memo: string }).memo } }
+          : {}),
         customerName: invoice.customerName,
         paymentToken: token,
         // the business connected its own Stripe account: only then can this invoice be paid online
