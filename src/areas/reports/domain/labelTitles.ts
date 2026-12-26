@@ -9,7 +9,7 @@ import { jobReader } from '../../work/public';
 
 /**
  * The labels' values together with the projects: a line may name a project by its id, so the project's value answers to the
- * id too, and a project that has no value of its own under the Project label is one, by its id: the one code everything knows it by.
+ * id too, and a project that has no value of its own under the Project label is one by its name.
  */
 export function valuesWithProjects(nodes: readonly DimensionNode[], projects: ReadonlyArray<Pick<Project, 'id' | 'name'> & { createdAt?: string }>): DimensionNode[] {
   if (!projects.length) return [...nodes];
@@ -20,7 +20,7 @@ export function valuesWithProjects(nodes: readonly DimensionNode[], projects: Re
     own.add(id);
     return labelKey(node.id) === labelKey(id) ? node : { ...node, aliases: [...(node.aliases ?? []), id] };
   });
-  return [...values, ...projects.filter(p => !own.has(p.id)).map(p => ({ id: p.id, dimensionId: 'project', description: jobs.title(p) }) as DimensionNode)];
+  return [...values, ...projects.filter(p => !own.has(p.id)).map(p => ({ id: jobs.title(p), dimensionId: 'project', description: jobs.title(p), aliases: [p.id] }) as DimensionNode)];
 }
 
 export function labelTitles(nodes: readonly DimensionNode[]): (dimensionId: string, code: string) => string {

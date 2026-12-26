@@ -16,6 +16,7 @@ import assert from 'node:assert/strict';
 import { afterEach, beforeEach, describe, test } from 'node:test';
 import { LABEL_CHOICES } from '../lib/businessPresets';
 import { customerGrossProfit } from '../lib/customerGrossProfit';
+import { entriesByValueCode } from '../lib/labelShares';
 import { projectResults } from '../lib/projectResults';
 import { scopeTransactionsToLabel } from '../lib/reportLabelScope';
 import { profitByLabel } from '../server/reports/byLabel';
@@ -107,7 +108,11 @@ describe('jobs in a random order say the same everywhere', { skip: !process.env.
         assert.equal(sum(byCustomer.map(r => r.costCents)), byItem.costCents, `${at}: their cost by customer and by item\n${story()}`);
       }
       const all = profitByLabel(accounts, entries, 'project', '1970-01-01', '2099-12-31', books, nodes).columns;
-      const screen = projectResults(projects, entries, accounts, nodes, books);
+      const saved = (await app.db.collection('dimensionNodes').where('workspaceId', '==', c.id).get()).docs.map(d => d.data()) as never[];
+      const screen = projectResults(projects, entries, accounts, saved, books);
+      // long books: what is older than the entries in the browser comes from the server, kept by the code of each value
+      const byCode = projectResults(projects, entriesByValueCode(entries as never[], 'project', nodes), accounts, saved, books);
+      for (const p of projects as Row[]) assert.deepEqual([byCode[p.id].incomeCents, byCode[p.id].expenseCents], [screen[p.id].incomeCents, screen[p.id].expenseCents], `${p.name}: by the code of its value\n${story()}`);
       for (const p of projects as Row[]) {
         const { names } = jobs.find(j => j.id === p.id)!, column = all.find(x => x.value === p.id || names.includes(x.value));
         assert.equal(p.name, names.at(-1), `the job's name\n${story()}`);
@@ -209,7 +214,7 @@ describe('jobs in a random order say the same everywhere', { skip: !process.env.
         if (document) await step(`void ${document.number}`, 'document.post', { action: 'update', collection, docId: document.id, data: { ...document, status: 'void' } });
       },
       rename: async () => {
-        const one = pick(jobs), names = one.names, to = pick([`Site ${++number}`, `Site ${++number}`, names[0], pick(jobs).names.at(-1)!, pick(jobs).names[0]]);
+        const one = pick(jobs), names = one.names, to = pick([`Site ${++number}`, `Site ${++number}`, names[0], pick(jobs).names.at(-1)!, pick(pick(jobs).names)]);
         const answer = next() < 0.5 ? await step(`rename ${names.at(-1)} to ${to}`, 'record.save', { collection: 'projects', id: one.id, data: { name: to } })
           : await step(`rename ${names.at(-1)} to ${to}`, 'record.fields', { collection: 'projects', id: one.id, fields: { name: to } });
         assert.ok(answer, `a job can always get another name\n${story()}`);
@@ -218,13 +223,21 @@ describe('jobs in a random order say the same everywhere', { skip: !process.env.
         assert.ok(!others.includes(got) && (others.includes(to) ? /^.* \(\d+\)$/.test(got) : got === to), `it is now called "${got}"\n${story()}`);
         one.names = [...names.filter(n => n !== got), got];
       },
+      relabel: async () => {
+        // the value of a job gets a name of its own in Settings: whatever says that name is the job's too
+        const nodes = (await app.db.collection('dimensionNodes').where('workspaceId', '==', c.id).where('dimensionId', '==', 'project').get()).docs.map(d => d.data() as Row).sort((a, b) => String(a.id).localeCompare(String(b.id)));
+        const node = pick(nodes), one = node && jobs.find(j => j.id === node.id || j.names.includes(node.id) || j.names.includes(node.description)), to = `Crew ${++number}`;
+        if (!one) return;
+        assert.ok(await step(`the value ${node.id} (${node.description}) is called ${to}`, 'workspace.dimensionnode', { dimensionId: 'project', nodeId: node.id, fields: { description: to } }), story());
+        one.names.unshift(to);
+      },
       sameName: async () => {
         const name = pick(pick(jobs).names), made = (await step(`another job called ${name}`, 'project.create', { name }))!.project;
         assert.ok(!jobs.some(j => j.names.includes(made.name)), `the new job "${made.name}" has a name of its own\n${story()}`);
         jobs.push({ id: made.id, names: [made.name] });
       },
     };
-    const often = ['sell', 'sell', 'sell', 'sell', 'buy', 'buy', 'buy', 'credit', 'credit', 'supplierCredit', 'pay', 'pay', 'voidPayment', 'entry', 'entry', 'reverse', 'correct', 'correct', 'void', 'rename', 'rename', 'sameName'];
+    const often = ['sell', 'sell', 'sell', 'sell', 'buy', 'buy', 'buy', 'credit', 'credit', 'supplierCredit', 'pay', 'pay', 'voidPayment', 'entry', 'entry', 'reverse', 'correct', 'correct', 'void', 'rename', 'rename', 'relabel', 'sameName'];
     await moves.buy();
     if (next() < 0.6) {
       // books from before names were kept apart: two jobs of one name, both renamed, in either order. What says only the name is the older one's

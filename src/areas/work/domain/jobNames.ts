@@ -45,13 +45,7 @@ export function jobReader<P extends Job>(projects: readonly P[], nodes: readonly
     const { byId: exact, byName: named } = labelValueNodes(value, 'project', nodes);
     const node = exact ?? named.find(n => labelKey(n.description || '') === labelKey(value)) ?? named[0];
     const labelled = node && [node.id, node.description, ...(node.aliases ?? [])].filter(Boolean).map(name => byId.get(labelKey(name)) ?? byName.get(labelKey(name))).find(Boolean);
-    const found = labelled ?? byName.get(labelKey(value));
-    if (found || !value.includes('/')) return found;
-    // "K/Phase" with value K called "Kitchen" is the project "Kitchen/Phase"
-    const [root, ...rest] = value.split('/');
-    const { byId: rootId, byName: rootNamed } = labelValueNodes(root.trim(), 'project', nodes);
-    return [rootId ?? rootNamed[0]].flatMap(top => (top ? [top.description, ...(top.aliases ?? []), top.id] : []))
-      .map(name => byName.get(labelKey([name, ...rest].join('/')))).find(Boolean);
+    return labelled ?? byName.get(labelKey(value));
   };
   const of = (raw: string): P | undefined => {
     const value = raw.trim();
@@ -81,12 +75,12 @@ export function jobReader<P extends Job>(projects: readonly P[], nodes: readonly
 export function planJobName(job: Job & { before?: string }, others: readonly Job[], values: readonly DimensionNode[]): { name: string; value?: DimensionNode } {
   const before = job.before?.trim() ?? '';
   const theirs = new Set(others.flatMap(other => [labelKey(other.id), labelKey(other.name)]));
-  // whose a value is, as the reports read it: a project may hold it only by a former name
-  const { of: ownerOf } = jobReader<Job>([...others, ...(before ? [{ ...job, name: before }] : [])], values);
-  const ofAnother = (value: Value) => { const owner = ownerOf(value.id); return Boolean(owner) && owner!.id !== job.id; };
-  // of two projects that had this name the older one has the entries that say only the name, also when it is called something else by now
-  const older = Boolean(before) && (others.some(other => labelKey(other.name) === labelKey(before) && oldestFirst(other, job) < 0)
-    || values.some(value => ofAnother(value) && namesOf(value).includes(labelKey(before))));
+  // two projects of one name from before names were kept apart: the older one has the entries that say only the name
+  const sharing = others.filter(other => before && labelKey(other.name) === labelKey(before));
+  const belongs = (value: Value) => value.id !== job.id && [value.id, value.description].some(name => name && labelKey(name) !== labelKey(before) && theirs.has(labelKey(name)));
+  // …also when the older one has another name by now and kept this one as a former name
+  const older = sharing.some(other => oldestFirst(other, job) < 0) || values.some(value => belongs(value) && namesOf(value).includes(labelKey(before)));
+  const ofAnother = (value: Value) => belongs(value) || (older && value.id !== job.id && [value.id, value.description].some(name => name && theirs.has(labelKey(name))));
   const renamed = Boolean(before) && labelKey(before) !== labelKey(job.name);
   const { byId, byName } = labelValueNodes(before, 'project', values);
   const own = before ? [values.find(value => value.id === job.id), byId, ...byName].find(value => value && !ofAnother(value)) : undefined;
