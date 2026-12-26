@@ -10,7 +10,7 @@ import { BILL_ACCRUAL_TYPE } from '../../lib/billStock';
 import { CONSIGNMENT_COGS_TYPE, consignorItemHoldings } from '../../lib/consignmentStock';
 import type { DimensionNode, Transaction } from '../../types';
 import type { StockMove } from '../../lib/stockMoves';
-import { putItemCardBack, removedItemCard, type RemovedCard } from './itemCards';
+import { putItemCardBack, removedItemCard, type RemovedCard } from '../../areas/stock/server/itemCards';
 import { stockMovesReady, writeStockMoves, type NewStockMove } from './stockMoveService';
 import { REPOST_COGS_TYPE } from './repostMarker';
 

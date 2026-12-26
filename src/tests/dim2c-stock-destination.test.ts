@@ -19,7 +19,7 @@ import type { Server } from 'node:http';
 import { planReturnEntries } from '../lib/salesReturns';
 import { planInvoiceCogs } from '../services/invoiceCogs';
 import { orderedMoves, type StockMove } from '../lib/stockMoves';
-import { stockTrail, type StockTrailDocs } from '../lib/stockTrail';
+import { stockTrail, type StockTrailDocs } from '../areas/stock/reads/stockTrail';
 import { makeInvoice } from './fixtures';
 import type { Invoice } from '../types';
 

@@ -12,7 +12,7 @@ import type { AddressInfo } from 'node:net';
 import { act, cleanup, renderHook } from '@testing-library/react';
 import { MemoryDb, owner, runnerDependencies, seedWorkspace } from './helpers/commandTestUtils';
 import { makeChartAccount, makeInvoice, makeTransaction } from './fixtures';
-import { landInTransaction, liveLandedCostsForBill, undoLandedCostInTransaction } from '../server/services/landedCostService';
+import { landInTransaction, liveLandedCostsForBill, undoLandedCostInTransaction } from '../areas/stock/server/landedCostService';
 import { prepareDocumentPost } from '../server/services/documentPostService';
 import { createPaymentAtomic } from '../server/services/paymentService';
 import { backfillWorkspacePaymentAllocationsInTx } from '../server/services/allocationBackfillService';

@@ -11,7 +11,7 @@
  * ships the goods" is refused while an order is part-way (delivered but not fully invoiced, or the
  * other way round), so no unit leaves twice or never.
  */
-import { removedItemCard } from './itemCards';
+import { removedItemCard } from '../../areas/stock/server/itemCards';
 import { workspaceIn } from '../db/oneSaving';
 import { BOOK_CURRENCY_MISSING, bookCurrencyFrom } from '../../lib/bookCurrency';
 import { FieldValue } from '../db/firestore';

@@ -27,7 +27,7 @@ import { HttpError } from '../auth/requestUser';
 import { formatTzDate } from '../utils/formatTzDate';
 import { refusedLabels, refusedLabelsMessage } from '../../lib/requiredLabels';
 import { refundToUndo } from '../services/creditService';
-import { revaluationEntryLock } from '../services/stockRevaluationService';
+import { revaluationEntryLock } from '../../areas/stock/server/stockRevaluationService';
 import { CONSOLIDATION_ONLY_METADATA_KEY, DOCUMENT_LINK_KEYS, documentEntryRefusal, hasConsolidationOnlyMarker, isBankDeposit, isPostedConsolidationEntry, recordEntryReverseRefusal, SERVER_OWNED_ENTRY_FIELDS } from '../services/ledgerEditGuards';
 import { LOAN_INSTALLMENT_KEY } from '../../lib/loans';
 import type { CommandDefinition } from './types';

@@ -12,7 +12,7 @@ import { useAuthStore } from '../../stores/useAuthStore';
 import { downloadCsv } from '../../lib/csvExport';
 import { NO_LOCATION, type StockMove } from '../../lib/stockMoves';
 import { resolveDimensionLabel } from '../../lib/dimensionUtils';
-import { stockTransfersCsvRows, STOCK_TRANSFERS_CSV_HEADERS, transferPairs } from '../../lib/stockTransfers';
+import { stockTransfersCsvRows, STOCK_TRANSFERS_CSV_HEADERS, transferPairs } from '../../areas/stock/reads/stockTransfers';
 import ReportSchedule from './ReportSchedule';
 import { useReportDates } from './useReportDates';
 import { useReportText, fill } from './useReportText';
