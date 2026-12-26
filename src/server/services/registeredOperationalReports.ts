@@ -26,7 +26,7 @@ import {
 } from './registeredReportCore';
 import { FULL_LABEL_SUPPORT, scopeTransactionsToExpression } from '../../lib/labelExpression';
 import { documentLabelShares, type LabelledDocuments } from '../../areas/reports/server/documentLabelShares';
-import { settledLabels } from '../../areas/reports/server/settledLabels';
+import { paidBack, settledLabels } from '../../areas/reports/server/settledLabels';
 import type { Firestore } from '../db/firestore';
 import { activityNote, chartWithoutOpenings, historyNote, LabelFilterRefusal, labelExpressionFromParams, resolveRequestLabels, type LabelScopeNote } from '../reports/labelledReports';
 
@@ -165,7 +165,7 @@ function buildAgingReportDefinition(side: 'ar' | 'ap') {
         const refundedAsOf = mine.filter(r => r.date <= asOfIso).reduce((sum, r) => sum + r.baseTakenCents, 0);
         const left = issuedBase - usedAsOf - refundedAsOf;
         const creditType = isAr ? 'creditNote' : 'vendorCredit';
-        const open = left !== 0 && shares && taken ? shares.ofOpen(`${creditType}s`, credit, inBooks(credit), [left], taken(creditType, credit.id))?.[0] ?? 0 : left;
+        const open = left !== 0 && shares && taken ? shares.ofOpen(`${creditType}s`, credit, inBooks(credit), [left], [...paidBack(mine, asOfIso), ...taken(creditType, credit.id)])?.[0] ?? 0 : left;
         if (open === 0) continue;
         openCreditsCents += open;
         openCreditsCount += 1;

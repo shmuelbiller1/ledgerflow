@@ -77,17 +77,17 @@ export async function documentLabelShares(db: Firestore, workspaceId: string, bo
     /**
      * Of what is still open, for each amount of `due` (what falls due together; they add up to what is open). The settlements
      * come off in their turn, as a payment works it out (`documentOpen`): first what was typed on the document itself, over
-     * all its parts; then each row under the labels it says, or over what is left where it says none. The parts are the same
+     * all its parts; then each row under the labels it says, or over what is left where it says none (a credit's refunds before its uses, `creditOpen`). The parts are the same
      * whichever label is asked for, so all labels add up to the whole, in every amount of `due`.
      */
     ofOpen(kind: LabelledDocuments, document: Document, totalBaseCents: number, due: readonly number[], settled: readonly Settled[]): number[] | undefined {
       const all = partsOf(kind, document, totalBaseCents), open = due.reduce((total, cents) => total + cents, 0);
       let left: Held[] = all.map(part => ({ cents: centsOf(part), base: centsOf(part), ...(part.line.accountId ? { accountId: part.line.accountId } : {}), ...(labelKey(part.line.dimensions) ? { dimensions: part.line.dimensions as Record<string, string> } : {}), ...(retained !== undefined && part.line.accountId === retained ? { kept: true } : {}), from: part }));
-      const take = (cents: number) => { const most = Math.min(cents, baseOf(left)); if (most > 0) left = takeParts(left, most, most).left as Held[]; };
+      const take = (cents: number, prefer?: Settled['prefer']) => { const most = Math.min(cents, baseOf(left)); if (most > 0) left = takeParts(left, most, most, prefer).left as Held[]; };
       take(totalBaseCents - open - settled.reduce((total, row) => total + row.base, 0));
       for (const row of settled) {
         if (row.parts) left = takeRecorded(left, row.parts.map(part => ({ ...part, cents: part.base }))) as Held[];
-        else take(row.base);
+        else take(row.base, row.prefer);
       }
       let parts: Part[] = left.map(({ from, base }) => withCents(from, base));
       // settled for more than it was, or for less than was said: the difference belongs to the document as a whole

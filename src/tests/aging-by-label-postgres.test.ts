@@ -77,6 +77,7 @@ describe('what is open, for a label', { skip: !process.env.LF_TEST_DATABASE_URL 
   test('what one settlement does not say never loses what the others said; every column adds up with money held back', { timeout: 120_000 }, async () => {
     const c = await app.company({ name: 'Tarn Joinery', kinds: ['hospitality'], currency: 'USD', timezone: 'UTC', labels: { location: { values: [H.location, M.location] } } });
     await c.importRows('customers', [{ name: 'Alder' }]);
+    const receivable = c.codeOf('Receivables');
     await c.addAccount('1190', 'Retainage Receivable', 'asset', 'Receivables');
     await c.addAccount('2390', 'Customer Deposits', 'liability', 'Other');
     const customerId = await c.idOf('customers', 'Alder'), bank = c.account('1010');
@@ -88,6 +89,32 @@ describe('what is open, for a label', { skip: !process.env.LF_TEST_DATABASE_URL 
       await c.run('document.post', { action: 'create', collection: 'creditNotes', docId: creditId, data: { number, customerId, customerName: 'Alder', invoiceId: of, date, status: 'open', currency: 'USD', amountCents, remainingCents: amountCents } });
       await c.run('payment.creditapply', { kind: 'customer', creditId, documentId: on, amountCents, date });
     };
+
+    // a credit of 70.00 and 30.00 paid back in small and odd amounts, one of them undone later: a cent by itself comes off the
+    // larger branch each time, so three of them are not the same as three cents at once
+    const asTheBooks = async (day: string) => {
+      const inBooks = Object.fromEntries(await Promise.all(VALUES.map(async value => {
+        const { accounts } = await c.report('trial-balance', { asOfDate: day, labels: `location=${value}` });
+        const account = (accounts as Row[]).find(a => a.code === receivable);
+        return [value, account ? account.debit - account.credit : 0];
+      })));
+      const shown = await totals(day);
+      assert.deepEqual(shown, inBooks, day);
+      return shown;
+    };
+    const source = await c.invoice('INV-C', 'Alder', '2025-09-01', '2025-10-01', [['4000', 70_00, H], ['4000', 30_00, M]]);
+    await c.run('payment.receive', { paymentDate: '2025-09-02', amountCents: 100_00, cashAccountId: bank, allocations: [{ documentId: source, documentType: 'invoice', amountCents: 100_00 }] });
+    const paidBackCredit = `${c.id}_CN-C`;
+    await c.run('document.post', { action: 'create', collection: 'creditNotes', docId: paidBackCredit, data: { number: 'CN-C', customerId, customerName: 'Alder', invoiceId: source, date: '2025-09-03', status: 'open', currency: 'USD', amountCents: 100_00, remainingCents: 100_00 } });
+    const payBack = (amountCents: number, date: string) => c.run('payment.creditrefund', { kind: 'customer', creditId: paidBackCredit, amountCents, cashAccountId: bank, date });
+    for (const date of ['2025-09-04', '2025-09-04', '2025-09-05']) await payBack(1, date);
+    await payBack(33_34, '2025-09-06');
+    for (const day of ['2025-09-03', '2025-09-05', '2025-09-07']) await asTheBooks(day);
+    const undone = (await c.rows('transactions')).find(t => t.metadata?.refundOfCreditId === paidBackCredit && t.date === '2025-09-06');
+    await c.run('journal.reverse', { id: undone!.id, reversalDate: '2025-09-10' });
+    for (const day of ['2025-09-07', '2025-09-11']) await asTheBooks(day);
+    await payBack(99_97, '2025-09-12');
+    assert.deepEqual(await asTheBooks('2025-09-13'), { 'Harbour Street': 0, 'Mill Lane': 0, Unassigned: 0 });
 
     // Mill 70.00 and 30.00 without a branch. A credit of Mill clears Mill; 10.00 paid afterwards is of the 30.00, and says nothing
     const mill = await c.invoice('INV-0', 'Alder', '2025-11-01', '2025-12-01', [['4000', 200_00, M]]);
