@@ -1,3 +1,4 @@
+import { booksAtRest } from '../../lib/scheduledWork';
 import { workspaceIn } from '../db/oneSaving';
 import { isWorkspaceMemberData, requireLiveDb, type Firestore, type Transaction as FirestoreTransaction } from '../db/firestore';
 import { RECORD_TABS, type RecordRef } from '../../lib/recordLinks';
@@ -138,9 +139,12 @@ export async function runWatches(db: Firestore): Promise<number> {
     `select id, data from ${db.tableSource('documents')} where data->>'kind' = $1`, [WATCH_KIND],
   );
   let told = 0;
+  const resting = new Map<string, boolean>();
   for (const row of rows) {
     const w = { ...row.data, id: row.id };
     try {
+      if (!resting.has(w.workspaceId)) resting.set(w.workspaceId, booksAtRest((await db.collection('workspaces').doc(w.workspaceId).get()).data()));
+      if (resting.get(w.workspaceId)) continue;
       const changed = await lastChange(db, w.workspaceId, w.record);
       if (changed && changed <= w.seenAt) continue;
       const tab = RECORD_TABS[w.record.type];

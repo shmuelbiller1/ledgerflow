@@ -166,6 +166,7 @@
   "pivotSheetView.lastYear": "Año pasado",
   "pivotSheetView.layoutName": "Nombre del diseño",
   "pivotSheetView.layoutSaved": "Diseño «{name}» guardado",
+  "pivotSheetView.layoutsFull": "Se guardan hasta {count} diseños. Quite uno primero.",
   "pivotSheetView.lines": "{count} líneas",
   "pivotSheetView.linesCsv": "CSV de líneas",
   "pivotSheetView.matrixGrandTotalTransactions": "Total general ({count} asientos)",

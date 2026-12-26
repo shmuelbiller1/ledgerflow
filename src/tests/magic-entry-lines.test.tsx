@@ -318,3 +318,17 @@ describe('quick entry: what it sends', () => {
     assert.equal(closed, 0, 'the old save did not close the window');
   });
 });
+
+test('EASE P-23: a spoken entry lands in the sentence box, to be read and saved like a typed one', async () => {
+  setComponentWorkspace('owner');
+  const live: Array<{ onresult?: (event: unknown) => void }> = [];
+  class Speech { onresult?: (event: unknown) => void; start() { live.push(this); } stop() {} abort() {} }
+  const view = window as unknown as Record<string, unknown>;
+  view.SpeechRecognition = Speech;
+  try {
+    render(<MagicEntry />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Speak an entry' }));
+    act(() => { live[0].onresult?.({ resultIndex: 0, results: [[{ transcript: SENTENCE }]] }); });
+    assert.equal(screen.getByLabelText<HTMLInputElement>('Describe the transaction').value, SENTENCE);
+  } finally { view.SpeechRecognition = undefined; }
+});

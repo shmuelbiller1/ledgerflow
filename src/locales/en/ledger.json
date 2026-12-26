@@ -363,6 +363,7 @@
   "magicEntry.saving": "Saving...",
   "magicEntry.sentenceNamesMoreThanOne": "This sentence names more than one currency. Enter one amount in one currency.",
   "magicEntry.snapReceipt": "Snap Receipt",
+  "magicEntry.speakEntry": "Speak an entry",
   "magicEntry.tryTyping": "Try typing:",
   "magicEntry.weUnderstood": "We understood:",
   "mergeAccountDialog.accountKeep": "Account to keep",
