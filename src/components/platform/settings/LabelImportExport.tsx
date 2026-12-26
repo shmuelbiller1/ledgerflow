@@ -16,7 +16,7 @@ import { settingsImportWords } from '../../../locales/areas/settings-import';
 import { useArea } from '../../../locales/useArea';
 
 const SHOWN_PROBLEMS = 10;
-const button = 'min-h-11 px-4 py-2 bg-[var(--surface)] hover:bg-[var(--ink)] text-[var(--text)] text-xs font-bold rounded-xl border border-[var(--line)] flex items-center gap-2 cursor-pointer disabled:cursor-not-allowed disabled:opacity-60';
+const button = 'btn-tonal text-xs font-bold';
 const words = settingsImportWords;
 
 /** The dry run in words: what the import would add, nothing saved yet. */
@@ -162,7 +162,7 @@ export function LabelImportExport({ onAxesChanged, io = { readSaved: readSavedLa
         {t('labelImportExport.csvFileColumnsLabelName')}
       </p>
       <div className="flex flex-wrap items-center gap-2">
-        <AsyncButton type="button" className={button} onClick={download} disabled={!workspaceId}>
+        <AsyncButton type="button" role="button" variant="secondary" className={button} onClick={download} disabled={!workspaceId}>
           <Download className="h-4 w-4" aria-hidden="true" /> {t('labelImportExport.downloadLabelsCsv')}
         </AsyncButton>
         {canWrite && (
@@ -191,7 +191,7 @@ export function LabelImportExport({ onAxesChanged, io = { readSaved: readSavedLa
           )}
           {needsAdmin && <p className="text-sm text-[var(--text)]">{t('labelImportExport.addingLabelNeedsOwnerAccountant')}</p>}
           <div className="flex flex-wrap gap-2">
-            <AsyncButton type="button" className={button} onClick={runImport} disabled={plan.problems.length > 0 || needsAdmin || nothingToDo}>
+            <AsyncButton type="button" role="button" variant="secondary" className={button} onClick={runImport} disabled={plan.problems.length > 0 || needsAdmin || nothingToDo}>
               {t('accountArchive.import')}
             </AsyncButton>
             <button type="button" className={button} onClick={() => setFile(null)}>{t('backupExportSettings.cancel')}</button>
@@ -199,7 +199,7 @@ export function LabelImportExport({ onAxesChanged, io = { readSaved: readSavedLa
         </div>
       )}
       {undo && canWrite && (
-        <AsyncButton type="button" className={button} onClick={runUndo}>
+        <AsyncButton type="button" role="button" variant="secondary" className={button} onClick={runUndo}>
           <Undo2 className="h-4 w-4" aria-hidden="true" /> {t('importSettings.undoImport')}
         </AsyncButton>
       )}
