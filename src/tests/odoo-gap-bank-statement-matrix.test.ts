@@ -21,6 +21,7 @@ import { commandHarness, type CommandHarness } from './helpers/commandTestUtils'
 import { describePostgresEs256, seedMemoryRoleWorkspace } from './helpers/es256LiveHarness';
 import { dayRateSource } from '../server/services/dayRateService';
 import { TEST_CURRENCY } from './helpers/testCurrency';
+import { currencyDigits } from '../lib/currencyMinorUnits';
 
 const WS = 'ws_bank_matrix';
 const OTHER_WS = 'ws_bank_other';
@@ -71,6 +72,7 @@ function seedBankWorkspace(hDb: CommandHarness['db']): void {
   // Statement lines
   const lines: ReadonlyArray<readonly [string, string, string, string, number, string]> = [
     ['bl_foreign', WS, '2026-10-10', 'FOREIGN WIRE DEPOSIT', 9_000, foreign],
+    ['bl_foreign_rate', WS, '2026-10-10', 'FOREIGN SPLIT AT DAY RATE', -1_000, foreign],
     ['bl_zero', WS, '2026-10-10', 'ZERO FEE MEMO LINE', 0, home],
     ['bl_outflow', WS, '2026-10-11', 'CORP CARD PURCHASE', -8_500, home],
     ['bl_inflow', WS, '2026-10-12', 'POS SETTLEMENT BATCH', 12_000, home],
@@ -125,6 +127,41 @@ describe('Odoo bank-statement matrix over HTTP command routes (MemoryDb)', () =>
     assert.equal(h.db.read('bankLines/bl_foreign')?.status, 'pending');
     assert.equal(h.db.entries('transactions').length, 0);
     assert.equal(h.db.entries('payments').length, 0);
+  });
+
+  test('foreign-currency split with a known day rate posts in the books currency and balances', async () => {
+    // -10.00 EUR at 2 units of the books' currency per EUR = 20 major units of the books
+    const home = TEST_CURRENCY;
+    const totalHome = 20 * 10 ** currencyDigits(home);
+    const half = totalHome / 2;
+    dayRateSource.read = async () => 2;
+    try {
+      const res = await h.run(OWNER, 'reconciliations.banklinesplit', {
+        id: 'bl_foreign_rate',
+        splits: [
+          { accountId: 'acc_supplies', amountCents: half, description: 'Printer paper' },
+          { accountId: 'acc_fuel', amountCents: half, description: 'Delivery van diesel' },
+        ],
+      });
+      assert.equal(res.status, 200);
+      const body = await res.json() as { data: { transactionId: string } };
+      const tx = h.db.read(`transactions/${body.data.transactionId}`) as {
+        currency: string;
+        totalAmountCents: number;
+        lines: Array<{ accountId: string; amountCents: number }>;
+      };
+      assert.equal(tx.currency, home);
+      assert.equal(tx.totalAmountCents, totalHome);
+      assert.deepEqual(
+        tx.lines.map(l => [l.accountId, l.amountCents]),
+        [['acc_bank', -totalHome], ['acc_supplies', half], ['acc_fuel', half]],
+      );
+      assert.equal(tx.lines.reduce((sum, line) => sum + line.amountCents, 0), 0);
+      assert.equal(h.db.read('bankLines/bl_foreign_rate')?.status, 'matched');
+      assert.equal(h.db.read('bankLines/bl_foreign_rate')?.matchedTransactionId, body.data.transactionId);
+    } finally {
+      dayRateSource.read = async () => undefined;
+    }
   });
 
   test('zero-amount statement lines are refused with 400 on both pay and split', async () => {

@@ -7,7 +7,7 @@
  * of the line's currency), summed as whole minor units of the line's currency, and compared with the line's
  * own amount. No float is used for money, and a missing or unknown rate is never taken as 1.
  */
-import { convertMinorUnits } from './currencyMinorUnits';
+import { convertMinorUnits } from '../../../lib/currencyMinorUnits';
 
 export interface BankLineAmount {
   /** The line's amount as the bank shows it, in the smallest unit of its currency (negative is money out). */

@@ -11,7 +11,7 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { checkBankLineParts, missingRateMessage } from '../lib/bankLineCurrency';
+import { checkBankLineParts, missingRateMessage } from '../areas/accounting/domain/bankLineCurrency';
 
 test('same currency: the parts are summed in that currency with no rate needed', () => {
   const checked = checkBankLineParts({

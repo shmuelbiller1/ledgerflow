@@ -14,7 +14,7 @@ import { planDeposit, waitingPayments, type DepositOtherLine } from './depositSe
 import { allocateSeveralInTransaction } from './numberingService';
 import { heldByLabels } from '../../services/ledgerPost/ownLabels';
 import { dayRateOf } from './dayRateService';
-import { checkBankLineParts, missingRateMessage } from '../../lib/bankLineCurrency';
+import { checkBankLineParts, missingRateMessage } from '../../areas/accounting/domain/bankLineCurrency';
 import { refusedLabels, refusedLabelsMessage } from '../../lib/requiredLabels';
 import { budgetWarningsFor, enforceBudgetControl, type BudgetWarning } from './budgetGuard';
 import type { Transaction } from '../../types';
