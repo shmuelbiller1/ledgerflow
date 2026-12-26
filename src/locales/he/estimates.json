@@ -203,5 +203,7 @@
   "estimatesView.newCustomerName": "שם לקוח חדש",
   "estimatesView.notListTypeName": "לקוח חדש: שם ואז Enter",
   "estimatesView.customerAdded": "הלקוח \"{name}\" נוסף",
-  "estimatesView.severalCustomersCalled": "יש יותר מלקוח אחד בשם \"{name}\". בחרו את הלקוח מהרשימה."
+  "estimatesView.severalCustomersCalled": "יש יותר מלקוח אחד בשם \"{name}\". בחרו את הלקוח מהרשימה.",
+  "shippingNote.free": "חינם: ההזמנה היא {from} או יותר.",
+  "shippingNote.pricedIn": "מחיר המשלוח הזה הוא ב-{own}. יש להקליד אותו ב-{currency}."
 }

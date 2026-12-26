@@ -1,10 +1,11 @@
 import { useState } from 'react';
+import { goodsCentsOf, isShippingMethod } from '../areas/sales/domain/shippingPrice';
 import { atCataloguePrice, cataloguePriceFinder, cataloguePricer, type DocumentPricing } from '../lib/cataloguePrice';
-import type { ItemPricer } from '../lib/invoiceLines';
 import { useAuthStore } from '../stores/useAuthStore';
+import type { InventoryItem } from '../types';
 
-type Item = Parameters<ItemPricer>[0];
-type Line = { id?: string; quantity?: number; rateCents?: number; amountCents: number };
+type Item = InventoryItem;
+type Line = { id?: string; description?: string; quantity?: number; rateCents?: number; amountCents: number };
 
 /** The lines that take their price from the catalogue: line id → item id. */
 export type CatalogueLines = Record<string, string>;
@@ -13,8 +14,8 @@ export type CatalogueLines = Record<string, string>;
 const fromDraft = (document: { status?: string; metadata?: Record<string, unknown> } | undefined): CatalogueLines =>
   (document?.status === 'draft' && Array.isArray(document.metadata?.catalogueLines) ? Object.fromEntries(document.metadata.catalogueLines as Array<[string, string]>) : {});
 
-/** What a line's price on a list also depends on: the day, a code, and how many. */
-interface Basis { date?: string; code?: string; quantity: number }
+/** What a line's price also depends on: the day, a code, how many, and for shipping what the other lines come to. */
+interface Basis { date?: string; code?: string; quantity: number; goodsCents: number }
 
 /**
  * A line picked from the catalogue stays at the catalogue's price, for this customer and in this currency at this rate,
@@ -22,7 +23,7 @@ interface Basis { date?: string; code?: string; quantity: number }
  * filled in by something else is never touched, and neither is a line that is free on purpose. Words added to the text
  * ("Desk, oak") do not stop it: the price is still the item's, and its number alone would be wrong in another currency.
  */
-export function useCataloguePrices<L extends Line>({ items, customerId, home, pricing, document, isOpen, lines, setLines }: {
+export function useCataloguePrices<L extends Line>({ items, customerId, home, pricing: asked, document, isOpen, lines, setLines }: {
   items: Item[]; customerId: string | undefined; home: string; pricing: DocumentPricing;
   /** what the form was opened with */
   document: { status?: string; metadata?: Record<string, unknown> } | undefined;
@@ -39,6 +40,8 @@ export function useCataloguePrices<L extends Line>({ items, customerId, home, pr
   // what each line was last priced for
   const [basis, setBasis] = useState<Record<string, Basis> | null>(null);
   const lists = useAuthStore(s => s.getCurrentWorkspace()?.priceLists);
+  const goodsCents = goodsCentsOf(lines, items);
+  const pricing = { ...asked, goodsCents };
   const itemOf = (lineId: string | undefined) => items.find(item => item.id === followed[lineId || '']);
   const arrived = waiting.filter(lineId => itemOf(lineId));
   const price = (lineIds: string[]) => {
@@ -48,11 +51,11 @@ export function useCataloguePrices<L extends Line>({ items, customerId, home, pr
   };
   // a line whose item is still loading keeps what it was priced for: the change is worked out when the item arrives
   const now: Record<string, Basis> = Object.fromEntries(lines.map(({ id = '', quantity = 0 }) =>
-    [id, basis?.[id] && followed[id] && !itemOf(id) ? basis[id] : { date: pricing.date, code: pricing.code, quantity }]));
+    [id, basis?.[id] && followed[id] && !itemOf(id) ? basis[id] : { date: pricing.date, code: pricing.code, quantity, goodsCents }]));
   // only where the day, the code or the quantity itself makes another price: opening an older draft changes nothing
   const pricedOtherwise = () => {
-    if (!basis || !lists?.length) return [];
-    const priceFor = (item: Item, { date, code, quantity }: Basis) => cataloguePricer(lists, customerId, home, { ...pricing, date, code })(item, quantity);
+    if (!basis || (!lists?.length && !Object.values(followed).some(id => isShippingMethod(items.find(item => item.id === id))))) return [];
+    const priceFor = (item: Item, { date, code, quantity, goodsCents }: Basis) => cataloguePricer(lists, customerId, home, { ...pricing, date, code, goodsCents })(item, quantity);
     return Object.keys(followed).filter(lineId => {
       const item = itemOf(lineId), before = basis[lineId], after = now[lineId];
       return item && before && after && JSON.stringify(before) !== JSON.stringify(after) && priceFor(item, before) !== priceFor(item, after);
