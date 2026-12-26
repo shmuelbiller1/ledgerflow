@@ -467,7 +467,7 @@
   "askForPart.help": "Escribe una parte, por ejemplo una primera mitad: el enlace de pago pedirá primero esa parte. Escribe 0 para volver a pedirlo todo.",
   "lateFee.title": "Recargo por demora",
   "lateFee.add": "Añadir recargo por demora",
-  "lateFee.owed": "Factura {number}: quedan {amount} por pagar. {days} días de demora por contar, desde el {from}.",
+  "lateFee.owed": "Factura {number}: quedan {amount} por pagar. {days} días de demora por contar, del {from} al {to}.",
   "lateFee.agreed": "Usa las condiciones que acordaste con este cliente. Rellena una de las dos casillas, o ambas.",
   "lateFee.percent": "Porcentaje al año",
   "lateFee.fixed": "Importe fijo ({currency})",

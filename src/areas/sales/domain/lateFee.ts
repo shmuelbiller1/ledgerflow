@@ -60,24 +60,36 @@ export function lastTerms(invoices: readonly LateFeeDocument[], currency: string
 
 /** What is late since one day. A part held back until later has its own day (BI-07), so an invoice can have two. */
 export interface LatePart { from: string; days: number; openCents: number }
-export interface LateDays { from: string; days: number; parts: LatePart[] }
+export interface LateDays { from: string; through: string; days: number; parts: LatePart[] }
+
+/** The oldest stretch no issued fee covers: after an earlier fee is cancelled its days come first, the later ones next time. */
+function firstFreeDays(due: string, marks: readonly LateFeeMark[], today: string): { from: string; through: string } {
+  let from = due;
+  for (const mark of [...marks].sort((a, b) => a.from.localeCompare(b.from))) {
+    if (mark.from > from) return { from, through: mark.from < today ? mark.from : today };
+    if (mark.through > from) from = mark.through;
+  }
+  return { from, through: today };
+}
 
 /** The late days not charged yet, and what is owed today; null when a fee has no place here. */
 export function lateDaysToCharge(invoice: LateFeeDocument, invoices: readonly LateFeeDocument[], today: string): LateDays | null {
   // no fee on a fee, and none on what is not issued
   if (lateFeeMark(invoice) || ['draft', 'void', 'cancelled', 'rejected', 'paid', 'pending_approval'].includes(invoice.status || 'draft')) return null;
   const held = heldBackCents(invoice);
-  const charged = chargedFor(invoice.id, invoices)[0]?.mark.through ?? '';
-  const parts = [
+  const owed = [
     { due: String(invoice.dueDate || invoice.date || '').slice(0, 10), openCents: calculateAmountDue(invoice) - held },
     { due: heldBackDay(invoice), openCents: held },
-  ].filter(part => part.openCents > 0 && part.due !== '' && part.due < today).map(({ due, openCents }) => {
-    const from = charged > due ? charged : due;
-    return { from, days: Math.max(0, dayNumber(today) - dayNumber(from)), openCents };
+  ].filter(part => part.openCents > 0 && part.due !== '' && part.due < today);
+  if (owed.length === 0) return null;
+  const firstDue = owed.map(part => part.due).sort((a, b) => a.localeCompare(b))[0];
+  const free = firstFreeDays(firstDue, chargedFor(invoice.id, invoices).map(fee => fee.mark), today);
+  const parts = owed.map(({ due, openCents }) => {
+    const from = free.from > due ? free.from : due;
+    return { from, days: Math.max(0, dayNumber(free.through) - dayNumber(from)), openCents };
   });
-  if (parts.length === 0) return null;
   const longest = parts.reduce((a, b) => (b.days > a.days ? b : a), parts[0]);
-  return { from: longest.from, days: longest.days, parts };
+  return { from: longest.from, through: free.through, days: longest.days, parts };
 }
 
 /** Simple interest over its days on each part owed, plus the fixed amount. No interest on interest. */

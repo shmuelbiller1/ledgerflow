@@ -23,16 +23,23 @@ const fee = (id: string, through: string, over: Partial<Invoice> = {}, terms = {
 describe('the figures', () => {
   test('simple interest on what is owed, for the days after the due day, plus the fixed amount', () => {
     const days = lateDaysToCharge(late(), [], TODAY);
-    assert.deepEqual(days, { from: '2026-10-27', days: 60, parts: [{ from: '2026-10-27', days: 60, openCents: 100_000 }] });
+    assert.deepEqual(days, { from: '2026-10-27', through: TODAY, days: 60, parts: [{ from: '2026-10-27', days: 60, openCents: 100_000 }] });
     assert.equal(lateFeeCents(days!, { yearlyBps: 1200, fixedCents: 0 }), 1973); // 1,000.00 × 12% × 60 / 365
     assert.equal(lateFeeCents(days!, { yearlyBps: 0, fixedCents: 4000 }), 4000);
     assert.equal(lateFeeCents(days!, { yearlyBps: 1200, fixedCents: 4000 }), 5973);
   });
   test('days already charged are left out; a cancelled fee gives them back', () => {
-    assert.deepEqual(lateDaysToCharge(late(), [fee('F1', '2026-12-01')], TODAY), { from: '2026-12-01', days: 25, parts: [{ from: '2026-12-01', days: 25, openCents: 100_000 }] });
+    assert.deepEqual(lateDaysToCharge(late(), [fee('F1', '2026-12-01')], TODAY), { from: '2026-12-01', through: TODAY, days: 25, parts: [{ from: '2026-12-01', days: 25, openCents: 100_000 }] });
     assert.equal(lateDaysToCharge(late(), [fee('F1', '2026-12-01', { status: 'void' })], TODAY)?.days, 60);
     assert.equal(lateDaysToCharge(late(), [fee('F1', TODAY)], TODAY)?.days, 0);
     assert.deepEqual(feesFor('i1', [fee('F1', '2026-11-01'), fee('F2', '2026-12-01')]).map(f => f.invoice.id), ['F2', 'F1']);
+  });
+  test('when an earlier fee is cancelled its days come back first, then the days after the later fee', () => {
+    const second = fee('F2', '2026-12-20', { metadata: { lateFee: { invoiceId: 'i1', from: '2026-12-01', through: '2026-12-20', yearlyBps: 1200, fixedCents: 0 } } });
+    const range = (list: Invoice[]) => { const free = lateDaysToCharge(late(), list, TODAY)!; return [free.from, free.through, free.days]; };
+    assert.deepEqual(range([fee('F1', '2026-12-01'), second]), ['2026-12-20', TODAY, 6]);
+    assert.deepEqual(range([fee('F1', '2026-12-01', { status: 'void' }), second]), ['2026-10-27', '2026-12-01', 35]);
+    assert.deepEqual(range([fee('F3', '2026-12-01'), second]), ['2026-12-20', TODAY, 6]);
   });
   test('a part held back counts from its own day; one without a day not at all', () => {
     const held = (retainageDueDate?: string) => lateDaysToCharge(late({ retainageCents: 20_000, metadata: { retainageDueDate } }), [], TODAY)!;
@@ -97,6 +104,14 @@ describe('on the invoice page', () => {
     assert.deepEqual((draft.metadata as Record<string, unknown>).lateFee, { invoiceId: 'i1', from: addDaysYMD(today, -73), through: today, yearlyBps: 1000, fixedCents: 5 * unit });
     assert.match(draft.items?.[0].description || '', /^Late fee for invoice INV-1, .*10% a year$/);
   });
+  test('a fixed amount written with an exponent makes no fee and does not break the window', () => {
+    render(<LateFeeOffer invoice={late({ currency, dueDate: addDaysYMD(workspaceToday(), -60) })} currency={currency} canEdit onPrepare={() => assert.fail('no fee')} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Add late fee' }));
+    for (const value of ['1e3', '1e-3']) {
+      fireEvent.change(document.getElementById('late-fee-fixed')!, { target: { value } });
+      assert.equal(screen.getByRole<HTMLButtonElement>('button', { name: 'Open the invoice' }).disabled, true, value);
+    }
+  });
   test('a percent that is not one is refused in words', () => {
     open();
     fireEvent.click(screen.getByRole('button', { name: 'Add late fee' }));
@@ -105,7 +120,7 @@ describe('on the invoice page', () => {
     assert.equal((screen.getByRole('button', { name: 'Open the invoice' }) as HTMLButtonElement).disabled, true);
   });
   test('a fee made earlier is shown, and its percent (not its fixed amount) is offered again', () => {
-    useLedgerStore.setState({ invoices: [fee('F1', addDaysYMD(workspaceToday(), -10), { currency })] } as never);
+    useLedgerStore.setState({ invoices: [fee('F1', addDaysYMD(workspaceToday(), -10), { currency, metadata: { lateFee: { invoiceId: 'i1', from: addDaysYMD(workspaceToday(), -73), through: addDaysYMD(workspaceToday(), -10), yearlyBps: 1200, fixedCents: 4000 } } })] } as never);
     open();
     assert.ok(screen.getByRole('button', { name: /^F1: / }));
     fireEvent.click(screen.getByRole('button', { name: 'Add late fee' }));

@@ -467,7 +467,7 @@
   "askForPart.help": "Type a part, for example a first half: the pay link then asks for that part first. Type 0 to ask for all of it again.",
   "lateFee.title": "Late fee",
   "lateFee.add": "Add late fee",
-  "lateFee.owed": "Invoice {number}: {amount} is still owed. {days} late days to count, from {from}.",
+  "lateFee.owed": "Invoice {number}: {amount} is still owed. {days} late days to count, from {from} to {to}.",
   "lateFee.agreed": "Use the terms you agreed with this customer. Fill in one of the two, or both.",
   "lateFee.percent": "Percent a year",
   "lateFee.fixed": "Fixed amount ({currency})",

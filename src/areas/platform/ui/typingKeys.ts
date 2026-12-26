@@ -47,7 +47,7 @@ const decimalsOf = (box: HTMLInputElement): number => {
 };
 /** A number box takes any count of decimals, so where the comma is the decimal mark a single one is that. */
 const boxNumber = (part: string): string | null =>
-  (/^\d+,\d+$/.test(part) && localeWritesDecimalComma() ? part.replace(',', '.') : pastedNumber(part));
+  (/^\d+,\d+$/.test(part) && localeWritesDecimalComma() ? part.replace(',', '.') : pastedNumber(part.startsWith('.') ? `0${part}` : part));
 
 /** Sums in number boxes. The form hears only of the answer; until then it keeps the first number, as it was typed. */
 function guardSums(page: Document): () => void {

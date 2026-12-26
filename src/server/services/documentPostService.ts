@@ -587,7 +587,7 @@ export async function prepareDocumentPost(db: Firestore, user: RequestUser, inpu
     if (collection === 'invoices' && action !== 'delete') {
       const metadata = { ...(state.existingEntity?.metadata as object | undefined), ...(sanitizedData.metadata as object | undefined) };
       const next: Record<string, unknown> = { ...state.existingEntity, ...sanitizedData, metadata };
-      if (!UNPOSTED_DOCUMENT_STATUSES.has(String(next.status))) await refuseSecondLateFee(db, t, workspaceId, { ...next, id: docId });
+      if (!UNPOSTED_DOCUMENT_STATUSES.has(String(next.status))) await refuseSecondLateFee(db, t, workspaceId, { ...next, id: docId }, !wasIssued);
     }
     // Preserve the same invariant when the parent changes, including unapplied issued credits.
     if (collection === 'invoices' && state.existingEntity) {

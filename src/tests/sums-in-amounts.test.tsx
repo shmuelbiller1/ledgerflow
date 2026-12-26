@@ -44,6 +44,11 @@ test('an exchange rate box keeps the rate’s own decimals', () => {
     fireEvent.input(box, { target: { value: '1/7000' } });
     fireEvent.focusOut(box);
     assert.equal(screen.getByRole('status').textContent, '0.0001428571');
+    fireEvent.input(box, { target: { value: '1' } });
+    fireEvent.keyDown(box, { key: '/' });
+    fireEvent.input(box, { target: { value: '1/.5' } });
+    fireEvent.focusOut(box);
+    assert.equal(screen.getByRole('status').textContent, '2');
   } finally { stop(); }
 });
 

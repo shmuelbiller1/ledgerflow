@@ -38,7 +38,8 @@ function LateFeeDialog({ invoice, currency, late, today, onPrepare, onClose }: D
   const [percent, setPercent] = useState(first.percent);
   const [fixed, setFixed] = useState(first.fixed);
   const yearlyBps = readBps(percent);
-  const fixedCents = fixed.trim() ? parseAmountToCents(fixed, { currency }) : 0;
+  // a number box also takes "1e3", which no person means here
+  const fixedCents = !fixed.trim() ? 0 : /^[\d.]+$/.test(fixed.trim()) ? parseAmountToCents(fixed, { currency }) : Number.NaN;
   const valid = yearlyBps !== null && Number.isSafeInteger(fixedCents) && fixedCents >= 0;
   const fee = valid ? lateFeeCents(late, { yearlyBps, fixedCents }) : 0;
   const close = useGuardedClose(percent !== first.percent || fixed !== first.fixed, words('lateFee.title'), onClose);
@@ -52,7 +53,7 @@ function LateFeeDialog({ invoice, currency, late, today, onPrepare, onClose }: D
     const income = accounts.filter(a => !a.isArchived && resolveAccountRole(a) === 'revenue');
     const names = words('lateFee.accountWords').toLowerCase().split(',').map(word => word.trim());
     const accountId = income.find(a => a.id === before?.items?.[0]?.accountId)?.id || income.find(a => names.some(word => a.name.toLowerCase().includes(word)))?.id || '';
-    const mark: LateFeeMark = { invoiceId: invoice.id, from: late.from, through: today, yearlyBps, fixedCents };
+    const mark: LateFeeMark = { invoiceId: invoice.id, from: late.from, through: late.through, yearlyBps, fixedCents };
     onPrepare({
       customerId: invoice.customerId, customerName: invoice.customerName, currency, date: today, dueDate: today,
       paymentTerms: 'due_on_receipt', status: 'pending', taxRate: 0,
@@ -60,7 +61,7 @@ function LateFeeDialog({ invoice, currency, late, today, onPrepare, onClose }: D
       items: [{
         id: crypto.randomUUID(), quantity: 1, rateCents: fee, amountCents: fee, accountId,
         description: yearlyBps > 0
-          ? words('lateFee.lineDays', { number, from: formatDate(addDaysYMD(late.from, 1)), to: formatDate(today), percent: shown(yearlyBps) })
+          ? words('lateFee.lineDays', { number, from: formatDate(addDaysYMD(late.from, 1)), to: formatDate(late.through), percent: shown(yearlyBps) })
           : words('lateFee.line', { number }),
       }],
     });
@@ -74,7 +75,7 @@ function LateFeeDialog({ invoice, currency, late, today, onPrepare, onClose }: D
       <form onSubmit={prepare} className="w-full max-w-md max-h-full overflow-y-auto rounded-xl bg-[var(--panel)] border border-[var(--line)] shadow-xl p-6 space-y-4">
         <div>
           <h2 id={titleId} className="text-lg font-bold text-[var(--text)]">{words('lateFee.title')}</h2>
-          {late.parts.filter(part => part.days > 0).map(part => <p key={part.from} className="text-sm text-[var(--muted)] mt-1">{words('lateFee.owed', { number, amount: formatMoney(part.openCents, currency), days: String(part.days), from: formatDate(part.from) })}</p>)}
+          {late.parts.filter(part => part.days > 0).map(part => <p key={part.from} className="text-sm text-[var(--muted)] mt-1">{words('lateFee.owed', { number, amount: formatMoney(part.openCents, currency), days: String(part.days), from: formatDate(part.from), to: formatDate(late.through) })}</p>)}
         </div>
         <p className="text-sm text-[var(--muted)]">{words('lateFee.agreed')}</p>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -84,7 +85,7 @@ function LateFeeDialog({ invoice, currency, late, today, onPrepare, onClose }: D
           </div>
           <div>
             <label htmlFor="late-fee-fixed" className={label}>{words('lateFee.fixed', { currency })}</label>
-            <input id="late-fee-fixed" type="number" inputMode="decimal" min="0" step={amountStep(currency)} value={fixed} onChange={e => setFixed(e.target.value)} className={`input-field ${field}`} />
+            <input id="late-fee-fixed" type="number" inputMode="decimal" min="0" step={amountStep(currency)} value={fixed} aria-invalid={!Number.isSafeInteger(fixedCents)} onChange={e => setFixed(e.target.value)} className={`input-field ${field}`} />
           </div>
         </div>
         <p role="status" className="text-sm font-semibold text-[var(--text)]">

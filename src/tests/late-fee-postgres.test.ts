@@ -46,5 +46,11 @@ describe('late fee in the books', { skip: !process.env.LF_TEST_DATABASE_URL && '
     // the days after the first fee are free, and the first can still be corrected
     await c.run('document.post', post('F-4', 'sent', { ...lateFee, from: '2026-08-29', through: '2026-09-08' }));
     await c.run('document.post', { action: 'update', collection: 'invoices', docId: fee, data: { notes: 'agreed by phone' } });
+    // a fee waiting as a draft is not issued once its invoice is void; an issued one can still be corrected
+    await c.run('document.post', post('F-5', 'draft', { ...lateFee, from: '2026-09-08', through: '2026-09-18' }));
+    await c.run('document.post', { action: 'update', collection: 'invoices', docId: id, data: { status: 'void' } });
+    const gone = await c.refused('document.post', { action: 'update', collection: 'invoices', docId: 'F-5', data: { status: 'sent' } });
+    assert.match(JSON.stringify(gone.body), /no longer stands/);
+    await c.run('document.post', { action: 'update', collection: 'invoices', docId: fee, data: { notes: 'to be cancelled too' } });
   });
 });
