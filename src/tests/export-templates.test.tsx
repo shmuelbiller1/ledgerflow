@@ -72,3 +72,15 @@ test('changed report headings refuse stale template application', () => {
   assert.equal((view.getByRole('button', { name: 'Use template Old' }) as HTMLButtonElement).disabled, true);
   assert.match(view.getByText(/Columns have changed/).textContent!, /cannot be applied/);
 });
+test('templates that arrive from the profile while a name is being typed are kept', () => {
+  setComponentWorkspace(); localStorage.clear();
+  const view = render(<ExportTemplateControls report="Report" columns={['Label', 'Amount']} layout={{ order: ['0', '1'], hidden: [] }} onUse={() => {}} />);
+  fireEvent.click(view.getByText('Export templates', { exact: true }));
+  fireEvent.change(view.getByLabelText('Template name'), { target: { value: 'New' } });
+  const key = exportTemplateKey(useAuthStore.getState().user?.uid || 'guest', useAuthStore.getState().currentWorkspaceId || 'none', 'Report');
+  localStorage.setItem(key, JSON.stringify({ version: 1, templates: [{ name: 'From home', columns: ['Label', 'Amount'], layout: { order: ['0', '1'], hidden: [] } }] }));
+  fireEvent.click(view.getByRole('button', { name: 'Save these columns as…' }));
+  assert.deepEqual(parseExportTemplates(localStorage.getItem(key)).map(t => t.name), ['From home', 'New']);
+  fireEvent.click(view.getByRole('button', { name: 'Remove template New' }));
+  assert.deepEqual(parseExportTemplates(localStorage.getItem(key)).map(t => t.name), ['From home']);
+});

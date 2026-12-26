@@ -36,6 +36,7 @@ const PAPER_KEY = 'lf_print_paper';
 /**
  * Says, per person, that the saved work here (or in a saved copy) is kept together with the profile: only then does
  * a missing entry mean it was deleted. Before that, what each browser has is joined, so nothing saved is lost.
+ * In a saved copy it is '1', or the list of the keys that were too large to go along.
  */
 const COVERS = 'lf_layout_covers:';
 export const coversKey = (uid: string): string => `${COVERS}${uid}:v1`;
@@ -93,6 +94,13 @@ export function snapshotLayout(uid?: string, store: Store | undefined = browserS
     const value = store.getItem(key);
     if (value !== null && fits(key, value)) values[key] = value;
   }
+  // saved work that did not fit is named, so that no other browser takes it for deleted
+  const covers = coversKey(uid ?? '');
+  if (covers in values) {
+    const left = keys.filter(key => isSavedWork(key) && !(key in values));
+    const said = left.length ? JSON.stringify(left) : '1';
+    if (fits(covers, said)) values[covers] = said; else delete values[covers];
+  }
   return values;
 }
 
@@ -129,25 +137,33 @@ export function takeSavedWork(values: Record<string, string>, uid: string, store
   }
 }
 
+const keysNamed = (marker: string | undefined): string[] => {
+  if (!marker?.startsWith('[')) return [];
+  try { const list: unknown = JSON.parse(marker); return Array.isArray(list) ? list.filter((key): key is string => typeof key === 'string') : []; } catch { return []; }
+};
+
 /** Puts a saved setup back. Returns true when anything in this browser changed. */
 export function applyLayout(values: Record<string, string>, uid?: string, store: Store | undefined = browserStore()): boolean {
   if (!store) return false;
   let changed = false;
   const covers = coversKey(uid ?? '');
   const joined = store.getItem(covers) !== null;
+  const tooLarge = new Set(keysNamed(values[covers]));
   // a setup key this browser has but the saved setup does not was reset on another device
   for (const key of keysOf(store, k => isSyncedKey(k) && belongsTo(k, uid))) {
     // a setup saved before the language was part of it says nothing about the language
     if (key === APP_LANGUAGE_KEY || key === covers) continue;
     // nor does a missing saved view mean it was deleted, until both sides kept the saved work together
-    if (isSavedWork(key) && !(joined && covers in values)) continue;
+    if (isSavedWork(key) && (!(joined && covers in values) || tooLarge.has(key))) continue;
     // only an entry the profile could have held is gone because of a reset; a full profile proves nothing
     if (!(key in values) && fits(key, store.getItem(key)) && Object.keys(values).length < MAX_LAYOUT_KEYS) { store.removeItem(key); changed = true; }
   }
   for (const [key, value] of Object.entries(values)) {
     if (!isSyncedKey(key) || !belongsTo(key, uid) || typeof value !== 'string') continue;
     const here = store.getItem(key);
-    const next = here !== null && !joined && isSavedWork(key) ? joinSavedWork(value, here) : value;
+    // what is here was never in the profile when it is too large for it: joined too, not replaced
+    const join = here !== null && isSavedWork(key) && (!joined || !fits(key, here));
+    const next = key === covers ? '1' : join ? joinSavedWork(value, here) : value;
     if (here !== next) { store.setItem(key, next); changed = true; }
   }
   return changed;

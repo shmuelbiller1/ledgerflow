@@ -150,3 +150,25 @@ test('compare layouts of two joined browsers: changing one keeps the others, and
     assert.equal(readLayouts('u:w').length, 21);
   } finally { if (before) Object.defineProperty(globalThis, 'localStorage', before); else Reflect.deleteProperty(globalThis, 'localStorage'); }
 });
+
+test('saved work too large for the profile is named there, so another browser keeps its own and loses nothing', () => {
+  const key = exportTemplateKey('u', 'w', 'pl');
+  const list = (...names: string[]) => JSON.stringify({ version: 1, templates: names.map(name => ({ name, columns: ['x'.repeat(name === 'Big' ? 21_000 : 5)] })) });
+  const names = (store: Mem) => (JSON.parse(store.getItem(key) ?? '{"templates":[]}') as { templates: { name: string }[] }).templates.map(t => t.name).sort((a, b) => a.localeCompare(b));
+  const one = new Mem(), two = new Mem();
+  for (const store of [one, two]) store.setItem(coversKey('u'), '1');
+  one.setItem(key, list('Small', 'Big')); two.setItem(key, list('Small', 'Other'));
+  const copy = snapshotLayout('u', one)!;
+  assert.equal(key in copy, false);
+  assert.deepEqual(JSON.parse(copy[coversKey('u')]), [key]);
+  applyLayout(copy, 'u', two);
+  assert.deepEqual(names(two), ['Other', 'Small']);
+  assert.equal(two.getItem(coversKey('u')), '1');
+  // and back: the smaller copy joins the large one instead of taking its place
+  applyLayout(snapshotLayout('u', two)!, 'u', one);
+  assert.deepEqual(names(one), ['Big', 'Other', 'Small']);
+  // one that does fit and is gone was deleted
+  two.removeItem(key); one.setItem(key, list('Small'));
+  applyLayout(snapshotLayout('u', two)!, 'u', one);
+  assert.equal(one.getItem(key), null);
+});
