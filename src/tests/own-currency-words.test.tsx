@@ -63,6 +63,8 @@ describe('Searching by an amount', () => {
     assert.equal(least('over 2.5k', 'JPY'), 2500);
     assert.equal(least('above 2 million'), 200000000);
     assert.equal(least('over 5kg'), 500);
+    assert.equal(least('over US$100'), 10000);
+    assert.equal(least('more than c$2k', 'CAD'), 200000);
     const between = (text: string) => { const r = IntentResolver.resolve(text, [], [], 'USD'); return [r.minAmountCents, r.maxAmountCents]; };
     assert.deepEqual(between('between 5 and 10k'), [500000, 1000000]);
     assert.deepEqual(between('between $500 and $2k'), [50000, 200000]);
@@ -85,7 +87,10 @@ test('the calculators show the currency of the books, and follow it', () => {
   render(<FinancialCalculatorView type="roas" />);
   fireEvent.change(screen.getByLabelText('Total Ad Spend (KWD)'), { target: { value: '100' } });
   fireEvent.change(screen.getByLabelText('Attributable Ad Revenue (KWD)'), { target: { value: '450' } });
-  assert.ok(screen.getByText('For every 1 KWD spent on ads, 4.5 KWD revenue is generated'));
+  assert.ok(screen.getByText('For every 100 KWD spent on ads, 450 KWD revenue is generated'));
+  inBooks('JPY');
+  fireEvent.change(screen.getByLabelText('Total Ad Spend (¥)'), { target: { value: '200' } });
+  assert.ok(screen.getByText('For every ¥100 spent on ads, ¥225 revenue is generated'), 'yen have no part of one to show 2.25 in');
   inBooks('EUR');
   assert.ok(screen.getByLabelText('Total Ad Spend (€)'));
 });

@@ -11,7 +11,7 @@ import { translateScreenString } from '../lib/i18n/screenTranslations';
 // The bill columns were extracted to keep the screen below the file-size ratchet. Both files
 // are one visible screen and must keep the same translation coverage as before the split.
 // P-2: the approvals inbox is part of the same screen, and so is the G-17 vendor uploads inbox.
-const files = ['Purchases.tsx', 'billColumns.tsx', 'BillApprovalsInbox.tsx', 'VendorUploadsInbox.tsx'] as const;
+const files = ['Purchases.tsx', '../../areas/purchases/ui/vendorColumns.tsx', 'billColumns.tsx', 'BillApprovalsInbox.tsx', 'VendorUploadsInbox.tsx'] as const;
 const reports = files.map(name => ({
   name,
   report: checkTranslatedScreen(fileURLToPath(new URL(`../components/purchases/${name}`, import.meta.url)), 'purchases', 'purchasesText'),

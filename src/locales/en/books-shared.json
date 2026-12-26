@@ -267,5 +267,8 @@
   "closeChecklist.bothSay": "Both say {amount} on {end}.",
   "closeChecklist.receivablesDiffer": "On {end} the open invoices, less credits and payments not matched yet, come to {records}; the receivable accounts hold {books} ({difference} apart). Look for entries made straight on those accounts.",
   "closeChecklist.payablesDiffer": "On {end} the open bills, less credits and payments not matched yet, come to {records}; the payable accounts hold {books} ({difference} apart). Look for entries made straight on those accounts.",
-  "closeChecklist.stockDiffer": "On {end} the stock is worth {records}; the inventory accounts hold {books} ({difference} apart). Inventory → Stock check says which items."
+  "closeChecklist.stockDiffer": "On {end} the stock is worth {records}; the inventory accounts hold {books} ({difference} apart). Inventory → Stock check says which items.",
+  "closeChecklist.ratesDone": "Month-end rates are done",
+  "closeChecklist.ratesPosted": "Open invoices and bills in other currencies stand at the rates of {end}.",
+  "closeChecklist.ratesMissing": "{count} open in {currencies} on {end}: the books still hold them at the rates they were made with. Post that day's rates in Settings → Currencies. If that can't be done any more (one was paid since, or the day already has its rates) or nothing would change, sign this off."
 }

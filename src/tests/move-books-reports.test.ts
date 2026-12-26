@@ -22,6 +22,15 @@ test('the day written on the report, and only when it is certain', () => {
   assert.equal(writtenDay('February 30, 2026'), '');
 });
 
+test('money that was lent takes its opening balance; what customers owe waits for their invoices (SF-12)', () => {
+  const asks = (name: string) => {
+    const source = readSourceTrialBalance([['Account', 'Debit', 'Credit'], [name, '80.00', ''], ['Loan', '', '80.00']], 'USD');
+    return planOpening(source, [...CHART, account('asked', name, 'asset', 'Receivables')], [], {}).balances.some(b => b.accountId === 'asked');
+  };
+  assert.deepEqual(['Notes Receivable', 'Notes/Loan Receivable', 'Loan receivable: Harbour', 'Mortgage receivable'].map(asks), [true, true, true, true]);
+  assert.deepEqual(['Accounts and Notes Receivable', 'Trade Receivables (Equipment rental)', 'Credit Card Receivable', 'Customer loans receivable'].map(asks), [false, false, false, false]);
+});
+
 test('an Excel trial balance: empty columns first, a sum Excel worked out, headings and the footer', async () => {
   const workbook = await createWorkbook();
   const sheet = workbook.addWorksheet('Trial Balance');

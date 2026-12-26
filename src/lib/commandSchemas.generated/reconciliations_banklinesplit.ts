@@ -7,6 +7,7 @@ export const COMMAND_INPUT_SCHEMA = {
     "workspaceId": COMMAND_SCHEMA_PARTS.part112,
     "id": COMMAND_SCHEMA_PARTS.part112,
     "bankAccountId": COMMAND_SCHEMA_PARTS.part53,
+    "exchangeRate": COMMAND_SCHEMA_PARTS.part_1b0198d500d761b2649f791c8a6d0474fdfd7c7ac32ed5d4288cd64649b5d270,
     "splits": {
       "minItems": 1,
       "maxItems": 50,

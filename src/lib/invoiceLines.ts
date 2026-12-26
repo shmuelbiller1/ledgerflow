@@ -26,7 +26,7 @@ export function lineAmountCents(quantity: number, rateCents: number): number {
 }
 
 /** The price of an item for this document's customer (M-11: their price list), for this many of it */
-export type ItemPricer = (item: { id: string; unitPriceCents: number }, quantity?: number) => number;
+export type ItemPricer = (item: { id: string; unitPriceCents: number; metadata?: Record<string, unknown> }, quantity?: number) => number;
 
 /** Picked an inventory item: link it and fill its name, price (the customer's, when they have a price list) and cost; a service only fills the name and price. */
 export function applyInventoryItem<L extends InvoiceLineDraft>(line: L, item: ItemFields, priceOf?: ItemPricer): L {

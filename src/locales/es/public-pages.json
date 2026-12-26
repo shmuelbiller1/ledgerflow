@@ -120,5 +120,7 @@
   "customerPortalPage.pay": "Por pagar ({count})",
   "customerPortalPage.signed": "Firmadas",
   "freeInvoiceMaker.invoiceEmailed": "Factura enviada por correo a {to}.{value}",
-  "freeInvoiceMaker.pdfDownloadedFromServer": "PDF descargado del servidor."
+  "freeInvoiceMaker.pdfDownloadedFromServer": "PDF descargado del servidor.",
+  "publicInvoicePage.payWhole": "Pagar todo: {amount}",
+  "publicInvoicePage.askedNow": "A pagar ahora: {amount}"
 }

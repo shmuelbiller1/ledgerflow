@@ -95,6 +95,20 @@ describe('Sending stock back on a vendor credit', () => {
     }
   });
 
+  test('SF-11: an asset the bill bought is offered too, the stock account and other assets are not', () => {
+    const more = { ...bill, id: 'b2', number: 'B-2', splits: [{ amountCents: 4000, accountId: 'inv-acct', description: 'Chairs', itemId: 'chair', quantity: 4 }, { amountCents: 500, accountId: 'press', description: 'Press' }] } as unknown as Bill;
+    useLedgerStore.setState({ bills: [bill, more], accounts: [...useLedgerStore.getState().accounts,
+      makeChartAccount({ id: 'press', code: '1500', name: 'Printing press', type: 'asset', category: 'Fixed Assets' }), makeChartAccount({ id: 'van', code: '1510', name: 'Van', type: 'asset', category: 'Fixed Assets' })] });
+    open();
+    const names = () => [...screen.getByLabelText<HTMLSelectElement>('Cost account it lowers (optional)').options].map(o => o.textContent).slice(1);
+    assert.deepEqual(names(), ['6000 – Office expenses']);
+    fireEvent.change(screen.getByLabelText('Credited bill (optional)'), { target: { value: 'b2' } });
+    assert.deepEqual(names(), ['6000 – Office expenses', '1500 – Printing press']);
+    fireEvent.change(screen.getByLabelText('Cost account it lowers (optional)'), { target: { value: 'press' } });
+    fireEvent.change(screen.getByLabelText('Credited bill (optional)'), { target: { value: 'b1' } });
+    assert.equal(screen.getByLabelText<HTMLSelectElement>('Cost account it lowers (optional)').value, '', 'a choice made for another bill is dropped');
+  });
+
   test('more than the bill brought in is refused before saving', async () => {
     open();
     fireEvent.change(screen.getByLabelText('How many of Chairs go back'), { target: { value: '5' } });

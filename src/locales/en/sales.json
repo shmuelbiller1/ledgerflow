@@ -452,5 +452,11 @@
   "heldBack.exportCsv": "Export CSV",
   "heldBack.loading": "Loading invoices…",
   "heldBack.empty": "Customers are not holding anything back.",
-  "heldBack.emptyHelp": "When you write an invoice, open its options and fill in Retainage: it is listed here until it is paid."
+  "heldBack.emptyHelp": "When you write an invoice, open its options and fill in Retainage: it is listed here until it is paid.",
+  "askForPart.label": "Asked for now",
+  "askForPart.all": "All that is due",
+  "askForPart.of": "Amount asked for now on {invLabel}",
+  "askForPart.tooMuch": "Enter an amount up to {amount}, which is what is due.",
+  "askForPart.saved": "The amount asked for was saved",
+  "askForPart.help": "Type a part, for example a first half: the pay link then asks for that part first. Type 0 to ask for all of it again."
 }

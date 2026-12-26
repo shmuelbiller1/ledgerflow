@@ -40,8 +40,11 @@ const isOwnersMoney = (account: { name?: string }) => /\bcapital calls?\b/i.test
 const ANOTHER_KIND = /\b(invest\w*|portfolio|debt|loans?|mortgage|cards?|cash|bank|inventory|stock|fixed|equipment|tax\w*)\b/i;
 const usualNumber = (a: ChartAccount, code: string) => a.code === code && !ANOTHER_KIND.test(`${a.category || ''} ${a.name || ''}`);
 
+/** Money lent (a note, a loan, a mortgage) is owed by its borrower: no invoice stands behind it. "Accounts and Notes Receivable" stays the customers'. */
+const isMoneyLent = (account: { name?: string }) => /\b(loans?|notes?|mortgages?)\b/i.test(account.name || '') && !/\b(accounts?|trade|customers?|clients?|a\/r)\b/i.test(account.name || '');
+
 /** An account an invoice may go on when none was chosen: what customers owe. */
-export const isCustomersAccount = (a: ChartAccount): boolean => chosenKind(a) ? chosenKind(a) === 'receivable' : a.type === 'asset' && !isBetweenCompanies(a) && !isOwnersMoney(a)
+export const isCustomersAccount = (a: ChartAccount): boolean => chosenKind(a) ? chosenKind(a) === 'receivable' : a.type === 'asset' && !isBetweenCompanies(a) && !isOwnersMoney(a) && !isMoneyLent(a)
   && (a.category === 'Receivables' || (a.name || '').toLowerCase().includes('receivable') || usualNumber(a, '1100'));
 
 /** An account a bill may go on when none was chosen: what suppliers are owed. */
@@ -96,6 +99,7 @@ export function resolveAccountRole(account: ChartAccount | undefined | null): Ac
     ) {
       return 'cash';
     }
+    if (isMoneyLent(account)) return 'asset';
     if (category === 'receivables' || category === 'accounts receivable' || category === 'receivable' || subtype.includes('receivable') || name.includes('receivable')) {
       return 'ar';
     }

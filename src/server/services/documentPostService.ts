@@ -19,7 +19,7 @@ import {
   claimedConsignmentSaleTxIds,
   validateConsignmentSettlement,
 } from '../../lib/consignmentStock';
-import { agreedPostingDay, DOCUMENT_ENTRY_KEY, loadPostingContext, todayIn } from './postingContextLoader';
+import { agreedPostingDay, DOCUMENT_ENTRY_KEY, entriesOfBill, loadPostingContext, todayIn } from './postingContextLoader';
 import { assertPostingOpen, workspaceRole, worldValuesOfEntry } from '../../lib/periodLock';
 import { claimOf, decisionProblem } from '../../lib/expenseClaims';
 import { BulkRefusal, commitLedgerBulk, readLegacyBulkReplay, type BeforeWrite, type LedgerBulkPreflight } from './ledgerBulkCommit';
@@ -529,6 +529,8 @@ export async function prepareDocumentPost(db: Firestore, user: RequestUser, inpu
   const captured = context.capture || [];
   if (captured.length !== 1) throw new BulkRefusal(500, { error: `The ${NAMES[collection]} could not be posted (built ${captured.length} saves)` });
   const transactions = captured[0].txs.map(tx => ({ ...tx, id: commandStageId(db, 'transactions', () => tx.id || crypto.randomUUID()) })) as unknown as Transaction[];
+  const assetIds = new Set((context.accounts || []).filter(a => a.type === 'asset').map(a => a.id));
+  const takesFromAsset = Boolean(document.billId) && transactions.some(tx => (tx.lines || []).some(l => assetIds.has(l.accountId)));
   const accruedAccountId = CONSIGNMENT_ACCRUED_ACCOUNT_ID(workspaceId);
   const ensureAccounts: ChartAccount[] = (context.accounts || []).filter(
     a => a.id === accruedAccountId && !initialAccountIds.has(a.id) && transactions.some(tx => (tx.lines || []).some(l => l.accountId === accruedAccountId)),
@@ -602,6 +604,16 @@ export async function prepareDocumentPost(db: Firestore, user: RequestUser, inpu
         .reduce((sum, d) => sum + Number(d.data().amountCents || 0), 0);
       if (issued + Number(document.amountCents) > Number(invoice.amountCents)) {
         throw new BulkRefusal(409, { error: 'Issued credits would exceed the current linked invoice total. Reduce this draft before issuing.' });
+      }
+    }
+
+    // SF-11: what is left on an asset was worked out from the bill's entries and its other credits as they stood. The
+    // same reads inside the SERIALIZABLE commit, so two credits saved at once cannot both use the same amount.
+    if (collection === 'vendorCredits' && takesFromAsset) {
+      const now = await entriesOfBill(db, workspaceId, String(document.billId), docId, t);
+      const known = new Set((context.transactions || []).map(tx => tx.id));
+      if (now.entries.some(tx => !known.has(tx.id))) {
+        throw new BulkRefusal(409, { error: 'The credited bill or another of its credits was changed at the same moment, so nothing was saved. Save this credit again.' });
       }
     }
 

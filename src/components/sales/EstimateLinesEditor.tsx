@@ -9,7 +9,9 @@ import React from 'react';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { findInventoryItem, lineAmountCents, setLineDescription } from '../../lib/invoiceLines';
-import { priceFinder } from '../../lib/priceLists';
+import { cataloguePriceFinder } from '../../lib/cataloguePrice';
+import { goodsCentsOf, isShippingMethod } from '../../areas/sales/domain/shippingPrice';
+import { ShippingNote } from '../../areas/sales/ui/ShippingNote';
 import { getLocalDateISO } from '../../lib/utils';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { blankEstimateLine, type EstimateLineDraft } from '../../lib/estimateLines';
@@ -31,7 +33,8 @@ export function EstimateLinesEditor({ lines, onChange, currency, customerId }: {
   const ranking = useItemRanking(items, customerId, lines);
   // M-11: the customer's price list, when they are on one
   const priceLists = useAuthStore(s => s.getCurrentWorkspace()?.priceLists);
-  const find = priceFinder(priceLists, { customerId, currency, home: currency, date: getLocalDateISO() });
+  const finderFor = (all: EstimateLineDraft[], except?: string) => cataloguePriceFinder(priceLists, customerId, currency, { currency, rate: 1, date: getLocalDateISO(), goodsCents: goodsCentsOf(all, items, except) });
+  const find = finderFor(lines);
   const pricer = (item: { id: string; unitPriceCents: number }, quantity?: number) => find(item, quantity).cents;
   const itemOf = (line: EstimateLineDraft) => (line.itemId ? items.find(item => item.id === line.itemId) : findInventoryItem(items, line.description));
   /** another quantity can have another price on a list; a price the person typed stays */
@@ -45,7 +48,14 @@ export function EstimateLinesEditor({ lines, onChange, currency, customerId }: {
     const item = itemOf(line), found = item && find(item, line.quantity);
     return found?.cents === line.rateCents ? found.list?.name : undefined;
   };
-  const change = (id: string, next: (line: EstimateLineDraft) => EstimateLineDraft) => onChange(lines.map(l => (l.id === id ? next(l) : l)));
+  /** a shipping line taken from the item list follows what the other lines come to: free from the method's own amount */
+  const save = (next: EstimateLineDraft[]) => onChange(next.map(line => {
+    const item = line.catalogued ? itemOf(line) : undefined;
+    if (!item || !isShippingMethod(item)) return line;
+    const rateCents = finderFor(next)(item, line.quantity).cents;
+    return rateCents === line.rateCents ? line : { ...line, rateCents, priceText: formatDecimal(rateCents, currency), amountCents: lineAmountCents(line.quantity, rateCents) };
+  }));
+  const change = (id: string, next: (line: EstimateLineDraft) => EstimateLineDraft) => save(lines.map(l => (l.id === id ? next(l) : l)));
   const total = lines.reduce((s, l) => s + l.amountCents, 0);
 
   return (
@@ -86,9 +96,10 @@ columns={[
                     const rateCents = readAmountCents(e.target.value, { currency }) ?? -1; // MU-01: the estimate's minor units
                     return { ...l, catalogued: undefined, priceText: e.target.value, rateCents, amountCents: rateCents < 0 ? 0 : lineAmountCents(l.quantity, rateCents) };
                   })} />
-                {listOf(line) && <span className="block text-end text-[var(--muted)]">{t('estimateLinesEditor.fromPriceList')} <bdi>{listOf(line)}</bdi></span>}</>) },
+                {listOf(line) && <span className="block text-end text-[var(--muted)]">{t('estimateLinesEditor.fromPriceList')} <bdi>{listOf(line)}</bdi></span>}
+                <ShippingNote line={line} lines={lines} items={items} currency={currency} home={currency} rate={1} className="text-end text-[var(--muted)]" /></>) },
 { header: t('estimateLinesEditor.amount'), headClassName: "text-right font-semibold py-1 w-28", className: "py-1 px-1 text-right font-mono", cell: ({ line }) => (formatCurrency(line.amountCents, currency)) },
-{ header: <span className="sr-only">{t('estimateLinesEditor.remove')}</span>, headClassName: "w-16", className: "py-1 pl-1 text-right", cell: ({ line, i }) => (<button type="button" onClick={() => onChange(lines.filter(l => l.id !== line.id))} className="text-[var(--muted)] hover:underline">
+{ header: <span className="sr-only">{t('estimateLinesEditor.remove')}</span>, headClassName: "w-16", className: "py-1 pl-1 text-right", cell: ({ line, i }) => (<button type="button" onClick={() => save(lines.filter(l => l.id !== line.id))} className="text-[var(--muted)] hover:underline">
                   {t('estimateLinesEditor.remove')}<span className="sr-only"> {t('estimateLinesEditor.line', { i: i + 1 })}</span>
                 </button>) }
 ]}

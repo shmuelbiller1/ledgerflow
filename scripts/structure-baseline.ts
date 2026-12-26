@@ -306,11 +306,14 @@ export function kernelViolationsForSource(file: string, source: string): string[
   return violations;
 }
 
-/** Files outside src/server that still import src/server/reports. Today's counted exception list. */
+/** Server code of an area: it may use the server's reports, as src/server itself does. */
+const SERVER_OF_AN_AREA = /^src\/areas\/[^/]+\/(?:server|commands|routes)(?:\.ts$|\/)/;
+
+/** Files outside the server that still import src/server/reports. Today's counted exception list. */
 export function scanClientServerReportImports(root = process.cwd()): string[] {
   const files: string[] = [];
   for (const file of sourceFilesUnder(root, 'src')) {
-    if (file.startsWith('src/server/') || isTestFile(file)) continue;
+    if (file.startsWith('src/server/') || SERVER_OF_AN_AREA.test(file) || isTestFile(file)) continue;
     const source = fs.readFileSync(path.join(root, file), 'utf8');
     const found = valueImportsOf(source).some(({ specifier }) => {
       const resolved = resolveSpecifier(file, specifier);
