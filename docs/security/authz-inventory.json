@@ -27170,7 +27170,7 @@
       "kind": "express-route",
       "source": "src/server/routes/reportRoutes.ts",
       "operation": "reportRouter.get \"/budget-vs-actual/explain\"",
-      "fingerprint": "4b84c3c9754a36efc1108a7a82736854ef6426f6a0cc10dab2e8c806bbf22da9",
+      "fingerprint": "19c61c60a68330712f5b8670e97be5e2494a51031c4052abcbaf054dc0a14d81",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -29176,7 +29176,7 @@
       "kind": "express-route",
       "source": "src/server/routes/transactions/crudRoutes.ts",
       "operation": "transactionRouter.post '/'",
-      "fingerprint": "996d342be87e629b5d59378d90be900263e3c884096c28f90d7fff096e4f1bbe",
+      "fingerprint": "d57bbe44ec0df13735c3220325d1c4e34e81925ed008bcd959278fbb370a3f76",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -29190,7 +29190,6 @@
           "(await db.collection('idempotencyKeys').doc(deriveScopedOperationKey(String(workspaceId).trim(), 'TRANSACTION_CREATE', operationId)).get()).data",
           "db.collection('idempotencyKeys').doc(deriveScopedOperationKey(String(workspaceId).trim(), 'TRANSACTION_CREATE', operationId)).get",
           "deriveScopedOperationKey",
-          "executeCommand",
           "isWorkspaceMemberData",
           "stripServerOwnedEntryFields"
         ],
@@ -29204,7 +29203,7 @@
       "kind": "express-route",
       "source": "src/server/routes/transactions/crudRoutes.ts",
       "operation": "transactionRouter.post '/batch-create'",
-      "fingerprint": "521c6e0782f32714fe564a3256bffa7b8beece6292ebc255114f7d20e40d8e73",
+      "fingerprint": "f764dade220e503ee65b638fafefde926a62e01c18b0a8f3f488f35ef1b5b039",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -29214,7 +29213,6 @@
         ],
         "guardCallCandidates": [
           "(transactions as Array<Record<string, unknown>>).entries",
-          "executeCommand",
           "isWorkspaceMemberData",
           "stripServerOwnedEntryFields"
         ],

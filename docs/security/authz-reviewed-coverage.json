@@ -27344,7 +27344,7 @@
     },
     {
       "id": "express-route:src/server/routes/transactions/crudRoutes.ts:transactionRouter.post '/'#1",
-      "fingerprint": "996d342be87e629b5d59378d90be900263e3c884096c28f90d7fff096e4f1bbe",
+      "fingerprint": "d57bbe44ec0df13735c3220325d1c4e34e81925ed008bcd959278fbb370a3f76",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -27358,7 +27358,6 @@
           "(await db.collection('idempotencyKeys').doc(deriveScopedOperationKey(String(workspaceId).trim(), 'TRANSACTION_CREATE', operationId)).get()).data",
           "db.collection('idempotencyKeys').doc(deriveScopedOperationKey(String(workspaceId).trim(), 'TRANSACTION_CREATE', operationId)).get",
           "deriveScopedOperationKey",
-          "executeCommand",
           "isWorkspaceMemberData",
           "stripServerOwnedEntryFields"
         ],
@@ -27373,14 +27372,14 @@
         "src/tests/security-sec13h-ledger-period-and-inventory-routes.test.ts",
         "src/tests/section-d-evidence-safety.test.ts"
       ],
-      "assertions": "SEC-2b: legacy journal POST with balanced lines through B account ids does not post and does not name B accounts in the answer; A transaction count unchanged; own journal posts. QT1 (#1337, #1340): the route stamps the same manual-journal marker before the ledger door; the quota middleware it runs counts this month's marked entries. Auth, period-lock and double-entry checks are unchanged. QT1 (#1337, #1340): the route takes the month's quota slot inside the same transaction that saves the entry (withMonthlyQuota: counter read, save, counter write), so two requests holding the last slot cannot both pass and a refusal writes nothing; the pre-transaction requirePlanCapacity('transactions') stays as the friendly early refusal. OPEN-148 (BL1b, #1407): adds a 409 refusal when a new entry that is not posted (draft, simulation) arrives with isCleared on; roles, scope and authorization unchanged. RV2 (#1322): a new entry drops caller-sent reversalEventId/parentEventId; no role, scope or authorization change. Re-reviewed merged handler changes: budget blocking now checks the actual plan and current period postings in the serializable writer transaction; RV2 drops caller-owned reversal/document-link metadata. Existing role/scope policy is unchanged. Re-reviewed for #1493 per-world period locks: source fingerprint changed, policy/roles/scope/details are unchanged, and the existing authorization assertions remain the applicable evidence; new #1493 tests cover per-world lock posting, batch update world checks and relock. #1559: an entry from a Vault file that already has a bill is refused inside the save (journal.create, PostgreSQL)",
-      "reviewedAtRevision": "83e81fda16b24d4226ecefdc668f379045c95d1c",
-      "reviewedFingerprint": "996d342be87e629b5d59378d90be900263e3c884096c28f90d7fff096e4f1bbe",
+      "assertions": "SEC-2b: legacy journal POST with balanced lines through B account ids does not post and does not name B accounts in the answer; A transaction count unchanged; own journal posts. QT1 (#1337, #1340): the route stamps the same manual-journal marker before the ledger door; the quota middleware it runs counts this month's marked entries. Auth, period-lock and double-entry checks are unchanged. QT1 (#1337, #1340): the route takes the month's quota slot inside the same transaction that saves the entry (withMonthlyQuota: counter read, save, counter write), so two requests holding the last slot cannot both pass and a refusal writes nothing; the pre-transaction requirePlanCapacity('transactions') stays as the friendly early refusal. OPEN-148 (BL1b, #1407): adds a 409 refusal when a new entry that is not posted (draft, simulation) arrives with isCleared on; roles, scope and authorization unchanged. RV2 (#1322): a new entry drops caller-sent reversalEventId/parentEventId; no role, scope or authorization change. Re-reviewed merged handler changes: budget blocking now checks the actual plan and current period postings in the serializable writer transaction; RV2 drops caller-owned reversal/document-link metadata. Existing role/scope policy is unchanged. Re-reviewed for #1493 per-world period locks: source fingerprint changed, policy/roles/scope/details are unchanged, and the existing authorization assertions remain the applicable evidence; new #1493 tests cover per-world lock posting, batch update world checks and relock. #1559: an entry from a Vault file that already has a bill is refused inside the save (journal.create, PostgreSQL) HARD-11: the runner this route calls moved unchanged to src/areas/accounting/server/legacyCommand.ts as executeLegacyCommand; same membership, quota, period and replay checks.",
+      "reviewedAtRevision": "7f9f70e3e81f330ba6fe6e4a8735648bb22cfec5",
+      "reviewedFingerprint": "d57bbe44ec0df13735c3220325d1c4e34e81925ed008bcd959278fbb370a3f76",
       "reviewedPolicy": "route-unreviewed"
     },
     {
       "id": "express-route:src/server/routes/transactions/crudRoutes.ts:transactionRouter.post '/batch-create'#1",
-      "fingerprint": "521c6e0782f32714fe564a3256bffa7b8beece6292ebc255114f7d20e40d8e73",
+      "fingerprint": "f764dade220e503ee65b638fafefde926a62e01c18b0a8f3f488f35ef1b5b039",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -27390,7 +27389,6 @@
         ],
         "guardCallCandidates": [
           "(transactions as Array<Record<string, unknown>>).entries",
-          "executeCommand",
           "isWorkspaceMemberData",
           "stripServerOwnedEntryFields"
         ],
@@ -27403,9 +27401,9 @@
         "src/tests/qt1-monthly-api-quota.test.ts",
         "src/tests/batch-create.test.ts"
       ],
-      "assertions": "SEC-13(h): accounting/period/ledger-CRUD/inventory/prepaid/lease/payment/consolidation/document/open-item/repost/revenue route refuses signed-out and forged-JWT callers with 401 and enforces cross-workspace 403/404 isolation and writer/accountant/owner role gates on live DB. QT1 (#1337, #1340): every entry in the batch is stamped with the same manual-journal marker and a batch still counts in full against the month's quota; the membership check inside the command transaction is unchanged. QT1 (#1337, #1340): every entry in the batch is stamped with the same manual-journal marker and the batch takes its whole length from the month's quota in the save's own transaction (withMonthlyQuota); a batch that does not fit is refused whole and writes none of its rows. The membership check inside the command transaction is unchanged. OPEN-148 (BL1b, #1407): adds a 409 refusal when a new entry that is not posted (draft, simulation) arrives with isCleared on; roles, scope and authorization unchanged. RV2 (#1322): a new entry drops caller-sent reversalEventId/parentEventId; no role, scope or authorization change.",
-      "reviewedAtRevision": "d13a4bb9e91b710fca2327efd1826a1130c410f4",
-      "reviewedFingerprint": "521c6e0782f32714fe564a3256bffa7b8beece6292ebc255114f7d20e40d8e73",
+      "assertions": "SEC-13(h): accounting/period/ledger-CRUD/inventory/prepaid/lease/payment/consolidation/document/open-item/repost/revenue route refuses signed-out and forged-JWT callers with 401 and enforces cross-workspace 403/404 isolation and writer/accountant/owner role gates on live DB. QT1 (#1337, #1340): every entry in the batch is stamped with the same manual-journal marker and a batch still counts in full against the month's quota; the membership check inside the command transaction is unchanged. QT1 (#1337, #1340): every entry in the batch is stamped with the same manual-journal marker and the batch takes its whole length from the month's quota in the save's own transaction (withMonthlyQuota); a batch that does not fit is refused whole and writes none of its rows. The membership check inside the command transaction is unchanged. OPEN-148 (BL1b, #1407): adds a 409 refusal when a new entry that is not posted (draft, simulation) arrives with isCleared on; roles, scope and authorization unchanged. RV2 (#1322): a new entry drops caller-sent reversalEventId/parentEventId; no role, scope or authorization change. HARD-11: the runner this route calls moved unchanged to src/areas/accounting/server/legacyCommand.ts as executeLegacyCommand; same membership, quota, period and replay checks.",
+      "reviewedAtRevision": "7f9f70e3e81f330ba6fe6e4a8735648bb22cfec5",
+      "reviewedFingerprint": "f764dade220e503ee65b638fafefde926a62e01c18b0a8f3f488f35ef1b5b039",
       "reviewedPolicy": "route-unreviewed"
     },
     {
