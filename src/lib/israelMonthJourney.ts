@@ -29,7 +29,7 @@ import { filedRegistrationChanges, type FiledReturnChange } from './tax/filedRet
 import {
   buildPcn874FixtureDraft, type Pcn874DraftOutput, type Pcn874FixtureDocument,
 } from './tax/pcn874Draft';
-import { registrationKey, registrationsOn, type TaxProfiles } from './tax/profile';
+import { creditsOfSellers, registrationKey, registrationsOn, type TaxProfiles } from './tax/profile';
 import { ilVatReportPeriod, type IlVatReportPeriod } from './tax/ilVatFilingFrequency';
 import { withEquipment } from './tax/ilVatEquipment';
 import type { ChartAccount } from '../types';
@@ -422,13 +422,13 @@ export function ilPcn874Rows(given: IlPcn874Input): IlPcn874Mapping {
   for (const doc of mine(input.invoices)) {
     if (COUNTED_SALES.has(String(doc.status)) && inPeriod(doc.date || doc.issueDate, input.month, input.endMonth)) add('invoice', doc, 'sale', '+');
   }
-  for (const doc of mine(input.creditNotes)) {
+  for (const doc of mine(creditsOfSellers(input.creditNotes, input.invoices))) {
     if (COUNTED_SALES.has(String(doc.status)) && inPeriod(doc.date || doc.issueDate, input.month, input.endMonth)) add('credit-note', doc, 'sale', '-');
   }
   for (const doc of mine(input.bills)) {
     if (COUNTED_PURCHASES.has(String(doc.status)) && inPeriod(doc.date || doc.issueDate, input.month, input.endMonth)) add('bill', doc, 'purchase', '+');
   }
-  for (const doc of mine(input.vendorCredits)) {
+  for (const doc of mine(creditsOfSellers(input.vendorCredits, input.bills))) {
     if (COUNTED_PURCHASES.has(String(doc.status)) && inPeriod(doc.date || doc.issueDate, input.month, input.endMonth)) add('vendor-credit', doc, 'purchase', '-');
   }
 

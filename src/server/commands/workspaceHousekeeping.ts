@@ -21,6 +21,7 @@ import crypto from 'crypto';
 
 import { mergeAccounts, previewAccountMerge } from '../services/accountMergeService';
 import { deleteContact, mergeContacts } from '../services/contactMergeService';
+import { withLabelFamily } from '../../areas/accounting/server/labelFamilies';
 import { setRequireTwoStep, setTwoPersonRule } from '../services/twoStepPolicyService';
 import { previewSchedule, sendScheduleNow } from '../services/scheduledReportService';
 import { createPortalLink, revokePortalLink } from '../services/customerPortalService';
@@ -577,8 +578,9 @@ export const brandingProfilesSaveCommand: CommandDefinition<typeof brandingProfi
     // one label at a time ({ label, branding, expected }) is read and changed inside one transaction, so two people
     // saving different labels keep both; the whole-map form ({ profiles }) still replaces everything
     const profiles = await (async (t: typeof tx) => {
+      const books = (await t.get(ref)).data();
       let labels: Record<string, unknown> = {};
-      const storedLabels = (((await t.get(ref)).data()?.brandingProfiles || {}) as { labels?: Record<string, unknown> }).labels || {};
+      const storedLabels = ((books?.brandingProfiles || {}) as { labels?: Record<string, unknown> }).labels || {};
       if (typeof input.label === 'string') {
         const key = input.label;
         invalid(brandingProfilesProblem({ labels: { [key]: {} } } as never));
@@ -601,7 +603,8 @@ export const brandingProfilesSaveCommand: CommandDefinition<typeof brandingProfi
       const next = Object.keys(labels).length ? { labels } : {};
       const payment = Object.fromEntries([...new Set([...Object.keys(storedLabels), ...Object.keys(labels)])]
         .flatMap(key => { const change = howToPayChange(storedLabels[key], labels[key] as WorkspaceBranding | undefined); return change ? [[key, change]] : []; }));
-      t.update(ref, { brandingProfiles: next, updatedAt: new Date().toISOString() });
+      const taxProfiles = await withLabelFamily(ctx.db, t, ctx.workspaceId, { ...books, brandingProfiles: next });
+      t.update(ref, { brandingProfiles: next, ...(taxProfiles ? { taxProfiles } : {}), updatedAt: new Date().toISOString() });
       await writeServerAuditLog({
         workspaceId: ctx.workspaceId, uid: ctx.actor, email: ctx.email || '',
         action: 'BRANDING_PROFILES_UPDATED', entityType: 'workspace', entityId: ctx.workspaceId,
