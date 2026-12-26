@@ -1,5 +1,4 @@
 import { supportCopyWords } from '../../locales/both/support-copy';
-import { helpHeaderRows } from '../../locales/both/help-header';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Accessibility, CheckCircle2, Languages } from 'lucide-react';
 import { auditScreenTranslations, type ScreenTranslationBundle } from '../../lib/i18n/screenTranslations';
@@ -8,9 +7,10 @@ import { useUIStore } from '../../stores/useUIStore';
 import { RowTable } from '../ui/RowTable';
 import type { CompactScreenTextReport } from '../../lib/i18n/screenTextCoverage';
 import ScreenTextCoverageSection from './ScreenTextCoverageSection';
+import HelpLanguagePicker from './HelpLanguagePicker';
 import { supportWords } from '../../locales/areas/support';
 import { useArea } from '../../locales/useArea';
-import { MENU_LANGUAGES, languageEndonym, localized } from '../../locales/config';
+import { localized } from '../../locales/config';
 import { directionOf } from '../../lib/i18n/uiLanguage';
 
 interface AccessibilityAndLanguagePanelProps {
@@ -61,20 +61,7 @@ export default function AccessibilityAndLanguagePanel({ onOpenSupport, bundles: 
               {supportCopyWords.t('accessibilityAndLanguagePanel.someScreensHaveAutomatedKeyboard', undefined, language)}
             </p>
           </div>
-          <div className="inline-flex rounded-lg border border-[var(--line)] overflow-hidden" role="group" aria-label={t('accessibilityAndLanguagePanel.accessibilityPanelLanguage')}>
-            {MENU_LANGUAGES.map(code => (
-              <button
-                key={code}
-                type="button"
-                lang={code}
-                onClick={() => setLanguage(code)}
-                aria-pressed={language === code}
-                className="option-state btn-quiet min-h-11 rounded-none px-3 text-xs"
-              >
-                {localized({ en: helpHeaderRows['helpLanguagePicker.english'].en, he: helpHeaderRows['helpLanguagePicker.english'].he, es: languageEndonym('es') }, code)}
-              </button>
-            ))}
-          </div>
+          <HelpLanguagePicker language={language} onChange={setLanguage} ariaLabel={t('accessibilityAndLanguagePanel.accessibilityPanelLanguage')} className="rounded-lg" />
         </div>
 
         <ul className="space-y-2 text-sm text-[var(--text)]">

@@ -1,7 +1,6 @@
 import { directionOf } from '../../lib/i18n/uiLanguage';
-import { languageEndonym, localized, MENU_LANGUAGES, type Language } from '../../locales/config';
+import { localized, type Language } from '../../locales/config';
 import { supportCopyWords } from '../../locales/both/support-copy';
-import { helpHeaderRows } from '../../locales/both/help-header';
 import React, { useMemo, useState } from 'react';
 import { ArrowRight, CheckCircle2, Circle, Mail } from 'lucide-react';
 import { useAuthStore } from '../../stores/useAuthStore';
@@ -17,6 +16,7 @@ import { buildOnboardingEmails, type OnboardingEmailDay } from '../../lib/onboar
 import { supportWords } from '../../locales/areas/support';
 import { useArea } from '../../locales/useArea';
 import SetupEmailsSwitch from './SetupEmailsSwitch';
+import HelpLanguagePicker from './HelpLanguagePicker';
 
 export default function FirstMonthOnboardingHub() {
   const uid = useAuthStore(s => s.user?.uid);
@@ -109,20 +109,7 @@ function FirstMonthOnboardingContent() {
               {supportCopyWords.t('firstMonthOnboardingHub.firstMonthMilestonesMarkedComplete', { completedCount: evaluation.completedCount, totalCount: evaluation.totalCount }, language)}
             </p>
           </div>
-          <div className="inline-flex rounded-lg border border-[var(--line)] overflow-hidden" role="group" aria-label={t('firstMonthOnboardingHub.firstMonthChecklistLanguage')}>
-            {MENU_LANGUAGES.map(code => (
-              <button
-                key={code}
-                type="button"
-                lang={code}
-                onClick={() => setLanguage(code)}
-                aria-pressed={language === code}
-                className="option-state btn-quiet min-h-11 rounded-none px-3 text-xs"
-              >
-                {localized({ en: helpHeaderRows['helpLanguagePicker.english'].en, he: helpHeaderRows['helpLanguagePicker.english'].he, es: languageEndonym('es') }, code)}
-              </button>
-            ))}
-          </div>
+          <HelpLanguagePicker language={language} onChange={setLanguage} ariaLabel={t('firstMonthOnboardingHub.firstMonthChecklistLanguage')} className="rounded-lg" />
         </div>
 
         <p className="text-sm text-[var(--muted)]">{supportCopyWords.t('firstMonthOnboardingHub.markStepsYourselfAfterCompleting', undefined, language)}</p>

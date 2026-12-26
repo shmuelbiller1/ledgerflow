@@ -1,7 +1,6 @@
 import { directionOf } from '../../lib/i18n/uiLanguage';
-import { languageEndonym, localized, MENU_LANGUAGES, type Language } from '../../locales/config';
+import { localized, type Language } from '../../locales/config';
 import { supportCopyRows, supportCopyWords } from '../../locales/both/support-copy';
-import { helpHeaderRows } from '../../locales/both/help-header';
 import { guestSession } from '../../lib/db/guestDatabase';
 import { replaceGuestCompany } from '../../lib/guestCompany';
 import React, { useState } from 'react';
@@ -18,6 +17,7 @@ import {
 import { supportWords } from '../../locales/areas/support';
 import { useArea } from '../../locales/useArea';
 import { fillNodes } from '../../locales/fillNodes';
+import HelpLanguagePicker from './HelpLanguagePicker';
 
 const COUNTRY_META: Record<
   DemoCountry,
@@ -142,20 +142,7 @@ export default function GuestCountrySamplePicker() {
           </p>
         </div>
 
-        <div className="inline-flex rounded-lg border border-[var(--line)] overflow-hidden" role="group" aria-label={t('guestCountrySamplePicker.samplePickerLanguage')}>
-          {MENU_LANGUAGES.map(code => (
-            <button
-              key={code}
-              type="button"
-              lang={code}
-              onClick={() => setLanguage(code)}
-              aria-pressed={language === code}
-              className="option-state btn-quiet min-h-11 rounded-none px-3 text-xs"
-            >
-              {localized({ en: helpHeaderRows['helpLanguagePicker.english'].en, he: helpHeaderRows['helpLanguagePicker.english'].he, es: languageEndonym('es') }, code)}
-            </button>
-          ))}
-        </div>
+        <HelpLanguagePicker language={language} onChange={setLanguage} ariaLabel={t('guestCountrySamplePicker.samplePickerLanguage')} className="rounded-lg" />
       </div>
 
       {!sandboxAllowed ? (

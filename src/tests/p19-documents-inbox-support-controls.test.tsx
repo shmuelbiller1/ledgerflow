@@ -11,8 +11,6 @@ import './helpers/dom';
 import test, { afterEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
-import fs from 'node:fs';
-import { join } from 'node:path';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import DocumentBulkBar from '../components/ui/DocumentBulkBar';
 import Vault from '../components/forensics/Vault';
@@ -23,17 +21,8 @@ import { stubFetchWithBodies } from './helpers/dom';
 import { useSupportStore } from '../stores/useSupportStore';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import { getSupabase } from '../lib/db/client';
+import { hasShared, noOld, source } from './helpers/p19SourceControls';
 
-const source = (relativePath: string) => fs.readFileSync(join(process.cwd(), relativePath), 'utf8');
-const hasShared = (relativePath: string, ...classes: string[]) => {
-  const text = source(relativePath);
-  for (const cls of classes) assert.match(text, new RegExp(`\\b${cls}\\b`), `${relativePath} must render ${cls}`);
-  return text;
-};
-const noOld = (relativePath: string, ...fragments: string[]) => {
-  const text = source(relativePath);
-  for (const fragment of fragments) assert.equal(text.includes(fragment), false, `${relativePath} still contains ${fragment}`);
-};
 const selectedPair = (relativePath: string) => {
   const text = source(relativePath);
   for (const match of text.matchAll(/className=(?:"([^"]*)"|\{`([^`]*)`\}|\{"([^"]*)"\})/g)) {
