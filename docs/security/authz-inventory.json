@@ -9709,7 +9709,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_workspace_rollout",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "8964a0a896ee195fa2d8e27935200ad4f491927f6faf41ac7b1eb6f3b14229f2",
+      "fingerprint": "f7aefef73cf10d7939b9df380bf4034f03328fb9bd3b73b0a0a24ec0118d70ad",
       "policy": "assistant-proposal",
       "details": {
         "command": "workspace.rollout",
@@ -11029,6 +11029,60 @@
         "risk": "normal",
         "apiKeyScope": "write:workspaces",
         "peopleOnly": true,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "command:src/areas/purchases/commands/goodsReceived.ts:purchaseorder.receive#1",
+      "kind": "command",
+      "operation": "purchaseorder.receive",
+      "source": "src/areas/purchases/commands/goodsReceived.ts",
+      "fingerprint": "a8cd5ddbf2b9f06eff5e802140bf1b05ffa1855d5c32c9718d826fa7ec7fb4b6",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner",
+          "accountant",
+          "bookkeeper"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:transactions",
+        "peopleOnly": false,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "command:src/areas/purchases/commands/goodsReceived.ts:purchaseorder.undoreceipt#1",
+      "kind": "command",
+      "operation": "purchaseorder.undoreceipt",
+      "source": "src/areas/purchases/commands/goodsReceived.ts",
+      "fingerprint": "a8cd5ddbf2b9f06eff5e802140bf1b05ffa1855d5c32c9718d826fa7ec7fb4b6",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner",
+          "accountant",
+          "bookkeeper"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:transactions",
+        "peopleOnly": false,
         "apiKeyAllowed": false,
         "denyWorkspaceApiKey": false,
         "allowPlatformAdmin": false,
@@ -12540,60 +12594,6 @@
       "id": "command:src/server/commands/defaultRegistry.ts:loan.payment#1",
       "kind": "command",
       "operation": "loan.payment",
-      "source": "src/server/commands/defaultRegistry.ts",
-      "fingerprint": "babad02bc7035eac8d464a5892ef8ddb1e4988c7bd81b8e047dbd19ad1bd952e",
-      "policy": "command-workspace",
-      "details": {
-        "roles": [
-          "owner",
-          "accountant",
-          "bookkeeper"
-        ],
-        "scope": "workspace",
-        "risk": "normal",
-        "apiKeyScope": "write:transactions",
-        "peopleOnly": false,
-        "apiKeyAllowed": false,
-        "denyWorkspaceApiKey": false,
-        "allowPlatformAdmin": false,
-        "recentSignInSec": null,
-        "authorizeInput": false,
-        "dated": null,
-        "capacity": null
-      },
-      "evidence": "SOURCE_PATTERN"
-    },
-    {
-      "id": "command:src/server/commands/defaultRegistry.ts:purchaseorder.receive#1",
-      "kind": "command",
-      "operation": "purchaseorder.receive",
-      "source": "src/server/commands/defaultRegistry.ts",
-      "fingerprint": "babad02bc7035eac8d464a5892ef8ddb1e4988c7bd81b8e047dbd19ad1bd952e",
-      "policy": "command-workspace",
-      "details": {
-        "roles": [
-          "owner",
-          "accountant",
-          "bookkeeper"
-        ],
-        "scope": "workspace",
-        "risk": "normal",
-        "apiKeyScope": "write:transactions",
-        "peopleOnly": false,
-        "apiKeyAllowed": false,
-        "denyWorkspaceApiKey": false,
-        "allowPlatformAdmin": false,
-        "recentSignInSec": null,
-        "authorizeInput": false,
-        "dated": null,
-        "capacity": null
-      },
-      "evidence": "SOURCE_PATTERN"
-    },
-    {
-      "id": "command:src/server/commands/defaultRegistry.ts:purchaseorder.undoreceipt#1",
-      "kind": "command",
-      "operation": "purchaseorder.undoreceipt",
       "source": "src/server/commands/defaultRegistry.ts",
       "fingerprint": "babad02bc7035eac8d464a5892ef8ddb1e4988c7bd81b8e047dbd19ad1bd952e",
       "policy": "command-workspace",
