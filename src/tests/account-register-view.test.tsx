@@ -105,7 +105,7 @@ describe('Cleared by the bank (CA-04)', () => {
   test('an entry cleared by reconciliation shows as cleared, with the day', () => {
     setup('viewer');
     render(<AccountRegisterView />);
-    assert.match(rows()[0], /2026-05-03cleared 2026-05-04——Reconciled sale/);
+    assert.match(rows()[0], /May 03, 2026cleared May 04, 2026——Reconciled sale/);
     assert.ok(screen.getAllByRole('button', { name: 'Mark transaction as uncleared' }).length === 1);
   });
 
@@ -117,7 +117,7 @@ describe('Cleared by the bank (CA-04)', () => {
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Mark cleared' })); });
     await waitFor(() => assert.ok(sent.length >= 1));
     assert.deepEqual([sent[0].url, sent[0].body], ['/api/v1/transactions/reconciliation/clear', { workspaceId: 'component-workspace', transactionIds: ['t1'], cleared: true, clearanceDate: '2026-05-02' }]);
-    await waitFor(() => assert.match(rows()[1], /cleared 2026-05-02/));
+    await waitFor(() => assert.match(rows()[1], /cleared May 02, 2026/));
     await act(async () => { fireEvent.click(screen.getAllByRole('button', { name: 'Mark transaction as uncleared' })[0]); });
     await waitFor(() => assert.equal(sent.length, 2));
     assert.deepEqual(sent[1].body, { workspaceId: 'component-workspace', transactionIds: ['t2'], cleared: false });

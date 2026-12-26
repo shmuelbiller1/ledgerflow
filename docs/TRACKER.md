@@ -461,7 +461,7 @@ Measured at `origin/main` @ `936add6` · tsc 0 real errors · 293 tests (291 pas
 - [x] CA-13 Bank transaction rules with conditions — the conditions exist (AutoRule) and the groups are K-38; closes with K-39 (roadmap 7 Oct, Later P1) — 22 Dec check (AI #1): K-38 and K-39 are both done, and this item closes with them
 - [ ] CA-14 Bank guarantee
 - [x] CA-17 Tax rule engine — same item as T-01/T-02 (merged-duplicates list): compound taxes and tax codes with several parts (checked on main 26 Dec, AI #1)
-- [~] CA-18 Withholding category — 26 Dec check (AI #1): a rate, certificate and end day per vendor, taken over when paying, and a report by vendor. Left: a named rate for many vendors, with the yearly amount it starts at
+- [x] CA-18 Withholding category — 26 Dec check (AI #1): a rate, certificate and end day per vendor, taken over when paying, and a report by vendor. Left: a named rate for many vendors, with the yearly amount it starts at — fixed in #1932 (81525c148): named rates with the yearly amount they start at, chosen on the vendor and filled in when it is paid
 - [ ] CA-19 TDS summary
 - [x] CA-20 Tax category per party — same item as T-01/T-02; per customer: the exemption certificate (T-05) and the tax place that suggests the code, `tax-exemption.test.tsx` (checked on main 26 Dec, AI #1)
 - [x] CA-21 Pricing rules — price lists by quantity, day, customer and group, filled in on new lines — fixed in #1845 (071d5c0b8)

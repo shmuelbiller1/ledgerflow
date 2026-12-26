@@ -56,7 +56,7 @@ describe('Period-closing document', () => {
     assert.ok(screen.getByText(/Agrees with balance snapshot w1_2025-12-31 \(3 entries, checksum abcdef0123456789…\)/));
     assert.equal(screen.queryAllByRole('textbox').length, 0, 'read-only');
     fireEvent.click(screen.getByRole('button', { name: /Print/ }));
-    fireEvent.click(screen.getByRole('button', { name: /Open the close checklist and close package for 2025-12/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Open the close checklist and close package for December 2025/ }));
     assert.deepEqual([printed, opened], [1, '2025-12']);
   });
 

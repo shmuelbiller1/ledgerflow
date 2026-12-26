@@ -137,7 +137,7 @@ describe('On the contact page', () => {
   test('once entered it is shown, not entered again; viewers only read', () => {
     useLedgerStore.setState({ bills: [makeBill({ id: 'b1', workspaceId: 'component-workspace', vendorId: 'v1', amountCents: 4000, date: '2026-01-01', status: 'pending', metadata: { type: 'opening-balance' } })] });
     render(<PartyOpeningBalance side="vendor" party={{ id: 'v1', name: 'Paper Co' }} />);
-    assert.ok(screen.getByText(/on 2026-01-01/));
+    assert.ok(screen.getByText(/on Jan 01, 2026/));
     assert.equal(screen.queryByLabelText('Opening balance of Paper Co'), null);
     cleanup();
     useLedgerStore.setState({ bills: [] });

@@ -156,26 +156,26 @@ test('W9 browser: the close journey shows each bank, the month’s open money, t
   ]);
 
   // Each bank account apart, and the lines that have no account in their own row.
-  const banks = journey.getByRole('table', { name: /Each bank account for 2026-09/ });
+  const banks = journey.getByRole('table', { name: /Each bank account for September 2026/ });
   const rows = await banks.locator('tbody tr').evaluateAll(trs => trs.map(tr => Array.from(tr.querySelectorAll('th,td')).map(cell => cell.textContent)));
   expect(rows).toEqual([
     ['Bank 1000', '2', '1'],
     ['Bank 1010', '1', '0'],
     ['Lines with no bank account (check them)', '1', '1'],
   ]);
-  await expect(journey.getByText(/2 bank lines of 4 in 2026-09 not matched: Bank 1000 \(1\), Lines with no bank account \(1\)\./)).toBeVisible();
+  await expect(journey.getByText(/2 bank lines of 4 in September 2026 not matched: Bank 1000 \(1\), Lines with no bank account \(1\)\./)).toBeVisible();
 
   // The month's open money and the accrual reminder, in the workspace currency.
   await expect(journey.getByText('1 invoice currently unpaid.')).toBeVisible();
   await expect(journey.getByText('$1,000.00', { exact: true })).toBeVisible();
   await expect(journey.getByText('1 bill currently unpaid.')).toBeVisible();
   await expect(journey.getByText('$600.00', { exact: true })).toBeVisible();
-  await expect(journey.getByText(/1 journal entry dated in 2026-09\./)).toBeVisible();
+  await expect(journey.getByText(/1 journal entry dated in September 2026\./)).toBeVisible();
 
   // The draft is a blocker, carried from the checklist unchanged; the close is refused.
   await expect(journey.getByText('Blocks the close', { exact: true })).toBeVisible();
   await expect(journey.getByText(/2 of 9 steps done · 1 blocking · 2 needing attention · next: Reconcile each bank\./)).toBeVisible();
-  const closeButton = page.getByRole('button', { name: 'Close 2026-09', exact: true });
+  const closeButton = page.getByRole('button', { name: 'Close September 2026', exact: true });
   await expect(closeButton).toBeDisabled();
   await expect(page.getByRole('button', { name: 'Soft close (accountants can still adjust)' })).toBeDisabled();
 
@@ -214,11 +214,11 @@ test('W9 browser: an owner closes the clean month, sees it closed, and reopens i
 
   // Nothing in the data blocks this month; only the lock is still to do.
   await expect(journey.getByText(/3 of 9 steps done · 1 needing attention · next: Lock the month\./)).toBeVisible();
-  await expect(journey.getByText('2026-09 is open.')).toBeVisible();
+  await expect(journey.getByText('September 2026 is open.')).toBeVisible();
   await expect(journey.getByText('Needs attention', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Close package (.xlsx)', exact: true })).toBeEnabled();
 
-  const closeButton = page.getByRole('button', { name: 'Close 2026-09', exact: true });
+  const closeButton = page.getByRole('button', { name: 'Close September 2026', exact: true });
   await expect(closeButton).toBeEnabled();
   await closeButton.click();
 
@@ -227,14 +227,14 @@ test('W9 browser: an owner closes the clean month, sees it closed, and reopens i
   expect(closeCall?.method).toBe('POST');
   expect(closeCall?.body).toEqual({ mode: 'hard' });
   await expect(statusCard.getByText('Closed: nobody can post', { exact: true })).toBeVisible();
-  await expect(journey.getByText('2026-09 is closed.')).toBeVisible();
+  await expect(journey.getByText('September 2026 is closed.')).toBeVisible();
   await expect(journey.getByText('Done', { exact: true })).toHaveCount(4);
   await expect(journey.getByText(/nothing in the recorded data blocks the close\./)).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Close 2026-09', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Close September 2026', exact: true })).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'Balances since the close', exact: true })).toHaveCount(0);
 
   // A reason is required, and the reopen goes through the server and back to open.
-  const reopen = page.getByRole('button', { name: 'Reopen 2026-09 and later months' });
+  const reopen = page.getByRole('button', { name: 'Reopen September 2026 and later months' });
   await expect(reopen).toBeDisabled();
   await page.getByLabel('Reason for reopening').fill('A supplier bill arrived late');
   await expect(reopen).toBeEnabled();
@@ -243,9 +243,9 @@ test('W9 browser: an owner closes the clean month, sees it closed, and reopens i
   const reopenCall = requests.find(r => /\/periods\/2026-09\/reopen$/.test(r.url));
   expect(reopenCall?.method).toBe('POST');
   expect(reopenCall?.body).toEqual({ reason: 'A supplier bill arrived late' });
-  await expect(journey.getByText('2026-09 is open.')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Close 2026-09', exact: true })).toBeEnabled();
-  await expect(page.getByRole('button', { name: 'Reopen 2026-09 and later months' })).toHaveCount(0);
+  await expect(journey.getByText('September 2026 is open.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Close September 2026', exact: true })).toBeEnabled();
+  await expect(page.getByRole('button', { name: 'Reopen September 2026 and later months' })).toHaveCount(0);
 
   const axe = await new AxeBuilder({ page }).include('section[aria-labelledby="close-status"]').analyze();
   const serious = axe.violations.filter(v => v.impact === 'serious' || v.impact === 'critical');

@@ -255,7 +255,7 @@ test('refreshed data keeps the server opening balances and reports their cut-off
   await waitFor(() => assert.match(cashCard().getByRole('button', { name: 'About Cash' }).getAttribute('aria-label') || '', /Cash/));
   await waitFor(() => assert.ok(cashWidgetValue().includes(formatCurrency(500500, 'USD')), 'the refreshed widget keeps the opening balance'));
   assert.equal(summary('balance-sheet'), formatCurrency(500500, 'USD'), 'summary and widget include the same opening balance');
-  assert.match(screen.getByTestId('dashboard-balances-source').textContent || '', /through 2026-09-16 as summed by the server/);
+  assert.match(screen.getByTestId('dashboard-balances-source').textContent || '', /through Sep 16, 2026 as summed by the server/);
   assert.equal(screen.queryByTestId('dashboard-refresh-error'), null);
 });
 

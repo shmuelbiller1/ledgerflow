@@ -1,3 +1,4 @@
+import { monthTitle } from '../../lib/monthTitle';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Building2 } from 'lucide-react';
 import { useAuthStore } from '../../stores/useAuthStore';
@@ -98,7 +99,7 @@ export default function GroupCloseStatus({ workspaceId, month }: { workspaceId: 
             {t('groupCloseStatus.worldsClosedThrough', { count: worldRows.filter(r => r.state === 'hard').length, worldCount, end: formatDate(end) })}
           </p>
           <TanStackDataGrid
-            caption={t('groupCloseStatus.closeStateEachWorld', { month })}
+            caption={t('groupCloseStatus.closeStateEachWorld', { month: monthTitle(month) })}
             data={worldRows}
             columns={worldColumns}
             rowHeaderColumn="world"
@@ -120,7 +121,7 @@ export default function GroupCloseStatus({ workspaceId, month }: { workspaceId: 
               {unknown ? t('groupCloseStatus.companiesClosedThroughYouCannot', { name: group.name, closed, count: rows.length, end: formatDate(end), unknown }) : t('groupCloseStatus.companiesClosedThrough', { name: group.name, closed, count: rows.length, end: formatDate(end) })}
             </p>
             <TanStackDataGrid
-              caption={t('groupCloseStatus.closeStateEachCompany', { name: group.name, month })}
+              caption={t('groupCloseStatus.closeStateEachCompany', { name: group.name, month: monthTitle(month) })}
               data={rows}
               columns={columns}
               rowHeaderColumn="company"

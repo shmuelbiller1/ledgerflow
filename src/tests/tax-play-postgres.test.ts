@@ -158,6 +158,13 @@ describe('tax in a random order', { skip: !process.env.LF_TEST_DATABASE_URL }, (
     for (let i = 0; i < 45; i++) { await moves[pick(often)](); day += upTo(4); await agree(); }
     const { tb } = await c.booksAgree('2026-01-01', '2026-12-31', 'location', BRANCHES, { ownBalance: true });
     assert.ok(tb);
+    // the tax of each branch, and of what names none, is what its lines on the tax account add up to
+    const [from, to] = ['2026-03-01', '2026-06-30'], summary = async (labels?: string) => (await c.report('registry/tax-summary', { startDate: from, endDate: to, ...(labels ? { labels } : {}) })).metadata.netTaxLiabilityCents as number;
+    const onAccount = async (name: string) => 0 - (await c.rows('transactions')).filter(t => t.status !== 'void' && t.date >= from && t.date <= to).flatMap(t => t.lines as Row[])
+      .filter(l => l.accountId === taxAccount.id && (names.has(l.dimensions?.location) ? 'Wharf' : l.dimensions?.location) === name).reduce((sum, l) => sum + (l.baseAmountCents ?? l.amountCents), 0);
+    const each = await Promise.all([...BRANCHES, 'Unassigned'].map(name => summary(`location=${name}`)));
+    assert.equal(each.reduce((sum, cents) => sum + cents, 0), await summary(), `the branches are the whole\n${story()}`);
+    assert.deepEqual(each.slice(0, 3), await Promise.all(BRANCHES.map(onAccount)), `the tax of a branch is its tax account\n${story()}`);
     // books that had such profiles before the family was kept get the same one from the database update
     const kept = async () => (await app.db.collection('workspaces').doc(c.id).get()).data()!.taxProfiles.family;
     const family = await kept();

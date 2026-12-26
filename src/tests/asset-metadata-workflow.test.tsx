@@ -274,7 +274,7 @@ test('maintenance files load on expansion and attach to the real assets collecti
 test('labels retain QR support, add SVG Code 128 and purchase date, and isolate the print root', async () => {
   render(<AssetLabels assets={[{ ...asset, assetTag: 'AT-0001' }]} company="Demo Co" onClose={() => {}} />);
   assert.ok(screen.getByRole('img', { name: 'Code 128 barcode of AT-0001' }));
-  assert.ok(screen.getByText('Bought 2026-01-01'));
+  assert.ok(screen.getByText('Bought Jan 01, 2026'));
   assert.equal(screen.getByRole('img', { name: 'Code 128 barcode of AT-0001' }).getAttribute('viewBox'), '0 0 132 44');
   assert.ok(document.querySelector('[data-print-root]'));
   await waitFor(() => assert.ok(screen.getByRole('img', { name: 'QR code of AT-0001' })));
