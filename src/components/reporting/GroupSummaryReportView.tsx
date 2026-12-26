@@ -398,7 +398,7 @@ columns={[
 { header: reportText('r.company', 'Company'), headClassName: "text-left font-semibold py-1", className: "py-1", cell: ({ i, member }) => (<bdi>{member?.name || i.workspaceId}</bdi>) },
 { header: reportText('r.entry', 'Entry'), headClassName: "text-left font-semibold py-1", className: "py-1", cell: ({ i }) => (<button type="button" className="text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline"
                               onClick={() => { setCurrentWorkspaceId(i.workspaceId); openRecord({ type: 'transaction', id: i.transactionId }); }}>
-                              {i.date}: <bdi>{i.description || reportText('r.entry-2', 'entry')}</bdi>
+                              {formatDate(i.date)}: <bdi>{i.description || reportText('r.entry-2', 'entry')}</bdi>
                             </button>) },
 { header: reportText('r.amount', 'Amount'), headClassName: "text-right font-semibold py-1", className: "py-1 text-right font-mono", cell: ({ i }) => (formatCurrency(i.amountCents, i.currency)) },
 { header: reportText('r.what-is-wrong', 'What is wrong'), headClassName: "text-left font-semibold py-1 pl-2", className: "py-1 pl-2", cell: ({ i }) => (whyUnmatched(i, reportText)) }

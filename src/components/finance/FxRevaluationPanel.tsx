@@ -5,7 +5,7 @@ import { toast } from 'sonner';
 import { currentIdentity, useAuthStore } from '../../stores/useAuthStore';
 import { identityScope } from '../../lib/serverAction';
 import { useCurrentRole } from '../../hooks/useCurrentRole';
-import { formatCurrency, getLocalDateISO } from '../../lib/utils';
+import { formatDate, formatCurrency, getLocalDateISO } from '../../lib/utils';
 import { CLOSE_ROLES } from '../../lib/periodLock';
 import { byCodeUnit } from '../../lib/codeUnitOrder';
 import { RowTable } from '../ui/RowTable';
@@ -292,15 +292,15 @@ function ScopedFxRevaluationPanel() {
         )}
         {plan?.posted && (
           <button type="button" disabled={busy || !canRun || !undoable} onClick={() => run('undo')}
-            title={undoable ? t('fxRevaluationPanel.postsMirrorEntryTodayCancels') : t('fxRevaluationPanel.alreadyReversedItself', { reversalDate: plan.reversalDate })}
+            title={undoable ? t('fxRevaluationPanel.postsMirrorEntryTodayCancels') : t('fxRevaluationPanel.alreadyReversedItself', { reversalDate: formatDate(plan.reversalDate) })}
             className="rounded-lg border border-[var(--line)] px-3 py-2 text-xs font-bold text-[var(--text)] disabled:opacity-50">
             {t('fxRevaluationPanel.undo')}
           </button>
         )}
         {plan?.posted && (
           <div className="text-xs text-[var(--muted)]">
-            <p>{fillNodes(t('fxRevaluationPanel.postedEntryReversing'), { date: plan.date, transactionId: <code className="font-mono">{String(plan.transactionId || '').slice(0, 8)}</code>, reversalDate: plan.reversalDate })}</p>
-            {!undoable && <p>{t('fxRevaluationPanel.alreadyReversedItselfSoThere', { reversalDate: plan.reversalDate })}</p>}
+            <p>{fillNodes(t('fxRevaluationPanel.postedEntryReversing'), { date: formatDate(plan.date), transactionId: <code className="font-mono">{String(plan.transactionId || '').slice(0, 8)}</code>, reversalDate: formatDate(plan.reversalDate) })}</p>
+            {!undoable && <p>{t('fxRevaluationPanel.alreadyReversedItselfSoThere', { reversalDate: formatDate(plan.reversalDate) })}</p>}
           </div>
         )}
         {!canRun && <p className="text-xs text-[var(--muted)]">{t('fxRevaluationPanel.ownerAccountantCanPostYou')}</p>}

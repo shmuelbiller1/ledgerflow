@@ -7,7 +7,7 @@ import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { oneSidedTransfers } from '../../lib/oneSidedTransfers';
 import { validCustomReportPeriod } from '../../lib/reportCustomPeriod';
 import { useUIStore } from '../../stores/useUIStore';
-import { formatCurrency } from '../../lib/utils';
+import { formatDate, formatCurrency } from '../../lib/utils';
 import ReportTableScroll from './ReportTableScroll';
 import { RowTable } from '../ui/RowTable';
 import { useReportText } from './useReportText';
@@ -43,7 +43,7 @@ export default function OneSidedTransfersReportView({ endDate = '' }: { endDate?
       headRowClassName=""
       bodyClassName=""
       columns={[
-        { header: reportText('r.date-transaction', 'Date / transaction'), className: "text-left", headClassName: "", cell: (row) => <button type="button" className="underline text-left" onClick={() => openRecord({ type: 'transaction', id: row.id })}>{row.date} — <bdi>{row.description}</bdi></button> },
+        { header: reportText('r.date-transaction', 'Date / transaction'), className: "text-left", headClassName: "", cell: (row) => <button type="button" className="underline text-left" onClick={() => openRecord({ type: 'transaction', id: row.id })}>{formatDate(row.date)} — <bdi>{row.description}</bdi></button> },
         { header: reportText('r.from', 'From'), headClassName: "", cell: (row) => <bdi>{row.fromAccount}</bdi> },
         { header: reportText('r.to', 'To'), headClassName: "", cell: (row) => <bdi>{row.toAccount}</bdi> },
         { header: reportText('r.amount', 'Amount'), className: "text-right tabular-nums", headClassName: "", cell: (row) => formatCurrency(row.amountCents, currency) },

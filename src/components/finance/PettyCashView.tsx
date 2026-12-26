@@ -20,7 +20,7 @@ import { AlertTriangle, ArrowDownToLine, ClipboardCheck, ReceiptText, Wallet } f
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useCurrentRole } from '../../hooks/useCurrentRole';
-import { cn, formatCurrency, getLocalDateISO, isAmountText, parseAmountToCents } from '../../lib/utils';
+import { formatDate, cn, formatCurrency, getLocalDateISO, isAmountText, parseAmountToCents } from '../../lib/utils';
 import { EmptyState } from '../ui/EmptyState';
 import {
   boxSentence,
@@ -429,7 +429,7 @@ export default function PettyCashView() {
                     rowKey={(m) => m.transaction.id}
                     rowHeaderClassName="font-normal text-start"
                     columns={[
-                      { header: reportText('r.rov.col.date', 'Date'), headClassName: 'p-3 text-left whitespace-nowrap', className: 'p-3 whitespace-nowrap', cell: (m) => m.transaction.date },
+                      { header: reportText('r.rov.col.date', 'Date'), headClassName: 'p-3 text-left whitespace-nowrap', className: 'p-3 whitespace-nowrap', cell: (m) => formatDate(m.transaction.date) },
                       { header: reportText('r.col-what', 'What'), headClassName: 'p-3 text-left', className: 'p-3', cell: (m) => m.transaction.description || '—' },
                       { header: reportText('r.reference', 'Reference'), headClassName: 'p-3 text-left', className: 'p-3 whitespace-nowrap', cell: (m) => m.transaction.reference || '—' },
                       {

@@ -155,7 +155,7 @@ describe('L-123 step 3: browser balances from the server (screen, fetch stubbed)
     answer({ status: 'success', asOf: '2019-01-01', accounts: { [`${ws}_cash`]: 900 } });
     render(<AccountRegisterView />);
     await waitFor(() => assert.ok(card().includes(formatCurrency(8_700, undefined)), card()), { timeout: 5000 });
-    assert.match(screen.getByTestId('register-balances-source').textContent || '', /through 2019-01-01/);
+    assert.match(screen.getByTestId('register-balances-source').textContent || '', /through Jan 01, 2019/);
   });
 });
 
