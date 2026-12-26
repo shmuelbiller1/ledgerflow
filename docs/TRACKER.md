@@ -464,8 +464,8 @@ Measured at `origin/main` @ `936add6` · tsc 0 real errors · 293 tests (291 pas
 - [ ] CA-18 Withholding category
 - [ ] CA-19 TDS summary
 - [x] CA-20 Tax category per party — same item as T-01/T-02; per customer: the exemption certificate (T-05) and the tax place that suggests the code, `tax-exemption.test.tsx` (checked on main 26 Dec, AI #1)
-- [~] CA-21 Pricing rules — 17 Nov code check (Claude): price lists exist (`PriceListImportView`, line pricing); conditional pricing rules not found
-- [ ] CA-22 Coupons
+- [x] CA-21 Pricing rules — price lists by quantity, day, customer and group, filled in on new lines — fixed in #1845 (071d5c0b8)
+- [x] CA-22 Coupons — offer codes on a price list, typed on the invoice — fixed in #1845 (071d5c0b8)
 - [ ] CA-23 Loyalty
 - [ ] CA-24 Shipping rules
 *Finished [x] items from this section were moved to [docs/archive/TRACKER_DONE.md](archive/TRACKER_DONE.md) on 10 Nov 2026 (AI #13 cleanup).*
@@ -507,7 +507,7 @@ Measured at `origin/main` @ `936add6` · tsc 0 real errors · 293 tests (291 pas
 - [ ] CG-06 Teams
 - [ ] CG-07 Role permissions as data
 - [ ] CG-08 Granular RBAC
-- [ ] CG-09 Promotion engine
+- [x] CG-09 Promotion engine — a price list with days, a smallest quantity and a code (no limit on how often a code is used) — fixed in #1845 (071d5c0b8)
 - [ ] CG-10 Region entity
 - [ ] CG-11 Sales channel
 - [x] CG-12 Stock location — 22 Dec check (AI #1): built as W-01: stock per location and moves between locations (7ba94d7c, 7 Oct)
