@@ -91,7 +91,7 @@ export function SystemTelemetryPanel({ model }: { model: SystemCommandCenterMode
                   type="button"
                   disabled={!workspacePolicyWritesAvailable || bulkSyncing || telemetry.tenants.length === 0}
                   onClick={handleBulkApplyBaseline}
-                  className="px-4 py-2 bg-[var(--brass)] hover:bg-[var(--brass)] text-[var(--on-brass)] font-black text-xs uppercase tracking-widest rounded-xl shadow-md transition-all flex items-center gap-2 border border-[var(--brass-line)]/30 disabled:opacity-40"
+                  className="btn-primary uppercase tracking-widest shadow-md"
                  aria-label={t('systemTelemetryPanel.syncAllWorkspaces')}>
                   <RefreshCw aria-hidden="true" size={11} className={cn(bulkSyncing && "animate-spin")} />
                   {t('systemTelemetryPanel.syncAllWorkspaces')}
@@ -244,7 +244,7 @@ export function SystemTelemetryPanel({ model }: { model: SystemCommandCenterMode
                   <button
                     type="submit"
                     disabled={updatingGlobal || !globalConfigLoaded}
-                    className="w-full h-11 bg-[var(--brass)] hover:bg-[var(--brass)]/90 text-[var(--on-brass)] rounded-xl font-black text-xs uppercase tracking-widest transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer disabled:opacity-55"
+                    className="btn-primary w-full uppercase tracking-widest shadow-md"
                    aria-label={t('systemTelemetryPanel.saveBaselinePricing')}>
                     {updatingGlobal ? (
                       <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
@@ -378,7 +378,7 @@ export function SystemTelemetryPanel({ model }: { model: SystemCommandCenterMode
                   <Labelled labelClassName="block text-xs font-bold text-[var(--muted)]" label={t('systemTelemetryPanel.findWorkspace')}>
                     <input name="search" type="search" defaultValue={workspacesQuery.search} placeholder={t('systemTelemetryPanel.nameOrId')} className="input-field h-11 w-44 rounded-xl border border-[var(--line)] bg-[var(--surface)] px-3 text-sm" />
                   </Labelled>
-                  <button type="submit" className="min-h-11 rounded-xl border border-[var(--line)] px-4 text-xs font-bold">{t('systemTelemetryPanel.find')}</button>
+                  <button type="submit" className="btn-tonal">{t('systemTelemetryPanel.find')}</button>
                 </form>
               </div>
 
@@ -409,7 +409,7 @@ columns={[
                               <div dir="auto" className="text-xs font-bold text-[var(--muted)] uppercase tracking-widest mt-0.5 truncate max-w-[200px]">
                                 {tenant.deleted ? t('systemTelemetryPanel.beingDeleted', { name: tenant.name || t('systemTelemetryPanel.unnamedWorkspace') }) : tenant.name || t('systemTelemetryPanel.unnamedWorkspace')}
                               </div>
-                              <button type="button" aria-label={t('systemTelemetryPanel.openWorkspace', { name: tenant.name || tenant.id })} className="mt-1 min-h-11 text-xs font-bold text-[var(--brass-text)] underline"
+                              <button type="button" aria-label={t('systemTelemetryPanel.openWorkspace', { name: tenant.name || tenant.id })} className="link-affordance mt-1 min-h-11 text-xs font-bold"
                                 onClick={e => { e.stopPropagation(); setOpenWorkspaceId(tenant.id); document.getElementById('workspace-detail')?.scrollIntoView?.({ block: 'start' }); }}>
                                 {t('systemTelemetryPanel.open')}
                               </button></>) },
@@ -441,8 +441,8 @@ columns={[
               </div>
               {(workspacesQuery.startAfter || telemetry.nextStartAfter) && (
                 <div className="mt-4 flex flex-wrap items-center gap-2">
-                  <button type="button" disabled={!workspacesQuery.startAfter} onClick={() => showWorkspaces({ ...workspacesQuery, startAfter: '' })} className="min-h-11 rounded-xl border border-[var(--line)] px-4 text-xs font-bold disabled:opacity-40">{t('systemTelemetryPanel.firstPage')}</button>
-                  <button type="button" disabled={!telemetry.nextStartAfter} onClick={() => showWorkspaces({ ...workspacesQuery, startAfter: telemetry.nextStartAfter ?? '' })} className="min-h-11 rounded-xl border border-[var(--line)] px-4 text-xs font-bold disabled:opacity-40">{t('systemTelemetryPanel.nextPage')}</button>
+                  <button type="button" disabled={!workspacesQuery.startAfter} onClick={() => showWorkspaces({ ...workspacesQuery, startAfter: '' })} className="btn-tonal">{t('systemTelemetryPanel.firstPage')}</button>
+                  <button type="button" disabled={!telemetry.nextStartAfter} onClick={() => showWorkspaces({ ...workspacesQuery, startAfter: telemetry.nextStartAfter ?? '' })} className="btn-tonal">{t('systemTelemetryPanel.nextPage')}</button>
                 </div>
               )}
             </div>

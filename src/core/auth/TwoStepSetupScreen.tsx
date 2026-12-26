@@ -30,7 +30,7 @@ export default function TwoStepSetupScreen({ workspaces, onContinue, onSignOut }
         <TwoStepLoginSettings onRecoveryCodesPending={setCodesPending} />
         <div className="flex flex-wrap gap-3">
           <button type="button" onClick={onContinue} disabled={codesPending} title={codesPending ? t('twoStepSetupScreen.saveYourRecoveryCodesFirst') : undefined} className="min-h-11 px-5 rounded-xl bg-[var(--text)] text-[var(--ink)] font-bold disabled:opacity-50">{t('twoStepSetupScreen.continue')}</button>
-          <button type="button" onClick={onSignOut} className="min-h-11 px-5 rounded-xl border border-[var(--line)]">{t('twoStepSetupScreen.signOut')}</button>
+          <button type="button" onClick={onSignOut} className="btn-tonal">{t('twoStepSetupScreen.signOut')}</button>
         </div>
       </div>
     </main>

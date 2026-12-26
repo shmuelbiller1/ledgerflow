@@ -209,13 +209,13 @@ export default function FreeInvoiceMaker() {
                 <input aria-label={t('freeInvoiceMaker.lineQuantity', { i: i + 1 })} inputMode="decimal" value={l.quantity} onChange={e => setLine(i, { quantity: e.target.value })} className="input-field min-w-0 min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2" />
                 <input aria-label={t('freeInvoiceMaker.linePrice', { i: i + 1 })} inputMode="decimal" placeholder="0.00" value={l.rate} onChange={e => setLine(i, { rate: e.target.value })} className="input-field min-w-0 min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2" />
                 <span className="text-right font-mono tabular-nums break-all">{money(lineAmount(invoice.lines[i]))}</span>
-                <button type="button" data-print-hide aria-label={t('freeInvoiceMaker.removeLine', { i: i + 1 })} disabled={lines.length === 1} onClick={() => setLines(ls => ls.filter((_, j) => j !== i))} className="min-h-11 min-w-11 flex items-center justify-center disabled:opacity-30">
+                <button type="button" data-print-hide aria-label={t('freeInvoiceMaker.removeLine', { i: i + 1 })} disabled={lines.length === 1} onClick={() => setLines(ls => ls.filter((_, j) => j !== i))} className="btn-quiet btn-icon">
                   <Trash2 aria-hidden="true" size={16} />
                 </button>
               </div>
             ))}
           </div>
-          <button type="button" data-print-hide onClick={() => setLines(ls => [...ls, emptyLine()])} className="inline-flex min-h-11 items-center gap-2 text-sm underline">
+          <button type="button" data-print-hide onClick={() => setLines(ls => [...ls, emptyLine()])} className="btn-tonal min-h-11">
             <Plus aria-hidden="true" size={16} /> {t('freeInvoiceMaker.addLine')}
           </button>
 
@@ -234,16 +234,16 @@ export default function FreeInvoiceMaker() {
         {status && <p role="status" data-print-hide className="text-sm text-[var(--muted)]">{status}</p>}
 
         <div data-print-hide className="flex flex-col sm:flex-row sm:flex-wrap gap-3">
-          <button type="button" disabled={Boolean(problem) || busy !== null} onClick={() => window.print()} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[var(--line)] px-4 font-semibold disabled:opacity-50">
+          <button type="button" disabled={Boolean(problem) || busy !== null} onClick={() => window.print()} className="btn-tonal">
             <Printer aria-hidden="true" size={18} /> {t('freeInvoiceMaker.printSaveAsPdf')}
           </button>
-          <button type="button" disabled={Boolean(problem) || busy !== null} onClick={() => void serverAction('pdf')} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[var(--line)] px-4 font-semibold disabled:opacity-50">
+          <button type="button" disabled={Boolean(problem) || busy !== null} onClick={() => void serverAction('pdf')} className="btn-tonal">
             <Download aria-hidden="true" size={18} /> {busy === 'pdf' ? t('freeInvoiceMaker.makingPdf') : t('freeInvoiceMaker.downloadPdfFromServer')}
           </button>
-          <button type="button" disabled={Boolean(problem) || busy !== null} onClick={() => void serverAction('email')} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[var(--line)] px-4 font-semibold disabled:opacity-50">
+          <button type="button" disabled={Boolean(problem) || busy !== null} onClick={() => void serverAction('email')} className="btn-tonal">
             <Mail aria-hidden="true" size={18} /> {busy === 'email' ? t('freeInvoiceMaker.sending') : t('freeInvoiceMaker.emailInvoice')}
           </button>
-          <button type="button" disabled={busy !== null} onClick={saveAndTrack} className="inline-flex min-h-11 items-center justify-center rounded-xl bg-[var(--text)] px-4 font-semibold text-[var(--surface)] disabled:opacity-50">
+          <button type="button" disabled={busy !== null} onClick={saveAndTrack} className="btn-primary">
             {t('freeInvoiceMaker.saveTrackWhoPaid')}
           </button>
         </div>
