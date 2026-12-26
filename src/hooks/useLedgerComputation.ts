@@ -10,6 +10,7 @@ import { addDays, addWeeks, addMonths, addYears, format } from 'date-fns';
 import { parseLocalDate } from '../lib/utils';
 import { TransactionQueryEngine } from '../lib/TransactionQueryEngine';
 import { useLedgerCollections } from './useLedgerCollections';
+import { useEntryParties } from '../areas/reports/ui/useEntryParties';
 import { resolveAccountRole } from '../lib/accountUtils';
 import { lineLabelText } from '../lib/dimensionUtils';
 
@@ -188,6 +189,8 @@ export function useLedgerComputation(
     };
   }, [normalized]);
 
+  // an invoice, a payment or a reversal names its customer by id only: a search has to follow it
+  const parties = useEntryParties(transactions, Boolean(searchTerm.trim() || filterCriteria?.searchTerm?.trim() || activeView?.filter?.searchTerm));
   const smartFilteredTransactions = useMemo(() => {
     return TransactionQueryEngine.query({
       normalized,
@@ -199,9 +202,10 @@ export function useLedgerComputation(
       dimensions: workspaceDimensions,
       thresholds,
       userUid: user?.uid,
-      currency: bookCurrency
+      currency: bookCurrency,
+      parties
     });
-  }, [normalized, filterCriteria, searchTerm, accounts, activeView, dimensionNodes, workspaceDimensions, thresholds, user?.uid, bookCurrency]);
+  }, [normalized, filterCriteria, searchTerm, accounts, activeView, dimensionNodes, workspaceDimensions, thresholds, user?.uid, bookCurrency, parties]);
 
   const chronologicalRunningBalances = useMemo(() => {
     // Chronologically compute historical running balance for every transaction to ensure mathematical stability.

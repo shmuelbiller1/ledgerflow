@@ -37,6 +37,7 @@ import { isPostable } from '../../lib/txFilters';
 import { activityByMonth, type ActivityByMonth, type PendingReversals, PENDING_REVERSAL, type PreviewLock, withoutReplacedPostings } from '../../lib/periodActivity';
 import { effectiveLockDate, type LockException, type PeriodLockSettings } from '../../lib/periodLock';
 import { todayIn } from './postingContextLoader';
+import { customersOfEntries } from '../../areas/reports/server/customersOfEntries';
 import { computeExpenseByCategory, computeIncomeBySource, computeMonthlyAverages, computeTagReport, computeTopExpensesAndIncome, type CategoryExpenseBreakdown, type IncomeBySourceBreakdown, type MonthlyAverageSummary, type TagBreakdown, type TopLineItem } from '../../lib/reportGenerators';
 import { computeSalesByItem, type SalesByItemReport } from '../reports/itemReports';
 import { computeTransactionsByReference, type TransactionsByReference } from '../reports/referenceReport';
@@ -271,13 +272,13 @@ export async function expenseByCategoryOver(db: Firestore, workspaceId: string, 
 }
 
 /**
- * L-123 step 4e: income by source (payee, else the line's description, else the account) dated `from`…`to` over every
+ * L-123 step 4e: income by source (the customer, else the payee, else the line's description, else the account) dated `from`…`to` over every
  * postable entry, what `computeIncomeBySource` gives over the full history. A source is per entry or line, so
  * per-account sums cannot give it.
  */
 export async function incomeBySourceOver(db: Firestore, workspaceId: string, from: string, to: string): Promise<{ sources: IncomeBySourceBreakdown[]; entriesRead: number }> {
   const [{ accounts, entries }, currency] = await Promise.all([accountsAndEntriesFrom(db, workspaceId, from, to), reportBookCurrency(db, workspaceId)]);
-  return { sources: computeIncomeBySource(accounts, entries, from, to, currency), entriesRead: entries.length };
+  return { sources: computeIncomeBySource(accounts, entries, from, to, currency, await customersOfEntries(db, workspaceId, entries)), entriesRead: entries.length };
 }
 
 /**

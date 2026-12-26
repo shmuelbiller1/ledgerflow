@@ -90,6 +90,12 @@ test('currency exposure: what is open in kroner, bills taken away; drafts and vo
   assert.equal(r.value('Total FX Exposure'), formatCurrency(birch - dune, HOME));
 });
 
+test('income by source: a customer is one source, whatever its invoices are called; the voided sale is nothing', async () => {
+  const { sources } = await c.report('../balances/income-by-source', { from: '2026-01-01', to: TODAY });
+  const got = Object.fromEntries((sources as Row[]).map(s => [s.source, [s.totalAmountCents, s.transactionCount]]));
+  assert.deepEqual([got.Acme, got.Birch, sources.length], [[100_000, 2], [birch, 1], 3], 'and the counter sale');
+});
+
 test('two invoices are one customer, three bills one supplier, and a voided sale is no visit', () => {
   // last entry 1 June. Acme last bought 6 Feb (115 days), Birch 5 March (88), the counter that day, the old sale in 2024
   const customers = run('intelligence_6', { churnThresholdDays: 90 });
