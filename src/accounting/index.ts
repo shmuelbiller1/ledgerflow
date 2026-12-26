@@ -8,7 +8,7 @@ export * as money from './money';
 export * as posting from './posting';
 export * as documents from './documents';
 export * as allocations from './allocations';
-export * as depreciation from './depreciation';
+export * as depreciation from '../areas/assets/domain/depreciationEngine';
 export * as fx from './fx';
 export * as tax from './tax';
 export * as close from './close';
