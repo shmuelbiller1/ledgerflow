@@ -399,6 +399,7 @@
   "purchases.vendors": "הספקים",
   "purchases.vendors2": "ספקים",
   "purchases.vendorSuccessfullyCreated": "הספק נוצר בהצלחה",
+  "purchases.deleteDraftBill": "למחוק את {describeBill}? אפשר לבטל את המחיקה תוך כמה שניות.",
   "purchases.voidStaysRecordAsVoid": "לבטל את {describeBill}? הוא נשאר רשום כמבוטל והרישומים שלו מתהפכים.{spread}",
   "receiptEmailInboxLauncher.loadingReceiptInbox": "טוען את תיבת הקבלות…",
   "receiptEmailInboxModal.1DraftBillStagedFrom": "הוכנה טיוטת חשבון ספק אחת מהמייל",

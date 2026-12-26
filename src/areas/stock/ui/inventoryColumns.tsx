@@ -168,6 +168,7 @@ export function buildInventoryColumns(deps: InventoryColumnDeps): ColumnDef<Inve
               display={formatCurrency(item.unitCostCents, currency)}
               label={inventoryWords.t('inventoryColumns.unitCost', { name: item.name })}
               canEdit={canChangeStock && !(item.quantityAtHand > 0)}
+              validate={v => (Number(v) >= 0 ? null : inventoryWords.t('inventoryColumns.costZeroMore'))}
               onSave={v => onSaveField(item, 'unitCostCents', v)}
               className="text-sm font-bold text-[var(--muted)] font-mono tabular-nums"
             />
@@ -286,6 +287,7 @@ export function buildInventoryColumns(deps: InventoryColumnDeps): ColumnDef<Inve
               display={formatCurrency(item.unitPriceCents, currency)}
               label={inventoryWords.t('inventoryColumns.price', { name: item.name })}
               canEdit={canChangeStock}
+              validate={v => (Number(v) >= 0 ? null : inventoryWords.t('inventoryColumns.priceZeroMore'))}
               onSave={v => onSaveField(item, 'unitPriceCents', v)}
               className="text-sm font-black text-[var(--pos)] dark:text-[var(--pos)] font-mono tabular-nums"
             />

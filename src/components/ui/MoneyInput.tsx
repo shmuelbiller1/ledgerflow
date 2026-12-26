@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { amountStep, minorToMajor, readAmountCents } from '../../lib/utils';
 import { currencyDigits } from '../../lib/currencyMinorUnits';
 import { isSum, sumCents } from '../../lib/amountExpression';
@@ -29,6 +29,8 @@ interface MoneyInputProps {
   ariaDescribedBy?: string;
   /** Show an empty box (and `placeholder`) when the amount is zero, e.g. journal debit/credit cells. */
   emptyWhenZero?: boolean;
+  /** Called when the typed text stops or starts being a finished, accepted amount. */
+  onInvalidChange?: (invalid: boolean) => void;
 }
 
 /**
@@ -67,12 +69,16 @@ export function MoneyInput({
   invalid,
   ariaDescribedBy,
   emptyWhenZero = false,
+  onInvalidChange,
 }: MoneyInputProps) {
   const [text, setText] = useState(() => editText(value, currency, emptyWhenZero));
   const [accepted, setAccepted] = useState(() => editText(value, currency, emptyWhenZero));
   const [badText, setBadText] = useState(false);
   const [prevProps, setPrevProps] = useState({ value, currency, emptyWhenZero });
   const [lastEmitted, setLastEmitted] = useState<number | null>(null);
+  const onInvalidRef = useRef(onInvalidChange);
+  onInvalidRef.current = onInvalidChange;
+  useEffect(() => { onInvalidRef.current?.(badText); }, [badText]);
 
   // An external change (an item picked, a template loaded, the currency switched) refreshes the
   // field, while a prop update echoing the value this input just emitted leaves the typed text
@@ -148,7 +154,10 @@ export function MoneyInput({
         setText(next);
         // A finished amount is committed as it is typed (the line totals follow immediately);
         // a partial or malformed text is left alone and committed — or reverted — on leave.
-        if (!accept(next)) setBadText(readAmountCents(next, { currency }) === null && !isSum(`${next}1`) && next !== '');
+        if (!accept(next)) {
+          const parsed = readAmountCents(next, { currency }) ?? sumCents(next, currency);
+          setBadText(next !== '' && !isSum(`${next}1`) && (parsed === null || (min !== undefined && parsed < min)));
+        }
       }}
       onBlur={() => {
         if (!accept(text)) {

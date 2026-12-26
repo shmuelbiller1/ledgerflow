@@ -178,3 +178,10 @@ test('locale-dependent complete inputs use workspace preferences only when no ov
   assert.equal(readAmountCents('12,50', { locale: 'de-DE' }), 1250);
   assert.equal(readAmountCents('12,50', { locale: 'bad_locale' }), null);
 });
+
+test('letters after an amount must be a known currency code', () => {
+  for (const value of ['12abc', '12abc ', '10 qty', '1,234.56 XYZ']) assert.equal(readAmountCents(value), null, value);
+  assert.equal(readAmountCents('1,234.56 USD'), 123456);
+  assert.equal(readAmountCents('CHF1’234.56'), 123456);
+  assert.equal(readAmountCents('12 CAD'), 1200);
+});

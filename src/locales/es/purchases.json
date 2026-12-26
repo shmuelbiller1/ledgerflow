@@ -399,6 +399,7 @@
   "purchases.vendors": "proveedores",
   "purchases.vendors2": "Proveedores",
   "purchases.vendorSuccessfullyCreated": "Proveedor creado correctamente",
+  "purchases.deleteDraftBill": "¿Eliminar {describeBill}? Puedes deshacerlo durante unos segundos.",
   "purchases.voidStaysRecordAsVoid": "¿Anular {describeBill}? Queda en el registro como anulada y sus asientos se revierten.{spread}",
   "receiptEmailInboxLauncher.loadingReceiptInbox": "Cargando bandeja de recibos…",
   "receiptEmailInboxModal.1DraftBillStagedFrom": "1 borrador de factura preparado desde el correo",

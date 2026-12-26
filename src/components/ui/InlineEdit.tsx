@@ -58,11 +58,11 @@ export default function InlineEdit({
   const returnFocus = useRef(false);
 
   useLayoutEffect(() => {
-    if (!editing && returnFocus.current) {
+    if (!editing && !saving && returnFocus.current) {
       returnFocus.current = false;
       editButton.current?.focus();
     }
-  }, [editing]);
+  }, [editing, saving]);
 
   const shown = display ?? (value === null || value === undefined || value === '' ? null : String(value));
   if (!canEdit) return <span className={className}>{shown ?? <span className="text-[var(--faint)]">—</span>}</span>;
@@ -106,7 +106,7 @@ export default function InlineEdit({
 
   const onKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); returnFocus.current = true; void finish(false); }
-    else if (e.key === 'Enter' && (kind !== 'textarea' || e.metaKey || e.ctrlKey)) { e.preventDefault(); void finish(true); }
+    else if (e.key === 'Enter' && (kind !== 'textarea' || e.metaKey || e.ctrlKey)) { e.preventDefault(); returnFocus.current = true; void finish(true); }
   };
 
   if (editing) {

@@ -271,6 +271,7 @@ export default function Purchases() {
   };
 
   const handleDeleteBill = useCallback(async (b: Bill) => {
+    if (!safeConfirm(t('purchases.deleteDraftBill', { describeBill: describeBill(b) }))) return;
     const at = useLedgerStore.getState().bills.findIndex(x => x.id === b.id);
     deleteWithUndo({
       key: `bills/${b.id}`,
