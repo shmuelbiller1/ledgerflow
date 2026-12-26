@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { billDecision, copyBillLine } from '../areas/purchases/domain/billEntry';
+import { serverBillApproval } from '../server/services/billApprovalGuard';
 import type { Bill } from '../types';
 
 const limit = { billThresholdCents: 100_000 };
@@ -37,6 +38,31 @@ test('a claim that was approved and goes up waits again, unless the owner turned
   const saved: Partial<Bill> = { status: 'approved', currency: 'USD', amountCents: 5_000, metadata: { expenseClaim: { state: 'approved' } } };
   assert.equal(ask(6_000, { saved }).overLimit, true);
   assert.equal(ask(6_000, { saved, invoiceApproval: { ...limit, raisedClaimsWait: false } }).overLimit, false);
+});
+
+test('an approved bill or claim saved again without going up stays approved', () => {
+  for (const saved of [{ status: 'approved', currency: 'USD', amountCents: 5_000, metadata: { expenseClaim: { state: 'approved' } } }, { status: 'unpaid', currency: 'USD', amountCents: 250_000 }] as Partial<Bill>[]) {
+    assert.equal(ask(saved.amountCents!, { saved }).status, 'approved');
+    assert.equal(ask(saved.amountCents! - 1, { saved }).status, 'approved');
+  }
+});
+
+test('the window and the server hold the same bills, whatever was saved before', () => {
+  const claim = { metadata: { expenseClaim: { state: 'approved' } } };
+  let held = 0;
+  for (const raisedClaimsWait of [true, false]) {
+    const invoiceApproval = { ...limit, raisedClaimsWait };
+    // two people may approve, so the server never lets one approve what they entered
+    const workspace = { uid: 'o', members: ['o', 'a'], roles: { a: 'accountant' }, currency: 'USD', invoiceApproval };
+    for (const status of [undefined, 'draft', 'rejected', 'approved', 'unpaid', 'overdue'] as const) for (const before of [5_000, 100_000, 250_000]) for (const more of [{}, claim]) for (const now of [4_000, 5_000, 6_000, 100_000, 100_001, 250_000, 250_001]) {
+      const saved = status && { status, currency: 'USD', amountCents: before, ...more } as Partial<Bill>;
+      const server = serverBillApproval(saved, { currency: 'USD', amountCents: now, status: 'approved' }, workspace, 'o', '2026-03-02T00:00:00.000Z').status === 'pending';
+      const screen = ask(now, { saved, invoiceApproval }).overLimit;
+      assert.equal(screen, server, JSON.stringify({ status, before, now, more, raisedClaimsWait }));
+      held += Number(server);
+    }
+  }
+  assert.ok(held > 50);
 });
 
 test('a line copied to a new bill leaves the order line behind', () => {

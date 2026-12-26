@@ -4,7 +4,7 @@
  */
 import type { Bill, DimensionNode } from '../../../types';
 import type { documentTotals, TaxCode } from '../../../lib/taxCodes';
-import { billBookCents, billLimitFor } from '../../../lib/billApproval';
+import { BILL_WAS_APPROVED, billBookCents, billLimitFor } from '../../../lib/billApproval';
 import { normalizeDimensionsMap } from '../../../lib/dimensionNodeActions';
 import { takenAway } from '../../../lib/documentCurrencyChange';
 
@@ -37,15 +37,18 @@ export interface BillDecision {
  * G-19: a bill already held ('pending') is being *decided* by the reviewer, not submitted again: applying the limit there
  * would loop the decision back to 'pending' for ever. But 'pending' is also how an ordinary new bill is first saved, so
  * only a bill whose amount has not grown since it was saved is being decided: raising it applies the limit again (#911).
+ * A bill (or claim) already approved stays approved until its amount goes up.
  * The amount is what is owed, tax included, and the limit is the server's own (`billLimitFor`).
  */
 export function billDecision({ asked, bill, saved, home, invoiceApproval, lockedToPending }: {
   asked: Bill['status']; bill: Partial<Bill> & { amountCents: number }; saved?: Partial<Bill>; home: string; invoiceApproval: unknown; lockedToPending: boolean;
 }): BillDecision {
   const owed = billBookCents(bill, home);
-  const deciding = saved?.status === 'pending' && bill.amountCents > 0 && owed <= billBookCents(saved, home);
+  const grown = !saved || owed > billBookCents(saved, home);
+  const deciding = saved?.status === 'pending' && bill.amountCents > 0 && !grown;
+  const stillApproved = BILL_WAS_APPROVED.has(String(saved?.status)) && !grown;
   const notTheirs = lockedToPending && !LEAVES_IT_HELD.includes(String(asked));
-  const overLimit = !deciding && asked === 'approved' && owed > billLimitFor(saved, invoiceApproval);
+  const overLimit = !deciding && !stillApproved && asked === 'approved' && owed > billLimitFor(saved, invoiceApproval);
   return { status: notTheirs || overLimit ? 'pending' : asked, notTheirs, overLimit, deciding };
 }
 
