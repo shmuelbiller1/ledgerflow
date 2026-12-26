@@ -10985,6 +10985,60 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
+      "id": "command:src/areas/purchases/commands/goodsReceived.ts:purchaseorder.receive#1",
+      "kind": "command",
+      "operation": "purchaseorder.receive",
+      "source": "src/areas/purchases/commands/goodsReceived.ts",
+      "fingerprint": "a8cd5ddbf2b9f06eff5e802140bf1b05ffa1855d5c32c9718d826fa7ec7fb4b6",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner",
+          "accountant",
+          "bookkeeper"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:transactions",
+        "peopleOnly": false,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "command:src/areas/purchases/commands/goodsReceived.ts:purchaseorder.undoreceipt#1",
+      "kind": "command",
+      "operation": "purchaseorder.undoreceipt",
+      "source": "src/areas/purchases/commands/goodsReceived.ts",
+      "fingerprint": "a8cd5ddbf2b9f06eff5e802140bf1b05ffa1855d5c32c9718d826fa7ec7fb4b6",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner",
+          "accountant",
+          "bookkeeper"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:transactions",
+        "peopleOnly": false,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
       "id": "command:src/areas/stock/commands/inventoryFlow.ts:inventory.consignmentmove#1",
       "kind": "command",
       "operation": "inventory.consignmentmove",
@@ -12883,60 +12937,6 @@
       "id": "command:src/server/commands/defaultRegistry.ts:loan.payment#1",
       "kind": "command",
       "operation": "loan.payment",
-      "source": "src/server/commands/defaultRegistry.ts",
-      "fingerprint": "babad02bc7035eac8d464a5892ef8ddb1e4988c7bd81b8e047dbd19ad1bd952e",
-      "policy": "command-workspace",
-      "details": {
-        "roles": [
-          "owner",
-          "accountant",
-          "bookkeeper"
-        ],
-        "scope": "workspace",
-        "risk": "normal",
-        "apiKeyScope": "write:transactions",
-        "peopleOnly": false,
-        "apiKeyAllowed": false,
-        "denyWorkspaceApiKey": false,
-        "allowPlatformAdmin": false,
-        "recentSignInSec": null,
-        "authorizeInput": false,
-        "dated": null,
-        "capacity": null
-      },
-      "evidence": "SOURCE_PATTERN"
-    },
-    {
-      "id": "command:src/server/commands/defaultRegistry.ts:purchaseorder.receive#1",
-      "kind": "command",
-      "operation": "purchaseorder.receive",
-      "source": "src/server/commands/defaultRegistry.ts",
-      "fingerprint": "babad02bc7035eac8d464a5892ef8ddb1e4988c7bd81b8e047dbd19ad1bd952e",
-      "policy": "command-workspace",
-      "details": {
-        "roles": [
-          "owner",
-          "accountant",
-          "bookkeeper"
-        ],
-        "scope": "workspace",
-        "risk": "normal",
-        "apiKeyScope": "write:transactions",
-        "peopleOnly": false,
-        "apiKeyAllowed": false,
-        "denyWorkspaceApiKey": false,
-        "allowPlatformAdmin": false,
-        "recentSignInSec": null,
-        "authorizeInput": false,
-        "dated": null,
-        "capacity": null
-      },
-      "evidence": "SOURCE_PATTERN"
-    },
-    {
-      "id": "command:src/server/commands/defaultRegistry.ts:purchaseorder.undoreceipt#1",
-      "kind": "command",
-      "operation": "purchaseorder.undoreceipt",
       "source": "src/server/commands/defaultRegistry.ts",
       "fingerprint": "babad02bc7035eac8d464a5892ef8ddb1e4988c7bd81b8e047dbd19ad1bd952e",
       "policy": "command-workspace",
