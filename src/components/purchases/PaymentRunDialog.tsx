@@ -8,7 +8,7 @@ import { useAuthStore } from '../../stores/useAuthStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { resolveAccountRole } from '../../lib/accountUtils';
 import { calculateAmountDue } from '../../lib/documentMath';
-import { formatCurrency, getLocalDateISO } from '../../lib/utils';
+import { formatCurrency, formatDate, getLocalDateISO } from '../../lib/utils';
 import { downloadCsv } from '../../lib/csvExport';
 import { paymentPlan, type BulkDocument } from '../../lib/bulkDocuments';
 import { bankFileRows, billsDueBy, missingBankDetails } from '../../lib/paymentRun';
@@ -197,7 +197,7 @@ export default function PaymentRunDialog({ bills, vendors, onClose }: { bills: B
               {due.map(b => (
                 <label key={b.id} className="flex items-center gap-2 py-1 border-t border-[var(--line)] first:border-t-0">
                   <input type="checkbox" checked={!left.has(b.id)} onChange={() => toggle(b.id)} aria-label={t('paymentRunDialog.payBillFrom', { number: b.number || b.id, vendorName: b.vendorName || 'vendor' })} />
-                  <span className="flex-1 truncate">{b.vendorName || t('billModal.vendor')} · {b.number || b.id} {t('paymentRunDialog.due', { dueDate: String(b.dueDate || b.date || '').slice(0, 10) })}</span>
+                  <span className="flex-1 truncate">{b.vendorName || t('billModal.vendor')} · {b.number || b.id} {t('paymentRunDialog.due', { dueDate: formatDate(String(b.dueDate || b.date || '').slice(0, 10)) })}</span>
                   <span className="font-mono">{formatCurrency(calculateAmountDue(b), b.currency || currency)}</span>
                 </label>
               ))}

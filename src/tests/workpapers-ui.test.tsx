@@ -92,7 +92,7 @@ describe('the workpapers panel on Month-End Close', () => {
     assert.ok(screen.getByText('1 of 6 reviewed'));
     const balances = within(table()).getAllByRole('row').slice(1).map(row => within(row).getAllByRole('cell')[0]?.textContent);
     assert.deepEqual(balances, ['$300.00', '$1,900.00', '$0.00', '$1,900.00', '$200.00', '$0.00']);
-    assert.ok(within(rowOf('Rent')).getByRole('button', { name: inlineEditName('Edit Note on Rent for 2026-09') }));
+    assert.ok(within(rowOf('Rent')).getByRole('button', { name: inlineEditName('Edit Note on Rent for September 2026') }));
     assert.ok(within(rowOf('Noted supplies')).getByText('kept under a zero balance'), 'a kept note is shown');
     assert.ok(within(rowOf('Reviewed loan')).getByText(/Reviewed by Ada on Oct 02, 2026/), 'a kept review mark is shown');
 
@@ -112,8 +112,8 @@ describe('the workpapers panel on Month-End Close', () => {
   test('a note is saved on the account document, and shown once it is', async () => {
     setup('owner');
     render(<WorkpapersPanel month="2026-09" currency="USD" />);
-    fireEvent.click(within(rowOf('Rent')).getByRole('button', { name: inlineEditName('Edit Note on Rent for 2026-09') }));
-    const box = screen.getByLabelText('Note on Rent for 2026-09');
+    fireEvent.click(within(rowOf('Rent')).getByRole('button', { name: inlineEditName('Edit Note on Rent for September 2026') }));
+    const box = screen.getByLabelText('Note on Rent for September 2026');
     fireEvent.change(box, { target: { value: 'check the August invoice' } });
     await act(async () => { fireEvent.blur(box); });
 
@@ -158,15 +158,15 @@ describe('the workpapers panel on Month-End Close', () => {
       return new Response(JSON.stringify(body), { status: 403, headers: { 'Content-Type': 'application/json' } });
     }) as typeof fetch;
     render(<WorkpapersPanel month="2026-09" currency="USD" />);
-    fireEvent.click(within(rowOf('Rent')).getByRole('button', { name: inlineEditName('Edit Note on Rent for 2026-09') }));
-    const box = screen.getByLabelText('Note on Rent for 2026-09');
+    fireEvent.click(within(rowOf('Rent')).getByRole('button', { name: inlineEditName('Edit Note on Rent for September 2026') }));
+    const box = screen.getByLabelText('Note on Rent for September 2026');
     fireEvent.change(box, { target: { value: 'typed before the refusal' } });
     await act(async () => { fireEvent.blur(box); });
 
     const rentRow = rowOf('Rent');
     await waitFor(() => assert.ok(within(rentRow).getByRole('alert'), 'the refusal is shown'));
     assert.match(within(rentRow).getByRole('alert').textContent || '', /not been updated for workpapers yet/);
-    assert.equal((screen.getByLabelText('Note on Rent for 2026-09') as HTMLTextAreaElement).value, 'typed before the refusal', 'what was typed is kept');
+    assert.equal((screen.getByLabelText('Note on Rent for September 2026') as HTMLTextAreaElement).value, 'typed before the refusal', 'what was typed is kept');
   });
 
   test('viewers and bookkeepers only read: no note box, no review button, the files still listed', async () => {

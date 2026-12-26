@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { useAuthStore } from '../../../stores/useAuthStore';
 import { addPasskey, listPasskeys, MAX_PASSKEY_NAME, passkeyName, passkeysOff, passkeysSupported, removePasskey, renamePasskey, type PasskeyInfo } from '../../../lib/db/auth';
 import InlineEdit from '../../ui/InlineEdit';
-import { safeConfirm } from '../../../lib/utils';
+import { safeConfirm, formatDate } from '../../../lib/utils';
 import AsyncButton from '../../ui/AsyncButton';
 import { settingsAccessWords } from '../../../locales/areas/settings-access';
 import { useArea } from '../../../locales/useArea';
@@ -99,7 +99,7 @@ function PasskeyPanel({ available, uid }: { available: boolean; uid?: string }) 
           <span className="min-w-0 break-words text-sm flex flex-wrap items-center gap-1">
             <InlineEdit value={p.name} label={t('passkeySettings.passkeyName')} validate={v => (passkeyName(String(v), '') ? null : t('passkeySettings.givePasskeyName'))}
               onSave={async next => { await renamePasskey(p.id, String(next)); setNotice(t('passkeySettings.renamed', { passkeyName: passkeyName(String(next)) })); await load(); }} />
-            <span>{p.lastUsedAt ? t('passkeySettings.addedLastUsed', { createdAt: p.createdAt.slice(0, 10), lastUsedAt: p.lastUsedAt.slice(0, 10) }) : t('passkeySettings.added', { createdAt: p.createdAt.slice(0, 10) })}</span>
+            <span>{p.lastUsedAt ? t('passkeySettings.addedLastUsed', { createdAt: formatDate(p.createdAt.slice(0, 10)), lastUsedAt: formatDate(p.lastUsedAt.slice(0, 10)) }) : t('passkeySettings.added', { createdAt: formatDate(p.createdAt.slice(0, 10)) })}</span>
           </span>
           <AsyncButton type="button" variant="secondary" className={buttonClass} onClick={() => remove(p)}>{t('passkeySettings.remove', { name: p.name })}</AsyncButton>
         </li>)}</ul>

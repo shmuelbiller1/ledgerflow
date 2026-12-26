@@ -2,7 +2,7 @@ import { useDialog } from '../../hooks/useDialog';
 import React from 'react';
 import { motion } from 'motion/react';
 import { FileText, CheckCircle2, ArrowRight, Tag, DollarSign, Calendar, Building2, ShieldCheck } from 'lucide-react';
-import { cn, formatCurrency } from '../../lib/utils';
+import { cn, formatCurrency, formatDate } from '../../lib/utils';
 import { safeEmbeddedDocumentUrl } from '../../lib/documentUrl';
 import { forensicsWords } from '../../locales/areas/forensics';
 import { useArea } from '../../locales/useArea';
@@ -114,7 +114,7 @@ export default function DocumentEntanglement({ isOpen, onClose, receiptUrl, pars
                   <Calendar className="text-[var(--faint)]" size={20} />
                   <div>
                     <p className="text-xs font-bold text-[var(--faint)] uppercase tracking-widest">{t('documentEntanglement.date')}</p>
-                    <p className="font-bold text-[var(--text)]">{parsedData.date}</p>
+                    <p className="font-bold text-[var(--text)]">{formatDate(parsedData.date)}</p>
                   </div>
                 </div>
                 <div className="flex items-center gap-4 p-4 bg-[var(--ink)] rounded-xl border border-[var(--line)]">

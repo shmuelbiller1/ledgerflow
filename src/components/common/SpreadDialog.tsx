@@ -5,7 +5,7 @@ import { toast } from 'sonner';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { resolveAccountRole } from '../../lib/accountUtils';
-import { formatCurrency, minorToMajor, readAmountCents } from '../../lib/utils';
+import { formatCurrency, minorToMajor, readAmountCents, formatDate } from '../../lib/utils';
 import { convertMinorUnits, currencyDigits, openBooksCurrency } from '../../lib/currencyMinorUnits';
 import { DEFAULT_ACCOUNT_SLOTS, accountInUse } from '../../lib/accountDefaults';
 import { deferredRevenueAccount, documentLine, prepaidAccount, spreadPlan, spreadProblem } from '../../lib/prepaidSchedule';
@@ -50,7 +50,7 @@ const SIDE = {
     accountField: 'expenseAccountId', holdField: 'prepaidAccountId', path: 'bills',
     holdFits: (a: ChartAccount) => resolveAccountRole(a) === 'asset',
     findHold: prepaidAccount,
-    intro: (date: string) => contactsWords.t('spreadDialog.costGoesPrepaidBackExpense', { date }),
+    intro: (date: string) => contactsWords.t('spreadDialog.costGoesPrepaidBackExpense', { date: formatDate(date) }),
     get missing() { return contactsWords.t('spreadDialog.noPrepaidExpensesAccountYet'); },
   },
   invoice: {
@@ -58,7 +58,7 @@ const SIDE = {
     accountField: 'revenueAccountId', holdField: 'deferredAccountId', path: 'invoices',
     holdFits: (a: ChartAccount) => resolveAccountRole(a) === 'liability',
     findHold: deferredRevenueAccount,
-    intro: (date: string) => contactsWords.t('spreadDialog.incomeGoesDeferredRevenueEarned', { date }),
+    intro: (date: string) => contactsWords.t('spreadDialog.incomeGoesDeferredRevenueEarned', { date: formatDate(date) }),
     get missing() { return contactsWords.t('spreadDialog.noDeferredRevenueAccountYet'); },
   },
 };
@@ -184,7 +184,7 @@ export default function SpreadDialog({ kind, document: doc, onClose }: { kind: '
           <p role="alert" className="text-xs text-[var(--neg)]">{problem}</p>
         ) : (
           <p className="text-sm" aria-live="polite">
-            {t(plan[plan.length - 1].amountCents !== plan[0].amountCents ? 'spreadDialog.monthLast' : 'spreadDialog.month', { amount: formatCurrency(plan[0].amountCents, currency), date: plan[0].date, date2: plan[plan.length - 1].date, amount2: formatCurrency(plan[plan.length - 1].amountCents, currency) })}
+            {t(plan[plan.length - 1].amountCents !== plan[0].amountCents ? 'spreadDialog.monthLast' : 'spreadDialog.month', { amount: formatCurrency(plan[0].amountCents, currency), date: formatDate(plan[0].date), date2: formatDate(plan[plan.length - 1].date), amount2: formatCurrency(plan[plan.length - 1].amountCents, currency) })}
           </p>
         )}
         <div className="flex justify-end gap-3">
