@@ -49,7 +49,7 @@ test('registered reports: the contract and the schema agree on labels, and the r
   const { listRegisteredReports, reportParamNames } = await import('../server/services/registeredReportCore');
   const { ROUTE_CONTRACTS, REGISTRY_LABEL_REPORT_IDS } = await import('../server/reports/reportContracts');
   const defs = listRegisteredReports();
-  assert.equal(defs.length, 18);
+  assert.equal(defs.length, 19);
   for (const def of defs) {
     const params = reportParamNames(def);
     assert.equal(params.includes('labels'), Boolean(def.contract.labels), `${def.id}: labels in the schema ⇔ labels in the contract`);

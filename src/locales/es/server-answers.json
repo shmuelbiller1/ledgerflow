@@ -3130,5 +3130,7 @@
   "goodsReceived.received": "Mercancía recibida {receiptNumber}",
   "goodsReceived.alreadyBilled": "Este pedido ya tiene su factura, así que no se puede anular una entrega. Corrige primero la factura",
   "goodsReceived.deliveryGone": "Esta entrega no está en el pedido o ya se anuló",
-  "goodsReceived.tookBack": "Entrega {receiptNumber} anulada"
+  "goodsReceived.tookBack": "Entrega {receiptNumber} anulada",
+  "badDebtService.writeOffEarlierThanInvoice": "La fecha de cancelación ({date}) no puede ser anterior a la fecha de la factura ({invoiceDate})",
+  "documentPostService.datedAfterWriteOff": "Esta factura se canceló como incobrable el {writeOffDate}, así que su fecha no puede ser posterior. Primero deshaga la cancelación y después cambie la fecha"
 }

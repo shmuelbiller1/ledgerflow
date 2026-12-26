@@ -1,4 +1,4 @@
-import { noticesWords } from '../locales/areas/notices';
+import { noticesWords } from '../../../locales/areas/notices';
 /**
  * Warranty, insurance and service reminders for fixed assets (X-08, X-06). An asset can carry the day
  * its warranty ends, the day its insurance renews and the day its next service is due; from 30 days

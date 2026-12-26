@@ -3130,5 +3130,7 @@
   "goodsReceived.received": "Goods received {receiptNumber}",
   "goodsReceived.alreadyBilled": "This order already has its bill, so a delivery cannot be taken back. Correct the bill first",
   "goodsReceived.deliveryGone": "This delivery is not on the order, or was already taken back",
-  "goodsReceived.tookBack": "Took back delivery {receiptNumber}"
+  "goodsReceived.tookBack": "Took back delivery {receiptNumber}",
+  "badDebtService.writeOffEarlierThanInvoice": "The write-off date ({date}) cannot be earlier than the invoice date ({invoiceDate})",
+  "documentPostService.datedAfterWriteOff": "This invoice was written off on {writeOffDate}, so its date cannot be later. Undo the write-off first, then change the date"
 }

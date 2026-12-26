@@ -247,3 +247,5 @@ changed. This is the author's re-check, not an independent security review.
 `purchaseorder` is a new area Flo may draft in: `purchaseorder.receive` and `purchaseorder.undoreceipt`, for owners, accountants and
 bookkeepers, posting nothing. No other tool changed. The test files the entries name were run again and pass (208 tests), and
 `goods-received-postgres.test.ts` proves both on the real database.
+
+- 26 Dec, with `main` taken in (#1861): Flo may also read `registry/books-overview` and the two short aging reports, through the same report route and the same check of who may open reports. The tests the entries name ran again with both changes together and pass.

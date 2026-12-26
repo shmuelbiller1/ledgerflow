@@ -1,4 +1,4 @@
-import { stockShared } from '../locales/areas/stock-shared';
+import { stockShared } from '../../../locales/areas/stock-shared';
 /**
  * Selling or scrapping a fixed asset (X-03). One ledger entry on the disposal date:
  * - depreciation still due through the disposal month (what src/lib/depreciationEngine.ts says is

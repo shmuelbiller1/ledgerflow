@@ -7,6 +7,7 @@ import { describeProvenance } from '../../lib/reportProvenance';
 import {
   buildRegisteredReportCsvTable,
   formatRegisteredReportCsv,
+  cellFor,
   formatReportCellText,
   type ReportColumnSpec,
   type ReportDrilldownTarget,
@@ -76,7 +77,7 @@ export function RegisteredReportView({
       className: `${sideOf(col)} ${col.kind === 'money_cents' ? 'tabular-nums whitespace-nowrap ' : ''}py-2 px-3`,
       headClassName: `${sideOf(col)} py-2 px-3 font-semibold`,
       cell: (row: ReportRow) => {
-        const text = formatReportCellText(row.cells[col.id], col, baseCurrency);
+        const text = formatReportCellText(cellFor(row, col.id, locale), col, baseCurrency);
         if (index === 0 && row.depth && row.depth > 0) {
           return (
             <span style={{ paddingInlineStart: `${row.depth * 14}px` }}>
@@ -102,7 +103,7 @@ export function RegisteredReportView({
                 type="button"
                 onClick={() => onDrilldown(row.drilldown!)}
                 className="inline-flex items-center gap-1 text-xs underline hover:opacity-80"
-                aria-label={`${registeredReportScreens.t('registeredReportView.drillDownInto', undefined, locale)} ${String(row.cells[output.columns[0]?.id ?? ''] ?? row.id)}`}
+                aria-label={`${registeredReportScreens.t('registeredReportView.drillDownInto', undefined, locale)} ${String(cellFor(row, output.columns[0]?.id ?? '', locale) ?? row.id)}`}
               >
                 <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
               </button>

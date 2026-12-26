@@ -26,7 +26,7 @@ interface CatalogOption {
 
 /** What is offered until the server's own list is here, or when it cannot be read. */
 const DEFAULT_CANONICAL_REPORTS: readonly CatalogOption[] = ([
-  'profit-and-loss', 'balance-sheet', 'trial-balance', 'cash-flow-statement', 'general-ledger', 'ar-aging-summary',
+  'books-overview', 'profit-and-loss', 'balance-sheet', 'trial-balance', 'cash-flow-statement', 'general-ledger', 'ar-aging-summary',
   'ap-aging-summary', 'sales-by-customer', 'expenses-by-vendor', 'budget-vs-actual', 'tax-summary', 'inventory-valuation', 'payment-ledger',
 ] as const).map(id => {
   const { en, he, es } = registeredReportScreensRows[`registeredReportExplorer.${id}.title`];
@@ -47,6 +47,7 @@ const TAB_TO_REGISTERED_ID: Readonly<Record<string, string>> = {
 };
 
 const AS_OF_DATE_REPORTS = new Set([
+  'books-overview',
   'trial-balance',
   'ar-aging-summary',
   'ap-aging-summary',

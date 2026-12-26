@@ -3130,5 +3130,7 @@
   "goodsReceived.received": "התקבלה סחורה {receiptNumber}",
   "goodsReceived.alreadyBilled": "להזמנה הזו כבר יש חשבון ספק, ולכן אי אפשר לבטל קבלה. יש לתקן קודם את החשבון",
   "goodsReceived.deliveryGone": "הקבלה הזו אינה בהזמנה, או שכבר בוטלה",
-  "goodsReceived.tookBack": "בוטלה הקבלה {receiptNumber}"
+  "goodsReceived.tookBack": "בוטלה הקבלה {receiptNumber}",
+  "badDebtService.writeOffEarlierThanInvoice": "תאריך המחיקה ({date}) לא יכול להיות מוקדם מתאריך החשבונית ({invoiceDate})",
+  "documentPostService.datedAfterWriteOff": "החשבונית נמחקה כחוב אבוד ב-{writeOffDate}, ולכן התאריך שלה לא יכול להיות מאוחר יותר. קודם מבטלים את המחיקה ואז משנים את התאריך"
 }

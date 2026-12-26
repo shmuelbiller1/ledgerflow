@@ -118,6 +118,8 @@ You said on 23 Dec: AI #1 checks each merged database update and runs it without
   A company's closed month then also holds in the database for a record that writes the label in capital letters; the program checks this already. No data changed.
 - [x] **Live since 25 Dec, checked on the live database.** `supabase/migrations/20261225030000_converted_half_away_from_zero.sql` (from #1752) is merged on 25 Dec. Before it, the database's own check could differ by one cent on an amount in another currency that lands on exactly half a cent.
 - [x] **Live since 25 Dec, checked on the live database.** `supabase/migrations/20261225040000_document_number_indexes.sql` (from #1752) is merged on 25 Dec. It only makes looking up a document number fast.
+- [ ] `supabase/migrations/20261225070000_quote_extras_and_letter.sql` (from #1856) is merged on 26 Dec and waits to be applied.
+  Until then, a letter or optional extras on a quote cannot be changed from the browser's own connection. It changes no data.
 - [x] `supabase/migrations/20261225010000_vendor_credit_account.sql` (from #1703) applied to the live database on 25 Dec.
   It lets the database know the cost account a person chooses for a supplier's credit. No data changed.
 - [x] `supabase/migrations/20261223120000_workspace_business_types.sql` (from #1589) applied to the live database on 23 Dec.
