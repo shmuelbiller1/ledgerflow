@@ -9,7 +9,7 @@ import { calculateAmountDue } from '../../lib/documentMath';
 import { offeredSteps } from '../../hooks/useCommand';
 import { useCurrentRole } from '../../hooks/useCurrentRole';
 import { roleMayRun } from '../../lib/paletteRoleFilter';
-import { COMMAND_MANIFEST } from '../../lib/commands.generated';
+import { COMMAND_MANIFEST } from '../../generated/commands';
 import { isArchivedParty } from '../../lib/contacts';
 import { useUIStore } from '../../stores/useUIStore';
 import { RecordPage, type RecordMetric } from './RecordPage';

@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import test from 'node:test';
 import { z } from 'zod';
 import { commandRegistry } from '../server/commands/defaultRegistry';
-import { COMMAND_MANIFEST } from '../lib/commands.generated';
+import { COMMAND_MANIFEST } from '../generated/commands';
 import { commandInputSchemaName } from '../server/commands/inputSchemaName';
 import { openApiDocument } from '../server/openapi';
 import { REGISTERED_COMMAND_NAMES } from '../../sdk/commands.generated';
@@ -31,13 +31,13 @@ test('adding unrelated commands does not renumber existing generated schemas or 
     }
     const after = renderCommandArtifacts();
     for (const [file, content] of Object.entries(before)) {
-      if ((file.startsWith('src/lib/commandSchemas.generated/') && !file.endsWith('/shared.ts'))
-        || file.startsWith('src/lib/commandManifests.generated/')) {
+      if ((file.startsWith('src/generated/commands/schemas/') && !file.endsWith('/shared.ts'))
+        || file.startsWith('src/generated/commands/manifests/')) {
         assert.equal(after[file], content, `${file} must not change when unrelated commands are added`);
       }
     }
-    assert.ok(after['src/lib/commandSchemas.generated/aaregeneration_first.ts']);
-    assert.ok(after['src/lib/commandSchemas.generated/aaregeneration_second.ts']);
+    assert.ok(after['src/generated/commands/schemas/aaregeneration_first.ts']);
+    assert.ok(after['src/generated/commands/schemas/aaregeneration_second.ts']);
   } finally {
     for (const unregister of remove.reverse()) unregister();
   }
