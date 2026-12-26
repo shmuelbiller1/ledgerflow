@@ -1,0 +1,188 @@
+/**
+ * A connected app on the real database and the real routes: it can try its steps without leaving a draft, read hours,
+ * automatic rules and stages (never rates or people), and ask in one call how the books are.
+ */
+import { after, before, describe, test } from 'node:test';
+import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
+import type { Server } from 'node:http';
+import { insertUser, makeAccount, makeWorkspace, restoreEnv, saveEnv, setTestEnv, startServer, type CreateApp, type Db } from './helpers/secHarness';
+import type { PartnerRun } from '../lib/agentPartnerContract';
+import { consentAgentGrant, publicGrantView, exchangeAgentGrantCode } from '../server/auth/agentGrant';
+import { setAgentRecording } from '../server/services/partnerRecording';
+import { reviewSandbox } from '../server/commands/sandboxReview';
+import { stepsOf } from '../server/db/pg/sandboxReviewStore';
+import { PARTNER_OPERATION_NAMES, type PartnerBooksShape, type PartnerLeft } from '../lib/agentPartnerContract';
+import { withJournalFields } from '../lib/sandboxReviewContract';
+import { ownPageFromLink } from '../lib/ownPages';
+
+const hasDb = Boolean(process.env.LF_TEST_DATABASE_URL);
+interface Step { title?: string; stepId: string; action: string; status: string; changedByPerson?: true }
+interface Answer {
+  code?: string; kind?: string; id?: string; decision?: string; next: string; left: PartnerLeft; books: PartnerBooksShape; draftId: string; sandboxId: string; reviewUrl: string; created: boolean; recorded: boolean; steps: Step[];
+  details: { step?: number; field?: string }; result: { booksCurrency?: string };
+  actions: Array<{ action: string; description: string; inputSchema: { properties: Record<string, unknown> } }>;
+}
+
+describe('Trying out, hours and a short answer for a connected app', { skip: !hasDb && 'needs LF_TEST_DATABASE_URL' }, () => {
+  const tag = crypto.randomBytes(4).toString('hex');
+  const ws = `ws_tr_${tag}`; const otherWs = `ws_ty_${tag}`;
+  const owner = crypto.randomUUID();
+  let db: Db; let server: Server | undefined; let base = ''; let token = ''; let readerless = ''; let grantId = ''; let chainWs = '';
+  let savedEnv: Record<string, string | undefined> = {};
+
+  const post = async (path: string, body: unknown, use = token, headers: Record<string, string> = {}) => {
+    const response = await fetch(`${base}/api/v1/agent/v1${path}`, {
+      method: 'POST', headers: { Authorization: `Bearer ${use}`, 'Content-Type': 'application/json', 'X-LedgerFlow-Request': '1', ...headers }, body: JSON.stringify(body),
+    });
+    const text = await response.text();
+    return { status: response.status, text, json: JSON.parse(text) as Answer };
+  };
+  const status = async (id: string) => (await (await fetch(`${base}/api/v1/agent/v1/status/${id}`, { headers: { Authorization: `Bearer ${token}` } })).json()) as Answer;
+  const prepare = (steps: unknown[], key: string, use = token) => post('/drafts', { steps }, use, { 'Idempotency-Key': key });
+  const connect = async (clientId: string, operations: readonly string[], workspaceId = ws, more: object = {}) => {
+    const made = await consentAgentGrant(db, workspaceId, { uid: owner, email: `owner_${tag}@outsidebooks.test` }, { clientId, clientName: `App ${clientId}`, purpose: 'Keeping the books', operations, ...more } as unknown as Parameters<typeof consentAgentGrant>[3]);
+    return { id: made.grant.id, token: (await exchangeAgentGrantCode(db, { grantId: made.grant.id, code: made.authorizationCode })).access_token };
+  };
+  const count = async (table: string) => Number((await db.pool.query(`select count(*) as n from public."${table}" where workspace_id = $1`, [ws])).rows[0].n);
+  const entry = (amountCents: number, description = 'Paper and pens') => ({
+    action: 'journal.create',
+    input: { transaction: { date: '2026-03-20', description, lines: [{ accountId: `${ws}_exp`, amountCents }, { accountId: `${ws}_cash`, amountCents: -amountCents }] } },
+  });
+
+  before(async () => {
+    savedEnv = { ...saveEnv(), LF_AGENT_RATE_LIMIT_PER_MIN: process.env.LF_AGENT_RATE_LIMIT_PER_MIN, APP_URL: process.env.APP_URL };
+    setTestEnv('outsidebooks');
+    process.env.SESSION_SECRET = 'test-outside-books-session-secret-00000000000000001';
+    process.env.LF_AGENT_RATE_LIMIT_PER_MIN = '1000';
+    const { getDb } = await import('../server/db/firestore');
+    const { createApp } = await import('../../server') as { createApp: CreateApp };
+    db = getDb();
+    await insertUser(db, owner, `owner_${tag}@outsidebooks.test`);
+    for (const id of [ws, otherWs]) {
+      await makeWorkspace(db, id, `Books ${id}`, owner, { [owner]: 'owner' });
+      await makeAccount(db, `${id}_exp`, id, '6000', 'Office Supplies', 'expense', 'Expense');
+      await makeAccount(db, `${id}_cash`, id, '1000', 'Cash', 'asset', 'Cash');
+      await db.collection('vendors').doc(`${id}_v`).set({
+        id: `${id}_v`, workspaceId: id, name: 'Harbor Print Shop', status: 'active', taxId: '12-3456789',
+        bankDetails: { accountNumber: '4455667788' }, notes: 'Pay to 4455667788 please',
+      });
+    }
+    await db.collection('bankLines').doc(`${ws}_line`).set({
+      id: `${ws}_line`, workspaceId: ws, accountId: `${ws}_cash`, date: '2026-03-11', amountCents: -2500, currency: 'USD', status: 'pending',
+      description: 'TRANSFER GB29 NWBK 6016 1331 9268 19 REF 9876543210', dedupeKey: 'hidden-key',
+    });
+    await db.collection('transactions').doc(`${ws}_tx`).set({
+      id: `${ws}_tx`, workspaceId: ws, date: '2026-03-12', status: 'completed', description: 'Ink, card 4111 1111 1111 1111',
+      lines: [{ accountId: `${ws}_exp`, amountCents: 40000 }, { accountId: `${ws}_cash`, amountCents: -40000 }],
+    });
+    ({ server } = await startServer(createApp));
+    base = `http://127.0.0.1:${(server!.address() as { port: number }).port}`;
+    process.env.APP_URL = base;
+    ({ id: grantId, token } = await connect('books-app', PARTNER_OPERATION_NAMES));
+    ({ token: readerless } = await connect('totals-app', ['reports.read']));
+  });
+
+  after(async () => {
+    if (server) await new Promise<void>(resolve => server!.close(() => resolve()));
+    restoreEnv(savedEnv);
+    if (!db) return;
+    await db.pool.query('delete from sandbox.sandboxes where workspace_id = any($1)', [[ws, otherWs, chainWs]]).catch(() => {});
+    for (const table of ['agentGrants', 'agentClients', 'chartAccounts', 'transactions', 'journalEntries', 'vendors', 'customers', 'invoices', 'payments', 'paymentAllocations', 'numberingSeries', 'bankLines', 'documents', 'autoRules', 'notifications', 'supportMessages', 'supportTickets', 'auditLogs', 'workspaces']) {
+      await db.pool.query(`delete from public."${table}" where workspace_id = any($1) or id = any($1)`, [[ws, otherWs, chainWs]]).catch(() => {});
+    }
+    await db.terminate().catch(() => {});
+  });
+
+  test('a try-out shows each step as it would be, one after the other, and keeps nothing', async () => {
+    const kept = async () => (await db.pool.query(`select (select count(*) from sandbox.sandboxes where workspace_id = $1) as sandboxes,
+      (select count(*) from sandbox."sandboxSteps" s join sandbox.sandboxes b on b.id = s.sandbox_id where b.workspace_id = $1) as steps`, [ws])).rows[0] as { sandboxes: string; steps: string };
+    const proposals = async () => (await db.collection('agentGrants').doc(grantId).get()).data()!.usage?.proposals ?? 0;
+    const before = [await kept(), await proposals(), await count('notifications'), await count('transactions')];
+    const tried = await post('/drafts', { steps: [entry(1200), entry(3400, 'Toner')], tryOut: true });
+    assert.equal(tried.status, 200, tried.text);
+    const { triedOut, steps } = tried.json as unknown as { triedOut: boolean; steps: Array<Record<string, unknown>> };
+    assert.deepEqual([triedOut, steps.map(step => step.action)], [true, ['journal.create', 'journal.create']]);
+    assert.match(JSON.stringify(steps[1]), /Toner/);
+    assert.doesNotMatch(tried.text, /draftId|reviewUrl|stepId/);
+    const wrong = await post('/drafts', { steps: [entry(1200), { ...entry(5), input: { transaction: { date: '2026-03-20', description: 'x', lines: [{ accountId: `${ws}_exp`, amountCents: 5 }, { accountId: `${ws}_cash`, amountCents: -4 }] } } }], tryOut: true });
+    assert.ok(wrong.status >= 400, 'refused as the real call is');
+    assert.deepEqual([await kept(), await proposals(), await count('notifications'), await count('transactions')], before);
+    // the same steps, sent for real, and then tried again beside the draft that waits
+    const sent = await prepare([entry(1200), entry(3400, 'Toner')], `try-then-${tag}`);
+    assert.equal(sent.status, 201, sent.text);
+    const real = (sent.json as unknown as { steps: Array<Record<string, unknown>> }).steps.map(({ stepId: _id, status: _status, ...step }) => step);
+    assert.deepEqual(real, steps);
+    const waiting = await kept();
+    assert.equal((await post('/drafts', { steps: [entry(700)], tryOut: true })).status, 200);
+    assert.deepEqual(await kept(), waiting);
+  });
+
+  test('hours, rules and stages can be read; rates, people and other papers cannot', async () => {
+    const paper = (id: string, data: object) => db.collection('documents').doc(`${ws}_${id}`).set({ workspaceId: ws, ...data });
+    await paper('file', { name: 'Lease.pdf', fileUrl: 'https://files.test/x' });
+    await paper('timeRates', { kind: 'timeRates', rates: { people: { [owner]: 777100 } } });
+    await paper('hours', { kind: 'timeEntry', person: owner, date: '2026-03-02', minutes: 90, description: 'Fitting', billable: true, rateCents: 777200, status: 'approved', paidRunId: 'run-secret' });
+    await paper('other', { kind: 'timeEntry', person: 'someone-else', date: '2026-03-03', minutes: 30, description: 'Painting', billable: false, status: 'open' });
+    await paper('watch', { kind: 'watch', watcher: 'someone-else', record: { type: 'invoice', id: 'watched-secret' } });
+    await paper('stage', { kind: 'recordStage', record: { type: 'bill', id: 'b1' }, stage: 'Checked' });
+    await db.collection('autoRules').doc(`${ws}_rule`).set({ workspaceId: ws, name: 'Paper', isActive: true, condition: { descriptionContains: 'PAY 4455667788' }, action: { targetAccountId: `${ws}_exp` }, inner: 'rule-secret' });
+    const files = await post('/books/list', { collection: 'documents', count: true });
+    assert.equal(files.status, 200, files.text);
+    const list = (answer: { json: unknown }) => (answer.json as { result: { records: Array<Record<string, unknown>>; total?: number } }).result;
+    assert.deepEqual([list(files).records.map(row => row.id).sort(), list(files).total], [[`${ws}_file`, `${ws}_stage`], 2]);
+    const hours = await post('/books/list', { collection: 'timeEntries', orderBy: { field: 'date' } });
+    assert.deepEqual(list(hours).records.map(row => [row.description, row.minutes, row.status]), [['Fitting', 90, 'approved'], ['Painting', 30, 'open']]);
+    const rules = await post('/books/list', { collection: 'autoRules' });
+    assert.deepEqual(list(rules).records.map(row => row.condition), [{ descriptionContains: 'PAY …7788' }]);
+    assert.deepEqual(list(await post('/books/list', { collection: 'recordStages' })).records.map(row => row.stage), ['Checked']);
+    const found = await post('/books/search', { text: 'Painting', collections: ['documents', 'timeEntries'] });
+    assert.deepEqual((found.json as unknown as { result: { matches: Array<{ collection: string }> } }).result.matches.map(row => row.collection), ['timeEntries']);
+    for (const answer of [files, hours, rules, found]) assert.doesNotMatch(answer.text, /7771|7772|run-secret|someone-else|watched-secret|rule-secret|4455667788/);
+    for (const [collection, id] of [['documents', 'timeRates'], ['documents', 'hours'], ['documents', 'watch'], ['timeEntries', 'timeRates'], ['timeEntries', 'file'], ['recordStages', 'hours']]) {
+      assert.equal((await post('/books/get', { collection, id: `${ws}_${id}` })).status, 404, `${collection}/${id}`);
+    }
+    assert.equal((await post('/books/get', { collection: 'timeEntries', id: `${ws}_hours` })).status, 200);
+    for (const field of ['rateCents', 'person', 'paidRunId']) assert.ok((await post('/books/list', { collection: 'timeEntries', where: [{ field, op: '>=', value: 1 }] })).status >= 400, field);
+    const { recordCounts } = ((await (await fetch(`${base}/api/v1/agent/v1/capabilities`, { headers: { Authorization: `Bearer ${token}` } })).json()) as { books: { recordCounts: Record<string, number> } }).books;
+    assert.deepEqual([recordCounts.documents, recordCounts.timeEntries, recordCounts.autoRules], [2, 2, 1]);
+    // the same person as a bookkeeper: other people's hours are gone, as on the Time page
+    const { listRecords } = await import('../server/services/sandboxTools');
+    const own = await listRecords(db, ws, { collection: 'timeEntries' }, 'partner', undefined, { uid: owner, role: 'bookkeeper' });
+    assert.deepEqual(own.records.map(row => row.description), ['Fitting']);
+  });
+
+  test('a member signed in to the database directly reads files and tasks, never rates, hours or what others follow', async () => {
+    const { default: pg } = await import('pg');
+    const { asPgBrowser } = await import('./helpers/pgWriteBoundary');
+    const client = new pg.Client({ connectionString: process.env.LF_TEST_DATABASE_URL });
+    await client.connect();
+    try {
+      const seen = await asPgBrowser(client, owner, async () => (await client.query('select id from public.documents where workspace_id = $1 order by id', [ws])).rows.map(row => row.id as string));
+      assert.deepEqual(seen, [`${ws}_file`, `${ws}_stage`]);
+    } finally { await client.end(); }
+  });
+
+  test('"how are my books" is one answer with the figures of the reports', async () => {
+    const day = new Date().toISOString().slice(0, 10), year = day.slice(0, 4);
+    await db.collection('chartAccounts').doc(`${ws}_ar`).set({ id: `${ws}_ar`, workspaceId: ws, code: '1100', name: 'Accounts Receivable', type: 'asset', category: 'Accounts Receivable' });
+    await db.collection('chartAccounts').doc(`${ws}_inc`).set({ id: `${ws}_inc`, workspaceId: ws, code: '4000', name: 'Sales', type: 'income', category: 'Income' });
+    await db.collection('invoices').doc(`${ws}_late`).set({ id: `${ws}_late`, workspaceId: ws, number: 'INV-1', customerId: 'c1', customerName: 'Willow Studio', date: `${Number(year) - 1}-06-01`, dueDate: `${Number(year) - 1}-07-01`, status: 'sent', amountCents: 9000, currency: 'USD', lines: [] });
+    await db.collection('transactions').doc(`${ws}_sale`).set({ id: `${ws}_sale`, workspaceId: ws, date: day, status: 'completed', description: 'Cash sale', lines: [{ accountId: `${ws}_cash`, amountCents: 50000 }, { accountId: `${ws}_inc`, amountCents: -50000 }] });
+    const answer = await post('/books/report', { report: 'books-summary' });
+    assert.equal(answer.status, 200, answer.text);
+    const { result } = answer.json as unknown as { result: { asOfDate: string; booksCurrency: string; cash: { totalCents: number; accounts: unknown[] }; customersOwe: unknown; owedToVendors: unknown; profitThisYear: { netCents: number; costsCents: number }; lastMonth: { stepsLeft: unknown[] } } };
+    assert.deepEqual([result.asOfDate, result.booksCurrency, result.cash], [day, 'USD', { totalCents: 10000, accounts: [{ accountId: `${ws}_cash`, name: 'Cash', balanceCents: 10000 }] }]);
+    assert.deepEqual([result.customersOwe, result.owedToVendors], [{ totalCents: 9000, lateCents: 9000, parties: 1 }, { totalCents: 0, lateCents: 0, parties: 0 }]);
+    assert.deepEqual([result.profitThisYear.netCents, result.profitThisYear.costsCents], year === '2026' ? [10000, 40000] : [50000, 0]);
+    assert.equal((await post('/books/report', { report: 'books-summary', params: { basis: 'cash' } })).status, 400);
+    assert.equal((await post('/books/report', { report: 'books-summary' }, readerless)).status, 403);
+  });
+
+  test('an open month-end step says where to deal with it', async () => {
+    const answer = await post('/books/report', { report: 'month-end-checklist', params: { asOfDate: '2026-03-31' } });
+    const { result } = answer.json as unknown as { result: { closePage: string; rows: Array<{ id: string; link?: string }> } };
+    assert.equal(result.closePage, `${base}/#month-end-close`);
+    assert.equal(result.rows.find(row => row.id.startsWith('reconcile:bankLines:'))?.link, `${base}/#reconciliation/bankLine/${encodeURIComponent(`${ws}_line`)}`);
+  });
+});

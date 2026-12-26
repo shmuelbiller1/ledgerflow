@@ -15,7 +15,10 @@ import { LabelExpressionError, LABEL_UNASSIGNED, resolveLabelExpression } from '
 import { getFiscalQuarter, getFiscalYearBounds } from '../../lib/fiscalCalendar';
 import { addDaysYMD, monthBoundsISO } from '../../lib/calendarDate';
 import { todayIn } from './assistantFacts';
-import type { DimensionNode } from '../../types';
+import type { ChartAccount, DimensionNode } from '../../types';
+import { BOOKS_SUMMARY, booksSummary, type SummaryReport } from '../../areas/reports/server/booksSummary';
+import { recordHash, type RecordType } from '../../lib/recordLinks';
+import { getTrustedAppUrl } from '../utils/urlHelper';
 import { loadLabelCatalog } from '../reports/labelledReports';
 import { routeContract } from '../reports/reportContracts';
 import { shapeAgentToolResult } from './assistantFieldPolicy';
@@ -26,7 +29,7 @@ import { partnerGetInput, partnerListInput, partnerSearchInput, redactLiveReport
 
 /** Every report `books.read` can run, with the parameters each one takes. */
 export const partnerBookReports = (): PartnerBookReport[] => PARTNER_BOOK_REPORTS.map(name => ({
-  name, parameters: isSideBySideReport(name) ? routeContract('reports', 'GET', `/${name}`)!.params.filter(param => param !== 'workspaceId') : reportParameterNames(name),
+  name, parameters: name === BOOKS_SUMMARY ? [] : isSideBySideReport(name) ? routeContract('reports', 'GET', `/${name}`)!.params.filter(param => param !== 'workspaceId') : reportParameterNames(name),
 }));
 
 export const partnerReportInput = z.object({
@@ -153,6 +156,35 @@ function shownByLabel(report: string, body: unknown, values: readonly DimensionN
   return named({ ...shaped, ...(Array.isArray(shaped.columns) ? { columns: (shaped.columns as Array<{ value?: unknown }>).map(named) } : {}) } as { value?: unknown });
 }
 
+function shownWhole(report: string, body: unknown, params: unknown): Record<string, unknown> {
+  const shown = shownReport(body, (params as Record<string, unknown> | undefined)?.labels);
+  return report === 'month-end-checklist' && Array.isArray(shown.rows) ? withLinks(shown) : shown;
+}
+
+/** Each part is read by the same door as if the app had asked for it, so nothing is shown here that it could not read alone. */
+async function summaryOf(db: Firestore, context: AgentGrantContext, given: Record<string, unknown>, now: number): Promise<Record<string, unknown>> {
+  if (Object.keys((given.params ?? {}) as object).length) throw new AgentGrantRefused('This report takes no parameters: it is about today', 400, 'INVALID_INPUT', { parameters: [] });
+  const part = async (report: string, params: Record<string, string>) => await partnerReadBooks(db, context, 'report', { report, params }, now) as unknown as SummaryReport & Record<string, unknown>;
+  // decides first if these books may be read at all now
+  const { booksCurrency, amountUnit } = await part('trial-balance', {});
+  const accounts = (await db.collection('chartAccounts').where('workspaceId', '==', context.workspaceId).get()).docs.map(doc => ({ ...doc.data(), id: doc.id }) as ChartAccount);
+  const today = todayIn(typeof context.workspace.timezone === 'string' ? context.workspace.timezone : 'UTC', new Date(now));
+  return { ...await booksSummary(part, accounts, today), booksCurrency, amountUnit };
+}
+
+/** Where the person deals with an open step: the closing page, and each record behind it. */
+function withLinks(report: Record<string, unknown>): Record<string, unknown> {
+  let app = '';
+  try { app = getTrustedAppUrl(); } catch { /* no address is set: the person adds their own */ }
+  const types: Record<string, RecordType> = { transactions: 'transaction', invoices: 'invoice', bills: 'bill', creditNotes: 'creditNote', vendorCredits: 'vendorCredit', bankLines: 'bankLine', journalEntries: 'journalEntry' };
+  const rows = (report.rows as Array<{ id: string; depth?: number; cells: Record<string, unknown> }>).map(row => {
+    // `<step>:<collection>:<record id>`; a step of the owner's own has a colon in its name too
+    const type = types[String(row.cells.kind)], at = `:${String(row.cells.kind)}:`;
+    return row.depth && type ? { ...row, link: `${app}/#${recordHash({ type, id: row.id.slice(row.id.indexOf(at) + at.length) })}` } : row;
+  });
+  return { ...report, rows, closePage: `${app}/#month-end-close` };
+}
+
 /** The numbers LedgerFlow gives people inside itself say nothing to an app outside. */
 function withoutPeopleIds(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(withoutPeopleIds);
@@ -168,6 +200,7 @@ export async function partnerReadBooks(db: Firestore, context: AgentGrantContext
   const currency = typeof context.workspace.currency === 'string' ? context.workspace.currency.trim().toUpperCase() : '';
   if (!currency) throw new AgentGrantRefused('The workspace currency is not set', 409, 'INVALID_INPUT', { reason: 'WORKSPACE_CURRENCY_MISSING' });
   const given = read === 'report' ? withPeriod(parsed.data as Record<string, unknown>, context.workspace, now) : parsed.data as Record<string, unknown>;
+  if (read === 'report' && given.report === BOOKS_SUMMARY) return summaryOf(db, context, given, now);
   const byLabel = read === 'report' && isSideBySideReport(given.report);
   const checked = byLabel ? await checkedLabel(db, context, given, now) : null;
   const input = checked?.input ?? given;
@@ -186,7 +219,7 @@ export async function partnerReadBooks(db: Firestore, context: AgentGrantContext
   // Stopped while it was being read: the answer is not given out.
   await assertAgentGrantUsable(db, { grantId: context.grant.id, workspaceId: context.workspaceId, personId: context.personId, tokenVersion: context.grant.tokenVersion, now });
   return {
-    ...(checked ? shownByLabel(String(input.report), result.body, checked.values) : read === 'report' ? shownReport(result.body, (input.params as Record<string, unknown> | undefined)?.labels) : withoutPeopleIds(result.body) as Record<string, unknown>),
+    ...(checked ? shownByLabel(String(input.report), result.body, checked.values) : read === 'report' ? shownWhole(String(input.report), result.body, input.params) : withoutPeopleIds(result.body) as Record<string, unknown>),
     booksCurrency: currency, amountUnit: 'minor units of the record’s own currency, else of booksCurrency',
   };
 }

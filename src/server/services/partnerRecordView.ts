@@ -9,13 +9,29 @@
 import type { FieldPolicy } from './assistantFieldPolicy';
 
 /** A bank line: what the bank showed and what was done with it. */
-export const BANK_LINE_POLICY: FieldPolicy = {
+const BANK_LINE_POLICY: FieldPolicy = {
   id: 'read', accountId: 'read', date: 'read', description: 'read', amountCents: 'read', currency: 'read', status: 'read',
   matchedTransactionId: 'read', matchedPaymentId: 'read', bankChange: 'read', source: 'read', createdAt: 'read', updatedAt: 'read', notes: 'read',
   bankCorrection: { read: { date: 'read', description: 'read', amountCents: 'read', currency: 'read' } },
 };
 
-const TYPED_TEXT = new Set(['description', 'memo', 'notes', 'note', 'reference', 'text', 'title', 'payee', 'label', 'message', 'terms', 'reason', 'comment', 'details', 'name', 'address', 'website']);
+/** What the books do by themselves with an entry or a bank line. */
+const RULE_POLICY: FieldPolicy = {
+  id: 'read', name: 'read', groupName: 'read', groupIsActive: 'read', isActive: 'read', priority: 'read', stopProcessingOnMatch: 'read', confidence: 'read', hitCount: 'read', lastTriggeredAt: 'read', createdAt: 'read', updatedAt: 'read',
+  condition: { read: { vendor: 'read', project: 'read', category: 'read', descriptionContains: 'read', descriptionStartsWith: 'read', amountThreshold: 'read', exactAmount: 'read', minAmountCents: 'read', maxAmountCents: 'read', dateRange: { read: { start: 'read', end: 'read' } } } },
+  action: { read: { type: 'read', targetAccountId: 'read', targetTransactionKind: 'read', bankAccountId: 'read', contactId: 'read', targetNodeId: 'read', targetProject: 'read', targetCategory: 'read', targetClass: 'read', targetLocation: 'read', targetTags: 'read', flagForReview: 'read', descriptionPrefix: 'read', descriptionSuffix: 'read', setNotes: 'read', addTags: 'read', removeTags: 'read', setAmountCents: 'read', deleteTransaction: 'read' } },
+};
+/** Hours: what for, how long and how far they are. Never who worked them, nor a rate or a pay run. */
+const TIME_POLICY: FieldPolicy = {
+  id: 'read', date: 'read', minutes: 'read', description: 'read', customerId: 'read', projectId: 'read', activityId: 'read', billable: 'read', status: 'read', invoiceId: 'read', createdAt: 'read', approvedAt: 'read',
+};
+/** Where an invoice or a bill is in the team's own steps. */
+const STAGE_POLICY: FieldPolicy = { id: 'read', stage: 'read', record: { read: { type: 'read', id: 'read' } }, updatedAt: 'read' };
+/** The lists only an outside assistant asks for; every other one goes by assistantFieldPolicy.ts. */
+export const partnerPolicyOf = (collection: string): FieldPolicy | undefined =>
+  (({ bankLines: BANK_LINE_POLICY, autoRules: RULE_POLICY, timeEntries: TIME_POLICY, recordStages: STAGE_POLICY }) as Record<string, FieldPolicy>)[collection];
+
+const TYPED_TEXT = new Set(['descriptionContains', 'descriptionStartsWith', 'descriptionPrefix', 'descriptionSuffix', 'setNotes', 'description', 'memo', 'notes', 'note', 'reference', 'text', 'title', 'payee', 'label', 'message', 'terms', 'reason', 'comment', 'details', 'name', 'address', 'website']);
 /** Text fields that are cut, so they cannot be asked about by filter or order. Names stay: they are how a person finds a record. */
 const NOT_ASKED = new Set([...TYPED_TEXT].filter(key => key !== 'name'));
 export const isTypedText = (path: string) => path.split('.').some(key => NOT_ASKED.has(key));

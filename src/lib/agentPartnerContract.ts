@@ -154,18 +154,18 @@ export const PARTNER_DEFAULT_FIELDS: readonly PartnerReportField[] = ['totals'];
 
 /** What `books.read` can read (docs/PLAN.md §21). People on the payroll are not here: their records are personal. */
 export const PARTNER_COLLECTIONS = [
-  'bankLines', 'bills', 'budgets', 'chartAccounts', 'creditNotes', 'customers', 'dimensionNodes', 'documents', 'estimates',
+  'autoRules', 'bankLines', 'bills', 'budgets', 'chartAccounts', 'creditNotes', 'customers', 'dimensionNodes', 'documents', 'estimates',
   'fixedAssets', 'inventory', 'invoices', 'journalEntries', 'loans', 'paymentAllocations', 'payments', 'periods', 'projects',
-  'purchaseOrders', 'reconciliations', 'recurring', 'stockMoves', 'taxRates', 'transactions', 'vendorCredits', 'vendors',
+  'purchaseOrders', 'reconciliations', 'recordStages', 'recurring', 'stockMoves', 'taxRates', 'timeEntries', 'transactions', 'vendorCredits', 'vendors',
 ] as const;
 export type PartnerCollection = typeof PARTNER_COLLECTIONS[number];
 /** The registered reports `books.read` can run, with every row. */
 export const PARTNER_BOOK_REPORTS = [
   'profit-and-loss', 'balance-sheet', 'trial-balance', 'cash-flow-statement', 'general-ledger', 'ar-aging-summary', 'ap-aging-summary',
   'sales-by-customer', 'expenses-by-vendor', 'payment-ledger', 'budget-vs-actual', 'inventory-valuation', 'tax-summary', 'month-end-checklist',
-  'by-label', 'balance-sheet-by-label',
+  'by-label', 'balance-sheet-by-label', 'books-summary',
 ] as const;
-/** The two above that split the books by one label; they are reports of their own, not of the registry. */
+/** The two by label that split the books by one label; they are reports of their own, not of the registry. */
 export const PARTNER_SIDE_BY_SIDE_REPORTS = ['by-label', 'balance-sheet-by-label'] as const;
 export const isSideBySideReport = (report: unknown): report is typeof PARTNER_SIDE_BY_SIDE_REPORTS[number] => (PARTNER_SIDE_BY_SIDE_REPORTS as readonly unknown[]).includes(report);
 /** Where the server finds a report `books.read` may run. */
@@ -364,6 +364,9 @@ export interface PartnerDraftView {
   revision: string;
   steps: PartnerDraftStep[];
 }
+
+/** `prepare` with `tryOut`: what each step would be, with nothing kept: no draft, no number, no notice to the person. */
+export interface PartnerTryOutView { triedOut: true; steps: Array<Omit<PartnerDraftStep, 'stepId' | 'status' | 'changedByPerson'>> }
 
 /** `accountId` on a choice or an answer means "put it on this account". */
 export interface PartnerQuestion {

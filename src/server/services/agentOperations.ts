@@ -536,11 +536,12 @@ export async function executeAgentRead(caller: AgentCaller, handle: AgentBookHan
   // An outside assistant sees records through its own view (partnerRecordView.ts). With a world boundary the narrow live view
   // is used instead: it is the one that checks the boundary on every line.
   const recordReadPolicy = caller.policy === 'partner' && worldScope ? 'live-assistant' : caller.policy;
+  const reader = { uid: user.uid, role: roleInWorkspace(currentWorkspace, user.uid) };
   const compute = async (): Promise<{ status: number; body: unknown }> => {
     switch (tool) {
-      case 'list_records': return ok(await listRecords(books, workspaceId, input, recordReadPolicy, worldScope));
-      case 'get_record': return ok(await getRecord(books, workspaceId, input, recordReadPolicy, worldScope));
-      case 'search_records': return ok(await searchRecords(books, workspaceId, input, recordReadPolicy, worldScope));
+      case 'list_records': return ok(await listRecords(books, workspaceId, input, recordReadPolicy, worldScope, reader));
+      case 'get_record': return ok(await getRecord(books, workspaceId, input, recordReadPolicy, worldScope, reader));
+      case 'search_records': return ok(await searchRecords(books, workspaceId, input, recordReadPolicy, worldScope, reader));
       case 'calculate': return ok(calculate(input, typeof currentWorkspace.currency === 'string' && getIsoCurrency(currentWorkspace.currency) ? currentWorkspace.currency : undefined));
       case 'list_proposals': {
         parse(listProposalsInput, input);
