@@ -31,6 +31,11 @@ describe('aging', () => {
     assert.equal(outstandingAsOfCents({ ...bill, amountPaidCents: 50000, settledByRecordsCents: 50000, updatedAt: '2026-05-20' } as typeof bill, [paid], today, 'USD'), 64000);
   });
 
+  test('an invoice in the books own currency that still carries an old rate stays settled', () => {
+    const invoice = makeInvoice({ id: 'i9', customerId: 'c1', date: '2026-05-01', dueDate: '2026-05-31', amountCents: 100000, amountPaidCents: 100000, settledByRecordsCents: 100000, currency: 'USD', exchangeRate: 3.65, status: 'paid' });
+    assert.equal(outstandingAsOfCents(invoice, [{ documentId: 'i9', documentType: 'invoice', date: '2026-05-10', amountCents: 100000, documentCents: 100000 }], today, 'USD'), 0);
+  });
+
   test('an earlier day on which an invoice had been paid twice says what was paid too much, as the books do', () => {
     // 1,000.00 of 1 May, due 31 May. Paid by mistake on 10 June and taken back on 25 June; the right 400.00 is of 5 June.
     const invoice = makeInvoice({ id: 'i1', customerId: 'c1', date: '2026-05-01', dueDate: '2026-05-31', amountCents: 100000, amountPaidCents: 40000, settledByRecordsCents: 40000, currency: 'USD', status: 'partially_paid' });

@@ -140,8 +140,9 @@ export function outstandingAsOfCents(
   const allTime = own.reduce((sum, e) => sum + (Number(e.amountCents) || 0), 0);
   const inBooks = (cents: number) => toBaseCents(cents, doc.exchangeRate, doc.currency, baseCurrency);
   // counted in the document's own currency where every event knows it: what was cleared stays at the rate of its day, so
-  // a rate corrected after a payment made the difference look like missing history
-  const known = own.every(e => e.documentCents !== undefined);
+  // a rate corrected after a payment made the difference look like missing history. A document in the books' own currency
+  // has no rate to correct: one that still carries an old 3.65 was cleared at 1, and stays settled
+  const known = String(doc.currency || baseCurrency).toUpperCase() !== baseCurrency.toUpperCase() && own.every(e => e.documentCents !== undefined);
   const uncovered = known ? inBooks(recordsPart - own.reduce((sum, e) => sum + e.documentCents!, 0)) : inBooks(recordsPart) - allTime;
   const undated = UNPOSTED.has(status) ? 0 : uncovered;
   const undatedOn = String(doc.paymentDate || doc.paidAt || (doc as { updatedAt?: unknown }).updatedAt || doc.date || '').slice(0, 10);
