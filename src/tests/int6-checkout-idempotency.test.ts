@@ -151,6 +151,28 @@ describe('Checkout sessions with a mocked Stripe', { skip: !url && 'LF_TEST_DATA
     assert.equal(intent?.transfer_data?.destination, 'acct_test_business');
   });
 
+  test('CA-30: a part that was asked for is what Stripe charges, with the fee of that part; two equal parts are two sessions; all of it on request', async () => {
+    const id = `${ws}_part`;
+    const code = `pay_${crypto.randomBytes(12).toString('hex')}`;
+    const ref = db.collection('invoices').doc(id);
+    await ref.set({ workspaceId: ws, uid: OWNER, number: 'INV-P', customerName: 'Tenant', status: 'sent', currency: 'USD', paymentToken: code,
+      amountCents: 100_000, amountPaidCents: 0, date: '2026-10-01', dueDate: '2026-10-31', metadata: { askedUntilCents: 30_000 } });
+    const from = calls.length;
+    const pay = (body: unknown = {}) => post(`/api/v1/invoices/public/${code}/pay`, body);
+    const shown = async () => ((await (await fetch(`${base}/api/v1/invoices/public/${code}`)).json()) as { invoice: Record<string, number> }).invoice;
+    assert.deepEqual([(await shown()).payNowCents, (await shown()).remainingBalanceCents], [30_000, 100_000]);
+    const first = await pay();
+    const whole = await pay({ whole: true });
+    await ref.update({ amountPaidCents: 30_000, status: 'partially_paid', metadata: { askedUntilCents: 60_000 } });
+    const second = await pay();
+    await ref.update({ amountPaidCents: 60_000, retainageCents: 10_000 });
+    const rest = await pay();
+    assert.deepEqual([first, whole, second, rest].map(r => r.status), [200, 200, 200, 200]);
+    assert.deepEqual(calls.slice(from).map(c => c.params.line_items[0].price_data.unit_amount), [30_000, 100_000, 30_000, 30_000], 'the last: 40,000 due less 10,000 held back');
+    assert.equal(new Set(calls.slice(from).map(c => c.key)).size, 4, 'each its own session');
+    for (const call of calls.slice(from)) assert.ok((call.params.payment_intent_data.application_fee_amount ?? 0) < call.params.line_items[0].price_data.unit_amount);
+  });
+
   test('LB-14: an invoice that names no currency is charged in its books\', not in dollars', async () => {
     calls.length = 0;
     await db.collection('workspaces').doc(ws).update({ currency: 'ILS' });

@@ -452,5 +452,11 @@
   "heldBack.exportCsv": "Exportar CSV",
   "heldBack.loading": "Cargando facturas…",
   "heldBack.empty": "Los clientes no retienen nada.",
-  "heldBack.emptyHelp": "Al hacer una factura, abra sus opciones y rellene Retención: aparece aquí hasta que se cobre."
+  "heldBack.emptyHelp": "Al hacer una factura, abra sus opciones y rellene Retención: aparece aquí hasta que se cobre.",
+  "askForPart.label": "Se pide ahora",
+  "askForPart.all": "Todo lo pendiente",
+  "askForPart.of": "Importe que se pide ahora en {invLabel}",
+  "askForPart.tooMuch": "Escribe un importe de hasta {amount}, que es lo pendiente.",
+  "askForPart.saved": "Se guardó el importe que se pide",
+  "askForPart.help": "Escribe una parte, por ejemplo una primera mitad: el enlace de pago pedirá primero esa parte. Escribe 0 para volver a pedirlo todo."
 }
