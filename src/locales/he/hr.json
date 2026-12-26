@@ -139,7 +139,7 @@
   "payrollImportDialog.splitCostsLabelOptional": "פיצול העלויות לפי תווית (לא חובה)",
   "payrollModals.addEmployeeRoster": "הוספת עובד לרשימה",
   "payrollModals.alexCompanyCom": "alex@company.com",
-  "payrollModals.annualSalary": "שכר שנתי ($)",
+  "payrollModals.annualSalary": "שכר שנתי ({currency})",
   "payrollModals.biWeekly26Yr": "דו־שבועי (26 בשנה)",
   "payrollModals.caNyTx": "CA / NY / TX",
   "payrollModals.closeEmployeeDialog": "סגירת חלון העובד",

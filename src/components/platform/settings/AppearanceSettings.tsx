@@ -27,12 +27,17 @@ import { CustomerGroupsSettings } from './CustomerGroupsSettings';
 import { saveWorkspaceSettings } from '../../../lib/workspaceSettingsSave';
 import ResetLayoutPanel from './ResetLayoutPanel';
 import { settingsWords } from '../../../locales/areas/settings';
+import { useBookCurrency } from '../../../hooks/useBookCurrency';
+import { formatMoney } from '../../../lib/moneyFormat';
+import { TruthEngine } from '../../../modules/integrity/TruthEngine';
 import { useArea } from '../../../locales/useArea';
 import { fillNodes } from '../../../locales/fillNodes';
 import MostUsedSetting from './MostUsedSetting';
 
 export default function AppearanceSettings() {
   const t = useArea(settingsWords);
+  const bookCurrency = useBookCurrency();
+  const sample = (amount: number) => formatMoney(TruthEngine.parseAmountToCents(amount, bookCurrency), bookCurrency);
   const settingsId = useId();
   const theme = useUIStore(state => state.theme);
   const setTheme = useUIStore(state => state.setTheme);
@@ -226,12 +231,12 @@ export default function AppearanceSettings() {
               {t('appearanceSettings.generalLedgerAccountSummaryFy')}
             </h3>
             <p className="text-sm text-[var(--muted)] leading-relaxed">
-              {t('appearanceSettings.operatingCashFlowGenerated142')}
+              {t('appearanceSettings.operatingCashFlowGenerated142', { amount: sample(142500) })}
             </p>
           </div>
           <div className="flex items-center gap-4 text-xs font-mono text-[var(--faint)] pt-2 border-t border-[var(--line)]/50">
             <span>{t('appearanceSettings.code1010Cash')}</span>
-            <span>{t('appearanceSettings.debit1425000')}</span>
+            <span>{t('appearanceSettings.debit1425000', { amount: sample(14250) })}</span>
             <span className="text-[var(--pos)]">{t('appearanceSettings.statusCleared')}</span>
           </div>
         </div>
@@ -260,7 +265,7 @@ export default function AppearanceSettings() {
                 {fontFamily === font.id && <Check aria-hidden="true" size={16} className="text-[var(--brass-text)]" />}
               </div>
               <p className={cn("text-base text-[var(--text)] font-semibold truncate", font.style)}>
-                {t('appearanceSettings.sample125000')}
+                {t('appearanceSettings.sample125000', { amount: sample(1250) })}
               </p>
               <span className="text-xs text-[var(--muted)]">{font.desc}</span>
             </button>

@@ -51,7 +51,7 @@
   "commandPalette.searchCommandsEnterTransaction": "Search commands or enter a transaction",
   "commandPalette.switch": "Switch to {name}",
   "commandPalette.trySearchingTagsUnitsCategories": "Try searching by tags, units, categories, or dollar amounts.",
-  "commandPalette.type40GasCashPaid": "Type $40 gas cash, paid Maria 150, new project: Aspen, or search...",
+  "commandPalette.type40GasCashPaid": "Type {amount} gas cash, paid Maria 150, new project: Aspen, or search...",
   "commandPalette.typeAnyTagLocationClass": "Type any tag, location, class, or entity to instantly filter your workspace.",
   "commandPortal.aiBlueprint": "AI blueprint",
   "commandPortal.aiCommandCenter": "AI command center",

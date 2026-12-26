@@ -182,7 +182,7 @@
   "reconciliationWizard.selectAccount": "Select an account...",
   "reconciliationWizard.selectBankAccountContinue": "Select a bank account to continue.",
   "reconciliationWizard.statementDate": "Statement date",
-  "reconciliationWizard.statementEndingBalance": "Statement ending balance ($)",
+  "reconciliationWizard.statementEndingBalance": "Statement ending balance ({currency})",
   "reconciliationWizard.statementEndingBalance2": "Statement ending balance",
   "reconciliationWizard.step12StatementDetails": "Step 1 of 2 // Statement details",
   "reconciliationWizard.step2MatchTransactions": "Step {step} of 2 // Match transactions",

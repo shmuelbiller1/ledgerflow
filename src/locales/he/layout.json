@@ -51,7 +51,7 @@
   "commandPalette.searchCommandsEnterTransaction": "חיפוש פקודות או הזנת תנועה",
   "commandPalette.switch": "מעבר אל {name}",
   "commandPalette.trySearchingTagsUnitsCategories": "נסו לחפש לפי תגים, יחידות, קטגוריות או סכומים.",
-  "commandPalette.type40GasCashPaid": "הקלידו $40 gas cash, paid Maria 150, new project: Aspen, או חפשו…",
+  "commandPalette.type40GasCashPaid": "הקלידו {amount} gas cash, paid Maria 150, new project: Aspen, או חפשו…",
   "commandPalette.typeAnyTagLocationClass": "הקלידו תג, מיקום, סיווג או ישות כדי לסנן מיד את סביבת העבודה.",
   "commandPortal.aiBlueprint": "תוכנית AI",
   "commandPortal.aiCommandCenter": "מרכז פקודות AI",

@@ -1,7 +1,8 @@
 import { ChartAccount, Transaction, TransactionLine } from '../types';
 import { MatchingEngine } from './MatchingEngine';
 import { matchDeepLabel, decomposeHierarchicalLabel, setLineDimension, storedLineDimension } from './dimensionUtils';
-import { resolveAccountRole } from './accountUtils';
+import { isPurchaseTaxAccount, resolveAccountRole } from './accountUtils';
+import { chosenKind } from '../areas/accounting/domain/accountKind';
 import { formatMoney } from './moneyFormat';
 import { currencyDigits } from './currencyMinorUnits';
 import { shellWords } from '../locales/areas/shell-words';
@@ -451,8 +452,8 @@ export function mapReceiptToCoordinates(
     const taxAccount = (largest && accounts.find(a => a.id === largest.accountId)) || accounts.find(a =>
       a.role === 'tax' ||
       (resolveAccountRole(a) as string) === 'tax' ||
-      ((a.type === 'expense' || a.type === 'liability') && (a.name.toLowerCase().includes('tax') || (a.category && a.category.toLowerCase().includes('tax'))))
-    ) || accounts.find(a => a.name.toLowerCase().includes('tax')) || fallbackReviewAccount;
+      (a.type !== 'asset' && isPurchaseTaxAccount({ ...a, name: `${a.name} ${a.category || ''}` }))
+    ) || accounts.find(a => !chosenKind(a) && a.name.toLowerCase().includes('tax')) || fallbackReviewAccount;
 
     let taxLine: TransactionLine = {
       accountId: taxAccount ? taxAccount.id : '',

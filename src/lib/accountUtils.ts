@@ -149,9 +149,28 @@ export function openingDebitCents(account: { type?: string; openingBalanceCents?
 /** Whether an account holds money: the one rule for how much cash there is, on the overview and wherever cash is added up. */
 export const holdsMoney = (account: ChartAccount | undefined | null): boolean => resolveAccountRole(account) === 'cash';
 
+/** The kinds that do not contradict a name with "tax" (or "deposit") in it. */
+const MAY_BE_TAX: ReadonlySet<string> = new Set(['tax', 'prepaid', 'other_asset', 'other_liability', 'operating_expense']);
+const MAY_BE_ADVANCE: ReadonlySet<string> = new Set(['customer_deposits', 'prepaid', 'other_asset', 'other_liability']);
+const mayBe = (kinds: ReadonlySet<string>, a: ChartAccount) => { const kind = chosenKind(a); return !kind || kinds.has(kind); };
+const saysTax = (a: ChartAccount) => (a.name || '').toLowerCase().includes('tax');
+
+/** An account the tax on sales may go on when none was chosen: a "Tax loan" that is said to be a loan is not one. */
+export const isSalesTaxAccount = (a: ChartAccount): boolean => a.type === 'liability' && (saysTax(a) || a.category === 'Taxes') && mayBe(MAY_BE_TAX, a);
+
+/** An account the tax on purchases may go on when none was chosen. */
+export const isPurchaseTaxAccount = (a: ChartAccount): boolean => (a.type === 'asset' || a.type === 'expense' || a.type === 'liability') && saysTax(a) && mayBe(MAY_BE_TAX, a);
+
+/** An account that holds money customers paid before there was an invoice, when none was chosen. */
+export const isCustomerDepositsAccount = (a: ChartAccount): boolean =>
+  resolveAccountRole(a) === 'liability' && /deposit|advance|unearned|retainer/i.test(a.name || '') && mayBe(MAY_BE_ADVANCE, a);
+
+/** An account that holds what was paid to vendors before there was a bill, when none was chosen. */
+export const isVendorPrepaymentsAccount = (a: ChartAccount): boolean =>
+  resolveAccountRole(a) === 'asset' && /prepa|advance|deposit/i.test(a.name || '') && !/undeposited/i.test(a.name || '') && mayBe(MAY_BE_ADVANCE, a);
+
 /** The sales tax payable account postings use when Settings → Defaults names none (also that page's `automatic`). */
-export const automaticTaxPayable = (accounts: ChartAccount[]): ChartAccount | undefined =>
-  accounts.find(a => a.type === 'liability' && (chosenKind(a) ?? 'tax') === 'tax' && ((a.name || '').toLowerCase().includes('tax') || a.category === 'Taxes'));
+export const automaticTaxPayable = (accounts: ChartAccount[]): ChartAccount | undefined => accounts.find(isSalesTaxAccount);
 
 /** The sales tax payable account in use: the chosen one if it still exists, else the automatic one. */
 export function taxPayableInUse(accounts: ChartAccount[], mappings: Record<string, string | undefined> | undefined): ChartAccount | undefined {
