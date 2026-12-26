@@ -287,10 +287,16 @@ export class TransactionQueryEngine {
 
     // 6. Accounts each word names, a misspelt one too (only when the search has no other form)
     const possibleEntityMatch = freeTextKeywords.length > 0 && !labelAsks.length && !Object.values(PATTERNS).some(p => lowerSearch.match(p));
-    const accountNamesByWord = new Map<string, Set<string>>(possibleEntityMatch ? freeTextKeywords.map(kw => [kw, new Set(accounts.filter(a =>
+    const misspeltAccounts = new Map<string, Set<string>>(possibleEntityMatch ? freeTextKeywords.map(kw => [kw, new Set(accounts.filter(a =>
       normalizeSearchText((a.name || '')).includes(kw) || normalizeSearchText((a.category || '')).includes(kw) || looksLike(kw, normalizeSearchText((a.name || '')))
       || (kw.length >= 5 && normalizeSearchText((a.name || '')).split(/\s+/).some(word => looksLike(kw, word)))
-    ).map(a => a.name))]) : []);
+    ).map(a => a.id))]) : []);
+    const accountsByWord = new Map<string, Set<string>>();
+    const accountsNamed = (kw: string) => {
+      let ids = accountsByWord.get(kw);
+      if (!ids) accountsByWord.set(kw, ids = new Set([...accounts.filter(a => [a.name, a.code, a.category].some(text => normalizeSearchText(text || '').includes(kw))).map(a => a.id), ...(misspeltAccounts.get(kw) || [])]));
+      return ids;
+    };
     const accountMap = new Set(accounts.map(a => a.id));
     const accountsById = new Map(accounts.map(a => [a.id, a]));
     const picked = pickedBy(filterCriteria, accounts, dimensionNodes);
@@ -317,19 +323,9 @@ export class TransactionQueryEngine {
         }
       }
 
-      const firstAccountId = t.lines?.[0]?.accountId;
-      if (firstAccountId) {
-        const acc = accounts.find(a => a.id === firstAccountId);
-        if (acc) {
-          if (normalizeSearchText((acc.name || '')).includes(kw)) return true;
-          if (normalizeSearchText((acc.code || '')).includes(kw)) return true;
-          if (normalizeSearchText((acc.category || '')).includes(kw)) return true;
-        }
-      }
-
-      if (accountNamesByWord.get(kw)?.has(t.lines?.[0]?.accountName || '') || labelSearch.finds(t, kw)) {
-        return true;
-      }
+      // any line of the entry, by what its account is called today
+      const named = accountsNamed(kw);
+      if (t.lines?.some(l => named.has(l.accountId)) || labelSearch.finds(t, kw)) return true;
 
       if (kw.length >= 3 && sameNumbers(kw, t.description || '')) {
         const similarity = jaroWinklerSimilarity(kw, normalizeSearchText((t.description || '')), userUid, t._normalized?.sanitizedDescription);

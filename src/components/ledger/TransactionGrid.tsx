@@ -38,7 +38,7 @@ import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { useScreenDataHealth } from '../../hooks/useScreenDataHealth';
 import { isCollectionCapped } from '../../lib/ledgerCollections';
 import { VirtualRowProps } from './TransactionGridShared';
-import { accountChoices } from '../../areas/reports/domain/entryLabels';
+import { accountChoices, accountVolumes } from '../../areas/reports/domain/entryLabels';
 import { useEntryLabels } from '../../areas/reports/ui/useEntryLabels';
 import { ledgerWords } from '../../locales/areas/ledger';
 import { useArea } from '../../locales/useArea';
@@ -334,16 +334,7 @@ function useTransactionGridModel() {
 
   const onProjectClick = useCallback((projectName: string) => onFilterApplied({ ...filterCriteria, project: projectName }), [filterCriteria, onFilterApplied]);
 
-  const pivotData = useMemo(() => {
-    const groups: Record<string, { total: number, count: number }> = {};
-    smartFilteredTransactions.filter(isPostable).forEach(t => {
-      const key = resolveAccountName(accounts, t.lines?.[0]?.accountId, t.lines?.[0]?.accountName);
-      if (!groups[key]) groups[key] = { total: 0, count: 0 };
-      groups[key].total += baseAbsoluteTotal(t, baseCurrency);
-      groups[key].count += 1;
-    });
-    return Object.entries(groups).map(([name, data]) => ({ name, value: data.total, count: data.count })).sort((a, b) => b.value - a.value);
-  }, [smartFilteredTransactions, accounts, baseCurrency]);
+  const pivotData = useMemo(() => accountVolumes(smartFilteredTransactions.filter(isPostable), accounts, baseCurrency), [smartFilteredTransactions, accounts, baseCurrency]);
 
   const selectedTransactions = useMemo(() =>
     transactions.filter(t => selectedIds.has(t.id)),

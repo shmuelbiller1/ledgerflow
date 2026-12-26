@@ -5,6 +5,7 @@
 import { labelIn, labelKey } from '../../../lib/canonicalLineDimensions';
 import { storedLineDimension } from '../../../lib/dimensionUtils';
 import { labelValueReader, UNLABELLED } from '../../../lib/labelShares';
+import { lineAmount } from '../../../lib/txFilters';
 import { resolveAccountName } from '../../../lib/utils';
 import type { ChartAccount, DimensionNode, Transaction, TransactionLine } from '../../../types';
 import { accountKeys, labelTitles } from './labelTitles';
@@ -66,4 +67,28 @@ export function accountChoices(entries: readonly Transaction[], accounts: readon
     if (value && !seen.has(value)) seen.set(value, inChart ? keys.title(keys.of(value, '')) : value);
   }
   return [...seen].map(([value, title]) => ({ value, title })).sort(byTitle);
+}
+
+/** The projects a typed question may name: by name and by older names, never by a code. */
+export function projectNames(projects: ReadonlyArray<{ name: string }>, nodes: readonly DimensionNode[]): string[] {
+  const saved = nodes.filter(node => labelKey(node.dimensionId) === 'project').flatMap(node => [node.description, ...(node.aliases || [])]);
+  return [...new Set([...projects.map(project => project.name), ...saved].filter((name): name is string => Boolean(name?.trim())))];
+}
+
+export interface AccountVolume { id: string; name: string; value: number; count: number }
+/** What moved on each account the entries touch, in the books' currency, both ways counted; the busiest first. */
+export function accountVolumes(entries: readonly Transaction[], accounts: readonly ChartAccount[], currency: string): AccountVolume[] {
+  const keys = accountKeys(accounts), known = new Set(accounts.map(account => account.id)), found = new Map<string, AccountVolume>();
+  for (const tx of entries) {
+    const here = new Set<string>();
+    for (const line of tx.lines || []) {
+      const name = resolveAccountName(accounts as ChartAccount[], line.accountId, line.accountName), id = known.has(line.accountId) ? line.accountId : name;
+      const row = found.get(id) ?? { id, name: known.has(line.accountId) ? keys.title(keys.of(id, '')) : name, value: 0, count: 0 };
+      row.value += Math.abs(lineAmount(line, tx, currency));
+      if (!here.has(id)) row.count += 1;
+      here.add(id);
+      found.set(id, row);
+    }
+  }
+  return [...found.values()].sort((a, b) => b.value - a.value || a.name.localeCompare(b.name));
 }

@@ -10,10 +10,12 @@ import React from 'react';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { ActiveFilterChips } from '../components/ledger/ActiveFilterChips';
 import { VirtualRow, type VirtualRowProps } from '../components/ledger/TransactionGridShared';
-import { accountChoices, entryLabel } from '../areas/reports/domain/entryLabels';
+import { accountChoices, accountVolumes, entryLabel, projectNames } from '../areas/reports/domain/entryLabels';
 import { valuesWithProjects } from '../areas/reports/domain/labelTitles';
 import { ColumnChoices } from '../areas/reports/ui/ColumnChoices';
 import { LedgerEngine } from '../kernel/ledger/LedgerEngine';
+import { ledgerComplianceStats } from '../lib/forensicChecks';
+import { IntentResolver } from '../lib/intentResolver';
 import { TransactionQueryEngine } from '../lib/TransactionQueryEngine';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import type { ChartAccount, DimensionNode, FilterCriteria, Project, Transaction } from '../types';
@@ -55,7 +57,7 @@ function books(seed: number) {
       const line = { accountId, accountName: NAMED[accountId], amountCents };
       return next() < 0.3 ? { ...line, splitAllocations: [{ weight: 0.5, dimensions: say(0.4) }, { weight: 0.5, dimensions: say(0.4) }] } : { ...line, dimensions: say(0.3) };
     });
-    entries.push({ id, date: '2026-03-01', description: id, status: 'completed', type: 'actual', currency: 'USD', lines } as unknown as Transaction);
+    entries.push({ id, date: '2026-03-01', description: id, status: 'completed', type: 'actual', currency: 'USD', totalAmountCents: 100, lines } as unknown as Transaction);
     seen.set(id, has);
   }
   return { entries, seen };
@@ -63,8 +65,8 @@ function books(seed: number) {
 
 for (const seed of playsOf([1, 2, 3, 4, 5, 6])) test(`every filter finds the entries counted by hand (seed ${seed})`, () => {
   const { entries, seen } = books(seed), normalized = LedgerEngine.normalize(entries);
-  const found = (filterCriteria: FilterCriteria) => TransactionQueryEngine.query({
-    normalized, filterCriteria, searchTerm: '', accounts, activeView: null, dimensionNodes: nodes, currency: 'USD', thresholds: { avg: 0, totalVolume: 0, percentiles: { top10: 0, top25: 0, bottom10: 0 } },
+  const found = (filterCriteria: FilterCriteria, searchTerm = '') => TransactionQueryEngine.query({
+    normalized, filterCriteria, searchTerm, accounts, activeView: null, dimensionNodes: nodes, currency: 'USD', thresholds: { avg: 0, totalVolume: 0, percentiles: { top10: 0, top25: 0, bottom10: 0 } },
   }).map(t => t.id).sort((a, b) => a.localeCompare(b));
   const counted = (is: (has: Seen) => boolean) => [...seen].filter(([, has]) => is(has)).map(([id]) => id).sort((a, b) => a.localeCompare(b));
   const KEYS = { project: 'selectedProjects', class: 'selectedClasses', location: 'selectedLocations' } as const;
@@ -82,6 +84,25 @@ for (const seed of playsOf([1, 2, 3, 4, 5, 6])) test(`every filter finds the ent
   for (const id of ['a1', 'a2', 'a3', 'a4']) assert.deepEqual(found({ selectedCategories: [id] }), counted(has => has.account.has(id)), id);
   assert.deepEqual(found({ category: 'Repairs' }), counted(has => has.account.has('a1') || has.account.has('a2')), 'a name: both accounts that have it');
   assert.deepEqual(accountChoices(entries, accounts).map(c => c.title), ['Cash', 'Repairs (5000)', 'Repairs (5010)', 'Vehicles']);
+  // a typed word finds an account on any line, by its name and code of today
+  for (const [word, ids] of [['vehicles', ['a3']], ['5010', ['a2']], ['repairs', ['a1', 'a2']], ['1010', ['a4']]] as const) assert.deepEqual(found({}, word), counted(has => ids.some(id => has.account.has(id))), `the word ${word}`);
+  assert.equal(ledgerComplianceStats(entries)[1].count, counted(has => !has.project.size).length, 'entries without a project');
+  // the totals by account: each line on its own account, an entry counted once on each
+  const moved = new Map<string, number>();
+  for (const line of entries.flatMap(tx => tx.lines)) moved.set(line.accountId, (moved.get(line.accountId) || 0) + line.amountCents);
+  const volumes = accountVolumes(entries, accounts, 'USD');
+  assert.deepEqual(new Map(volumes.map(row => [row.id, [row.value, row.count]])), new Map([...moved].map(([id, cents]) => [id, [cents, counted(has => has.account.has(id)).length]])));
+  assert.equal(new Set(volumes.map(row => row.name)).size, 4, 'two accounts of one name are two rows');
+});
+
+test('a typed question names a project by its name or an older one, the longest first, and never by a code', () => {
+  const names = projectNames([{ name: 'Kitchen' }, { name: 'Kitchen North' }, { name: 'A' }], saved);
+  const asked = (question: string) => IntentResolver.resolve(question, [], names, 'USD').project;
+  assert.equal(asked('costs for kitchen north in march'), 'Kitchen North');
+  assert.equal(asked('what did the old pantry cost'), 'Old Pantry');
+  assert.equal(asked('all of project a'), 'A');
+  assert.equal(asked('bank charges'), undefined);
+  assert.equal(asked('what is pan'), undefined);
 });
 
 test('an entry shows its projects by name; a click asks for the one it shows, and an edit left as it was changes nothing', () => {
