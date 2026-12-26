@@ -9,11 +9,11 @@ This document does not close the tracker and does not tick any box in #1470.
 
 ## Release status
 
-**Release is not certified.** 6 of 85 tracker items are open: 4 partly done (C01, D02, D13, E09) and
-2 not done (H07, H09). 79 are done.
+**Release is not certified.** 5 of 85 tracker items are open: 3 partly done (C01, D13, E09) and
+2 not done (H07, H09). 80 are done.
 
-D02 is counted as partly done because its row text records a gap, although its checkbox is ticked
-after #1770 fixed that gap.
+D02 follows its ticked checkbox and is done: the tracker marks the last gap (several files for one
+bill) fixed in #1770.
 
 Independent review is not recorded as one closing approval in the tracker. F04 names independent
 review in its own row (fixed in #1527); no separate independent-review record is linked in #1470.
@@ -70,7 +70,7 @@ pages.
 | ID | Title | Status | Merged PR (commit) | Evidence |
 |---|---|---|---|---|
 | D01 | Distinguish Vault evidence, sandbox proposals, live draft records, posted bills, payments and delivery effects. | Done | #1583 (06912ad53) | no linked proof |
-| D02 | Introduce versioned source identity and provenance across Gmail, direct uploads and outside assistants. Support multiple documents per bill and multiple bills per document. | Partly done (box ticked) | #1504 (5301a6e07), #1559 (994764063), #1585 (c23ef2323); gap fixed in #1770 (dbefaf057) | no linked proof |
+| D02 | Introduce versioned source identity and provenance across Gmail, direct uploads and outside assistants. Support multiple documents per bill and multiple bills per document. | Done | #1504 (5301a6e07), #1559 (994764063), #1585 (c23ef2323); gap fixed in #1770 (dbefaf057) | no linked proof: the tracker names the PRs and records the last gap fixed in #1770, names no open gap, and links no test or document |
 | D03 | Detect exact duplicates, probable matches, corrected documents and existing records. Keep similar bills on different dimension values distinct. | Done | #1504 (5301a6e07), #1545 (f8dd80cf8); fixed in #1567 (998991eb7) | no linked proof |
 | D04 | Prevent a manual save and an automated proposal from posting the same source twice. Return the original receipt on retry. | Done | #1504 (5301a6e07), #1545 (f8dd80cf8); fixed in #1555 (bc82d026a) | no linked proof |
 | D05 | Prepare bills from authorized Gmail Vault references. Retain existing manual staging and guest behavior. | Done | #1504 (5301a6e07), #1543 (267e7a699); fixed in #1586 (dd74e218b) | no linked proof |
@@ -157,12 +157,6 @@ pages.
   25 Dec — "It stays this way". The tracker says moving those handlers changes nothing a person or an
   app can see, and the one real fault (Flo waiting for ever for a report as a file) is repaired in its
   own change.
-- **D02** — Done: #1504 (5301a6e07) gives Gmail Vault files a content hash, version and source
-  identity; #1559 (994764063) makes direct uploads use the same identity and keeps unclear scans open
-  for a person; #1585 (c23ef2323) shares identity with outside assistants and lets one file hold
-  several bills. Left: several files for one bill. Gap: the tracker says this is fixed in #1770
-  (dbefaf057), where an app sends all files of one bill together and no page becomes a second bill;
-  the tracker box is ticked. The tracker quotes no owner decision for D02.
 - **D13** — Done: #1504 (5301a6e07) adds daily recovery and the notice; since #1567 (998991eb7) an
   owner turns on daily draft-bill preparation in Settings → Schedule; its migration was live on
   23 Dec. Left: one watched daily run there. Gap: no owner decision or issue is named in the tracker;
@@ -257,6 +251,6 @@ proof". Each file is given by #1807 as proof for that row. Files that exist only
 
 ## Remaining exclusions
 
-The tracker lists no separate exclusion table beyond these rows. The open work is the four partly
-done items above and the two not done items H07 and H09. Release is not certified while those six
+The tracker lists no separate exclusion table beyond these rows. The open work is the three partly
+done items above and the two not done items H07 and H09. Release is not certified while those five
 items stay open.
