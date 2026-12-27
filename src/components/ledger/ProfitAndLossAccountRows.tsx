@@ -1,7 +1,7 @@
 import { ExternalLink } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import type { Transaction } from '../../types';
-import { isTransactionInDateRange } from '../../lib/txFilters';
+import { entriesForAccounts } from '../../lib/statementDrill';
 import { fill, useReportText } from '../reporting/useReportText';
 import type { AccountGroupLayoutRow, AccountGroupMember } from '../../lib/accountGroups';
 import { AccountGroupRow, AccountGroupSubtotal } from './AccountGroupControls';
@@ -66,10 +66,7 @@ function ProfitAndLossAccountRows<Row extends ProfitAndLossRow>({
             onToggle={() => onToggleGroup(id)}>
             <button
               type="button" onClick={() => {
-                const matchedTxs = transactions.filter(t =>
-                  isTransactionInDateRange(t, startDate, endDate) &&
-                  t.lines?.some(l => l.accountId === id || l.accountName === acc.name)
-                );
+                const matchedTxs = entriesForAccounts(transactions, [id], startDate, endDate);
                 onDrillDown({
                   accountName: acc.name,
                   transactions: matchedTxs,

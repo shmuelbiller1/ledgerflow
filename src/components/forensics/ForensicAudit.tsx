@@ -12,8 +12,9 @@ import {
   CheckCircle2,
   Brain,
 } from 'lucide-react';
+import { ledgerComplianceStats } from '../../lib/forensicChecks';
 import { cn } from '../../lib/utils';
-import { baseAbsoluteTotal, isPostable, lineAmount } from '../../lib/txFilters';
+import { baseAbsoluteTotal, isPostable } from '../../lib/txFilters';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { LoadedEntriesOnlyNote } from '../common/LoadedEntriesOnlyNote';
 import { formatCurrency } from '../../lib/moneyFormat';
@@ -92,7 +93,6 @@ const ForensicAudit = React.memo(() => {
   // 2. Z-SCORE ANOMALY DETECTION
   const currentWorkspaceId = useAuthStore(s => s.currentWorkspaceId);
   const isGuest = useAuthStore(s => s.isGuest);
-  const homeCurrency = useAuthStore(s => s.getCurrentWorkspace()?.currency);
   const [scanResult, setScanResult] = useState<Scan | null>(null);
   const canScan = !isGuest && transactions.length >= 5 && Boolean(currentWorkspaceId);
   const scan = canScan && scanResult?.scope === currentWorkspaceId ? scanResult : null;
@@ -118,34 +118,13 @@ const ForensicAudit = React.memo(() => {
 
   // 3. COMPLIANCE STATS
   const complianceStats = useMemo(() => {
-    let unbalancedCount = 0;
-    let missingProjectCount = 0;
-    const sameSigMap = new Map<string, number>();
-    
-    for (const t of transactions) {
-      if (!isPostable(t)) continue;
-      
-      // Unbalanced check
-      const lineSum = (t.lines || []).reduce((sum: number, l) => sum + lineAmount(l, t, homeCurrency), 0);
-      if (lineSum !== 0) unbalancedCount++;
-      
-      // Project Check
-      if (!t.project) missingProjectCount++;
-      
-      // Potential Duplicate (Simplified: Amount + Date + Payee)
-      const sig = `${t.totalAmountCents}_${t.date}_${t.payee}`;
-      sameSigMap.set(sig, (sameSigMap.get(sig) || 0) + 1);
-    }
-    
-    let duplicateCount = 0;
-    sameSigMap.forEach(count => { if (count > 1) duplicateCount += (count - 1); });
-
+    const [unbalanced, noProject, duplicates] = ledgerComplianceStats(transactions);
     return [
-      { label: auditText('audit.check.unbalanced', 'Unbalanced Journal Entries'), count: unbalancedCount, status: unbalancedCount === 0 ? 'pass' : 'fail' },
-      { label: auditText('audit.check.noProject', 'Missing Project Tags'), count: missingProjectCount, status: missingProjectCount < 5 ? 'pass' : 'warn' },
-      { label: auditText('audit.check.duplicates', 'Potential Duplicate Entries'), count: duplicateCount, status: duplicateCount === 0 ? 'pass' : 'warn' },
+      { label: auditText('audit.check.unbalanced', 'Unbalanced Journal Entries'), count: unbalanced.count, status: unbalanced.status },
+      { label: auditText('audit.check.noProject', 'Missing Project Tags'), count: noProject.count, status: noProject.status },
+      { label: auditText('audit.check.duplicates', 'Potential Duplicate Entries'), count: duplicates.count, status: duplicates.status },
     ];
-  }, [transactions, auditText, homeCurrency]);
+  }, [transactions, auditText]);
 
   const benfordConfidence = useMemo(() => {
     if (!benfordAnalysis.length) return "N/A";

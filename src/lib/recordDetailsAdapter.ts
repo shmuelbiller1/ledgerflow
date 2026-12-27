@@ -15,9 +15,10 @@ export const recordDetailsAdapter: DetailAdapter = {
   read: async target => { const snap = await getDoc(doc(db, target.kind, target.id)); return snap.exists() ? snap.data() : undefined; },
   update: async (target, sent, expected, workspaceId) => { const session = recordDetailsAdapter.session();
     const job = target.kind === 'projects' && sent.name ? jobNameOnScreen(sent.name, target.id) : null;
-    const changes = job ? { ...sent, name: job.name } : sent;
+    const changes = job ? { ...sent, name: job.name } : { ...sent };
     await saveRecordFields(workspaceId, target.kind, target.id, changes, expected);
+    if (job) changes.name = await job.saved(() => recordDetailsAdapter.read(target));
     const current = recordDetailsAdapter.session();
-    if (current && current.uid === session?.uid && current.workspaceId === session.workspaceId && current.sampleSession === session.sampleSession) { job?.saved(); useLedgerStore.setState(state => ({ [target.kind]: state[target.kind].map(record => record.id === target.id ? { ...record, ...changes } : record) })); }
+    if (current && current.uid === session?.uid && current.workspaceId === session.workspaceId && current.sampleSession === session.sampleSession) { useLedgerStore.setState(state => ({ [target.kind]: state[target.kind].map(record => record.id === target.id ? { ...record, ...changes } : record) })); }
     return changes; },
 };

@@ -135,7 +135,7 @@ describe('#910: account-report CSV money follows the book currency', () => {
       // Date, Description, Payee, Account / Category, Amount — the rent line is the period's only expense
       const rentRow = moneyCells(rows, '2026-01-05');
       assert.equal(rentRow.at(-1), expected.rent);
-      assert.equal(rentRow[3], 'rent', 'the account column still names where the line went');
+      assert.equal(rentRow[3], 'Rent', 'the account by its name of today, not the text kept on the line');
     });
 
     test(`Tag Breakdown writes ${expected.currency} amounts on all three money columns`, async () => {

@@ -8,6 +8,7 @@ import type { LabelCatalog } from './labelExpression';
 import { createLabelSearch, entryMeetsLabels, labelledCash, labelledParts, labelTextMatches, readLabelAsks, resolveSavedLabels } from './labelSearch';
 import { normalizeSearchText } from './textNormalization';
 import { isPostable, isIncomeTransaction, isExpenseTransaction, lineAmount, getAbsoluteTotal, baseAbsoluteTotal, isTransactionInDateRange } from './txFilters';
+import { viewPicks } from '../areas/reports/domain/savedViewEntries';
 import type { SavedView } from '../stores/useSavedViewsStore';
 
 export interface ViewMetrics {
@@ -46,6 +47,8 @@ export function computeSavedViewMetrics(
   const accountMap = new Map<string, ChartAccount>();
   accounts.forEach((a) => accountMap.set(a.id, a));
 
+  const inView = viewPicks(filter, accounts, labels.nodes);
+
   let moneyInCents = 0;
   let moneyOutCents = 0;
   let totalSumCents = 0;
@@ -61,40 +64,12 @@ export function computeSavedViewMetrics(
 
     if (!isTransactionInDateRange(tx, filter.startDate, filter.endDate)) return;
 
+    if (!inView(tx)) return;
     const isInc = isIncomeTransaction(tx, accountMap);
     const isExp = isExpenseTransaction(tx, accountMap);
 
-    if (filter.type && filter.type !== 'all') {
-      if (filter.type === 'income' && !isInc) return;
-      if (filter.type === 'expense' && !isExp) return;
-      if (filter.type === 'journal' && tx.type !== 'journal') return;
-      if (filter.type === 'bank_import' && tx.type !== 'bank_import') return;
-    }
-
-    if (filter.status && filter.status !== 'all') {
-      if (tx.status !== filter.status) return;
-    }
-
-    if (filter.accountTypes && filter.accountTypes.length > 0) {
-      const touchesAccountType = tx.lines?.some((l) => {
-        const acc = l.accountId ? accountMap.get(l.accountId) : null;
-        return acc && filter.accountTypes!.includes(acc.type);
-      });
-      if (!touchesAccountType) return;
-    }
-
     const ownCashLines = filter.cashOnly ? (tx.lines || []).filter(l => resolveAccountRole(accountMap.get(l.accountId || '')) === 'cash') : null;
-    if (ownCashLines && !ownCashLines.length) return;
     if (labelled.expr && !entryMeetsLabels(tx, labelled.expr)) return;
-
-    if (filter.isTaxDeductibleOnly) {
-      const isTaxTag = tx.lines?.some((l) => l.tags?.some((t) => t.toLowerCase().includes('tax')));
-      const isTaxDesc = (tx.description || '').toLowerCase().includes('tax');
-      const isClearedOrReconciled = tx.status === 'reconciled' || Boolean(tx.isCleared);
-      if (!isTaxTag && !isTaxDesc && !isClearedOrReconciled) return;
-    }
-
-    if (filter.projectId && tx.projectId !== filter.projectId && tx.project !== filter.projectId) return;
 
     if (typed.asks.length && !labelSearch.meets(tx, typed.asks)) return;
     if (words.length) {

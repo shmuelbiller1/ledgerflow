@@ -31,6 +31,7 @@ import { lineLabel } from '../../lib/canonicalLineDimensions';
 import { lineLabelText, withLineLabel } from '../../lib/dimensionUtils';
 import { transactionsWords } from '../../locales/areas/transactions';
 import { useArea } from '../../locales/useArea';
+import type { EntryLabel } from '../../areas/reports/domain/entryLabels';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
 import { useCurrentRole } from '../../hooks/useCurrentRole';
 import { amountMoved, settles } from '../../lib/openParts';
@@ -76,7 +77,9 @@ interface TransactionRowProps {
   onUpdate?: (id: string, updates: Partial<Transaction>) => void;
   onSelect?: (id: string) => void;
   onCreateRule: (tx: Transaction) => void;
-  onProjectClick: (projectName: string) => void;
+  onProjectClick: (project: string) => void;
+  /** how the list reads an entry's projects */
+  projectLabel?: EntryLabel;
   onSplit: (id: string) => void;
   onDuplicate?: (id: string) => void;
   onToggleFlag?: (id: string) => void;
@@ -111,6 +114,7 @@ const TransactionRow = React.memo(({
   onSelect,
   onCreateRule,
   onProjectClick,
+  projectLabel,
   onSplit,
   onDuplicate,
   onToggleFlag,
@@ -141,7 +145,8 @@ const TransactionRow = React.memo(({
   const lockException = useLedgerStore(state => state.lockException);
   const isLocked = (!!tx.date && isLockedDate(tx.date, lockDate, lockException)) || !!tx.isLocked;
   const displayTx = tx;
-  const lineProject = (tx.lines || []).map(l => lineLabel(l, 'project')).find(Boolean);
+  const [lineProject, ...otherProjects] = projectLabel?.codes(tx) ?? (tx.lines || []).flatMap(l => lineLabel(l, 'project') || []);
+  const projectText = lineProject && (projectLabel?.title(lineProject) ?? lineProject) + (otherProjects.length ? ` +${otherProjects.length}` : '');
   // edit in place (I-22): the category of a plain entry, and class / location on every line
   const choices = useLedgerStore(state => categoryChoices(state.accounts, state.transactions));
   const canEditLines = canWrite && !isLocked && !!onUpdate && tx.status !== 'void' && tx.status !== 'reconciled';
@@ -315,11 +320,12 @@ const TransactionRow = React.memo(({
                     e.stopPropagation();
                     onProjectClick(lineProject);
                   }}
-                  aria-label={lineProject}
+                  aria-label={projectText}
+                  title={projectLabel?.text(tx)}
                   dir="auto"
                   className="px-2 py-0.5 bg-[var(--ink)] text-[var(--muted)] rounded text-xs font-bold border border-[var(--line)] hover:border-[var(--line)] transition-colors truncate uppercase group-hover/active:text-[var(--ink)] group-hover/active:border-[var(--ink)]/20 group-hover/active:bg-[var(--surface)]/10"
                 >
-                  <HighlightMatch text={lineProject} match={searchTerm} />
+                  <HighlightMatch text={projectText} match={searchTerm} />
                 </button>
               )}
             </div>

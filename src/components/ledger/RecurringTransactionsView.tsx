@@ -1,3 +1,4 @@
+import { normalizeSearchText } from '../../lib/textNormalization';
 import { ClearSearchButton } from '../ui/ClearSearchButton';
 import { RowTable } from '../ui/RowTable';
 import React, { useMemo } from 'react';
@@ -95,10 +96,8 @@ export default function RecurringTransactionsView() {
   };
 
   const filteredRecurring = useMemo(() => {
-    return visibleRecurring.filter(r =>
-      r.description?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      r.payee?.toLowerCase().includes(searchTerm.toLowerCase())
-    ).sort((a, b) => (a.nextOccurrence || '').localeCompare(b.nextOccurrence || ''));
+    const typed = normalizeSearchText(searchTerm).trim();
+    return visibleRecurring.filter(r => !typed || [r.description, r.payee].some(text => normalizeSearchText(text).includes(typed))).sort((a, b) => (a.nextOccurrence || '').localeCompare(b.nextOccurrence || ''));
   }, [visibleRecurring, searchTerm]);
 
   const getFrequencyLabel = (freq: string) => {

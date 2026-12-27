@@ -2,8 +2,8 @@ import { isFull, MAX_LAYOUTS } from '../../lib/compareLayouts';
 import React from 'react';
 import { Table as TableIcon, Search, Download, ChevronDown, ChevronRight, Calculator, Grid3X3, ListCollapse, ExternalLink, Calendar } from 'lucide-react';
 import { toast } from 'sonner';
-import { cn, formatCurrency, resolveAccountName, getLocalDateISO, formatSignedAmount } from '../../lib/utils';
-import { baseAbsoluteTotal, lineAmount } from '../../lib/txFilters';
+import { cn, formatCurrency, resolveAccountName, getLocalDateISO } from '../../lib/utils';
+import { lineAmount } from '../../lib/txFilters';
 import DrillDownModal from '../layout/DrillDownModal';
 import { csvMoneyForBook, downloadCsv } from '../../lib/csvExport';
 import { PivotExportButtons } from './PivotExportButtons';
@@ -262,7 +262,7 @@ export function PivotSheetView({ homeCurrency, layouts, saveCurrentLayout, apply
                                e.stopPropagation();
                                setDrillDownTarget({
                                  title: words('pivotSheetView.transactions', { groupName: groupLabel(groupName), count: data.items.length }),
-                                 transactions: data.items
+                                 transactions: data.items, amounts: data.amounts
                                });
                              }}
                              title={words('pivotSheetView.drillDownIntoTransactions')}
@@ -304,8 +304,8 @@ export function PivotSheetView({ homeCurrency, layouts, saveCurrentLayout, apply
                              </span>
                           </td>
                           <td className="px-6 py-2.5 text-right font-mono text-xs font-medium">
-                             <span className={((t.type as string) === 'income' || (t.type as string) === 'revenue') ? "text-[var(--pos)]" : "text-[var(--neg)]"}>
-                                {formatSignedAmount(baseAbsoluteTotal(t, bookCurrency), ((t.type as string) === 'income' || (t.type as string) === 'revenue') ? 'in' : 'out', bookCurrency)}
+                             <span className={(data.amounts.get(t.id) ?? 0) >= 0 ? "text-[var(--pos)]" : "text-[var(--neg)]"}>
+                                {formatCurrency(data.amounts.get(t.id) ?? 0, bookCurrency)}
                              </span>
                           </td>
                        </tr>
@@ -354,14 +354,14 @@ export function PivotSheetView({ homeCurrency, layouts, saveCurrentLayout, apply
                         return (
                           <PivotAmount key={cKey} cents={cellVal} currency={bookCurrency} entries={cellItems}
                             label={words('pivotSheetView.clickInspectTransactions', { count: cellItems.length })} className="px-4 py-1.5 font-medium border-r border-[var(--line)]"
-                            onOpen={() => setDrillDownTarget({ title: `${formatDimensionDisplay(rowDim, rKey)} × ${formatDimensionDisplay(colDim, cKey)}`, transactions: cellItems })} />
+                            onOpen={() => setDrillDownTarget({ title: `${formatDimensionDisplay(rowDim, rKey)} × ${formatDimensionDisplay(colDim, cKey)}`, transactions: cellItems, amounts: matrixData.cellAmounts[rKey]?.[cKey] ?? new Map() })} />
                         );
                       })}
 
                       {/* Row Total Accumulator */}
                       <PivotAmount cents={rowTotalVal} currency={bookCurrency} entries={matrixData.rowItems[rKey] || []}
                         label={words('pivotSheetView.clickInspectAllTransactions', { count: matrixData.rowItems[rKey]?.length || 0, dimensionDisplay: formatDimensionDisplay(rowDim, rKey) })} className="px-6 py-1.5 font-bold bg-[var(--ink)]/30"
-                        onOpen={() => setDrillDownTarget({ title: words('pivotSheetView.total', { dimensionDisplay: formatDimensionDisplay(rowDim, rKey) }), transactions: matrixData.rowItems[rKey] || [] })} />
+                        onOpen={() => setDrillDownTarget({ title: words('pivotSheetView.total', { dimensionDisplay: formatDimensionDisplay(rowDim, rKey) }), transactions: matrixData.rowItems[rKey] || [], amounts: matrixData.rowAmounts[rKey] ?? new Map() })} />
                     </tr>
                   );
                 })}
@@ -377,14 +377,14 @@ export function PivotSheetView({ homeCurrency, layouts, saveCurrentLayout, apply
                     return (
                       <PivotAmount key={cKey} cents={colTotalVal} currency={bookCurrency} entries={items}
                         label={words('pivotSheetView.clickInspectAllTransactions2', { count: items.length, cKey: formatDimensionDisplay(colDim, cKey) })} className="px-4 py-2 font-bold border-r border-[var(--line)]"
-                        onOpen={() => setDrillDownTarget({ title: words('pivotSheetView.columnTotal', { dimensionDisplay: formatDimensionDisplay(colDim, cKey) }), transactions: items })} />
+                        onOpen={() => setDrillDownTarget({ title: words('pivotSheetView.columnTotal', { dimensionDisplay: formatDimensionDisplay(colDim, cKey) }), transactions: items, amounts: matrixData.colAmounts[cKey] ?? new Map() })} />
                     );
                   })}
                   
                   {/* Grand total intersection Cell */}
                   <PivotAmount cents={matrixData.grandTotal} currency={bookCurrency} entries={matrixData.allItems}
                     label={words('pivotSheetView.clickInspectAllTransactions3', { count: matrixData.allItems.length })} className="px-6 py-2 font-black bg-[var(--elevated)]/40"
-                    onOpen={() => setDrillDownTarget({ title: words('pivotSheetView.matrixGrandTotalTransactions', { count: matrixData.allItems.length }), transactions: matrixData.allItems })} />
+                    onOpen={() => setDrillDownTarget({ title: words('pivotSheetView.matrixGrandTotalTransactions', { count: matrixData.allItems.length }), transactions: matrixData.allItems, amounts: matrixData.allAmounts })} />
                 </tr>
               </tbody>
             </table>
@@ -416,6 +416,7 @@ export function PivotSheetView({ homeCurrency, layouts, saveCurrentLayout, apply
           accountName={drillDownTarget.title}
           from={words('pivotSheetView.pivotSheet')}
           transactions={drillDownTarget.transactions}
+          amounts={drillDownTarget.amounts}
           formatCurrency={formatCurrency}
         />
       )}
