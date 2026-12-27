@@ -48,10 +48,6 @@ export const FEATURE_ACTION_IDS: readonly FeatureActionId[] = FEATURE_ACTION_SPE
 
 const FEATURE_ACTION_SPEC_BY_ID = new Map<FeatureActionId, FeatureActionSpec>(FEATURE_ACTION_SPECS.map(spec => [spec.id, spec]));
 
-export function actionSpec(actionId: FeatureActionId): FeatureActionSpec | undefined {
-  return FEATURE_ACTION_SPEC_BY_ID.get(actionId);
-}
-
 export function actionDestinationTab(actionId: FeatureActionId): string {
   const spec = FEATURE_ACTION_SPEC_BY_ID.get(actionId);
   if (spec?.record) return NEW_RECORD_TABS[spec.record];
