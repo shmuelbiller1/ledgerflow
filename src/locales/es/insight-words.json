@@ -713,6 +713,7 @@
   "cashRunway.infiniteProfitable": "Infinita (rentable)",
   "numberExplainer.minusExpenses": "menos {amount} de gastos",
   "numberExplainer.topDriver": "(principal motor: {payee}, {amount})",
+  "numberExplainer.largestExpense": "(el mayor: {payee}, {amount}).",
   "allocationPreview.totalCostMinorUnits": "Coste total (unidades menores)",
   "customerCohorts.monthsAfterFirstInvoiceToShow": "Meses después de la primera factura a mostrar",
   "depreciationConventions.assetCostMinorUnits": "Coste del activo (unidades menores)",
