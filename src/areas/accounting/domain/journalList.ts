@@ -35,7 +35,7 @@ export function journalList(transactions: readonly Transaction[], accounts: read
         dimensions: canonicalLineDimensions(l).dimensions,
       };
     }),
-    createdAt: tx.createdAt || new Date().toISOString()
+    createdAt: tx.createdAt || ''
   }));
 }
 
