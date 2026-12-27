@@ -64,7 +64,7 @@ export function HourlyPayCell({ employee, canWrite }: { employee: Employee; canW
         setTimeUid(initialTimeUid);
         setError('');
         setOpen(true);
-      }} className="text-xs font-normal text-[var(--muted)] hover:underline disabled:no-underline">
+      }} className="btn-quiet min-h-0 min-w-0 px-0 py-0 text-xs font-normal text-[var(--muted)] hover:underline disabled:no-underline">
         {isHourly(employee) ? t('hourlyPayCell.hourlyHour', { amount: formatCurrency(employee.hourlyRateCents || 0, currency) }) : t('hourlyPayCell.salary')}<span className="sr-only">{t('hourlyPayCell.howPaid', { name: employee.name })}</span>
       </button>
       {open && (
@@ -88,8 +88,8 @@ export function HourlyPayCell({ employee, canWrite }: { employee: Employee; canW
             )}
             {error && <p role="alert" className="text-[var(--neg)]">{error}</p>}
             <div className="flex justify-end gap-2">
-              <button type="button" onClick={closeDialog} className="text-[var(--muted)] hover:underline">{t('directDepositDialog.cancel')}</button>
-              <button type="button" disabled={busy} onClick={() => void save()} className="px-3 py-1.5 rounded-lg bg-[var(--contrast-bg)] text-[var(--contrast-fg)] font-semibold disabled:opacity-50">{t('hourlyPayCell.save')}</button>
+              <button type="button" onClick={closeDialog} className="btn-quiet text-xs font-semibold">{t('directDepositDialog.cancel')}</button>
+              <button type="button" disabled={busy} onClick={() => void save()} className="btn-primary px-3 font-semibold">{t('hourlyPayCell.save')}</button>
             </div>
           </div>
         </div>

@@ -21,10 +21,10 @@ export default function ProjectRecordPage({ id }: { id: string }) {
     workspaceId, sessionKey: actor });
   const project = direct.status === 'found' ? direct.record : undefined;
   return <section className="mx-auto max-w-3xl space-y-4 p-4 sm:p-6" aria-label={t('projectRecordPage.linkedProject')}>
-    <button type="button" onClick={clear} className="min-h-11 rounded-lg border border-[var(--line)] px-4 text-sm font-semibold">{t('projectRecordPage.allProjects')}</button>
+    <button type="button" onClick={clear} className="btn-tonal font-semibold">{t('projectRecordPage.allProjects')}</button>
     {(!workspaceId || !actor || direct.status === 'loading') && <p role="status">{t('projectRecordPage.loadingLinkedProject')}</p>}
     {direct.status === 'missing' && <p role="status">{t('projectRecordPage.projectWasNotFoundThese')}</p>}
-    {direct.status === 'error' && <div role="status">{t('projectRecordPage.linkedProjectCouldNotBe')} <button type="button" onClick={direct.retry} className="min-h-11 underline">{t('projectRecordPage.tryAgain')}</button></div>}
+    {direct.status === 'error' && <div role="status">{t('projectRecordPage.linkedProjectCouldNotBe')} <button type="button" onClick={direct.retry} className="btn-quiet underline">{t('projectRecordPage.tryAgain')}</button></div>}
     {project && <div className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-5" aria-current="true">
       <p className="text-xs font-semibold text-[var(--muted)]">{t('projectRecordPage.linkedProject')}</p>
       <h1 className="mt-1 text-2xl font-bold"><bdi>{project.name}</bdi></h1>

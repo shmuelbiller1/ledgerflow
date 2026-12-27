@@ -90,7 +90,7 @@ function InventorySessionBoundary() {
   const guestSubscription = useRef<(() => void) | undefined>(undefined);
   useEffect(() => () => guestSubscription.current?.(), []);
   if (guest && (!guestKey || !guestReady)) {
-    if (guestError) return <div role="alert" className="space-y-3 p-4"><p>{t('inventory.sampleCompanyCouldNotBe', { guestError })}</p><button type="button" className="min-h-11 underline" onClick={() => {
+    if (guestError) return <div role="alert" className="space-y-3 p-4"><p>{t('inventory.sampleCompanyCouldNotBe', { guestError })}</p><button type="button" className="btn-quiet underline" onClick={() => {
       clearGuestSetupError();
       guestSubscription.current?.();
       guestSubscription.current = undefined;
@@ -347,7 +347,7 @@ function InventoryForSession() {
 
   return (
     <div className="space-y-8 p-4 sm:p-6 lg:p-8">
-      {loadFailed && <div role="status">{t('inventory.inventoryCouldNotBeLoaded')} <button type="button" onClick={() => { setLoading(true); setLoadFailed(false); setLoadAttempt(n => n + 1); }}>{t('inventory.tryAgain')}</button></div>}
+      {loadFailed && <div role="status">{t('inventory.inventoryCouldNotBeLoaded')} <button type="button" className="btn-quiet underline" onClick={() => { setLoading(true); setLoadFailed(false); setLoadAttempt(n => n + 1); }}>{t('inventory.tryAgain')}</button></div>}
       {focusedItem && loading && <p role="status">{t('inventory.loadingLinkedItem')}</p>}
       {focusedItem && !loading && !loadFailed && workspaceId && uid && !items.some(item => item.id === focusedItem) && <p role="status">{t('inventory.itemWasNotFoundThese')}</p>}
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 py-6 px-2 border-b border-[var(--line)]/30">
@@ -372,12 +372,11 @@ function InventoryForSession() {
         <div className="flex flex-wrap items-center gap-3">
           <button
             type="button"
+            aria-pressed={showRuleIntel}
             onClick={() => setShowRuleIntel(!showRuleIntel)}
             className={cn(
-              'min-h-11 px-5 py-2.5 rounded-2xl font-bold text-xs uppercase tracking-wider transition-all border flex items-center gap-2',
-              showRuleIntel
-                ? 'bg-[var(--elevated)] text-[var(--text)] border-[var(--brass)] shadow-sm'
-                : 'bg-[var(--surface)] text-[var(--muted)] border-[var(--line)] hover:text-[var(--text)]',
+              "option-state btn-quiet min-h-11 px-5 py-2.5 rounded-2xl border border-[var(--line)] bg-[var(--surface)] text-xs font-bold uppercase tracking-wider hover:text-[var(--text)]",
+              showRuleIntel ? "text-[var(--text)]" : "text-[var(--muted)]"
             )}
           >
             <BarChart3 aria-hidden="true" size={16} />
@@ -389,7 +388,7 @@ function InventoryForSession() {
               type="button"
               disabled={!canPostStock}
               onClick={() => { if (canPostStock) setIsCounting(true); }}
-              className="min-h-11 px-5 py-2.5 rounded-2xl font-bold text-xs uppercase tracking-wider border bg-[var(--surface)] text-[var(--text)] border-[var(--line)] hover:bg-[var(--elevated)] disabled:opacity-50 flex items-center gap-2"
+              className="btn-tonal min-h-11 px-5 py-2.5 rounded-2xl text-xs font-bold uppercase tracking-wider shadow-sm"
             >
               <ClipboardList aria-hidden="true" size={16} />
               {t('inventory.stockCount')}
@@ -400,7 +399,7 @@ function InventoryForSession() {
             <button
               type="button"
               onClick={() => setIsAdding(true)}
-              className="min-h-11 px-6 py-2.5 bg-[var(--contrast-bg)] text-[var(--contrast-fg)] rounded-2xl text-xs font-bold uppercase tracking-wider shadow-md hover:opacity-95 transition-all flex items-center gap-2 border border-white/10 active:scale-95"
+              className="btn-primary min-h-11 px-6 py-2.5 rounded-2xl text-xs font-bold uppercase tracking-wider shadow-md"
             >
               <Plus aria-hidden="true" size={18} />
               {t('inventory.enlistAsset')}
@@ -430,7 +429,7 @@ function InventoryForSession() {
                 type="button"
                 aria-pressed={taxCategoryFilter === id}
                 onClick={() => setTaxCategoryFilter(id)}
-                className="option-state min-h-11 px-3 py-1.5 rounded-full text-xs font-semibold border border-[var(--line)] bg-[var(--surface)] text-[var(--text)] transition-colors"
+                className="option-state btn-quiet min-h-11 px-3 py-1.5 rounded-full border border-[var(--line)] bg-[var(--surface)] text-xs font-semibold text-[var(--text)] transition-colors"
               >
                 {id ? taxCategoryLabel(id) : t('inventory.allTaxCategories')}
               </button>
@@ -445,13 +444,13 @@ function InventoryForSession() {
                   type="button"
                   aria-pressed={categoryFilter === c}
                   onClick={() => setCategoryFilter(c)}
-                  className="option-state min-h-11 px-3 py-1.5 rounded-full text-xs font-semibold border border-[var(--line)] bg-[var(--surface)] text-[var(--text)] transition-colors"
+                  className="option-state btn-quiet min-h-11 px-3 py-1.5 rounded-full border border-[var(--line)] bg-[var(--surface)] text-xs font-semibold text-[var(--text)] transition-colors"
                 >
                   {c || t('inventory.allCategories')}
                 </button>
               ))}
               {canChangeStock && (
-                <button type="button" onClick={() => setIsManagingCategories(true)} className="px-3 py-1.5 rounded-full text-xs font-semibold text-[var(--pos)] hover:underline">
+                <button type="button" onClick={() => setIsManagingCategories(true)} className="btn-quiet px-3 py-1.5 rounded-full text-xs font-semibold text-[var(--pos)] hover:underline">
                   {t('inventory.manageCategories')}
                 </button>
               )}
@@ -522,7 +521,7 @@ function InventoryForSession() {
                   <button
                     type="button"
                     onClick={() => setCogsItem(item)}
-                    className="min-h-11 px-3 py-1.5 bg-[var(--pos)]/10 hover:bg-[var(--pos)]/10 text-[var(--pos)] rounded-lg border border-[var(--pos)]/30 text-xs font-semibold inline-flex items-center gap-1.5"
+                    className="btn-tonal min-h-11 gap-1.5 rounded-lg border-[var(--pos)]/30 bg-[var(--pos)]/10 px-3 py-1.5 text-xs font-semibold text-[var(--pos)] hover:bg-[var(--pos)]/10"
                   >
                     <ShoppingCart aria-hidden="true" size={14} />
                     {t('inventory.cogs')}
@@ -534,7 +533,7 @@ function InventoryForSession() {
                     aria-label={t('inventory.adjustStock', { name: item.name })}
                     disabled={!canPostStock}
                     onClick={() => { if (canPostStock) setAdjustItem(item); }}
-                    className="min-h-11 min-w-11 p-2 hover:bg-[var(--elevated)] rounded-xl border border-[var(--line)] inline-flex items-center justify-center"
+                    className="btn-quiet btn-icon min-h-11 min-w-11 rounded-xl border-[var(--line)] p-2"
                   >
                     <SlidersHorizontal aria-hidden="true" size={16} className="text-[var(--muted)]" />
                   </button>
@@ -543,7 +542,7 @@ function InventoryForSession() {
                   type="button"
                   aria-label={t('inventory.stockHistory', { name: item.name })}
                   onClick={() => setHistoryItem(item)}
-                  className="min-h-11 min-w-11 p-2 hover:bg-[var(--elevated)] rounded-xl border border-[var(--line)] inline-flex items-center justify-center"
+                  className="btn-quiet btn-icon min-h-11 min-w-11 rounded-xl border-[var(--line)] p-2"
                 >
                   <History aria-hidden="true" size={16} className="text-[var(--muted)]" />
                 </button>
@@ -552,7 +551,7 @@ function InventoryForSession() {
                     type="button"
                     aria-label={t('inventory.editItem', { name: item.name })}
                     onClick={() => setEditingItem(item)}
-                    className="min-h-11 min-w-11 p-2 hover:bg-[var(--elevated)] rounded-xl border border-[var(--line)] inline-flex items-center justify-center"
+                    className="btn-quiet btn-icon min-h-11 min-w-11 rounded-xl border-[var(--line)] p-2"
                   >
                     <Edit2 aria-hidden="true" size={16} className="text-[var(--muted)]" />
                   </button>
@@ -562,7 +561,7 @@ function InventoryForSession() {
                     aria-label={t('inventory.delete', { name: item.name })}
                     onConfirm={async () => handleDelete(item.id)}
                     confirmMessage={t('inventory.youSureYouWantDelete')}
-                    className="min-h-11 min-w-11 p-2 hover:bg-[var(--neg)]/10 rounded-xl border border-[var(--line)] text-[var(--neg)] inline-flex items-center justify-center"
+                    variant="danger" size="icon" className="btn-danger btn-icon rounded-xl p-2"
                   >
                     <Trash2 aria-hidden="true" size={16} />
                   </ConfirmButton>
