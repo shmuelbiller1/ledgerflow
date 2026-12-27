@@ -1,5 +1,5 @@
-import { labelIn } from '../../lib/canonicalLineDimensions';
-import { id200, optionalBool, nonempty, optionalId200, optionalText500, optionalText300, z } from '../../lib/validation';
+import { labelIn } from '../../../lib/canonicalLineDimensions';
+import { id200, optionalBool, nonempty, optionalId200, optionalText500, optionalText300, z } from '../../../lib/validation';
 /**
  * Pay runs (U-02, U-10, U-11): posting a run for a pay date, sending it for an owner's approval,
  * approving or sending back a run that waits, turning approval on or off, and undoing a run while its
@@ -12,16 +12,16 @@ import { id200, optionalBool, nonempty, optionalId200, optionalText500, optional
  * the runner's transaction and audit writer, and checks every date in the file before posting.
  */
 
-import { withPersonOrigin } from '../utils/entryOriginContext';
-import { approvePayRun, payRunApprovalBudgetPreview, payRunBudgetPreview, postPayRun, rejectPayRun, setPayrollApproval, setPayrollPosting, undoPayRun } from '../services/payRunService';
-import { preparePayrollImport, preparePayrollJournals, type PayrollImportResult, type PreparedPayrollImport } from '../services/payrollImportService';
-import { FieldValue } from '../db/firestore';
-import { ledgerWrite } from '../services/ledgerDoor';
-import { PAY_FREQUENCIES } from '../../lib/payFrequency';
-import { formatMoney } from '../../lib/moneyFormat';
-import { PAYROLL_COLUMN_SETS, type PayrollTotals } from '../../lib/payrollProviderImport';
-import type { AnyCommandDefinition, CommandAuditSummary, CommandContext, CommandDefinition } from './types';
-import { budgetWarningsFor, enforceBudgetControl, type BudgetWarning } from '../services/budgetGuard';
+import { withPersonOrigin } from '../../../server/utils/entryOriginContext';
+import { approvePayRun, payRunApprovalBudgetPreview, payRunBudgetPreview, postPayRun, rejectPayRun, setPayrollApproval, setPayrollPosting, undoPayRun } from '../../../server/services/payRunService';
+import { preparePayrollImport, preparePayrollJournals, type PayrollImportResult, type PreparedPayrollImport } from '../../../server/services/payrollImportService';
+import { FieldValue } from '../../../server/db/firestore';
+import { ledgerWrite } from '../../../server/services/ledgerDoor';
+import { PAY_FREQUENCIES } from '../domain/payFrequency';
+import { formatMoney } from '../../../lib/moneyFormat';
+import { PAYROLL_COLUMN_SETS, type PayrollTotals } from '../domain/payrollProviderImport';
+import type { AnyCommandDefinition, CommandAuditSummary, CommandContext, CommandDefinition } from '../../../server/commands/types';
+import { budgetWarningsFor, enforceBudgetControl, type BudgetWarning } from '../../../server/services/budgetGuard';
 
 const bookMissing = { code: 'NOT_FOUND', when: 'The workspace does not exist.', next: 'Check the workspace.' };
 

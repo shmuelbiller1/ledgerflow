@@ -9,9 +9,9 @@
  * Deductions are all of the employee's (U-05, U-06): pre-tax, garnishments and after-tax ones.
  * Before, deductions were left out of the entry and it did not balance when an employee had any.
  */
-import { labelKey } from '../kernel/templates/TransactionTemplates';
-import { threshold1099CentsFor } from './tax/us1099Thresholds';
-import type { Employee } from '../types';
+import { labelKey } from '../../../kernel/templates/TransactionTemplates';
+import { threshold1099CentsFor } from '../../../lib/tax/us1099Thresholds';
+import type { Employee } from '../../../types';
 import { asPaidFor, isHourly } from './hourlyPay';
 import { paidOn } from './payFrequency';
 import { computePeriodPayroll } from './payroll-engine';

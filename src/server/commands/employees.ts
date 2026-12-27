@@ -1,4 +1,4 @@
-import { filingStatusOf, PAY_FREQUENCIES, payFrequencyOf } from '../../lib/payFrequency';
+import { filingStatusOf, PAY_FREQUENCIES, payFrequencyOf } from '../../areas/payroll/domain/payFrequency';
 import { trimmedText, optionalBool, optionalDict, nonnegativeSafeInteger, optionalTrimmedLabel120, trimmedLabel120, z } from '../../lib/validation';
 
 import { bankProblem } from '../../lib/nacha';

@@ -18,7 +18,7 @@ import {
   paymentReceiveCommand,
   paymentVoidCommand,
 } from '../payments';
-import { PAYROLL_COMMANDS } from '../payroll';
+import { PAYROLL_COMMANDS } from '../../../areas/payroll/commands/payroll';
 import {
   periodBalancesRebuildCommand,
   periodCloseCommand,
