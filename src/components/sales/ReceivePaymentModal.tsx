@@ -170,7 +170,8 @@ export default function ReceivePaymentModal({
   const minorIn = (text: string, places: number) => { const p = Number.parseFloat(text); return Number.isNaN(p) || p <= 0 ? 0 : Math.round(p * 10 ** places); };
   const toMinor = (text: string) => minorIn(text, digits);
   const paymentAmountCents = toMinor(amountDollars);
-  const totalAllocatedCents = openDocs.reduce((sum, doc) => doc.currency === payCurrency ? sum + toMinor(allocationsMap[doc.id] || '') : sum, 0);
+  // each document is read in its own currency; only the payment's currency is added to its totals
+  const totalAllocatedCents = openDocs.reduce((sum, doc) => doc.currency === payCurrency ? sum + minorIn(allocationsMap[doc.id] || '', currencyDigits(doc.currency)) : sum, 0);
 
   const unappliedCents = Math.max(0, paymentAmountCents - totalAllocatedCents);
 
@@ -266,9 +267,9 @@ export default function ReceivePaymentModal({
       const isReceived = direction === 'received';
       const contactName = (isReceived ? customers : vendors).find(p => p.id === contactId)?.name || 'Contact';
       const documentType: 'invoice' | 'bill' = isReceived ? 'invoice' : 'bill';
+      // allocate each document in its own currency; a mixed-currency request is refused by the server
       const allocations = openDocs
-        .filter(doc => doc.currency === payCurrency)
-        .map(doc => ({ documentId: doc.id, documentType, amountCents: toMinor(allocationsMap[doc.id] || '') }))
+        .map(doc => ({ documentId: doc.id, documentType, amountCents: minorIn(allocationsMap[doc.id] || '', currencyDigits(doc.currency)) }))
         .filter(a => a.amountCents > 0);
 
       const paymentBody = JSON.stringify({
@@ -590,14 +591,14 @@ export default function ReceivePaymentModal({
                     <div className="col-span-3 font-mono text-[var(--text)]">
                       {words('receivePaymentModal.remaining', { amount: formatCurrency(docItem.remainingCents, docItem.currency) })}
                     </div>
-                    <div className="col-span-3">
+                    <div className="col-span-3 flex items-center gap-1">
                       <input
                         id={`alloc-${docItem.id}`}
                         aria-label={words('receivePaymentModal.allocationAmountDocument', { number: docItem.number })}
                         type="number"
                         step={amountStep(docItem.currency)}
                         min="0"
-                        disabled={docItem.currency !== payCurrency}
+                        disabled={Boolean(payDoc) && docItem.currency !== payCurrency}
                         max={minorToMajor(docItem.remainingCents, docItem.currency).toFixed(currencyDigits(docItem.currency))}
                         placeholder={formatDecimal(0, docItem.currency)}
                         value={allocationsMap[docItem.id] || ''}
@@ -606,8 +607,9 @@ export default function ReceivePaymentModal({
                           setDirty(true);
                           patchDraft({ allocationsMap: { ...allocationsMap, [docItem.id]: val } });
                         }}
-                        className="input-field w-full px-2 py-1 bg-[var(--panel)] border border-[var(--line)] rounded-md font-mono text-right text-[var(--text)]"
+                        className="input-field w-full min-w-0 px-2 py-1 bg-[var(--panel)] border border-[var(--line)] rounded-md font-mono text-right text-[var(--text)]"
                       />
+                      <span className="shrink-0 text-[11px] font-semibold text-[var(--muted)]">{docItem.currency}</span>
                     </div>
                   </div>
                 ))}

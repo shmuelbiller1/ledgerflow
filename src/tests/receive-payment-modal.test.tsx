@@ -213,6 +213,71 @@ describe('Paying a foreign-currency invoice (L-192)', () => {
     render(<ReceivePaymentModal isOpen onClose={() => {}} defaultContactId="c1" defaultDocumentId="e1" />);
     await waitFor(() => assert.ok(screen.getByText(/Without it, the payment is booked at the document's rate \(1\.1\)/)));
   });
+
+  test('a foreign-currency amount box is editable, shows its currency and locks another currency', async () => {
+    useLedgerStore.setState({ invoices: [
+      makeInvoice({ workspaceId: 'w1', id: 'e1', number: 'EUR-1', customerId: 'c1', status: 'sent', amountCents: 10000, currency: 'EUR', exchangeRate: 1.1, date: '2026-09-01' }),
+      makeInvoice({ workspaceId: 'w1', id: 'i1', number: 'INV-1', customerId: 'c1', status: 'sent', amountCents: 10000, date: '2026-08-01' }),
+    ] });
+    const calls: { url: string; body: Record<string, unknown> }[] = [];
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      calls.push({ url, body: JSON.parse(String(init?.body || '{}')) });
+      if (url.includes('/fx/rate')) return new Response(JSON.stringify({ rate: 1.15 }), { status: 200 });
+      return new Response(JSON.stringify({ status: 'success' }), { status: 200 });
+    }) as typeof fetch;
+    let closed = 0;
+    render(<ReceivePaymentModal isOpen onClose={() => { closed++; }} defaultContactId="c1" />);
+    await waitFor(() => assert.ok(screen.getByLabelText('Allocation amount for document EUR-1')));
+    const euroInput = screen.getByLabelText('Allocation amount for document EUR-1') as HTMLInputElement;
+    const dollarInput = screen.getByLabelText('Allocation amount for document INV-1') as HTMLInputElement;
+    assert.equal(euroInput.disabled, false, 'the foreign-currency amount box is editable before a currency is chosen');
+    assert.match(euroInput.parentElement?.textContent || '', /EUR/);
+    assert.equal(dollarInput.disabled, false);
+    fireEvent.change(euroInput, { target: { value: '50' } });
+    await waitFor(() => assert.ok(screen.getByLabelText('Payment Amount (EUR) *')));
+    assert.equal(euroInput.disabled, false);
+    assert.equal(dollarInput.disabled, true, 'a second currency is refused once the payment currency is chosen');
+    fireEvent.change(screen.getByLabelText('Payment Amount (EUR) *'), { target: { value: '50' } });
+    await click('Record & Post Payment');
+    await waitFor(() => assert.equal(closed, 1));
+    const body = calls.find(c => c.url === '/api/v1/payments')!.body as { amountCents: number; allocations: unknown[] };
+    assert.equal(body.amountCents, 5000);
+    assert.deepEqual(body.allocations, [{ documentId: 'e1', documentType: 'invoice', amountCents: 5000 }]);
+  });
+
+  test('totals keep to the payment currency and a mixed-currency request is refused by the server', async (t) => {
+    useLedgerStore.setState({ invoices: [
+      makeInvoice({ workspaceId: 'w1', id: 'e1', number: 'EUR-1', customerId: 'c1', status: 'sent', amountCents: 10000, currency: 'EUR', exchangeRate: 1.1, date: '2026-07-01' }),
+      makeInvoice({ workspaceId: 'w1', id: 'i1', number: 'INV-1', customerId: 'c1', status: 'sent', amountCents: 10000, date: '2026-08-01' }),
+    ] });
+    const calls: { url: string; body: Record<string, unknown> }[] = [];
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      calls.push({ url, body: JSON.parse(String(init?.body || '{}')) });
+      if (url.includes('/fx/rate')) return new Response(JSON.stringify({ rate: 1.15 }), { status: 200 });
+      if (url === '/api/v1/payments') return new Response(JSON.stringify({ status: 'error', message: 'One payment can only pay documents in the same currency (and exchange rate); record separate payments' }), { status: 400, headers: { 'Content-Type': 'application/json' } });
+      return new Response(JSON.stringify({ status: 'success' }), { status: 200 });
+    }) as typeof fetch;
+    const failed = t.mock.method(toast, 'error', () => 'payment-refused');
+    let closed = 0;
+    render(<ReceivePaymentModal isOpen onClose={() => { closed++; }} defaultContactId="c1" defaultDocumentId="e1" />);
+    await waitFor(() => assert.equal((screen.getByLabelText('Allocation amount for document EUR-1') as HTMLInputElement).value, '100.00'));
+    const dollarInput = screen.getByLabelText('Allocation amount for document INV-1') as HTMLInputElement;
+    assert.equal(dollarInput.disabled, true);
+    fireEvent.change(dollarInput, { target: { value: '25' } });
+    const applied = screen.getByText('Total Applied:').parentElement!;
+    assert.match(applied.textContent || '', /€100\.00/);
+    assert.doesNotMatch(applied.textContent || '', /\$25/);
+    await click('Record & Post Payment');
+    await waitFor(() => assert.equal(failed.mock.callCount(), 1));
+    assert.equal(closed, 0, 'the server refusal keeps the dialog open');
+    const body = calls.find(c => c.url === '/api/v1/payments')!.body as { allocations: unknown[] };
+    assert.deepEqual(body.allocations, [
+      { documentId: 'e1', documentType: 'invoice', amountCents: 10000 },
+      { documentId: 'i1', documentType: 'invoice', amountCents: 2500 },
+    ]);
+  });
 });
 
 describe('Payment dialog: an answer that cannot be read (#939)', () => {

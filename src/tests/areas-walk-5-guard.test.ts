@@ -147,9 +147,10 @@ test('Payments keep document amounts in their own currency and trim search text'
   assert.match(portal, /portalInvoices\.reduce\(\(sum, inv\) => sum \+ inv\.totalCents, 0\)/);
   assert.match(portal, /portalInvoices\.reduce\(\(sum, inv\) => sum \+ Math\.max\(0, inv\.totalCents - inv\.dueCents\), 0\)/);
   const receive = read('src/components/sales/ReceivePaymentModal.tsx');
-  assert.match(receive, /openDocs\.reduce\(\(sum, doc\) => doc\.currency === payCurrency \? sum \+ toMinor\(allocationsMap\[doc\.id\] \|\| ''\) : sum, 0\)/);
-  assert.match(receive, /openDocs\n\s*\.filter\(doc => doc\.currency === payCurrency\)/);
-  assert.match(receive, /disabled=\{docItem\.currency !== payCurrency\}/);
+  assert.match(receive, /openDocs\.reduce\(\(sum, doc\) => doc\.currency === payCurrency \? sum \+ minorIn\(allocationsMap\[doc\.id\] \|\| '', currencyDigits\(doc\.currency\)\) : sum, 0\)/);
+  assert.match(receive, /amountCents: minorIn\(allocationsMap\[doc\.id\] \|\| '', currencyDigits\(doc\.currency\)\)/);
+  assert.match(receive, /disabled=\{Boolean\(payDoc\) && docItem\.currency !== payCurrency\}/);
+  assert.match(receive, /\{docItem\.currency\}<\/span>/);
   const publicInvoice = read('src/components/sales/PublicInvoicePage.tsx');
   assert.match(publicInvoice, /if \(!invoice \|\| payingRef\.current\) return;/);
   assert.match(publicInvoice, /aria-busy=\{isPaying\}/);
