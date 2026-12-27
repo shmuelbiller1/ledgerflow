@@ -1,9 +1,9 @@
-import { AlgorithmDefinition, AlgoResult } from './types';
-import { currencyChartValue, formatCurrency } from '../../lib/utils';
-import { computePeriodPayroll } from '../../lib/payroll-engine';
-import { percentOf } from '../percentBar';
-import { insightWords } from '../../locales/areas/insight-words';
-import { peopleWords } from '../../locales/areas/people-words';
+import { AlgorithmDefinition, AlgoResult } from '../../../lib/algorithms/types';
+import { currencyChartValue, formatCurrency } from '../../../lib/utils';
+import { computePeriodPayroll } from './payroll-engine';
+import { percentOf } from '../../../lib/percentBar';
+import { insightWords } from '../../../locales/areas/insight-words';
+import { peopleWords } from '../../../locales/areas/people-words';
 
 export const PAYROLL_SUMMARY_ALGO: AlgorithmDefinition = {
   id: 'payroll-summary',

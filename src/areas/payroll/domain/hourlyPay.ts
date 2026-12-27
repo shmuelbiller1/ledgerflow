@@ -6,10 +6,10 @@
  * frequency, which it divides back to exactly the same amount, so taxes and deductions work as for
  * everyone else. The run keeps which time it paid; undoing or sending it back frees that time.
  */
-import type { Employee } from '../types';
+import type { Employee } from '../../../types';
 import { paidOn, periodsPerYear, type PayFrequency } from './payFrequency';
-import { peopleWords } from '../locales/areas/people-words';
-import { peopleShared } from '../locales/areas/people-shared';
+import { peopleWords } from '../../../locales/areas/people-words';
+import { peopleShared } from '../../../locales/areas/people-shared';
 
 export const isHourly = (e: Pick<Employee, 'payType'>) => e.payType === 'hourly';
 

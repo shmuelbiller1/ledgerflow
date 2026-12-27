@@ -13,8 +13,8 @@ import type { Employee, PayRun } from '../../types';
 import { saveEmployee } from '../../lib/recordWrites';
 import { hrWords } from '../../locales/areas/hr';
 import { useArea } from '../../locales/useArea';
-import { periodsPerYear } from '../../lib/payFrequency';
-import { payFrequencyWord } from './payFrequencyWord';
+import { periodsPerYear } from '../../areas/payroll/domain/payFrequency';
+import { payFrequencyWord } from '../../areas/payroll/ui/payFrequencyWord';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 type Saved = Pick<Employee, 'ptoHoursPerYear' | 'ptoOpeningHours' | 'ptoTaken'>;

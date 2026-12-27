@@ -1,4 +1,4 @@
-import { peopleWords } from '../locales/areas/people-words';
+import { peopleWords } from '../../../locales/areas/people-words';
 /**
  * An employee's deductions (U-05 benefits and deductions, U-06 garnishments), each pay period:
  * - pre-tax (401(k), health, HSA): taken from gross pay before income tax is worked out;
