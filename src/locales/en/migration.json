@@ -35,7 +35,6 @@
   "qBOMigrationWizardView.importingTransactions": "Importing Transactions...",
   "qBOMigrationWizardView.importYourHistoricalGeneralLedger": "Import your earlier general ledger, chart of accounts and entries. Every entry must balance.",
   "qBOMigrationWizardView.integrityVerificationComplete": "The check is finished",
-  "qBOMigrationWizardView.loader2Action": "Loader2 action",
   "qBOMigrationWizardView.matchAccountsFromYourQuickbooks": "Match accounts from your QuickBooks export to your {product} Chart of Accounts.",
   "qBOMigrationWizardView.nothingFromEarlierFileBeing": "Nothing from an earlier file is being used. Choose the export file again — or use {trySampleExport} to see a file that works.",
   "qBOMigrationWizardView.previewParsedDataFirst3": "Preview of Parsed Data (First 3 Records)",

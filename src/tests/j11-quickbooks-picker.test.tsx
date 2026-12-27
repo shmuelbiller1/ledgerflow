@@ -50,7 +50,7 @@ function csvFile(name: string, text: string): File {
 }
 
 function continueButton(): HTMLButtonElement {
-  return screen.getByRole('button', { name: 'Loader2 action' }) as HTMLButtonElement;
+  return screen.getByRole('button', { name: /^(Continue|Record in the books|Importing)/ }) as HTMLButtonElement;
 }
 
 function hasText(re: string | RegExp): boolean {

@@ -278,8 +278,7 @@ columns={[
             type="button"
             onClick={handleNext}
             disabled={isProcessing || (step === 1 && parsedRows.length === 0)}
-            className="px-6 py-2.5 btn-tonal disabled:opacity-50 rounded-xl text-xs font-bold transition-all shadow-md flex items-center gap-2 cursor-pointer"
-           aria-label={t('qBOMigrationWizardView.loader2Action')}>
+            className="px-6 py-2.5 btn-tonal disabled:opacity-50 rounded-xl text-xs font-bold transition-all shadow-md flex items-center gap-2 cursor-pointer">
             {isProcessing ? (
               <><Loader2 aria-hidden="true" size={16} className="animate-spin" /> {t('qBOMigrationWizardView.importingTransactions')}</>
             ) : (

@@ -83,13 +83,15 @@ export function useLedgerComputation(
       if (ghost.frequency === 'once') {
         materializedGhosts.push(createGhost(currentDate));
       } else {
-        while (currentDate <= horizonEndDate) {
+        // counted from the first day, so the 31st comes back after a shorter month
+        const firstDate = currentDate;
+        for (let step = 1; currentDate <= horizonEndDate; step += 1) {
           materializedGhosts.push(createGhost(currentDate));
-          if (ghost.frequency === 'daily') currentDate = addDays(currentDate, 1);
-          else if (ghost.frequency === 'weekly') currentDate = addWeeks(currentDate, 1);
-          else if (ghost.frequency === 'monthly') currentDate = addMonths(currentDate, 1);
-          else if (ghost.frequency === 'quarterly') currentDate = addMonths(currentDate, 3);
-          else if (ghost.frequency === 'yearly') currentDate = addYears(currentDate, 1);
+          if (ghost.frequency === 'daily') currentDate = addDays(firstDate, step);
+          else if (ghost.frequency === 'weekly') currentDate = addWeeks(firstDate, step);
+          else if (ghost.frequency === 'monthly') currentDate = addMonths(firstDate, step);
+          else if (ghost.frequency === 'quarterly') currentDate = addMonths(firstDate, step * 3);
+          else if (ghost.frequency === 'yearly') currentDate = addYears(firstDate, step);
           else break;
         }
       }

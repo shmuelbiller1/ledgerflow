@@ -76,7 +76,7 @@ async function importFile(role: 'owner' | 'bookkeeper') {
   render(<QBOMigrationWizard isOpen onClose={() => {}} labelsIo={labelsIo} />);
   fireEvent.change(screen.getByLabelText('Upload QuickBooks export'), { target: { files: [new FileCtor([csv], 'classes-locations.csv', { type: 'text/csv' })] } });
   await waitFor(() => assert.ok(screen.queryByText(/classes-locations\.csv/)));
-  const next = () => screen.getByRole('button', { name: 'Loader2 action' });
+  const next = () => screen.getByRole('button', { name: /^(Continue|Record in the books|Importing)/ });
   await waitFor(() => assert.equal((next() as HTMLButtonElement).disabled, false));
   await act(async () => { fireEvent.click(next()); });
   await act(async () => { fireEvent.click(next()); });
@@ -124,7 +124,7 @@ test('importing the same file again adds no label value', async () => {
     writes: { saveAxes: async () => { throw new Error('no label type should be written'); }, saveNodes: async (_ws, nodes) => { written.push(nodes); } },
   }} />);
   fireEvent.change(screen.getByLabelText('Upload QuickBooks export'), { target: { files: [new FileCtor([csv], 'classes-locations.csv', { type: 'text/csv' })] } });
-  const next = () => screen.getByRole('button', { name: 'Loader2 action' });
+  const next = () => screen.getByRole('button', { name: /^(Continue|Record in the books|Importing)/ });
   await waitFor(() => assert.equal((next() as HTMLButtonElement).disabled, false));
   await act(async () => { fireEvent.click(next()); });
   await act(async () => { fireEvent.click(next()); });

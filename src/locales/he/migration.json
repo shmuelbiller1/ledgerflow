@@ -35,7 +35,6 @@
   "qBOMigrationWizardView.importingTransactions": "מייבא תנועות...",
   "qBOMigrationWizardView.importYourHistoricalGeneralLedger": "ייבוא הספר הראשי, אינדקס החשבונות והפקודות הקודמות שלכם. כל פקודה חייבת להיות מאוזנת.",
   "qBOMigrationWizardView.integrityVerificationComplete": "הבדיקה הסתיימה",
-  "qBOMigrationWizardView.loader2Action": "פעולת טעינה",
   "qBOMigrationWizardView.matchAccountsFromYourQuickbooks": "התאימו את החשבונות מהייצוא של QuickBooks לתרשים החשבונות שלכם ב־{product}.",
   "qBOMigrationWizardView.nothingFromEarlierFileBeing": "לא נעשה שימוש בשום דבר מקובץ קודם. בחרו שוב את קובץ הייצוא — או השתמשו ב{trySampleExport} כדי לראות קובץ שעובד.",
   "qBOMigrationWizardView.previewParsedDataFirst3": "תצוגה מקדימה של הנתונים שפוענחו (3 הרשומות הראשונות)",

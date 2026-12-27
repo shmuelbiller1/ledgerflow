@@ -35,7 +35,6 @@
   "qBOMigrationWizardView.importingTransactions": "Importando transacciones...",
   "qBOMigrationWizardView.importYourHistoricalGeneralLedger": "Importa tu libro mayor anterior, tu cuadro de cuentas y tus asientos. Cada asiento debe cuadrar.",
   "qBOMigrationWizardView.integrityVerificationComplete": "La comprobación ha terminado",
-  "qBOMigrationWizardView.loader2Action": "Acción de Loader2",
   "qBOMigrationWizardView.matchAccountsFromYourQuickbooks": "Asigna las cuentas de tu exportación de QuickBooks a tu cuadro de cuentas de {product}.",
   "qBOMigrationWizardView.nothingFromEarlierFileBeing": "No se está usando nada de un archivo anterior. Elige de nuevo el archivo de exportación o usa {trySampleExport} para ver un archivo que funciona.",
   "qBOMigrationWizardView.previewParsedDataFirst3": "Vista previa de los datos analizados (primeros 3 registros)",

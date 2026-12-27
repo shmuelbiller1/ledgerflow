@@ -86,6 +86,16 @@ test('A-186: a monthly recurring rule is expanded on its own dates and its direc
   assert.equal(report.weeks[0].closingCents, 50000);
 });
 
+test('a rule of the 31st comes back to the 31st after a shorter month', () => {
+  const dates = (rule: { nextOccurrence: string; anchorDay?: number; frequency?: string }) => forecast({
+    recurring: [{ id: 'r1', label: 'Studio rent', amountCents: 50000, frequency: 'monthly', direction: 'outflow', ...rule }],
+  }).weeks.flatMap(week => week.lines.map(line => line.date));
+  assert.deepEqual(dates({ nextOccurrence: '2026-01-31' }), ['2026-01-31', '2026-02-28', '2026-03-31']);
+  // the schedule already stands in February; the day it was made for says where March falls
+  assert.deepEqual(dates({ nextOccurrence: '2026-02-28', anchorDay: 31 }), ['2026-02-28', '2026-03-31']);
+  assert.deepEqual(dates({ nextOccurrence: '2026-02-28' }), ['2026-02-28', '2026-03-28']);
+});
+
 test('A-186: a rule whose accounts do not say the direction, and a paused rule, are reported instead of guessed', () => {
   const report = forecast({
     recurring: [
