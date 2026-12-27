@@ -17,6 +17,8 @@ import { useReportText } from '../reporting/useReportText';
 import { financeWords } from '../../locales/areas/finance';
 import { useArea } from '../../locales/useArea';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
+import { useEntryParties } from '../../areas/reports/ui/useEntryParties';
+import { normalizeSearchText } from '../../lib/textNormalization';
 import { stateWord } from '../../lib/stateWord';
 
 export const AccountRegisterView: React.FC = () => {
@@ -43,6 +45,7 @@ export const AccountRegisterView: React.FC = () => {
   const [selectedAccountId, setSelectedAccountId] = useState<string>(() => defaultAccount?.id || '');
   const [unclearedOnly, setUnclearedOnly] = useState<boolean>(false);
   const [searchQuery, setSearchQuery] = useState<string>('');
+  const parties = useEntryParties(transactions, Boolean(searchQuery.trim()));
 
   const selectedAccount = useMemo(() => {
     return accounts.find(a => a.id === selectedAccountId) || defaultAccount;
@@ -145,16 +148,14 @@ export const AccountRegisterView: React.FC = () => {
     }
 
     if (searchQuery.trim()) {
-      const q = searchQuery.toLowerCase().trim();
-      list = list.filter(e => 
-        e.description.toLowerCase().includes(q) ||
-        (e.reference && e.reference.toLowerCase().includes(q)) ||
-        (e.payee && e.payee.toLowerCase().includes(q))
-      );
+      const q = normalizeSearchText(searchQuery).trim();
+      // found by who the entry is with today too, and then shown by that name
+      list = list.filter(e => [e.description, e.reference, e.payee, parties?.customer(e.originalTx), parties?.vendor(e.originalTx)].some(text => normalizeSearchText(text).includes(q)))
+        .map(e => ({ ...e, payee: parties?.customer(e.originalTx) || parties?.vendor(e.originalTx) || e.payee }));
     }
 
     return list;
-  }, [entries, registerCalculation, unclearedOnly, searchQuery]);
+  }, [entries, registerCalculation, unclearedOnly, searchQuery, parties]);
   // #642: a busy account draws its first page of lines at once (printing draws them all)
   const paged = usePagedRows(displayedEntries, `${selectedAccount?.id || ''}|${unclearedOnly}|${searchQuery}`);
 
@@ -183,7 +184,7 @@ export const AccountRegisterView: React.FC = () => {
       await setCleared(workspaceId, [txId], { cleared: true, clearanceDate: clearOn });
       updateTransaction(txId, { isCleared: true, clearanceDate: clearOn } as Partial<Transaction>);
       setClearing(null);
-      toast.success(words('accountRegisterView.cleared', { clearOn }));
+      toast.success(words('accountRegisterView.cleared', { clearOn: formatDate(clearOn) }));
     } catch (err) {
       toast.error(err instanceof Error ? err.message : String(err));
     }
@@ -205,13 +206,13 @@ export const AccountRegisterView: React.FC = () => {
 
         {/* Account Selector & Filters */}
         <div className="flex flex-wrap items-center gap-3">
-          <div className="flex items-center gap-2">
-            <Building2 aria-hidden="true" className="w-4 h-4 text-[var(--text-muted)]" />
+          <div className="flex min-w-0 max-w-full items-center gap-2">
+            <Building2 aria-hidden="true" className="w-4 h-4 shrink-0 text-[var(--text-muted)]" />
             <select aria-label={words('accountRegisterView.registerAccount')}
               id="select-register-account"
               value={selectedAccount?.id || ''}
               onChange={e => setSelectedAccountId(e.target.value)}
-              className="input-field bg-[var(--surface)] border border-[var(--border)] rounded-md px-3 py-1.5 text-sm font-medium focus:outline-none focus:ring-1 focus:ring-[var(--accent)]"
+              className="input-field min-w-0 bg-[var(--surface)] border border-[var(--border)] rounded-md px-3 py-1.5 text-sm font-medium focus:outline-none focus:ring-1 focus:ring-[var(--accent)]"
             >
               {accounts.map(acc => (
                 <option key={acc.id} value={acc.id}>
@@ -315,7 +316,7 @@ columns={[
 { header: reportText('r.col-clr', 'Clr'), headClassName: "py-2.5 px-3 w-10 text-center", className: "py-2.5 px-3 text-center", cell: entry => (<button aria-label={entry.isCleared ? words('accountRegisterView.markTransactionAsUncleared') : words('accountRegisterView.markTransactionAsCleared')}
                       onClick={() => void handleToggleCleared(entry.txId, entry.isCleared)}
                       disabled={!canClear}
-                      title={entry.isCleared ? (entry.clearanceDate ? canClear ? words('accountRegisterView.clearedClickUnmark', { clearanceDate: entry.clearanceDate }) : words('accountRegisterView.cleared2', { clearanceDate: entry.clearanceDate }) : canClear ? words('accountRegisterView.clearedClickUnmark2') : words('accountRegisterView.cleared3')) : canClear ? words('accountRegisterView.notClearedClickMarkCleared') : words('accountRegisterView.notCleared')}
+                      title={entry.isCleared ? (entry.clearanceDate ? canClear ? words('accountRegisterView.clearedClickUnmark', { clearanceDate: formatDate(entry.clearanceDate) }) : words('accountRegisterView.cleared2', { clearanceDate: formatDate(entry.clearanceDate) }) : canClear ? words('accountRegisterView.clearedClickUnmark2') : words('accountRegisterView.cleared3')) : canClear ? words('accountRegisterView.notClearedClickMarkCleared') : words('accountRegisterView.notCleared')}
                       className="btn-quiet btn-icon text-[var(--text-muted)] hover:text-[var(--pos)]"
                     >
                       {entry.isCleared ? (
@@ -324,8 +325,8 @@ columns={[
                         <Circle aria-hidden="true" className="w-4 h-4 opacity-40 hover:opacity-100" />
                       )}
                     </button>) },
-{ header: reportText('r.rov.col.date', 'Date'), headClassName: "py-2.5 px-3 w-28", className: "py-2.5 px-3 font-mono text-xs", cell: entry => (<>{entry.date}
-                    {entry.isCleared && entry.clearanceDate && <div className="text-xs text-[var(--pos)]">{words('accountRegisterView.cleared4', { clearanceDate: entry.clearanceDate })}</div>}</>) },
+{ header: reportText('r.rov.col.date', 'Date'), headClassName: "py-2.5 px-3 w-28", className: "py-2.5 px-3 font-mono text-xs", cell: entry => (<>{formatDate(entry.date)}
+                    {entry.isCleared && entry.clearanceDate && <div className="text-xs text-[var(--pos)]">{words('accountRegisterView.cleared4', { clearanceDate: formatDate(entry.clearanceDate) })}</div>}</>) },
 { header: reportText('r.col-ref-chk', 'Ref / Chk'), headClassName: "py-2.5 px-3 w-24", className: "py-2.5 px-3 font-mono text-xs text-[var(--text-muted)] truncate max-w-[96px]", cell: entry => (entry.reference || '—') },
 { header: reportText('r.col-payee', 'Payee'), headClassName: "py-2.5 px-3 w-40", className: "py-2.5 px-3 truncate max-w-[160px] font-medium", cell: entry => (entry.payee || '—') },
 { header: reportText('r.col-description-memo', 'Description / Memo'), rowHeader: true, headClassName: "py-2.5 px-3", className: "py-2.5 px-3 truncate max-w-[280px] text-[var(--text-muted)]", cell: entry => (entry.description) },

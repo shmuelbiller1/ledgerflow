@@ -7,7 +7,7 @@ import { useDataNeedsStore } from '../../stores/useDataNeedsStore';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { customerCohortReport } from '../../lib/customerCohortReport';
 import { validCustomReportPeriod } from '../../lib/reportCustomPeriod';
-import { formatCurrency } from '../../lib/utils';
+import { formatCurrency, formatDate } from '../../lib/utils';
 import { downloadCsv, csvMoneyForBook } from '../../lib/csvExport';
 import ReportTableScroll from './ReportTableScroll';
 import { useReportText, fill } from './useReportText';
@@ -49,7 +49,7 @@ export default function CustomerCohortsReportView({ endDate = '' }: { endDate?: 
   };
   return <section aria-label={reportText('r.customer-cohorts', 'Customer cohorts')} className="p-4 space-y-4 min-w-0">
     <h2 className="text-lg font-semibold">{reportText('r.customer-cohorts', 'Customer cohorts')}</h2>
-    <p className="text-sm text-[var(--muted)]">{reportText('r.customers-are-grouped-by-the-first-issued-invoic', 'Customers are grouped by the first issued invoice in the available history. Month 0 is that first month; later columns show repeat invoicing by those same customers through')} {endDate}{reportText('r.amounts-are-invoice-totals-including-tax-in-work', '. Amounts are invoice totals including tax in workspace currency, not cash collected. The current month may be incomplete; future months are blank.')}</p>
+    <p className="text-sm text-[var(--muted)]">{reportText('r.customers-are-grouped-by-the-first-issued-invoic', 'Customers are grouped by the first issued invoice in the available history. Month 0 is that first month; later columns show repeat invoicing by those same customers through')} {formatDate(endDate)}{reportText('r.amounts-are-invoice-totals-including-tax-in-work', '. Amounts are invoice totals including tax in workspace currency, not cash collected. The current month may be incomplete; future months are blank.')}</p>
     <p className="text-sm text-[var(--muted)]">{reportText('r.cohort-selection-uses-the-last', 'Cohort selection uses the last')} {windowMonths} {reportText('r.calendar-months-but-first-invoice-detection-exam', 'calendar months, but first-invoice detection examines all loaded earlier invoices. The main report start date does not change this history-based grouping.')}</p>
     {loading && <p role="status">{reportText('r.loading-invoice-history', 'Loading invoice history…')}</p>}
     {!valid && <p role="alert">{reportText('r.choose-a-valid-report-end-date', 'Choose a valid report end date.')}</p>}
@@ -75,7 +75,7 @@ export default function CustomerCohortsReportView({ endDate = '' }: { endDate?: 
     </div>
     {report && <ReportTableScroll>
       <RowTable
-caption={<>{reportText('r.customer-cohorts-through', 'Customer cohorts through')} {endDate}: {mode === 'amount' ? reportText('r.invoiced-totals', 'invoiced totals') : mode === 'customers' ? reportText('r.active-customers-3', 'active customers') : reportText('r.active-customer-percentage', 'active customer percentage')}</>}
+caption={<>{reportText('r.customer-cohorts-through', 'Customer cohorts through')} {formatDate(endDate)}: {mode === 'amount' ? reportText('r.invoiced-totals', 'invoiced totals') : mode === 'customers' ? reportText('r.active-customers-3', 'active customers') : reportText('r.active-customer-percentage', 'active customer percentage')}</>}
 captionClassName={''}
 tableClassName={"min-w-full text-sm"}
 headRowClassName={''}

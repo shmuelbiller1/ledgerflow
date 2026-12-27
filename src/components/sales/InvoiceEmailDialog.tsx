@@ -134,7 +134,7 @@ export default function InvoiceEmailDialog({ invoice, onClose }: { invoice: Invo
             </p>
           )}
           <button type="button" disabled={busy || !addressesOf(to).length || invoice.status === 'draft'} onClick={send}
-            className="rounded-lg bg-[var(--brass)] px-4 py-2 text-sm font-bold text-[var(--on-brass)] disabled:opacity-50">
+            className="rounded-lg bg-[var(--brass)] px-4 py-2 text-sm font-bold text-[var(--on-brass)] disabled:opacity-100 disabled:cursor-not-allowed disabled:bg-[var(--surface)] disabled:text-[var(--muted)]">
             {busy ? t('emailStatementsButton.sending') : held && canSign ? t('invoiceEmailDialog.approveSend') : paperCopy ? t('invoiceEmailDialog.emailAnyway') : t('invoiceEmailDialog.send')}
           </button>
           {invoice.status === 'draft' && <p className="text-xs text-[var(--muted)]">{t('invoiceEmailDialog.saveInvoiceAsFinalBefore')}</p>}

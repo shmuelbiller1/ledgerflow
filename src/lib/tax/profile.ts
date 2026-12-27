@@ -1,5 +1,7 @@
 import { labelIn } from '../canonicalLineDimensions';
+import { labelChain, type LabelFamily } from '../../areas/accounting/domain/labelFamily';
 import { taxShared } from '../../locales/areas/tax-shared';
+import { withholdingRatesProblem, type WithholdingRate } from '../../areas/purchases/domain/withholdingRates';
 /**
  * Tax profiles (docs/PLAN.md §6): tax follows the entity, not only the workspace. A profile belongs to
  * the books, or to a label value (an entity, a location, a branch, or another label). It says where that
@@ -69,15 +71,15 @@ export interface TaxProfile {
 export interface TaxProfiles {
   books?: TaxProfile;
   labels?: Record<string, TaxProfile>;
+  /** the parents and other names of the label values that have something of their own; only the server writes it */
+  family?: LabelFamily;
+  /** CA-18: named rates of tax withheld at source that many vendors use; saved by themselves, never with the profiles */
+  withholdingRates?: WithholdingRate[];
 }
+
+export { nodeAncestry } from '../../areas/accounting/domain/labelFamily';
 
 export const labelKey = (dimensionId: string, nodeId: string) => `${dimensionId}:${nodeId}`;
-
-/** `homes/maui` → [`homes/maui`, `homes`]: the value and its parents, nearest first. */
-export function nodeAncestry(nodeId: string): string[] {
-  const parts = nodeId.split('/').filter(Boolean);
-  return parts.map((_, i) => parts.slice(0, parts.length - i).join('/'));
-}
 
 export interface ResolvedProfile extends TaxProfile {
   /** where each field came from, nearest first: label keys, then 'books' */
@@ -101,7 +103,7 @@ export function resolveSellerProfile(profiles: TaxProfiles | null | undefined, d
   for (const dimensionId of order) {
     const nodeId = labelIn(dimensions, dimensionId);
     if (!nodeId) continue;
-    const found = nodeAncestry(nodeId).map(id => labelKey(dimensionId, id)).filter(key => labels[key]);
+    const found = labelChain(dimensionId, nodeId, profiles?.family).map(id => labelKey(dimensionId, id)).filter(key => labels[key]);
     if (found.length) { found.forEach(key => chain.push([key, labels[key]])); break; }
   }
   if (profiles?.books) chain.push(['books', profiles.books]);
@@ -220,7 +222,7 @@ export function taxProfilesProblem(value: unknown): string | null {
       if (p) return p;
     }
   }
-  return null;
+  return v.withholdingRates === undefined ? null : withholdingRatesProblem(v.withholdingRates);
 }
 
 /**
@@ -238,4 +240,23 @@ export function documentEntityLabels(doc: { dimensions?: Record<string, string>;
   };
   const documentLabels = doc.dimensions && Object.keys(doc.dimensions).length > 0 ? doc.dimensions : undefined;
   return firstLine(doc.items) || firstLine(doc.splits) || documentLabels;
+}
+
+type Labelled = Parameters<typeof documentEntityLabels>[0];
+type Credit = Labelled & { invoiceId?: string; billId?: string };
+
+/** Credits that name no label of their own, each with those of the invoice or bill it is for: it belongs to that seller, as its entry does. */
+export function creditsOfSellers<C extends Credit>(credits: readonly C[] | undefined, documents: ReadonlyArray<Labelled & { id?: string }> | undefined): C[] {
+  if (!credits?.length) return [];
+  const byId = new Map((documents ?? []).map(doc => [doc.id, doc]));
+  return credits.map(credit => {
+    const credited = documentEntityLabels(credit) ? undefined : byId.get(credit.invoiceId || credit.billId);
+    const sellerLabels = credited && documentEntityLabels(credited);
+    return sellerLabels ? { ...credit, sellerLabels } : credit;
+  });
+}
+
+/** The documents of a tax return, its credits with the seller of what they credit. */
+export function withSellersOfCredits<I extends Labelled & { id?: string }, B extends Labelled & { id?: string }, N extends Credit, V extends Credit, R extends { invoices?: I[]; bills?: B[]; creditNotes?: N[]; vendorCredits?: V[] }>(documents: R): R & { creditNotes: N[]; vendorCredits: V[] } {
+  return { ...documents, creditNotes: creditsOfSellers(documents.creditNotes, documents.invoices), vendorCredits: creditsOfSellers(documents.vendorCredits, documents.bills) };
 }

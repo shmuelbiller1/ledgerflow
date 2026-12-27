@@ -3,6 +3,7 @@ import type { FilterCriteria } from '../types';
 import { useAuthStore } from '../stores/useAuthStore';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import { useUIStore } from '../stores/useUIStore';
+import { projectNames } from '../areas/reports/domain/entryLabels';
 import { IntentResolver } from '../lib/intentResolver';
 import { toast } from 'sonner';
 import { reportError, OperationType } from '../lib/utils';
@@ -60,7 +61,7 @@ export function useAIActions() {
       const result = IntentResolver.resolve(
         query, 
         useLedgerStore.getState().accounts.map(a => a.name),
-        useLedgerStore.getState().transactions.map(t => t.project).filter((v, i, a) => v && a.indexOf(v) === i) as string[],
+        projectNames(useLedgerStore.getState().projects, useLedgerStore.getState().dimensionNodes),
         useAuthStore.getState().getCurrentWorkspace()?.currency
       );
       

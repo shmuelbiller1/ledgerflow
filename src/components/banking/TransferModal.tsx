@@ -8,7 +8,7 @@ import React, { useState, useMemo, useId, useRef } from 'react';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { createAccountTransfer, detectPotentialTransfers, TransferMatchCandidate } from '../../lib/transferEngine';
-import { amountStep, getLocalDateISO, formatCurrency, formatDecimal } from '../../lib/utils';
+import { amountStep, getLocalDateISO, formatCurrency, formatDecimal, formatDate } from '../../lib/utils';
 import { isCashAccount } from '../../lib/txFilters';
 import { useTimeout } from '../../hooks/useTimeout';
 import { ArrowRightLeft, Check, X, Sparkles, HelpCircle } from 'lucide-react';
@@ -344,7 +344,7 @@ export const TransferModal: React.FC<TransferModalProps> = ({
                           <span>{cand.toAccount.name}</span>
                         </div>
                         <div className="text-xs text-[var(--muted)] mt-0.5">
-                          {formatCurrency(cand.amountCents, currentWorkspace?.currency)} • {cand.outflowTx.date}
+                          {formatCurrency(cand.amountCents, currentWorkspace?.currency)} • {formatDate(cand.outflowTx.date)}
                           {cand.dateDiffDays > 0 ? ` (+${cand.dateDiffDays} ${bankText('transfer.days', 'days')})` : ''}
                         </div>
                       </div>

@@ -64,6 +64,17 @@ test('P4.2 Banking: visible statement picker, shown error, row selection, failed
   await pickVisibleFile(page, pickerLabel, {
     name: 'chase-september.csv', mimeType: 'text/csv', buffer: Buffer.from(CHASE_CSV),
   });
+  await expect(dialog.getByText('chase-september.csv', { exact: true })).toBeVisible();
+  await expect(dialog.getByRole('button', { name: 'Import 3 Entries', exact: true })).toBeVisible();
+
+  // The chosen file can be removed before importing, and the same file can be chosen again.
+  await dialog.getByRole('button', { name: 'Remove file', exact: true }).click();
+  await expect(dialog.getByText('chase-september.csv', { exact: true })).toHaveCount(0);
+  await expect(dialog.getByRole('button', { name: 'Import 3 Entries', exact: true })).toHaveCount(0);
+  await pickVisibleFile(page, pickerLabel, {
+    name: 'chase-september.csv', mimeType: 'text/csv', buffer: Buffer.from(CHASE_CSV),
+  });
+  await expect(dialog.getByText('chase-september.csv', { exact: true })).toBeVisible();
   await expect(dialog.getByRole('button', { name: 'Import 3 Entries', exact: true })).toBeVisible();
   const rowToggles = dialog.locator('button[aria-pressed]');
   await expect(rowToggles).toHaveCount(3);

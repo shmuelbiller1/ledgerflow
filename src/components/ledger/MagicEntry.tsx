@@ -8,7 +8,7 @@ import { parseNaturalLanguageEntry } from '../../lib/algorithms/nl-parser';
 import { Check, Wand2, Camera, X, Loader2, Edit2 } from 'lucide-react';
 import { useTransactionActions } from '../../hooks/useTransactionActions';
 import { toast } from 'sonner';
-import { getLocalDateISO, formatCurrency, getCurrencyFractionDigits, formatDecimal, readAmountCents, amountStep } from '../../lib/utils';
+import { getLocalDateISO, formatCurrency, getCurrencyFractionDigits, formatDecimal, readAmountCents, amountStep, formatDate } from '../../lib/utils';
 import { DOLLAR_BOOKS, SIGN_CURRENCIES, typedAmountText } from '../../lib/currencySign';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
 import { fitsTypedEntry, planTypedEntry } from '../../lib/typedEntryPlan';
@@ -364,7 +364,7 @@ export default function MagicEntry({ isOpen, onClose }: { isOpen?: boolean; onCl
               </div>
               <div>
                 <p className="text-xs text-[var(--faint)] mb-1">{words('accountantQueueView.date')}</p>
-                <p className="text-lg font-medium text-[var(--text)]">{parsed.dateStr}</p>
+                <p className="text-lg font-medium text-[var(--text)]">{formatDate(parsed.dateStr)}</p>
               </div>
             </div>
           )}

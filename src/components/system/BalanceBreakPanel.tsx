@@ -4,7 +4,7 @@ import { AlertTriangle, CheckCircle2, Scale } from 'lucide-react';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useUIStore } from '../../stores/useUIStore';
 import { findBalanceBreak } from '../../lib/balanceBreak';
-import { formatCurrency, getLocalDateISO } from '../../lib/utils';
+import { formatCurrency, getLocalDateISO, formatDate } from '../../lib/utils';
 import { fillNodes } from '../../locales/fillNodes';
 import { useArea } from '../../locales/useArea';
 import { systemWords } from '../../locales/areas/system';
@@ -43,7 +43,7 @@ export default function BalanceBreakPanel() {
       {result.balanced ? (
         <p className="text-sm text-[var(--pos)] flex items-center gap-2">
           <CheckCircle2 size={16} aria-hidden="true" />
-          {t('balanceBreakPanel.booksBalanceWhatWorkspaceOwns', { endDate: result.endDate })}
+          {t('balanceBreakPanel.booksBalanceWhatWorkspaceOwns', { endDate: formatDate(result.endDate) })}
         </p>
       ) : (
         <>
@@ -51,15 +51,15 @@ export default function BalanceBreakPanel() {
             <AlertTriangle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
             <span>
               {fillNodes(t(result.lastBalancedDate ? 'balanceBreakPanel.stoppedAfter' : 'balanceBreakPanel.stoppedFromStart'), {
-                date: <strong>{result.firstUnbalancedDate}</strong>,
-                balancedDate: result.lastBalancedDate,
+                date: <strong>{formatDate(result.firstUnbalancedDate)}</strong>,
+                balancedDate: formatDate(result.lastBalancedDate),
               })}{' '}
               {result.probes === 1 ? t('balanceBreakPanel.foundInOne') : t('balanceBreakPanel.foundInMany', { count: result.probes })}
             </span>
           </p>
 
           <p className="text-xs text-[var(--muted)]">
-            {t(result.differenceCents > 0 ? 'balanceBreakPanel.balanceSheetOffShowsMore' : 'balanceBreakPanel.balanceSheetOffShowsMore2', { endDate: result.endDate, amount: money(Math.abs(result.differenceCents)) })}{result.differenceBeforeCents === 0 ? ` ${t('balanceBreakPanel.nothingBeforeDayMovedDifference')}` : ` ${t('balanceBreakPanel.wasAlreadyOffBeforeDay', { amount: money(Math.abs(result.differenceBeforeCents)) })}`}
+            {t(result.differenceCents > 0 ? 'balanceBreakPanel.balanceSheetOffShowsMore' : 'balanceBreakPanel.balanceSheetOffShowsMore2', { endDate: formatDate(result.endDate), amount: money(Math.abs(result.differenceCents)) })}{result.differenceBeforeCents === 0 ? ` ${t('balanceBreakPanel.nothingBeforeDayMovedDifference')}` : ` ${t('balanceBreakPanel.wasAlreadyOffBeforeDay', { amount: money(Math.abs(result.differenceBeforeCents)) })}`}
           </p>
 
           <ul className="space-y-2">
@@ -68,7 +68,7 @@ export default function BalanceBreakPanel() {
                 <div className="text-[var(--text)]">
                   <p className="text-sm font-semibold">{entry.description}</p>
                   <p className="text-xs text-[var(--muted)] mt-0.5">
-                    {entry.date}{entry.offCents === 0 ? ` ${t('balanceBreakPanel.itsOwnLinesBalanceMoves')}` : entry.offCents > 0 ? ` ${t('balanceBreakPanel.offAddsDifference', { amount: money(Math.abs(entry.offCents)) })}` : ` ${t('balanceBreakPanel.offTakesAwayFrom', { amount: money(Math.abs(entry.offCents)) })}`}{entry.missingAccounts.length > 0 ? entry.missingAccounts.length === 1 ? ` ${t('balanceBreakPanel.usesWhichNotChartAccounts', { missingAccounts: entry.missingAccounts.join(', ') })}` : ` ${t('balanceBreakPanel.usesWhichNotChartAccounts2', { missingAccounts: entry.missingAccounts.join(', ') })}` : ''}
+                    {formatDate(entry.date)}{entry.offCents === 0 ? ` ${t('balanceBreakPanel.itsOwnLinesBalanceMoves')}` : entry.offCents > 0 ? ` ${t('balanceBreakPanel.offAddsDifference', { amount: money(Math.abs(entry.offCents)) })}` : ` ${t('balanceBreakPanel.offTakesAwayFrom', { amount: money(Math.abs(entry.offCents)) })}`}{entry.missingAccounts.length > 0 ? entry.missingAccounts.length === 1 ? ` ${t('balanceBreakPanel.usesWhichNotChartAccounts', { missingAccounts: entry.missingAccounts.join(', ') })}` : ` ${t('balanceBreakPanel.usesWhichNotChartAccounts2', { missingAccounts: entry.missingAccounts.join(', ') })}` : ''}
                   </p>
                 </div>
                 <button
@@ -82,7 +82,7 @@ export default function BalanceBreakPanel() {
             ))}
             {result.entries.length === 0 && (
               <li className="text-xs text-[var(--muted)]">
-                {t('balanceBreakPanel.noEntryDatedLoadedHistory', { firstUnbalancedDate: result.firstUnbalancedDate ?? '' })}
+                {t('balanceBreakPanel.noEntryDatedLoadedHistory', { firstUnbalancedDate: formatDate(result.firstUnbalancedDate) })}
               </li>
             )}
           </ul>

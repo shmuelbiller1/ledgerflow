@@ -74,6 +74,8 @@
   "budgetVsActual.budgetPeriod": "Periodo del presupuesto",
   "budgetVsActual.budgetVsActualVariance": "Desviación entre presupuesto y real",
   "budgetVsActual.comparesBudgetedAmountsAgainstActual": "Compara los importes presupuestados con la actividad contabilizada real y calcula la desviación y el porcentaje de ejecución.",
+  "budgetVsActual.incomeActual": "Ingresos: real",
+  "budgetVsActual.incomeBudget": "Ingresos: presupuesto",
   "budgetVsActual.march2026": "Marzo de 2026",
   "budgetVsActual.netVariance": "Desviación neta",
   "budgetVsActual.totalActuals": "Total real",

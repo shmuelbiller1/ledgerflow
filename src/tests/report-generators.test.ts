@@ -23,6 +23,18 @@ describe('report generators (L-157)', () => {
     assert.deepEqual(rows.map(r => [r.source, r.totalAmountCents]), [['Acme', 450000], ['Bob', 100000]]);
   });
 
+  test('an entry of three lines in one category is one entry, and an account goes by its name of today', () => {
+    const chart = [{ id: 'x', name: 'Fuel', type: 'expense', category: 'Vans' }, { id: 'y', name: 'Tyres', type: 'expense', category: 'Vans' }, { id: 's', name: 'Fares', type: 'income' }] as unknown as typeof accounts;
+    const entry = { id: 'one', date: '2026-01-05', description: 'Garage', status: 'completed', type: 'journal', payee: 'Depot', lines: [
+      { accountId: 'x', accountName: 'Petrol', amountCents: 300 }, { accountId: 'x', accountName: 'Petrol', amountCents: 200 }, { accountId: 'y', accountName: 'Tyres', amountCents: 100 },
+      { accountId: 's', accountName: 'Tickets', amountCents: -250 }, { accountId: 's', accountName: 'Tickets', amountCents: -350 },
+    ] } as unknown as (typeof ledger)[number];
+    assert.deepEqual(computeExpenseByCategory(chart, [entry], undefined, undefined, 'USD').map(r => [r.category, r.totalAmountCents, r.transactionCount]), [['Vans', 600, 1]]);
+    assert.deepEqual(computeIncomeBySource(chart, [entry], undefined, undefined, 'USD').map(r => [r.source, r.totalAmountCents, r.transactionCount]), [['Depot', 600, 1]]);
+    const top = computeTopExpensesAndIncome(chart, [entry], undefined, undefined, undefined, 'USD');
+    assert.deepEqual([...top.topExpenses, ...top.topIncome].map(r => r.accountName), ['Fuel', 'Fuel', 'Tyres', 'Fares', 'Fares']);
+  });
+
   test('top items leave out a reversed entry and its reversal', () => {
     const { topExpenses, topIncome } = computeTopExpensesAndIncome(accounts, ledger, undefined, undefined, undefined, 'USD');
     assert.deepEqual(topExpenses.map(e => [e.id, e.amountCents]), [['rent-jan-rent', 100000], ['rent-feb-rent', 100000], ['soft-feb-soft', 50000]]);

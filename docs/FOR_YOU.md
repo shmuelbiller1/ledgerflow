@@ -86,6 +86,12 @@ on the agent's page, marked, with an undo button.
   on, new customers, vendors, accounts and rules start off, and what cannot be taken back (paying, payroll, sending, deleting, bank details,
   access, closed months) has no switch and always asks.
 
+## 25 Dec — A voided or cancelled milestone invoice leaves its milestone invoiced (#1740)
+
+If the invoice of an order's milestone is voided or cancelled, the milestone stays marked invoiced, so the order does not offer it for invoicing again.
+
+- [ ] Should voiding or cancelling a milestone's invoice reopen that milestone, so it can be invoiced again? *Default: no change; a person changes the schedule if they need to invoice it again. Suggestion: yes, reopen it.*
+
 ## 23 Dec — Who may connect the Stripe account? (#1575)
 
 The new page "Get paid online" lets the owner **or an accountant** connect the Stripe account. Whoever connects it decides where your customers' money goes. Example: an accountant connects a Stripe account by mistake that is not yours, and a customer's payment lands there. Should only the owner connect it? The accountant would still choose which accounts the money is recorded in. **Default until you answer:** as it was before (owner or accountant). AI #1 suggests owner only. Nothing can go wrong before the Stripe key is added.
@@ -118,10 +124,9 @@ You said on 23 Dec: AI #1 checks each merged database update and runs it without
   A company's closed month then also holds in the database for a record that writes the label in capital letters; the program checks this already. No data changed.
 - [x] **Live since 25 Dec, checked on the live database.** `supabase/migrations/20261225030000_converted_half_away_from_zero.sql` (from #1752) is merged on 25 Dec. Before it, the database's own check could differ by one cent on an amount in another currency that lands on exactly half a cent.
 - [x] **Live since 25 Dec, checked on the live database.** `supabase/migrations/20261225040000_document_number_indexes.sql` (from #1752) is merged on 25 Dec. It only makes looking up a document number fast.
-- [ ] `supabase/migrations/20261225070000_quote_extras_and_letter.sql` (from #1856) is merged on 26 Dec and waits to be applied.
-  Until then, a letter or optional extras on a quote cannot be changed from the browser's own connection. It changes no data.
-- [ ] `supabase/migrations/20261226010000_papers_for_their_people.sql` (from #1863) is merged on 26 Dec and waits to be applied. **Please apply this one soon: it closes a privacy gap.**
-  Until then, every member of the books can read hourly rates and other people's hours through the browser's own database connection. The screens and connected apps already hide them. It changes no data.
+- [x] `supabase/migrations/20261225070000_quote_extras_and_letter.sql` (from #1856) applied to the live database on 27 Dec, and checked there: the two fields are known to the row guard.
+- [x] `supabase/migrations/20261226010000_papers_for_their_people.sql` (from #1863) applied to the live database on 27 Dec, and checked there: members no longer read hourly rates or other people's hours; the only other reading rule is for the server's sandbox role.
+- [x] `supabase/migrations/20261226020000_label_families.sql` (from #1910) applied to the live database on 27 Dec, and checked there: no books there had a parent or another name to fill in; from now on each save keeps it.
 - [x] `supabase/migrations/20261225010000_vendor_credit_account.sql` (from #1703) applied to the live database on 25 Dec.
   It lets the database know the cost account a person chooses for a supplier's credit. No data changed.
 - [x] `supabase/migrations/20261223120000_workspace_business_types.sql` (from #1589) applied to the live database on 23 Dec.
@@ -233,7 +238,7 @@ recurring entries. The normal setting is "warn", which stops nothing.
 
 ## #1423: two pricing questions left
 
-The plan table is final (you, 22 Dec) and in the code (#1518, plus the monthly email allowance in this branch). Yearly prices are not built yet.
+The plan table is final (you, 22 Dec) and in the code (#1518, plus the monthly email allowance in this branch). Yearly prices ($290, $990, $2,990) are built too: a person picks monthly or yearly.
 
 Still yours: who pays Stripe's card fee on invoices (CR-D1; online card payments stay off until then), and whether the second Supabase project is needed (CR-D2).
 
@@ -273,14 +278,15 @@ people import a bank file and upload their receipts.
    the trade mark searched before you buy the domain. Tell Claude the name and domain. The name is in one file, and `docs/RENAMING.md` has the steps.
    Then add the domain in Vercel and Supabase, and set `APP_URL` in Vercel to `https://<your domain>`.
 2. **Email.** `RESEND_API_KEY` and `EMAIL_FROM` in Vercel, and the same sender in Supabase for sign-up emails.
+   You decided on 27 Dec that connected apps may prepare emails to customers; each goes out only after you approve it.
    Create the support mailbox that `src/config/brand.ts` names, because people are told to write to it.
 3. **Plans people pay for.** `STRIPE_SECRET_KEY` (the live key) in Vercel. In Stripe, add a webhook to
    `https://<your domain>/api/webhook/stripe` with these events: `checkout.session.completed`,
    `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `customer.subscription.updated`,
    `customer.subscription.deleted`, `invoice.paid`, `invoice.payment_failed`, `refund.failed`. Put its signing secret in
    Vercel as `STRIPE_WEBHOOK_SECRET`. In Stripe, switch on the customer portal, which "Manage subscription" opens, and allow
-   changing plan and cancelling in it. For plan changes, first create one monthly US dollar price in Stripe for each paid
-   plan, with exactly the amounts in `src/lib/plans.ts`: the app recognises a changed plan by its price.
+   changing plan and cancelling in it. For plan changes, first create one monthly and one yearly US dollar price in Stripe for each
+   paid plan, with exactly the amounts in `src/lib/plans.ts`: the app recognises a changed plan by its price.
 4. **Customers paying invoices online** (can come later). Turn on Stripe Connect. Add a second webhook, for events on
    connected accounts, to `https://<your domain>/api/webhooks/stripe` with `account.updated`,
    `account.application.deauthorized`, `payout.paid` and `payout.failed`. Put its signing secret in Vercel as

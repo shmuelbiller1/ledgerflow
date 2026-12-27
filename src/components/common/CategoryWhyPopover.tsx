@@ -73,7 +73,7 @@ export default function CategoryWhyPopover({ description, accountName, className
         type="button"
         onClick={() => setIsOpen(!isOpen)}
         title={t('categoryWhyPopover.categoryResolutionAuditTrailWhy')}
-        className="inline-flex items-center gap-1 px-1.5 py-0.5 text-xs font-bold tracking-wider text-[var(--brass-text)] dark:text-[var(--brass-text)] bg-[var(--brass-soft)] hover:bg-[var(--brass-soft)] dark:hover:bg-[var(--brass)]/60 rounded border border-[var(--brass-line)] transition-colors cursor-pointer group"
+        className="inline-flex items-center gap-1 px-1.5 py-0.5 text-xs font-bold tracking-wider text-[var(--brass-text)] dark:text-[var(--brass-text)] bg-[var(--brass-soft)] hover:bg-[var(--brass-soft)] group-hover/active:bg-[var(--surface)] rounded border border-[var(--brass-line)] transition-colors cursor-pointer group"
       >
         <BrainCircuit size={10} className="text-[var(--brass-text)] group-hover:scale-110 transition-transform" />
         <span>{t('categoryWhyPopover.why')}</span>

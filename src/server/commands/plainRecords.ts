@@ -3,12 +3,13 @@ import { trimmedNonempty, optionalBool, optionalDict, trimmedId200, z } from '..
 import { refuseIfChangedSinceOpened } from '../services/documentChangedMeanwhile';
 import { HttpError } from '../auth/requestUser';
 import { removeItemCard } from '../../areas/stock/server/itemCards';
-import { guardPlainRecordDelete, guardPlainRecordSave } from './plainRecordGuards';
+import { guardMoneyOnRecord, guardPlainRecordDelete, guardPlainRecordSave } from './plainRecordGuards';
 import { deleteExternalEntityLinksByDocIdsInTx } from '../integrations/importerLinks';
 import { guardPurchaseOrderApproval } from './purchaseOrderApprovalGuard';
 import {
   PLAIN_RECORD_COLLECTIONS, PLAIN_RECORD_SERVER_KEYS, isPlainRecordCollection, type PlainRecordCollection,
 } from '../../lib/plainRecords';
+import { saveJobName } from '../../areas/work/server/saveJobName';
 import type { CommandContext, CommandDefinition } from './types';
 
 /**
@@ -147,6 +148,7 @@ export const recordSaveCommand: CommandDefinition<typeof recordSaveInput, Record
     for (const field of input.unset ?? []) unsetAt(merged, field);
     guardPlainRecordSave(input.collection, existing, merged, ctx.workspace);
     if (input.collection === 'purchaseOrders') guardPurchaseOrderApproval(existing, merged, { role: ctx.role, uid: ctx.user.uid, workspace: ctx.workspace, now });
+    if (input.collection === 'projects' && merged.name !== existing?.name) merged.name = await saveJobName(ctx, tx, { id, name: merged.name, before: existing?.name, createdAt: existing?.createdAt });
     tx.set(ref, create
       ? { ...merged, id, uid: ctx.user.uid, workspaceId: ctx.workspaceId, createdAt: now, updatedAt: now }
       : { ...merged, id, uid: existing?.uid ?? ctx.user.uid, workspaceId: ctx.workspaceId, createdAt: existing?.createdAt ?? now, updatedAt: now });
@@ -197,6 +199,7 @@ export const recordDeleteCommand: CommandDefinition<typeof recordDeleteInput, Re
       throw Object.assign(new HttpError('This record is not in the selected workspace.', 404), { code: 'NOT_FOUND' });
     }
     guardPlainRecordDelete(input.collection, record);
+    await guardMoneyOnRecord(ctx.db, tx, input.collection, { ...record, id: input.id }, ctx.workspaceId);
     const externalLinkId = record.externalLinkId;
     const externalLinkRef = typeof externalLinkId === 'string' && externalLinkId
       ? ctx.db.collection('externalEntityLinks').doc(externalLinkId)

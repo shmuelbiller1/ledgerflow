@@ -49,7 +49,7 @@ function effectiveDocDate(doc: unknown): string | undefined {
 }
 
 /** The same for a report of documents: a document is in no category of account, only the lines of its entry are. */
-async function documentLabelsOrRefusal(ctx: Parameters<typeof labelsOrRefusal>[0], text: string | undefined) {
+export async function documentLabelsOrRefusal(ctx: Parameters<typeof labelsOrRefusal>[0], text: string | undefined) {
   const labels = await labelsOrRefusal(ctx, text);
   if (labels?.clauses.some(clause => clause.dimensionId === 'category')) throw new ReportRegistryError(400, 'LABEL_UNSUPPORTED', 'This report cannot filter by category; use profit-and-loss');
   return labels;
@@ -327,7 +327,7 @@ export const generalLedgerReport = defineReport({
   },
 });
 
-const labelledDateRangeParams = z.object({ startDate: dayParam.optional(), endDate: dayParam.optional(), labels: labelsParam.optional() }).strict()
+export const labelledDateRangeParams = z.object({ startDate: dayParam.optional(), endDate: dayParam.optional(), labels: labelsParam.optional() }).strict()
   .refine(p => !p.startDate || !p.endDate || p.startDate <= p.endDate, { message: 'startDate must be on or before endDate', path: ['endDate'] });
 
 function buildPartyVolumeReport(side: 'customer' | 'vendor') {

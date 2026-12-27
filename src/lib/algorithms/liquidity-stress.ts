@@ -34,7 +34,7 @@ export const LIQUIDITY_STRESS_ALGO: AlgorithmDefinition = {
        } else if (role === 'ar') {
           receivables += bal;
        } else if (role === 'ap' || (acc.type === 'liability' && ((acc.category || '').toLowerCase().includes('current') || (acc.name || '').toLowerCase().includes('current') || (acc.category || '').toLowerCase().includes('short')))) {
-          currentLiabilities += Math.abs(bal);
+          currentLiabilities += bal;
        }
     });
 

@@ -5,7 +5,7 @@ import { useAuthStore } from '../../stores/useAuthStore';
 import { useDataNeedsStore } from '../../stores/useDataNeedsStore';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { subscriptionPlans, subscriptionPlansCsvRows, SUBSCRIPTION_PLANS_CSV_HEADERS, type SubscriptionPlansReport } from '../../lib/subscriptionPlans';
-import { formatCurrency } from '../../lib/utils';
+import { formatCurrency, formatDate } from '../../lib/utils';
 import { downloadCsv } from '../../lib/csvExport';
 import ReportTableScroll from './ReportTableScroll';
 import { RowTable } from '../ui/RowTable';
@@ -53,7 +53,7 @@ export function SubscriptionPlansPanel({ from = '', to = '' }: { from?: string; 
   return <section aria-label={reportText('r.subscription-plans', 'Subscription plans')} className="p-4 space-y-4 min-w-0">
     <h2>{reportText('r.subscription-plans', 'Subscription plans')}</h2>
     <p className="text-sm text-[var(--muted)]">
-      {reportText('r.the-recurring-invoices-grouped-as-plans', 'The recurring invoices, grouped as plans:')} {report.window.from || '—'} {reportText('r.to-2', 'to')} {report.window.to || '—'}{reportText('r.the-monthly-value-normalises-each-plan-s-own-amo', '. The monthly value normalizes each plan\'s own amount to a month (quarterly ÷ 3, yearly ÷ 12, weekly × 52 ÷ 12, daily × 365.25 ÷ 12); weekly and daily plans are marked approximate because a month is not a whole number of weeks. Currencies are never added together — every total is per currency. Read-only: nothing here sends, posts or changes a plan.')}
+      {reportText('r.the-recurring-invoices-grouped-as-plans', 'The recurring invoices, grouped as plans:')} {formatDate(report.window.from) || '—'} {reportText('r.to-2', 'to')} {formatDate(report.window.to) || '—'}{reportText('r.the-monthly-value-normalises-each-plan-s-own-amo', '. The monthly value normalizes each plan\'s own amount to a month (quarterly ÷ 3, yearly ÷ 12, weekly × 52 ÷ 12, daily × 365.25 ÷ 12); weekly and daily plans are marked approximate because a month is not a whole number of weeks. Currencies are never added together — every total is per currency. Read-only: nothing here sends, posts or changes a plan.')}
     </p>
 
     <div className="flex flex-wrap items-end gap-3" data-print-hide>
@@ -90,7 +90,7 @@ export function SubscriptionPlansPanel({ from = '', to = '' }: { from?: string; 
     <ReportTableScroll>
       <RowTable
         rowClassName="border-b border-[var(--line)]/50"
-        caption={(<>{reportText('r.plans-in-the-window', 'Plans in the window')} {report.window.from || '—'} – {report.window.to || '—'}</>)}
+        caption={(<>{reportText('r.plans-in-the-window', 'Plans in the window')} {formatDate(report.window.from) || '—'} – {formatDate(report.window.to) || '—'}</>)}
         rows={rows}
         rowKey={row => row.planId}
         captionClassName=""
@@ -105,7 +105,7 @@ export function SubscriptionPlansPanel({ from = '', to = '' }: { from?: string; 
           { header: reportText('r.amount', 'Amount'), className: "text-end py-1 px-2", headClassName: "text-end py-1 px-2", cell: (row) => formatCurrency(row.amountCents, row.currency) },
           { header: reportText('r.per-month', 'Per month'), className: "text-end py-1 px-2", headClassName: "text-end py-1 px-2", cell: (row) => (<>{formatCurrency(row.monthlyCents, row.currency)}{row.approximate ? ` ${reportText('r.approx', '(approx.)')}` : ''}</>) },
           { header: reportText('r.per-year', 'Per year'), className: "text-end py-1 px-2", headClassName: "text-end py-1 px-2", cell: (row) => formatCurrency(row.annualCents, row.currency) },
-          { header: reportText('r.next-occurrence', 'Next occurrence'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => row.nextOccurrence?.slice(0, 10) || '—' },
+          { header: reportText('r.next-occurrence', 'Next occurrence'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => formatDate(row.nextOccurrence?.slice(0, 10)) || '—' },
           { header: reportText('r.drafts-generated', 'Drafts generated'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => row.generatedCount },
         ]}
       />

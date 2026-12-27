@@ -76,3 +76,19 @@ test('years that are not loaded come in as the server\'s balances; until they do
   assert.ok(card('Money In').includes(money(56_000)), card('Money In'));
   assert.ok(card('Money Out').includes(money(23_000)), card('Money Out'));
 });
+
+test('the biggest customer and supplier of the month are people, all their documents together, by their names of today', () => {
+  const sold = (id: string, customer: string, cents: number) => entry(`Invoice ${id}`, 'journal', [['owed', cents], ['sales', -cents]], { metadata: { invoiceId: id, ...(customer === 'c1' ? {} : { customerId: customer }) } });
+  const bought = (id: string, vendor: string, cents: number) => entry(`Bill ${id}`, 'journal', [['rent', cents], ['cash', -cents]], { metadata: { vendorId: vendor, billId: id } });
+  show({
+    customers: [{ id: 'c1', name: 'Orchard' }, { id: 'c2', name: 'Lantern' }], vendors: [{ id: 'v1', name: 'Harbour' }, { id: 'v2', name: 'Mill' }],
+    invoices: [{ id: 'i1', customerId: 'c1', customerName: 'Old Orchard' }, { id: 'i2', customerId: 'c1' }],
+    // Orchard 6,000 + 5,000 = 11,000, more than Lantern's one invoice of 9,000; Harbour 2,000 + 2,500 = 4,500, more than Mill's 4,000
+    transactions: [sold('i1', 'c1', 6_000), sold('i2', 'c1', 5_000), sold('i3', 'c2', 9_000), bought('b1', 'v1', 2_000), bought('b2', 'v1', 2_500), bought('b3', 'v2', 4_000)],
+  });
+  const sentence = screen.getByText(/Orchard, |Orchard \(|Orchard.*Harbour/).textContent!;
+  assert.ok(sentence.includes(money(11_000)), sentence);
+  assert.ok(sentence.includes(`largest: Harbour, ${money(4_500)}`), sentence);
+  assert.doesNotMatch(sentence, /Old Orchard|Invoice|Bill/);
+  useLedgerStore.setState({ customers: [], vendors: [], invoices: [] } as never);
+});

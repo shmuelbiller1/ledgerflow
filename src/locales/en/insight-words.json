@@ -74,6 +74,8 @@
   "budgetVsActual.budgetPeriod": "Budget Period",
   "budgetVsActual.budgetVsActualVariance": "Budget vs Actual Variance",
   "budgetVsActual.comparesBudgetedAmountsAgainstActual": "Compares budgeted amounts against actual posted ledger activity, computing variance and percentage completion.",
+  "budgetVsActual.incomeActual": "Income: Actual",
+  "budgetVsActual.incomeBudget": "Income: Budget",
   "budgetVsActual.march2026": "March 2026",
   "budgetVsActual.netVariance": "Net Variance",
   "budgetVsActual.totalActuals": "Total Actuals",

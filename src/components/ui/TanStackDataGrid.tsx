@@ -437,14 +437,15 @@ export function TanStackDataGrid<TData extends object>({
   }
 
   // U-3: Truly empty list hides search, filters, column chooser, export, totals, and column headers.
+  // An explicit null suppresses the empty state (a failed load shows its own notice instead).
   if (effectiveTotalCount === 0) {
     return wrapWithColumnScope(
-      emptyState ?? (
+      emptyState === undefined ? (
         <EmptyState
           title={t('tanStackDataGrid.nothingHereYet')}
           description={t('tanStackDataGrid.recordsYouAddWillAppear')}
         />
-      ),
+      ) : emptyState,
     );
   }
 

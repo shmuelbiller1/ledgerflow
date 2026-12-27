@@ -14,6 +14,7 @@ import { ISO_COUNTRIES, isoCountryOptionLabel } from '../../../lib/isoCountryRef
 import { useUIStore } from '../../../stores/useUIStore';
 import { runCommand } from '../../../lib/runCommand';
 import InlineEdit from '../../ui/InlineEdit';
+import WithholdingRatesPanel from '../../../areas/purchases/ui/WithholdingRatesPanel';
 import { settingsWords } from '../../../locales/areas/settings';
 import { useArea } from '../../../locales/useArea';
 import { fillNodes } from '../../../locales/fillNodes';
@@ -218,7 +219,7 @@ function ScopedTaxProfiles() {
       <button ref={addRegistration} type="button" disabled={(editing.draft.registrations?.length||0)>=30} onClick={()=>setEditing({...editing,draft:{...editing.draft,registrations:[...(editing.draft.registrations||[]),{kind:'vat',number:'',place:{country:''}}]},rowKeys:[...editing.rowKeys,crypto.randomUUID()]})} className="min-h-11 border rounded px-3">{t('taxProfilesSettings.addRegistration')}</button>
       <button type="submit" className="min-h-11 border rounded px-3">{busy ? t('alertsSettings.saving') : t('taxProfilesSettings.saveProfile')}</button></fieldset><button type="button" disabled={busy} onClick={()=>{setEditing(null);setError('');}} className="min-h-11 border rounded px-3">{t('brandingProfilesSettings.cancel')}</button></form>}
     {error&&<p role="alert">{error}</p>}<p role="status">{notice}</p>
-
+    <WithholdingRatesPanel canEdit={canEdit}/>
   </section>;
 }
 function RegistrationFields({value,index,change,remove,inputRef,countryListId}:{inputRef:(element:HTMLInputElement|null)=>void;countryListId:string;value:TaxRegistration;index:number;change:(next:TaxRegistration)=>void;remove:()=>void}){

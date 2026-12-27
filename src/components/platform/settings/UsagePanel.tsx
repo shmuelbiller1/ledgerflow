@@ -2,7 +2,7 @@ import { planSourceText } from '../../../lib/planSourceText';
 import { planFor } from '../../../lib/plans';
 import React, { useEffect, useState } from 'react';
 import { useAuthStore } from '../../../stores/useAuthStore';
-import { formatCurrency } from '../../../lib/utils';
+import { formatCurrency, formatDate } from '../../../lib/utils';
 
 import { BRAND_NAME } from '../../../config/brand';
 import { runCommand } from '../../../lib/runCommand';
@@ -171,7 +171,7 @@ export default function UsagePanel() {
     if (usage.assistant.limits.modelTurns !== null) rows.push({ label: t('usagePanel.assistantAnswersUsingAiMonth'), used: usage.assistant.modelTurns, limit: usage.assistant.limits.modelTurns, assistant: true, refusal });
     const credits = usage.assistant.credits;
     if (credits && !credits.unlimited) rows.push({
-      label: t('usagePanel.aiCreditsMonthReset', { resetsOn: credits.resetsOn }),
+      label: t('usagePanel.aiCreditsMonthReset', { resetsOn: formatDate(credits.resetsOn) }),
       // compared unrounded with the limit, as the server does; rounded only for display
       used: credits.used,
       limit: credits.included + credits.granted,
@@ -201,7 +201,7 @@ export default function UsagePanel() {
       </div>
       {(planSourceLabel || usage.hasSubscription !== undefined) && <div className="space-y-1 text-xs text-[var(--muted)]" aria-label={t('usagePanel.planBillingPolicy')}>
         {planSourceLabel && <p>
-          {usage.tester ? t('usagePanel.accessPolicyTesterAccess', { planSourceLabel }) : t('usagePanel.accessPolicy', { planSourceLabel })}{usage.grantExpiresAt ? ` ${t('usagePanel.through', { grantExpiresAt: usage.grantExpiresAt.slice(0, 10) })}` : '.'}
+          {usage.tester ? t('usagePanel.accessPolicyTesterAccess', { planSourceLabel }) : t('usagePanel.accessPolicy', { planSourceLabel })}{usage.grantExpiresAt ? ` ${t('usagePanel.through', { grantExpiresAt: formatDate(usage.grantExpiresAt.slice(0, 10)) })}` : '.'}
         </p>}
         {usage.hasSubscription !== undefined && <p role="note">
           {usage.hasSubscription ? t('usagePanel.stripeSubscriptionRecordedAccessGrants', { value: usage.paymentStatus ? ` (${usage.paymentStatus})` : '' }) : t('teamSettings.noStripeSubscriptionRecordedWorkspace')}

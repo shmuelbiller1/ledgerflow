@@ -185,7 +185,7 @@ describe('B7: the Team screen reports the effective seat policy', () => {
       assert.ok(screen.getByText('2 / Unlimited Used'), 'the seat counter follows the effective bypass');
       assert.ok(screen.getByText('Unlimited seats'), 'the seat badge says unlimited');
       assert.ok(screen.getByText(/platform grant \(tester access\)/), 'the effective access source is shown, and that it is a test account');
-      assert.ok(screen.getByText(/through 2027-06-30/), 'the grant expiry is shown');
+      assert.ok(screen.getByText(/through Jun 30, 2027/), 'the grant expiry is shown');
       assert.ok(screen.getAllByRole('note').some(note => note.textContent?.includes('do not cancel it or stop its charges')), 'the screen clarifies Stripe charges remain separate');
     });
   });
@@ -290,7 +290,7 @@ describe('B7: the Billing screen names where the effective plan comes from', () 
       assert.ok(badge, 'the badge shows the effective plan');
       assert.ok(screen.getByText(/platform grant/i), 'the source of the effective plan is named');
       // the grant expiry is shown next to the source, the same detail the admin directory shows
-      assert.ok(screen.getAllByText((content: string, el: Element | null) => (el?.textContent || content).includes('until 2027-06-30')).length >= 1, 'the grant expiry is shown');
+      assert.ok(screen.getAllByText((content: string, el: Element | null) => (el?.textContent || content).includes('until Jun 30, 2027')).length >= 1, 'the grant expiry is shown');
     });
   });
 
