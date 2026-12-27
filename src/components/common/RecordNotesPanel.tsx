@@ -248,7 +248,7 @@ export default function RecordNotesPanel({ entityType, entityId, entityName, met
           </label>
           {problem && <p role="alert" className="text-xs text-[var(--neg)]">{problem}</p>}
           <button type="button" onClick={add} disabled={busy}
-            className="min-h-11 px-4 rounded border border-[var(--line)] disabled:opacity-50">
+            className="btn-tonal disabled:opacity-50">
             {busy ? notesText('notes.saving', 'Saving…') : notesText('notes.add', 'Add note')}
           </button>
         </div>
