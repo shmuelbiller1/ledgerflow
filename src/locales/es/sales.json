@@ -497,5 +497,14 @@
   "lateFee.madeDraft": "{number}: borrador de {amount}, contado hasta el {to}",
   "lateFee.accountWords": "demora, interés, intereses",
   "invoiceEmailDialog.onItsWay": "En camino",
-  "invoiceEmailDialog.notKnown": "No se sabe si salió"
+  "invoiceEmailDialog.notKnown": "No se sabe si salió",
+  "invoiceRecordPage.emailUnknownTitle": "No se sabe si el correo aprobado salió",
+  "invoiceRecordPage.emailUnknownSending": "El correo aprobado para {recipient} empezó a enviarse el {date}, pero no se guardó ningún resultado. Revisa el proveedor de correo antes de actuar.",
+  "invoiceRecordPage.emailUnknownAmbiguous": "El correo aprobado para {recipient} se envió el {date}, pero no se guardó la respuesta del proveedor. Revisa el proveedor de correo antes de actuar.",
+  "invoiceRecordPage.emailUnknownEvidence": "¿Qué mostró el proveedor de correo?",
+  "invoiceRecordPage.emailUnknownEvidencePlaceholder": "Por ejemplo: no se entregó ningún mensaje a esta dirección.",
+  "invoiceRecordPage.emailUnknownTryAgain": "No salió, inténtalo de nuevo",
+  "invoiceRecordPage.emailUnknownWorking": "Guardando…",
+  "invoiceRecordPage.emailUnknownCleared": "El correo está liberado. Se puede aprobar de nuevo.",
+  "invoiceRecordPage.emailUnknownFailed": "No se cambió el estado del correo. Revisa la evidencia e inténtalo de nuevo."
 }

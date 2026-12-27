@@ -497,5 +497,14 @@
   "lateFee.madeDraft": "{number}: טיוטה על {amount}, חושב עד {to}",
   "lateFee.accountWords": "פיגור, ריבית",
   "invoiceEmailDialog.onItsWay": "בדרך",
-  "invoiceEmailDialog.notKnown": "לא ידוע אם יצא"
+  "invoiceEmailDialog.notKnown": "לא ידוע אם יצא",
+  "invoiceRecordPage.emailUnknownTitle": "לא ידוע אם המייל המאושר נשלח",
+  "invoiceRecordPage.emailUnknownSending": "המייל המאושר אל {recipient} החל להישלח ב-{date}, אך לא נשמרה תוצאה. בדקו את ספק המייל לפני שממשיכים.",
+  "invoiceRecordPage.emailUnknownAmbiguous": "המייל המאושר אל {recipient} נשלח ב-{date}, אך תשובת הספק לא נשמרה. בדקו את ספק המייל לפני שממשיכים.",
+  "invoiceRecordPage.emailUnknownEvidence": "מה הראה ספק המייל?",
+  "invoiceRecordPage.emailUnknownEvidencePlaceholder": "לדוגמה: לא נמסרה הודעה לכתובת הזו.",
+  "invoiceRecordPage.emailUnknownTryAgain": "הוא לא יצא, נסו שוב",
+  "invoiceRecordPage.emailUnknownWorking": "שומר…",
+  "invoiceRecordPage.emailUnknownCleared": "המייל שוחרר. אפשר לאשר אותו שוב.",
+  "invoiceRecordPage.emailUnknownFailed": "מצב המייל לא השתנה. בדקו את הראיות ונסו שוב."
 }

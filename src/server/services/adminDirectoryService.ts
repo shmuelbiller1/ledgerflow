@@ -389,9 +389,10 @@ export async function listDirectoryUsers(db: Firestore, query: DirectoryQuery = 
   let orphanCursorNext = '~';
   if (!orphanDone) {
     const orphanSnap = await db.pool.query<{
-      uid: string; email: string | null; created_at: Date;
+      uid: string; email: string | null; created_at: string;
     }>(
-      `select a.id::text as uid, a.email, a.created_at
+      `select a.id::text as uid, a.email,
+              to_char(a.created_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') as created_at
          from auth.users a
          left join ${db.tableSource('users')} u on u.id = a.id::text
         where u.id is null and a.deleted_at is null
@@ -421,7 +422,7 @@ export async function listDirectoryUsers(db: Firestore, query: DirectoryQuery = 
     // page picks up exactly where this one stopped, with no repeats and nothing skipped.
     const lastOrphan = orphanSnap.rows[orphanSnap.rows.length - 1];
     orphanCursorNext = orphanSnap.rows.length >= orphanLimit && lastOrphan
-      ? `${new Date(lastOrphan.created_at).toISOString()},${lastOrphan.uid}`
+      ? `${lastOrphan.created_at},${lastOrphan.uid}`
       : '~';
   }
 

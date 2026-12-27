@@ -468,11 +468,19 @@ function useSystemCommandCenterModel() {
         const payload = data as { users: AdminUser[]; orphaned?: AdminUser[]; counts?: { profiles: number; orphaned: number }; nextStartAfter?: string };
         if (generation !== usersFetchSeq.current) return; // superseded while in flight
         // Orphaned auth identities are already labelled with their explicit state — never silently
-        // omitted (E1). They also fill a page after profiles end, so skip any already in `users`.
+        // omitted (E1). They also fill a page after profiles end, so skip any row already shown in
+        // `users` or on an earlier appended page.
         const orphaned = Array.isArray(payload.orphaned) ? payload.orphaned : [];
-        const listed = new Set(payload.users.map(user => user.uid));
-        const rows = [...payload.users, ...orphaned.filter(user => !listed.has(user.uid))];
-        setUsersList(prev => (append ? [...prev, ...rows] : rows));
+        setUsersList(prev => {
+          const shown = new Set((append ? prev : []).map(user => user.uid));
+          const next = append ? [...prev] : [];
+          for (const user of [...payload.users, ...orphaned]) {
+            if (shown.has(user.uid)) continue;
+            shown.add(user.uid);
+            next.push(user);
+          }
+          return next;
+        });
         setUsersNextStartAfter(payload.nextStartAfter ?? null);
         setUsersCounts(payload.counts ?? null);
         setUsersError('');

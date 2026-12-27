@@ -1,6 +1,9 @@
 import { directionOf } from '../../lib/i18n/uiLanguage';
+import { uiLanguageNow } from '../../lib/i18n/uiLanguageNow';
 import { useShownRecord } from '../../hooks/useShownRecord';
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { toast } from 'sonner';
+import { runCommand, commandErrorMessage } from '../../lib/runCommand';
 import { Download, Eye, Mail, Pencil, RotateCcw, Trash2, ExternalLink } from 'lucide-react';
 import type { Customer, Invoice, Payment, Transaction } from '../../types';
 import { canDraftCreditNoteFromInvoice } from '../../lib/draftCreditNoteFromInvoice';
@@ -56,6 +59,17 @@ interface InvoiceRecordPageProps {
 
 type InvoiceWithOptionalNotes = Invoice & { notes?: string; transactionId?: string };
 
+interface EmailLogTrouble {
+  invoiceId: string;
+  id: string;
+  event: string;
+  recipient: string | null;
+  error: string | null;
+  timestamp: string | null;
+}
+
+type EmailLogEvent = { id?: string | null; event?: string; recipient?: string | null; error?: string | null; timestamp?: string | null };
+
 export default function InvoiceRecordPage({
   invoiceId,
   scopedLink = false,
@@ -91,7 +105,15 @@ export default function InvoiceRecordPage({
   const openRecord = useUIStore(s => s.openRecord);
   const approvalSettings = useAuthStore(s => s.getCurrentWorkspace()?.invoiceApproval);
   const homeCurrency = useBookCurrency();
-  const canEdit = useCurrentRole() !== 'viewer';
+  const role = useCurrentRole();
+  const canEdit = role !== 'viewer';
+  const canReconcileEmail = role === 'owner';
+  const [emailTrouble, setEmailTrouble] = useState<EmailLogTrouble | null>(null);
+  const [reconcileEvidence, setReconcileEvidence] = useState('');
+  const [reconcileError, setReconcileError] = useState('');
+  const [reconcileBusy, setReconcileBusy] = useState(false);
+  const [reconcileDoneFor, setReconcileDoneFor] = useState<string | null>(null);
+  const [emailLogVersion, setEmailLogVersion] = useState(0);
   const { updateEntity } = useEntityOperations();
   const draftCreditNoteFromInvoice = useDraftCreditNoteFromInvoice();
 
@@ -107,6 +129,31 @@ export default function InvoiceRecordPage({
     () => (invoice?.customerId ? (customers || []).find(c => c.id === invoice.customerId && (!scopedLink || c.workspaceId === workspaceId)) : undefined),
     [customers, invoice, scopedLink, workspaceId],
   );
+
+  const invoiceEmailLogId = invoice && invoice.status !== 'draft' && invoice.status !== 'void' ? invoice.id : '';
+  useEffect(() => {
+    if (!canReconcileEmail || !invoiceEmailLogId || !workspaceId || isGuest) return;
+    let cancelled = false;
+    runCommand<{ events?: EmailLogEvent[] }>({
+      path: `/api/v1/workspaces/${encodeURIComponent(workspaceId)}/emails/log/${encodeURIComponent(invoiceEmailLogId)}`,
+      method: 'GET',
+    })
+      .then(data => {
+        if (cancelled) return;
+        const events = Array.isArray(data?.events) ? data.events : [];
+        const found = events.find((item): item is EmailLogEvent & { id: string; event: string } =>
+          typeof item.id === 'string' && item.id.startsWith('approved-')
+          && (item.event === 'sending' || item.event === 'ambiguous'));
+        if (found) {
+          setEmailTrouble({ invoiceId: invoiceEmailLogId, id: found.id, event: found.event, recipient: found.recipient || null, error: found.error || null, timestamp: found.timestamp || null });
+          setReconcileDoneFor(null);
+        } else {
+          setEmailTrouble(null);
+        }
+      })
+      .catch(() => { if (!cancelled) setEmailTrouble(null); });
+    return () => { cancelled = true; };
+  }, [canReconcileEmail, invoiceEmailLogId, workspaceId, isGuest, emailLogVersion]);
 
   const relatedPayments = useMemo<Payment[]>(() => {
     if (!invoice) return [];
@@ -207,6 +254,30 @@ export default function InvoiceRecordPage({
   const apprState = approvalStatus(invoice, approvalSettings, homeCurrency);
   const blockedFromSending = holdsSending(invoice, approvalSettings, homeCurrency);
 
+  const reconcileEmail = async () => {
+    if (!emailTrouble || !workspaceId || !invoice || reconcileBusy) return;
+    const evidence = reconcileEvidence.trim();
+    if (!evidence) return;
+    setReconcileBusy(true);
+    setReconcileError('');
+    try {
+      await runCommand({
+        path: `/api/v1/workspaces/${encodeURIComponent(workspaceId)}/emails/invoices/${encodeURIComponent(invoice.id)}`,
+        method: 'POST',
+        body: { reconciliation: { claimId: emailTrouble.id, sent: false, evidence } },
+      });
+      setEmailTrouble(null);
+      setReconcileEvidence('');
+      setReconcileDoneFor(invoice.id);
+      setEmailLogVersion(v => v + 1);
+      toast.success(words('invoiceRecordPage.emailUnknownCleared'));
+    } catch (error) {
+      setReconcileError(commandErrorMessage(error, uiLanguageNow()) || words('invoiceRecordPage.emailUnknownFailed'));
+    } finally {
+      setReconcileBusy(false);
+    }
+  };
+
   // U-9 Step Path: Draft → Sent → Paid
   const steps: RecordStep[] = [
     { id: 'draft', label: words('invoiceRecordPage.draft'), done: !isDraft && !isClosed, current: isDraft },
@@ -274,6 +345,46 @@ export default function InvoiceRecordPage({
   };
   const referenceSuggestions = pool(i => i.milestone);
   const memoSuggestions = pool(i => (i as Invoice & { notes?: string }).notes);
+  const activeTrouble = invoiceEmailLogId && emailTrouble?.invoiceId === invoiceEmailLogId ? emailTrouble : null;
+  const emailReconcileBanner = canReconcileEmail && activeTrouble ? (
+    <section role="alert" aria-labelledby="invoice-email-reconcile-title" className="p-4 rounded-xl border border-[var(--warn-line)] bg-[var(--warn-soft)] text-xs text-[var(--text)] space-y-3">
+      <div className="space-y-1">
+        <h2 id="invoice-email-reconcile-title" className="text-sm font-bold">{words('invoiceRecordPage.emailUnknownTitle')}</h2>
+        <p>
+          {words(activeTrouble.event === 'sending' ? 'invoiceRecordPage.emailUnknownSending' : 'invoiceRecordPage.emailUnknownAmbiguous', {
+            recipient: activeTrouble.recipient || words('invoiceModal.customer'),
+            date: formatDate(activeTrouble.timestamp ? activeTrouble.timestamp.slice(0, 10) : '') || words('invoiceRecordPage.system'),
+          })}
+        </p>
+        {activeTrouble.error && <p className="text-[var(--muted)]">{activeTrouble.error}</p>}
+      </div>
+      <div className="space-y-2">
+        <label htmlFor="invoice-email-reconcile-evidence" className="block font-semibold">{words('invoiceRecordPage.emailUnknownEvidence')}</label>
+        <textarea
+          id="invoice-email-reconcile-evidence"
+          value={reconcileEvidence}
+          maxLength={1000}
+          rows={2}
+          placeholder={words('invoiceRecordPage.emailUnknownEvidencePlaceholder')}
+          onChange={event => { setReconcileEvidence(event.target.value); setReconcileError(''); }}
+          className="input-field w-full rounded-lg border border-[var(--line)] bg-[var(--panel)] px-3 py-2 text-[var(--text)]"
+        />
+        {reconcileError && <p role="alert" className="text-[var(--neg)]">{reconcileError}</p>}
+        <button
+          type="button"
+          className="btn-tonal"
+          disabled={reconcileBusy || !reconcileEvidence.trim()}
+          onClick={() => void reconcileEmail()}
+        >
+          {reconcileBusy ? words('invoiceRecordPage.emailUnknownWorking') : words('invoiceRecordPage.emailUnknownTryAgain')}
+        </button>
+      </div>
+    </section>
+  ) : canReconcileEmail && reconcileDoneFor === invoice.id ? (
+    <div role="status" className="p-3 rounded-xl border border-[var(--pos-line)] bg-[var(--pos-soft)] text-xs text-[var(--text)]">
+      {words('invoiceRecordPage.emailUnknownCleared')}
+    </div>
+  ) : null;
 
   return (
     <RecordPage
@@ -302,11 +413,17 @@ export default function InvoiceRecordPage({
       }
       steps={isClosed ? undefined : steps}
       nextStepAction={nextStepAction}
-      banner={<>{dataNotice}{apprState !== 'off' && apprState !== 'not_needed' && (
-        <div role="status" className="p-3 rounded-xl border border-[var(--warn-line)] dark:border-[var(--warn-line)] bg-[var(--warn-soft)] text-xs text-[var(--text)]">
-          {approvalDetail(apprState, approvalSettings, invoice.approval, currency)}
+      banner={
+        <div className="space-y-3">
+          {dataNotice}
+          {emailReconcileBanner}
+          {apprState !== 'off' && apprState !== 'not_needed' && (
+            <div role="status" className="p-3 rounded-xl border border-[var(--warn-line)] dark:border-[var(--warn-line)] bg-[var(--warn-soft)] text-xs text-[var(--text)]">
+              {approvalDetail(apprState, approvalSettings, invoice.approval, currency)}
+            </div>
+          )}
         </div>
-      )}</>}
+      }
       metrics={metrics}
       secondaryActions={
         <>

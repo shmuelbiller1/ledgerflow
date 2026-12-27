@@ -380,6 +380,8 @@ export function registerAdminDirectoryRoutes(app: express.Express): void {
           kind: body.kind,
           ...(body.level ? { level: body.level } : {}),
           ...scope,
+          requestedScope: body.scope,
+          requestedWorkspaceIds: body.workspaceIds,
           reason: body.reason,
           ...(body.purpose ? { purpose: body.purpose } : {}),
           ...(body.aiCredits !== undefined ? { aiCredits: body.aiCredits } : {}),

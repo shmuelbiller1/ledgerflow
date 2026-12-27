@@ -118,9 +118,6 @@ export const invoiceEmailCommand: CommandDefinition<typeof invoiceEmailInput, As
       tx.set(claimRef, {
         id: claimId, workspaceId: ctx.workspaceId, documentType: 'invoice', documentId: input.invoiceId, invoiceId: input.invoiceId, documentNumber: number, ...(invoice.customerId ? { customerId: String(invoice.customerId) } : {}),
         template: input.template, subject: asked.subject, recipient: asked.to, sentBy: ctx.actor, approved: true, event: 'pending', attempt: (Number(claim?.attempt) || 0) + 1, timestamp: new Date().toISOString(),
-        ...(claim?.reconciledBy ? { reconciledBy: claim.reconciledBy } : {}),
-        ...(claim?.reconciledAt ? { reconciledAt: claim.reconciledAt } : {}),
-        ...(claim?.evidence ? { evidence: claim.evidence } : {}),
       });
     }
     deferEffects(ctx.db, [{ kind: 'email', action: 'invoice', target: asked.to }], ctx.afterCommit, async () => {

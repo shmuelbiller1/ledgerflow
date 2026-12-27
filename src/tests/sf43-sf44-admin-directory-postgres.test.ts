@@ -28,23 +28,28 @@ describe('SF-43/SF-44: admin directory retries and orphan paging', { skip: !hasD
 
   before(async () => {
     prevEnv = useLiveApiEnv('sf43-sf44');
-    const [{ getDb }, { createApp }] = await Promise.all([
-      import('../server/db/firestore'),
-      import('../../server'),
-    ]);
-    db = getDb();
-    await db.pool.query(
+    const firestoreModule = await import('../server/db/firestore');
+    const serverModule = await import('../../server');
+    db = firestoreModule.getDb();
+    const inserted = await db.pool.query(
       `insert into auth.users (id, email, email_confirmed_at, raw_app_meta_data)
        values ($1::uuid, $2, now(), '{"admin":true,"role":"admin"}'::jsonb),
-              ($3::uuid, $4, now(), '{"provider":"password"}'::jsonb)`,
+              ($3::uuid, $4, now(), '{"provider":"password"}'::jsonb)
+       returning id`,
       [adminUid, adminEmail, targetUid, targetEmail],
     );
-    await db.collection('users').doc(adminUid).set({ uid: adminUid, email: adminEmail, role: 'admin', updatedAt: new Date().toISOString() });
-    await db.collection('admins').doc(adminUid).set({ uid: adminUid, email: adminEmail, isAdmin: true, updatedAt: new Date().toISOString() });
-    await db.collection('users').doc(targetUid).set({ uid: targetUid, email: targetEmail, role: 'client', createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() });
-    await db.collection('workspaces').doc(wsOwned).set({ currency: 'USD', uid: targetUid, name: 'SF Owned', plan: 'free', members: [targetUid], createdAt: new Date().toISOString() });
+    assert.equal(inserted.rowCount, 2, 'both SF test identities exist');
+    const now = new Date().toISOString();
+    await Promise.all([
+      db.collection('users').doc(adminUid).set({ uid: adminUid, email: adminEmail, role: 'admin', updatedAt: now }),
+      db.collection('admins').doc(adminUid).set({ uid: adminUid, email: adminEmail, isAdmin: true, updatedAt: now }),
+      db.collection('users').doc(targetUid).set({ uid: targetUid, email: targetEmail, role: 'client', createdAt: now, updatedAt: now }),
+      db.collection('workspaces').doc(wsOwned).set({ currency: 'USD', uid: targetUid, name: 'SF Owned', plan: 'free', members: [targetUid], createdAt: now }),
+    ]);
     adminToken = await signTestJwt({ uid: adminUid, email: adminEmail, aal: 'aal2', authTimeOffsetSec: 0, appMetadata: { admin: true, role: 'admin' } });
-    ({ server, base } = await listenOnRandomPort(await createApp()));
+    const listening = await listenOnRandomPort(await serverModule.createApp());
+    server = listening.server;
+    base = listening.base;
   });
 
   after(async () => {
@@ -94,12 +99,47 @@ describe('SF-43/SF-44: admin directory retries and orphan paging', { skip: !hasD
     }
   });
 
+  it('SF-43: a committed grant retry refuses a changed scope or workspaceIds', async () => {
+    const extraWs = `ws_sf44_extra_${tag}`;
+    const operationId = `sf43-payload-${tag}-${crypto.randomBytes(4).toString('hex')}`;
+    const body = {
+      uid: targetUid, kind: 'complimentary' as const, level: 'pro' as const,
+      scope: 'selected_workspaces' as const, workspaceIds: [wsOwned], laterBooks: false,
+      reason: 'SF-43 changed request fixture', operationId,
+    };
+    let grantId = '';
+    try {
+      await db.collection('workspaces').doc(extraWs).set({
+        currency: 'USD', uid: targetUid, name: 'SF Extra', plan: 'free', members: [targetUid],
+        createdAt: new Date().toISOString(),
+      });
+      const preview = await previewGrant(body);
+      const first = await api('POST', '/api/v1/admin/platform-grants', { ...body, previewId: preview.previewId });
+      assert.equal(first.status, 200, JSON.stringify(first.json));
+      grantId = (first.json as { data: { grant: { id: string } } }).data.grant.id;
+
+      const changedIds = await api('POST', '/api/v1/admin/platform-grants', {
+        ...body, workspaceIds: [wsOwned, extraWs], previewId: preview.previewId,
+      });
+      assert.equal(changedIds.status, 409, `changed workspaceIds must not replay: ${JSON.stringify(changedIds.json)}`);
+
+      const changedScope = await api('POST', '/api/v1/admin/platform-grants', {
+        ...body, scope: 'all_owned_workspaces', previewId: preview.previewId,
+      });
+      assert.equal(changedScope.status, 409, `changed scope must not replay: ${JSON.stringify(changedScope.json)}`);
+    } finally {
+      await db.collection('workspaces').doc(extraWs).delete();
+      if (grantId) await db.pool.query(`delete from public."platformGrants" where id = $1`, [grantId]);
+    }
+  });
+
   it('SF-44: many sign-in accounts without a profile page over a stable key and never yield an empty page while more remain', async () => {
     const batch = `sf44.${tag}.`;
-    const stamp = '2026-01-15T12:00:00.000Z';
+    const stamp = '2026-01-15T12:00:00.123000Z';
     await db.pool.query(
       `insert into auth.users (id, email, email_confirmed_at, raw_app_meta_data, created_at)
-       select gen_random_uuid(), $1 || n || '@example.test', now(), '{"provider":"password"}'::jsonb, $2::timestamptz
+       select gen_random_uuid(), $1 || n || '@example.test', now(), '{"provider":"password"}'::jsonb,
+              $2::timestamptz + (((n - 1) / 5) * interval '1 microsecond')
          from generate_series(1, 60) as n`,
       [batch, stamp]);
     try {
@@ -121,7 +161,7 @@ describe('SF-43/SF-44: admin directory retries and orphan paging', { skip: !hasD
         pages += 1;
         assert.ok(pages <= 20, 'paging terminates');
       } while (cursor);
-      assert.equal(seen.size, 60, `all 60 same-timestamp sign-in accounts are reachable, saw ${seen.size}`);
+      assert.equal(seen.size, 60, `all 60 sign-in accounts inside one millisecond are reachable, saw ${seen.size}`);
     } finally {
       await db.pool.query('delete from auth.users where email like $1', [`${batch}%`]);
     }

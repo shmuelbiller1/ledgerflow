@@ -22,6 +22,7 @@ import {
 } from '../../lib/dunningLetters';
 import { isMailConfigured, MailRejected, sendMail } from './mailer';
 import { notify } from './notificationService';
+import { writeServerAuditLog } from './auditLogService';
 import { contactAddress, documentCompany, generateDocumentPdf, labelBranding } from './pdfService';
 import { contactTerms, documentLanguage } from '../../lib/documentLanguage';
 import { loadStatement, StatementEntityError, StatementScopeError } from './statementService';
@@ -288,21 +289,31 @@ export async function emailInvoice(db: Firestore, input: EmailInvoiceInput) {
 }
 
 /** An owner verifies the provider outcome; an ambiguous claim is never blindly resent. */
-export async function reconcileDunning(db: Firestore, workspaceId: string, uid: string, claimId: string, sent: boolean, evidence: string, invoiceId?: string) {
+export async function reconcileDunning(db: Firestore, workspaceId: string, uid: string, claimId: string, sent: boolean, evidence: string, invoiceId?: string, actorEmail = '') {
   const dunningClaim = claimId.startsWith('dunning-');
   const approvedClaim = claimId.startsWith('approved-');
-  if ((!dunningClaim && !approvedClaim) || !evidence.trim() || evidence.length > 1000) throw new EmailSendError(400, 'Record the provider evidence before reconciling.');
+  const recorded = evidence.trim();
+  if ((!dunningClaim && !approvedClaim) || !recorded || evidence.length > 1000) throw new EmailSendError(400, 'Record the provider evidence before reconciling.');
   await db.runTransaction(async tx => {
     const ws = await workspaceIn(db, tx, workspaceId);
     if (!ws || workspaceRole(ws, uid) !== 'owner') throw new EmailSendError(403, 'Only an owner can reconcile an ambiguous delivery.');
     const ref = db.collection('emailEvents').doc(claimId);
     const row = (await tx.get(ref)).data();
-    if (!row || row.workspaceId !== workspaceId || (invoiceId && row.invoiceId !== invoiceId) || (approvedClaim && row.approved !== true) || !['pending', 'ambiguous'].includes(String(row.event))) throw new EmailSendError(409, 'This delivery is not awaiting reconciliation.');
+    if (!row || row.workspaceId !== workspaceId || (invoiceId && row.invoiceId !== invoiceId) || (approvedClaim && row.approved !== true) || !['pending', 'ambiguous', 'sending'].includes(String(row.event))) throw new EmailSendError(409, 'This delivery is not awaiting reconciliation.');
     // Never release an actively running request. A crashed request remains safely blocked for review.
     const age = Date.now() - Date.parse(String(row.timestamp));
     if (!Number.isFinite(age) || age < 15 * 60_000) throw new EmailSendError(409, 'Wait 15 minutes for the active delivery to finish before reconciling.');
-    tx.update(ref, { event: sent ? 'sent' : 'retry-authorized', reconciledBy: uid, evidence: evidence.trim(), reconciledAt: new Date().toISOString() });
+    tx.update(ref, { event: sent ? 'sent' : 'retry-authorized', reconciledBy: uid, evidence: recorded, reconciledAt: new Date().toISOString() });
   });
+  await writeServerAuditLog({
+    workspaceId, uid, email: actorEmail,
+    action: 'INVOICE_EMAIL_RECONCILED', entityType: 'invoices', entityId: invoiceId || claimId,
+    details: {
+      description: sent ? `Email delivery confirmed for ${claimId}` : `Email delivery marked not sent for ${claimId}`,
+      claimId, evidenceLength: recorded.length, sent,
+      ...(invoiceId ? { invoiceId } : {}),
+    },
+  }, { db });
 }
 
 /** Shared monthly email allowance gate; refusals are HTTP 402 before any provider call. */

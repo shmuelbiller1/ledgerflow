@@ -161,6 +161,8 @@ const PINNED_INDIRECT_HELPER_CALLER_TESTS = [
   'src/tests/security-sec4-sandbox-agents.test.ts',
   'src/tests/security-sec5-keys-stepup-outbound.test.ts',
   'src/tests/security-sec6-money-integrity.test.ts',
+  // SF-42/SF-43/SF-44: admin directory route retries and orphan paging boot the harness and mint person JWTs
+  'src/tests/sf43-sf44-admin-directory-postgres.test.ts',
   // access given before the account exists: administrator and first sign-in over HTTP
   'src/tests/waiting-access-postgres.test.ts',
   // #1470 E13: people with different roles read the history through the real route
