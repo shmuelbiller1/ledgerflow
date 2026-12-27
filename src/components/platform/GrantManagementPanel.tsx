@@ -3,7 +3,7 @@ import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import PlatformAdmins from '../../areas/platform/ui/PlatformAdmins';
 import { useOperationIds } from '../../areas/platform/ui/useOperationIds';
-import { useDialog } from '../../hooks/useDialog';
+import { useDialog, useGuardedClose } from '../../hooks/useDialog';
 import { fetchWithAuth } from './SystemCommandCenterShared';
 import { adminWords } from '../../locales/areas/admin';
 import { useArea } from '../../locales/useArea';
@@ -141,10 +141,15 @@ export function GrantManagementPanel() {
   const mountedRef = useRef(true);
   const { operationIdFor, clearOperationId } = useOperationIds();
   const extendSaving = Boolean(extending && busyGrantId === extending.grantId);
-  const { dialogProps: extendDialogProps, titleId: extendTitleId } = useDialog(() => {
+  const extendDirty = Boolean(extending) && !extendSaving && (extendExpiry !== '' || extendReason.trim() !== '');
+  const closeExtend = () => {
     if (!extending || busyGrantId === extending.grantId) return;
+    setExtendExpiry('');
+    setExtendReason('');
     setExtending(null);
-  }, Boolean(extending));
+  };
+  const requestCloseExtend = useGuardedClose(extendDirty, t('grantManagementPanel.extend'), closeExtend, Boolean(extending));
+  const { dialogProps: extendDialogProps, titleId: extendTitleId } = useDialog(requestCloseExtend, Boolean(extending));
 
   const loadGrants = useCallback(async function fetchGrants() {
     const seq = ++grantListSeq.current;
@@ -670,7 +675,7 @@ export function GrantManagementPanel() {
               <input id={`${ids.grantReason}-ext`} type="text" required minLength={8} value={extendReason} onChange={e => setExtendReason(e.target.value)} className="input-field min-h-11 px-3 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-[var(--text)]" />
             </label>
             <div className="flex gap-2 justify-end">
-              <button type="button" disabled={extendSaving} aria-busy={extendSaving || undefined} onClick={() => { if (!extendSaving) setExtending(null); }} className="px-3 py-1.5 rounded-lg border border-[var(--line)] text-xs font-semibold text-[var(--muted)] disabled:opacity-50">{t('grantManagementPanel.cancel')}</button>
+              <button type="button" disabled={extendSaving} aria-busy={extendSaving || undefined} onClick={requestCloseExtend} className="px-3 py-1.5 rounded-lg border border-[var(--line)] text-xs font-semibold text-[var(--muted)] disabled:opacity-50">{t('grantManagementPanel.cancel')}</button>
               <button type="submit" disabled={extendSaving} aria-busy={extendSaving || undefined} className="px-4 py-1.5 rounded-lg bg-[var(--text)] text-[var(--ink)] text-xs font-bold disabled:opacity-50">{extendSaving ? t('grantManagementPanel.saving') : t('grantManagementPanel.extend')}</button>
             </div>
           </form>

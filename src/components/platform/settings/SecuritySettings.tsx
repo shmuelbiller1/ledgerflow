@@ -377,7 +377,7 @@ export default function SecuritySettings() {
           </div>
           <RequireRole requiredRole="accountant" disableOnly tooltip={t('roleDescriptions.cannotLockPeriodsManageUsers')}>
             <input aria-label={t('securitySettings.closedPeriodLockDate')}
-              type="date" 
+              type="date"
               value={lockDate || ''}
               disabled={!canClosePeriods}
               onChange={(e) => handleLockDateChange(e.target.value || null)}
