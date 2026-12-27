@@ -127,11 +127,14 @@ test('Banking write actions stay behind the shared writer role gate', () => {
 
 test('Reports keep document amounts in their own currency and trim search text', () => {
   const policy = read('src/components/reporting/ExpensePolicyReportView.tsx');
-  assert.match(policy, /csvMoneyForBook\(row\.currency\)\(row\.amountCents\)/);
+  assert.match(policy, /csvMoneyForBook\(row\.currency\)\(row\.amountCents\), row\.currency/);
+  assert.match(policy, /'Amount', 'Currency', 'Finding'/);
   assert.match(policy, /money\(row\.amountCents, row\.currency\)/);
   assert.ok(!/csvMoneyForBook\(currency\)\(row\.amountCents\)/.test(policy));
   const amountsView = read('src/components/reporting/ExpenseBillCategories.tsx');
   assert.match(amountsView, /formatCurrency\(bill\.amountCents, bill\.currency \|\| currency\)/);
   const partySearch = read('src/components/reporting/partyTransactionsShared.tsx');
   assert.match(partySearch, /const term = searchTerm\.trim\(\)\.toLowerCase\(\)/);
+  const matches = read('src/components/ledger/BankMatchesPanel.tsx');
+  assert.match(matches, /role="status" aria-label=\{t\('title'\)\} aria-busy="true" className="sr-only"/);
 });

@@ -71,12 +71,8 @@ export function BankMatchesPanel({ onChoose, onShow }: { onChoose: (line: BankLi
     );
   }
   if (answer === null) {
-    return (
-      <div role="status" aria-label={t('title')} aria-busy="true" className="mb-4 shrink-0 rounded-xl border border-[var(--line)] bg-[var(--surface)] p-4">
-        <h2 className="text-base font-bold text-[var(--text)]">{t('title')}</h2>
-        <p className="text-sm text-[var(--muted)]">{t('loading')}</p>
-      </div>
-    );
+    // the message is for screen readers only, so no empty card appears and then disappears when nothing matches
+    return <p role="status" aria-label={t('title')} aria-busy="true" className="sr-only">{t('loading')}</p>;
   }
   const pending = new Set(waiting.split(' '));
   // another workspace's answer, or a line matched meanwhile, is not shown

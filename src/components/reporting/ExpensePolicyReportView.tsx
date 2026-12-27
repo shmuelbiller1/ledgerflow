@@ -17,7 +17,7 @@ import { useArea } from '../../locales/useArea';
 import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 const field = 'min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]';
-const CSV_HEADERS = ['Claim date', 'Person', 'State', 'Account', 'Line', 'Amount', 'Finding', 'Rule', 'What it asks'];
+const CSV_HEADERS = ['Claim date', 'Person', 'State', 'Account', 'Line', 'Amount', 'Currency', 'Finding', 'Rule', 'What it asks'];
 
 const findingLabel = (kind: ExpenseBreach['kind'] | ExpenseNotice['kind'] | 'within-policy'): string =>
   kind === 'over-max' ? reportingWords.t('expensePolicyReportView.overMaximum')
@@ -103,7 +103,7 @@ export default function ExpensePolicyReportView({ endDate = '' }: { endDate?: st
       </label>
       <button type="button" className="btn-tonal min-h-11 px-3" disabled={!rows.length} onClick={() => downloadCsv(
         `expense-policy-${from}-${to}.csv`, CSV_HEADERS,
-        rows.map(row => [row.bill.date || '', row.claim?.submittedByName || row.bill.vendorName || '', row.claim?.state || '', row.account, row.bill.number || row.bill.id, csvMoneyForBook(row.currency)(row.amountCents), findingLabel(row.finding), row.rule, row.ask]),
+        rows.map(row => [row.bill.date || '', row.claim?.submittedByName || row.bill.vendorName || '', row.claim?.state || '', row.account, row.bill.number || row.bill.id, csvMoneyForBook(row.currency)(row.amountCents), row.currency, findingLabel(row.finding), row.rule, row.ask]),
       )}>{reportText('r.export-csv', 'Export CSV')}</button>
     </div>
 

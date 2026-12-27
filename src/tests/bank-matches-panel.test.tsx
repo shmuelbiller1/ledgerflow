@@ -100,6 +100,7 @@ test('while matches are checked, the panel says what is waiting and marks busy',
   const loading = await screen.findByRole('status', { name: TITLE });
   assert.match(loading.textContent || '', /Checking for matches/);
   assert.equal(loading.getAttribute('aria-busy'), 'true');
+  assert.match(loading.className, /\bsr-only\b/, 'the loading message is for screen readers, with no visible card to appear and disappear');
   await act(async () => { release(new Response(JSON.stringify(answer), { status: 200, headers: { 'Content-Type': 'application/json' } })); });
   await waitFor(() => assert.match(screen.getByRole('region', { name: TITLE }).textContent || '', /1 is ready to record/));
 });
