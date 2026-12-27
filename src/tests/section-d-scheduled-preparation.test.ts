@@ -25,7 +25,7 @@ describe('daily bill preparation (PostgreSQL)', { skip: !url && 'needs LF_TEST_D
     jobs = await holdBackgroundJobs();
     db = new Firestore({ connectionString: url, max: 4 });
     for (const [ws, prepareBills] of [[on, { enabled: true, byUid: owner, at }], [off, { enabled: false, byUid: owner, at }], [left, { enabled: true, byUid: former, at }]] as const) {
-      await db.doc(`workspaces/${ws}`).create({ uid: owner, name: ws, members: [owner], currency: 'USD', timezone: 'UTC', scheduledWorkflows: { prepareBills } });
+      await db.doc(`workspaces/${ws}`).create({ uid: owner, name: ws, members: [owner], currency: 'USD', timezone: 'UTC', scheduledWorkflows: { prepareBills }, rolloutControls: { review: { enabled: true }, ingestion: { enabled: true }, jobs: { enabled: true }, externalClient: { enabled: true }, bulkApproval: { enabled: true } } });
       for (const [key, name, type, category] of [['ap', 'Accounts Payable', 'liability', 'Payables'], ['exp', 'Operating Expense', 'expense', 'Expense'], ['cash', 'Cash', 'asset', 'Cash']]) {
         await db.doc(`chartAccounts/${ws}_${key}`).create({ id: `${ws}_${key}`, workspaceId: ws, name, type, category });
       }

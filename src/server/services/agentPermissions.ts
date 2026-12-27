@@ -8,7 +8,7 @@
 import { z } from 'zod';
 import type { Firestore } from '../db/firestore';
 import {
-  AGENT_GRANTS_COLLECTION, AgentGrantRefused, grantEffectiveStatus, publicGrantView, refuseWhileStopped, requireWorkspaceOwner,
+  AGENT_GRANTS_COLLECTION, AgentGrantRefused, grantEffectiveStatus, publicGrantView, refusePartnerWhenOff, requireWorkspaceOwner,
   type AgentGrantRecord,
 } from '../auth/agentGrant';
 import {
@@ -78,7 +78,7 @@ export async function changeAgentPermissions(
     if (added.length || moreWork || (change.addSafe && !grant.addSafe)) {
       // The app works as the person who connected it: only they can lend it more.
       if (grant.personId !== actor.uid) throw new AgentGrantRefused('Only the person who connected this app can let it do more', 403, 'PERSON_ONLY');
-      refuseWhileStopped(workspace);
+      refusePartnerWhenOff(workspace);
       if (workspace.concurrentUserLimit === 0) throw new AgentGrantRefused('These books are suspended', 403, 'WORKSPACE_FROZEN');
       if (isKey && !actor.signedInLately) throw new AgentGrantRefused('For your security, sign out and sign in again, then try this once more.', 403, 'RECENT_SIGN_IN_REQUIRED');
     }

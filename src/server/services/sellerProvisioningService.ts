@@ -58,6 +58,8 @@ export function buildProvisionedClientWorkspace(input: SellerClientWorkspaceInpu
   const id = `ws_${crypto.randomUUID().replace(/-/g, '')}`;
   const data: Record<string, unknown> = {
     modules: NEW_WORKSPACE_MODULES,
+    // H04 (#1470): independent rollout controls start off for a new workspace.
+    rolloutControls: {},
     ...parsed.data,
     id,
     uid: input.sellerUid,

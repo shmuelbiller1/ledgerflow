@@ -3,6 +3,7 @@ import type { Request, Response } from 'express';
 import type { AddressInfo } from 'node:net';
 import { z } from 'zod';
 import type { RequestUser } from '../../server/auth/requestUser';
+import { ROLLOUT_ALL_ON } from '../../areas/platform/domain/rolloutControls';
 import type { Firestore } from '../../server/db/firestore';
 import type { AnyCommandDefinition, CommandDefinition, CommandRole } from '../../server/commands/types';
 import type { CommandRunnerDependencies } from '../../server/utils/commandExecutor';
@@ -252,7 +253,7 @@ export const owner: RequestUser = { uid: 'owner-1', email: 'owner@example.test',
 export const workspaceId = 'ws-command-test';
 
 export function seedWorkspace(db: MemoryDb, id = workspaceId, fields: Record<string, unknown> = {}): void {
-  db.seed(`workspaces/${id}`, { uid: owner.uid, members: [owner.uid], currency: 'USD', ...fields });
+  db.seed(`workspaces/${id}`, { uid: owner.uid, members: [owner.uid], currency: 'USD', rolloutControls: ROLLOUT_ALL_ON, ...fields });
 }
 
 /** The books a draft document is prepared against (the A-185 harness): accounts, the customer, open tables. */

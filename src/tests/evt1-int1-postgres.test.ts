@@ -44,7 +44,7 @@ describe('EVT-1 & INT-1 PostgreSQL integration invariants (#1073)', { skip: !url
     if (!process.env.SYSTEM_SALT) process.env.SYSTEM_SALT = 'test-ledgerflow-salt-32b-deterministic';
     db = (await import('../server/db/firestore')).getDb() as unknown as Firestore;
     await db.collection('workspaces').doc(ws).set({
-      id: ws, uid: OWNER, name: 'EVT-1 Postgres Suite', currency: 'USD', timezone: 'UTC', members: [OWNER], roles: { [OWNER]: 'owner' },
+      id: ws, uid: OWNER, name: 'EVT-1 Postgres Suite', currency: 'USD', timezone: 'UTC', members: [OWNER], roles: { [OWNER]: 'owner' }, rolloutControls: { review: { enabled: true }, ingestion: { enabled: true }, jobs: { enabled: true }, externalClient: { enabled: true }, bulkApproval: { enabled: true } },
     });
   });
 

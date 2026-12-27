@@ -32,7 +32,7 @@ describe('Section F frozen manifest groups on PostgreSQL', { skip: !url && 'LF_T
       for (const table of tables) await live.pool.query(`delete from public.${quoteIdent(table)} where workspace_id = $1`, [workspaceId]);
       await live.doc(`workspaces/${workspaceId}`).delete();
     });
-    await live.doc(`workspaces/${workspaceId}`).create({ uid: owner.uid, name: 'Manifest test', members: [owner.uid], roles: { [owner.uid]: 'owner' }, currency: 'USD', timezone: 'UTC' });
+    await live.doc(`workspaces/${workspaceId}`).create({ uid: owner.uid, name: 'Manifest test', members: [owner.uid], roles: { [owner.uid]: 'owner' }, currency: 'USD', timezone: 'UTC', rolloutControls: { review: { enabled: true }, ingestion: { enabled: true }, jobs: { enabled: true }, externalClient: { enabled: true }, bulkApproval: { enabled: true } } });
     for (const [key, name, type, category] of [['bank', 'Bank', 'asset', 'Cash'], ['ap', 'Payables', 'liability', 'Payables'], ['exp', 'Expense', 'expense', 'Operating']]) {
       await live.doc(`chartAccounts/${workspaceId}-${key}`).create({ id: `${workspaceId}-${key}`, workspaceId, name, type, category });
     }
@@ -92,7 +92,7 @@ describe('Section F frozen manifest groups on PostgreSQL', { skip: !url && 'LF_T
       for (const table of tables) await live.pool.query(`delete from public.${quoteIdent(table)} where workspace_id = $1`, [workspaceId]);
       await live.doc(`workspaces/${workspaceId}`).delete();
     });
-    await live.doc(`workspaces/${workspaceId}`).create({ uid: owner.uid, name: 'Manifest expiry test', members: [owner.uid], roles: { [owner.uid]: 'owner' }, currency: 'USD', timezone: 'UTC' });
+    await live.doc(`workspaces/${workspaceId}`).create({ uid: owner.uid, name: 'Manifest expiry test', members: [owner.uid], roles: { [owner.uid]: 'owner' }, currency: 'USD', timezone: 'UTC', rolloutControls: { review: { enabled: true }, ingestion: { enabled: true }, jobs: { enabled: true }, externalClient: { enabled: true }, bulkApproval: { enabled: true } } });
     const req = asRequest(owner as RequestUser);
     const sandbox = await openSandbox(req, workspaceId, live);
     const scope = { workspaceId, sandboxId: sandbox.id };
@@ -127,7 +127,7 @@ describe('Section F frozen manifest groups on PostgreSQL', { skip: !url && 'LF_T
       for (const table of tables) await live.pool.query(`delete from public.${quoteIdent(table)} where workspace_id = $1`, [workspaceId]);
       await live.doc(`workspaces/${workspaceId}`).delete();
     });
-    await live.doc(`workspaces/${workspaceId}`).create({ uid: owner.uid, name: 'Manifest concurrent test', members: [owner.uid], roles: { [owner.uid]: 'owner' }, currency: 'USD', timezone: 'UTC' });
+    await live.doc(`workspaces/${workspaceId}`).create({ uid: owner.uid, name: 'Manifest concurrent test', members: [owner.uid], roles: { [owner.uid]: 'owner' }, currency: 'USD', timezone: 'UTC', rolloutControls: { review: { enabled: true }, ingestion: { enabled: true }, jobs: { enabled: true }, externalClient: { enabled: true }, bulkApproval: { enabled: true } } });
     const req = asRequest(owner as RequestUser);
     const sandbox = await openSandbox(req, workspaceId, live);
     const scope = { workspaceId, sandboxId: sandbox.id };
@@ -160,7 +160,7 @@ describe('Section F frozen manifest groups on PostgreSQL', { skip: !url && 'LF_T
       for (const table of tables) await live.pool.query(`delete from public.${quoteIdent(table)} where workspace_id = $1`, [workspaceId]);
       await live.doc(`workspaces/${workspaceId}`).delete();
     });
-    await live.doc(`workspaces/${workspaceId}`).create({ uid: owner.uid, name: 'Manifest prune test', members: [owner.uid], roles: { [owner.uid]: 'owner' }, currency: 'USD', timezone: 'UTC' });
+    await live.doc(`workspaces/${workspaceId}`).create({ uid: owner.uid, name: 'Manifest prune test', members: [owner.uid], roles: { [owner.uid]: 'owner' }, currency: 'USD', timezone: 'UTC', rolloutControls: { review: { enabled: true }, ingestion: { enabled: true }, jobs: { enabled: true }, externalClient: { enabled: true }, bulkApproval: { enabled: true } } });
     const req = asRequest(owner as RequestUser);
     const makeManifest = async (title: string) => {
       const sandbox = await openSandbox(req, workspaceId, live);
@@ -194,7 +194,7 @@ describe('Section F frozen manifest groups on PostgreSQL', { skip: !url && 'LF_T
       await live.doc(`workspaces/${workspaceId}`).delete();
     }];
     t.after(async () => { for (const cleanup of cleanups.reverse()) await cleanup().catch(() => undefined); });
-    await live.doc(`workspaces/${workspaceId}`).create({ uid: owner.uid, name: 'Manifest HTTP test', members: [owner.uid], roles: { [owner.uid]: 'owner' }, currency: 'USD', timezone: 'UTC' });
+    await live.doc(`workspaces/${workspaceId}`).create({ uid: owner.uid, name: 'Manifest HTTP test', members: [owner.uid], roles: { [owner.uid]: 'owner' }, currency: 'USD', timezone: 'UTC', rolloutControls: { review: { enabled: true }, ingestion: { enabled: true }, jobs: { enabled: true }, externalClient: { enabled: true }, bulkApproval: { enabled: true } } });
     const req = asRequest(owner as RequestUser);
     const sandbox = await openSandbox(req, workspaceId, live);
     const scope = { workspaceId, sandboxId: sandbox.id };

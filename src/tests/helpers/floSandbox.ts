@@ -62,7 +62,7 @@ export async function sandboxFixture(live: Firestore, t: TestContext, options: {
     await live.doc(`workspaces/${workspaceId}`).delete();
   });
   await live.doc(`workspaces/${workspaceId}`).create({
-    uid: owner.uid, name: 'FLO-15 area', members: [owner.uid], currency: 'USD', timezone: 'UTC', ...options.workspace,
+    uid: owner.uid, name: 'FLO-15 area', members: [owner.uid], currency: 'USD', timezone: 'UTC', rolloutControls: { review: { enabled: true }, ingestion: { enabled: true }, jobs: { enabled: true }, externalClient: { enabled: true }, bulkApproval: { enabled: true } }, ...options.workspace,
   });
   for (const [key, name, type, category] of ACCOUNTS) {
     await live.doc(`chartAccounts/${id(key)}`).create({ id: id(key), workspaceId, name, type, category, code: key, currency: 'USD' });

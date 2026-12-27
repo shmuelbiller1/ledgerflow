@@ -75,6 +75,12 @@ describe('Against the database', { skip: !process.env.LF_TEST_DATABASE_URL && 'L
     return { status: res.status, body: await res.json() as Record<string, unknown> };
   };
   const saved = async () => (await db.collection('workspaces').doc(ws).get()).data()?.modules;
+  const putRollout = async (uid: string, body: unknown) => {
+    const res = await fetch(`${base}/api/v1/workspaces/${ws}/rollout`, {
+      method: 'PUT', headers: { 'content-type': 'application/json', 'x-test-uid': uid }, body: JSON.stringify(body),
+    });
+    return { status: res.status, body: await res.json() as Record<string, unknown> };
+  };
 
   before(async () => {
     process.env.DATABASE_URL = process.env.LF_TEST_DATABASE_URL;
@@ -135,6 +141,25 @@ describe('Against the database', { skip: !process.env.LF_TEST_DATABASE_URL && 'L
     assert.equal((await get('stranger')).status, 403);
     for (const table of ['loans', 'transactions']) await db.pool.query(`delete from public."${table}" where workspace_id = $1`, [ws]);
   });
+
+  test('H04 rollout controls start off, only an owner changes one, and the change is audited', async () => {
+    assert.equal((await db.collection('workspaces').doc(ws).get()).data()?.rolloutControls, undefined, 'an existing workspace has no controls, so each defaults off');
+    const book = await putRollout('book-1', { control: 'review', on: true });
+    assert.equal(book.status, 403, JSON.stringify(book.body));
+    const bad = await putRollout('owner-1', { control: 'payroll', on: true });
+    assert.equal(bad.status, 400, JSON.stringify(bad.body));
+    const on = await putRollout('owner-1', { control: 'review', on: true });
+    assert.equal(on.status, 200, JSON.stringify(on.body));
+    const stored = (await db.collection('workspaces').doc(ws).get()).data()?.rolloutControls as Record<string, { enabled?: boolean; byUid?: string }>;
+    assert.equal(stored.review?.enabled, true);
+    assert.equal(stored.review?.byUid, 'owner-1');
+    assert.equal(stored.ingestion?.enabled, undefined, 'other controls stay off');
+    const audit = await db.pool.query(`select data->'details'->>'description' as d from public."auditLogs" where workspace_id = $1 and data->>'action' = 'ROLLOUT_CONTROL_SET' order by created_at`, [ws]);
+    assert.deepEqual(audit.rows.map(r => r.d), ['Editable review on']);
+    const off = await putRollout('owner-1', { control: 'review', on: false });
+    assert.equal(off.status, 200);
+    assert.equal(((await db.collection('workspaces').doc(ws).get()).data()?.rolloutControls as Record<string, { enabled?: boolean }>).review?.enabled, false);
+  });
 });
 
 describe('Settings → Modules', () => {
@@ -156,6 +181,20 @@ describe('Settings → Modules', () => {
     assert.equal(useAuthStore.getState().getCurrentWorkspace()?.modules?.payroll, false);
   });
 
+  test('an owner turns a rollout control on; a bookkeeper sees them off and disabled', async () => {
+    setComponentWorkspace('owner');
+    const calls = stubFetchWithBodies(200, { status: 'success', control: 'review', on: true, rolloutControls: { review: { enabled: true } } });
+    render(<ModulesSettings />);
+    const box = screen.getByRole('checkbox', { name: /^Editable review/ }) as HTMLInputElement;
+    assert.equal(box.checked, false, 'a workspace without rollout controls has each off');
+    await act(async () => { fireEvent.click(box); });
+    await waitFor(() => assert.equal((screen.getByRole('checkbox', { name: /^Editable review/ }) as HTMLInputElement).checked, true));
+    const call = calls.find(c => c.url === '/api/v1/workspaces/component-workspace/rollout')!;
+    assert.equal(call.method, 'PUT');
+    assert.deepEqual(call.body, { control: 'review', on: true });
+    assert.equal(useAuthStore.getState().getCurrentWorkspace()?.rolloutControls?.review?.enabled, true);
+  });
+
   test('a module turned off that still holds records says so', async () => {
     setComponentWorkspace('owner');
     withModules({ loans: false, payroll: false });
@@ -173,9 +212,12 @@ describe('Settings → Modules', () => {
     render(<ModulesSettings />);
     assert.ok(screen.getByText('Owners and accountants choose the modules.'));
     const boxes = screen.getAllByRole('checkbox') as HTMLInputElement[];
-    assert.equal(boxes.length, MODULES.length);
+    assert.equal(boxes.length, MODULES.length + 5, 'modules plus the five rollout controls');
     assert.ok(boxes.every(b => b.disabled));
     assert.equal((screen.getByRole('checkbox', { name: /^Quotes and sales orders/ }) as HTMLInputElement).checked, true);
     assert.equal((screen.getByRole('checkbox', { name: /^Payroll/ }) as HTMLInputElement).checked, false);
+    const review = screen.getByRole('checkbox', { name: /^Editable review/ }) as HTMLInputElement;
+    assert.equal(review.checked, false, 'rollout controls default off for a non-owner');
+    assert.equal(review.disabled, true, 'a bookkeeper cannot change rollout controls');
   });
 });

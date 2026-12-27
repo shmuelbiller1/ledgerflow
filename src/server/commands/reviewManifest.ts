@@ -15,6 +15,7 @@ import { canonicalJson, sha256Hex } from '../../lib/auditHashChain';
 import type { Request } from 'express';
 import { getDb, type Firestore } from '../db/firestore';
 import { CommandRefusal as CR } from '../utils/commandExecutor';
+import { rolloutOffMessage, rolloutOn } from '../../areas/platform/domain/rolloutControls';
 import { requestUser } from '../auth/requestUser';
 import { reviewSandbox, type SandboxReviewIntent } from './sandboxReview';
 import { parentsOf } from './sandboxRebuild';
@@ -458,6 +459,8 @@ export async function freezeReviewManifest(req: Request, ip: FreezeManifestInput
   if (!workspaceId) throw new CR('Expected a workspace', 400, 'WORKSPACE_REQUIRED');
   const selected = ip.stepIds && ip.stepIds.length > 0 ? ip.stepIds : (rv.plan?.readyStepIds || rv.steps.filter(s => s.state === 'pending').map(s => s.id));
   const now = ip.now || new Date();
+  const freezeWorkspace = (await db.collection('workspaces').doc(workspaceId).get()).data();
+  if (!rolloutOn(freezeWorkspace, 'bulkApproval')) throw new CR(rolloutOffMessage('bulkApproval'), 409, 'BULK_APPROVAL_OFF');
   const m = createFrozenManifest({
     id: `rm_${sha256Hex(`${workspaceId}:${ip.sandboxId}:${rv.revision}:${selected.join(',')}:${now.toISOString()}`).slice(0, 24)}`,
     workspaceId, workspaceIds: [workspaceId], scope: { workspaceId: wsId, sandboxId: ip.sandboxId }, steps: rv.steps, selectedStepIds: selected,
@@ -533,6 +536,8 @@ export async function approveManifestGroup(req: Request, ip: {
     persist(mr(m, g, now, { status: 'paused', reason, decidedBy: uid, changes, note, acceptedSteps }));
   const existing = m.receipts.find(receipt => receipt.groupId === g.groupId && receipt.status === 'accepted');
   if (existing) return existing; // idempotent: do not apply a committed group twice
+  const approveWorkspace = (await db.collection('workspaces').doc(g.workspaceId).get()).data();
+  if (!rolloutOn(approveWorkspace, 'bulkApproval')) throw new CR(rolloutOffMessage('bulkApproval'), 409, 'BULK_APPROVAL_OFF');
   const liveById = new Map(rv.steps.map(s => [s.id, s]));
   const prev = g.stepIds.filter(stepId => liveById.get(stepId)?.state === 'accepted');
   // A worker may have committed the sandbox steps and lost the answer before storing this receipt.

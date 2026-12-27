@@ -57,7 +57,7 @@ describe('FLO-12 batches against PostgreSQL', { skip: !url && 'LF_TEST_DATABASE_
       }
       await live.doc(`workspaces/${workspaceId}`).delete();
     });
-    await live.doc(`workspaces/${workspaceId}`).create({ uid: owner.uid, name: 'FLO-12 batch', members: [owner.uid], currency: 'USD', timezone: 'UTC' });
+    await live.doc(`workspaces/${workspaceId}`).create({ uid: owner.uid, name: 'FLO-12 batch', members: [owner.uid], currency: 'USD', timezone: 'UTC', rolloutControls: { review: { enabled: true }, ingestion: { enabled: true }, jobs: { enabled: true }, externalClient: { enabled: true }, bulkApproval: { enabled: true } } });
     const sandbox = await openSandbox(request(owner), workspaceId, live);
     const scope = { workspaceId, sandboxId: sandbox.id };
     const change = (intent: Parameters<typeof reviewSandbox>[2]) => reviewSandbox(request(owner), scope, intent, live);

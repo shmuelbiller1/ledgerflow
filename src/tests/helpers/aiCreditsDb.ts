@@ -6,7 +6,7 @@ const TABLES = ['billingLedgerTraces', 'backgroundJobs', 'agentRuns', 'documents
 /** Create a disposable workspace for an AI-credit database test. */
 export async function createAiCreditWorkspace(db: Firestore, prefix: string, fields: Record<string, unknown> = {}) {
   const workspaceId = `${prefix}-${randomUUID()}`;
-  const ws = { id: workspaceId, currency: 'USD', plan: 'free', ...fields };
+  const ws = { id: workspaceId, currency: 'USD', plan: 'free', rolloutControls: { review: { enabled: true }, ingestion: { enabled: true }, jobs: { enabled: true }, externalClient: { enabled: true }, bulkApproval: { enabled: true } }, ...fields };
   await db.collection('workspaces').doc(workspaceId).set(ws);
   return { workspaceId, ws };
 }

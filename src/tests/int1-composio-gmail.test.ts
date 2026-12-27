@@ -283,7 +283,7 @@ describe('Gmail through Composio, on the real database', { skip: !url && 'LF_TES
     const { getDb } = await import('../server/db/firestore');
     db = getDb() as unknown as Firestore;
     for (const id of [ws, other]) {
-      await db.collection('workspaces').doc(id).set({ id, uid: OWNER, name: 'Gmail books', currency: 'USD', timezone: 'UTC', members: [OWNER], roles: { [OWNER]: 'owner' } });
+      await db.collection('workspaces').doc(id).set({ id, uid: OWNER, name: 'Gmail books', currency: 'USD', timezone: 'UTC', members: [OWNER], roles: { [OWNER]: 'owner' }, rolloutControls: { review: { enabled: true }, ingestion: { enabled: true }, jobs: { enabled: true }, externalClient: { enabled: true }, bulkApproval: { enabled: true } } });
     }
     setComposioFetchForTests(fake);
     unregister = registerIntegrationSyncAdapter('gmail', createGmailComposioSyncAdapter({ now: () => new Date('2026-12-08T12:00:00Z') }));
@@ -455,7 +455,7 @@ describe('Gmail reconnect: a new Composio account on the same connection (owner 
     process.env.COMPOSIO_GMAIL_AUTH_CONFIG_ID = 'ac_test';
     const { getDb } = await import('../server/db/firestore');
     db = getDb() as unknown as Firestore;
-    await db.collection('workspaces').doc(ws).set({ id: ws, uid: OWNER, name: 'Reconnect books', currency: 'USD', timezone: 'UTC', members: [OWNER], roles: { [OWNER]: 'owner' } });
+    await db.collection('workspaces').doc(ws).set({ id: ws, uid: OWNER, name: 'Reconnect books', currency: 'USD', timezone: 'UTC', members: [OWNER], roles: { [OWNER]: 'owner' }, rolloutControls: { review: { enabled: true }, ingestion: { enabled: true }, jobs: { enabled: true }, externalClient: { enabled: true }, bulkApproval: { enabled: true } } });
     setComposioFetchForTests(fake);
   });
   after(async () => {

@@ -96,7 +96,7 @@ export const workspaceCreateInput = z.object({
 }).strict();
 type WorkspaceCreateInput = z.output<typeof workspaceCreateInput>;
 
-export type WorkspaceRow = { id: string; uid: string; name: string; businessType: string; currency: string; createdAt: string; ownerEmail?: string; ownerName?: string };
+export type WorkspaceRow = { id: string; uid: string; name: string; businessType: string; currency: string; createdAt: string; ownerEmail?: string; ownerName?: string; rolloutControls?: Record<string, never> };
 export type WorkspaceCreateResult = { workspace: WorkspaceRow; created: boolean };
 
 /**
@@ -132,6 +132,8 @@ export const workspaceCreateCommand: CommandDefinition<typeof workspaceCreateInp
       createdAt: new Date().toISOString(),
       ownerEmail: ctx.email || '',
       ownerName: String((ctx.user as { name?: string }).name || ''),
+      // H04 (#1470): every rollout control starts off; an owner turns each kind on separately.
+      rolloutControls: {},
     };
     const { id: _rowId, ...row } = workspace;
     // CR6: owned workspaces count against the person's effective plan entity allowance (first book always allowed).

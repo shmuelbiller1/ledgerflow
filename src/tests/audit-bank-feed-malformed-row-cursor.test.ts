@@ -22,7 +22,7 @@ test('a malformed posted row fails the sync and keeps the cursor', { skip: !audi
   const cursors: Array<string | undefined> = [];
   let fixed = false;
   try {
-    await db.collection('workspaces').doc(ws).set({ uid: 'owner-audit', name: 'Synthetic only', currency: 'USD', members: ['owner-audit'] });
+    await db.collection('workspaces').doc(ws).set({ uid: 'owner-audit', name: 'Synthetic only', currency: 'USD', members: ['owner-audit'], rolloutControls: { review: { enabled: true }, ingestion: { enabled: true }, jobs: { enabled: true }, externalClient: { enabled: true }, bulkApproval: { enabled: true } } });
     await db.collection('banks').doc(bankId).set({ workspaceId: ws, uid: 'owner-audit', institutionName: 'Fake Bank', status: 'active', access_token: SecurityService.encryptSensitiveField('fake-token'), syncCursor: 'before' });
     setPlaidClientForTests({
       linkTokenCreate: (async () => ({ data: { link_token: 'fake' } })) as never,
