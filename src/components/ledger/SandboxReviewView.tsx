@@ -54,19 +54,23 @@ export default function SandboxReviewView() {
   const workspaceId = useAuthStore(s => s.currentWorkspaceId);
   const canWrite = hasRoleAtLeast(useCurrentRole(), 'bookkeeper');
   const { link, leave } = useReviewLink();
-  const t = useAssistantText();
-  if (!canWrite) return <p role="status" className="text-sm text-[var(--text)]">{t('Only owners, accountants and bookkeepers can accept or answer prepared work.')}</p>;
   if (link?.draft && uid) return <PreparedWork key={`${uid}:${link.draft}`} link={link} onAll={leave} />;
   return (
     <div className="space-y-4">
       {uid && workspaceId && <AgentQuestions key={`questions:${uid}:${workspaceId}`} workspaceId={workspaceId} />}
       {uid && workspaceId && <AccountantDesk key={`desk:${uid}:${workspaceId}`} workspaceId={workspaceId} uid={uid} />}
-      <DraftReview key={`${uid}:${workspaceId}`} />
+      <DraftReview key={`${uid}:${workspaceId}`} canWrite={canWrite} />
     </div>
   );
 }
 
-function DraftReview() {
+function OpenSandboxControl({ canWrite, busy, manualCount, onOpen }: { canWrite: boolean; busy: boolean; manualCount: number; onOpen: () => void }) {
+  const t = useAssistantText();
+  if (!canWrite) return <p role="status" className="text-sm text-[var(--text)]">{t('Only owners, accountants and bookkeepers can accept or answer prepared work.')}</p>;
+  return <button type="button" className={button} onClick={onOpen} aria-busy={busy} disabled={busy || manualCount >= 3}>{busy ? t('Loading…') : t('Open a sandbox')}</button>;
+}
+
+function DraftReview({ canWrite }: { canWrite: boolean }) {
   const workspace = useAuthStore(s => s.getCurrentWorkspace());
   const projects = useLedgerStore(s => s.projects) as Array<{ id: string; name?: string }>;
   const allAccounts = useLedgerStore(s => s.accounts) as Array<{ id: string; name?: string; type?: string; category?: string; code?: string }>;
@@ -445,7 +449,7 @@ function DraftReview() {
             </>
           )}
           <button type="button" className={button} onClick={refresh} aria-busy={busy} disabled={!base || busy}><RefreshCw className="inline w-3.5 h-3.5 me-1" aria-hidden="true" />{busy ? t('Loading…') : t('Recheck')}</button>
-          <button type="button" className={button} onClick={() => void openNew()} aria-busy={busy} disabled={busy || (open ?? []).filter(s => !s.app).length >= 3}>{busy ? t('Loading…') : t('Open a sandbox')}</button>
+          <OpenSandboxControl canWrite={canWrite} busy={busy} manualCount={(open ?? []).filter(s => !s.app).length} onOpen={() => void openNew()} />
         </div>
       </div>
       {!workspaceId && <p className="text-sm text-[var(--muted)]">{t("Sign in to a workspace to see the assistant's drafts.")}</p>}

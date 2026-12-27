@@ -107,6 +107,8 @@
   "floDraftSteps.noDraftOpen": "No draft is open",
   "floFeedbackDialog.report": "report",
   "intelligenceCenter.activeAccounts": "Active Accounts",
+  "intelligenceCenter.aiChannels": "AI channels",
+  "intelligenceCenter.aiWorkspace": "AI workspace",
   "intelligenceCenter.advancedOverview": "Advanced Overview",
   "intelligenceCenter.clearSearch": "Clear search",
   "intelligenceCenter.closeIntelligenceMenu": "Close the menu",

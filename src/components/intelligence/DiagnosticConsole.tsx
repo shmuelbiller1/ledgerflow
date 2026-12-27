@@ -9,7 +9,7 @@ import { booksFindings } from '../../lib/booksFindings';
 import { DoubleEntryAuditor } from '../../services/auditor';
 import { cn, formatCurrency, getLocalDateISO } from '../../lib/utils';
 import { baseAbsoluteTotal } from '../../lib/txFilters';
-import { useDialog } from '../../hooks/useDialog';
+import { useDialog, useGuardedClose } from '../../hooks/useDialog';
 
 import { BRAND_NAME } from '../../config/brand';
 import { shellWords } from '../../locales/areas/shell-words';
@@ -35,7 +35,8 @@ export default function DiagnosticConsole({ isOpen, onClose }: DiagnosticConsole
   const [history, setHistory] = useState<string[]>([]);
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
-  const { dialogProps, titleId } = useDialog(onClose, isOpen);
+  const requestClose = useGuardedClose(input.trim() !== '', words('diagnosticConsole.systemTerminal', { product: BRAND_NAME }), onClose, isOpen);
+  const { dialogProps, titleId } = useDialog(requestClose, isOpen);
 
   const transactions = useLedgerStore(s => s.transactions);
   const rawAccounts = useLedgerStore(s => s.accounts);
@@ -153,7 +154,7 @@ export default function DiagnosticConsole({ isOpen, onClose }: DiagnosticConsole
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            onClick={onClose}
+            onClick={requestClose}
             className="fixed inset-0 bg-black/40 backdrop-blur-sm z-50"
           />
           <motion.div {...dialogProps}
@@ -167,7 +168,7 @@ export default function DiagnosticConsole({ isOpen, onClose }: DiagnosticConsole
                 <Terminal aria-hidden="true" size={16} className="text-[var(--brass-text)]" />
                 <span id={titleId} className="text-xs font-medium text-[var(--faint)] uppercase tracking-wider">{words('diagnosticConsole.systemTerminal', { product: BRAND_NAME })}</span>
               </div>
-              <button aria-label={words('aICustomBlueprint.close')} onClick={onClose} className="text-[var(--faint)] hover:text-[var(--text)] transition-colors"><X aria-hidden="true" size={18} /></button>
+              <button aria-label={words('aICustomBlueprint.close')} onClick={requestClose} className="text-[var(--faint)] hover:text-[var(--text)] transition-colors"><X aria-hidden="true" size={18} /></button>
             </div>
 
             <div 

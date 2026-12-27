@@ -171,7 +171,7 @@ export default function AnalyticalCenter() {
           </div>
 
           {/* Categorized Options List as Cards */}
-          <div role="region" aria-label={language === 'he' ? 'ערוצי AI' : language === 'es' ? 'Canales de IA' : 'AI channels'} tabIndex={0} className="flex-1 overflow-y-auto p-3 space-y-4 custom-scrollbar select-none">
+          <div role="region" aria-label={t('intelligenceCenter.aiChannels')} tabIndex={0} className="flex-1 overflow-y-auto p-3 space-y-4 custom-scrollbar select-none">
             {filteredChannels.map(group => (
               <IntelligenceChannelGroup key={group.group.en} variant="panel" group={group.group} allItems={group.allItems} items={group.items}
                 activeChannel={activeChannel} language={language} onSelect={setActiveChannel} />
@@ -263,7 +263,7 @@ export default function AnalyticalCenter() {
         {/* -------------------------------------------------------------
             3. Workspace Canvas View: Unified, single scrolling layer
             ------------------------------------------------------------- */}
-        <div role="region" aria-label={language === 'he' ? 'סביבת AI' : language === 'es' ? 'Área de IA' : 'AI workspace'} tabIndex={0} className="flex-1 overflow-y-auto p-5 sm:p-6 custom-scrollbar bg-[var(--ink)]/30 lens-canvas-wrapper">
+        <div role="region" aria-label={t('intelligenceCenter.aiWorkspace')} tabIndex={0} className="flex-1 overflow-y-auto p-5 sm:p-6 custom-scrollbar bg-[var(--ink)]/30 lens-canvas-wrapper">
           
           {isFocusMode && (
             <div className="mb-4 px-4 py-2 bg-[var(--brass-soft)] border border-[var(--brass-line)] rounded-xl flex items-center justify-between gap-3 text-xs animate-in slide-in-from-top-1 shadow-3xs">
@@ -458,7 +458,7 @@ export default function AnalyticalCenter() {
               </div>
 
               {/* Channels navigation selector */}
-              <div role="region" aria-label={language === 'he' ? 'ערוצי AI' : language === 'es' ? 'Canales de IA' : 'AI channels'} tabIndex={0} className="flex-1 overflow-y-auto p-3 space-y-4 custom-scrollbar select-none">
+              <div role="region" aria-label={t('intelligenceCenter.aiChannels')} tabIndex={0} className="flex-1 overflow-y-auto p-3 space-y-4 custom-scrollbar select-none">
                 {CHANNELS.map(group => (
                   <IntelligenceChannelGroup key={group.group.en} variant="drawer" group={group.group} allItems={group.items} items={group.items}
                     activeChannel={activeChannel} language={language} onSelect={id => { setActiveChannel(id); setMobileMenuOpen(false); }} />
