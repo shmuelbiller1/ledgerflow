@@ -7,6 +7,7 @@ import { useDialog, useGuardedClose } from '../../hooks/useDialog';
 import { fetchWithAuth } from './SystemCommandCenterShared';
 import { adminWords } from '../../locales/areas/admin';
 import { useArea } from '../../locales/useArea';
+import { useDialog } from '../../hooks/useDialog';
 import { screenLocale } from '../../lib/monthTitle';
 import { serverAnswer } from '../../locales/serverAnswer';
 import { stateWord } from '../../lib/stateWord';
@@ -122,6 +123,7 @@ export function GrantManagementPanel() {
 
   // extend dialog state (null = closed)
   const [extending, setExtending] = useState<{ grantId: string; email: string } | null>(null);
+  const extendDialog = useDialog(() => setExtending(null), extending !== null);
   const [extendExpiry, setExtendExpiry] = useState('');
   const [extendReason, setExtendReason] = useState('');
 
