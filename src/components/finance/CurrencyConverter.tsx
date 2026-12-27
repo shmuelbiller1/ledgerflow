@@ -144,7 +144,7 @@ export default function CurrencyConverter({ isOpen, onClose }: CurrencyConverter
           {onClose && (
             <button aria-label={t('currencyConverter.close')} 
               onClick={onClose}
-              className="absolute top-4 right-4 p-2 text-[var(--faint)] hover:bg-[var(--elevated)] rounded-full transition-colors z-10"
+              className="dialog-close absolute top-4 right-4 p-2 text-[var(--faint)] hover:bg-[var(--elevated)] rounded-full transition-colors z-10"
             ><X aria-hidden="true" size={20} /></button>
           )}
           {innerContent}

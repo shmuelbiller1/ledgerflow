@@ -108,6 +108,7 @@ describe('P1.2 dropdown and menu variants', () => {
     assert.ok(items[0].className.includes('text-start'));
     assert.equal(items[0].className.includes('text-left'), false);
     assert.ok(items[0].className.includes('rounded-lg'));
+    assert.ok(items[0].className.includes('min-h-11'), 'menu items keep a 44px target');
     assert.equal(items[0].className.includes('rounded-md'), false);
 
     fireEvent.keyDown(items[0], { key: 'ArrowDown' });
@@ -117,7 +118,13 @@ describe('P1.2 dropdown and menu variants', () => {
     fireEvent.keyDown(document.activeElement!, { key: 'Home' });
     assert.equal(document.activeElement, items[0]);
 
-    fireEvent.keyDown(items[0], { key: 'Escape' });
+    const compact = screen.getByRole('menuitemcheckbox', { name: 'Compact rows' });
+    compact.focus();
+    fireEvent.click(compact);
+    assert.ok(screen.getByRole('menu', { name: 'More actions' }), 'a checked toggle stays open');
+    assert.equal(compact.getAttribute('aria-checked'), 'true');
+
+    fireEvent.keyDown(compact, { key: 'Escape' });
     assert.equal(screen.queryByRole('menu'), null);
     assert.equal(trigger.getAttribute('aria-expanded'), 'false');
     assert.equal(document.activeElement, trigger);
@@ -210,6 +217,7 @@ describe('P1.2 dropdown and menu variants', () => {
 
     fireEvent.click(trigger);
     const dialog = screen.getByRole('dialog', { name: 'Saved filters' });
+    assert.equal(dialog.id, trigger.getAttribute('aria-controls'), 'the trigger names its panel');
     assert.ok(dialog.className.includes('rounded-xl'));
     const input = screen.getByLabelText('Name these filters');
     assert.ok(input.classList.contains('input-field'));

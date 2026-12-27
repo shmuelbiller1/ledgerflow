@@ -67,7 +67,7 @@ export default function UsFilingCalendarReportView() {
       <label className="block text-sm">{reportText('r.period-end-for-due-date-preview', 'Period end (for due-date preview)')}
         <input type="date" className={['input-field', field + ' mt-1'].filter(Boolean).join(' ')} value={periodEnd} onChange={e => setPeriodEnd(e.target.value)} />
       </label>
-      <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]" onClick={() => downloadCsv('us-filing-calendar', [...CSV_HEADERS, 'Capability'], csvRows.map(row => [...row, taxCapabilityCsvValue('us-filing-calendar')]))}>{reportText('r.export-csv', 'Export CSV')}</button>
+      <button type="button" className="btn-tonal" onClick={() => downloadCsv('us-filing-calendar', [...CSV_HEADERS, 'Capability'], csvRows.map(row => [...row, taxCapabilityCsvValue('us-filing-calendar')]))}>{reportText('r.export-csv', 'Export CSV')}</button>
     </div>
 
     <ReportSchedule

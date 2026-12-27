@@ -352,14 +352,14 @@ export default function ReturnAuthorizationsPanel() {
                 onChange={event => setDecisionNotes(current => ({ ...current, [rma.id]: event.target.value }))} />
             </label>
             {mayDecide && <>
-              <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)] disabled:opacity-50" disabled={loading || partial || savingRmas.has(rma.id)} onClick={() => { void updateAction(rma, { type: 'approve', note: actionNote }); }}>{savingRmas.has(rma.id) ? reportText('r.saving', 'Saving…') : reportText('r.approve-rma', 'Approve RMA')}</button>
-              <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)] disabled:opacity-50" disabled={loading || partial || savingRmas.has(rma.id)} onClick={() => { void updateAction(rma, { type: 'decline', note: actionNote }); }}>{savingRmas.has(rma.id) ? reportText('r.saving', 'Saving…') : reportText('r.decline-rma', 'Decline RMA')}</button>
+              <button type="button" className="btn-tonal" disabled={loading || partial || savingRmas.has(rma.id)} onClick={() => { void updateAction(rma, { type: 'approve', note: actionNote }); }}>{savingRmas.has(rma.id) ? reportText('r.saving', 'Saving…') : reportText('r.approve-rma', 'Approve RMA')}</button>
+              <button type="button" className="btn-tonal" disabled={loading || partial || savingRmas.has(rma.id)} onClick={() => { void updateAction(rma, { type: 'decline', note: actionNote }); }}>{savingRmas.has(rma.id) ? reportText('r.saving', 'Saving…') : reportText('r.decline-rma', 'Decline RMA')}</button>
             </>}
             {canEdit && rma.requestedByUid === user?.uid && <p className="text-sm text-[var(--muted)]">{reportText('r.you-requested-this-rma-and-cannot-decide-it', 'You requested this RMA and cannot decide it.')}</p>}
             {canEdit && !mayDecide && rma.requestedByUid !== user?.uid && <p className="text-sm text-[var(--muted)]">{reportText('r.only-a-different-owner-or-accountant-can-approve', 'Only a different owner or accountant can approve or decline.')}</p>}
           </div>}
 
-          {rma.status === 'approved' && canEdit && <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)] disabled:opacity-50" disabled={loading || partial || savingRmas.has(rma.id)} onClick={() => { void updateAction(rma, { type: 'receive' }); }} data-print-hide>{savingRmas.has(rma.id) ? reportText('r.saving', 'Saving…') : reportText('r.mark-goods-received-metadata-only', 'Mark goods received (metadata only)')}</button>}
+          {rma.status === 'approved' && canEdit && <button type="button" className="btn-tonal" disabled={loading || partial || savingRmas.has(rma.id)} onClick={() => { void updateAction(rma, { type: 'receive' }); }} data-print-hide>{savingRmas.has(rma.id) ? reportText('r.saving', 'Saving…') : reportText('r.mark-goods-received-metadata-only', 'Mark goods received (metadata only)')}</button>}
 
           {rma.status === 'received' && <div className="flex flex-wrap items-end gap-3" data-print-hide>
             <label className="flex min-w-0 max-w-full flex-col gap-1 text-sm">{reportText('r.existing-sales-credit-note', 'Existing sales credit note')}
@@ -369,7 +369,7 @@ export default function ReturnAuthorizationsPanel() {
                 {linkedCredits.map(note => <option key={note.id} value={note.id}>{note.number || note.id} · {stateWord(note.status)}</option>)}
               </select>
             </label>
-            <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)] disabled:opacity-50" disabled={!canEdit || loading || partial || creditNotesPartial || savingRmas.has(rma.id) || !chosenCreditId}
+            <button type="button" className="btn-tonal" disabled={!canEdit || loading || partial || creditNotesPartial || savingRmas.has(rma.id) || !chosenCreditId}
               onClick={() => {
                 const credit = linkedCredits.find(note => note.id === chosenCreditId);
                 if (!credit) {

@@ -139,7 +139,7 @@ const CashMovementDialog: React.FC<CashMovementDialogProps> = ({ isOpen, onClose
               : <ArrowUpFromLine aria-hidden="true" className="h-4 w-4 text-[var(--neg)]" />}
             <h2 id={titleId} className="text-sm font-bold text-[var(--text)]">{direction === 'in' ? bankText('cash.titleIn', 'Money In') : bankText('cash.titleOut', 'Money Out')}</h2>
           </div>
-          <button onClick={requestClose} aria-label={bankText('cash.close', 'Close dialog')} className="rounded-md p-1.5 text-[var(--faint)] hover:text-[var(--text)]">
+          <button onClick={requestClose} aria-label={bankText('cash.close', 'Close dialog')} className="dialog-close rounded-md p-1.5 text-[var(--faint)] hover:text-[var(--text)]">
             <X aria-hidden="true" className="h-4 w-4" />
           </button>
         </div>
