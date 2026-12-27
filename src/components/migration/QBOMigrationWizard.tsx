@@ -1,4 +1,6 @@
-import { getCurrencyDivisor } from '../../lib/moneyFormat';
+import { formatMoney } from '../../lib/moneyFormat';
+import { bookedEntry, entriesByAccount, migrationTotals, readMigrationTable, type DateOrder, type MigrationEntry, type MigrationFile, type MigrationProblem } from '../../areas/accounting/domain/migrationFile';
+import { parseAccountType } from '../../lib/recordImport';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
 import { useDialog } from '../../hooks/useDialog';
 import { useState, useMemo, useRef } from 'react';
@@ -8,11 +10,8 @@ import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useEntityOperations } from '../../hooks/useEntityOperations';
 import { ChartAccount } from '../../types';
-import { getLocalDateISO } from '../../lib/utils';
-import { fromDayNumber } from '../../lib/calendarDate';
 import { parseExcelToRows } from '../../lib/excelExport';
 import { parseCsvChecked } from '../../lib/csv';
-import { resolveAccountRole } from '../../lib/accountUtils';
 import { QBOMigrationWizardView } from './QBOMigrationWizardView';
 import { BRAND_NAME } from '../../config/brand';
 import { runCommand } from '../../lib/runCommand';
@@ -29,25 +28,6 @@ function withOccurrenceKeys<T>(items: readonly T[], identity: (item: T) => strin
   });
 }
 
-interface ParsedRow {
-  date: string;
-  num?: string;
-  payee?: string;
-  memo: string;
-  account: string;
-  split?: string;
-  debitCents: number;
-  creditCents: number;
-  netCents: number;
-  class?: string;
-  location?: string;
-  /** the row in the file (1-based, header counted), for messages; not part of the row's id */
-  fileRow?: number;
-}
-
-/** A QuickBooks row's Class and Location, as labels for both lines of its entry (AI #5 batch, 7 Dec). */
-const qbLabelPicks = (row: ParsedRow) => [{ label: migrationWords.t('qBOMigrationWizard.class'), value: row.class ?? '' }, { label: migrationWords.t('qBOMigrationWizard.location'), value: row.location ?? '' }];
-
 interface AccountMapping {
   qbAccount: string;
   txCount: number;
@@ -55,6 +35,38 @@ interface AccountMapping {
   targetAccountId: string; // Existing account ID or '__create_new__'
   targetAccountName: string;
 }
+
+/** What is wrong with a row, in words. */
+function problemWords(words: typeof migrationWords.t, problem: MigrationProblem, currency: string): string {
+  const { row } = problem;
+  switch (problem.code) {
+    case 'date': return words('qBOMigrationWizard.problemDate', { row, date: problem.text ?? '' });
+    case 'dateMissing': return words('qBOMigrationWizard.problemDateMissing', { row });
+    case 'amount': return words('qBOMigrationWizard.problemAmount', { row });
+    case 'bothSides': return words('qBOMigrationWizard.problemBothSides', { row });
+    case 'account': return words('qBOMigrationWizard.problemAccount', { row });
+    case 'otherSide': return words('qBOMigrationWizard.problemOtherSide', { row });
+    case 'unbalanced': return words('qBOMigrationWizard.problemUnbalanced', { row, amount: formatMoney(Math.abs(problem.cents ?? 0), currency) });
+    case 'needsDebitCredit': return words('qBOMigrationWizard.problemNeedsDebitCredit');
+    case 'mixedDates': return words('qBOMigrationWizard.problemMixedDates');
+  }
+}
+
+/** The kind of account its name suggests; the person can change it before anything is made. */
+function kindFromName(name: string): AccountMapping['detectedType'] {
+  const lower = name.toLowerCase(), has = (...parts: string[]) => parts.some(part => lower.includes(part));
+  if (has('payable', 'credit card', 'loan', 'liability', 'deposits from', 'unearned', 'deferred')) return 'liability';
+  if (has('expense', 'cost of', 'income tax')) return 'expense';
+  if (has('cash', 'checking', 'savings', 'bank', 'asset', 'receivable', 'inventory', 'undeposited', 'prepaid', 'equipment', 'vehicle', 'furniture')) return 'asset';
+  if (has('tax')) return 'liability';
+  if (has('equity', 'retained', 'capital', 'drawing', 'owner')) return 'equity';
+  if (has('sales', 'revenue', 'income', 'fees earned')) return 'income';
+  return 'expense';
+}
+
+/** A row's Class and Location, as labels of its line (AI #5 batch, 7 Dec). */
+const qbLabelPicks = (row: { class?: string; location?: string }) => [{ label: migrationWords.t('qBOMigrationWizard.class'), value: row.class ?? '' }, { label: migrationWords.t('qBOMigrationWizard.location'), value: row.location ?? '' }];
+
 
 function useQBOMigrationWizardModel({ isOpen, onClose, labelsIo }: {
   isOpen: boolean; onClose: () => void;
@@ -66,7 +78,9 @@ function useQBOMigrationWizardModel({ isOpen, onClose, labelsIo }: {
   const [step, setStep] = useState(1);
   const [isProcessing, setIsProcessing] = useState(false);
   const [file, setFile] = useState<File | null>(null);
-  const [parsedRows, setParsedRows] = useState<ParsedRow[]>([]);
+  const [parsedRows, setParsedRows] = useState<MigrationEntry[]>([]);
+  // the file as read, kept so that another order of day and month reads it again
+  const [readFile, setReadFile] = useState<{ table: unknown[][]; order: DateOrder; facts: Pick<MigrationFile, 'listedTwice' | 'openingRows' | 'datesAmbiguous'> } | null>(null);
   // the file is read in the books' own decimals: yen has none, dinars three
   const bookCurrency = useBookCurrency();
   const [accountMappings, setAccountMappings] = useState<AccountMapping[]>([]);
@@ -95,10 +109,43 @@ function useQBOMigrationWizardModel({ isOpen, onClose, labelsIo }: {
     activeReaderRef.current?.abort();
     activeReaderRef.current = null;
     setParsedRows([]);
+    setReadFile(null);
     setAccountMappings([]);
     setReadError(message);
     setIsReading(false);
   };
+
+  /** Reads the entries out of the file's rows; a file with anything unclear in it is refused with the rows named. */
+  const takeTable = (table: unknown[][], order: DateOrder | undefined, seq: number) => {
+    const read = readMigrationTable(table, bookCurrency, order);
+    if (read.problems.length > 0) {
+      const named = read.problems.slice(0, 5).map(problem => problemWords(words, problem, bookCurrency));
+      const more = read.problems.length - named.length;
+      failRead([...named, ...(more > 0 ? [words('qBOMigrationWizard.moreProblems', { count: more })] : [])].join(' '), seq);
+      return;
+    }
+    if (read.entries.length === 0) {
+      failRead(words('qBOMigrationWizard.noValidTransactionRowsFound'), seq);
+      return;
+    }
+    const mappings: AccountMapping[] = [...entriesByAccount(read.entries)].map(([qbAccount, txCount]) => {
+      const lower = qbAccount.toLowerCase();
+      const match = accounts.find(a => a.name.toLowerCase() === lower || (a.code && [a.code, `${a.code} ${a.name}`, `${a.code} · ${a.name}`, `${a.code} - ${a.name}`].some(said => said.toLowerCase() === lower)));
+      return {
+        qbAccount, txCount,
+        detectedType: match?.type as AccountMapping['detectedType'] | undefined ?? parseAccountType(read.accountTypes[qbAccount] ?? '')?.type as AccountMapping['detectedType'] | undefined ?? kindFromName(qbAccount),
+        targetAccountId: match ? match.id : '__create_new__',
+        targetAccountName: match ? match.name : qbAccount,
+      };
+    });
+    setParsedRows(read.entries);
+    setReadFile({ table, order: order ?? 'month', facts: { listedTwice: read.listedTwice, openingRows: read.openingRows, datesAmbiguous: read.datesAmbiguous } });
+    setAccountMappings(mappings);
+    setReadError(null);
+    setIsReading(false);
+    toast.success(words('qBOMigrationWizard.parsedTransactionsAccounts', { count: read.entries.length, count2: mappings.length }));
+  };
+  const chooseDateOrder = (order: DateOrder) => { if (readFile) takeTable(readFile.table, order, readSeqRef.current); };
 
   // Helper to parse file into rows. `seq` is the read's file generation: everything it sets is
   // discarded if the person picked another file while this read was in flight (#903).
@@ -126,206 +173,9 @@ function useQBOMigrationWizardModel({ isOpen, onClose, labelsIo }: {
         return;
       }
 
-      // 1. Locate Header Row
-      let headerRowIndex = -1;
-      let headers: string[] = [];
-
-      for (let r = 0; r < Math.min(json.length, 15); r++) {
-        const row = json[r].map(c => String(c).trim().toLowerCase());
-        const hasDate = row.some(c => c.includes('date'));
-        const hasAmountOrDebit = row.some(c => c.includes('amount') || c.includes('debit') || c.includes('total') || c.includes('balance'));
-        const hasAccountOrMemo = row.some(c => c.includes('account') || c.includes('memo') || c.includes('description') || c.includes('name') || c.includes('payee'));
-
-        if (hasDate && (hasAmountOrDebit || hasAccountOrMemo)) {
-          headerRowIndex = r;
-          headers = row;
-          break;
-        }
-      }
-
-      if (headerRowIndex === -1) {
-        // Default to row 0 if no clear header was detected
-        headerRowIndex = 0;
-        headers = json[0].map(c => String(c).trim().toLowerCase());
-      }
-
-      // Header index lookup
-      const findCol = (keywords: string[]) => {
-        return headers.findIndex(h => keywords.some(k => h.includes(k)));
-      };
-
-      const dateIdx = findCol(['date', 'txn date', 'tx_date']);
-      const numIdx = findCol(['num', 'no.', 'ref', 'check', 'doc']);
-      const payeeIdx = findCol(['name', 'payee', 'vendor', 'customer', 'entity']);
-      const memoIdx = findCol(['memo', 'description', 'desc', 'line description']);
-      const accountIdx = findCol(['account', 'posting account', 'bank account', 'source']);
-      const splitIdx = findCol(['split', 'category', 'expense account', 'offset']);
-      const debitIdx = findCol(['debit']);
-      const creditIdx = findCol(['credit']);
-      const amountIdx = findCol(['amount', 'total', 'net']);
-      const classIdx = findCol(['class']);
-      const locationIdx = findCol(['location', 'site']);
-
-      const rows: ParsedRow[] = [];
-      const accountCounts: Record<string, number> = {};
-
-      for (let r = headerRowIndex + 1; r < json.length; r++) {
-        const row = json[r];
-        if (!row || row.length === 0 || row.every((c) => !c || String(c).trim() === '')) {
-          continue;
-        }
-
-        // Parse Date using local calendar safe formatting
-        const rawDate = dateIdx >= 0 ? row[dateIdx] : '';
-        let dateStr = getLocalDateISO();
-        if (rawDate) {
-          if (typeof rawDate === 'number') {
-            // Excel serial date (days since Dec 30, 1899; 25569 = 1970-01-01); truncate fractional time
-            const serialDays = Math.floor(rawDate) - 25569;
-            if (Number.isFinite(serialDays)) {
-              dateStr = fromDayNumber(serialDays);
-            }
-          } else {
-            const s = String(rawDate).trim();
-            if (/^\d{4}-\d{2}-\d{2}$/.test(s)) {
-              dateStr = s;
-            } else if (/^\d{1,2}\/\d{1,2}\/\d{2,4}$/.test(s)) {
-              const parts = s.split('/');
-              const m = parts[0].padStart(2, '0');
-              const d = parts[1].padStart(2, '0');
-              let y = parts[2];
-              if (y.length === 2) y = '20' + y;
-              dateStr = `${y}-${m}-${d}`;
-            } else {
-              const parsed = new Date(s);
-              if (!Number.isNaN(parsed.getTime())) {
-                const y = parsed.getFullYear();
-                const m = String(parsed.getMonth() + 1).padStart(2, '0');
-                const d = String(parsed.getDate()).padStart(2, '0');
-                dateStr = `${y}-${m}-${d}`;
-              }
-            }
-          }
-        }
-
-        const payee = payeeIdx >= 0 ? String(row[payeeIdx] || '').trim() : '';
-        const memo = memoIdx >= 0 ? String(row[memoIdx] || '').trim() : (payee || 'QuickBooks Imported Transaction');
-        const num = numIdx >= 0 ? String(row[numIdx] || '').trim() : undefined;
-        let account = accountIdx >= 0 ? String(row[accountIdx] || '').trim() : 'Operating Cash';
-        if (!account) account = 'Operating Cash';
-
-        const split = splitIdx >= 0 ? String(row[splitIdx] || '').trim() : undefined;
-        const cls = classIdx >= 0 ? String(row[classIdx] || '').trim() : undefined;
-        const loc = locationIdx >= 0 ? String(row[locationIdx] || '').trim() : undefined;
-
-        // Amounts with support for standard accounting negatives (500.00), 500.00 CR, and 500.00 DR
-        let debitCents = 0;
-        let creditCents = 0;
-
-        const parseMoney = (val: unknown): number => {
-          if (typeof val === 'number') return Math.round(val * getCurrencyDivisor(bookCurrency));
-          if (!val) return 0;
-          const str = String(val).trim();
-          const isParenNegative = /^\(.*\)$/.test(str);
-          const isCr = /(?:\bcr\b)|(?:cr$)/i.test(str);
-          const isDr = /(?:\bdr\b)|(?:dr$)/i.test(str);
-          const cleaned = str.replace(/[^0-9.-]/g, '');
-          const numVal = Number.parseFloat(cleaned);
-          if (Number.isNaN(numVal)) return 0;
-          let cents = Math.round(numVal * getCurrencyDivisor(bookCurrency));
-          if (isParenNegative || isCr) {
-            cents = -Math.abs(cents);
-          } else if (isDr) {
-            cents = Math.abs(cents);
-          }
-          return cents;
-        };
-
-        if (debitIdx >= 0 || creditIdx >= 0) {
-          debitCents = debitIdx >= 0 ? Math.abs(parseMoney(row[debitIdx])) : 0;
-          creditCents = creditIdx >= 0 ? Math.abs(parseMoney(row[creditIdx])) : 0;
-        } else if (amountIdx >= 0) {
-          const amt = parseMoney(row[amountIdx]);
-          if (amt >= 0) {
-            debitCents = amt;
-          } else {
-            creditCents = Math.abs(amt);
-          }
-        } else {
-          debitCents = 0;
-          creditCents = 0;
-        }
-
-        if (debitCents === 0 && creditCents === 0) {
-          continue; // Skip summary or total rows
-        }
-
-        const netCents = debitCents - creditCents;
-        rows.push({
-          date: dateStr,
-          num,
-          payee,
-          memo,
-          account,
-          split,
-          debitCents,
-          creditCents,
-          netCents,
-          class: cls,
-          location: loc,
-          fileRow: r + 1
-        });
-
-        accountCounts[account] = (accountCounts[account] || 0) + 1;
-        if (split && split !== '-Split-' && split !== account) {
-          accountCounts[split] = (accountCounts[split] || 0) + 1;
-        }
-      }
-
-      if (rows.length === 0) {
-        failRead(words('qBOMigrationWizard.noValidTransactionRowsFound'), seq);
-        return;
-      }
-
       // J-11 (#903): a replaced file's late parse never arms the new draft.
       if (seq !== readSeqRef.current) return;
-      setParsedRows(rows);
-
-      // 2. Generate Account Mappings
-      const mappings: AccountMapping[] = Object.keys(accountCounts).map(qbAcc => {
-        const lower = qbAcc.toLowerCase();
-        let detectedType: 'asset' | 'liability' | 'equity' | 'income' | 'expense' = 'expense';
-        if (lower.includes('cash') || lower.includes('checking') || lower.includes('bank') || lower.includes('asset') || lower.includes('receivable') || lower.includes('inventory')) {
-          detectedType = 'asset';
-        } else if (lower.includes('payable') || lower.includes('credit card') || lower.includes('loan') || lower.includes('tax') || lower.includes('liability')) {
-          detectedType = 'liability';
-        } else if (lower.includes('equity') || lower.includes('retained') || lower.includes('capital') || lower.includes('drawing')) {
-          detectedType = 'equity';
-        } else if (lower.includes('sales') || lower.includes('revenue') || lower.includes('income') || lower.includes('fees')) {
-          detectedType = 'income';
-        }
-
-        // Try to find matching account in existing store
-        const exactMatch = accounts.find(a => 
-          a.name.toLowerCase() === lower || 
-          lower.includes(a.name.toLowerCase()) || 
-          (a.code && lower.includes(a.code.toLowerCase()))
-        );
-
-        return {
-          qbAccount: qbAcc,
-          txCount: accountCounts[qbAcc],
-          detectedType,
-          targetAccountId: exactMatch ? exactMatch.id : '__create_new__',
-          targetAccountName: exactMatch ? exactMatch.name : qbAcc
-        };
-      });
-
-      if (seq !== readSeqRef.current) return;
-      setAccountMappings(mappings);
-      setReadError(null);
-      setIsReading(false);
-      toast.success(words('qBOMigrationWizard.parsedTransactionsAccounts', { count: rows.length, count2: mappings.length }));
+      takeTable(json, undefined, seq);
     } catch (err) {
       console.error('File parsing error:', err);
       failRead(words('qBOMigrationWizard.couldNotReadFileChoose', { message: (err as Error).message || words('qBOMigrationWizard.unknownError') }), seq);
@@ -346,6 +196,7 @@ function useQBOMigrationWizardModel({ isOpen, onClose, labelsIo }: {
     activeReaderRef.current = null;
     setFile(selectedFile);
     setParsedRows([]);
+    setReadFile(null);
     setAccountMappings([]);
     setReadError(null);
     setIsReading(true);
@@ -417,6 +268,7 @@ function useQBOMigrationWizardModel({ isOpen, onClose, labelsIo }: {
     activeReaderRef.current = null;
     setFile(sampleFile);
     setParsedRows([]);
+    setReadFile(null);
     setAccountMappings([]);
     setReadError(null);
     setIsReading(true);
@@ -425,12 +277,7 @@ function useQBOMigrationWizardModel({ isOpen, onClose, labelsIo }: {
 
   // Summary Metrics for Step 3
   const metrics = useMemo(() => {
-    let totalDebitCents = 0;
-    let totalCreditCents = 0;
-    parsedRows.forEach(r => {
-      totalDebitCents += r.debitCents;
-      totalCreditCents += r.creditCents;
-    });
+    const { debitCents: totalDebitCents, creditCents: totalCreditCents } = migrationTotals(parsedRows);
 
     return {
       txCount: parsedRows.length,
@@ -477,7 +324,7 @@ function useQBOMigrationWizardModel({ isOpen, onClose, labelsIo }: {
         // lack before any account or entry is written; a name that cannot be used stops the import here.
         const ll = await import('../../lib/importLineLabels');
         const labels = await ll.prepareImportLabels(currentWorkspaceId,
-          ll.lineLabelRows(parsedRows.map((row, i) => ({ row: row.fileRow ?? i + 2, picks: qbLabelPicks(row) }))),
+          ll.lineLabelRows(parsedRows.flatMap(({ fileRow, lines }) => lines.map(line => ({ row: fileRow, picks: qbLabelPicks(line) })))),
           { canAddLabelType: hasRoleAtLeast(role, 'accountant'), ...labelsIo });
         // 1. Create missing accounts in chartAccounts with type-based GAAP numbering
         const createdAccountMap: Record<string, string> = {};
@@ -540,81 +387,28 @@ function useQBOMigrationWizardModel({ isOpen, onClose, labelsIo }: {
           return;
         }
 
-        // Cache fallback accounts for split offsets
-        const cashAccount = updatedAccounts.find(a => resolveAccountRole(a) === 'cash') || 
-          updatedAccounts.find(a => a.type === 'asset') || 
-          updatedAccounts[0];
-        const defaultRevenueAccount = updatedAccounts.find(a => resolveAccountRole(a) === 'revenue') ||
-          updatedAccounts.find(a => a.type === 'income');
-        const defaultExpenseAccount = updatedAccounts.find(a => resolveAccountRole(a) === 'expense') ||
-          updatedAccounts.find(a => a.type === 'expense');
-
         // 2. Prepare atomic double-entry transactions
         const txList: import("../../types").Transaction[] = [];
+        const accountById = new Map(updatedAccounts.map(a => [a.id, a]));
 
         for (const [rowIndex, row] of parsedRows.entries()) {
-          const primaryAccId = createdAccountMap[row.account] || cashAccount?.id || updatedAccounts[0]?.id || '';
-          const primaryAcc = updatedAccounts.find(a => a.id === primaryAccId);
-          const primaryAccName = primaryAcc?.name || row.account;
-
-          let splitAccId = row.split && createdAccountMap[row.split] ? createdAccountMap[row.split] : undefined;
-
-          // Prevent self-canceling lines: if split is undefined or matches primary account, resolve offset via role
-          if (!splitAccId || splitAccId === primaryAccId) {
-            const primaryRole = resolveAccountRole(primaryAcc);
-            if (primaryRole === 'cash' || primaryAcc?.type === 'asset') {
-              splitAccId = row.netCents >= 0 
-                ? (defaultRevenueAccount?.id || primaryAccId) 
-                : (defaultExpenseAccount?.id || primaryAccId);
-            } else if (primaryRole === 'revenue' || primaryAcc?.type === 'income') {
-              splitAccId = cashAccount?.id || primaryAccId;
-            } else {
-              splitAccId = cashAccount?.id || primaryAccId;
-            }
-          }
-
-          const splitAcc = updatedAccounts.find(a => a.id === splitAccId);
-          const splitAccName = splitAcc?.name || row.split || 'Uncategorized Offset';
-
-          const totalAmount = Math.max(row.debitCents, row.creditCents);
-          const primaryAmt = row.netCents >= 0 ? row.debitCents : -row.creditCents;
-          const splitAmt = -primaryAmt;
-
-          // the row's Class and Location on both lines: the posting and the line it is split against
-          const lineLabels = ll.lineLabels(labels.plan, qbLabelPicks(row));
-          const lines = [
-            {
-              accountId: primaryAccId,
-              accountName: primaryAccName,
-              amountCents: primaryAmt,
-              description: row.memo,
-              ...(lineLabels ? { dimensions: lineLabels } : {})
-            },
-            {
-              accountId: splitAccId,
-              accountName: splitAccName,
-              amountCents: splitAmt,
-              description: row.memo,
-              ...(lineLabels ? { dimensions: { ...lineLabels } } : {})
-            }
-          ];
+          const booked = bookedEntry(row, name => {
+            const accountId = createdAccountMap[name];
+            return { accountId, accountName: accountById.get(accountId)?.name || name };
+          }, line => ll.lineLabels(labels.plan, qbLabelPicks(line)));
 
           const newTx: import("../../types").Transaction = {
             id: rowIds[rowIndex],
             uid: user?.uid || 'system',
             workspaceId: currentWorkspaceId,
-            date: row.date,
-            description: row.memo || 'QuickBooks Import',
-            payee: row.payee,
-            totalAmountCents: totalAmount,
+            ...booked,
             // the amounts above were read in the books' decimals, so they are the books' currency
             currency: bookCurrency,
             status: 'completed',
             type: 'actual',
-            lines,
             // #904: no client time in the body, so an unchanged retry is the same request (the server stamps createdAt)
             metadata: {
-              importedFrom: 'quickbooks',
+              importedFrom: 'ledger-file',
               originalRef: row.num
             }
           };
@@ -670,7 +464,7 @@ function useQBOMigrationWizardModel({ isOpen, onClose, labelsIo }: {
 
   if (!isOpen) return null;
 
-  return { bookCurrency, onClose, withOccurrenceKeys, overlayDialogProps, overlayTitleId, step, setStep, isProcessing, file, readError, isReading, parsedRows, accountMappings, setAccountMappings, accounts, getRootProps, getInputProps, isDragActive, handleLoadSampleQBO, metrics, handleNext };
+  return { readFile, chooseDateOrder, bookCurrency, onClose, withOccurrenceKeys, overlayDialogProps, overlayTitleId, step, setStep, isProcessing, file, readError, isReading, parsedRows, accountMappings, setAccountMappings, accounts, getRootProps, getInputProps, isDragActive, handleLoadSampleQBO, metrics, handleNext };
 }
 
 export type QBOMigrationWizardModel = NonNullable<ReturnType<typeof useQBOMigrationWizardModel>>;
