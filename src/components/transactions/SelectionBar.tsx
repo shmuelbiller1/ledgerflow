@@ -6,6 +6,7 @@ import { displayDimensionName } from '../../lib/dimensionUtils';
 import { categoryChoices } from '../../lib/accountChoices';
 import { motion } from 'motion/react';
 import { Clipboard, X } from 'lucide-react';
+import AsyncButton from '../ui/AsyncButton';
 import { transactionsWords } from '../../locales/areas/transactions';
 import { useArea } from '../../locales/useArea';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
@@ -105,9 +106,9 @@ export default function SelectionBar({
           </datalist>
         </div>
         {/* one filled button per bar: Apply is the one the selection exists for, Set label beside it */}
-        <button type="button" onClick={apply} disabled={!match || accountBusy || busy} className="btn-primary h-8 px-3">
+        <AsyncButton type="button" onClick={apply} loading={accountBusy} disabled={!match || busy} className="h-8 px-3">
           {t('selectionBar.apply')}
-        </button>
+        </AsyncButton>
         
         {chosenLabel && (
           <div className="flex items-center gap-2 border-l border-[var(--line)] pl-3">
@@ -122,9 +123,9 @@ export default function SelectionBar({
             <datalist id="selection-label-values">
               {labelValues.map(n => <option key={n.id} value={n.description} />)}
             </datalist>
-            <button type="button" onClick={applyLabel} disabled={!typedValue || labelBusy || busy} className="btn-tonal h-8 px-3">
+            <AsyncButton type="button" variant="secondary" onClick={applyLabel} loading={labelBusy} disabled={!typedValue || busy} className="h-8 px-3">
               {t('selectionBar.set')}
-            </button>
+            </AsyncButton>
           </div>
         )}
         <button type="button" aria-label={t('selectionBar.copyText')} onClick={onCopy} className="p-2.5 hover:brightness-95 rounded-full text-[var(--faint)] hover:text-[var(--contrast-fg)] transition-colors" title={t('selectionBar.copyText')}>

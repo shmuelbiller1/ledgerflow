@@ -140,7 +140,7 @@ export default function PdfPreviewModal({
             <button
               type="button"
               onClick={onClose}
-              className="p-2 text-[var(--faint)] hover:text-[var(--text)] dark:hover:text-[var(--faint)] hover:bg-[var(--elevated)] rounded-lg transition-colors ml-2"
+              className="dialog-close p-2 text-[var(--faint)] hover:text-[var(--text)] dark:hover:text-[var(--faint)] hover:bg-[var(--elevated)] rounded-lg transition-colors ml-2"
               aria-label={t('deepSearchBar.close')}
             >
               <X aria-hidden="true" className="w-5 h-5" />

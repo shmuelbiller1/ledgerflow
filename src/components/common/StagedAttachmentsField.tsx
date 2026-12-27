@@ -231,7 +231,7 @@ export default function StagedAttachmentsField({
                 type="button"
                 aria-label={t('stagedAttachmentsField.closePreview')}
                 onClick={closePreview}
-                className="p-1.5 rounded text-[var(--muted)] hover:text-[var(--text)]"
+                className="dialog-close p-1.5 rounded text-[var(--muted)] hover:text-[var(--text)]"
               >
                 <X className="w-4 h-4" aria-hidden="true" />
               </button>

@@ -94,7 +94,7 @@ export default function EstimateDepositDialog({ estimate, onClose }: { estimate:
       <div className="bg-[var(--surface)] rounded-xl shadow-xl max-w-md w-full border border-[var(--line)]">
         <div className="flex items-center justify-between p-5 border-b border-[var(--line)]">
           <h2 id={titleId} className="text-lg font-bold text-[var(--text)]">{t('estimateDepositDialog.depositEstimate', { number: estimate.number || '' })}</h2>
-          <button type="button" onClick={requestClose} aria-label={t('estimateDepositDialog.closeDeposit')} className="p-1 rounded-lg text-[var(--muted)] hover:text-[var(--text)]">
+          <button type="button" onClick={requestClose} aria-label={t('estimateDepositDialog.closeDeposit')} className="dialog-close p-1 rounded-lg text-[var(--muted)] hover:text-[var(--text)]">
             <X aria-hidden="true" className="w-5 h-5" />
           </button>
         </div>
