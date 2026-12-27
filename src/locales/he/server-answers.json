@@ -1645,6 +1645,8 @@
   "documentEmailService.ownerReconcileAmbiguousDelivery": "רק בעלים יכולים להתאים שליחה שתוצאתה אינה ברורה",
   "documentEmailService.deliveryAwaitingReconciliation": "השליחה הזו אינה ממתינה להתאמה",
   "documentEmailService.wait15MinutesActiveDeliveryFinish": "יש להמתין 15 דקות לסיום השליחה הפעילה לפני ההתאמה",
+  "documentEmailService.emailDeliveryConfirmed": "השליחה אושרה עבור {claimId}",
+  "documentEmailService.emailDeliveryMarkedNotSent": "השליחה סומנה כלא נשלחה עבור {claimId}",
   "documentEmailService.documentsEntity": "אין מסמכים לישות הזו",
   "documentEmailService.customerHere": "אינו לקוח כאן",
   "documentEmailService.nothingOpen": "אין יתרה פתוחה",
