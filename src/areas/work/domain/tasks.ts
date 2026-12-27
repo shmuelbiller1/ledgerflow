@@ -45,7 +45,11 @@ export const TASK_RECORD_TYPES: Array<{ value: RecordType; label: string }> = [
 export interface TaskInput { title?: unknown; note?: unknown; assignee?: unknown; due?: unknown; record?: unknown }
 
 /** A date written YYYY-MM-DD that is on the calendar: "2026-02-31" would otherwise be read as 3 March. */
-const isDay = (text: string) => /^\d{4}-\d{2}-\d{2}$/.test(text) && !Number.isNaN(Date.parse(text)) && new Date(text).toISOString().slice(0, 10) === text;
+const isDay = (text: string) => {
+  const [, year, month, day] = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text) || [];
+  const at = new Date(Date.UTC(Number(year), Number(month) - 1, Number(day)));
+  return at.getUTCMonth() === Number(month) - 1 && at.getUTCDate() === Number(day);
+};
 
 /** What a new task needs; null when it is fine. Who may be given it is checked by the server. */
 export function taskProblem(input: TaskInput): string | null {
