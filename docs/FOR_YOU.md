@@ -12,7 +12,7 @@ is needed, it takes the default written below and moves on. When you have time, 
 as you like in one message, e.g. **"1 done, 4 yes, 11 hide, 10 keep Hebrew"**. Answered items are
 removed from this list.
 
-Last updated: 2026-12-27 (P4.7 review questions shortened).
+Last updated: 2026-12-27 (your twelve answers of 27 Dec; finished sections moved to the archive).
 
 ## 25 Dec — P4.7 independent review: owner and tester questions (#1333)
 
@@ -72,40 +72,16 @@ Good to know, nothing to do: when a backup is restored, the figures come from th
 | `ASSISTANT_MODEL_SETUP` | `gpt-6-luna` |
 | `ASSISTANT_MODEL_SETUP_THINKING` | `low` |
 
-1. **Which model reads real people's setup?** DeepSeek V4.1 Flash with thinking off (`deepseek-v4p1-flash-1214`, `none`) did as well and is a little faster. But you decided that real customers' data goes to OpenAI, not Arena, and OpenAI does not have DeepSeek. *Default: Luna on low.*
+1. **Which model reads real people's setup?** DeepSeek V4.1 Flash with thinking off (`deepseek-v4p1-flash-1214`, `none`) did as well and is a little faster. But you decided that real customers' data goes to OpenAI, not Arena, and OpenAI does not have DeepSeek. **Answered 27 Dec: OpenAI.** That is Luna on low, which is what runs now.
 2. **Which model reads receipts?** DeepSeek V4.1 Flash read 19 of 20 test receipts fully right, Luna 11 to 13, for about 0.1¢ against 0.04¢ each. The same question about whose servers applies. *AI #1 passed on your answer (24 Dec): DeepSeek through Arena for receipts, everything else at OpenAI. Until the Vercel settings are filled in, Luna reads them. Before real customers: the privacy text must name Arena, and Arena's terms let it train its own AI on what it is sent (item 6 below), so please confirm that you want that for real receipts.*
 3. **May Terra go?** You asked to drop it. It is only the backup when Luna fails. Astra in its place costs 8 times as much per word. You then named Luna or DeepSeek as the backup. On 97 hard questions Luna got 93 or 94 right and DeepSeek 89. *Suggested: `ASSISTANT_MODEL_STRONG` = `gpt-6-luna`. Default: Terra stays until you change it.*
 4. **How many failed plans a day?** A plan that fails costs the person nothing, but it costs you a little. *Default: after 5 failed plans in 24 hours that person waits a day.*
-
-## 23 Dec — May an outside agent record in the books without asking you each time? (PLAN §21)
-
-You said your goal is an agent that does the whole bookkeeping, marked so you can check and change it. The plan has three levels
-for each connected app: look, prepare, record alone. Looking and preparing are being built now. The question is only about the third.
-Example: the agent sees a phone bill you get every month. At level 2 it waits for your OK. At level 3 it records it, and you see it
-on the agent's page, marked, with an undo button.
-
-- [x] **Decided 24 Dec: yes.** An outside app may record by itself when the owner of those books turns it on. What it recorded is marked as
-  that app's work, with its own colour on the page "Who did what", and can be checked, changed or undone. The switch is off at the start and
-  the owner picks an "always ask me above this" amount. It never pays, sends, files, deletes, or changes a closed month.
-  You also said (24 Dec): start with the most that is safe, because someone who uses an outside system for this probably trusts it. So it may
-  record the everyday bookkeeping from the first day: bills, invoices, credits, payments from customers, ordinary entries, bank lines, stock,
-  time, projects and tasks. The full list is in PLAN §21. Default used by AI #1 for what you did not mention: the owner can also set an amount
-  for a whole day.
-  Another currency is allowed too (you, 24 Dec). Default used by AI #1: it asks when the exchange rate is missing or more than 5 percent away
-  from that day's rate.
-  The owner of the books chooses with switches which kinds of work it may record (you, 24 Dec). Default used by AI #1: the everyday work starts
-  on, new customers, vendors, accounts and rules start off, and what cannot be taken back (paying, payroll, sending, deleting, bank details,
-  access, closed months) has no switch and always asks.
 
 ## 25 Dec — A voided or cancelled milestone invoice leaves its milestone invoiced (#1740)
 
 If the invoice of an order's milestone is voided or cancelled, the milestone stays marked invoiced, so the order does not offer it for invoicing again.
 
 - [ ] Should voiding or cancelling a milestone's invoice reopen that milestone, so it can be invoiced again? *Default: no change; a person changes the schedule if they need to invoice it again. Suggestion: yes, reopen it.*
-
-## 23 Dec — Who may connect the Stripe account? (#1575)
-
-The new page "Get paid online" lets the owner **or an accountant** connect the Stripe account. Whoever connects it decides where your customers' money goes. Example: an accountant connects a Stripe account by mistake that is not yours, and a customer's payment lands there. Should only the owner connect it? The accountant would still choose which accounts the money is recorded in. **Default until you answer:** as it was before (owner or accountant). AI #1 suggests owner only. Nothing can go wrong before the Stripe key is added.
 
 ## 23 Dec — database updates: AI #1 runs them itself (your decision)
 
@@ -145,50 +121,6 @@ You said on 23 Dec: AI #1 checks each merged database update and runs it without
   changing it. It changes no data and can run twice. Until then setup works, because it saves through the server; only a
   direct save of the books' own row from a browser would be refused for books that have the new field, and no screen was found that does that.
 
-## 22 Dec — #1527 (one approval for a large run): migration to apply
-
-`supabase/migrations/20261222220000_review_manifests.sql` merged with #1527. AI #1 had no database connection in that
-session, so it is **not applied**. It adds one new private table, changes no existing data and is safe to run twice.
-Until then, freezing and approving a large run does not work. Everything else is unaffected.
-
-- [x] Applied to the live database on 22 Dec (`review_manifests`).
-
-## 22 Dec — four bugs from #1513: you chose the suggestions
-
-- [x] **Two checkout tabs (LB-05).** The second subscription is cancelled and refunded. Done in #1548.
-- [x] **View-only members and shared AI credits (LB-07).** They cannot spend them. Done in #1548.
-- [x] **Older Stripe notice addresses (LB-04).** Removed in #1548.
-- [x] **Link codes (LB-28).** Kept where only the server reads them; sent links keep working. In two steps: #1551
-  (merged, ceab268f3), then the move. Each needs a database change applied after its merge.
-- [x] `supabase/migrations/20261222230000_public_link_codes.sql` (from #1551) applied to the live database on 22 Dec.
-- [x] `supabase/migrations/20261222233000_move_public_link_codes.sql` (from #1560) applied to the live database on 23 Dec.
-  No codes were on the live rows, so nothing had to move.
-
-The two Stripe settings that were listed here are now in "Launch day" below (you, 23 Dec: no Stripe before launch).
-
-## 22 Dec — #1493 (closing one company at a time): migration to confirm
-
-`supabase/migrations/20261221130000_per_world_period_locks.sql` merged with #1493. The last recorded live check
-(115 files, 21 Dec) was before it, and nothing records it as applied. It makes the database itself refuse postings
-into a single closed company or location.
-
-- [x] Applied to the live database on 22 Dec (`per_world_period_locks`).
-
-## 22 Dec — #1511 (who may edit budgets): migration to apply
-
-`supabase/migrations/20261222100000_workspace_budget_editors.sql` merged with #1511. AI #1 had no database connection in
-that session, so it is **not applied**. It only tells the database about the new setting and changes no data.
-
-- [x] Applied to the live database on 22 Dec (`workspace_budget_editors`).
-
-## 22 Dec — #1504 (Flo prepares bills from files): migration to apply
-
-`supabase/migrations/20261222120000_evidence_intake_and_agent_runs.sql` merged with #1504. AI #1 had no database
-connection in that session, so it is **not applied**. It adds two new private tables, changes no existing data and is
-safe to run twice.
-
-- [x] Applied to the live database on 22 Dec (`evidence_intake_and_agent_runs`).
-
 ## 22 Dec — #1029 (view-only members and supplier bank accounts): migration to apply, and one question
 
 Until now a view-only member could read a supplier's full bank account number straight from the database; the screen only
@@ -196,7 +128,7 @@ hid it. `supabase/migrations/20261222210000_vendor_bank_details_view_only.sql` g
 instead. It changes no saved data and is safe to run twice. Owners, accountants and bookkeepers see everything as before.
 
 - [x] Applied to the live database on 22 Dec (`vendor_bank_details_view_only`), after #1532 merged.
-- [ ] **May a view-only member see suppliers' tax numbers?** They still can. Tax reports they export (1099, VAT lists)
+- [x] **Answered 27 Dec: as suggested** (last four characters; those exports only for people who can edit the books). AI #1 builds it. **May a view-only member see suppliers' tax numbers?** They still can. Tax reports they export (1099, VAT lists)
   need the number, but in the US it can be a person's Social Security number. Default until you answer: unchanged.
   **Suggested:** show the last four there too, and leave those exports to people who can edit the books.
 
@@ -226,20 +158,6 @@ funds. The other choices are single small businesses first, or accounting firms 
 An outside review (24 Dec) says bookkeepers and small accounting firms are the best first customers: they pay for each client,
 and the screens for several clients, month-end closing and sign-off are there. The default stays until you choose.
 
-## 21 Dec — Field-encryption key: temporary key set (replace it later)
-
-`FIELD_ENCRYPTION_KEY` was missing on Vercel, so field encryption (bank tokens, app logins, webhook
-secrets) fell back to `SYSTEM_SALT`. On 21 Dec Claude added a temporary `FIELD_ENCRYPTION_KEY`
-(normal, not Sensitive; production + preview) and redeployed, with your OK. Its value is in that chat's
-history, so it is temporary. Nothing was encrypted at the time (0 bank/app connections).
-
-- [x] **Done by you, 23 Dec** (you said so in chat; the value itself can't be checked from here): replace it with a value only you have seen (32+ random
-  characters, e.g. from Proton Pass). Do this **before** any bank or app connection is saved: then you
-  can just edit the value and redeploy. If something has been saved by then, follow
-  `docs/runbooks/key-rotation.md` (add `FIELD_ENCRYPTION_KEY_V3`, re-encrypt, keep the old one until done).
-- Never delete this variable once data is encrypted. `SYSTEM_SALT` and `INVITE_SECRET` stay as they are
-  (your decision, 21 Dec: you are the only Vercel team member).
-
 ## 17 Dec — Budgets (#1392): should "block" stop everything?
 
 When a budget is set to "block", it stops everything that goes over, including depreciation, bank lines, bills and
@@ -247,25 +165,13 @@ recurring entries. The normal setting is "warn", which stops nothing.
 
 **Default: left as it is.** Say "budgets warn on depreciation and recurring" to let those through with a warning.
 
-## #1423: two pricing questions left
+## 27 Dec — Delete the second Supabase project (needs you)
 
-The plan table is final (you, 22 Dec) and in the code (#1518, plus the monthly email allowance in this branch). Yearly prices ($290, $990, $2,990) are built too: a person picks monthly or yearly.
+You decided on 27 December to delete it (CR-D2 in #1423). No AI here can do that; it takes you about two minutes.
 
-Still yours: who pays Stripe's card fee on invoices (CR-D1; online card payments stay off until then), and whether the second Supabase project is needed (CR-D2).
-
-## 22 Dec — Background bill preparation (#1470 D14): does it use the AI allowance?
-
-Flo will be able to prepare draft bills from files while you are away. The first version reads the files without calling an AI model. Should that still count against the monthly AI allowance? **Default: no, it counts only when a model is called.** Built that way in #1504.
-
-**Also answered by the owner (24 Dec):** everything goes by money. AI credits are the only monthly AI limit; plans no longer also count how many times AI is used. A use costs what the AI company says it billed us; when it names no amount, the tokens (in, out and cached) times its price list. The 20% markup stays and covers failed calls. Default used by AI #1: in the rare case that a good answer comes back with no amount and no token count, it keeps the up to 15 credits (about 1.5 cents) held for it, so AI use is never free; before, that hold ended after ten minutes.
-
-- [x] **Decided 24 Dec: free businesses only.** A failed AI question is free for the customer, but the AI company may still bill you for it. A business on the Free plan can have 50 failed AI uses a day (questions and receipts together; the day ends at midnight UTC), then the assistant rests until tomorrow. Paid plans have no such limit.
-
-**Answered by the owner (24 Dec):** the AI allowance charges only real AI cost. The price comes from the API cost, plus your markup. Failed calls are free to the customer, and a successful call in the same turn is charged its own cost; the markup covers them. Failed turns cost nothing; the 20% markup covers them. A failed call inside a turn that answers is free; the successful calls in that turn are charged at their own cost. A background bill preparation that makes no model call counts nothing. Built in the D11/D15 change: failed calls cost no credits and our provider cost stays in the trace, a no-model run uses no allowance, a model-budget run expires with a clear message when the allowance is used up, and the allowance recovers after the monthly reset.
-
-## 21 Dec — Payment-volume limit (#1473): warn or block?
-
-**Answered by the owner (23 Dec): only a warning.** When a business passes its plan's monthly online payment volume, LedgerFlow says so to its owner. No customer payment and no payout is ever refused or held back because of it. Built in #1569 (b27e8f140): Settings, Usage shows the amount, and the owner gets one notice a month. The refusal in #1549 is not used. The other limits (books, clients, storage, emails) are in since #1473 and still refuse.
+- Open Supabase and look at the list of projects. The one to delete is named "ledger flow" and is in Canada (ca-central-1).
+- **First check that it is not the live one.** Open it, then Project Settings, then General, and look at the Reference ID. If it is `sbxxbbscuwmlkvcvkbxi`, stop: that is the live site.
+- If it is another ID: at the bottom of the same page choose "Delete project" and confirm. Deleting cannot be undone.
 
 ## 19 Dec — One GitHub secret (needs you)
 
@@ -330,13 +236,13 @@ Plaid's free sandbox, which has made-up banks.
 
 ## Old sign-in path (PQ-3): may Claude remove it?
 
-The old HS256 sign-in should be unused, but Vercel keeps logs for only 1 hour, so a full day cannot be checked. **Default: it stays.** Say "remove HS256" and Claude opens the PR.
+The old HS256 sign-in should be unused, but Vercel keeps logs for only 1 hour, so a full day cannot be checked. **Answered 27 Dec: remove it** if nothing uses it. AI #1 checks that first and opens the pull request.
 
 ## Free and tester access: six short questions (#1335 A4, A6, A7, C6)
 
 Everything works today with the defaults below. Answer with the number and a word, e.g. "1 yes, 4 only me".
 
-- [ ] **1. New books.** Someone has free access for all their books and later opens a new set. Is that one free too? **Default: yes.**
+- [x] **1. New books.** **Answered 27 Dec: a choice of its own, yes or no, when access is given, and it can be changed later.** AI #1 builds it. Until then: yes.
 - [ ] **2. Limits.** Free access lifts the normal plan limits, but not the AI spending and request limits (`docs/QUOTA_LIMIT_INVENTORY.md`). Keep it so? **Default: yes.**
 - [ ] **3. Free access and a paid subscription together.** The Billing screen shows the free plan first and says under it that Stripe still charges. Good? A tester who pays sees the same, with the word "tester". **Default: yes.**
 - [ ] **4. Changing someone's plan by hand.** Who may do it? **Default: every platform admin, after a fresh two-step sign-in, and it is written in the audit trail.**

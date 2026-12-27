@@ -51,6 +51,8 @@ const AS_OF_DATE_REPORTS = new Set([
   'trial-balance',
   'ar-aging-summary',
   'ap-aging-summary',
+  'open-invoices',
+  'open-bills',
   'inventory-valuation',
   'month-end-checklist',
   'vendor-1099-readiness',

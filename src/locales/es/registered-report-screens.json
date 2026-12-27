@@ -23,5 +23,7 @@
   "registeredReportView.cashBasis": "Base de caja",
   "registeredReportView.accrualBasis": "Base de devengo",
   "registeredReportView.refresh": "Actualizar",
-  "registeredReportExplorer.books-overview.title": "Cómo están los libros"
+  "registeredReportExplorer.books-overview.title": "Cómo están los libros",
+  "registeredReportExplorer.open-invoices.title": "Facturas sin pagar, una por una",
+  "registeredReportExplorer.open-bills.title": "Facturas de proveedores sin pagar, una por una"
 }
