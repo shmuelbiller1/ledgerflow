@@ -44,6 +44,14 @@ describe('Which bills, and the bank file', () => {
     assert.deepEqual(billsDueBy(bills, '2026-12-31').map(b => b.id), ['eur', 'b-1', 'b-3', 'b-2']);
   });
 
+  test('pending bills are not payable in a run or a bulk payment', () => {
+    const pending = bill('pending', 'ink', 'Ink Ltd', '2026-01-15', 500, { status: 'pending' });
+    assert.equal(billsDueBy([...bills, pending], '2026-12-31').some(b => b.id === 'pending'), false);
+    const { payments, skipped } = paymentPlan([pending], 'bill', 'USD');
+    assert.equal(payments.length, 0);
+    assert.equal(skipped[0]?.reason, 'the bill is pending');
+  });
+
   test('IBAN check digits, account number rules and the masked view', () => {
     assert.equal(ibanValid('GB82 WEST 1234 5698 7654 32'), true);
     assert.equal(ibanValid('DE89370400440532013000'), true);

@@ -573,7 +573,7 @@ export default function ReceivePaymentModal({
                 {contactId ? direction === 'received' ? words('receivePaymentModal.noOpenInvoicesFoundContact') : words('receivePaymentModal.noOpenBillsFoundContact') : direction === 'received' ? words('receivePaymentModal.selectCustomerViewOpenDocuments') : words('receivePaymentModal.selectVendorViewOpenDocuments')}
               </div>
             ) : (
-              <div className="max-h-60 overflow-y-auto divide-y divide-[var(--line)]">
+              <div role="region" aria-label={direction === 'received' ? words('receivePaymentModal.applyOpenInvoices', { count: openDocs.length }) : words('receivePaymentModal.applyOpenBills', { count: openDocs.length })} tabIndex={0} className="max-h-60 overflow-y-auto divide-y divide-[var(--line)]">
                 {openDocs.map(docItem => (
                   <div key={docItem.id} className="grid grid-cols-12 gap-2 p-3 items-center text-xs hover:bg-[var(--elevated)]/30">
                     <div className="col-span-3 font-medium text-[var(--text)]">

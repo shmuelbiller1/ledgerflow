@@ -43,6 +43,7 @@ export function documentLabel(doc: BulkDocument, side: BulkSide): string {
 
 function notIssued(doc: BulkDocument, side: BulkSide): string | null {
   if (doc.status === 'draft') return tradeWords.t('bulkDocuments.draftIsntBooksYet', { side });
+  if (side === 'bill' && doc.status === 'pending') return tradeWords.t('bulkDocuments.theIs', { side, status: 'pending' });
   if (NOT_ISSUED.has(String(doc.status))) return tradeWords.t('bulkDocuments.theIs', { side, status: String(doc.status) });
   return null;
 }

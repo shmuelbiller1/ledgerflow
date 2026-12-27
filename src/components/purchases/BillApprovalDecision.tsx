@@ -1,4 +1,4 @@
-import React, { useId, useState } from 'react';
+import React, { useId, useLayoutEffect, useRef, useState } from 'react';
 import { purchases } from '../../locales/areas/purchases';
 import { useArea } from '../../locales/useArea';
 
@@ -24,11 +24,16 @@ export interface BillApprovalDecisionProps {
 export function BillApprovalDecision({ billLabel, onDecide }: BillApprovalDecisionProps) {
   const t = useArea(purchases);
   const reasonId = useId();
+  const reasonRef = useRef<HTMLTextAreaElement>(null);
   const [rejecting, setRejecting] = useState(false);
   const [reason, setReason] = useState('');
   const [reasonError, setReasonError] = useState(false);
   const [busy, setBusy] = useState(false);
   const [refused, setRefused] = useState(false);
+
+  useLayoutEffect(() => {
+    if (rejecting) reasonRef.current?.focus();
+  }, [rejecting]);
 
   const send = async (decision: 'approved' | 'rejected', why?: string) => {
     if (busy) return;
@@ -62,11 +67,11 @@ export function BillApprovalDecision({ billLabel, onDecide }: BillApprovalDecisi
       <h2 className="text-sm font-bold text-[var(--text)]">{t('billApproval.heading')}</h2>
       {!rejecting ? (
         <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
-          <button type="button" disabled={busy} onClick={() => void send('approved')}
+          <button type="button" disabled={busy} aria-busy={busy} onClick={() => void send('approved')}
             className="btn-primary">
             {t('billApproval.approve')}
           </button>
-          <button type="button" disabled={busy} onClick={() => { setRejecting(true); setRefused(false); }}
+          <button type="button" disabled={busy} aria-busy={busy} onClick={() => { setRejecting(true); setRefused(false); }}
             className="btn-danger">
             {t('billApproval.reject')}
           </button>
@@ -74,7 +79,7 @@ export function BillApprovalDecision({ billLabel, onDecide }: BillApprovalDecisi
       ) : (
         <div className="space-y-2">
           <label htmlFor={reasonId} className="block text-xs font-semibold text-[var(--text)]">{t('billApproval.reasonLabel')}</label>
-          <textarea id={reasonId} value={reason} rows={2} maxLength={500}
+          <textarea id={reasonId} ref={reasonRef} value={reason} rows={2} maxLength={500}
             aria-describedby={`${reasonId}-hint`} aria-invalid={reasonError || undefined}
             onChange={e => { setReason(e.target.value); if (e.target.value.trim()) setReasonError(false); }}
             className="input-field w-full px-3 py-2 text-sm rounded-xl border border-[var(--line)] bg-[var(--panel)] text-[var(--text)]" />
@@ -83,11 +88,11 @@ export function BillApprovalDecision({ billLabel, onDecide }: BillApprovalDecisi
             {reasonError ? t('billApproval.reasonMissing') : t('billApproval.reasonHint')}
           </p>
           <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
-            <button type="button" disabled={busy} onClick={confirmReject}
+            <button type="button" disabled={busy} aria-busy={busy} onClick={confirmReject}
               className="btn-danger">
               {t('billApproval.confirmReject')}
             </button>
-            <button type="button" disabled={busy} onClick={() => { setRejecting(false); setReasonError(false); }}
+            <button type="button" disabled={busy} aria-busy={busy} onClick={() => { setRejecting(false); setReasonError(false); }}
               className="btn-tonal">
               {t('billApproval.cancel')}
             </button>

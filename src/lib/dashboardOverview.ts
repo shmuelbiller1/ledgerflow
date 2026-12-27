@@ -76,7 +76,7 @@ export interface BillsDueSummary {
 }
 
 /** Bills that are not owed: settled, voided, refused, or never approved. */
-const NOT_PAYABLE = new Set(['paid', 'void', 'cancelled', 'rejected', 'draft']);
+const NOT_PAYABLE = new Set(['paid', 'void', 'cancelled', 'rejected', 'draft', 'pending']);
 
 export function billsDueThisWeek(bills: readonly Bill[], asOfDate: string, booksCurrency: string): BillsDueSummary {
   const start = asOfDate.slice(0, 10);

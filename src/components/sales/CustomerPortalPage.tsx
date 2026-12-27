@@ -87,13 +87,18 @@ export default function CustomerPortalPage() {
     return data.invoices;
   }, [data, filter]);
 
-  const totalBilledCents = useMemo(
-    () => (data ? data.invoices.reduce((sum, inv) => sum + inv.totalCents, 0) : 0),
+  // The summary cards are formatted in the books' currency: never add another currency's cents to them.
+  const billedInvoices = useMemo(
+    () => (data ? data.invoices.filter(inv => inv.currency === data.currency) : []),
     [data],
   );
+  const totalBilledCents = useMemo(
+    () => billedInvoices.reduce((sum, inv) => sum + inv.totalCents, 0),
+    [billedInvoices],
+  );
   const totalPaidCents = useMemo(
-    () => (data ? data.invoices.reduce((sum, inv) => sum + Math.max(0, inv.totalCents - inv.dueCents), 0) : 0),
-    [data],
+    () => billedInvoices.reduce((sum, inv) => sum + Math.max(0, inv.totalCents - inv.dueCents), 0),
+    [billedInvoices],
   );
 
   return (

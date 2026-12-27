@@ -118,6 +118,7 @@ describe('P1.9 rendered Sales and Purchases shared controls', () => {
     assert.match(approve.className, /\bbtn-primary\b/);
     assert.match(screen.getByRole('button', { name: 'Reject' }).className, /\bbtn-danger\b/);
     fireEvent.click(screen.getByRole('button', { name: 'Reject' }));
+    assert.equal(document.activeElement, screen.getByLabelText('Why is it rejected?'), 'the reason field takes focus when it opens');
     assert.match(screen.getByRole('button', { name: 'Reject with this reason' }).className, /\bbtn-danger\b/);
     assert.match(screen.getByRole('button', { name: 'Cancel' }).className, /\bbtn-tonal\b/);
   });

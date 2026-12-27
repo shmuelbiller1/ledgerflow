@@ -1,6 +1,7 @@
 import { useRecordDetailsStore } from '../../stores/useRecordDetailsStore';
 import { shellWords } from '../../locales/areas/shell-words';
 import { useArea } from '../../locales/useArea';
+import { useCurrentRole } from '../../hooks/useCurrentRole';
 import type { DetailTarget } from '../../lib/recordDetails';
 
 /**
@@ -10,5 +11,7 @@ import type { DetailTarget } from '../../lib/recordDetails';
  */
 export function RelatedRecordEditButton({ target }: { target: DetailTarget }) {
   const t = useArea(shellWords);
+  const role = useCurrentRole();
+  if (role === 'viewer') return null;
   return <button type="button" onClick={() => useRecordDetailsStore.getState().show(target)} className="min-h-11 px-3 underline">{t('relatedRecordEditButton.editDetails')}</button>;
 }
