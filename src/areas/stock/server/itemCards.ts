@@ -1,5 +1,6 @@
 import type { DocumentData, Firestore, Transaction as DbTransaction } from '../../../server/db/firestore';
 import { ownedStockMoves, type StockMove } from '../../../lib/stockMoves';
+import { byCodeUnit } from '../../../lib/codeUnitOrder';
 import { costFields } from '../../../lib/averageCost';
 import { stockMovesReady } from '../../../server/services/stockMoveService';
 
@@ -38,7 +39,9 @@ async function fromHistory(db: Firestore, t: DbTransaction | undefined, workspac
   if (!await stockMovesReady(db, t)) return undefined;
   const query = db.collection('stockMoves').where('workspaceId', '==', workspaceId).where('itemId', '==', itemId);
   const moves = ownedStockMoves((await (t ? t.get(query) : query.get())).docs.map(d => d.data() as StockMove))
-    .sort((a, b) => (String(a.seq || '') < String(b.seq || '') ? -1 : 1));
+    .sort((a, b) => byCodeUnit(String(a.seq || ''), String(b.seq || ''))
+      || byCodeUnit(String(a.createdAt || ''), String(b.createdAt || ''))
+      || byCodeUnit(String(a.id || ''), String(b.id || '')));
   const last = moves.at(-1);
   if (!last) return undefined;
   // a move of value only (a corrected cost) names no unit cost
