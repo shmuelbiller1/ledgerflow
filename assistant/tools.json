@@ -2184,6 +2184,28 @@
                       "type": "integer",
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
+                    },
+                    "level": {
+                      "type": "string",
+                      "enum": [
+                        "country",
+                        "state",
+                        "county",
+                        "city",
+                        "district"
+                      ]
+                    },
+                    "code": {
+                      "type": "string",
+                      "maxLength": 100
+                    },
+                    "ids": {
+                      "maxItems": 20,
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "maxLength": 200
+                      }
                     }
                   },
                   "required": [
@@ -2570,6 +2592,28 @@
                       "type": "integer",
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
+                    },
+                    "level": {
+                      "type": "string",
+                      "enum": [
+                        "country",
+                        "state",
+                        "county",
+                        "city",
+                        "district"
+                      ]
+                    },
+                    "code": {
+                      "type": "string",
+                      "maxLength": 100
+                    },
+                    "ids": {
+                      "maxItems": 20,
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "maxLength": 200
+                      }
                     }
                   },
                   "required": [
@@ -4643,6 +4687,28 @@
                       "type": "integer",
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
+                    },
+                    "level": {
+                      "type": "string",
+                      "enum": [
+                        "country",
+                        "state",
+                        "county",
+                        "city",
+                        "district"
+                      ]
+                    },
+                    "code": {
+                      "type": "string",
+                      "maxLength": 100
+                    },
+                    "ids": {
+                      "maxItems": 20,
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "maxLength": 200
+                      }
                     }
                   },
                   "required": [
@@ -6710,6 +6776,28 @@
                       "type": "integer",
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
+                    },
+                    "level": {
+                      "type": "string",
+                      "enum": [
+                        "country",
+                        "state",
+                        "county",
+                        "city",
+                        "district"
+                      ]
+                    },
+                    "code": {
+                      "type": "string",
+                      "maxLength": 100
+                    },
+                    "ids": {
+                      "maxItems": 20,
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "maxLength": 200
+                      }
                     }
                   },
                   "required": [
@@ -7171,6 +7259,28 @@
                       "type": "integer",
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
+                    },
+                    "level": {
+                      "type": "string",
+                      "enum": [
+                        "country",
+                        "state",
+                        "county",
+                        "city",
+                        "district"
+                      ]
+                    },
+                    "code": {
+                      "type": "string",
+                      "maxLength": 100
+                    },
+                    "ids": {
+                      "maxItems": 20,
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "maxLength": 200
+                      }
                     }
                   },
                   "required": [
@@ -7544,6 +7654,28 @@
                               "type": "integer",
                               "minimum": -9007199254740991,
                               "maximum": 9007199254740991
+                            },
+                            "level": {
+                              "type": "string",
+                              "enum": [
+                                "country",
+                                "state",
+                                "county",
+                                "city",
+                                "district"
+                              ]
+                            },
+                            "code": {
+                              "type": "string",
+                              "maxLength": 100
+                            },
+                            "ids": {
+                              "maxItems": 20,
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "maxLength": 200
+                              }
                             }
                           },
                           "required": [
@@ -7552,6 +7684,9 @@
                             "taxCents"
                           ]
                         }
+                      },
+                      "taxSource": {
+                        "type": "string"
                       },
                       "quantity": {
                         "type": "number",
@@ -7971,6 +8106,28 @@
                             "type": "integer",
                             "minimum": -9007199254740991,
                             "maximum": 9007199254740991
+                          },
+                          "level": {
+                            "type": "string",
+                            "enum": [
+                              "country",
+                              "state",
+                              "county",
+                              "city",
+                              "district"
+                            ]
+                          },
+                          "code": {
+                            "type": "string",
+                            "maxLength": 100
+                          },
+                          "ids": {
+                            "maxItems": 20,
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "maxLength": 200
+                            }
                           }
                         },
                         "required": [
@@ -7979,6 +8136,9 @@
                           "taxCents"
                         ]
                       }
+                    },
+                    "taxSource": {
+                      "type": "string"
                     },
                     "quantity": {
                       "type": "number",

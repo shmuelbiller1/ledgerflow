@@ -44,6 +44,10 @@ The closing list is in `docs/H09-CLOSING-LIST.md`. These are the open items that
 
 H04 and D14, asked here in the older draft #1807, are ticked done in #1470 after #1780 and #1802.
 
+## 27 Dec — Task 5: US sales tax verification (OPEN-1453, OPEN-1467)
+
+- **Which states may be marked supported?** `US_SUPPORTED_STATES` still has only TX, CA, NY, WA and CO. OPEN-1467/A-290 needs one real published address per state checked against the state's own lookup and its published combined rate; I did not add states without that check, because a wrong rate is a money/tax rule. Please confirm which states have approved address/rate evidence, or ask for a separate verified pass with the state lookups.
+
 ## 27 Dec — QuickBooks Online API import (OPEN-1209): what only you can decide
 
 The import is built and connects through Intuit's sign-in. These parts are left as questions instead of guesses:
