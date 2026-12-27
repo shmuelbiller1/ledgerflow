@@ -262,7 +262,8 @@ export async function voidPayment(db: Firestore, input: { workspaceId: string; u
     }));
     for (const u of docUpdates) tx.update(u.ref, u.updates);
     freeLines?.();
-    if (returned?.bankLine && shown) tx.update(returned.bankLine.ref, { status: 'matched', matchedTransactionId: shown, matchedPaymentId: paymentId, accountId: returned.bank.id, updatedAt: now });
+    // the line shows the reversal, not a payment made from it: the payment is already void, so undoing this match unlinks the line
+    if (returned?.bankLine && shown) tx.update(returned.bankLine.ref, { status: 'matched', matchedTransactionId: shown, accountId: returned.bank.id, updatedAt: now });
     const result: VoidPaymentResult = {
       paymentId, date, transactionIds: reversals.flatMap(r => r.chunks.map(c => String(c.id))), reversedAllocationIds,
       documents: docUpdates.map(u => ({ documentId: u.documentId, amountPaidCents: u.amountPaidCents, status: u.status })),

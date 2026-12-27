@@ -70,6 +70,7 @@
   "reconcileActions.couldNotSaveMatch": "לא ניתן היה לשמור את ההתאמה: {errorMessage}",
   "reconcileActions.entryCreatedMatched": "הרישום נוצר והותאם.",
   "reconcileActions.failedUndoMatch": "ביטול ההתאמה נכשל.",
+  "reconcileActions.undoReconciledPeriod": "השורה הזו נמצאת בתקופה מותאמת. שינוי ההתאמה שלה משנה את ההתאמה הזו. להמשיך?",
   "reconcileActions.itemIgnored": "הפריט הושמט",
   "reconcileActions.matchSaved": "ההתאמה נשמרה.",
   "reconcileActions.matchUndoneLineBackReview": "ההתאמה בוטלה. השורה חזרה ללשונית \"לבדיקה\".",
