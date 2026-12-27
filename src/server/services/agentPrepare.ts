@@ -167,7 +167,7 @@ export function partnerFindAction(context: AgentGrantContext, raw: unknown): { a
   const commands = commandsFor(context);
   const own = personOnlyFor(parsed.data.words);
   // beside the actions, never instead of them: the words may still mean something an app can prepare
-  const person = own?.notHere ? { notInLedgerFlow: { what: `${own.what} are not kept in LedgerFlow.`, ...(own.instead ? { instead: own.instead } : {}) } } : own ? { doneByAPerson: { what: `${own.what} is not something an app can do or prepare: a person does it in LedgerFlow.`, page: pageLink(own.page), ...(own.instead ? { instead: own.instead } : {}) } } : {};
+  const person = own?.notHere ? { notInLedgerFlow: { what: `${own.what} are not kept here.`, ...(own.instead ? { instead: own.instead } : {}) } } : own ? { doneByAPerson: { what: `${own.what} is not something an app can do or prepare: a person does it, on the page below.`, page: pageLink(own.page), ...(own.instead ? { instead: own.instead } : {}) } } : {};
   const matches = findAssistantCommands(commands, parsed.data.words, parsed.data.limit ?? 3);
   // An empty answer reads as "this cannot be done": say what there is, so the app can ask again by name.
   if (!matches.length) return { actions: [], available: commands.map(command => command.name), ...person };
