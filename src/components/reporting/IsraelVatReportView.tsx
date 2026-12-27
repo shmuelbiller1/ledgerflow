@@ -260,6 +260,7 @@ export function IsraelVatReportPanel({
           <button
             type="button"
             aria-busy={loading}
+            aria-label={reportText('r.export-csv', 'Export CSV')}
             disabled={!report || loading || partial || failedKeys.length > 0 || missingRegistration}
             onClick={() => {
               if (report) {
