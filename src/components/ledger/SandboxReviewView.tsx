@@ -2,7 +2,7 @@ import { localeOf } from '../../locales/config';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FlaskConical, Check, X, RotateCcw, AlertTriangle, RefreshCw, ArrowUp, ArrowDown, Pencil } from 'lucide-react';
 import { toast } from 'sonner';
-import { numberedLines } from '../../lib/numberedLines';
+import { numberedLines } from '../../areas/platform/domain/numberedLines';
 import { runCommand, ServerCommandError } from '../../lib/runCommand';
 import { formatCurrency } from '../../lib/moneyFormat';
 import { getLocalDateISO } from '../../lib/calendarDate';

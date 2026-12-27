@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Check, X } from 'lucide-react';
-import { numberedLines } from '../../lib/numberedLines';
+import { numberedLines } from '../../areas/platform/domain/numberedLines';
 import { runCommand, ServerCommandError, commandErrorMessage } from '../../lib/runCommand';
 import { failed, ok, type ActionResult } from '../../lib/serverAction';
 import { useDialog } from '../../hooks/useDialog';

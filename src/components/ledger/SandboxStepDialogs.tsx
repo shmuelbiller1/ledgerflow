@@ -1,6 +1,6 @@
 import React from 'react';
 import { AlertTriangle } from 'lucide-react';
-import { numberedLines } from '../../lib/numberedLines';
+import { numberedLines } from '../../areas/platform/domain/numberedLines';
 import { formatCurrency } from '../../lib/moneyFormat';
 import { useDialog } from '../../hooks/useDialog';
 import type { useUiLanguage } from '../../lib/i18n/useUiLanguage';

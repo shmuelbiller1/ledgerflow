@@ -9,7 +9,7 @@ import {
   withJournalFields, withMatchFields, withPaymentFields,
   type BillProposalFields, type InvoiceProposalFields, type JournalProposalFields, type MatchProposalFields, type PaymentProposalFields, type ReviewStep,
 } from '../../lib/sandboxReviewContract';
-import { numberedLines } from '../../lib/numberedLines';
+import { numberedLines } from '../../areas/platform/domain/numberedLines';
 import { formatCurrency } from '../../lib/moneyFormat';
 import { LabelSelects } from './SandboxLabelSelects';
 import { useLabelAxes } from './useLabelAxes';
