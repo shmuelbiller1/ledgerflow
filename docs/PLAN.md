@@ -851,7 +851,15 @@ filter, button, text). A person saves only a recipe: which bricks, figures, filt
 - Words in a vendor name, a note or an email can never make Flo change a page, a figure or a word.
 - Own words are for screens only. Tax forms, bank files, official exports and the audit history keep the official words.
 
-**Order. It starts after LedgerFlow is out and people really use it (owner, 27 Dec), not before; one agent owns all of it:**
+**Order. Building starts now, beside the bugs, and the first testers see each step and say what they think (owner, 27 Dec, evening). One agent owns
+all of it.** Until the owner says more:
+
+- New parts stand only under Reports → My pages, marked "New: tell us what you think", with the feedback window one click away. No normal screen
+  changes, and pages people already made open as before.
+- One pull request at a time, each a step a tester can use. A bug a tester finds goes before the next step.
+- An outside agent makes the same recipe from the first step on. It offers it; the person sees it and keeps it or not.
+- Steps 5 and 6 first, shown with the page of five houses below. Then the owner decides on the next step with what testers said.
+
 
 | Step | What it gives | Ready when |
 |---|---|---|
