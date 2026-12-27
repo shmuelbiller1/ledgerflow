@@ -37,7 +37,7 @@ export default function SerialLotLookupReportView({ purchaseOrders: purchaseOrde
   const truncated = useLedgerStore(s => s.truncatedCollections);
   const failed = useDataNeedsStore(s => s.failed);
   const { loading } = useLedgerCollections('inventory', 'invoices');
-  const { data: loadedOrders, loading: ordersLoading, truncated: ordersTruncated } = useCollection<PurchaseOrder>('purchaseOrders', { orderByField: 'createdAt', orderDirection: 'desc', limit: 500 });
+  const { data: loadedOrders, loading: ordersLoading, truncated: ordersTruncated, error: ordersError } = useCollection<PurchaseOrder>('purchaseOrders', { orderByField: 'createdAt', orderDirection: 'desc', limit: 500 });
   const purchaseOrders = purchaseOrdersProp ?? loadedOrders;
   const [query, setQuery] = useState('');
   const [itemId, setItemId] = useState('');
@@ -109,7 +109,7 @@ export default function SerialLotLookupReportView({ purchaseOrders: purchaseOrde
     [documents, selected],
   );
   const duplicates = useMemo(() => duplicateSerials(documents), [documents]);
-  const partial = Boolean(truncated.inventory || truncated.invoices || ordersTruncated || failed.inventory || failed.invoices);
+  const partial = Boolean(truncated.inventory || truncated.invoices || ordersTruncated || failed.inventory || failed.invoices || ordersError);
   const itemName = (id: string) => itemNameById.get(id) || id;
 
   return (
@@ -130,7 +130,7 @@ export default function SerialLotLookupReportView({ purchaseOrders: purchaseOrde
             placeholder={reportText('r.type-part-of-the-serial', 'Type part of the serial')} dir="auto"
             className="input-field min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)] w-72" />
         </label>
-        <button type="button" className="btn-tonal" disabled={!matches.length || loading || ordersLoading || partial}
+        <button type="button" className="btn-tonal" disabled={!matches.length || loading || ordersLoading || partial} aria-busy={loading || ordersLoading}
           onClick={() => downloadCsv('serial-lookup', SERIAL_LOOKUP_CSV_HEADERS, serialLookupCsvRows(
             matches.map(({ serial, documentId, documentType, date, line, description, lotNumber }) => ({
               serial, documentId, documentType, date, line, description, lotNumber,

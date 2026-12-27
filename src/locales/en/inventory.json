@@ -386,5 +386,16 @@
   "stockPolicySwitch.chooseAccountIfEachLocation": "Choose an account if each location has its own balance sheet. It shows what the locations owe each other and is zero for the whole company. Moves made before are not changed.",
   "inventory.itemsKept": "Items kept in stock",
   "inventory.atReorderPoint": "At or below the reorder point",
-  "inventory.pricedBelowCost": "Priced below cost"
+  "inventory.pricedBelowCost": "Priced below cost",
+  "inventory.saving": "Saving…",
+  "inventory.working": "Working…",
+  "inventory.moving": "Moving…",
+  "inventory.removing": "Removing…",
+  "inventory.adding": "Adding…",
+  "inventory.posting": "Posting…",
+  "inventory.applying": "Applying…",
+  "inventory.savingImage": "Saving image…",
+  "stockCountDialog.noItemsMatchFilter": "No items match this filter.",
+  "stockHistoryDialog.couldNotLoadPurchaseOrders": "Could not load purchase orders. The stock trail leaves them out.",
+  "consignmentStockPanel.couldNotLoadStockMoves": "Could not load stock movements for consignment stock."
 }

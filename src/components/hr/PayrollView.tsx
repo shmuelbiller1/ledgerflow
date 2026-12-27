@@ -27,6 +27,7 @@ import {
   X,
 } from 'lucide-react';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
+import { useDataNeedsStore } from '../../stores/useDataNeedsStore';
 import PayRunApprovals from './PayRunApprovals';
 import { TimeOffCell } from './TimeOffCell';
 import { DeductionsCell } from './DeductionsCell';
@@ -57,7 +58,11 @@ const PayrollViewContent: React.FC = () => {
   const setPayRuns = useLedgerStore(s => s.setPayRuns);
   const accounts = useLedgerStore(s => s.accounts) as ChartAccount[];
   const baseCurrency = useLedgerStore(s => s.baseCurrency) || openBooksCurrency();
-  useLedgerCollections('employees', 'payRuns');
+  const { loading: payrollLoadingRaw } = useLedgerCollections('employees', 'payRuns');
+  const payrollLoading = payrollLoadingRaw && employees.length === 0 && payRuns.length === 0;
+  const failedNeeds = useDataNeedsStore(s => s.failed);
+  const retryNeed = useDataNeedsStore(s => s.retry);
+  const payrollLoadError = failedNeeds.employees || failedNeeds.payRuns || '';
   const getCurrentWorkspace = useAuthStore(s => s.getCurrentWorkspace);
   const user = useAuthStore(s => s.user);
   const currentWorkspace = getCurrentWorkspace();
@@ -142,6 +147,7 @@ const PayrollViewContent: React.FC = () => {
   const [taxExpenseAccountId, setTaxExpenseAccountId] = useState('');
   const [liabilitiesAccountId, setLiabilitiesAccountId] = useState('');
   const [posting, setPosting] = useState(false);
+  const postingRef = useRef(false);
   const [importOpen, setImportOpen] = useState(false);
   const [postError, setPostError] = useState('');
   const [runBaseline, setRunBaseline] = useState(() => ({
@@ -206,15 +212,17 @@ const PayrollViewContent: React.FC = () => {
   // U-11: approved time not paid yet, for hourly employees (read when there are any)
   const anyHourly = employees.some(isHourly);
   const [payableTime, setPayableTime] = useState<PayableTime[]>([]);
+  const [payableTimeError, setPayableTimeError] = useState('');
+  const [payableTimeRetry, setPayableTimeRetry] = useState(0);
   useEffect(() => {
     if (!anyHourly || !currentWorkspace?.id || !canRunPayroll) return;
     let live = true;
     (async () => {
       const answer = await runCommand<{ entries?: PayableTime[] }>({ path: `/api/v1/workspaces/${encodeURIComponent(currentWorkspace.id)}/time` });
       return answer.entries || [];
-    })().then(list => { if (live) setPayableTime(list); }).catch((err) => { console.warn('[PayrollView] Could not load payable time entries:', err); });
+    })().then(list => { if (live) { setPayableTime(list); setPayableTimeError(''); } }).catch(() => { if (live) setPayableTimeError(hrWords.t('payrollView.couldNotLoadApprovedTime')); });
     return () => { live = false; };
-  }, [anyHourly, currentWorkspace?.id, canRunPayroll]);
+  }, [anyHourly, currentWorkspace?.id, canRunPayroll, payableTimeRetry]);
 
   // Auto-calculated pay run preview
   const calculatedPayRun = useMemo(() => {
@@ -298,11 +306,13 @@ const PayrollViewContent: React.FC = () => {
   };
 
   const handlePostPayRunToLedger = async (again = false) => {
-    if (calculatedPayRun.items.length === 0 || !currentWorkspace?.id) return;
+    if (postingRef.current || calculatedPayRun.items.length === 0 || !currentWorkspace?.id) return;
+    if (payableTimeError) { setPostError(payableTimeError); return; }
     if (!selectedBankAccountId || !wagesAccountId || !taxExpenseAccountId || !liabilitiesAccountId) {
       setPostError(t('payrollView.chooseBankAccountWagesPayroll'));
       return;
     }
+    postingRef.current = true;
     setPosting(true);
     setPostError('');
     try {
@@ -336,6 +346,7 @@ const PayrollViewContent: React.FC = () => {
     } catch (err) {
       setPostError(commandErrorMessage(err, uiLanguageNow()));
     } finally {
+      postingRef.current = false;
       setPosting(false);
     }
   };
@@ -399,6 +410,10 @@ const PayrollViewContent: React.FC = () => {
         </div>
       </div>
 
+      {payrollLoadError && <div role="alert" className="rounded-lg border border-[var(--neg)]/40 bg-[var(--neg)]/10 p-3 text-sm text-[var(--neg)]">{t('payrollView.couldNotLoadPayroll')} <button type="button" className="underline font-semibold" onClick={() => { if (failedNeeds.employees) retryNeed('employees'); if (failedNeeds.payRuns) retryNeed('payRuns'); }}>{t('payrollView.tryAgain')}</button></div>}
+
+      {anyHourly && canRunPayroll && payableTimeError && <p role="alert" className="text-sm text-[var(--neg)]">{payableTimeError} <button type="button" className="underline font-semibold" onClick={() => setPayableTimeRetry(n => n + 1)}>{t('payrollView.tryAgain')}</button></p>}
+
       {successMessage && (
         <div className="p-4 bg-[var(--pos)]/10 border border-[var(--pos)]/30 rounded-lg text-[var(--pos)] text-sm flex items-center justify-between">
           <div className="flex items-center gap-2">
@@ -439,7 +454,9 @@ const PayrollViewContent: React.FC = () => {
 
       {/* Main Content */}
       {activeTab === 'runs' ? (
-        payRuns.length === 0 ? (
+        payrollLoading ? (
+          <p role="status" className="text-sm text-[var(--muted)] py-8 text-center">{t('payrollView.loadingPayroll')}</p>
+        ) : payRuns.length === 0 ? (
           <div className="text-center py-12 bg-[var(--surface)] rounded-lg border border-[var(--line)] p-6">
             <Briefcase aria-hidden="true" className="w-8 h-8 text-[var(--faint)] mx-auto mb-3" />
             <h2 className="text-sm font-semibold text-[var(--text)]">{t('payrollView.noPayRunsProcessedYet')}</h2>
@@ -463,7 +480,9 @@ const PayrollViewContent: React.FC = () => {
             onError={message => { setSuccessMessage(null); setPostError(message); }} />
         )
       ) : (
-        employees.length === 0 ? (
+        payrollLoading ? (
+          <p role="status" className="text-sm text-[var(--muted)] py-8 text-center">{t('payrollView.loadingPayroll')}</p>
+        ) : employees.length === 0 ? (
           <div className="text-center py-12 bg-[var(--surface)] rounded-lg border border-[var(--line)] p-6">
             <Users aria-hidden="true" className="w-8 h-8 text-[var(--faint)] mx-auto mb-3" />
             <h2 className="text-sm font-semibold text-[var(--text)]">{t('payrollView.noEmployeesDirectory')}</h2>
@@ -526,7 +545,7 @@ const PayrollViewContent: React.FC = () => {
                       <>
                         {isHourly(emp) ? '' : formatCurrency(emp.salaryCents || 0, bookCurrency)}
                         <div className="flex flex-col items-end gap-1">
-                          <HourlyPayCell employee={emp} canWrite={canWrite} />
+                          <HourlyPayCell employee={emp} canWrite={role === 'owner' || role === 'accountant'} />
                           <EmployeeLabelsCell employee={emp} canWrite={canWrite} />
                         </div>
                       </>
