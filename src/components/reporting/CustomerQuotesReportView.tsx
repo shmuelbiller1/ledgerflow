@@ -514,7 +514,7 @@ function CustomerQuotesContent() {
                 {canRepeat && (
                   <button type="button" onClick={repeat} disabled={repeating || alreadyRepeating || schedulesUnknown || Boolean(recurringInfo.problem)} aria-busy={repeating}
                     className="self-end min-h-11 px-3 rounded border text-sm disabled:opacity-50">
-                    {repeating ? reportText('r.repeating-estimate', 'Repeating…') : alreadyRepeating ? reportText('r.already-repeating', 'Already repeating') : reportText('r.repeat-this-estimate', 'Repeat this estimate')}
+                    {repeating ? t('customerQuotesReportView.repeating') : alreadyRepeating ? reportText('r.already-repeating', 'Already repeating') : reportText('r.repeat-this-estimate', 'Repeat this estimate')}
                   </button>
                 )}
               </div>

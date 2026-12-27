@@ -6,7 +6,7 @@ import { useOperationIds } from '../../areas/platform/ui/useOperationIds';
 import { fetchWithAuth } from './SystemCommandCenterShared';
 import { adminWords } from '../../locales/areas/admin';
 import { useArea } from '../../locales/useArea';
-import { useDialog } from '../../hooks/useDialog';
+import { useDialog, useGuardedClose } from '../../hooks/useDialog';
 import { screenLocale } from '../../lib/monthTitle';
 import { serverAnswer } from '../../locales/serverAnswer';
 import { stateWord } from '../../lib/stateWord';
@@ -122,9 +122,15 @@ export function GrantManagementPanel() {
 
   // extend dialog state (null = closed)
   const [extending, setExtending] = useState<{ grantId: string; email: string } | null>(null);
-  const extendDialog = useDialog(() => setExtending(null), extending !== null);
   const [extendExpiry, setExtendExpiry] = useState('');
   const [extendReason, setExtendReason] = useState('');
+  const extendDirty = extending !== null && (extendExpiry.trim() !== '' || extendReason.trim() !== '');
+  const closeExtend = useGuardedClose(extendDirty, t('grantManagementPanel.extendGrant', { email: extending?.email || '' }), () => {
+    setExtending(null);
+    setExtendExpiry('');
+    setExtendReason('');
+  }, extending !== null);
+  const extendDialog = useDialog(closeExtend, extending !== null);
 
   // plan-override form (canonical audited endpoint; replaces the retired give-access preset)
   const [overrideEmail, setOverrideEmail] = useState('');
@@ -666,7 +672,7 @@ export function GrantManagementPanel() {
               <input id={`${ids.grantReason}-ext`} type="text" required minLength={8} value={extendReason} onChange={e => setExtendReason(e.target.value)} className="input-field min-h-11 px-3 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-[var(--text)]" />
             </label>
             <div className="flex gap-2 justify-end">
-              <button type="button" onClick={() => setExtending(null)} className="px-3 py-1.5 rounded-lg border border-[var(--line)] text-xs font-semibold text-[var(--muted)]">{t('grantManagementPanel.cancel')}</button>
+              <button type="button" onClick={closeExtend} className="px-3 py-1.5 rounded-lg border border-[var(--line)] text-xs font-semibold text-[var(--muted)]">{t('grantManagementPanel.cancel')}</button>
               <button type="submit" disabled={busyGrantId === extending.grantId} aria-busy={busyGrantId === extending.grantId || undefined} className="px-4 py-1.5 rounded-lg bg-[var(--text)] text-[var(--ink)] text-xs font-bold disabled:opacity-50">{busyGrantId === extending.grantId ? t('grantManagementPanel.saving') : t('grantManagementPanel.extend')}</button>
             </div>
           </form>
