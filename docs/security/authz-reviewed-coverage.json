@@ -29335,42 +29335,8 @@
       "reviewedPolicy": "outbound-unreviewed"
     },
     {
-      "id": "outbound-call-candidate:src/server/auth/supabaseAuth.ts:decodeProtectedHeader#1",
-      "fingerprint": "0c5499ac800261bda5cfa452a31c4ca061a4e26da077bb5d4d3b0f0d90a5968c",
-      "policy": "outbound-unreviewed",
-      "details": {
-        "targetExpression": "token",
-        "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
-      },
-      "tests": [
-        "src/tests/security-sec13l-outbound-and-sql-surfaces.test.ts",
-        "src/tests/security-sec13e-commands-and-surfaces.test.ts"
-      ],
-      "assertions": "SEC-13(l): local non-network AST false positive (decodeProtectedHeader in src/server/auth/supabaseAuth.ts) — performs in-memory string/array manipulation, method binding, local JWT/JWK parsing, or HMAC/JOSE cryptographic verification with zero outbound network I/O; pinned in security-sec13l.",
-      "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
-      "reviewedFingerprint": "0c5499ac800261bda5cfa452a31c4ca061a4e26da077bb5d4d3b0f0d90a5968c",
-      "reviewedPolicy": "outbound-unreviewed"
-    },
-    {
       "id": "outbound-call-candidate:src/server/auth/supabaseAuth.ts:jwtVerify#1",
-      "fingerprint": "2ee5f4fddfd27ba782bd5ca723a522124ca63e50cb9053899475677dfcc5e126",
-      "policy": "outbound-unreviewed",
-      "details": {
-        "targetExpression": "token",
-        "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
-      },
-      "tests": [
-        "src/tests/security-sec13l-outbound-and-sql-surfaces.test.ts",
-        "src/tests/security-sec13e-commands-and-surfaces.test.ts"
-      ],
-      "assertions": "SEC-13(l): local non-network AST false positive (jwtVerify in src/server/auth/supabaseAuth.ts) — performs in-memory string/array manipulation, method binding, local JWT/JWK parsing, or HMAC/JOSE cryptographic verification with zero outbound network I/O; pinned in security-sec13l.",
-      "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
-      "reviewedFingerprint": "2ee5f4fddfd27ba782bd5ca723a522124ca63e50cb9053899475677dfcc5e126",
-      "reviewedPolicy": "outbound-unreviewed"
-    },
-    {
-      "id": "outbound-call-candidate:src/server/auth/supabaseAuth.ts:jwtVerify#2",
-      "fingerprint": "3eafee071ec3cc4355226739476061c01245ea1ad4f27cc9a542c1ec73a4d3b2",
+      "fingerprint": "963c70d28b63226ab72a2b7cf61b9c462dcd0b91662a0d34830d480c86f39d4c",
       "policy": "outbound-unreviewed",
       "details": {
         "targetExpression": "token",

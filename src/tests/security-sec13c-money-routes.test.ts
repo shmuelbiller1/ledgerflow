@@ -23,7 +23,6 @@ import type { Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 
 process.env.SUPABASE_URL ||= 'https://sec13c-test.supabase.co';
-process.env.SUPABASE_JWT_SECRET ||= 'sec13c-test-jwt-secret-at-least-32-chars!!';
 process.env.SESSION_SECRET ||= 'sec13c-test-session-secret-32-characters!!';
 
 import { apiAuthenticate } from '../server/auth/apiAuthenticate';
