@@ -89,7 +89,7 @@ export default function WorkspaceSwitcher({ onSelect, onNewWorkspace }: { onSele
             onChange={e => { setQuery(e.target.value); setActive(0); }} onKeyDown={onKey}
             aria-controls="workspace-switcher-list" aria-activedescendant={rows[active] ? `ws-opt-${rows[active].id}` : undefined}
             className="input-field w-full" />
-          <ul id="workspace-switcher-list" role="listbox" aria-label={t('workspaceSwitcher.workspaces')} className="max-h-72 overflow-y-auto">
+          <ul id="workspace-switcher-list" role="listbox" aria-label={t('workspaceSwitcher.workspaces')} className="max-h-72 overflow-y-auto" tabIndex={0}>
             {rows.map((w, i) => (
               <li key={w.id} id={`ws-opt-${w.id}`} role="option" aria-selected={i === active}
                 onMouseDown={e => { e.preventDefault(); choose(w.id); }} onMouseEnter={() => setActive(i)}

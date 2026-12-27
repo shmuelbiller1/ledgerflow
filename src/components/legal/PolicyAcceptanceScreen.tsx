@@ -33,6 +33,7 @@ export function PolicyAcceptanceScreen({ language, onAccept, onSignOut }: Policy
   const openLegal = (tab: 'terms' | 'privacy') => { setLegalTab(tab); setLegalOpen(true); };
 
   const accept = async () => {
+    if (saving) return;
     if (!agreed) { setError(t('auth.agree.required')); return; }
     setSaving(true);
     setError('');
@@ -77,14 +78,17 @@ export function PolicyAcceptanceScreen({ language, onAccept, onSignOut }: Policy
             type="button"
             onClick={accept}
             disabled={saving}
+            aria-busy={saving || undefined}
             className="btn-primary min-h-11 flex-1 text-sm font-bold focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus)] focus-visible:ring-offset-2"
           >
-            {t('policy.gate.accept')}
+            {saving ? t('policy.gate.saving') : t('policy.gate.accept')}
           </button>
           <button
             type="button"
             onClick={onSignOut}
-            className="btn-tonal min-h-11 text-sm font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus)] focus-visible:ring-offset-2"
+            disabled={saving}
+            aria-busy={saving || undefined}
+            className="btn-tonal min-h-11 text-sm font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus)] focus-visible:ring-offset-2 disabled:opacity-50"
           >
             {t('policy.gate.signout')}
           </button>

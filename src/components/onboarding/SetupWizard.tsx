@@ -1,5 +1,5 @@
 import { runCommand } from '../../lib/runCommand';
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { CheckCircle2 } from 'lucide-react';
 import { useAuthStore } from '../../stores/useAuthStore';
@@ -59,6 +59,7 @@ export default function SetupWizard({ onStarted, onDone }: Props) {
   const accounts = useLedgerStore(s => s.accounts);
   const [step, setStep] = useState(0);
   const [busy, setBusy] = useState(false);
+  const running = useRef(false);
 
   const deviceZone = useMemo(() => {
     try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'; } catch { return 'UTC'; }
@@ -97,6 +98,8 @@ export default function SetupWizard({ onStarted, onDone }: Props) {
     runCommand<Record<string, unknown>>({ path: `/api/v1/workspaces/${encodeURIComponent(workspace.id)}/${path}`, method: 'POST', body });
 
   const run = async (action: () => Promise<void>) => {
+    if (running.current) return;
+    running.current = true;
     setBusy(true);
     onStarted();
     try {
@@ -105,6 +108,7 @@ export default function SetupWizard({ onStarted, onDone }: Props) {
       const described = describeError(err, 'update', uiLanguageNow());
       toast.error(described.title, { description: described.remedy });
     } finally {
+      running.current = false;
       setBusy(false);
     }
   };
@@ -205,7 +209,7 @@ export default function SetupWizard({ onStarted, onDone }: Props) {
             {/* EU-A4: people moving from another package start with their own books, not a blank set */}
             <div className="rounded-lg border border-[var(--line)] bg-[var(--ink)] p-3 text-sm flex flex-wrap items-center gap-3" data-testid="setup-coming-from">
               <span className="flex-1 min-w-[12rem]">{t('setup.comingFrom')}</span>
-              <button type="button" onClick={() => { useUIStore.getState().goToPage({ tab: 'settings', sub: 'import' }); onDone(); }} disabled={busy}
+              <button type="button" onClick={() => { useUIStore.getState().goToPage({ tab: 'settings', sub: 'import' }); onDone(); }} disabled={busy} aria-busy={busy || undefined}
                 className="min-h-11 px-3 rounded-lg border border-[var(--line)] font-semibold">{t('setup.comingFrom.button')}</button>
             </div>
             <LabelChoicesField chosen={chosen} existing={existing} offered={offered} language={language} onAdd={addOwnLabel}
@@ -238,8 +242,8 @@ export default function SetupWizard({ onStarted, onDone }: Props) {
             </div>
             <p className="text-xs text-[var(--muted)]">{t('setup.currencyLocked')}</p>
             <div className="flex justify-between">
-              <button type="button" className="btn-tonal min-h-11" onClick={startFromZero} disabled={busy}>{t('setup.skip')}</button>
-              <button type="button" className="btn-primary min-h-11 bg-[var(--text)] text-[var(--surface)]" onClick={saveBusiness} disabled={busy || kinds.length === 0}>{busy ? t('setup.saving') : t('setup.next')}</button>
+              <button type="button" className="btn-tonal min-h-11" onClick={startFromZero} disabled={busy} aria-busy={busy || undefined}>{t('setup.skip')}</button>
+              <button type="button" className="btn-primary min-h-11 bg-[var(--text)] text-[var(--surface)]" onClick={saveBusiness} disabled={busy || kinds.length === 0} aria-busy={busy || undefined}>{busy ? t('setup.saving') : t('setup.next')}</button>
             </div>
           </section>
         )}
@@ -252,8 +256,8 @@ export default function SetupWizard({ onStarted, onDone }: Props) {
             )}
             <ChartTemplatesField templates={templates} hasAccounts={accounts.length > 0} onChange={setTemplates} language={language} />
             <div className="flex justify-between">
-              <button type="button" className="btn-tonal min-h-11" onClick={() => setStep(0)} disabled={busy}>{t('setup.back')}</button>
-              <button type="button" className="btn-primary min-h-11 bg-[var(--text)] text-[var(--surface)]" onClick={applyChart} disabled={busy || (templates.length === 0 && accounts.length === 0)}>
+              <button type="button" className="btn-tonal min-h-11" onClick={() => setStep(0)} disabled={busy} aria-busy={busy || undefined}>{t('setup.back')}</button>
+              <button type="button" className="btn-primary min-h-11 bg-[var(--text)] text-[var(--surface)]" onClick={applyChart} disabled={busy || (templates.length === 0 && accounts.length === 0)} aria-busy={busy || undefined}>
                 {busy ? t('setup.applying') : t('setup.next')}
               </button>
             </div>

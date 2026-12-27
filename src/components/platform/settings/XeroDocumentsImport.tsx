@@ -105,6 +105,7 @@ export default function XeroDocumentsImport({ onSave, labelsIo }: XeroDocumentsI
   const [labelsAdded, setLabelsAdded] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
   const readSeq = useRef(0);
+  const savingRef = useRef(false);
 
   const accountByCode = useMemo(() => {
     const map = new Map<string, { id: string }>();
@@ -226,7 +227,8 @@ export default function XeroDocumentsImport({ onSave, labelsIo }: XeroDocumentsI
   };
 
   const save = async () => {
-    if (!preview.payloads.length || !canImport) return;
+    if (!preview.payloads.length || !canImport || savingRef.current) return;
+    savingRef.current = true;
     setSaving(true);
     setError('');
     setLabelsAdded('');
@@ -250,6 +252,7 @@ export default function XeroDocumentsImport({ onSave, labelsIo }: XeroDocumentsI
       }
       setError(err instanceof Error ? err.message : String(err));
     } finally {
+      savingRef.current = false;
       setSaving(false);
     }
   };
@@ -318,7 +321,7 @@ export default function XeroDocumentsImport({ onSave, labelsIo }: XeroDocumentsI
           disabled={saving || !canImport}
           onChange={e => { const file = e.target.files?.[0]; if (file) void read(file); e.target.value = ''; }}
         />
-        <button type="button" onClick={() => inputRef.current?.click()} disabled={saving || !canImport || loading} className="inline-flex items-center gap-2 px-4 py-2 bg-[var(--surface)] text-[var(--text)] rounded-xl text-xs font-semibold uppercase tracking-wider hover:bg-[var(--elevated)] disabled:opacity-50">
+        <button type="button" onClick={() => inputRef.current?.click()} disabled={saving || !canImport || loading} aria-busy={saving || loading || undefined} className="inline-flex items-center gap-2 px-4 py-2 bg-[var(--surface)] text-[var(--text)] rounded-xl text-xs font-semibold uppercase tracking-wider hover:bg-[var(--elevated)] disabled:opacity-50">
           <Upload size={14} aria-hidden="true" /> {t('xeroDocumentsImport.uploadXeroCsv')}
         </button>
         {loading && <span className="text-xs text-[var(--muted)] inline-flex items-center gap-1"><Loader2 size={12} className="animate-spin" aria-hidden="true" /> {t('xeroDocumentsImport.loadingYourLists')}</span>}
@@ -383,11 +386,12 @@ export default function XeroDocumentsImport({ onSave, labelsIo }: XeroDocumentsI
             type="button"
             onClick={() => void save()}
             disabled={saving || !canImport || preview.ready.length === 0}
+            aria-busy={saving || undefined}
             className={cn('inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold uppercase tracking-wider',
               'bg-[var(--brass)] text-[var(--on-brass)] hover:opacity-90 disabled:opacity-50')}
           >
             {saving ? <Loader2 size={14} className="animate-spin" aria-hidden="true" /> : <CheckCircle2 size={14} aria-hidden="true" />}
-            {preview.ready.length === 1 ? t('xeroDocumentsImport.save1DraftDocument') : t('xeroDocumentsImport.saveDraftDocuments', { count: preview.ready.length })}
+            {saving ? t('xeroDocumentsImport.savingDrafts') : preview.ready.length === 1 ? t('xeroDocumentsImport.save1DraftDocument') : t('xeroDocumentsImport.saveDraftDocuments', { count: preview.ready.length })}
           </button>
         </div>
       )}

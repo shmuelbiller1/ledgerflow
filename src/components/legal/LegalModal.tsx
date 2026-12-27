@@ -167,7 +167,7 @@ export default function LegalModal({ isOpen, onClose, initialTab = 'terms' }: Le
           </div>
 
           {/* Content Body */}
-          <div className="p-6 overflow-y-auto space-y-6 text-sm text-[var(--muted)] leading-relaxed font-sans">
+          <div className="p-6 overflow-y-auto space-y-6 text-sm text-[var(--muted)] leading-relaxed font-sans" role="region" aria-labelledby={overlayTitleId} tabIndex={0}>
             <p className="text-xs text-[var(--muted)]">{t('legalModal.lastUpdatedVersion', { policyUpdatedLabel: POLICY_UPDATED_LABEL, policyVersion: POLICY_VERSION })}</p>
             {(activeTab === 'terms' ? TERMS : PRIVACY).map(section => (
               <section key={section.title}>
