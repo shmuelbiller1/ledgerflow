@@ -282,8 +282,8 @@ Plaid's free sandbox, which has made-up banks.
 
 Done in #1987 on 27 Dec, as you decided. What is left for you:
 
-- [ ] Sign out and in once on the live site, and tell AI #1 if anything looks wrong.
-- [ ] After that worked: delete `SUPABASE_JWT_SECRET` in Vercel (Settings, Environment Variables). Nothing reads it any more. Do **not** revoke the old secret in Supabase: the site's own keys may still be signed with it.
+- [x] Sign out and in once on the live site. Done on 27 Dec at 16:27 UTC, on the version with #1987: it works, two-step sign-in too.
+- [ ] Delete `SUPABASE_JWT_SECRET` in Vercel (Settings, Environment Variables). Nothing reads it any more. Do **not** revoke the old secret in Supabase: the site's own keys may still be signed with it.
 
 ## Free and tester access: six short questions (#1335 A4, A6, A7, C6)
 
