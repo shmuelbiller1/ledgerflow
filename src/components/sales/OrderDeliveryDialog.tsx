@@ -90,7 +90,8 @@ export default function OrderDeliveryDialog({ order, canWrite, onClose }: { orde
     || locationId.trim() !== ''
     || lines.some(l => (now[l.position] ?? String(l.left)) !== String(l.left))
     || Object.values(back).some(v => v.trim() !== '');
-  const requestClose = useGuardedClose(dirty, t('orderDeliveryDialog.delivery'), onClose, true);
+  const guardedClose = useGuardedClose(dirty, t('orderDeliveryDialog.delivery'), onClose, true);
+  const requestClose = () => { if (!busy) guardedClose(); };
   useEffect(() => { closeRef.current = requestClose; });
 
   const recordReturn = async () => {
@@ -152,10 +153,10 @@ export default function OrderDeliveryDialog({ order, canWrite, onClose }: { orde
 
   return (
     <div {...dialogProps} className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-      <div className="bg-[var(--surface)] rounded-xl shadow-xl max-w-lg w-full max-h-[90vh] overflow-y-auto border border-[var(--line)]">
+      <div role="region" aria-label={t('orderDeliveryDialog.delivery')} tabIndex={0} className="bg-[var(--surface)] rounded-xl shadow-xl max-w-lg w-full max-h-[90vh] overflow-y-auto border border-[var(--line)]">
         <div className="flex items-center justify-between p-5 border-b border-[var(--line)]">
           <h2 id={titleId} className="text-lg font-bold text-[var(--text)]">{fillNodes(t('orderDeliveryDialog.deliverOrder'), { name: <bdi>{name}</bdi> })}</h2>
-          <button type="button" onClick={requestClose} aria-label={t('orderDeliveryDialog.close')} className="p-1 rounded-lg text-[var(--muted)] hover:text-[var(--text)]">
+          <button type="button" onClick={requestClose} disabled={busy} aria-busy={busy} aria-label={t('orderDeliveryDialog.close')} className="p-1 rounded-lg text-[var(--muted)] hover:text-[var(--text)]">
             <X aria-hidden="true" className="w-5 h-5" />
           </button>
         </div>
@@ -187,8 +188,8 @@ export default function OrderDeliveryDialog({ order, canWrite, onClose }: { orde
                 <input list="delivery-locations" value={locationId} onChange={e => setLocationId(e.target.value)} className={`input-field ${field} w-36`} />
               </label>
               <datalist id="delivery-locations">{(nodes || []).filter(n => n.dimensionId === 'location').map(n => <option key={n.id} value={n.id}>{n.description}</option>)}</datalist>
-              <button type="button" onClick={() => void deliver()} disabled={Boolean(problem) || busy || older.state === 'waiting'}
-                className="ml-auto rounded-lg bg-[var(--brass)] px-3 py-1.5 font-semibold text-[var(--on-brass)] disabled:opacity-50">{t('estimatesView.deliver')}</button>
+              <button type="button" onClick={() => void deliver()} disabled={Boolean(problem) || busy || older.state === 'waiting'} aria-busy={busy}
+                className="ml-auto rounded-lg bg-[var(--brass)] px-3 py-1.5 font-semibold text-[var(--on-brass)] disabled:opacity-50">{busy ? t('orderDeliveryDialog.saving') : t('estimatesView.deliver')}</button>
               {problem && <p role="status" className="w-full text-[var(--warn)] dark:text-[var(--warn)]">{problem}</p>}
             </div>
           )}
@@ -203,8 +204,8 @@ export default function OrderDeliveryDialog({ order, canWrite, onClose }: { orde
                 </label>
               ))}
               {Object.values(back).some(v => v.trim()) && backProblem && <p role="status" className="text-[var(--warn)] dark:text-[var(--warn)]">{backProblem}</p>}
-              <button type="button" onClick={() => void recordReturn()} disabled={Boolean(backProblem) || busy || older.state === 'waiting'}
-                className="rounded-lg border border-[var(--line)] px-3 py-1.5 font-semibold text-[var(--text)] disabled:opacity-50">{t('orderDeliveryDialog.recordWhatCameBack')}</button>
+              <button type="button" onClick={() => void recordReturn()} disabled={Boolean(backProblem) || busy || older.state === 'waiting'} aria-busy={busy}
+                className="rounded-lg border border-[var(--line)] px-3 py-1.5 font-semibold text-[var(--text)] disabled:opacity-50">{busy ? t('orderDeliveryDialog.saving') : t('orderDeliveryDialog.recordWhatCameBack')}</button>
             </fieldset>
           )}
           {deliveries.length > 0 && (
@@ -219,8 +220,8 @@ export default function OrderDeliveryDialog({ order, canWrite, onClose }: { orde
                         {t('orderDeliveryDialog.deliveryNote')}<span className="sr-only"> {t('orderDeliveryDialog.of', { date: formatDate(d.date) })}</span>
                       </button>
                       {canWrite && (
-                        <button type="button" disabled={busy} onClick={() => void undo(d.deliveryId, d.date)} className="text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline disabled:opacity-50">
-                          {t('orderDeliveryDialog.undo')}<span className="sr-only"> {t('orderDeliveryDialog.delivery2', { date: formatDate(d.date) })}</span>
+                        <button type="button" disabled={busy} aria-busy={busy} onClick={() => void undo(d.deliveryId, d.date)} className="text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline disabled:opacity-50">
+                          {busy ? t('orderDeliveryDialog.saving') : t('orderDeliveryDialog.undo')}<span className="sr-only"> {t('orderDeliveryDialog.delivery2', { date: formatDate(d.date) })}</span>
                         </button>
                       )}
                     </span>

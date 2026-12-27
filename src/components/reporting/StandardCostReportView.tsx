@@ -63,6 +63,7 @@ export default function StandardCostReportView() {
             type="button"
             data-print-hide
             disabled={loading || partial}
+            aria-busy={loading}
             title={loading || partial ? reportText('r.wait-until-every-item-is-loaded-a-partial-list-i', 'Wait until every item is loaded; a partial list is not exported.') : undefined}
             onClick={() =>
               downloadCsv(

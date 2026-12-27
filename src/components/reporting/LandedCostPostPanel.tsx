@@ -149,9 +149,9 @@ export default function LandedCostPostPanel({ workspaceId, currency, bills, acco
       </fieldset>
       {problem && <p className="text-sm text-[var(--muted)]">{problem}</p>}
       <div className="flex flex-wrap gap-2">
-        <button type="button" disabled={Boolean(problem) || busy} onClick={() => send(true)} className="min-h-11 px-3 rounded border text-sm disabled:opacity-50">{reportText('r.review-what-will-post', 'Review what will post')}</button>
-        <button type="button" disabled={!plan || plan.replayed || !plan.dryRun || busy} onClick={() => send(false)} className="min-h-11 px-3 rounded border text-sm disabled:opacity-50">{reportText('r.post-landed-cost', 'Post landed cost')}</button>
-        {postedId && <button type="button" disabled={busy} onClick={undo} className="min-h-11 px-3 rounded border text-sm disabled:opacity-50">{reportText('r.undo-landed-cost', 'Undo landed cost')}</button>}
+        <button type="button" disabled={Boolean(problem) || busy} aria-busy={busy} onClick={() => send(true)} className="min-h-11 px-3 rounded border text-sm disabled:opacity-50">{busy ? reportText('r.working', 'Working…') : reportText('r.review-what-will-post', 'Review what will post')}</button>
+        <button type="button" disabled={!plan || plan.replayed || !plan.dryRun || busy} aria-busy={busy} onClick={() => send(false)} className="min-h-11 px-3 rounded border text-sm disabled:opacity-50">{busy ? reportText('r.working', 'Working…') : reportText('r.post-landed-cost', 'Post landed cost')}</button>
+        {postedId && <button type="button" disabled={busy} aria-busy={busy} onClick={undo} className="min-h-11 px-3 rounded border text-sm disabled:opacity-50">{busy ? reportText('r.working', 'Working…') : reportText('r.undo-landed-cost', 'Undo landed cost')}</button>}
       </div>
       {notice && <p role="status" className="text-sm">{notice}</p>}
       {plan && (

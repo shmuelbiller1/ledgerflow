@@ -252,10 +252,11 @@ export default function ConsignorSupplierSection({
           <button
             type="button"
             disabled={busy || !locId || !vendorId}
+            aria-busy={busy}
             onClick={() => void saveConsignorMark(locId, vendorId)}
             className="btn-tonal min-h-11 px-3 font-semibold"
           >
-            {t('consignorSupplierSection.markAsSupplierConsignment')}
+            {busy ? t('inventory.saving') : t('consignorSupplierSection.markAsSupplierConsignment')}
           </button>
           {consignorNodes.map(cn => (
             <span key={cn.id} className="inline-flex items-center gap-1.5 rounded-full border border-[var(--line)] bg-[var(--surface)] px-2.5 py-1 text-[var(--text)]">
@@ -263,10 +264,11 @@ export default function ConsignorSupplierSection({
               <button
                 type="button"
                 disabled={busy}
+                aria-busy={busy}
                 onClick={() => void saveConsignorMark(cn.id, null)}
                 className="btn-danger px-2 py-1 text-xs font-semibold"
               >
-                {t('consignmentStockPanel.unmark')}<span className="sr-only"> {cn.description || cn.id}</span>
+                {busy ? t('inventory.removing') : t('consignmentStockPanel.unmark')}<span className="sr-only"> {cn.description || cn.id}</span>
               </button>
             </span>
           ))}
@@ -330,10 +332,11 @@ export default function ConsignorSupplierSection({
           <button
             type="button"
             disabled={busy || !moveLocId || !moveItemId}
+            aria-busy={busy}
             onClick={() => void submitConsignmentMove()}
             className="btn-tonal min-h-11 px-3 font-semibold"
           >
-            {moveDir === 'receive' ? t('consignorSupplierSection.recordReceipt') : t('consignorSupplierSection.recordReturn')}
+            {busy ? t('inventory.moving') : moveDir === 'receive' ? t('consignorSupplierSection.recordReceipt') : t('consignorSupplierSection.recordReturn')}
           </button>
         </div>
       )}
@@ -377,10 +380,11 @@ export default function ConsignorSupplierSection({
                   <button
                     type="button"
                     disabled={busy}
+                    aria-busy={busy}
                     onClick={() => void createSettlementDraft(cn)}
                     className="btn-tonal px-3 py-1.5 font-semibold"
                   >
-                    {t('consignorSupplierSection.draftSettlementBill')}
+                    {busy ? t('inventory.working') : t('consignorSupplierSection.draftSettlementBill')}
                   </button>
                 )}
               </div>

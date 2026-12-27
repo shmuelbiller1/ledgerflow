@@ -174,6 +174,7 @@ export default function ReorderSuggestionsReportView({ loadItemMoves }: { loadIt
         </select>
       </label>
       <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]" disabled={!vendorGroups.length || busy || !canCreate || isGuest || loading || ordersLoading || movesLoading}
+        aria-busy={busy}
         onClick={createDrafts}>
         {busy ? reportText('r.creating-drafts', 'Creating drafts…') : (vendorGroups.length === 1 ? reportText('r.create-one-draft-po', 'Create 1 draft purchase order') : fill(reportText('r.create-n-draft-pos', 'Create {n} draft purchase orders'), { n: vendorGroups.length || '' }))}
       </button>
