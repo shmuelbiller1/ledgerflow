@@ -177,8 +177,12 @@ export class TransactionQueryEngine {
     const isOnAccount = (t: NormalizedTransaction, word: string) => Boolean(t.lines?.some(l => accountsNamed(word).has(l.accountId)));
     /** entries that hold the typed text as it stands; the words below add to them, never take them away */
     let holdText = new Set<string>();
+    // Only a number with decimals (45.50, 45,50) is an exact amount query, the same as "= 45.50".
+    // A whole number (1042, 2026) keeps the old text and year search; a comma with three digits (1,042)
+    // is a grouped whole number too, so it stays with the old way.
+    const bareAmountText = /^\d[\d,]*[.,]\d{1,3}$/.test(lowerSearch) && !/,\d{3}$/.test(lowerSearch) ? lowerSearch : '';
     // Fast path N-gram token search for single word queries
-    if (lowerSearch && !labelAsks.length && !lowerSearch.includes(':') && !Object.values(PATTERNS).some(pattern => pattern.test(lowerSearch)) && !/(?:^|\s)(?:-|not\s)/i.test(lowerSearch)) {
+    if (!bareAmountText && lowerSearch && !labelAsks.length && !lowerSearch.includes(':') && !Object.values(PATTERNS).some(pattern => pattern.test(lowerSearch)) && !/(?:^|\s)(?:-|not\s)/i.test(lowerSearch)) {
       const fastMatches = searchTransactions(normalized as Transaction[], lowerSearch);
       holdText = new Set(fastMatches.map(t => t.id));
       // found by its text alone only when no label, party or account answers its words, or those entries would be left out;
@@ -212,10 +216,13 @@ export class TransactionQueryEngine {
     const rangeMatch = queryText.match(PATTERNS.RANGE);
     if (rangeMatch) queryText = queryText.replace(PATTERNS.RANGE, ' ');
 
+    // A bare decimal amount is an amount only: clear the text so the year/date parsers and word matching do not use it.
+    if (bareAmountText) queryText = ' ';
+
     // Money filters have no meaning until the caller supplies the books' currency. Do not silently
     // interpret typed bounds or saved-view bounds as USD while the workspace is still loading.
     const hasSavedAmountBounds = activeView?.filter?.minAmountCents !== undefined || activeView?.filter?.maxAmountCents !== undefined;
-    if (!hasCurrency && (opMatch || textOpMatch || rangeMatch || keyValues.min || keyValues.max || hasSavedAmountBounds)) return [];
+    if (!hasCurrency && (bareAmountText || opMatch || textOpMatch || rangeMatch || keyValues.min || keyValues.max || hasSavedAmountBounds)) return [];
 
     const percentileMatch = queryText.match(PATTERNS.PERCENTILE);
     if (percentileMatch) queryText = queryText.replace(PATTERNS.PERCENTILE, ' ');
@@ -343,7 +350,9 @@ export class TransactionQueryEngine {
     };
 
     // Intent Resolution & Sub-Hot-Loop Pre-computation (CRITICAL FOR PERFORMANCE AT 100k RECORDS)
-    const opVal = opMatch ? { op: opMatch[1], val: boundFor(opMatch[1], opMatch[2]) } : null;
+    const opVal = bareAmountText
+      ? { op: '=', val: typedAmount(bareAmountText) }
+      : opMatch ? { op: opMatch[1], val: boundFor(opMatch[1], opMatch[2]) } : null;
     let textOp = null;
     if (textOpMatch) {
       const phrase = textOpMatch[1];
