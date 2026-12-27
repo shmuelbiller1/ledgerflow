@@ -521,7 +521,7 @@ const PayrollViewContent: React.FC = () => {
                     <div className="text-right font-mono font-medium text-[var(--text)]">
                       <>
                         {isHourly(emp) ? '' : formatCurrency(emp.salaryCents || 0, bookCurrency)}
-                        <div>
+                        <div className="flex flex-col items-end gap-1">
                           <HourlyPayCell employee={emp} canWrite={canWrite} />
                           <EmployeeLabelsCell employee={emp} canWrite={canWrite} />
                         </div>

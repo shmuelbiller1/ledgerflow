@@ -272,6 +272,7 @@
   "payRunHistory.postedLedger": "Contabilizada en el libro mayor",
   "payRunHistory.sentBack": "Devuelta",
   "payRunHistory.teamMembers": "{employeeCount} miembros del equipo",
+  "payRunHistory.teamMember": "{employeeCount} miembro del equipo",
   "payRunHistory.undo": "Deshacer",
   "payRunHistory.undone": "Deshecha",
   "payRunHistory.undoPayRunItsLedger": "¿Deshacer la nómina de {date}? Su asiento contable se anula.",

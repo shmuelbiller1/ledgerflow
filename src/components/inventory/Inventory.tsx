@@ -259,8 +259,8 @@ function InventoryForSession() {
       setIsAdding(false);
       if (openingQty > 0 && saved?.id) await recordOpeningStock(saved.id, newItem.name, openingQty);
       else toast.success(t('inventory.inventoryItemAdded'));
-    } catch {
-      toast.error(t('inventory.failedAddItem'));
+    } catch (err) {
+      toast.error(t('inventory.failedAddItem'), { description: commandErrorMessage(err, uiLanguageNow()) });
     }
   };
 

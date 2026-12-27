@@ -272,6 +272,7 @@
   "payRunHistory.postedLedger": "Posted to the ledger",
   "payRunHistory.sentBack": "Sent back",
   "payRunHistory.teamMembers": "{employeeCount} team members",
+  "payRunHistory.teamMember": "{employeeCount} team member",
   "payRunHistory.undo": "Undo",
   "payRunHistory.undone": "Undone",
   "payRunHistory.undoPayRunItsLedger": "Undo the pay run of {date}? Its ledger entry is voided.",
