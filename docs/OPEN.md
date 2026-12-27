@@ -8,7 +8,7 @@
 > Severity/owner/status corrections and duplicate merges: `docs/open-registry-overrides.json`, then re-run the script.
 > Every other file keeps its detail but only points here.
 
-Generated: 2026-12-27 · Rows scanned: 2903 · Open: 307 (source-stated P0–P2: 11, unrated: 286, backlog P3: 10) · Decided: 19 · Done: 1066 · Duplicates merged: 418
+Generated: 2026-12-27 · Rows scanned: 2904 · Open: 308 (source-stated P0–P2: 11, unrated: 287, backlog P3: 10) · Decided: 19 · Done: 1066 · Duplicates merged: 418
 
 ## How to read this
 
@@ -35,16 +35,16 @@ Generated: 2026-12-27 · Rows scanned: 2903 · Open: 307 (source-stated P0–P2:
 
 | Open bucket | Rows | What it means |
 |---|---|---|
-| Still open in its source | 99 | listed and unticked in the source file |
+| Still open in its source | 100 | listed and unticked in the source file |
 | In progress | 96 | started, not finished ([~]) |
 | Waiting for an owner | 38 | questions/decisions that need the owner first |
 | Needs re-verification | 5 | evidence may be stale — includes code-fingerprint drift |
 | Stopped / deferred | 69 | parked on purpose ([P]) |
-| **Total open** | **307** | sum of the rows above |
+| **Total open** | **308** | sum of the rows above |
 
-Severity coverage of those 307: **286 carry no severity** (no source states a grade — the check pass assigns it), 11 are source-graded P0–P2, 10 are P3 backlog.
+Severity coverage of those 308: **287 carry no severity** (no source states a grade — the check pass assigns it), 11 are source-graded P0–P2, 10 are P3 backlog.
 
-**Code check — read against the actual code, not just the citation:** 1 of 1 open rows that cite code have been read (on 2026-12-14): 0 still open in the code, 0 fixed in code (close candidates), 1 unclear; 0 cited rows not yet read. The other 306 open rows cite no code (owner questions/decisions — they are not code-checkable).
+**Code check — read against the actual code, not just the citation:** 1 of 1 open rows that cite code have been read (on 2026-12-14): 0 still open in the code, 0 fixed in code (close candidates), 1 unclear; 0 cited rows not yet read. The other 307 open rows cite no code (owner questions/decisions — they are not code-checkable).
 
 How bad the 0 code-verified-still-open rows are, judged from the code: .
 
@@ -56,13 +56,13 @@ Same-ID rows not yet reconciled (4 rows: BUG-02, N-12) — no mergeIds mapping n
 | P1 | 5 |
 | P2 | 6 |
 | P3 | 10 |
-| unrated | 286 |
+| unrated | 287 |
 
 | Owner | Open |
 |---|---|
 | AI #1 | 114 |
 | AI #3 | 67 |
-| unassigned | 54 |
+| unassigned | 55 |
 | Owner | 38 |
 | AI #4 | 12 |
 | AI #7 | 9 |
@@ -75,7 +75,7 @@ Same-ID rows not yet reconciled (4 rows: BUG-02, N-12) — no mergeIds mapping n
 | in-progress | 96 |
 | needs-owner | 38 |
 | needs-verification | 5 |
-| open | 99 |
+| open | 100 |
 | parked | 69 |
 
 ## Code check — 1 open rows read against the code (0 still open · 0 fixed · 1 unclear)
@@ -102,7 +102,7 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-3555 | P2 | AI #1 | open | HARD-11 (Medium) · The screens and services that change most have no room left under the 800 lines a file may have (`Sales.tsx` 799, `estimates.ts` 799, `ReconciliationView.tsx` 787, `Purchases.tsx` 788, `BillModal.tsx`  | docs/TRACKER.md (HARD-11) | no code cited | docs/TRACKER.md:91 · source ID HARD-11 · #1852, #1856, #1867, #1879 |
 | OPEN-3572 | P2 | AI #1 | open | TAX-2027-CHECK (Medium) Early in January 2027, check the tax tables that end on 31 Dec 2026 again: the US mileage rate for 2027 (not published yet on 21 Dec; `standard-mileage-rates` on irs.gov), the VAT return tables of | docs/TRACKER.md (TAX-2027) | no code cited | docs/TRACKER.md:689 · source ID TAX-2027 · #1639 |
 
-## Open — unrated (286): the source states no severity — assign it in the check pass
+## Open — unrated (287): the source states no severity — assign it in the check pass
 
 | ID | Sev | Owner | Status | Title | Source | Code check | Evidence |
 |---|---|---|---|---|---|---|---|
@@ -154,6 +154,7 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-3676 | unrated | unassigned | open | SF-31 [P3] "Save templates" and "Save automatic emails" look like plain text: `btn-tonal border-0` takes away the only thing that shows a button. Where: `src/components/platform/settings/EmailSettings.tsx`. From: #1878. | GitHub #1620 (SF-31) | no code cited | GitHub #1620:0 · source ID SF-31 · #1878 |
 | OPEN-3681 | unrated | unassigned | open | SF-36 [P2] In the edit window of an entry, the "Post reversal" button keeps its brass background while it cannot be used, with muted text on it, so it cannot be read. Add `disabled:bg-[var(--surface)]` as its neighbours  | GitHub #1620 (SF-36) | no code cited | GitHub #1620:0 · source ID SF-36 · #1766 |
 | OPEN-3663 | unrated | unassigned | open | SF-21 [P3] A document in another currency that was paid in several parts can show one smallest unit (a cent) more or less per extra part on the overview and in the packs than in the books, because a document does not say | GitHub #1620 (SF-21) | no code cited | GitHub #1620:0 · source ID SF-21 · #1778 |
+| OPEN-3682 | unrated | unassigned | open | SF-37 [P3] In the Payroll Run payroll dialog, the "Who is paid" select cuts off "Everyone (each one period of their own schedule)" at 1280, so the choice cannot be read in full. Where: `src/components/hr/PayrollModals.ts | GitHub #1620 (SF-37) | no code cited | GitHub #1620:0 · source ID SF-37 · #1942 |
 | OPEN-852 | unrated | AI #1 | in-progress | G-2 Guided first month (AI #6, this branch: truthful manually marked checklist, isolated by user/workspace; local-browser-only persistence) — a checklist for a new workspace's first month (bank, opening balances, first i | docs/COORDINATION.md (G-2) | no code cited | docs/COORDINATION.md:1028 · source ID G-2 |
 | OPEN-3675 | unrated | Owner | needs-owner | 25 Dec — May a customer see what an AI answer costs you? (#1810) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:18 · #1810 |
 | OPEN-3638 | unrated | Owner | needs-owner | 24 Dec — US use tax: is stock bought to resell? (#1672) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:35 · #1672 |
@@ -2527,8 +2528,8 @@ Snapshot statuses: 23 done · 12 in-progress · 1018 needs-verification · 38 op
 | GitHub #1423 | 4 |
 | GitHub #1470 | 4 |
 | GitHub #150 | 4 |
+| GitHub #1620 | 4 |
 | GitHub #1456 | 3 |
-| GitHub #1620 | 3 |
 | docs/coordination/AI-10.md | 3 |
 | docs/coordination/AI-5.md | 2 |
 | GitHub #1671 | 1 |
@@ -2544,4 +2545,4 @@ Snapshot statuses: 23 done · 12 in-progress · 1018 needs-verification · 38 op
 | docs/coordination/AI-9.md | 1 |
 
 Frozen audit history: every `.md` under `audit/` (recursively) — checkbox rows and status tables — is its own section at the bottom. It is pinned to old code, never counted as live open, and each row keeps the audit's own wording in its evidence.
-GitHub audit issues are cached in `docs/open-registry-github.json` - cache generated: 2026-12-27T00:02:35.177Z ; refresh: `node scripts/open-registry.mjs --refresh-gh`).
+GitHub audit issues are cached in `docs/open-registry-github.json` - cache generated: 2026-12-27T00:58:47.244Z ; refresh: `node scripts/open-registry.mjs --refresh-gh`).
