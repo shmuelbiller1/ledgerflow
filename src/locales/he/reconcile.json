@@ -225,6 +225,7 @@
   "statementImporter.readerDidNotAnswerNothing": "הקורא לא השיב. דבר לא יובא; נסו שוב, או העלו במקום זאת קובץ CSV, OFX או QIF של הבנק.",
   "statementImporter.reading": "קורא את {name}…",
   "statementImporter.readingFile": "קורא את הקובץ...",
+  "statementImporter.removeFile": "הסרת הקובץ",
   "statementImporter.reviewContinue": "בדיקה והמשך",
   "statementImporter.reviewEachLineBeforeImporting": "בדקו כל שורה לפני הייבוא",
   "statementImporter.ruleMemory": "זיכרון כללים{suggestedAccount}",

@@ -58,7 +58,7 @@ test('D3: customer team screen shows the effective grant policy and never starts
 
   await expect(page.getByText('2 / Unlimited Used')).toBeVisible({ timeout: 20_000 });
   await expect(page.getByText(/platform grant/i)).toBeVisible();
-  await expect(page.getByText(/through 2027-06-30/)).toBeVisible();
+  await expect(page.getByText(/through Jun 30, 2027/)).toBeVisible();
   await expect(page.getByText(/do not cancel it or stop its charges/i)).toBeVisible();
 
   const calls = await page.evaluate(() => (window as unknown as { __d3: Array<{ url: string; method: string }> }).__d3);

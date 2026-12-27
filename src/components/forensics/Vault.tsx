@@ -4,7 +4,7 @@ import { useDialog } from '../../hooks/useDialog';
 import React, { useState, useEffect, useId } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { FileText, Upload, Search, Trash2, Download, ExternalLink, Paperclip, CheckCircle2, Clock, X, File, Brain, Sparkles } from 'lucide-react';
-import { cn, safeConfirm, formatCurrency, getLocalDateISO } from '../../lib/utils';
+import { cn, safeConfirm, formatCurrency, getLocalDateISO, formatDate } from '../../lib/utils';
 import { safeDownloadDocumentUrl, safeEmbeddedDocumentUrl } from '../../lib/documentUrl';
 import AsyncButton from '../ui/AsyncButton';
 import { collection, query, where, onSnapshot } from '../../lib/db/firestore';
@@ -704,7 +704,7 @@ function Vault() {
                            </div>
                            <div>
                               <p className="text-xs font-black text-[var(--pos)]/50 uppercase tracking-widest mb-1">{words('vault.parsedDate')}</p>
-                              <p className="text-sm font-bold text-[var(--pos)]">{extractedData.date}</p>
+                              <p className="text-sm font-bold text-[var(--pos)]">{formatDate(extractedData.date)}</p>
                            </div>
                            <div>
                               <p className="text-xs font-black text-[var(--pos)]/50 uppercase tracking-widest mb-1">{words('vault.totalAmount')}</p>

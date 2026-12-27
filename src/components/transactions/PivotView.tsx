@@ -7,17 +7,19 @@ import { useArea } from '../../locales/useArea';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 interface PivotViewProps {
-  pivotData: Array<{ name: string, value: number, count: number }>;
+  pivotData: Array<{ id: string, name: string, value: number, count: number }>;
   formatCurrency: (cents: number, currency: string) => string;
 }
 
 export default function PivotView({ pivotData }: PivotViewProps) {
   const t = useArea(transactionsWords);
   const bookCurrency = useBookCurrency();
+  /** the busiest account fills its bar, the others are measured by it */
+  const most = Math.max(1, ...pivotData.map(item => Math.abs(item.value)));
   return (
     <div className="p-4 md:p-8 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
       {pivotData.map((item) => (
-        <div key={item.name} className="bg-[var(--surface)] border border-[var(--line)] rounded-xl p-6 shadow-sm hover:shadow-md transition-all group">
+        <div key={item.id} className="bg-[var(--surface)] border border-[var(--line)] rounded-xl p-6 shadow-sm hover:shadow-md transition-all group">
           <div className="flex items-center justify-between mb-6">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 bg-[var(--ink)] rounded-xl flex items-center justify-center text-[var(--faint)] group-hover:bg-[var(--warn-soft)] group-hover:text-[var(--warn)] transition-colors">
@@ -41,7 +43,7 @@ export default function PivotView({ pivotData }: PivotViewProps) {
             <div className="w-full bg-[var(--surface)] h-1.5 rounded-full overflow-hidden">
               <div 
                 className="bg-[var(--warn)] h-full rounded-full" 
-                style={percentWidthStyle(percentOf(Math.abs(item.value), 1000))}
+                style={percentWidthStyle(percentOf(Math.abs(item.value), most))}
               />
             </div>
           </div>

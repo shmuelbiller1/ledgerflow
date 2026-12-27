@@ -17,7 +17,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { format, startOfMonth, endOfMonth, subMonths } from 'date-fns';
-import { cn, formatCurrency } from '../../lib/utils';
+import { cn, formatCurrency, formatDate } from '../../lib/utils';
 import { useUIStore } from '../../stores/useUIStore';
 import { monthCloseState } from '../../lib/periodLock';
 import { isPostable, calculateTransactionImpact, lineAmount, isRevenueAccount, isExpenseAccount } from '../../lib/txFilters';
@@ -76,7 +76,7 @@ function FiscalPeriodManager() {
         body: { mode: 'hard' },
       });
       setWorkspaces(workspaces.map(w => (w.id === currentWorkspaceId ? { ...w, lockDate: data.lockDate, softLockDate: data.softLockDate } : w)));
-      toast.success(words('fiscalPeriodManager.closed', { month }));
+      toast.success(words('fiscalPeriodManager.closed', { month: monthTitle(month) }));
     } catch (e) {
       toast.error(e instanceof Error ? e.message : words('fiscalPeriodManager.periodCouldNotBeClosed'));
     } finally {
@@ -152,7 +152,7 @@ function FiscalPeriodManager() {
           <div className="flex items-center gap-2 px-3 py-1.5 bg-[var(--surface)] dark:bg-[var(--elevated)] rounded-xl border border-[var(--line)]">
             <ShieldCheck className="w-3.5 h-3.5 text-[var(--pos)]" />
             <span className="text-xs font-bold text-[var(--muted)] uppercase tracking-tight">{words('fiscalPeriodManager.activeLockDate')}</span>
-            <span className="text-xs font-mono font-bold text-[var(--text)]">{lockDate || words('fiscalPeriodManager.none')}</span>
+            <span className="text-xs font-mono font-bold text-[var(--text)]">{formatDate(lockDate) || words('fiscalPeriodManager.none')}</span>
           </div>
           {lockDate && (
             <button 
@@ -195,7 +195,7 @@ function FiscalPeriodManager() {
                     <div>
                       <p className="text-sm text-[var(--text)]">{p.label}</p>
                       <p className="text-xs text-[var(--muted)] font-medium uppercase tracking-wider">
-                        {p.startDate} — {p.endDate}
+                        {formatDate(p.startDate)} — {formatDate(p.endDate)}
                       </p>
                     </div>
                   </div>

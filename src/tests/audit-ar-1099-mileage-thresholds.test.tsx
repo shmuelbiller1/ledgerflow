@@ -115,6 +115,6 @@ test('TY1: the production readiness screen accepts sourced 2027 and pauses 2028'
   assert.equal(screen.queryByTestId('stale-tax-tables'), null);
   assert.match(document.body.textContent || '', /Threshold for 2027:.*2,100/);
   fireEvent.change(screen.getByLabelText('Tax year'), { target: { value: '2028' } });
-  assert.match(screen.getByTestId('stale-tax-tables').textContent || '', /2027-12-31.*2028-01-01/);
+  assert.match(screen.getByTestId('stale-tax-tables').textContent || '', /Dec 31, 2027.*Jan 01, 2028/);
   assert.doesNotMatch(document.body.textContent || '', /Threshold for 2028:/);
 });

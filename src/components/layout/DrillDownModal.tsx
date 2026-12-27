@@ -13,6 +13,7 @@ import { RowTable } from '../ui/RowTable';
 import { useScreenText } from '../../lib/i18n/screenText';
 import { DRILL_DOWN_TEXT } from '../../lib/i18n/screens/drillDownText';
 import { buildExplainBody, parseExplanation, type ExplainRequest, type Explanation } from '../../lib/reportExplain';
+import { useEntryWho } from '../../areas/reports/ui/useEntryParties';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 /** N-12: the request and the answer's shape live in src/lib/reportExplain.ts, shared with R-7's panel. */
@@ -95,9 +96,11 @@ interface DrillDownModalProps {
   from?: string;
   /** N-12: the figure's filter; the lines then come from the server and add up to the figure */
   explain?: ExplainRequest;
+  /** what each entry put into the figure, by entry id: the list then adds up to the figure and says its total */
+  amounts?: ReadonlyMap<string, number>;
 }
 
-export default function DrillDownModal({ isOpen, onClose, accountName, transactions, formatCurrency, from, explain }: DrillDownModalProps) {
+export default function DrillDownModal({ isOpen, onClose, accountName, transactions, formatCurrency, from, explain, amounts }: DrillDownModalProps) {
   const bookCurrency = useBookCurrency();
   const [displayLimit, setDisplayLimit] = React.useState(50);
   // the server could not explain it (offline, a guest workspace): the list this screen loaded, said to be partial
@@ -106,6 +109,7 @@ export default function DrillDownModal({ isOpen, onClose, accountName, transacti
   const explained = explain && !explainFailed ? explain : undefined;
   const { dialogProps, titleId } = useDialog(onClose, isOpen);
   const drillText = useScreenText(DRILL_DOWN_TEXT);
+  const whoOf = useEntryWho(transactions, isOpen && !explained);
   return (
     <AnimatePresence>
       {isOpen && (
@@ -166,14 +170,18 @@ bodyClassName={''}
 rows={transactions.slice(0, displayLimit).map((tx) => { // A statement total is made of several accounts, so the fallback list adds up the
                     // lines of those accounts (the caller passes them); a single account's drill-down
                     // keeps matching by its name or id.
-                    const amount = explain?.accountIds?.length
-                      ? (tx.lines || []).filter(l => explain.accountIds.includes(l.accountId)).reduce((sum, l) => sum + lineAmount(l, tx, bookCurrency), 0)
+                    const amount = amounts ? amounts.get(tx.id) ?? 0 : explain?.accountIds?.length
+                      ? (explain.sign || 1) * (tx.lines || []).filter(l => explain.accountIds.includes(l.accountId)).reduce((sum, l) => sum + lineAmount(l, tx, bookCurrency), 0)
                       : (() => {
                         const matchedLine = tx.lines?.find(l => l.accountName === accountName || l.accountId === accountName);
                         return matchedLine ? lineAmount(matchedLine, tx, bookCurrency) : baseAbsoluteTotal(tx, bookCurrency);
                       })();
 return { tx, amount }; })}
 rowKey={({ tx }) => tx.id}
+footer={amounts && transactions.length > 0 ? <tr className="font-semibold">
+                    <th scope="row" colSpan={2} className="ps-4 py-2 text-start">{drillText('drill.total', 'Total')}</th>
+                    <td className="py-2 pe-4 text-end font-mono tabular-nums">{formatCurrency([...amounts.values()].reduce((sum, cents) => sum + cents, 0), bookCurrency)}</td>
+                  </tr> : undefined}
 rowHeaderClassName={'font-normal text-start'}
 rowClassName={"group hover:bg-[var(--ink)] transition-all rounded-xl overflow-hidden"}
 bodyEnd={transactions.length > displayLimit && (
@@ -192,7 +200,7 @@ columns={[
 { header: drillText('drill.col.date', 'Date'), headClassName: "pb-4 pl-4 font-black", className: "py-4 pl-4 text-xs font-black text-[var(--muted)] font-mono rounded-l-2xl border-y border-l border-[var(--line)] group-hover:border-[var(--line)]", cell: ({ tx }) => (tx.date ? formatDate(tx.date) : drillText('drill.noDate', 'N/A')) },
 { header: drillText('drill.col.description', 'Description'), rowHeader: true, headClassName: "pb-4 font-black", className: "py-4 text-sm font-bold text-[var(--text)] border-y border-[var(--line)] group-hover:border-[var(--line)]", cell: ({ tx }) => (<div className="flex flex-col">
                              <span>{tx.description}</span>
-                             {tx.payee && <span className="text-xs font-bold text-[var(--muted)] uppercase tracking-wider">{tx.payee}</span>}
+                             {whoOf(tx) && <span className="text-xs font-bold text-[var(--muted)] uppercase tracking-wider">{whoOf(tx)}</span>}
                            </div>) },
 { header: drillText('drill.col.impact', 'Impact'), headClassName: "pb-4 text-right pr-4 font-black", cellProps: ({ amount }) => ({ "className": cn(
                           "py-4 text-right pr-4 font-black font-mono border-y border-r border-[var(--line)] group-hover:border-[var(--line)] rounded-r-2xl tabular-nums",

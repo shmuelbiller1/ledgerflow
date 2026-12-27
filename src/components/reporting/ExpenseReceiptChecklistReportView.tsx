@@ -9,7 +9,7 @@ import { LoadingState } from '../ui/LoadingState';
 import { loadAttachmentLinkIndex, type AttachmentLinkIndexRow } from '../../services/attachmentActions';
 import { receiptChecklist, receiptChecklistCsvRows, RECEIPT_CHECKLIST_CSV_HEADERS, type ReceiptChecklistSummary } from '../../lib/receiptChecklist';
 import { validCustomReportPeriod } from '../../lib/reportCustomPeriod';
-import { formatCurrency } from '../../lib/utils';
+import { formatCurrency, formatDate } from '../../lib/utils';
 import { downloadCsv } from '../../lib/csvExport';
 import ReportTableScroll from './ReportTableScroll';
 import { RowTable } from '../ui/RowTable';
@@ -162,7 +162,7 @@ export function ExpenseReceiptChecklistPanel({
     <ReportTableScroll>
       <RowTable
         rowClassName="border-b border-[var(--line)]/50 align-top"
-        caption={(<>{reportText('r.expense-claims', 'Expense claims')}{from || to ? ` ${fill(reportText('r.from-0-to-1', 'from {0} to {1}'), { 0: from || t('expenseByEmployeeReportView.anyDate'), 1: to || t('expenseByEmployeeReportView.anyDate') })}` : ` ${reportText('r.in-the-loaded-history', 'in the loaded history')}`}{reportText('r.receipt-evidence-is-not-verified', '; receipt evidence is not verified')}</>)}
+        caption={(<>{reportText('r.expense-claims', 'Expense claims')}{from || to ? ` ${fill(reportText('r.from-0-to-1', 'from {0} to {1}'), { 0: formatDate(from) || t('expenseByEmployeeReportView.anyDate'), 1: formatDate(to) || t('expenseByEmployeeReportView.anyDate') })}` : ` ${reportText('r.in-the-loaded-history', 'in the loaded history')}`}{reportText('r.receipt-evidence-is-not-verified', '; receipt evidence is not verified')}</>)}
         rows={report.rows}
         rowKey={row => row.billId}
         captionClassName=""
@@ -172,7 +172,7 @@ export function ExpenseReceiptChecklistPanel({
         columns={[
           { header: reportText('r.employee', 'Employee'), className: "text-left font-normal py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => <bdi>{row.employeeName}</bdi> },
           { header: reportText('r.submitted-by', 'Submitted by'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => <bdi>{row.submittedBy || '—'}</bdi> },
-          { header: reportText('r.date-2', 'Date'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => row.date || '—' },
+          { header: reportText('r.date-2', 'Date'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => formatDate(row.date) || '—' },
           { header: reportText('r.claim', 'Claim'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => <bdi>{row.billNumber}</bdi> },
           { header: reportText('r.claim-state', 'Claim state'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => row.state },
           { header: reportText('r.amount', 'Amount'), className: "py-1 px-2 text-right tabular-nums", headClassName: "text-left py-1 px-2", cell: (row) => formatCurrency(row.amountCents, row.currency) },

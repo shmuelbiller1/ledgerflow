@@ -25,6 +25,11 @@ describe('how to pay, saved', { skip: !process.env.LF_TEST_DATABASE_URL && 'need
     assert.deepEqual(await saved(), [{ footer: 'B', howToPay: pay }, { color: '#112233', howToPay: { text: 'North 9' } }]);
     await c.run('workspace.branding', { branding: { footer: 'B', howToPay: null } });
     assert.deepEqual((await saved())[0], { footer: 'B' });
+    await c.run('workspace.branding', { branding: { footer: 'B', companyName: 'Kite Works' } });
+    await c.run('workspace.branding', { branding: { footer: 'B' } });
+    assert.deepEqual((await saved())[0], { footer: 'B', companyName: 'Kite Works' }, 'the company name is kept in the same way');
+    await c.run('workspace.branding', { branding: { footer: 'B', companyName: '' } });
+    assert.deepEqual((await saved())[0], { footer: 'B' });
     const log = (await app.db.collection('auditLogs').where('workspaceId', '==', c.id).get()).docs.map(d => d.data()).filter(row => row.action === 'BRANDING_UPDATED');
     assert.equal(log.filter(row => row.details.howToPayAfter !== undefined).length, 2, 'the save that only changed the footer says nothing about payment');
     assert.deepEqual(log.find(row => row.details.howToPayAfter === null)?.details.howToPayBefore, pay);

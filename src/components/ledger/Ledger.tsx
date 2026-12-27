@@ -12,7 +12,7 @@ import { BookOpen, Plus, Search, ArrowRightLeft, Scale, ShieldCheck, AlertCircle
 import type { LucideIcon } from 'lucide-react';
 import type { ChartAccount } from '../../types';
 import type { ReconciliationResult } from './ReconciliationWizard';
-import { cn, reportError, OperationType, formatCurrency, readAmountCents } from '../../lib/utils';
+import { cn, reportError, OperationType, formatCurrency, readAmountCents, formatDate } from '../../lib/utils';
 import { amountStep, minorToMajor, openBooksCurrency } from '../../lib/currencyMinorUnits';
 import { isPostable, lineAmount } from '../../lib/txFilters';
 import { accountParentProblem, allowedParentAccounts } from '../../lib/accountGroups';
@@ -74,6 +74,8 @@ import type { EntryRepeat } from '../../areas/accounting/ui/RepeatEntryForm';
 import { useTransactionActions } from '../../hooks/useTransactionActions';
 import { useCommandDispatcher } from '../../hooks/useSystemContext';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
+import { useScreenDataHealth } from '../../hooks/useScreenDataHealth';
+import { ScreenDataNotice } from '../ui/ScreenDataNotice';
 import { Labelled } from '../ui/Labelled';
 import { useServerOpening } from '../../hooks/useServerOpening';
 import { entriesAfter, withServerOpening } from '../../lib/serverBalances';
@@ -101,7 +103,7 @@ const Ledger = React.memo(() => {
     return computedAccounts && computedAccounts.length > 0 ? computedAccounts : rawAccounts;
   }, [computedAccounts, rawAccounts, serverOpening, transactions, bookCurrency]);
   const balancesNote = serverOpening
-    ? words('ledger.balancesEveryEntryThroughAs', { asOf: serverOpening.asOf, count: entriesAfter(transactions || [], serverOpening.asOf).length })
+    ? words('ledger.balancesEveryEntryThroughAs', { asOf: formatDate(serverOpening.asOf), count: entriesAfter(transactions || [], serverOpening.asOf).length })
     : words('ledger.balancesLoadedEntriesOnlyServer');
   const journalEntries = React.useMemo<JournalListEntry[]>(() => (transactions || []).filter(isPostable).map(tx => ({
     id: tx.id,
@@ -139,6 +141,8 @@ const Ledger = React.memo(() => {
   useLedgerStore(s => s.taxRates);
   useLedgerCollections('auditLogs', 'bankLines', 'budgets', 'reconciliations');
   const { loading: transactionsLoading } = useLedgerCollections('transactions');
+  const dataHealth = useScreenDataHealth(['accounts', 'transactions']);
+  const transactionsFailed = dataHealth.failedKeys.includes('transactions');
   const { handleAction: onAction } = useCommandDispatcher();
   const txActions = useTransactionActions();
   const { addEntity } = useEntityOperations();
@@ -336,6 +340,7 @@ const Ledger = React.memo(() => {
 
   return (
     <div className="space-y-6 pb-12">
+      <ScreenDataNotice failedKeys={dataHealth.failedKeys} message={dataHealth.message} onRetry={dataHealth.retry} what={words('ledger.pageTitle')} />
       {/* Page heading */}
       <div className="relative overflow-hidden bg-gradient-to-r from-[var(--brass-soft)] via-[var(--surface)]/40 to-[var(--panel)] p-6 rounded-2xl border border-[var(--brass-line)]/50 shadow-sm">
         <div className="absolute -top-16 -left-16 w-56 h-56 bg-[var(--brass)] opacity-10 rounded-full blur-3xl hidden md:block pointer-events-none" />
@@ -431,13 +436,14 @@ const Ledger = React.memo(() => {
               accounts={accounts}
               searchTerm={searchTerm}
               formatCurrency={formatCurrency}
-              onDrillDown={(name) => onAction('drill-down', { account: name })}
+              onDrillDown={(id) => onAction('drill-down', { account: id })}
               onAddAccount={ledgerRole !== 'viewer' ? () => setActiveModal('account') : undefined}
               onDeleteAccount={onDeleteAccount}
+              onClearSearch={() => setSearchTerm('')}
             />
           )}
           {activeSubTab === 'journal' && (
-            <JournalView journalEntries={journalEntries} formatCurrency={formatCurrency} loading={transactionsLoading}
+            <JournalView journalEntries={journalEntries} formatCurrency={formatCurrency} loading={transactionsLoading && !transactionsFailed} failed={transactionsFailed}
               canEdit={ledgerRole !== 'viewer'}
               onAddEntry={() => setActiveModal('journal')}
               onReverse={(entry, date, reason) => txActions.handleReverseTransaction(entry.id, date, reason)}
@@ -448,7 +454,7 @@ const Ledger = React.memo(() => {
             <TrialBalanceView 
               accounts={accounts} 
               formatCurrency={formatCurrency} 
-              onDrillDown={(id) => onAction('drill-down', { account: accounts.find(a => a.id === id)?.name || "" || "" })}
+              onDrillDown={(id, figure) => onAction('drill-down', { account: figure?.accountIds ? undefined : id, endDate: figure?.asOfDate })}
             />
           )}
         </React.Suspense>

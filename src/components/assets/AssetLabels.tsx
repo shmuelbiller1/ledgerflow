@@ -1,3 +1,4 @@
+import { formatDate } from '../../lib/utils';
 import React, { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
 import { useDialog } from '../../hooks/useDialog';
@@ -59,7 +60,7 @@ export default function AssetLabels({ assets, company, onClose }: { assets: Arra
                 <span className="block font-mono font-bold text-[var(--text)] [overflow-wrap:anywhere]">{a.assetTag}</span>
                 <bdi className="block truncate text-[var(--text)]">{a.name}</bdi>
                 <bdi className="block truncate text-[var(--muted)]">{company}</bdi>
-                <span className="block text-[var(--muted)]">{t('assetLabels.bought', { purchaseDate: a.purchaseDate })}</span>
+                <span className="block text-[var(--muted)]">{t('assetLabels.bought', { purchaseDate: formatDate(a.purchaseDate) })}</span>
               </span>
               </div>
               <AssetBarcode tag={a.assetTag || ''} />

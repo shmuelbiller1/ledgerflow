@@ -5,7 +5,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronDown, ChevronRight, Copy, Paperclip, Printer, Repeat, Undo2 } from 'lucide-react';
 import { useKeptState } from '../../hooks/useKeptState';
 import { JournalEntry } from '../../types';
-import { getLocalDateISO } from '../../lib/utils';
+import { getLocalDateISO, formatDate } from '../../lib/utils';
 import { EmptyState } from '../ui/EmptyState';
 import { LoadingState } from '../ui/LoadingState';
 import PrintLayoutControl from '../reporting/PrintLayoutControl';
@@ -46,6 +46,8 @@ interface JournalViewProps {
   onAddEntry?: () => void;
   /** the entries are still loading: show that, not "no entries yet" (CodeRabbit #440) */
   loading?: boolean;
+  /** the entries could not be loaded: the screen notice explains it, not an empty-journal claim */
+  failed?: boolean;
 }
 
 const PAGE = 200;
@@ -66,7 +68,7 @@ function keyedLines<L extends { accountId: string; debit: number; credit: number
  * opens to its lines; a manual entry can be reversed (a mirror entry on the chosen day, through the
  * server) or duplicated into a new entry. Totals are what the list shows — nothing else is claimed.
  */
-export default function JournalView({ journalEntries = [], formatCurrency, canEdit = false, onReverse, onDuplicate, onRepeat, onAddEntry, loading = false }: JournalViewProps) {
+export default function JournalView({ journalEntries = [], formatCurrency, canEdit = false, onReverse, onDuplicate, onRepeat, onAddEntry, loading = false, failed = false }: JournalViewProps) {
   const words = useArea(ledgerWords);
   const bookCurrency = useBookCurrency();
   const reportText = useReportText();
@@ -143,7 +145,7 @@ export default function JournalView({ journalEntries = [], formatCurrency, canEd
         </div>
       </div>
 
-      {entries.length === 0 && loading ? <LoadingState what={words('journalView.journalEntries')} /> : entries.length === 0 ? (() => {
+      {entries.length === 0 && loading ? <LoadingState what={words('journalView.journalEntries')} /> : entries.length === 0 && failed ? null : entries.length === 0 ? (() => {
         // Distinguish "the journal is empty" from "the filters hide existing entries" (CodeRabbit
         // #440): the hand-typed action only makes sense when no manual entries exist at all.
         const unfilteredManual = journalEntries.filter(e => !manualOnly || e.kind === 'journal');
@@ -172,18 +174,18 @@ export default function JournalView({ journalEntries = [], formatCurrency, canEd
               <li key={e.id} className="text-sm">
                 <div className="flex flex-wrap items-center gap-x-3 px-4 py-2">
                   <button type="button" onClick={() => setOpen(isOpen ? null : e.id)} aria-expanded={isOpen}
-                    aria-label={words(isOpen ? 'journalView.hideLines' : 'journalView.showLines', { description: e.description || words('journalView.entry'), date: e.date })}
+                    aria-label={words(isOpen ? 'journalView.hideLines' : 'journalView.showLines', { description: e.description || words('journalView.entry'), date: formatDate(e.date) })}
                     className="btn-quiet btn-icon">
                     {isOpen ? <ChevronDown className="w-4 h-4" aria-hidden="true" /> : <ChevronRight className="w-4 h-4" aria-hidden="true" />}
                   </button>
-                  <span className="font-mono text-xs text-[var(--muted)] w-24 shrink-0">{String(e.date).slice(0, 10)}</span>
+                  <span className="font-mono text-xs text-[var(--muted)] w-24 shrink-0">{formatDate(e.date)}</span>
                   <span className="flex-1 basis-32 truncate text-[var(--text)]">
                     {e.description || words('journalView.journalEntry')}
                     {e.reference && e.reference !== e.id && <span className="text-[var(--muted)]"> · {e.reference}</span>}
                     {e.adjusting && <span className="ml-2 text-xs font-semibold text-[var(--brass-text)] dark:text-[var(--brass-text)]">{words('journalView.adjusting')}</span>}
                     {e.isReversal && <span className="ml-2 text-xs font-semibold text-[var(--warn)] dark:text-[var(--warn)]">{words('journalView.reversal')}</span>}
                     {e.reversedBy && <span className="ml-2 text-xs font-semibold text-[var(--muted)]">{words('journalView.reversed')}</span>}
-                    {e.autoReverseOn && !e.reversedBy && <span className="ml-2 text-xs font-semibold text-[var(--muted)]">{words('journalView.reverses', { autoReverseOn: e.autoReverseOn })}</span>}
+                    {e.autoReverseOn && !e.reversedBy && <span className="ml-2 text-xs font-semibold text-[var(--muted)]">{words('journalView.reverses', { autoReverseOn: formatDate(e.autoReverseOn) })}</span>}
                   </span>
                   <span className="font-mono font-semibold tabular-nums">{formatCurrency(debits(e), bookCurrency)}</span>
                   <span className="flex ms-auto">
@@ -191,23 +193,23 @@ export default function JournalView({ journalEntries = [], formatCurrency, canEd
                     type="button"
                     onClick={() => setFilesOpenId(prev => (prev === e.id ? null : e.id))}
                     aria-expanded={filesOpenId === e.id}
-                    aria-label={words('journalView.files', { description: e.description || words('journalView.entry'), date: e.date })}
+                    aria-label={words('journalView.files', { description: e.description || words('journalView.entry'), date: formatDate(e.date) })}
                     title={words('journalView.attachedFiles')}
                     className="btn-quiet btn-icon"
                   >
                     <Paperclip className="w-4 h-4" aria-hidden="true" />
                   </button>
                   {canEdit && e.kind === 'journal' && onDuplicate && (
-                    <button type="button" onClick={() => onDuplicate(e)} title={words('journalView.newEntrySameLines')} aria-label={words('journalView.duplicate', { description: e.description || words('journalView.entry'), date: e.date })}
+                    <button type="button" onClick={() => onDuplicate(e)} title={words('journalView.newEntrySameLines')} aria-label={words('journalView.duplicate', { description: e.description || words('journalView.entry'), date: formatDate(e.date) })}
                       className="btn-quiet btn-icon"><Copy className="w-4 h-4" aria-hidden="true" /></button>
                   )}
                   {canEdit && e.kind === 'journal' && !e.isReversal && !e.reversedBy && onRepeat && (
-                    <button type="button" onClick={() => setRepeating(repeating === e.id ? null : e.id)} aria-expanded={repeating === e.id} title={words('repeatEntry.title')} aria-label={words('repeatEntry.repeat', { description: e.description || words('journalView.entry'), date: e.date })}
+                    <button type="button" onClick={() => setRepeating(repeating === e.id ? null : e.id)} aria-expanded={repeating === e.id} title={words('repeatEntry.title')} aria-label={words('repeatEntry.repeat', { description: e.description || words('journalView.entry'), date: formatDate(e.date) })}
                       className="btn-quiet btn-icon"><Repeat className="w-4 h-4" aria-hidden="true" /></button>
                   )}
                   {canReverse && (
                     <button type="button" onClick={() => { setReversing(e.id); setReverseOn(getLocalDateISO()); setReason(''); }} title={e.deposit ? words('journalView.undoDepositItsPaymentsWait') : e.refund ? words('journalView.undoRefundCreditOpen') : words('journalView.undoMirrorEntry')}
-                      aria-label={words('journalView.reverse', { description: e.description || words('journalView.entry'), date: e.date })} className="btn-quiet btn-icon text-[var(--warn)]"><Undo2 className="w-4 h-4" aria-hidden="true" /></button>
+                      aria-label={words('journalView.reverse', { description: e.description || words('journalView.entry'), date: formatDate(e.date) })} className="btn-quiet btn-icon text-[var(--warn)]"><Undo2 className="w-4 h-4" aria-hidden="true" /></button>
                   )}
                   </span>
                 </div>

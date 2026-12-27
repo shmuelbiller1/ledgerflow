@@ -51,3 +51,15 @@ test('all lines count until a label is chosen; then only that label\'s lines do'
   fireEvent.change(view.getByLabelText('Label kind'), { target: { value: '' } });
   await waitFor(() => assert.ok(has(view, expectedMoney(50000)), 'back to everything'));
 });
+
+test('a project counts whether its lines say its name or its id, also when the server is not reached', async () => {
+  const cost = (id: string, project: string, amountCents: number) => makeTransaction({ id, date: '2026-03-02', status: 'completed', posted: true,
+    lines: [{ accountId: 'rent', amountCents, dimensions: { project } }, { accountId: 'cash', amountCents: -amountCents }] });
+  useLedgerStore.setState({ transactions: [cost('a', 'p', 10000), cost('b', 'Kitchen', 20000), cost('c', 'Garden', 5000)], dimensionNodes: [], projects: [{ id: 'p', name: 'Kitchen', createdAt: '2026-01-01' }] } as never);
+  try {
+    const view = render(<ProfitAndLossView startDate="2026-03-01" endDate="2026-03-31" />);
+    fireEvent.change(view.getByLabelText('Label kind'), { target: { value: 'project' } });
+    fireEvent.change(view.getByLabelText('Label value'), { target: { value: 'Kitchen' } });
+    await waitFor(() => assert.ok(has(view, expectedMoney(30000)), '100.00 + 200.00'));
+  } finally { useLedgerStore.setState({ projects: [] }); }
+});

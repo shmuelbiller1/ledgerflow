@@ -115,7 +115,7 @@ export default function BulkPaymentDialog({ side, documents, onClose, onDone }: 
             <span className="font-semibold text-[var(--text)]">{t('bulkPaymentDialog.total', { amount: formatCurrency(total, currency) })}</span>
             <div className="flex gap-3">
               <button type="button" onClick={requestClose} className="px-4 py-2 rounded-lg text-[var(--text)] hover:bg-[var(--ink)]">{t('bulkPaymentDialog.cancel')}</button>
-              <button type="button" disabled={saving || !cashAccountId || payments.length === 0} onClick={submit} className="px-4 py-2 font-semibold rounded-lg bg-[var(--brass)] text-[var(--ink)] disabled:opacity-50">
+              <button type="button" disabled={saving || !cashAccountId || payments.length === 0} onClick={submit} className="px-4 py-2 font-semibold rounded-lg bg-[var(--brass)] text-[var(--ink)] disabled:opacity-100 disabled:cursor-not-allowed disabled:bg-[var(--surface)] disabled:text-[var(--muted)]">
                 {saving ? t('bulkPaymentDialog.recording') : payments.length === 1 ? t('bulkPaymentDialog.record1Payment') : t('bulkPaymentDialog.recordPayments', { count: payments.length })}
               </button>
             </div>

@@ -108,7 +108,7 @@ export default function MergePartyDialog({ side, party, onClose }: MergePartyDia
           )}
           <div className="flex justify-end gap-3">
             <button type="button" onClick={requestClose} className="px-4 py-2 text-sm rounded-lg text-[var(--text)] hover:bg-[var(--ink)]">{t('mergePartyDialog.cancel')}</button>
-            <button type="button" disabled={!chosen || saving || (different && !sameBusiness)} onClick={submit} className="px-4 py-2 text-sm font-semibold rounded-lg bg-[var(--neg)] text-[var(--on-neg)] disabled:opacity-50">
+            <button type="button" disabled={!chosen || saving || (different && !sameBusiness)} onClick={submit} className="px-4 py-2 text-sm font-semibold rounded-lg bg-[var(--neg)] text-[var(--on-neg)] disabled:opacity-100 disabled:cursor-not-allowed disabled:bg-[var(--surface)] disabled:text-[var(--muted)]">
               {saving ? t('mergePartyDialog.merging') : t('mergePartyDialog.merge')}
             </button>
           </div>

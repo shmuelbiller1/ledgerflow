@@ -1,3 +1,4 @@
+import { formatDate } from '../../../lib/utils';
 import { runCommand, ServerCommandError } from '../../../lib/runCommand';
 import React, { useEffect, useState } from 'react';
 import { AlertTriangle, CheckCircle2, Clock, HelpCircle } from 'lucide-react';
@@ -108,7 +109,7 @@ export default function ScheduleSettings() {
             <p className="mt-0.5 text-xs">{schedule.detail}</p>
             <p className="mt-1 flex items-center gap-1.5 text-xs">
               <Clock aria-hidden="true" className="h-3.5 w-3.5" />
-              {words('scheduleSettings.nextRunDueUtc', { nextRunAt: schedule.nextRunAt.slice(0, 10), nextRunAt2: schedule.nextRunAt.slice(11, 16) })}
+              {words('scheduleSettings.nextRunDueUtc', { nextRunAt: formatDate(schedule.nextRunAt.slice(0, 10)), nextRunAt2: schedule.nextRunAt.slice(11, 16) })}
             </p>
           </div>
           <ul className="rounded-lg border border-[var(--line)] bg-[var(--ink)] px-3 py-1">

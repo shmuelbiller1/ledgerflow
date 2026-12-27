@@ -174,7 +174,8 @@ test('a workspace-scoped API key provisions a Path B world with its tax and lega
   const profiles = { labels: { 'world:llc-tx': { name: 'Texas LLC', place: { country: 'US', state: 'TX' }, registrations: [{ kind: 'sales_tax', number: 'TX-123', place: { country: 'US', state: 'TX' } }] } } };
   const result = await run(db, taxProfilesSaveCommand as AnyCommandDefinition, { profiles }, 'tax-profile-1', keyOwner);
   assert.equal(result.ok, true, !result.ok ? result.message : '');
-  assert.deepEqual(db.read(`workspaces/${workspaceId}`)?.taxProfiles, profiles);
+  // with what was sent, the registration each value of the label files under (its own here)
+  assert.deepEqual(db.read(`workspaces/${workspaceId}`)?.taxProfiles, { ...profiles, family: { 'world:texas llc': 'llc-tx' } });
   assert.equal(db.entries('auditLogs').filter(row => row.data.action === 'TAX_PROFILES_SET').length, 1);
   const entityProfiles = { labels: { 'world:llc-tx': { legalName: 'Texas LLC', taxIds: [{ country: 'US', kind: 'tax', value: 'EIN-TEST' }] } } };
   const identity = await run(db, entityProfilesSaveCommand as AnyCommandDefinition, { profiles: entityProfiles }, 'entity-profile-1', keyOwner);

@@ -1,4 +1,5 @@
 import { expect, type Page } from '@playwright/test';
+import { dateWords } from './dateWords';
 import { downloadAt, inspectComparison, item, pressAt } from './comparisonReportFixture';
 import { remountJourney, setLedgerField } from './journeyFixture';
 import { books, fullBills, openRegister, registerLedger } from './registerReportFixture';
@@ -19,7 +20,7 @@ export async function checkItemRegister(page: Page, width: number, theme: 'light
   const curr = he ? 'נוכחית' : 'Current', prev = he ? 'קודמת' : 'Previous';
   await expect(headers).toHaveText(labels);
   await expect(table.getByRole('rowheader')).toHaveText([item, item, item]);
-  await expect(table.locator('tbody tr').first().getByRole('cell')).toHaveText([curr, '2026-01', '$12.50', 'USD', '0.75', '2']);
+  await expect(table.locator('tbody tr').first().getByRole('cell')).toHaveText([curr, dateWords('2026-01', he), '$12.50', 'USD', '0.75', '2']);
   await expect(financial).toBeDisabled();
   if (width === 390) await expect(table.getByRole('rowheader').first()).toHaveCSS('position', 'sticky');
   await inspectComparison(page, `purchase-item-register-${width}-${theme}`);
@@ -51,8 +52,8 @@ export async function checkItemRegister(page: Page, width: number, theme: 'light
     ['Current', '2026-02', 'valve', item, 'USD', '1.5', '1815', '1'], ['Previous', '2026-01', 'valve', item, 'USD', '0.75', '1250', '2'],
   ]);
   expect((await downloadAt(page, displayed)).rows).toEqual([visible,
-    [item, curr, '$12.50', '2026-01', 'USD', '2'], [item, curr, '€36.40', '2026-02', 'EUR', '1'],
-    [item, curr, '$18.15', '2026-02', 'USD', '1'], [item, prev, '$12.50', '2026-01', 'USD', '2'],
+    [item, curr, '$12.50', dateWords('2026-01', he), 'USD', '2'], [item, curr, '€36.40', dateWords('2026-02', he), 'EUR', '1'],
+    [item, curr, '$18.15', dateWords('2026-02', he), 'USD', '1'], [item, prev, '$12.50', dateWords('2026-01', he), 'USD', '2'],
   ]);
   // A new mount must re-confirm the data, but not forget the user's column choices.
   const mount = { module: '/src/components/reporting/PurchaseItemTrendsView.tsx', props: { endDate: '2026-02-28', compareEndDate: '2026-01-31' } };

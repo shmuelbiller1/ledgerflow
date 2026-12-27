@@ -10,7 +10,7 @@ import { isUndepositedFundsAccount } from '../../lib/accountUtils';
 import { fitsPaymentAccount, paymentModeAccountId } from '../../lib/accountDefaults';
 import { normalizePaymentTypes } from '../../lib/paymentTypes';
 import { useAuthStore } from '../../stores/useAuthStore';
-import { amountStep, formatCurrency, formatDecimal, getLocalDateISO } from '../../lib/utils';
+import { amountStep, formatCurrency, formatDecimal, getLocalDateISO, formatDate } from '../../lib/utils';
 import { keepRate } from '../../lib/rateFormat';
 import { currencyDefaultText } from '../../locales/areas/currency-default';
 import { useArea } from '../../locales/useArea';
@@ -580,7 +580,7 @@ export default function ReceivePaymentModal({
                       #{docItem.number}
                     </div>
                     <div className="col-span-3 text-[var(--muted)]">
-                      {docItem.date}
+                      {formatDate(docItem.date)}
                     </div>
                     <div className="col-span-3 font-mono text-[var(--text)]">
                       {words('receivePaymentModal.remaining', { amount: formatCurrency(docItem.remainingCents, docItem.currency) })}

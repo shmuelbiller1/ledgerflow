@@ -1,12 +1,14 @@
 /**
  * EU-E5: budgets by label. A budget may carry one label value (kept in its `metadata.label`, a field budgets
  * already allow — no database change). Profit by Label then shows each value's budgeted result next to its actual:
- * income budgets add, cost and expense budgets subtract, each scaled to the months the period covers (a monthly
- * budget once per month, a quarterly one a third per month, a yearly one a twelfth per month).
+ * income budgets add, cost and expense budgets subtract, each for the months the period covers, by the rule every budget
+ * report keeps (budgetForMonths): the parts of a quarter or a year add up to exactly its amount.
  */
 import type { Budget, ChartAccount, DimensionNode } from '../types';
 import { stableLabelValue, valuesSharingName } from './dimensionUtils';
 import { isIncomeAccount } from './accountUtils';
+import { budgetAccount, budgetForMonths } from './budgetActual';
+import { splitReportPeriods } from './reportColumns';
 
 export interface BudgetLabel { dimensionId: string; value: string }
 
@@ -15,15 +17,6 @@ export function budgetLabel(budget: Pick<Budget, never> & { metadata?: unknown }
   return label && typeof label.dimensionId === 'string' && typeof label.value === 'string' && label.dimensionId && label.value
     ? { dimensionId: label.dimensionId, value: label.value } : null;
 }
-
-/** Calendar months touched by start..end (both YYYY-MM-DD), at least 1. */
-export function monthsCovered(start: string, end: string): number {
-  const [y1, m1] = start.slice(0, 7).split('-').map(Number);
-  const [y2, m2] = end.slice(0, 7).split('-').map(Number);
-  return Math.max(1, (y2 - y1) * 12 + (m2 - m1) + 1);
-}
-
-const PER_MONTH: Record<string, number> = { monthly: 1, quarterly: 1 / 3, yearly: 1 / 12 };
 
 /**
  * The one value a budget's label means, as a comparable key — or null when it is a shared name. Then the budget is
@@ -53,13 +46,11 @@ function budgetCents(b: Budget, input: BudgetPeriodInput): number {
   const from = own.startDate && own.startDate > input.start ? own.startDate : input.start;
   const to = own.endDate && own.endDate < input.end ? own.endDate : input.end;
   if (from > to) return 0;
-  const months = monthsCovered(from, to);
+  const months = splitReportPeriods(from, to, 'months').map(m => m.startDate.slice(0, 7));
   // the account by id, else by name or code when exactly one matches (as computeBudgetActual resolves it)
-  const key = String(b.targetId || '').toLocaleLowerCase();
-  const matches = input.accounts.filter(a => a.id === b.targetId || a.name?.toLocaleLowerCase() === key || a.code?.toLocaleLowerCase() === key);
-  const account = matches.find(a => a.id === b.targetId) || (matches.length === 1 ? matches[0] : undefined);
+  const account = budgetAccount(String(b.targetId || ''), input.accounts);
   const sign = isIncomeAccount(account) ? 1 : account && ['expense', 'cost_of_goods'].includes(account.type) ? -1 : 0;
-  return sign * Math.round((b.amountCents || 0) * months * (PER_MONTH[b.period] ?? 1));
+  return sign === 0 ? 0 : sign * budgetForMonths(b, months);
 }
 
 /**

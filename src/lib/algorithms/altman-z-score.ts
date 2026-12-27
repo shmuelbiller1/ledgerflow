@@ -1,6 +1,7 @@
 import { AlgorithmDefinition } from './types';
 import { isPostable, lineAmount } from '../../lib/txFilters';
 import { insightWords } from '../../locales/areas/insight-words';
+import { entriesOfLastDays, profitInAccounts } from '../../areas/reports/domain/bookRatios';
 
 export const ALTMAN_Z_SCORE_ALGO: AlgorithmDefinition = {
   id: 'valuation_2',
@@ -30,18 +31,20 @@ export const ALTMAN_Z_SCORE_ALGO: AlgorithmDefinition = {
           currentAssets += bal;
         }
       } else if (accounting.isLiability(acc.id)) {
-        totalLiabilities += Math.abs(bal);
+        totalLiabilities += bal;
         if (accounting.isAP(acc.id) || cat.includes('current') || name.includes('current') || cat.includes('short') || name.includes('short')) {
-          currentLiabilities += Math.abs(bal);
+          currentLiabilities += bal;
         }
       } else if (accounting.isEquity(acc.id)) {
-        const eqVal = -bal;
-        equity += eqVal;
+        equity += bal; // a balance is kept in the account's own direction
         if (cat.includes('retained') || name.includes('retained')) {
-          retainedEarnings += eqVal;
+          retainedEarnings += bal;
         }
       }
     });
+    const profit = profitInAccounts(accounts); // earned and not yet closed to retained earnings
+    equity += profit;
+    retainedEarnings += profit;
 
     // EBIT from the posted lines, each with its own sign (AUD-19): revenue is a credit (negative), so a sale adds
     // and its reversal (a debit) takes it away again; costs are debits, so a cost subtracts and its reversal adds
@@ -52,8 +55,8 @@ export const ALTMAN_Z_SCORE_ALGO: AlgorithmDefinition = {
       const words = `${acc?.name || ''} ${acc?.category || ''}`.toLowerCase();
       return !/\binterest\b|income tax|tax expense|corporate tax/.test(words);
     };
-    let ebit = 0;
-    transactions.forEach(t => {
+    let ebit = 0; // of a year, as the formula has it
+    entriesOfLastDays(transactions, ctx.asOfDate, 365).forEach(t => {
       if (!isPostable(t)) return;
       t.lines.forEach(l => {
         const amt = lineAmount(l, t, ctx.reportingCurrency);

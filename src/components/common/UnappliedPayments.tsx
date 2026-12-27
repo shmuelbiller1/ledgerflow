@@ -7,7 +7,7 @@ import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useCurrentRole } from '../../hooks/useCurrentRole';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
-import { formatCurrency, formatDecimal, getLocalDateISO, readAmountCents } from '../../lib/utils';
+import { formatCurrency, formatDecimal, getLocalDateISO, readAmountCents, formatDate } from '../../lib/utils';
 import { applicableDocuments, suggestApplication, unappliedPayments, type AdvancePayment, type ApplicableDocument } from '../../lib/advancePayments';
 import { contactsWords } from '../../locales/areas/contacts';
 import { useArea } from '../../locales/useArea';
@@ -105,7 +105,7 @@ export default function UnappliedPayments({ side, partyId, scopedWorkspaceId }: 
         {waiting.map(p => (
           <li key={p.id} className="text-sm">
             <div className="flex flex-wrap items-center gap-3">
-              <span className="text-[var(--muted)]">{p.date?.slice(0, 10)} · {p.number || t('unappliedPayments.payment')}</span>
+              <span className="text-[var(--muted)]">{formatDate(p.date?.slice(0, 10))} · {p.number || t('unappliedPayments.payment')}</span>
               <span className="font-mono font-bold">{t('unappliedPayments.unapplied', { amount: formatCurrency(p.unappliedCents, p.currency || baseCurrency) })}</span>
               {canApply && openId !== p.id && (
                 <button type="button" onClick={() => start(p)} className="text-[var(--brass-text)] dark:text-[var(--brass-text)] font-semibold hover:underline">
@@ -120,7 +120,7 @@ export default function UnappliedPayments({ side, partyId, scopedWorkspaceId }: 
                 ) : documents.map(({ doc, dueCents }) => (
                   <div key={doc.id} className="flex items-center gap-2">
                     <label htmlFor={`apply-${p.id}-${doc.id}`} className="flex-1 truncate">
-                      {doc.number || doc.id} {t('unappliedPayments.dueOpen', { dueDate: doc.dueDate?.slice(0, 10) || doc.date?.slice(0, 10) || '—', amount: formatCurrency(dueCents, doc.currency || baseCurrency) })}
+                      {doc.number || doc.id} {t('unappliedPayments.dueOpen', { dueDate: formatDate(doc.dueDate?.slice(0, 10)) || formatDate(doc.date?.slice(0, 10)) || '—', amount: formatCurrency(dueCents, doc.currency || baseCurrency) })}
                     </label>
                     <input
                       id={`apply-${p.id}-${doc.id}`}

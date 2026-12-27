@@ -7,6 +7,7 @@ import { randomUUID } from 'node:crypto';
 
 import { HttpError } from '../auth/requestUser';
 import { assertDeveloperUsageQuota } from '../services/developerUsageQuota';
+import { saveJobName } from '../../areas/work/server/saveJobName';
 import type { CommandContext, CommandDefinition } from './types';
 
 /**
@@ -188,7 +189,7 @@ export const projectCreateCommand: CommandDefinition<typeof projectCreateInput, 
   },
   async handler(ctx, tx, input) {
     const id = `proj_${randomUUID().replace(/-/g, '')}`;
-    const project = { id, workspaceId: ctx.workspaceId, ...projectFields(input), createdAt: new Date().toISOString() };
+    const project = { id, workspaceId: ctx.workspaceId, ...projectFields(input), name: await saveJobName(ctx, tx, { id, name: input.name }), createdAt: new Date().toISOString() };
     // kept as the Projects screen keeps it: the budget every report reads is budgetCents
     const { budgetLimitCents: budgetCents, ...kept } = project;
     tx.create(ctx.db.collection('projects').doc(id), { ...kept, budgetCents, type: 'general', dimensions: [] });

@@ -21,6 +21,7 @@ import crypto from 'crypto';
 
 import { mergeAccounts, previewAccountMerge } from '../services/accountMergeService';
 import { deleteContact, mergeContacts } from '../services/contactMergeService';
+import { withLabelFamily } from '../../areas/accounting/server/labelFamilies';
 import { setRequireTwoStep, setTwoPersonRule } from '../services/twoStepPolicyService';
 import { previewSchedule, sendScheduleNow } from '../services/scheduledReportService';
 import { createPortalLink, revokePortalLink } from '../services/customerPortalService';
@@ -447,13 +448,13 @@ export const brandingSaveCommand: CommandDefinition<typeof brandingSaveInput, { 
   roles: ACCOUNTANTS,
   async handler(ctx, tx, input) {
     const { BrandingSchema } = await import('../../lib/branding');
-    const { compactBranding, howToPayChange, keepHowToPay } = await import('../services/brandingService');
+    const { compactBranding, howToPayChange, keepUnmentioned } = await import('../services/brandingService');
     const parsed = BrandingSchema.safeParse(input.branding);
     // the address answered a malformed body with the first issue's own sentence; the route still does
     if (!parsed.success) throw parsed.error;
     const ref = ctx.db.collection('workspaces').doc(ctx.workspaceId);
     const stored = (await tx.get(ref)).data()?.branding;
-    const branding = keepHowToPay(input.branding, compactBranding(parsed.data), stored);
+    const branding = keepUnmentioned(input.branding, compactBranding(parsed.data), stored);
     const payment = howToPayChange(stored, branding);
     tx.update(ref, { branding, updatedAt: new Date().toISOString() });
     await writeServerAuditLog({
@@ -462,6 +463,7 @@ export const brandingSaveCommand: CommandDefinition<typeof brandingSaveInput, { 
       details: {
         description: payment ? 'Document branding changed, with the payment details on invoices' : 'Document branding changed',
         ...payment,
+        ...(branding.companyName ? { companyName: branding.companyName } : {}),
         logo: Boolean(branding.logoDataUrl), color: branding.color || null, termsFor: Object.keys(branding.terms || {}),
       },
     }, { db: ctx.db, tx });
@@ -565,7 +567,7 @@ export const brandingProfilesSaveCommand: CommandDefinition<typeof brandingProfi
   roles: ACCOUNTANTS,
   async handler(ctx, tx, input) {
     const { BrandingSchema } = await import('../../lib/branding');
-    const { compactBranding, howToPayChange, keepHowToPay } = await import('../services/brandingService');
+    const { compactBranding, howToPayChange, keepUnmentioned } = await import('../services/brandingService');
     const { brandingProfilesProblem } = await import('../../lib/entityBranding');
     const checked = (key: string, value: unknown) => {
       const parsed = BrandingSchema.safeParse(value);
@@ -577,8 +579,9 @@ export const brandingProfilesSaveCommand: CommandDefinition<typeof brandingProfi
     // one label at a time ({ label, branding, expected }) is read and changed inside one transaction, so two people
     // saving different labels keep both; the whole-map form ({ profiles }) still replaces everything
     const profiles = await (async (t: typeof tx) => {
+      const books = (await t.get(ref)).data();
       let labels: Record<string, unknown> = {};
-      const storedLabels = (((await t.get(ref)).data()?.brandingProfiles || {}) as { labels?: Record<string, unknown> }).labels || {};
+      const storedLabels = ((books?.brandingProfiles || {}) as { labels?: Record<string, unknown> }).labels || {};
       if (typeof input.label === 'string') {
         const key = input.label;
         invalid(brandingProfilesProblem({ labels: { [key]: {} } } as never));
@@ -588,20 +591,21 @@ export const brandingProfilesSaveCommand: CommandDefinition<typeof brandingProfi
           throw Object.assign(new Error('This label\'s branding changed while you were editing. Reload to see the newer version.'), { status: 409, code: 'CONFLICT' });
         }
         // only null (or nothing) removes the label; anything else must pass the branding rules
-        const compact = input.branding === null || input.branding === undefined ? {} : keepHowToPay(input.branding, checked(key, input.branding), labels[key]);
+        const compact = input.branding === null || input.branding === undefined ? {} : keepUnmentioned(input.branding, checked(key, input.branding), labels[key]);
         if (Object.keys(compact).length) labels[key] = compact; else delete labels[key];
       } else {
         const raw = (input.profiles && typeof input.profiles === 'object' ? input.profiles : {}) as { labels?: Record<string, unknown> };
         invalid(brandingProfilesProblem(raw as never));
         for (const [key, value] of Object.entries(raw.labels || {}).slice(0, 500)) {
-          const compact = keepHowToPay(value, checked(key, value), storedLabels[key]);
+          const compact = keepUnmentioned(value, checked(key, value), storedLabels[key]);
           if (Object.keys(compact).length) labels[key] = compact;
         }
       }
       const next = Object.keys(labels).length ? { labels } : {};
       const payment = Object.fromEntries([...new Set([...Object.keys(storedLabels), ...Object.keys(labels)])]
         .flatMap(key => { const change = howToPayChange(storedLabels[key], labels[key] as WorkspaceBranding | undefined); return change ? [[key, change]] : []; }));
-      t.update(ref, { brandingProfiles: next, updatedAt: new Date().toISOString() });
+      const taxProfiles = await withLabelFamily(ctx.db, t, ctx.workspaceId, { ...books, brandingProfiles: next });
+      t.update(ref, { brandingProfiles: next, ...(taxProfiles ? { taxProfiles } : {}), updatedAt: new Date().toISOString() });
       await writeServerAuditLog({
         workspaceId: ctx.workspaceId, uid: ctx.actor, email: ctx.email || '',
         action: 'BRANDING_PROFILES_UPDATED', entityType: 'workspace', entityId: ctx.workspaceId,

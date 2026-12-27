@@ -3,6 +3,7 @@ import { trimmedNonempty, trimmedLabel120, z } from '../../lib/validation';
 import { HttpError } from '../auth/requestUser';
 import { EDITABLE_RECORD_COLLECTIONS, editableRecordFields, sameRecordValue } from '../../lib/editableRecords';
 import { editableValueProblem, recordValueAt } from '../../lib/editableValues';
+import { saveJobName } from '../../areas/work/server/saveJobName';
 import type { CommandContext, CommandDefinition } from './types';
 import { assertMayEditBudgets } from './budgetEditors';
 
@@ -138,8 +139,9 @@ export const recordFieldsCommand: CommandDefinition<typeof recordFieldsInput, Re
         ), { code: 'CONFLICT', field });
       }
     }
-    const updatedAt = new Date().toISOString();
-    tx.update(ref, { ...patchOf(record, input.fields as Record<string, unknown>), updatedAt });
+    const updatedAt = new Date().toISOString(), patch = patchOf(record, input.fields as Record<string, unknown>);
+    if (input.collection === 'projects' && 'name' in patch && patch.name !== record.name) patch.name = await saveJobName(ctx, tx, { id: input.id, name: patch.name, before: record.name, createdAt: record.createdAt });
+    tx.update(ref, { ...patch, updatedAt });
     return { collection: input.collection, id: input.id, fields: Object.keys(input.fields), updatedAt };
   },
   async preview(ctx: CommandContext, input: FieldsInput) {

@@ -13,7 +13,7 @@ import { splitReportPeriods } from '../../lib/reportColumns';
 import { collection, getDocs, query, where } from '../../lib/db/firestore';
 import { db } from '../../firebase';
 import type { ChartAccount, Transaction } from '../../types';
-import { formatCurrency } from '../../lib/utils';
+import { formatCurrency, formatDate } from '../../lib/utils';
 import { Labelled } from '../ui/Labelled';
 import DrillDownModal, { type ExplainRequest } from '../layout/DrillDownModal';
 import { isDebitNatureType } from '../../lib/accountUtils';
@@ -74,7 +74,7 @@ export default function BudgetActualReportView({ selectedYear = new Date().getFu
   }
   return <section aria-label={reportText('r.budget-vs-actual', 'Budget vs Actual')} className="space-y-4 p-4 max-w-full">
     <h2 className="text-xl font-bold">{reportText('r.budget-vs-actual', 'Budget vs Actual')}</h2>
-    <p>{reportText('r.posted-account-movement-for', 'Posted account movement for ')}{from} {reportText('r.through', 'through ')}{to}{reportText('r.difference-is-budget-less-actual-openings-are-ex', '. Difference is budget less actual; openings are excluded.')}</p>
+    <p>{reportText('r.posted-account-movement-for', 'Posted account movement for ')}{formatDate(from)} {reportText('r.through', 'through ')}{formatDate(to)}{reportText('r.difference-is-budget-less-actual-openings-are-ex', '. Difference is budget less actual; openings are excluded.')}</p>
     <p className="text-sm text-[var(--muted)]">{reportText('r.recurring-caps-are-spread-evenly-across-their-mo', 'Recurring caps are spread evenly across their months, with remainder cents in the final month. Partial months retain a full monthly cap. Credits reduce actuals; unsupported category/project or ambiguous account targets require an account budget.')}</p>
     <div className="flex flex-wrap gap-4">
       <Labelled label={reportText('r.budget', 'Budget')}><select className="input-field min-h-11" value={budget?.id || ''} onChange={event => setSelection(event.target.value)}>{budgets.filter(b => b.targetType === 'account').map(b => <option key={b.id} value={b.id}>{(b as SavedBudget).name || b.targetId} · {b.period}</option>)}</select></Labelled>

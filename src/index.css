@@ -488,6 +488,11 @@ html.high-contrast .link-affordance { text-decoration-thickness: 2px; }
     min-width: 44px;
   }
   input[type="checkbox"], input[type="radio"] { width: 44px; height: 44px; flex-shrink: 0; }
+  /* Buttons may shrink to 44px, but not in a row that scrolls sideways: there each keeps room for its words. */
+  .overflow-x-auto > button, .overflow-x-auto > a { flex-shrink: 0; flex-basis: auto; }
+  /* A drop-down is as wide as its longest option: on a phone it ends where the page does. */
+  select, input[type="file"] { max-width: 100%; }
+  label:has(> select), label:has(> input[type="file"]) { min-width: 0; max-width: 100%; }
   label:has(input[type="checkbox"]), label:has(input[type="radio"]) { min-height: 44px; }
   /* The place to touch is 44px; the box drawn in it stays the size of a box. High-contrast systems keep their own. */
   @media (forced-colors: none) {

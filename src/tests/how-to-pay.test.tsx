@@ -10,7 +10,7 @@ import { BrandingSchema } from '../lib/branding';
 import { howToPayFor, payLinkProblem } from '../lib/brandingConstants';
 import { brandingForLabels } from '../lib/entityBranding';
 import { floBranding } from '../server/services/agentOperations';
-import { compactBranding, howToPayChange, keepHowToPay } from '../server/services/brandingService';
+import { compactBranding, howToPayChange, keepUnmentioned } from '../server/services/brandingService';
 import { wrapText } from '../server/services/pdfText';
 import { layoutDocumentPdf } from '../server/services/pdfService';
 import { useAuthStore } from '../stores/useAuthStore';
@@ -45,8 +45,8 @@ describe('what an invoice says', () => {
 
 test('saving: only what is mentioned changes, and the audit keeps the account from before', () => {
   assert.equal(floBranding.safeParse({ footer: 'x', howToPay: { text: 'another account' } }).success, false, 'Flo cannot say where customers pay');
-  assert.deepEqual(keepHowToPay({ footer: 'x' }, { footer: 'x' }, { howToPay }), { footer: 'x', howToPay });
-  assert.deepEqual(keepHowToPay({ footer: 'x', howToPay: null }, { footer: 'x' }, { howToPay }), { footer: 'x' });
+  assert.deepEqual(keepUnmentioned({ footer: 'x' }, { footer: 'x' }, { howToPay }), { footer: 'x', howToPay });
+  assert.deepEqual(keepUnmentioned({ footer: 'x', howToPay: null }, { footer: 'x' }, { howToPay }), { footer: 'x' });
   assert.deepEqual(compactBranding({ howToPay: { text: '  ', link: '', currencies: { EUR: ' ' } } }), {});
   assert.deepEqual(compactBranding({ howToPay: { text: ' A ', currencies: { EUR: 'B', GBP: '' } } }), { howToPay: { text: 'A', currencies: { EUR: 'B' } } });
   assert.equal(howToPayChange({ howToPay }, { howToPay: { ...howToPay } }), null);

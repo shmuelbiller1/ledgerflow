@@ -47,7 +47,7 @@ describe('L-123 step 4: the status bar', () => {
   test('closed years: says they are in the opening balances, not that the newest 20,000 are loaded', () => {
     useLedgerStore.setState({ truncatedCollections: { transactions: true }, entriesClosedThrough: '2025-12-31', transactions: [] });
     render(<DataStatusBar />);
-    assert.match(screen.getByTestId('closed-years-note').textContent || '', /Entries up to 2025-12-31 are in the closed years' opening balances/);
+    assert.match(screen.getByTestId('closed-years-note').textContent || '', /Entries up to Dec 31, 2025 are in the closed years' opening balances/);
     assert.doesNotMatch(document.body.textContent || '', /Only the most recent 20,000 entries/);
   });
 

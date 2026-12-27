@@ -6,7 +6,7 @@ import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { claimOf } from '../../lib/expenseClaims';
 import { checkExpenseClaim, parseExpensePolicy, EXPENSE_POLICY_METADATA_KEY, type ExpenseBreach, type ExpenseNotice } from '../../lib/expensePolicy';
 import { validCustomReportPeriod } from '../../lib/reportCustomPeriod';
-import { formatCurrency, getLocalDateISO } from '../../lib/utils';
+import { formatCurrency, getLocalDateISO, formatDate } from '../../lib/utils';
 import { csvMoneyForBook, downloadCsv } from '../../lib/csvExport';
 import ReportTableScroll from './ReportTableScroll';
 import type { Bill } from '../../types';
@@ -112,7 +112,7 @@ export default function ExpensePolicyReportView({ endDate = '' }: { endDate?: st
 
     {rows.length > 0 && <ReportTableScroll><RowTable
       rowClassName="border-t border-[var(--line)] align-top"
-      caption={(<>{reportText('r.expense-claims-from', 'Expense claims from')} {from} {reportText('r.to-2', 'to')} {to} {reportText('r.checked-against-the-policy-in-force-on-each-clai', 'checked against the policy in force on each claim\'s date')}</>)}
+      caption={(<>{reportText('r.expense-claims-from', 'Expense claims from')} {formatDate(from)} {reportText('r.to-2', 'to')} {formatDate(to)} {reportText('r.checked-against-the-policy-in-force-on-each-clai', 'checked against the policy in force on each claim\'s date')}</>)}
       rows={rows}
       rowKey={row => `${row.bill.id}-${row.line}-${row.finding}-${row.rule}`}
       captionClassName=""
@@ -120,7 +120,7 @@ export default function ExpensePolicyReportView({ endDate = '' }: { endDate?: st
       headRowClassName=""
       bodyClassName=""
       columns={[
-        { header: reportText('r.claim', 'Claim'), className: "text-left", headClassName: "", cell: (row) => (<><bdi>{row.bill.date} · {row.bill.number || row.bill.id}</bdi><div className="text-xs text-[var(--muted)]"><bdi>{row.claim?.submittedByName || row.bill.vendorName}</bdi></div></>) },
+        { header: reportText('r.claim', 'Claim'), className: "text-left", headClassName: "", cell: (row) => (<><bdi>{formatDate(row.bill.date)} · {row.bill.number || row.bill.id}</bdi><div className="text-xs text-[var(--muted)]"><bdi>{row.claim?.submittedByName || row.bill.vendorName}</bdi></div></>) },
         { header: reportText('r.state', 'State'), headClassName: "", cell: (row) => row.claim?.state || '' },
         { header: reportText('r.account', 'Account'), headClassName: "", cell: (row) => <code>{row.account || '—'}</code> },
         { header: reportText('r.amount', 'Amount'), className: "text-right tabular-nums", headClassName: "", cell: (row) => money(row.amountCents) },

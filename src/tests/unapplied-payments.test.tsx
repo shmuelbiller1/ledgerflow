@@ -51,8 +51,8 @@ describe('The panel on the contact page', () => {
     render(<UnappliedPayments side="customer" partyId="acme" />);
     assert.ok(screen.getByText('Unapplied: $300.00'));
     fireEvent.click(screen.getByRole('button', { name: 'Apply to invoices' }));
-    assert.equal((screen.getByLabelText(/^A · due 2026-09-30/) as HTMLInputElement).value, '150.00');
-    assert.equal((screen.getByLabelText(/^B · due 2026-10-15/) as HTMLInputElement).value, '150.00');
+    assert.equal((screen.getByLabelText(/^A · due Sep 30, 2026/) as HTMLInputElement).value, '150.00');
+    assert.equal((screen.getByLabelText(/^B · due Oct 15, 2026/) as HTMLInputElement).value, '150.00');
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Apply $300.00' })); });
     const applied = calls.filter(c => c.url.includes('/apply'));
     assert.equal(applied.length, 1);

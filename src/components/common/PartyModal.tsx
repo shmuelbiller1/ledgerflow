@@ -7,6 +7,7 @@ import React, { useState } from 'react';
 import { DOCUMENT_LANGUAGE_CHOICES, MAX_CONTACT_TERMS } from '../../lib/documentLanguage';
 import { taxExemptionOf } from '../../lib/taxExemption';
 import { withholdingOf } from '../../lib/tax/withholding';
+import { namedRateId, withholdingRatesOf } from '../../areas/purchases/domain/withholdingRates';
 import { Plus, Trash2, X } from 'lucide-react';
 import { useDialog, useGuardedClose } from '../../hooks/useDialog';
 import { normalizeCustomerGroups } from '../../lib/customerGroups';
@@ -107,6 +108,7 @@ export default function PartyModal({ side, isOpen, initial, onClose, onSave, sav
   const workspaceCurrency = useBookCurrency();
   const currencyText = useArea(currencyDefaultText);
   const customerGroups = normalizeCustomerGroups(useAuthStore(s => s.getCurrentWorkspace()?.customerGroups)); // CC-11
+  const namedRates = withholdingRatesOf(useAuthStore(s => s.getCurrentWorkspace()?.taxProfiles)); // CA-18
   const blank = () => ({
     documentDefaults: documentDefaultsOf(initial),
     name: initial?.name || '', email: initial?.email || '', phone: initial?.phone || '', address: initial?.address || '',
@@ -118,7 +120,7 @@ export default function PartyModal({ side, isOpen, initial, onClose, onSave, sav
     exemptNumber: taxExemptionOf(initial)?.number || '', exemptUntil: taxExemptionOf(initial)?.expires || '',
     ...placeFields(initial),
     vatNumber: typeof initial?.metadata?.vatNumber === 'string' ? initial.metadata.vatNumber : '',
-    whtRate: withholdingOf(initial) ? String(withholdingOf(initial)!.ratePercent) : '', whtNumber: withholdingOf(initial)?.number || '', whtUntil: withholdingOf(initial)?.expires || '',
+    whtRate: withholdingOf(initial) ? String(withholdingOf(initial)!.ratePercent) : '', whtNumber: withholdingOf(initial)?.number || '', whtUntil: withholdingOf(initial)?.expires || '', whtNamed: namedRateId(initial),
     // each row keeps a key of its own while it is edited (cleanContacts drops it on save)
     contacts: (initial?.contacts || []).map(p => ({ ...p, rowKey: crypto.randomUUID() })) as Array<ContactPerson & { rowKey: string }>,
   });
@@ -166,10 +168,10 @@ export default function PartyModal({ side, isOpen, initial, onClose, onSave, sav
     const whtRate = form.whtRate.trim() === '' ? Number.NaN : Number(form.whtRate);
     const withholding = Number.isFinite(whtRate) && whtRate >= 0 && whtRate <= 100 ? { ratePercent: whtRate, ...(form.whtNumber.trim() ? { number: form.whtNumber.trim() } : {}), ...(form.whtUntil ? { expires: form.whtUntil } : {}) } : null;
     const exemption = form.exemptNumber.trim() ? { number: form.exemptNumber.trim(), ...(form.exemptUntil ? { expires: form.exemptUntil } : {}) } : null;
-    if (form.language || form.terms.trim() || exemption || taxPlace || withholding || form.vatNumber.trim() || initial?.metadata?.vatNumber || initial?.metadata?.withholding || initial?.metadata?.documentLanguage || initial?.metadata?.documentTerms || initial?.metadata?.taxExemption || initial?.metadata?.taxPlace) {
+    if (form.language || form.terms.trim() || exemption || taxPlace || withholding || form.whtNamed || form.vatNumber.trim() || initial?.metadata?.vatNumber || initial?.metadata?.withholding || initial?.metadata?.withholdingRate || initial?.metadata?.documentLanguage || initial?.metadata?.documentTerms || initial?.metadata?.taxExemption || initial?.metadata?.taxPlace) {
       // Explicit null markers clear prior profile values; customer.update converts them to metadata deletes.
       const {
-        documentLanguage: _l, documentTerms: _t, taxExemption: _x, taxPlace: _p, withholding: _w, vatNumber: _v,
+        documentLanguage: _l, documentTerms: _t, taxExemption: _x, taxPlace: _p, withholding: _w, withholdingRate: _n, vatNumber: _v,
         ...rest
       } = profileMetadata(initial?.metadata, side);
       party.metadata = {
@@ -179,6 +181,7 @@ export default function PartyModal({ side, isOpen, initial, onClose, onSave, sav
         ...metadataPatchField('taxExemption', exemption, initial?.metadata),
         ...metadataPatchField('taxPlace', taxPlace, initial?.metadata),
         ...metadataPatchField('withholding', withholding, initial?.metadata),
+        ...metadataPatchField('withholdingRate', form.whtNamed || null, initial?.metadata),
         ...metadataPatchField('vatNumber', form.vatNumber.trim() || null, initial?.metadata),
       };
     }
@@ -300,42 +303,71 @@ export default function PartyModal({ side, isOpen, initial, onClose, onSave, sav
             </Labelled>
           </div>
           {side === 'vendor' && (
-            <div className="grid grid-cols-3 gap-3">
-              <Labelled labelClassName={labelClass} label={t('partyModal.taxWithheldSource')}>
-                <input type="number" min="0" max="100" step="0.01" value={form.whtRate} onChange={e => set({ whtRate: e.target.value })} placeholder={t('partyModal.fromTheirCertificate')} className={['input-field', field].filter(Boolean).join(' ')} />
-              </Labelled>
-              <Labelled labelClassName={labelClass} label={t('partyModal.withholdingCertificate')}>
-                <input type="text" maxLength={40} value={form.whtNumber} onChange={e => set({ whtNumber: e.target.value })} className={['input-field', field].filter(Boolean).join(' ')} />
-              </Labelled>
-              <Labelled labelClassName={labelClass} label={t('partyModal.withholdingCertificateGoodUntil')}>
-                <input type="date" value={form.whtUntil} onChange={e => set({ whtUntil: e.target.value })} className={['input-field', field].filter(Boolean).join(' ')} />
+            <div className="grid sm:grid-cols-3 gap-3">
+              <div>
+                <Labelled labelClassName={labelClass} label={t('partyModal.taxWithheldSource')}>
+                  <input type="number" min="0" max="100" step="0.01" value={form.whtRate} onChange={e => set({ whtRate: e.target.value })} placeholder={t('partyModal.fromTheirCertificate')} className={['input-field', field].filter(Boolean).join(' ')} />
+                </Labelled>
+              </div>
+              <div>
+                <Labelled labelClassName={labelClass} label={t('partyModal.withholdingCertificate')}>
+                  <input type="text" maxLength={40} value={form.whtNumber} onChange={e => set({ whtNumber: e.target.value })} className={['input-field', field].filter(Boolean).join(' ')} />
+                </Labelled>
+              </div>
+              <div>
+                <Labelled labelClassName={labelClass} label={t('partyModal.withholdingCertificateGoodUntil')}>
+                  <input type="date" value={form.whtUntil} onChange={e => set({ whtUntil: e.target.value })} className={['input-field', field].filter(Boolean).join(' ')} />
+                </Labelled>
+              </div>
+            </div>
+          )}
+          {side === 'vendor' && (namedRates.length > 0 || form.whtNamed) && (
+            <div>
+              <Labelled labelClassName={labelClass} label={t('partyModal.withholdingRateList')}>
+                <select value={form.whtNamed} onChange={e => set({ whtNamed: e.target.value })} className={['input-field', field].filter(Boolean).join(' ')}>
+                  <option value="">{t('partyModal.noRate')}</option>
+                  {namedRates.map(rate => <option key={rate.id} value={rate.id}>{`${rate.name} · ${rate.ratePercent}%`}</option>)}
+                  {form.whtNamed && !namedRates.some(rate => rate.id === form.whtNamed) && <option value={form.whtNamed}>{t('partyModal.removedRate')}</option>}
+                </select>
               </Labelled>
             </div>
           )}
           {side === 'customer' && (
-            <div className="grid grid-cols-3 gap-3">
-              <Labelled labelClassName={labelClass} label={t('partyModal.taxCountry')}>
-                <input type="text" maxLength={2} value={form.placeCountry} onChange={e => set({ placeCountry: e.target.value })} placeholder={t('partyModal.usIl')} className={['input-field', field].filter(Boolean).join(' ')} />
-              </Labelled>
-              <Labelled labelClassName={labelClass} label={t('partyModal.taxState')}>
-                <input type="text" maxLength={3} value={form.placeState} onChange={e => set({ placeState: e.target.value })} placeholder={t('partyModal.tx')} className={['input-field', field].filter(Boolean).join(' ')} />
-              </Labelled>
-              <Labelled labelClassName={labelClass} label={t('partyModal.taxCity')}>
-                <input type="text" maxLength={80} value={form.placeCity} onChange={e => set({ placeCity: e.target.value })} className={['input-field', field].filter(Boolean).join(' ')} />
-              </Labelled>
-              <Labelled labelClassName={labelClass} label={t('partyModal.theirVatDealerNumber')}>
-                <input type="text" maxLength={20} value={form.vatNumber} onChange={e => set({ vatNumber: e.target.value })} placeholder={t('partyModal.whenTheyBusiness')} className={['input-field', field].filter(Boolean).join(' ')} />
-              </Labelled>
+            <div className="grid sm:grid-cols-3 gap-3">
+              <div>
+                <Labelled labelClassName={labelClass} label={t('partyModal.taxCountry')}>
+                  <input type="text" maxLength={2} value={form.placeCountry} onChange={e => set({ placeCountry: e.target.value })} placeholder={t('partyModal.usIl')} className={['input-field', field].filter(Boolean).join(' ')} />
+                </Labelled>
+              </div>
+              <div>
+                <Labelled labelClassName={labelClass} label={t('partyModal.taxState')}>
+                  <input type="text" maxLength={3} value={form.placeState} onChange={e => set({ placeState: e.target.value })} placeholder={t('partyModal.tx')} className={['input-field', field].filter(Boolean).join(' ')} />
+                </Labelled>
+              </div>
+              <div>
+                <Labelled labelClassName={labelClass} label={t('partyModal.taxCity')}>
+                  <input type="text" maxLength={80} value={form.placeCity} onChange={e => set({ placeCity: e.target.value })} className={['input-field', field].filter(Boolean).join(' ')} />
+                </Labelled>
+              </div>
+              <div>
+                <Labelled labelClassName={labelClass} label={t('partyModal.theirVatDealerNumber')}>
+                  <input type="text" maxLength={20} value={form.vatNumber} onChange={e => set({ vatNumber: e.target.value })} placeholder={t('partyModal.whenTheyBusiness')} className={['input-field', field].filter(Boolean).join(' ')} />
+                </Labelled>
+              </div>
             </div>
           )}
           {side === 'customer' && (
-            <div className="grid grid-cols-2 gap-3">
-              <Labelled labelClassName={labelClass} label={t('partyModal.taxExemptionCertificate')}>
-                <input type="text" maxLength={80} value={form.exemptNumber} onChange={e => set({ exemptNumber: e.target.value })} placeholder={t('partyModal.itsNumberIfTheyDont')} className={['input-field', field].filter(Boolean).join(' ')} />
-              </Labelled>
-              <Labelled labelClassName={labelClass} label={t('partyModal.certificateGoodUntil')}>
-                <input type="date" value={form.exemptUntil} disabled={!form.exemptNumber.trim()} onChange={e => set({ exemptUntil: e.target.value })} className={['input-field', field].filter(Boolean).join(' ')} />
-              </Labelled>
+            <div className="grid sm:grid-cols-2 gap-3">
+              <div>
+                <Labelled labelClassName={labelClass} label={t('partyModal.taxExemptionCertificate')}>
+                  <input type="text" maxLength={80} value={form.exemptNumber} onChange={e => set({ exemptNumber: e.target.value })} placeholder={t('partyModal.itsNumberIfTheyDont')} className={['input-field', field].filter(Boolean).join(' ')} />
+                </Labelled>
+              </div>
+              <div>
+                <Labelled labelClassName={labelClass} label={t('partyModal.certificateGoodUntil')}>
+                  <input type="date" value={form.exemptUntil} disabled={!form.exemptNumber.trim()} onChange={e => set({ exemptUntil: e.target.value })} className={['input-field', field].filter(Boolean).join(' ')} />
+                </Labelled>
+              </div>
             </div>
           )}
           <div>

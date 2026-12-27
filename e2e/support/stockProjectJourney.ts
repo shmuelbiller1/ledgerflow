@@ -37,7 +37,7 @@ async function verifyTransfers(page: Page, table: Locator, he: boolean) {
   await expect(table.getByRole('rowheader')).toHaveCount(1);
   expect((await downloadAt(page, csv(page), true)).rows).toEqual([
     ['Date', 'Item', 'Quantity', 'From', 'To', 'Complete', 'Note'],
-    ['2026-02-07', item, '1', 'West', '(no location)', 'no', 'Its move-in half is not in the loaded history.'],
+    ['2026-02-07', item, '1', 'West', '(no location)', 'no', he ? 'תנועת הכניסה שלה אינה בהיסטוריה שנטענה.' : 'Its move-in half is not in the loaded history.'],
   ]);
 }
 async function verifyGroups(page: Page, table: Locator, he: boolean) {

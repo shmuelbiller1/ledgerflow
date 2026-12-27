@@ -418,8 +418,8 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
           if (field.id) setFieldErrors(prev => ({ ...prev, [field.id]: '' }));
         }} className="flex-1 min-h-0 overflow-y-auto p-4 md:p-8 space-y-5 md:space-y-8 custom-scrollbar">
           {/* D-71: on a phone the two dates share a row, so a whole invoice (customer, dates, a line, total, save) fits one screen */}
-          <div className="grid grid-cols-2 gap-3 md:gap-4">
-            <div className="space-y-2 col-span-2 md:col-span-1">
+          <div className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 md:gap-4">
+            <div className="space-y-2 col-span-full md:col-span-1">
               <label htmlFor="inv-customer" className="micro-label">{t('invoiceModal.customer')}</label>
               <div className="relative">
                 <input id="inv-customer" aria-invalid={Boolean(fieldErrors["inv-customer"])} aria-describedby={fieldErrors["inv-customer"] ? 'inv-customer-error' : undefined}

@@ -217,6 +217,7 @@
   "snapReceiptDialog.receiptTypeAmount": "Este recibo está en {foreign}. Escribe el importe en {currency}.",
   "snapReceiptDialog.resumePreviousReceipt": "Reanudar recibo anterior",
   "snapReceiptDialog.resumingPreviousReceiptChooseOriginal": "Reanudando el recibo anterior. Elige la foto original y escribe los mismos datos para reintentar sin crear un segundo borrador.",
+  "snapReceiptDialog.removePhoto": "Quitar foto",
   "snapReceiptDialog.retryDraftSave": "Reintentar guardar borrador",
   "snapReceiptDialog.retryHereBeforeClosingRefreshing": "Vuelve a intentarlo aquí antes de cerrar o recargar. Si sales, tendrás que conciliar el recibo anterior antes de empezar otra captura en estos libros.",
   "snapReceiptDialog.saveClaimDraft": "Guardar borrador de nota",

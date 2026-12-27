@@ -542,5 +542,15 @@
   "moneyCalendar.short": "On {day} the money runs out: {amount}.",
   "moneyCalendar.enough": "The balance stays above zero in these 13 weeks.",
   "moneyCalendar.quiet": "Nothing is due this month.",
-  "moneyCalendar.late": "(was due {day})"
+  "moneyCalendar.late": "(was due {day})",
+  "groupSummaryExport.currency": "Currency",
+  "groupSummaryExport.eliminatedAssets": "Taken out: what the companies are owed by each other",
+  "groupSummaryExport.eliminatedLiabilities": "Taken out: what the companies owe each other",
+  "groupSummaryExport.owedDifference": "Difference between those two (kept in equity)",
+  "groupSummaryExport.eliminatedIncome": "Taken out: income from each other",
+  "groupSummaryExport.eliminatedCosts": "Taken out: costs from each other",
+  "groupSummaryExport.salesDifference": "Difference between those two (kept in net income)",
+  "groupSummaryExport.eliminatedInvestment": "Taken out: the parent's investment in the companies",
+  "groupSummaryExport.goodwill": "Goodwill kept in the total (a book-value estimate)",
+  "groupSummaryExport.belowBookValue": "Paid below the share of book value (left in equity)"
 }

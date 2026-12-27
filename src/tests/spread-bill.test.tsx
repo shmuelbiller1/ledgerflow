@@ -60,7 +60,7 @@ describe('The spread dialog', () => {
     assert.equal((screen.getByLabelText('Prepaid account') as HTMLSelectElement).value, 'pre');
     assert.equal((screen.getByLabelText('Amount (USD)') as HTMLInputElement).value, '1200.11');
     assert.equal((screen.getByLabelText('First month') as HTMLInputElement).value, '2026-09');
-    assert.match(document.body.textContent || '', /\$100\.00 a month, 2026-09-30 to 2027-08-31 \(the last \$100\.11\)/);
+    assert.match(document.body.textContent || '', /\$100\.00 a month, Sep 30, 2026 to Aug 31, 2027 \(the last \$100\.11\)/);
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Spread' })); });
     const sent = calls.filter(c => c.url.includes('/spread'));
     assert.equal(sent.length, 1);
@@ -83,7 +83,7 @@ describe('The spread dialog', () => {
     fireEvent.change(screen.getByLabelText('First month'), { target: { value: '2026-08' } });
     assert.equal(screen.getByRole('alert').textContent, 'The first month cannot be before the bill');
     fireEvent.change(screen.getByLabelText('First month'), { target: { value: '2026-10' } });
-    assert.match(document.body.textContent || '', /\$100\.00 a month, 2026-10-31 to 2027-03-31\./);
+    assert.match(document.body.textContent || '', /\$100\.00 a month, Oct 31, 2026 to Mar 31, 2027\./);
     assert.equal(calls.length, 0);
   });
 

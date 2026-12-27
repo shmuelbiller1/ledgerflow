@@ -16,12 +16,13 @@ import { reviewReason, type ReviewReason } from '../../lib/reviewReason';
 import { displayDimensionName } from '../../lib/dimensionUtils';
 import { buildTransactionLineDimensionPatch } from '../../lib/dimensionNodeActions';
 import { categoryChoices } from '../../lib/accountChoices';
-import type { AutoRule, ChartAccount, Transaction } from '../../types';
+import type { AutoRule, Transaction } from '../../types';
 import { HandOver } from '../collaboration/HandOver';
 import { useHandOvers } from '../collaboration/useHandOvers';
 import { inBackground } from '../../lib/inBackground';
-import { resolveAccountRole } from '../../lib/accountUtils';
-import { baseAbsoluteTotal, isPostable, lineAmount } from '../../lib/txFilters';
+import { categoryLine, linesOnAccount } from '../../areas/accounting/domain/accountForEntry';
+import { AccountQuestion } from '../../areas/accounting/ui/AccountQuestion';
+import { baseAbsoluteTotal, isPostable } from '../../lib/txFilters';
 import { commandErrorMessage, runCommand as sendCommand, ServerCommandError, writeWasAccepted } from '../../lib/runCommand';
 import {
   buildConnectedAlgorithmSignals,
@@ -87,9 +88,9 @@ export default function InboxView() {
     const account = accounts.find(a => a.id === accountId);
     // the category line as it was filed (the same line the account went on, its labels kept), not a search for the
     // chosen account in the entry as it was: a changed account is not on it, and the bank line has no labels (Codex P2 on #1160)
-    const filed = account ? filedLines(t, account, accounts, homeCurrency) : null;
-    const categoryLine = (filed || t.lines || []).find(l => l.accountId === accountId) || t.lines?.[0];
-    const rule = account ? ruleFromDecision({ payee: t.payee, description: t.description, accountId: account.id, accountName: account.name, labels: { ...(t.dimensions || {}), ...(categoryLine?.dimensions || {}), ...(label ? { [label.axis]: label.value } : {}) } }) : null;
+    const filed = account ? linesOnAccount(t, account, accounts) : null;
+    const filedLine = filed?.find(l => l.accountId === accountId);
+    const rule = account ? ruleFromDecision({ payee: t.payee, description: t.description, accountId: account.id, accountName: account.name, labels: { ...(t.dimensions || {}), ...(filedLine?.dimensions || {}), ...(label ? { [label.axis]: label.value } : {}) } }) : null;
     if (!rule || !currentWorkspaceId || !uid) return;
     try {
       let saved: AutoRule;
@@ -119,7 +120,7 @@ export default function InboxView() {
   const pendingTransactions = useMemo(() => 
     transactions.filter(t => !isPostable(t) && !t.deletedAt && (t.status === 'pending' || t.status === 'draft'))
       .map(t => {
-        const line = t.lines[0];
+        const line = categoryLine(t, accounts);
         const calibration = evaluateCalibratedAutoPost(
           {
             payee: t.payee,
@@ -128,6 +129,7 @@ export default function InboxView() {
             suggestedAccountName: line?.accountName,
           },
           historicalPosted,
+          { accounts },
         );
         let baseConfidence = line?.confidence;
         if (baseConfidence === undefined) {
@@ -148,8 +150,16 @@ export default function InboxView() {
   , [transactions, historicalPosted, rules, accounts]);
 
   const similarClusters = useMemo(
-    () => groupSimilarUnreviewedLines(pendingTransactions, transactions, homeCurrency).filter(c => c.count >= 2),
-    [pendingTransactions, transactions, homeCurrency],
+    () => {
+      const reasons = new Map(pendingTransactions.map(t => [t.id, t.reason]));
+      return groupSimilarUnreviewedLines(pendingTransactions, transactions, homeCurrency).filter(c => c.count >= 2).map(cluster => {
+        // one answer for all of them only when what backs them agrees on the account
+        const backed = cluster.memberIds.flatMap(id => reasons.get(id)?.accountId || []);
+        const account = new Set(backed).size === 1 ? accounts.find(a => a.id === backed[0] && !a.isArchived) : undefined;
+        return { ...cluster, account, lead: account ? undefined : pendingTransactions.find(t => t.id === cluster.leadId) };
+      });
+    },
+    [pendingTransactions, transactions, homeCurrency, accounts],
   );
 
   const connectedSignals = useMemo(
@@ -197,11 +207,14 @@ export default function InboxView() {
     // MA12: the local mirror of each save — nested metadata as the server stores it, so calibration
     // sees the stamps right after filing without a reload
     const patches = new Map<string, Partial<Transaction>>();
+    // entries of several accounts: which line is meant is for a person to say
+    let unclear = 0;
     for (const item of items) {
       const tx = transactions.find(t => t.id === item.id);
       const account = accounts.find(a => a.id === item.accountId && !a.isArchived);
       if (!tx || !account) continue;
-      const filed = filedLines(tx, account, accounts, homeCurrency);
+      const filed = linesOnAccount(tx, account, accounts);
+      if (!filed) unclear += 1;
       // EU-C2 (L): the label chosen on the row lands on every line with the account (already the node id
       // from resolveLabel — the same rule as Set label)
       const labelValue = item.label ? resolveLabel(item.label).value : '';
@@ -232,6 +245,8 @@ export default function InboxView() {
         patches.set(tx.id, data);
       }
     }
+    if (unclear) toast.info(words('inboxView.severalAccounts', { count: unclear }));
+    if (!updates.length && unclear) return false;
     if (!updates.length) { toast.error(words('inboxView.nothingAcceptSuggestedAccountsMissing')); return false; }
     try {
       await sendCommand({
@@ -259,17 +274,6 @@ export default function InboxView() {
     return true;
   };
 
-  const _handleCategorize = async (transactionIds: string[], category: string, targetAccountId?: string) => {
-    let resolvedAcc = accounts.find(a => a.id === targetAccountId);
-    if (!resolvedAcc && category) {
-      const lowerCat = category.toLowerCase();
-      resolvedAcc = accounts.find(a => a.name.toLowerCase().includes(lowerCat) || (a.category && a.category.toLowerCase().includes(lowerCat)));
-    }
-    resolvedAcc = resolvedAcc || accounts.find(a => a.type === 'expense') || accounts[0];
-    if (!resolvedAcc) return;
-    await fileEach(transactionIds.map(id => ({ id, accountId: resolvedAcc.id })), 'filed');
-  };
-
   const handleCalibratedAutoPost = async () => {
     if (calibratedReady.length === 0) return;
     await fileEach(calibratedReady.map(item => ({ id: item.id, accountId: item.calibration.suggestedAccountId || undefined, suggestedAccountId: item.calibration.suggestedAccountId || undefined })), 'autoPosted');
@@ -282,16 +286,6 @@ export default function InboxView() {
   const handleBatchConfirm = () => {
     // EU-C1: each guess keeps its own account (this used to file the whole group to a "Software / SaaS" account)
     inBackground(fileEach(mediumConfidence.map(t => ({ id: t.id, accountId: accountOverride[t.id] ?? t.reason.accountId, ...(labelOverride[t.id] ? { label: labelOverride[t.id] } : {}), suggestedAccountId: t.reason.accountId })), 'guesses'));
-  };
-
-  const handleResolveLow = (id: string, category: string) => {
-    if (category.toLowerCase().includes('business')) {
-      const bizAcc = accounts.find(a => a.name.toLowerCase().includes('office') || a.name.toLowerCase().includes('general') || a.type === 'expense');
-      inBackground(_handleCategorize([id], 'Business Expense', bizAcc?.id));
-    } else {
-      const ownerDrawAcc = accounts.find(a => a.type === 'equity' || a.name.toLowerCase().includes('draw') || a.name.toLowerCase().includes('distribution')) || accounts.find(a => a.type === 'equity');
-      inBackground(_handleCategorize([id], 'Owner Draw', ownerDrawAcc?.id));
-    }
   };
 
   if (pendingTransactions.length === 0 && bankLinesWaiting > 0) {
@@ -370,21 +364,22 @@ export default function InboxView() {
             )}
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
-            {similarClusters.slice(0, 4).map(cluster => (
-              <div key={cluster.clusterId} className="flex items-center justify-between gap-3 p-3 rounded-xl bg-[var(--ink)] border border-[var(--line)] text-xs">
+            {similarClusters.slice(0, 4).map(({ account, lead, ...cluster }) => (
+              <div key={cluster.clusterId} className="flex flex-wrap items-center justify-between gap-3 p-3 rounded-xl bg-[var(--ink)] border border-[var(--line)] text-xs">
                 <div className="min-w-0">
                   <p className="font-bold text-[var(--text)] truncate">{cluster.label}</p>
                   <p className="text-[var(--muted)]">
-                    {words('inboxView.similarLines', { count: cluster.count, amount: formatCurrency(cluster.totalAbsAmountCents, homeCurrency), value: cluster.suggestedCategory ? ` · ${cluster.suggestedCategory}` : '' })}
+                    {words('inboxView.similarLines', { count: cluster.count, amount: formatCurrency(cluster.totalAbsAmountCents, homeCurrency), value: account ? ` · ${account.name}` : '' })}
                   </p>
                 </div>
-                <button
+                {account ? <button
                   type="button"
-                  onClick={() => inBackground(_handleCategorize(cluster.memberIds, cluster.suggestedCategory || 'Operating Expense'))}
+                  onClick={() => inBackground(fileEach(cluster.memberIds.map(id => ({ id, accountId: account.id })), 'filed'))}
                   className="px-3 py-1.5 rounded-lg border border-[var(--line)] bg-[var(--surface)] font-semibold text-[var(--text)] hover:border-[var(--brass)] shrink-0"
                 >
                   {words('inboxView.applyAll', { count: cluster.count })}
                 </button>
+                  : lead && <div className="w-full"><AccountQuestion entry={lead} onAnswer={accountId => fileEach(cluster.memberIds.map(id => ({ id, accountId })), 'filed')} /></div>}
               </div>
             ))}
           </div>
@@ -573,22 +568,7 @@ export default function InboxView() {
                     </div>
                     
                     <div className="mb-2"><HandOver record={entry(t)} hand={hand} /></div>
-                    <p className="text-sm font-medium text-[var(--text)] mb-3">{words('inboxView.wasChargeBusinessPersonalUse')}</p>
-                    
-                    <div className="flex gap-2">
-                      <button 
-                        onClick={() => handleResolveLow(t.id, 'Business')}
-                        className="flex-1 bg-[var(--surface)] border border-[var(--line)] hover:border-[var(--brass)] hover:text-[var(--brass-text)] text-[var(--text)] py-2 rounded-lg text-sm font-bold transition-all shadow-sm"
-                      >
-                        {words('inboxView.business')}
-                      </button>
-                      <button 
-                        onClick={() => handleResolveLow(t.id, 'Personal')}
-                        className="flex-1 bg-[var(--surface)] border border-[var(--line)] hover:border-[var(--line)] text-[var(--text)] py-2 rounded-lg text-sm font-bold transition-all shadow-sm"
-                      >
-                        {words('inboxView.personal')}
-                      </button>
-                    </div>
+                    <AccountQuestion entry={t} onAnswer={accountId => fileEach([{ id: t.id, accountId }], 'filed')} />
                   </div>
                 ))}
               </div>
@@ -600,21 +580,3 @@ export default function InboxView() {
 }
 
 const REASON_ORDER: Record<ReviewReason['kind'], number> = { rule: 0, history: 1, guess: 2, none: 3 };
-
-/** The entry's lines with the category line set to `account` (two lines against the bank when it has none). */
-function filedLines(tx: Transaction, account: ChartAccount, accounts: readonly ChartAccount[], homeCurrency: string): Transaction['lines'] | null {
-  const lines = tx.lines && tx.lines.length > 0 ? tx.lines.map(l => ({ ...l })) : [];
-  if (lines.length === 0) {
-    const cash = accounts.find(a => !a.isArchived && resolveAccountRole(a) === 'cash');
-    if (!cash || cash.id === account.id) return null;
-    const amt = tx.totalAmountCents || 0;
-    return [
-      { accountId: account.id, accountName: account.name, amountCents: amt, category: account.name },
-      { accountId: cash.id, accountName: cash.name, amountCents: -amt },
-    ];
-  }
-  const idx = lines.findIndex(l => !l.accountId || l.accountId === 'uncategorized' || l.accountId === 'unassigned' || lineAmount(l, tx, homeCurrency) > 0);
-  const at = idx !== -1 ? idx : 0;
-  lines[at] = { ...lines[at], accountId: account.id, accountName: account.name, category: account.name };
-  return lines;
-}

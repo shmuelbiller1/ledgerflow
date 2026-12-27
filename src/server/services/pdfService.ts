@@ -6,10 +6,11 @@ import QRCode from 'qrcode';
 import { getDateInTimezoneISO } from '../../lib/calendarDate';
 import { depositAppliedCents } from '../../lib/documentMath';
 import { brandColor, LOGO_DATA_URL, MAX_LOGO_BYTES } from '../../lib/branding';
-import { howToPayFor } from '../../lib/brandingConstants';
+import { companyNameOf, howToPayFor } from '../../lib/brandingConstants';
 import type { BrandedDocument, WorkspaceBranding } from '../../lib/branding';
 import { brandingForLabels, type BrandingProfiles } from '../../lib/entityBranding';
 import { documentEntityLabels } from '../../lib/tax/ilVatReturn';
+import type { LabelFamily } from '../../areas/accounting/domain/labelFamily';
 import { drawLine, placeOnPage, wrapText } from './pdfText';
 import { FRAME_FOOTER_SPACE, drawReportFooters, drawReportHeader } from './pdfFrame';
 import { documentLanguage, documentWords, type DocumentLanguage, type DocumentWords } from '../../lib/documentLanguage';
@@ -85,7 +86,7 @@ export interface PdfDocument {
 
 export interface PdfWorkspace { name?: string; companyName?: string; currency?: string; timezone?: string; branding?: WorkspaceBranding;
   /** AUP-01: per-label overrides (workspace.brandingProfiles) and the label order they are looked up in */
-  brandingProfiles?: BrandingProfiles; dimensions?: Array<{ id?: string }>; /** #890: the books' VAT registration is printed */ taxProfiles?: { books?: TaxProfile } }
+  brandingProfiles?: BrandingProfiles; dimensions?: Array<{ id?: string }>; /** #890: the books' VAT registration is printed */ taxProfiles?: { family?: LabelFamily; books?: TaxProfile } }
 
 export interface PdfOptions {
   /** The invoice's public payment page; printed as a QR code on invoices. */
@@ -212,8 +213,12 @@ export function contactAddress(contact: unknown): { recipientAddress?: string } 
 export function labelBranding(doc: PdfDocument | null | undefined, workspace: PdfWorkspace | null | undefined) {
   return brandingForLabels(workspace?.branding || {}, workspace?.brandingProfiles,
     documentEntityLabels(doc || {}),
-    (workspace?.dimensions || []).map(d => String(d?.id || '')).filter(Boolean));
+    (workspace?.dimensions || []).map(d => String(d?.id || '')).filter(Boolean), workspace?.taxProfiles?.family);
 }
+
+/** The company a document comes from: its label's name when it has one. Without a document: the books' own. */
+export const documentCompany = (doc: unknown, workspace: unknown): string =>
+  companyNameOf(labelBranding(doc as PdfDocument, workspace as PdfWorkspace), workspace as PdfWorkspace);
 
 export function layoutDocumentPdf(
   type: PdfDocumentType,
@@ -305,7 +310,7 @@ export function layoutDocumentPdf(
   return {
     title: `${saleReceipt ? words.titles.saleReceipt : salesOrder ? words.titles.salesOrder : words.titles[type]}${options.copyMark ? ` · ${words.copyMark[options.copyMark]}` : ''}`,
     company: {
-      name: clean(workspace?.name || workspace?.companyName || `${BRAND_NAME} Workspace`, 120),
+      name: clean(companyNameOf(branding, workspace) || workspace?.companyName || `${BRAND_NAME} Workspace`, 120),
       addressLines: [
         ...splitTrimmedLines(clean(branding.address, 300)).slice(0, 5),
         ...sellerVatLines(workspace, doc.date).map(n => `${words.vatNumber} ${n}`),

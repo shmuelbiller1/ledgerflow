@@ -9,6 +9,7 @@ import test, { afterEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { valuesWithProjects } from '../areas/reports/domain/labelTitles';
 import { profitByLabel } from '../server/reports/byLabel';
 import { computeProfitAndLoss } from '../server/reports/computeReports';
 import LabelProfitReportView from '../components/reporting/LabelProfitReportView';
@@ -80,6 +81,22 @@ describe('Profit by label', () => {
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: /Rent received for Property 5: open the entries/ })); });
     await waitFor(() => assert.ok(asked.some(u => u.startsWith('/api/v1/reports/explain'))));
     assert.deepEqual([explainBody.accountIds, explainBody.labelDimension, explainBody.labelValue], [['rent-in'], 'property', 'P5']);
+  });
+
+  test('a project nobody added to the label\'s values is one column by its name, beside its own budget', async () => {
+    const ws = setComponentWorkspace('owner');
+    useAuthStore.setState({ workspaces: [{ ...ws, currency: 'USD', dimensions: [{ id: 'project', name: 'Project' }] }] });
+    const projects = [{ id: 'p', name: 'Kitchen', createdAt: '2026-01-01' }];
+    const budgets = [{ id: 'b', targetType: 'account', targetId: 'repairs', amountCents: 50000, period: 'yearly', createdAt: '', metadata: { label: { dimensionId: 'project', value: 'Kitchen' } } }];
+    useLedgerStore.setState({ dimensionNodes: [], projects, budgets, accounts } as never);
+    const spent = [['p', 4000], ['Kitchen', 6000]].map(([project, amountCents]) => tx(`x-${project}`, '2026-03-01', [{ accountId: 'repairs', amountCents, dimensions: { project } }] as never));
+    const report = profitByLabel(accounts, spent, 'project', '2026-01-01', '2026-12-31', 'USD', valuesWithProjects([], projects));
+    globalThis.fetch = (async () => new Response(JSON.stringify(report), { status: 200, headers: { 'Content-Type': 'application/json' } })) as typeof fetch;
+    render(<LabelProfitReportView />);
+    await waitFor(() => assert.ok(screen.getByRole('columnheader', { name: 'Kitchen' })));
+    assert.equal(screen.queryByTestId('label-budget-only'), null, 'its budget is in its own column');
+    assert.match(screen.getByTestId('label-budget-row').textContent || '', /-\$\d/);
+    assert.match(screen.getByRole('link', { name: /Profit & Loss for Kitchen/ }).getAttribute('href') || '', /plLabelValue=Kitchen/);
   });
 
   test('no labels yet: says where to add one, and asks nothing', async () => {
