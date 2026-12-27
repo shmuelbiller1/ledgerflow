@@ -1,6 +1,6 @@
 /**
  * P4.2 inline edit walk: a negative item price is refused beside the field, and deleting a draft
- * bill asks first and names the bill.
+ * bill acts at once with Undo (no question).
  */
 import './helpers/dom';
 import { stubFetchWithBodies } from './helpers/dom';
@@ -14,6 +14,7 @@ import { markComponentCollectionsLoaded, setComponentWorkspace } from './helpers
 import { inlineEditName } from './helpers/inlineEditName';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import { useUIStore } from '../stores/useUIStore';
+import { setUndoWindowForTests, undoDelete } from '../lib/undoableDelete';
 import type { Bill, InventoryItem } from '../types';
 
 const item: InventoryItem = {
@@ -28,7 +29,7 @@ describe('P4.2 inline edit walk', () => {
     setComponentWorkspace('owner', 'USD');
     markComponentCollectionsLoaded('inventory', 'bills', 'vendors', 'vendorCredits', 'payments', 'accounts', 'taxRates', 'invoices', 'customers');
   });
-  afterEach(() => { cleanup(); window.confirm = realConfirm; });
+  afterEach(() => { cleanup(); window.confirm = realConfirm; setUndoWindowForTests(null); });
 
   test('a negative item price shows a plain message and does not save', async () => {
     const calls = stubFetchWithBodies(200, [{ id: item.id, data: item }]);
@@ -44,10 +45,10 @@ describe('P4.2 inline edit walk', () => {
     assert.equal(calls.filter(c => c.url.includes('/commands/')).length, 0);
   });
 
-  test('deleting a draft bill asks first and names the bill; cancel keeps it', async () => {
+  test('deleting a draft bill needs no question and offers Undo', async () => {
+    setUndoWindowForTests(200);
     const confirmCalls: string[] = [];
-    let answer = false;
-    window.confirm = (message?: string) => { confirmCalls.push(String(message)); return answer; };
+    window.confirm = (message?: string) => { confirmCalls.push(String(message)); return false; };
     stubFetchWithBodies(200, {});
     const draft = {
       id: 'd1', number: 'B-9', vendorId: 'v1', vendorName: 'North', date: '2026-12-01', dueDate: '2026-12-15',
@@ -57,12 +58,9 @@ describe('P4.2 inline edit walk', () => {
     render(<Purchases />);
     const del = await screen.findByRole('button', { name: 'Delete draft bill B-9' });
     fireEvent.click(del);
-    assert.equal(confirmCalls.length, 1);
-    assert.match(confirmCalls[0], /Delete .*B-9.*North/);
-    assert.equal(useLedgerStore.getState().bills.length, 1, 'cancel leaves the draft in place');
-    assert.ok(screen.getByRole('button', { name: 'Delete draft bill B-9' }));
-    answer = true;
-    fireEvent.click(screen.getByRole('button', { name: 'Delete draft bill B-9' }));
     await waitFor(() => assert.equal(useLedgerStore.getState().bills.length, 0));
+    assert.equal(confirmCalls.length, 0, 'deleting a draft bill acts at once with Undo, no question');
+    assert.equal(undoDelete('bills/d1'), true);
+    await waitFor(() => assert.equal(useLedgerStore.getState().bills.length, 1));
   });
 });

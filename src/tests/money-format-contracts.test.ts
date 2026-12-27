@@ -184,4 +184,9 @@ test('letters after an amount must be a known currency code', () => {
   assert.equal(readAmountCents('1,234.56 USD'), 123456);
   assert.equal(readAmountCents('CHF1’234.56'), 123456);
   assert.equal(readAmountCents('12 CAD'), 1200);
+  // every real ISO currency is accepted, not only the short document list
+  assert.equal(readAmountCents('12 PEN', { currency: 'PEN' }), 1200);
+  assert.equal(readAmountCents('12 RSD'), 1200);
+  assert.equal(readAmountCents('12 AMD'), 1200);
+  assert.equal(readAmountCents('12 KWD', { currency: 'KWD' }), 12000);
 });

@@ -79,10 +79,11 @@ export default function InlineEdit({
     if (done.current) return;
     if (!save) { done.current = true; setEditing(false); return; }
     const parsed = parseInlineValue(kind, draft, moneyCurrency);
-    if (parsed === null) { setError(kind === 'email' ? t('inlineEdit.enterEmailAddress') : kind === 'date' ? t('inlineEdit.enterDate') : t('inlineEdit.enterNumber')); return; }
+    // a refused value keeps the box open: the next leave must not jump focus back to the edit button
+    if (parsed === null) { returnFocus.current = false; setError(kind === 'email' ? t('inlineEdit.enterEmailAddress') : kind === 'date' ? t('inlineEdit.enterDate') : t('inlineEdit.enterNumber')); return; }
     if (sameInlineValue(kind, value, parsed, draft)) { done.current = true; setEditing(false); return; }
     const refused = validate?.(parsed);
-    if (refused) { setError(refused); return; }
+    if (refused) { returnFocus.current = false; setError(refused); return; }
     done.current = true;
     setSaving(true);
     setEditing(false);
@@ -98,6 +99,7 @@ export default function InlineEdit({
       toast.error(t('inlineEdit.notSaved', { label }), { description: failure });
       if (!reopenOnFailure) return;
       // what was typed isn't lost: the box opens again with it and the reason (Esc gives up)
+      returnFocus.current = false;
       done.current = false;
       setError(failure);
       setEditing(true);
