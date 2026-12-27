@@ -414,6 +414,7 @@
   "financialRatiosReportView.undefined": "לא מוגדר",
   "form856ReportView.chooseWorkspaceBeforeDownloading": "בחרו סביבת עבודה לפני ההורדה.",
   "form856ReportView.demoDataCannotBeExported": "אי אפשר לייצא נתוני הדגמה כרשומה שנתית מאומתת.",
+  "form856ReportView.fullTaxNumbersNeedEditor": "הקובץ הזה דורש את מספרי המס המלאים של הספקים. יש לבקש ממי שיכול לערוך את הספרים להוריד אותו.",
   "form856ReportView.paymentCacheContainsRecordsFrom": "התשלומים השמורים בדפדפן כוללים רשומות מסביבת עבודה אחרת.",
   "form856ReportView.paymentListHasNotFinished": "רשימת התשלומים של סביבת העבודה הזו עדיין נטענת.",
   "form856ReportView.paymentsListHitItsLimit": "רשימת התשלומים הגיעה לגבול; ייתכן שחסרים תשלומים ישנים יותר.",

@@ -15,7 +15,7 @@ import { formatTzDate } from '../utils/formatTzDate';
 import { nonempty, id200, unknownDict, trimmedNonempty, trimmedText, integer, z } from '../../lib/validation';
 import { requireBookCurrency } from '../../lib/bookCurrency';
 import { toGeminiDeclaration, type AssistantToolSpec } from '../../../assistant/gemini';
-import type { RequestUser } from '../auth/requestUser';
+import { meetsTwoStep, type RequestUser } from '../auth/requestUser';
 import { AgentGrantRefused, assertAgentGrantUsable } from '../auth/agentGrant';
 import type { Firestore } from '../db/firestore';
 import { isWorkspaceMemberData } from '../db/firestore';
@@ -171,7 +171,7 @@ export function stepCommandNames(): string[] {
 export function draftableCommands(workspace: Record<string, unknown>, user: RequestUser, issuedRole?: string) {
   const role = roleInWorkspace(workspace, user.uid);
   if (!LEDGER_WRITER_ROLES.includes(role) || (issuedRole !== undefined && !LEDGER_WRITER_ROLES.includes(issuedRole))) return [];
-  if (workspace.requireTwoStep === true && user.aal !== 'aal2') return [];
+  if (!meetsTwoStep(workspace, user)) return [];
   try { assertWorkspaceActiveForCommand(workspace, 'sandbox.review'); }
   catch (error) { if (error instanceof CommandRefusal) return []; throw error; }
   return stepCommandNames().map(stepCommand).filter(command =>
@@ -436,7 +436,7 @@ export async function reauthorizeAgentCaller(live: Firestore, caller: AgentCalle
   if (!fresh || !isWorkspaceMemberData(fresh, { uid: caller.user.uid }, handle.workspaceId)) {
     throw new CommandRefusal('You are not a member of these books', 403, 'FORBIDDEN');
   }
-  if (fresh.requireTwoStep === true && caller.user.aal !== 'aal2') {
+  if (!meetsTwoStep(fresh, caller.user)) {
     throw new CommandRefusal('Sign in with two-step verification for these books', 403, 'TWO_STEP_REQUIRED');
   }
   if (caller.user.assistantSandboxId && caller.user.assistantSandboxId !== handle.sandboxId) {

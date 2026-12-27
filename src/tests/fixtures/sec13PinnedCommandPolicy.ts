@@ -106,7 +106,7 @@ export const PINNED_COMMAND_POLICY: Readonly<Record<string, PinnedCommandPolicy>
   "integration.retryexception": {"scope":"workspace","roles":["owner","accountant"],"apiKeyScope":"write:workspaces","risk":"normal","peopleOnly":true},
   "integration.stripeaccounts": {"scope":"workspace","roles":["owner","accountant"],"apiKeyScope":"write:workspaces","risk":"normal","peopleOnly":true},
   "integration.stripeconnectrefresh": {"scope":"workspace","roles":["owner","accountant"],"apiKeyScope":"write:workspaces","risk":"normal","peopleOnly":true},
-  "integration.stripeconnectstart": {"scope":"workspace","roles":["owner","accountant"],"apiKeyScope":"write:workspaces","risk":"high","peopleOnly":true},
+  "integration.stripeconnectstart": {"scope":"workspace","roles":["owner"],"apiKeyScope":"write:workspaces","risk":"high","peopleOnly":true},
   "integration.sync": {"scope":"workspace","roles":["owner","accountant"],"apiKeyScope":"write:workspaces","risk":"normal","peopleOnly":true},
   "inventory.adjust": {"scope":"workspace","roles":["owner","accountant","bookkeeper"],"apiKeyScope":"write:transactions","risk":"normal"},
   "inventory.categoryrename": {"scope":"workspace","roles":["owner","accountant","bookkeeper"],"apiKeyScope":"write:transactions","risk":"normal"},

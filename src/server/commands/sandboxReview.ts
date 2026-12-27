@@ -4,7 +4,7 @@ import { markTurnDraft, type TurnExecution } from '../services/assistantTurnExec
 import { decisionsIn, recordCorrections, recordOutcome, type RuleOffer } from '../services/rememberedDecisions';
 import type { Request } from 'express';
 import { assistantClaims } from '../auth/assistantToken';
-import { requestUser, type RequestUser } from '../auth/requestUser';
+import { meetsTwoStep, requestUser, type RequestUser } from '../auth/requestUser';
 import { getDb, isWorkspaceMemberData, type Firestore } from '../db/firestore';
 import { validateSandboxId } from '../db/pg/sandbox';
 import { sandboxBatch, type SandboxBatch } from '../db/pg/sandboxBatch';
@@ -187,7 +187,7 @@ async function requireLiveAccess(batch: SandboxBatch, user: RequestUser, workspa
   if (!workspace || !isWorkspaceMemberData(workspace, user, workspaceId) || !LEDGER_WRITER_ROLES.includes(roleInWorkspace(workspace, user.uid))) {
     throw new CommandRefusal('You do not have write access to these books', 403, 'ROLE_REQUIRED');
   }
-  if (workspace.requireTwoStep === true && user.aal !== 'aal2') {
+  if (!meetsTwoStep(workspace, user)) {
     throw new CommandRefusal('Sign in with two-step verification for these books', 403, 'TWO_STEP_REQUIRED');
   }
   assertWorkspaceActiveForCommand(workspace, 'sandbox.review');
@@ -288,7 +288,7 @@ export async function previewSandboxSelection(req: Request, scope: Scope,
   if (!workspace || !isWorkspaceMemberData(workspace, user, scope.workspaceId) || !LEDGER_WRITER_ROLES.includes(roleInWorkspace(workspace, user.uid))) {
     throw new CommandRefusal('You do not have write access to these books', 403, 'ROLE_REQUIRED');
   }
-  if (workspace.requireTwoStep === true && user.aal !== 'aal2') {
+  if (!meetsTwoStep(workspace, user)) {
     throw new CommandRefusal('Sign in with two-step verification for these books', 403, 'TWO_STEP_REQUIRED');
   }
   assertWorkspaceActiveForCommand(workspace, 'sandbox.review');

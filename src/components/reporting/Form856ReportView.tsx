@@ -7,6 +7,8 @@
 import { useMemo, useState } from 'react';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
+import { isViewOnlyMember } from '../../lib/guestActor';
+import { maskRecordedTaxId } from '../../lib/vendorTaxRecords';
 import { useDataNeedsStore } from '../../stores/useDataNeedsStore';
 import { LEDGER_COLLECTIONS } from '../../lib/ledgerCollections';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
@@ -33,6 +35,7 @@ export default function Form856ReportView() {
   const baseCurrency = useLedgerStore(s => s.baseCurrency) || 'ILS';
   const currentWorkspaceId = useAuthStore(s => s.currentWorkspaceId);
   const isGuest = useAuthStore(s => s.isGuest && !s.user);
+  const viewOnly = useAuthStore(isViewOnlyMember);
   const paymentsLoaded = useDataNeedsStore(s => s.loaded.payments);
   const loadedWorkspaceId = useDataNeedsStore(s => s.loadedWorkspaceId);
   const paymentLoadError = useDataNeedsStore(s => s.failed.payments);
@@ -77,6 +80,7 @@ export default function Form856ReportView() {
   const scopeKey = `${currentWorkspaceId ?? 'none'}:${year}`;
   const sourceBlockers = [
     ...(isGuest ? [t('form856ReportView.demoDataCannotBeExported')] : []),
+    ...(viewOnly ? [t('form856ReportView.fullTaxNumbersNeedEditor')] : []),
     ...(!currentWorkspaceId ? [t('form856ReportView.chooseWorkspaceBeforeDownloading')] : []),
     ...(loading || !paymentsLoaded || loadedWorkspaceId !== currentWorkspaceId ? [t('form856ReportView.paymentListHasNotFinished')] : []),
     ...(paymentLoadError ? [t('form856ReportView.paymentsReadFailedRetryCollection')] : []),
@@ -215,7 +219,7 @@ export default function Form856ReportView() {
               bodyClassName=""
               columns={[
                 { header: reportText('r.vendor', 'Vendor'), className: "text-left font-normal py-1 px-2", headClassName: `text-left ${th}`, cell: (row) => <bdi>{row.name}</bdi> },
-                { header: reportText('r.tax-id-2', 'Tax id'), className: "py-1 px-2 font-mono", headClassName: `text-left ${th}`, cell: (row) => row.taxId || '—' },
+                { header: reportText('r.tax-id-2', 'Tax id'), className: "py-1 px-2 font-mono", headClassName: `text-left ${th}`, cell: (row) => (viewOnly ? maskRecordedTaxId(row.taxId) : row.taxId) || '—' },
                 { header: reportText('r.payments', 'Payments'), align: 'right', className: "font-mono py-1 px-2", headClassName: `text-right ${th}`, cell: (row) => row.payments },
                 { header: reportText('r.paid', 'Paid'), align: 'right', className: "font-mono py-1 px-2", headClassName: `text-right ${th}`, cell: (row) => money(row.paidCents) },
                 { header: reportText('r.base', 'Base'), align: 'right', className: "font-mono py-1 px-2", headClassName: `text-right ${th}`, cell: (row) => money(row.baseCents) },

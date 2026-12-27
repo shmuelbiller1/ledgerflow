@@ -110,6 +110,7 @@ export function GrantManagementPanel() {
   const [grantKind, setGrantKind] = useState<(typeof KINDS)[number]['id']>('tester');
   const [grantLevel, setGrantLevel] = useState<'full' | 'growth' | 'pro'>('full');
   const [grantScope, setGrantScope] = useState<(typeof SCOPES)[number]['id']>('all_owned_workspaces');
+  const [grantLater, setGrantLater] = useState(true);
   const [grantDuration, setGrantDuration] = useState('');
   const [grantAiCredits, setGrantAiCredits] = useState('');
   const [grantReason, setGrantReason] = useState('');
@@ -216,7 +217,7 @@ export function GrantManagementPanel() {
       kind: grantKind,
       ...(grantKind === 'complimentary' ? { level: grantLevel } : {}),
       scope: grantScope,
-      ...(grantScope === 'selected_workspaces' ? { workspaceIds: selectedWorkspaceIds } : {}),
+      ...(grantScope === 'selected_workspaces' ? { workspaceIds: selectedWorkspaceIds } : { laterBooks: grantLater }),
       ...(grantDuration ? { durationDays: Number(grantDuration) } : {}),
       ...(grantAiCredits.trim() ? { aiCredits: Number(grantAiCredits) } : {}),
     };
@@ -225,7 +226,7 @@ export function GrantManagementPanel() {
   const formPreviewKey = JSON.stringify({
     email: grantEmail.trim().toLowerCase(), kind: grantKind,
     level: grantKind === 'complimentary' ? grantLevel : undefined,
-    scope: grantScope,
+    scope: grantScope, laterBooks: grantScope === 'selected_workspaces' ? undefined : grantLater,
     workspaceIds: grantScope === 'selected_workspaces' ? [...selectedWorkspaceIds].sort((a, b) => a.localeCompare(b)) : [],
     durationDays: grantDuration ? Number(grantDuration) : undefined,
     aiCredits: grantAiCredits.trim() ? Number(grantAiCredits) : undefined,
@@ -274,7 +275,7 @@ export function GrantManagementPanel() {
       kind: grantKind,
       ...(grantKind === 'complimentary' ? { level: grantLevel } : {}),
       scope: grantScope,
-      ...(grantScope === 'selected_workspaces' ? { workspaceIds: selectedWorkspaceIds } : {}),
+      ...(grantScope === 'selected_workspaces' ? { workspaceIds: selectedWorkspaceIds } : { laterBooks: grantLater }),
       reason: grantReason.trim(),
     };
     if (grantDuration) body.durationDays = Number(grantDuration);
@@ -308,7 +309,7 @@ export function GrantManagementPanel() {
         toast.warning(t('grantManagementPanel.stillHasPaidStripeSubscription', { stillBilled: String(result.stillBilled.join(', ')) }));
       }
       setPreview(null);
-      setGrantEmail(''); setGrantReason(''); setGrantDuration(''); setGrantAiCredits('');
+      setGrantEmail(''); setGrantReason(''); setGrantDuration(''); setGrantLater(true); setGrantAiCredits('');
       setWorkspaceOptions([]); setSelectedWorkspaceIds([]); setWorkspaceLookupEmail('');
       await loadGrants();
     } catch (err) {
@@ -352,6 +353,36 @@ export function GrantManagementPanel() {
       toast.error(err instanceof Error ? err.message : t('grantManagementPanel.grantCouldNotBeRevoked'));
     } finally {
       if (mountedRef.current && requestId === revokeSeq.current) setBusyGrantId(null);
+    }
+  };
+
+  const changeLaterBooks = async (grant: PlatformGrantRow) => {
+    const laterBooks = grant.scope !== 'all_owned_workspaces';
+    const label = grant.email || grant.uid;
+    const reason = await askFor({
+      title: t(laterBooks ? 'grantManagementPanel.coverLaterTitle' : 'grantManagementPanel.leaveLaterTitle', { label }), label: t('grantManagementPanel.reasonRequiredLeast8Characters2'),
+      button: t(laterBooks ? 'grantManagementPanel.coverLater' : 'grantManagementPanel.leaveLater'), least: { letters: 8, problem: t('grantManagementPanel.reasonLeast8CharactersRequired') },
+    });
+    if (reason === null || !mountedRef.current) return;
+    const operationKey = `grant-later:${grant.id}`;
+    const payload = { laterBooks, reason };
+    setBusyGrantId(grant.id);
+    try {
+      const res = await fetchWithAuth(`${PLATFORM_GRANTS_ENDPOINT}/${grant.id}/extend`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...payload, operationId: operationIdFor(operationKey, payload) }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!mountedRef.current) return;
+      if (!res.ok) throw new Error(serverAnswer(data?.message) || t('grantManagementPanel.grantCouldNotBeChanged'));
+      clearOperationId(operationKey);
+      toast.success(t(laterBooks ? 'grantManagementPanel.laterCovered' : 'grantManagementPanel.laterLeftOut', { label }));
+      await loadGrants();
+    } catch (err) {
+      if (mountedRef.current) toast.error(err instanceof Error ? err.message : t('grantManagementPanel.grantCouldNotBeChanged'));
+    } finally {
+      if (mountedRef.current) setBusyGrantId(null);
     }
   };
 
@@ -479,6 +510,14 @@ export function GrantManagementPanel() {
                 {SCOPES.map(s => <option key={s.id} value={s.id}>{s.label}</option>)}
               </select>
             </label>
+            {grantScope === 'all_owned_workspaces' && (
+              <label htmlFor={`${ids.grantScope}-later`} className="text-xs text-[var(--muted)] flex flex-col gap-1">{t('grantManagementPanel.laterBooks')}
+                <select id={`${ids.grantScope}-later`} value={grantLater ? 'yes' : 'no'} onChange={e => setGrantLater(e.target.value === 'yes')} className="input-field min-h-11 px-3 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-[var(--text)]">
+                  <option value="yes">{t('grantManagementPanel.laterBooksYes')}</option>
+                  <option value="no">{t('grantManagementPanel.laterBooksNo')}</option>
+                </select>
+              </label>
+            )}
             <label htmlFor={ids.grantDuration} className="text-xs text-[var(--muted)] flex flex-col gap-1">{t('grantManagementPanel.expiresDaysOptional')}
               <input id={ids.grantDuration} type="number" min={1} max={3650} value={grantDuration} onChange={e => setGrantDuration(e.target.value)} placeholder={t('grantManagementPanel.leaveEmptyNoExpiry')} className="input-field min-h-11 w-28 px-3 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-[var(--text)]" />
             </label>
@@ -601,6 +640,7 @@ export function GrantManagementPanel() {
                   {!ended && (
                     <div className="flex gap-2">
                       <button type="button" hidden={g.status === 'waiting'} disabled={isBusy} onClick={() => openExtend(g)} className="px-2.5 py-1 rounded-md border border-[var(--line)] text-[var(--text)] hover:bg-[var(--ink)] disabled:opacity-50">{t('grantManagementPanel.extend')}</button>
+                      <button type="button" hidden={g.status === 'waiting'} disabled={isBusy} onClick={() => void changeLaterBooks(g)} className="px-2.5 py-1 rounded-md border border-[var(--line)] text-[var(--text)] hover:bg-[var(--ink)] disabled:opacity-50">{t(g.scope === 'all_owned_workspaces' ? 'grantManagementPanel.leaveLater' : 'grantManagementPanel.coverLater')}</button>
                       <button type="button" disabled={isBusy} onClick={() => void revokeGrant(g)} className="px-2.5 py-1 rounded-md border border-[var(--neg)]/30 text-[var(--neg)] hover:bg-[var(--neg)]/10 disabled:opacity-50">{t('adminOperationsPanel.revoke')}</button>
                     </div>
                   )}
