@@ -488,7 +488,11 @@ export async function autoApplyCredits(db: Firestore, input: { workspaceId: stri
       t.update(db.collection(side.credits).doc(id), { remainingCents: remaining, status: creditStatus(remaining), updatedAt: now });
     }
     const clearedBaseByDoc = new Map<string, number>();
-    for (const a of rowArgs) clearedBaseByDoc.set(a.documentId, (clearedBaseByDoc.get(a.documentId) || 0) + (a.cleared ? baseOf(a.cleared) : 0));
+    // only a real figure goes in the map, so the fallback behind it runs when one is missing
+    for (const a of rowArgs) {
+      const base = a.cleared ? baseOf(a.cleared) : 0;
+      if (base) clearedBaseByDoc.set(a.documentId, (clearedBaseByDoc.get(a.documentId) || 0) + base);
+    }
     const books = bookCurrencyOf(workspace);
     for (const [id, paid] of documentPaid) {
       const document = documents.find(d => d.id === id)!;

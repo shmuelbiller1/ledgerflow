@@ -55,6 +55,8 @@ export function openBaseCents(
   clearedBaseCents?: number,
 ): number {
   const total = doc.amountCents || 0;
+  // nothing is open in the document's own currency: never a smallest unit left over from rounding
+  if (openCents === 0 && clearedBaseCents === undefined) return 0;
   const totalBase = toBaseCents(total, doc.exchangeRate, doc.currency, baseCurrency);
   if (clearedBaseCents !== undefined) return totalBase - clearedBaseCents;
   if (openCents === calculateAmountDue(doc) && typeof doc.settledByRecordsBaseCents === 'number' && Number.isFinite(doc.settledByRecordsBaseCents)) {

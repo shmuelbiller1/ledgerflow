@@ -8,6 +8,8 @@
  * 4. Line-item arithmetic across Invoices, Bills, Estimates, and Credit Notes.
  */
 
+import { convertMinorUnits } from './currencyMinorUnits';
+
 export interface DocumentTaxInput {
   amountCents?: number;
   taxAmountCents?: number;
@@ -106,8 +108,6 @@ export function calculateDocumentNet(doc: DocumentTaxInput): number {
 export function depositAppliedCents(doc: { amountCents?: number; depositCents?: number }): number {
   return Math.min(Math.max(0, doc.amountCents || 0), Math.max(0, Math.round(doc.depositCents || 0)));
 }
-
-import { convertMinorUnits } from './currencyMinorUnits';
 
 /**
  * What payment records and applied credits have cleared on a document in the books' currency: the stored figure when

@@ -119,9 +119,12 @@ export async function voidPayment(db: Firestore, input: { workspaceId: string; u
     const back = await backInDrawer(db, tx, workspaceId, paymentId);
     const rows = ledgerReady ? await liveStoredRowsOfSource(db, tx, workspaceId, 'payment', paymentId) : [];
     const clearedBaseByDoc = new Map<string, number>();
+    // only a real figure goes in the map, so the fallback behind it runs when one is missing
     for (const row of rows) {
+      const baseClearedCents = Number(row.data.baseClearedCents) || 0;
+      if (!baseClearedCents) continue;
       const id = String(row.data.documentId || '');
-      clearedBaseByDoc.set(id, (clearedBaseByDoc.get(id) || 0) + (Number(row.data.baseClearedCents) || 0));
+      clearedBaseByDoc.set(id, (clearedBaseByDoc.get(id) || 0) + baseClearedCents);
     }
     const books = bookCurrencyFrom(wsData);
 
