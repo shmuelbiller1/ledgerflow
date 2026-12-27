@@ -280,7 +280,7 @@
   "journalView.reverse3": "Reverse it",
   "journalView.reversed": "reversed",
   "journalView.reverses": "reverses on {autoReverseOn}",
-  "journalView.searchDescriptionReferenceAccount": "Search description, reference, account",
+  "journalView.searchDescriptionReferenceAccount": "Search words, customer, account, label, amount",
   "journalView.searchJournal": "Search the journal",
   "journalView.showLines": "Show the lines of {description} on {date}",
   "journalView.showMore": "Show {min} more of {count}",

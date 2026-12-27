@@ -8,7 +8,7 @@ import { useAuthStore } from '../stores/useAuthStore';
 import { useSavedViewsStore } from '../stores/useSavedViewsStore';
 import { addDays, addWeeks, addMonths, addYears, format } from 'date-fns';
 import { parseLocalDate } from '../lib/utils';
-import { TransactionQueryEngine } from '../lib/TransactionQueryEngine';
+import { searchThresholds, TransactionQueryEngine } from '../lib/TransactionQueryEngine';
 import { useLedgerCollections } from './useLedgerCollections';
 import { entryLabel } from '../areas/reports/domain/entryLabels';
 import { useValuesWithProjects } from '../areas/reports/ui/useLabelValues';
@@ -173,23 +173,7 @@ export function useLedgerComputation(
   // Pre-normalize for speed
   const normalized = useMemo(() => LedgerEngine.normalize(sortedExpandedTransactions), [sortedExpandedTransactions]);
 
-  const thresholds = useMemo(() => {
-    if (normalized.length === 0) return { avg: 0, totalVolume: 0, percentiles: { top10: 0, top25: 0, bottom10: 0 } };
-    
-    const totalVolume = normalized.reduce((acc, t) => acc + t._normalized.absAmount, 0);
-    const avg = totalVolume / (normalized.length || 1);
-    
-    const amounts = normalized.map(t => t._normalized.absAmount).sort((a, b) => b - a);
-    return {
-      avg,
-      totalVolume,
-      percentiles: {
-        top10: amounts[Math.floor(amounts.length * 0.1)] || 0,
-        top25: amounts[Math.floor(amounts.length * 0.25)] || 0,
-        bottom10: amounts[Math.floor(amounts.length * 0.9)] || 0,
-      }
-    };
-  }, [normalized]);
+  const thresholds = useMemo(() => searchThresholds(normalized), [normalized]);
 
   // an invoice, a payment or a reversal names its customer by id only: a search has to follow it
   const parties = useEntryParties(transactions, Boolean(searchTerm.trim() || filterCriteria?.searchTerm?.trim() || activeView?.filter?.searchTerm));

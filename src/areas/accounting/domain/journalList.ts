@@ -1,0 +1,51 @@
+import type { JournalListEntry } from '../../../components/ledger/JournalView';
+import { canonicalLineDimensions } from '../../../lib/canonicalLineDimensions';
+import { normalizeDimensionInputToNodeId, resolveWorkspaceProjectId } from '../../../lib/dimensionNodeActions';
+import { recordEntry } from '../../../lib/recordEntries';
+import { isPostable, lineAmount } from '../../../lib/txFilters';
+import type { ChartAccount, DimensionNode, Project, Transaction } from '../../../types';
+
+/** The posted entries as the general journal lists them, in the books' currency, each account by its name today and each line with its labels. */
+export function journalList(transactions: readonly Transaction[], accounts: readonly ChartAccount[], bookCurrency: string): JournalListEntry[] {
+  const names = new Map(accounts.map(account => [account.id, account.name]));
+  return transactions.filter(isPostable).map(tx => ({
+    id: tx.id,
+    kind: tx.type,
+    isReversal: Boolean(tx.metadata?.isReversal),
+    deposit: (tx.metadata as { type?: unknown } | undefined)?.type === 'bank-deposit',
+    refund: (tx.metadata as { type?: unknown } | undefined)?.type === 'credit-refund',
+    undoneElsewhere: Boolean(recordEntry(tx) && !recordEntry(tx)?.reverse),
+    reversedBy: (tx as { reversalEventId?: string }).reversalEventId || undefined,
+    autoReverseOn: typeof tx.metadata?.autoReverseOn === 'string' ? tx.metadata.autoReverseOn : undefined,
+    adjusting: tx.metadata?.adjusting === true,
+    foreign: Boolean(tx.currency && tx.currency !== bookCurrency),
+    uid: tx.uid || 'system',
+    workspaceId: tx.workspaceId || '',
+    date: tx.date || '',
+    description: tx.description || '',
+    reference: tx.reference || tx.id,
+    lines: (tx.lines || []).map(l => {
+      const amt = lineAmount(l, tx, bookCurrency);
+      return {
+        accountId: l.accountId,
+        accountName: names.get(l.accountId) || l.accountName || '',
+        debit: amt > 0 ? amt : 0,
+        credit: amt < 0 ? Math.abs(amt) : 0,
+        description: l.description,
+        dimensions: canonicalLineDimensions(l).dimensions,
+      };
+    }),
+    createdAt: tx.createdAt || new Date().toISOString()
+  }));
+}
+
+/** An entry's lines to start a copy with: each label by its name, or by its code where the name would be read as another value. */
+export function linesToCopy(lines: JournalListEntry['lines'], nodes: readonly DimensionNode[], projects: readonly Project[]): JournalListEntry['lines'] {
+  const said = (label: string, value: string) => {
+    const project = label === 'project' ? projects.find(p => p.id === value)?.name : undefined;
+    if (project && resolveWorkspaceProjectId([project], [...projects], [...nodes]) === value) return project;
+    const name = nodes.find(node => node.dimensionId === label && node.id === value)?.description;
+    return name && normalizeDimensionInputToNodeId(nodes, label, name) === value ? name : value;
+  };
+  return lines.map(line => ({ ...line, dimensions: Object.fromEntries(Object.entries(line.dimensions || {}).filter(([, value]) => Boolean(value)).map(([label, value]) => [label, said(label, value)])) }));
+}
