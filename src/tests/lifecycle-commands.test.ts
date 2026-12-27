@@ -15,7 +15,7 @@ import test from 'node:test';
 import { COMMAND_ROLES, type AnyCommandDefinition } from '../server/commands/types';
 import {
   ASSET_COMMANDS, assetDisposeCommand, assetPlaceInServiceCommand, assetTransferCommand, assetUndoDisposalCommand,
-} from '../server/commands/assets';
+} from '../areas/assets/commands/assets';
 import { DOCUMENT_ADJUSTMENT_COMMANDS, billSpreadCommand, invoiceWriteOffCommand } from '../server/commands/documentAdjustments';
 import { RMA_COMMANDS, rmaMoveCommand, rmaRequestCommand } from '../server/commands/returns';
 import { CLIENT_QUERY_COMMANDS, queryAskCommand, queryCloseCommand } from '../server/commands/clientQueries';

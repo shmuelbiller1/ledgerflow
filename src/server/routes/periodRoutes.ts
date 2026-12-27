@@ -28,7 +28,7 @@ import {
   validateReopenPeriodInput,
   validateSignOffInput,
 } from '../services/periodCloseService';
-import { DepreciationError } from '../services/depreciationService';
+import { DepreciationError } from '../../areas/assets/server';
 
 /**
  * Closing the books, mounted at /api/v1/workspaces/:workspaceId/periods (workspaceRoutes.ts,

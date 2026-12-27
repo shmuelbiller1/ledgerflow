@@ -9,7 +9,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import type { AddressInfo } from 'node:net';
-import { assetCandidates } from '../lib/assetFromBill';
+import { assetCandidates } from '../areas/assets/domain/assetFromBill';
 import { lineAmount } from '../lib/txFilters';
 import type { Bill, ChartAccount, Transaction } from '../types';
 

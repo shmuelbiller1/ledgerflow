@@ -7,7 +7,7 @@ import test, { afterEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
-import AssetBarcode from '../components/assets/AssetBarcode';
+import AssetBarcode from '../areas/assets/ui/AssetBarcode';
 import CategoryWhyPopover from '../components/common/CategoryWhyPopover';
 import SavedViewsManagerModal from '../components/ui/SavedViewsManagerModal';
 import InlineEdit from '../components/ui/InlineEdit';
