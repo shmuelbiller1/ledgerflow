@@ -48,7 +48,7 @@ function mountSingle(page: Page, workspaceId: string, mount: JourneyMount, ledge
 
 const PAYROLL_CSV = [
   'Pay Date,Employee,Employee ID,Department,Gross Earnings,Employee Taxes,Employee Deductions,Net Pay,Employer Taxes,Employer Contributions',
-  '05/15/2026,Ana Ruiz,E1,Maple House,"4,000.00",800.00,200.00,"3,000.00",306.00,120.00',
+  '05/15/2026,Ana Ruiz,E1,Repairs,"4,000.00",800.00,200.00,"3,000.00",306.00,120.00',
 ].join('\n');
 
 const PAYROLL_ACCOUNTS = [
@@ -110,7 +110,7 @@ const PICKER_STATES: PickerState[] = [
       props: {
         workspaceId: 'ws-five',
         accounts: PAYROLL_ACCOUNTS,
-        dimensions: [{ id: 'property', name: 'Facility' }],
+        dimensions: [{ id: 'location', name: 'Location' }],
         currency: 'USD',
       },
     }),
@@ -124,12 +124,12 @@ const PICKER_STATES: PickerState[] = [
   },
   {
     title: 'list import: visible file picker previews a CSV before import',
-    file: payload('customers.csv', 'text/csv', 'Name,Email\nFictional House,hello@example.test'),
+    file: payload('customers.csv', 'text/csv', 'Name,Email\nHarbor Print Shop,hello@example.test'),
     mount: page => mountSingle(page, 'p42-list-import', { module: '/src/components/platform/settings/ImportSettings.tsx' }),
     container: page => page.getByRole('region', { name: 'Import data', exact: true }),
     trigger: panel => panel.getByLabel(/choose the file/i),
     check: async ({ container, handle }) => {
-      await expect(container.getByRole('table', { name: 'First rows to import' })).toContainText('Fictional House');
+      await expect(container.getByRole('table', { name: 'First rows to import' })).toContainText('Harbor Print Shop');
       await expect(container.getByRole('button', { name: 'Import 1 customers' })).toBeEnabled();
       expect(handle.requests).toHaveLength(0);
     },
