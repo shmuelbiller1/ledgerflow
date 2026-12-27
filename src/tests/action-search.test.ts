@@ -2,8 +2,12 @@
  * A real assistant connected to the live site asked for "add a supplier bill" and was offered to lock time to an invoice.
  * What people call things finds the action that does it, first.
  */
+import { personOnlyFor } from '../areas/assistant/domain/personOnly';
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { inSearchWords } from '../areas/assistant/server/actionWords';
+import registeredAsks from './fixtures/action-asks.json';
+import takingBack from './fixtures/action-asks-back.json';
 import { findActions } from '../server/services/actionSearch';
 import { stepCommand, stepCommandNames } from '../server/services/agentOperations';
 
@@ -11,7 +15,7 @@ const FIRST: Record<string, string> = {
   'add a customer': 'customer.create', 'new client': 'customer.create', 'add a supplier': 'vendor.create',
   'add a supplier bill': 'bill.create', 'record a bill from a vendor': 'bill.create', 'record an expense': 'bill.create',
   'enter an expense I paid by card': 'bill.create', 'make an invoice': 'invoice.create', 'bill a customer': 'invoice.create',
-  'record a sale': 'invoice.create', 'write a quote': 'estimate.save', 'receive money from a customer': 'payment.receive',
+  'record a sale': 'invoice.create', 'write a quote': 'estimate.save', 'make a quote for a customer': 'estimate.save', 'receive money from a customer': 'payment.receive',
   'customer paid an invoice': 'payment.receive', 'pay a supplier': 'payment.receive', 'refund a customer': 'payment.creditrefund',
   'give a customer credit': 'creditnote.create', 'make a manual entry': 'journal.create', 'undo an entry': 'journal.reverse',
   'correct an entry': 'journal.edit', 'fix a wrong account': 'journal.recategorize', 'move an entry to another account': 'journal.recategorize',
@@ -46,6 +50,55 @@ test('a word such as company beside another thing does not turn the question int
   for (const words of ['track a customer payment', 'track vendor payments', 'track inventory', 'track time', 'record vehicle expense', 'company settings', 'cost of goods']) {
     assert.doesNotMatch(first(words) ?? '', /^workspace\.dimension/, words);
   }
+});
+
+test('Hebrew and Spanish find the same actions as English', () => {
+  const commands = stepCommandNames().map(stepCommand);
+  const first = (words: string) => findActions(commands, words)[0]?.name;
+  const spoken = Object.entries(registeredAsks as Record<string, { he: string; es: string }>).flatMap(([action, { he, es }]) => [...he.split('; '), ...es.split('; ')].map(words => [words, action]));
+  assert.deepEqual(Object.fromEntries(spoken.map(([words]) => [words, first(words)])), Object.fromEntries(spoken));
+});
+
+test('an English request is searched as it is written', () => {
+  const isEnglish = (word: string) => stepCommandNames().some(name => name.split('.').includes(word));
+  for (const words of Object.keys(FIRST)) if (words.split(' ').some(isEnglish)) assert.equal(inSearchWords(words, isEnglish), words);
+});
+
+test('sharing a bill over branches is a bill with a label on each line, not a bill spread over months', () => {
+  const commands = stepCommandNames().map(stepCommand);
+  for (const words of ['allocate a bill across properties', 'allocate the electricity bill across my houses', 'split supplier bill between branches']) assert.equal(findActions(commands, words)[0]?.name, 'bill.create', words);
+});
+
+test('a request to take something back never finds an action that makes or pays one', () => {
+  const commands = stepCommandNames().map(stepCommand);
+  const { asked, mixed } = takingBack as { asked: string[]; mixed: Record<string, string> };
+  for (const words of [...asked, 'undo customer payment', 'undo supplier bill', 'delete payment of a customer', 'cancel an expense of a supplier']) {
+    for (const { name } of findActions(commands, words).slice(0, 5)) assert.match(name, /void|undo|reverse|delete|remove|reopen|\.clear$|\.reconcile$|document\.post|restore|\.status$/, `${words}: ${name}`);
+  }
+  assert.deepEqual(Object.fromEntries(Object.keys(mixed).map(words => [words, findActions(commands, words)[0]?.name])), mixed, 'an English request around a name in another language');
+});
+
+test('undoing a reconciliation finds what takes a match or a mark back', () => {
+  const commands = stepCommandNames().map(stepCommand);
+  for (const words of ['undo reconciliation', 'undoing reconciliation', 'unmatch a bank line']) assert.match(findActions(commands, words)[0]?.name ?? '', /^reconciliations\.(reconcile|clear)$/, words);
+});
+
+test('sharing over labels makes a bill or an invoice, and never the opposite or another kind of record', () => {
+  const commands = stepCommandNames().map(stepCommand);
+  const first = (words: string) => findActions(commands, words)[0]?.name ?? '';
+  assert.deepEqual(['split the rent between my houses', 'allocate the electricity bill across my houses', 'split an invoice between departments'].map(first), ['bill.create', 'bill.create', 'invoice.create']);
+  for (const words of ['undo split bill between branches', 'cancel split invoice across departments', 'delete split bill between branches']) assert.doesNotMatch(first(words), /create|save/, words);
+  assert.equal(first('split payment between branches'), 'reconciliations.banklinesplit');
+  assert.match(first('split inventory between branches'), /^inventory/);
+  assert.equal(first('allocate a bill across months'), 'bill.spread');
+  for (const words of ['remove cliente', 'rename cuenta bancaria']) assert.doesNotMatch(first(words), /create|save/, words);
+});
+
+test('an app asked to send an invoice is told how to write the email, and those words find it', () => {
+  const commands = stepCommandNames().map(stepCommand);
+  for (const words of ['send invoice reminder', 'email an invoice to the customer', 'chase late customers']) assert.match(personOnlyFor(words)?.instead ?? '', /"draft invoice email".*approves/, words);
+  assert.equal(findActions(commands, 'draft invoice email')[0]?.name, 'invoice.email');
+  assert.doesNotMatch(personOnlyFor('please email the statement')?.instead ?? '', /draft invoice email/, 'only emails about an invoice can be written');
 });
 
 test('words that name nothing here find nothing', () => {
