@@ -7,10 +7,11 @@
  */
 import test, { afterEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
 process.env.SYSTEM_SALT ||= 'test-ledgerflow-salt-32b-deterministic';
 import type { Firestore } from '../server/db/firestore';
 import { registerIntegrationSyncAdapter, previewIntegrationConnectionSync, runIntegrationConnectionSync } from '../server/integrations/syncEngine';
-import { getIntegrationCredentials } from '../server/integrations/connectionVault';
+import { getIntegrationCredentials, markConnectionReauthRequired } from '../server/integrations/connectionVault';
 import {
   mapQuickBooksAccount,
   mapQuickBooksBill,
@@ -19,11 +20,14 @@ import {
   mapQuickBooksPayment,
 } from '../areas/platform/domain/quickBooksEntities';
 import {
+  QuickBooksRequestError,
+  createHttpQuickBooksClient,
   setQuickBooksClientForTests,
   type QuickBooksClientLike,
   type QuickBooksQueryEntity,
 } from '../areas/platform/server/quickBooksClient';
 import { createQuickBooksSyncAdapter } from '../areas/platform/server/quickBooksSyncAdapter';
+import { QUICKBOOKS_BINDING_COOKIE, readQuickBooksBindingCookie } from '../areas/platform/routes';
 import {
   completeQuickBooksConnect,
   disconnectQuickBooks,
@@ -221,17 +225,19 @@ function seedBook(db: QboTestDb, currency = 'USD'): void {
   for (const account of accounts) db.seed(`chartAccounts/${account.id}`, { workspaceId, ...account });
 }
 
-async function connect(db: QboTestDb, client: QuickBooksClientLike): Promise<string> {
+async function connect(db: QboTestDb, client: QuickBooksClientLike, realmId = '9130345678'): Promise<string> {
   withQuickBooksEnv();
   setQuickBooksClientForTests(client);
+  const browserBindingToken = crypto.randomBytes(32).toString('hex');
   const started = await startQuickBooksConnect(db as unknown as Firestore, {
     workspaceId,
     actorUid: owner.uid,
     callbackUrl: 'http://localhost:5173/settings/import',
+    browserBindingToken,
   });
   const state = new URL(started.connectUrl).searchParams.get('state') || '';
   assert.equal(new URL(started.connectUrl).searchParams.get('scope'), 'com.intuit.quickbooks.accounting');
-  const done = await completeQuickBooksConnect(db as unknown as Firestore, { state, code: 'auth-code', realmId: '9130345678' });
+  const done = await completeQuickBooksConnect(db as unknown as Firestore, { state, code: 'auth-code', realmId, browserBindingToken });
   assert.equal(done.connection.status, 'connected');
   assert.equal(done.redirectUrl, 'http://localhost:5173/settings/import?quickbooks=connected&connectionId=' + encodeURIComponent(done.connection.id));
   return done.connection.id;
@@ -266,7 +272,7 @@ describe('QuickBooks import end to end (OPEN-1209)', () => {
 
     // the same callback link cannot be used twice
     await assert.rejects(
-      () => completeQuickBooksConnect(db as unknown as Firestore, { state: 'x', code: 'c', realmId: '9130345678' }),
+      () => completeQuickBooksConnect(db as unknown as Firestore, { state: 'x', code: 'c', realmId: '9130345678', browserBindingToken: crypto.randomBytes(32).toString('hex') }),
       /not valid/,
     );
 
@@ -370,5 +376,254 @@ describe('QuickBooks import end to end (OPEN-1209)', () => {
     } finally {
       unregister();
     }
+  });
+});
+
+describe('QuickBooks review fixes (OPEN-1209)', () => {
+  test('an invoice with SubTotalLineDetail and NON tax code, and a bill with NON, map as untaxed', () => {
+    const invoice = mapQuickBooksInvoice({
+      ...USD_INVOICE,
+      Line: [
+        { ...USD_INVOICE.Line[0], SalesItemLineDetail: { ...USD_INVOICE.Line[0].SalesItemLineDetail, TaxCodeRef: { value: 'NON' } } },
+        { DetailType: 'SubTotalLineDetail', Amount: 100, SubTotalLineDetail: {} },
+      ],
+      TxnTaxDetail: { TotalTax: 0 },
+    }, 'USD');
+    assert.equal(invoice.refusal, undefined);
+    assert.equal(invoice.value?.amountCents, 10000);
+    assert.equal(invoice.value?.items.length, 1, 'the subtotal line is skipped, not imported as an item');
+
+    const bill = mapQuickBooksBill({
+      Id: '20', DocNumber: 'B-20', TxnDate: '2026-12-02', DueDate: '2026-12-20', TotalAmt: 40,
+      VendorRef: { value: '2', name: 'Paper Supply' },
+      Line: [
+        { DetailType: 'AccountBasedExpenseLineDetail', Amount: 40, AccountBasedExpenseLineDetail: { AccountRef: { value: '103' }, TaxCodeRef: { value: 'NON' } } },
+        { DetailType: 'SubTotalLineDetail', Amount: 40, SubTotalLineDetail: {} },
+      ],
+    }, 'USD');
+    assert.equal(bill.refusal, undefined);
+    assert.equal(bill.value?.amountCents, 4000);
+  });
+
+  test('a different realm after reauth_required is refused and does not overwrite links or records', async () => {
+    const db = new QboTestDb();
+    seedBook(db);
+    const clientA = fakeClient(qboFixture());
+    const oldId = await connect(db, clientA, '111111111');
+    const unregister = registerIntegrationSyncAdapter('quickbooks', createQuickBooksSyncAdapter({ client: clientA }));
+    try {
+      const first = await runIntegrationConnectionSync(db as unknown as Firestore, { workspaceId, connectionId: oldId, actorUser: owner, runnerDependencies: runnerDependencies(db) });
+      assert.equal(first.kind, 'completed');
+      const customerBefore = (await db.collection('customers').where('workspaceId', '==', workspaceId).get()).docs[0]?.data() as { name?: string };
+      assert.equal(customerBefore.name, 'Acme Customer');
+      await markConnectionReauthRequired(db as unknown as Firestore, workspaceId, oldId, 'refresh refused');
+
+      const fixtureB = qboFixture();
+      fixtureB.Customer = [{ Id: '1', DisplayName: 'Company B Customer', PrimaryEmailAddr: { Address: 'b@companyb.test' }, MetaData: { LastUpdatedTime: '2026-12-10T09:00:00Z' } }];
+      const clientB = fakeClient(fixtureB);
+      setQuickBooksClientForTests(clientB);
+      const binding = crypto.randomBytes(32).toString('hex');
+      const started = await startQuickBooksConnect(db as unknown as Firestore, {
+        workspaceId, actorUid: owner.uid, callbackUrl: 'http://localhost:5173/settings/import', browserBindingToken: binding,
+      });
+      const state = new URL(started.connectUrl).searchParams.get('state') || '';
+      await assert.rejects(
+        () => completeQuickBooksConnect(db as unknown as Firestore, { state, code: 'auth-code', realmId: '222222222', browserBindingToken: binding }),
+        /another company/,
+      );
+      const conn = (await db.collection('integrationConnections').doc(oldId).get()).data() as { status: string; externalAccountId: string };
+      assert.equal(conn.status, 'pending_auth');
+      assert.equal(conn.externalAccountId, '111111111');
+      const customerAfter = (await db.collection('customers').where('workspaceId', '==', workspaceId).get()).docs[0]?.data() as { name?: string };
+      assert.equal(customerAfter.name, 'Acme Customer');
+    } finally {
+      unregister();
+    }
+  });
+
+  test('disconnect then reconnect the same company reuses its connection id and keeps links', async () => {
+    const db = new QboTestDb();
+    seedBook(db);
+    const client = fakeClient(qboFixture());
+    const oldId = await connect(db, client, '333333333');
+    const unregister = registerIntegrationSyncAdapter('quickbooks', createQuickBooksSyncAdapter({ client }));
+    try {
+      const first = await runIntegrationConnectionSync(db as unknown as Firestore, { workspaceId, connectionId: oldId, actorUser: owner, runnerDependencies: runnerDependencies(db) });
+      assert.equal(first.kind, 'completed');
+      const before = await counts(db);
+      assert.ok(before.externalEntityLinks >= 11);
+      await db.collection('integrationConnections').doc(oldId).update({ syncCursor: JSON.stringify({ v: 1, stage: 'Customer', offset: 0 }) });
+      await disconnectQuickBooks(db as unknown as Firestore, { workspaceId, connectionId: oldId, actorUid: owner.uid });
+
+      setQuickBooksClientForTests(client);
+      const binding = crypto.randomBytes(32).toString('hex');
+      const started = await startQuickBooksConnect(db as unknown as Firestore, {
+        workspaceId, actorUid: owner.uid, callbackUrl: 'http://localhost:5173/settings/import', browserBindingToken: binding,
+      });
+      const state = new URL(started.connectUrl).searchParams.get('state') || '';
+      const pendingId = state.slice(0, state.indexOf('.'));
+      assert.notEqual(pendingId, oldId, 'the disconnected connection is not reused while pending');
+      const done = await completeQuickBooksConnect(db as unknown as Firestore, { state, code: 'auth-code', realmId: '333333333', browserBindingToken: binding });
+      assert.equal(done.connection.id, oldId, 'the same company reuses the old connection id');
+      assert.equal(db.read(`integrationConnections/${pendingId}`), undefined, 'the pending connection is removed');
+      const conn = (await db.collection('integrationConnections').doc(oldId).get()).data() as { status: string; syncCursor: string | null };
+      assert.equal(conn.status, 'connected');
+      assert.equal(conn.syncCursor, null, 'the reconnected company reads from the start');
+
+      const second = await runIntegrationConnectionSync(db as unknown as Firestore, { workspaceId, connectionId: oldId, actorUser: owner, runnerDependencies: runnerDependencies(db) });
+      assert.equal(second.kind, 'completed');
+      if (second.kind !== 'completed') throw new Error('sync did not complete');
+      assert.equal(second.run.importedCount, 0, 'recognised records are not imported again');
+      assert.equal(second.run.updatedCount, 0);
+      assert.equal((await counts(db)).syncExceptions, 0, 'no record falls into the review list');
+      assert.deepEqual(await counts(db), before, 'counts stay the same after reconnect');
+    } finally {
+      unregister();
+    }
+  });
+
+  test('the sign-in callback requires the browser-binding cookie value', async () => {
+    const db = new QboTestDb();
+    seedBook(db);
+    const client = fakeClient(qboFixture());
+    withQuickBooksEnv();
+    setQuickBooksClientForTests(client);
+    const binding = crypto.randomBytes(32).toString('hex');
+    const started = await startQuickBooksConnect(db as unknown as Firestore, {
+      workspaceId, actorUid: owner.uid, callbackUrl: 'http://localhost:5173/settings/import', browserBindingToken: binding,
+    });
+    const state = new URL(started.connectUrl).searchParams.get('state') || '';
+    const other = crypto.randomBytes(32).toString('hex');
+    await assert.rejects(
+      () => completeQuickBooksConnect(db as unknown as Firestore, { state, code: 'auth-code', realmId: '9130345678', browserBindingToken: '' }),
+      /another browser/,
+    );
+    await assert.rejects(
+      () => completeQuickBooksConnect(db as unknown as Firestore, { state, code: 'auth-code', realmId: '9130345678', browserBindingToken: other }),
+      /another browser/,
+    );
+    const done = await completeQuickBooksConnect(db as unknown as Firestore, { state, code: 'auth-code', realmId: '9130345678', browserBindingToken: binding });
+    assert.equal(done.connection.status, 'connected');
+    assert.equal(readQuickBooksBindingCookie(`foo=1; ${QUICKBOOKS_BINDING_COOKIE}=abc123; bar=2`), 'abc123');
+    assert.equal(readQuickBooksBindingCookie(undefined), '');
+  });
+
+  test('refreshCredentials returns null only for invalid_grant and rethrows temporary errors', async () => {
+    const transient = createQuickBooksSyncAdapter({
+      client: {
+        ...fakeClient({}),
+        async refresh() {
+          throw new QuickBooksRequestError('QuickBooks sign-in was refused (503 server_error).', 503, 'QUICKBOOKS_TOKEN_ERROR');
+        },
+      },
+    });
+    await assert.rejects(
+      () => transient.refreshCredentials!({ connection: {} as never, credentials: { refreshToken: 'r' } }),
+      /503/,
+    );
+    const invalid = createQuickBooksSyncAdapter({
+      client: {
+        ...fakeClient({}),
+        async refresh() {
+          throw new QuickBooksRequestError('QuickBooks sign-in was refused (400 invalid_grant).', 401, 'invalid_grant');
+        },
+      },
+    });
+    assert.equal(await invalid.refreshCredentials!({ connection: {} as never, credentials: { refreshToken: 'r' } }), null);
+  });
+});
+
+function qboJson(body: unknown, status = 200): Response {
+  return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+}
+
+/** Shapes copied from a QuickBooks Online sandbox company's API answers, with made-up names and amounts. */
+const SANDBOX_SHAPE_INVOICE = {
+  Id: '110', DocNumber: 'INV-110', TxnDate: '2026-12-03', DueDate: '2026-12-18', TotalAmt: 125.5,
+  CustomerRef: { value: '7', name: 'Maple Studio' },
+  Line: [
+    { Id: '1', LineNum: 1, Amount: 100.5, DetailType: 'SalesItemLineDetail', Description: 'Design', SalesItemLineDetail: { ItemRef: { value: '9', name: 'Design' }, Qty: 1, UnitPrice: 100.5, TaxCodeRef: { value: 'NON' } } },
+    { Id: '2', LineNum: 2, Amount: 25, DetailType: 'SalesItemLineDetail', Description: 'Hosting', SalesItemLineDetail: { ItemRef: { value: '10', name: 'Hosting' }, Qty: 1, UnitPrice: 25, TaxCodeRef: { value: 'NON' } } },
+    { Id: '3', DetailType: 'SubTotalLineDetail', Amount: 125.5, SubTotalLineDetail: {} },
+  ],
+  TxnTaxDetail: { TotalTax: 0 },
+  MetaData: { LastUpdatedTime: '2026-12-03T10:00:00Z' },
+};
+
+const SANDBOX_SHAPE_BILL = {
+  Id: '210', DocNumber: 'B-210', TxnDate: '2026-12-04', DueDate: '2026-12-20', TotalAmt: 80,
+  VendorRef: { value: '8', name: 'Cedar Parts' },
+  Line: [
+    { Id: '1', LineNum: 1, Amount: 80, DetailType: 'AccountBasedExpenseLineDetail', Description: 'Parts', AccountBasedExpenseLineDetail: { AccountRef: { value: '103', name: 'Office Supplies' }, TaxCodeRef: { value: 'NON' } } },
+  ],
+  TxnTaxDetail: { TotalTax: 0 },
+  MetaData: { LastUpdatedTime: '2026-12-04T10:00:00Z' },
+};
+
+describe('QuickBooks real HTTP client against recorded answers (OPEN-1209)', () => {
+  test('companyInfo reads Preferences CurrencyPrefs HomeCurrency, and query sends orderby and Active filter', async () => {
+    const urls: string[] = [];
+    const fetchImpl = async (url: string): Promise<Response> => {
+      urls.push(url);
+      if (url.includes('/tokens/bearer')) {
+        return qboJson({ access_token: 'access-1', refresh_token: 'refresh-1', expires_in: 3600, token_type: 'bearer' });
+      }
+      const sql = new URL(url).searchParams.get('query') || '';
+      if (sql === 'select * from Preferences') {
+        return qboJson({ QueryResponse: { Preferences: { CurrencyPrefs: { HomeCurrency: { value: 'USD' } } } } });
+      }
+      if (sql === 'select * from CompanyInfo') {
+        return qboJson({ QueryResponse: { CompanyInfo: [{ Id: '1', CompanyName: 'Maple Studio LLC', CurrencyRef: { value: 'CAD' } }] } });
+      }
+      if (sql.startsWith('select * from Invoice')) {
+        return qboJson({ QueryResponse: { Invoice: [SANDBOX_SHAPE_INVOICE], startPosition: 1, maxResults: 50 } });
+      }
+      if (sql.startsWith('select * from Bill')) {
+        return qboJson({ QueryResponse: { Bill: [SANDBOX_SHAPE_BILL], startPosition: 1, maxResults: 50 } });
+      }
+      if (sql.startsWith('select * from Customer')) {
+        return qboJson({ QueryResponse: { Customer: [{ Id: '7', DisplayName: 'Maple Studio', Active: false }], startPosition: 1, maxResults: 50 } });
+      }
+      return qboJson({ QueryResponse: {} });
+    };
+    withQuickBooksEnv();
+    const client = createHttpQuickBooksClient(undefined, fetchImpl);
+    const info = await client.companyInfo({ realmId: '9130345678', accessToken: 'access-1' });
+    assert.equal(info.homeCurrency, 'USD', 'Preferences wins over the legacy CompanyInfo CurrencyRef');
+    assert.equal(info.name, 'Maple Studio LLC');
+    assert.equal(urls.length, 2, 'Preferences and CompanyInfo are the only calls');
+
+    const invoicePage = await client.query({ realmId: '9130345678', accessToken: 'access-1', entity: 'Invoice', offset: 0, limit: 50 });
+    assert.equal(invoicePage.rows.length, 1);
+    const mappedInvoice = mapQuickBooksInvoice(invoicePage.rows[0], 'USD');
+    assert.equal(mappedInvoice.refusal, undefined, 'sandbox-shaped invoice maps');
+    assert.equal(mappedInvoice.value?.amountCents, 12550);
+    assert.equal(mappedInvoice.value?.items.length, 2, 'the subtotal line is skipped');
+
+    const billPage = await client.query({ realmId: '9130345678', accessToken: 'access-1', entity: 'Bill', offset: 0, limit: 50 });
+    const mappedBill = mapQuickBooksBill(billPage.rows[0], 'USD');
+    assert.equal(mappedBill.refusal, undefined, 'sandbox-shaped bill maps');
+    assert.equal(mappedBill.value?.amountCents, 8000);
+
+    const customerPage = await client.query({ realmId: '9130345678', accessToken: 'access-1', entity: 'Customer', offset: 0, limit: 50 });
+    assert.equal(customerPage.rows.length, 1, 'inactive customers are returned');
+    const queries = urls.map(url => new URL(url).searchParams.get('query') || '');
+    assert.ok(queries.includes('select * from Invoice orderby Id startposition 1 maxresults 50'));
+    assert.ok(queries.includes('select * from Bill orderby Id startposition 1 maxresults 50'));
+    assert.ok(queries.includes('select * from Customer where Active in (true, false) orderby Id startposition 1 maxresults 50'));
+  });
+
+  test('token errors keep only invalid_grant as reauth and leave 5xx as temporary', async () => {
+    withQuickBooksEnv();
+    const invalid = createHttpQuickBooksClient(undefined, async () => qboJson({ error: 'invalid_grant' }, 400));
+    await assert.rejects(
+      () => invalid.refresh('r'),
+      (err: unknown) => err instanceof QuickBooksRequestError && err.code === 'invalid_grant' && err.status === 401,
+    );
+    const unavailable = createHttpQuickBooksClient(undefined, async () => qboJson({ error: 'server_error' }, 503));
+    await assert.rejects(
+      () => unavailable.refresh('r'),
+      (err: unknown) => err instanceof QuickBooksRequestError && err.code === 'QUICKBOOKS_TOKEN_ERROR' && err.status === 503,
+    );
   });
 });

@@ -52,7 +52,7 @@ const ALL_SURFACES = collectAuthzInventory();
 
 const EXPECTED_OUTBOUND_COUNTS_BY_SOURCE: Record<string, number> = {
   // OPEN-1209: QuickBooks OAuth token exchange/refresh/revoke and Accounting API query/companyInfo, all through safeFetch
-  'src/areas/platform/server/quickBooksClient.ts': 4,
+  'src/areas/platform/server/quickBooksClient.ts': 5,
   'src/components/admin/AuditLogViewer.tsx': 1,
   'src/components/banking/Banking.tsx': 1,
   'src/components/forensics/Vault.tsx': 1,

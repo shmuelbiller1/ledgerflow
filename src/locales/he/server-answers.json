@@ -3206,5 +3206,8 @@
   "quickBooks.paymentPartyMissing": "תשלום {id} הוא עבור QuickBooks {side} {partyExternalId}, שעדיין לא קיים ב-{brandName}. ייבא קודם את ה-{side}, ואז סנכרן שוב.",
   "quickBooks.paymentAccountNotOpen": "תשלום {id} עבר דרך חשבון QuickBooks {cashAccountExternalId}, שאינו חשבון פתוח במאזן של {brandName}. ייבא קודם את החשבון (או תקן את החשבון שעבורו סורבה), ואז סנכרן שוב.",
   "quickBooks.paymentDocumentMissing": "תשלום {id} מיושר ל-QuickBooks {documentType} {documentExternalId}, שעדיין לא קיים ב-{brandName} (ייבא אותו, או תקן את מה שסירב), ואז סנכרן שוב.",
-  "quickBooks.connectionNoCompanyOrToken": "לחיבור QuickBooks אין חברה או אסימון; התחבר מחדש ל-QuickBooks."
+  "quickBooks.connectionNoCompanyOrToken": "לחיבור QuickBooks אין חברה או אסימון; התחבר מחדש ל-QuickBooks.",
+  "quickBooks.browserBindingMissing": "לא ניתן היה לקשר את ההתחברות ל-QuickBooks לדפדפן הזה. התחל את החיבור מחדש מהאפליקציה.",
+  "quickBooks.linkExpiredOrOtherBrowser": "תוקף קישור ההתחברות ל-QuickBooks פג, הוא כבר היה בשימוש, או שהוא שייך לדפדפן אחר. התחל את החיבור מחדש מהאפליקציה.",
+  "quickBooks.connectionIdentityMismatch": "חיבור QuickBooks הזה מיועד לחברה אחרת. נתק אותו לפני חיבור חברה אחרת."
 }

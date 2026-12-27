@@ -10,6 +10,7 @@
  * The actual import is the registered `integration.sync` command (`dryRun: true` previews, a normal
  * run imports through existing commands); no import path exists on these routes.
  */
+import crypto from 'node:crypto';
 import type express from 'express';
 import { handleApiError, authenticate } from '../../server/http/serverKit';
 import { getDb } from '../../server/db/firestore';
@@ -24,6 +25,24 @@ const startSchema = z.object({ workspaceId: nonempty, callbackUrl: nonempty }).s
 const disconnectSchema = z.object({ workspaceId: nonempty, connectionId: nonempty }).strict();
 const integrationAdmins = requireWorkspaceRole(['owner', 'accountant']);
 
+/** Ties the OAuth state to the browser that started the sign-in. Its hash is stored beside the state. */
+export const QUICKBOOKS_BINDING_COOKIE = 'lf_qbo_oauth_binding';
+const QUICKBOOKS_BINDING_PATH = '/api/v1/integrations/quickbooks';
+
+function bindingCookie(token: string, maxAgeSeconds: number): string {
+  return `${QUICKBOOKS_BINDING_COOKIE}=${token}; Path=${QUICKBOOKS_BINDING_PATH}; HttpOnly; Secure; SameSite=Lax; Max-Age=${maxAgeSeconds}`;
+}
+
+export function readQuickBooksBindingCookie(header: string | undefined): string {
+  if (!header) return '';
+  for (const part of header.split(';')) {
+    const at = part.indexOf('=');
+    if (at < 0) continue;
+    if (part.slice(0, at).trim() === QUICKBOOKS_BINDING_COOKIE) return part.slice(at + 1).trim();
+  }
+  return '';
+}
+
 export function registerQuickBooksRoutes(app: express.Express): void {
   app.post('/api/v1/integrations/quickbooks/start', authenticate, integrationAdmins, async (req, res) => {
     try {
@@ -33,11 +52,15 @@ export function registerQuickBooksRoutes(app: express.Express): void {
       }
       const uid = (req as AuthedRequest).user?.uid || '';
       if (!uid) return res.status(401).json({ status: 'error', code: 'UNAUTHENTICATED', message: 'Sign in to connect QuickBooks.' });
+      const browserBindingToken = crypto.randomBytes(32).toString('hex');
       const result = await startQuickBooksConnect(getDb(), {
         workspaceId: parsed.data.workspaceId,
         actorUid: uid,
         callbackUrl: parsed.data.callbackUrl,
+        browserBindingToken,
       });
+      res.setHeader('Set-Cookie', bindingCookie(browserBindingToken, 10 * 60));
+      res.setHeader('Cache-Control', 'no-store');
       res.json(result);
     } catch (err) {
       handleApiError(res, err);
@@ -68,11 +91,14 @@ export function registerQuickBooksRoutes(app: express.Express): void {
     const state = str(req.query.state);
     const code = str(req.query.code);
     const realmId = str(req.query.realmId);
+    const browserBindingToken = readQuickBooksBindingCookie(req.headers.cookie);
+    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('Set-Cookie', bindingCookie('', 0));
     try {
       if (str(req.query.error)) {
         throw new QuickBooksRequestError('QuickBooks sign-in was cancelled or refused. Start the connection again from the app.', 400, 'INVALID_STATE');
       }
-      const result = await completeQuickBooksConnect(getDb(), { state, code, realmId });
+      const result = await completeQuickBooksConnect(getDb(), { state, code, realmId, browserBindingToken });
       res.redirect(302, result.redirectUrl);
     } catch (err) {
       const status = err instanceof QuickBooksRequestError && [400, 401, 403, 404, 409, 502, 503].includes(err.status) ? err.status : 400;

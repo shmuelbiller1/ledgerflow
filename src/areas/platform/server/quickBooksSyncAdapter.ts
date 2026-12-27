@@ -445,12 +445,24 @@ export interface QuickBooksAdapterDeps {
   client?: QuickBooksClientLike;
 }
 
+interface QuickBooksPreviewState {
+  links: Set<string>;
+  accounts: Map<string, { type: string; subtype: string }>;
+}
+
+/** Preview memory belongs to one preview call (the engine passes its context); nothing lives in module state. */
+function previewStateFor(context: Map<string, unknown> | undefined, key: string): QuickBooksPreviewState {
+  const existing = context?.get(key) as QuickBooksPreviewState | undefined;
+  if (existing) return existing;
+  const created: QuickBooksPreviewState = { links: new Set<string>(), accounts: new Map<string, { type: string; subtype: string }>() };
+  context?.set(key, created);
+  return created;
+}
+
 export function createQuickBooksSyncAdapter(deps: QuickBooksAdapterDeps = {}): IntegrationSyncAdapter {
   const client = (): QuickBooksClientLike => deps.client ?? getQuickBooksClient();
-  /** Preview passes remember earlier pages' records so a preview shows what the import will do (it writes nothing). */
-  const previewPasses = new Map<string, { links: Set<string>; accounts: Map<string, { type: string; subtype: string }> }>();
   return {
-    async pullPage({ db, connection, credentials, cursor, pageSize, bookCurrency, dryRun }) {
+    async pullPage({ db, connection, credentials, cursor, pageSize, bookCurrency, dryRun, previewContext }) {
       const position = parseQuickBooksSyncCursor(cursor);
       const realmId = str(credentials.extra?.realmId);
       const accessToken = credentials.accessToken || '';
@@ -458,11 +470,9 @@ export function createQuickBooksSyncAdapter(deps: QuickBooksAdapterDeps = {}): I
         throw new QuickBooksRequestError('The QuickBooks connection has no company or token; reconnect QuickBooks.', 401, 'reauth_required');
       }
       const homeCurrency = str(connection.metadata?.homeCurrency).toUpperCase();
-      const passKey = `${connection.workspaceId}:${connection.id}`;
       const previewState = dryRun
-        ? (!cursor ? { links: new Set<string>(), accounts: new Map<string, { type: string; subtype: string }>() } : previewPasses.get(passKey) ?? { links: new Set<string>(), accounts: new Map<string, { type: string; subtype: string }>() })
+        ? previewStateFor(previewContext, `${connection.workspaceId}:${connection.id}`)
         : undefined;
-      if (previewState) previewPasses.set(passKey, previewState);
       const page: PageContext = {
         db,
         connection,
@@ -538,8 +548,13 @@ export function createQuickBooksSyncAdapter(deps: QuickBooksAdapterDeps = {}): I
           ...(tokens.token_type ? { tokenType: tokens.token_type } : credentials.tokenType ? { tokenType: credentials.tokenType } : {}),
           extra,
         } satisfies IntegrationCredentialMaterial;
-      } catch {
-        return null;
+      } catch (err) {
+        // Only invalid_grant (or a revoked/401 grant) needs the person to sign in again. A timeout,
+        // 5xx or network error is temporary: rethrow so the sync run fails and can be retried later.
+        const code = String((err as { code?: unknown })?.code ?? '');
+        const status = (err as { status?: unknown })?.status;
+        if (code === 'invalid_grant' || code === 'reauth_required' || status === 401) return null;
+        throw err;
       }
     },
   };

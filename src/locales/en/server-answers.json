@@ -3206,5 +3206,8 @@
   "quickBooks.paymentPartyMissing": "Payment {id} is for QuickBooks {side} {partyExternalId}, who is not in {brandName} yet. Import the {side} first, then sync again",
   "quickBooks.paymentAccountNotOpen": "Payment {id} moved money through QuickBooks account {cashAccountExternalId}, which is not an open account in {brandName}'s chart yet. Import the account (or fix the account it was refused for), then sync again",
   "quickBooks.paymentDocumentMissing": "Payment {id} applies to QuickBooks {documentType} {documentExternalId}, which is not in {brandName} yet (import it, or fix what refused it), then sync again",
-  "quickBooks.connectionNoCompanyOrToken": "The QuickBooks connection has no company or token; reconnect QuickBooks"
+  "quickBooks.connectionNoCompanyOrToken": "The QuickBooks connection has no company or token; reconnect QuickBooks",
+  "quickBooks.browserBindingMissing": "The QuickBooks sign-in could not be tied to this browser. Start the connection again from the app",
+  "quickBooks.linkExpiredOrOtherBrowser": "The QuickBooks sign-in link has expired, was already used, or belongs to another browser. Start the connection again from the app",
+  "quickBooks.connectionIdentityMismatch": "This QuickBooks connection is for another company. Disconnect it before connecting a different company"
 }

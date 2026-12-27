@@ -119,8 +119,15 @@ async function readJson(response: Response): Promise<unknown> {
   }
 }
 
-async function tokenRequest(config: QuickBooksConfig, form: Record<string, string>): Promise<QuickBooksTokenResponse> {
-  const response = await safeFetch('https://oauth.platform.intuit.com/oauth2/v1/tokens/bearer', {
+/** Test seam: a fetch function with the safeFetch shape, so recorded answers can exercise the real HTTP client code. */
+export type QuickBooksFetch = (url: string, options: RequestInit & { timeoutMs?: number }) => Promise<Response>;
+
+/** The list entities can hold inactive records; ask for both so documents that name an inactive customer, vendor or item still resolve. */
+const QUERY_LIST_ENTITIES = new Set<QuickBooksQueryEntity>(['Account', 'Customer', 'Vendor', 'Item']);
+
+async function tokenRequest(config: QuickBooksConfig, form: Record<string, string>, fetchImpl?: QuickBooksFetch): Promise<QuickBooksTokenResponse> {
+  const url = 'https://oauth.platform.intuit.com/oauth2/v1/tokens/bearer';
+  const options = {
     method: 'POST',
     headers: {
       Accept: 'application/json',
@@ -129,15 +136,18 @@ async function tokenRequest(config: QuickBooksConfig, form: Record<string, strin
     },
     body: new URLSearchParams(form).toString(),
     timeoutMs: 20_000,
-  });
+  };
+  const response = fetchImpl ? await fetchImpl(url, options) : await safeFetch(url, options);
   const json = await readJson(response);
   if (!response.ok) {
     const code = String((json as { error?: unknown } | null)?.error || '');
-    const bearer = response.status === 400 || response.status === 401;
+    // Only invalid_grant needs the person to sign in again. A 5xx, a timeout, or another 4xx is temporary:
+    // keep the error so the sync run fails and can be retried without marking the connection reauth_required.
+    const reauth = response.status === 400 && code === 'invalid_grant';
     throw new QuickBooksRequestError(
       `QuickBooks sign-in was refused (${response.status}${code ? ` ${code}` : ''}).`,
-      bearer ? 401 : response.status,
-      bearer ? 'invalid_grant' : 'QUICKBOOKS_TOKEN_ERROR',
+      reauth ? 401 : response.status,
+      reauth ? 'invalid_grant' : 'QUICKBOOKS_TOKEN_ERROR',
     );
   }
   const token = json as QuickBooksTokenResponse | null;
@@ -147,7 +157,10 @@ async function tokenRequest(config: QuickBooksConfig, form: Record<string, strin
   return token;
 }
 
-function createHttpQuickBooksClient(getConfig: () => QuickBooksConfig = () => requireQuickBooksConfig()): QuickBooksClientLike {
+export function createHttpQuickBooksClient(
+  getConfig: () => QuickBooksConfig = () => requireQuickBooksConfig(),
+  fetchImpl?: QuickBooksFetch,
+): QuickBooksClientLike {
   return {
     async query({ realmId, accessToken, entity, offset, limit }) {
       if (!isQuickBooksRealmId(realmId)) throw new QuickBooksRequestError('QuickBooks company id is not valid.', 400, 'INVALID_REALM');
@@ -155,13 +168,15 @@ function createHttpQuickBooksClient(getConfig: () => QuickBooksConfig = () => re
       if (entity === 'CompanyInfo') throw new QuickBooksRequestError('CompanyInfo is read through companyInfo().', 400, 'INVALID_QUERY');
       const start = Math.max(1, Math.floor(offset) + 1);
       const max = Math.max(1, Math.min(1000, Math.floor(limit)));
-      const sql = ['select * from', entity, 'startposition', String(start), 'maxresults', String(max)].join(' ');
+      const filter = QUERY_LIST_ENTITIES.has(entity) ? ['where', 'Active', 'in', '(true, false)'] : [];
+      const sql = ['select * from', entity, ...filter, 'orderby', 'Id', 'startposition', String(start), 'maxresults', String(max)].join(' ');
       const url = `${apiBase(getConfig().environment)}/v3/company/${realmId}/query?query=${encodeURIComponent(sql)}&minorversion=65`;
-      const response = await safeFetch(url, {
+      const options = {
         method: 'GET',
         headers: { Accept: 'application/json', Authorization: `Bearer ${accessToken}` },
         timeoutMs: 20_000,
-      });
+      };
+      const response = fetchImpl ? await fetchImpl(url, options) : await safeFetch(url, options);
       const json = await readJson(response);
       if (!response.ok) {
         const message = faultMessage(json);
@@ -173,13 +188,28 @@ function createHttpQuickBooksClient(getConfig: () => QuickBooksConfig = () => re
     },
     async companyInfo({ realmId, accessToken }) {
       if (!isQuickBooksRealmId(realmId)) throw new QuickBooksRequestError('QuickBooks company id is not valid.', 400, 'INVALID_REALM');
+      const environment = getConfig().environment;
+      const headers = { Accept: 'application/json', Authorization: `Bearer ${accessToken}` };
+      // QuickBooks keeps the home currency in Preferences.CurrencyPrefs.HomeCurrency (Intuit docs, manage
+      // multiple currencies). CompanyInfo may also echo CurrencyRef; read Preferences first and fall back.
+      const prefsSql = 'select * from Preferences';
+      const prefsUrl = `${apiBase(environment)}/v3/company/${realmId}/query?query=${encodeURIComponent(prefsSql)}&minorversion=65`;
+      const prefsOptions = { method: 'GET', headers, timeoutMs: 20_000 };
+      const prefsResponse = fetchImpl ? await fetchImpl(prefsUrl, prefsOptions) : await safeFetch(prefsUrl, prefsOptions);
+      const prefsJson = await readJson(prefsResponse);
+      if (!prefsResponse.ok) {
+        if (prefsResponse.status === 401) throw new QuickBooksRequestError('QuickBooks authorization expired or was revoked.', 401, 'reauth_required');
+        throw new QuickBooksRequestError(`QuickBooks company details could not be read (${prefsResponse.status}).`, prefsResponse.status, 'QUICKBOOKS_QUERY_FAILED');
+      }
+      const prefsRaw = (prefsJson as { QueryResponse?: { Preferences?: unknown } } | null)?.QueryResponse?.Preferences;
+      const prefs = Array.isArray(prefsRaw) ? prefsRaw[0] : prefsRaw;
+      const currencyPrefs = prefs && typeof prefs === 'object' ? (prefs as Record<string, unknown>).CurrencyPrefs : undefined;
+      const homeCurrencyRef = currencyPrefs && typeof currencyPrefs === 'object' ? (currencyPrefs as Record<string, unknown>).HomeCurrency : undefined;
+      const prefCurrency = homeCurrencyRef && typeof homeCurrencyRef === 'object' ? (homeCurrencyRef as Record<string, unknown>).value : undefined;
       const sql = 'select * from CompanyInfo';
-      const url = `${apiBase(getConfig().environment)}/v3/company/${realmId}/query?query=${encodeURIComponent(sql)}&minorversion=65`;
-      const response = await safeFetch(url, {
-        method: 'GET',
-        headers: { Accept: 'application/json', Authorization: `Bearer ${accessToken}` },
-        timeoutMs: 20_000,
-      });
+      const url = `${apiBase(environment)}/v3/company/${realmId}/query?query=${encodeURIComponent(sql)}&minorversion=65`;
+      const options = { method: 'GET', headers, timeoutMs: 20_000 };
+      const response = fetchImpl ? await fetchImpl(url, options) : await safeFetch(url, options);
       const json = await readJson(response);
       if (!response.ok) {
         if (response.status === 401) throw new QuickBooksRequestError('QuickBooks authorization expired or was revoked.', 401, 'reauth_required');
@@ -188,20 +218,24 @@ function createHttpQuickBooksClient(getConfig: () => QuickBooksConfig = () => re
       const rows = (json as { QueryResponse?: { CompanyInfo?: unknown[] } } | null)?.QueryResponse?.CompanyInfo;
       const info = Array.isArray(rows) && rows[0] && typeof rows[0] === 'object' ? (rows[0] as Record<string, unknown>) : {};
       const currencyRef = info.CurrencyRef && typeof info.CurrencyRef === 'object' ? (info.CurrencyRef as Record<string, unknown>) : {};
+      const legacyCurrency = currencyRef.value;
       return {
         id: typeof info.Id === 'string' ? info.Id : '',
         name: typeof info.CompanyName === 'string' ? info.CompanyName.trim() : '',
-        homeCurrency: typeof currencyRef.value === 'string' ? currencyRef.value.trim().toUpperCase() : '',
+        homeCurrency: typeof prefCurrency === 'string' && prefCurrency.trim()
+          ? prefCurrency.trim().toUpperCase()
+          : typeof legacyCurrency === 'string' ? legacyCurrency.trim().toUpperCase() : '',
       };
     },
     async exchangeCode({ code, redirectUri }) {
-      return tokenRequest(getConfig(), { grant_type: 'authorization_code', code, redirect_uri: redirectUri });
+      return tokenRequest(getConfig(), { grant_type: 'authorization_code', code, redirect_uri: redirectUri }, fetchImpl);
     },
     async refresh(refreshToken) {
-      return tokenRequest(getConfig(), { grant_type: 'refresh_token', refresh_token: refreshToken });
+      return tokenRequest(getConfig(), { grant_type: 'refresh_token', refresh_token: refreshToken }, fetchImpl);
     },
     async revoke(token) {
-      const response = await safeFetch('https://developer.api.intuit.com/v2/oauth2/tokens/revoke', {
+      const url = 'https://developer.api.intuit.com/v2/oauth2/tokens/revoke';
+      const options = {
         method: 'POST',
         headers: {
           Accept: 'application/json',
@@ -210,7 +244,8 @@ function createHttpQuickBooksClient(getConfig: () => QuickBooksConfig = () => re
         },
         body: JSON.stringify({ token }),
         timeoutMs: 10_000,
-      });
+      };
+      const response = fetchImpl ? await fetchImpl(url, options) : await safeFetch(url, options);
       if (!response.ok && response.status !== 400) {
         throw new QuickBooksRequestError('QuickBooks could not revoke the connection token.', response.status, 'QUICKBOOKS_REVOKE_FAILED');
       }

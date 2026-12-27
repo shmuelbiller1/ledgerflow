@@ -35,28 +35,43 @@ import is not available on this server. `docs/FOR_YOU.md` lists the owner's step
 2. The browser goes to Intuit's sign-in (`https://appcenter.intuit.com/connect/oauth2`,
    scope `com.intuit.quickbooks.accounting` — Intuit offers no read-only accounting scope; this app
    only ever sends `select` queries).
-3. Intuit returns the browser to `GET /callback?state=...&code=...&realmId=...`. The state is checked
-   (timing-safe hash compare, not expired) and consumed in a transaction before the code is exchanged,
-   so a callback link cannot be replayed. The token is exchanged, `CompanyInfo` is read for the company
-   name and **home currency**, and the connection is stored connected. Tokens stay encrypted in the
-   vault; the public connection never carries them.
-4. Any failure returns a plain-text 400 (nothing is connected, no redirect).
-5. `POST /disconnect` revokes the token at Intuit when possible, then wipes the stored tokens. Links
-   and sync history stay for audit. A connected company cannot be rebound to another realm without
-   disconnecting first.
+   The start route also sets a short-lived `HttpOnly; Secure; SameSite=Lax` cookie
+   (`lf_qbo_oauth_binding`, Path `/api/v1/integrations/quickbooks`, 10 minutes). Only the SHA-256 hash
+   of the cookie value is stored beside the state hash in the encrypted vault.
+3. Intuit returns the browser to `GET /callback?state=...&code=...&realmId=...` with that cookie.
+   The state and the cookie-binding hash are checked (timing-safe, not expired) and consumed in a
+   transaction before the code is exchanged, so a callback link cannot be replayed or completed in a
+   different browser. A missing or different cookie is refused without consuming the state. The
+   token is exchanged, `Preferences.CurrencyPrefs.HomeCurrency.value` (and `CompanyInfo.CompanyName`)
+   is read, and the connection is stored connected. Tokens stay encrypted in the vault; the public
+   connection never carries them. The callback response clears the binding cookie.
+4. Any failure returns a plain-text 400/409 (nothing is connected, no redirect).
+5. A `realmId` that differs from the connection's `externalAccountId` is refused with
+   `CONNECTION_IDENTITY_MISMATCH` (409). Links are keyed by connection id + QuickBooks id and small
+   ids repeat in every company, so a connection can never be rebound to another company in place.
+   Disconnect it first; a different company then gets a new connection id.
+6. `POST /disconnect` revokes the token at Intuit when possible, then wipes the stored tokens. Links
+   and sync history stay for audit. If the same company is disconnected and connected again in the
+   same workspace, the old connection id is reused, its links stay, and the sync cursor is reset so
+   the company is read from the start again.
 
 Expired access tokens are renewed automatically by the adapter (`refresh_token` grant; Intuit rotates
-the refresh token and the new one is kept). A 401 or `invalid_grant` marks the connection
-`reauth_required` and the card asks to sign in again.
+the refresh token and the new one is kept). Only `invalid_grant` (or a 401 revoked grant) marks the
+connection `reauth_required` and asks the person to sign in again. A timeout, 5xx or other temporary
+Intuit error is rethrown so the sync run fails and can be retried later; it does not mark the
+connection `reauth_required`.
 
 ## What the import reads and in which order
 
 `Account → Customer → Vendor → Item → Invoice → Bill → Payment → BillPayment`.
 
-- The saved cursor is `{v:1, stage, offset}`; QBO queries use `startposition`/`maxresults` with a fixed
-  entity list (entity names never come from a request). A live sync processes one entity page per step,
-  so a customer is saved before the invoice that names it, and an invoice before the payment that
-  settles it.
+- The saved cursor is `{v:1, stage, offset}`; QBO queries use `orderby Id`, `startposition` and
+  `maxresults` with a fixed entity list (entity names never come from a request), so pages are stable
+  and records are not repeated or missed. `Account`, `Customer`, `Vendor` and `Item` queries also ask
+  for `where Active in (true, false)`: QuickBooks omits inactive list records unless asked, and
+  documents that name an inactive customer, vendor or item must still resolve. A live sync processes
+  one entity page per step, so a customer is saved before the invoice that names it, and an invoice
+  before the payment that settles it.
 - After the last stage the cursor is the start (`Account`, offset 0) again: every later sync reads the
   whole company afresh. Every record already imported has an external link
   (`externalEntityLinks`, keyed `workspaceId + provider 'quickbooks' + connectionId + entityType +
@@ -65,7 +80,9 @@ the refresh token and the new one is kept). A 401 or `invalid_grant` marks the c
 - `IntegrationSyncPreviewOutcome` (`integration.sync` with `input.dryRun: true`) writes nothing: no
   links, no records, no cursor. A preview pass lets later records refer to records previewed earlier
   in the same pass, so a first preview shows invoices, bills and payments as "will import" rather than
-  as missing counterparties.
+  as missing counterparties. That preview memory is created per preview call (a context map passed to
+  each page) and dropped when the call returns; it is not kept in server module state, so another
+  server handling the next page has no stale entries.
 - A live run imports each record through an existing registered command and claims the link in the
   same transaction (the engine's `ingestExternalRecordViaCommand`). An adapter refusal or a command
   refusal lands in the quarantine list (`syncExceptions`) and is never silently dropped. The preview
@@ -107,10 +124,11 @@ the refresh token and the new one is kept). A 401 or `invalid_grant` marks the c
 
 - Amounts are minor units of the currency (`amountCents`): dollars/cents, yen with no decimals, Kuwaiti
   dinar with three decimals. No amount is ever converted.
-- The QuickBooks company's home currency (read at connect) must equal the workspace's book currency.
-  Otherwise every money record (item, invoice, bill, payment, bill payment) is refused with
-  `CURRENCY_MISMATCH` and only the lists that hold no money are imported. A workspace with no book
-  currency set treats money records the same way.
+- The QuickBooks company's home currency (read at connect from
+  `Preferences.CurrencyPrefs.HomeCurrency.value`, with `CompanyInfo.CurrencyRef.value` as a legacy
+  fallback) must equal the workspace's book currency. Otherwise every money record (item, invoice,
+  bill, payment, bill payment) is refused with `CURRENCY_MISMATCH` and only the lists that hold no
+  money are imported. A workspace with no book currency set treats money records the same way.
 
 ### Invoices
 
@@ -118,12 +136,14 @@ the refresh token and the new one is kept). A 401 or `invalid_grant` marks the c
   `currency` = company home currency, `status` = `sent` on creation, `amountCents` = `TotalAmt`.
   Payments then settle invoices through `payment.receive`.
 - Only `SalesItemLineDetail` (and `DescriptionOnly`) lines are imported; each line needs an amount,
-  quantity (default 1) and optional unit price. The lines must add up to `TotalAmt`, else the invoice is
-  refused (`VALIDATION_REFUSED`).
+  quantity (default 1) and optional unit price. `SubTotalLineDetail` lines (QuickBooks adds one to
+  invoice read responses) are skipped, and the remaining item lines must add up to `TotalAmt`, else
+  the invoice is refused (`VALIDATION_REFUSED`).
 - Lines post to LedgerFlow's default revenue account: QuickBooks invoice lines name items, not income
   accounts, and mapping each item's income account is an open question (`docs/FOR_YOU.md`).
 - **Tax is never guessed.** If `TxnTaxDetail.TotalTax` is non-zero or any line carries a tax code other
-  than `NONE`, the invoice is refused with `UNMAPPED_TAX_RATE`.
+  than the untaxed pseudo codes `NON` or `NONE`, the invoice is refused with `UNMAPPED_TAX_RATE`.
+  QuickBooks marks untaxed US lines with `NON`.
 - Imported invoice lines do not carry a LedgerFlow `itemId`, so a historical QuickBooks invoice does
   not move LedgerFlow stock or cost of goods sold (stock quantities were not imported either).
 
@@ -137,7 +157,8 @@ the refresh token and the new one is kept). A 401 or `invalid_grant` marks the c
 - Each line's account must be a linked LedgerFlow account that is an expense account (including cost of
   goods) or a non-cash, non-receivable, non-inventory asset account; otherwise the bill is refused
   with `UNMAPPED_ACCOUNT`.
-- Tax rule as for invoices: any tax figure or tax code → `UNMAPPED_TAX_RATE`.
+- Tax rule as for invoices: any tax figure or tax code other than `NON`/`NONE` →
+  `UNMAPPED_TAX_RATE`.
 
 ### Payments
 
@@ -163,8 +184,31 @@ the refresh token and the new one is kept). A 401 or `invalid_grant` marks the c
 - Changes to already imported invoices, bills and payments: an imported document is never edited by a
   sync; a changed invoice, bill or payment is quarantined for a person to handle.
 
+## QuickBooks API facts checked on 27 Dec 2026
+
+These shapes were checked against Intuit's public reference material and the Intuit PHP SDK models
+(the sandbox company was not available to this environment, so a live sandbox replay is still an open
+item in `docs/FOR_YOU.md`):
+
+- Home currency: `Preferences.CurrencyPrefs.HomeCurrency.value` (Intuit "Manage multiple currencies"
+  docs and PHP SDK `IPPCompanyInfo.php` has no currency field; `IPPCurrencyPrefs.php` has
+  `HomeCurrency`). The client reads Preferences first and falls back to a `CompanyInfo.CurrencyRef`
+  value if an answer carries one.
+- Invoice read responses include a `SubTotalLineDetail` line. The mapper skips it and keeps the
+  `TotalAmt` check over the item lines.
+- Untaxed US invoice lines carry `TaxCodeRef.value = "NON"` (Intuit tax-code docs); the mapper treats
+  `NON` and `NONE` as untaxed for invoices and bills. Any other tax code or non-zero `TotalTax` is
+  still refused.
+- List queries omit inactive records unless asked; `Active IN (true, false)` is the documented way to
+  include them. The client sends it for `Account`, `Customer`, `Vendor` and `Item`.
+- Query results are ordered with `orderby Id` so paging by `startposition` is stable.
+
 ## Tests
 
-`src/tests/qbo-api-import.test.ts` covers the mapping rules (dollars, yen, dinar, tax refusal, sums),
-the one-time OAuth state and disconnect, preview writing nothing, first import, second import
-(skipped, no duplicates), the currency-mismatch refusal and the tax quarantine.
+`src/tests/qbo-api-import.test.ts` covers the mapping rules (dollars, yen, dinar, tax refusal, sums,
+`SubTotalLineDetail` and `NON`/`NONE`, sandbox-shaped invoice and bill), the one-time OAuth state,
+browser-binding cookie (missing and different value), disconnect and same-company reconnect
+(id reuse, links kept, cursor reset), realm mismatch refusal after `reauth_required`, preview writing
+nothing, first import, second import (skipped, no duplicates), the currency-mismatch refusal, the tax
+quarantine, refresh error classification, and the real HTTP client against recorded answers
+(`Preferences` home currency, `orderby Id`, `Active in (true, false)`, token error mapping).

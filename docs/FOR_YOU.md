@@ -33,6 +33,13 @@ The import is built and connects through Intuit's sign-in. These parts are left 
   *Default: same currency only.*
 - [ ] Item-based bill lines, unapplied or partly applied payments, opening stock quantities and credits/refunds
   are not imported yet. Say if any of them is needed for the pilot.
+- [ ] **Sandbox check still open:** the importer now skips the invoice `SubTotalLineDetail` line, treats
+  `NON`/`NONE` as untaxed, reads the home currency from `Preferences.CurrencyPrefs.HomeCurrency.value`
+  and asks list queries for inactive records (`Active in (true, false)`), based on Intuit's public docs
+  and PHP SDK models (recorded in `docs/QUICKBOOKS_ONLINE_IMPORT.md`). No sandbox company was available
+  here, so a first live sandbox import should confirm those four shapes and the invoice `TotalAmt` check.
+  The code handles both the documented shape and the older fallbacks, and refuses any other tax code or
+  non-zero tax instead of guessing.
 
 
 ## 25 Dec — P4.7 independent review: owner and tester questions (#1333)

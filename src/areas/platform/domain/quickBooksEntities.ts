@@ -278,8 +278,11 @@ function carriesTax(raw: Obj, label: string): QuickBooksRefusal | null {
   // Any non-zero tax figure (in any number of decimals) means the document carries tax.
   const taxed = totalTax !== '' && !/^[+-]?0*(\.0*)?$/.test(totalTax);
   const taxCodeOnLines = list(raw.Line).some(line => {
+    if (str(line.DetailType) === 'SubTotalLineDetail') return false;
     const code = str(obj(obj(line.SalesItemLineDetail).TaxCodeRef).value) || str(obj(obj(line.AccountBasedExpenseLineDetail).TaxCodeRef).value) || str(obj(line.TaxCodeRef).value);
-    return code !== '' && code.toUpperCase() !== 'NONE';
+    // QuickBooks pseudo tax codes: NON means non-taxable (US and other locales); NONE is also accepted as untaxed.
+    const upper = code.toUpperCase();
+    return code !== '' && upper !== 'NONE' && upper !== 'NON';
   });
   if (!taxed && !taxCodeOnLines) return null;
   const detail = `${label} carries QuickBooks tax details.`;
@@ -337,6 +340,9 @@ export function mapQuickBooksInvoice(raw: Obj, homeCurrency: string): QuickBooks
   const items: QuickBooksInvoiceLine[] = [];
   for (const line of list(raw.Line)) {
     const detailType = str(line.DetailType);
+    // QuickBooks adds a SubTotalLineDetail line to invoice read responses. It repeats the items' sum; skip it
+    // and keep the total check against the real item lines.
+    if (detailType === 'SubTotalLineDetail') continue;
     const detail = obj(line.SalesItemLineDetail);
     if (detailType && detailType !== 'SalesItemLineDetail' && detailType !== 'DescriptionOnly') {
       return refuse('VALIDATION_REFUSED', `${label} has a ${detailType} line; only item lines are imported.`, `${label} has a line type ${BRAND_NAME} does not import yet.`);
@@ -413,6 +419,7 @@ export function mapQuickBooksBill(raw: Obj, homeCurrency: string): QuickBooksMap
   const splits: QuickBooksBillSplit[] = [];
   for (const line of list(raw.Line)) {
     const detailType = str(line.DetailType);
+    if (detailType === 'SubTotalLineDetail') continue;
     if (detailType !== 'AccountBasedExpenseLineDetail') {
       return refuse('VALIDATION_REFUSED', `${label} has a ${detailType || 'line'} that is not an account-based expense line; those are not imported yet.`, `${label} has a line type ${BRAND_NAME} does not import yet.`);
     }
