@@ -51,6 +51,12 @@ test('the groups looked at are the suppliers and projects there are, a shared li
   assert.deepEqual(anomalies.map(a => a.coordinatePath), ['project/roof'], 'the only group with two entries, both round');
 });
 
+test('two suppliers whose names are shown by one path stay two groups', () => {
+  const books = [entry('n', '2026-03-01', 'fuel', 100, {}, {}, { payee: 'North Hall' }), entry('o', '2026-03-02', 'fuel', 100, {}, {}, { payee: 'North-Hall' })];
+  // one entry each: neither has the two a group needs, so nothing is flagged
+  assert.deepEqual(computeLocalizedForensics(books, BOOKS), { analyzed: 2, anomalies: [] });
+});
+
 test('consistency looks at descriptions of any alphabet, and not at what was taken back', () => {
   const usual = [1, 2, 3, 4].map(n => entry(`h${n}`, `2026-03-0${n}`, 'fuel', 100, {}, {}, { description: `דלק ${n}` }));
   const books = [...usual, entry('odd', '2026-03-09', 'rent', 100, {}, {}, { description: 'דלק 9' })];

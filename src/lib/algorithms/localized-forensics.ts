@@ -28,11 +28,12 @@ function groupEntries(transactions: readonly Transaction[], bookCurrency: string
     const amt = minorToMajor(baseAbsoluteTotal(tx, bookCurrency), bookCurrency);
     const add = (type: Node['type'], name: string) => {
       const path = `${type}/${name.toLowerCase().replace(/\s+/g, '-')}`;
-      const node: Node = nodes.get(path) ?? { path, type, amounts: [], roundCount: 0, txIds: [] };
+      const key = `${type}:${name}`; // the path is only for showing: "North Hall" and "North-Hall" share one, and stay two
+      const node: Node = nodes.get(key) ?? { path, type, amounts: [], roundCount: 0, txIds: [] };
       node.amounts.push(amt);
       node.txIds.push(tx.id);
       if (amt > 0 && amt % 10 === 0) node.roundCount++;
-      nodes.set(path, node);
+      nodes.set(key, node);
     };
     const who = facts.who(tx);
     if (who) add('vendor', who);
