@@ -835,25 +835,37 @@ page for projects, saved for this person, and later for everyone in these books 
 **The design (owner, 27 Dec): one program, different for everyone.** We build the bricks (number, table, chart, list of records, report,
 filter, button, text). A person saves only a recipe: which bricks, figures, filters and order. The same app reads the recipe and draws the page.
 
-- A recipe holds no program code and no amount. Figures are read when the page opens, with the rights of the person who opens it.
+- A recipe holds no program code and no amount from the books. Figures are read when the page opens, with the rights of the person who opens
+  it. What a person types in (a limit, "rent goes up 5%") is kept apart and marked as theirs.
 - By hand, through Flo, by an outside agent or from a starter: all make the same kind of recipe, and each can change what another made.
 - Flo chooses from our bricks and never writes code. If a brick is missing, Flo says so. A kept page opens without AI.
 - Four layers, the last one wins: our standard, a starter for the kind of business, the company or role, the person. Only the differences are
   saved, and Restore goes back one layer.
 - Nobody can hide errors, tax dates, bank differences or closed-month notices this way.
+- A page has named choices (property, period, compare with). Bricks listen to them. Things that happen follow "when, if, then"; at first "then" may
+  only show, work out or tell. Recording money always needs a person.
+- An own figure is kept as a tree of known parts (figures, numbers, + − × ÷), never as text that runs, and never in a circle. It uses the same basis
+  and exchange rates as the official reports.
+- Figures kept ready for speed are kept apart by company, rights, filters, dates, basis and currency. A worked-out column is read for the whole
+  list at once.
+- Words in a vendor name, a note or an email can never make Flo change a page, a figure or a word.
+- Own words are for screens only. Tax forms, bank files, official exports and the audit history keep the official words.
 
 **Order, after the open bugs; one agent owns all of it:**
 
 | Step | What it gives | Ready when |
 |---|---|---|
-| 5. One form for recipes | My pages, the dashboard, saved views and list columns kept in one checked form with a version number | Old pages open unchanged on phone and computer |
+| 5. One form for recipes | First a check of what exists; then My pages, the dashboard, saved views and list columns in one checked form with versions, layers and named choices | Old pages open unchanged on phone and computer |
 | 6. Keep this | Flo answers with bricks, and the answer can be kept as a page | A kept page updates with AI turned off |
-| 7. Own figures | For example profit per property, what is left of a budget, days to pay; formula, dates and currency visible | Tests with real numbers in dollars, yen and dinar, a page with two currencies, dividing by zero, and totals of percentages |
-| 8. A section on a record | "When I open a project, show its costs beside last year" | A person without the right does not see the figures |
-| 9. Clicks and filters | Choosing one row changes the other bricks | Each brick follows, or says that it cannot |
-| 10. Company and role | The owner sets a page for the workers | Restore goes back one layer |
-| 11. Customize button | Normal screens changed by hand | Works with a keyboard and on a phone |
-| 12. Starters | A ready setup an accountant can use for many clients | No client data goes along |
+| 7. Own figures | For example profit per property, what is left of a budget, days to pay; formula, dates and currency visible | Tests with real numbers in dollars, yen and dinar, a page with two currencies, dividing by zero, totals of percentages, and agreement with the official report |
+| 8. "Use this" menu | Click a figure: explain, compare, split, make a chart, keep | Works on every report and the dashboard, also by keyboard |
+| 9. Warnings on a figure | "Tell me when it goes up 20%" | Told once, not daily; a jump from 10 to 12 stays quiet |
+| 10. A section on a record, and clicks | "When I open a project, show its costs beside last year"; choosing a row changes the other bricks | Rights hide what a person may not see; each brick follows, or says that it cannot |
+| 11. Use again, company and role | Linked sections or own copies; the owner sets a page for the workers | Restore goes back one layer |
+| 12. Customize button | Normal screens changed by hand; simple first, more for who wants it | Works with a keyboard and on a phone |
+| 13. Trial sheet | Typed numbers beside real ones; trials saved and compared | Nothing in the books changes |
+| 14. Starters | A ready setup an accountant can use for many clients | A test proves that no name, number or balance goes along |
+| 15. Inside other assistants | Work rules for agents (Skills over MCP) first, then pages (MCP Apps) | The same rights and the same yes as in our app |
 
 **A new user** finds a good standard page at once. Flo asks three short questions (what do you do, what do you count, what do you want to see
 first), each with Skip; the page changes after each answer. Tapping an answer needs no AI (owner, 27 Dec).
@@ -863,8 +875,12 @@ first), each with Skip; the page changes after each answer. Tapping an answer ne
 - A2UI 1.0 (Google, Apache 2.0): an agent picks only from registered components and sends data, never code. Its names changed much from 0.9 to
   1.0, its pages say nothing about keeping a page, and `@a2ui/react` needs zod 3 while we have zod 4. A small separate trial in step 6: three
   bricks, one page, opened again with AI off. Keep it only if it saves work, works in Hebrew and on a phone, and the app opens as fast as before.
-- MCP Apps (MIT): show such a page inside another assistant, in a closed frame. Its package needs version 2 of the MCP library; we have 1.
-  After step 7.
+- Skills over MCP: our work rules for outside agents. The proposal is final, the text still Beta, and almost no assistant supports it yet. Before
+  MCP Apps.
+- MCP Apps (moving from MIT to Apache 2.0): show such a page inside another assistant, in a closed frame. Its package needs version 2 of the MCP
+  library; we have 1. Step 15.
+- Open Artifacts (openartifactsai/open-artifacts, Apache 2.0): editors for files on one computer; its sheet editor is not published as a package.
+  Not a part to build on.
 
 **Open until the owner decides:** whether the owner can lock a page, who may make a figure for the whole company, whether an own figure is marked
 on paper, and which plans include it. Later, when customers ask: own kinds of records, a workflow builder, small apps, a marketplace.
