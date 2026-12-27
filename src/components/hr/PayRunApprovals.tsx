@@ -20,7 +20,7 @@ import type { PayRun } from '../../types';
 import { hrWords } from '../../locales/areas/hr';
 import { serverWords } from '../../locales/serverAnswer';
 import { useArea } from '../../locales/useArea';
-import { payFrequencyWord } from './payFrequencyWord';
+import { payFrequencyWord } from '../../areas/payroll/ui/payFrequencyWord';
 import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 async function call(workspaceId: string, path: string, method: 'POST' | 'PUT' | 'DELETE', body?: unknown) {

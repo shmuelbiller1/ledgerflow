@@ -1,6 +1,6 @@
-import type { Employee } from '../../types';
-import { payFrequencyOf } from '../../lib/payFrequency';
-import { hrWords } from '../../locales/areas/hr';
+import type { Employee } from '../../../types';
+import { payFrequencyOf } from '../domain/payFrequency';
+import { hrWords } from '../../../locales/areas/hr';
 
 /** How often somebody is paid, inside a sentence. The saved value stays as it is; only its name is translated. */
 export function payFrequencyWord(frequency: Employee['payFrequency']): string {

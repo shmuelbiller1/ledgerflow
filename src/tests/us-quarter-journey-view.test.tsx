@@ -30,7 +30,7 @@ test('A-153 screen: the journey lists every step with its screen and what the da
   assert.ok(screen.getAllByText(/Sales tax by state/).length >= 2, 'the state step and its button');
   // the return's own figures, and the planning due date from the filing calendar
   assert.ok(screen.getByText('TX 3200'));
-  assert.ok(screen.getAllByText(/2026-10-20/).length >= 1, 'the planning due date is shown');
+  assert.ok(screen.getAllByText(/Oct 20, 2026/).length >= 1, 'the planning due date is shown');
   assert.match(screen.getByText(/Texas state sales tax \$62.50/).textContent ?? '', /Texas state sales tax/);
   // every step opens the screen that does the work
   assert.ok(screen.getByRole('button', { name: 'Open Reports → Tax return' }));

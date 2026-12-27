@@ -3680,5 +3680,14 @@
   "github:1620:SF-34": "OPEN-3679",
   "github:1620:SF-35": "OPEN-3680",
   "github:1620:SF-36": "OPEN-3681",
-  "github:1620:SF-37": "OPEN-3682"
+  "github:1620:SF-37": "OPEN-3682",
+  "github:1620:SF-38": "OPEN-3683",
+  "github:1620:SF-39": "OPEN-3684",
+  "github:1620:SF-40": "OPEN-3685",
+  "github:1620:SF-41": "OPEN-3686",
+  "github:1620:SF-42": "OPEN-3687",
+  "docs/FOR_YOU.md:25 Dec — A voided or cancelled milestone invoice leaves its milestone invoiced (#1740)": "OPEN-3688",
+  "docs/FOR_YOU.md:27 Dec — Delete the second Supabase project (needs you)": "OPEN-3689",
+  "docs/coordination/AI-3.md:(fixed; checked on main 27 Dec, AI #1: the due date is worked out again from the terms, and one before the invoice date is refused) #1146 due date: changing a draft invoice's date in place keeps the old `dueDate` (`Invoi": "OPEN-3690",
+  "docs/coordination/AI-5.md:(fixed; checked on main 27 Dec, AI #1: `detectDateOrder` reads the order from the file, and a second part above 12 means month first) #1094 statement upload date order: `dateOrder: 'auto'` refuses files that are not ambi": "OPEN-3691"
 }

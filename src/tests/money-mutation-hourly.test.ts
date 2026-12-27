@@ -6,7 +6,7 @@ import {
   hoursToPay,
   isHourly,
   asPaidFor,
-} from "../lib/hourlyPay";
+} from "../areas/payroll/domain/hourlyPay";
 import type { Employee } from "../types";
 
 const employee = (changes: Partial<Employee> = {}): Employee => ({

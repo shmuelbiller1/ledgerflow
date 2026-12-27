@@ -163,7 +163,7 @@
   "inboxView.ask": "שאלה",
   "inboxView.autoPostCalibrated99": "רישום {count} התאמות ברורות (99% ומעלה)",
   "inboxView.checkTheseGuesses": "בדקו את הניחושים האלה ({count})",
-  "inboxView.decideOnceApplyManyMerchant": "החלטה אחת להרבה שורות ({count} קבוצות של בתי עסק)",
+  "inboxView.decideOnceApplyManyMerchant": "החלטה אחת להרבה שורות (קבוצות: {count})",
   "inboxView.eachLineSaysWhyAccept": "בכל שורה כתוב למה. אשרו הכול בבת אחת, או פתחו אחת כדי לשנות אותה.",
   "inboxView.entriesWaitingYouEachOne": "רישומים שמחכים לכם. בכל אחד כתוב למה הוא מציע חשבון: כלל, אותו מוטב בעבר, או ניחוש.",
   "inboxView.entryWasAcceptedButRule": "הרישום אושר, אך הכלל לא נשמר",

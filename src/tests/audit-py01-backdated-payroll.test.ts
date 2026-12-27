@@ -13,7 +13,7 @@ import crypto from 'crypto';
 import type { AddressInfo } from 'node:net';
 import type { Server } from 'node:http';
 import type { Firestore } from '../server/db/pgFirestore';
-import { computePeriodPayroll } from '../lib/payroll-engine';
+import { computePeriodPayroll } from '../areas/payroll/domain/payroll-engine';
 import type { Employee } from '../types';
 
 const url = process.env.LF_TEST_DATABASE_URL;

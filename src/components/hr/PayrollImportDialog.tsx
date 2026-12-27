@@ -11,7 +11,7 @@ import { commandErrorMessage, runCommand, ServerCommandError } from '../../lib/r
 import {
   PAYROLL_ACCOUNT_ROLES, PAYROLL_COLUMN_SETS, payrollEntries, readPayrollCsv,
   type PayrollAccountRole, type PayrollAccounts, type PayrollProvider,
-} from '../../lib/payrollProviderImport';
+} from '../../areas/payroll/domain/payrollProviderImport';
 import { hrWords } from '../../locales/areas/hr';
 import { useArea } from '../../locales/useArea';
 

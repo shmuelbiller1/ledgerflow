@@ -1,9 +1,9 @@
 import express from 'express';
 import { payrollImportCommand } from '../commands/payroll';
-import { type PayrollImportResult, PayrollImportError } from '../services/payrollImportService';
-import { PostingInputError } from '../../kernel/validation/DoubleEntryValidator';
-import { CommandRefusal, executeCommand } from '../utils/commandExecutor';
-import { commandFailureResponse } from '../utils/commandResponses';
+import { type PayrollImportResult, PayrollImportError } from '../../../server/services/payrollImportService';
+import { PostingInputError } from '../../../kernel/validation/DoubleEntryValidator';
+import { CommandRefusal, executeCommand } from '../../../server/utils/commandExecutor';
+import { commandFailureResponse } from '../../../server/utils/commandResponses';
 
 /** PAY-1 legacy address; the workspace mount still checks owner/accountant before the body. */
 export const payrollImportRouter = express.Router({ mergeParams: true });

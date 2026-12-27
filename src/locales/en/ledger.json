@@ -163,7 +163,7 @@
   "inboxView.ask": "Ask",
   "inboxView.autoPostCalibrated99": "Record {count} clear matches (99% or more)",
   "inboxView.checkTheseGuesses": "Check these guesses ({count})",
-  "inboxView.decideOnceApplyManyMerchant": "Decide once, apply to many ({count} merchant groups)",
+  "inboxView.decideOnceApplyManyMerchant": "Decide once, apply to many (groups: {count})",
   "inboxView.eachLineSaysWhyAccept": "Each line says why. Accept them in one go, or open one to change it.",
   "inboxView.entriesWaitingYouEachOne": "Entries waiting for you. Each one says why it suggests an account: a rule, the same payee before, or a guess.",
   "inboxView.entryWasAcceptedButRule": "The entry was accepted, but the rule was not saved",
