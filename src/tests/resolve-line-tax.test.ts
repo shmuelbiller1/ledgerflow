@@ -64,4 +64,10 @@ test('a saved tax code must match jurisdiction parts, not only the aggregate per
   assert.deepEqual(sameAddress, { taxCodeId: 'city-x', taxRate: 0 });
   const sameLabelOtherPlace = taxChoiceFor(0.0825, identified, effective, undefined, [{ name: 'Metro', rate: 0.0825, code: 'Y', ids: ['jurisdiction-y'] }]);
   assert.deepEqual(sameLabelOtherPlace, { taxCodeId: undefined, taxRate: 8.25 }, 'matching percentage and display name cannot select a different jurisdiction');
+  const leveled = [{ id: 'city-metro', components: [{ name: 'Metro', rate: 0.0825, level: 'city' }] }];
+  assert.deepEqual(
+    taxChoiceFor(0.0825, leveled, effective, undefined, [{ name: 'Metro', rate: 0.0825, level: 'district' }]),
+    { taxCodeId: undefined, taxRate: 8.25 },
+    'the same name and rate at another level is another locality',
+  );
 });
