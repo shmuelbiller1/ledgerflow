@@ -165,17 +165,17 @@ export default function PayRunApprovals() {
                   {canDecide && (
                     <>
                       {mayApprove(twoPerson, uid, run.uid) ? (
-                        <button type="button" disabled={busy === run.id} aria-busy={busy === run.id} onClick={() => void approve(run)} className="btn-primary px-3 text-xs font-semibold disabled:opacity-50">
+                        <button type="button" disabled={busy === run.id} aria-busy={busy === run.id} onClick={() => void approve(run)} className="min-h-11 btn-primary px-3 text-xs font-semibold disabled:opacity-50">
                           {busy === run.id ? t('payroll.working') : t('payRunApprovals.approvePost')}<span className="sr-only"> {t('payRunApprovals.payRun', { date: formatDate(run.date) })}</span>
                         </button>
                       ) : <span className="self-center text-[var(--muted)]">{t('payRunApprovals.someoneElseApprovesTwoPerson')}</span>}
-                      <button type="button" disabled={busy === run.id} aria-busy={busy === run.id} aria-expanded={sendingBack === run.id} onClick={() => { setSendingBack(sendingBack === run.id ? '' : run.id); setNote(''); }} className="btn-tonal px-3 text-xs font-semibold disabled:opacity-50">
+                      <button type="button" disabled={busy === run.id} aria-busy={busy === run.id} aria-expanded={sendingBack === run.id} onClick={() => { setSendingBack(sendingBack === run.id ? '' : run.id); setNote(''); }} className="min-h-11 btn-tonal px-3 text-xs font-semibold disabled:opacity-50">
                         {busy === run.id ? t('payroll.working') : t('payRunApprovals.sendBack')}<span className="sr-only"> {t('payRunApprovals.payRun', { date: formatDate(run.date) })}</span>
                       </button>
                     </>
                   )}
                   {(mine || isOwner) && (
-                    <button type="button" disabled={busy === run.id} aria-busy={busy === run.id} onClick={() => void withdraw(run)} className="btn-quiet px-3 text-xs font-semibold disabled:opacity-50">
+                    <button type="button" disabled={busy === run.id} aria-busy={busy === run.id} onClick={() => void withdraw(run)} className="min-h-11 btn-quiet px-3 text-xs font-semibold disabled:opacity-50">
                       {busy === run.id ? t('payroll.working') : t('payRunApprovals.withdraw')}<span className="sr-only"> {t('payRunApprovals.payRun', { date: formatDate(run.date) })}</span>
                     </button>
                   )}

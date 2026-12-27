@@ -585,6 +585,14 @@ html.reduce-motion *, html.reduce-motion *::before, html.reduce-motion *::after 
     }
   }
 
+  /* P4.2: inventory table row actions hide behind hover only where a hover pointer exists; touch and tablet readers always see them, and keyboard focus keeps them visible. */
+  .inventory-row-actions { opacity: 1; transition: opacity 150ms; }
+  @media (hover: hover) and (min-width: 768px) {
+    .inventory-row-actions { opacity: 0; }
+    .group:hover .inventory-row-actions,
+    .group:focus-within .inventory-row-actions { opacity: 1; }
+  }
+
   /* EASE P-12: what a hint says, shown by a finger (src/areas/platform/ui/touchHints.ts). */
   .touch-hint {
     position: fixed;
