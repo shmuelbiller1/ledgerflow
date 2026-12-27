@@ -30084,7 +30084,7 @@
     },
     {
       "id": "outbound-call-candidate:src/server/services/mailer.ts:safeFetch#1",
-      "fingerprint": "0878d0df98e2bcad39acd7871c5308ebba30f5b6a518eedf84c56631cc73b5b9",
+      "fingerprint": "1c1e5eba2efbd76a0d3b6743c7523aff05374b8787796c352eda425dab9c2a13",
       "policy": "outbound-unreviewed",
       "details": {
         "targetExpression": "'https://api.resend.com/emails'",
@@ -30101,7 +30101,7 @@
     },
     {
       "id": "outbound-call-candidate:src/server/services/mailer.ts:safeFetch#2",
-      "fingerprint": "3a7accbf0372e2b3973f17e759549174fec14b0dde21fda1dd2aa838f0362bb2",
+      "fingerprint": "0ab0813e38db75734a577f6d8f8b67ec4f6cb3c99a5023d3a831f53b8b475d06",
       "policy": "outbound-unreviewed",
       "details": {
         "targetExpression": "'https://api.postmarkapp.com/email'",
@@ -30118,7 +30118,7 @@
     },
     {
       "id": "outbound-call-candidate:src/server/services/mailer.ts:safeFetch#3",
-      "fingerprint": "e26061dce668932562cfe8642680ca2420b64fbf3ac8419c0eeb672fef8eecde",
+      "fingerprint": "f9f43faa2b097e154a842b129b14f26ecea15eefa4247121d7ae2ae195116bb3",
       "policy": "outbound-unreviewed",
       "details": {
         "targetExpression": "'https://api.sendgrid.com/v3/mail/send'",

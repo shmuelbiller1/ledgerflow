@@ -41,7 +41,7 @@ export function areaForPage(page: PinnedPage): FeatureAreaId {
   if (tab === 'banking' || tab === 'reconciliation') return 'banking';
   if (tab === 'reports' || tab === 'charts' || tab === 'forecaster' || tab === 'budgets' || tab === 'projects' || tab === 'intelligence') return 'reports';
   if (tab === 'settings' || tab === 'support' || tab === 'help' || tab === 'glossary' || tab === 'vault' || tab === 'pricing' || tab === 'api-hub' || tab === 'system-command-center' || tab === 'data-health') return 'settings';
-  if (tab === 'transactions' || tab === 'ledger' || tab === 'register' || tab === 'assets' || tab === 'credit-notes' || tab === 'intercompany' || tab === 'recurring' || tab === 'audit-trail' || tab === 'client-queries' || tab === 'tasks' || tab === 'time' || tab === 'month-end-close' || tab === 'fiscal-periods' || tab === 'query-builder' || tab === 'inbox' || tab === 'dashboard' || tab === 'copilot' || tab === 'practice') return 'accounting';
+  if (tab === 'transactions' || tab === 'ledger' || tab === 'register' || tab === 'assets' || tab === 'credit-notes' || tab === 'intercompany' || tab === 'recurring' || tab === 'audit-trail' || tab === 'client-queries' || tab === 'tasks' || tab === 'time' || tab === 'month-end-close' || tab === 'fiscal-periods' || tab === 'query-builder' || tab === 'inbox' || tab === 'dashboard' || tab === 'copilot' || tab === 'practice' || tab === 'email-inbox') return 'accounting';
   return 'other';
 }
 

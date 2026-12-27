@@ -1,6 +1,7 @@
 {
   "registry.dashboard.label": "סקירה",
   "registry.inbox.label": "לסקירה",
+  "registry.email-inbox.label": "תיבת דואר",
   "registry.practice.label": "כל הספרים שלי",
   "registry.copilot.label": "שאלו את הספרים",
   "registry.transactions.label": "תנועות",

@@ -5,6 +5,7 @@
   "main.budgets": "Maintain budgets and compare them with actual activity. Edit supported metadata and review dates. A budget is a plan rather than a posted transaction.",
   "main.dashboard": "Review the workspace overview for a chosen period. Arrange widgets, inspect balances and follow their report links. Forecast estimates and incomplete loaded history are labelled separately.",
   "main.inbox": "Review imported activity needing attention. Inspect suggested categories or matches before accepting them. A suggestion does not establish that records are identical.",
+  "main.email-inbox": "Read mail sent to this business's own receiving address, grouped into conversations. PDFs and pictures wait in Documents, and sender checks (SPF, DKIM, DMARC) are shown. An email never posts, pays or changes anything by itself; replies are sent only when a person presses Send.",
   "main.copilot": "Explore workspace data with the AI copilot. Review source records and proposed actions before using an answer. Generated advice is not a posted entry.",
   "main.transactions": "Browse ledger transactions and their lines. Filter records, arrange columns and open the existing financial editor. Draft and void entries do not appear in posted reports.",
   "main.credit-notes": "Manage customer credits and vendor credits. Inspect allocations, remaining credit and refunds through the existing document workflow. Change amounts through the credit or refund workflow.",

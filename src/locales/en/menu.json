@@ -1,6 +1,7 @@
 {
   "registry.dashboard.label": "Overview",
   "registry.inbox.label": "To Review",
+  "registry.email-inbox.label": "Email Inbox",
   "registry.practice.label": "All my books",
   "registry.copilot.label": "Ask your books",
   "registry.transactions.label": "Transactions",

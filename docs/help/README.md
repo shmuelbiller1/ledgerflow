@@ -21,6 +21,7 @@ Each guide explains one main screen area in plain **English** and **Hebrew (`ע�
 - [Tax Manager & Sales Tax Liability · ניהול מס וחבות מס מכירות](taxes.md)
 - [Payments, Credits, Loans & Petty Cash · תשלומים, זיכויים, הלוואות וקופה קטנה](cash-and-credit.md)
 - [Copilot, Insights, Documents & System Screens · עוזר AI, תובנות, מסמכים ומסכי מערכת](system-and-data.md)
+- [Email inbox · תיבת דואר](email-inbox.md)
 
 See also: [Accessibility Statement · הצהרת נגישות](../ACCESSIBILITY.md) and [What Works Today (`docs/CAPABILITIES.md`)](../CAPABILITIES.md).
 

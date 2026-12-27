@@ -100,6 +100,7 @@ export const VIEW_COMPONENTS: Record<string, ElementType> = {
   'budgets': lazy(() => import('../components/planning/BudgetManager')),
   'time-machine': lazy(() => import('../components/ledger/TimeMachine')),
   'inbox': lazy(() => import('../components/ledger/InboxView')),
+  'email-inbox': lazy(() => import('../areas/email/ui/EmailInboxView')),
   'month-end-close': lazy(() => import('../components/ledger/MonthEndCloseView')),
   'fiscal-periods': lazy(() => import('../components/finance/FiscalPeriodManager')),
   'ask': lazy(() => import('../components/ledger/AskLoop')),
@@ -147,6 +148,7 @@ export { isTabVisible } from './tabVisibility';
 export const APP_TABS: AppTabDefinition[] = withScreenHelp<Omit<AppTabDefinition, 'help'>>([
   { id: 'dashboard', label: menuRows['registry.dashboard.label'], icon: Home, groupId: 'dashboard' },
   { id: 'inbox', label: menuRows['registry.inbox.label'], icon: Inbox, groupId: 'dashboard' },
+  { id: 'email-inbox', label: menuRows['registry.email-inbox.label'], icon: Mail, groupId: 'dashboard' },
   { id: 'practice', label: menuRows['registry.practice.label'], icon: Briefcase, groupId: 'dashboard' },
   { id: 'copilot', label: menuRows['registry.copilot.label'], icon: Sparkles, groupId: 'dashboard' },
 

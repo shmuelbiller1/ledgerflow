@@ -51,6 +51,8 @@ import { bootSec13LiveContext, type Sec13LiveContext } from './helpers/sec13Rout
 const ALL_SURFACES = collectAuthzInventory();
 
 const EXPECTED_OUTBOUND_COUNTS_BY_SOURCE: Record<string, number> = {
+  // K-35: fetching a received email and its attachment bytes from Resend's own API (never from a URL an email supplied)
+  'src/areas/email/server/emailInboxProvider.ts': 3,
   'src/components/admin/AuditLogViewer.tsx': 1,
   'src/components/banking/Banking.tsx': 1,
   'src/components/forensics/Vault.tsx': 1,
@@ -116,7 +118,7 @@ const NON_NETWORK_LOCAL_AST_CANDIDATES = new Set([
   'outbound-call-candidate:src/server/routes/stripeWebhookRoutes.ts:stripe.webhooks.constructEvent#1',
 ]);
 
-describe('SEC-13(l) Part 1 — All 104 outbound-call-candidate surfaces & SSRF/egress boundaries', () => {
+describe('SEC-13(l) Part 1 — All 107 outbound-call-candidate surfaces & SSRF/egress boundaries', () => {
   let upstreamServer: Server | undefined;
   let upstreamPort = 0;
 

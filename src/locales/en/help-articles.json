@@ -175,5 +175,11 @@
   "category.TaxCalculation": "Tax Calculation",
   "category.Controls": "Controls",
   "category.Productivity": "Productivity",
-  "category.Assistant": "Assistant"
+  "category.Assistant": "Assistant",
+  "helpCenterArticles.titleEn10": "Email inbox",
+  "helpCenterArticles.summaryEn10": "Mail sent to this business’s own address, read and acted on only by a person.",
+  "helpCenterArticles.keyTasksEn.39": "Create, replace or turn off the business receiving address (owner only).",
+  "helpCenterArticles.keyTasksEn.40": "Read a conversation, check the sender’s SPF, DKIM and DMARC results, and watch for bank-detail warnings.",
+  "helpCenterArticles.keyTasksEn.41": "Link a conversation to a customer, vendor, invoice or bill, and make a draft bill from a kept PDF or picture.",
+  "helpCenterArticles.keyTasksEn.42": "Reply only by pressing Send; nothing is ever sent automatically."
 }

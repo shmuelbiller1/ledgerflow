@@ -333,6 +333,27 @@ export const SCREEN_HELP_DOCS: readonly ScreenHelpDoc[] = [
       helpArticlesRows['helpCenterArticles.keyTasksEn.38'].he,
     ],
   },
+  {
+    slug: 'email-inbox',
+    screenIds: ['email-inbox'],
+    docPath: 'docs/help/email-inbox.md',
+    titleEn: helpArticlesRows['helpCenterArticles.titleEn10'].en,
+    titleHe: helpArticlesRows['helpCenterArticles.titleEn10'].he,
+    summaryEn: helpArticlesRows['helpCenterArticles.summaryEn10'].en,
+    summaryHe: helpArticlesRows['helpCenterArticles.summaryEn10'].he,
+    keyTasksEn: [
+      helpArticlesRows['helpCenterArticles.keyTasksEn.39'].en,
+      helpArticlesRows['helpCenterArticles.keyTasksEn.40'].en,
+      helpArticlesRows['helpCenterArticles.keyTasksEn.41'].en,
+      helpArticlesRows['helpCenterArticles.keyTasksEn.42'].en,
+    ],
+    keyTasksHe: [
+      helpArticlesRows['helpCenterArticles.keyTasksEn.39'].he,
+      helpArticlesRows['helpCenterArticles.keyTasksEn.40'].he,
+      helpArticlesRows['helpCenterArticles.keyTasksEn.41'].he,
+      helpArticlesRows['helpCenterArticles.keyTasksEn.42'].he,
+    ],
+  },
 ];
 
 /**

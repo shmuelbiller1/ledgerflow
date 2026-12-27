@@ -175,5 +175,11 @@
   "category.TaxCalculation": "חישוב מס",
   "category.Controls": "בקרות",
   "category.Productivity": "פרודוקטיביות",
-  "category.Assistant": "עוזר"
+  "category.Assistant": "עוזר",
+  "helpCenterArticles.titleEn10": "תיבת דואר",
+  "helpCenterArticles.summaryEn10": "דואר שנשלח לכתובת של העסק עצמו, נקרא ומטופל רק בידי בן אדם.",
+  "helpCenterArticles.keyTasksEn.39": "יוצרים, מחליפים או מכבים את כתובת הקבלה של העסק (הבעלים בלבד).",
+  "helpCenterArticles.keyTasksEn.40": "קוראים שיחה, בודקים את תוצאות SPF, DKIM ו־DMARC של השולח, ומבחינים באזהרות על פרטי בנק.",
+  "helpCenterArticles.keyTasksEn.41": "מקשרים שיחה ללקוח, לספק, לחשבונית או לחשבונית ספק, ויוצרים טיוטת חשבונית ספק מקובץ PDF או תמונה שמורים.",
+  "helpCenterArticles.keyTasksEn.42": "משיבים רק בלחיצה על שליחה; דבר אינו נשלח אוטומטית."
 }
