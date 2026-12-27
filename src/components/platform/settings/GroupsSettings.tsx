@@ -1,4 +1,6 @@
 import { runCommand } from '../../../lib/runCommand';
+import { commonWords } from '../../../locales/areas/common';
+
 import React, { useEffect, useState } from 'react';
 import { FolderTree } from 'lucide-react';
 import { toast } from 'sonner';
@@ -203,7 +205,7 @@ export default function GroupsSettings() {
                 </div>
               ) : (
                 <div className="flex gap-2 text-xs">
-                  <button type="button" disabled={busy} aria-busy={undefined} onClick={() => edit(g)} className="text-[var(--brass-text)] dark:text-[var(--brass-text)] link-affordance">
+                  <button type="button" disabled={busy} onClick={() => edit(g)} className="text-[var(--brass-text)] dark:text-[var(--brass-text)] link-affordance">
                     {t('allocationRulesSettings.change')}<span className="sr-only link-affordance"> {g.name}</span>
                   </button>
                   <button type="button" disabled={busy} aria-busy={working === `remove:${g.id}` || undefined} onClick={() => void remove(g)} className="text-[var(--neg)] link-affordance">

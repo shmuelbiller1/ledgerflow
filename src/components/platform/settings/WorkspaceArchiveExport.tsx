@@ -4,6 +4,8 @@
  * workspace's older rows may not be loaded.
  */
 import { useState } from 'react';
+import { commonWords } from '../../../locales/areas/common';
+
 import { Archive, Download } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuthStore } from '../../../stores/useAuthStore';
@@ -72,7 +74,7 @@ function WorkspaceArchiveExportBody() {
         className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-[var(--brass)] px-4 py-2 text-sm font-semibold text-[var(--on-brass)] hover:bg-[var(--brass-hover)] disabled:opacity-40">
         <Download size={16} aria-hidden="true" />
         {busy ? t('workspaceArchiveExport.preparingVerifiedArchive') : t('workspaceArchiveExport.downloadWorkspaceZipArchive')}
-      </button>
+      {busy && <span className="sr-only">{commonWords.t('loading')}</span>}</button>
       {!allowed && <p className="mt-2 text-xs text-[var(--muted)]">{t('iifListExport.workspaceOwnerSignRequired')}</p>}
     </div>
   );

@@ -1,4 +1,6 @@
 import { runCommand } from '../../lib/runCommand';
+import { commonWords } from '../../locales/areas/common';
+
 import React, { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { Mail, X } from 'lucide-react';
@@ -109,7 +111,7 @@ export default function InvoiceEmailDialog({ invoice, onClose }: { invoice: Invo
           <h2 id={titleId} className="text-sm font-bold text-[var(--text)] inline-flex items-center gap-2">
             <Mail className="w-4 h-4" aria-hidden="true" /> {t('invoiceEmailDialog.emailInvoice', { number: invoice.number || invoice.id })}
           </h2>
-          <button type="button" onClick={requestClose} disabled={busy} aria-busy={busy} className="dialog-close p-1 text-[var(--muted)] disabled:opacity-50" aria-label={t('customerTaxCertificatesButton.close')}><X className="w-4 h-4" aria-hidden="true" /></button>
+          <button type="button" onClick={requestClose} disabled={busy} aria-busy={busy} className="dialog-close p-1 text-[var(--muted)] disabled:opacity-50" aria-label={t('customerTaxCertificatesButton.close')}><X className="w-4 h-4" aria-hidden="true" />{busy && <span className="sr-only">{commonWords.t('loading')}</span>}</button>
         </div>
         <div className="space-y-3 p-4 text-sm">
           <div>

@@ -1,4 +1,6 @@
 import { getIdToken } from '../../../firebase';
+import { commonWords } from '../../../locales/areas/common';
+
 import UsAddressHelp from './UsAddressHelp';
 import TaxIdentifierHelp from './TaxIdentifierHelp';
 import VatNumberHelp from './VatNumberHelp';
@@ -217,7 +219,7 @@ function ScopedTaxProfiles() {
       {editing.draft.place?.country.trim().toUpperCase()==='US'&&<UsAddressHelp onUse={value=>change({...editing.draft,place:{...editing.draft.place!,...value}})}/>}
       <h3>{t('taxProfilesSettings.ownRegistrations')}</h3>{(editing.draft.registrations||[]).map((reg,index)=>{const rowKey=editing.rowKeys[index];return <RegistrationFields key={rowKey} inputRef={element=>{const key=rowKey;if(element)registrationInputs.current.set(key,element);else registrationInputs.current.delete(key);}} countryListId={countryListId} value={reg} index={index} change={next=>change({...editing.draft,registrations:editing.draft.registrations!.map((row,i)=>i===index?next:row)})} remove={()=>removeRegistration(index)}/>;})}
       <button ref={addRegistration} type="button" disabled={(editing.draft.registrations?.length||0)>=30} onClick={()=>setEditing({...editing,draft:{...editing.draft,registrations:[...(editing.draft.registrations||[]),{kind:'vat',number:'',place:{country:''}}]},rowKeys:[...editing.rowKeys,crypto.randomUUID()]})} className="min-h-11 border rounded px-3">{t('taxProfilesSettings.addRegistration')}</button>
-      <button type="submit" disabled={busy} aria-busy={busy || undefined} className="min-h-11 border rounded px-3">{busy ? t('alertsSettings.saving') : t('taxProfilesSettings.saveProfile')}</button></fieldset><button type="button" disabled={busy} aria-busy={busy || undefined} onClick={()=>{setEditing(null);setError('');}} className="min-h-11 border rounded px-3">{t('brandingProfilesSettings.cancel')}</button></form>}
+      <button type="submit" disabled={busy} aria-busy={busy || undefined} className="min-h-11 border rounded px-3">{busy ? t('alertsSettings.saving') : t('taxProfilesSettings.saveProfile')}</button></fieldset><button type="button" disabled={busy} aria-busy={busy || undefined} onClick={()=>{setEditing(null);setError('');}} className="min-h-11 border rounded px-3">{t('brandingProfilesSettings.cancel')}{busy && <span className="sr-only">{commonWords.t('loading')}</span>}</button></form>}
     {error&&<p role="alert">{error}</p>}<p role="status">{notice}</p>
     <WithholdingRatesPanel canEdit={canEdit}/>
   </section>;

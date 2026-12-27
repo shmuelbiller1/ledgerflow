@@ -1,4 +1,6 @@
 import { listsWords } from '../../locales/both/lists';
+import { commonWords } from '../../locales/areas/common';
+
 import type { ColumnDef } from '@tanstack/react-table';
 /**
  * The pay runs on Payroll (U-02): each run's date, people, cost and status (posted, undone, waiting
@@ -112,7 +114,7 @@ export function PayRunHistory({ payRuns, canRunPayroll, onDone, onError }: {
                       className="min-h-11 btn-tonal px-2.5 text-xs font-semibold"
                     >
                       {payslipBusy === `${run.id}:${e.employeeId}` ? t('payroll.makingPayslip') : t('payRunHistory.payslipPdf', { name: e.name })}
-                    </button>
+                    {payslipBusy === `${run.id}:${e.employeeId}` && <span className="sr-only">{commonWords.t('loading')}</span>}</button>
                   </li>
                 ))}
               </ul>}
@@ -184,7 +186,7 @@ export function PayRunHistory({ payRuns, canRunPayroll, onDone, onError }: {
                             className="btn-quiet inline-flex min-h-11 items-center px-1 text-xs font-semibold link-affordance disabled:opacity-50"
                           >
                             {undoingRun === run.id ? t('payroll.undoing') : t('payRunHistory.undo')}<span className="sr-only"> {t('payRunApprovals.payRun', { date: formatDate(run.date) })}</span>
-                          </button>
+                          {undoingRun === run.id && <span className="sr-only">{commonWords.t('loading')}</span>}</button>
                         )}
                       </>
                     </div>

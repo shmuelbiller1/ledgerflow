@@ -1,4 +1,6 @@
 import { askFor } from '../../areas/platform/ui/askFor';
+import { commonWords } from '../../locales/areas/common';
+
 import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import PlatformAdmins from '../../areas/platform/ui/PlatformAdmins';
@@ -7,7 +9,6 @@ import { useDialog, useGuardedClose } from '../../hooks/useDialog';
 import { fetchWithAuth } from './SystemCommandCenterShared';
 import { adminWords } from '../../locales/areas/admin';
 import { useArea } from '../../locales/useArea';
-import { useDialog, useGuardedClose } from '../../hooks/useDialog';
 import { screenLocale } from '../../lib/monthTitle';
 import { serverAnswer } from '../../locales/serverAnswer';
 import { stateWord } from '../../lib/stateWord';
@@ -125,13 +126,6 @@ export function GrantManagementPanel() {
   const [extending, setExtending] = useState<{ grantId: string; email: string } | null>(null);
   const [extendExpiry, setExtendExpiry] = useState('');
   const [extendReason, setExtendReason] = useState('');
-  const extendDirty = extending !== null && (extendExpiry.trim() !== '' || extendReason.trim() !== '');
-  const closeExtend = useGuardedClose(extendDirty, t('grantManagementPanel.extendGrant', { email: extending?.email || '' }), () => {
-    setExtending(null);
-    setExtendExpiry('');
-    setExtendReason('');
-  }, extending !== null);
-  const extendDialog = useDialog(closeExtend, extending !== null);
 
   // plan-override form (canonical audited endpoint; replaces the retired give-access preset)
   const [overrideEmail, setOverrideEmail] = useState('');
@@ -658,9 +652,9 @@ export function GrantManagementPanel() {
                   <p className="text-[var(--muted)]">{g.reason}{g.purpose ? ` — ${g.purpose}` : ''}</p>
                   {!ended && (
                     <div className="flex gap-2">
-                      <button type="button" hidden={g.status === 'waiting'} disabled={isBusy} aria-busy={isBusy || undefined} onClick={() => openExtend(g)} className="px-2.5 py-1 rounded-md border border-[var(--line)] text-[var(--text)] hover:bg-[var(--ink)] disabled:opacity-50">{t('grantManagementPanel.extend')}</button>
-                      <button type="button" hidden={g.status === 'waiting'} disabled={isBusy} aria-busy={isBusy || undefined} onClick={() => void changeLaterBooks(g)} className="px-2.5 py-1 rounded-md border border-[var(--line)] text-[var(--text)] hover:bg-[var(--ink)] disabled:opacity-50">{t(g.scope === 'all_owned_workspaces' ? 'grantManagementPanel.leaveLater' : 'grantManagementPanel.coverLater')}</button>
-                      <button type="button" disabled={isBusy} aria-busy={isBusy || undefined} onClick={() => void revokeGrant(g)} className="px-2.5 py-1 rounded-md border border-[var(--neg)]/30 text-[var(--neg)] hover:bg-[var(--neg)]/10 disabled:opacity-50">{t('adminOperationsPanel.revoke')}</button>
+                      <button type="button" hidden={g.status === 'waiting'} disabled={isBusy} aria-busy={isBusy || undefined} onClick={() => openExtend(g)} className="px-2.5 py-1 rounded-md border border-[var(--line)] text-[var(--text)] hover:bg-[var(--ink)] disabled:opacity-50">{t('grantManagementPanel.extend')}{isBusy && <span className="sr-only">{commonWords.t('loading')}</span>}</button>
+                      <button type="button" hidden={g.status === 'waiting'} disabled={isBusy} aria-busy={isBusy || undefined} onClick={() => void changeLaterBooks(g)} className="px-2.5 py-1 rounded-md border border-[var(--line)] text-[var(--text)] hover:bg-[var(--ink)] disabled:opacity-50">{t(g.scope === 'all_owned_workspaces' ? 'grantManagementPanel.leaveLater' : 'grantManagementPanel.coverLater')}{isBusy && <span className="sr-only">{commonWords.t('loading')}</span>}</button>
+                      <button type="button" disabled={isBusy} aria-busy={isBusy || undefined} onClick={() => void revokeGrant(g)} className="px-2.5 py-1 rounded-md border border-[var(--neg)]/30 text-[var(--neg)] hover:bg-[var(--neg)]/10 disabled:opacity-50">{t('adminOperationsPanel.revoke')}{isBusy && <span className="sr-only">{commonWords.t('loading')}</span>}</button>
                     </div>
                   )}
                   {ended && g.revokeReason && <p className="text-[var(--muted)]">{t('grantManagementPanel.revoked', { revokeReason: g.revokeReason })}</p>}

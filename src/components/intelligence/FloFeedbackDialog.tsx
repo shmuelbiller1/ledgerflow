@@ -1,4 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { commonWords } from '../../locales/areas/common';
+
 import { Check, ThumbsDown, ThumbsUp, X } from 'lucide-react';
 import { useAssistantText } from './assistantText';
 import { useUiLanguage } from '../../lib/i18n/useUiLanguage';
@@ -209,7 +211,7 @@ export function FloFeedbackDialog({ workspaceId, executionId, rating, question, 
         <h2 id={titleId} className="text-lg font-semibold text-[var(--text)]">{sent ? t('Thank you') : t('How was this answer?')}</h2>
         <button type="button" onClick={close} disabled={busy} aria-busy={busy} aria-label={t('Close')} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-[var(--muted)] hover:bg-[var(--elevated)] disabled:opacity-50">
           <X aria-hidden="true" size={18} />
-        </button>
+        {busy && <span className="sr-only">{commonWords.t('loading')}</span>}</button>
       </div>
 
       {sent ? <div className="mt-3 space-y-3 text-sm">
@@ -292,7 +294,7 @@ export function FloFeedbackDialog({ workspaceId, executionId, rating, question, 
 
         {error && <p role="alert" className="mt-3 text-sm text-[var(--neg)]">{error}</p>}
         <div className="mt-4 flex flex-wrap items-center justify-end gap-2">
-          <button type="button" onClick={close} disabled={busy} aria-busy={busy} className="min-h-11 rounded-lg px-3 text-sm text-[var(--muted)] hover:bg-[var(--elevated)] disabled:opacity-50">{t('Cancel')}</button>
+          <button type="button" onClick={close} disabled={busy} aria-busy={busy} className="min-h-11 rounded-lg px-3 text-sm text-[var(--muted)] hover:bg-[var(--elevated)] disabled:opacity-50">{t('Cancel')}{busy && <span className="sr-only">{commonWords.t('loading')}</span>}</button>
           <button type="button" onClick={() => void previewReport()} disabled={previewBusy || busy} aria-busy={previewBusy || busy} className="btn-tonal text-sm font-semibold text-[var(--text)] disabled:opacity-60">
             {previewBusy ? t('Preparing preview…') : t('Preview')}
           </button>

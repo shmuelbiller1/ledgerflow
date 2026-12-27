@@ -1,4 +1,6 @@
 import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { commonWords } from '../../../locales/areas/common';
+
 import { AlertCircle, Laptop, LogOut, RefreshCw } from 'lucide-react';
 import { toast } from 'sonner';
 import { runCommand } from '../../../lib/runCommand';
@@ -210,7 +212,7 @@ function ActiveSessionsPanel({ uid, available }: { uid: string | null; available
           >
             <AlertCircle aria-hidden="true" size={14} />
             {revokingAll ? t('activeSessionsSection.revokingAllSessions') : t('activeSessionsSection.revokeAllSessions')}
-          </button>
+          {revokingAll && <span className="sr-only">{commonWords.t('loading')}</span>}</button>
         </div>
       </div>
 
@@ -262,7 +264,7 @@ function ActiveSessionsPanel({ uid, available }: { uid: string | null; available
                 >
                   <LogOut aria-hidden="true" size={13} />
                   {isBusy ? t('activeSessionsSection.signingOut') : t('activeSessionsSection.signOut2')}
-                </button>
+                {isBusy && <span className="sr-only">{commonWords.t('loading')}</span>}</button>
               </li>
             );
           })}

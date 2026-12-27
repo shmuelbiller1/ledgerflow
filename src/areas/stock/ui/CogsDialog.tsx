@@ -1,4 +1,6 @@
 import { runCommand } from '../../../lib/runCommand';
+import { commonWords } from '../../../locales/areas/common';
+
 import React, { useState } from 'react';
 import { X } from 'lucide-react';
 import { toast } from 'sonner';
@@ -73,7 +75,7 @@ export default function CogsDialog({ item, workspaceId, accounts, currency, onCl
           </div>
           <button type="button" aria-label={t('cogsDialog.closeCostGoodsSoldDialog')} onClick={requestClose} disabled={posting} aria-busy={posting} className="dialog-close p-2 hover:bg-[var(--ink)] rounded-full transition-colors">
             <X aria-hidden="true" size={18} className="text-[var(--muted)]" />
-          </button>
+          {posting && <span className="sr-only">{commonWords.t('loading')}</span>}</button>
         </div>
         <form onSubmit={submit} className="p-6 space-y-4">
           <div className="p-4 bg-[var(--ink)] rounded-2xl border border-[var(--line)] text-xs space-y-1.5">
@@ -102,7 +104,7 @@ export default function CogsDialog({ item, workspaceId, accounts, currency, onCl
             className="w-full py-4 bg-[var(--pos)] hover:bg-[var(--pos)] text-[var(--on-pos)] rounded-2xl font-bold text-sm transition-all disabled:opacity-50"
           >
             {posting ? t('cogsDialog.postingLedger') : unitCost <= 0 ? t('cogsDialog.setUnitCostFirst') : t('cogsDialog.postUnitsCogsLedger', { quantity })}
-          </button>
+          {posting && <span className="sr-only">{commonWords.t('loading')}</span>}</button>
         </form>
       </div>
     </div>

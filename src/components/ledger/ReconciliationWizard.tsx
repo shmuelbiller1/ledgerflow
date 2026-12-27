@@ -1,4 +1,6 @@
 import { useDialog } from '../../hooks/useDialog';
+import { commonWords } from '../../locales/areas/common';
+
 import { ModalShell } from '../ui/ModalShell';
 import { entriesToAgree, statementBefore } from '../../lib/bankAgreement';
 import { useLedgerStore } from '../../stores/useLedgerStore';
@@ -410,7 +412,7 @@ export default function ReconciliationWizard({ isOpen, onClose, accounts, onComp
                 )}>
                 <CheckCircle2 aria-hidden="true" size={18} />
                 {finalizing ? words('reconciliationWizard.finalizing') : words('reconciliationWizard.finishReconciliation')}
-              </button>
+              {finalizing && <span className="sr-only">{commonWords.t('loading')}</span>}</button>
             </div>
           )}
         </div>

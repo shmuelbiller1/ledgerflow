@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { commonWords } from '../../locales/areas/common';
+
 import { toast } from 'sonner';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
@@ -73,7 +75,7 @@ export default function OpeningBalancesSetup({ onClose }: { onClose: () => void 
             </p>
             <button type="button" className="btn-tonal min-h-11 px-4 text-sm" onClick={() => { useUIStore.getState().goToPage({ tab: 'settings', sub: 'import' }); onClose(); }} disabled={busy} aria-busy={busy || undefined}>
               {t('openingBalancesSetup.fromOldProgram')}
-            </button>
+            {busy && <span className="sr-only">{commonWords.t('loading')}</span>}</button>
             <div className="space-y-1">
               <label htmlFor="setup-start" className="micro-label">{t('openingBalancesSetup.startDate')}</label>
               <input id="setup-start" type="date" className={`input-field ${field} sm:w-48`} value={startDate} onChange={e => setStartDate(e.target.value)} />
@@ -104,7 +106,7 @@ export default function OpeningBalancesSetup({ onClose }: { onClose: () => void 
               </p>
             )}
             <div className="flex flex-wrap justify-between gap-2">
-              <button type="button" className="btn-tonal min-h-11" onClick={onClose} disabled={busy} aria-busy={busy || undefined}>{t('openingBalancesSetup.cancel')}</button>
+              <button type="button" className="btn-tonal min-h-11" onClick={onClose} disabled={busy} aria-busy={busy || undefined}>{t('openingBalancesSetup.cancel')}{busy && <span className="sr-only">{commonWords.t('loading')}</span>}</button>
               <div className="flex gap-2">
                 <button type="button" className="btn-primary min-h-11 bg-[var(--text)] text-[var(--surface)]" onClick={recordBalances} disabled={busy || !equity || !preview || preview.lines.length === 0} aria-busy={busy || undefined}>
                   {busy ? t('openingBalancesSetup.recording') : t('openingBalancesSetup.recordOpeningBalances')}

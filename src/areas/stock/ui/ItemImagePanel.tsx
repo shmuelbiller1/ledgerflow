@@ -1,4 +1,6 @@
 import React, { useEffect, useId, useState } from 'react';
+import { commonWords } from '../../../locales/areas/common';
+
 import { ImagePlus, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuthStore } from '../../../stores/useAuthStore';
@@ -128,7 +130,7 @@ export default function ItemImagePanel({
             {mayRemoveAttachment(role, uid, image) && isCurrentWorkspace && (
               <button type="button" disabled={busy} aria-busy={busy} onClick={() => void remove()} className="btn-tonal min-h-11 rounded-md px-3 text-sm font-normal">
                 <Trash2 aria-hidden="true" size={15} /> {busy ? t('inventory.removing') : t('itemImagePanel.removeImage')}
-              </button>
+              {busy && <span className="sr-only">{commonWords.t('loading')}</span>}</button>
             )}
           </div>
         </div>

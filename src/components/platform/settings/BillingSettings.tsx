@@ -1,4 +1,6 @@
 import { formatDate } from '../../../lib/utils';
+import { commonWords } from '../../../locales/areas/common';
+
 import { planSourceText } from '../../../lib/planSourceText';
 import { runCommand, commandErrorMessage } from '../../../lib/runCommand';
 import { uiLanguageNow } from '../../../lib/i18n/uiLanguageNow';
@@ -204,7 +206,7 @@ export default function BillingSettings() {
               className="px-4 py-2 bg-[var(--warn)] hover:bg-[var(--warn)] text-[var(--on-warn)] text-xs font-bold rounded-xl transition-colors cursor-pointer shrink-0 disabled:opacity-50"
             >
               {billingBusy ? t('billingSettings.openingManageSubscription') : t('billingSettings.updatePaymentMethod')}
-            </button>
+            {billingBusy && <span className="sr-only">{commonWords.t('loading')}</span>}</button>
           </RequireRole>
         </div>
       )}
@@ -249,7 +251,7 @@ export default function BillingSettings() {
                   className="px-4 py-2 bg-[var(--text)] hover:opacity-90 text-[var(--ink)] text-xs font-bold rounded-xl transition-all flex items-center gap-2 cursor-pointer shadow-sm disabled:opacity-50"
                 >
                   <CheckCircle2 size={14} /> {billingBusy ? t('billingSettings.openingManageSubscription') : t('billingSettings.managePortal')}
-                </button>
+                {billingBusy && <span className="sr-only">{commonWords.t('loading')}</span>}</button>
               </RequireRole>
             )}
           </div>
@@ -352,7 +354,7 @@ export default function BillingSettings() {
                         {billingBusy
                           ? (billingStatus?.hasSubscription ? t('billingSettings.openingManageSubscription') : t('billingSettings.openingSecureCheckout'))
                           : <>{billingStatus?.hasSubscription ? t('billingSettings.changeManageSubscription', { name: p.name }) : t('billingSettings.upgrade', { name: p.name })} <ChevronRight size={14} /></>}
-                      </button>
+                      {billingBusy && <span className="sr-only">{commonWords.t('loading')}</span>}</button>
                     </RequireRole>
                   )}
                 </div>

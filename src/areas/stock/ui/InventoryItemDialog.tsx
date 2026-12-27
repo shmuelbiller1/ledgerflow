@@ -202,7 +202,7 @@ export default function InventoryItemDialog({ open, editingItem, categories, tax
                   />
                   {costLocked && editingItem && <p id="inv-unit-cost-locked" className="text-xs text-[var(--muted)]">
                     {t('inventoryItemDialog.hasStockHandSoIts')}
-                    {onRevalue && <> <button type="button" onClick={() => onRevalue(editingItem)} className="btn-quiet px-1 font-semibold text-[var(--pos)] link-affordance">{t('inventoryItemDialog.revalueCost')}</button></>}
+                    {onRevalue && <> <button type="button" onClick={() => onRevalue(editingItem)} className="btn-quiet min-h-11 px-1 font-semibold text-[var(--pos)] link-affordance">{t('inventoryItemDialog.revalueCost')}</button></>}
                   </p>}
                 </div>
                 <div className="space-y-2">

@@ -1,4 +1,6 @@
 import ReportSchedule from '../reporting/ReportSchedule';
+import { commonWords } from '../../locales/areas/common';
+
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { uiLanguageNow } from '../../lib/i18n/uiLanguageNow';
 import { X } from 'lucide-react';
@@ -156,7 +158,7 @@ function ScopedOpeningDocumentsDialog({ side, onClose }: { side: 'customer' | 'v
       <div role="region" aria-labelledby={titleId} tabIndex={0} className="bg-[var(--surface)] rounded-xl shadow-xl max-w-3xl w-full max-h-[90vh] overflow-y-auto border border-[var(--line)]">
         <div className="flex items-center justify-between p-5 border-b border-[var(--line)]">
           <h2 id={titleId} className="text-lg font-bold text-[var(--text)]">{side === 'customer' ? t('openingDocumentsDialog.openingInvoices2') : t('openingDocumentsDialog.openingBills2')}</h2>
-          <button type="button" onClick={requestClose} disabled={!!busy} aria-busy={!!busy} aria-label={t('openingDocumentsDialog.close')} className="dialog-close p-1 rounded-lg text-[var(--muted)] hover:text-[var(--text)] disabled:opacity-50"><X aria-hidden="true" className="w-5 h-5" /></button>
+          <button type="button" onClick={requestClose} disabled={!!busy} aria-busy={!!busy} aria-label={t('openingDocumentsDialog.close')} className="dialog-close p-1 rounded-lg text-[var(--muted)] hover:text-[var(--text)] disabled:opacity-50"><X aria-hidden="true" className="w-5 h-5" />{busy && <span className="sr-only">{commonWords.t('loading')}</span>}</button>
         </div>
         <div className="p-5 space-y-4 text-sm">
           <p className="text-xs text-[var(--muted)]">
@@ -216,15 +218,15 @@ function ScopedOpeningDocumentsDialog({ side, onClose }: { side: 'customer' | 'v
             />
           )}
           <div className="flex justify-end gap-2">
-            <button type="button" onClick={requestClose} disabled={!!busy} aria-busy={!!busy} className="px-3 py-2 text-[var(--muted)] link-affordance disabled:opacity-50">{t('mergePartyDialog.cancel')}</button>
+            <button type="button" onClick={requestClose} disabled={!!busy} aria-busy={!!busy} className="px-3 py-2 text-[var(--muted)] link-affordance disabled:opacity-50">{t('mergePartyDialog.cancel')}{busy && <span className="sr-only">{commonWords.t('loading')}</span>}</button>
             <button type="button" onClick={() => void preview()} disabled={!signedIn || !file.csv || !!busy || !!current} aria-busy={busy === 'preview'}
               className="px-4 py-2 rounded-lg border border-[var(--line)] text-[var(--text)] font-semibold disabled:opacity-100 disabled:cursor-not-allowed disabled:bg-[var(--surface)] disabled:text-[var(--muted)]">
               {busy === 'preview' ? t('openingDocumentsDialog.checking') : t('openingDocumentsDialog.check')}
-            </button>
+            {busy === 'preview' && <span className="sr-only">{commonWords.t('loading')}</span>}</button>
             <button type="button" onClick={() => void add()} disabled={!signedIn || !current || !ok.length || !!problems || !!busy} aria-busy={busy === 'confirm'}
               className="px-4 py-2 rounded-lg bg-[var(--brass)] text-[var(--on-brass)] font-semibold disabled:opacity-100 disabled:cursor-not-allowed disabled:bg-[var(--surface)] disabled:text-[var(--muted)]">
               {busy === 'confirm' ? t('openingDocumentsDialog.adding') : side === 'customer' ? ok.length === 1 ? t('openingDocumentsDialog.add1OpeningInvoice') : t('openingDocumentsDialog.addOpeningInvoices', { count: ok.length }) : ok.length === 1 ? t('openingDocumentsDialog.add1OpeningBill') : t('openingDocumentsDialog.addOpeningBills', { count: ok.length })}
-            </button>
+            {busy === 'confirm' && <span className="sr-only">{commonWords.t('loading')}</span>}</button>
           </div>
         </div>
       </div>

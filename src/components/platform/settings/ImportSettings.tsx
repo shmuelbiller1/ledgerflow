@@ -1,4 +1,6 @@
 import { useBookCurrency } from '../../../hooks/useBookCurrency';
+import { commonWords } from '../../../locales/areas/common';
+
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { AlertCircle, CheckCircle2, Download, FileUp, History, Loader2, Undo2, Upload } from 'lucide-react';
@@ -695,7 +697,7 @@ return (shown); } },
             <div className="flex gap-3 flex-wrap">
               <button type="button" disabled={!ready || busy} aria-busy={busyAction === 'check' || undefined} onClick={() => send(true)} className="px-4 py-2 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-sm font-semibold text-[var(--text)] disabled:opacity-50">
                 {busyAction === 'check' ? t('importSettings.checking') : t('importSettings.checkAgainstExisting', { label: definition.label.toLowerCase() })}
-              </button>
+              {busyAction === 'check' && <span className="sr-only">{commonWords.t('loading')}</span>}</button>
               <button type="button" disabled={!ready || busy} aria-busy={busyAction === 'import' || undefined} onClick={() => send(false)} className="px-4 py-2 rounded-lg bg-[var(--brass)] text-sm font-bold text-[var(--on-brass)] disabled:opacity-50 inline-flex items-center gap-2">
                 {busy && <Loader2 size={14} className="animate-spin" aria-hidden="true" />}
                 {busyAction === 'import' ? t('importSettings.importing') : t('importSettings.import', { count: prepared.records.length, label: definition.label.toLowerCase() })}
@@ -751,7 +753,7 @@ columns={[
             {result.batchId && (
               <button type="button" disabled={busy} aria-busy={busyAction === 'undo' || undefined} onClick={() => undo(String(result.batchId))} className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--brass-text)] link-affordance disabled:opacity-50">
                 <Undo2 size={14} aria-hidden="true" /> {busyAction === 'undo' ? t('importSettings.undoing') : t('importSettings.undoImport')}
-              </button>
+              {busyAction === 'undo' && <span className="sr-only">{commonWords.t('loading')}</span>}</button>
             )}
           </div>
         )}
@@ -786,7 +788,7 @@ columns={[
                 <span className="text-[var(--text)]">{r.description}<span className="block text-xs text-[var(--muted)]">{r.timestamp.slice(0, 16).replace('T', ' ')}</span></span>
                 <button type="button" disabled={busy || readingFile !== null} aria-busy={busyAction === 'undo' || undefined} onClick={() => undo(r.batchId)} className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--brass-text)] link-affordance disabled:opacity-50">
                   <Undo2 size={14} aria-hidden="true" /> {busyAction === 'undo' ? t('importSettings.undoing') : t('importSettings.undo')}
-                </button>
+                {busyAction === 'undo' && <span className="sr-only">{commonWords.t('loading')}</span>}</button>
               </li>
             ))}
           </ul>

@@ -1,4 +1,6 @@
 import { runCommand, commandErrorMessage } from '../../lib/runCommand';
+import { commonWords } from '../../locales/areas/common';
+
 import { uiLanguageNow } from '../../lib/i18n/uiLanguageNow';
 import React, { useEffect, useState } from 'react';
 import { formatCurrency, formatDate } from '../../lib/utils';
@@ -169,7 +171,7 @@ export default function PublicEstimatePage() {
             </label>
             {agreeError && <p id="estimate-accept-error" role="alert" className="text-sm text-[var(--neg)]">{agreeError}</p>}
             {problem && <p id="estimate-sign-error" role="alert" className="text-sm text-[var(--neg)]">{problem}</p>}
-            <button type="submit" disabled={busy} aria-busy={busy || undefined} className="btn-primary">{busy ? t('publicEstimatePage.signing') : t('publicEstimatePage.signAccept')}</button>
+            <button type="submit" disabled={busy} aria-busy={busy || undefined} className="btn-primary">{busy ? t('publicEstimatePage.signing') : t('publicEstimatePage.signAccept')}{busy && <span className="sr-only">{commonWords.t('loading')}</span>}</button>
           </form>
         )}
       </article>

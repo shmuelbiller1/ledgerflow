@@ -1,4 +1,6 @@
 import type { Transaction, ChartAccount } from '../../types';
+import { commonWords } from '../../locales/areas/common';
+
 import React, { useState } from 'react';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
@@ -106,7 +108,7 @@ export default function SelectionBar({
           </datalist>
         </div>
         {/* one filled button per bar: Apply is the one the selection exists for, Set label beside it */}
-        <AsyncButton type="button" onClick={apply} loading={accountBusy} disabled={!match || busy} className="h-8 px-3">
+        <AsyncButton type="button" onClick={apply} loading={accountBusy} disabled={!match || busy} className="h-8 px-3" loadingText={commonWords.t('loading')}>
           {t('selectionBar.apply')}
         </AsyncButton>
         
@@ -123,7 +125,7 @@ export default function SelectionBar({
             <datalist id="selection-label-values">
               {labelValues.map(n => <option key={n.id} value={n.description} />)}
             </datalist>
-            <AsyncButton type="button" variant="secondary" onClick={applyLabel} loading={labelBusy} disabled={!typedValue || busy} className="h-8 px-3">
+            <AsyncButton type="button" variant="secondary" onClick={applyLabel} loading={labelBusy} disabled={!typedValue || busy} className="h-8 px-3" loadingText={commonWords.t('loading')}>
               {t('selectionBar.set')}
             </AsyncButton>
           </div>

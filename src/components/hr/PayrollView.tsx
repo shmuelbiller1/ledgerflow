@@ -370,7 +370,7 @@ const PayrollViewContent: React.FC = () => {
         </div>
         <div className="flex flex-wrap items-center gap-3">
           {canRunPayroll && (
-            <button onClick={() => setImportOpen(true)} className="btn-tonal bg-[var(--elevated)] hover:bg-[var(--elevated)] px-3.5 gap-1.5 text-xs font-semibold" id="import-payroll-btn">
+            <button onClick={() => setImportOpen(true)} className="btn-tonal min-h-11 bg-[var(--elevated)] hover:bg-[var(--elevated)] px-3.5 gap-1.5 text-xs font-semibold" id="import-payroll-btn">
               {t('payrollView.importFromPayrollProvider')}
             </button>
           )}
@@ -414,9 +414,9 @@ const PayrollViewContent: React.FC = () => {
         </div>
       </div>
 
-      {payrollLoadError && <div role="alert" className="rounded-lg border border-[var(--neg)]/40 bg-[var(--neg)]/10 p-3 text-sm text-[var(--neg)]">{t('payrollView.couldNotLoadPayroll')} <button type="button" className="underline font-semibold" onClick={() => { if (failedNeeds.employees) retryNeed('employees'); if (failedNeeds.payRuns) retryNeed('payRuns'); }}>{t('payrollView.tryAgain')}</button></div>}
+      {payrollLoadError && <div role="alert" className="rounded-lg border border-[var(--neg)]/40 bg-[var(--neg)]/10 p-3 text-sm text-[var(--neg)]">{t('payrollView.couldNotLoadPayroll')} <button type="button" className="min-h-11 underline font-semibold" onClick={() => { if (failedNeeds.employees) retryNeed('employees'); if (failedNeeds.payRuns) retryNeed('payRuns'); }}>{t('payrollView.tryAgain')}</button></div>}
 
-      {anyHourly && canRunPayroll && payableTimeError && <p role="alert" className="text-sm text-[var(--neg)]">{payableTimeError} <button type="button" className="underline font-semibold" onClick={() => setPayableTimeRetry(n => n + 1)}>{t('payrollView.tryAgain')}</button></p>}
+      {anyHourly && canRunPayroll && payableTimeError && <p role="alert" className="text-sm text-[var(--neg)]">{payableTimeError} <button type="button" className="min-h-11 underline font-semibold" onClick={() => setPayableTimeRetry(n => n + 1)}>{t('payrollView.tryAgain')}</button></p>}
 
       {successMessage && (
         <div role="status" className="p-4 bg-[var(--pos)]/10 border border-[var(--pos)]/30 rounded-lg text-[var(--pos)] text-sm flex items-center justify-between">

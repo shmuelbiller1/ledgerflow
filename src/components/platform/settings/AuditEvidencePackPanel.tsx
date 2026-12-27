@@ -1,4 +1,6 @@
 import React, { useMemo, useState } from 'react';
+import { commonWords } from '../../../locales/areas/common';
+
 import { FileArchive, Download, ShieldCheck, ShieldAlert, ShieldQuestionMark, Briefcase } from 'lucide-react';
 import { useAuthStore } from '../../../stores/useAuthStore';
 import { useDataNeedsStore } from '../../../stores/useDataNeedsStore';
@@ -233,11 +235,11 @@ function ScopedEvidencePack({ workspaceId }: { workspaceId: string }) {
         <button type="button" onClick={download} disabled={invalidPeriod || busy || Boolean(blocked)} aria-busy={busy || undefined}
           className="btn-tonal text-xs font-bold flex items-center gap-2 disabled:opacity-50">
           <Download aria-hidden="true" size={14} /> {t('auditEvidencePackPanel.downloadZip')}
-        </button>
+        {busy && <span className="sr-only">{commonWords.t('loading')}</span>}</button>
         <button type="button" onClick={() => void downloadLenderPack()} disabled={invalidPeriod || busy || lenderBusy || Boolean(blocked)} aria-busy={lenderBusy || busy || undefined}
           className="min-h-11 px-4 border border-[var(--pos)]/30/50 text-[var(--pos)] dark:text-[var(--pos)] rounded-xl text-xs font-bold flex items-center gap-2 disabled:opacity-50">
           <Briefcase aria-hidden="true" size={14} /> {lenderBusy ? t('auditEvidencePackPanel.fetchingFullLedger') : t('auditEvidencePackPanel.lenderReadyPackageZip')}
-        </button>
+        {lenderBusy || busy && <span className="sr-only">{commonWords.t('loading')}</span>}</button>
       </div>
 
       <AuditChainCheck workspaceId={workspaceId} auditLogs={auditLogs as unknown as HashChainableAuditEntry[]} loading={loading} />
@@ -371,7 +373,7 @@ function AuditChainCheck({ workspaceId, auditLogs, loading }: { workspaceId: str
         <button type="button" onClick={() => void checkAll()} disabled={checking} aria-busy={checking || undefined}
           className="btn-tonal text-xs font-bold disabled:opacity-50">
           {checkButtonLabel(checking, Boolean(fullRun))}
-        </button>
+        {checking && <span className="sr-only">{commonWords.t('loading')}</span>}</button>
         {checkError && <p role="alert" className="text-[var(--neg)]">{t('auditEvidencePackPanel.fullCheckCouldNotRun2', { checkError })}</p>}
       </div>
     </section>

@@ -1,4 +1,6 @@
 import { StaleTaxTablesNotice } from '../common/StaleTaxTablesNotice';
+import { commonWords } from '../../locales/areas/common';
+
 import { staleTaxTable } from '../../lib/tax/taxTableLastDays';
 import React from 'react';
 import { Check, X } from 'lucide-react';
@@ -313,7 +315,7 @@ export const ExecutePayRunModal: React.FC<ExecutePayRunModalProps> = ({
         </div>
         <button aria-label={t('payrollModals.closePayrollRunDialog')} onClick={onClose} disabled={posting} aria-busy={posting} className="min-w-11 min-h-11 dialog-close p-1.5 text-[var(--muted)] hover:text-[var(--text)] rounded-md">
           <X aria-hidden="true" className="w-4 h-4" />
-        </button>
+        {posting && <span className="sr-only">{commonWords.t('loading')}</span>}</button>
       </div>
 
       <div role="region" aria-label={t('payrollModals.executePayRun')} tabIndex={0} className="flex-1 overflow-y-auto p-5 space-y-4 text-xs">
@@ -406,7 +408,7 @@ export const ExecutePayRunModal: React.FC<ExecutePayRunModalProps> = ({
           className="min-h-11 px-4 py-2 text-xs font-semibold text-[var(--text)] hover:bg-[var(--elevated)] rounded-lg transition-colors cursor-pointer"
         >
           {t('directDepositDialog.cancel')}
-        </button>
+        {posting && <span className="sr-only">{commonWords.t('loading')}</span>}</button>
         <button
           type="button"
           onClick={onSubmit}

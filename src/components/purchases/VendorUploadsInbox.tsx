@@ -1,4 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { commonWords } from '../../locales/areas/common';
+
 import { Check, Download, Inbox, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { collection, doc, getDoc, getDocs, query, where } from '../../lib/db/firestore';
@@ -149,7 +151,7 @@ export function VendorUploadsInbox({ workspaceId, vendors, purchasesText, onOpen
                   aria-busy={busy?.id === row.id && busy.action === 'accept'}
                   aria-label={`${purchasesText('vendorUploads.accept', 'Accept as draft bill')}: ${row.fileName}`}>
                   <Check className="w-4 h-4" aria-hidden="true" />{busy?.id === row.id && busy.action === 'accept' ? t('vendorUploads.accepting') : purchasesText('vendorUploads.accept', 'Accept as draft bill')}
-                </button>
+                {busy?.id === row.id && busy.action === 'accept' && <span className="sr-only">{commonWords.t('loading')}</span>}</button>
                 {rejecting === row.id ? (
                   <form className="flex flex-wrap items-center gap-2" onSubmit={event => { event.preventDefault(); void reject(row); }}>
                     <label className="text-xs text-[var(--text)]">
@@ -160,7 +162,7 @@ export function VendorUploadsInbox({ workspaceId, vendors, purchasesText, onOpen
                     </label>
                     <button type="submit" disabled={busy !== null || !reason.trim()} aria-busy={busy?.id === row.id && busy.action === 'reject'} className="btn-danger">
                       {busy?.id === row.id && busy.action === 'reject' ? t('vendorUploads.rejecting') : purchasesText('vendorUploads.confirmReject', 'Reject')}
-                    </button>
+                    {busy?.id === row.id && busy.action === 'reject' && <span className="sr-only">{commonWords.t('loading')}</span>}</button>
                     <button type="button" onClick={() => { setRejecting(null); setReason(''); }} className="btn-quiet">
                       {purchasesText('vendorUploads.cancel', 'Cancel')}
                     </button>
@@ -169,7 +171,7 @@ export function VendorUploadsInbox({ workspaceId, vendors, purchasesText, onOpen
                   <button type="button" disabled={busy !== null} aria-busy={busy?.id === row.id} onClick={() => { setRejecting(row.id); setReason(''); }} className="btn-danger"
                     aria-label={`${purchasesText('vendorUploads.reject', 'Reject')}: ${row.fileName}`}>
                     <X className="w-4 h-4" aria-hidden="true" />{purchasesText('vendorUploads.reject', 'Reject')}
-                  </button>
+                  {busy?.id === row.id && <span className="sr-only">{commonWords.t('loading')}</span>}</button>
                 )}
               </div>
             </li>

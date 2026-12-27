@@ -1,4 +1,6 @@
 import React, { useState } from 'react';
+import { commonWords } from '../../../locales/areas/common';
+
 import { toast } from 'sonner';
 import { useBookCurrency } from '../../../hooks/useBookCurrency';
 import { useDialog, useGuardedClose } from '../../../hooks/useDialog';
@@ -85,7 +87,7 @@ export default function ReturnedPaymentDialog({ payment, line, onClose }: { paym
           )}
         </div>
         <div className="flex justify-end gap-3 p-6 pt-4 border-t border-[var(--line)]">
-          <button type="button" onClick={close} disabled={busy} aria-busy={busy} className="btn-quiet">{t('returnedPaymentDialog.cancel')}</button>
+          <button type="button" onClick={close} disabled={busy} aria-busy={busy} className="btn-quiet">{t('returnedPaymentDialog.cancel')}{busy && <span className="sr-only">{commonWords.t('loading')}</span>}</button>
           <button type="submit" disabled={busy} aria-busy={busy} className="btn-primary">{busy ? t('creditActionDialog.saving') : t('returnedPaymentDialog.save')}</button>
         </div>
       </form>

@@ -184,7 +184,7 @@ export default function PayRunApprovals() {
                   <div className="space-y-2">
                     <label className="block text-[var(--text)]" htmlFor={`${id}-note-${run.id}`}>{t('payRunApprovals.whyWhoeverPreparedTold')}</label>
                     <textarea id={`${id}-note-${run.id}`} maxLength={500} value={note} onChange={e => setNote(e.target.value)} className="input-field w-full rounded-lg border border-[var(--line)] p-2" rows={2} />
-                    <button type="button" disabled={busy === run.id} aria-busy={busy === run.id} onClick={() => void sendBack(run)} className="btn-danger px-3 text-xs font-semibold disabled:opacity-50">
+                    <button type="button" disabled={busy === run.id} aria-busy={busy === run.id} onClick={() => void sendBack(run)} className="btn-danger min-h-11 px-3 text-xs font-semibold disabled:opacity-50">
                       {busy === run.id ? t('payroll.working') : t('payRunApprovals.sendBack2')}
                     </button>
                   </div>

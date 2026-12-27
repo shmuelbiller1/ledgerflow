@@ -1,4 +1,6 @@
 import React, { useId, useLayoutEffect, useRef, useState } from 'react';
+import { commonWords } from '../../locales/areas/common';
+
 import { purchases } from '../../locales/areas/purchases';
 import { useArea } from '../../locales/useArea';
 
@@ -70,11 +72,11 @@ export function BillApprovalDecision({ billLabel, onDecide }: BillApprovalDecisi
           <button type="button" disabled={busy} aria-busy={busy} onClick={() => void send('approved')}
             className="btn-primary">
             {t('billApproval.approve')}
-          </button>
+          {busy && <span className="sr-only">{commonWords.t('loading')}</span>}</button>
           <button type="button" disabled={busy} aria-busy={busy} onClick={() => { setRejecting(true); setRefused(false); }}
             className="btn-danger">
             {t('billApproval.reject')}
-          </button>
+          {busy && <span className="sr-only">{commonWords.t('loading')}</span>}</button>
         </div>
       ) : (
         <div className="space-y-2">
@@ -91,11 +93,11 @@ export function BillApprovalDecision({ billLabel, onDecide }: BillApprovalDecisi
             <button type="button" disabled={busy} aria-busy={busy} onClick={confirmReject}
               className="btn-danger">
               {t('billApproval.confirmReject')}
-            </button>
+            {busy && <span className="sr-only">{commonWords.t('loading')}</span>}</button>
             <button type="button" disabled={busy} aria-busy={busy} onClick={() => { setRejecting(false); setReasonError(false); }}
               className="btn-tonal">
               {t('billApproval.cancel')}
-            </button>
+            {busy && <span className="sr-only">{commonWords.t('loading')}</span>}</button>
           </div>
         </div>
       )}

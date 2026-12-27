@@ -90,7 +90,7 @@ function InventorySessionBoundary() {
   const guestSubscription = useRef<(() => void) | undefined>(undefined);
   useEffect(() => () => guestSubscription.current?.(), []);
   if (guest && (!guestKey || !guestReady)) {
-    if (guestError) return <div role="alert" className="space-y-3 p-4"><p>{t('inventory.sampleCompanyCouldNotBe', { guestError })}</p><button type="button" className="btn-quiet underline" onClick={() => {
+    if (guestError) return <div role="alert" className="space-y-3 p-4"><p>{t('inventory.sampleCompanyCouldNotBe', { guestError })}</p><button type="button" className="btn-quiet min-h-11 underline" onClick={() => {
       clearGuestSetupError();
       guestSubscription.current?.();
       guestSubscription.current = undefined;

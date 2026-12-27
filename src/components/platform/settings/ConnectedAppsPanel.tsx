@@ -5,6 +5,8 @@
  * can be copied to the partner app; revocation kills its tokens, cached answers and status links.
  */
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { commonWords } from '../../../locales/areas/common';
+
 import { Link2, Trash2, Copy, RefreshCw } from 'lucide-react';
 import { toast } from 'sonner';
 import { runCommand } from '../../../lib/runCommand';
@@ -271,8 +273,8 @@ export default function ConnectedAppsPanel() {
                     {grant.schedules.map(schedule => (
                       <div key={schedule.id} className="flex flex-wrap items-center gap-2 text-xs text-[var(--muted)]">
                         <span className="font-mono">{t(schedule.enabled ? 'connectedAppsPanel.scheduleActive' : 'connectedAppsPanel.schedulePausedNext', { kind: schedule.kind, frequency: schedule.frequency, time: schedule.timeUtc, next: new Date(schedule.nextRunAt).toLocaleString(screenLocale()) })}</span>
-                        <button type="button" disabled={busy || grant.status === 'revoked'} aria-busy={busy || undefined} className="btn-tonal text-xs min-h-7 px-2 disabled:opacity-50" onClick={() => void toggleSchedule(grant.id, schedule.id, !schedule.enabled)}>{t(schedule.enabled ? 'connectedAppsPanel.pause' : 'connectedAppsPanel.resume')}</button>
-                        <button type="button" disabled={busy || grant.status === 'revoked'} aria-busy={busy || undefined} className="btn-tonal text-xs min-h-7 px-2 text-[var(--neg)] disabled:opacity-50" onClick={() => void removeSchedule(grant.id, schedule.id)}>{t('connectedAppsPanel.delete')}</button>
+                        <button type="button" disabled={busy || grant.status === 'revoked'} aria-busy={busy || undefined} className="btn-tonal text-xs min-h-7 px-2 disabled:opacity-50" onClick={() => void toggleSchedule(grant.id, schedule.id, !schedule.enabled)}>{t(schedule.enabled ? 'connectedAppsPanel.pause' : 'connectedAppsPanel.resume')}{busy && <span className="sr-only">{commonWords.t('loading')}</span>}</button>
+                        <button type="button" disabled={busy || grant.status === 'revoked'} aria-busy={busy || undefined} className="btn-tonal text-xs min-h-7 px-2 text-[var(--neg)] disabled:opacity-50" onClick={() => void removeSchedule(grant.id, schedule.id)}>{t('connectedAppsPanel.delete')}{busy && <span className="sr-only">{commonWords.t('loading')}</span>}</button>
                       </div>
                     ))}
                   </div>
@@ -290,7 +292,7 @@ export default function ConnectedAppsPanel() {
               <button type="button" disabled={busy || grant.status === 'revoked'} aria-busy={busy || undefined} onClick={() => void revoke(grant.id)}
                 className="btn-tonal text-xs min-h-9 px-3 flex items-center gap-2 text-[var(--neg)] disabled:opacity-50">
                 <Trash2 size={14} /> {grant.status === 'revoked' ? t('connectedAppsPanel.revoked') : t('connectedAppsPanel.revoke')}
-              </button>
+              {busy && <span className="sr-only">{commonWords.t('loading')}</span>}</button>
             </div>
           </article>
         ))}

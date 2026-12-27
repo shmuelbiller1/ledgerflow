@@ -16,11 +16,7 @@ import ts from 'typescript';
 const HOVER_ONLY = /(?<![\w:-])hover:underline(?![\w-])/;
 const RESTING_CUE = /(?<![\w:-])(?:link-affordance|underline)(?![\w-])/;
 
-const ALLOWED_LEFTOVERS = new Set([
-  'src/components/sales/EstimatesView.tsx|text-xs font-semibold text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline',
-  'src/components/sales/EstimatesView.tsx|px-2.5 py-1 text-xs text-[var(--muted)] hover:text-[var(--text)] hover:underline',
-  'src/components/sales/EstimatesView.tsx|text-[var(--muted)] hover:underline',
-]);
+const ALLOWED_LEFTOVERS = new Set<string>();
 
 function sourceFiles(dir: string): string[] {
   const out: string[] = [];

@@ -1,4 +1,6 @@
 import React, { useRef, useState } from 'react';
+import { commonWords } from '../../locales/areas/common';
+
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { useDialog, useGuardedClose } from '../../hooks/useDialog';
 import { labelsDiffer } from '../../areas/assets/domain/assetTransfer';
@@ -54,7 +56,7 @@ export function EmployeeLabelsCell({ employee, canWrite }: { employee: Employee;
             <LineLabels value={labels} onChange={setLabels} />
             {error && <p role="alert" className="text-[var(--neg)]">{error}</p>}
             <div className="flex justify-end gap-2">
-              <button type="button" onClick={close} disabled={busy} aria-busy={busy} className="btn-quiet text-xs font-semibold link-affordance">{t('directDepositDialog.cancel')}</button>
+              <button type="button" onClick={close} disabled={busy} aria-busy={busy} className="btn-quiet text-xs font-semibold link-affordance">{t('directDepositDialog.cancel')}{busy && <span className="sr-only">{commonWords.t('loading')}</span>}</button>
               <button type="button" disabled={busy} aria-busy={busy} onClick={() => void save()} className="btn-primary px-3 font-semibold link-affordance">{busy ? t('payroll.saving') : t('hourlyPayCell.save')}</button>
             </div>
           </div>

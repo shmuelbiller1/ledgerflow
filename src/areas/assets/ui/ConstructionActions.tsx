@@ -1,4 +1,6 @@
 import React, { useRef, useState } from 'react';
+import { commonWords } from '../../../locales/areas/common';
+
 import { uiLanguageNow } from '../../../lib/i18n/uiLanguageNow';
 import { toast } from 'sonner';
 import { runCommand, commandErrorMessage } from '../../../lib/runCommand';
@@ -156,7 +158,7 @@ export function ConstructionActions({ asset, accounts, workspaceId, today, curre
     return undoable && canWrite ? (
       <button type="button" disabled={busy} aria-busy={busy} onClick={() => void undo()} className="btn-quiet block ml-auto mt-1 px-2 text-xs font-semibold link-affordance">
         {busy ? t('fixedAssetsView.undoing') : t('constructionActions.undoPlacingService')}<span className="sr-only link-affordance"> {asset.name}</span>
-      </button>
+      {busy && <span className="sr-only">{commonWords.t('loading')}</span>}</button>
     ) : null;
   }
   if (asset.status !== 'in_progress') return null;
@@ -224,12 +226,12 @@ export function ConstructionActions({ asset, accounts, workspaceId, today, curre
               </>
             )}
             <div className="flex justify-end gap-3">
-              <button type="button" disabled={busy} aria-busy={busy} onClick={closeDialog} className="btn-quiet">{t('constructionActions.cancel')}</button>
+              <button type="button" disabled={busy} aria-busy={busy} onClick={closeDialog} className="btn-quiet">{t('constructionActions.cancel')}{busy && <span className="sr-only">{commonWords.t('loading')}</span>}</button>
               <button type="button" disabled={busy || (mode === 'service' && !accountId)} aria-busy={busy} onClick={() => void (mode === 'cost' ? addCost() : placeInService())} className="btn-primary font-semibold">
                 {busy
                   ? (mode === 'cost' ? t('constructionActions.addingCost') : t('constructionActions.placingService'))
                   : (mode === 'cost' ? t('constructionActions.add') : t('constructionActions.placeService'))}
-              </button>
+              {busy && <span className="sr-only">{commonWords.t('loading')}</span>}</button>
             </div>
           </div>
         </div>

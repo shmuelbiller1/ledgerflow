@@ -1,4 +1,6 @@
 import ReportSchedule from '../reporting/ReportSchedule';
+import { commonWords } from '../../locales/areas/common';
+
 import React, { useState } from 'react';
 import { toast } from 'sonner';
 import { useDialog, useGuardedClose } from '../../hooks/useDialog';
@@ -160,7 +162,7 @@ export function DirectDepositDialog({ run, workspace, onClose }: { run: PayRun; 
                   </button>
                   <button type="button" onClick={() => setEditing(null)} disabled={busy} aria-busy={busy} className="btn-quiet text-xs font-semibold link-affordance">
                     {t('directDepositDialog.cancel')}
-                  </button>
+                  {busy && <span className="sr-only">{commonWords.t('loading')}</span>}</button>
                 </div>
               </div>
             ) : null

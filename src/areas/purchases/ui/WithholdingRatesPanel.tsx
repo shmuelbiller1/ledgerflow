@@ -1,4 +1,6 @@
 import React, { useId, useState } from 'react';
+import { commonWords } from '../../../locales/areas/common';
+
 import { X } from 'lucide-react';
 import { toast } from 'sonner';
 import InlineEdit from '../../../components/ui/InlineEdit';
@@ -92,7 +94,7 @@ export default function WithholdingRatesPanel({ canEdit }: Readonly<{ canEdit: b
                   onClick={() => { save(rates.filter(row => row.id !== rate.id), t('withholdingRates.removed', { name: rate.name })).catch(tell); }}
                   className="btn-icon ms-auto min-h-11 min-w-11">
                   <X aria-hidden="true" className="h-4 w-4" />
-                </button>
+                {busy && <span className="sr-only">{commonWords.t('loading')}</span>}</button>
               )}
             </li>
           ))}
@@ -109,7 +111,7 @@ export default function WithholdingRatesPanel({ canEdit }: Readonly<{ canEdit: b
           <label className="flex flex-col gap-1 text-xs text-[var(--muted)]">{t('withholdingRates.amount', { currency })}
             <input inputMode="decimal" value={draft.from} onChange={e => setDraft({ ...draft, from: e.target.value })} aria-describedby={`${id}-problem`} className={`input-field ${box} w-40`} />
           </label>
-          <button type="submit" disabled={busy || !started || Boolean(problem)} aria-busy={busy || undefined} className="btn-tonal min-h-11">{busy ? t('withholdingRates.adding') : t('withholdingRates.add')}</button>
+          <button type="submit" disabled={busy || !started || Boolean(problem)} aria-busy={busy || undefined} className="btn-tonal min-h-11">{busy ? t('withholdingRates.adding') : t('withholdingRates.add')}{busy && <span className="sr-only">{commonWords.t('loading')}</span>}</button>
           <p id={`${id}-problem`} role="status" className="w-full text-xs text-[var(--warn)]">{problem}</p>
         </form>
       )}

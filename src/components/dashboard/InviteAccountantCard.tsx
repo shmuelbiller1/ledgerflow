@@ -1,4 +1,6 @@
 import { runCommand, commandErrorMessage } from '../../lib/runCommand';
+import { commonWords } from '../../locales/areas/common';
+
 import { uiLanguageNow } from '../../lib/i18n/uiLanguageNow';
 import { useRef, useState } from 'react';
 import { toast } from 'sonner';
@@ -61,7 +63,7 @@ export default function InviteAccountantCard() {
         <input type="email" aria-label={t('inviteAccountantCard.accountantsEmail')} value={email} onChange={e => setEmail(e.target.value)} placeholder={t('inviteAccountantCard.accountantExampleCom')}
           className="input-field min-h-11 flex-1 min-w-[12rem] px-3 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-[var(--text)] text-sm" />
         <button type="button" disabled={busy} aria-busy={busy || undefined} onClick={() => void invite()}
-          className="btn-tonal min-h-11">{busy ? t('inviteAccountantCard.inviting') : t('inviteAccountantCard.invite')}</button>
+          className="btn-tonal min-h-11">{busy ? t('inviteAccountantCard.inviting') : t('inviteAccountantCard.invite')}{busy && <span className="sr-only">{commonWords.t('loading')}</span>}</button>
       </div>
       {link && (
         <p className="text-xs flex flex-wrap items-center gap-2" role="status">

@@ -1,4 +1,6 @@
 import React, { useEffect, useId, useState } from 'react';
+import { commonWords } from '../../locales/areas/common';
+
 import { runCommand } from '../../lib/runCommand';
 import { runNamedCommand } from '../../lib/commandByName';
 import { assistantTextIn, useAssistantText } from './assistantText';
@@ -69,7 +71,7 @@ export function FloMemorySettings({ base, workspaceId }: { base: string; workspa
     className="rounded-lg text-sm"
   >
     <div className="space-y-3 text-[var(--muted)]">
-      {error && <p role="alert" className="text-[var(--neg)] dark:text-[var(--neg)]">{error} <button type="button" className="underline" disabled={busy} aria-busy={busy} onClick={() => { setError(''); setTick(t => t + 1); }}>{t('Try again')}</button></p>}
+      {error && <p role="alert" className="text-[var(--neg)] dark:text-[var(--neg)]">{error} <button type="button" className="underline" disabled={busy} aria-busy={busy} onClick={() => { setError(''); setTick(t => t + 1); }}>{t('Try again')}{busy && <span className="sr-only">{commonWords.t('loading')}</span>}</button></p>}
       {loading && <p role="status">{t('Loading…')}</p>}
       <label className="flex min-h-11 items-center gap-3 font-semibold text-[var(--text)]">
         <input type="checkbox" checked={!!s?.enabled} disabled={!s || busy} aria-busy={busy} onChange={e => s && save({ ...s, enabled: e.target.checked })} />
