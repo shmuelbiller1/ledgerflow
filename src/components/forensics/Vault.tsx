@@ -461,7 +461,7 @@ function Vault() {
                 className="absolute inset-0 z-0 rounded-xl"
               />
               <div className="flex items-start justify-between">
-                <div className="w-16 h-16 bg-[var(--ink)] rounded-xl flex items-center justify-center text-[var(--muted)] group-hover:brightness-95 group-hover:text-[var(--contrast-fg)] transition-all shadow-sm">
+                <div className="pointer-events-none w-16 h-16 bg-[var(--ink)] rounded-xl flex items-center justify-center text-[var(--muted)] group-hover:brightness-95 group-hover:text-[var(--contrast-fg)] transition-all shadow-sm">
                   <FileText aria-hidden="true" size={32} />
                 </div>
                 <div className="flex items-center gap-2">

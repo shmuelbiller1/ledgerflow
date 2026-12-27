@@ -347,7 +347,7 @@ export default function SupportView() {
                 type="button"
                 aria-current={selectedTicketId === ticket.id ? 'true' : undefined}
                 onClick={() => setSelectedTicketId(ticket.id)}
-                className="option-state btn-quiet w-full justify-start whitespace-normal rounded-none border-b p-4 text-left"
+                className="option-state btn-quiet relative w-full justify-start whitespace-normal rounded-none border-b p-4 text-left"
               >
                 <div className="flex justify-between items-start mb-1">
                   <span className="text-sm font-semibold text-[var(--text)] line-clamp-1">

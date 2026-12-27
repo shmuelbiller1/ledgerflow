@@ -137,7 +137,14 @@ export function useDialog<T extends HTMLElement = HTMLDivElement>(onClose: () =>
   useEffect(() => {
     if (!open || !ref.current) return;
     const previous = previousFocus.current;
-    return () => { if (modal && previous?.isConnected) previous.focus(); };
+    return () => {
+      if (!modal || !previous?.isConnected) return;
+      // A handoff to another dialog (for example one grid column filter to the next) has already
+      // moved focus into the new dialog: restoring this trigger would pull focus back out of it.
+      const active = document.activeElement;
+      if (active instanceof Element && active.closest('[role="dialog"]')) return;
+      previous.focus();
+    };
   }, [open, modal]);
 
   return {
