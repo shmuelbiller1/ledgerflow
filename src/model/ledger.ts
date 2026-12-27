@@ -505,6 +505,7 @@ export interface FilterCriteria {
   minAmount?: number;
   maxAmount?: number;
   category?: string;
+  /** an account's id (a name still works): every entry with a line on it */
   account?: string;
   project?: string;
   status?: string;

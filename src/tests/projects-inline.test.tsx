@@ -22,7 +22,7 @@ test('project client, budget and status can be edited; viewers read only', () =>
 });
 test('Enter confirms a partial update and preserves a failed Hebrew draft for retry', async () => {
   let attempts = 0; const writes: unknown[] = [];
-  const adapter = { session: () => ({ uid: 'test-user', workspaceId: 'component-workspace', writable: true }), read: async () => ({ ...project }), update: async (_target: unknown, fields: unknown) => { attempts++; if (attempts === 1) throw new Error('offline'); writes.push(fields); } };
+  const adapter = { session: () => ({ uid: 'test-user', workspaceId: 'component-workspace', writable: true }), read: async () => ({ ...project, ...Object.assign({}, ...writes) }), update: async (_target: unknown, fields: unknown) => { attempts++; if (attempts === 1) throw new Error('offline'); writes.push(fields); } };
   render(<RecordInlineField collection="projects" record={project} field="name" label="Project name" adapter={adapter} />);
   fireEvent.click(screen.getByRole('button', { name: inlineEditName('Edit Project name') })); fireEvent.change(screen.getByLabelText('Project name'), { target: { value: 'חדש Supply' } });
   await act(async () => { fireEvent.keyDown(screen.getByLabelText('Project name'), { key: 'Enter' }); });
@@ -36,7 +36,7 @@ test('a rename goes through in saved books: the server takes the entries that sa
   const entry = makeTransaction({ lines: [{ accountId: 'x', accountName: 'Repairs', amountCents: 700, dimensions: { project: project.name } }] } as never);
   useLedgerStore.setState({ transactions: [entry], dimensionNodes: [], projects: [project, { ...project, id: 'q', name: 'Garden' }] });
   const writes: unknown[] = [];
-  const adapter = { session: () => ({ uid: 'test-user', workspaceId: 'component-workspace', writable: true }), read: async () => ({ ...project }), update: async (_target: unknown, fields: unknown) => { writes.push(fields); } };
+  const adapter = { session: () => ({ uid: 'test-user', workspaceId: 'component-workspace', writable: true }), read: async () => ({ ...project, ...Object.assign({}, ...writes) }), update: async (_target: unknown, fields: unknown) => { writes.push(fields); } };
   render(<RecordInlineField collection="projects" record={project} field="name" label="Saved project name" adapter={adapter} />);
   fireEvent.click(screen.getByRole('button', { name: inlineEditName('Edit Saved project name') })); fireEvent.change(screen.getByLabelText('Saved project name'), { target: { value: 'Garden' } });
   await act(async () => { fireEvent.keyDown(screen.getByLabelText('Saved project name'), { key: 'Enter' }); });
@@ -73,9 +73,24 @@ test('a rename that comes back after another company was opened changes nothing 
   const { workspaces } = useAuthStore.getState();
   useAuthStore.setState({ workspaces: [...workspaces, { ...workspaces[0], id: 'other-company' }], currentWorkspaceId: 'other-company' });
   useLedgerStore.setState({ dimensionNodes: theirs });
-  job.saved();
+  await job.saved(async () => ({ name: 'Pantry' }));
   assert.equal(useLedgerStore.getState().dimensionNodes, theirs);
   useAuthStore.setState({ currentWorkspaceId: workspaces[0].id });
-  job.saved();
+  await job.saved(async () => ({ name: 'Pantry' }));
   assert.equal(useLedgerStore.getState().dimensionNodes[0].description, 'Pantry', 'back in its own company it does');
+});
+test('a name somebody else took meanwhile is shown as the server kept it', async () => {
+  const { recordDetailsAdapter } = await import('../lib/recordDetailsAdapter');
+  const { getSupabase } = await import('../lib/db/client');
+  const answer = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } });
+  const saved = globalThis.fetch;
+  globalThis.fetch = (async (input: RequestInfo | URL) => answer(String(input).includes('/commands/record.fields')
+    ? { ok: true, data: { collection: 'projects', id: project.id, fields: ['name'], updatedAt: '2026-12-26T00:00:00Z' } }
+    : { id: project.id, data: { ...project, name: 'Garden (2)' } })) as typeof fetch;
+  try {
+    useLedgerStore.setState({ dimensionNodes: [], projects: [project] });
+    const kept = await recordDetailsAdapter.update({ kind: 'projects', id: project.id }, { name: 'Garden' }, { name: project.name }, 'component-workspace');
+    const { projects, dimensionNodes } = useLedgerStore.getState();
+    assert.deepEqual([(kept as { name?: string }).name, projects[0].name, dimensionNodes[0].description, dimensionNodes[0].aliases], ['Garden (2)', 'Garden (2)', 'Garden (2)', [project.name]]);
+  } finally { globalThis.fetch = saved; await getSupabase().auth.dispose(); }
 });

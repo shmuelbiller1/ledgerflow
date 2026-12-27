@@ -38,10 +38,10 @@ function ScopedRecordInlineField({ collection, record, documentId, field, label,
       const state = useLedgerStore.getState();
       assertProjectRenameSafe(String(before ?? ''), state.transactions, !!state.truncatedCollections.transactions || !useDataNeedsStore.getState().loaded.transactions || !!useDataNeedsStore.getState().failed.transactions);
     }
-      const changes = await saveInlineRecordField(adapter, { collection, id: documentId || record.id }, field, before, value);
+      const sent = await saveInlineRecordField(adapter, { collection, id: documentId || record.id }, field, before, value);
+      const changes = job ? { ...sent, name: await job.saved(() => adapter.read({ collection, id: documentId || record.id })) } : sent;
       const current = adapter.session();
       if (!current || current.uid !== session?.uid || current.workspaceId !== session?.workspaceId || current.sampleSession !== session?.sampleSession) throw new Error(t('recordInlineField.workspaceChangedReopenSavedRecord'));
-      job?.saved();
       // Patch only the changed cache field; never replace a newer record with the rendered snapshot.
       useLedgerStore.setState(state => ({ [collection]: state[collection].map(item => {
         if (item.id !== record.id || collection === 'dimensionNodes' && 'dimensionId' in item && 'dimensionId' in record && item.dimensionId !== record.dimensionId) return item;

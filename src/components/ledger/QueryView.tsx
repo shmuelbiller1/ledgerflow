@@ -6,7 +6,7 @@ import { useSavedViewsStore, SavedViewFilter } from '../../stores/useSavedViewsS
 import { getAbsoluteTotal } from '../../lib/txFilters';
 import { useServerEntryQuery } from '../../hooks/useServerEntryQuery';
 import { RangeReportSourceNote } from '../reporting/RangeReportSourceNote';
-import { formatCurrency, getLocalDateISO, formatDate } from '../../lib/utils';
+import { formatCurrency, getLocalDateISO, formatDate, resolveAccountName } from '../../lib/utils';
 import { TanStackDataGrid } from '../ui/TanStackDataGrid';
 import { ColumnDef } from '@tanstack/react-table';
 import { Filter, Download, Bookmark } from 'lucide-react';
@@ -19,6 +19,8 @@ import { useReportText } from '../reporting/useReportText';
 import { ledgerWords } from '../../locales/areas/ledger';
 import { useArea } from '../../locales/useArea';
 import { typedAmountText } from '../../lib/currencySign';
+import { useEntryWho } from '../../areas/reports/ui/useEntryParties';
+import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
 import { sendOnEnter } from '../../lib/sendOnEnter';
 
@@ -69,6 +71,8 @@ export default function QueryView() {
 
   // L-123 step 5c: the server's matches when the loaded entries are capped (src/lib/entryQuery.ts is the filter)
   const { results: queryResults, source, total } = useServerEntryQuery(queryFilter);
+  const whoOf = useEntryWho(queryResults);
+  const accounts = useLedgerStore(s => s.accounts);
 
   // Define TanStack columns
   const columns = useMemo<ColumnDef<Transaction, unknown>[]>(() => [
@@ -83,7 +87,8 @@ export default function QueryView() {
       cell: (info) => <span className="font-mono font-bold text-[var(--text)]">{info.getValue() as string}</span>
     },
     {
-      accessorKey: 'payee',
+      id: 'payee',
+      accessorFn: whoOf,
       header: reportText('r.col-payee-entity', 'Payee / Entity'),
       cell: (info) => <span>{info.getValue() as string || info.row.original.description || 'N/A'}</span>
     },
@@ -106,7 +111,7 @@ export default function QueryView() {
           <div className="space-y-0.5">
             {displayedLines.map(({ line: l, key }) => (
               <div key={key} className="text-xs text-[var(--muted)]">
-                <span className="font-semibold">{l.accountName}</span> ({formatCurrency(l.amountCents, info.row.original.currency)})
+                <span className="font-semibold">{resolveAccountName(accounts, l.accountId, l.accountName)}</span> ({formatCurrency(l.amountCents, info.row.original.currency)})
               </div>
             ))}
             {lines.length > 2 && <div className="text-xs text-[var(--muted)]">{t('queryView.moreLines', { count: lines.length - 2 })}</div>}
@@ -122,7 +127,7 @@ export default function QueryView() {
         return <div className="text-end font-mono font-bold tabular-nums text-[var(--text)]">{formatCurrency(getAbsoluteTotal(info.row.original, bookCurrency), bookCurrency)}</div>;
       }
     }
-  ], [reportText, bookCurrency, t]);
+  ], [reportText, bookCurrency, t, whoOf, accounts]);
 
   // CSV Export
   const handleExportCSV = () => {
@@ -133,7 +138,7 @@ export default function QueryView() {
 
     downloadCsv(`ledger_query_${getLocalDateISO()}.csv`,
       ['Date', 'Transaction ID', 'Payee', 'Description', 'Amount'],
-      queryResults.map(tx => [tx.date, tx.id, tx.payee || '', tx.description || '', csvMoneyIn(bookCurrency)(getAbsoluteTotal(tx, bookCurrency))]));
+      queryResults.map(tx => [tx.date, tx.id, whoOf(tx), tx.description || '', csvMoneyIn(bookCurrency)(getAbsoluteTotal(tx, bookCurrency))]));
     toast.success(t('queryView.queryResultsExportedCsv'));
   };
 

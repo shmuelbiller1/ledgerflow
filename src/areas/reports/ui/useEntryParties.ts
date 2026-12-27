@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
 import { useLedgerCollections } from '../../../hooks/useLedgerCollections';
 import { useLedgerStore } from '../../../stores/useLedgerStore';
 import type { Transaction } from '../../../types';
@@ -21,4 +21,10 @@ export function useEntryParties(entries: readonly Transaction[], asked: boolean)
     const papers = { customers, vendors, invoices, bills, payments, creditNotes, vendorCredits };
     return { customer: namedParty('customer', papers, entries), vendor: namedParty('vendor', papers, entries) };
   }, [asked, entries, customers, vendors, invoices, bills, payments, creditNotes, vendorCredits]);
+}
+
+/** Who an entry is with, for a list to show: the customer or supplier by their name today, else the payee written on it, else nothing. */
+export function useEntryWho(entries: readonly Transaction[], asked = true): (tx: Transaction) => string {
+  const parties = useEntryParties(entries, asked);
+  return useCallback(tx => parties?.customer(tx) || parties?.vendor(tx) || tx.payee || '', [parties]);
 }

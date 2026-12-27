@@ -8,15 +8,44 @@ import { isCostOfGoods } from '../../../lib/costOfGoods';
 import { isExpenseAccount } from '../../../lib/txFilters';
 
 type Side = 'customer' | 'vendor';
-interface Named { id: string; name?: string }
+interface Named { id: string; name?: string; email?: string; createdAt?: string }
 interface Paper { id: string; customerId?: string; customerName?: string; vendorId?: string; vendorName?: string }
 export interface Papers { customers?: readonly Named[]; vendors?: readonly Named[]; invoices?: readonly unknown[]; bills?: readonly unknown[]; payments?: readonly unknown[]; creditNotes?: readonly unknown[]; vendorCredits?: readonly unknown[] }
 
 const text = (value: unknown) => (typeof value === 'string' ? value.trim() : '');
 
+/**
+ * What each customer or supplier is called in a report's rows. Two of one name are two people: each is told by its email
+ * address, else by a number, oldest first. A name alone (an entry that says no id) means neither of them.
+ */
+export function partyTitles(people: readonly Named[]): Map<string, string> {
+  const alike = new Map<string, Named[]>();
+  for (const person of people) {
+    const key = text(person.name).toLowerCase();
+    if (key) alike.set(key, [...(alike.get(key) ?? []), person]);
+  }
+  const found = new Map<string, string>(), taken = new Set(alike.keys());
+  /** a title made up here is never what somebody is really called, nor another's title */
+  const free = (made: (n: number) => string, n: number) => {
+    while (taken.has(made(n).toLowerCase())) n++;
+    taken.add(made(n).toLowerCase());
+    return made(n);
+  };
+  for (const same of alike.values()) {
+    const emails = same.map(person => text(person.email).toLowerCase()), told = emails.every(Boolean) && new Set(emails).size === same.length;
+    [...same].sort((a, b) => text(a.createdAt).localeCompare(text(b.createdAt)) || a.id.localeCompare(b.id))
+      .forEach((person, i) => {
+        const name = text(person.name);
+        if (same.length === 1) found.set(person.id, name);
+        else found.set(person.id, free(told ? n => `${name} (${text(person.email)}${n > 1 ? `, ${n}` : ''})` : n => `${name} (${n})`, told ? 1 : i + 1));
+      });
+  }
+  return found;
+}
+
 /** The name an entry's own ids lead to on one side: the party's, its document's, its payment's, or those of the entry it takes back. */
 export function namedParty(side: Side, papers: Papers | undefined, entries: readonly Transaction[]): (tx: Transaction) => string {
-  const byId = new Map(((side === 'customer' ? papers?.customers : papers?.vendors) ?? []).map(p => [p.id, text(p.name)]));
+  const byId = partyTitles((side === 'customer' ? papers?.customers : papers?.vendors) ?? []);
   const index = (list: readonly unknown[] | undefined) => new Map((list as readonly Paper[] | undefined ?? []).map(p => [p.id, p]));
   const sold = index(side === 'customer' ? papers?.invoices : papers?.bills), credited = index(side === 'customer' ? papers?.creditNotes : papers?.vendorCredits);
   const payments = index(papers?.payments);

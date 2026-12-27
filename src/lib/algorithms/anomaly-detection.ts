@@ -3,6 +3,8 @@ import { parseLocalDate, formatCurrency } from '../../lib/utils';
 import { Transaction } from '../../types';
 import { AlgorithmDefinition } from './types';
 import { isPostable, lineAmount, baseAbsoluteTotal } from '../txFilters';
+import { reversalPairIds } from '../../areas/reports/domain/reversalPairs';
+import { normalizeSearchText } from '../textNormalization';
 import { insightWords } from '../../locales/areas/insight-words';
 
 const BENFORD_EXPECTED: Record<number, number> = {
@@ -37,8 +39,9 @@ function benfordsLawTest(amountsCents: readonly number[]) {
   return { chiSquare, sampleSize, suspicious: chiSquare > 15.51, observed, expected: BENFORD_EXPECTED };
 }
 
+/** The words of a description, in any alphabet: with only A–Z kept, every Hebrew one was the same empty text. */
 function normalizeDescription(description?: string): string {
-  return (description || "").toUpperCase().replace(/[^A-Z0-9\s]/g, "").replace(/\s+/g, " ").trim();
+  return normalizeSearchText(description).replace(/[^\p{L}\p{N}\s]/gu, '').replace(/\s+/g, ' ').trim();
 }
 
 function daysBetween(a: string, b: string): number {
@@ -136,8 +139,9 @@ export const ANOMALY_DETECTION_ALGO: AlgorithmDefinition = {
     const windowDays = inputs['windowDays'] ?? 3;
     const zScoreThreshold = inputs['zScoreThreshold'] ?? 3.5;
 
-    // Strict filter for postable transactions
-    const validTxs = transactions.filter(t => isPostable(t));
+    // posted, and not taken back: a duplicate that was reversed is no longer in the books twice
+    const takenBack = reversalPairIds(transactions);
+    const validTxs = transactions.filter(t => isPostable(t) && !takenBack.has(t.id));
 
     const duplicates = findDuplicates(validTxs, ctx.reportingCurrency, windowDays);
     

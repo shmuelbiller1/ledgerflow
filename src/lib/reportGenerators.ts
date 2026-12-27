@@ -1,3 +1,4 @@
+import { reversalPairIds } from '../areas/reports/domain/reversalPairs';
 import { namedParty, type Papers } from '../areas/reports/domain/partyOfEntry';
 import { Transaction, ChartAccount } from '../types';
 import { isPostable, isExpenseAccount, isRevenueAccount, lineAmount, isTransactionInDateRange, isTransferTransaction } from './txFilters';
@@ -52,23 +53,6 @@ export interface TagBreakdown {
   count: number;
 }
 
-/**
- * Entries that cancel out: every reversal and the entry it reverses. Lists of single items (top
- * expenses) leave both out; totals simply add every line with its sign, so a reversal cancels
- * what it reverses and a refund reduces the total (L-157).
- */
-function reversalPairIds(transactions: Transaction[]): Set<string> {
-  const ids = new Set<string>();
-  for (const tx of transactions) {
-    const reversed = tx.metadata?.reversesTxId || tx.metadata?.reversedTransactionId;
-    if (tx.metadata?.isReversal && typeof reversed === 'string') {
-      ids.add(tx.id);
-      ids.add(reversed);
-    }
-  }
-  return ids;
-}
-
 /** The lines of one kind of account added up under a name, each with its share of the whole, largest first. */
 function totalsByName(
   accounts: ChartAccount[],
@@ -90,6 +74,8 @@ function totalsByName(
     if (!isPostable(tx) || isTransferTransaction(tx)) continue;
     if (!isTransactionInDateRange(tx, startDate, endDate)) continue;
 
+    /** an entry of several lines on one name is one entry */
+    const counted = new Set<string>();
     tx.lines?.forEach(line => {
       if (line.isTransfer) return;
       const acc = accountMap.get(line.accountId);
@@ -99,7 +85,8 @@ function totalsByName(
       const name = nameOf(tx, line, acc);
       if (!totals[name]) totals[name] = { total: 0, count: 0 };
       totals[name].total += amt;
-      if (!paired.has(tx.id)) totals[name].count += 1;
+      if (!paired.has(tx.id) && !counted.has(name)) totals[name].count += 1;
+      counted.add(name);
       grandTotal += amt;
     });
   }
@@ -170,7 +157,7 @@ export function computeTopExpensesAndIncome(
           description: tx.description || line.description || 'Expense',
           payee: tx.payee,
           category: line.category || acc?.category,
-          accountName: line.accountName || acc?.name || 'Expense Account',
+          accountName: acc?.name || line.accountName || 'Expense Account',
           amountCents: amt
         });
       } else if (isRevenueAccount(acc) && amt < 0) {
@@ -180,7 +167,7 @@ export function computeTopExpensesAndIncome(
           description: tx.description || line.description || 'Revenue',
           payee: tx.payee,
           category: line.category || acc?.category,
-          accountName: line.accountName || acc?.name || 'Revenue Account',
+          accountName: acc?.name || line.accountName || 'Revenue Account',
           amountCents: -amt
         });
       }

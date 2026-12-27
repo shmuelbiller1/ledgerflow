@@ -67,8 +67,11 @@ export class IntentResolver {
 
     // 2. Fuzzy Entity Detection (Smart Matching)
     const findEntity = (entities: string[], query: string) => {
-        // Direct containment check (greedy)
-        const direct = entities.find(e => query.includes(e.normalize('NFC').toLowerCase()));
+        // The longest name the question holds: "Kitchen North" before "Kitchen". A name of one or two letters only as its own word.
+        const words = new Set(query.split(/[^\p{L}\p{M}\p{N}]+/u));
+        const direct = entities.map(e => ({ e, name: e.normalize('NFC').toLowerCase().trim() }))
+          .filter(({ name }) => name && (name.length > 2 ? query.includes(name) : words.has(name)))
+          .reduce<{ e: string; name: string } | undefined>((best, own) => (best && best.name.length >= own.name.length ? best : own), undefined)?.e;
         if (direct) return direct;
 
         // Sub-word check (e.g. "advertising" matches "ads")
