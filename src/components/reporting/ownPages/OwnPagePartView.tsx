@@ -8,7 +8,7 @@ import { brickProblem, checkBrick, compareOutputs, OWN_PAGE_REPORTS, partRequest
 import { filterOfText, labelFilterScreenWords } from '../../../lib/labelFilterRows';
 import { uiLanguageNow } from '../../../lib/i18n/uiLanguageNow';
 import { localized } from '../../../locales/config';
-import type { ReportColumnSpec, ReportOutput } from '../../../server/reports/registry';
+import type { ReportColumnSpec, ReportDrilldownTarget, ReportOutput } from '../../../server/reports/registry';
 import { RegisteredReportView } from '../RegisteredReportView';
 import { reportingWords } from '../../../locales/areas/reporting';
 import { ownPagesWords } from '../../../locales/areas/own-pages';
@@ -17,7 +17,7 @@ import { useArea } from '../../../locales/useArea';
 const columnName = (c: ReportColumnSpec) => localized({ en: c.header, he: c.headerHe ?? c.header, es: c.headerEs ?? c.header }, uiLanguageNow());
 
 /** One report of a page: read from the server with the reader's own rights, beside itself then when that is asked for. */
-export function OwnPagePartView({ part, workspaceId }: { part: OwnPagePart; workspaceId: string }) {
+export function OwnPagePartView({ part, workspaceId, onDrilldown }: { part: OwnPagePart; workspaceId: string; onDrilldown?: (target: ReportDrilldownTarget) => void }) {
   const t = useArea(reportingWords);
   const page = useArea(ownPagesWords);
   const workspace = useAuthStore(s => s.getCurrentWorkspace());
@@ -66,7 +66,7 @@ export function OwnPagePartView({ part, workspaceId }: { part: OwnPagePart; work
           {t('ownPages.openReport')}<ArrowRight aria-hidden="true" size={14} className="rtl:rotate-180" />
         </button>}
       </div>
-      <RegisteredReportView output={output} loading={!shown} errorMessage={shown?.error} locale={uiLanguageNow()} onRefresh={() => setRound(n => n + 1)} />
+      <RegisteredReportView output={output} loading={!shown} errorMessage={shown?.error} locale={uiLanguageNow()} onRefresh={() => setRound(n => n + 1)} {...(onDrilldown ? { onDrilldown } : {})} />
     </div>
   );
 }

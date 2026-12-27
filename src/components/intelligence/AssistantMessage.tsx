@@ -14,8 +14,10 @@ import { figureScopeText } from './figureScopeText';
 import { openNewTabsIn } from '../../stores/useAuthStore';
 import { FloFeedbackDialog } from './FloFeedbackDialog';
 import type { MemoryOffer } from '../../lib/floTurn';
+import type { PageRecipe } from '../../lib/ownPages';
+import { FloOwnPageOffer } from '../../areas/reports/ui/FloOwnPageOffer';
 
-export interface ChatMessage { id: number; role: 'user' | 'assistant'; text: string; source?: AnswerSource; page?: string; pageSub?: string; links?: AnswerLink[]; figures?: FigureScope[]; executionId?: string; recording?: FloRecordingReport; memoryOffer?: MemoryOffer }
+export interface ChatMessage { id: number; role: 'user' | 'assistant'; text: string; source?: AnswerSource; page?: string; pageSub?: string; links?: AnswerLink[]; figures?: FigureScope[]; executionId?: string; recording?: FloRecordingReport; memoryOffer?: MemoryOffer; ownPage?: PageRecipe }
 
 /**
  * A-287: the model's Markdown, rendered safely. Raw HTML in an answer is never rendered (react-markdown drops it
@@ -125,6 +127,7 @@ export function AssistantMessage({ message, question, previousMessages, workspac
           </button>
         </div>
       </div>
+      {message.ownPage && workspaceId && <FloOwnPageOffer recipe={message.ownPage} workspaceId={workspaceId} />}
       {feedback && message.executionId && workspaceId && <FloFeedbackDialog
         workspaceId={workspaceId} executionId={message.executionId} rating={feedback}
         {...(question ? { question } : {})} {...(previousMessages?.length ? { previousMessages } : {})}

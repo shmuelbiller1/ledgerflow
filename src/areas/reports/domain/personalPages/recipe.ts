@@ -191,12 +191,18 @@ export type BrickKind = (typeof KNOWN_BRICKS)[number];
 export type BrickProblemReason = 'unknown-report' | 'compare-not-supported' | 'labels-not-supported';
 export interface BrickProblem { reason: BrickProblemReason; report?: string }
 
+/** What picking a value of a choice changes on the bricks that listen to it. */
+export type RecipeChoiceSets = 'label' | 'period' | 'compare';
 export interface RecipeChoice {
   id: string;
   name: string;
   values: string[];
   /** the value picked now, one of `values` */
   value: string;
+  /** what the choice changes; pages saved before this have none and keep their kind */
+  sets?: RecipeChoiceSets;
+  /** the label id, when `sets` is `'label'` */
+  label?: string;
 }
 export interface RecipeBrick {
   id: string;
@@ -242,7 +248,7 @@ const isObject = (value: unknown): value is Record<string, unknown> => Boolean(v
 const sameKeys = (obj: Record<string, unknown>, allowed: readonly string[]): boolean => Object.keys(obj).every(k => allowed.includes(k));
 
 const BRICK_KEYS = ['id', 'kind', 'report', 'period', 'compare', 'labels', 'listensTo', 'dependsOn'] as const;
-const CHOICE_KEYS = ['id', 'name', 'values', 'value'] as const;
+const CHOICE_KEYS = ['id', 'name', 'values', 'value', 'sets', 'label'] as const;
 const PAGE_KEYS = ['version', 'id', 'name', 'layer', 'bricks', 'choices'] as const;
 
 function validPeriod(value: unknown): OwnPagePart['period'] | null {
@@ -274,7 +280,19 @@ export function checkChoice(value: unknown): RecipeChoice | null {
     values.push(item);
   }
   if (typeof value.value !== 'string' || !values.includes(value.value)) return null;
-  return { id: value.id, name: value.name, values, value: value.value };
+  if (value.sets === undefined) {
+    if (value.label !== undefined) return null;
+    return { id: value.id, name: value.name, values, value: value.value };
+  }
+  if (value.sets !== 'label' && value.sets !== 'period' && value.sets !== 'compare') return null;
+  if (value.sets === 'label') {
+    if (typeof value.label !== 'string' || !WORD.test(value.label)) return null;
+    return { id: value.id, name: value.name, values, value: value.value, sets: 'label', label: value.label };
+  }
+  if (value.label !== undefined) return null;
+  if (value.sets === 'period' && values.some(v => !(OWN_PAGE_PERIODS as readonly string[]).includes(v))) return null;
+  if (value.sets === 'compare' && values.some(v => v !== 'none' && v !== 'previous' && v !== 'lastYear')) return null;
+  return { id: value.id, name: value.name, values, value: value.value, sets: value.sets };
 }
 
 /** Check one brick. A request a report cannot honour is kept whole; the problem is reported, never dropped. */
@@ -472,7 +490,10 @@ const sealRecipe = (recipe: PageRecipe, withVersion = false): Record<string, unk
   id: recipe.id, name: recipe.name,
   ...(recipe.layer !== 'person' ? { layer: recipe.layer } : {}),
   bricks: recipe.bricks.map(sealBrick),
-  ...(recipe.choices.length ? { choices: recipe.choices.map(c => ({ id: c.id, name: c.name, values: c.values, value: c.value })) } : {}),
+  ...(recipe.choices.length ? { choices: recipe.choices.map(c => ({
+    id: c.id, name: c.name, values: c.values, value: c.value,
+    ...(c.sets ? { sets: c.sets } : {}), ...(c.label ? { label: c.label } : {}),
+  })) } : {}),
 });
 
 /** The stored text of the list: compact current recipes and newer pages untouched, byte for byte, with outer fields. */
@@ -567,6 +588,50 @@ export function restoreRecipe(raw: string | null, recipe: PageRecipe, index: num
   const text = serializeRecipeStore(nextStore);
   if (text.length > MAX_STORED && (raw === null || text.length >= raw.length)) return { problem: 'full' };
   return { text, store: nextStore };
+}
+
+/** The value of a choice now: the person's pick when it is one of its values, else the stored one. */
+export function pickedChoiceValue(choice: RecipeChoice, picks: Readonly<Record<string, string>> = {}): string {
+  const picked = picks[choice.id];
+  return picked !== undefined && choice.values.includes(picked) ? picked : choice.value;
+}
+
+/** Add the choice's label clause, replacing a clause on the same label (one label may stand once in a filter). */
+function withLabelClause(labels: string, labelId: string, value: string): string {
+  const clauses = labels ? parseLabelExpression(labels).clauses.filter(clause => clause.dimensionId !== labelId) : [];
+  clauses.push({ dimensionId: labelId, values: [value] });
+  return formatLabelExpression({ clauses });
+}
+
+/**
+ * What one report brick asks for once the person's picks are applied: its own period, comparison and labels, with each
+ * choice it listens to changing what that choice sets. The preview, the saved page and the entries panel all use this.
+ */
+export function brickPartWithChoices(brick: RecipeBrick, choices: readonly RecipeChoice[], picks: Readonly<Record<string, string>> = {}): OwnPagePart | null {
+  if (brick.kind !== 'report' || !brick.report || !brick.period) return null;
+  let period = brick.period;
+  let compare: CompareMode = brick.compare ?? 'none';
+  let labels = brick.labels ?? '';
+  for (const id of brick.listensTo ?? []) {
+    const choice = choices.find(c => c.id === id);
+    if (!choice) continue;
+    const value = pickedChoiceValue(choice, picks);
+    if (choice.sets === 'label' && choice.label) labels = withLabelClause(labels, choice.label, value);
+    else if (choice.sets === 'period') period = value as MovingPeriod;
+    else if (choice.sets === 'compare') compare = value as CompareMode;
+  }
+  return { report: brick.report, period, compare, labels };
+}
+
+/** The existing general-ledger request for the entries behind one account figure of this part, with its dates and labels. */
+export function entriesRequest(part: OwnPagePart, accountId: string, workspaceId: string, today: string, fiscalStart = 1): { path: string; period: ReportPeriod } {
+  const report = OWN_PAGE_REPORTS[part.report];
+  const period = ownPagePeriod(part.period, today, fiscalStart);
+  const query = new URLSearchParams({ workspaceId, accountId });
+  if (report?.dates === 'period') { query.set('startDate', period.startDate); query.set('endDate', period.endDate); }
+  else query.set('endDate', period.endDate);
+  if (part.labels) query.set('labels', part.labels);
+  return { path: `/api/v1/reports/registry/general-ledger?${query}`, period };
 }
 
 /** A page with one brick that cannot be shown: the brick stays, the reason stays with it. */

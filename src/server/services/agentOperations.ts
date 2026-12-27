@@ -42,6 +42,8 @@ import { effectivePlanLimits } from './planLimitEnforcement';
 import { PARTNER_PLAN_OPERATIONS } from './partnerPolicy';
 import { planFor, type PlanId } from '../../lib/plans';
 import { recordProblem } from '../../areas/assistant/domain/recordKinds';
+import { offerPageInput, offerPageFromInput } from '../../areas/reports/domain/personalPages/offer';
+import { newPageId } from '../../areas/reports/domain/personalPages/recipe';
 import { partnerBookReportPath, PARTNER_BOOK_REPORTS, PARTNER_REPORTS, PARTNER_REPORT_NAMES as CONTRACT_PARTNER_REPORT_NAMES } from '../../lib/agentPartnerContract';
 
 // ── Draftable commands: admission, risk overrides, narrowed Flo definitions ─────────────────────
@@ -244,6 +246,7 @@ const reads = {
   plan_my_day: [planMyDayInput, 'Read-only: the work waiting today (invoices past due, bills due within 7 days, draft invoices not sent, unmatched bank lines), oldest first, with whole-cent amounts. Use it when the person asks what to do today or where to start; offer to draft the next step for each item.'],
   account_mergepreview: [accountMergePreviewInput, 'Read-only: what merging two chart accounts would change, counted per table, without changing anything. Use before proposing account.merge; never apply a merge from a preview.'],
   reportschedule_preview: [reportSchedulePreviewInput, 'Read-only: the period, subject and attachments the email a scheduled report would send for its last finished period, without sending or saving it. Use before proposing a report schedule.'],
+  offer_page: [offerPageInput, 'Read-only: offer the person a personal page built from our known reports (My pages), checked with the same rules as saving. Give a name, named choices (optional; sets label, period or compare), and bricks (report, period, compare, labels). The answer shows a preview with Keep this page and Not now; this saves nothing and reads no books. Never offers code, HTML or SQL.'],
 } as const;
 
 export const ASSISTANT_READ_TOOL_NAMES = Object.keys(reads) as Array<keyof typeof reads>;
@@ -351,8 +354,8 @@ export function configuredAssistantWorldScope(workspace: Record<string, unknown>
   return value.trim();
 }
 
-export const LIVE_READ_TOOLS: ReadonlySet<string> = new Set(['list_records', 'get_record', 'search_records', 'calculate', 'run_report', 'explain_number', 'ask_books', 'lookup_us_sales_tax', 'plan_my_day', 'account_mergepreview', 'reportschedule_preview']);
-export const WORLD_SCOPED_READ_TOOLS: ReadonlySet<string> = new Set(['list_records', 'get_record', 'search_records', 'calculate']);
+export const LIVE_READ_TOOLS: ReadonlySet<string> = new Set(['list_records', 'get_record', 'search_records', 'calculate', 'run_report', 'explain_number', 'ask_books', 'lookup_us_sales_tax', 'plan_my_day', 'account_mergepreview', 'reportschedule_preview', 'offer_page']);
+export const WORLD_SCOPED_READ_TOOLS: ReadonlySet<string> = new Set(['list_records', 'get_record', 'search_records', 'calculate', 'offer_page']);
 export const LIVE_COLLECTIONS: ReadonlySet<string> = new Set(['bills', 'budgets', 'chartAccounts', 'creditNotes', 'customers', 'dimensionNodes', 'documents', 'estimates', 'fixedAssets', 'inventory', 'invoices', 'journalEntries', 'loans', 'paymentAllocations', 'payments', 'periods', 'projects', 'purchaseOrders', 'reconciliations', 'recurring', 'stockMoves', 'taxRates', 'transactions', 'vendorCredits', 'vendors']);
 export const DEFAULT_LIVE_SEARCH = ['customers', 'vendors', 'invoices', 'bills', 'payments', 'transactions', 'chartAccounts', 'inventory', 'projects', 'documents'];
 /**
@@ -618,6 +621,12 @@ export async function executeAgentRead(caller: AgentCaller, handle: AgentBookHan
           if (err instanceof ScheduledReportError) throw new CommandRefusal(err.message, err.status, 'REPORT_SCHEDULE_PREVIEW_REFUSED');
           throw err;
         }
+      }
+      case 'offer_page': {
+        const parsed = parse(offerPageInput, input);
+        const page = offerPageFromInput(parsed, newPageId([]));
+        if (!page) throw new CommandRefusal('This page does not pass the personal page checks. Use known reports, choices that set a label, period or comparison, and stay within the page limits.', 400, 'INVALID_PAGE');
+        return ok({ page });
       }
       default: throw new CommandRefusal(`Unknown tool: ${tool}`, 404, 'TOOL_NOT_FOUND');
     }
