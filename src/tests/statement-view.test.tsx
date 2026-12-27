@@ -12,6 +12,7 @@ import { useLedgerStore } from '../stores/useLedgerStore';
 import { useAuthStore } from '../stores/useAuthStore';
 import type { Workspace } from '../types';
 import { makeCreditNote, makeCustomer, makeInvoice, makePayment } from './fixtures';
+import { markComponentCollectionsLoaded } from './helpers/componentFixtures';
 
 describe('Account Statement screen', () => {
   beforeEach(() => {
@@ -46,5 +47,17 @@ describe('Account Statement screen', () => {
     const table = screen.getByText('Opening Balance Brought Forward').closest('table')!;
     assert.match(table.textContent || '', /INV-2.*\$500\.00.*\$1,300\.00/);
     assert.match(table.textContent || '', /PAY-1.*\$600\.00.*\$700\.00/);
+    assert.ok(screen.getByRole('button', { name: 'Download PDF: Account Statement for Acme' }), 'SF-39: the PDF button names the report and contact');
+  });
+
+  test('no customers or vendors yet says where to add one and hides the empty select', () => {
+    useLedgerStore.setState({ customers: [], vendors: [] });
+    markComponentCollectionsLoaded('bills', 'creditNotes', 'customers', 'invoices', 'payments', 'vendorCredits', 'vendors');
+    render(<StatementView startDate="2026-03-01" endDate="2026-03-31" />);
+    assert.ok(screen.getByText('No customers yet. Add a customer under Sales → Customers.'));
+    assert.equal(screen.queryByLabelText(/Select Customer/), null);
+    fireEvent.click(screen.getByRole('button', { name: 'Vendor Statement' }));
+    assert.ok(screen.getByText('No vendors yet. Add a vendor under Purchases → Vendors.'));
+    assert.equal(screen.queryByLabelText(/Select Vendor/), null);
   });
 });

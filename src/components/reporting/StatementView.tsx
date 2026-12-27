@@ -50,7 +50,7 @@ export default function StatementView({ startDate: pageStartDate, endDate: pageE
   const payments = useLedgerStore(s => s.payments);
   const creditNotes = useLedgerStore(s => s.creditNotes);
   const vendorCredits = useLedgerStore(s => s.vendorCredits);
-  useLedgerCollections('bills', 'creditNotes', 'customers', 'invoices', 'payments', 'vendorCredits', 'vendors');
+  const { loading: collectionsLoading } = useLedgerCollections('bills', 'creditNotes', 'customers', 'invoices', 'payments', 'vendorCredits', 'vendors');
 
   const [type, setType] = useKeptState<'customer' | 'vendor'>(STATEMENT_SIDE, 'customer');
   /** A-72: which entity label the statement is for ('' = the whole account). */
@@ -74,6 +74,10 @@ export default function StatementView({ startDate: pageStartDate, endDate: pageE
       return vendors.find(v => v.id === contactId) || vendors[0] || null;
     }
   }, [type, contactId, customers, vendors]);
+
+  const contacts = type === 'customer' ? customers : vendors;
+  /** SF-38: after the lists have loaded, no contacts of this side means there is no statement to pick. */
+  const noContactsYet = !collectionsLoading && contacts.length === 0;
 
   const scopeStart = scope?.startDate;
   const scopeEnd = scope?.endDate;
@@ -169,6 +173,7 @@ export default function StatementView({ startDate: pageStartDate, endDate: pageE
               </button>
               <button
                 onClick={() => downloadDocumentPdf('statement', selectedContact.id, currentWorkspaceId || 'default', `statement_${selectedContact.name || selectedContact.id}.pdf`, pdfScope)}
+                aria-label={fill(reportText('r.download-statement-pdf-for', 'Download PDF: Account Statement for {name}'), { name: selectedContact.name || selectedContact.id })}
                 className="inline-flex items-center gap-2 min-h-11 px-3.5 py-2 text-xs font-semibold bg-[var(--brass)] hover:bg-[var(--brass-hover)] text-[var(--on-brass)] rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <Download className="w-4 h-4" />
@@ -221,21 +226,23 @@ export default function StatementView({ startDate: pageStartDate, endDate: pageE
           </button>
         </div>
 
-        <div className="min-w-0 max-w-full">
-          <Labelled labelClassName="block text-xs font-bold text-[var(--muted)] uppercase mb-1" label={<>{reportText('r.select', 'Select')} {type === 'customer' ? reportText('r.customer', 'Customer') : reportText('r.vendor', 'Vendor')}</>}>
-            <select
-              value={selectedContact?.id || ''}
-              onChange={e => setContactId(e.target.value)}
-              className="input-field px-3 py-1.5 text-xs bg-[var(--surface)] border border-[var(--line)] rounded-lg text-[var(--text)] min-w-[200px] max-w-full"
-            >
-              {type === 'customer' ? (
-                customers.map(c => <option key={c.id} value={c.id}>{c.name}</option>)
-              ) : (
-                vendors.map(v => <option key={v.id} value={v.id}>{v.name}</option>)
-              )}
-            </select>
-          </Labelled>
-        </div>
+        {!noContactsYet && (
+          <div className="min-w-0 max-w-full">
+            <Labelled labelClassName="block text-xs font-bold text-[var(--muted)] uppercase mb-1" label={<>{reportText('r.select', 'Select')} {type === 'customer' ? reportText('r.customer', 'Customer') : reportText('r.vendor', 'Vendor')}</>}>
+              <select
+                value={selectedContact?.id || ''}
+                onChange={e => setContactId(e.target.value)}
+                className="input-field px-3 py-1.5 text-xs bg-[var(--surface)] border border-[var(--line)] rounded-lg text-[var(--text)] min-w-[200px] max-w-full"
+              >
+                {type === 'customer' ? (
+                  customers.map(c => <option key={c.id} value={c.id}>{c.name}</option>)
+                ) : (
+                  vendors.map(v => <option key={v.id} value={v.id}>{v.name}</option>)
+                )}
+              </select>
+            </Labelled>
+          </div>
+        )}
 
         {entityChoices.length > 0 && (
           <div className="min-w-0 max-w-full">
@@ -307,7 +314,13 @@ export default function StatementView({ startDate: pageStartDate, endDate: pageE
       />
 
       {/* Printable Statement Canvas */}
-      {'error' in resolved ? null : !statementData || !selectedContact ? (
+      {'error' in resolved ? null : noContactsYet ? (
+        <div role="status" className="p-12 text-center text-sm text-[var(--muted)]">
+          {type === 'customer'
+            ? reportText('r.no-customers-yet-add-one-in-sales-customers', 'No customers yet. Add a customer under Sales → Customers.')
+            : reportText('r.no-vendors-yet-add-one-in-purchases-vendors', 'No vendors yet. Add a vendor under Purchases → Vendors.')}
+        </div>
+      ) : !statementData || !selectedContact ? (
         <div className="p-12 text-center text-sm text-[var(--muted)]">
           {reportText('r.please-select-a', 'Please select a')} {type === 'customer' ? reportText('r.customer-2', 'customer') : reportText('r.vendor-2', 'vendor')} {reportText('r.to-view-statement', 'to view statement.')}
         </div>
