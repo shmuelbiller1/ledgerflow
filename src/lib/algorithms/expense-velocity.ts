@@ -1,7 +1,7 @@
 import { minorToMajor } from '../currencyMinorUnits';
 import { AlgorithmDefinition, AlgoResult } from './types';
 import { formatCurrency } from '../../lib/moneyFormat';
-import { reversalPairIds } from '../../areas/reports/domain/reversalPairs';
+import { takenBackEntries } from '../../areas/reports/domain/partyOfEntry';
 import { baseAbsoluteTotal, isPostable, lineAmount } from '../txFilters';
 import { calendarDateISO, parseLocalDate } from '../utils';
 import { byCodeUnit } from '../codeUnitOrder';
@@ -42,7 +42,7 @@ export const EXPENSE_VELOCITY_ALGO: AlgorithmDefinition = {
     const sourceTransactionIds = new Set<string>();
 
     // an entry taken back was never spending: neither it nor what takes it back is a day's cost
-    const takenBack = reversalPairIds(transactions);
+    const takenBack = takenBackEntries(transactions);
     transactions.forEach(tx => {
       if (!isPostable(tx) || takenBack.has(tx.id)) return;
       if (!tx.date) return;

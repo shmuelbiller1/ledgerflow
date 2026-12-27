@@ -19,6 +19,7 @@ import {
 } from '../services/platformGrantService';
 import { grantPreviewTokenMatches, previewPlatformGrant } from '../services/platformGrantPreview';
 import { cancelWaitingGrant, claimIfAccountMade, createWaitingGrant, isWaitingGrantId, nobodyYet, stillWaits } from '../services/waitingGrants';
+import { grantScopeFor, setGrantLaterBooks } from '../../areas/platform/server';
 import { requireAdminStepUp } from '../services/adminStepUpService';
 import { MAX_GRANT_AI_CREDITS } from '../../lib/entitlements';
 
@@ -62,6 +63,8 @@ const GrantFieldsBase = z.object({
   level: z.enum(['full', 'growth', 'pro']).optional(),
   scope: z.enum(['all_owned_workspaces', 'selected_workspaces']).default('all_owned_workspaces'),
   workspaceIds: z.array(z.string().min(1)).optional(),
+  /** With all owned workspaces: `false` leaves out the ones the person opens later (#1335 A4). */
+  laterBooks: z.boolean().optional(),
   durationDays: z.number().int().min(1).max(3650).optional(),
   expiresAt: z.string().datetime().optional(),
   reason: reasonField,
@@ -97,7 +100,10 @@ function validateGrantShape(
 export const GrantCreateBody = GrantCreateBodyBase.superRefine(validateGrantShape);
 export const GrantPreviewBody = GrantFieldsBase.omit({ reason: true, operationId: true }).superRefine(validateGrantShape);
 
-export const GrantExtendBody = z.object({ expiresAt: z.string().datetime(), reason: reasonField, operationId: operationIdField });
+/** A running grant changes in one way at a time: its end, or whether it covers workspaces opened later (#1335 A4). */
+export const GrantExtendBody = z.object({
+  expiresAt: z.string().datetime().optional(), laterBooks: z.boolean().optional(), reason: reasonField, operationId: operationIdField,
+}).refine(body => (body.expiresAt === undefined) !== (body.laterBooks === undefined), 'Give either a new expiry date or whether workspaces opened later are covered');
 export const GrantRevokeBody = z.object({ reason: reasonField, operationId: operationIdField });
 export const PlanOverrideBody = z.object({
   email: z.string().trim().toLowerCase().email().optional(),
@@ -283,13 +289,13 @@ export function registerAdminDirectoryRoutes(app: express.Express): void {
       const target = body.uid
         ? await resolveTarget(body.uid)
         : await resolveTargetByEmail(body.email!, true) || { uid: nobodyYet(body.email!), email: body.email! };
+      const scope = await grantScopeFor(getDb(), target.uid, body);
       const result = await previewPlatformGrant(getDb(), {
         uid: target.uid,
         email: target.email || '',
         kind: body.kind,
         ...(body.level ? { level: body.level } : {}),
-        scope: body.scope,
-        ...(body.scope === 'selected_workspaces' ? { workspaceIds: body.workspaceIds } : {}),
+        ...scope,
         durationDays: body.durationDays ?? null,
         expiresAt: body.expiresAt ? new Date(body.expiresAt).toISOString() : null,
         ...(body.aiCredits !== undefined ? { aiCredits: body.aiCredits } : {}),
@@ -308,6 +314,7 @@ export function registerAdminDirectoryRoutes(app: express.Express): void {
       const target = body.uid
         ? await resolveTarget(body.uid)
         : await resolveTargetByEmail(body.email!, true) || { uid: nobodyYet(body.email!), email: body.email! };
+      const scope = await grantScopeFor(db, target.uid, body);
       const operationId = extractCanonicalOperationId(req);
       const committed = await committedGrant(db, operationId);
       // a retry of access that waited is answered as that, also when the person has made the account since
@@ -328,8 +335,7 @@ export function registerAdminDirectoryRoutes(app: express.Express): void {
         email: target.email || '',
         kind: body.kind,
         ...(body.level ? { level: body.level } : {}),
-        scope: body.scope,
-        ...(body.scope === 'selected_workspaces' ? { workspaceIds: body.workspaceIds } : {}),
+        ...scope,
         durationDays: body.durationDays ?? null,
         expiresAt: body.durationDays ? null : (body.expiresAt ? new Date(body.expiresAt).toISOString() : null),
         ...(body.aiCredits !== undefined ? { aiCredits: body.aiCredits } : {}),
@@ -365,8 +371,7 @@ export function registerAdminDirectoryRoutes(app: express.Express): void {
           email: target.email || '',
           kind: body.kind,
           ...(body.level ? { level: body.level } : {}),
-          scope: body.scope,
-          ...(body.scope === 'selected_workspaces' ? { workspaceIds: body.workspaceIds } : {}),
+          ...scope,
           reason: body.reason,
           ...(body.purpose ? { purpose: body.purpose } : {}),
           ...(body.aiCredits !== undefined ? { aiCredits: body.aiCredits } : {}),
@@ -408,10 +413,11 @@ export function registerAdminDirectoryRoutes(app: express.Express): void {
       if (!/^[A-Za-z0-9_-]{8,64}$/.test(grantId)) return sendError(res, 'Invalid grant id', 400);
       const body = GrantExtendBody.parse(req.body);
       const authReq = req as AuthenticatedRequest;
-      const result = await extendPlatformGrant(getDb(),
-        { uid: authReq.user.uid, email: authReq.user.email || '' },
-        grantId, new Date(body.expiresAt).toISOString(), body.reason,
-        extractCanonicalOperationId(req));
+      const actor = { uid: authReq.user.uid, email: authReq.user.email || '' };
+      const operationId = extractCanonicalOperationId(req);
+      const result = body.expiresAt === undefined
+        ? await setGrantLaterBooks(getDb(), actor, grantId, body.laterBooks === true, body.reason, operationId)
+        : await extendPlatformGrant(getDb(), actor, grantId, new Date(body.expiresAt).toISOString(), body.reason, operationId);
       res.json({ status: 'success', data: result });
     } catch (err) {
       handleApiError(res, err);

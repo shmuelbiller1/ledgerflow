@@ -10,7 +10,7 @@ import { prepareExternalEntityLinkClaim, externalEntityLinkDocId, type ExternalE
 import { evidenceCanonicalDocumentId } from '../integrations/evidenceIntake';
 import { evidenceSourceVersion } from '../integrations/evidenceIdentity';
 import {
-  AGENT_EVIDENCE_COLLECTION, AgentGrantRefused, assertAgentGrantUsable, requireAgentOperation, type AgentGrantContext,
+  AGENT_EVIDENCE_COLLECTION, AgentGrantRefused, assertAgentGrantUsable, grantMeetsTwoStep, requireAgentOperation, type AgentGrantContext,
 } from '../auth/agentGrant';
 import { LEDGER_WRITER_ROLES } from '../middleware/requireLedgerWriter';
 import {
@@ -115,8 +115,8 @@ export function requirePartnerWriter(context: AgentGrantContext, roleMessage: st
   if (!LEDGER_WRITER_ROLES.includes(context.role)) {
     throw new AgentGrantRefused(roleMessage, 403, 'ROLE_REQUIRED');
   }
-  if (context.workspace.requireTwoStep === true) {
-    throw new AgentGrantRefused('This workspace requires fresh two-step sign-in for drafts; a partner cannot provide it', 403, 'TWO_STEP_REQUIRED');
+  if (!grantMeetsTwoStep(context)) {
+    throw new AgentGrantRefused('This workspace requires two-step sign-in. Ask an owner to sign in with two steps and connect this app again', 403, 'TWO_STEP_REQUIRED');
   }
 }
 

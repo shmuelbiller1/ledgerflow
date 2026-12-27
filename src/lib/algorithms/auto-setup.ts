@@ -1,21 +1,22 @@
 import { Transaction } from '../../types';
+import { normalizeSearchText } from '../textNormalization';
 import { AlgorithmDefinition } from './types';
 import { shellWords } from '../../locales/areas/shell-words';
 
 export function fingerprintBusiness(transactions: readonly Transaction[]) {
-    if (!transactions.length) return { industry: 'Unknown', confidence: 0, clusters: [] };
+    if (!transactions.length) return { industry: 'Unknown', confidence: 0, topTerms: [] as string[], termCounts: [] as number[] };
     
     // 1. Get terms
     const termFreq = new Map<string, number>();
     transactions.forEach(t => {
-        const words = (t.description || '').toLowerCase().match(/\b[a-z]{3,}\b/g) || [];
+        const words = normalizeSearchText(t.description).match(/[\p{L}\p{M}]{3,}/gu) || [];
         words.forEach(w => termFreq.set(w, (termFreq.get(w) || 0) + 1));
     });
 
     // 2. Signatures
     const signatures = [
         { id: 'ecommerce', keywords: ['shopify', 'stripe', 'paypal', 'shipping', 'usps', 'fedex', 'ads', 'meta'] },
-        { id: 'real_estate', keywords: ['rent', 'tenant', 'zillow', 'mortgage', 'home depot', 'plumbing', 'repairs'] },
+        { id: 'real_estate', keywords: ['rent', 'tenant', 'zillow', 'mortgage', 'plumbing', 'repairs'] },
         { id: 'software', keywords: ['aws', 'github', 'figma', 'vercel', 'gsuite', 'slack', 'software', 'cloud'] },
         { id: 'agency', keywords: ['upwork', 'fiverr', 'contractor', 'adobe', 'hosting', 'client', 'retainer'] }
     ];
@@ -34,10 +35,12 @@ export function fingerprintBusiness(transactions: readonly Transaction[]) {
         }
     });
 
+    const top = Array.from(termFreq.entries()).sort((x, y) => y[1] - x[1]).slice(0, 10);
     return { 
         industry: bestMatch, 
         confidence: Math.min(1, maxScore / Math.max(10, transactions.length)),
-        topTerms: Array.from(termFreq.entries()).sort((a,b) => b[1] - a[1]).slice(0, 10).map(t => t[0])
+        topTerms: top.map(([term]) => term),
+        termCounts: top.map(([, count]) => count)
     };
 }
 
@@ -61,13 +64,13 @@ export const AUTO_SETUP_ALGO: AlgorithmDefinition = {
       ],
       charts: [
           {
-             data: result.topTerms || [].map((t, i) => ({ name: t, count: 10 - i })),
+             data: result.topTerms.map((name, i) => ({ name, count: result.termCounts[i] })),
              config: { xKey: 'name', yKeys: [{ key: 'count', color: '#8b5cf6', name: shellWords.t('autoSetup.tfIdfWeight'), type: 'bar' }] }
           }
       ],
       insights: [
         `Analyzed ${transactions.length} records and fingerprinted the business as "${result.industry}".`,
-        `Top distinguishing tokens: ${result.topTerms || [].join(', ')}`,
+        `Top distinguishing tokens: ${result.topTerms.join(', ')}`,
         'We can automatically construct the optimal chart of accounts for this industry before the user even reaches the dashboard.'
       ]
     };

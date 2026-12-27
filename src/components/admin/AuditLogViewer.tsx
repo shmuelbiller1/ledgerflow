@@ -188,6 +188,7 @@ function AuditLogViewerForUser() {
                 <option value="ADMIN_WORKSPACE_DEFAULTS_APPLIED">{t('auditLogViewer.workspaceDefaultsApplied')}</option>
                 <option value="PLATFORM_GRANT_CREATED">{t('auditLogViewer.grantCreated')}</option>
                 <option value="PLATFORM_GRANT_EXTENDED">{t('auditLogViewer.grantExtended')}</option>
+                <option value="PLATFORM_GRANT_SCOPE_CHANGED">{t('auditLogViewer.grantScopeChanged')}</option>
                 <option value="PLATFORM_GRANT_REVOKED">{t('auditLogViewer.grantEnded')}</option>
                 <option value="ADMIN_ACCESS_GIVEN">{t('auditLogViewer.accessGiven')}</option>
                 <option value="AUTH_SESSIONS_REVOKED">{t('auditLogViewer.signInsEnded')}</option>

@@ -10,6 +10,7 @@ import type { Server } from 'node:http';
 import { insertUser, makeAccount, makeWorkspace, restoreEnv, saveEnv, setTestEnv, startServer, type CreateApp, type Db } from './helpers/secHarness';
 import type { PartnerRun } from '../lib/agentPartnerContract';
 import { consentAgentGrant, publicGrantView, exchangeAgentGrantCode } from '../server/auth/agentGrant';
+import { createConnectionKey } from '../server/auth/connectionKey';
 import { setAgentRecording } from '../server/services/partnerRecording';
 import { reviewSandbox } from '../server/commands/sandboxReview';
 import { stepsOf } from '../server/db/pg/sandboxReviewStore';
@@ -556,6 +557,28 @@ describe('Outside assistant: read the books and prepare work (PostgreSQL)', { sk
     const decided = (await byKey('lost-answer-1', own)).json;
     assert.deepEqual([decided.decision, decided.steps[0].changedByPerson, decided.steps[1].status], ['partly_accepted', true, 'rejected']);
     assert.match(decided.next, /ask the person/);
+  });
+
+  test('books that require two steps: an app works there when the owner connected it with two steps, and nothing opens for one without', async () => {
+    const actor = { uid: owner, email: `owner_${tag}@outsidebooks.test`, aal: 'aal2' };
+    const made = await consentAgentGrant(db, ws, actor, { clientId: 'two-steps', clientName: 'Two steps', purpose: 'Keeping the books', operations: [...PARTNER_OPERATION_NAMES] } as unknown as Parameters<typeof consentAgentGrant>[3]);
+    const strong = (await exchangeAgentGrantCode(db, { grantId: made.grant.id, code: made.authorizationCode })).access_token;
+    const key = (await createConnectionKey(db, ws, actor, { name: 'Two steps key', operations: ['books.read'] })).key;
+    const weakKey = (await createConnectionKey(db, ws, { ...actor, aal: 'aal1' }, { name: 'One step key', operations: ['books.read'] })).key;
+    await db.collection('workspaces').doc(ws).update({ requireTwoStep: true });
+    try {
+      for (const [name, credential, expected] of [['app', strong, 200], ['key', key, 200], ['one step', token, 403], ['one-step key', weakKey, 403]] as const) {
+        const read = await post('/books/list', { collection: 'vendors' }, credential);
+        assert.equal(read.status, expected, `${name}: ${read.text}`);
+      }
+      const draft = await prepare([entry(5)], 'prepare-strong', strong);
+      assert.equal(draft.status, 201, draft.text);
+      assert.equal(draft.json.steps[0].status, 'awaiting_person_review', 'a person still decides');
+      const refused = await prepare([entry(5)], 'prepare-weak');
+      assert.deepEqual([refused.status, refused.json.code], [403, 'TWO_STEP_REQUIRED']);
+      const person = { user: { uid: owner, email: actor.email, admin: false, aal: 'aal1' }, headers: {} } as unknown as Parameters<typeof reviewSandbox>[0];
+      await assert.rejects(reviewSandbox(person, { workspaceId: ws, sandboxId: draft.json.sandboxId }, { kind: 'review' }, db), { code: 'TWO_STEP_REQUIRED' });
+    } finally { await db.collection('workspaces').doc(ws).update({ requireTwoStep: false }); }
   });
 
   test('a recurring invoice says its fields, and one that would never run is refused', async () => {

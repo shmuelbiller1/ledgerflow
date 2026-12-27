@@ -105,6 +105,18 @@ test('someone who cannot change it is told who can; a failed load can be tried a
   await waitFor(() => assert.ok(screen.getByRole('button', { name: 'Connect with Stripe' })));
 });
 
+test('only the owner connects Stripe; an accountant chooses the accounts of one that is connected', async () => {
+  useAuthStore.setState({ workspaces: [setComponentWorkspace('accountant', 'USD')] });
+  render(<OnlinePaymentsSettings />);
+  assert.ok(await screen.findByText(/Only the owner can connect the Stripe account/));
+  assert.equal(screen.queryByRole('button'), null);
+  cleanup();
+  status = { connections: [connection({ status: 'pending_auth', metadata: { chargesEnabled: false } })], paymentsReady: true };
+  render(<OnlinePaymentsSettings />);
+  assert.ok(await screen.findByRole('button', { name: 'Save accounts' }));
+  assert.equal(screen.queryByRole('button', { name: 'Continue in Stripe' }), null, 'Stripe asks for the bank details there');
+});
+
 test('Stripe is done but customers still cannot pay: it never says ready', async () => {
   for (const [state, text] of [[{ paymentsReady: false }, /online payments are not open yet/], [{ paymentsReady: true }, /more than one Stripe account/]] as const) {
     status = { connections: [connection()], canBePaidOnline: false, ...state };

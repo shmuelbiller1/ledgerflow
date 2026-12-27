@@ -79,7 +79,8 @@ export default function Us1099PreviewReportView() {
     for (const [id, total] of map) {
       const v = vendors.find(x => x.id === id) as unknown as { taxId?: string; taxNumber?: string; ein?: string; metadata?: { taxId?: string; taxNumber?: string; ein?: string } } | undefined;
       const raw = v?.taxId || v?.taxNumber || v?.ein || v?.metadata?.taxId || v?.metadata?.taxNumber || v?.metadata?.ein;
-      if (typeof raw === 'string' && /^\d{9}$/.test(raw.replaceAll('-', ''))) total.tinLastFour = raw.replaceAll('-', '').slice(-4);
+      // a view-only member's copy holds only the last four already
+      if (typeof raw === 'string' && /^(?:\d{5}|••••)\d{4}$/.test(raw.replaceAll('-', ''))) total.tinLastFour = raw.replaceAll('-', '').slice(-4);
     }
     return [...map.values()];
   }, [payments, vendors, home, usdBook, workspaceId, taxYear, form, box, usePosted]);

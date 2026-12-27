@@ -1004,6 +1004,12 @@ begin
   if pg_temp.try_as('u-owner', $stmt$insert into bills(id, data) values ('c1-forged-bill', '{"workspaceId":"ws1","date":"2026-03-10","status":"paid","amountCents":1000,"amountPaidCents":1000}')$stmt$) then
     raise exception 'FAIL C-1: browser inserted a pre-paid bill';
   end if;
+  if pg_temp.try_as('u-owner', $stmt$insert into invoices(id, data) values ('c1-forged-base-invoice', '{"workspaceId":"ws1","date":"2026-03-10","status":"draft","amountCents":1000,"settledByRecordsBaseCents":25}')$stmt$) then
+    raise exception 'FAIL C-1: browser inserted an invoice with forged settledByRecordsBaseCents';
+  end if;
+  if pg_temp.try_as('u-owner', $stmt$insert into bills(id, data) values ('c1-forged-base-bill', '{"workspaceId":"ws1","date":"2026-03-10","status":"draft","amountCents":1000,"settledByRecordsBaseCents":25}')$stmt$) then
+    raise exception 'FAIL C-1: browser inserted a bill with forged settledByRecordsBaseCents';
+  end if;
 
   -- C-2: even server (postgres role) cannot insert an unbalanced or 1-line posted transaction
   perform set_config('request.jwt.claims', '', true);
