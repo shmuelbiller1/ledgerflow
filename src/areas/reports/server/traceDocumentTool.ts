@@ -8,7 +8,7 @@ import { z } from 'zod';
 import type { Bill, CreditNote, Invoice, Payment, Transaction, VendorCredit } from '../../../types';
 import type { Firestore } from '../../../server/db/firestore';
 import { calculateAmountDue } from '../../../lib/documentMath';
-import { heldBackCents, heldBackDay } from '../../../areas/sales/domain/heldBack';
+import { heldBackCents, heldBackDay } from '../../sales/public';
 import { isPostable } from '../../../lib/txFilters';
 import type { BooksToolsContext } from './booksTools';
 import { appUrl, loadRows, recordLink, textFor } from './booksTools';
