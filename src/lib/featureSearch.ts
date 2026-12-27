@@ -4,13 +4,27 @@ import type { PinnedPage } from './pinnedPages';
 /** Where a feature belongs in the menu. */
 export type FeatureAreaId = 'sales' | 'purchases' | 'banking' | 'accounting' | 'reports' | 'settings' | 'other';
 
+/** Workspace roles used by permission metadata (same list as the server command roles). */
+export const FEATURE_ROLES = ['owner', 'accountant', 'bookkeeper', 'viewer'] as const;
+export type FeatureRole = typeof FEATURE_ROLES[number];
+
 /** What the person gets when they choose an entry. */
 export type FeatureActionId =
-  | 'newInvoice' | 'newBill' | 'newBills' | 'newCustomer' | 'newVendor' | 'journalEntry'
+  | 'newInvoice' | 'newEstimate' | 'newBill' | 'newBills' | 'newPurchaseOrder' | 'newExpenseClaim'
+  | 'newCustomer' | 'newVendor' | 'journalEntry'
   | 'recordExpense' | 'importBank' | 'reconcile' | 'estimateToInvoice'
   | 'bringBooks' | 'severalCompanies' | 'whoOwesMe' | 'whoDoIOwe';
 
 export type FeatureAvailability = 'available' | 'module-off' | 'permission-limited' | 'developer-only';
+
+export interface FeaturePermission {
+  /** Roles that may see and use the entry. */
+  roles: FeatureRole[];
+  ownerOnly: boolean;
+  developerOnly: boolean;
+  /** Viewers may open the page but cannot run this action. */
+  editRequired: boolean;
+}
 
 export interface FeatureEntry {
   /** Stable id, never translated: `page:<tab>[:<sub>]` or `action:<name>`. */
@@ -26,6 +40,16 @@ export interface FeatureEntry {
   page?: PinnedPage;
   actionId?: FeatureActionId;
   availability: FeatureAvailability;
+  /** Why the entry is available or not, in the reader's language. */
+  availabilityReason: string;
+  /** The module this entry belongs to, when any, and its enabled state. */
+  moduleId?: string;
+  moduleEnabled: boolean;
+  /** Business types the registry recommends for this entry; `['*']` means any. */
+  businessTypes: string[];
+  permission: FeaturePermission;
+  /** Stable hash or subpage route for the destination/action. */
+  route: string;
   disabledModuleId?: string;
   /** The screen that explains how to get access, when the entry is not available here. */
   guidancePage?: PinnedPage;
@@ -262,7 +286,9 @@ export function searchFeatures(
     const confidence: FeatureSearchResult['confidence'] = result.score >= 45 ? 'high' : result.score >= 14 ? 'medium' : 'low';
     return [{ entry, score: result.score, confidence, matched: result.matched }];
   });
-  const kindOrder = { action: 0, page: 1 };
+  // On an equal score the page is the safer first answer: a job action is offered beside it,
+  // not ahead of the everyday screen the person names (for example a misspelt "estimtes").
+  const kindOrder = { page: 0, action: 1 };
   const labelLength = (entry: FeatureEntry) => (entry.labels[language] || entry.labels.en || '').length;
   return scored.sort((a, b) =>
     b.score - a.score
