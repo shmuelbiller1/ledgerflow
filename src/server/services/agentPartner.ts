@@ -131,7 +131,8 @@ export function partnerCapabilities(context: AgentGrantContext): PartnerCapabili
       maxRequestBytes: 1_000_000,
       rateLimitPerMinute: Number(process.env.LF_AGENT_RATE_LIMIT_PER_MIN || PARTNER_RATE_LIMIT_DEFAULT_PER_MINUTE),
     },
-    mcp: { endpoint: PARTNER_MCP_ENDPOINT, transport: 'streamable-http', supportedProtocolVersions: ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'] },
+    mcp: { endpoint: PARTNER_MCP_ENDPOINT, transport: 'streamable-http', supportedProtocolVersions: ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'],
+      ifToolsDiffer: 'If your tools offer fewer reports, kinds of records or parameters than this answer, your app kept an old copy of them. Tell the person to refresh the tools of LedgerFlow in this app, or to disconnect and connect again.' },
     prohibited: PARTNER_PROHIBITED_OPERATIONS,
   };
 }

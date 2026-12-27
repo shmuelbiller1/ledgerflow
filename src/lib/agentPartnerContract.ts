@@ -506,7 +506,7 @@ export interface PartnerCapabilities {
   operations: Array<typeof PARTNER_OPERATIONS[number]>;
   /** `pageSizeMax`: rows of the status list; `recordsPerAnswerMax`: records in one list or search */
   limits: { pageSizeMax: number; recordsPerAnswerMax?: number; maxRequestBytes: number; rateLimitPerMinute: number };
-  mcp: { endpoint: string; transport: 'streamable-http'; supportedProtocolVersions: string[] };
+  mcp: { endpoint: string; transport: 'streamable-http'; supportedProtocolVersions: string[]; /** an app keeps a copy of the tools from the day it connected */ ifToolsDiffer?: string };
   prohibited: readonly string[];
   /** what this connection may still do today; amounts in minor units */
   left?: PartnerLeft;

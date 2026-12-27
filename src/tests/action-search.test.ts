@@ -4,6 +4,8 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { inSearchWords } from '../areas/assistant/server/actionWords';
+import registeredAsks from './fixtures/action-asks.json';
 import { findActions } from '../server/services/actionSearch';
 import { stepCommand, stepCommandNames } from '../server/services/agentOperations';
 
@@ -11,7 +13,7 @@ const FIRST: Record<string, string> = {
   'add a customer': 'customer.create', 'new client': 'customer.create', 'add a supplier': 'vendor.create',
   'add a supplier bill': 'bill.create', 'record a bill from a vendor': 'bill.create', 'record an expense': 'bill.create',
   'enter an expense I paid by card': 'bill.create', 'make an invoice': 'invoice.create', 'bill a customer': 'invoice.create',
-  'record a sale': 'invoice.create', 'write a quote': 'estimate.save', 'receive money from a customer': 'payment.receive',
+  'record a sale': 'invoice.create', 'write a quote': 'estimate.save', 'make a quote for a customer': 'estimate.save', 'receive money from a customer': 'payment.receive',
   'customer paid an invoice': 'payment.receive', 'pay a supplier': 'payment.receive', 'refund a customer': 'payment.creditrefund',
   'give a customer credit': 'creditnote.create', 'make a manual entry': 'journal.create', 'undo an entry': 'journal.reverse',
   'correct an entry': 'journal.edit', 'fix a wrong account': 'journal.recategorize', 'move an entry to another account': 'journal.recategorize',
@@ -46,6 +48,27 @@ test('a word such as company beside another thing does not turn the question int
   for (const words of ['track a customer payment', 'track vendor payments', 'track inventory', 'track time', 'record vehicle expense', 'company settings', 'cost of goods']) {
     assert.doesNotMatch(first(words) ?? '', /^workspace\.dimension/, words);
   }
+});
+
+test('Hebrew and Spanish find the same actions as English', () => {
+  const commands = stepCommandNames().map(stepCommand);
+  const first = (words: string) => findActions(commands, words)[0]?.name;
+  const spoken = Object.entries(registeredAsks as Record<string, { he: string; es: string }>).flatMap(([action, { he, es }]) => [...he.split('; '), ...es.split('; ')].map(words => [words, action]));
+  assert.deepEqual(Object.fromEntries(spoken.map(([words]) => [words, first(words)])), Object.fromEntries(spoken));
+});
+
+test('an English request is searched as it is written', () => {
+  for (const words of Object.keys(FIRST)) assert.equal(inSearchWords(words), words);
+});
+
+test('sharing a bill over branches is a bill with a label on each line, not a bill spread over months', () => {
+  const commands = stepCommandNames().map(stepCommand);
+  for (const words of ['allocate a bill across properties', 'allocate the electricity bill across my houses']) assert.equal(findActions(commands, words)[0]?.name, 'bill.create', words);
+});
+
+test('undoing a reconciliation finds what takes a match or a mark back', () => {
+  const commands = stepCommandNames().map(stepCommand);
+  for (const words of ['undo reconciliation', 'undoing reconciliation', 'unmatch a bank line']) assert.match(findActions(commands, words)[0]?.name ?? '', /^reconciliations\.(reconcile|clear)$/, words);
 });
 
 test('words that name nothing here find nothing', () => {

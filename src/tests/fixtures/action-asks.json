@@ -1,0 +1,54 @@
+{
+  "invoice.create": {
+    "he": "הפק חשבונית ללקוח; תוציא חשבונית חדשה; ליצור חשבונית לאלדר",
+    "es": "crear una factura para un cliente; emitir factura"
+  },
+  "bill.create": {
+    "he": "רשום חשבון ספק; תרשום חשבונית מספק; רשום הוצאה",
+    "es": "registrar factura de proveedor; registrar un gasto"
+  },
+  "payment.receive": {
+    "he": "קבל תשלום מלקוח; שלם לספק",
+    "es": "recibir pago de un cliente; pagar a un proveedor"
+  },
+  "estimate.save": {
+    "he": "הכן הצעת מחיר ללקוח",
+    "es": "crear presupuesto"
+  },
+  "customer.create": {
+    "he": "הוסף לקוח חדש",
+    "es": "agregar cliente"
+  },
+  "vendor.create": {
+    "he": "הוסף ספק",
+    "es": "añadir proveedor"
+  },
+  "journal.create": {
+    "he": "רשום פקודת יומן",
+    "es": "crear un asiento"
+  },
+  "journal.reverse": {
+    "he": "בטל פקודת יומן",
+    "es": "deshacer un asiento"
+  },
+  "record.save": {
+    "he": "חשבונית חוזרת",
+    "es": "factura recurrente"
+  },
+  "tasks.create": {
+    "he": "הוסף משימה",
+    "es": "crear tarea"
+  },
+  "chartaccount.create": {
+    "he": "הוסף חשבון בנק",
+    "es": "añadir cuenta bancaria"
+  },
+  "project.create": {
+    "he": "פתח פרויקט חדש",
+    "es": "crear proyecto"
+  },
+  "inventory.count": {
+    "he": "ספירת מלאי",
+    "es": "contar inventario"
+  }
+}

@@ -5,9 +5,10 @@
  */
 import type { AnyCommandDefinition } from '../commands/types';
 import { byCodeUnit } from '../../lib/codeUnitOrder';
+import { inSearchWords } from '../../areas/assistant/server/actionWords';
 
 const wordsIn = (text: string): string[] => text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
-const filler = new Set(['a', 'an', 'the', 'to', 'for', 'of', 'with', 'and', 'or', 'in', 'on', 'by', 'at', 'how', 'i', 'we', 'can', 'all', 'my', 'our', 'from', 'into', 'set', 'up', 'please', 'existing', 'wrong', 'between', 'two', 'it', 'is', 'that', 'this']);
+const filler = new Set(['a', 'an', 'the', 'to', 'for', 'of', 'with', 'and', 'or', 'in', 'on', 'by', 'at', 'how', 'i', 'we', 'can', 'all', 'my', 'our', 'from', 'into', 'set', 'up', 'please', 'existing', 'wrong', 'between', 'across', 'two', 'it', 'is', 'that', 'this']);
 /** Something new is wanted. Left out of what must match; puts the action that makes one first. */
 const makingWords = new Set(['add', 'create', 'make', 'enter', 'record', 'register', 'new', 'write', 'start', 'open', 'give', 'put', 'buy', 'take', 'out']);
 const MAKES = /\.(create|save|log|receive|request|placeservice)$/;
@@ -21,7 +22,7 @@ const synonyms = new Map<string, string[]>(Object.entries({
   project: ['dimension', 'label'], projects: ['dimension', 'label'], tag: ['label'], transactions: ['entries'],
   monthly: ['recurring'], repeat: ['recurring'], repeating: ['recurring'], schedule: ['recurring'],
   cancel: ['void'], remove: ['delete'],
-  undo: ['reverse'], correct: ['edit', 'recategorize'], fix: ['edit', 'recategorize'],
+  undo: ['reverse'], undoing: ['undo', 'reverse'], unmatch: ['reconcile'], reopen: ['undo'], allocating: ['allocate'], correct: ['edit', 'recategorize'], fix: ['edit', 'recategorize'],
   client: ['customer'], clients: ['customer'], supplier: ['vendor'], suppliers: ['vendor'],
   quote: ['estimate'], quotation: ['estimate'], sale: ['invoice'], sales: ['invoice'],
   expense: ['bill', 'journal'], expenses: ['bill', 'journal'], purchase: ['bill'], spent: ['bill', 'journal'], paid: ['payment'], pay: ['payment'], account: ['chartaccount'],
@@ -32,13 +33,16 @@ const synonyms = new Map<string, string[]>(Object.entries({
 
 /** What people also say for the actions used most, where the action's own sentence does not. */
 const alsoKnownAs: Record<string, string> = {
-  'bill.create': 'vendor expense purchase card cash bank',
+  'bill.create': 'vendor expense purchase card cash bank allocate branch property house label',
   'invoice.create': 'customer bill charge sell',
   'journal.create': 'manual contribution petty cash',
   'bill.spread': 'prepaid expense insurance split months',
   'chartaccount.update': 'rename account',
   'document.save': 'receipt',
   'estimate.status': 'send quote',
+  'estimate.save': 'customer',
+  'reconciliations.reconcile': 'undo match',
+  'reconciliations.clear': 'undo',
   'chartaccount.create': 'bank checking savings category',
   'payment.receive': 'pay vendor bill customer invoice',
   'reconciliations.banklinesplit': 'transaction',
@@ -106,6 +110,7 @@ function asksForLabel(words: string): boolean {
   return FOLLOWS.test(words.toLowerCase()) && said.some((word, i) => (word === 'by' || word === 'per') && (keptApart.has(said[i + 1]) || /^projects?$/.test(said[i + 1] ?? '')));
 }
 
-export function findActions(commands: readonly AnyCommandDefinition[], words: string, options: { strict?: boolean } = {}): AnyCommandDefinition[] {
+export function findActions(commands: readonly AnyCommandDefinition[], said: string, options: { strict?: boolean } = {}): AnyCommandDefinition[] {
+  const words = inSearchWords(said);
   return search(commands, asksForLabel(words) ? LABELS : words, options);
 }
