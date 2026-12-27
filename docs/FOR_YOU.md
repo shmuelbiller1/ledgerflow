@@ -14,6 +14,25 @@ removed from this list.
 
 Last updated: 2026-12-27 (your twelve answers of 27 Dec; H09 closing tracker decisions added).
 
+## 25 Dec — P4.7 independent review: owner and tester questions (#1333)
+
+- [ ] **Finding estimates:** Estimates is now in Sales, in the daily rail and on its own page. Does that settle the "could not find estimates" complaint, or do you want another way in?
+- [ ] **Selected options:** Are selected choices easy to read in light, dark and Hebrew? Do you want a measured contrast check?
+- [ ] **Text actions:** Many faint text actions only underline when the pointer is on them. Should they all be underlined at rest, or only the main screen actions?
+- [ ] **Feedback upload:** You can attach a screenshot from a phone, see a preview, and replace or remove it. Does that settle the upload complaint?
+- [ ] **Navigation boundaries:** Hidden and owner-only pages can still be opened from a saved pin, a keyboard shortcut, an action bookmark or a direct link, though the server refuses their data. Should the page itself refuse to open too, or is hiding it from discovery enough?
+
+
+## 25 Dec — Same screen, different names: three label pairs (#1747)
+
+From the P4.3 fresh-user walks. In each pair, the button or menu uses one name and the screen or dialog it opens uses another.
+Wording is yours, so nothing changes until you answer.
+
+- [ ] **“Record a payment” opens “Receive Customer Payment”.**
+- [ ] **Sidebar “Recurring Items” opens the heading “Recurring Transactions”.**
+- [ ] **Row button “Edit Transaction Details” opens “Edit Ledger Entry details”.**
+
+*Default: keep all three pairs as they are. Suggested: use one name for each pair, the same on the button and the screen it opens.*
 
 ## 26 Dec — H09 closing tracker: three decisions before #1470 can close
 
@@ -134,6 +153,20 @@ You said on 23 Dec: AI #1 checks each merged database update and runs it without
   session with the database connection. It lets the database know the new "kinds of business" field and keeps browsers from
   changing it. It changes no data and can run twice. Until then setup works, because it saves through the server; only a
   direct save of the books' own row from a browser would be refused for books that have the new field, and no screen was found that does that.
+
+## 27 Dec — #1029 / OPEN-479 (what Flo sends to the AI company): one question
+
+The safety test now checks the exact request Flo sends to the AI provider for every role (owner, accountant,
+bookkeeper and view-only). Hidden fields (pay, bank, tax identity, portal links, stored files, scanned text and
+unreviewed metadata) stay out for every role, and view-only cannot draft. Two limits remain:
+
+- **Text a person typed on a record** (an invoice's notes or description, a line's description) is sent to the AI
+  company as data when Flo reads the record through its sandbox tools. It is never turned into a step. Should typed
+  notes and descriptions be hidden from Flo too? Default until you answer: unchanged.
+- **The field allowlist** is complete for people and parties (employees, suppliers, customers). Other record types
+  still use the sensitive-key denylist plus the reviewed `metadata` allowlist, not their own full allowlist.
+
+**Question:** should Flo hide text a person typed on a record (notes, descriptions), or keep sending it as data?
 
 ## 22 Dec — #1029 (view-only members and supplier bank accounts): migration to apply, and one question
 
