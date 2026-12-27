@@ -8,7 +8,7 @@
 > Severity/owner/status corrections and duplicate merges: `docs/open-registry-overrides.json`, then re-run the script.
 > Every other file keeps its detail but only points here.
 
-Generated: 2026-12-27 · Rows scanned: 2902 · Open: 305 (source-stated P0–P2: 11, unrated: 280, backlog P3: 14) · Decided: 19 · Done: 1067 · Duplicates merged: 418
+Generated: 2026-12-27 · Rows scanned: 2902 · Open: 304 (source-stated P0–P2: 11, unrated: 279, backlog P3: 14) · Decided: 19 · Done: 1068 · Duplicates merged: 418
 
 ## How to read this
 
@@ -35,16 +35,16 @@ Generated: 2026-12-27 · Rows scanned: 2902 · Open: 305 (source-stated P0–P2:
 
 | Open bucket | Rows | What it means |
 |---|---|---|
-| Still open in its source | 103 | listed and unticked in the source file |
+| Still open in its source | 102 | listed and unticked in the source file |
 | In progress | 96 | started, not finished ([~]) |
 | Waiting for an owner | 30 | questions/decisions that need the owner first |
 | Needs re-verification | 7 | evidence may be stale — includes code-fingerprint drift |
 | Stopped / deferred | 69 | parked on purpose ([P]) |
-| **Total open** | **305** | sum of the rows above |
+| **Total open** | **304** | sum of the rows above |
 
-Severity coverage of those 305: **280 carry no severity** (no source states a grade — the check pass assigns it), 11 are source-graded P0–P2, 14 are P3 backlog.
+Severity coverage of those 304: **279 carry no severity** (no source states a grade — the check pass assigns it), 11 are source-graded P0–P2, 14 are P3 backlog.
 
-**Code check — read against the actual code, not just the citation:** 2 of 2 open rows that cite code have been read (on 2026-12-14): 0 still open in the code, 0 fixed in code (close candidates), 2 unclear; 0 cited rows not yet read. The other 303 open rows cite no code (owner questions/decisions — they are not code-checkable).
+**Code check — read against the actual code, not just the citation:** 2 of 2 open rows that cite code have been read (on 2026-12-14): 0 still open in the code, 0 fixed in code (close candidates), 2 unclear; 0 cited rows not yet read. The other 302 open rows cite no code (owner questions/decisions — they are not code-checkable).
 
 How bad the 0 code-verified-still-open rows are, judged from the code: .
 
@@ -56,13 +56,13 @@ Same-ID rows not yet reconciled (4 rows: BUG-02, N-12) — no mergeIds mapping n
 | P1 | 4 |
 | P2 | 7 |
 | P3 | 14 |
-| unrated | 280 |
+| unrated | 279 |
 
 | Owner | Open |
 |---|---|
 | AI #1 | 112 |
 | AI #3 | 70 |
-| unassigned | 60 |
+| unassigned | 59 |
 | Owner | 30 |
 | AI #4 | 12 |
 | AI #7 | 9 |
@@ -75,7 +75,7 @@ Same-ID rows not yet reconciled (4 rows: BUG-02, N-12) — no mergeIds mapping n
 | in-progress | 96 |
 | needs-owner | 30 |
 | needs-verification | 7 |
-| open | 103 |
+| open | 102 |
 | parked | 69 |
 
 ## Code check — 2 open rows read against the code (0 still open · 0 fixed · 2 unclear)
@@ -103,7 +103,7 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-3555 | P2 | AI #1 | open | HARD-11 (Medium) · The screens and services that change most have no room left under the 800 lines a file may have (`Sales.tsx` 799, `estimates.ts` 799, `ReconciliationView.tsx` 787, `Purchases.tsx` 788, `BillModal.tsx`  | docs/TRACKER.md (HARD-11) | no code cited | docs/TRACKER.md:91 · source ID HARD-11 · #1852, #1856, #1867, #1879 |
 | OPEN-3572 | P2 | AI #1 | open | TAX-2027-CHECK (Medium) Early in January 2027, check the tax tables that end on 31 Dec 2026 again: the US mileage rate for 2027 (not published yet on 21 Dec; `standard-mileage-rates` on irs.gov), the VAT return tables of | docs/TRACKER.md (TAX-2027) | no code cited | docs/TRACKER.md:689 · source ID TAX-2027 · #1639 |
 
-## Open — unrated (280): the source states no severity — assign it in the check pass
+## Open — unrated (279): the source states no severity — assign it in the check pass
 
 | ID | Sev | Owner | Status | Title | Source | Code check | Evidence |
 |---|---|---|---|---|---|---|---|
@@ -157,7 +157,6 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-3683 | unrated | unassigned | open | SF-38 [P3] Account Statement says "Please select a customer to view statement." when the workspace has no customers yet (and the same for a vendor when there are no vendors), with an empty select and nothing to choose. S | GitHub #1620 (SF-38) | no code cited | GitHub #1620:0 · source ID SF-38 · #1951 |
 | OPEN-3684 | unrated | unassigned | open | SF-39 [P3] On Account Statement the "Download PDF" button is announced only as "Download PDF" and does not say which contact's statement it downloads. Include the report and contact in its name. Where: `src/components/re | GitHub #1620 (SF-39) | no code cited | GitHub #1620:0 · source ID SF-39 · #1951 |
 | OPEN-3685 | unrated | unassigned | open | SF-40 [P3] Undoing a bank line match recognises "this payment is in a bank deposit" by its English words, so in Hebrew or Spanish it would show the refusal instead of only unlinking. No way to reach it was found (a payme | GitHub #1620 (SF-40) | no code cited | GitHub #1620:0 · source ID SF-40 · #1918 |
-| OPEN-3686 | unrated | unassigned | open | SF-41 [P2] Duplicating a journal entry can put a line on the wrong one of two projects that share a name (the copy shows the name, and saving picks the first). Fix is on branch `claude/tender-planck-uy7h93-next`. Where:  | GitHub #1620 (SF-41) | no code cited | GitHub #1620:0 · source ID SF-41 · #1955 |
 | OPEN-3687 | unrated | unassigned | open | SF-42 [P2] When it is not known whether an approved invoice email went out, it cannot be approved again until the next day, also when the owner has seen at the provider that it did not go. Reconciling works for payment l | GitHub #1620 (SF-42) | no code cited | GitHub #1620:0 · source ID SF-42 · #1953 |
 | OPEN-3692 | unrated | unassigned | open | SF-43 [P3] Giving free access with "workspaces opened later: no" and sending it again after a lost answer is refused (409) when the person opened a workspace in between, because the list of workspaces is made again. Noth | GitHub #1620 (SF-43) | no code cited | GitHub #1620:0 · source ID SF-43 · #1964 |
 | OPEN-3693 | unrated | unassigned | open | SF-44 [P3] With many accounts that have a sign-in but no profile, a page of the admin people list can be empty while more remain. Seen on a test database with about 190 such accounts: `acc6-admin-directory.test.ts` says  | GitHub #1620 (SF-44) | no code cited | GitHub #1620:0 · source ID SF-44 · #1964 |
@@ -1198,7 +1197,7 @@ Each group is one finding tracked in several files; the canonical row is the act
 
 …and 239 more groups (see `--json`).
 
-## Done (1067) — kept for audit, not counted as open
+## Done (1068) — kept for audit, not counted as open
 
 | ID | Sev | Owner | Title | Source | Evidence |
 |---|---|---|---|---|---|
@@ -1402,7 +1401,7 @@ Each group is one finding tracked in several files; the canonical row is the act
 | OPEN-3414 | P2 | unassigned | LB-16 [P2] CSV files from four screens still assume two decimals: register, chart of accounts, closing check and saved queries. The pivot sheet is fixed. Where: `TransactionGridToolbar.tsx:39`, `ChartOfAccountsView.tsx:1 | GitHub #1513 (LB-16) | GitHub #1513:0 · source ID LB-16 · #1094, #1081, #1516 · GitHub #1513 closed |
 | OPEN-3415 | P2 | unassigned | LB-17 [P2] The cash-flow forecast divides by 100, so yen and dinar books show wrong figures. Where: `strategicEngine.ts:444`. How it moved: found 29 Nov, partly fixed in #1094 (#1081 PR-048) → checked 22 Dec, still open. | GitHub #1513 (LB-17) | GitHub #1513:0 · source ID LB-17 · #1094, #1081, #1516 · GitHub #1513 closed |
 | OPEN-3416 | P2 | unassigned | LB-21 [P2] A stocked item can still be switched to a service from its card while there is stock. Where: `inventoryItems.ts:76`. How it moved: found 10 Dec, half fixed in #1358, re-opened 16 Dec (#1322 IT1) → checked 22 D | GitHub #1513 (LB-21) | GitHub #1513:0 · source ID LB-21 · #1358, #1322, #1516 · GitHub #1513 closed |
-| … | | | 867 more done rows (see `--json`) | | |
+| … | | | 868 more done rows (see `--json`) | | |
 
 ## Frozen audit history (1093 rows across 85 files) — pinned to old code, not live truth
 
@@ -2516,7 +2515,7 @@ Snapshot statuses: 23 done · 12 in-progress · 1018 needs-verification · 38 op
 | docs/TODO_2.md | 16 |
 | GitHub #1333 | 10 |
 | GitHub #1067 | 10 |
-| GitHub #1620 | 10 |
+| GitHub #1620 | 9 |
 | docs/coordination/AI-4.md | 9 |
 | docs/coordination/AI-7.md | 9 |
 | GitHub #1335 | 8 |
@@ -2542,4 +2541,4 @@ Snapshot statuses: 23 done · 12 in-progress · 1018 needs-verification · 38 op
 | docs/coordination/AI-9.md | 1 |
 
 Frozen audit history: every `.md` under `audit/` (recursively) — checkbox rows and status tables — is its own section at the bottom. It is pinned to old code, never counted as live open, and each row keeps the audit's own wording in its evidence.
-GitHub audit issues are cached in `docs/open-registry-github.json` - cache generated: 2026-12-27T08:33:40.531Z ; refresh: `node scripts/open-registry.mjs --refresh-gh`).
+GitHub audit issues are cached in `docs/open-registry-github.json` - cache generated: 2026-12-27T08:39:21.597Z ; refresh: `node scripts/open-registry.mjs --refresh-gh`).

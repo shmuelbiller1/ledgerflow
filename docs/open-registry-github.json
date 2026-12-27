@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-27T08:33:40.531Z",
+  "generatedAt": "2026-12-27T08:39:21.597Z",
   "issues": [
     {
       "number": 150,
@@ -3785,8 +3785,8 @@
         },
         {
           "id": "SF-41",
-          "checked": false,
-          "text": "SF-41 [P2] Duplicating a journal entry can put a line on the wrong one of two projects that share a name (the copy shows the name, and saving picks the first). Fix is on branch `claude/tender-planck-uy7h93-next`. Where: `src/areas/accounting/domain/journalList.ts`. From: #1955."
+          "checked": true,
+          "text": "SF-41 [P2] Duplicating a journal entry can put a line on the wrong one of two projects that share a name (the copy shows the name, and saving picks the first). Fix is on branch `claude/tender-planck-uy7h93-next`. Where: `src/areas/accounting/domain/journalList.ts`. From: #1955. — fixed in #1970 (0ad4e86fc)"
         },
         {
           "id": "SF-42",
