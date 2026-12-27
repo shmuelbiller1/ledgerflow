@@ -497,5 +497,6 @@
   "lateFee.madeDraft": "{number}: borrador de {amount}, contado hasta el {to}",
   "lateFee.accountWords": "demora, interés, intereses",
   "invoiceEmailDialog.onItsWay": "En camino",
-  "invoiceEmailDialog.notKnown": "No se sabe si salió"
+  "invoiceEmailDialog.notKnown": "No se sabe si salió",
+  "customerPortalLink.turningOff": "Desactivando…"
 }

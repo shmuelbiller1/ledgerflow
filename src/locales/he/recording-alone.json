@@ -40,5 +40,6 @@
   "recorded.one": "פלו רשם את זה:",
   "recorded.many": "פלו רשם את {count} אלה:",
   "recorded.see": "לראות או לבטל ב״מי עשה מה״",
-  "switches": "מה {name} רשאי לעשות בעצמו"
+  "switches": "מה {name} רשאי לעשות בעצמו",
+  "wait.saving": "שומרים…"
 }

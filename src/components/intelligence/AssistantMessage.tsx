@@ -82,6 +82,7 @@ export function AssistantMessage({ message, question, previousMessages, workspac
   } : undefined;
   // C04: this answer's links belong to this chat's books
   const openHere = () => { if (workspaceId) openNewTabsIn(workspaceId); };
+  const scrollAnswer = message.text.length > LONG_ANSWER || hasTable(message.text);
   if (message.role === 'user') {
     return <div className="flex justify-end">
       <div className="max-w-[85%] rounded-2xl rounded-ee-sm bg-[var(--brass)] px-4 py-2.5 text-[var(--on-brass)] shadow-sm">
@@ -100,7 +101,7 @@ export function AssistantMessage({ message, question, previousMessages, workspac
     <div className="min-w-0 max-w-[90%] rounded-2xl rounded-es-sm border border-[var(--line)] bg-[var(--surface)] px-4 py-3 shadow-sm">
       <p className="mb-1 text-xs font-semibold text-[var(--muted)]">{ASSISTANT_NAME}</p>
       <div className="prose prose-sm max-h-[60vh] max-w-none overflow-y-auto break-words text-[var(--text)] [&_table]:my-2 [&_table]:block [&_table]:max-w-full [&_table]:overflow-x-auto" data-testid="answer-body"
-        {...(message.text.length > LONG_ANSWER || hasTable(message.text) ? { tabIndex: 0, role: 'region', 'aria-label': t('Answer, scrolls') } : {})}><AnswerMarkdown text={message.text} />
+        {...(scrollAnswer ? { tabIndex: 0, role: 'region', 'aria-label': t('Answer, scrolls') } : {})}><AnswerMarkdown text={message.text} />
         {message.page && <a className="link-affordance" href={`${window.location.pathname}#${message.page}${message.pageSub ? `/${encodeURIComponent(message.pageSub)}` : ''}`} onClick={openHere} onAuxClick={openHere} target="_blank" rel="noopener noreferrer">{(() => { const [before, after] = t('Open {page} in a new tab').split('{page}'); return <>{before}<bdi>{message.page}</bdi>{after}</>; })()}</a>}
         {message.links?.map(l => <a key={`${l.type}:${l.id}`} href={`${window.location.pathname}${answerLinkHash(l)}`} onClick={openHere} onAuxClick={openHere} target="_blank" rel="noopener noreferrer" className="block">{(() => { const [before, after] = t('Open {record} in a new tab').split('{record}'); return <>{before}<bdi>{l.label}</bdi>{after}</>; })()}</a>)}</div>
       {Boolean(message.recording?.recorded.length) && <FloRecorded recorded={message.recording!.recorded} />}

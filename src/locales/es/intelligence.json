@@ -170,5 +170,6 @@
   "ruleOffer.why": "Has hecho esta corrección más de una vez. Como regla, Flo y las aplicaciones conectadas la reciben primero. Solo la sugiere: no se registra nada por ella. Puedes quitarla en Ajustes, en Asistente de IA.",
   "ruleOffer.make": "Convertirlo en una regla",
   "ruleOffer.notNow": "Ahora no",
-  "ruleOffer.saved": "Regla guardada: {choice} para {name}."
+  "ruleOffer.saved": "Regla guardada: {choice} para {name}.",
+  "ruleOffer.saving": "Guardando…"
 }

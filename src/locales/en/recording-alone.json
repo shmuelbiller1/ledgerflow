@@ -40,5 +40,6 @@
   "recorded.one": "Flo recorded this:",
   "recorded.many": "Flo recorded these {count}:",
   "recorded.see": "See or undo it in Who did what",
-  "switches": "What {name} may do by itself"
+  "switches": "What {name} may do by itself",
+  "wait.saving": "Saving…"
 }

@@ -87,13 +87,17 @@ export default function CustomerPortalPage() {
     return data.invoices;
   }, [data, filter]);
 
-  const totalBilledCents = useMemo(
-    () => (data ? data.invoices.reduce((sum, inv) => sum + inv.totalCents, 0) : 0),
+  const portalInvoices = useMemo(
+    () => (data ? data.invoices.filter(inv => inv.currency === data.currency) : []),
     [data],
   );
+  const totalBilledCents = useMemo(
+    () => portalInvoices.reduce((sum, inv) => sum + inv.totalCents, 0),
+    [portalInvoices],
+  );
   const totalPaidCents = useMemo(
-    () => (data ? data.invoices.reduce((sum, inv) => sum + Math.max(0, inv.totalCents - inv.dueCents), 0) : 0),
-    [data],
+    () => portalInvoices.reduce((sum, inv) => sum + Math.max(0, inv.totalCents - inv.dueCents), 0),
+    [portalInvoices],
   );
 
   return (

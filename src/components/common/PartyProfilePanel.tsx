@@ -58,7 +58,7 @@ function PartyCustomFieldsEditor({ definitions, side, initialValues, canEdit, on
   return (
     <div className="space-y-2">
       <CustomFieldInputs definitions={definitions} entityType={side} values={values} onChange={setValues} disabled={!canEdit || saving} />
-      <button type="button" disabled={!canEdit || saving} onClick={() => void save()} className="rounded border border-[var(--line)] px-3 py-2 text-xs disabled:opacity-50">
+      <button type="button" disabled={!canEdit || saving} aria-busy={saving} onClick={() => void save()} className="rounded border border-[var(--line)] px-3 py-2 text-xs disabled:opacity-50">
         {saving ? tShell('partyProfilePanel.saving') : words('partyProfilePanel.saveAdditionalFields')}
       </button>
     </div>

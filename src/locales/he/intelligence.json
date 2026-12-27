@@ -170,5 +170,6 @@
   "ruleOffer.why": "תיקנתם את זה יותר מפעם אחת. ככלל, Flo והאפליקציות המחוברות יקבלו אותו ראשון. זו הצעה בלבד: שום דבר לא נרשם בגללו. אפשר להסיר אותו בהגדרות, תחת עוזר AI.",
   "ruleOffer.make": "להפוך לכלל",
   "ruleOffer.notNow": "לא עכשיו",
-  "ruleOffer.saved": "הכלל נשמר: {choice} עבור {name}."
+  "ruleOffer.saved": "הכלל נשמר: {choice} עבור {name}.",
+  "ruleOffer.saving": "שומרים…"
 }

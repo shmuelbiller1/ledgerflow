@@ -29,5 +29,7 @@
   "checked": "Status updated.",
   "feeNote": "The platform fee is taken out of each online payment and recorded in the fee account.",
   "statusClosed": "Your Stripe account is ready, but online payments are not open yet.",
-  "statusBlocked": "Your Stripe account is ready, but customers cannot pay yet: this company has more than one Stripe account. Write to support."
+  "statusBlocked": "Your Stripe account is ready, but customers cannot pay yet: this company has more than one Stripe account. Write to support.",
+  "working": "Working…",
+  "checking": "Checking…"
 }

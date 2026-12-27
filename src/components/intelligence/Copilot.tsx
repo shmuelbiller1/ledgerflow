@@ -268,13 +268,13 @@ function AssistantChat({ workspaceId, uid, sessionKey, preservePage, canOpenDraf
         {(() => { const [before, middle, after] = t('For a page shortcut, try {first} or {second}; it opens in a new tab.').split(/\{first\}|\{second\}/); return <>{before}<bdi lang="en">“open sales”</bdi>{middle}<bdi lang="en">“open reports”</bdi>{after}</>; })()}{' '}<a href="#help" target="_blank" rel="noopener noreferrer" className="underline font-semibold text-[var(--text)]">{t('Learn what Flo can and cannot do.')}</a></p>
     </ExpandableSection>}
     {error && <p role="alert" className="rounded-lg border border-[var(--neg)]/30 bg-[var(--surface)] p-3 text-sm text-[var(--neg)] dark:text-[var(--neg)]">{error}</p>}
-    {canOpenDraft && (sandboxes === null ? (error ? <button type="button" onClick={() => { setError(''); setListTick(t => t + 1); }} className="min-h-11 rounded-lg border border-[var(--line)] px-4 text-sm font-semibold">{t('Retry loading assistant')}</button> : <p role="status">{t('Loading assistant…')}</p>) : <div className="flex flex-wrap items-end gap-3">
+    {canOpenDraft && (sandboxes === null ? (error ? <button type="button" onClick={() => { setError(''); setListTick(t => t + 1); }} disabled={busy || draftBusy} aria-busy={busy || draftBusy} className="min-h-11 rounded-lg border border-[var(--line)] px-4 text-sm font-semibold disabled:opacity-50">{busy || draftBusy ? t('Loading…') : t('Retry loading assistant')}</button> : <p role="status">{t('Loading assistant…')}</p>) : <div className="flex flex-wrap items-end gap-3">
       {sandboxes.length > 0 && <div className="flex-1 min-w-0"><label htmlFor={`${id}-sandbox`} className="block text-sm font-semibold">{t('Draft workspace')}</label>
         <select id={`${id}-sandbox`} value={sandboxId} disabled={busy || draftBusy} onChange={e => { setSandboxId(e.target.value); setMessages([]); }} className="input-field mt-1 min-h-11 w-full rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 text-sm">
           {sandboxes.map(s => <option key={s.id} value={s.id}>{t('{opened} · {count} pending · {id}', { opened: new Date(s.createdAt).toLocaleString(localeOf(language)), count: s.pendingSteps, id: s.id })}</option>)}
         </select></div>}
-      <button type="button" onClick={() => void start()} disabled={busy || draftBusy || !canOpenDraft || sandboxes.length >= 3} className="min-h-11 rounded-lg border border-[var(--line)] px-4 text-sm font-semibold disabled:opacity-50">{sandboxes.length ? t('Open another draft') : t('Start assistant')}</button>
-      <button type="button" onClick={() => { setError(''); setListTick(t => t + 1); }} disabled={busy || draftBusy} className="min-h-11 rounded-lg border border-[var(--line)] px-4 text-sm font-semibold disabled:opacity-50">{t('Refresh drafts')}</button>
+      <button type="button" onClick={() => void start()} aria-busy={busy || draftBusy} disabled={busy || draftBusy || !canOpenDraft || sandboxes.length >= 3} className="min-h-11 rounded-lg border border-[var(--line)] px-4 text-sm font-semibold disabled:opacity-50">{busy || draftBusy ? t('Loading…') : sandboxes.length ? t('Open another draft') : t('Start assistant')}</button>
+      <button type="button" onClick={() => { setError(''); setListTick(t => t + 1); }} disabled={busy || draftBusy} aria-busy={busy || draftBusy} className="min-h-11 rounded-lg border border-[var(--line)] px-4 text-sm font-semibold disabled:opacity-50">{busy || draftBusy ? t('Loading…') : t('Refresh drafts')}</button>
       {sandboxes.length >= 3 && <p className="text-sm text-[var(--muted)]">{t('You have three open drafts. Review or close one before opening another.')}</p>}
     </div>)}
     <div aria-live="polite" aria-relevant="additions" className="space-y-3">
@@ -315,7 +315,7 @@ function AssistantChat({ workspaceId, uid, sessionKey, preservePage, canOpenDraf
       </div>}
       <div className="flex flex-wrap items-center gap-2">
         <VoiceInputButton value={question} onChange={setQuestion} language={language} disabled={busy || draftBusy} />
-        <button type="submit" disabled={busy || draftBusy || !question.trim()} className="min-h-11 rounded-lg bg-[var(--brass)] px-5 text-sm font-semibold text-[var(--on-brass)] disabled:opacity-50">{t('Send question')}</button>
+        <button type="submit" disabled={busy || draftBusy || !question.trim()} aria-busy={busy || draftBusy} className="min-h-11 rounded-lg bg-[var(--brass)] px-5 text-sm font-semibold text-[var(--on-brass)] disabled:opacity-50">{t('Send question')}</button>
         {canOpenDraft && <label className={`inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-[var(--line)] px-4 text-sm font-semibold focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--focus)] ${busy || draftBusy ? 'pointer-events-none opacity-50' : ''}`}>
           <Paperclip aria-hidden="true" size={16} /> {t('Attach a receipt or bill')}
           <input type="file" accept="image/png,image/jpeg,image/webp,image/heic,image/heif,application/pdf" disabled={busy || draftBusy} className="sr-only"

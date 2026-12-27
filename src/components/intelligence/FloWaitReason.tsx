@@ -36,8 +36,8 @@ export default function FloWaitReason({ wait, offer, onOpenSettings }: { wait: F
   return <div className="text-xs text-[var(--muted)]">
     <p>{wait.code === 'kind_off' && !isOwner ? t('wait.kindOffOthers') : t(`wait.${wait.code}`)}</p>
     {isOwner && on && wait.code === 'kind_off' && offer && !answered && <p>
-      <button type="button" className={`${quiet} text-[var(--text)]`} disabled={saving} onClick={() => void allow()}>{t('wait.let')}</button>
-      <button type="button" className={quiet} disabled={saving} onClick={() => setAnswered('no')}>{t('wait.notNow')}</button></p>}
+      <button type="button" className={`${quiet} text-[var(--text)]`} disabled={saving} aria-busy={saving} onClick={() => void allow()}>{saving ? t('wait.saving') : t('wait.let')}</button>
+      <button type="button" className={quiet} disabled={saving} aria-busy={saving} onClick={() => setAnswered('no')}>{saving ? t('wait.saving') : t('wait.notNow')}</button></p>}
     {isOwner && (wait.code === 'amount' || wait.code === 'day_total') && offer && onOpenSettings
       && <button type="button" className={`${quiet} text-[var(--text)]`} onClick={onOpenSettings}>{t('wait.change')}</button>}
   </div>;
