@@ -154,9 +154,9 @@ recurring entries. The normal setting is "warn", which stops nothing.
 
 You decided on 27 December to delete it (CR-D2 in #1423). No AI here can do that; it takes you about two minutes.
 
-1. Open Supabase and look at the list of projects. The one to delete is named "ledger flow" and is in Canada (ca-central-1).
-2. **First check that it is not the live one.** Open it, then Project Settings, then General, and look at the Reference ID. If it is `sbxxbbscuwmlkvcvkbxi`, stop: that is the live site.
-3. If it is another ID: at the bottom of the same page choose "Delete project" and confirm. Deleting cannot be undone.
+- Open Supabase and look at the list of projects. The one to delete is named "ledger flow" and is in Canada (ca-central-1).
+- **First check that it is not the live one.** Open it, then Project Settings, then General, and look at the Reference ID. If it is `sbxxbbscuwmlkvcvkbxi`, stop: that is the live site.
+- If it is another ID: at the bottom of the same page choose "Delete project" and confirm. Deleting cannot be undone.
 
 ## 19 Dec — One GitHub secret (needs you)
 
