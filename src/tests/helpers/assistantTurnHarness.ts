@@ -11,7 +11,6 @@ import type { AddressInfo } from 'node:net';
 import { quoteIdent } from '../../server/db/pg/sql';
 import type { Firestore } from '../../server/db/firestore';
 import type { ModelClient } from '../../server/services/assistantTurn';
-import { ROLLOUT_ALL_ON } from '../../areas/platform/domain/rolloutControls';
 // aliased: the helper's name starts with "use", which the react-hooks lint mistakes for a Hook
 import { useLiveApiEnv as configureLiveApiEnv } from './liveApiServer';
 
@@ -146,7 +145,7 @@ export async function startAssistantFixture(t: AfterHost, options: FixtureOption
   await live.doc(`workspaces/${workspaceId}`).create({
     uid: owner, name: 'Assistant security fixture', members: [owner, teammate],
     roles: { [teammate]: 'bookkeeper' }, currency: 'USD', timezone: 'UTC', fiscalYearStartMonth: 1,
-    plan: 'pro', bypassBilling: true, createdAt: now, rolloutControls: ROLLOUT_ALL_ON,
+    plan: 'pro', bypassBilling: true, createdAt: now,
   });
   for (const [key, name, type, category] of [
     ['bank', 'Bank', 'asset', 'Cash'], ['ar', 'Receivables', 'asset', 'Receivables'], ['sales', 'Sales', 'revenue', 'Revenue'],

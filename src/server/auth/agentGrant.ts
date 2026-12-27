@@ -18,7 +18,6 @@ import type express from 'express';
 import { z } from 'zod';
 import { isWorkspaceMemberData, type DocumentReference, type Firestore } from '../db/firestore';
 import { LEDGER_WRITER_ROLES, roleInWorkspace } from '../middleware/requireLedgerWriter';
-import { rolloutOffCode, rolloutOffMessage, rolloutOn, type RolloutControl } from '../../areas/platform/domain/rolloutControls';
 import { writeServerAuditLog } from '../services/auditLogService';
 import { meetsTwoStep, type RequestUser } from './requestUser';
 import { agentDigest as secretDigest, agentGrantKey, constantTimeEqualHex } from './agentSecrets';
@@ -338,7 +337,7 @@ export async function consentAgentGrant(
   input: AgentConsentInput,
   now = Date.now(),
 ): Promise<{ grant: PartnerGrantPublic; authorizationCode: string; codeExpiresAt: string; codeChallengeRequired: boolean; tokenEndpoint: string; mcpEndpoint: string }> {
-  refusePartnerWhenOff(await requireWorkspaceOwner(db, workspaceId, actor.uid), 'externalClient');
+  refusePartnerWhenOff(await requireWorkspaceOwner(db, workspaceId, actor.uid));
   const at = new Date(now).toISOString();
   const candidateGrantId = `grant_${randomToken(16)}`;
   let grantId = candidateGrantId;
@@ -667,9 +666,8 @@ export function agentRequestUser(context: AgentGrantContext): RequestUser {
   };
 }
 
-export function refusePartnerWhenOff(workspace: Record<string, unknown>, rollout?: RolloutControl): void {
+export function refusePartnerWhenOff(workspace: Record<string, unknown>): void {
   if (automationStopped(workspace)) throw new AgentGrantRefused('The owner stopped all assistants and automatic work in these books', 403, 'AUTOMATION_STOPPED');
-  if (rollout && !rolloutOn(workspace, rollout)) throw new AgentGrantRefused(rolloutOffMessage(rollout), 409, rolloutOffCode(rollout));
 }
 
 export function requireAgentOperation(context: AgentGrantContext, operation: PartnerOperation): void {

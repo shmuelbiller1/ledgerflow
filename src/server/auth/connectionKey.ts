@@ -39,7 +39,7 @@ export async function createConnectionKey(
   // as for an API key: none for books that are suspended, being deleted or moved
   const workspace = await requireWorkspaceOwner(db, workspaceId, actor.uid);
   assertWorkspaceActiveForCommand(workspace, 'apikey.provision');
-  refusePartnerWhenOff(workspace, 'externalClient');
+  refusePartnerWhenOff(workspace);
   const at = new Date(now).toISOString();
   const grantId = `grant_${crypto.randomBytes(16).toString('base64url')}`;
   const clientId = `key-${crypto.randomBytes(12).toString('hex')}`;

@@ -1,7 +1,6 @@
 import crypto from 'node:crypto';
 import { AgentRunRefused, agentRunIdForJob, hasControlChars, normalizeDocumentIds, sha256 } from './agentRunInput';
 import type { Firestore } from '../db/firestore';
-import { rolloutOffMessage, rolloutOn } from '../../areas/platform/domain/rolloutControls';
 import type { RequestUser } from '../auth/requestUser';
 import { attachServerlessWaitUntil } from '../events/outboxDispatcher';
 import {
@@ -216,8 +215,6 @@ export async function startEvidenceIntakeRun(
   },
 ): Promise<{ run: PublicAgentRun; created: boolean }> {
   if (db.sandboxId) throw new AgentRunRefused('Evidence intake requires the live database.', 400, 'LIVE_DATABASE_REQUIRED');
-  const workspace = (await db.collection('workspaces').doc(input.workspaceId).get()).data();
-  if (!rolloutOn(workspace, 'jobs')) throw new AgentRunRefused(rolloutOffMessage('jobs'), 409, 'JOBS_OFF');
   const documentIds = normalizeDocumentIds(input.documentIds);
   const staging = input.staging === undefined ? false : input.staging;
   if (typeof staging !== 'boolean') throw new AgentRunRefused('The staging choice is not valid.', 400, 'INVALID_INPUT');

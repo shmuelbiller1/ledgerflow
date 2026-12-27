@@ -95,9 +95,7 @@ export async function makeWorkspace(db: Db, ws: string, name: string, owner: str
   await db.collection('workspaces').doc(ws).set({
     id: ws, name, ownerUid: owner, members: Object.keys(roles), roles,
     currency: 'USD', baseCurrency: 'USD', plan: 'enterprise', bypassBilling: true,
-    computeCreditBalance: 100000, createdAt: now, updatedAt: now,
-    rolloutControls: { review: { enabled: true }, ingestion: { enabled: true }, jobs: { enabled: true }, externalClient: { enabled: true }, bulkApproval: { enabled: true } },
-    ...extra,
+    computeCreditBalance: 100000, createdAt: now, updatedAt: now, ...extra,
   });
 }
 
