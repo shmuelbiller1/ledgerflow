@@ -135,7 +135,7 @@ export function CashForecast13WeekPanel({ report, currency = openBooksCurrency()
         <input type="date" aria-label={reportText('r.assessment-day', 'Assessment day')} className={['input-field', field].filter(Boolean).join(' ')} value={asOf} onChange={event => onAsOfChange(event.target.value)} />
       </label>
       <label className="flex flex-col gap-1 text-sm">{reportText('r.cash-and-bank-today', 'Cash and bank today (')}{currency})
-        <input aria-label={fill(reportText('r.cash-today-currency', 'Cash and bank today ({currency})'), { currency })} className={['input-field', field].filter(Boolean).join(' ')} inputMode="decimal" value={openingCashText} onChange={event => onOpeningCashChange(event.target.value)} placeholder="0.00" />
+        <input aria-label={fill(reportText('r.cash-today-currency', 'Cash and bank today ({currency})'), { currency })} className={['input-field', field].filter(Boolean).join(' ')} inputMode="decimal" value={openingCashText} onChange={event => onOpeningCashChange(event.target.value)} placeholder={`${formatDecimal(0, currency)} ${currency}`} />
       </label>
       {report && <div role="group" aria-label={t('moneyCalendar.show')} className="flex gap-2">
         <button type="button" aria-pressed={layout === 'weeks'} onClick={() => setLayout('weeks')} className="option-state btn-quiet">{t('moneyCalendar.weeks')}</button>

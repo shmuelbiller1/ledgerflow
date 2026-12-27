@@ -43,8 +43,8 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
  const today = getLocalDateISO();
  const workspaceId = useAuthStore(s => s.currentWorkspaceId);
  const homeCurrency = useBookCurrency();
- // the server's bank-line update is for ledger writers (owner, accountant, bookkeeper); a viewer sees the note as text
- const canWriteNotes = hasRoleAtLeast(useCurrentRole(), 'bookkeeper');
+ // bank-line updates, matching, splits, ignores and undo are for ledger writers; a viewer reads only
+ const canWrite = hasRoleAtLeast(useCurrentRole(), 'bookkeeper');
  // I-22: the server's bank-line update (reconciliations.bankline) accepts a note; the screen shows it at once
  const saveBankLineNote = async (id: string, notes: string) => {
    // the sample company has no server: its note is written to the session's own copy of the books
@@ -136,7 +136,7 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
              </button>
            </div>
 
-           {viewMode === 'pending' && Array.from(optimizedMatches.values()).length > 0 && (
+           {canWrite && viewMode === 'pending' && Array.from(optimizedMatches.values()).length > 0 && (
              <button
                 onClick={() => setShowAutoConfirm(true)}
                 className="btn-tonal"
@@ -146,7 +146,7 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
              </button>
            )}
 
-           {viewMode === 'pending' && (
+           {canWrite && viewMode === 'pending' && (
              <button
                onClick={handleAutoReconcile}
                disabled={isAutoReconciling}
@@ -217,7 +217,7 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
                 <span className="text-xs font-bold text-[var(--muted)] uppercase tracking-wider">{words('reconciliationView.bankStatementLines')}</span>
                 <span className="text-xs font-mono font-bold bg-[var(--brass-soft)] text-[var(--brass-text)] px-2 py-0.5 rounded border border-[var(--brass-line)]">{words('reconciliationView.review2', { count: filteredBankFeed.length })}</span>
              </div>
-             <div className="flex-1 overflow-y-auto p-4 custom-scrollbar space-y-3">
+             <div role="region" aria-label={words('reconciliationView.bankStatementLines')} tabIndex={0} className="flex-1 overflow-y-auto p-4 custom-scrollbar space-y-3">{/* NOSONAR: S6845 — focusable scrollable bank-line list */}
                 <label className="flex flex-col gap-1 text-xs text-[var(--muted)]">
                   {words('reconciliationView.reviewOrder')}
                   <select aria-label={words('reconciliationView.bankLineReviewOrder')} value={bankOrder}
@@ -270,7 +270,7 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
                         value={btx.notes || ''}
                         placeholder={words('reconciliationView.addNote')}
                         label={words('reconciliationView.noteBankLine', { description: btx.description })}
-                        canEdit={canWriteNotes}
+                        canEdit={canWrite}
                         validate={v => (String(v).length > 1000 ? words('reconciliationView.noteCanBeMost1000') : null)}
                         onSave={v => saveBankLineNote(btx.id, String(v))}
                         className="ps-1 text-xs text-[var(--muted)]"
@@ -280,7 +280,7 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
                          <span className="text-md font-mono font-bold tabular-nums tracking-tight">
                           <bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(btx.amountCents, btx.currency)}</bdi>
                         </span>
-                        <div className="flex gap-1 mt-2 opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 transition-opacity">
+                        {canWrite && <div className="flex gap-1 mt-2 opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 transition-opacity">
                            <button type="button" onClick={(e) => { e.stopPropagation(); setBankLineAction({ mode: 'pay', line: btx }); }} className="btn-tonal px-2 text-xs font-bold uppercase tracking-wider" title={btx.amountCents > 0 ? words('reconciliationView.depositPaysInvoices') : words('reconciliationView.paymentPaysBills')}>
                              {btx.amountCents > 0 ? words('reconciliationView.invoices') : words('reconciliationView.bills')}
                            </button>
@@ -294,7 +294,7 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
                            >
                              {words('reconciliationView.omit')}
                            </button>
-                        </div>
+                        </div>}
                       </div>
                     </motion.div>
                     {isSelected && <BankLineDetails line={btx} transactions={safeTransactions} />}
@@ -327,7 +327,7 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
                 <span className="text-xs font-bold text-[var(--muted)] uppercase tracking-wider">{words('reconciliationView.ledgerEntries')}</span>
                 <span className="text-xs font-mono font-bold bg-[var(--brass-soft)] text-[var(--brass-text)] px-2 py-0.5 rounded border border-[var(--brass-line)]">{words('reconciliationView.unclearedItems', { count: filteredLedgerEntries.length })}</span>
              </div>
-             <div className="flex-1 overflow-y-auto p-4 custom-scrollbar space-y-3">
+             <div role="region" aria-label={words('reconciliationView.ledgerEntries')} tabIndex={0} className="flex-1 overflow-y-auto p-4 custom-scrollbar space-y-3">{/* NOSONAR: S6845 — focusable scrollable ledger-entry list */}
                 {visibleLedgerEntries.map(ltx => {
                   const isSelected = selectedLedgerId === ltx.id;
                   const isPossibleMatch = selectedBankId && optimizedMatches.get(selectedBankId) === ltx.id;
@@ -401,7 +401,7 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
               </div>
             </div>
 
-            <div className="flex-1 overflow-y-auto p-4 custom-scrollbar">
+            <div role="region" aria-label={words('reconciliationView.matchedHistory')} tabIndex={0} className="flex-1 overflow-y-auto p-4 custom-scrollbar">{/* NOSONAR: S6845 — focusable scrollable matched history */}
                {filteredBankFeed.length === 0 ? (
                  <div className="py-24 text-center text-[var(--muted)] flex flex-col items-center justify-center space-y-3">
                    <History aria-hidden="true" size={36} className="text-[var(--faint)]" />
@@ -457,7 +457,7 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
                              </div>
 
                              {/* Revert controls directly */}
-                             <div className="shrink-0 flex items-center gap-3 w-full lg:w-auto justify-end border-t lg:border-t-0 pt-3 lg:pt-0">
+                             {canWrite && <div className="shrink-0 flex items-center gap-3 w-full lg:w-auto justify-end border-t lg:border-t-0 pt-3 lg:pt-0">
                                <AsyncButton
                                  variant="danger"
                                  onClick={(e) => {
@@ -469,7 +469,7 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
                                >
                                  <X aria-hidden="true" size={10} strokeWidth={2.5} /> {words('reconciliationView.undoMatch')}
                                </AsyncButton>
-                             </div>
+                             </div>}
                           </div>
                           {isSelected && <BankLineDetails line={line} transactions={safeTransactions} />}
                         </div>
@@ -493,7 +493,7 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
             exit={{ y: 50, opacity: 0, x: '-50%' }}
             className="fixed bottom-20 lg:bottom-10 left-1/2 w-full max-w-6xl z-[80] px-4 md:px-6"
           >
-            <div className="bg-[var(--surface)] text-[var(--text)] p-5 md:p-6 rounded-xl border border-[var(--line)] shadow-2xl flex flex-col gap-5 relative max-h-[calc(100dvh-6rem)] overflow-y-auto overscroll-contain">
+            <div role="region" aria-label={words('reconciliationView.matchConfidence')} tabIndex={0} className="bg-[var(--surface)] text-[var(--text)] p-5 md:p-6 rounded-xl border border-[var(--line)] shadow-2xl flex flex-col gap-5 relative max-h-[calc(100dvh-6rem)] overflow-y-auto overscroll-contain">{/* NOSONAR: S6845 — focusable scrollable comparison bar */}
               {/* Top row - Side-by-side nodes comparison matrix */}
               <div className="grid grid-cols-1 md:grid-cols-5 gap-6 items-center">
 
@@ -608,7 +608,7 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
                   {words('bankFeedImport.cancel')}
                 </button>
 
-                <div className="flex items-center gap-3 w-full sm:w-auto justify-end">
+                {canWrite && <div className="flex items-center gap-3 w-full sm:w-auto justify-end">
                   {viewMode === 'pending' ? (
                     <button
                       onClick={() => {
@@ -633,7 +633,7 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
                       {words('reconciliationView.undoMatch')}
                     </AsyncButton>
                   )}
-                </div>
+                </div>}
               </div>
 
             </div>
@@ -642,7 +642,7 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
       </AnimatePresence>
 
       <AnimatePresence>
-        {selectedBankId && !selectedLedgerId && viewMode === 'pending' && (
+        {canWrite && selectedBankId && !selectedLedgerId && viewMode === 'pending' && (
           <motion.div
             initial={{ y: 50, opacity: 0, x: '-50%' }}
             animate={{ y: 0, opacity: 1, x: '-50%' }}
@@ -712,7 +712,7 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
                   </div>
 
                   {/* Checklist matching pairs items list structure */}
-                  <div className="py-5 overflow-y-auto custom-scrollbar flex-1 space-y-3.5 my-3">
+                  <div role="region" aria-label={words('reconciliationView.reviewSuggestedMatches2')} tabIndex={0} className="py-5 overflow-y-auto custom-scrollbar flex-1 space-y-3.5 my-3">{/* NOSONAR: S6845 — focusable scrollable match review list */}
                      {unmatchedBankLines.filter(tx => optimizedMatches.get(tx.id)).map(btx => {
                         const matchedLtxId = optimizedMatches.get(btx.id);
                         const matchedLtx = unclearedLedgerTransactions.find(t => t.id === matchedLtxId);
@@ -772,14 +772,14 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
                      <button onClick={() => setShowAutoConfirm(false)} className="btn-quiet">
                         {words('bankFeedImport.cancel')}
                      </button>
-                     <button
+                     {canWrite && <button
                         onClick={executeSelectedBatchMatches}
                         disabled={isProcessing}
                         className="btn-tonal"
                       aria-label={words('reconciliationView.applySelectedMatches')}>
                         {isProcessing ? <Loader2 aria-hidden="true" size={16} className="animate-spin" /> : <ShieldCheck aria-hidden="true" size={16} />}
                         {words('reconciliationView.applySelectedMatches2', { count: Object.values(selectedBatchIds).filter(Boolean).length })}
-                     </button>
+                     </button>}
                   </div>
                </motion.div>
              </>

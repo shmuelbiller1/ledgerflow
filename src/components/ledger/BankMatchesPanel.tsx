@@ -38,6 +38,7 @@ export function BankMatchesPanel({ onChoose, onShow }: { onChoose: (line: BankLi
   const [answer, setAnswer] = useState<{ workspaceId: string; matches: BankLineMatch[]; incomplete: boolean } | null>(null);
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [recording, setRecording] = useState<'all' | string | null>(null);
   const [rows, setRows] = useState(ROWS);
   // asked again when a line arrives or is matched here or by someone else
   const waiting = useMemo(() => (bankLines || []).filter(line => line.status === 'pending').map(line => line.id).sort().join(' '), [bankLines]);
@@ -69,9 +70,17 @@ export function BankMatchesPanel({ onChoose, onShow }: { onChoose: (line: BankLi
       </p>
     );
   }
+  if (answer === null) {
+    return (
+      <div role="status" aria-label={t('title')} aria-busy="true" className="mb-4 shrink-0 rounded-xl border border-[var(--line)] bg-[var(--surface)] p-4">
+        <h2 className="text-base font-bold text-[var(--text)]">{t('title')}</h2>
+        <p className="text-sm text-[var(--muted)]">{t('loading')}</p>
+      </div>
+    );
+  }
   const pending = new Set(waiting.split(' '));
   // another workspace's answer, or a line matched meanwhile, is not shown
-  const matches = answer?.workspaceId === workspaceId ? answer.matches.filter(match => pending.has(match.line.id)) : [];
+  const matches = answer.workspaceId === workspaceId ? answer.matches.filter(match => pending.has(match.line.id)) : [];
   if (!matches.length) return null;
   const clear = matches.filter(match => match.verdict === 'clear');
   const ask = matches.filter(match => match.verdict === 'ask');
@@ -83,6 +92,7 @@ export function BankMatchesPanel({ onChoose, onShow }: { onChoose: (line: BankLi
   const record = async (chosen: BankLineMatch[]) => {
     if (busy) return;
     setBusy(true);
+    setRecording(chosen.length === 1 ? chosen[0].line.id : 'all');
     let done = 0;
     try {
       for (const { line, documents: [doc] } of chosen) {
@@ -103,6 +113,7 @@ export function BankMatchesPanel({ onChoose, onShow }: { onChoose: (line: BankLi
       toast.error(chosen.length === 1 ? reason : t('partly', { done, count: chosen.length, reason }));
     } finally {
       setBusy(false);
+      setRecording(null);
       void load();
     }
   };
@@ -134,13 +145,13 @@ export function BankMatchesPanel({ onChoose, onShow }: { onChoose: (line: BankLi
               onClick={() => { useUIStore.getState().setActiveSettingsTab('schedule'); useUIStore.getState().setActiveTab('settings'); }}>{t('alone.open')}</button></>}
           </p>}
         </div>
-        {canRecord && clear.length > 1 && <button type="button" className="btn-primary" disabled={busy} onClick={() => void record(clear)}>{busy ? t('recording') : t('recordAll', { count: clear.length })}</button>}
+        {canRecord && clear.length > 1 && <button type="button" className="btn-primary" disabled={busy} aria-busy={busy && recording === 'all'} onClick={() => void record(clear)}>{busy && recording === 'all' ? t('recording') : t('recordAll', { count: clear.length })}</button>}
       </div>
       {clear.length > 0 && <ul className="mt-2">
         {clear.slice(0, rows).map(match => {
           const doc = match.documents[0];
           return row(match, t('pays', { kind: t(`kind.${doc.kind}`), number: doc.number || doc.id, party: doc.partyName || t('noName') }),
-            <button type="button" className="btn-tonal" disabled={busy} aria-label={t('recordFor', { line: lineName(match) })} onClick={() => void record([match])}>{t('record')}</button>);
+            <button type="button" className="btn-tonal" disabled={busy} aria-busy={recording === match.line.id} aria-label={t('recordFor', { line: lineName(match) })} onClick={() => void record([match])}>{recording === match.line.id ? t('recording') : t('record')}</button>);
         })}
       </ul>}
       {more(clear.length)}

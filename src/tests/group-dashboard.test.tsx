@@ -9,7 +9,7 @@ import './helpers/dom';
 import test, { afterEach, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import {
   GROUP_DASHBOARD_LIMIT_MESSAGE,
   buildGroupDashboard,
@@ -109,6 +109,17 @@ test('dashboard profile drops logo bytes and keeps only identity fields', () => 
 describe('GroupDashboardView', () => {
   const originalFetch = globalThis.fetch;
   afterEach(() => { globalThis.fetch = originalFetch; });
+
+  it('says it is loading while the group list has not arrived', async () => {
+    setComponentWorkspace('owner');
+    let release!: (response: Response) => void;
+    globalThis.fetch = (() => new Promise<Response>(resolve => { release = resolve; })) as typeof fetch;
+    render(<GroupDashboardView />);
+    assert.match(screen.getByRole('status').textContent || '', /Loading/);
+    await waitFor(() => assert.equal(typeof release, 'function'));
+    await act(async () => { release(new Response(JSON.stringify({ status: 'success', groups: [] }), { status: 200, headers: { 'Content-Type': 'application/json' } })); });
+    await waitFor(() => assert.equal(screen.queryByRole('status'), null));
+  });
 
   it('renders the 20-entity table, close status, total, eliminations and read-only notice', async () => {
     setComponentWorkspace('owner');

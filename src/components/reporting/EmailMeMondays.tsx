@@ -41,7 +41,7 @@ export default function EmailMeMondays({ reportTab }: { reportTab: string }) {
     } finally { setBusy(false); }
   };
   return (
-    <button type="button" data-testid="email-me-mondays" disabled={busy} onClick={() => void add()}
-      className="min-h-11 px-3 border border-[var(--line)] rounded-md text-xs disabled:opacity-50">{reportText('r.email-me-this-every-monday', 'Email me this every Monday')}</button>
+    <button type="button" data-testid="email-me-mondays" disabled={busy} aria-busy={busy} onClick={() => void add()}
+      className="min-h-11 px-3 border border-[var(--line)] rounded-md text-xs disabled:opacity-50">{busy ? reportText('r.saving', 'Saving…') : reportText('r.email-me-this-every-monday', 'Email me this every Monday')}</button>
   );
 }

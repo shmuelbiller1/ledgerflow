@@ -67,7 +67,7 @@ export default function GroupDashboardView() {
             {t('groupDashboardView.up50EntitiesSideSide')}
           </p>
         </div>
-        <button type="button" onClick={() => void load()} disabled={busy || !groupId} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[var(--line)] px-4 text-sm font-semibold disabled:opacity-50">
+        <button type="button" onClick={() => void load()} disabled={busy || !groupId} aria-busy={busy} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[var(--line)] px-4 text-sm font-semibold disabled:opacity-50">
           <RefreshCw aria-hidden="true" size={16} /> {busy ? t('groupDashboardView.loading') : t('groupDashboardView.showDashboard')}
         </button>
       </header>
@@ -93,6 +93,7 @@ export default function GroupDashboardView() {
         </label>
       </div>
 
+      {groups === null && !error && <p role="status" className="text-sm text-[var(--muted)]">{t('groupDashboardView.loading')}</p>}
       {groups && groups.length === 0 && <p className="text-sm text-[var(--muted)]">{t('groupDashboardView.createGroupBooksSettingsGroups')}</p>}
       {selectedGroup && selectedGroup.workspaceIds.length > 50 && (
         <p className="text-sm text-[var(--neg)]">{t('groupDashboardView.groupHasEntitiesDashboardShows', { count: selectedGroup.workspaceIds.length })}</p>

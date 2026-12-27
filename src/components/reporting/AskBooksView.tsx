@@ -113,7 +113,7 @@ export default function AskBooksView() {
                   {filter && filter.accountIds.length > 1 && <span className="text-[var(--muted)]"> ({filter.accountIds.length} {reportText('r.accounts-2', 'accounts)')}</span>}
                 </>}
               >
-                <div role="group" aria-label={reportText('r.accounts-asked-about', 'Accounts asked about')} className="mt-2 grid max-h-48 gap-1 overflow-y-auto sm:grid-cols-2">
+                <div role="region" aria-label={reportText('r.accounts-asked-about', 'Accounts asked about')} tabIndex={0} className="mt-2 grid max-h-48 gap-1 overflow-y-auto sm:grid-cols-2">{/* NOSONAR: S6845 — focusable scrollable account checklist */}
                   {live.map(a => (
                     <label key={a.id} className="flex items-center gap-2 text-xs text-[var(--text)]">
                       <input type="checkbox" checked={Boolean(filter?.accountIds.includes(a.id))}
