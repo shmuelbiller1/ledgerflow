@@ -53,8 +53,8 @@ describe('P1.5 shared focus and touch contracts', () => {
       src/components/purchases/ExpenseClaims.tsx 1
       src/components/purchases/PaymentRunDialog.tsx 1
       src/components/purchases/PurchaseOrdersView.tsx 2
-      src/components/assets/TransferAssetDialog.tsx 1
-      src/components/assets/DisposeAssetDialog.tsx 1
+      src/areas/assets/ui/TransferAssetDialog.tsx 1
+      src/areas/assets/ui/DisposeAssetDialog.tsx 1
       src/components/sales/InvoiceEmailDialog.tsx 1
       src/components/sales/WriteOffModal.tsx 1
       src/components/sales/EstimateDepositDialog.tsx 1
@@ -72,7 +72,7 @@ describe('P1.5 shared focus and touch contracts', () => {
       src/components/ledger/MagicEntry.tsx 1
       src/components/finance/TaxManager.tsx 1
       src/components/ledger/BankFeedImport.tsx 1
-      src/components/assets/FixedAssetsView.tsx 1
+      src/areas/assets/ui/FixedAssetsView.tsx 1
       src/components/common/StagedAttachmentsField.tsx 1
       src/components/finance/PaymentsView.tsx 1
       src/components/intelligence/IntelligenceCenter.tsx 1

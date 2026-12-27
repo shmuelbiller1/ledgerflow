@@ -196,7 +196,7 @@ export const AcceptInviteView: React.FC<AcceptInviteViewProps> = ({ token: initi
                 onClick={() => void handleAcceptInvite()}
                 disabled={accepting}
                 aria-busy={accepting || undefined}
-                className="w-full py-3 btn-tonal font-bold text-xs rounded-xl transition-all flex items-center justify-center gap-2 shadow-lg disabled:opacity-50 cursor-pointer"
+                className="btn-tonal w-full py-3 font-bold text-xs rounded-xl transition-all flex items-center justify-center gap-2 shadow-lg disabled:opacity-50 cursor-pointer"
               >
                 {accepting ? (
                   <><RefreshCw size={16} className="animate-spin" aria-hidden="true" /> <span>{t('acceptInviteView.joiningWorkspace')}</span></>
