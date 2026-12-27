@@ -14,6 +14,53 @@ removed from this list.
 
 Last updated: 2026-12-27 (your twelve answers of 27 Dec; finished sections moved to the archive).
 
+## 27 Dec — QuickBooks Online API import (OPEN-1209): what only you can decide
+
+The import is built and connects through Intuit's sign-in. These parts are left as questions instead of guesses:
+
+- [ ] Set up the Intuit Developer app (keys `QUICKBOOKS_CLIENT_ID`, `QUICKBOOKS_CLIENT_SECRET`, redirect URI
+  `<app>/api/v1/integrations/quickbooks/callback`, environment `production` or `sandbox`) in the server
+  settings. Intuit's accounting scope (`com.intuit.quickbooks.accounting`) also allows writes in QuickBooks;
+  this app only reads, but the scope itself cannot be made read-only. Is that acceptable?
+- [ ] Invoices in QuickBooks name items, not income accounts. Imported invoice lines post to the books' default
+  revenue account. Should each QuickBooks item be mapped to the income account it sells under instead?
+  *Default: default revenue account.*
+- [ ] QuickBooks tax codes and rates are not mapped. Any invoice or bill that carries tax is set aside for
+  review (`UNMAPPED_TAX_RATE`) and never posted with a guessed rate. Which rule should map QuickBooks tax codes
+  to LedgerFlow tax rates? *Default: refuse taxed documents until you say.*
+- [ ] The QuickBooks company's home currency must equal the books' currency; otherwise items, invoices, bills and
+  payments are refused and never converted. Is that the rule you want, or should the import use exchange rates?
+  *Default: same currency only.*
+- [ ] Item-based bill lines, unapplied or partly applied payments, opening stock quantities and credits/refunds
+  are not imported yet. Say if any of them is needed for the pilot.
+- [ ] **Sandbox check still open:** the importer now skips the invoice `SubTotalLineDetail` line, treats
+  `NON`/`NONE` as untaxed, reads the home currency from `Preferences.CurrencyPrefs.HomeCurrency.value`
+  and asks list queries for inactive records (`Active in (true, false)`), based on Intuit's public docs
+  and PHP SDK models (recorded in `docs/QUICKBOOKS_ONLINE_IMPORT.md`). No sandbox company was available
+  here, so a first live sandbox import should confirm those four shapes and the invoice `TotalAmt` check.
+  The code handles both the documented shape and the older fallbacks, and refuses any other tax code or
+  non-zero tax instead of guessing.
+
+
+## 25 Dec — P4.7 independent review: owner and tester questions (#1333)
+
+- [ ] **Finding estimates:** Estimates is now in Sales, in the daily rail and on its own page. Does that settle the "could not find estimates" complaint, or do you want another way in?
+- [ ] **Selected options:** Are selected choices easy to read in light, dark and Hebrew? Do you want a measured contrast check?
+- [ ] **Text actions:** Many faint text actions only underline when the pointer is on them. Should they all be underlined at rest, or only the main screen actions?
+- [ ] **Feedback upload:** You can attach a screenshot from a phone, see a preview, and replace or remove it. Does that settle the upload complaint?
+- [ ] **Navigation boundaries:** Hidden and owner-only pages can still be opened from a saved pin, a keyboard shortcut, an action bookmark or a direct link, though the server refuses their data. Should the page itself refuse to open too, or is hiding it from discovery enough?
+
+
+## 25 Dec — Same screen, different names: three label pairs (#1747)
+
+From the P4.3 fresh-user walks. In each pair, the button or menu uses one name and the screen or dialog it opens uses another.
+Wording is yours, so nothing changes until you answer.
+
+- [ ] **“Record a payment” opens “Receive Customer Payment”.**
+- [ ] **Sidebar “Recurring Items” opens the heading “Recurring Transactions”.**
+- [ ] **Row button “Edit Transaction Details” opens “Edit Ledger Entry details”.**
+
+*Default: keep all three pairs as they are. Suggested: use one name for each pair, the same on the button and the screen it opens.*
 
 ## 25 Dec — Customers and suppliers in another currency: two choices (#1685)
 
@@ -68,9 +115,8 @@ If the invoice of an order's milestone is voided or cancelled, the milestone sta
 
 You said on 23 Dec: AI #1 checks each merged database update and runs it without asking you, also when you are away.
 
-- [ ] **Merged on 27 Dec, not run yet:** `supabase/migrations/20261227010000_vendor_tax_numbers_view_only.sql` (from #1964). For the AI #1 session with the database connection.
-  A view-only member then gets only the last four characters of a supplier's tax number from the database. It changes no saved data and can run twice.
-  Until it runs, a view-only member can still read the whole number straight from the database.
+- [x] `supabase/migrations/20261227010000_vendor_tax_numbers_view_only.sql` (from #1964) applied to the live database on 27 Dec.
+- [x] `supabase/migrations/20261227020000_document_settled_base_cents.sql` (from #1961) applied to the live database on 27 Dec.
 - [x] `supabase/migrations/20261223040000_workspace_scheduled_work.sql` (from #1567) applied to the live database on 23 Dec.
 - [x] `supabase/migrations/20261223050000_dimension_nodes_default_currency.sql` (from #1570) applied to the live database on 23 Dec.
 - [x] `supabase/migrations/20261224010000_workspace_moved_currency.sql` (from #1612) applied to the live database on 24 Dec. All 127 updates on
@@ -232,9 +278,12 @@ Plaid's free sandbox, which has made-up banks.
 
 `docs/FIRST_TESTERS_GATE.md` lists the exact checks (G-01, G-02, G-05, G-06). While signed in as owner, also create and rename a label, edit a customer, save a setting, and upload and remove an attachment. If anything says "permission denied", tell Claude what you clicked.
 
-## Old sign-in path (PQ-3): may Claude remove it?
+## Old sign-in path (PQ-3): removed
 
-The old HS256 sign-in should be unused, but Vercel keeps logs for only 1 hour, so a full day cannot be checked. **Answered 27 Dec: remove it** if nothing uses it. AI #1 checks that first and opens the pull request.
+Done in #1987 on 27 Dec, as you decided. What is left for you:
+
+- [x] Sign out and in once on the live site. Done on 27 Dec at 16:27 UTC, on the version with #1987: it works, two-step sign-in too.
+- [ ] Delete `SUPABASE_JWT_SECRET` in Vercel (Settings, Environment Variables). Nothing reads it any more. Do **not** revoke the old secret in Supabase: the site's own keys may still be signed with it.
 
 ## Free and tester access: six short questions (#1335 A4, A6, A7, C6)
 

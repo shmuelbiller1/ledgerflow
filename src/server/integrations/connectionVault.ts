@@ -98,6 +98,8 @@ export async function upsertIntegrationConnection(
      * hears the account id that was replaced (inside the transaction, so the last call is the one that stuck).
      */
     rebind?: { onRebind: (previousExternalAccountId: string | null) => void };
+    /** A reconnected account reads from the start again, so an old cursor does not skip records. */
+    resetSyncCursor?: boolean;
   },
 ): Promise<PublicIntegrationConnection> {
   if (!input.workspaceId.trim()) {
@@ -160,7 +162,7 @@ export async function upsertIntegrationConnection(
       credentialsEncrypted: encryptedPayload,
       credentialLastFour: lastFour,
       tokenExpiresAt: input.credentials.expiresAt ?? null,
-      syncCursor: existing?.syncCursor ?? null,
+      syncCursor: input.resetSyncCursor ? null : existing?.syncCursor ?? null,
       lastSyncedAt: existing?.lastSyncedAt ?? null,
       lastError: null,
       ...(mergedMeta ? { metadata: mergedMeta } : {}),

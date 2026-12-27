@@ -35,6 +35,32 @@ test('reversal creates the opposite lines, links the original, audits and replay
   assert.equal(duplicate.ok, false); if (!duplicate.ok) assert.match(duplicate.message, /already been reversed/);
 });
 
+test('a bank line matched to a reversed entry goes back with the bank\'s correction, and a withdrawn line is deleted', async () => {
+  const db = setup();
+  db.seed('bankLines/mod', { id: 'mod', workspaceId, status: 'matched', matchedTransactionId: 'entry', date: '2026-01-05', description: 'Old', amountCents: -100, currency: 'USD', bankChange: 'modified', bankCorrection: { date: '2026-01-06', description: 'New', amountCents: -120, currency: 'USD' } });
+  db.seed('bankLines/gone', { id: 'gone', workspaceId, status: 'matched', matchedTransactionId: 'entry', date: '2026-01-05', description: 'Gone', amountCents: -100, currency: 'USD', bankChange: 'removed' });
+  const result = await run(db, { ...input, reversalDate: '2026-01-05' });
+  assert.equal(result.ok, true, !result.ok ? result.message : '');
+  const mod = db.read('bankLines/mod');
+  assert.deepEqual([mod?.status, mod?.date, mod?.description, mod?.amountCents, mod?.matchedTransactionId ?? null, mod?.matchedPaymentId ?? null, mod?.bankChange ?? null, mod?.bankCorrection ?? null],
+    ['pending', '2026-01-06', 'New', -120, null, null, null, null]);
+  assert.equal(db.read('bankLines/gone'), undefined, 'a line the bank withdrew does not come back to To review');
+});
+
+test('a bank correction dated in a closed period refuses to free the line and writes nothing', async () => {
+  const db = setup();
+  db.seed('transactions/entry', { ...db.read('transactions/entry')!, date: '2026-02-05' });
+  db.seed('bankLines/mod', { id: 'mod', workspaceId, status: 'matched', matchedTransactionId: 'entry', date: '2026-02-05', description: 'Old', amountCents: -100, currency: 'USD', bankChange: 'modified', bankCorrection: { date: '2026-01-20', description: 'New', amountCents: -100, currency: 'USD' } });
+  seedWorkspace(db, workspaceId, { lockDate: '2026-01-31' });
+  const result = await run(db, { ...input, reversalDate: '2026-02-05' });
+  assert.equal(result.ok, false);
+  if (!result.ok) { assert.equal(result.status, 409); assert.match(result.message, /Period Locked/i); }
+  const line = db.read('bankLines/mod');
+  assert.deepEqual([line?.status, line?.date, line?.matchedTransactionId], ['matched', '2026-02-05', 'entry']);
+  assert.equal(db.read('transactions/entry')?.reversalEventId, undefined);
+  assert.equal(db.entries('transactions').length, 1);
+});
+
 test('a draft journal entry cannot create a live reversal', async () => {
   const db = setup();
   db.seed('transactions/entry', { ...db.read('transactions/entry')!, status: 'draft' });

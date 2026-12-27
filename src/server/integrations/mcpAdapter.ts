@@ -359,9 +359,7 @@ export function createMcpHandler(getDb: () => Firestore): express.RequestHandler
         } catch (error) {
           const normalized = normalizeAgentError(error);
           const body = errorEnvelope(normalized, correlationId);
-          if (context && normalized.code !== 'AGENT_GRANT_REVOKED' && normalized.code !== 'AGENT_GRANT_EXPIRED') {
-            await recordAgentGrantError(db, context.grant.id, context.workspaceId, normalized.code, normalized.message);
-          }
+          await recordAgentGrantError(db, context.grant.id, context.workspaceId, normalized.code, normalized.message);
           return {
             isError: true,
             content: [{ type: 'text' as const, text: JSON.stringify(body) }],

@@ -288,7 +288,7 @@ describe('Outside assistant: the books as coordinates (PostgreSQL)', { skip: !ha
       assert.doesNotMatch(told.text, /didYouMean/, said);
     }
     const found = await post('/actions/find', { words: 'new invoice' });
-    assert.doesNotMatch(found.text, /"(uid|isLocked|lockedAt|paymentToken|reversalEventId|settledByRecordsCents|amountPaidCents|approval)":\{/);
+    assert.doesNotMatch(found.text, /"(uid|isLocked|lockedAt|paymentToken|reversalEventId|settledByRecordsCents|settledByRecordsBaseCents|amountPaidCents|approval)":\{/);
     assert.match(found.text, /"customerId":\{/);
     assert.doesNotMatch((await post('/actions/find', { words: 'label' })).text, /\bFlo\b/);
   });

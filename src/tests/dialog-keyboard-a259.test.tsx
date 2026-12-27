@@ -22,7 +22,7 @@ import SpreadDialog from '../components/common/SpreadDialog';
 import CreditActionDialog from '../components/finance/CreditActionDialog';
 import BankLineActionDialog from '../components/ledger/BankLineActionDialog';
 import InvoiceEmailDialog from '../components/sales/InvoiceEmailDialog';
-import FixedAssetsView from '../components/assets/FixedAssetsView';
+import FixedAssetsView from '../areas/assets/ui/FixedAssetsView';
 import { markComponentCollectionsLoaded, setComponentWorkspace } from './helpers/componentFixtures';
 import { makeChartAccount, makeInvoice } from './fixtures';
 import { useLedgerStore } from '../stores/useLedgerStore';
