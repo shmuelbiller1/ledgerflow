@@ -63,6 +63,7 @@ export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPrevi
         <motion.button
           type="button"
           role="button"
+          aria-label={t('splitEditor.close')}
           aria-hidden="true"
           tabIndex={-1}
           initial={{ opacity: 0 }}
