@@ -29,7 +29,7 @@ const runAccount = (input: unknown, db: MemoryDb, user = owner) =>
     { definition: chartAccountUpdateCommand, workspaceId, input }, runnerDependencies(db));
 
 const quote = {
-  number: 'EST-1042', customerId: 'cust_1', customerName: 'Acme', date: '2026-11-16', expiryDate: '2026-12-16',
+  number: 'EST-1042', customerId: 'cust_1', customerName: 'Acme', date: '2026-11-16', expiryDate: '2027-12-16',
   amountCents: 250000, currency: 'USD', description: 'Three chairs',
 } as const;
 

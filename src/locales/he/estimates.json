@@ -217,7 +217,6 @@
   "shippingNote.free": "חינם: ההזמנה היא {from} או יותר.",
   "shippingNote.pricedIn": "מחיר המשלוח הזה הוא ב-{own}. יש להקליד אותו ב-{currency}.",
   "estimateSignLink.asking": "מבקש…",
-  "estimatesView.savingEstimate": "שומר…",
   "milestoneSchedule.saving": "שומר…",
   "orderDeliveryDialog.delivering": "מוסר…",
   "orderDeliveryDialog.undoing": "מבטל…"

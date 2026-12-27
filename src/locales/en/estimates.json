@@ -217,7 +217,6 @@
   "shippingNote.free": "Free: the order is {from} or more.",
   "shippingNote.pricedIn": "This shipping price is in {own}. Type it in {currency}.",
   "estimateSignLink.asking": "Asking…",
-  "estimatesView.savingEstimate": "Saving…",
   "milestoneSchedule.saving": "Saving…",
   "orderDeliveryDialog.delivering": "Delivering…",
   "orderDeliveryDialog.undoing": "Undoing…"

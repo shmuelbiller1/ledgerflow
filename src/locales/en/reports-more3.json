@@ -456,6 +456,5 @@
   "r.current-customer-certificates-recorded-expiry-as": "Current customer certificates — recorded expiry assessed on",
   "r.not-readable": "Not readable",
   "r.not-recorded": "Not recorded",
-  "r.no-customer-certificates-are-recorded-add-the-ce": "No customer certificates are recorded. Add the certificate number and expiry in the customer editor, then refresh this list.",
-  "r.filing": "Filing…"
+  "r.no-customer-certificates-are-recorded-add-the-ce": "No customer certificates are recorded. Add the certificate number and expiry in the customer editor, then refresh this list."
 }

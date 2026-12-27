@@ -192,7 +192,7 @@ describe('remaining document forms unsaved changes (F-9 parity)', () => {
       customerId: 'cust-1',
       customerName: 'Acme Co',
       date: '2026-02-01',
-      expiryDate: '2026-03-01',
+      expiryDate: '2027-03-01',
       amountCents: 50_000,
       status: 'accepted',
       createdAt: '2026-02-01T00:00:00.000Z',

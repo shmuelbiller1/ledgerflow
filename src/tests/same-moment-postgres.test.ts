@@ -81,7 +81,7 @@ describe('the same button in the same moment', { skip: !process.env.LF_TEST_DATA
     await once('asset.undispose', () => ({ assetId }), Object.fromEntries(Object.entries(sale).map(([code, by]) => [code, -by])));
   });
 
-  const quote = async (number: string, line: Row, more: Row = {}) => (await c.run('estimate.save', { number, customerId: alder, customerName: 'Alder', date: DAY, expiryDate: DUE, currency: 'KWD', amountCents: line.amountCents, lines: [line], ...more })).id as string;
+  const quote = async (number: string, line: Row, more: Row = {}) => (await c.run('estimate.save', { number, customerId: alder, customerName: 'Alder', date: DAY, expiryDate: '2027-12-16', currency: 'KWD', amountCents: line.amountCents, lines: [line], ...more })).id as string;
 
   test('a quote becomes one invoice, and everybody is shown that one; an order is placed with the supplier once', async () => {
     const id = await quote('Q-1', { description: 'Five chairs', quantity: 5, unitPriceCents: 10_000, amountCents: 50_000 });
