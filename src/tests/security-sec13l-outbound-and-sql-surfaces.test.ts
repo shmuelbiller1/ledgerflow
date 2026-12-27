@@ -51,6 +51,8 @@ import { bootSec13LiveContext, type Sec13LiveContext } from './helpers/sec13Rout
 const ALL_SURFACES = collectAuthzInventory();
 
 const EXPECTED_OUTBOUND_COUNTS_BY_SOURCE: Record<string, number> = {
+  // OPEN-1209: QuickBooks OAuth token exchange/refresh/revoke and Accounting API query/companyInfo, all through safeFetch
+  'src/areas/platform/server/quickBooksClient.ts': 5,
   'src/components/admin/AuditLogViewer.tsx': 1,
   'src/components/banking/Banking.tsx': 1,
   'src/components/forensics/Vault.tsx': 1,
@@ -69,7 +71,7 @@ const EXPECTED_OUTBOUND_COUNTS_BY_SOURCE: Record<string, number> = {
   'src/lib/runCommand.ts': 1,
   // the page's own files on its own address, for an open tab after an update
   'src/lib/versionFiles.ts': 4,
-  'src/server/auth/supabaseAuth.ts': 4,
+  'src/server/auth/supabaseAuth.ts': 2,
   'src/server/integrations/inboundWebhookGateway.ts': 1,
   'src/server/integrations/mcpAdapter.ts': 2,
   'src/server/integrations/stripeConnectService.ts': 4,
@@ -105,7 +107,6 @@ const EXPECTED_OUTBOUND_COUNTS_BY_SOURCE: Record<string, number> = {
 const NON_NETWORK_LOCAL_AST_CANDIDATES = new Set([
   'outbound-call-candidate:src/core/auth/twoStepSetup.ts:decodeJwt#1',
   'outbound-call-candidate:src/hooks/useEntityOperations.ts:transport.execute#1',
-  'outbound-call-candidate:src/server/auth/supabaseAuth.ts:decodeProtectedHeader#1',
   'outbound-call-candidate:src/server/integrations/inboundWebhookGateway.ts:stripe.split#1',
   // #1470 E04: stateless in-process MCP transport methods; handleRequest parses the current req/res and close tears down the local transport, never an outbound request.
   'outbound-call-candidate:src/server/integrations/mcpAdapter.ts:transport.close#1',
@@ -116,7 +117,7 @@ const NON_NETWORK_LOCAL_AST_CANDIDATES = new Set([
   'outbound-call-candidate:src/server/routes/stripeWebhookRoutes.ts:stripe.webhooks.constructEvent#1',
 ]);
 
-describe('SEC-13(l) Part 1 — All 104 outbound-call-candidate surfaces & SSRF/egress boundaries', () => {
+describe('SEC-13(l) Part 1 — All outbound-call-candidate surfaces & SSRF/egress boundaries', () => {
   let upstreamServer: Server | undefined;
   let upstreamPort = 0;
 

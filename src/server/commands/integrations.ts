@@ -27,8 +27,11 @@ import {
   type IntegrationSyncPreviewOutcome,
 } from '../integrations/syncEngine';
 
+import { createQuickBooksSyncAdapter } from '../../areas/platform/server/quickBooksSyncAdapter';
+
 registerIntegrationSyncAdapter('stripe', createStripeConnectSyncAdapter());
 registerIntegrationSyncAdapter('gmail', createGmailComposioSyncAdapter());
+registerIntegrationSyncAdapter('quickbooks', createQuickBooksSyncAdapter());
 import {
   redactSyncExceptionForClient,
   type PublicSyncExceptionRecord,

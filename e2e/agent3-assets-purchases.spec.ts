@@ -22,7 +22,7 @@ async function mount(page: Page, mode: 'maintenance' | 'labels' | 'purchases') {
     const paths = [
       '/node_modules/.vite/deps/react.js', '/node_modules/.vite/deps/react-dom_client.js',
       '/src/stores/useAuthStore.ts', '/src/stores/useLedgerStore.ts', '/src/stores/useDataNeedsStore.ts',
-      '/src/components/assets/MaintenanceLog.tsx', '/src/components/assets/AssetLabels.tsx', '/src/components/reporting/DocumentTrendsView.tsx',
+      '/src/areas/assets/ui/MaintenanceLog.tsx', '/src/areas/assets/ui/AssetLabels.tsx', '/src/components/reporting/DocumentTrendsView.tsx',
     ];
     const [{ default: React }, { default: { createRoot } }, { useAuthStore }, { useLedgerStore }, { useDataNeedsStore }, { MaintenanceLog }, { default: AssetLabels }, { PurchaseTrendsView }] = await Promise.all(paths.map(path => import(path)));
     const user = { uid: 'agent3-user', email: 'agent3@example.test', isAnonymous: false, getIdToken: async () => 'browser-fixture-token' };
