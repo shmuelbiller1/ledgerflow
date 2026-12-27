@@ -193,7 +193,7 @@ export function GlobalDefaultsPanel() {
             type="button"
             onClick={() => runPreview()}
             disabled={loading || applying}
-            className="px-4 py-2 rounded-xl bg-[var(--ink)] text-[var(--text)] text-xs font-black uppercase tracking-widest border border-[var(--line)] hover:bg-[var(--brass)] hover:text-[var(--on-brass)] transition-all cursor-pointer disabled:opacity-50"
+            className="btn-tonal uppercase tracking-widest"
           >
             {loading ? <Loader2 aria-hidden="true" size={12} className="animate-spin inline mr-1.5" /> : null}
             {words('globalDefaultsPanel.previewAffectedWorkspaces')}
@@ -202,7 +202,7 @@ export function GlobalDefaultsPanel() {
             type="button"
             onClick={runApply}
             disabled={applying || loading || !preview}
-            className="px-4 py-2 rounded-xl bg-[var(--brass)] text-[var(--ink)] text-xs font-black uppercase tracking-widest border border-[var(--brass)] hover:opacity-90 transition-all cursor-pointer disabled:opacity-50"
+            className="btn-primary uppercase tracking-widest"
           >
             {applying ? <Loader2 aria-hidden="true" size={12} className="animate-spin inline mr-1.5" /> : null}
             {words('globalDefaultsPanel.applySelected', { count: selected.size })}
@@ -232,7 +232,7 @@ export function GlobalDefaultsPanel() {
             {(preview.total ?? 0) > preview.workspaces.length && (
               <div className="flex flex-wrap items-center gap-3 text-sm text-[var(--muted)]">
                 <p>{words('globalDefaultsPanel.pageShows', { count: preview.workspaces.length, total: preview.total ?? preview.workspaces.length })}</p>
-                {preview.nextStartAfter && <button type="button" disabled={loading || applying} onClick={() => runPreview(preview.nextStartAfter ?? '')} className="min-h-11 rounded-xl border border-[var(--line)] px-4 text-xs font-bold disabled:opacity-40">{words('globalDefaultsPanel.nextWorkspaces')}</button>}
+                {preview.nextStartAfter && <button type="button" disabled={loading || applying} onClick={() => runPreview(preview.nextStartAfter ?? '')} className="btn-tonal">{words('globalDefaultsPanel.nextWorkspaces')}</button>}
               </div>
             )}
             {preview.workspaces.length === 0 ? (

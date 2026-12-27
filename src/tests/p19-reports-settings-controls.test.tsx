@@ -10,8 +10,6 @@ import './helpers/dom';
 import test, { afterEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
-import fs from 'node:fs';
-import { join } from 'node:path';
 import { cleanup, fireEvent, render, waitFor } from '@testing-library/react';
 import ReportEmptyState from '../components/reporting/ReportEmptyState';
 import ReportPackDialog from '../components/reporting/reportPack/ReportPackDialog';
@@ -20,17 +18,8 @@ import { setComponentWorkspace } from './helpers/componentFixtures';
 import { useAuthStore } from '../stores/useAuthStore';
 import { getSupabase } from '../lib/db/client';
 import type { ReportUrlState } from '../lib/reportPermalink';
+import { hasShared, noOld, source } from './helpers/p19SourceControls';
 
-const source = (relativePath: string) => fs.readFileSync(join(process.cwd(), relativePath), 'utf8');
-const hasShared = (relativePath: string, ...classes: string[]) => {
-  const text = source(relativePath);
-  for (const cls of classes) assert.match(text, new RegExp(`\\b${cls}\\b`), `${relativePath} must render ${cls}`);
-  return text;
-};
-const noOld = (relativePath: string, ...fragments: string[]) => {
-  const text = source(relativePath);
-  for (const fragment of fragments) assert.equal(text.includes(fragment), false, `${relativePath} still contains ${fragment}`);
-};
 const selectedPair = (relativePath: string) => {
   const text = hasShared(relativePath, 'option-state');
   assert.match(text, /option-state btn-(primary|tonal|quiet|danger|icon)\b/,

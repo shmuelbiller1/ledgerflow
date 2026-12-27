@@ -206,7 +206,7 @@ export default function DocumentLineEditor<T extends DocumentEditorLine>({
             <button
               type="button"
               onClick={() => onChange(prev => [...prev, createLine()])}
-              className="min-h-11 px-2 flex items-center gap-2 text-xs font-bold text-[var(--muted)] hover:text-[var(--text)] transition-colors cursor-pointer"
+              className="btn-quiet min-h-11 px-2 text-xs font-bold"
               aria-label={t('documentLineEditor.addLine')}
             >
               <Plus size={14} /> {t('documentLineEditor.addLine')}
@@ -346,7 +346,7 @@ return (<MoneyInput
                         onClick={() => {
                           onChange(prev => (prev.length <= 2 ? prev : prev.filter((_, i) => i !== idx)));
                         }}
-                        className="min-h-11 min-w-11 inline-flex items-center justify-center p-2 text-[var(--muted)] hover:text-[var(--neg)] transition-colors cursor-pointer"
+                        className="btn-quiet btn-icon"
                       >
                         <Trash2 size={16} />
                       </button>) }
@@ -366,7 +366,7 @@ return (<MoneyInput
           type="button"
           aria-label={invoice ? undefined : t('documentLineEditor.addSplitExpense')}
           onClick={() => onChange(prev => [...prev, createLine()])}
-          className={`flex items-center gap-2 min-h-11 px-4 py-2 bg-[var(--surface)] border border-[var(--line)] text-[var(--text)] rounded-xl text-xs font-medium uppercase tracking-wider transition-all hover:bg-[var(--elevated)]`}
+          className="btn-tonal min-h-11 px-4 py-2 text-xs font-medium uppercase tracking-wider"
         >
           <Plus size={14} />
           {invoice ? t('documentLineEditor.addItem') : t('documentLineEditor.addSplit')}
@@ -585,7 +585,7 @@ return (<MoneyInput
                 aria-label={invoice ? t('documentLineEditor.removeLine', { idx: idx + 1 }) : t('documentLineEditor.removeSplitLine', { idx: idx + 1 })}
                 title={invoice ? t('documentLineEditor.removeLine', { idx: idx + 1 }) : t('documentLineEditor.removeSplitLine', { idx: idx + 1 })}
                 onClick={() => onChange(prev => prev.filter((_, i) => i !== idx))}
-                className="min-h-11 min-w-11 flex items-center justify-center p-2 text-[var(--muted)] hover:text-[var(--neg)] transition-colors"
+                className="btn-quiet btn-icon"
               >
                 <Trash2 size={18} />
               </button>
@@ -690,7 +690,7 @@ return (<MoneyInput
                 title={t('documentLineEditor.moveLineUp', { idx: idx + 1 })}
                 disabled={idx === 0}
                 onClick={() => moveLine(idx, -1)}
-                className="min-h-11 min-w-11 flex items-center justify-center p-2 text-[var(--muted)] hover:text-[var(--text)] disabled:cursor-not-allowed disabled:text-[var(--muted)] disabled:opacity-100"
+                className="btn-quiet btn-icon disabled:opacity-100"
               >
                 <ArrowUp size={18} />
               </button>
@@ -700,7 +700,7 @@ return (<MoneyInput
                 title={t('documentLineEditor.moveLineDown', { idx: idx + 1 })}
                 disabled={idx === lines.length - 1}
                 onClick={() => moveLine(idx, 1)}
-                className="min-h-11 min-w-11 flex items-center justify-center p-2 text-[var(--muted)] hover:text-[var(--text)] disabled:cursor-not-allowed disabled:text-[var(--muted)] disabled:opacity-100"
+                className="btn-quiet btn-icon disabled:opacity-100"
               >
                 <ArrowDown size={18} />
               </button>
