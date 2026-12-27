@@ -278,9 +278,12 @@ Plaid's free sandbox, which has made-up banks.
 
 `docs/FIRST_TESTERS_GATE.md` lists the exact checks (G-01, G-02, G-05, G-06). While signed in as owner, also create and rename a label, edit a customer, save a setting, and upload and remove an attachment. If anything says "permission denied", tell Claude what you clicked.
 
-## Old sign-in path (PQ-3): may Claude remove it?
+## Old sign-in path (PQ-3): removed
 
-The old HS256 sign-in should be unused, but Vercel keeps logs for only 1 hour, so a full day cannot be checked. **Answered 27 Dec: remove it** if nothing uses it. AI #1 checks that first and opens the pull request.
+Done in #1987 on 27 Dec, as you decided. What is left for you:
+
+- [ ] Sign out and in once on the live site, and tell AI #1 if anything looks wrong.
+- [ ] After that worked: delete `SUPABASE_JWT_SECRET` in Vercel (Settings, Environment Variables). Nothing reads it any more. Do **not** revoke the old secret in Supabase: the site's own keys may still be signed with it.
 
 ## Free and tester access: six short questions (#1335 A4, A6, A7, C6)
 
