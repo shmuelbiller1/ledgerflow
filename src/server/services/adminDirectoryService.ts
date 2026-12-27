@@ -316,11 +316,14 @@ export async function listDirectoryUsers(db: Firestore, query: DirectoryQuery = 
   };
 
   const rows: DirectoryUserRow[] = [];
-  // One continuation cursor for both sources (review P2): `<profileId|'~'>|<orphanIso|'~'>` —
-  // `~` marks that source exhausted. A legacy plain-id cursor parses as profile-only. Without
-  // the orphan half, orphans beyond the first batch were permanently unreachable.
+  // One continuation cursor for both sources (review P2): `<profileId|'~'>|<orphanCreatedAt,orphanId|'~'>` —
+  // `~` marks that source exhausted. A legacy plain-id or timestamp-only cursor still parses.
+  // The orphan key includes the id so accounts created in the same transaction page stably.
   const [cursorProfileRaw, cursorOrphanRaw] = (query.startAfter || '').split('|');
   const orphanDone = cursorOrphanRaw === '~';
+  const [orphanTimeRaw, orphanUidRaw] = (cursorOrphanRaw && cursorOrphanRaw !== '~' ? cursorOrphanRaw : '').split(',');
+  const orphanCursorTime = orphanTimeRaw || null;
+  const orphanCursorUid = orphanUidRaw || null;
   let cursor = cursorProfileRaw === '~' ? '' : (cursorProfileRaw || '');
   let exhausted = cursorProfileRaw === '~';
   let lastId = cursor;
@@ -392,13 +395,15 @@ export async function listDirectoryUsers(db: Firestore, query: DirectoryQuery = 
          from auth.users a
          left join ${db.tableSource('users')} u on u.id = a.id::text
         where u.id is null and a.deleted_at is null
-          and ($2::text is null or a.created_at < $2::timestamptz)
+          and ($2::timestamptz is null
+               or a.created_at < $2::timestamptz
+               or (a.created_at = $2::timestamptz and a.id < coalesce($4::uuid, 'ffffffff-ffff-ffff-ffff-ffffffffffff'::uuid)))
           and ($3::text is null
                or position(lower($3) in lower(coalesce(a.email, ''))) > 0
                or position(lower($3) in a.id::text) > 0)
-        order by a.created_at desc
+        order by a.created_at desc, a.id desc
         limit $1`,
-      [orphanLimit, cursorOrphanRaw || null, search || null]);
+      [orphanLimit, orphanCursorTime, search || null, orphanCursorUid]);
     const orphanSummaries = await authSummaries(db, orphanSnap.rows.map(r => r.uid));
     for (const r of orphanSnap.rows) {
       // An orphan can still hold an active grant (review P2): a tester/complimentary grant may
@@ -414,10 +419,16 @@ export async function listDirectoryUsers(db: Firestore, query: DirectoryQuery = 
     }
     // A full batch means more orphans remain: watermark on the oldest row returned so the next
     // page picks up exactly where this one stopped, with no repeats and nothing skipped.
-    orphanCursorNext = orphanSnap.rows.length >= orphanLimit
-      ? new Date(orphanSnap.rows[orphanSnap.rows.length - 1]!.created_at).toISOString()
+    const lastOrphan = orphanSnap.rows[orphanSnap.rows.length - 1];
+    orphanCursorNext = orphanSnap.rows.length >= orphanLimit && lastOrphan
+      ? `${new Date(lastOrphan.created_at).toISOString()},${lastOrphan.uid}`
       : '~';
   }
+
+  // The people list is one directory. When profile rows are exhausted (or filtered out) the
+  // orphan rows are also the page's people, so a continuation page is never empty while more
+  // accounts remain. The UI de-duplicates when an orphan is present in both lists.
+  if (rows.length === 0 && orphaned.length > 0) rows.push(...orphaned.slice(0, limit));
 
   const profilePart = exhausted ? '~' : lastId;
   const moreProfiles = profilePart !== '~';

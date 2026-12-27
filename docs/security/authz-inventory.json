@@ -11250,7 +11250,7 @@
       "kind": "command",
       "operation": "invoice.email",
       "source": "src/areas/sales/commands/invoiceEmail.ts",
-      "fingerprint": "c239d387401a864496b8756b96a9e580cef75c6f309ceb59a6abf7f1e1b38f40",
+      "fingerprint": "c2dc3e29b56fece09ff1f97ad47bd52dbaeaa2422676ce101eae6aef69073257",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -21725,7 +21725,7 @@
       "kind": "express-route",
       "source": "src/server/routes/adminDirectoryRoutes.ts",
       "operation": "app.post '/api/v1/admin/platform-grants'",
-      "fingerprint": "370e87451c4f03bd53a48b0198b4345e7662f0b9ffa5b7b9aa2d725aacc80b22",
+      "fingerprint": "b6da100e763d3676c4bef8b6fe610fb6c9c20caa266116c417a58a48251220e4",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",

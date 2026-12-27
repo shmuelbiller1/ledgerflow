@@ -5,6 +5,7 @@ import { bootSec13LiveContext } from './helpers/sec13RouteMatrix';
 import { fakeRequest } from './helpers/commandTestUtils';
 import { runRegisteredCommand } from '../server/utils/commandExecutor';
 import { creditNoteCreateCommand, creditNoteUpdateCommand, invoiceUpdateCommand } from '../server/commands/documents';
+import { invoiceEmailCommand } from '../areas/sales/commands/invoiceEmail';
 import { emailInvoice } from '../server/services/documentEmailService';
 import { setMailTransportForTests, type MailMessage } from '../server/services/mailer';
 
@@ -79,5 +80,81 @@ test('AI #4: PostgreSQL concurrent invoice-credit issuance and durable dunning/r
   } finally {
     setMailTransportForTests(null);
     await ctx.close(['emailEvents', 'invoices', 'creditNotes', 'transactions', 'customers']);
+  }
+});
+
+test('SF-42: an owner reconciles an unknown approved invoice email before it may be approved again', { skip: !process.env.LF_TEST_DATABASE_URL }, async () => {
+  const ctx = await bootSec13LiveContext('sf42');
+  const mails: MailMessage[] = [];
+  try {
+    const db = ctx.db;
+    const user = { uid: ctx.uids.ownerA, aal: 'aal2' as const, auth_time: Math.floor(Date.now() / 1000) };
+    const deps = { getDb: () => db, auditWriter: async () => 'test-audit', outboxWriter: false as const, checkCapacity: async () => {} };
+    const customerId = `${ctx.wsA}-sf42-customer`;
+    await db.collection('customers').doc(customerId).set({ uid: user.uid, workspaceId: ctx.wsA, name: 'Maple Works', email: 'billing@maple.example' });
+    const invoiceId = `${ctx.wsA}-sf42-inv`, secondId = `${ctx.wsA}-sf42-inv2`;
+    for (const [id, number] of [[invoiceId, 'INV-SF42-1'], [secondId, 'INV-SF42-2']] as const) {
+      await db.collection('invoices').doc(id).set({ id, uid: user.uid, workspaceId: ctx.wsA, customerId, customerName: 'Maple Works',
+        number, currency: 'USD', amountCents: 12500, date: '2026-12-01', dueDate: '2026-12-20', status: 'sent' });
+    }
+    const send = (id: string) => {
+      const input = { invoiceId: id, template: 'invoice' as const };
+      return runRegisteredCommand(fakeRequest(user, input), { definition: invoiceEmailCommand, workspaceId: ctx.wsA, input }, deps);
+    };
+    const claimFor = async (id: string) => {
+      const rows = await db.collection('emailEvents').where('workspaceId', '==', ctx.wsA).where('invoiceId', '==', id).get();
+      const row = rows.docs.find(d => d.id.startsWith('approved-'));
+      assert.ok(row, 'the approved send left its claim');
+      return row!;
+    };
+    const route = (id: string) => `/api/v1/workspaces/${ctx.wsA}/emails/invoices/${id}`;
+    const reconcile = (id: string, claimId: string, sent: boolean, evidence: string, token = ctx.tokens.ownerA) =>
+      ctx.call('POST', route(id), token, { reconciliation: { claimId, sent, evidence } });
+
+    // Provider timeout: outcome unknown, the claim blocks another approval today.
+    setMailTransportForTests(async message => { mails.push(message); throw new Error('provider timeout'); });
+    assert.equal((await send(invoiceId)).ok, true);
+    const firstClaim = await claimFor(invoiceId);
+    assert.equal(firstClaim.data().event, 'ambiguous');
+    await firstClaim.ref.update({ timestamp: new Date(Date.now() - 16 * 60_000).toISOString() });
+
+    // Permission unchanged: only an owner reconciles.
+    assert.equal((await reconcile(invoiceId, firstClaim.id, false, 'Viewer checked', ctx.tokens.viewerA)).status, 403);
+    assert.equal((await reconcile(invoiceId, firstClaim.id, false, 'Provider search shows no delivery')).status, 200);
+    const checked = (await firstClaim.ref.get()).data()!;
+    assert.deepEqual([checked.event, checked.reconciledBy, checked.evidence],
+      ['retry-authorized', ctx.uids.ownerA, 'Provider search shows no delivery'], 'reconcile records what the owner saw');
+    assert.ok(checked.reconciledAt, 'and when they saw it');
+
+    // Confirmed non-delivery allows one new approval the same day, with a new provider key.
+    setMailTransportForTests(async message => { mails.push(message); return { delivered: true, provider: 'test', messageId: 'sf42-retry' }; });
+    assert.equal((await send(invoiceId)).ok, true);
+    assert.equal(mails.length, 2);
+    assert.match(mails[1].idempotencyKey || '', /-2$/);
+    const sentRow = (await firstClaim.ref.get()).data()!;
+    assert.deepEqual([sentRow.event, sentRow.attempt, sentRow.evidence], ['sent', 2, 'Provider search shows no delivery']);
+    const blocked = await send(invoiceId);
+    assert.equal(blocked.ok, false);
+    assert.match(String((blocked as { message?: string }).message), /already approved today/);
+    assert.equal(mails.length, 2, 'the reconciled sent email is not sent twice');
+
+    // Confirmed delivery closes the claim: the same day another approval is refused.
+    setMailTransportForTests(async message => { mails.push(message); throw new Error('provider timeout'); });
+    assert.equal((await send(secondId)).ok, true);
+    const secondClaim = await claimFor(secondId);
+    await secondClaim.ref.update({ timestamp: new Date(Date.now() - 16 * 60_000).toISOString() });
+    assert.equal((await reconcile(secondId, secondClaim.id, true, 'Provider shows accepted message sf42-2')).status, 200);
+    const delivered = (await secondClaim.ref.get()).data()!;
+    assert.deepEqual([delivered.event, delivered.reconciledBy, delivered.evidence],
+      ['sent', ctx.uids.ownerA, 'Provider shows accepted message sf42-2']);
+    setMailTransportForTests(async message => { mails.push(message); return { delivered: true, provider: 'test' }; });
+    const before = mails.length;
+    const afterDelivered = await send(secondId);
+    assert.equal(afterDelivered.ok, false);
+    assert.match(String((afterDelivered as { message?: string }).message), /already approved today/);
+    assert.equal(mails.length, before);
+  } finally {
+    setMailTransportForTests(null);
+    await ctx.close(['emailEvents', 'invoices', 'customers', 'notifications']);
   }
 });

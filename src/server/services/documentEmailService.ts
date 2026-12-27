@@ -289,13 +289,15 @@ export async function emailInvoice(db: Firestore, input: EmailInvoiceInput) {
 
 /** An owner verifies the provider outcome; an ambiguous claim is never blindly resent. */
 export async function reconcileDunning(db: Firestore, workspaceId: string, uid: string, claimId: string, sent: boolean, evidence: string, invoiceId?: string) {
-  if (!claimId.startsWith('dunning-') || !evidence.trim() || evidence.length > 1000) throw new EmailSendError(400, 'Record the provider evidence before reconciling.');
+  const dunningClaim = claimId.startsWith('dunning-');
+  const approvedClaim = claimId.startsWith('approved-');
+  if ((!dunningClaim && !approvedClaim) || !evidence.trim() || evidence.length > 1000) throw new EmailSendError(400, 'Record the provider evidence before reconciling.');
   await db.runTransaction(async tx => {
     const ws = await workspaceIn(db, tx, workspaceId);
     if (!ws || workspaceRole(ws, uid) !== 'owner') throw new EmailSendError(403, 'Only an owner can reconcile an ambiguous delivery.');
     const ref = db.collection('emailEvents').doc(claimId);
     const row = (await tx.get(ref)).data();
-    if (!row || row.workspaceId !== workspaceId || (invoiceId && row.invoiceId !== invoiceId) || !['pending', 'ambiguous'].includes(String(row.event))) throw new EmailSendError(409, 'This delivery is not awaiting reconciliation.');
+    if (!row || row.workspaceId !== workspaceId || (invoiceId && row.invoiceId !== invoiceId) || (approvedClaim && row.approved !== true) || !['pending', 'ambiguous'].includes(String(row.event))) throw new EmailSendError(409, 'This delivery is not awaiting reconciliation.');
     // Never release an actively running request. A crashed request remains safely blocked for review.
     const age = Date.now() - Date.parse(String(row.timestamp));
     if (!Number.isFinite(age) || age < 15 * 60_000) throw new EmailSendError(409, 'Wait 15 minutes for the active delivery to finish before reconciling.');
