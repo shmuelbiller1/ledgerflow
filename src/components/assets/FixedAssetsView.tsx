@@ -13,6 +13,7 @@ import { useCurrentRole } from '../../hooks/useCurrentRole';
 import { runCommand, commandErrorMessage } from '../../lib/runCommand';
 import { depreciationThrough } from '../../areas/assets/domain/depreciationEngine';
 import { formatCurrency, formatDate, formatDecimal, formatTzDate, isAmountText, parseAmountToCents } from '../../lib/utils';
+import { addDaysYMD, addMonthsYMD } from '../../lib/calendarDate';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { useDialog, useGuardedClose } from '../../hooks/useDialog';
 import DisposeAssetDialog from './DisposeAssetDialog';
@@ -51,8 +52,7 @@ function previousMonth(today: string): string {
 
 function monthHasEnded(month: string, today: string): boolean {
   if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) return false;
-  const [y, m] = month.split('-').map(Number);
-  const end = new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10);
+  const end = addDaysYMD(addMonthsYMD(`${month}-01`, 1), -1);
   return end <= today;
 }
 
