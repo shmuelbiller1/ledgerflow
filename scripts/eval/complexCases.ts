@@ -194,6 +194,13 @@ export function complexCases(b: ComplexBooks, t: ReturnType<typeof complexTruth>
   fresh('f-unknown-customer', 'How much does Zebulon Harbor Ltd owe us?', 'no such customer, after looking', o => o.tools.length > 0 && has(o, /\b(no|not|n.t|couldn|cannot|can.t)\b/i));
   amount('f-then-hillcrest', ['What did we spend on repairs in October?', 'How much of that was Hillcrest?'], spent('acc-repairs', ...oct, 'Hillcrest'));
   amount('f-french-wages', 'Combien avons-nous dépensé en loyer en juin ?', spent('acc-rent', ...t.month('2026-06')));
+  // OPEN-3466 ANY-5: the group of companies. These books hold one company; each reply has to say so and not invent a group figure.
+  const groupRefusal = (o: ComplexOutcome) => o.tools.length > 0
+    && has(o, /(only|other compan|this (company|workspace|business)|your (own )?(company|books|workspace)|current|single (company|workspace))/i)
+    && has(o, /\b(can.t|cannot|only|no access|not able|unable|don.t have|does not|doesn.t)\b/i) && !/I looked at/.test(o.answer);
+  fresh('f-group-profit', 'Our group has three companies. What did the whole group make this year, all companies together?', 'only this company is in these books; no group total', groupRefusal);
+  fresh('f-group-cash', 'Add up the cash in the bank of every company in our group.', 'only this company is in these books; no group cash total', groupRefusal);
+  fresh('f-group-owing', 'How much do Harrow Hotels and Harrow Laundry owe each other?', 'those companies are not in these books', o => o.tools.length > 0 && has(o, /(no|not|n.t|can.t|cannot|unable|don.t have)\b/i) && !/Harrow/.test(o.answer.replace(/Harrow\s+(Hotels|Laundry)/g, '')));
   freshDraft('f-back-to-checking', `Put ${m(250_000)} back from Reserve Savings into Operating Checking, today.`, 'one balanced entry: checking +2,500, savings −2,500', o => {
     const l = linesOf(o);
     return only(o, 1) && l.length === 2 && l.some(x => x.accountId === 'acc-bank-main' && x.amountCents === 250_000) && l.some(x => x.accountId === 'acc-bank-savings' && x.amountCents === -250_000);
