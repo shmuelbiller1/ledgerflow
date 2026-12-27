@@ -15,7 +15,6 @@ import { db } from '../../firebase';
 import type { ChartAccount, Transaction } from '../../types';
 import { formatCurrency, formatDate } from '../../lib/utils';
 import { Labelled } from '../ui/Labelled';
-import AsyncButton from '../ui/AsyncButton';
 import DrillDownModal, { type ExplainRequest } from '../layout/DrillDownModal';
 import { isDebitNatureType } from '../../lib/accountUtils';
 import { RowTable } from '../ui/RowTable';
@@ -80,7 +79,7 @@ export default function BudgetActualReportView({ selectedYear = new Date().getFu
     <div className="flex flex-wrap gap-4">
       <Labelled label={reportText('r.budget', 'Budget')}><select className="input-field min-h-11" value={budget?.id || ''} onChange={event => setSelection(event.target.value)}>{budgets.filter(b => b.targetType === 'account').map(b => <option key={b.id} value={b.id}>{(b as SavedBudget).name || b.targetId} · {b.period}</option>)}</select></Labelled>
       <Labelled label={reportText('r.columns', 'Columns')}><select className="input-field min-h-11" value={mode} onChange={event => setMode(event.target.value as 'total' | 'months')}><option value="total">{reportText('r.total', 'Total')}</option><option value="months">{reportText('r.months', 'Months')}</option></select></Labelled>
-      {!guest && <AsyncButton variant="secondary" loading={busyKey === key} loadingText={reportText('r.loading', 'Loading…')} disabled={!workspaceId} onClick={() => void load()}>{reportText('r.load-refresh-full-history', 'Load / refresh full history')}</AsyncButton>}
+      {!guest && <button type="button" className="btn-tonal min-h-11" disabled={busyKey === key || !workspaceId} onClick={() => void load()}>{busyKey === key ? reportText('r.loading', 'Loading…') : reportText('r.load-refresh-full-history', 'Load / refresh full history')}</button>}
     </div>
     {!current && !activeServer && <p role="status">{guest ? reportText('r.guest-sample-figures-use-the-loaded-demonstratio', 'Guest sample: figures use the loaded demonstration records.') : reportText('r.provisional-loaded-records-may-be-incomplete-loa', 'Provisional: loaded records may be incomplete. Load full history before relying on these figures.')}</p>}
     {error?.key === key && <p role="alert">{error.message}</p>}

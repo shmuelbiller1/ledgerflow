@@ -288,7 +288,7 @@ export default function SupportView() {
             <button 
               aria-label={supportText('supportView.create', 'Create support ticket')}
               onClick={() => { setSelectedDiagnosticId(null); setIsCreating(true); }}
-              className="btn-tonal btn-icon"
+              className="p-2 bg-[var(--brass)] text-[var(--on-brass)] rounded-lg hover:bg-[var(--brass-hover)] transition-colors"
             >
               <Plus aria-hidden="true" className="w-5 h-5" />
             </button>
@@ -302,9 +302,11 @@ export default function SupportView() {
                 <button
                   key={f}
                   type="button"
-                  aria-pressed={adminFilter === f}
                   onClick={() => setAdminFilter(f)}
-                  className="option-state btn-tonal min-h-11 rounded-full px-3 text-xs whitespace-nowrap"
+                  className={cn(
+                    "px-3 py-1 min-h-11 rounded-full text-xs font-medium whitespace-nowrap transition-colors",
+                    adminFilter === f ? "bg-[var(--brass-soft)] text-[var(--brass-text)]" : "bg-[var(--panel)] text-[var(--muted)] border border-[var(--line)]"
+                  )}
                 >
                   {filterLabel[f]}
                 </button>
@@ -313,9 +315,11 @@ export default function SupportView() {
             <div className="flex gap-1.5 overflow-x-auto" role="group" aria-label={supportText('supportView.filterTag', 'Filter support tickets by tag')}>
               <button
                 type="button"
-                aria-pressed={tagFilter === 'all'}
                 onClick={() => setTagFilter('all')}
-                className="option-state btn-tonal min-h-11 rounded-full px-2.5 text-xs whitespace-nowrap"
+                className={cn(
+                  "px-2.5 py-1 min-h-11 rounded-full text-xs font-medium whitespace-nowrap",
+                  tagFilter === 'all' ? "bg-[var(--contrast-bg)] text-[var(--contrast-fg)]" : "bg-[var(--panel)] text-[var(--text)] border border-[var(--line)]"
+                )}
               >
                 {supportText('supportView.allTags', 'All tags')}
               </button>
@@ -323,9 +327,11 @@ export default function SupportView() {
                 <button
                   key={tag}
                   type="button"
-                  aria-pressed={tagFilter === tag}
                   onClick={() => setTagFilter(tag)}
-                  className="option-state btn-tonal min-h-11 rounded-full px-2.5 text-xs whitespace-nowrap"
+                  className={cn(
+                    "px-2.5 py-1 min-h-11 rounded-full text-xs font-medium whitespace-nowrap",
+                    tagFilter === tag ? "bg-[var(--contrast-bg)] text-[var(--contrast-fg)]" : "bg-[var(--panel)] text-[var(--text)] border border-[var(--line)]"
+                  )}
                 >
                   {tag}
                 </button>
@@ -344,10 +350,11 @@ export default function SupportView() {
             filteredTickets.map(ticket => (
               <button
                 key={ticket.id}
-                type="button"
-                aria-current={selectedTicketId === ticket.id ? 'true' : undefined}
                 onClick={() => setSelectedTicketId(ticket.id)}
-                className="option-state btn-quiet w-full justify-start whitespace-normal rounded-none border-b p-4 text-left"
+                className={cn(
+                  "w-full p-4 border-b text-left hover:bg-[var(--surface)] transition-colors relative",
+                  selectedTicketId === ticket.id && "bg-[var(--brass-soft)] border-r-4 border-r-blue-600"
+                )}
               >
                 <div className="flex justify-between items-start mb-1">
                   <span className="text-sm font-semibold text-[var(--text)] line-clamp-1">
@@ -397,7 +404,7 @@ export default function SupportView() {
             >
               <div className="bg-[var(--panel)] rounded-2xl shadow-xl border p-8">
                 <div className="flex items-center gap-4 mb-8">
-                  <button type="button" onClick={() => setIsCreating(false)} aria-label={supportText('supportView.back', 'Back to support tickets')} className="btn-quiet btn-icon rounded-full">
+                  <button onClick={() => setIsCreating(false)} aria-label={supportText('supportView.back', 'Back to support tickets')} className="p-2 hover:bg-[var(--surface)] rounded-full">
                     <ArrowLeft aria-hidden="true" className="w-6 h-6" />
                   </button>
                   <h2 className="text-2xl font-bold">{supportText('supportView.newTicket', 'New Support Ticket')}</h2>
@@ -427,7 +434,7 @@ export default function SupportView() {
                           type="button"
                           aria-pressed={newTicketPriority === p}
                           onClick={() => setNewTicketPriority(p)}
-                          className="option-state btn-tonal flex-1 py-3"
+                          className="option-state flex-1 py-3 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-sm font-medium text-[var(--text)] hover:border-[var(--brass-line)]"
                         >
                           {priorityLabel[p]}
                         </button>
@@ -474,7 +481,7 @@ export default function SupportView() {
                   <button
                     type="submit"
                     disabled={isSending}
-                    className="btn-primary w-full py-4 shadow-lg"
+                    className="w-full py-4 bg-[var(--brass)] text-[var(--on-brass)] rounded-xl font-bold shadow-lg hover:bg-[var(--brass-hover)] transition-all disabled:opacity-50"
                   >
                     {isSending ? supportText('supportView.creating', 'Creating...') : supportText('supportView.createTicket', 'Create Ticket')}
                   </button>
@@ -491,7 +498,7 @@ export default function SupportView() {
               {/* Chat Header */}
               <div className="bg-[var(--panel)] border-b p-4 flex items-center justify-between sticky top-0 z-20 shadow-sm">
                 <div className="flex items-center gap-4">
-                  <button type="button" onClick={() => setSelectedTicketId(null)} aria-label={supportText('supportView.back', 'Back to support tickets')} className="btn-quiet btn-icon md:hidden">
+                  <button onClick={() => setSelectedTicketId(null)} aria-label={supportText('supportView.back', 'Back to support tickets')} className="md:hidden p-2">
                     <ChevronLeft aria-hidden="true" className="w-6 h-6" />
                   </button>
                   <div>
@@ -509,7 +516,7 @@ export default function SupportView() {
                     <button 
                       type="button"
                       onClick={() => updateStatus('resolved')}
-                      className="btn-tonal min-h-11 px-3 text-xs"
+                      className="px-3 py-1.5 min-h-11 bg-[var(--pos)]/10 text-[var(--pos)] rounded-lg text-xs font-bold flex items-center gap-1 hover:bg-[var(--pos)]/10"
                     >
                       <CheckCircle2 aria-hidden="true" className="w-3.5 h-3.5" />
                       {supportText('supportView.markDone', 'Mark done')}
@@ -517,7 +524,7 @@ export default function SupportView() {
                     <button 
                       type="button"
                       onClick={() => updateStatus('closed')}
-                      className="btn-tonal min-h-11 px-3 text-xs"
+                      className="px-3 py-1.5 min-h-11 bg-[var(--surface)] dark:bg-[var(--elevated)] text-[var(--text)] rounded-lg text-xs font-bold flex items-center gap-1 hover:bg-[var(--elevated)]"
                     >
                       <AlertCircle aria-hidden="true" className="w-3.5 h-3.5" />
                       {supportText('supportView.close', 'Close')}
@@ -537,7 +544,7 @@ export default function SupportView() {
                         type="button"
                         aria-pressed={active}
                         onClick={() => void toggleTag(selectedTicket, tag)}
-                        className="option-state btn-tonal min-h-11 px-2.5 text-xs"
+                        className="option-state px-2.5 py-1 min-h-11 rounded-lg text-xs font-medium border border-[var(--line)] bg-[var(--surface)] text-[var(--text)] hover:bg-[var(--elevated)] transition-colors"
                       >
                         {tag}
                       </button>
@@ -561,7 +568,7 @@ export default function SupportView() {
                       </span>
                       <button 
                         onClick={() => setShowDiagnosticsDetail(!showDiagnosticsDetail)}
-                        className="btn-quiet min-h-11 px-2 text-xs"
+                        className="text-[var(--faint)] hover:text-[var(--contrast-fg)] flex items-center gap-1 py-0.5 px-1.5 rounded hover:brightness-95"
                       >
                         {showDiagnosticsDetail ? <ChevronUp aria-hidden="true" className="w-3.5 h-3.5" /> : <ChevronDown aria-hidden="true" className="w-3.5 h-3.5" />}
                         {showDiagnosticsDetail ? supportText('supportView.hide', 'Hide') : supportText('supportView.details', 'Details')}
@@ -581,7 +588,7 @@ export default function SupportView() {
                             <span className="text-[var(--muted)]">{supportText('supportView.stackTrace', 'Stack trace:')}</span>
                             <button 
                               onClick={copyDiagnostics}
-                              className="btn-quiet min-h-11 px-2 text-xs"
+                              className="text-xs text-[var(--brass-text)] hover:text-[var(--brass-text)] flex items-center gap-1"
                             >
                               {copiedTrace ? <Check aria-hidden="true" className="w-3 h-3 text-[var(--pos)]" /> : <Copy aria-hidden="true" className="w-3 h-3" />}
                               {copiedTrace ? supportText('supportView.copied', 'Copied') : supportText('supportView.copy', 'Copy')}
@@ -649,7 +656,7 @@ export default function SupportView() {
                       aria-label={supportText('supportView.send', 'Send reply')}
                       type="submit"
                       disabled={isSending || !messageInput.trim()}
-                      className="btn-tonal btn-icon h-12 w-12 shadow-md"
+                      className="p-3 bg-[var(--brass)] text-[var(--on-brass)] rounded-xl shadow-md hover:bg-[var(--brass-hover)] transition-colors disabled:opacity-50"
                     >
                       <Send aria-hidden="true" className="w-6 h-6" />
                     </button>
@@ -662,7 +669,7 @@ export default function SupportView() {
                     {isAdmin && (
                       <button 
                         onClick={() => updateStatus('open')}
-                        className="btn-quiet ml-2 min-h-11 px-2 text-xs"
+                        className="ml-2 text-[var(--brass-text)] dark:text-[var(--brass-text)] font-bold hover:underline"
                       >
                         {supportText('supportView.reopen', 'Re-open Ticket')}
                       </button>

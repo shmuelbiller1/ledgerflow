@@ -66,16 +66,16 @@ export default function DocumentBulkBar({ type, noun: documentKind, ids, workspa
       {documents && selectionTotals(documents, home).map(sum => (
         <span key={sum.currency} className="tabular-nums">{t('documentBulkBar.sum', { total: formatMoney(sum.totalCents, sum.currency), owed: formatMoney(sum.owedCents, sum.currency) })}</span>
       ))}
-      <button type="button" disabled={busy} onClick={download} className="btn-tonal px-3">
+      <button type="button" disabled={busy} onClick={download} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--surface)] border border-[var(--line)] font-semibold disabled:opacity-50">
         <Download aria-hidden="true" className="w-4 h-4" /> {busy ? t('documentBulkBar.preparing') : t('documentBulkBar.downloadPdfsZip')}
       </button>
       {canAct && type === 'invoice' && (
-        <button type="button" disabled={sending} onClick={email} className="btn-tonal px-3">
+        <button type="button" disabled={sending} onClick={email} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--surface)] border border-[var(--line)] font-semibold disabled:opacity-50">
           <Mail aria-hidden="true" className="w-4 h-4" /> {sending ? t('documentBulkBar.sending') : t('documentBulkBar.emailCustomers')}
         </button>
       )}
       {canAct && (
-        <button type="button" onClick={() => setPaying(true)} className="btn-tonal px-3">
+        <button type="button" onClick={() => setPaying(true)} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--surface)] border border-[var(--line)] font-semibold">
           <Banknote aria-hidden="true" className="w-4 h-4" /> {type === 'invoice' ? t('documentBulkBar.recordPayment') : t('documentBulkBar.payBills')}
         </button>
       )}
@@ -83,7 +83,7 @@ export default function DocumentBulkBar({ type, noun: documentKind, ids, workspa
         <BulkPaymentDialog side={type === 'bill' ? 'bill' : 'invoice'} documents={documents} onClose={() => setPaying(false)}
           onDone={paid => { if (paid.length) onClear(); }} />
       )}
-      <button type="button" onClick={onClear} aria-label={t('documentBulkBar.clearSelection')} className="btn-quiet btn-icon ml-auto">
+      <button type="button" onClick={onClear} aria-label={t('documentBulkBar.clearSelection')} className="ml-auto p-1 rounded-lg text-[var(--muted)] hover:text-[var(--text)]">
         <X aria-hidden="true" className="w-4 h-4" />
       </button>
     </div>

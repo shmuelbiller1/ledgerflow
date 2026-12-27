@@ -42,7 +42,7 @@ export default function CookieConsent({ onOpenPrivacyPolicy }: CookieConsentProp
           <button
             type="button"
             onClick={() => handleAccept('essential')}
-            className="btn-quiet btn-icon"
+            className="min-w-11 min-h-11 inline-flex items-center justify-center text-[var(--muted)] hover:text-[var(--text)] rounded-md transition-colors"
             aria-label={t('cookieConsent.dismissCookieBanner')}
           >
             <X size={16} />
@@ -55,7 +55,7 @@ export default function CookieConsent({ onOpenPrivacyPolicy }: CookieConsentProp
             <button
               type="button"
               onClick={onOpenPrivacyPolicy}
-              className="link-affordance inline-flex min-h-11 items-center font-semibold"
+              className="min-h-11 text-[var(--brass-text)] hover:underline font-semibold"
             >
               {t('cookieConsent.readPrivacyPolicy')}
             </button>
@@ -67,14 +67,14 @@ export default function CookieConsent({ onOpenPrivacyPolicy }: CookieConsentProp
           <button
             type="button"
             onClick={() => handleAccept('all')}
-            className="btn-primary flex-1"
+            className="min-h-11 flex-1 py-2 px-3 bg-[var(--brass)] hover:bg-[var(--brass)] text-[var(--on-brass)] text-xs font-bold rounded-lg transition-colors cursor-pointer"
           >
             {t('cookieConsent.acceptAll')}
           </button>
           <button
             type="button"
             onClick={() => handleAccept('essential')}
-            className="btn-tonal flex-1"
+            className="min-h-11 flex-1 py-2 px-3 bg-[var(--surface)] hover:bg-[var(--elevated)] border border-[var(--line)] text-[var(--text)] text-xs font-semibold rounded-lg transition-colors cursor-pointer"
           >
             {t('cookieConsent.essentialOnly')}
           </button>

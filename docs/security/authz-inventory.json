@@ -1971,10 +1971,6 @@
     },
     {
       "method": "PUT",
-      "path": "/api/v1/workspaces/:workspaceId/rollout"
-    },
-    {
-      "method": "PUT",
       "path": "/api/v1/workspaces/:workspaceId/sales-reps/"
     },
     {
@@ -9705,32 +9701,6 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
-      "id": "assistant-proposal-tool:src/server/services/agentOperations.ts:propose_workspace_rollout#1",
-      "kind": "assistant-proposal-tool",
-      "operation": "propose_workspace_rollout",
-      "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
-      "policy": "assistant-proposal",
-      "details": {
-        "command": "workspace.rollout",
-        "roles": [
-          "owner"
-        ],
-        "scope": "workspace",
-        "risk": "normal",
-        "apiKeyScope": "write:workspaces",
-        "peopleOnly": true,
-        "apiKeyAllowed": false,
-        "denyWorkspaceApiKey": false,
-        "allowPlatformAdmin": false,
-        "recentSignInSec": null,
-        "authorizeInput": false,
-        "dated": null,
-        "capacity": null
-      },
-      "evidence": "SOURCE_PATTERN"
-    },
-    {
       "id": "assistant-proposal-tool:src/server/services/agentOperations.ts:propose_workspace_savetemplate#1",
       "kind": "assistant-proposal-tool",
       "operation": "propose_workspace_savetemplate",
@@ -11184,31 +11154,6 @@
         "risk": "normal",
         "apiKeyScope": "write:workspaces",
         "peopleOnly": false,
-        "apiKeyAllowed": false,
-        "denyWorkspaceApiKey": false,
-        "allowPlatformAdmin": false,
-        "recentSignInSec": null,
-        "authorizeInput": false,
-        "dated": null,
-        "capacity": null
-      },
-      "evidence": "SOURCE_PATTERN"
-    },
-    {
-      "id": "command:src/areas/platform/commands/rolloutControls.ts:workspace.rollout#1",
-      "kind": "command",
-      "operation": "workspace.rollout",
-      "source": "src/areas/platform/commands/rolloutControls.ts",
-      "fingerprint": "a083b4a5dcd9dab2f9f56aedd892212cc340eccf01810ca660ad3d43df53cead",
-      "policy": "command-workspace",
-      "details": {
-        "roles": [
-          "owner"
-        ],
-        "scope": "workspace",
-        "risk": "normal",
-        "apiKeyScope": "write:workspaces",
-        "peopleOnly": true,
         "apiKeyAllowed": false,
         "denyWorkspaceApiKey": false,
         "allowPlatformAdmin": false,
@@ -12677,7 +12622,7 @@
       "kind": "command",
       "operation": "user.provision",
       "source": "src/server/commands/bootstrap.ts",
-      "fingerprint": "858c0ed053e51209d3158cf12c266da0c8e4b2a14bb35e1c071f17b0f31e373f",
+      "fingerprint": "02dba5067e6047a213c2a2328e2a40ee69cda23ffe7ac792beb60d838c14b5b7",
       "policy": "command-person",
       "details": {
         "roles": [
@@ -12702,7 +12647,7 @@
       "kind": "command",
       "operation": "workspace.create",
       "source": "src/server/commands/bootstrap.ts",
-      "fingerprint": "858c0ed053e51209d3158cf12c266da0c8e4b2a14bb35e1c071f17b0f31e373f",
+      "fingerprint": "02dba5067e6047a213c2a2328e2a40ee69cda23ffe7ac792beb60d838c14b5b7",
       "policy": "command-person",
       "details": {
         "roles": [
@@ -14723,7 +14668,7 @@
       "kind": "command",
       "operation": "integration.dismissexception",
       "source": "src/server/commands/integrations.ts",
-      "fingerprint": "ca115a8a795c125faf49c252527fbec1567c7963b9740bffd388b528a863b8c2",
+      "fingerprint": "5b38a0c7a7f9cbf9e37287d119316e75b8fb50b535226f852a456c1492a6de5e",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14749,7 +14694,7 @@
       "kind": "command",
       "operation": "integration.gmailconnectrefresh",
       "source": "src/server/commands/integrations.ts",
-      "fingerprint": "ca115a8a795c125faf49c252527fbec1567c7963b9740bffd388b528a863b8c2",
+      "fingerprint": "5b38a0c7a7f9cbf9e37287d119316e75b8fb50b535226f852a456c1492a6de5e",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14775,7 +14720,7 @@
       "kind": "command",
       "operation": "integration.gmailconnectstart",
       "source": "src/server/commands/integrations.ts",
-      "fingerprint": "ca115a8a795c125faf49c252527fbec1567c7963b9740bffd388b528a863b8c2",
+      "fingerprint": "5b38a0c7a7f9cbf9e37287d119316e75b8fb50b535226f852a456c1492a6de5e",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14801,7 +14746,7 @@
       "kind": "command",
       "operation": "integration.gmaildisconnect",
       "source": "src/server/commands/integrations.ts",
-      "fingerprint": "ca115a8a795c125faf49c252527fbec1567c7963b9740bffd388b528a863b8c2",
+      "fingerprint": "5b38a0c7a7f9cbf9e37287d119316e75b8fb50b535226f852a456c1492a6de5e",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14827,7 +14772,7 @@
       "kind": "command",
       "operation": "integration.retryexception",
       "source": "src/server/commands/integrations.ts",
-      "fingerprint": "ca115a8a795c125faf49c252527fbec1567c7963b9740bffd388b528a863b8c2",
+      "fingerprint": "5b38a0c7a7f9cbf9e37287d119316e75b8fb50b535226f852a456c1492a6de5e",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14853,7 +14798,7 @@
       "kind": "command",
       "operation": "integration.stripeaccounts",
       "source": "src/server/commands/integrations.ts",
-      "fingerprint": "ca115a8a795c125faf49c252527fbec1567c7963b9740bffd388b528a863b8c2",
+      "fingerprint": "5b38a0c7a7f9cbf9e37287d119316e75b8fb50b535226f852a456c1492a6de5e",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14879,7 +14824,7 @@
       "kind": "command",
       "operation": "integration.stripeconnectrefresh",
       "source": "src/server/commands/integrations.ts",
-      "fingerprint": "ca115a8a795c125faf49c252527fbec1567c7963b9740bffd388b528a863b8c2",
+      "fingerprint": "5b38a0c7a7f9cbf9e37287d119316e75b8fb50b535226f852a456c1492a6de5e",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14905,7 +14850,7 @@
       "kind": "command",
       "operation": "integration.stripeconnectstart",
       "source": "src/server/commands/integrations.ts",
-      "fingerprint": "ca115a8a795c125faf49c252527fbec1567c7963b9740bffd388b528a863b8c2",
+      "fingerprint": "5b38a0c7a7f9cbf9e37287d119316e75b8fb50b535226f852a456c1492a6de5e",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14931,7 +14876,7 @@
       "kind": "command",
       "operation": "integration.sync",
       "source": "src/server/commands/integrations.ts",
-      "fingerprint": "ca115a8a795c125faf49c252527fbec1567c7963b9740bffd388b528a863b8c2",
+      "fingerprint": "5b38a0c7a7f9cbf9e37287d119316e75b8fb50b535226f852a456c1492a6de5e",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -17572,7 +17517,7 @@
       "kind": "command",
       "operation": "workspace.addmember",
       "source": "src/server/commands/workspaceApi.ts",
-      "fingerprint": "09be64ab0cbc10a558af05620fba918e355bf15990d78c7bfa86b6e03ac9273b",
+      "fingerprint": "66848c07f3a105691ea3e1dfadfef065db865a7a1c21bb95430e8d5012027fdf",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -17597,7 +17542,7 @@
       "kind": "command",
       "operation": "workspace.apicreate",
       "source": "src/server/commands/workspaceApi.ts",
-      "fingerprint": "09be64ab0cbc10a558af05620fba918e355bf15990d78c7bfa86b6e03ac9273b",
+      "fingerprint": "66848c07f3a105691ea3e1dfadfef065db865a7a1c21bb95430e8d5012027fdf",
       "policy": "command-person",
       "details": {
         "roles": [
@@ -17622,7 +17567,7 @@
       "kind": "command",
       "operation": "workspace.removemember",
       "source": "src/server/commands/workspaceApi.ts",
-      "fingerprint": "09be64ab0cbc10a558af05620fba918e355bf15990d78c7bfa86b6e03ac9273b",
+      "fingerprint": "66848c07f3a105691ea3e1dfadfef065db865a7a1c21bb95430e8d5012027fdf",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -17647,7 +17592,7 @@
       "kind": "command",
       "operation": "workspace.restorebackup",
       "source": "src/server/commands/workspaceApi.ts",
-      "fingerprint": "09be64ab0cbc10a558af05620fba918e355bf15990d78c7bfa86b6e03ac9273b",
+      "fingerprint": "66848c07f3a105691ea3e1dfadfef065db865a7a1c21bb95430e8d5012027fdf",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -27151,7 +27096,7 @@
       "kind": "express-route",
       "source": "src/server/routes/plaidRoutes.ts",
       "operation": "plaidRouter.post \"/create_link_token\"",
-      "fingerprint": "231b76e7b2e5305b1bba90fe1a7a21bd5bdca555972771420212971096504dec",
+      "fingerprint": "eb5de99e87430cce8fd399324d70daea1805f454a9c97459fb43d0d5119ca5b0",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -27196,7 +27141,7 @@
       "kind": "express-route",
       "source": "src/server/routes/plaidRoutes.ts",
       "operation": "plaidRouter.post \"/exchange_public_token\"",
-      "fingerprint": "b712858e404eab89100f255b5789a3e31ab1a4eeb62224b63538939e3403c822",
+      "fingerprint": "44983fc11509a290b2d867adff486b9fca9fe42d5b4b7165996a1d34054e2e22",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -27217,7 +27162,7 @@
       "kind": "express-route",
       "source": "src/server/routes/plaidRoutes.ts",
       "operation": "plaidRouter.post \"/reconnected\"",
-      "fingerprint": "3c53aa70e9e3ecdf92f14ec3ff555d97ff6457196cb4f097db1095426385fc18",
+      "fingerprint": "e02ffe489d5ebe11dd2ebd4e190740537f0f07cc553a2c67de7b3ce6d75fbcfd",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -27238,7 +27183,7 @@
       "kind": "express-route",
       "source": "src/server/routes/plaidRoutes.ts",
       "operation": "plaidRouter.post \"/sync\"",
-      "fingerprint": "f9509973cec3b6c14ff64c9db4327a742b128a7476c5b5e72e5595e35290cf45",
+      "fingerprint": "032766f4b45bad558f8d38e9ed1cd0734cadf1703101b748959e4a241fc13763",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -30434,28 +30379,6 @@
       "details": {
         "method": "PUT",
         "pathExpression": "'/:workspaceId/retention'",
-        "middleware": [
-          "requireWorkspaceRole(['owner'])"
-        ],
-        "guardCallCandidates": [
-          "executeCommand",
-          "requireWorkspaceRole"
-        ],
-        "pathResolution": "literal-local-path",
-        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
-      },
-      "evidence": "SOURCE_PATTERN"
-    },
-    {
-      "id": "express-route:src/server/routes/workspaceRoutes.ts:workspaceRouter.put '/:workspaceId/rollout'#1",
-      "kind": "express-route",
-      "source": "src/server/routes/workspaceRoutes.ts",
-      "operation": "workspaceRouter.put '/:workspaceId/rollout'",
-      "fingerprint": "763a87413228b16a6d17e39ba25286b4be37023214c258e7c384270c4c6019a5",
-      "policy": "route-unreviewed",
-      "details": {
-        "method": "PUT",
-        "pathExpression": "'/:workspaceId/rollout'",
         "middleware": [
           "requireWorkspaceRole(['owner'])"
         ],

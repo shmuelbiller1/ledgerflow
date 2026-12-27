@@ -127,7 +127,7 @@ export default function WorkOrdersView() {
         <button
           type="button"
           onClick={() => downloadCsv('work-orders.csv', WORK_ORDERS_CSV_HEADERS, workOrdersCsvRows(workOrders))}
-          className="btn-tonal"
+          className="min-h-11 px-4 py-2 text-sm font-semibold rounded-lg border border-[var(--line)] text-[var(--text)] hover:bg-[var(--elevated)] inline-flex items-center gap-2"
         >
           <Download className="w-4 h-4" aria-hidden="true" /> {reportText('r.export-csv', 'Export CSV')}
         </button>
@@ -171,7 +171,7 @@ export default function WorkOrdersView() {
           )}
 
           <div className="flex justify-end">
-            <button type="submit" className="btn-primary">
+            <button type="submit" className="min-h-11 px-4 py-2 text-sm font-semibold rounded-lg bg-[var(--brass)] hover:bg-[var(--brass-hover)] text-[var(--on-brass)] inline-flex items-center gap-1.5">
               <Plus className="w-4 h-4" aria-hidden="true" /> {reportText('r.create-work-order', 'Create work order')}
             </button>
           </div>

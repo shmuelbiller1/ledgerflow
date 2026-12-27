@@ -1,6 +1,7 @@
 import { directionOf } from '../../lib/i18n/uiLanguage';
-import { localized, type Language } from '../../locales/config';
+import { languageEndonym, localized, MENU_LANGUAGES, type Language } from '../../locales/config';
 import { supportCopyWords } from '../../locales/both/support-copy';
+import { helpHeaderRows } from '../../locales/both/help-header';
 import React, { useMemo, useState } from 'react';
 import { ArrowRight, CheckCircle2, Circle, Mail } from 'lucide-react';
 import { useAuthStore } from '../../stores/useAuthStore';
@@ -16,7 +17,6 @@ import { buildOnboardingEmails, type OnboardingEmailDay } from '../../lib/onboar
 import { supportWords } from '../../locales/areas/support';
 import { useArea } from '../../locales/useArea';
 import SetupEmailsSwitch from './SetupEmailsSwitch';
-import HelpLanguagePicker from './HelpLanguagePicker';
 
 export default function FirstMonthOnboardingHub() {
   const uid = useAuthStore(s => s.user?.uid);
@@ -109,7 +109,20 @@ function FirstMonthOnboardingContent() {
               {supportCopyWords.t('firstMonthOnboardingHub.firstMonthMilestonesMarkedComplete', { completedCount: evaluation.completedCount, totalCount: evaluation.totalCount }, language)}
             </p>
           </div>
-          <HelpLanguagePicker language={language} onChange={setLanguage} ariaLabel={t('firstMonthOnboardingHub.firstMonthChecklistLanguage')} className="rounded-lg" />
+          <div className="inline-flex rounded-lg border border-[var(--line)] overflow-hidden" role="group" aria-label={t('firstMonthOnboardingHub.firstMonthChecklistLanguage')}>
+            {MENU_LANGUAGES.map(code => (
+              <button
+                key={code}
+                type="button"
+                lang={code}
+                onClick={() => setLanguage(code)}
+                aria-pressed={language === code}
+                className="option-state min-h-11 px-3 text-xs font-medium border border-transparent bg-[var(--surface)] text-[var(--text)] hover:bg-[var(--elevated)]"
+              >
+                {localized({ en: helpHeaderRows['helpLanguagePicker.english'].en, he: helpHeaderRows['helpLanguagePicker.english'].he, es: languageEndonym('es') }, code)}
+              </button>
+            ))}
+          </div>
         </div>
 
         <p className="text-sm text-[var(--muted)]">{supportCopyWords.t('firstMonthOnboardingHub.markStepsYourselfAfterCompleting', undefined, language)}</p>
@@ -124,7 +137,7 @@ function FirstMonthOnboardingContent() {
                   onClick={() => handleToggleManual(step.id, step.manualDone)}
                   aria-label={supportCopyWords.t('firstMonthOnboardingHub.markComplete', { title: localized({ en: step.titleEn, he: step.titleHe }, language) }, language)}
                   aria-pressed={step.manualDone}
-                  className="option-state btn-tonal min-h-11 shrink-0 px-3"
+                  className="option-state min-h-11 min-w-11 inline-flex items-center justify-center rounded-lg border border-[var(--line)] bg-[var(--surface)] text-[var(--text)] shrink-0"
                 >
                   {step.done ? (
                     <CheckCircle2 className="w-5 h-5 text-[var(--pos)]" aria-hidden="true" />
@@ -173,7 +186,7 @@ function FirstMonthOnboardingContent() {
                 type="button"
                 onClick={() => setSelectedDay(day)}
                 aria-pressed={selectedDay === day}
-                className="option-state btn-tonal min-h-11 px-3 text-xs"
+                className="option-state min-h-11 px-3 rounded-lg text-xs font-medium border border-[var(--line)] bg-[var(--surface)] text-[var(--text)] hover:bg-[var(--elevated)]"
               >
                 {supportCopyWords.t('firstMonthOnboardingHub.day', { day }, language)}
               </button>

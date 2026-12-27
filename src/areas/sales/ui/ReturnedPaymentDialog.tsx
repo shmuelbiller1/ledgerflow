@@ -4,7 +4,7 @@ import { useBookCurrency } from '../../../hooks/useBookCurrency';
 import { useDialog, useGuardedClose } from '../../../hooks/useDialog';
 import { resolveAccountRole } from '../../../lib/accountUtils';
 import { parseAmountToCents } from '../../../lib/moneyFormat';
-import { commandErrorMessage, runCommand, writeWasAccepted } from '../../../lib/runCommand';
+import { runCommand, writeWasAccepted } from '../../../lib/runCommand';
 import { amountStep, formatCurrency, formatDate, getLocalDateISO } from '../../../lib/utils';
 import { financeWords } from '../../../locales/areas/finance';
 import { useArea } from '../../../locales/useArea';
@@ -28,7 +28,6 @@ export default function ReturnedPaymentDialog({ payment, line, onClose }: { paym
   const [fee, setFee] = useState('');
   const [feeAccountId, setFeeAccountId] = useState(usual);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
   const feeCents = fee.trim() ? parseAmountToCents(fee, { currency: home }) : 0;
   const close = useGuardedClose(!busy && (fee !== '' || date !== first || feeAccountId !== usual), t('returnedPaymentDialog.return'), onClose);
   const { dialogProps, titleId } = useDialog(close);
@@ -37,7 +36,6 @@ export default function ReturnedPaymentDialog({ payment, line, onClose }: { paym
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (feeCents > 0 && !feeAccountId) { toast.error(t('returnedPaymentDialog.chooseAccount')); return; }
-    setError('');
     setBusy(true);
     try {
       await runCommand({
@@ -46,7 +44,7 @@ export default function ReturnedPaymentDialog({ payment, line, onClose }: { paym
       });
     } catch (err) {
       // a cut-off answer to a request the server took means the return is recorded
-      if (!writeWasAccepted(err)) { setError(commandErrorMessage(err).replace(/^Period Locked:\s*/i, '')); setBusy(false); return; }
+      if (!writeWasAccepted(err)) { toast.error(err instanceof Error ? err.message : String(err)); setBusy(false); return; }
     }
     toast.success(t('returnedPaymentDialog.done', { amount }));
     onClose();
@@ -64,8 +62,7 @@ export default function ReturnedPaymentDialog({ payment, line, onClose }: { paym
         <p className="text-sm text-[var(--muted)]">{t(payment.direction === 'made' ? 'returnedPaymentDialog.whatHappensPaid' : 'returnedPaymentDialog.whatHappens')}</p>
         <div>
           <label htmlFor="returned-date" className={label}>{t('returnedPaymentDialog.date')}</label>
-          <input id="returned-date" type="date" required min={(deposited || payment.date || '').slice(0, 10)} value={date} onChange={e => { setDate(e.target.value); setError(''); }} aria-invalid={error ? true : undefined} aria-describedby={error ? 'returned-date-error' : undefined} className="input-field w-full px-3 py-2 text-sm bg-[var(--surface)] border border-[var(--line)] rounded-lg text-[var(--text)]" />
-          {error && <p id="returned-date-error" role="alert" className="mt-1 text-xs text-[var(--neg)]">{error}</p>}
+          <input id="returned-date" type="date" required min={(deposited || payment.date || '').slice(0, 10)} value={date} onChange={e => setDate(e.target.value)} className="input-field w-full px-3 py-2 text-sm bg-[var(--surface)] border border-[var(--line)] rounded-lg text-[var(--text)]" />
         </div>
         <div>
           <label htmlFor="returned-fee" className={label}>{t('returnedPaymentDialog.fee', { currency: home })}</label>

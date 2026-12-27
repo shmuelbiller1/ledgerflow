@@ -10,7 +10,6 @@ import { EC_SALES_LIST_CSV_HEADERS, ecSalesListCsvRows, type EcSalesListResult }
 import { downloadCsv } from '../../lib/csvExport';
 import { formatCurrency, getLocalDateISO } from '../../lib/utils';
 import ReportTableScroll from './ReportTableScroll';
-import { LoadingState } from '../ui/LoadingState';
 import { RowTable } from '../ui/RowTable';
 import { useReportText, fill } from './useReportText';
 
@@ -52,14 +51,14 @@ export default function EcSalesListReportView() {
     </label>
     {!valid && <p role="alert" className="text-sm text-[var(--warn)]">{reportText('r.esl-period-help', 'Write a quarter like 2026-Q3 or a month like 2026-07.')}</p>}
     {!workspaceId && <p className="text-sm text-[var(--muted)]">{reportText('r.eu-needs-workspace', 'This report is made on the server from a signed-in workspace’s saved records.')}</p>}
-    {workspaceId && valid && !current && <LoadingState label={reportText('r.loading', 'Loading…')} rows={3} />}
+    {workspaceId && valid && !current && <p className="text-sm text-[var(--muted)]">{reportText('r.loading', 'Loading…')}</p>}
     {current?.error && <p role="alert" className="text-sm text-[var(--warn)]">{current.error}</p>}
     {report?.status === 'refused' && <p role="alert" className="text-sm text-[var(--warn)]">{report.problem === 'no-books-country'
       ? reportText('r.eu-books-no-country', 'Set the books’ country in Settings → Taxes first: the list is only for books in an EU country.')
       : reportText('r.eu-books-not-eu', 'The books’ country (Settings → Taxes) is not an EU country, so there is no EC Sales List or Intrastat to make.')}</p>}
     {report?.status === 'ok' && <>
       {report.rows.length > 0 && <button type="button" data-print-hide disabled={report.missingExchangeRate.length > 0}
-        className="btn-tonal"
+        className="min-h-11 px-4 rounded border border-[var(--line)] text-sm font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
         onClick={() => { if (report.missingExchangeRate.length > 0) return; downloadCsv(`ec-sales-list-${period}`, EC_SALES_LIST_CSV_HEADERS, ecSalesListCsvRows(report)); }}>{reportText('r.export-csv', 'Export CSV')}</button>}
       {report.missingExchangeRate.length > 0 && <p role="alert" className="text-sm text-[var(--warn)]">{reportText('r.eu-export-disabled-missing-rate', 'CSV export is disabled until every foreign-currency document listed below has an exchange rate.')}</p>}
       <ReportTableScroll><RowTable

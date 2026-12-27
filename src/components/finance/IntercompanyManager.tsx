@@ -150,7 +150,6 @@ export default function IntercompanyManager() {
 
         {canWrite && (
           <button 
-            type="button"
             onClick={() => {
               const today = getLocalDateISO();
               setBaseDate(today);
@@ -165,7 +164,7 @@ export default function IntercompanyManager() {
               });
               setIsAdding(true);
             }}
-            className="btn-primary h-12 px-8 rounded-2xl font-bold text-sm shadow-xl"
+            className="h-12 px-8 bg-[var(--brass)] text-[var(--on-brass)] rounded-2xl font-bold text-sm flex items-center gap-2 hover:bg-[var(--brass-hover)] transition-all shadow-xl"
           >
             <Plus aria-hidden="true" size={18} />
             {words('intercompanyManager.initiateTransfer')}
@@ -262,19 +261,13 @@ export default function IntercompanyManager() {
       {/* Initiation Modal */}
       <AnimatePresence>
         {canWrite && isAdding && (
-          <section className="fixed inset-0 z-[600] flex items-center justify-center p-4">
-            <motion.button
-              type="button"
-              role="button"
-              aria-label={words('accountRegisterView.cancel')}
-              aria-hidden="true"
-              tabIndex={-1}
+          <div {...overlayDialogProps} className="fixed inset-0 z-[600] flex items-center justify-center p-4">
+            <motion.div 
               initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
               onClick={closeTransferModal}
-              className="absolute inset-0 border-0 bg-[var(--surface)]/40 p-0 backdrop-blur-sm"
+              className="absolute inset-0 bg-[var(--surface)]/40 backdrop-blur-sm"
             />
             <motion.div 
-              {...overlayDialogProps}
               initial={{ scale: 0.95, y: 20 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.95, y: 20 }}
               className="relative w-full max-w-2xl bg-[var(--panel)] rounded-[40px] shadow-2xl overflow-hidden flex flex-col max-h-[90vh]"
             >
@@ -379,23 +372,20 @@ export default function IntercompanyManager() {
 
               <div className="p-10 bg-[var(--surface)] dark:bg-[var(--elevated)] border-t border-[var(--line)] flex gap-4">
                 <button 
-                  type="button"
                   onClick={closeTransferModal}
-                  className="btn-tonal flex-1 h-14 rounded-2xl font-bold"
+                  className="flex-1 h-14 rounded-2xl border-2 border-[var(--line)] font-bold text-[var(--muted)] hover:bg-[var(--panel)] transition-all"
                 >
                   {words('accountRegisterView.cancel')}
                 </button>
                 <AsyncButton 
-                  role="button"
-                  variant="primary"
                   onClick={handlePostIntercompany}
-                  className="flex-[2] h-14 rounded-2xl font-black uppercase tracking-widest text-xs shadow-lg"
+                  className="flex-[2] h-14 bg-[var(--brass)] text-[var(--on-brass)] rounded-2xl font-black uppercase tracking-widest text-xs hover:bg-[var(--brass-hover)] transition-all shadow-lg"
                 >
                   {words('intercompanyManager.authorizeTransfer')}
                 </AsyncButton>
               </div>
             </motion.div>
-          </section>
+          </div>
         )}
       </AnimatePresence>
     </div>

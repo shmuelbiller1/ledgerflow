@@ -248,7 +248,7 @@ columns={[
                 type="button"
                 aria-label={t('paymentsView.closePaymentFiles')}
                 onClick={() => setFilesPayment(null)}
-                className="dialog-close p-1.5 rounded text-[var(--muted)] hover:text-[var(--text)]"
+                className="p-1.5 rounded text-[var(--muted)] hover:text-[var(--text)]"
               >
                 <X aria-hidden="true" size={16} />
               </button>

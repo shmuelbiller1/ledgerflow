@@ -357,7 +357,7 @@ export default function InboxView() {
               <button
                 type="button"
                 onClick={() => inBackground(handleCalibratedAutoPost())}
-                className="btn-tonal px-3 text-xs"
+                className="px-3 py-1.5 rounded-lg bg-[var(--pos)] hover:bg-[var(--pos)] text-[var(--on-pos)] text-xs font-bold"
               >
                 {words('inboxView.autoPostCalibrated99', { count: calibratedReady.length })}
               </button>
@@ -407,7 +407,7 @@ export default function InboxView() {
               </div>
               <button 
                 onClick={handleAutoFile}
-                className="btn-tonal"
+                className="bg-[var(--pos)] hover:bg-[var(--pos)] text-[var(--on-pos)] px-5 py-2.5 rounded-xl font-bold text-sm transition-colors shadow-sm flex items-center gap-2"
                aria-label={words('inboxView.acceptAllRuleHistory')}>
                 <Check size={16} />
                 {words('inboxView.acceptAllRuleHistory2', { count: highConfidence.length })}
@@ -424,7 +424,7 @@ export default function InboxView() {
               {highConfidence.length > 5 && (
                 <button 
                   onClick={() => setShowAllHighConfidence(!showAllHighConfidence)}
-                  className="btn-tonal px-3 text-xs"
+                  className="bg-[var(--ink)] border border-[var(--line)] px-3 py-2 rounded-lg text-xs font-medium text-[var(--muted)] hover:text-[var(--text)] transition-colors cursor-pointer"
                 >
                   {showAllHighConfidence ? words('inboxView.showLess') : words('inboxView.more', { count: highConfidence.length - 5 })}
                 </button>
@@ -450,7 +450,7 @@ export default function InboxView() {
               </div>
               <button 
                 onClick={handleBatchConfirm}
-                className="btn-primary"
+                className="bg-[var(--brass)] hover:bg-[var(--brass-hover)] text-[var(--on-brass)] px-5 py-2.5 rounded-xl font-bold text-sm transition-colors shadow-sm flex items-center gap-2"
                aria-label={words('inboxView.acceptTheseGuesses')}>
                 <CheckSquare size={16} />
                 {words('inboxView.acceptThese', { count: mediumConfidence.length })}
@@ -530,7 +530,7 @@ export default function InboxView() {
                     )}
                     <button type="button" onClick={() => acceptGuess(t)}
                       aria-label={words('inboxView.accept', { description: t.description, accountName: String(t.reason.accountName) })}
-                      className="btn-tonal min-h-11 px-3 text-xs">{words('inboxView.accept2')}</button>
+                      className="min-h-11 min-w-11 px-3 rounded-lg border border-[var(--line)] text-xs font-semibold hover:border-[var(--brass)]">{words('inboxView.accept2')}</button>
                     <p className="font-mono font-bold text-[var(--text)] tabular-nums">{formatCurrency(baseAbsoluteTotal(t, homeCurrency), homeCurrency)}</p>
                     <HandOver record={entry(t)} hand={hand} />
                   </div>
