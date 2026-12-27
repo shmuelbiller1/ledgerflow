@@ -1,8 +1,7 @@
 import { AlgorithmDefinition } from './types';
 import { ChartAccount, Transaction } from '../../types';
 import { entryFacts, type EntryFacts } from '../../areas/reports/domain/entryFacts';
-import { isPurchase, takenBackEntries } from '../../areas/reports/domain/partyOfEntry';
-import { isRevenueAccount } from '../txFilters';
+import { saysWhatFor, takenBackEntries } from '../../areas/reports/domain/partyOfEntry';
 import { percentOf } from '../percentBar';
 import { shellWords } from '../../locales/areas/shell-words';
 import { insightShared } from '../../locales/areas/insight-shared';
@@ -25,7 +24,7 @@ export function learnCrossDimensionRules(transactions: readonly Transaction[], a
     const byAccount = (vendorToAccountFreq[vendor] ??= Object.create(null)), byProject = (vendorToProjectFreq[vendor] ??= Object.create(null));
     for (const line of tx.lines) {
       const account = chart.get(line.accountId);
-      if (account && !isPurchase(account) && !isRevenueAccount(account)) continue;
+      if (!saysWhatFor(account)) continue;
       const name = account?.name || line.accountName || 'unknown';
       byAccount[name] = (byAccount[name] || 0) + 1;
     }

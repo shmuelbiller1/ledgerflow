@@ -153,8 +153,8 @@ export default function InboxView() {
   );
 
   const connectedSignals = useMemo(
-    () => buildConnectedAlgorithmSignals({ transactions: historicalPosted, homeCurrency }),
-    [historicalPosted, homeCurrency],
+    () => buildConnectedAlgorithmSignals({ transactions: historicalPosted, accounts, homeCurrency }),
+    [historicalPosted, accounts, homeCurrency],
   );
 
   const calibratedReady = pendingTransactions.filter(t => t.calibration.decision === 'auto_post');

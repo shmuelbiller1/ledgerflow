@@ -5,7 +5,7 @@
 import type { ChartAccount, Transaction } from '../../../types';
 import { isBetweenCompanies, isUndepositedFundsAccount, resolveAccountRole } from '../../../lib/accountUtils';
 import { isCostOfGoods } from '../../../lib/costOfGoods';
-import { isExpenseAccount } from '../../../lib/txFilters';
+import { isExpenseAccount, isRevenueAccount } from '../../../lib/txFilters';
 
 type Side = 'customer' | 'vendor';
 interface Named { id: string; name?: string; email?: string; createdAt?: string }
@@ -98,3 +98,6 @@ export function isPurchase(account: ChartAccount | undefined): boolean {
   const role = resolveAccountRole(account);
   return role === 'inventory' || (role === 'asset' && !isUndepositedFundsAccount(account) && !isBetweenCompanies(account));
 }
+
+/** An account that says what an entry was for: income, or what was bought. The bank or the debt on its other side does not. An unknown account is not ruled out. */
+export const saysWhatFor = (account: ChartAccount | undefined): boolean => !account || isPurchase(account) || isRevenueAccount(account);
