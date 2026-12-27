@@ -35,7 +35,7 @@ Box text on #1333:
 - `npx tsc --noEmit` — passed.
 - `npx eslint --max-warnings 0` on all changed TypeScript/TSX files — passed.
 - `node scripts/ci-change-scope.mjs --explain` — reports the normal full application scope (unit shards, currency tests, build, browser shards) because source files changed.
-- Local Playwright browser execution was not available in this VM (Chromium system libraries are missing). The new e2e spec is checked by TypeScript, ESLint, the guard test, and its fixture/selector review against existing passing specs. It has not been run locally; CI browser shards are the first real run.
+- Local Playwright browser execution was not available in this VM (Chromium system libraries are missing). The first draft CI browser run passed the picker and phone touch tests and caught two spec-only issues: the payroll name inline field is a datalist combobox rather than a textbox, and the inventory close-confirm handler had to dismiss synchronously. Both are fixed in this push. The spec has not been run locally; the next CI browser run is the first run after those fixes.
 - No visual baselines were regenerated or changed.
 
 ## What is left, and who holds it
