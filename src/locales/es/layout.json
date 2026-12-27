@@ -48,6 +48,8 @@
   "commandPalette.opened": "{label} abierto",
   "commandPalette.paidFrom": "Pagado desde",
   "commandPalette.paidInto": "Pagado en",
+  "commandPalette.results": "Resultados de búsqueda",
+  "commandPalette.running": "Ejecutando…",
   "commandPalette.searchCommandsEnterTransaction": "Busca comandos o escribe un asiento",
   "commandPalette.switch": "Cambiar a {name}",
   "commandPalette.trySearchingTagsUnitsCategories": "Prueba a buscar por etiquetas, unidades, categorías o importes.",
