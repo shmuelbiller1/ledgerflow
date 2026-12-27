@@ -36,6 +36,15 @@ class AtomicMemoryDb extends MemoryDb {
   }
 }
 
+test('an expired order with a part left still draws its next part invoice', () => {
+  const order = quote({ status: 'expired', orderedAt: '2026-12-01T10:00:00.000Z', orderedBy: owner.uid });
+  const progress = orderProgress(order as unknown as Estimate, []);
+  const draft = orderPartInvoice(order as unknown as Estimate, progress, 100_000, 'part of order EST-1042');
+  assert.equal(draft.amountCents, 100_000);
+  assert.equal(draft.items?.length, 1);
+  assert.equal(progress.leftCents, 250_000, 'the order still has a part left to bill');
+});
+
 test('idempotency distinguishes identical-priced stock lines by source position and item', async () => {
   const db = new SerialDb();
   seedBooks(db, workspaceId);

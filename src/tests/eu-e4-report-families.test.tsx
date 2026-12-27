@@ -152,7 +152,7 @@ describe('EU-E4: the label filter across report families', () => {
       items: [{ ...line('rev', 100, 'Tel Aviv'), taxRate: 1 }, { ...line('rev', 100, 'Haifa'), taxRate: 1 }] };
     const rows = (value: string | null) => {
       const scoped = scopeTaxReturnDocuments({ invoices: [invoice], bills: [], creditNotes: [], vendorCredits: [] }, value ? { dimensionId: 'location', value } : null);
-      return taxByRate({ invoices: scoped.invoices as TaxableDocument[], bills: [], startDate: '2026-01-01', endDate: '2026-12-31', claimable: () => true });
+      return taxByRate({ invoices: scoped.invoices as TaxableDocument[], bills: [], startDate: '2026-01-01', endDate: '2026-12-31', baseCurrency: 'USD', claimable: () => true });
     };
     const taxOf = (list: ReturnType<typeof rows>, name: string) => list.find(r => r.name === name)?.salesTaxCents ?? 0;
     for (const name of ['GST', 'PST']) {
