@@ -4,7 +4,7 @@
   "actionWords.add": "add",
   "actionWords.new": "new",
   "actionWords.invoice": "invoice",
-  "actionWords.bill": "supplier bill",
+  "actionWords.bill": "bill",
   "actionWords.expense": "expense",
   "actionWords.customer": "customer",
   "actionWords.supplier": "supplier",
@@ -21,7 +21,7 @@
   "actionWords.reconciliation": "reconciliation",
   "actionWords.match": "match",
   "actionWords.bankLine": "bank line",
-  "actionWords.bankAccount": "add bank account",
+  "actionWords.bankAccount": "add account",
   "actionWords.account": "account",
   "actionWords.split": "split",
   "actionWords.recurring": "recurring",
@@ -43,5 +43,10 @@
   "actionWords.transfer": "transfer",
   "actionWords.writeOff": "write off bad debt",
   "actionWords.budget": "budget",
-  "actionWords.for": "for"
+  "actionWords.for": "for",
+  "actionWords.delete": "delete",
+  "actionWords.receipt": "receipt",
+  "actionWords.returnedCheck": "void payment",
+  "actionWords.vendorCredit": "vendor credit",
+  "actionWords.dispose": "dispose"
 }

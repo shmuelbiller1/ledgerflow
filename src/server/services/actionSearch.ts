@@ -15,14 +15,16 @@ const MAKES = /\.(create|save|log|receive|request|placeservice)$/;
 
 /** What people keep apart in their books. Each is a value of a label here ("dimension"), never an account or a set of books. */
 const keptApart = new Set(['axis', 'axes', 'company', 'companies', 'entity', 'entities', 'world', 'branch', 'branches', 'property', 'properties', 'department', 'departments',
-  'vehicle', 'vehicles', 'region', 'regions', 'class', 'classes', 'segment', 'segments', 'fund', 'funds']);
+  'vehicle', 'vehicles', 'region', 'regions', 'class', 'classes', 'segment', 'segments', 'fund', 'funds', 'house', 'houses', 'label', 'labels']);
+/** Something is to be taken back: an action that does not do that is the opposite of what was asked, however well the rest fits. */
+const takingBack = new Set(['undo', 'undoing', 'void', 'cancel', 'delete', 'remove', 'reverse', 'unmatch', 'reopen']);
 
 const synonyms = new Map<string, string[]>(Object.entries({
   move: ['recategorize', 'change'], reclassify: ['recategorize', 'change'], reassign: ['change'], assign: ['change'],
   project: ['dimension', 'label'], projects: ['dimension', 'label'], tag: ['label'], transactions: ['entries'],
   monthly: ['recurring'], repeat: ['recurring'], repeating: ['recurring'], schedule: ['recurring'],
   cancel: ['void'], remove: ['delete'],
-  undo: ['reverse'], undoing: ['undo', 'reverse'], unmatch: ['reconcile'], reopen: ['undo'], allocating: ['allocate'], correct: ['edit', 'recategorize'], fix: ['edit', 'recategorize'],
+  undo: ['reverse', 'void'], undoing: ['undo', 'reverse', 'void'], unmatch: ['reconcile'], reopen: ['undo'], allocating: ['allocate'], correct: ['edit', 'recategorize', 'update'], fix: ['edit', 'recategorize'],
   client: ['customer'], clients: ['customer'], supplier: ['vendor'], suppliers: ['vendor'],
   quote: ['estimate'], quotation: ['estimate'], sale: ['invoice'], sales: ['invoice'],
   expense: ['bill', 'journal'], expenses: ['bill', 'journal'], purchase: ['bill'], spent: ['bill', 'journal'], paid: ['payment'], pay: ['payment'], account: ['chartaccount'],
@@ -85,7 +87,7 @@ function search(commands: readonly AnyCommandDefinition[], words: string, option
       return 0;
     })));
     return { command, matched: score.filter(n => n > 0).length, score, total: 0 };
-  });
+  }).filter(hit => terms.every((term, i) => !takingBack.has(term) || hit.score[i] > 0));
   const weight = terms.map((_, i) => Math.log(commands.length + 1) - Math.log(scored.filter(hit => hit.score[i] > 0).length + 1));
   for (const hit of scored) hit.total = hit.score.reduce((sum, n, i) => sum + n * weight[i], 0);
   const named = (hit: typeof scored[number]) => Number((hit.score[main] ?? 0) >= 4);
@@ -110,7 +112,16 @@ function asksForLabel(words: string): boolean {
   return FOLLOWS.test(words.toLowerCase()) && said.some((word, i) => (word === 'by' || word === 'per') && (keptApart.has(said[i + 1]) || /^projects?$/.test(said[i + 1] ?? '')));
 }
 
+const SHARES = /\b(split|divide|allocat\w*|share)\b/i;
+/** "Split the electricity bill between my houses": one document with a label on each line, not one spread over months. */
+function sharedOverLabels(words: string): string | undefined {
+  const said = wordsIn(words);
+  if (!SHARES.test(words) || !said.some(word => keptApart.has(word)) || /\b(bank|transactions?|deposits?|months?)\b/i.test(words)) return undefined;
+  return said.some(word => /^invoices?$/.test(word)) && !said.some(word => /^(bills?|expenses?|suppliers?|vendors?)$/.test(word)) ? 'create invoice' : 'create bill';
+}
+
 export function findActions(commands: readonly AnyCommandDefinition[], said: string, options: { strict?: boolean } = {}): AnyCommandDefinition[] {
-  const words = inSearchWords(said);
-  return search(commands, asksForLabel(words) ? LABELS : words, options);
+  const names = new Set(commands.flatMap(command => wordsIn(command.name)));
+  const words = inSearchWords(said, word => makingWords.has(word) || synonyms.has(word) || takingBack.has(word) || names.has(word));
+  return search(commands, asksForLabel(words) ? LABELS : sharedOverLabels(words) ?? words, options);
 }

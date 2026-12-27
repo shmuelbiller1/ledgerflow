@@ -1,22 +1,22 @@
 {
   "invoice.create": {
-    "he": "הפק חשבונית ללקוח; תוציא חשבונית חדשה; ליצור חשבונית לאלדר",
+    "he": "הפק חשבונית ללקוח; תוציא חשבונית חדשה; ליצור חשבונית לאלדר; הפק חשבון עסקה; חלק את החשבונית בין הנכסים",
     "es": "crear una factura para un cliente; emitir factura"
   },
   "bill.create": {
-    "he": "רשום חשבון ספק; תרשום חשבונית מספק; רשום הוצאה",
-    "es": "registrar factura de proveedor; registrar un gasto"
+    "he": "רשום חשבון ספק; תרשום חשבונית מספק; רשום הוצאה; קיבלתי חשבונית מהספק; קלוט חשבוניות מספקים; רשום חשבון חשמל; רישום הוצאה; רשום חשבון ספק לפרויקט; פצל הוצאה בין סניפים; קיבלתי את החשבונית מהספק",
+    "es": "registrar factura de proveedor; registrar un gasto; registrar factura del proveedor; dividir gasto entre sucursales; repartir factura de luz entre inmuebles"
   },
   "payment.receive": {
-    "he": "קבל תשלום מלקוח; שלם לספק",
-    "es": "recibir pago de un cliente; pagar a un proveedor"
+    "he": "קבל תשלום מלקוח; שלם לספק; רישום תשלום; שילמתי לספק 200 שקל; לקוח שילם חשבונית",
+    "es": "recibir pago de un cliente; pagar a un proveedor; pagar cuenta; el cliente pagó la factura"
   },
   "estimate.save": {
-    "he": "הכן הצעת מחיר ללקוח",
-    "es": "crear presupuesto"
+    "he": "הכן הצעת מחיר ללקוח; הכן את הצעת המחיר",
+    "es": "crear presupuesto; cotizacion para cliente"
   },
   "customer.create": {
-    "he": "הוסף לקוח חדש",
+    "he": "הוסף לקוח חדש; הוסף לקוח קבוע; רישום לקוח חדש",
     "es": "agregar cliente"
   },
   "vendor.create": {
@@ -40,7 +40,7 @@
     "es": "crear tarea"
   },
   "chartaccount.create": {
-    "he": "הוסף חשבון בנק",
+    "he": "הוסף חשבון בנק; פתח חשבון חדש; הוסף חשבון",
     "es": "añadir cuenta bancaria"
   },
   "project.create": {
@@ -50,5 +50,17 @@
   "inventory.count": {
     "he": "ספירת מלאי",
     "es": "contar inventario"
+  },
+  "document.save": {
+    "he": "שמור קבלה",
+    "es": "subir recibo"
+  },
+  "vendorcredit.create": {
+    "he": "זיכוי מספק",
+    "es": "nota de credito de proveedor"
+  },
+  "payment.void": {
+    "he": "בטל תשלום",
+    "es": "anular pago"
   }
 }
