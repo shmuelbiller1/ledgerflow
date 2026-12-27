@@ -90,6 +90,8 @@ function totalsByName(
     if (!isPostable(tx) || isTransferTransaction(tx)) continue;
     if (!isTransactionInDateRange(tx, startDate, endDate)) continue;
 
+    /** an entry of several lines on one name is one entry */
+    const counted = new Set<string>();
     tx.lines?.forEach(line => {
       if (line.isTransfer) return;
       const acc = accountMap.get(line.accountId);
@@ -99,7 +101,8 @@ function totalsByName(
       const name = nameOf(tx, line, acc);
       if (!totals[name]) totals[name] = { total: 0, count: 0 };
       totals[name].total += amt;
-      if (!paired.has(tx.id)) totals[name].count += 1;
+      if (!paired.has(tx.id) && !counted.has(name)) totals[name].count += 1;
+      counted.add(name);
       grandTotal += amt;
     });
   }
@@ -170,7 +173,7 @@ export function computeTopExpensesAndIncome(
           description: tx.description || line.description || 'Expense',
           payee: tx.payee,
           category: line.category || acc?.category,
-          accountName: line.accountName || acc?.name || 'Expense Account',
+          accountName: acc?.name || line.accountName || 'Expense Account',
           amountCents: amt
         });
       } else if (isRevenueAccount(acc) && amt < 0) {
@@ -180,7 +183,7 @@ export function computeTopExpensesAndIncome(
           description: tx.description || line.description || 'Revenue',
           payee: tx.payee,
           category: line.category || acc?.category,
-          accountName: line.accountName || acc?.name || 'Revenue Account',
+          accountName: acc?.name || line.accountName || 'Revenue Account',
           amountCents: -amt
         });
       }

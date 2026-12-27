@@ -36,9 +36,9 @@ export function markComponentCollectionsLoaded(...keys: LedgerKey[]): void {
   useDataNeedsStore.setState({ loadedWorkspaceId: useAuthStore.getState().currentWorkspaceId, loaded, failed: {} });
 }
 
-/** A signed-in report screen with an arrived chart and journal for this workspace. */
+/** A signed-in report screen with an arrived chart, journal, and who its customers and documents are, for this workspace. */
 export function setLoadedAccountReportWorkspace() {
   const workspace = setComponentWorkspace();
-  markComponentCollectionsLoaded('accounts', 'transactions', 'bills');
+  markComponentCollectionsLoaded('accounts', 'transactions', 'bills', 'customers', 'invoices', 'creditNotes');
   return workspace;
 }

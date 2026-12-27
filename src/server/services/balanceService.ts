@@ -37,7 +37,8 @@ import { isPostable } from '../../lib/txFilters';
 import { activityByMonth, type ActivityByMonth, type PendingReversals, PENDING_REVERSAL, type PreviewLock, withoutReplacedPostings } from '../../lib/periodActivity';
 import { effectiveLockDate, type LockException, type PeriodLockSettings } from '../../lib/periodLock';
 import { todayIn } from './postingContextLoader';
-import { customersOfEntries } from '../../areas/reports/server/customersOfEntries';
+import { namedParty } from '../../areas/reports/domain/partyOfEntry';
+import { customersOfEntries, partiesOfEntries } from '../../areas/reports/server/customersOfEntries';
 import { computeExpenseByCategory, computeIncomeBySource, computeMonthlyAverages, computeTagReport, computeTopExpensesAndIncome, type CategoryExpenseBreakdown, type IncomeBySourceBreakdown, type MonthlyAverageSummary, type TagBreakdown, type TopLineItem } from '../../lib/reportGenerators';
 import { computeSalesByItem, type SalesByItemReport } from '../reports/itemReports';
 import { computeTransactionsByReference, type TransactionsByReference } from '../reports/referenceReport';
@@ -478,12 +479,14 @@ export async function generalLedgerOver(db: Firestore, workspaceId: string, from
  * at most ENTRY_QUERY_LIMIT of them; `total` counts every match.
  */
 export async function entryQueryOver(db: Firestore, workspaceId: string, from: string, to: string, query: Omit<EntryQuery, 'startDate' | 'endDate'>): Promise<{ entries: Transaction[]; total: number; entriesRead: number }> {
-  const { entries } = await accountsAndEntriesFrom(db, workspaceId, from, to, true);
+  const { accounts, entries } = await accountsAndEntriesFrom(db, workspaceId, from, to, true);
   const workspace = (await db.collection('workspaces').doc(workspaceId).get()).data() || {};
   const homeCurrency = booksCurrency(workspace);
   // the text finds entries by label too, as the screen does with the entries it holds
   const labels = query.searchTerm ? await loadLabelCatalog(db, workspaceId, workspace) : undefined;
-  const matches = entryMatcher({ ...query, startDate: from, endDate: to }, homeCurrency, labels && { ...labels, dimensions: searchLabelsOf(labels.dimensions) });
+  const papers = query.searchTerm ? await partiesOfEntries(db, workspaceId, entries as Transaction[]) : undefined;
+  const matches = entryMatcher({ ...query, startDate: from, endDate: to }, homeCurrency, labels && { ...labels, dimensions: searchLabelsOf(labels.dimensions) },
+    papers && { accounts, customer: namedParty('customer', papers, entries as Transaction[]), vendor: namedParty('vendor', papers, entries as Transaction[]) });
   const hits = (entries as Transaction[]).filter(matches).sort((a, b) => (b.date || '').localeCompare(a.date || '') || (a.id || '').localeCompare(b.id || ''));
   return { entries: hits.slice(0, ENTRY_QUERY_LIMIT), total: hits.length, entriesRead: entries.length };
 }

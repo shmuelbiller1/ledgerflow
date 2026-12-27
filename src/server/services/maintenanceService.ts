@@ -2,6 +2,7 @@ import { getDb } from '../db/firestore';
 import { logger } from '../utils/logger';
 import { purgePendingWorkspaces } from './workspacePurgeService';
 import { cleanupSandboxes } from '../db/pg/sandboxHousekeeping';
+import { refillYearlyPlans } from './subscriptionLifecycleService';
 import { pruneReviewManifests } from '../db/pg/reviewManifestHousekeeping';
 
 /**
@@ -65,5 +66,13 @@ export async function runDailyMaintenance(): Promise<void> {
     if (prunedManifests > 0) logger.info("Purged expired review manifests", { count: prunedManifests });
   } catch (err) {
     console.error('[Data Lifecycle] Review manifest cleanup failed:', err);
+  }
+
+  // 7. #1423 CR9: a plan paid by the year gets each month the credits a plan paid by the month gets.
+  try {
+    const refilled = await refillYearlyPlans(getDb());
+    if (refilled > 0) logger.info("Monthly credits added to yearly plans", { count: refilled });
+  } catch (err) {
+    console.error('[Data Lifecycle] Monthly credits of yearly plans failed:', err);
   }
 }

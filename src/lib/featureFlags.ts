@@ -17,6 +17,7 @@ export interface PricingTier {
   id: string;
   name: string;
   monthlyPriceUsd: number;
+  yearlyPriceUsd: number;
   description: string;
   recommended?: boolean;
   features: string[];
@@ -24,7 +25,7 @@ export interface PricingTier {
 
 /** Derived from the one plan table (src/lib/plans.ts). */
 export const PRICING_TIERS: PricingTier[] = PLANS.map(p => ({
-  id: p.id, name: p.name, monthlyPriceUsd: p.monthlyUsd, description: p.description,
+  id: p.id, name: p.name, monthlyPriceUsd: p.monthlyUsd, yearlyPriceUsd: p.yearlyUsd, description: p.description,
   recommended: p.recommended, features: p.features,
 }));
 

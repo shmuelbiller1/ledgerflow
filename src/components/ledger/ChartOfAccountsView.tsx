@@ -62,7 +62,7 @@ interface ChartOfAccountsViewProps {
   accounts: ChartAccount[];
   searchTerm: string;
   formatCurrency: (val: number, currency: string) => string;
-  onDrillDown: (accountName: string) => void;
+  onDrillDown: (accountId: string) => void;
   onDeleteAccount: (id: string) => void;
   /** opens the add-account form — the empty chart's "Add your first account" action (A-262) */
   onAddAccount?: () => void;
@@ -246,7 +246,7 @@ columns={[
                 validate={v => !String(v) ? t('chartOfAccountsView.accountNeedsCode') : codes.has(String(v)) && codes.get(String(v)) !== account.id ? t('chartOfAccountsView.alreadyUsed', { v }) : null}
                 onSave={v => saveAccountField(account, 'code', v)} />
             </div>) },
-{ header: reportText('r.col-account-name-lower', 'Account name'), rowHeader: true, headClassName: "p-4 font-bold text-xs text-[var(--muted)]", className: "p-4", cellProps: ({ account }) => ({ "onClick": () => onDrillDown(account.name) }), cell: ({ account }) => (<><InlineEdit value={account.name} label={t('chartOfAccountsView.name', { name: account.name })} canEdit={canEdit}
+{ header: reportText('r.col-account-name-lower', 'Account name'), rowHeader: true, headClassName: "p-4 font-bold text-xs text-[var(--muted)]", className: "p-4", cellProps: ({ account }) => ({ "onClick": () => onDrillDown(account.id) }), cell: ({ account }) => (<><InlineEdit value={account.name} label={t('chartOfAccountsView.name', { name: account.name })} canEdit={canEdit}
               validate={v => String(v) ? null : t('chartOfAccountsView.accountNeedsName')} onSave={v => saveAccountField(account, 'name', v)}
               className="font-bold text-[var(--text)] uppercase tracking-tight text-xs block" />
             {account.isArchived && <span className="inline-block mt-0.5 px-2 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider bg-[var(--ink)] text-[var(--muted)] border border-[var(--line)]">{t('chartOfAccountsView.archived3')}</span>}

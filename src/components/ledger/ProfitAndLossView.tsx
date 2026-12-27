@@ -41,6 +41,8 @@ import { plExtraLabelKinds, plLabelFilterFromParams, replacePlLabelParams, plLin
 import { statementsWords } from '../../locales/areas/statements';
 import { useArea } from '../../locales/useArea';
 import { filterOfRows, labelFilterWords, rowsOfFilter, type LabelFilterRow } from '../../lib/labelFilterRows';
+import { useValuesWithProjects } from '../../areas/reports/ui/useLabelValues';
+import { labelKey } from '../../lib/canonicalLineDimensions';
 import { LabelFilterRows } from '../common/LabelFilterRows';
 import { useLabelFilterTexts } from '../common/useLabelFilterTexts';
 import { emptyProfitAndLoss, groupedPlSection, profitAndLoss, type PLAccount, type PLData } from '../../areas/reports/domain/profitAndLoss';
@@ -92,7 +94,7 @@ const ProfitAndLossView: React.FC<ProfitAndLossViewProps> = ({ startDate, endDat
   ], [workspaceDimensions, labelRows, reportText]);
   // EU-E4: the same scoping every report with a label filter uses (src/lib/reportLabelScope.ts)
   // the workspace's label values, so a name and its aliases are one value here as on the label breakdown chart (Codex on #1170)
-  const dimensionNodes = useLedgerStore(s => s.dimensionNodes);
+  const dimensionNodes = useValuesWithProjects(labelRows.some(row => labelKey(row.dimensionId) === 'project'));
   const bookCurrency = useBookCurrency();
   const transactions = useMemo(() => (!labelFilter || !Array.isArray(allTransactions) ? allTransactions : scopeTransactionsToLabel(allTransactions, labelFilter, dimensionNodes || [], bookCurrency)), [allTransactions, labelFilter, dimensionNodes, bookCurrency]);
   const accounts = useLedgerStore(s => s.accounts);
@@ -485,7 +487,7 @@ const ProfitAndLossView: React.FC<ProfitAndLossViewProps> = ({ startDate, endDat
         mode={columnMode} onModeChange={setColumnMode} showPercent={showPercent} onPercentChange={setShowPercent}
         totalData={data} previousTotalData={prevData} totalAuthoritative={useServer}
         formatMoney={cents => formatCurrency(cents, bookCurrency)} sortBy={sortBy} sortDir={sortDir} onSort={toggleSort}
-        onDrillDown={(accountName, selectedTransactions) => drill({ accountName, transactions: selectedTransactions })} />}
+        onDrillDown={(accountName, selectedTransactions, explain) => drill({ accountName, transactions: selectedTransactions, explain })} />}
       {/* D-53: the month trend, accrual and unfiltered only (its month columns carry no label filter) */}
       {basis === 'accrual' && !labelFilter && <ProfitAndLossTrend accounts={accounts} transactions={transactions} endDate={dateRange.end}
         currency={bookCurrency} onPeriodChange={setDateRange} />}

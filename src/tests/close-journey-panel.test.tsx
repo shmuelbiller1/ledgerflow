@@ -57,7 +57,7 @@ test('A-151 screen: the journey is listed in order as a read-only path', () => {
 
 test('A-151 screen: each bank account is shown with its own unmatched count', () => {
   panel();
-  const table = screen.getByRole('table', { name: /Each bank account for 2026-09/ });
+  const table = screen.getByRole('table', { name: /Each bank account for September 2026/ });
   const rows = Array.from(table.querySelectorAll('tbody tr')).map(row => Array.from(row.querySelectorAll('th,td')).map(cell => cell.textContent));
   assert.deepEqual(rows, [
     ['Bank 1000', '2', '1'],
@@ -91,7 +91,7 @@ test('A-151 screen: a closed month says so and the path is complete when nothing
   panel({ items: clean, state: 'hard' as MonthCloseState, bankLines: [bankLines[0], bankLines[2]] });
   assert.match(screen.getByText(/nothing in the recorded data blocks the close/).textContent ?? '', /nothing in the recorded data/);
   assert.ok(screen.getAllByText('Done').length >= 4, 'banks, account, trial balance and the lock');
-  assert.match(screen.getByText(/2026-09 is closed\./).textContent ?? '', /is closed/);
+  assert.match(screen.getByText(/September 2026 is closed\./).textContent ?? '', /is closed/);
 });
 
 test('A-151 screen: a month that is not written as one is reported, never guessed', () => {

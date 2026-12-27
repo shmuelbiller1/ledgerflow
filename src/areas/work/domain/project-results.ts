@@ -1,5 +1,5 @@
 import type { AlgorithmContext } from '../../../lib/algorithms/types';
-import { resolveWorkspaceProjectId } from '../../../lib/dimensionNodeActions';
+import { jobReader } from './jobNames';
 import { resolveDimensionLabel } from '../../../lib/dimensionUtils';
 import { UNLABELLED, lineLabelShares } from '../../../lib/labelShares';
 import { lineAmount } from '../../../lib/txFilters';
@@ -12,13 +12,13 @@ export interface ProjectResult { name: string; incomeCents: number; costCents: n
  */
 export function projectResults(ctx: Pick<AlgorithmContext, 'transactions' | 'accounting' | 'reportingCurrency' | 'entities'>): ProjectResult[] {
   const { projects, dimensionNodes = [] } = ctx.entities || {};
-  const names = new Map<string, string>();
+  const names = new Map<string, string>(), jobs = jobReader(projects ?? [], dimensionNodes);
   // a line may hold the project's id, its name or its label's id: all three are the one project
   const nameOf = (value: string) => {
     const known = names.get(value);
     if (known !== undefined) return known;
-    const id = resolveWorkspaceProjectId([value], projects, dimensionNodes);
-    const name = projects?.find(p => p.id === id)?.name || resolveDimensionLabel(dimensionNodes, 'project', value) || value;
+    const project = jobs.of(value);
+    const name = (project && jobs.title(project)) || resolveDimensionLabel(dimensionNodes, 'project', value) || value;
     names.set(value, name);
     return name;
   };

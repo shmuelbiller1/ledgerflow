@@ -1,4 +1,5 @@
-import type { Invoice, Transaction } from '../types';
+import { categoryLine, waitsForAccount } from '../areas/accounting/domain/accountForEntry';
+import type { ChartAccount, Invoice, Transaction } from '../types';
 import { normalizeSearchText } from './textNormalization';
 import { computeTFIDFWeights, similarityWithTFIDF } from './algorithms/tf-idf';
 import { induceRules } from './algorithms/rule-induction';
@@ -165,6 +166,8 @@ export function computeFirmNoTouchSummary(
 }
 
 export interface CalibratedAutoPostOptions {
+  /** the chart: with it an earlier entry counts by the line that says what it was for, never by its bank line */
+  accounts?: readonly ChartAccount[];
   minCases?: number;
   minAccuracy?: number;
 }
@@ -222,7 +225,9 @@ export function evaluateCalibratedAutoPost(
     const txKey = normalizePayeeKey(tx.payee, tx.description);
     if (txKey !== payeeKey) continue;
 
-    const primaryLine = tx.lines?.find(l => l.accountId && l.accountName !== 'Uncategorized');
+    // an entry of several accounts is one more entry of this payee, but it backs no account
+    if (options.accounts && !waitsForAccount(tx, options.accounts) && !categoryLine(tx, options.accounts)) { totalMatches += 1; continue; }
+    const primaryLine = options.accounts ? categoryLine(tx, options.accounts) : tx.lines?.find(l => l.accountId && l.accountName !== 'Uncategorized');
     if (!primaryLine?.accountId) continue;
 
     totalMatches += 1;
@@ -313,7 +318,6 @@ export interface SimilarLineCluster {
   memberIds: string[];
   count: number;
   totalAbsAmountCents: number;
-  suggestedCategory: string | null;
 }
 
 /**
@@ -352,11 +356,6 @@ export function groupSimilarUnreviewedLines(
       }
     }
 
-    const suggestedCategory =
-      lead.lines?.find(l => l.accountName && l.accountName !== 'Uncategorized')?.accountName ||
-      lead.lines?.find(l => l.category && l.category !== 'Uncategorized')?.category ||
-      null;
-
     clusters.push({
       clusterId: `cluster_${lead.id}`,
       label: lead.payee || lead.description || shellWords.t('practiceAutomation.unreviewedEntry'),
@@ -364,7 +363,6 @@ export function groupSimilarUnreviewedLines(
       memberIds,
       count: memberIds.length,
       totalAbsAmountCents,
-      suggestedCategory,
     });
   }
 

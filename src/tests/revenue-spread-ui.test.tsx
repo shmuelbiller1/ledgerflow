@@ -47,8 +47,8 @@ describe('The spread dialog for an invoice', () => {
     assert.equal((screen.getByLabelText('Income account') as HTMLSelectElement).value, 'sales', 'the line has no account: the default income account');
     assert.equal((screen.getByLabelText('Deferred revenue account') as HTMLSelectElement).value, 'def');
     assert.equal((screen.getByLabelText('Amount (USD)') as HTMLInputElement).value, '120.00', 'the tax is not income');
-    assert.match(document.body.textContent || '', /Invoice INV-9 to Acme: the income goes to Deferred Revenue on 2026-09-15/);
-    assert.match(document.body.textContent || '', /\$10\.00 a month, 2026-09-30 to 2027-08-31\./);
+    assert.match(document.body.textContent || '', /Invoice INV-9 to Acme: the income goes to Deferred Revenue on Sep 15, 2026/);
+    assert.match(document.body.textContent || '', /\$10\.00 a month, Sep 30, 2026 to Aug 31, 2027\./);
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Spread' })); });
     const sent = calls.filter(c => c.url.includes('/spread'));
     assert.deepEqual(sent.map(c => c.url), ['/api/v1/workspaces/component-workspace/invoices/i1/spread']);

@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-26T20:16:03.763Z",
+  "generatedAt": "2026-12-27T00:58:47.244Z",
   "issues": [
     {
       "number": 150,
@@ -2148,9 +2148,8 @@
         },
         {
           "id": "P4.1",
-          "checked": false,
-          "partial": true,
-          "text": "P4.1 (OPEN-460) Extend existing axe/Playwright contrast coverage to populated screens, dialogs, menus, edit mode, selected/hover/focus/pressed/loading/disabled states. Include light/dark, desktop/mobile, English/Hebrew RTL; start with reusable component matrix then high-value journeys. Contrast tests alone don't prove affordance. — partly done in #1457 (d0964a8) and #1465 (9a4ddce). Left: every dialog and menu, and loading/disabled states (all module and settings screens are covered in both them",
+          "checked": true,
+          "text": "P4.1 (OPEN-460) Extend existing axe/Playwright contrast coverage to populated screens, dialogs, menus, edit mode, selected/hover/focus/pressed/loading/disabled states. Include light/dark, desktop/mobile, English/Hebrew RTL; start with reusable component matrix then high-value journeys. Contrast tests alone don't prove affordance. — partly done in #1457 (d0964a8) and #1465 (9a4ddce).; every dialog and menu that opens without a live service, with its loading and disabled states: guest books in #17",
           "grade": "P3"
         },
         {
@@ -3702,8 +3701,13 @@
         },
         {
           "id": "SF-35",
+          "checked": true,
+          "text": "SF-35 [P3] A test forces one database retry and expects exactly that many tries, so it goes red when the database asks for one more by itself. Where: `src/tests/sandbox-review.test.ts` (\"a transactional retry reuses allocated ids…\"). From: #1920. — fixed in #1925 (fcfa986a0)"
+        },
+        {
+          "id": "SF-36",
           "checked": false,
-          "text": "SF-35 [P3] A test forces one database retry and expects exactly that many tries, so it goes red when the database asks for one more by itself. Where: `src/tests/sandbox-review.test.ts` (\"a transactional retry reuses allocated ids…\"). From: #1920."
+          "text": "SF-36 [P2] In the edit window of an entry, the \"Post reversal\" button keeps its brass background while it cannot be used, with muted text on it, so it cannot be read. Add `disabled:bg-[var(--surface)]` as its neighbours have. Where: `src/components/transactions/TransactionEditModalView.tsx` (about line 754). From: #1766."
         },
         {
           "id": "SF-21",
@@ -3754,6 +3758,11 @@
           "id": "SF-30",
           "checked": true,
           "text": "SF-30 [P3] Profit and loss beside another period: the \"Cost of goods sold\" section is left out on the page when only the other period has some; the spreadsheet shows it. Where: `src/components/ledger/ProfitAndLossView.tsx`. From: #1815. — fixed in #1819 (a74976023)"
+        },
+        {
+          "id": "SF-37",
+          "checked": false,
+          "text": "SF-37 [P3] In the Payroll Run payroll dialog, the \"Who is paid\" select cuts off \"Everyone (each one period of their own schedule)\" at 1280, so the choice cannot be read in full. Where: `src/components/hr/PayrollModals.tsx`. From: #1942."
         }
       ]
     },

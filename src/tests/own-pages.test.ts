@@ -43,7 +43,7 @@ test('a part asks the report now and then; a report of one day is asked for that
 test('a part that cannot be honoured is refused, never shown without its labels', () => {
   assert.equal(validPart(part({ report: 'no-such-report' })), null);
   assert.equal(validPart(part({ report: 'toString' })), null);
-  assert.equal(validPart(part({ report: 'tax-summary', labels: 'project=P1' })), null);
+  assert.equal(validPart(part({ report: 'inventory-valuation', labels: 'project=P1' })), null);
   assert.equal(validPart(part({ labels: 'project' })), null);
   assert.equal(validPart(part({ period: { startDate: '2026-03-02', endDate: '2026-03-01' } })), null);
   assert.equal(validPart(part({ period: 'some-day' as 'this-month' })), null);

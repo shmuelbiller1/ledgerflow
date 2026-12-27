@@ -69,7 +69,7 @@ export default function CategoryManagerDialog({ items, onClose }: CategoryManage
                 <input aria-label={t('categoryManagerDialog.newName', { name })} value={draft} onChange={e => setDrafts(d => ({ ...d, [name]: e.target.value }))} className={`input-field ${stockFieldClass} flex-1 min-w-[10rem]`} />
                 <span className="text-xs text-[var(--muted)] tabular-nums w-16">{count === 1 ? t('categoryManagerDialog.1Item') : t('categoryManagerDialog.items', { count })}</span>
                 <button type="button" disabled={saving !== null || plan.ids.length === 0} onClick={() => apply(name, draft)}
-                  className="px-3 py-2 text-xs font-semibold rounded-lg bg-[var(--pos)] text-[var(--on-pos)] disabled:opacity-40">
+                  className="px-3 py-2 text-xs font-semibold rounded-lg bg-[var(--pos)] text-[var(--on-pos)] disabled:opacity-100 disabled:cursor-not-allowed disabled:bg-[var(--surface)] disabled:text-[var(--muted)]">
                   {!plan.to ? t('categoryManagerDialog.remove') : plan.merges ? t('categoryManagerDialog.mergeInto', { to: plan.to }) : t('categoryManagerDialog.rename')}
                 </button>
               </li>

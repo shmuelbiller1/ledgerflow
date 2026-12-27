@@ -9,9 +9,16 @@ export const P42_SESSION_KEY = 'sb-ledgerflow-unconfigured-auth-token';
 
 type Row = Record<string, unknown> & { id: string };
 
+export interface SampleWorkspaceOptions {
+  /** Extra local rows added after the shared seed. */
+  extraRows?: Record<string, Array<Record<string, unknown>>>;
+  /** Workspace fields that override the shared seed for one case. */
+  workspace?: Record<string, unknown>;
+}
+
 const common = { workspaceId, uid: P42_USER_ID };
 
-export function p42SampleTables(): Record<string, Row[]> {
+export function p42SampleTables(options: SampleWorkspaceOptions = {}): Record<string, Row[]> {
   const tables: Record<string, Row[]> = {};
   for (const [key, value] of Object.entries(sampleLedger)) {
     tables[key] = (value as Row[]).map(row => ({
@@ -25,11 +32,21 @@ export function p42SampleTables(): Record<string, Row[]> {
   tables.bankLines = [
     { ...common, id: 'bl-1', accountId: 'bank', date: '2026-02-20', description: 'Fictional vendor payment', amountCents: -4500, currency: 'USD', status: 'pending' },
   ];
+  for (const [key, rows] of Object.entries(options.extraRows || {})) {
+    tables[key] = [
+      ...(tables[key] || []),
+      ...(rows as Row[]).map(row => ({
+        ...row,
+        workspaceId: row.workspaceId ?? workspaceId,
+        uid: row.uid ?? P42_USER_ID,
+      })),
+    ];
+  }
   return tables;
 }
 
-export async function installSampleWorkspace(page: Page): Promise<void> {
-  const tables = p42SampleTables();
+export async function installSampleWorkspace(page: Page, options: SampleWorkspaceOptions = {}): Promise<void> {
+  const tables = p42SampleTables(options);
   const workspace = {
     ...sampleWorkspace,
     id: workspaceId,
@@ -38,6 +55,7 @@ export async function installSampleWorkspace(page: Page): Promise<void> {
     roles: { [P42_USER_ID]: 'owner' },
     goodsLeaveWith: 'delivery',
     payrollPosting: false,
+    ...options.workspace,
   };
 
   await page.route('**/rest/v1/**', async route => {
