@@ -808,6 +808,19 @@ The goal: LedgerFlow adapts to the business, and the business does not have to a
 they want to see, and Flo or a connected outside agent puts it together from what the program already has. Steps 1 to 4 are done;
 steps 5 and 6 are built now, beside the bugs (owner, 27 Dec).
 
+**The goal behind it (owner, 27 Dec): an agent, outside or Flo, does 99% of the bookkeeping. The person opens LedgerFlow, understands it at once, does
+the last 1% and needs no spreadsheet.** So the screens are first for seeing, deciding and trusting; typing in stays possible.
+
+- **The first page has three parts:** *Needs you* (a few questions with a short answer), *How you stand* (the few figures that matter for this
+  business), and *What was done* (by which agent, to open and to undo; the page "Who did what", §21).
+- **It falls into place by itself** from what the books hold: the kind of business, the labels, the parts in use. Houses as a label give profit by
+  house; no invoices means nothing about invoices, also in the menu. A new part is offered, never moved in without asking.
+- **What is measured:** the share of bank lines and bills nobody had to touch (`computeNoTouchRate` counts bank lines today), how many entries of an
+  agent a person changed afterwards, questions a week, and whether a tester can say after ten seconds how the business stands.
+- **Always a person:** moving money, sending tax forms, closing a year, giving access (§21). An agent may prepare them.
+- **One connection may reach several companies** (owner, 27 Dec). The person ticks them one by one on the sign-in page. Each keeps its own level,
+  limits, drafts and stop button, a company added later is not included by itself, and an answer never mixes two.
+
 **Saved settings, never new program code.** What a person changes for themselves is a saved and checked description: which report parts,
 which labels, which periods to compare, which figures, in which order, and when to give notice. So nobody needs their own copy of the
 program, an update breaks nothing, and every view can be opened, shared, changed and removed.
