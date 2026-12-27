@@ -119,10 +119,12 @@ export async function voidPayment(db: Firestore, input: { workspaceId: string; u
     const back = await backInDrawer(db, tx, workspaceId, paymentId);
     const rows = ledgerReady ? await liveStoredRowsOfSource(db, tx, workspaceId, 'payment', paymentId) : [];
     const clearedBaseByDoc = new Map<string, number>();
-    // only a real figure goes in the map, so the fallback behind it runs when one is missing
+    // keep every real figure, including a zero cleared amount, so the fallback behind it runs only when one is missing
     for (const row of rows) {
-      const baseClearedCents = Number(row.data.baseClearedCents) || 0;
-      if (!baseClearedCents) continue;
+      const raw = row.data.baseClearedCents;
+      if (raw === undefined || raw === null || raw === '') continue;
+      const baseClearedCents = Number(raw);
+      if (!Number.isFinite(baseClearedCents)) continue;
       const id = String(row.data.documentId || '');
       clearedBaseByDoc.set(id, (clearedBaseByDoc.get(id) || 0) + baseClearedCents);
     }
@@ -174,7 +176,7 @@ export async function voidPayment(db: Firestore, input: { workspaceId: string; u
       throw new PaymentApplyError(409, err instanceof Error ? err.message : String(err));
     }
 
-    const freeLines = date === paymentDate && !returned ? await freeBankLinesOf(db, tx, workspaceId, toReverse as never) : null;
+    const freeLines = date === paymentDate && !returned ? await freeBankLinesOf(db, tx, workspaceId, toReverse as never, { workspace: wsData, uid }) : null;
 
     const reason = String(input.reason || '').trim().slice(0, 300);
     const { TransactionValidator } = await import('../../kernel/validation/TransactionValidator');

@@ -101,7 +101,7 @@ test('a payment in another currency that is in the books already, in the books\'
   assert.deepEqual(only({ ...euro, movements: [{ ...move, amountCents: -50000 }] }), CLEAR);
   assert.deepEqual(only({ ...euro, movements: [{ ...move, amountCents: 90000 }] }), CLEAR);
   assert.deepEqual(only({ ...euro, movements: [{ ...move, accountId: 'savings' }] }), CLEAR);
-  assert.deepEqual(only({ ...euro, rateOf: undefined, movements: [move] }), ask('noRate'), 'a missing home amount never matches a recorded movement');
+  assert.deepEqual(only({ ...euro, rateOf: undefined, movements: [move] }), ask('noRate', 'alreadyRecorded'), 'a missing rate still warns that this money may be in the books already');
 });
 
 test('yen and dinars convert in their own smallest units', () => {

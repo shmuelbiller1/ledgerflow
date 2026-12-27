@@ -142,7 +142,7 @@ export const journalReverseCommand: CommandDefinition<typeof journalReverseInput
       if (replacement) throw new HttpError('A refund of a credit is corrected by reversing it and paying the credit back again, not by rewriting it', 409);
       if (revDate < String(origData.date).slice(0, 10)) throw new HttpError('A refund cannot be reversed before the day it was made', 400);
     }
-    const freed = !replacement && revDate === String(origData.date).slice(0, 10) ? await freeBankLinesOf(db, t, targetWsId, [{ ...origData, id }]) : null;
+    const freed = !replacement && revDate === String(origData.date).slice(0, 10) ? await freeBankLinesOf(db, t, targetWsId, [{ ...origData, id }], { workspace: wsData || {}, uid: user.uid }) : null;
 
     // Validate replacement date against period lock (must land in an open period)
     if (replacement) {

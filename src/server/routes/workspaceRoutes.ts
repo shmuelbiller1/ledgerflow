@@ -59,7 +59,7 @@ import { budgetControlRouter } from './budgetControlRoutes';
 import { SetupError } from '../services/openingBalanceService';
 import { ModuleSettingError, moduleRecords } from '../services/moduleService';
 import { allocationRuleRouter, priceListRouter, salesRepRouter, roleDashboardRouter, approvalDelegateRouter, taxProfileRouter, factSourceRouter, entityProfileRouter, paymentTypeRouter, customerGroupRouter } from './savedListRoutes';
-import { publicWorkspaceUsage, recentAssistantTurns, workspaceUsage } from '../middleware/planCapacity';
+import { recentAssistantTurns, workspaceUsage } from '../middleware/planCapacity';
 
 export const workspaceRouter = express.Router();
 
@@ -234,13 +234,13 @@ workspaceRouter.get('/:workspaceId/usage', requireWorkspaceRole(['owner', 'accou
   try {
     const usage = await workspaceUsage(getDb(), String(req.params.workspaceId));
     if (!usage) return sendError(res, 'Workspace not found', 404);
-    res.json({ status: 'success', usage: publicWorkspaceUsage(usage) });
+    res.json({ status: 'success', usage });
   } catch (err) {
     sendError(res, 'Could not read the usage', 500, err instanceof Error ? errorMessage(err) : String(err));
   }
 });
 
-/** G-27 (#1205): the latest assistant turns (path, model, steps, charged credits; never text or cost), for owners and accountants. */
+/** G-27 (#1205): the latest assistant turns (path, model, steps, cost; never text), for owners and accountants. */
 workspaceRouter.get('/:workspaceId/usage/assistant-turns', requireWorkspaceRole(LEDGER_ADMIN_ROLES), async (req, res) => {
   try { res.json({ status: 'success', turns: await recentAssistantTurns(getDb(), String(req.params.workspaceId), Number(req.query.limit)) }); }
   catch (err) { sendError(res, 'Could not read the assistant turns', 500, errorMessage(err)); }

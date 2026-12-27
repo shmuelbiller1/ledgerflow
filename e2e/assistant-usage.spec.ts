@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { mountJourney } from './support/journeyFixture';
 
-test('G-27: recent assistant turns show charged credits only and read Not reported for a missing figure', async ({ page }) => {
+test('G-27: recent assistant turns show the server cost and never imply an unknown price is free', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const seen: string[] = [];
   const { errors } = await mountJourney(page, {
@@ -9,8 +9,8 @@ test('G-27: recent assistant turns show charged credits only and read Not report
     api: request => {
       seen.push(request.url);
       if (request.url.includes('/usage/assistant-turns?')) return { json: { turns: [
-        { at: '2026-12-06T12:00:00Z', path: 'model', model: 'model-a', steps: 2, ok: true },
-        { at: '2026-12-06T11:00:00Z', path: 'code', model: null, steps: 0, chargedCredits: 0, ok: true },
+        { at: '2026-12-06T12:00:00Z', path: 'model', model: 'model-a', steps: 2, costCents: null, ok: true },
+        { at: '2026-12-06T11:00:00Z', path: 'code', model: null, steps: 0, costCents: 0, ok: true },
       ] } };
       return null;
     },
@@ -20,13 +20,10 @@ test('G-27: recent assistant turns show charged credits only and read Not report
   await page.getByRole('button', { name: 'Show recent turns' }).click();
   const table = page.getByRole('table', { name: 'Recent assistant turns' });
   const rows = table.getByRole('row');
-  await expect(rows.nth(0)).not.toContainText('Provider cost');
-  await expect(rows.nth(0)).not.toContainText('Cost (US cents)');
-  await expect(rows.nth(1)).toContainText('Not reported');
+  await expect(rows.nth(1)).toContainText('Not priced yet');
   await expect(rows.nth(1)).toContainText('model-a');
   await expect(rows.nth(2)).toContainText('Code');
   await expect(rows.nth(2)).toContainText('0');
-  await expect(table).not.toContainText('20%');
   expect(seen.filter(url => url.includes('/usage/assistant-turns?'))).toHaveLength(1);
   const widths = await page.evaluate(() => ({ viewport: document.documentElement.clientWidth, document: document.documentElement.scrollWidth }));
   expect(widths.document).toBeLessThanOrEqual(widths.viewport);

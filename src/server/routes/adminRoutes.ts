@@ -7,7 +7,6 @@ import type { DocumentData } from "../db/firestore";
 import { AdminUserUpdateSchema, AdminWorkspaceUpdateSchema, AdminGlobalConfigSchema, AdminWorkspaceDefaultsApplySchema, AdminWorkspaceDefaultsPreviewSchema } from "../../schemas";
 import { platformGrantCoversWorkspace } from "../../lib/entitlements";
 import { buildWorkspaceTelemetry, workspaceAdminDetail, workspacePage } from "../services/adminTelemetryService";
-import { buildAdminAiCosts } from "../../areas/platform/server/adminAiCosts";
 import { AuditExportSchema, AuditFilterSchema, auditMetadataCsv, auditQuery, pageLimit, WorkspacePageQuerySchema } from "../services/adminAuditRead";
 import { TruthEngine } from "../../modules/integrity/TruthEngine";
 import { getDb } from "../db/firestore";
@@ -55,23 +54,6 @@ export function registerAdminRoutes(app: express.Express, ctx: ServerContext): v
       // same search — on its first page or a later one — adds no more rows, while a changed search does.
       if (search && !startAfter) await logAdminView(db, req, `workspace list${asked(req)}`);
       res.json({ status: "success", ...page, liveLogs: apiLogs });
-    } catch (err) {
-      handleApiError(res, err);
-    }
-  });
-
-  // Owner, 27 Dec 2026: real AI provider cost beside charged credits, for LedgerFlow's admins only.
-  app.get("/api/v1/admin/ai-costs", authenticate, requireAdmin, async (req: express.Request, res: express.Response) => {
-    try {
-      const raw = req.query.month;
-      if (raw !== undefined && (typeof raw !== 'string' || !/^\d{4}-(0[1-9]|1[0-2])$/.test(raw))) {
-        return sendError(res, 'Invalid month', 400);
-      }
-      const month = typeof raw === 'string' ? raw : new Date().toISOString().slice(0, 7);
-      const db = getDb();
-      const report = await buildAdminAiCosts(db, month);
-      await logAdminView(db, req, `AI costs${asked(req)}`);
-      res.json({ status: "success", ...report });
     } catch (err) {
       handleApiError(res, err);
     }

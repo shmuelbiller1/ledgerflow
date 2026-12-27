@@ -8,7 +8,7 @@ import { markupFor } from '../../lib/aiCredits';
 import { AIBackendService } from '../services/aiBackendService';
 import { allowedPayload, type AiCallTrace } from '../services/aiGateway';
 import { recordAssistantTurn, turnMetric } from '../services/assistantTurn';
-import { publicAssistantUsage, reserveAssistantModelTurn } from '../middleware/planCapacity';
+import { reserveAssistantModelTurn } from '../middleware/planCapacity';
 
 export const aiRouter = express.Router();
 type VerifiedAiRequest = express.Request & { user?: Awaited<ReturnType<typeof verifyIdToken>> };
@@ -60,7 +60,7 @@ aiRouter.post('/process', requireAiUser, brainRateLimiter, async (req: express.R
 
   const uid = String((req as VerifiedAiRequest).user?.uid || '');
   const reserved = await reserveAssistantModelTurn(db, workspaceId, uid, wsData);
-  if ('refusal' in reserved) return res.status(402).json({ status: 'error', ...reserved.refusal, usage: publicAssistantUsage(reserved.refusal.usage) });
+  if ('refusal' in reserved) return res.status(402).json({ status: 'error', ...reserved.refusal });
 
   const traces: AiCallTrace[] = [];
   const started = performance.now();

@@ -482,13 +482,13 @@ export default function TrialBalanceView({ accounts, formatCurrency, onDrillDown
           <button 
             onClick={handleExportCSV}
             className="min-h-11 flex items-center gap-1.5 px-3 py-1 bg-[var(--surface)] text-[var(--muted)] border border-[var(--line)] rounded-lg text-xs font-bold uppercase tracking-wider hover:text-[var(--text)] transition-all cursor-pointer"
-           aria-label={`${reportText('r.download-csv', 'Download CSV')} — ${reportText('r.trial-balance', 'Trial Balance')}`}>
+           aria-label={reportText('r.csv', 'CSV')}>
             <Download aria-hidden="true" size={11} /> {reportText('r.csv', 'CSV')}
           </button>
           <button 
             onClick={handleExportExcel}
             className="min-h-11 flex items-center gap-1.5 px-3 py-1 bg-[var(--pos)]/10 text-[var(--pos)] dark:text-[var(--pos)] border border-[var(--pos)]/30/30 rounded-lg text-xs font-bold uppercase tracking-wider hover:bg-[var(--pos)]/20 transition-all cursor-pointer"
-           aria-label={`${reportText('r.export-to-excel', 'Export to Excel')} — ${reportText('r.trial-balance', 'Trial Balance')}`}>
+           aria-label={reportText('r.excel', 'Excel')}>
             <FileSpreadsheet aria-hidden="true" size={11} /> {reportText('r.excel', 'Excel')}
           </button>
         </div>

@@ -6,7 +6,7 @@ import { formatCurrency, formatDate } from '../../../lib/utils';
 
 import { BRAND_NAME } from '../../../config/brand';
 import { runCommand } from '../../../lib/runCommand';
-import { percentOf, percentWidthStyle } from '../../../lib/percentBar';
+import { percentWidthStyle } from '../../../lib/percentBar';
 import RecentAssistantTurns from './RecentAssistantTurns';
 import { settingsAccessWords } from '../../../locales/areas/settings-access';
 import { useArea } from '../../../locales/useArea';
@@ -43,8 +43,8 @@ interface Usage {
   paymentVolumeCents?: { used: number; limit: number | null; currency?: string; uncounted?: number; platformFeeBps?: number };
   seats: Meter;
   storageMb: Meter;
-  /** SBX-2 Part 7: this month's assistant answers that used an AI model, and the credits they used. */
-  assistant?: { month: string; turns: number; modelTurns: number; unpricedTurns?: number; limits: { modelTurns: number | null } | null;
+  /** SBX-2 Part 7: this month's assistant answers that used an AI model, and their cost. */
+  assistant?: { month: string; turns: number; modelTurns: number; costCents: number; unpricedTurns?: number; limits: { modelTurns: number | null; costCents: number } | null;
     credits?: { included: number; granted: number; used: number; left: number; resetsOn: string; unlimited: boolean } };
   /** D14: outside apps today, apart from the assistant's own cost */
   connectedApps?: { apps: number; requests: number; proposals: number };
@@ -65,7 +65,7 @@ function MeterRows({ rows }: { rows: UsageMeterRow[] }) {
           <span className="font-mono">{t('usagePanel.of', { amount: fmt(used), amount2: fmt(limit) })}</span>
         </div>
         <div className="mt-1 h-1.5 rounded bg-[var(--line)]" role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={limit} aria-valuenow={used}>
-          <div className={`h-1.5 rounded ${share >= 1 && !warning ? 'bg-[var(--neg)]' : share >= NEAR_LIMIT ? 'bg-[var(--warn)]' : 'bg-[var(--pos)]'}`} style={percentWidthStyle(Math.round(percentOf(share, 1)))} />
+          <div className={`h-1.5 rounded ${share >= 1 && !warning ? 'bg-[var(--neg)]' : share >= NEAR_LIMIT ? 'bg-[var(--warn)]' : 'bg-[var(--pos)]'}`} style={percentWidthStyle(Math.round(share * 100))} />
         </div>
         {warning ? share > 1 && <p role="status" className="text-xs text-[var(--warn)] dark:text-[var(--warn)]">{warning}</p>
           : share >= 1 ? <p role={refusal ? 'alert' : 'status'} className="text-xs text-[var(--neg)]">{refusal ?? t('usagePanel.aboveDisplayedReferenceValue')}</p>
@@ -98,14 +98,9 @@ function isUsage(value: unknown): value is Usage {
   }
   if (u.assistant !== undefined) {
     if (!u.assistant || typeof u.assistant !== 'object') return false;
-    const a = u.assistant as { modelTurns?: unknown; limits?: { modelTurns?: unknown } | null;
-      credits?: { included?: unknown; granted?: unknown; used?: unknown; left?: unknown; resetsOn?: unknown; unlimited?: unknown } | null };
-    if (!number(a.modelTurns) || !(a.limits === null || (!!a.limits && (a.limits.modelTurns === null || number(a.limits.modelTurns))))) return false;
-    if (a.credits !== undefined) {
-      const c = a.credits;
-      if (!c || typeof c !== 'object' || !number(c.included) || !number(c.granted) || !number(c.used) || !number(c.left)
-        || typeof c.resetsOn !== 'string' || typeof c.unlimited !== 'boolean') return false;
-    }
+    const a = u.assistant as { modelTurns?: unknown; costCents?: unknown; unpricedTurns?: unknown; limits?: { modelTurns?: unknown; costCents?: unknown } | null };
+    if (a.unpricedTurns !== undefined && !(Number.isSafeInteger(a.unpricedTurns) && (a.unpricedTurns as number) >= 0)) return false;
+    if (!number(a.modelTurns) || !number(a.costCents) || !(a.limits === null || (!!a.limits && (a.limits.modelTurns === null || number(a.limits.modelTurns)) && number(a.limits.costCents)))) return false;
   }
   if (u.connectedApps !== undefined) {
     const apps = u.connectedApps as { apps?: unknown; requests?: unknown; proposals?: unknown } | null;
@@ -183,6 +178,13 @@ export default function UsagePanel() {
       formatValue: n => t('usagePanel.credits', { n: Math.round(n).toLocaleString(screenLocale()) }),
       assistant: true, refusal,
     });
+    else rows.push({
+      label: t('usagePanel.assistantAiCostMonth'),
+      used: Math.ceil(usage.assistant.costCents),
+      limit: usage.assistant.limits.costCents,
+      formatValue: cents => formatCurrency(cents, 'USD'),
+      assistant: true, refusal,
+    });
   }
 
   return (
@@ -208,6 +210,9 @@ export default function UsagePanel() {
       {!usage.unlimited && <p className="text-xs text-[var(--muted)]" role="note">{t('usagePanel.legacyResourceFiguresInformationalNot')}</p>}
       {volume?.currency && volume.limit === null && !usage.unlimited && <p className="text-xs text-[var(--muted)]" role="note">{t('usagePanel.onlinePaymentsMonthThereNo', { volumeMoney: volumeMoney(volume.used) })}</p>}
       {volume?.currency && !usage.unlimited && (volume.uncounted ?? 0) > 0 && <p className="text-xs text-[var(--muted)]" role="note">{volume.uncounted === 1 ? t('usagePanel.notCountedBecauseTheyHave') : t('usagePanel.notCountedBecauseTheyHave2', { uncounted: volume.uncounted ?? '' })}</p>}
+      {(usage.assistant?.unpricedTurns ?? 0) > 0 && <p className="text-xs text-[var(--warn)] dark:text-[var(--warn)]" role="status">
+        {usage.assistant!.unpricedTurns} {usage.assistant!.unpricedTurns === 1 ? t('usagePanel.aiTurnHasIncompleteCost') : t('usagePanel.aiTurnsHaveIncompleteCost')}
+      </p>}
       {usage.unlimited ? (
         <div className="space-y-2">
           <p className="text-xs text-[var(--muted)]">
@@ -216,9 +221,6 @@ export default function UsagePanel() {
           {usage.assistant?.limits && <MeterRows rows={rows.filter(row => row.assistant)} />}
         </div>
       ) : <MeterRows rows={rows} />}
-      {usage.assistant?.credits && !usage.assistant.credits.unlimited && <p className="text-xs text-[var(--muted)]" role="note">
-        {t('usagePanel.aiCreditsLeft', { left: Math.round(usage.assistant.credits.left).toLocaleString(screenLocale()) })}
-      </p>}
       {(usage.connectedApps?.apps ?? 0) > 0 && <p className="text-xs text-[var(--muted)]" role="note">
         {t('usagePanel.connectedAppsToday', { apps: usage.connectedApps!.apps.toLocaleString(screenLocale()), requests: usage.connectedApps!.requests.toLocaleString(screenLocale()), proposals: usage.connectedApps!.proposals.toLocaleString(screenLocale()) })}
       </p>}

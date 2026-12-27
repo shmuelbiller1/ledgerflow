@@ -18,7 +18,6 @@
   "Cache": "מטמון",
   "Cancel": "ביטול",
   "Case": "מקרה",
-  "Charged credits": "נקודות שחויבו",
   "Categories": "קטגוריות",
   "Chain broken at {id}.": "השרשרת נשברה ב-{id}.",
   "Check": "בדיקה",
@@ -97,8 +96,6 @@
   "No signals on this answer.": "אין אותות בתשובה הזו.",
   "No tools called.": "לא נקראו כלים.",
   "Not priced yet": "אין מחיר עדיין",
-  "Not recorded": "לא נרשם",
-  "Not reported": "לא דווח",
   "Open": "פתוח",
   "Open (logged)": "פתיחה (נרשמת)",
   "Open emergency access": "פתיחת גישת חירום",
@@ -118,7 +115,6 @@
   "Prompt × model (sample size stated per row)": "פרומפט × מודל (גודל מדגם לכל שורה)",
   "Proposal": "הצעה",
   "Proposal outcomes": "תוצאות הצעות",
-  "Provider cost (US cents)": "עלות ספק (סנטים אמריקאיים)",
   "Purpose": "מטרה",
   "Quality & accounting": "איכות והנהלת חשבונות",
   "Quality signals": "אותות איכות",
@@ -182,7 +178,7 @@
   "Two admins are required: this screen can only open a request, and a different signed-in admin has to approve it from their own session. The grant expires on its own and is read-only. It never turns recording on.": "נדרשים שני מנהלים: מסך זה יכול רק לפתוח בקשה, ומנהל אחר שמחובר צריך לאשר אותה מהפעלתו שלו. הגישה פגה מעצמה והיא לקריאה בלבד. היא לעולם לא מפעילה הקלטה.",
   "Unknown": "לא ידוע",
   "Unnecessary clarification": "הבהרה מיותרת",
-  "Up to 20 finished turns, newest first. Questions and answers are not shown. Steps are model calls; provider cost and estimated cost are in US cents; charged credits are shown separately.": "עד 20 תורות שהסתיימו, מהחדש לישן. שאלות ותשובות אינן מוצגות. שלבים הם קריאות מודל; עלות ספק ועלות משוערת בסנטים אמריקאיים; נקודות שחויבו מוצגות בנפרד.",
+  "Up to 20 finished turns, newest first. Questions and answers are not shown. Steps are model calls; costs are in US cents.": "עד 20 תורות שהסתיימו, מהחדש לישן. שאלות ותשובות אינן מוצגות. שלבים הם קריאות מודל; עלויות בסנטים אמריקאיים.",
   "User (masked)": "משתמש (מוסווה)",
   "Verification": "אימות",
   "Verification by check": "אימות לפי בדיקה",
@@ -206,6 +202,5 @@
   "shared content": "תוכן משותף",
   "waiting for a second admin": "ממתין למנהל שני",
   "yes": "כן",
-  "{high} high · {total} in all · {executions} answers": "{high} גבוהות · {total} בסך הכול · {executions} תשובות",
-  "Up to 20 finished turns, newest first. Questions and answers are not shown. Steps are model calls; charged credits are shown for each answer.": "עד 20 תורות שהסתיימו, מהחדש לישן. השאלות והתשובות אינן מוצגות. צעדים הם קריאות למודל; נקודות שחויבו מוצגות לכל תשובה."
+  "{high} high · {total} in all · {executions} answers": "{high} גבוהות · {total} בסך הכול · {executions} תשובות"
 }
