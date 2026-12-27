@@ -8,7 +8,7 @@
 > Severity/owner/status corrections and duplicate merges: `docs/open-registry-overrides.json`, then re-run the script.
 > Every other file keeps its detail but only points here.
 
-Generated: 2026-12-26 · Rows scanned: 2902 · Open: 308 (source-stated P0–P2: 11, unrated: 286, backlog P3: 11) · Decided: 19 · Done: 1064 · Duplicates merged: 418
+Generated: 2026-12-27 · Rows scanned: 2903 · Open: 307 (source-stated P0–P2: 11, unrated: 286, backlog P3: 10) · Decided: 19 · Done: 1066 · Duplicates merged: 418
 
 ## How to read this
 
@@ -35,16 +35,16 @@ Generated: 2026-12-26 · Rows scanned: 2902 · Open: 308 (source-stated P0–P2:
 
 | Open bucket | Rows | What it means |
 |---|---|---|
-| Still open in its source | 98 | listed and unticked in the source file |
-| In progress | 98 | started, not finished ([~]) |
+| Still open in its source | 99 | listed and unticked in the source file |
+| In progress | 96 | started, not finished ([~]) |
 | Waiting for an owner | 38 | questions/decisions that need the owner first |
 | Needs re-verification | 5 | evidence may be stale — includes code-fingerprint drift |
 | Stopped / deferred | 69 | parked on purpose ([P]) |
-| **Total open** | **308** | sum of the rows above |
+| **Total open** | **307** | sum of the rows above |
 
-Severity coverage of those 308: **286 carry no severity** (no source states a grade — the check pass assigns it), 11 are source-graded P0–P2, 11 are P3 backlog.
+Severity coverage of those 307: **286 carry no severity** (no source states a grade — the check pass assigns it), 11 are source-graded P0–P2, 10 are P3 backlog.
 
-**Code check — read against the actual code, not just the citation:** 1 of 1 open rows that cite code have been read (on 2026-12-14): 0 still open in the code, 0 fixed in code (close candidates), 1 unclear; 0 cited rows not yet read. The other 307 open rows cite no code (owner questions/decisions — they are not code-checkable).
+**Code check — read against the actual code, not just the citation:** 1 of 1 open rows that cite code have been read (on 2026-12-14): 0 still open in the code, 0 fixed in code (close candidates), 1 unclear; 0 cited rows not yet read. The other 306 open rows cite no code (owner questions/decisions — they are not code-checkable).
 
 How bad the 0 code-verified-still-open rows are, judged from the code: .
 
@@ -55,14 +55,14 @@ Same-ID rows not yet reconciled (4 rows: BUG-02, N-12) — no mergeIds mapping n
 | P0 | 0 |
 | P1 | 5 |
 | P2 | 6 |
-| P3 | 11 |
+| P3 | 10 |
 | unrated | 286 |
 
 | Owner | Open |
 |---|---|
-| AI #1 | 115 |
-| AI #3 | 68 |
-| unassigned | 53 |
+| AI #1 | 114 |
+| AI #3 | 67 |
+| unassigned | 54 |
 | Owner | 38 |
 | AI #4 | 12 |
 | AI #7 | 9 |
@@ -72,10 +72,10 @@ Same-ID rows not yet reconciled (4 rows: BUG-02, N-12) — no mergeIds mapping n
 
 | Status | Open |
 |---|---|
-| in-progress | 98 |
+| in-progress | 96 |
 | needs-owner | 38 |
 | needs-verification | 5 |
-| open | 98 |
+| open | 99 |
 | parked | 69 |
 
 ## Code check — 1 open rows read against the code (0 still open · 0 fixed · 1 unclear)
@@ -152,6 +152,7 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-614 | unrated | unassigned | open | Publish `docs/FIRST_TESTERS_GATE.md` gate evidence for Stage A synthetic tester invitations, then Stage B real-bookkeeping pilot. | GitHub #150 | no code cited | GitHub #150:0 |
 | OPEN-3459 | unrated | unassigned | open | Goal, launch steps and topics: start here | GitHub #1514 | no code cited | GitHub #1514:0 |
 | OPEN-3676 | unrated | unassigned | open | SF-31 [P3] "Save templates" and "Save automatic emails" look like plain text: `btn-tonal border-0` takes away the only thing that shows a button. Where: `src/components/platform/settings/EmailSettings.tsx`. From: #1878. | GitHub #1620 (SF-31) | no code cited | GitHub #1620:0 · source ID SF-31 · #1878 |
+| OPEN-3681 | unrated | unassigned | open | SF-36 [P2] In the edit window of an entry, the "Post reversal" button keeps its brass background while it cannot be used, with muted text on it, so it cannot be read. Add `disabled:bg-[var(--surface)]` as its neighbours  | GitHub #1620 (SF-36) | no code cited | GitHub #1620:0 · source ID SF-36 · #1766 |
 | OPEN-3663 | unrated | unassigned | open | SF-21 [P3] A document in another currency that was paid in several parts can show one smallest unit (a cent) more or less per extra part on the overview and in the packs than in the books, because a document does not say | GitHub #1620 (SF-21) | no code cited | GitHub #1620:0 · source ID SF-21 · #1778 |
 | OPEN-852 | unrated | AI #1 | in-progress | G-2 Guided first month (AI #6, this branch: truthful manually marked checklist, isolated by user/workspace; local-browser-only persistence) — a checklist for a new workspace's first month (bank, opening balances, first i | docs/COORDINATION.md (G-2) | no code cited | docs/COORDINATION.md:1028 · source ID G-2 |
 | OPEN-3675 | unrated | Owner | needs-owner | 25 Dec — May a customer see what an AI answer costs you? (#1810) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:18 · #1810 |
@@ -164,31 +165,31 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-3519 | unrated | Owner | needs-owner | 23 Dec — May an outside agent record in the books without asking you each time? (PLAN §21) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:69 |
 | OPEN-3501 | unrated | Owner | needs-owner | 23 Dec — Who may connect the Stripe account? (#1575) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:89 · #1575 |
 | OPEN-3503 | unrated | Owner | needs-owner | 23 Dec — database updates: AI #1 runs them itself (your decision) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:93 |
-| OPEN-3489 | unrated | Owner | needs-owner | 22 Dec — four bugs from #1513: you chose the suggestions | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:142 · #1513 |
-| OPEN-3394 | unrated | Owner | needs-owner | 22 Dec — #1493 (closing one company at a time): migration to confirm | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:155 · #1493 |
-| OPEN-3484 | unrated | Owner | needs-owner | 22 Dec — #1029 (view-only members and supplier bank accounts): migration to apply, and one question | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:178 · #1029 |
-| OPEN-3469 | unrated | Owner | needs-owner | 22 Dec — Who is LedgerFlow for first? | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:205 |
-| OPEN-3323 | unrated | Owner | needs-owner | 21 Dec — Field-encryption key: temporary key set (replace it later) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:215 |
-| OPEN-3470 | unrated | Owner | needs-owner | 17 Dec — Budgets (#1392): should "block" stop everything? | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:229 · #1392 |
-| OPEN-3460 | unrated | Owner | needs-owner | #1423: two pricing questions left | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:236 · #1423 |
-| OPEN-3461 | unrated | Owner | needs-owner | 22 Dec — Background bill preparation (#1470 D14): does it use the AI allowance? | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:242 · #1470 |
-| OPEN-3398 | unrated | Owner | needs-owner | 21 Dec — Payment-volume limit (#1473): warn or block? | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:252 · #1473 |
-| OPEN-3399 | unrated | Owner | needs-owner | 19 Dec — One GitHub secret (needs you) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:256 |
-| OPEN-3493 | unrated | Owner | needs-owner | Launch day: what to add, in order (waiting for your name and company, 23 Dec) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:262 |
-| OPEN-3630 | unrated | Owner | needs-owner | Name and domain. Other bookkeeping products already use the name LedgerFlow (checked 24 Dec), so choose a new one, and have | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:274 |
-| OPEN-3495 | unrated | Owner | needs-owner | Email. `RESEND_API_KEY` and `EMAIL_FROM` in Vercel, and the same sender in Supabase for sign-up emails. | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:277 |
-| OPEN-3496 | unrated | Owner | needs-owner | Plans people pay for. `STRIPE_SECRET_KEY` (the live key) in Vercel. In Stripe, add a webhook to | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:279 |
-| OPEN-3497 | unrated | Owner | needs-owner | Customers paying invoices online (can come later). Turn on Stripe Connect. Add a second webhook, for events on | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:286 |
-| OPEN-3498 | unrated | Owner | needs-owner | Hosting. Supabase Pro, and a paid Vercel plan (Vercel's free plan is not for business use). | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:293 |
-| OPEN-3558 | unrated | Owner | needs-owner | Move Flo to OpenAI, before the first real person's data (your decision, 24 Dec). Flo now goes through Arena, which is fine while there | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:294 |
-| OPEN-3499 | unrated | Owner | needs-owner | Redeploy, then check. `/status` must show Email and Card payments as "Working". Buy the cheapest plan once with a real | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:305 |
-| OPEN-3500 | unrated | Owner | needs-owner | Take the "Test environment" banner off: `VITE_TEST_ENVIRONMENT` = `off` in Vercel, then redeploy. | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:307 |
-| OPEN-3401 | unrated | Owner | needs-owner | Before inviting testers — a few minutes on the live site (needs you) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:312 |
-| OPEN-3402 | unrated | Owner | needs-owner | Old sign-in path (PQ-3): may Claude remove it? | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:316 |
-| OPEN-3625 | unrated | Owner | needs-owner | Free and tester access: six short questions (#1335 A4, A6, A7, C6) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:320 · #1335 |
-| OPEN-3404 | unrated | Owner | needs-owner | After you buy the domain (waiting, your decision of 16 Dec) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:331 |
-| OPEN-3405 | unrated | Owner | needs-owner | Before real customers (needs you and a professional) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:337 |
-| OPEN-3406 | unrated | Owner | needs-owner | Only when you want the feature (waiting) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:345 |
+| OPEN-3489 | unrated | Owner | needs-owner | 22 Dec — four bugs from #1513: you chose the suggestions | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:139 · #1513 |
+| OPEN-3394 | unrated | Owner | needs-owner | 22 Dec — #1493 (closing one company at a time): migration to confirm | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:152 · #1493 |
+| OPEN-3484 | unrated | Owner | needs-owner | 22 Dec — #1029 (view-only members and supplier bank accounts): migration to apply, and one question | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:175 · #1029 |
+| OPEN-3469 | unrated | Owner | needs-owner | 22 Dec — Who is LedgerFlow for first? | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:202 |
+| OPEN-3323 | unrated | Owner | needs-owner | 21 Dec — Field-encryption key: temporary key set (replace it later) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:212 |
+| OPEN-3470 | unrated | Owner | needs-owner | 17 Dec — Budgets (#1392): should "block" stop everything? | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:226 · #1392 |
+| OPEN-3460 | unrated | Owner | needs-owner | #1423: two pricing questions left | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:233 · #1423 |
+| OPEN-3461 | unrated | Owner | needs-owner | 22 Dec — Background bill preparation (#1470 D14): does it use the AI allowance? | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:239 · #1470 |
+| OPEN-3398 | unrated | Owner | needs-owner | 21 Dec — Payment-volume limit (#1473): warn or block? | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:249 · #1473 |
+| OPEN-3399 | unrated | Owner | needs-owner | 19 Dec — One GitHub secret (needs you) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:253 |
+| OPEN-3493 | unrated | Owner | needs-owner | Launch day: what to add, in order (waiting for your name and company, 23 Dec) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:259 |
+| OPEN-3630 | unrated | Owner | needs-owner | Name and domain. Other bookkeeping products already use the name LedgerFlow (checked 24 Dec), so choose a new one, and have | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:271 |
+| OPEN-3495 | unrated | Owner | needs-owner | Email. `RESEND_API_KEY` and `EMAIL_FROM` in Vercel, and the same sender in Supabase for sign-up emails. | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:274 |
+| OPEN-3496 | unrated | Owner | needs-owner | Plans people pay for. `STRIPE_SECRET_KEY` (the live key) in Vercel. In Stripe, add a webhook to | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:276 |
+| OPEN-3497 | unrated | Owner | needs-owner | Customers paying invoices online (can come later). Turn on Stripe Connect. Add a second webhook, for events on | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:283 |
+| OPEN-3498 | unrated | Owner | needs-owner | Hosting. Supabase Pro, and a paid Vercel plan (Vercel's free plan is not for business use). | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:290 |
+| OPEN-3558 | unrated | Owner | needs-owner | Move Flo to OpenAI, before the first real person's data (your decision, 24 Dec). Flo now goes through Arena, which is fine while there | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:291 |
+| OPEN-3499 | unrated | Owner | needs-owner | Redeploy, then check. `/status` must show Email and Card payments as "Working". Buy the cheapest plan once with a real | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:302 |
+| OPEN-3500 | unrated | Owner | needs-owner | Take the "Test environment" banner off: `VITE_TEST_ENVIRONMENT` = `off` in Vercel, then redeploy. | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:304 |
+| OPEN-3401 | unrated | Owner | needs-owner | Before inviting testers — a few minutes on the live site (needs you) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:309 |
+| OPEN-3402 | unrated | Owner | needs-owner | Old sign-in path (PQ-3): may Claude remove it? | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:313 |
+| OPEN-3625 | unrated | Owner | needs-owner | Free and tester access: six short questions (#1335 A4, A6, A7, C6) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:317 · #1335 |
+| OPEN-3404 | unrated | Owner | needs-owner | After you buy the domain (waiting, your decision of 16 Dec) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:328 |
+| OPEN-3405 | unrated | Owner | needs-owner | Before real customers (needs you and a professional) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:334 |
+| OPEN-3406 | unrated | Owner | needs-owner | Only when you want the feature (waiting) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:342 |
 | OPEN-1071 | unrated | AI #3 | open | P2-5 Payroll journey: employee → pay run → payslips → posting → tax forms, with "not for filing" until the accountant check. *(LATER — running payroll is stage C, PLAN §15; importing a provider's results, PAY-1, is what  | docs/TODO_2.md (P2-5) | no code cited | docs/TODO_2.md:21 · source ID P2-5 |
 | OPEN-1075 | unrated | AI #3 | open | P2-9 Navigation map: group ~160 screens into clear sections; nothing reachable only by search; dead screens removed. | docs/TODO_2.md (P2-9) | no code cited | docs/TODO_2.md:25 · source ID P2-9 |
 | OPEN-1076 | unrated | AI #3 | in-progress | P2-10 Remove every demo/fake screen or label it clearly (API Hub demo, "Precision Core", telemetry simulators) — FOR_YOU item 11. — partly done in #1672 (fe59548dc): invented scores, made-up security claims and simulated | docs/TODO_2.md (P2-10) | no code cited | docs/TODO_2.md:26 · source ID P2-10 · #1672 |
@@ -277,7 +278,6 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-1225 | unrated | AI #1 | open | BP-07 Canary rollout | docs/TRACKER.md (BP-07) | no code cited | docs/TRACKER.md:456 · source ID BP-07 |
 | OPEN-1226 | unrated | AI #1 | open | CA-05 Finance books | docs/TRACKER.md (CA-05) | no code cited | docs/TRACKER.md:460 · source ID CA-05 |
 | OPEN-1227 | unrated | AI #1 | open | CA-14 Bank guarantee | docs/TRACKER.md (CA-14) | no code cited | docs/TRACKER.md:462 · source ID CA-14 |
-| OPEN-1229 | unrated | AI #1 | in-progress | CA-18 Withholding category — 26 Dec check (AI #1): a rate, certificate and end day per vendor, taken over when paying, and a report by vendor. Left: a named rate for many vendors, with the yearly amount it starts at | docs/TRACKER.md (CA-18) | no code cited | docs/TRACKER.md:464 · source ID CA-18 |
 | OPEN-1230 | unrated | AI #1 | open | CA-19 TDS summary | docs/TRACKER.md (CA-19) | no code cited | docs/TRACKER.md:465 · source ID CA-19 |
 | OPEN-1234 | unrated | AI #1 | open | CA-23 Loyalty | docs/TRACKER.md (CA-23) | no code cited | docs/TRACKER.md:469 · source ID CA-23 |
 | OPEN-1238 | unrated | AI #1 | open | CB-15 Partner commission | docs/TRACKER.md (CB-15) | no code cited | docs/TRACKER.md:475 · source ID CB-15 |
@@ -393,12 +393,11 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-1575 | unrated | unassigned | in-progress | G-25 Check G-18 against the code — `src/components/layout/SnapReceiptDialog.tsx` already takes a photo and saves a draft bill pointing at it. Check it does what G-18 says on a phone (camera opens, draft bill, nothing pos | docs/coordination/AI-8.md (G-25) | no code cited | docs/coordination/AI-8.md:27 · source ID G-25 · #894 · also docs/COORDINATION.md:759 · retired lane AI #8 (historical) — reassign or close |
 | OPEN-1580 | unrated | unassigned | open | C-19 + L-123 (P2, after the L-123 design is reviewed) Archive tier for closed years: entries of closed years move to `transactionsArchive` with an opening balance per account at the year start, reports read both; worked  | docs/coordination/AI-9.md (C-19) | no code cited | docs/coordination/AI-9.md:22 · source ID C-19 · also docs/TRACKER.md:159, docs/COORDINATION.md:778 · retired lane AI #9 (historical) — reassign or close |
 
-## Backlog P3 (11) — source says Later/Research; do not work until a real customer needs them
+## Backlog P3 (10) — source says Later/Research; do not work until a real customer needs them
 
 | ID | Sev | Owner | Status | Title | Source | Code check | Evidence |
 |---|---|---|---|---|---|---|---|
 | OPEN-330 | P3 | AI #4 | needs-verification | PR-017: API transaction quota is a lifetime entry count against a monthly dollar figure (Low) — counting fixed in #1340 | FINDINGS.md (PR-017) | **still open** (assessed P3) | FINDINGS.md:242 · source ID PR-017 · also GitHub #1081:0 · CONFLICT: FINDINGS.md says open; GitHub #1081 says done — verify by hand before closing |
-| OPEN-460 | P3 | AI #3 | in-progress | P4.1 (OPEN-460) Extend existing axe/Playwright contrast coverage to populated screens, dialogs, menus, edit mode, selected/hover/focus/pressed/loading/disabled states. Include light/dark, desktop/mobile, English/Hebrew R | GitHub #1333 (P4.1) | no code cited | GitHub #1333:0 · source ID P4.1 · #1457, #1465 · GitHub #1333 closed |
 | OPEN-463 | P3 | AI #3 | in-progress | P4.4 (OPEN-463) Review all module/role combinations by representative coverage; include real test-account data without private customer records. No hidden/disabled capability bypass or authorization weakening. — partly d | GitHub #1333 (P4.4) | no code cited | GitHub #1333:0 · source ID P4.4 · #1784 · GitHub #1333 closed |
 | OPEN-469 | P3 | AI #1 | in-progress | Z-17 Currency translation rates — part of the Z-16 design (roadmap 7 Oct, Later P0). Done 7 Oct for the group summary (Claude): "In one currency" on Reports → Group Summary; for each other currency the closing rate at th | docs/TRACKER.md (Z-17) | no code cited | docs/TRACKER.md:338 · source ID Z-17 |
 | OPEN-470 | P3 | AI #1 | in-progress | Z-18 CTA account — part of the Z-16 design (roadmap 7 Oct, Later P0). Done 7 Oct as a line (Claude): the translation difference of each member and of the group is shown on its own line ("of which translation difference") | docs/TRACKER.md (Z-18) | no code cited | docs/TRACKER.md:339 · source ID Z-18 |
@@ -1200,7 +1199,7 @@ Each group is one finding tracked in several files; the canonical row is the act
 
 …and 239 more groups (see `--json`).
 
-## Done (1064) — kept for audit, not counted as open
+## Done (1066) — kept for audit, not counted as open
 
 | ID | Sev | Owner | Title | Source | Evidence |
 |---|---|---|---|---|---|
@@ -1404,7 +1403,7 @@ Each group is one finding tracked in several files; the canonical row is the act
 | OPEN-3415 | P2 | unassigned | LB-17 [P2] The cash-flow forecast divides by 100, so yen and dinar books show wrong figures. Where: `strategicEngine.ts:444`. How it moved: found 29 Nov, partly fixed in #1094 (#1081 PR-048) → checked 22 Dec, still open. | GitHub #1513 (LB-17) | GitHub #1513:0 · source ID LB-17 · #1094, #1081, #1516 · GitHub #1513 closed |
 | OPEN-3416 | P2 | unassigned | LB-21 [P2] A stocked item can still be switched to a service from its card while there is stock. Where: `inventoryItems.ts:76`. How it moved: found 10 Dec, half fixed in #1358, re-opened 16 Dec (#1322 IT1) → checked 22 D | GitHub #1513 (LB-21) | GitHub #1513:0 · source ID LB-21 · #1358, #1322, #1516 · GitHub #1513 closed |
 | OPEN-3417 | P2 | unassigned | LB-23 [P2] Merging accounts and renaming tags save in several separate steps, so a failure can leave them half done. Where: `accountMergeService.ts:58,160`, `tagService.ts:90`. How it moved: found 29 Nov, partly fixed, r | GitHub #1513 (LB-23) | GitHub #1513:0 · source ID LB-23 · #1081, #1516 · GitHub #1513 closed |
-| … | | | 864 more done rows (see `--json`) | | |
+| … | | | 866 more done rows (see `--json`) | | |
 
 ## Frozen audit history (1093 rows across 85 files) — pinned to old code, not live truth
 
@@ -2512,7 +2511,7 @@ Snapshot statuses: 23 done · 12 in-progress · 1018 needs-verification · 38 op
 
 | Source file | Open rows |
 |---|---|
-| docs/TRACKER.md | 114 |
+| docs/TRACKER.md | 113 |
 | docs/coordination/AI-3.md | 45 |
 | docs/FOR_YOU.md | 35 |
 | docs/TODO_2.md | 16 |
@@ -2520,7 +2519,7 @@ Snapshot statuses: 23 done · 12 in-progress · 1018 needs-verification · 38 op
 | docs/coordination/AI-4.md | 10 |
 | docs/coordination/AI-7.md | 9 |
 | GitHub #1335 | 8 |
-| GitHub #1333 | 7 |
+| GitHub #1333 | 6 |
 | docs/coordination/AI-2.md | 6 |
 | GitHub #1319 | 5 |
 | GitHub #1477 | 5 |
@@ -2529,8 +2528,8 @@ Snapshot statuses: 23 done · 12 in-progress · 1018 needs-verification · 38 op
 | GitHub #1470 | 4 |
 | GitHub #150 | 4 |
 | GitHub #1456 | 3 |
+| GitHub #1620 | 3 |
 | docs/coordination/AI-10.md | 3 |
-| GitHub #1620 | 2 |
 | docs/coordination/AI-5.md | 2 |
 | GitHub #1671 | 1 |
 | docs/BUG_PATTERNS.md | 1 |
@@ -2545,4 +2544,4 @@ Snapshot statuses: 23 done · 12 in-progress · 1018 needs-verification · 38 op
 | docs/coordination/AI-9.md | 1 |
 
 Frozen audit history: every `.md` under `audit/` (recursively) — checkbox rows and status tables — is its own section at the bottom. It is pinned to old code, never counted as live open, and each row keeps the audit's own wording in its evidence.
-GitHub audit issues are cached in `docs/open-registry-github.json` - cache generated: 2026-12-26T21:29:11.597Z ; refresh: `node scripts/open-registry.mjs --refresh-gh`).
+GitHub audit issues are cached in `docs/open-registry-github.json` - cache generated: 2026-12-27T00:02:35.177Z ; refresh: `node scripts/open-registry.mjs --refresh-gh`).

@@ -22022,7 +22022,7 @@
     },
     {
       "id": "express-route:src/server/routes/billingRoutes.ts:billingRouter.post \"/checkout\"#1",
-      "fingerprint": "6aa57097458cfa13431d8b687620958fe8c7e4cdc84568ba921e5a25f61f80eb",
+      "fingerprint": "67b78e75656edfcce7fc6871f7efa740bcecc96666183f1f4f58c0648be7a270",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -22093,7 +22093,7 @@
     },
     {
       "id": "express-route:src/server/routes/billingRoutes.ts:billingRouter.post \"/verify-session\"#1",
-      "fingerprint": "4d19b054297e26c3f252a67e14af14852f2325459c387654cdaf997fc207e889",
+      "fingerprint": "0a308827cf6bcbf9348e95d2dede52bf83e85560cc64a69e615d53ae074f2b58",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -26663,7 +26663,7 @@
     },
     {
       "id": "express-route:src/server/routes/stripeWebhookRoutes.ts:app.post '/api/webhook/stripe'#1",
-      "fingerprint": "4536931df739045d5fb3b2f66ec2dfebb873ba283b6bc9a08f5281540ae434dc",
+      "fingerprint": "22babacc8b29f0b21874b24458df633d09122aa787cb61aa0aa4d0bb3e1513f7",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
