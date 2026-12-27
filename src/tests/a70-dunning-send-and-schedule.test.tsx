@@ -19,7 +19,7 @@ import { useAuthStore } from '../stores/useAuthStore';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import { useDataNeedsStore } from '../stores/useDataNeedsStore';
 import { getLocalDateISO } from '../lib/utils';
-import { captureResponse, fakeRequest, MemoryDb, runnerDependencies } from './helpers/commandTestUtils';
+import { captureResponse, fakeRequest, MemoryDb, runnerDependencies, SerialDb } from './helpers/commandTestUtils';
 
 const shift = (iso: string, days: number) =>
   new Date(new Date(`${iso}T00:00:00Z`).getTime() + days * 86_400_000).toISOString().slice(0, 10);
@@ -337,15 +337,9 @@ describe('A-70: dunning letters server send, once-per-step log, and workspace sc
 });
 
 test('dunning claims survive concurrent manual/cron sends and provider-acceptance bookkeeping failures (JPY/KWD)', async () => {
-  class DeliveryDb extends MemoryDb {
-    private tail: Promise<unknown> = Promise.resolve();
+  class DeliveryDb extends SerialDb {
     failDeliveryLog = false;
     failInvoiceLog = false;
-    override runTransaction<T>(handler: Parameters<MemoryDb['runTransaction']>[0]): Promise<T> {
-      const next = this.tail.then(() => super.runTransaction(handler));
-      this.tail = next.catch(() => undefined);
-      return next as Promise<T>;
-    }
     override recordDirectWrite(write: Parameters<MemoryDb['recordDirectWrite']>[0]) {
       if (this.failDeliveryLog && write.path.startsWith('emailEvents/') && write.data?.event === 'sent') {
         this.failDeliveryLog = false;
