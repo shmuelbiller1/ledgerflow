@@ -8,6 +8,7 @@ import { TransactionTemplates } from '../kernel/templates/TransactionTemplates';
 import type { Invoice } from '../types';
 import { makeInvoice } from './fixtures';
 import { taxLineStamp } from '../services/ledgerPost/postingCore';
+import { InvoiceSchema, TransactionLineSchema } from '../schemas';
 import { allSourceFiles } from '../../scripts/source-sets.mjs';
 
 describe('Document Math & Tax Engine (§14 Findings AE, AF, AG, AH)', () => {
@@ -275,6 +276,25 @@ describe('Document Math & Tax Engine (§14 Findings AE, AF, AG, AH)', () => {
     const taxLine = lines.find(line => line.accountId === 'tax');
     assert.deepEqual(taxLine?.taxBreakdown, taxBreakdown);
     assert.equal(taxLine?.taxSource, 'opentaxrate:tx-2026q4');
+  });
+
+  test('OPEN-3141: saved invoices and ledger lines keep the full tax jurisdiction breakdown and source', () => {
+    const taxBreakdown = [
+      { name: 'Texas state sales tax', rate: 6.25, level: 'state' as const, code: 'TX', ids: ['state-tx'], taxCents: 625 },
+      { name: 'Austin', rate: 2, level: 'city' as const, code: 'AUS', ids: ['city-austin'], taxCents: 200 },
+    ];
+    const invoice = InvoiceSchema.parse({
+      workspaceId: 'w1', status: 'approved', amountCents: 10_825, taxCodeId: 'custom', taxBreakdown,
+      metadata: { customTaxSource: 'opentaxrate:tx-2026q4' },
+    });
+    assert.deepEqual(invoice.taxBreakdown, taxBreakdown);
+    assert.equal(invoice.metadata?.customTaxSource, 'opentaxrate:tx-2026q4');
+    const line = TransactionLineSchema.parse({
+      accountId: 'tax', amountCents: -825, taxBreakdown,
+      taxSource: 'opentaxrate:tx-2026q4',
+    });
+    assert.deepEqual(line.taxBreakdown, taxBreakdown);
+    assert.equal(line.taxSource, 'opentaxrate:tx-2026q4');
   });
 
   test('calculates amount due with partial payments accurately', () => {

@@ -193,21 +193,23 @@ function ActiveSessionsPanel({ uid, available }: { uid: string | null; available
             <button
               type="button"
               disabled={loading || revokingAll}
+              aria-busy={loading || undefined}
               onClick={() => void loadSessions()}
               className="btn-tonal text-xs font-bold uppercase tracking-wider"
             >
               <RefreshCw aria-hidden="true" size={14} className={loading ? 'animate-spin' : ''} />
-              {t('activeSessionsSection.refreshDevices')}
+              {loading ? t('activeSessionsSection.refreshingDevices') : t('activeSessionsSection.refreshDevices')}
             </button>
           )}
           <button
             type="button"
             disabled={!available || revokingAll || Boolean(revokingId)}
+            aria-busy={revokingAll || undefined}
             onClick={() => void handleRevokeAll()}
             className="btn-danger text-xs font-bold uppercase tracking-wider"
           >
             <AlertCircle aria-hidden="true" size={14} />
-            {t('activeSessionsSection.revokeAllSessions')}
+            {revokingAll ? t('activeSessionsSection.revokingAllSessions') : t('activeSessionsSection.revokeAllSessions')}
           </button>
         </div>
       </div>
@@ -253,6 +255,7 @@ function ActiveSessionsPanel({ uid, available }: { uid: string | null; available
                 <button
                   type="button"
                   disabled={isBusy || revokingAll}
+                  aria-busy={isBusy || undefined}
                   aria-label={session.current ? t('activeSessionsSection.signOutDevice', { label }) : t('activeSessionsSection.signOut', { label })}
                   onClick={() => void handleRevokeOne(session)}
                   className="btn-quiet text-xs font-bold uppercase tracking-wider text-[var(--neg)] hover:text-[var(--neg)]"

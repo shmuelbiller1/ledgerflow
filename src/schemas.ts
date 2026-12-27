@@ -25,6 +25,17 @@ const isoDay = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const optionalNonnegativeNumber = z.number().nonnegative().optional();
 const optionalInteger = integer.optional();
 
+/** EG-12 / OPEN-3141: the parts of a tax breakdown keep the provider's jurisdiction identity and level. */
+const taxBreakdownPartSchema = /* @__PURE__ */ (() => z.object({
+  name: z.string().max(100),
+  rate: z.number().min(0).max(100),
+  taxCents: integer,
+  level: z.enum(['country', 'state', 'county', 'city', 'district']).optional(),
+  code: z.string().max(100).optional(),
+  ids: z.array(z.string().max(200)).max(20).optional(),
+}))();
+const taxBreakdownSchema = /* @__PURE__ */ (() => z.array(taxBreakdownPartSchema).max(10).optional())();
+
 export const SplitAllocationSchema = /* @__PURE__ */ (() => z.object({
   id: optionalText,
   accountId: optionalText,
@@ -63,7 +74,9 @@ export const TransactionLineSchema = /* @__PURE__ */ (() => z.object({
   /** EG-12: on an invoice's or bill's tax line, the tax code, treatment and parts the document used */
   taxCodeId: optionalShortText,
   taxTreatment: z.enum(['standard', 'zero_rated', 'exempt', 'reverse_charge', 'out_of_scope']).optional(),
-  taxBreakdown: z.array(z.object({ name: z.string().max(100), rate: z.number().min(0).max(100), taxCents: integer })).max(10).optional(),
+  taxBreakdown: taxBreakdownSchema,
+  /** EG-12: where the tax rate came from (for example OpenTaxRate), kept on the posted tax line */
+  taxSource: optionalText,
   quantity: optionalPositiveNumber,
   unitPriceCents: optionalCents,
 }))();
@@ -275,7 +288,7 @@ const documentTaxFields = {
   lineSumCents: optionalInteger,
   taxCodeId: optionalShortText,
   taxTreatment: z.enum(['standard', 'zero_rated', 'exempt', 'reverse_charge', 'out_of_scope']).optional(),
-  taxBreakdown: z.array(z.object({ name: z.string().max(100), rate: z.number().min(0).max(100), taxCents: integer })).max(10).optional(),
+  taxBreakdown: taxBreakdownSchema,
   pricesIncludeTax: optionalFlag,
 };
 
