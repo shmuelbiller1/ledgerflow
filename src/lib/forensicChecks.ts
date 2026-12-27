@@ -1,4 +1,5 @@
 import type { Transaction } from '../types';
+import { entryLabel } from '../areas/reports/domain/entryLabels';
 import { isPostable } from './txFilters';
 import { booksWords } from '../locales/areas/books-words';
 
@@ -12,6 +13,7 @@ export interface ComplianceStat { label: string; count: number; status: 'pass' |
 export function ledgerComplianceStats(transactions: Transaction[]): ComplianceStat[] {
   let unbalancedCount = 0;
   let missingProjectCount = 0;
+  const project = entryLabel('project', []);
   const sameSigMap = new Map<string, number>();
   
   for (const t of transactions) {
@@ -21,7 +23,7 @@ export function ledgerComplianceStats(transactions: Transaction[]): ComplianceSt
     // cent off: +5.5 rounds to 6, -5.5 to -5), the same rule as the server's validator (L-164)
     const lineSum = (t.lines || []).reduce((sum, l) => sum + (l.amountCents || 0), 0);
     if (lineSum !== 0) unbalancedCount++;
-    if (!t.projectId && !t.project) missingProjectCount++;
+    if (!t.projectId && !t.project && !project.codes(t).length) missingProjectCount++;
     
     const sig = `${t.totalAmountCents}_${t.date}_${t.payee || 'general'}`;
     sameSigMap.set(sig, (sameSigMap.get(sig) || 0) + 1);

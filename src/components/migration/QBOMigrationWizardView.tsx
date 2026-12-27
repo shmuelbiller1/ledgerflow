@@ -1,4 +1,3 @@
-import { csvMoneyIn } from '../../lib/csvExport';
 import { RowTable } from '../ui/RowTable';
 import { motion, AnimatePresence } from 'motion/react';
 import { FileUp, CheckCircle2, Download, Activity, RefreshCw, Loader2, Sparkles } from 'lucide-react';
@@ -10,7 +9,7 @@ import { migrationWords } from '../../locales/areas/migration';
 import { useArea } from '../../locales/useArea';
 import { fillNodes } from '../../locales/fillNodes';
 import { stateWord } from '../../lib/stateWord';
-export function QBOMigrationWizardView({ bookCurrency, onClose, withOccurrenceKeys, overlayDialogProps, overlayTitleId, step, setStep, isProcessing, file, readError, isReading, parsedRows, accountMappings, setAccountMappings, accounts, getRootProps, getInputProps, isDragActive, handleLoadSampleQBO, metrics, handleNext }: QBOMigrationWizardModel) {
+export function QBOMigrationWizardView({ readFile, chooseDateOrder, bookCurrency, onClose, withOccurrenceKeys, overlayDialogProps, overlayTitleId, step, setStep, isProcessing, file, readError, isReading, parsedRows, accountMappings, setAccountMappings, accounts, getRootProps, getInputProps, isDragActive, handleLoadSampleQBO, metrics, handleNext }: QBOMigrationWizardModel) {
   const t = useArea(migrationWords);
   return (
     <div {...overlayDialogProps} className="fixed inset-0 z-[600] flex items-center justify-center p-4">
@@ -64,14 +63,14 @@ export function QBOMigrationWizardView({ bookCurrency, onClose, withOccurrenceKe
                 exit={{ opacity: 0, y: -15 }}
                 className="space-y-6"
               >
-                <div className="bg-[var(--brass)]/5 border border-[var(--brass)]/20 rounded-xl p-5 flex gap-4 items-start">
+                <div className="bg-[var(--brass)]/5 border border-[var(--brass)]/20 rounded-xl p-5 flex flex-wrap sm:flex-nowrap gap-4 items-start">
                   <div className="w-10 h-10 rounded-full bg-[var(--brass)]/10 text-[var(--brass-text)] flex items-center justify-center shrink-0">
                     <Download aria-hidden="true" size={20} />
                   </div>
-                  <div className="flex-1">
+                  <div className="min-w-40 flex-1">
                     <h4 className="font-bold text-[var(--text)] text-sm">{t('qBOMigrationWizardView.quickbooksExportInstructions')}</h4>
                     <p className="text-xs text-[var(--muted)] mt-1 leading-relaxed">
-                      {fillNodes(t('qBOMigrationWizardView.quickbooksOnlineDesktopNavigateExport'), { reportsRarrGeneralLedger: <strong>{t('qBOMigrationWizardView.reportsGeneralLedgerTransactionDetail')}</strong>, chartAccounts: <strong>{t('qBOMigrationWizardView.chartAccounts')}</strong>, csv: <strong>{t('qBOMigrationWizardView.csv')}</strong>, xlsx: <strong>{t('qBOMigrationWizardView.xlsx')}</strong> })}
+                      {fillNodes(t('qBOMigrationWizardView.quickbooksOnlineDesktopNavigateExport'), { reportsRarrGeneralLedger: <strong>{t('qBOMigrationWizardView.reportsGeneralLedgerTransactionDetail')}</strong>, csv: <strong>{t('qBOMigrationWizardView.csv')}</strong>, xlsx: <strong>{t('qBOMigrationWizardView.xlsx')}</strong> })}
                     </p>
                   </div>
                   <button
@@ -131,6 +130,17 @@ export function QBOMigrationWizardView({ bookCurrency, onClose, withOccurrenceKe
                       <span className="text-xs font-bold uppercase tracking-wider text-[var(--muted)]">{t('qBOMigrationWizardView.previewParsedDataFirst3')}</span>
                       <span className="text-xs font-mono font-bold text-[var(--brass-text)]">{t('qBOMigrationWizardView.totalRows', { count: parsedRows.length })}</span>
                     </div>
+                    {readFile?.facts.datesAmbiguous && (
+                      <label className="mb-3 flex flex-wrap items-center gap-2 text-xs text-[var(--text)]">
+                        {t('qBOMigrationWizardView.dateOrder')}
+                        <select value={readFile.order} onChange={e => chooseDateOrder(e.target.value === 'day' ? 'day' : 'month')} className="input-field min-h-11 text-xs">
+                          <option value="month">{t('qBOMigrationWizardView.monthFirst')}</option>
+                          <option value="day">{t('qBOMigrationWizardView.dayFirst')}</option>
+                        </select>
+                      </label>
+                    )}
+                    {!!readFile?.facts.listedTwice && <p className="mb-2 text-xs text-[var(--muted)]">{t('qBOMigrationWizardView.listedTwice', { count: readFile.facts.listedTwice })}</p>}
+                    {!!readFile?.facts.openingRows && <p className="mb-2 text-xs text-[var(--warn)]">{t('qBOMigrationWizardView.openingRows', { count: readFile.facts.openingRows })}</p>}
                     <div className="overflow-x-auto">
                       <RowTable
 caption={t('qBOMigrationWizardView.sampleQuickbooksExport')}
@@ -145,10 +155,9 @@ rowHeaderClassName={'font-normal text-start'}
 columns={[
 { header: t('qBOMigrationWizardView.date'), headClassName: "p-2 font-semibold", className: "p-2 font-mono", cell: ({ item: r }) => (r.date) },
 { header: "Payee/Memo", headClassName: "p-2 font-semibold", className: "p-2 truncate max-w-[200px]", cell: ({ item: r }) => (r.payee || r.memo) },
-{ header: t('qBOMigrationWizardView.sourceAccount'), headClassName: "p-2 font-semibold", className: "p-2 font-medium", cell: ({ item: r }) => (r.account) },
-{ header: t('qBOMigrationWizardView.split'), headClassName: "p-2 font-semibold", className: "p-2 text-[var(--muted)]", cell: ({ item: r }) => (r.split || '—') },
-{ header: t('qBOMigrationWizardView.debit'), headClassName: "p-2 font-semibold text-right", className: "p-2 text-right font-mono", cell: ({ item: r }) => (r.debitCents > 0 ? csvMoneyIn(bookCurrency)(r.debitCents) : '—') },
-{ header: t('qBOMigrationWizardView.credit'), headClassName: "p-2 font-semibold text-right", className: "p-2 text-right font-mono", cell: ({ item: r }) => (r.creditCents > 0 ? csvMoneyIn(bookCurrency)(r.creditCents) : '—') }
+{ header: t('qBOMigrationWizardView.debit'), headClassName: "p-2 font-semibold", className: "p-2 font-medium", cell: ({ item: r }) => [...new Set(r.lines.filter(line => line.amountCents > 0).map(line => line.account))].join(', ') },
+{ header: t('qBOMigrationWizardView.credit'), headClassName: "p-2 font-semibold", className: "p-2 font-medium", cell: ({ item: r }) => [...new Set(r.lines.filter(line => line.amountCents < 0).map(line => line.account))].join(', ') },
+{ header: t('qBOMigrationWizardView.amount'), headClassName: "p-2 font-semibold text-end", className: "p-2 text-end font-mono", cell: ({ item: r }) => formatCurrency(r.lines.reduce((sum, line) => sum + Math.max(line.amountCents, 0), 0), bookCurrency) }
 ]}
 />
                     </div>
@@ -172,7 +181,7 @@ columns={[
                   </p>
                 </div>
 
-                <div className="border border-[var(--line)] rounded-xl overflow-hidden bg-[var(--panel)]">
+                <div className="relative border border-[var(--line)] rounded-xl overflow-x-auto bg-[var(--panel)]">
                   <RowTable
 caption={t('qBOMigrationWizardView.chartAccountsMapping2')}
 captionClassName={"sr-only"}
@@ -186,9 +195,12 @@ rowHeaderClassName={'font-normal text-start'}
 rowClassName={"hover:bg-[var(--surface)] transition-colors"}
 columns={[
 { header: t('qBOMigrationWizardView.quickbooksAccount'), headClassName: "p-3 font-bold uppercase tracking-wider", className: "p-3 font-bold text-[var(--text)]", cell: ({ m }) => (m.qbAccount) },
-{ header: t('qBOMigrationWizardView.categoryType'), headClassName: "p-3 font-bold uppercase tracking-wider", className: "p-3", cell: ({ m }) => (<span className="px-2 py-0.5 rounded text-xs font-bold uppercase bg-[var(--elevated)] text-[var(--muted)]">
-                              {m.detectedType}
-                            </span>) },
+{ header: t('qBOMigrationWizardView.categoryType'), headClassName: "p-3 font-bold uppercase tracking-wider", className: "p-3", cell: ({ m, idx }) => (m.targetAccountId === '__create_new__'
+                              ? <select aria-label={t('qBOMigrationWizardView.kindOfAccount', { qbAccount: m.qbAccount })} value={m.detectedType} className="input-field min-h-11 text-xs"
+                                  onChange={e => setAccountMappings(accountMappings.map((other, at) => (at === idx ? { ...other, detectedType: e.target.value as typeof m.detectedType } : other)))}>
+                                  {(['asset', 'liability', 'equity', 'income', 'expense'] as const).map(kind => <option key={kind} value={kind}>{stateWord(kind)}</option>)}
+                                </select>
+                              : stateWord(accounts.find(a => a.id === m.targetAccountId)?.type ?? m.detectedType)) },
 { header: t('qBOMigrationWizardView.txCount'), headClassName: "p-3 font-bold uppercase tracking-wider text-center", className: "p-3 text-center font-mono text-[var(--muted)]", cell: ({ m }) => (m.txCount) },
 { header: <>{t('qBOMigrationWizardView.targetAccount', { product: BRAND_NAME })}</>, headClassName: "p-3 font-bold uppercase tracking-wider", className: "p-3", cell: ({ m, idx }) => (<select aria-label={t('qBOMigrationWizardView.targetAccount2', { qbAccount: m.qbAccount })}
                               value={m.targetAccountId}
@@ -278,8 +290,7 @@ columns={[
             type="button"
             onClick={handleNext}
             disabled={isProcessing || (step === 1 && parsedRows.length === 0)}
-            className="px-6 py-2.5 btn-tonal disabled:opacity-50 rounded-xl text-xs font-bold transition-all shadow-md flex items-center gap-2 cursor-pointer"
-           aria-label={t('qBOMigrationWizardView.loader2Action')}>
+            className="px-6 py-2.5 btn-tonal disabled:opacity-50 rounded-xl text-xs font-bold transition-all shadow-md flex items-center gap-2 cursor-pointer">
             {isProcessing ? (
               <><Loader2 aria-hidden="true" size={16} className="animate-spin" /> {t('qBOMigrationWizardView.importingTransactions')}</>
             ) : (

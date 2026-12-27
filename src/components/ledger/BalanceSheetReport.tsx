@@ -279,7 +279,7 @@ export function BalanceSheetReport({ serverAsOf, columnMode, setColumnMode, show
         mode={columnMode} onModeChange={setColumnMode} showPercent={showPercent} onPercentChange={setShowPercent}
         totalData={currentData} previousTotalData={prevData} totalAuthoritative={isServerAuthoritative}
         formatMoney={cents => formatCurrency(cents, bookCurrency)} sortBy={sortBy} sortDir={sortDir} onSort={toggleSort}
-        onDrillDown={(accountName, selectedTransactions) => setDrillDownTarget({ accountName, transactions: selectedTransactions })} />}
+        onDrillDown={(accountName, selectedTransactions, explain) => setDrillDownTarget({ accountName, transactions: selectedTransactions, explain })} />}
       {/* D-54: the composition of the statement on screen (cash basis: once the server's answer is in) */}
       {(basis === 'accrual' || cashReady) && <BalanceSheetComposition data={currentData} accounts={accounts} asOfDate={asOfDate} currency={workspaceCurrency} />}
       {(basis === 'cash' || (columnMode === 'total' && !showPercent && !isComparative)) && (
@@ -399,7 +399,7 @@ export function BalanceSheetReport({ serverAsOf, columnMode, setColumnMode, show
                       const account = accounts.find(a => a.id === l.accountId);
                       return account && (account.type === 'income' || account.type === 'revenue' || account.type === 'expense' || account.type === 'cost_of_goods');
                     }));
-                    setDrillDownTarget({ accountName: words('balanceSheetReport.retainedEarningsIncomeExpenses'), transactions: matchedTxs });
+                    setDrillDownTarget({ accountName: words('balanceSheetReport.retainedEarningsIncomeExpenses'), transactions: matchedTxs, explain: { accountIds: earningsAccountIds, endDate: asOfDate || undefined, expectedCents: currentData.netIncome, sign: -1 } });
                   }}
                   title={words('balanceSheetReport.clickDrillDownIntoRetained')}
                   className="w-full text-start flex justify-between items-center bg-[var(--brass-soft)] hover:bg-[var(--surface)] text-[var(--text)] p-2 rounded-lg transition-all border border-[var(--brass-line)] hover:border-[var(--brass)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)] min-h-11 min-w-0 cursor-pointer group/row"

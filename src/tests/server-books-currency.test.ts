@@ -45,7 +45,7 @@ test('shekel books are not exposed to shekels', () => {
 test('currency exposure: a later invoice is not in it yet, and money owed to us without an invoice is, once', () => {
   const invoice = { id: 'i1', status: 'sent', currency: 'USD', exchangeRate: 3.5, amountCents: 10_000 };
   const owed = { id: 'dollars-owed', type: 'asset', role: 'ar', currency: 'USD', balanceCents: 42_000 };
-  const exposure = (books: { invoices?: unknown[]; accounts?: unknown[]; entries?: unknown[] }) => foreignPositions({ accounts: [], entries: [], ...books } as never, 'ILS', '2026-12-26');
+  const exposure = (books: { invoices?: unknown[]; accounts?: unknown[]; entries?: unknown[]; mappings?: Record<string, string> }) => foreignPositions({ accounts: [], entries: [], ...books } as never, 'ILS', '2026-12-26');
   assert.deepEqual(exposure({ invoices: [{ ...invoice, date: '2026-12-26' }] }), [{ currency: 'USD', netBaseCents: 35_000 }]);
   assert.deepEqual(exposure({ invoices: [{ ...invoice, date: '2027-02-01' }] }), []);
   assert.deepEqual(exposure({ accounts: [owed] }), [{ currency: 'USD', netBaseCents: 42_000 }], 'brought in as an opening balance, no invoice');
@@ -68,6 +68,10 @@ test('currency exposure: a later invoice is not in it yet, and money owed to us 
   assert.deepEqual(exposure({ accounts: [{ ...owed, balanceCents: 28_000 }, heldBack], invoices: [withHeld], entries: [split] }), [{ currency: 'USD', netBaseCents: 35_000 }]);
   assert.deepEqual(exposure({ accounts: [{ ...owed, balanceCents: 28_000 }, { ...heldBack, currency: 'USD' }], invoices: [withHeld], entries: [split] }), [{ currency: 'USD', netBaseCents: 35_000 }], 'both kept in dollars: nothing beside them');
   assert.deepEqual(exposure({ accounts: [{ ...heldBack, currency: 'USD' }], invoices: [withHeld], entries: [split] }), [{ currency: 'USD', netBaseCents: 35_000 }], 'only the part held back is kept in dollars');
+  // the books post it to an account chosen for that, though another one has the usual name
+  const chosen = { id: 'chosen', code: '1215', name: 'Kept by customers', type: 'asset', category: 'Receivables', currency: 'USD', balanceCents: 7_000 };
+  const toChosen = { lines: [{ accountId: 'dollars-owed' }, { accountId: 'chosen' }], metadata: { invoiceId: 'i1' } };
+  assert.deepEqual(exposure({ accounts: [{ ...owed, balanceCents: 28_000 }, chosen, { ...heldBack, balanceCents: 0 }], invoices: [withHeld], entries: [toChosen], mappings: { retainage: 'chosen' } }), [{ currency: 'USD', netBaseCents: 35_000 }]);
 });
 
 test('Stripe gets the same money, in its own units, and it comes back the same', () => {

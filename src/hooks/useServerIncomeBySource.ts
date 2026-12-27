@@ -17,7 +17,7 @@ export function useServerIncomeBySource(from: string | undefined, to: string | u
   const creditNotes = useLedgerStore(s => s.creditNotes);
   const mayBeShort = useLedgerStore(s => Boolean(s.truncatedCollections?.customers || s.truncatedCollections?.invoices || s.truncatedCollections?.creditNotes));
   // who each customer and document names: a renamed customer asks the server again
-  const key = useMemo(() => JSON.stringify([(customers || []).map(c => [c.id, c.name]), ...[invoices || [], creditNotes || []].map(list => list.map(d => [d.id, d.customerId, d.customerName]))]), [customers, invoices, creditNotes]);
+  const key = useMemo(() => JSON.stringify([(customers || []).map(c => [c.id, c.name, c.email]), ...[invoices || [], creditNotes || []].map(list => list.map(d => [d.id, d.customerId, d.customerName]))]), [customers, invoices, creditNotes]);
   const compute = useCallback((accounts: ChartAccount[], transactions: Transaction[], start: string | undefined, end: string | undefined, currency: string | undefined) =>
     computeIncomeBySource(accounts, transactions, start, end, currency, { customers, invoices, creditNotes }), [customers, invoices, creditNotes]);
   const { rows, ...read } = useServerBreakdown('income-by-source', 'sources', from, to, compute, { key, mayBeShort: mayBeShort || loading || failed });
