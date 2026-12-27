@@ -90,7 +90,7 @@ export const AddEmployeeModal: React.FC<AddEmployeeModalProps> = ({
     <div className="bg-[var(--surface)] rounded-xl shadow-xl max-w-md w-full overflow-hidden border border-[var(--line)]">
       <div className="p-4 border-b border-[var(--line)] flex items-center justify-between bg-[var(--panel)]">
         <h2 id={titleId} className="text-sm font-bold text-[var(--text)]">{t('payrollModals.addEmployeeRoster')}</h2>
-        <button disabled={employeeSaving} aria-label={t('payrollModals.closeEmployeeDialog')} onClick={onClose} className="p-1.5 text-[var(--muted)] hover:text-[var(--text)] rounded-md">
+        <button disabled={employeeSaving} aria-label={t('payrollModals.closeEmployeeDialog')} onClick={onClose} className="min-h-11 min-w-11 p-1.5 inline-flex items-center justify-center text-[var(--muted)] hover:text-[var(--text)] rounded-md">
           <X aria-hidden="true" className="w-4 h-4" />
         </button>
       </div>
@@ -211,7 +211,7 @@ export const AddEmployeeModal: React.FC<AddEmployeeModalProps> = ({
             type="button"
             onClick={onClose}
             disabled={employeeSaving}
-            className="px-4 py-2 text-xs font-semibold text-[var(--text)] hover:bg-[var(--elevated)] rounded-lg transition-colors cursor-pointer"
+            className="min-h-11 px-4 py-2 text-xs font-semibold text-[var(--text)] hover:bg-[var(--elevated)] rounded-lg transition-colors cursor-pointer"
           >
             {t('directDepositDialog.cancel')}
           </button>
@@ -219,7 +219,7 @@ export const AddEmployeeModal: React.FC<AddEmployeeModalProps> = ({
             type="button"
             onClick={onSave}
             disabled={!empName || !empSalary || employeeSaving || !canWrite}
-            className="px-4 py-2 text-xs font-semibold bg-[var(--contrast-bg)] hover:brightness-95 text-[var(--contrast-fg)] rounded-lg flex items-center gap-1.5 shadow-sm transition-colors disabled:opacity-50 cursor-pointer"
+            className="min-h-11 px-4 py-2 text-xs font-semibold bg-[var(--contrast-bg)] hover:brightness-95 text-[var(--contrast-fg)] rounded-lg flex items-center gap-1.5 shadow-sm transition-colors disabled:opacity-50 cursor-pointer"
           >
             <Check aria-hidden="true" className="w-3.5 h-3.5" />
             {employeeSaving ? t('payrollModals.savingEmployee') : t('payrollModals.saveEmployee')}
@@ -309,7 +309,7 @@ export const ExecutePayRunModal: React.FC<ExecutePayRunModalProps> = ({
             {t('payrollModals.previewWithholdingTaxesPostBalanced')}
           </p>
         </div>
-        <button aria-label={t('payrollModals.closePayrollRunDialog')} onClick={onClose} className="p-1.5 text-[var(--muted)] hover:text-[var(--text)] rounded-md">
+        <button aria-label={t('payrollModals.closePayrollRunDialog')} onClick={onClose} className="min-h-11 min-w-11 p-1.5 inline-flex items-center justify-center text-[var(--muted)] hover:text-[var(--text)] rounded-md">
           <X aria-hidden="true" className="w-4 h-4" />
         </button>
       </div>
@@ -322,13 +322,13 @@ export const ExecutePayRunModal: React.FC<ExecutePayRunModalProps> = ({
                 type="date"
                 value={runPayDate}
                 onChange={e => setRunPayDate(e.target.value)}
-                className="input-field w-full p-2 bg-[var(--surface)] border border-[var(--line)] rounded-lg"
+                className="input-field min-h-11 w-full p-2 bg-[var(--surface)] border border-[var(--line)] rounded-lg"
               />
             </Labelled>
           </div>
           <div className="sm:col-span-2">
             <Labelled labelClassName="block font-semibold text-[var(--text)] mb-1" label={t('payRunApprovals.whoPaid')}>
-              <select value={runSchedule} onChange={e => setRunSchedule(e.target.value as typeof runSchedule)} aria-describedby={whoPaidDetailId} className="input-field w-full p-2 bg-[var(--surface)] border border-[var(--line)] rounded-lg">
+              <select value={runSchedule} onChange={e => setRunSchedule(e.target.value as typeof runSchedule)} aria-describedby={whoPaidDetailId} className="input-field min-h-11 w-full p-2 bg-[var(--surface)] border border-[var(--line)] rounded-lg">
                 {scheduleOptions.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
               </select>
             </Labelled>
@@ -342,7 +342,7 @@ export const ExecutePayRunModal: React.FC<ExecutePayRunModalProps> = ({
           ] as const).map(([label, value, set, options]) => (
             <div key={label}>
               <Labelled labelClassName="block font-semibold text-[var(--text)] mb-1" label={label}>
-                <select value={value} onChange={e => set(e.target.value)} className="input-field w-full p-2 bg-[var(--surface)] border border-[var(--line)] rounded-lg">
+                <select value={value} onChange={e => set(e.target.value)} className="input-field min-h-11 w-full p-2 bg-[var(--surface)] border border-[var(--line)] rounded-lg">
                   <option value="">{t('hourlyPayCell.choose')}</option>
                   {options.map(acc => <option key={acc.id} value={acc.id}>{acc.code ? `${acc.code} · ` : ''}{acc.name}</option>)}
                 </select>
@@ -399,7 +399,7 @@ export const ExecutePayRunModal: React.FC<ExecutePayRunModalProps> = ({
       <div className="p-4 border-t border-[var(--line)] bg-[var(--panel)] flex items-center justify-between">
         <button
           onClick={onClose}
-          className="px-4 py-2 text-xs font-semibold text-[var(--text)] hover:bg-[var(--elevated)] rounded-lg transition-colors cursor-pointer"
+          className="min-h-11 px-4 py-2 text-xs font-semibold text-[var(--text)] hover:bg-[var(--elevated)] rounded-lg transition-colors cursor-pointer"
         >
           {t('directDepositDialog.cancel')}
         </button>
@@ -408,7 +408,7 @@ export const ExecutePayRunModal: React.FC<ExecutePayRunModalProps> = ({
           onClick={onSubmit}
           disabled={posting || !canRunPayroll || !postingOn || staleTaxTable('us-federal-payroll', runPayDate) !== null}
           title={!canRunPayroll ? t('payrollModals.ownersAccountantsPostPayRuns') : staleTaxTable('us-federal-payroll', runPayDate) ? t('payrollModals.payrollTaxTablesNeedUpdating') : postingOn ? undefined : t('payrollModals.postingEstimatedPayRunsOff')}
-          className="px-4 py-2 text-xs font-semibold bg-[var(--contrast-bg)] hover:brightness-95 text-[var(--contrast-fg)] rounded-lg flex items-center gap-1.5 shadow-sm transition-colors cursor-pointer disabled:opacity-50"
+          className="min-h-11 px-4 py-2 text-xs font-semibold bg-[var(--contrast-bg)] hover:brightness-95 text-[var(--contrast-fg)] rounded-lg flex items-center gap-1.5 shadow-sm transition-colors cursor-pointer disabled:opacity-50"
         >
           <Check aria-hidden="true" className="w-3.5 h-3.5" />
           {posting ? needsApproval ? t('payrollModals.sending') : t('payrollModals.posting') : needsApproval ? t('payrollModals.sendPayRunApproval') : t('payrollModals.postPayRunLedger')}

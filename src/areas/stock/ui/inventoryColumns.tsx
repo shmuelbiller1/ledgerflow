@@ -305,13 +305,13 @@ export function buildInventoryColumns(deps: InventoryColumnDeps): ColumnDef<Inve
       cell: ({ row }) => {
         const item = row.original;
         return (
-          <div className="flex items-center justify-end gap-2 opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 transition-opacity">
+          <div className="inventory-row-actions flex items-center justify-end gap-2">
             {canChangeStock && item.quantityAtHand > 0 && (
               <button
                 type="button"
                 onClick={() => onCogsItem(item)}
                 title={inventoryWords.t('cogsDialog.recognizeCogsRecordSale')}
-                className="px-2.5 py-1 bg-[var(--pos)]/10 hover:bg-[var(--pos)]/10 text-[var(--pos)] rounded-lg border border-[var(--pos)]/30 text-xs font-semibold flex items-center gap-1.5 transition-all"
+                className="min-h-11 px-2.5 py-1 bg-[var(--pos)]/10 hover:bg-[var(--pos)]/10 text-[var(--pos)] rounded-lg border border-[var(--pos)]/30 text-xs font-semibold flex items-center gap-1.5 transition-all"
               >
                 <ShoppingCart aria-hidden="true" size={12} />
                 <span className="hidden lg:inline">{inventoryWords.t('inventory.cogs')}</span>
@@ -324,7 +324,7 @@ export function buildInventoryColumns(deps: InventoryColumnDeps): ColumnDef<Inve
                 title={inventoryWords.t('inventoryItemDialog.adjustStock')}
                 disabled={!canPostStock}
                 onClick={() => { if (canPostStock) onAdjustItem(item); }}
-                className="p-2 hover:bg-[var(--surface)] rounded-xl border border-transparent hover:border-[var(--line)] transition-all"
+                className="min-h-11 min-w-11 p-2 inline-flex items-center justify-center hover:bg-[var(--surface)] rounded-xl border border-transparent hover:border-[var(--line)] transition-all"
               >
                 <SlidersHorizontal aria-hidden="true" size={14} className="text-[var(--muted)]" />
               </button>
@@ -334,7 +334,7 @@ export function buildInventoryColumns(deps: InventoryColumnDeps): ColumnDef<Inve
               aria-label={inventoryWords.t('inventory.stockHistory', { name: item.name })}
               title={inventoryWords.t('inventoryColumns.stockHistory')}
               onClick={() => onHistoryItem(item)}
-              className="p-2 hover:bg-[var(--surface)] rounded-xl border border-transparent hover:border-[var(--line)] transition-all"
+              className="min-h-11 min-w-11 p-2 inline-flex items-center justify-center hover:bg-[var(--surface)] rounded-xl border border-transparent hover:border-[var(--line)] transition-all"
             >
               <History aria-hidden="true" size={14} className="text-[var(--muted)]" />
             </button>
@@ -343,7 +343,7 @@ export function buildInventoryColumns(deps: InventoryColumnDeps): ColumnDef<Inve
                 type="button"
                 aria-label={inventoryWords.t('inventory.editItem', { name: item.name })}
                 onClick={() => onEditItem(item)}
-                className="p-2 hover:bg-[var(--surface)] rounded-xl border border-transparent hover:border-[var(--line)] transition-all"
+                className="min-h-11 min-w-11 p-2 inline-flex items-center justify-center hover:bg-[var(--surface)] rounded-xl border border-transparent hover:border-[var(--line)] transition-all"
               >
                 <Edit2 aria-hidden="true" size={14} className="text-[var(--faint)]" />
               </button>
@@ -353,7 +353,7 @@ export function buildInventoryColumns(deps: InventoryColumnDeps): ColumnDef<Inve
                 aria-label={inventoryWords.t('inventory.delete', { name: item.name })}
                 onConfirm={async () => onDeleteItem(item.id)}
                 confirmMessage={inventoryWords.t('inventory.youSureYouWantDelete')}
-                className="p-2 hover:bg-[var(--neg)]/10 rounded-xl border border-transparent hover:border-[var(--neg)]/30 transition-all text-[var(--neg)]"
+                className="min-h-11 min-w-11 p-2 inline-flex items-center justify-center hover:bg-[var(--neg)]/10 rounded-xl border border-transparent hover:border-[var(--neg)]/30 transition-all text-[var(--neg)]"
               >
                 <Trash2 aria-hidden="true" size={14} />
               </ConfirmButton>

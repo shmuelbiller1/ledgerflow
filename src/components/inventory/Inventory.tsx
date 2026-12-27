@@ -347,7 +347,7 @@ function InventoryForSession() {
 
   return (
     <div className="space-y-8 p-4 sm:p-6 lg:p-8">
-      {loadFailed && <div role="status">{t('inventory.inventoryCouldNotBeLoaded')} <button type="button" onClick={() => { setLoading(true); setLoadFailed(false); setLoadAttempt(n => n + 1); }}>{t('inventory.tryAgain')}</button></div>}
+      {loadFailed && <div role="status">{t('inventory.inventoryCouldNotBeLoaded')} <button type="button" onClick={() => { setLoading(true); setLoadFailed(false); setLoadAttempt(n => n + 1); }} className="min-h-11 inline-flex items-center px-2 underline">{t('inventory.tryAgain')}</button></div>}
       {focusedItem && loading && <p role="status">{t('inventory.loadingLinkedItem')}</p>}
       {focusedItem && !loading && !loadFailed && workspaceId && uid && !items.some(item => item.id === focusedItem) && <p role="status">{t('inventory.itemWasNotFoundThese')}</p>}
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 py-6 px-2 border-b border-[var(--line)]/30">
@@ -451,7 +451,7 @@ function InventoryForSession() {
                 </button>
               ))}
               {canChangeStock && (
-                <button type="button" onClick={() => setIsManagingCategories(true)} className="px-3 py-1.5 rounded-full text-xs font-semibold text-[var(--pos)] hover:underline">
+                <button type="button" onClick={() => setIsManagingCategories(true)} className="inline-flex min-h-11 items-center px-3 py-1.5 rounded-full text-xs font-semibold text-[var(--pos)] hover:underline">
                   {t('inventory.manageCategories')}
                 </button>
               )}
