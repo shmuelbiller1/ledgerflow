@@ -30,6 +30,19 @@ const areaFiles = [
   'src/components/common/RelatedRecordEditButton.tsx',
 ];
 
+function countByFile(countIn: (source: string) => number): Record<string, number> {
+  const leftovers: Record<string, number> = {};
+  for (const file of areaFiles) {
+    const count = countIn(read(file));
+    if (count) leftovers[rel(file)] = count;
+  }
+  return leftovers;
+}
+
+function filesWhere(predicate: (source: string, file: string) => boolean): string[] {
+  return areaFiles.filter(file => predicate(read(file), file)).map(rel);
+}
+
 /** Waiting controls in Sales/Purchases that still lack aria-busy. Only shrinks. */
 const WAITING_LEFTOVERS: Record<string, number> = {
   'src/components/sales/CreditLimitRefusalPanel.tsx': 1,
@@ -52,41 +65,28 @@ const WAITING_LEFTOVERS: Record<string, number> = {
 };
 
 test('Sales/Purchases waiting controls: exact leftovers that can only shrink', () => {
-  const leftovers: Record<string, number> = {};
-  for (const file of areaFiles) {
-    let count = 0;
-    for (const match of read(file).matchAll(/<button\b(?:=>|[^>])*>/g)) {
-      const tag = match[0];
-      if (/disabled=\{[^}]*(busy|saving|loading|submitting|isPaying|working|pending)/i.test(tag) && !/aria-busy/.test(tag)) count++;
-    }
-    if (count) leftovers[rel(file)] = count;
-  }
+  const leftovers = countByFile(source => [...source.matchAll(/<button\b(?:=>|[^>])*>/g)]
+    .filter(match => /disabled=\{[^}]*(busy|saving|loading|submitting|isPaying|working|pending)/i.test(match[0]) && !/aria-busy/.test(match[0]))
+    .length);
   assert.deepEqual(leftovers, WAITING_LEFTOVERS);
 });
 
 test('Sales/Purchases clipped lists are keyboard regions: exact leftovers that can only shrink', () => {
-  const leftovers: Record<string, number> = {};
-  for (const file of areaFiles) {
-    let count = 0;
-    for (const line of read(file).split('\n')) {
-      if (/overflow-y-auto/.test(line) && /max-h/.test(line) && /divide-y/.test(line) && !/tabIndex=\{?0\}?/.test(line)) count++;
-    }
-    if (count) leftovers[rel(file)] = count;
-  }
+  const leftovers = countByFile(source => source.split('\n')
+    .filter(line => /overflow-y-auto/.test(line) && /max-h/.test(line) && /divide-y/.test(line) && !/tabIndex=\{?0\}?/.test(line))
+    .length);
   assert.deepEqual(leftovers, {});
 });
 
 test('Sales/Purchases dialogs use the shared focus owner: exact leftovers that can only shrink', () => {
-  const leftovers = areaFiles
-    .filter(file => /role=["']dialog["']/.test(read(file)) && !/useDialog\(/.test(read(file)))
-    .map(rel);
+  const leftovers = filesWhere(source => /role=["']dialog["']/.test(source) && !/useDialog\(/.test(source));
   assert.deepEqual(leftovers, []);
   const hook = read('src/hooks/useDialog.ts');
   assert.match(hook, /e\.key === 'Tab'[\s\S]*active !== node[\s\S]*focusables\(\)/, 'useDialog must recover Tab when focus drifted to the body');
 });
 
 test('Sales/Purchases hard-coded 0.00 money placeholders: exact leftovers that can only shrink', () => {
-  const leftovers = areaFiles.filter(file => /placeholder="0\.00"/.test(read(file))).map(rel);
+  const leftovers = filesWhere(source => /placeholder="0\.00"/.test(source));
   assert.deepEqual(leftovers, [
     'src/components/sales/EstimatesView.tsx',
     'src/components/purchases/ExpenseClaims.tsx',
@@ -94,9 +94,7 @@ test('Sales/Purchases hard-coded 0.00 money placeholders: exact leftovers that c
 });
 
 test('View-only shared edit action: no screen bypasses the shared role gate', () => {
-  const hardcoded = areaFiles
-    .filter(file => /relatedRecordEditButton\.editDetails/.test(read(file)) && !file.endsWith('RelatedRecordEditButton.tsx'))
-    .map(rel);
+  const hardcoded = filesWhere((source, file) => /relatedRecordEditButton\.editDetails/.test(source) && !file.endsWith('RelatedRecordEditButton.tsx'));
   assert.deepEqual(hardcoded, []);
   const shared = read('src/components/common/RelatedRecordEditButton.tsx');
   assert.match(shared, /useCurrentRole\(/);

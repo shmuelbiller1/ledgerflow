@@ -101,7 +101,7 @@ export default function CustomerPortalPage() {
     [billedInvoices],
   );
   const otherCurrencies = useMemo(
-    () => (data ? [...new Set(data.invoices.map(inv => inv.currency).filter(cur => cur && cur !== data.currency))].sort() : []),
+    () => (data ? [...new Set(data.invoices.map(inv => inv.currency).filter(cur => cur && cur !== data.currency))].sort((a, b) => a.localeCompare(b)) : []),
     [data],
   );
 
