@@ -855,6 +855,17 @@ filter, button, text). A person saves only a recipe: which bricks, figures, filt
 | 11. Customize button | Normal screens changed by hand | Works with a keyboard and on a phone |
 | 12. Starters | A ready setup an accountant can use for many clients | No client data goes along |
 
+**A new user** finds a good standard page at once. Flo asks three short questions (what do you do, what do you count, what do you want to see
+first), each with Skip; the page changes after each answer. Tapping an answer needs no AI (owner, 27 Dec).
+
+**Parts from others (checked 27 Dec).** Our saved recipe stays our own; an outside format may only be translated to and from it.
+
+- A2UI 1.0 (Google, Apache 2.0): an agent picks only from registered components and sends data, never code. Its names changed much from 0.9 to
+  1.0, its pages say nothing about keeping a page, and `@a2ui/react` needs zod 3 while we have zod 4. A small separate trial in step 6: three
+  bricks, one page, opened again with AI off. Keep it only if it saves work, works in Hebrew and on a phone, and the app opens as fast as before.
+- MCP Apps (MIT): show such a page inside another assistant, in a closed frame. Its package needs version 2 of the MCP library; we have 1.
+  After step 7.
+
 **Open until the owner decides:** whether the owner can lock a page, who may make a figure for the whole company, whether an own figure is marked
 on paper, and which plans include it. Later, when customers ask: own kinds of records, a workflow builder, small apps, a marketplace.
 
