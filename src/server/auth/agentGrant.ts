@@ -18,9 +18,11 @@ import type express from 'express';
 import { z } from 'zod';
 import { isWorkspaceMemberData, type DocumentReference, type Firestore } from '../db/firestore';
 import { LEDGER_WRITER_ROLES, roleInWorkspace } from '../middleware/requireLedgerWriter';
-import { writeServerAuditLog } from '../services/auditLogService';
 import type { RequestUser } from './requestUser';
+import { writeServerAuditLog } from '../services/auditLogService';
 import { agentDigest as secretDigest, agentGrantKey, constantTimeEqualHex } from './agentSecrets';
+import { AGENT_GRANTS_COLLECTION, recordAgentGrantError, recordRevokedConnectionKey } from './agentGrantRefusals';
+export { AGENT_GRANTS_COLLECTION, recordAgentGrantError } from './agentGrantRefusals';
 import {
   PARTNER_AUDIENCE, PARTNER_BUDGET, PARTNER_CODE_TTL_SECONDS, PARTNER_CONTRACT_VERSION, PARTNER_DEFAULT_OPERATIONS, PARTNER_DEFAULT_FIELDS,
   PARTNER_DEFAULT_BUDGET, PARTNER_GRANT_DEFAULT_DAYS, PARTNER_GRANT_MAX_DAYS, PARTNER_ISSUER, PARTNER_OPERATION_NAMES, PARTNER_WORK_KINDS, type PartnerWorkKind,
@@ -33,7 +35,6 @@ import { derivePartnerAllowedOperations, isPartnerOperationDeclared, needsWriter
 import { automationStopped, type RecordMatchesSwitchWithDaily } from '../../lib/scheduledWork';
 import type { RecordingGroup } from '../../lib/recordingRules';
 
-export const AGENT_GRANTS_COLLECTION = 'agentGrants';
 export const AGENT_CLIENTS_COLLECTION = 'agentClients';
 export const AGENT_EVIDENCE_COLLECTION = 'agentEvidence';
 
@@ -98,6 +99,8 @@ export interface AgentGrantRecord extends PartnerAbilityChoices {
   oauthFlow: 'authorization_code_pkce' | 'authorization_code' | 'connection_key';
   /** the fingerprint of a connection key; the key itself is shown once and never kept */
   keyHash?: string | null;
+  /** after Revoke: the old key's fingerprint, kept only so a refused use of that exact key can be logged for the owner */
+  revokedKeyHash?: string | null;
   expiresAt: string;
   createdAt: string;
   updatedAt: string;
@@ -457,7 +460,7 @@ export async function revokeAgentGrant(
       ...grant, status: 'revoked', revokedAt: at, revokedBy: actor.uid, updatedAt: at,
       tokenVersion: grant.tokenVersion + 1, codeHash: null, codeChallenge: null, codeChallengeMethod: null,
       codeExpiresAt: null, codeUsedAt: grant.codeUsedAt ?? null, refreshHash: null, refreshExpiresAt: null,
-      ...(grant.keyHash ? { keyHash: null } : {}),
+      ...(grant.keyHash ? { keyHash: null, revokedKeyHash: grant.keyHash } : {}),
       ...(grant.recordAlone ? { recordAlone: { ...grant.recordAlone, enabled: false } } : {}),
       ...(grant.throughApp ? { throughApp: { ...grant.throughApp, enabled: false } } : {}),
       schedules: (grant.schedules ?? []).map(schedule => ({ ...schedule, enabled: false, updatedAt: at })),
@@ -710,13 +713,16 @@ export async function consumeAgentGrantBudget(
     if (status === 'expired') throw new AgentGrantRefused('This grant has expired', 401, 'AGENT_GRANT_EXPIRED');
     const current = !grant.usage || grant.usage.day !== day ? { day, requests: 0, evidence: 0, proposals: 0 } : { ...grant.usage };
     if (current.requests + 1 > grant.budget.requestsPerDay) {
-      throw new AgentGrantRefused('This grant reached its daily request budget', 429, 'GRANT_BUDGET_EXCEEDED', { limit: grant.budget.requestsPerDay, kind: 'requestsPerDay' }, { retryable: true, retryAfter: secondsUntilUtcMidnight(now) });
+      const remaining = Math.max(0, grant.budget.requestsPerDay - current.requests);
+      throw new AgentGrantRefused(`This grant reached its daily request budget: ${remaining} of ${grant.budget.requestsPerDay} requests left today`, 429, 'GRANT_BUDGET_EXCEEDED', { limit: grant.budget.requestsPerDay, kind: 'requestsPerDay', used: current.requests, remaining }, { retryable: true, retryAfter: secondsUntilUtcMidnight(now) });
     }
     if (input.kind === 'evidence' && current.evidence + 1 > grant.budget.evidencePerDay) {
-      throw new AgentGrantRefused('This grant reached its daily evidence budget', 429, 'GRANT_BUDGET_EXCEEDED', { limit: grant.budget.evidencePerDay, kind: 'evidencePerDay' }, { retryable: true, retryAfter: secondsUntilUtcMidnight(now) });
+      const remaining = Math.max(0, grant.budget.evidencePerDay - current.evidence);
+      throw new AgentGrantRefused(`This grant reached its daily evidence budget: ${remaining} of ${grant.budget.evidencePerDay} evidence submissions left today`, 429, 'GRANT_BUDGET_EXCEEDED', { limit: grant.budget.evidencePerDay, kind: 'evidencePerDay', used: current.evidence, remaining }, { retryable: true, retryAfter: secondsUntilUtcMidnight(now) });
     }
     if (input.kind === 'proposal' && current.proposals + 1 > grant.budget.proposalsPerDay) {
-      throw new AgentGrantRefused('This grant reached its daily proposal budget', 429, 'GRANT_BUDGET_EXCEEDED', { limit: grant.budget.proposalsPerDay, kind: 'proposalsPerDay' }, { retryable: true, retryAfter: secondsUntilUtcMidnight(now) });
+      const remaining = Math.max(0, grant.budget.proposalsPerDay - current.proposals);
+      throw new AgentGrantRefused(`This grant reached its daily proposal budget: ${remaining} of ${grant.budget.proposalsPerDay} bill proposals left today`, 429, 'GRANT_BUDGET_EXCEEDED', { limit: grant.budget.proposalsPerDay, kind: 'proposalsPerDay', used: current.proposals, remaining }, { retryable: true, retryAfter: secondsUntilUtcMidnight(now) });
     }
     current.requests += 1;
     if (input.kind === 'evidence') current.evidence += 1;
@@ -732,16 +738,6 @@ function secondsUntilUtcMidnight(now: number): number {
   const next = (Math.floor(now / 86_400_000) + 1) * 86_400_000;
   return Math.max(1, Math.ceil((next - now) / 1000));
 }
-
-export async function recordAgentGrantError(db: Firestore, grantId: string, workspaceId: string, code: string, message: string, now = Date.now()): Promise<void> {
-  try {
-    const ref = db.collection(AGENT_GRANTS_COLLECTION).doc(grantId);
-    const grant = (await ref.get()).data() as AgentGrantRecord | undefined;
-    if (!grant || grant.workspaceId !== workspaceId) return;
-    await ref.update({ lastError: { code, message: message.slice(0, 200), at: new Date(now).toISOString() } });
-  } catch { /* error reporting must never hide the original refusal */ }
-}
-
 export function canDraftProposal(context: AgentGrantContext): boolean {
   return LEDGER_WRITER_ROLES.includes(context.role) && context.workspace.requireTwoStep !== true;
 }
@@ -787,8 +783,17 @@ export function createAgentAuthenticate(getDb: () => Firestore): express.Request
         throw new AgentGrantRefused('This address takes an agent grant token (lfp_)', 401, 'AGENT_CREDENTIAL_REQUIRED');
       }
       const claims = token!.startsWith(PARTNER_KEY_PREFIX) ? await connectionKeyClaims(getDb(), token!) : verifyAgentAccessToken(token!);
-      if (!claims) throw new AgentGrantRefused('The agent grant token is invalid or has expired', 401, 'AGENT_TOKEN_INVALID');
-      const context = await resolveAgentGrantContext(getDb(), claims);
+      if (!claims) {
+        if (token!.startsWith(PARTNER_KEY_PREFIX)) await recordRevokedConnectionKey(getDb(), token!);
+        throw new AgentGrantRefused('The agent grant token is invalid or has expired', 401, 'AGENT_TOKEN_INVALID');
+      }
+      let context: AgentGrantContext;
+      try { context = await resolveAgentGrantContext(getDb(), claims); } catch (error) {
+        // Revoked, expired or disabled credentials are refused here, before a route sees them: keep the owner's log.
+        await recordAgentGrantError(getDb(), claims.grantId, claims.workspaceId,
+          error instanceof AgentGrantRefused ? error.code : 'INTERNAL_ERROR', error instanceof Error ? error.message : String(error));
+        throw error;
+      }
       (req as AgentRequest).agentGrant = context;
       (req as AgentRequest).user = agentRequestUser(context);
       next();
