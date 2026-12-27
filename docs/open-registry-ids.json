@@ -3692,5 +3692,6 @@
   "docs/coordination/AI-5.md:(fixed; checked on main 27 Dec, AI #1: `detectDateOrder` reads the order from the file, and a second part above 12 means month first) #1094 statement upload date order: `dateOrder: 'auto'` refuses files that are not ambi": "OPEN-3691",
   "github:1620:SF-43": "OPEN-3692",
   "github:1620:SF-44": "OPEN-3693",
-  "github:1620:SF-45": "OPEN-3694"
+  "github:1620:SF-45": "OPEN-3694",
+  "docs/FOR_YOU.md:27 Dec — #1029 / OPEN-479 (what Flo sends to the AI company): one question": "OPEN-3695"
 }
