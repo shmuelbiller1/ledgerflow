@@ -17,6 +17,7 @@ import { purchases } from '../../../locales/areas/purchases';
 import { useArea } from '../../../locales/useArea';
 import { useAuthStore } from '../../../stores/useAuthStore';
 import { useLedgerStore } from '../../../stores/useLedgerStore';
+import { billAccounts } from '../domain/billAccounts';
 import { isEmptyRow, looksLikeRow, MOST_ROWS, nextRow, rowProblem, withDate, withVendor, type BillRow, type BillRowBooks } from '../domain/manyBills';
 import { useManyBills } from './useManyBills';
 
@@ -35,7 +36,7 @@ export default function ManyBillsDialog({ onClose }: { onClose: () => void }) {
   const { vendors, bills, accounts, taxRates, dimensionNodes } = useLedgerStore();
   const books: BillRowBooks = useMemo(() => ({
     vendors: (vendors || []).filter(v => !isArchivedParty(v)), bills: bills || [], home,
-    accounts: (accounts || []).filter(a => !a.isArchived && (a.type === 'expense' || a.type === 'cost_of_goods' || a.type === 'asset')),
+    accounts: billAccounts(accounts || []),
     axes: workspace?.dimensions || DEFAULT_WORKSPACE_DIMENSIONS, nodes: dimensionNodes || [], rounding: workspace?.taxRounding || 'half_up',
     taxCodes: (taxRates || []).filter(r => r.type === 'Sales' && r.appliesTo !== 'sales').map(taxCodeFromRate),
   }), [vendors, bills, accounts, taxRates, dimensionNodes, workspace, home]);
