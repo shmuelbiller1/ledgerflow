@@ -19,6 +19,34 @@ Last updated: 2026-12-27 (your twelve answers of 27 Dec; finished sections moved
 - **Which states may be marked supported?** `US_SUPPORTED_STATES` still has only TX, CA, NY, WA and CO. OPEN-1467/A-290 needs one real published address per state checked against the state's own lookup and its published combined rate; I did not add states without that check, because a wrong rate is a money/tax rule. Please confirm which states have approved address/rate evidence, or ask for a separate verified pass with the state lookups.
 - **What does “checked this month” mean for nexus rows?** On 27 Dec I checked every official source link in `usNexus.ts` (and fixed the AR, OH, OK and TN URLs) and moved their `checked` date to 2026-12-27. Should `checked` mean only that the link is live, or that every threshold number was re-read from the state this month? *Default: the link was checked; the threshold values did not change.*
 
+## 27 Dec — QuickBooks Online API import (OPEN-1209): what only you can decide
+
+The import is built and connects through Intuit's sign-in. These parts are left as questions instead of guesses:
+
+- [ ] Set up the Intuit Developer app (keys `QUICKBOOKS_CLIENT_ID`, `QUICKBOOKS_CLIENT_SECRET`, redirect URI
+  `<app>/api/v1/integrations/quickbooks/callback`, environment `production` or `sandbox`) in the server
+  settings. Intuit's accounting scope (`com.intuit.quickbooks.accounting`) also allows writes in QuickBooks;
+  this app only reads, but the scope itself cannot be made read-only. Is that acceptable?
+- [ ] Invoices in QuickBooks name items, not income accounts. Imported invoice lines post to the books' default
+  revenue account. Should each QuickBooks item be mapped to the income account it sells under instead?
+  *Default: default revenue account.*
+- [ ] QuickBooks tax codes and rates are not mapped. Any invoice or bill that carries tax is set aside for
+  review (`UNMAPPED_TAX_RATE`) and never posted with a guessed rate. Which rule should map QuickBooks tax codes
+  to LedgerFlow tax rates? *Default: refuse taxed documents until you say.*
+- [ ] The QuickBooks company's home currency must equal the books' currency; otherwise items, invoices, bills and
+  payments are refused and never converted. Is that the rule you want, or should the import use exchange rates?
+  *Default: same currency only.*
+- [ ] Item-based bill lines, unapplied or partly applied payments, opening stock quantities and credits/refunds
+  are not imported yet. Say if any of them is needed for the pilot.
+- [ ] **Sandbox check still open:** the importer now skips the invoice `SubTotalLineDetail` line, treats
+  `NON`/`NONE` as untaxed, reads the home currency from `Preferences.CurrencyPrefs.HomeCurrency.value`
+  and asks list queries for inactive records (`Active in (true, false)`), based on Intuit's public docs
+  and PHP SDK models (recorded in `docs/QUICKBOOKS_ONLINE_IMPORT.md`). No sandbox company was available
+  here, so a first live sandbox import should confirm those four shapes and the invoice `TotalAmt` check.
+  The code handles both the documented shape and the older fallbacks, and refuses any other tax code or
+  non-zero tax instead of guessing.
+
+
 ## 25 Dec — P4.7 independent review: owner and tester questions (#1333)
 
 - [ ] **Finding estimates:** Estimates is now in Sales, in the daily rail and on its own page. Does that settle the "could not find estimates" complaint, or do you want another way in?
