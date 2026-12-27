@@ -121,7 +121,7 @@ export default function SetupWithFlo({ workspaceId, currency, hasAccounts, langu
               )}
             </div>
             {creditLine}
-            <button type="button" className="btn-tonal min-h-11" onClick={ask} disabled={busy !== null || !story.trim()}>{t('setup.ai.ask')}</button>
+            <button type="button" className="btn-tonal min-h-11" onClick={ask} disabled={busy !== null || !story.trim()} aria-busy={busy === 'plan' || undefined}>{busy === 'plan' ? setupTextWith('setup.ai.working', language, { count: Math.max(1, Math.round(seconds / 60)) }) : t('setup.ai.ask')}</button>
           </>
         ) : (
           <>

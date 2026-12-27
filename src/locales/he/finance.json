@@ -427,6 +427,7 @@
   "plaidConnectButton.bankReconnected": "הבנק חובר מחדש",
   "plaidConnectButton.checkYourBankConnectionsBefore": "{reason}. בדקו את חיבורי הבנק שלכם לפני ניסיון נוסף.",
   "plaidConnectButton.connectBank": "חיבור בנק",
+  "plaidConnectButton.connecting": "מתחבר…",
   "plaidConnectButton.failedConnectBankCheckYour": "חיבור הבנק נכשל. בדקו את חיבורי הבנק שלכם לפני ניסיון נוסף.",
   "plaidConnectButton.partBankHistoryHerePress": "חלק מהיסטוריית הבנק כבר כאן. לחצו על סנכרון כדי להוריד את השאר.",
   "plaidConnectButton.pressSyncOnceStartAutomatic": "לחצו על סנכרון פעם אחת כדי להתחיל עדכוני בנק אוטומטיים.",

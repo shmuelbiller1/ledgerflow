@@ -6,6 +6,7 @@ import { useOperationIds } from '../../areas/platform/ui/useOperationIds';
 import { fetchWithAuth } from './SystemCommandCenterShared';
 import { adminWords } from '../../locales/areas/admin';
 import { useArea } from '../../locales/useArea';
+import { useDialog } from '../../hooks/useDialog';
 import { screenLocale } from '../../lib/monthTitle';
 import { serverAnswer } from '../../locales/serverAnswer';
 import { stateWord } from '../../lib/stateWord';
@@ -121,6 +122,7 @@ export function GrantManagementPanel() {
 
   // extend dialog state (null = closed)
   const [extending, setExtending] = useState<{ grantId: string; email: string } | null>(null);
+  const extendDialog = useDialog(() => setExtending(null), extending !== null);
   const [extendExpiry, setExtendExpiry] = useState('');
   const [extendReason, setExtendReason] = useState('');
 
@@ -654,9 +656,9 @@ export function GrantManagementPanel() {
 
       {/* extend dialog */}
       {extending && (
-        <div className="fixed inset-0 bg-[var(--surface)]/60 flex items-center justify-center z-[250] p-4" role="dialog" aria-modal="true" aria-labelledby={`${ids.grantsTitle}-extend`}>
+        <div {...extendDialog.dialogProps} className="fixed inset-0 bg-[var(--surface)]/60 flex items-center justify-center z-[250] p-4">
           <form onSubmit={submitExtend} className="bg-[var(--surface)] rounded-xl border border-[var(--line)] shadow-2xl p-6 space-y-4 w-full max-w-sm">
-            <h3 id={`${ids.grantsTitle}-extend`} className="text-sm font-bold text-[var(--text)]">{t('grantManagementPanel.extendGrant', { email: extending.email })}</h3>
+            <h3 id={extendDialog.titleId} className="text-sm font-bold text-[var(--text)]">{t('grantManagementPanel.extendGrant', { email: extending.email })}</h3>
             <label htmlFor={`${ids.grantDuration}-ext`} className="text-xs text-[var(--muted)] flex flex-col gap-1">{t('grantManagementPanel.newExpiryDate')}
               <input id={`${ids.grantDuration}-ext`} type="datetime-local" required value={extendExpiry} onChange={e => setExtendExpiry(e.target.value)} className="input-field min-h-11 px-3 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-[var(--text)]" />
             </label>
@@ -665,7 +667,7 @@ export function GrantManagementPanel() {
             </label>
             <div className="flex gap-2 justify-end">
               <button type="button" onClick={() => setExtending(null)} className="px-3 py-1.5 rounded-lg border border-[var(--line)] text-xs font-semibold text-[var(--muted)]">{t('grantManagementPanel.cancel')}</button>
-              <button type="submit" disabled={busyGrantId === extending.grantId} className="px-4 py-1.5 rounded-lg bg-[var(--text)] text-[var(--ink)] text-xs font-bold disabled:opacity-50">{t('grantManagementPanel.extend')}</button>
+              <button type="submit" disabled={busyGrantId === extending.grantId} aria-busy={busyGrantId === extending.grantId || undefined} className="px-4 py-1.5 rounded-lg bg-[var(--text)] text-[var(--ink)] text-xs font-bold disabled:opacity-50">{busyGrantId === extending.grantId ? t('grantManagementPanel.saving') : t('grantManagementPanel.extend')}</button>
             </div>
           </form>
         </div>

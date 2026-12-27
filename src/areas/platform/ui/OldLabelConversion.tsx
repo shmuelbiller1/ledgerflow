@@ -151,6 +151,7 @@ export function OldLabelConversion({ dimensions, dimensionNodes, onNodes }: {
         <AsyncButton
           type="button"
           loading={isMigrating}
+          loadingText={t('dimensionsSettings.migrating')}
           onClick={handleRunBackfillOnly}
           className="px-4 py-3 bg-[var(--surface)] border border-[var(--brass)]/40 hover:bg-[var(--brass)]/10 text-[var(--brass-text)] dark:text-[var(--brass-text)] font-bold text-xs rounded-xl shadow-sm transition-all flex items-center justify-center gap-2 whitespace-nowrap"
         >
@@ -161,6 +162,7 @@ export function OldLabelConversion({ dimensions, dimensionNodes, onNodes }: {
         <AsyncButton
           type="button"
           loading={isMigrating}
+          loadingText={t('dimensionsSettings.migrating')}
           onClick={handleRunMigration}
           className="px-6 py-3 bg-[var(--brass)] hover:bg-[var(--brass)] text-[var(--on-brass)] font-bold text-xs rounded-xl shadow-md transition-all flex items-center justify-center gap-2 whitespace-nowrap"
         >

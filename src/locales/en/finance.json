@@ -427,6 +427,7 @@
   "plaidConnectButton.bankReconnected": "Bank reconnected",
   "plaidConnectButton.checkYourBankConnectionsBefore": "{reason}. Check your bank connections before trying again.",
   "plaidConnectButton.connectBank": "Connect Bank",
+  "plaidConnectButton.connecting": "Connecting…",
   "plaidConnectButton.failedConnectBankCheckYour": "Failed to connect bank. Check your bank connections before trying again.",
   "plaidConnectButton.partBankHistoryHerePress": "Part of the bank history is here. Press Sync to download the rest.",
   "plaidConnectButton.pressSyncOnceStartAutomatic": "Press Sync once to start automatic bank updates.",
