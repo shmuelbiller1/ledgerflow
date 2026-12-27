@@ -1,7 +1,6 @@
 import type { AppTab } from '../types';
 import { create } from 'zustand';
 import { useUIStore } from './useUIStore';
-import { shellWords } from '../locales/areas/shell-words';
 
 export interface SavedViewFilter {
   searchTerm?: string;
@@ -137,23 +136,6 @@ const DEFAULT_PRESET_VIEWS: SavedView[] = [
     updatedAt: new Date().toISOString()
   }
 ];
-
-/** The rows of the ready-made views. They are kept in the browser with their English names, which the person may have changed. */
-const PRESET_WORDS = {
-  'view-liquid-cash': ['savedViews.liquidCash.name', 'savedViews.liquidCash.about'],
-  'view-high-revenue': ['savedViews.highRevenue.name', 'savedViews.highRevenue.about'],
-  'view-major-expenses': ['savedViews.majorOutflows.name', 'savedViews.majorOutflows.about'],
-  'view-tax-deductible': ['savedViews.taxDeductible.name', 'savedViews.taxDeductible.about'],
-  'view-pending-audit': ['savedViews.pending.name', 'savedViews.pending.about'],
-  'view-large-outflows': ['savedViews.criticalOutflows.name', 'savedViews.criticalOutflows.about'],
-} as const;
-const presetText = (view: Pick<SavedView, 'id'>, kept: string | undefined, part: 0 | 1): string | undefined => {
-  const row = PRESET_WORDS[view.id as keyof typeof PRESET_WORDS]?.[part];
-  return row && shellWords.t(row, undefined, 'en') === kept ? shellWords.t(row) : kept;
-};
-/** What a view is called on the screen: a ready-made one in the reader's language, one the person named as they named it. */
-export const viewName = (view: SavedView): string => presetText(view, view.name, 0) ?? view.name;
-export const viewAbout = (view: SavedView): string | undefined => presetText(view, view.description, 1);
 
 /** Whose views these are: two people who share a browser each have their own (EASE P-15), and the key is in layoutPreferences.ts. */
 let person = 'guest';

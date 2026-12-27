@@ -566,17 +566,5 @@
   "booksFindings.largePayment": "{payee}: {amount} el {date}, frente a {usual} de media antes.",
   "booksFindings.oneAccount": "El {percent} % de los gastos de los últimos 12 meses están en una cuenta: {name}.",
   "booksFindings.projectNearBudget": "Proyecto {name}: {spent} gastados de un presupuesto de {budget}.",
-  "farFromUsual.reason": "{account}: {amount} aquí; el importe habitual es {usual}.",
-  "savedViews.liquidCash.name": "Efectivo y fondos bancarios líquidos",
-  "savedViews.liquidCash.about": "Liquidez en tiempo real en cuentas de efectivo y activos bancarios líquidos",
-  "savedViews.highRevenue.name": "Ingresos de alto valor",
-  "savedViews.highRevenue.about": "Ventas importantes, cobros de clientes y fuentes de ingresos de alto valor",
-  "savedViews.majorOutflows.name": "Salidas importantes y gastos de proveedores",
-  "savedViews.majorOutflows.about": "Gastos importantes de la empresa y costos operativos recurrentes",
-  "savedViews.taxDeductible.name": "Gastos deducibles de impuestos",
-  "savedViews.taxDeductible.about": "Compras comerciales deducibles de impuestos (Schedule C) para preparar la auditoría",
-  "savedViews.pending.name": "Partidas pendientes y sin conciliar",
-  "savedViews.pending.about": "Transacciones sin conciliar, pendientes o que requieren revisión",
-  "savedViews.criticalOutflows.name": "Salidas críticas",
-  "savedViews.criticalOutflows.about": "Compromisos de capital elevados que requieren revisión ejecutiva"
+  "farFromUsual.reason": "{account}: {amount} aquí; el importe habitual es {usual}."
 }
