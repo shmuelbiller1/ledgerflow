@@ -7,7 +7,7 @@ import { formatMoney as formatCurrency } from '../../lib/moneyFormat';
 import {
   PAYROLL_ACCOUNT_ROLES, PAYROLL_COLUMN_SETS, payrollEntries, readPayrollCsv,
   type PayrollAccounts, type PayrollLabelChoice, type PayrollPayDate, type PayrollProvider, type PayrollTotals,
-} from '../../lib/payrollProviderImport';
+} from '../../areas/payroll/domain/payrollProviderImport';
 import type { ChartAccount } from '../../types';
 import { bookCurrencyFrom } from '../../lib/bookCurrency';
 

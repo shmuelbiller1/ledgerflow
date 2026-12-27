@@ -51,7 +51,7 @@ export interface ReviewStep {
 export type StepCategory = 'ready' | 'needsInput' | 'duplicates' | 'separateConfirmation' | 'completed' | 'needsRecheck' | 'failed';
 
 export type SkipReason =
-  | 'dimension-required' | 'duplicate' | 'high-risk' | 'needs-recheck' | 'failed'
+  | 'dimension-required' | 'duplicate' | 'high-risk' | 'read-first' | 'needs-recheck' | 'failed'
   | 'dependency' | 'not-selected' | 'accepted' | 'rejected' | 'undone';
 
 export interface SkippedStep {

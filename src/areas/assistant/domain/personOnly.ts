@@ -12,6 +12,8 @@ const PREPARED = /\b(record|create|make|add|draft|prepare|tasks?|to-?do|entr(y|i
 const ASKED = '(?:^|\\b(?:to|and|then|please|you|i|we) )';
 const RULES: ReadonlyArray<readonly [RegExp, PersonOnly]> = [
   [/\b(wire|send|pay out) (the |some )?money\b/i, { what: 'Moving real money', page: 'purchases', instead: 'You can prepare the record of a payment that was made: ask again with "record payment".' }],
+  [new RegExp(`${ASKED}(e-?mail(?! address)|send|resend)\\b.*\\b(invoices?|reminders?)\\b|${ASKED}(remind(?! me)|chase) .*\\b(customers?|clients?|late|overdue)\\b|\\b(payment|invoice|overdue|dunning) reminders?\\b`, 'i'),
+    { what: 'Sending an email to a customer', page: 'sales', instead: 'You can write the email, about an invoice or as a reminder that it is late: ask again with "draft invoice email". It goes out when a person approves it.' }],
   [new RegExp(`${ASKED}(e-?mail(?! address)|send|resend)\\b.*\\b${PAPER}\\b|${ASKED}(e-?mail(?! address)|remind(?! me)|chase) .*\\b(customers?|clients?|suppliers?|vendors?|overdue|late)\\b|\\b(payment|invoice|overdue|dunning) reminders?\\b`, 'i'),
     { what: 'Sending an email to a customer or a supplier', page: 'sales', instead: 'You can prepare the document itself: ask again with "create invoice" or "create quote".' }],
   [/\b(run|start|submit|approve|do|post) (the )?payroll$|\bpay (the |my |our )?(employees?|staff|salar(y|ies)|wages)$/i, { what: 'Running payroll', page: 'payroll' }],

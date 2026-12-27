@@ -183,6 +183,8 @@
   "inventoryColumns.standardCost": "Standard cost of {name}",
   "inventoryColumns.standardCostLockedWhileStandard": "Standard cost is locked while standard-costed stock is on hand; revalue or sell/count stock to zero first.",
   "inventoryColumns.standardCostZeroMore": "A standard cost is zero or more",
+  "inventoryColumns.costZeroMore": "A unit cost is zero or more",
+  "inventoryColumns.priceZeroMore": "A price is zero or more",
   "inventoryColumns.stockCannotBeBelowZero": "Stock cannot be below zero",
   "inventoryColumns.stockHistory": "Stock history",
   "inventoryColumns.strategicValue": "Importance",

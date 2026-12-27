@@ -468,6 +468,8 @@ export interface BankStatementLine {
   amountCents: number;
   exchangeRate?: number;
   matchedTransactionId?: string;
+  /** the payment a line paid an invoice or bill with (server-written when the line made the payment) */
+  matchedPaymentId?: string;
   status: 'pending' | 'matched' | 'ignored';
   /** the bank corrected ('modified') or withdrew ('removed') this line after it was matched: review it */
   bankChange?: 'modified' | 'removed';

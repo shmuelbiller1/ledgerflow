@@ -2351,7 +2351,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_account_importarchive",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "account.importarchive",
@@ -2377,7 +2377,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_account_makerecoverycodes",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "account.makerecoverycodes",
@@ -2406,7 +2406,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_account_merge",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "account.merge",
@@ -2433,7 +2433,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_account_mergepreview",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "account.mergepreview",
@@ -2460,7 +2460,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_account_setnotificationemail",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "account.setnotificationemail",
@@ -2489,7 +2489,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_account_userecoverycode",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "account.userecoverycode",
@@ -2518,7 +2518,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_alerts_update",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "alerts.update",
@@ -2545,7 +2545,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_apikey_provision",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "apikey.provision",
@@ -2571,7 +2571,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_apikey_rename",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "apikey.rename",
@@ -2597,7 +2597,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_apikey_revoke",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "apikey.revoke",
@@ -2623,7 +2623,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_apikey_revokepersonal",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "apikey.revokepersonal",
@@ -2652,7 +2652,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_asset_costaddition",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "asset.costaddition",
@@ -2679,7 +2679,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_asset_dispose",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "asset.dispose",
@@ -2707,7 +2707,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_asset_placeservice",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "asset.placeservice",
@@ -2735,7 +2735,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_asset_transfer",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "asset.transfer",
@@ -2763,7 +2763,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_asset_undispose",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "asset.undispose",
@@ -2791,7 +2791,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_asset_undoplaceservice",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "asset.undoplaceservice",
@@ -2819,7 +2819,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_asset_undotransfer",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "asset.undotransfer",
@@ -2847,7 +2847,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_assistant_forgetmemory",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "assistant.forgetmemory",
@@ -2876,7 +2876,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_assistant_forgetremembered",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "assistant.forgetremembered",
@@ -2904,7 +2904,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_assistant_makerule",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "assistant.makerule",
@@ -2932,7 +2932,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_assistant_setmemory",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "assistant.setmemory",
@@ -2961,7 +2961,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_audit_deep",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "audit.deep",
@@ -2989,7 +2989,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_auditlog_append",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "auditlog.append",
@@ -3017,7 +3017,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_autorule_create",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "autorule.create",
@@ -3045,7 +3045,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_autorule_delete",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "autorule.delete",
@@ -3073,7 +3073,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_autorule_group",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "autorule.group",
@@ -3101,7 +3101,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_autorule_learn",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "autorule.learn",
@@ -3129,7 +3129,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_autorule_recordalone",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "autorule.recordalone",
@@ -3155,7 +3155,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_autorule_recordhits",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "autorule.recordhits",
@@ -3183,7 +3183,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_autorule_reset",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "autorule.reset",
@@ -3211,7 +3211,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_autorule_update",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "autorule.update",
@@ -3239,7 +3239,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_bank_reconnect",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "bank.reconnect",
@@ -3267,7 +3267,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_batch",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "multiple; each checked against draftableCommands and reviewSandbox",
@@ -3280,7 +3280,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_bill_create",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "bill.create",
@@ -3308,7 +3308,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_bill_delete",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "bill.delete",
@@ -3336,7 +3336,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_bill_spread",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "bill.spread",
@@ -3364,7 +3364,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_bill_spreadundo",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "bill.spreadundo",
@@ -3392,7 +3392,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_bill_update",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "bill.update",
@@ -3420,7 +3420,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_billing_recordcompute",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "billing.recordcompute",
@@ -3448,7 +3448,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_budget_delete",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "budget.delete",
@@ -3476,7 +3476,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_budget_save",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "budget.save",
@@ -3504,7 +3504,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_chartaccount_create",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "chartaccount.create",
@@ -3531,7 +3531,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_chartaccount_delete",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "chartaccount.delete",
@@ -3558,7 +3558,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_chartaccount_register",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "chartaccount.register",
@@ -3586,7 +3586,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_chartaccount_update",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "chartaccount.update",
@@ -3613,7 +3613,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_consolidation_posteliminations",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "consolidation.posteliminations",
@@ -3641,7 +3641,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_consolidation_postworldeliminations",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "consolidation.postworldeliminations",
@@ -3669,7 +3669,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_consolidation_verify",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "consolidation.verify",
@@ -3697,7 +3697,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_contact_delete",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "contact.delete",
@@ -3725,7 +3725,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_contact_merge",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "contact.merge",
@@ -3752,7 +3752,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_creditnote_create",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "creditnote.create",
@@ -3780,7 +3780,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_creditnote_delete",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "creditnote.delete",
@@ -3808,7 +3808,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_creditnote_update",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "creditnote.update",
@@ -3836,7 +3836,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_customer_balance",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "customer.balance",
@@ -3864,7 +3864,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_customer_create",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "customer.create",
@@ -3892,7 +3892,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_customer_update",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "customer.update",
@@ -3920,7 +3920,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_dimensions_migrate",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "dimensions.migrate",
@@ -3948,7 +3948,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_document_post",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "document.post",
@@ -3976,7 +3976,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_document_remove",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "document.remove",
@@ -4005,7 +4005,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_document_save",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "document.save",
@@ -4033,7 +4033,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_employee_create",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "employee.create",
@@ -4061,7 +4061,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_employee_update",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "employee.update",
@@ -4089,7 +4089,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_entrylink_create",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "entrylink.create",
@@ -4117,7 +4117,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_entrylink_remove",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "entrylink.remove",
@@ -4145,7 +4145,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_estimate_convert",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "estimate.convert",
@@ -4173,7 +4173,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_estimate_dropship",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "estimate.dropship",
@@ -4201,7 +4201,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_estimate_save",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "estimate.save",
@@ -4229,7 +4229,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_estimate_signlink",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "estimate.signlink",
@@ -4257,7 +4257,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_estimate_status",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "estimate.status",
@@ -4285,7 +4285,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_groups_closeperiod",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "groups.closeperiod",
@@ -4314,7 +4314,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_groups_closestatus",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "groups.closestatus",
@@ -4343,7 +4343,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_groups_create",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "groups.create",
@@ -4372,7 +4372,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_groups_delete",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "groups.delete",
@@ -4401,7 +4401,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_groups_keeprates",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "groups.keeprates",
@@ -4430,7 +4430,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_groups_setlinemerges",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "groups.setlinemerges",
@@ -4459,7 +4459,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_groups_share",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "groups.share",
@@ -4488,7 +4488,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_groups_unshare",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "groups.unshare",
@@ -4517,7 +4517,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_groups_update",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "groups.update",
@@ -4546,7 +4546,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_integration_dismissexception",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "integration.dismissexception",
@@ -4573,7 +4573,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_integration_gmailconnectrefresh",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "integration.gmailconnectrefresh",
@@ -4600,7 +4600,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_integration_gmailconnectstart",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "integration.gmailconnectstart",
@@ -4627,7 +4627,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_integration_gmaildisconnect",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "integration.gmaildisconnect",
@@ -4654,7 +4654,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_integration_retryexception",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "integration.retryexception",
@@ -4681,7 +4681,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_integration_stripeaccounts",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "integration.stripeaccounts",
@@ -4708,7 +4708,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_integration_stripeconnectrefresh",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "integration.stripeconnectrefresh",
@@ -4735,13 +4735,12 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_integration_stripeconnectstart",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "integration.stripeconnectstart",
         "roles": [
-          "owner",
-          "accountant"
+          "owner"
         ],
         "scope": "workspace",
         "risk": "high",
@@ -4762,7 +4761,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_integration_sync",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "integration.sync",
@@ -4789,7 +4788,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_inventory_adjust",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "inventory.adjust",
@@ -4817,7 +4816,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_inventory_categoryrename",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "inventory.categoryrename",
@@ -4845,7 +4844,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_inventory_cogs",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "inventory.cogs",
@@ -4873,7 +4872,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_inventory_consignmentmove",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "inventory.consignmentmove",
@@ -4901,7 +4900,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_inventory_count",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "inventory.count",
@@ -4929,7 +4928,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_inventory_deliver",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "inventory.deliver",
@@ -4957,7 +4956,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_inventory_landedcost",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "inventory.landedcost",
@@ -4984,7 +4983,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_inventory_landedcostundo",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "inventory.landedcostundo",
@@ -5011,7 +5010,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_inventory_return",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "inventory.return",
@@ -5039,7 +5038,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_inventory_revalue",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "inventory.revalue",
@@ -5066,7 +5065,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_inventory_stockclosing",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "inventory.stockclosing",
@@ -5092,7 +5091,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_inventory_stockpolicy",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "inventory.stockpolicy",
@@ -5118,7 +5117,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_inventory_transfer",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "inventory.transfer",
@@ -5146,7 +5145,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_inventory_undodelivery",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "inventory.undodelivery",
@@ -5174,7 +5173,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_inventoryitem_delete",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "inventoryitem.delete",
@@ -5202,7 +5201,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_inventoryitem_field",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "inventoryitem.field",
@@ -5230,7 +5229,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_inventoryitem_save",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "inventoryitem.save",
@@ -5258,7 +5257,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_invite_accept",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "invite.accept",
@@ -5287,7 +5286,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_invoice_create",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "invoice.create",
@@ -5315,7 +5314,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_invoice_delete",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "invoice.delete",
@@ -5339,11 +5338,39 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
+      "id": "assistant-proposal-tool:src/server/services/agentOperations.ts:propose_invoice_email#1",
+      "kind": "assistant-proposal-tool",
+      "operation": "propose_invoice_email",
+      "source": "src/server/services/agentOperations.ts",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
+      "policy": "assistant-proposal",
+      "details": {
+        "command": "invoice.email",
+        "roles": [
+          "owner",
+          "accountant",
+          "bookkeeper"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": true,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
       "id": "assistant-proposal-tool:src/server/services/agentOperations.ts:propose_invoice_spread#1",
       "kind": "assistant-proposal-tool",
       "operation": "propose_invoice_spread",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "invoice.spread",
@@ -5371,7 +5398,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_invoice_spreadundo",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "invoice.spreadundo",
@@ -5399,7 +5426,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_invoice_update",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "invoice.update",
@@ -5427,7 +5454,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_invoice_writeoff",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "invoice.writeoff",
@@ -5454,7 +5481,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_invoice_writeoffreverse",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "invoice.writeoffreverse",
@@ -5481,7 +5508,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_journal_batchupdate",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "journal.batchupdate",
@@ -5509,7 +5536,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_journal_bulk",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "journal.bulk",
@@ -5537,7 +5564,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_journal_create",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "journal.create",
@@ -5565,7 +5592,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_journal_delete",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "journal.delete",
@@ -5593,7 +5620,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_journal_edit",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "journal.edit",
@@ -5621,7 +5648,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_journal_intercompany",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "journal.intercompany",
@@ -5649,7 +5676,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_journal_recategorize",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "journal.recategorize",
@@ -5677,7 +5704,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_journal_reverse",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "journal.reverse",
@@ -5705,7 +5732,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_journaltemplate_remove",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "journaltemplate.remove",
@@ -5733,7 +5760,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_journaltemplate_save",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "journaltemplate.save",
@@ -5761,7 +5788,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_lease_capitalize",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "lease.capitalize",
@@ -5789,7 +5816,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_loan_payment",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "loan.payment",
@@ -5817,7 +5844,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_notification_read",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "notification.read",
@@ -5843,7 +5870,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_numbering_update",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "numbering.update",
@@ -5870,7 +5897,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_payment_apply",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "payment.apply",
@@ -5898,7 +5925,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_payment_creditapply",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "payment.creditapply",
@@ -5926,7 +5953,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_payment_creditrefund",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "payment.creditrefund",
@@ -5954,7 +5981,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_payment_creditsautoapply",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "payment.creditsautoapply",
@@ -5982,7 +6009,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_payment_deposit",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "payment.deposit",
@@ -6010,7 +6037,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_payment_receive",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "payment.receive",
@@ -6038,7 +6065,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_payment_void",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "payment.void",
@@ -6066,7 +6093,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_payroll_approval",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "payroll.approval",
@@ -6092,7 +6119,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_payroll_approve",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "payroll.approve",
@@ -6119,7 +6146,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_payroll_import",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "payroll.import",
@@ -6146,7 +6173,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_payroll_posting",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "payroll.posting",
@@ -6172,7 +6199,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_payroll_reject",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "payroll.reject",
@@ -6199,7 +6226,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_payroll_run",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "payroll.run",
@@ -6226,7 +6253,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_payroll_undo",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "payroll.undo",
@@ -6253,7 +6280,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_period_balancesrebuild",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "period.balancesrebuild",
@@ -6279,7 +6306,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_period_close",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "period.close",
@@ -6306,7 +6333,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_period_closesteps",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "period.closesteps",
@@ -6333,7 +6360,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_period_depreciation",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "period.depreciation",
@@ -6361,7 +6388,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_period_fxrevaluation",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "period.fxrevaluation",
@@ -6388,7 +6415,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_period_fxrevaluationundo",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "period.fxrevaluationundo",
@@ -6415,7 +6442,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_period_relock",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "period.relock",
@@ -6442,7 +6469,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_period_reopen",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "period.reopen",
@@ -6469,7 +6496,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_period_signoff",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "period.signoff",
@@ -6497,7 +6524,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_period_unlock",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "period.unlock",
@@ -6524,7 +6551,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_period_yearclose",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "period.yearclose",
@@ -6550,7 +6577,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_portal_linkcreate",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "portal.linkcreate",
@@ -6578,7 +6605,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_portal_linkrevoke",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "portal.linkrevoke",
@@ -6606,7 +6633,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_presence_beat",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "presence.beat",
@@ -6635,7 +6662,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_presence_leave",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "presence.leave",
@@ -6664,7 +6691,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_project_create",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "project.create",
@@ -6692,7 +6719,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_project_delete",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "project.delete",
@@ -6720,7 +6747,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_project_restore",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "project.restore",
@@ -6748,7 +6775,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_purchaseorder_receive",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "purchaseorder.receive",
@@ -6776,7 +6803,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_purchaseorder_undoreceipt",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "purchaseorder.undoreceipt",
@@ -6804,7 +6831,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_query_ask",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "query.ask",
@@ -6833,7 +6860,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_query_close",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "query.close",
@@ -6862,7 +6889,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_query_reply",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "query.reply",
@@ -6891,7 +6918,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_reconciliations_bankline",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "reconciliations.bankline",
@@ -6919,7 +6946,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_reconciliations_banklinedeposit",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "reconciliations.banklinedeposit",
@@ -6947,7 +6974,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_reconciliations_banklinepay",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "reconciliations.banklinepay",
@@ -6975,7 +7002,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_reconciliations_banklinesplit",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "reconciliations.banklinesplit",
@@ -7003,7 +7030,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_reconciliations_bankrules",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "reconciliations.bankrules",
@@ -7030,7 +7057,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_reconciliations_clear",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "reconciliations.clear",
@@ -7058,7 +7085,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_reconciliations_complete",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "reconciliations.complete",
@@ -7086,7 +7113,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_reconciliations_reconcile",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "reconciliations.reconcile",
@@ -7114,7 +7141,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_record_delete",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "record.delete",
@@ -7142,7 +7169,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_record_fields",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "record.fields",
@@ -7170,7 +7197,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_record_save",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "record.save",
@@ -7198,7 +7225,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_reportschedule_preview",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "reportschedule.preview",
@@ -7225,7 +7252,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_reportschedule_send",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "reportschedule.send",
@@ -7252,7 +7279,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_revenue_recognize",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "revenue.recognize",
@@ -7280,7 +7307,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_rma_move",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "rma.move",
@@ -7308,7 +7335,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_rma_request",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "rma.request",
@@ -7336,7 +7363,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_savedlist_allocationrules",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "savedlist.allocationrules",
@@ -7363,7 +7390,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_savedlist_approvaldelegate",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "savedlist.approvaldelegate",
@@ -7390,7 +7417,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_savedlist_customergroup",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "savedlist.customergroup",
@@ -7417,7 +7444,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_savedlist_entityprofiles",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "savedlist.entityprofiles",
@@ -7444,7 +7471,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_savedlist_facts",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "savedlist.facts",
@@ -7471,7 +7498,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_savedlist_paymenttype",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "savedlist.paymenttype",
@@ -7498,7 +7525,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_savedlist_pricelists",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "savedlist.pricelists",
@@ -7525,7 +7552,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_savedlist_roledashboard",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "savedlist.roledashboard",
@@ -7552,7 +7579,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_savedlist_salesreps",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "savedlist.salesreps",
@@ -7579,7 +7606,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_savedlist_taxprofiles",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "savedlist.taxprofiles",
@@ -7606,7 +7633,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_security_twoperson",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "security.twoperson",
@@ -7632,7 +7659,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_security_twostep",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "security.twostep",
@@ -7658,7 +7685,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_seller_meteringpreview",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "seller.meteringpreview",
@@ -7684,7 +7711,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_seller_meteringrun",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "seller.meteringrun",
@@ -7710,7 +7737,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_seller_provisionclient",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "seller.provisionclient",
@@ -7736,7 +7763,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_seller_saveplan",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "seller.saveplan",
@@ -7762,7 +7789,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_stages_define",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "stages.define",
@@ -7789,7 +7816,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_stages_move",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "stages.move",
@@ -7817,7 +7844,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_support_message",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "support.message",
@@ -7846,7 +7873,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_support_platformstatus",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "support.platformstatus",
@@ -7875,7 +7902,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_support_reply",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "support.reply",
@@ -7904,7 +7931,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_support_status",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "support.status",
@@ -7931,7 +7958,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_support_tags",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "support.tags",
@@ -7960,7 +7987,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_support_ticket",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "support.ticket",
@@ -7989,7 +8016,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_tag_change",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "tag.change",
@@ -8017,7 +8044,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_tasks_create",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "tasks.create",
@@ -8045,7 +8072,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_tasks_remove",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "tasks.remove",
@@ -8074,7 +8101,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_tasks_status",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "tasks.status",
@@ -8103,7 +8130,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_tax_file",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "tax.file",
@@ -8130,7 +8157,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_time_invoice",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "time.invoice",
@@ -8158,7 +8185,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_time_log",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "time.log",
@@ -8187,7 +8214,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_time_move",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "time.move",
@@ -8216,7 +8243,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_time_rates",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "time.rates",
@@ -8243,7 +8270,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_time_remove",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "time.remove",
@@ -8272,7 +8299,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_time_update",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "time.update",
@@ -8301,7 +8328,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_transaction_reset",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "transaction.reset",
@@ -8327,7 +8354,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_user_aikeyremove",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "user.aikeyremove",
@@ -8356,7 +8383,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_user_aikeyset",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "user.aikeyset",
@@ -8385,7 +8412,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_user_preferences",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "user.preferences",
@@ -8411,7 +8438,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_user_provision",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "user.provision",
@@ -8437,7 +8464,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_vendor_balance",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "vendor.balance",
@@ -8465,7 +8492,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_vendor_create",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "vendor.create",
@@ -8493,7 +8520,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_vendor_portallinkcreate",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "vendor.portallinkcreate",
@@ -8520,7 +8547,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_vendor_portallinkrevoke",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "vendor.portallinkrevoke",
@@ -8547,7 +8574,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_vendor_update",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "vendor.update",
@@ -8575,7 +8602,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_vendorcredit_create",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "vendorcredit.create",
@@ -8603,7 +8630,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_vendorcredit_delete",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "vendorcredit.delete",
@@ -8631,7 +8658,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_vendorcredit_update",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "vendorcredit.update",
@@ -8659,7 +8686,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_vendorupload_accept",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "vendorupload.accept",
@@ -8687,7 +8714,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_vendorupload_reject",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "vendorupload.reject",
@@ -8715,7 +8742,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_warranty_update",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "warranty.update",
@@ -8743,7 +8770,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_watches_create",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "watches.create",
@@ -8772,7 +8799,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_watches_remove",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "watches.remove",
@@ -8801,7 +8828,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_webhook_create",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "webhook.create",
@@ -8827,7 +8854,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_webhook_delete",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "webhook.delete",
@@ -8853,7 +8880,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_webhook_replay",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "webhook.replay",
@@ -8879,7 +8906,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_webhook_rotatesecret",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "webhook.rotatesecret",
@@ -8905,7 +8932,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_webhook_test",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "webhook.test",
@@ -8931,7 +8958,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_webhook_update",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "webhook.update",
@@ -8957,7 +8984,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_workspace_addmember",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "workspace.addmember",
@@ -8983,7 +9010,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_workspace_apicreate",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "workspace.apicreate",
@@ -9009,7 +9036,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_workspace_applytemplate",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "workspace.applytemplate",
@@ -9036,7 +9063,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_workspace_automationstop",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "workspace.automationstop",
@@ -9062,7 +9089,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_workspace_branding",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "workspace.branding",
@@ -9089,7 +9116,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_workspace_brandingprofiles",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "workspace.brandingprofiles",
@@ -9116,7 +9143,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_workspace_budgetcontrol",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "workspace.budgetcontrol",
@@ -9142,7 +9169,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_workspace_budgeteditors",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "workspace.budgeteditors",
@@ -9168,7 +9195,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_workspace_canceldeletion",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "workspace.canceldeletion",
@@ -9194,7 +9221,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_workspace_correctcurrency",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "workspace.correctcurrency",
@@ -9220,7 +9247,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_workspace_create",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "workspace.create",
@@ -9246,7 +9273,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_workspace_dimensionaxes",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "workspace.dimensionaxes",
@@ -9273,7 +9300,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_workspace_dimensionnode",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "workspace.dimensionnode",
@@ -9301,7 +9328,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_workspace_dimensionnodes",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "workspace.dimensionnodes",
@@ -9329,7 +9356,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_workspace_dimensionnodesmigrate",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "workspace.dimensionnodesmigrate",
@@ -9357,7 +9384,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_workspace_importmap",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "workspace.importmap",
@@ -9385,7 +9412,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_workspace_importrecords",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "workspace.importrecords",
@@ -9413,7 +9440,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_workspace_invite",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "workspace.invite",
@@ -9439,7 +9466,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_workspace_modules",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "workspace.modules",
@@ -9466,7 +9493,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_workspace_movecurrency",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "workspace.movecurrency",
@@ -9492,7 +9519,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_workspace_nextnumber",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "workspace.nextnumber",
@@ -9520,7 +9547,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_workspace_openingbalances",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "workspace.openingbalances",
@@ -9547,7 +9574,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_workspace_removemember",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "workspace.removemember",
@@ -9573,7 +9600,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_workspace_reopenmoved",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "workspace.reopenmoved",
@@ -9599,7 +9626,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_workspace_restorebackup",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "workspace.restorebackup",
@@ -9625,7 +9652,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_workspace_restoremaps",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "workspace.restoremaps",
@@ -9653,7 +9680,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_workspace_retention",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "workspace.retention",
@@ -9679,7 +9706,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_workspace_revokeinvite",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "workspace.revokeinvite",
@@ -9705,7 +9732,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_workspace_savetemplate",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "workspace.savetemplate",
@@ -9732,7 +9759,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_workspace_scheduledeletion",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "workspace.scheduledeletion",
@@ -9758,7 +9785,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_workspace_scheduledwork",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "workspace.scheduledwork",
@@ -9784,7 +9811,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_workspace_settings",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "workspace.settings",
@@ -9811,7 +9838,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_workspace_setupcomplete",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "workspace.setupcomplete",
@@ -9838,7 +9865,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_workspace_standardcosting",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "workspace.standardcosting",
@@ -9865,7 +9892,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_workspace_undoimport",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "workspace.undoimport",
@@ -9893,7 +9920,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_workspace_updaterole",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-proposal",
       "details": {
         "command": "workspace.updaterole",
@@ -9919,7 +9946,7 @@
       "kind": "assistant-read-tool",
       "operation": "account_mergepreview",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-read",
       "details": {},
       "evidence": "SOURCE_PATTERN"
@@ -9929,7 +9956,7 @@
       "kind": "assistant-read-tool",
       "operation": "ask_books",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-read",
       "details": {},
       "evidence": "SOURCE_PATTERN"
@@ -9939,7 +9966,7 @@
       "kind": "assistant-read-tool",
       "operation": "calculate",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-read",
       "details": {},
       "evidence": "SOURCE_PATTERN"
@@ -9949,7 +9976,7 @@
       "kind": "assistant-read-tool",
       "operation": "explain_number",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-read",
       "details": {},
       "evidence": "SOURCE_PATTERN"
@@ -9959,7 +9986,7 @@
       "kind": "assistant-read-tool",
       "operation": "find_command",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-read",
       "details": {},
       "evidence": "SOURCE_PATTERN"
@@ -9969,7 +9996,7 @@
       "kind": "assistant-read-tool",
       "operation": "get_record",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-read",
       "details": {},
       "evidence": "SOURCE_PATTERN"
@@ -9979,7 +10006,7 @@
       "kind": "assistant-read-tool",
       "operation": "list_proposals",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-read",
       "details": {},
       "evidence": "SOURCE_PATTERN"
@@ -9989,7 +10016,7 @@
       "kind": "assistant-read-tool",
       "operation": "list_records",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-read",
       "details": {},
       "evidence": "SOURCE_PATTERN"
@@ -9999,7 +10026,7 @@
       "kind": "assistant-read-tool",
       "operation": "lookup_us_sales_tax",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-read",
       "details": {},
       "evidence": "SOURCE_PATTERN"
@@ -10009,7 +10036,7 @@
       "kind": "assistant-read-tool",
       "operation": "plan_my_day",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-read",
       "details": {},
       "evidence": "SOURCE_PATTERN"
@@ -10019,7 +10046,7 @@
       "kind": "assistant-read-tool",
       "operation": "preview_proposal",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-read",
       "details": {},
       "evidence": "SOURCE_PATTERN"
@@ -10029,7 +10056,7 @@
       "kind": "assistant-read-tool",
       "operation": "remembered_choices",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-read",
       "details": {},
       "evidence": "SOURCE_PATTERN"
@@ -10039,7 +10066,7 @@
       "kind": "assistant-read-tool",
       "operation": "reportschedule_preview",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-read",
       "details": {},
       "evidence": "SOURCE_PATTERN"
@@ -10049,7 +10076,7 @@
       "kind": "assistant-read-tool",
       "operation": "run_report",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-read",
       "details": {},
       "evidence": "SOURCE_PATTERN"
@@ -10059,7 +10086,7 @@
       "kind": "assistant-read-tool",
       "operation": "search_records",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
+      "fingerprint": "fafb0c53c16f293e092e31034b736d3492e49cf6fdebb79e2b09a156d11ff8b5",
       "policy": "assistant-read",
       "details": {},
       "evidence": "SOURCE_PATTERN"
@@ -10985,6 +11012,186 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
+      "id": "command:src/areas/payroll/commands/payroll.ts:payroll.approval#1",
+      "kind": "command",
+      "operation": "payroll.approval",
+      "source": "src/areas/payroll/commands/payroll.ts",
+      "fingerprint": "b692ebdb8c7aca76860308cc44042b2d6f875dfe16f6cff8f60c8bbfa8b4c2e5",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": false,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "command:src/areas/payroll/commands/payroll.ts:payroll.approve#1",
+      "kind": "command",
+      "operation": "payroll.approve",
+      "source": "src/areas/payroll/commands/payroll.ts",
+      "fingerprint": "b692ebdb8c7aca76860308cc44042b2d6f875dfe16f6cff8f60c8bbfa8b4c2e5",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner",
+          "accountant"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": false,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "command:src/areas/payroll/commands/payroll.ts:payroll.import#1",
+      "kind": "command",
+      "operation": "payroll.import",
+      "source": "src/areas/payroll/commands/payroll.ts",
+      "fingerprint": "b692ebdb8c7aca76860308cc44042b2d6f875dfe16f6cff8f60c8bbfa8b4c2e5",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner",
+          "accountant"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": true,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "command:src/areas/payroll/commands/payroll.ts:payroll.posting#1",
+      "kind": "command",
+      "operation": "payroll.posting",
+      "source": "src/areas/payroll/commands/payroll.ts",
+      "fingerprint": "b692ebdb8c7aca76860308cc44042b2d6f875dfe16f6cff8f60c8bbfa8b4c2e5",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": false,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "command:src/areas/payroll/commands/payroll.ts:payroll.reject#1",
+      "kind": "command",
+      "operation": "payroll.reject",
+      "source": "src/areas/payroll/commands/payroll.ts",
+      "fingerprint": "b692ebdb8c7aca76860308cc44042b2d6f875dfe16f6cff8f60c8bbfa8b4c2e5",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner",
+          "accountant"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": false,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "command:src/areas/payroll/commands/payroll.ts:payroll.run#1",
+      "kind": "command",
+      "operation": "payroll.run",
+      "source": "src/areas/payroll/commands/payroll.ts",
+      "fingerprint": "b692ebdb8c7aca76860308cc44042b2d6f875dfe16f6cff8f60c8bbfa8b4c2e5",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner",
+          "accountant"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": false,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "command:src/areas/payroll/commands/payroll.ts:payroll.undo#1",
+      "kind": "command",
+      "operation": "payroll.undo",
+      "source": "src/areas/payroll/commands/payroll.ts",
+      "fingerprint": "b692ebdb8c7aca76860308cc44042b2d6f875dfe16f6cff8f60c8bbfa8b4c2e5",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner",
+          "accountant"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": false,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
       "id": "command:src/areas/purchases/commands/goodsReceived.ts:purchaseorder.receive#1",
       "kind": "command",
       "operation": "purchaseorder.receive",
@@ -11028,6 +11235,33 @@
         "risk": "normal",
         "apiKeyScope": "write:transactions",
         "peopleOnly": false,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "command:src/areas/sales/commands/invoiceEmail.ts:invoice.email#1",
+      "kind": "command",
+      "operation": "invoice.email",
+      "source": "src/areas/sales/commands/invoiceEmail.ts",
+      "fingerprint": "c239d387401a864496b8756b96a9e580cef75c6f309ceb59a6abf7f1e1b38f40",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner",
+          "accountant",
+          "bookkeeper"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": true,
         "apiKeyAllowed": false,
         "denyWorkspaceApiKey": false,
         "allowPlatformAdmin": false,
@@ -13858,7 +14092,7 @@
       "kind": "command",
       "operation": "employee.create",
       "source": "src/server/commands/employees.ts",
-      "fingerprint": "aabf4911d26ad92850db1fec4a9bf914cdecb72811dd4cb673613ebe1641f8b3",
+      "fingerprint": "2b51a079348fd70110464b676133bc2bdcc9ac3d66fc22e5cec22772f3c7e675",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13885,7 +14119,7 @@
       "kind": "command",
       "operation": "employee.update",
       "source": "src/server/commands/employees.ts",
-      "fingerprint": "aabf4911d26ad92850db1fec4a9bf914cdecb72811dd4cb673613ebe1641f8b3",
+      "fingerprint": "2b51a079348fd70110464b676133bc2bdcc9ac3d66fc22e5cec22772f3c7e675",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13992,7 +14226,7 @@
       "kind": "command",
       "operation": "estimate.convert",
       "source": "src/server/commands/estimates.ts",
-      "fingerprint": "9c2addff9f823a5ed541e2a5e73aa10fb4f4894bbd81d9280ec66c170c7f4532",
+      "fingerprint": "a8d4de2435e854f601f6d3f87f1e07b16fd57487bc24a085f73f865d1efd9597",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14019,7 +14253,7 @@
       "kind": "command",
       "operation": "estimate.dropship",
       "source": "src/server/commands/estimates.ts",
-      "fingerprint": "9c2addff9f823a5ed541e2a5e73aa10fb4f4894bbd81d9280ec66c170c7f4532",
+      "fingerprint": "a8d4de2435e854f601f6d3f87f1e07b16fd57487bc24a085f73f865d1efd9597",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14046,7 +14280,7 @@
       "kind": "command",
       "operation": "estimate.save",
       "source": "src/server/commands/estimates.ts",
-      "fingerprint": "9c2addff9f823a5ed541e2a5e73aa10fb4f4894bbd81d9280ec66c170c7f4532",
+      "fingerprint": "a8d4de2435e854f601f6d3f87f1e07b16fd57487bc24a085f73f865d1efd9597",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14073,7 +14307,7 @@
       "kind": "command",
       "operation": "estimate.status",
       "source": "src/server/commands/estimates.ts",
-      "fingerprint": "9c2addff9f823a5ed541e2a5e73aa10fb4f4894bbd81d9280ec66c170c7f4532",
+      "fingerprint": "a8d4de2435e854f601f6d3f87f1e07b16fd57487bc24a085f73f865d1efd9597",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14488,7 +14722,7 @@
       "kind": "command",
       "operation": "integration.dismissexception",
       "source": "src/server/commands/integrations.ts",
-      "fingerprint": "5b38a0c7a7f9cbf9e37287d119316e75b8fb50b535226f852a456c1492a6de5e",
+      "fingerprint": "c0012e3e3b134eeafc37758b1d49d13755aa0e26dbe62bb9199e2c6b36a72e31",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14514,7 +14748,7 @@
       "kind": "command",
       "operation": "integration.gmailconnectrefresh",
       "source": "src/server/commands/integrations.ts",
-      "fingerprint": "5b38a0c7a7f9cbf9e37287d119316e75b8fb50b535226f852a456c1492a6de5e",
+      "fingerprint": "c0012e3e3b134eeafc37758b1d49d13755aa0e26dbe62bb9199e2c6b36a72e31",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14540,7 +14774,7 @@
       "kind": "command",
       "operation": "integration.gmailconnectstart",
       "source": "src/server/commands/integrations.ts",
-      "fingerprint": "5b38a0c7a7f9cbf9e37287d119316e75b8fb50b535226f852a456c1492a6de5e",
+      "fingerprint": "c0012e3e3b134eeafc37758b1d49d13755aa0e26dbe62bb9199e2c6b36a72e31",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14566,7 +14800,7 @@
       "kind": "command",
       "operation": "integration.gmaildisconnect",
       "source": "src/server/commands/integrations.ts",
-      "fingerprint": "5b38a0c7a7f9cbf9e37287d119316e75b8fb50b535226f852a456c1492a6de5e",
+      "fingerprint": "c0012e3e3b134eeafc37758b1d49d13755aa0e26dbe62bb9199e2c6b36a72e31",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14592,7 +14826,7 @@
       "kind": "command",
       "operation": "integration.retryexception",
       "source": "src/server/commands/integrations.ts",
-      "fingerprint": "5b38a0c7a7f9cbf9e37287d119316e75b8fb50b535226f852a456c1492a6de5e",
+      "fingerprint": "c0012e3e3b134eeafc37758b1d49d13755aa0e26dbe62bb9199e2c6b36a72e31",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14618,7 +14852,7 @@
       "kind": "command",
       "operation": "integration.stripeaccounts",
       "source": "src/server/commands/integrations.ts",
-      "fingerprint": "5b38a0c7a7f9cbf9e37287d119316e75b8fb50b535226f852a456c1492a6de5e",
+      "fingerprint": "c0012e3e3b134eeafc37758b1d49d13755aa0e26dbe62bb9199e2c6b36a72e31",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14644,7 +14878,7 @@
       "kind": "command",
       "operation": "integration.stripeconnectrefresh",
       "source": "src/server/commands/integrations.ts",
-      "fingerprint": "5b38a0c7a7f9cbf9e37287d119316e75b8fb50b535226f852a456c1492a6de5e",
+      "fingerprint": "c0012e3e3b134eeafc37758b1d49d13755aa0e26dbe62bb9199e2c6b36a72e31",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14670,12 +14904,11 @@
       "kind": "command",
       "operation": "integration.stripeconnectstart",
       "source": "src/server/commands/integrations.ts",
-      "fingerprint": "5b38a0c7a7f9cbf9e37287d119316e75b8fb50b535226f852a456c1492a6de5e",
+      "fingerprint": "c0012e3e3b134eeafc37758b1d49d13755aa0e26dbe62bb9199e2c6b36a72e31",
       "policy": "command-workspace",
       "details": {
         "roles": [
-          "owner",
-          "accountant"
+          "owner"
         ],
         "scope": "workspace",
         "risk": "high",
@@ -14696,7 +14929,7 @@
       "kind": "command",
       "operation": "integration.sync",
       "source": "src/server/commands/integrations.ts",
-      "fingerprint": "5b38a0c7a7f9cbf9e37287d119316e75b8fb50b535226f852a456c1492a6de5e",
+      "fingerprint": "c0012e3e3b134eeafc37758b1d49d13755aa0e26dbe62bb9199e2c6b36a72e31",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14831,7 +15064,7 @@
       "kind": "command",
       "operation": "journal.reverse",
       "source": "src/server/commands/journalReverse.ts",
-      "fingerprint": "a726844a2d3fc80a48c1a3c69d88fc37071257d07655736a56fda0474c7ec604",
+      "fingerprint": "588ef227f457858338498bc5f08642c905175d10a7bb2440ba41dadcaa4c05c1",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -15193,186 +15426,6 @@
         "recentSignInSec": null,
         "authorizeInput": false,
         "dated": "date",
-        "capacity": null
-      },
-      "evidence": "SOURCE_PATTERN"
-    },
-    {
-      "id": "command:src/server/commands/payroll.ts:payroll.approval#1",
-      "kind": "command",
-      "operation": "payroll.approval",
-      "source": "src/server/commands/payroll.ts",
-      "fingerprint": "7a4c6c9355b0c347da38ac2aa140c9a929eda1c519b97b84943478e0e74b44f4",
-      "policy": "command-workspace",
-      "details": {
-        "roles": [
-          "owner"
-        ],
-        "scope": "workspace",
-        "risk": "normal",
-        "apiKeyScope": "write:workspaces",
-        "peopleOnly": false,
-        "apiKeyAllowed": false,
-        "denyWorkspaceApiKey": false,
-        "allowPlatformAdmin": false,
-        "recentSignInSec": null,
-        "authorizeInput": false,
-        "dated": null,
-        "capacity": null
-      },
-      "evidence": "SOURCE_PATTERN"
-    },
-    {
-      "id": "command:src/server/commands/payroll.ts:payroll.approve#1",
-      "kind": "command",
-      "operation": "payroll.approve",
-      "source": "src/server/commands/payroll.ts",
-      "fingerprint": "7a4c6c9355b0c347da38ac2aa140c9a929eda1c519b97b84943478e0e74b44f4",
-      "policy": "command-workspace",
-      "details": {
-        "roles": [
-          "owner",
-          "accountant"
-        ],
-        "scope": "workspace",
-        "risk": "normal",
-        "apiKeyScope": "write:workspaces",
-        "peopleOnly": false,
-        "apiKeyAllowed": false,
-        "denyWorkspaceApiKey": false,
-        "allowPlatformAdmin": false,
-        "recentSignInSec": null,
-        "authorizeInput": false,
-        "dated": null,
-        "capacity": null
-      },
-      "evidence": "SOURCE_PATTERN"
-    },
-    {
-      "id": "command:src/server/commands/payroll.ts:payroll.import#1",
-      "kind": "command",
-      "operation": "payroll.import",
-      "source": "src/server/commands/payroll.ts",
-      "fingerprint": "7a4c6c9355b0c347da38ac2aa140c9a929eda1c519b97b84943478e0e74b44f4",
-      "policy": "command-workspace",
-      "details": {
-        "roles": [
-          "owner",
-          "accountant"
-        ],
-        "scope": "workspace",
-        "risk": "normal",
-        "apiKeyScope": "write:workspaces",
-        "peopleOnly": true,
-        "apiKeyAllowed": false,
-        "denyWorkspaceApiKey": false,
-        "allowPlatformAdmin": false,
-        "recentSignInSec": null,
-        "authorizeInput": false,
-        "dated": null,
-        "capacity": null
-      },
-      "evidence": "SOURCE_PATTERN"
-    },
-    {
-      "id": "command:src/server/commands/payroll.ts:payroll.posting#1",
-      "kind": "command",
-      "operation": "payroll.posting",
-      "source": "src/server/commands/payroll.ts",
-      "fingerprint": "7a4c6c9355b0c347da38ac2aa140c9a929eda1c519b97b84943478e0e74b44f4",
-      "policy": "command-workspace",
-      "details": {
-        "roles": [
-          "owner"
-        ],
-        "scope": "workspace",
-        "risk": "normal",
-        "apiKeyScope": "write:workspaces",
-        "peopleOnly": false,
-        "apiKeyAllowed": false,
-        "denyWorkspaceApiKey": false,
-        "allowPlatformAdmin": false,
-        "recentSignInSec": null,
-        "authorizeInput": false,
-        "dated": null,
-        "capacity": null
-      },
-      "evidence": "SOURCE_PATTERN"
-    },
-    {
-      "id": "command:src/server/commands/payroll.ts:payroll.reject#1",
-      "kind": "command",
-      "operation": "payroll.reject",
-      "source": "src/server/commands/payroll.ts",
-      "fingerprint": "7a4c6c9355b0c347da38ac2aa140c9a929eda1c519b97b84943478e0e74b44f4",
-      "policy": "command-workspace",
-      "details": {
-        "roles": [
-          "owner",
-          "accountant"
-        ],
-        "scope": "workspace",
-        "risk": "normal",
-        "apiKeyScope": "write:workspaces",
-        "peopleOnly": false,
-        "apiKeyAllowed": false,
-        "denyWorkspaceApiKey": false,
-        "allowPlatformAdmin": false,
-        "recentSignInSec": null,
-        "authorizeInput": false,
-        "dated": null,
-        "capacity": null
-      },
-      "evidence": "SOURCE_PATTERN"
-    },
-    {
-      "id": "command:src/server/commands/payroll.ts:payroll.run#1",
-      "kind": "command",
-      "operation": "payroll.run",
-      "source": "src/server/commands/payroll.ts",
-      "fingerprint": "7a4c6c9355b0c347da38ac2aa140c9a929eda1c519b97b84943478e0e74b44f4",
-      "policy": "command-workspace",
-      "details": {
-        "roles": [
-          "owner",
-          "accountant"
-        ],
-        "scope": "workspace",
-        "risk": "normal",
-        "apiKeyScope": "write:workspaces",
-        "peopleOnly": false,
-        "apiKeyAllowed": false,
-        "denyWorkspaceApiKey": false,
-        "allowPlatformAdmin": false,
-        "recentSignInSec": null,
-        "authorizeInput": false,
-        "dated": null,
-        "capacity": null
-      },
-      "evidence": "SOURCE_PATTERN"
-    },
-    {
-      "id": "command:src/server/commands/payroll.ts:payroll.undo#1",
-      "kind": "command",
-      "operation": "payroll.undo",
-      "source": "src/server/commands/payroll.ts",
-      "fingerprint": "7a4c6c9355b0c347da38ac2aa140c9a929eda1c519b97b84943478e0e74b44f4",
-      "policy": "command-workspace",
-      "details": {
-        "roles": [
-          "owner",
-          "accountant"
-        ],
-        "scope": "workspace",
-        "risk": "normal",
-        "apiKeyScope": "write:workspaces",
-        "peopleOnly": false,
-        "apiKeyAllowed": false,
-        "denyWorkspaceApiKey": false,
-        "allowPlatformAdmin": false,
-        "recentSignInSec": null,
-        "authorizeInput": false,
-        "dated": null,
         "capacity": null
       },
       "evidence": "SOURCE_PATTERN"
@@ -17076,7 +17129,7 @@
       "kind": "command",
       "operation": "vendor.create",
       "source": "src/server/commands/vendors.ts",
-      "fingerprint": "a6b862871d6c65b33933ea3acdf395f0aedbcdcb93ec34048471df2d6aac3632",
+      "fingerprint": "fb208656f51dcb764a3efc19b83ea4b437a88916cb6c22329e23f259ce84cc4c",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -17103,7 +17156,7 @@
       "kind": "command",
       "operation": "vendor.update",
       "source": "src/server/commands/vendors.ts",
-      "fingerprint": "a6b862871d6c65b33933ea3acdf395f0aedbcdcb93ec34048471df2d6aac3632",
+      "fingerprint": "fb208656f51dcb764a3efc19b83ea4b437a88916cb6c22329e23f259ce84cc4c",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -18968,6 +19021,25 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
+      "id": "express-mount:src/areas/payroll/routes/payRunRoutes.ts:payRunRouter.use '/imports'#1",
+      "kind": "express-mount",
+      "source": "src/areas/payroll/routes/payRunRoutes.ts",
+      "operation": "payRunRouter.use '/imports'",
+      "fingerprint": "47aedcd8f6610eb34e373c0812c74f02f723b7cdee4b50cf21168fb1b68ea3f7",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "USE",
+        "pathExpression": "'/imports'",
+        "middleware": [
+          "payrollImportRouter"
+        ],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
       "id": "express-mount:src/areas/work/routes/taskRoutes.ts:workspaceRouter.use '/:workspaceId/entry-links'#1",
       "kind": "express-mount",
       "source": "src/areas/work/routes/taskRoutes.ts",
@@ -19472,25 +19544,6 @@
         "middleware": [
           "signIn",
           "createNamedApprovalRouter(live)"
-        ],
-        "guardCallCandidates": [],
-        "pathResolution": "literal-local-path",
-        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
-      },
-      "evidence": "SOURCE_PATTERN"
-    },
-    {
-      "id": "express-mount:src/server/routes/payRunRoutes.ts:payRunRouter.use '/imports'#1",
-      "kind": "express-mount",
-      "source": "src/server/routes/payRunRoutes.ts",
-      "operation": "payRunRouter.use '/imports'",
-      "fingerprint": "47aedcd8f6610eb34e373c0812c74f02f723b7cdee4b50cf21168fb1b68ea3f7",
-      "policy": "route-unreviewed",
-      "details": {
-        "method": "USE",
-        "pathExpression": "'/imports'",
-        "middleware": [
-          "payrollImportRouter"
         ],
         "guardCallCandidates": [],
         "pathResolution": "literal-local-path",
@@ -20668,6 +20721,156 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
+      "id": "express-route:src/areas/payroll/routes/payRunRoutes.ts:payRunRouter.delete '/:payRunId'#1",
+      "kind": "express-route",
+      "source": "src/areas/payroll/routes/payRunRoutes.ts",
+      "operation": "payRunRouter.delete '/:payRunId'",
+      "fingerprint": "1defc6b59f6cdca4c7ebd252687fcca2506008ba2f862cd7e55df2494b62bb71",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "DELETE",
+        "pathExpression": "'/:payRunId'",
+        "middleware": [],
+        "guardCallCandidates": [
+          "executeCommand"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/areas/payroll/routes/payRunRoutes.ts:payRunRouter.get '/:payRunId/payslips/:employeeId'#1",
+      "kind": "express-route",
+      "source": "src/areas/payroll/routes/payRunRoutes.ts",
+      "operation": "payRunRouter.get '/:payRunId/payslips/:employeeId'",
+      "fingerprint": "d7d439241a685483002fef7942d1bc873bb012270c30a7b3316cd7559d3577b0",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "GET",
+        "pathExpression": "'/:payRunId/payslips/:employeeId'",
+        "middleware": [],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/areas/payroll/routes/payRunRoutes.ts:payRunRouter.post '/'#1",
+      "kind": "express-route",
+      "source": "src/areas/payroll/routes/payRunRoutes.ts",
+      "operation": "payRunRouter.post '/'",
+      "fingerprint": "1b37fdccf18f76935a71f080ddc4a15c60690c3ea31db5fb5bc10feaf9f783d3",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "'/'",
+        "middleware": [],
+        "guardCallCandidates": [
+          "executeCommand"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/areas/payroll/routes/payRunRoutes.ts:payRunRouter.post '/:payRunId/approve'#1",
+      "kind": "express-route",
+      "source": "src/areas/payroll/routes/payRunRoutes.ts",
+      "operation": "payRunRouter.post '/:payRunId/approve'",
+      "fingerprint": "0cbf5fccd22d99bd221ea3ae1e7e6088f9ebdaaba4a8de168d5b4cf4e8ad2ec1",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "'/:payRunId/approve'",
+        "middleware": [],
+        "guardCallCandidates": [
+          "executeCommand"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/areas/payroll/routes/payRunRoutes.ts:payRunRouter.post '/:payRunId/reject'#1",
+      "kind": "express-route",
+      "source": "src/areas/payroll/routes/payRunRoutes.ts",
+      "operation": "payRunRouter.post '/:payRunId/reject'",
+      "fingerprint": "3e92696114aabe74fad107a32dd0f0b6a540b1782cec4151fa0480b5fca20e20",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "'/:payRunId/reject'",
+        "middleware": [],
+        "guardCallCandidates": [
+          "executeCommand"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/areas/payroll/routes/payRunRoutes.ts:payRunRouter.put '/approval'#1",
+      "kind": "express-route",
+      "source": "src/areas/payroll/routes/payRunRoutes.ts",
+      "operation": "payRunRouter.put '/approval'",
+      "fingerprint": "5f26494cb7f8dd85ceddeb019f6fff64a10bf1e289569f2d3bca7e2c887f463f",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "PUT",
+        "pathExpression": "'/approval'",
+        "middleware": [],
+        "guardCallCandidates": [
+          "executeCommand"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/areas/payroll/routes/payRunRoutes.ts:payRunRouter.put '/posting'#1",
+      "kind": "express-route",
+      "source": "src/areas/payroll/routes/payRunRoutes.ts",
+      "operation": "payRunRouter.put '/posting'",
+      "fingerprint": "38c66aed50f6f4bfc27b3c1d7dbc69c0ce3fc13a2487a1dd090a07156dbcebc7",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "PUT",
+        "pathExpression": "'/posting'",
+        "middleware": [],
+        "guardCallCandidates": [
+          "executeCommand"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/areas/payroll/routes/payrollImportRoutes.ts:payrollImportRouter.post '/'#1",
+      "kind": "express-route",
+      "source": "src/areas/payroll/routes/payrollImportRoutes.ts",
+      "operation": "payrollImportRouter.post '/'",
+      "fingerprint": "a07ed05694ca8b734b3f7696222251d0adad55c1e386c1a81bc11e7f28dbee65",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "'/'",
+        "middleware": [],
+        "guardCallCandidates": [
+          "executeCommand"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
       "id": "express-route:src/areas/stock/routes/stockClosingRoutes.ts:router.get '/stock-closing'#1",
       "kind": "express-route",
       "source": "src/areas/stock/routes/stockClosingRoutes.ts",
@@ -21522,7 +21725,7 @@
       "kind": "express-route",
       "source": "src/server/routes/adminDirectoryRoutes.ts",
       "operation": "app.post '/api/v1/admin/platform-grants'",
-      "fingerprint": "eb8675f05d09ba038222479433ac6703b8a274cf09b3f5be6c329de13c91e935",
+      "fingerprint": "370e87451c4f03bd53a48b0198b4345e7662f0b9ffa5b7b9aa2d725aacc80b22",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -21533,7 +21736,8 @@
           "requireAdminStepUp"
         ],
         "guardCallCandidates": [
-          "grantPreviewTokenMatches"
+          "grantPreviewTokenMatches",
+          "grantScopeFor"
         ],
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
@@ -21545,7 +21749,7 @@
       "kind": "express-route",
       "source": "src/server/routes/adminDirectoryRoutes.ts",
       "operation": "app.post '/api/v1/admin/platform-grants/:grantId/extend'",
-      "fingerprint": "d016132fce2e03298d5905e7c67552c07e72427e4dcb275594e98d5a02a65ff2",
+      "fingerprint": "288ee8d32597f3316c1c5cf434bc57d00281066cd5104c191dfe78aeef811257",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -21587,7 +21791,7 @@
       "kind": "express-route",
       "source": "src/server/routes/adminDirectoryRoutes.ts",
       "operation": "app.post '/api/v1/admin/platform-grants/preview'",
-      "fingerprint": "a9ad02d5fee9a9cd885afc206ef03eed0b0acf0dd2a6393ddacc79feb63752b6",
+      "fingerprint": "06ef8496947409bd2eccee4959514fba23af0cde45f7e3dd24c977b2fd074fd4",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -21596,7 +21800,9 @@
           "authenticate",
           "requireAdmin"
         ],
-        "guardCallCandidates": [],
+        "guardCallCandidates": [
+          "grantScopeFor"
+        ],
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
@@ -22758,7 +22964,7 @@
       "kind": "express-route",
       "source": "src/server/routes/agentRoutes.ts",
       "operation": "app.post '/api/v1/agent/v1/oauth/authorize'",
-      "fingerprint": "2709a6de6334875eb6ee9f5ac3b6e9a7ce397578dc6c8ecd51cb9381fbf16243",
+      "fingerprint": "92e34d560087890b690de25d04e80b43a3458079de619d91fdacd4236b5416ce",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -22864,7 +23070,7 @@
       "kind": "express-route",
       "source": "src/server/routes/agentRoutes.ts",
       "operation": "app.post '/api/v1/workspaces/:workspaceId/connected-apps'",
-      "fingerprint": "cc645b7a3150d79f3c9ee640ab1f05b69ec2e3e6ff19122ed73198a7671a088c",
+      "fingerprint": "848bfc1eab97692c1f8b292ec0e8e1da8973eb21e739107a64d8c403000c48e0",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -23949,7 +24155,7 @@
       "kind": "express-route",
       "source": "src/server/routes/balanceRoutes.ts",
       "operation": "balanceRouter.get '/dashboard-snapshot'",
-      "fingerprint": "0bc7bc1b0230c3d02b25123ec5c9ecd4a65c7ed5496711bf183bd245206bc2af",
+      "fingerprint": "435520a2bcbd55b22c227e846d9d6cc50afe71d1a33c62650473b7f5854be121",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -26572,137 +26778,6 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
-      "id": "express-route:src/server/routes/payRunRoutes.ts:payRunRouter.delete '/:payRunId'#1",
-      "kind": "express-route",
-      "source": "src/server/routes/payRunRoutes.ts",
-      "operation": "payRunRouter.delete '/:payRunId'",
-      "fingerprint": "1defc6b59f6cdca4c7ebd252687fcca2506008ba2f862cd7e55df2494b62bb71",
-      "policy": "route-unreviewed",
-      "details": {
-        "method": "DELETE",
-        "pathExpression": "'/:payRunId'",
-        "middleware": [],
-        "guardCallCandidates": [
-          "executeCommand"
-        ],
-        "pathResolution": "literal-local-path",
-        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
-      },
-      "evidence": "SOURCE_PATTERN"
-    },
-    {
-      "id": "express-route:src/server/routes/payRunRoutes.ts:payRunRouter.get '/:payRunId/payslips/:employeeId'#1",
-      "kind": "express-route",
-      "source": "src/server/routes/payRunRoutes.ts",
-      "operation": "payRunRouter.get '/:payRunId/payslips/:employeeId'",
-      "fingerprint": "d7d439241a685483002fef7942d1bc873bb012270c30a7b3316cd7559d3577b0",
-      "policy": "route-unreviewed",
-      "details": {
-        "method": "GET",
-        "pathExpression": "'/:payRunId/payslips/:employeeId'",
-        "middleware": [],
-        "guardCallCandidates": [],
-        "pathResolution": "literal-local-path",
-        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
-      },
-      "evidence": "SOURCE_PATTERN"
-    },
-    {
-      "id": "express-route:src/server/routes/payRunRoutes.ts:payRunRouter.post '/'#1",
-      "kind": "express-route",
-      "source": "src/server/routes/payRunRoutes.ts",
-      "operation": "payRunRouter.post '/'",
-      "fingerprint": "1b37fdccf18f76935a71f080ddc4a15c60690c3ea31db5fb5bc10feaf9f783d3",
-      "policy": "route-unreviewed",
-      "details": {
-        "method": "POST",
-        "pathExpression": "'/'",
-        "middleware": [],
-        "guardCallCandidates": [
-          "executeCommand"
-        ],
-        "pathResolution": "literal-local-path",
-        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
-      },
-      "evidence": "SOURCE_PATTERN"
-    },
-    {
-      "id": "express-route:src/server/routes/payRunRoutes.ts:payRunRouter.post '/:payRunId/approve'#1",
-      "kind": "express-route",
-      "source": "src/server/routes/payRunRoutes.ts",
-      "operation": "payRunRouter.post '/:payRunId/approve'",
-      "fingerprint": "0cbf5fccd22d99bd221ea3ae1e7e6088f9ebdaaba4a8de168d5b4cf4e8ad2ec1",
-      "policy": "route-unreviewed",
-      "details": {
-        "method": "POST",
-        "pathExpression": "'/:payRunId/approve'",
-        "middleware": [],
-        "guardCallCandidates": [
-          "executeCommand"
-        ],
-        "pathResolution": "literal-local-path",
-        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
-      },
-      "evidence": "SOURCE_PATTERN"
-    },
-    {
-      "id": "express-route:src/server/routes/payRunRoutes.ts:payRunRouter.post '/:payRunId/reject'#1",
-      "kind": "express-route",
-      "source": "src/server/routes/payRunRoutes.ts",
-      "operation": "payRunRouter.post '/:payRunId/reject'",
-      "fingerprint": "3e92696114aabe74fad107a32dd0f0b6a540b1782cec4151fa0480b5fca20e20",
-      "policy": "route-unreviewed",
-      "details": {
-        "method": "POST",
-        "pathExpression": "'/:payRunId/reject'",
-        "middleware": [],
-        "guardCallCandidates": [
-          "executeCommand"
-        ],
-        "pathResolution": "literal-local-path",
-        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
-      },
-      "evidence": "SOURCE_PATTERN"
-    },
-    {
-      "id": "express-route:src/server/routes/payRunRoutes.ts:payRunRouter.put '/approval'#1",
-      "kind": "express-route",
-      "source": "src/server/routes/payRunRoutes.ts",
-      "operation": "payRunRouter.put '/approval'",
-      "fingerprint": "5f26494cb7f8dd85ceddeb019f6fff64a10bf1e289569f2d3bca7e2c887f463f",
-      "policy": "route-unreviewed",
-      "details": {
-        "method": "PUT",
-        "pathExpression": "'/approval'",
-        "middleware": [],
-        "guardCallCandidates": [
-          "executeCommand"
-        ],
-        "pathResolution": "literal-local-path",
-        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
-      },
-      "evidence": "SOURCE_PATTERN"
-    },
-    {
-      "id": "express-route:src/server/routes/payRunRoutes.ts:payRunRouter.put '/posting'#1",
-      "kind": "express-route",
-      "source": "src/server/routes/payRunRoutes.ts",
-      "operation": "payRunRouter.put '/posting'",
-      "fingerprint": "38c66aed50f6f4bfc27b3c1d7dbc69c0ce3fc13a2487a1dd090a07156dbcebc7",
-      "policy": "route-unreviewed",
-      "details": {
-        "method": "PUT",
-        "pathExpression": "'/posting'",
-        "middleware": [],
-        "guardCallCandidates": [
-          "executeCommand"
-        ],
-        "pathResolution": "literal-local-path",
-        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
-      },
-      "evidence": "SOURCE_PATTERN"
-    },
-    {
       "id": "express-route:src/server/routes/paymentRoutes.ts:paymentRouter.get '/volume-summary'#1",
       "kind": "express-route",
       "source": "src/server/routes/paymentRoutes.ts",
@@ -26872,25 +26947,6 @@
         "pathExpression": "'/payout-run'",
         "middleware": [],
         "guardCallCandidates": [],
-        "pathResolution": "literal-local-path",
-        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
-      },
-      "evidence": "SOURCE_PATTERN"
-    },
-    {
-      "id": "express-route:src/server/routes/payrollImportRoutes.ts:payrollImportRouter.post '/'#1",
-      "kind": "express-route",
-      "source": "src/server/routes/payrollImportRoutes.ts",
-      "operation": "payrollImportRouter.post '/'",
-      "fingerprint": "a07ed05694ca8b734b3f7696222251d0adad55c1e386c1a81bc11e7f28dbee65",
-      "policy": "route-unreviewed",
-      "details": {
-        "method": "POST",
-        "pathExpression": "'/'",
-        "middleware": [],
-        "guardCallCandidates": [
-          "executeCommand"
-        ],
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
@@ -33668,6 +33724,58 @@
       "policy": "sql-unreviewed",
       "details": {
         "securityDefiner": false,
+        "note": "Migration history only; later replacements, grants, RLS and applied deployment state need verification."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "sql-function-definition:supabase/migrations/20261227010000_vendor_tax_numbers_view_only.sql:private.lf_is_tax_number_field#1",
+      "kind": "sql-function-definition",
+      "source": "supabase/migrations/20261227010000_vendor_tax_numbers_view_only.sql",
+      "operation": "private.lf_is_tax_number_field",
+      "fingerprint": "8fdd3917bff4c4720e106b81c837fdfe81b49141f922171622ba92191aa2cefd",
+      "policy": "sql-unreviewed",
+      "details": {
+        "securityDefiner": false,
+        "note": "Migration history only; later replacements, grants, RLS and applied deployment state need verification."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "sql-function-definition:supabase/migrations/20261227010000_vendor_tax_numbers_view_only.sql:private.lf_masked_tax_number#1",
+      "kind": "sql-function-definition",
+      "source": "supabase/migrations/20261227010000_vendor_tax_numbers_view_only.sql",
+      "operation": "private.lf_masked_tax_number",
+      "fingerprint": "5edc4c1f02387dbba9f4f205916f53a41aa8dfe1d2e1abb41eb26b5545c01d31",
+      "policy": "sql-unreviewed",
+      "details": {
+        "securityDefiner": false,
+        "note": "Migration history only; later replacements, grants, RLS and applied deployment state need verification."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "sql-function-definition:supabase/migrations/20261227010000_vendor_tax_numbers_view_only.sql:private.lf_vendor_directory_data#1",
+      "kind": "sql-function-definition",
+      "source": "supabase/migrations/20261227010000_vendor_tax_numbers_view_only.sql",
+      "operation": "private.lf_vendor_directory_data",
+      "fingerprint": "9e7e4614c8f20504909205a5f11bd48b914c2372759f18cd1e93e778a2a13f12",
+      "policy": "sql-unreviewed",
+      "details": {
+        "securityDefiner": false,
+        "note": "Migration history only; later replacements, grants, RLS and applied deployment state need verification."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "sql-function-definition:supabase/migrations/20261227020000_document_settled_base_cents.sql:public.lf_document_settlement_guard#1",
+      "kind": "sql-function-definition",
+      "source": "supabase/migrations/20261227020000_document_settled_base_cents.sql",
+      "operation": "public.lf_document_settlement_guard",
+      "fingerprint": "2ed41d7a47378a433699fe48ae12a7d1a0d10e806a0ab1084968fc8af2a1612e",
+      "policy": "sql-unreviewed",
+      "details": {
+        "securityDefiner": true,
         "note": "Migration history only; later replacements, grants, RLS and applied deployment state need verification."
       },
       "evidence": "SOURCE_PATTERN"

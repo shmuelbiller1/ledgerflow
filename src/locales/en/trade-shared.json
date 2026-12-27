@@ -18,6 +18,7 @@
   "customerGrossProfit.unknownCustomer": "Unknown customer ({id})",
   "documentTrends.unknownVendor": "Unknown vendor ({vendorId})",
   "estimateConverter.cannotConvertDeclinedEstimateInvoice": "Cannot convert a declined estimate to an invoice",
+  "estimateConverter.cannotConvertExpiredEstimateInvoice": "Cannot convert an expired estimate to an invoice",
   "estimateSignature.tickIAcceptSign": "Tick \"I accept\" to sign",
   "estimateSignature.typeYourFullName": "Type your full name",
   "estimateSignature.typeYourFullName2": "Type your full name (2 to {maxSignerName} characters)",

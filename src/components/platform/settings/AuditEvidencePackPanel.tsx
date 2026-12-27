@@ -180,7 +180,7 @@ function ScopedEvidencePack({ workspaceId }: { workspaceId: string }) {
         invoices: serverInvoices,
         bills: serverBills,
         payments: serverPayments,
-        settlementAllocations: (collections.paymentAllocations || []) as Array<{ documentId: string; documentType: 'invoice' | 'bill'; date: string; amountCents: number; kind?: string; sourceType?: string; sourceId?: string; reversedBy?: string }>,
+        settlementAllocations: (collections.paymentAllocations || []) as Array<{ documentId: string; documentType: 'invoice' | 'bill'; date: string; amountCents: number; baseClearedCents?: number; kind?: string; sourceType?: string; sourceId?: string; reversedBy?: string }>,
         reconciliations: serverReconciliations,
         auditLogs: serverAuditLogs,
       });

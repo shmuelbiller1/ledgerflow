@@ -273,6 +273,8 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
     e?.preventDefault();
     if (isSubmitting) return;
     if (!formRef.current?.reportValidity()) return;
+    const badAmount = formRef.current.querySelector<HTMLInputElement>('[data-money-input][aria-invalid="true"]');
+    if (badAmount) { badAmount.focus(); return; }
     const customProblem = customFieldRequiredProblem(invoiceCustomFields, 'invoice', invoiceCustomValues);
     if (customProblem) { toast.error(customProblem); return; }
     if (!invoice.customerId) {
@@ -460,8 +462,13 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
                 required
                 value={invoice.date}
                 onChange={(e) => {
-                  const terms = invoice.paymentTerms;
-                  const recalc = isFixedTerm(terms) && e.target.value ? { dueDate: calculateDueDate(e.target.value, terms) } : null;
+                  // The due date follows the date only with fixed terms, or on a new invoice whose due date nobody touched.
+                  // A saved invoice without stored terms keeps its due date (defaults never change a saved document).
+                  const fixed = isFixedTerm(invoice.paymentTerms);
+                  const follows = fixed || (!editingExisting && !dueDateEdited);
+                  const recalc = follows && e.target.value
+                    ? { dueDate: calculateDueDate(e.target.value, isFixedTerm(invoice.paymentTerms) ? invoice.paymentTerms : 'due_on_receipt') }
+                    : null;
                   if (recalc) setDueDateEdited(false); // the due date follows the terms again
                   setInvoice({ ...invoice, date: e.target.value, ...recalc });
                 }}

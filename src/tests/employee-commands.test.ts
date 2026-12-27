@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { executeCommand } from '../server/utils/commandExecutor';
 import { employeeCreateCommand, employeeCreateInput, employeeUpdateCommand, employeeUpdateInput } from '../server/commands/employees';
-import { payRunTotals } from '../lib/payRunPosting';
+import { payRunTotals } from '../areas/payroll/domain/payRunPosting';
 import type { Employee } from '../types';
 import { captureResponse, fakeRequest, MemoryDb, owner, runnerDependencies, seedWorkspace, workspaceId } from './helpers/commandTestUtils';
 

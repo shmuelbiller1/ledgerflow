@@ -4,7 +4,7 @@ import test, { afterEach, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { EmployeeInlineDetails } from '../components/hr/EmployeeInlineDetails';
+import { EmployeeInlineDetails } from '../areas/payroll/ui/EmployeeInlineDetails';
 import { EmployeeLabelsCell } from '../components/hr/EmployeeLabelsCell';
 import { setComponentWorkspace } from './helpers/componentFixtures';
 import { useLedgerStore } from '../stores/useLedgerStore';

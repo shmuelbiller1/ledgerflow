@@ -50,6 +50,19 @@ describe('Form 856 withholding report screen', () => {
     assert.ok(notes.some(n => /Beta Works/.test(n)));
   });
 
+  test('a view-only member sees the last four of a tax number and no file with the full ones', () => {
+    const books = (role: string) => useAuthStore.setState({ isGuest: false, user: { uid: 'p1' } as never, currentWorkspaceId: 'w1', workspaces: [{ id: 'w1', uid: 'someone', name: 'Print shop', currency: 'ILS', roles: { p1: role } } as never] });
+    useLedgerStore.setState({ payments: payments.map(payment => ({ ...payment, workspaceId: 'w1', contactTaxId: '514000017' })) as never });
+    for (const [role, shown, said] of [['bookkeeper', '514000017', 0], ['viewer', '••••0017', 1]] as const) {
+      books(role);
+      render(<Form856ReportView />);
+      assert.ok(within(screen.getByRole('table')).getAllByText(shown).length > 0, role);
+      assert.equal(screen.queryAllByText(/needs suppliers’ full tax numbers/).length, said, role);
+      cleanup();
+    }
+    assert.ok(!document.body.textContent?.includes('514000017'));
+  });
+
   test('the year picker moves to the recorded year and the empty state says so', () => {
     render(<Form856ReportView />);
     fireEvent.change(screen.getByLabelText('Year'), { target: { value: '2025' } });

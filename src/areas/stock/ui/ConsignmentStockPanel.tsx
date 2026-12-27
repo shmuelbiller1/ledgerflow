@@ -225,7 +225,7 @@ export default function ConsignmentStockPanel({
             <button
               type="button"
               onClick={() => downloadCsv('consignee-locations.csv', CONSIGNEE_LOCATION_CSV_HEADERS, consigneeLocationCsvRows(locRows, currency))}
-              className="px-4 py-3 rounded-2xl border border-[var(--line)] text-xs font-black uppercase tracking-widest text-[var(--text)]"
+              className="btn-tonal min-h-11 px-4 py-3 rounded-2xl text-xs font-black uppercase tracking-widest"
             >
               {t('consignmentStockPanel.downloadConsigneeCsv')}
             </button>
@@ -234,7 +234,7 @@ export default function ConsignmentStockPanel({
             <button
               type="button"
               onClick={() => downloadCsv('consignment-stock.csv', CONSIGNMENT_CSV_HEADERS, consignmentCsvRows(items, currency))}
-              className="px-4 py-3 rounded-2xl border border-[var(--line)] text-xs font-black uppercase tracking-widest text-[var(--text)]"
+              className="btn-tonal min-h-11 px-4 py-3 rounded-2xl text-xs font-black uppercase tracking-widest"
             >
               {t('consignmentStockPanel.downloadCsv')}
             </button>
@@ -280,7 +280,7 @@ export default function ConsignmentStockPanel({
             type="button"
             disabled={savingMark || !selectedLocId || !selectedCustomerId}
             onClick={() => void assignConsignee(selectedLocId, selectedCustomerId)}
-            className="min-h-9 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 font-semibold text-[var(--text)] hover:bg-[var(--elevated)] disabled:opacity-50"
+            className="btn-tonal min-h-11 px-3 font-semibold"
           >
             {t('consignmentStockPanel.markAsConsignee')}
           </button>
@@ -291,7 +291,7 @@ export default function ConsignmentStockPanel({
                 type="button"
                 disabled={savingMark}
                 onClick={() => void assignConsignee(cn.id, null)}
-                className="text-[var(--neg)] hover:underline"
+                className="btn-danger px-2 py-1 text-xs font-semibold"
               >
                 {t('consignmentStockPanel.unmark')}<span className="sr-only"> {cn.description || cn.id}</span>
               </button>
@@ -362,7 +362,7 @@ export default function ConsignmentStockPanel({
               setLegacyPromptDismissed(true);
               try { window.localStorage?.setItem(dismissKey, '1'); } catch { /* ignore */ }
             }}
-            className="rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 py-1.5 font-semibold text-[var(--text)]"
+            className="btn-tonal px-3 py-1.5 font-semibold"
           >
             {t('consignmentStockPanel.dismiss')}
           </button>

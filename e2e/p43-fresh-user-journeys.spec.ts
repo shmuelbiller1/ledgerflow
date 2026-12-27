@@ -345,7 +345,7 @@ journey('P4.3 fresh user: customer statement shows the open balance', async ({ p
   await main.locator('summary').filter({ hasText: 'Report:' }).click();
   await main.getByLabel('Search reports').fill('Account Statement');
   await main.locator('#report-picker-select').selectOption('statement');
-  await expect(main.getByRole('group', { name: 'Statement activity' })).toBeVisible();
+  await expect(main.getByRole('region', { name: 'Statement activity' })).toBeVisible();
   await main.getByLabel('Select Customer').selectOption({ label: 'Acme' });
   await expect(main.getByText('STATEMENT OF ACCOUNT')).toBeVisible();
   await expect(main.getByText('Ending Outstanding Balance')).toBeVisible();
@@ -371,9 +371,9 @@ journey('P4.3 fresh user: find an old transaction by search', async ({ page, ser
   await expect(oldCheck).toBeVisible();
   await expect(main.getByRole('checkbox', { name: 'Select transaction Recent courier' })).toHaveCount(0);
 
-  // Finding: a bare amount returns no rows; the amount needs an operator, as in = 45.50.
+  // A bare decimal amount finds the entry, the same as = 45.50.
   await search.fill('45.50');
-  await expect(main.getByText('No entries match your search and filters.')).toBeVisible();
+  await expect(oldCheck).toBeVisible();
   await search.fill('= 45.50');
   await expect(oldCheck).toBeVisible();
   await main.getByRole('button', { name: 'Edit Transaction Details' }).first().click();

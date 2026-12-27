@@ -1,3 +1,5 @@
+import type { Transaction } from '../../types';
+import { saysWhatFor } from '../../areas/reports/domain/partyOfEntry';
 import { baseAbsoluteTotal } from '../txFilters';
 import type { AlgoResultRow } from './types';
 import { AlgorithmDefinition } from './types';
@@ -41,11 +43,17 @@ export const ISOLATION_FOREST_ALGO: AlgorithmDefinition = {
       };
     }
 
+    // an entry stands for the account it was for, not for whichever line happens to come first (often the bank)
+    const chart = new Map(accounts.map(account => [account.id, account]));
+    const mainAccount = (tx: Transaction) => {
+      const lines = [...(tx.lines || [])].sort((a, b) => Math.abs(b.amountCents) - Math.abs(a.amountCents));
+      return chart.get((lines.find(l => chart.has(l.accountId) && saysWhatFor(chart.get(l.accountId))) ?? lines[0])?.accountId ?? '');
+    };
+
     // Convert transactions to feature vectors: [amountCents, categoryHash, lineCount]
     const points: number[][] = transactions.map(tx => {
       const amount = baseAbsoluteTotal(tx, ctx.reportingCurrency);
-      const firstLineAccId = tx.lines?.[0]?.accountId || '';
-      const acc = accounts.find(a => a.id === firstLineAccId);
+      const acc = mainAccount(tx);
       const catHash = hashCategory(acc?.category || acc?.type || 'Uncategorized');
       const lineCount = tx.lines?.length || 1;
       return [amount, catHash * 100000, lineCount * 10000];
@@ -62,8 +70,7 @@ export const ISOLATION_FOREST_ALGO: AlgorithmDefinition = {
       totalScore += score;
       if (score >= threshold) {
         sourceTransactionIds.push(tx.id);
-        const firstLineAccId = tx.lines?.[0]?.accountId || '';
-        const acc = accounts.find(a => a.id === firstLineAccId);
+        const acc = mainAccount(tx);
         flagged.push({
           id: tx.id,
           date: tx.date,

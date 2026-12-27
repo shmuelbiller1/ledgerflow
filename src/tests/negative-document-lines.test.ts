@@ -54,6 +54,13 @@ describe('sharing an amount over lines', () => {
       assert.equal(parts.reduce((a, b) => a + b, 0), total);
       assert.ok(parts.every(Number.isSafeInteger));
     }
+    assert.deepEqual(shareOverLines(1, [100, -70]), [3, -2], 'a positive mixed-sign split keeps the signed shares and adds up');
+    assert.deepEqual(shareOverLines(-1, [-100, 70]), [-3, 2], 'a negative mixed-sign split also keeps each line\'s sign and adds up');
+    for (const [total, lines] of [[-1, [-100, 70]], [-1001, [-333, 100, -667]], [-7, [3, -100, 90]]] as Array<[number, number[]]>) {
+      const parts = shareOverLines(total, lines);
+      assert.equal(parts.reduce((a, b) => a + b, 0), total);
+      assert.ok(parts.every((part, i) => lines[i] > 0 ? part >= 0 : lines[i] < 0 ? part <= 0 : part === 0), `${total} ${JSON.stringify(lines)} -> ${JSON.stringify(parts)}`);
+    }
     for (const lines of [[5, 3, 2], [0, 0], [], [5, NaN, 2]]) assert.deepEqual(shareOverLines(101, lines), allocateCents(101, lines));
     assert.deepEqual(shareOverLines(50, [100, -100]), allocateCents(50, [100, -100]), 'lines that add up to nothing cannot share it');
   });

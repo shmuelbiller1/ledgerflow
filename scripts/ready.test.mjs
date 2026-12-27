@@ -71,3 +71,13 @@ test('a changed package or compiler setting reaches every test, not only the one
   for (const file of ['package.json', 'package-lock.json', 'tsconfig.json', 'src/lib/a.ts', 'server.ts']) assert.ok(followedByTheGraph(file), file);
   for (const file of ['docs/package.json', 'quality-baseline.json', 'supabase/migrations/1.sql']) assert.ok(!followedByTheGraph(file), file);
 });
+
+test('the check does not wait for itself: a file it loads later reads this one', async () => {
+  const { spawnSync } = await import('node:child_process');
+  const { readFileSync } = await import('node:fs');
+  assert.match(readFileSync('scripts/ci-affected-tests.mjs', 'utf8'), /from '\.\/ready\.mjs'/, 'once nothing reads it back, this test can go');
+  // loading both the way main() does, from a file that is itself the one started
+  const start = readFileSync('scripts/ready.mjs', 'utf8').split('\n').findLast(line => line.startsWith('if (process.argv[1]'));
+  assert.doesNotMatch(start ?? '', /\bawait main\(\)/);
+  assert.equal(spawnSync('node', ['--check', 'scripts/ready.mjs']).status, 0);
+});

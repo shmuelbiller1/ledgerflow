@@ -414,6 +414,7 @@
   "financialRatiosReportView.undefined": "Sin definir",
   "form856ReportView.chooseWorkspaceBeforeDownloading": "Elige un espacio de trabajo antes de descargar.",
   "form856ReportView.demoDataCannotBeExported": "Los datos de demostración no se pueden exportar como registro anual verificado.",
+  "form856ReportView.fullTaxNumbersNeedEditor": "Este archivo necesita los números fiscales completos de los proveedores. Pide a alguien que pueda editar estos libros que lo descargue.",
   "form856ReportView.paymentCacheContainsRecordsFrom": "La caché de pagos contiene registros de otro espacio de trabajo.",
   "form856ReportView.paymentListHasNotFinished": "La lista de pagos aún no ha terminado de cargarse para este espacio de trabajo.",
   "form856ReportView.paymentsListHitItsLimit": "La lista de pagos alcanzó su límite; pueden faltar pagos antiguos.",

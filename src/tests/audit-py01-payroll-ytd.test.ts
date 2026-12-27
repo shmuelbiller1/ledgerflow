@@ -4,8 +4,8 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { computePeriodPayroll } from '../lib/payroll-engine';
-import { payRunTotals, ytdFicaWages, type PayRunEmployeeLine } from '../lib/payRunPosting';
+import { computePeriodPayroll } from '../areas/payroll/domain/payroll-engine';
+import { payRunTotals, ytdFicaWages, type PayRunEmployeeLine } from '../areas/payroll/domain/payRunPosting';
 import type { Employee } from '../types';
 
 const emp = (over: Partial<Employee> = {}): Employee => ({
@@ -62,7 +62,7 @@ test('PY-01 example 4: NYC tax only for an employee whose locality is NYC; the c
 });
 
 test('review #1062: the rates are read on the pay date, so a rate that changes on 1 July applies from that pay date', async () => {
-  const { REGIONAL_TAX_LOOKUPS, payrollRateDate } = await import('../lib/payroll-engine');
+  const { REGIONAL_TAX_LOOKUPS, payrollRateDate } = await import('../areas/payroll/domain/payroll-engine');
   REGIONAL_TAX_LOOKUPS.ZZ = { stateCode: 'ZZ', stateName: 'Testland', sutaRate: 0.02, sutaWageBaseCents: 1_000_000, stateRateSeries: [
     { validFrom: '0000-01-01', validTo: '2026-06-30', value: 0.05 }, { validFrom: '2026-07-01', validTo: '9999-12-31', value: 0.04 },
   ] };
