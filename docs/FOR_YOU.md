@@ -278,6 +278,7 @@ people import a bank file and upload their receipts.
    the trade mark searched before you buy the domain. Tell Claude the name and domain. The name is in one file, and `docs/RENAMING.md` has the steps.
    Then add the domain in Vercel and Supabase, and set `APP_URL` in Vercel to `https://<your domain>`.
 2. **Email.** `RESEND_API_KEY` and `EMAIL_FROM` in Vercel, and the same sender in Supabase for sign-up emails.
+   You decided on 27 Dec that connected apps may prepare emails to customers; each goes out only after you approve it.
    Create the support mailbox that `src/config/brand.ts` names, because people are told to write to it.
 3. **Plans people pay for.** `STRIPE_SECRET_KEY` (the live key) in Vercel. In Stripe, add a webhook to
    `https://<your domain>/api/webhook/stripe` with these events: `checkout.session.completed`,
