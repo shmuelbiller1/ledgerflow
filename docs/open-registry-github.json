@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-27T11:45:46.530Z",
+  "generatedAt": "2026-12-27T18:23:18.666Z",
   "issues": [
     {
       "number": 150,
@@ -176,9 +176,8 @@
         },
         {
           "id": null,
-          "checked": false,
-          "partial": true,
-          "text": "Preserve the full jurisdiction breakdown/source on approved invoice/ledger lines; fix the current custom-rate path that collapses provider components into a generic \"Tax\" component and avoid matching a tax code to the wrong locality by percentage alone. — [~] PARTIAL (reconciliation 15 Dec, main 576aae2c4) — left: taxChoiceFor still picks a saved tax code by effective percentage alone (resolveLineTax.ts:173), so a code for another locality with the same rate is chosen; source and jurisdiction ID"
+          "checked": true,
+          "text": "Preserve the full jurisdiction breakdown/source on approved invoice/ledger lines; fix the current custom-rate path that collapses provider components into a generic \"Tax\" component and avoid matching a tax code to the wrong locality by percentage alone. — fixed in #1994 (de1a058a7): lines keep level, code, ids and source, and a tax code is chosen only when its places match, not by percentage alone"
         },
         {
           "id": null,
