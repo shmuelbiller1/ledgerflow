@@ -103,16 +103,14 @@ test('View-only shared edit action: no screen bypasses the shared role gate', ()
   assert.match(shared, /role === 'viewer'[\s\S]*return null/);
 });
 
-test('Payable bill lists leave out pending bills: exact leftovers that can only shrink', () => {
+test('Payable bill lists keep pending bills payable', () => {
   const libs = walk('src/lib').filter(file => /(?:payment|payable|due|bulk|dashboard)/i.test(path.basename(file)));
-  const leftovers: string[] = [];
+  const bad: string[] = [];
   for (const file of libs) {
     const source = read(file);
     const list = source.match(/const NOT_(?:PAYABLE|ISSUED)\s*=\s*new Set\(\[[\s\S]*?\]\)/);
-    if (!list) continue;
-    const at = list.index ?? 0;
-    const near = source.slice(at, at + 600);
-    if (!/pending/.test(near)) leftovers.push(rel(file));
+    if (list && /['"]pending['"]/.test(list[0])) bad.push(rel(file));
+    if (/doc\.status === 'pending'|doc\.status === "pending"/.test(source)) bad.push(rel(file));
   }
-  assert.deepEqual(leftovers, []);
+  assert.deepEqual(bad, []);
 });

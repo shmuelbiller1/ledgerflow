@@ -33,11 +33,13 @@ test('aging widgets retain unknown parties, use remaining base amounts and exclu
   const payable = dashboardAging([{ id: 'vend-1', name: 'ספק' }], [makeBill({ date: '2024-01-01', dueDate: '2024-02-29', amountCents: 500 })], 'vendor', '2024-02-29', 'USD');
   assert.equal(payable.rows[0].buckets.current, 500); assert.equal(payable.top.length, 0);
 });
-test('bills due this week leaves out pending bills', () => {
+test('bills due this week includes pending bills and leaves out paid and void bills', () => {
   const pending = makeBill({ id: 'pending', status: 'pending', date: '2026-01-01', dueDate: '2026-01-05', amountCents: 500 });
   const approved = makeBill({ id: 'approved', status: 'approved', date: '2026-01-01', dueDate: '2026-01-06', amountCents: 700 });
-  const summary = billsDueThisWeek([pending, approved], '2026-01-01', 'USD');
-  assert.deepEqual(summary.bills.map(b => b.id), ['approved']);
+  const paid = makeBill({ id: 'paid', status: 'paid', date: '2026-01-01', dueDate: '2026-01-06', amountCents: 700, amountPaidCents: 700 });
+  const voided = makeBill({ id: 'void', status: 'void', date: '2026-01-01', dueDate: '2026-01-06', amountCents: 700 });
+  const summary = billsDueThisWeek([pending, approved, paid, voided], '2026-01-01', 'USD');
+  assert.deepEqual(summary.bills.map(b => b.id), ['pending', 'approved']);
 });
 test('personal dashboard layout refuses foreign IDs, duplicates and malformed preferences', () => {
   const result = dashboardLayout({ order: ['cash', 'cash', 'evil', 'profit'], hidden: ['cash', 'evil', 'cash'] });

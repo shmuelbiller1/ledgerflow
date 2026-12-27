@@ -30,7 +30,7 @@ interface RunBill {
   depositCents?: number;
 }
 
-const NOT_PAYABLE = new Set(['draft', 'pending', 'void', 'paid', 'rejected', 'cancelled']);
+const NOT_PAYABLE = new Set(['draft', 'void', 'paid', 'rejected', 'cancelled']);
 
 /** Open bills due on or before `date`, oldest due first. */
 export function billsDueBy<B extends RunBill>(bills: B[], date: string): B[] {
