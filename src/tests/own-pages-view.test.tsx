@@ -81,7 +81,7 @@ test('a link with a part that cannot be read says so and asks nothing', () => {
 test('a page from a newer version is shown for reading only and is kept when another page is saved', async () => {
   books();
   const future = { version: 3, name: 'From the future', bricks: [{ id: 'x1', kind: 'sheet' }] };
-  const key = `ledgerflow:own-pages:v1:${JSON.stringify(['test-user', 'component-workspace'])}`;
+  const key = `ledgerflow:own-pages:v2:${JSON.stringify(['test-user', 'component-workspace'])}`;
   localStorage.setItem(key, JSON.stringify({ version: 2, pages: [future] }));
   render(<OwnPagesView />);
   assert.ok(screen.getByText(/newer version/));
@@ -97,7 +97,7 @@ test('a page from a newer version is shown for reading only and is kept when ano
 
 test('a report that cannot do what a page asks says "Not possible here" with the reason and asks the server nothing', async () => {
   books();
-  const key = `ledgerflow:own-pages:v1:${JSON.stringify(['test-user', 'component-workspace'])}`;
+  const key = `ledgerflow:own-pages:v2:${JSON.stringify(['test-user', 'component-workspace'])}`;
   const recipe = { version: 2, id: 'page-bad', name: 'Budget by label', layer: 'person', choices: [], bricks: [
     { id: 'r1', kind: 'report', report: 'budget-vs-actual', period: 'this-month', compare: 'none', labels: 'project=P1' },
   ] };

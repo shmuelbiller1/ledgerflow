@@ -73,7 +73,10 @@ export const RECIPE_VERSION = 2;
 /** The old form, read into the current one on open. */
 export const LEGACY_RECIPE_VERSION = 1;
 
-export const OWN_PAGES_PREFIX = 'ledgerflow:own-pages:v1:';
+/** The old key stays for the live program and for version 1 pages; the new form lives under its own key. */
+export const LEGACY_OWN_PAGES_PREFIX = 'ledgerflow:own-pages:v1:';
+export const OWN_PAGES_PREFIX = 'ledgerflow:own-pages:v2:';
+export const legacyOwnPagesKey = (uid: string, workspace: string): string => `${LEGACY_OWN_PAGES_PREFIX}${JSON.stringify([uid, workspace])}`;
 export const ownPagesKey = (uid: string, workspace: string): string => `${OWN_PAGES_PREFIX}${JSON.stringify([uid, workspace])}`;
 
 // --- legacy (version 1) checks, kept whole so old pages and links behave exactly as before
@@ -113,8 +116,52 @@ export function validPage(value: unknown): OwnPage | null {
   return parts.every((p): p is OwnPagePart => p !== null) ? { name, parts } : null;
 }
 
+/** Read an old (version 1) page or link part for the new form: a request a report cannot honour stays in place. */
+function legacyPart(value: unknown): OwnPagePart | null {
+  if (!value || typeof value !== 'object') return null;
+  const part = value as Partial<OwnPagePart>;
+  const report = typeof part.report === 'string' && Object.hasOwn(OWN_PAGE_REPORTS, part.report) ? OWN_PAGE_REPORTS[part.report] : undefined;
+  if (!report) return null;
+  let period: OwnPagePart['period'];
+  if (typeof part.period === 'string') {
+    const known = OWN_PAGE_PERIODS.find(p => p === part.period);
+    if (!known) return null;
+    period = known;
+  } else {
+    if (!part.period || !validCustomReportPeriod(part.period)) return null;
+    period = { startDate: part.period.startDate, endDate: part.period.endDate };
+  }
+  let labels = '';
+  if (part.labels) {
+    if (typeof part.labels !== 'string' || part.labels.length > MAX_PART_LABELS) return null;
+    try { labels = formatLabelExpression(parseLabelExpression(part.labels)); } catch { return null; }
+  }
+  const compare: CompareMode = part.compare === 'previous' || part.compare === 'lastYear' ? part.compare : 'none';
+  return { report: part.report!, period, compare, labels };
+}
+
+function legacyPage(value: unknown): OwnPage | null {
+  if (!value || typeof value !== 'object') return null;
+  const page = value as Partial<OwnPage>;
+  const name = typeof page.name === 'string' ? page.name.trim() : '';
+  if (!name || name.length > MAX_PAGE_NAME || !Array.isArray(page.parts)) return null;
+  if (!page.parts.length || page.parts.length > MAX_PAGE_PARTS) return null;
+  const parts = page.parts.map(legacyPart);
+  return parts.every((p): p is OwnPagePart => p !== null) ? { name, parts } : null;
+}
+
 export function parseOwnPages(raw: string | null): OwnPage[] {
-  return parseRecipeStore(raw).recipes.map(recipeToOwnPage);
+  try {
+    const value = JSON.parse(raw || 'null') as { version?: unknown; pages?: unknown } | null;
+    if (value?.version !== LEGACY_RECIPE_VERSION || !Array.isArray(value.pages)) return [];
+    const names = new Set<string>();
+    return value.pages.flatMap(item => {
+      const page = validPage(item);
+      if (!page || names.has(page.name.toLowerCase())) return [];
+      names.add(page.name.toLowerCase());
+      return [page];
+    }).slice(0, MAX_OWN_PAGES);
+  } catch { return []; }
 }
 
 export type OwnPageProblem = 'name' | 'duplicate' | 'empty' | 'full';
@@ -173,19 +220,24 @@ export interface PageRecipe {
   bricks: RecipeBrick[];
   choices: RecipeChoice[];
 }
+export type StoreOrder = { recipeId: string } | { newerIndex: number };
 /** What this program reads from the stored text: pages it can show, and newer pages it keeps but cannot open. */
 export interface RecipeStore {
   recipes: PageRecipe[];
   /** pages made by a newer version: kept byte for byte, shown for reading only */
   newer: { name: string; raw: unknown }[];
+  /** the outer fields of the stored object; kept when a newer program wrote it */
+  outer?: Record<string, unknown>;
+  /** the original order of current recipes and newer pages */
+  order?: StoreOrder[];
 }
 
 const ID = /^[a-z][a-z0-9-]{0,39}$/;
 const WORD = /^[a-zA-Z][a-zA-Z0-9_-]{0,31}$/;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const hasText = (value: unknown, max: number): value is string => typeof value === 'string' && value.trim().length > 0 && value.length <= max;
-const safeText = (value: unknown, max: number): value is string => hasText(value, max) && !/[<>]/.test(value)
-  && !Array.from(value).some(ch => { const c = ch.charCodeAt(0); return c < 32 || c === 127; });
+/** Text in a name, a choice or a label filter is shown by React as text, never as HTML; `<>` and old text stay valid. */
+const safeText = (value: unknown, max: number): value is string => hasText(value, max);
 const isObject = (value: unknown): value is Record<string, unknown> => Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 const sameKeys = (obj: Record<string, unknown>, allowed: readonly string[]): boolean => Object.keys(obj).every(k => allowed.includes(k));
 
@@ -229,15 +281,16 @@ export function checkChoice(value: unknown): RecipeChoice | null {
 export function checkBrick(value: unknown): RecipeBrick | null {
   if (!isObject(value) || !sameKeys(value, BRICK_KEYS)) return null;
   if (typeof value.id !== 'string' || !ID.test(value.id)) return null;
-  if (typeof value.kind !== 'string' || !(KNOWN_BRICKS as readonly string[]).includes(value.kind)) return null;
+  const kind = value.kind === undefined ? 'report' : value.kind;
+  if (typeof kind !== 'string' || !(KNOWN_BRICKS as readonly string[]).includes(kind)) return null;
   const listensTo = validIdList(value.listensTo, MAX_PAGE_CHOICES);
   const dependsOn = validIdList(value.dependsOn, MAX_PAGE_CHOICES + MAX_PAGE_PARTS);
   if (!listensTo || !dependsOn) return null;
-  if (value.kind !== 'report') {
+  if (kind !== 'report') {
     // other bricks are held empty for later steps: no report, dates or labels ride on them
     if (value.report !== undefined || value.period !== undefined || value.compare !== undefined || value.labels !== undefined) return null;
     return {
-      id: value.id, kind: value.kind as BrickKind,
+      id: value.id, kind: kind as BrickKind,
       ...(listensTo.length ? { listensTo } : {}), ...(dependsOn.length ? { dependsOn } : {}),
     };
   }
@@ -248,7 +301,7 @@ export function checkBrick(value: unknown): RecipeBrick | null {
   const compare: CompareMode = value.compare === 'previous' || value.compare === 'lastYear' ? value.compare : 'none';
   let labels = '';
   if (value.labels !== undefined && value.labels !== '') {
-    if (typeof value.labels !== 'string' || value.labels.length > MAX_PART_LABELS || /[<>]/.test(value.labels)) return null;
+    if (typeof value.labels !== 'string' || value.labels.length > MAX_PART_LABELS) return null;
     try { labels = formatLabelExpression(parseLabelExpression(value.labels)); } catch { return null; }
   }
   return {
@@ -270,14 +323,16 @@ export function brickProblem(brick: RecipeBrick): BrickProblem | null {
 /** Check a whole recipe: ids, limits, known bricks, known choices and what depends on what (no circle, no depth over 8). */
 export function checkRecipe(value: unknown): PageRecipe | null {
   if (!isObject(value) || !sameKeys(value, PAGE_KEYS)) return null;
-  if (value.version !== RECIPE_VERSION) return null;
+  if (value.version !== undefined && value.version !== RECIPE_VERSION) return null;
   if (typeof value.id !== 'string' || value.id.length > MAX_PAGE_ID || !/^[a-zA-Z0-9:_-]+$/.test(value.id)) return null;
   if (!safeText(value.name, MAX_PAGE_NAME)) return null;
-  if (typeof value.layer !== 'string' || !(RECIPE_LAYERS as readonly string[]).includes(value.layer)) return null;
-  if (!Array.isArray(value.choices) || value.choices.length > MAX_PAGE_CHOICES) return null;
+  const layer = value.layer === undefined ? 'person' : value.layer;
+  if (typeof layer !== 'string' || !(RECIPE_LAYERS as readonly string[]).includes(layer)) return null;
+  const rawChoices = value.choices === undefined ? [] : value.choices;
+  if (!Array.isArray(rawChoices) || rawChoices.length > MAX_PAGE_CHOICES) return null;
   if (!Array.isArray(value.bricks) || !value.bricks.length || value.bricks.length > MAX_PAGE_PARTS) return null;
   const choices: RecipeChoice[] = [];
-  for (const raw of value.choices) { const c = checkChoice(raw); if (!c || choices.some(x => x.id === c.id)) return null; choices.push(c); }
+  for (const raw of rawChoices) { const c = checkChoice(raw); if (!c || choices.some(x => x.id === c.id)) return null; choices.push(c); }
   const bricks: RecipeBrick[] = [];
   for (const raw of value.bricks) { const b = checkBrick(raw); if (!b || bricks.some(x => x.id === b.id)) return null; bricks.push(b); }
   const ids = new Set([...choices.map(c => c.id), ...bricks.map(b => b.id)]);
@@ -297,7 +352,7 @@ export function checkRecipe(value: unknown): PageRecipe | null {
     return 1 + Math.max(...next.map(n => depth(n, seen, limit - 1)));
   };
   for (const b of bricks) if (depth(b.id, new Set(), MAX_DEPENDENCY_DEPTH) > MAX_DEPENDENCY_DEPTH) return null;
-  const recipe: PageRecipe = { version: RECIPE_VERSION, id: value.id, name: value.name.trim(), layer: value.layer as RecipeLayer, bricks, choices };
+  const recipe: PageRecipe = { version: RECIPE_VERSION, id: value.id, name: value.name.trim(), layer: layer as RecipeLayer, bricks, choices };
   if (JSON.stringify(recipe).length > MAX_STORED) return null;
   return recipe;
 }
@@ -308,6 +363,18 @@ export function pageIdFor(name: string): string {
   let b = 5381;
   for (let i = 0; i < name.length; i++) { const c = name.charCodeAt(i); a = Math.imul(a ^ c, 16777619) >>> 0; b = ((b << 5) + b + c) >>> 0; }
   return `legacy-${a.toString(36)}-${b.toString(36)}`;
+}
+
+let nextPageId = 0;
+/** A fresh id for a new page: it does not come from the name, so a freed name can be used again. */
+export function newPageId(taken: Iterable<string> = []): string {
+  const used = new Set(taken);
+  let id: string;
+  do {
+    nextPageId += 1;
+    id = `page-${Date.now().toString(36)}-${nextPageId.toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+  } while (used.has(id));
+  return id;
 }
 
 /** Read an old (version 1) page into the current form. The figures, order and link stay the same. */
@@ -330,60 +397,110 @@ export function recipeToOwnPage(recipe: PageRecipe): OwnPage {
   };
 }
 
-/** Read stored text: old pages, current pages, and newer pages kept aside. Damaged rows are left out. */
+const newerName = (item: unknown): string => (isObject(item) && typeof item.name === 'string' ? item.name.trim() : '');
+
+/** Read stored text: old pages, current pages, and newer pages kept as they are. Damaged current rows are left out. */
 export function parseRecipeStore(raw: string | null): RecipeStore {
   try {
-    const value = JSON.parse(raw || 'null') as unknown;
-    if (!isObject(value) || !Array.isArray(value.pages)) return { recipes: [], newer: [] };
-    const version = value.version;
+    const parsed = JSON.parse(raw || 'null') as unknown;
+    if (!isObject(parsed) || !Array.isArray(parsed.pages)) return { recipes: [], newer: [] };
+    const version = parsed.version;
     if (typeof version !== 'number' || version < LEGACY_RECIPE_VERSION) return { recipes: [], newer: [] };
-    const newer: RecipeStore['newer'] = [];
-    if (version > RECIPE_VERSION) {
-      for (const item of value.pages.slice(0, MAX_OWN_PAGES)) {
-        const page = isObject(item) ? item : null;
-        const name = page && typeof page.name === 'string' && page.name.trim() ? page.name.trim().slice(0, MAX_PAGE_NAME) : '';
-        if (name && !/[<>]/.test(name)) newer.push({ name, raw: item });
-      }
-      return { recipes: [], newer };
-    }
     const recipes: PageRecipe[] = [];
+    const newer: RecipeStore['newer'] = [];
+    const order: StoreOrder[] = [];
     const names = new Set<string>();
     const ids = new Set<string>();
-    for (const item of value.pages) {
-      if (!isObject(item)) continue;
-      if (typeof item.version === 'number' && item.version > RECIPE_VERSION) {
-        const name = typeof item.name === 'string' && item.name.trim() ? item.name.trim().slice(0, MAX_PAGE_NAME) : '';
-        if (name && !/[<>]/.test(name)) newer.push({ name, raw: item });
+    const addNewer = (item: unknown) => { order.push({ newerIndex: newer.length }); newer.push({ name: newerName(item), raw: item }); };
+    if (version === LEGACY_RECIPE_VERSION) {
+      for (const item of parsed.pages) {
+        if (recipes.length >= MAX_OWN_PAGES) continue;
+        const old = legacyPage(item);
+        if (!old) continue;
+        const recipe = recipeFromOwnPage(old);
+        const lower = recipe.name.toLowerCase();
+        if (names.has(lower) || ids.has(recipe.id)) continue;
+        names.add(lower); ids.add(recipe.id); recipes.push(recipe); order.push({ recipeId: recipe.id });
+      }
+      return { recipes, newer, order };
+    }
+    const futureOuter = version > RECIPE_VERSION;
+    for (const item of parsed.pages) {
+      const itemVersion = isObject(item) ? item.version : undefined;
+      const ourItem = isObject(item) && (futureOuter ? itemVersion === RECIPE_VERSION : (itemVersion === undefined || itemVersion === RECIPE_VERSION));
+      if (!ourItem) {
+        if (futureOuter || (isObject(item) && typeof itemVersion === 'number' && itemVersion > RECIPE_VERSION)) addNewer(item);
         continue;
       }
-      if (recipes.length >= MAX_OWN_PAGES) continue;
-      const recipe = version === LEGACY_RECIPE_VERSION
-        ? (() => { const old = validPage(item); return old ? recipeFromOwnPage(old) : null; })()
-        : checkRecipe(item);
-      if (!recipe) continue;
+      if (recipes.length >= MAX_OWN_PAGES) {
+        if (futureOuter) addNewer(item);
+        continue;
+      }
+      const recipe = checkRecipe(item);
+      if (!recipe) {
+        if (futureOuter) addNewer(item);
+        continue;
+      }
       const lower = recipe.name.toLowerCase();
-      if (names.has(lower) || ids.has(recipe.id)) continue;
-      names.add(lower); ids.add(recipe.id);
-      recipes.push(recipe);
+      if (names.has(lower) || ids.has(recipe.id)) {
+        if (futureOuter) addNewer(item);
+        continue;
+      }
+      names.add(lower); ids.add(recipe.id); recipes.push(recipe); order.push({ recipeId: recipe.id });
     }
-    return { recipes, newer };
+    const store: RecipeStore = { recipes, newer, order };
+    if (version >= RECIPE_VERSION) store.outer = { ...parsed };
+    return store;
   } catch { return { recipes: [], newer: [] }; }
 }
 
-const sealRecipe = (recipe: PageRecipe): PageRecipe => ({
-  version: RECIPE_VERSION, id: recipe.id, name: recipe.name, layer: recipe.layer,
-  bricks: recipe.bricks.map(b => ({
-    id: b.id, kind: b.kind,
-    ...(b.kind === 'report' ? { report: b.report, period: b.period, compare: b.compare ?? 'none', labels: b.labels ?? '' } : {}),
-    ...(b.listensTo?.length ? { listensTo: b.listensTo } : {}),
-    ...(b.dependsOn?.length ? { dependsOn: b.dependsOn } : {}),
-  })),
-  choices: recipe.choices.map(c => ({ id: c.id, name: c.name, values: c.values, value: c.value })),
+const sealBrick = (b: RecipeBrick): Record<string, unknown> => ({
+  id: b.id,
+  ...(b.kind !== 'report' ? { kind: b.kind } : {}),
+  ...(b.kind === 'report' ? {
+    report: b.report,
+    period: b.period,
+    ...(b.compare && b.compare !== 'none' ? { compare: b.compare } : {}),
+    ...(b.labels ? { labels: b.labels } : {}),
+  } : {}),
+  ...(b.listensTo?.length ? { listensTo: b.listensTo } : {}),
+  ...(b.dependsOn?.length ? { dependsOn: b.dependsOn } : {}),
 });
 
-/** The stored text of the list: current recipes and newer pages untouched, byte for byte. */
-export function serializeRecipeStore(store: Pick<RecipeStore, 'recipes' | 'newer'>): string {
-  return JSON.stringify({ version: RECIPE_VERSION, pages: [...store.recipes.map(sealRecipe), ...store.newer.map(n => n.raw)] });
+const sealRecipe = (recipe: PageRecipe, withVersion = false): Record<string, unknown> => ({
+  ...(withVersion ? { version: RECIPE_VERSION } : {}),
+  id: recipe.id, name: recipe.name,
+  ...(recipe.layer !== 'person' ? { layer: recipe.layer } : {}),
+  bricks: recipe.bricks.map(sealBrick),
+  ...(recipe.choices.length ? { choices: recipe.choices.map(c => ({ id: c.id, name: c.name, values: c.values, value: c.value })) } : {}),
+});
+
+/** The stored text of the list: compact current recipes and newer pages untouched, byte for byte, with outer fields. */
+export function serializeRecipeStore(store: Pick<RecipeStore, 'recipes' | 'newer'> & Partial<Pick<RecipeStore, 'outer' | 'order'>>): string {
+  const outer: Record<string, unknown> = store.outer && typeof store.outer.version === 'number' && store.outer.version >= RECIPE_VERSION
+    ? { ...store.outer } : { version: RECIPE_VERSION };
+  if (typeof outer.version !== 'number') outer.version = RECIPE_VERSION;
+  const futureOuter = (outer.version as number) > RECIPE_VERSION;
+  const recipes = store.recipes.map(r => sealRecipe(r, futureOuter));
+  const byId = new Map(recipes.map(r => [String(r.id), r]));
+  const pages: unknown[] = [];
+  const usedRecipe = new Set<string>();
+  const usedNewer = new Set<number>();
+  if (store.order) {
+    for (const entry of store.order) {
+      if ('recipeId' in entry) {
+        const r = byId.get(entry.recipeId);
+        if (r && !usedRecipe.has(entry.recipeId)) { pages.push(r); usedRecipe.add(entry.recipeId); }
+      } else {
+        const n = store.newer[entry.newerIndex];
+        if (n !== undefined && !usedNewer.has(entry.newerIndex)) { pages.push(n.raw); usedNewer.add(entry.newerIndex); }
+      }
+    }
+  }
+  for (const r of recipes) if (!usedRecipe.has(String(r.id))) pages.push(r);
+  store.newer.forEach((n, i) => { if (!usedNewer.has(i)) pages.push(n.raw); });
+  outer.pages = pages;
+  return JSON.stringify(outer);
 }
 
 export type RecipeProblem = OwnPageProblem | 'invalid';
@@ -396,12 +513,29 @@ export function withRecipe(raw: string | null, recipe: PageRecipe, replaces?: st
   if (replaces !== undefined && !replaced) return { problem: 'invalid' };
   if (store.recipes.some(r => r.id !== replaced?.id && r.id === checked.id)) return { problem: 'duplicate' };
   if (store.recipes.some(r => r.id !== replaced?.id && r.name.toLowerCase() === checked.name.toLowerCase())
-    || store.newer.some(n => n.name.toLowerCase() === checked.name.toLowerCase())) return { problem: 'duplicate' };
+    || store.newer.some(n => n.name && n.name.toLowerCase() === checked.name.toLowerCase())) return { problem: 'duplicate' };
   const recipes = replaced ? store.recipes.map(r => (r.id === replaced.id ? checked : r)) : [...store.recipes, checked];
   if (recipes.length > MAX_OWN_PAGES) return { problem: 'full' };
-  const text = serializeRecipeStore({ recipes, newer: store.newer });
+  const order = store.order ? store.order.map(e => ('recipeId' in e && replaced && e.recipeId === replaced.id ? { recipeId: checked.id } : e)) : undefined;
+  if (order && !replaced) order.push({ recipeId: checked.id });
+  const nextStore: RecipeStore = { recipes, newer: store.newer, ...(store.outer ? { outer: store.outer } : {}), ...(order ? { order } : {}) };
+  const text = serializeRecipeStore(nextStore);
   if (text.length > MAX_STORED) return { problem: 'full' };
-  return { text, store: { recipes, newer: store.newer } };
+  return { text, store: nextStore };
+}
+
+/** The stored text without this page, and the page with its place, or why it cannot be kept. */
+export function removeRecipe(raw: string | null, target: string): { text: string; store: RecipeStore; recipe: PageRecipe; index: number } | { problem: RecipeProblem } {
+  const store = parseRecipeStore(raw);
+  const index = store.recipes.findIndex(r => r.id === target || r.name === target);
+  if (index < 0) return { problem: 'invalid' };
+  const recipe = store.recipes[index];
+  const recipes = store.recipes.filter((_, i) => i !== index);
+  const order = store.order ? store.order.filter(e => !('recipeId' in e && e.recipeId === recipe.id)) : undefined;
+  const nextStore: RecipeStore = { recipes, newer: store.newer, ...(store.outer ? { outer: store.outer } : {}), ...(order ? { order } : {}) };
+  const text = serializeRecipeStore(nextStore);
+  if (text.length > MAX_STORED) return { problem: 'full' };
+  return { text, store: nextStore, recipe, index };
 }
 
 /** A page with one brick that cannot be shown: the brick stays, the reason stays with it. */
@@ -429,7 +563,7 @@ export function ownPageFromLink(search: string): { books: string; page: OwnPage 
   const params = new URLSearchParams(search);
   const parts = params.getAll('part');
   if (!params.has('page') || !parts.length) return null;
-  const page = validPage({
+  const page = legacyPage({
     name: params.get('page'),
     parts: parts.map(text => {
       const [report, period = '', compare, ...labels] = text.split('~');

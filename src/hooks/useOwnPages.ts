@@ -1,30 +1,77 @@
 import { useCallback, useMemo, useState } from 'react';
 import { useAuthStore } from '../stores/useAuthStore';
 import {
-  ownPagesKey, pageIdFor, parseRecipeStore, recipeFromOwnPage, recipeToOwnPage, serializeRecipeStore, withRecipe,
-  type OwnPage,
+  RECIPE_VERSION, legacyOwnPagesKey, newPageId, ownPagesKey, parseRecipeStore, recipeToOwnPage, removeRecipe, withRecipe,
+  type OwnPage, type OwnPageProblem, type PageRecipe, type RecipeBrick,
 } from '../lib/ownPages';
+
+export type OwnPagesProblem = OwnPageProblem | 'invalid';
+export type OwnPagesResult = { ok: true } | { ok: false; problem: OwnPagesProblem | 'not-stored' };
+export type OwnPagesRemoveResult = { ok: true; undo: () => boolean } | { ok: false; problem: OwnPagesProblem | 'not-stored' };
 
 const read = (key: string): string | null => {
   try { return typeof localStorage === 'undefined' ? null : localStorage.getItem(key); } catch { return null; }
 };
 
+/** The page the editor changed, put onto the old recipe: its id, layer, choices and other bricks stay, only what the person changed moves. */
+function mergeOwnPage(page: OwnPage, old: PageRecipe | undefined, id: string): PageRecipe {
+  if (!old) {
+    return {
+      version: RECIPE_VERSION, id, name: page.name.trim(), layer: 'person', choices: [],
+      bricks: page.parts.map((p, i): RecipeBrick => ({
+        id: `r${i + 1}`, kind: 'report', report: p.report, period: p.period, compare: p.compare, labels: p.labels,
+      })),
+    };
+  }
+  const oldReports = old.bricks.filter((b): b is RecipeBrick => b.kind === 'report');
+  const taken = new Set(old.bricks.map(b => b.id));
+  const freshId = () => { let n = old.bricks.length + 1; while (taken.has(`r${n}`)) n += 1; const id = `r${n}`; taken.add(id); return id; };
+  const nextReports: RecipeBrick[] = page.parts.map((p, i) => {
+    const before = oldReports[i];
+    return {
+      ...(before?.id ? { id: before.id } : { id: freshId() }),
+      kind: 'report', report: p.report, period: p.period, compare: p.compare, labels: p.labels,
+      ...(before?.listensTo?.length ? { listensTo: before.listensTo } : {}),
+      ...(before?.dependsOn?.length ? { dependsOn: before.dependsOn } : {}),
+    };
+  });
+  let reportIndex = 0;
+  const bricks: RecipeBrick[] = [];
+  for (const brick of old.bricks) {
+    if (brick.kind !== 'report') { bricks.push(brick); continue; }
+    const next = nextReports[reportIndex];
+    reportIndex += 1;
+    if (next) bricks.push(next);
+  }
+  bricks.push(...nextReports.slice(reportIndex));
+  return {
+    version: RECIPE_VERSION, id: old.id, name: page.name.trim(), layer: old.layer,
+    choices: old.choices, bricks,
+  };
+}
+
 /**
- * The person's own pages in these books. The browser keeps them; layoutSync.ts copies them to the person's profile.
+ * The person's own pages in these books. New pages live under their own key, so the live program keeps its old key
+ * and its version 1 pages; the old key is read and left untouched. The browser keeps them; layoutSync.ts copies them.
  * A page made by a newer version is kept byte for byte and shown for reading only.
  */
 export function useOwnPages(): {
   pages: OwnPage[];
   newer: string[];
-  save: (page: OwnPage, replaces?: string) => boolean;
-  remove: (name: string) => boolean;
+  save: (page: OwnPage, replaces?: string) => OwnPagesResult;
+  remove: (name: string) => OwnPagesRemoveResult;
   scope: string;
 } {
   const uid = useAuthStore(s => s.user?.uid ?? 'guest');
   const workspaceId = useAuthStore(s => s.currentWorkspaceId ?? 'none');
   const key = ownPagesKey(uid, workspaceId);
+  const oldKey = legacyOwnPagesKey(uid, workspaceId);
   const [revision, setRevision] = useState(0);
-  const store = useMemo(() => { void revision; return parseRecipeStore(read(key)); }, [key, revision]);
+  const store = useMemo(() => {
+    void revision;
+    const current = read(key);
+    return parseRecipeStore(current !== null ? current : read(oldKey));
+  }, [key, oldKey, revision]);
   const pages = useMemo(() => store.recipes.map(recipeToOwnPage), [store]);
   const newer = useMemo(() => store.newer.map(n => n.name), [store]);
   const write = useCallback((text: string): boolean => {
@@ -33,17 +80,36 @@ export function useOwnPages(): {
     return true;
   }, [key]);
   /** false: the browser refused it or the page does not pass the checks, so nothing was kept */
-  const save = useCallback((page: OwnPage, replaces?: string): boolean => {
-    const current = parseRecipeStore(read(key));
-    const old = current.recipes.find(r => r.name === replaces || r.name === page.name);
-    const recipe = recipeFromOwnPage(page, old ? old.id : pageIdFor(page.name.trim()));
-    const result = withRecipe(read(key), recipe, replaces);
-    return 'text' in result ? write(result.text) : false;
-  }, [key, write]);
-  const remove = useCallback((name: string): boolean => {
-    const current = parseRecipeStore(read(key));
-    if (!current.recipes.some(r => r.name === name)) return false;
-    return write(serializeRecipeStore({ recipes: current.recipes.filter(r => r.name !== name), newer: current.newer }));
-  }, [key, write]);
+  const save = useCallback((page: OwnPage, replaces?: string): OwnPagesResult => {
+    const currentText = read(key);
+    const raw = currentText !== null ? currentText : read(oldKey);
+    const current = parseRecipeStore(raw);
+    const old = replaces === undefined ? undefined : current.recipes.find(r => r.name === replaces || r.id === replaces);
+    if (replaces !== undefined && !old) return { ok: false, problem: 'invalid' };
+    const id = old ? old.id : newPageId(current.recipes.map(r => r.id));
+    const recipe = mergeOwnPage(page, old, id);
+    const result = withRecipe(raw, recipe, old?.id);
+    if ('problem' in result) return { ok: false, problem: result.problem };
+    return write(result.text) ? { ok: true } : { ok: false, problem: 'not-stored' };
+  }, [key, oldKey, write]);
+  const remove = useCallback((name: string): OwnPagesRemoveResult => {
+    const currentText = read(key);
+    const raw = currentText !== null ? currentText : read(oldKey);
+    const current = parseRecipeStore(raw);
+    const old = current.recipes.find(r => r.name === name);
+    if (!old) return { ok: false, problem: 'invalid' };
+    const result = removeRecipe(raw, old.id);
+    if ('problem' in result) return { ok: false, problem: result.problem };
+    if (!write(result.text)) return { ok: false, problem: 'not-stored' };
+    const undo = (): boolean => {
+      try {
+        if (currentText === null) localStorage.removeItem(key);
+        else localStorage.setItem(key, raw ?? '');
+      } catch { return false; }
+      setRevision(n => n + 1);
+      return true;
+    };
+    return { ok: true, undo };
+  }, [key, oldKey, write]);
   return { pages, newer, save, remove, scope: key };
 }

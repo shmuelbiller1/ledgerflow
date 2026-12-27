@@ -44,10 +44,6 @@ export function OwnPagePartView({ part, workspaceId }: { part: OwnPagePart; work
   const output = !shown?.now ? null : !shown.earlier ? shown.now : compareOutputs(shown.now, shown.earlier, {
     before: column => t('ownPages.before', { column }), change: column => t('ownPages.change', { column }),
   }, columnName);
-  const { dates, tab } = OWN_PAGE_REPORTS[part.report];
-  const inWords = (p: { startDate: string; endDate: string }) => (dates === 'as-of'
-    ? t('ownPages.onDay', { date: formatDate(p.endDate) })
-    : t('ownPages.fromTo', { start: formatDate(p.startDate), end: formatDate(p.endDate) }));
   const filter = filterOfText(part.labels);
   if (problem) return (
     <div className="space-y-1 rounded-lg border border-[var(--line)] bg-[var(--panel)] p-3 text-sm" data-testid="own-page-part">
@@ -55,6 +51,10 @@ export function OwnPagePartView({ part, workspaceId }: { part: OwnPagePart; work
       <p className="text-[var(--muted)]">{problemText}</p>
     </div>
   );
+  const { dates, tab } = OWN_PAGE_REPORTS[part.report];
+  const inWords = (p: { startDate: string; endDate: string }) => (dates === 'as-of'
+    ? t('ownPages.onDay', { date: formatDate(p.endDate) })
+    : t('ownPages.fromTo', { start: formatDate(p.startDate), end: formatDate(p.endDate) }));
   return (
     <div className="space-y-1" data-testid="own-page-part">
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--muted)]">

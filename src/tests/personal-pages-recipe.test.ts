@@ -48,15 +48,18 @@ test('a checked recipe is saved with fixed ids and renamed without losing its id
   assert.deepEqual(withRecipe(result.text, recipe({ id: 'page-other', name: 'evening' })), { problem: 'duplicate' });
 });
 
-test('checks hold when a recipe is saved and again when one is opened: unknown keys, HTML, code or SQL are refused', () => {
+test('checks hold when a recipe is saved and again when one is opened: unknown keys, bad reports, code or SQL are refused', () => {
   assert.ok(checkRecipe(recipe()));
   // unknown key at every level
   assert.equal(checkRecipe({ ...recipe(), extra: 'x' } as unknown), null);
   assert.equal(checkRecipe(recipe({ bricks: [{ ...brick(), html: '<b>x</b>' } as unknown as RecipeBrick] })), null);
   assert.equal(checkRecipe(recipe({ bricks: [brick({ report: '<img src=x onerror=alert(1)>' })] })), null);
   assert.equal(checkRecipe(recipe({ bricks: [brick({ report: "'; DROP TABLE pages; --" })] })), null);
-  assert.equal(checkRecipe(recipe({ name: '<script>alert(1)</script>' })), null);
-  assert.equal(checkRecipe(recipe({ bricks: [brick({ labels: '<b>project=P1</b>' })] })), null);
+  // names, labels and choice text are plain text shown by React, so `<` and `>` stay valid
+  assert.ok(checkRecipe(recipe({ name: '<script>alert(1)</script>' })), 'a name with < > stays text');
+  assert.ok(checkRecipe(recipe({ name: 'Jobs < 5t' })));
+  assert.ok(checkRecipe(recipe({ bricks: [brick({ labels: 'project=<Small jobs>' })] })), 'label syntax with angle brackets stays valid');
+  assert.ok(checkRecipe(recipe({ choices: [{ id: 'pick', name: 'A < B', values: ['x > y'], value: 'x > y' }] })));
   // unknown brick and wrong kinds
   assert.equal(checkRecipe(recipe({ bricks: [{ id: 'b1', kind: 'iframe' } as unknown as RecipeBrick] })), null);
   assert.equal(checkRecipe(recipe({ bricks: [{ id: 'b1', kind: 'number', report: 'profit-and-loss' } as unknown as RecipeBrick] })), null);
@@ -65,7 +68,7 @@ test('checks hold when a recipe is saved and again when one is opened: unknown k
   assert.equal(checkRecipe(recipe({ bricks: [] })), null);
   assert.equal(checkRecipe(recipe({ bricks: Array.from({ length: MAX_PAGE_PARTS + 1 }, (_, i) => brick({ id: `r${i + 1}` })) })), null);
   // invalid is refused on save, not kept
-  assert.deepEqual(withRecipe(null, recipe({ name: '<b>' })), { problem: 'invalid' });
+  assert.deepEqual(withRecipe(null, recipe({ id: 'Bad Id' })), { problem: 'invalid' });
   // a damaged page in the stored text is left out on open
   const damaged = JSON.stringify({ version: 2, pages: [recipe(), { ...recipe({ id: 'page-two', name: 'Two' }), extra: 1 }] });
   assert.deepEqual(parseRecipeStore(damaged).recipes.map(r => r.name), ['Morning']);

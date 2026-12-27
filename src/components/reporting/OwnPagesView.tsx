@@ -2,8 +2,8 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 import { Link2, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useAuthStore } from '../../stores/useAuthStore';
-import { useOwnPages } from '../../hooks/useOwnPages';
-import { ownPageFromLink, ownPageLink, withoutOwnPage, type OwnPage, type OwnPagePart, type OwnPageProblem } from '../../lib/ownPages';
+import { useOwnPages, type OwnPagesProblem } from '../../hooks/useOwnPages';
+import { MAX_OWN_PAGES, MAX_PAGE_NAME, ownPageFromLink, ownPageLink, withoutOwnPage, type OwnPage, type OwnPagePart } from '../../lib/ownPages';
 import { OwnPageEditor } from './ownPages/OwnPageEditor';
 import { OwnPagePartView } from './ownPages/OwnPagePartView';
 import { useOwnPageWords } from './ownPages/useOwnPageWords';
@@ -34,7 +34,7 @@ export default function OwnPagesView() {
   return <Pages key={scope} pages={pages} newer={newer} save={save} remove={remove} workspaceId={workspaceId} />;
 }
 
-function Pages({ pages, newer, save, remove: removeKept, workspaceId }: { pages: OwnPage[]; newer: string[]; save: (page: OwnPage, replaces?: string) => boolean; remove: (name: string) => boolean; workspaceId: string }) {
+function Pages({ pages, newer, save, remove: removeKept, workspaceId }: { pages: OwnPage[]; newer: string[]; save: ReturnType<typeof useOwnPages>['save']; remove: ReturnType<typeof useOwnPages>['remove']; workspaceId: string }) {
   const { t } = useOwnPageWords();
   const pageWords = useArea(ownPagesWords);
   const [offered, setOffered] = useState(() => ownPageFromLink(window.location.search));
@@ -50,8 +50,9 @@ function Pages({ pages, newer, save, remove: removeKept, workspaceId }: { pages:
   const theirs = others.find(w => w.id === elsewhere);
   const page = linked ?? pages.find(p => p.name === chosen) ?? pages[0];
 
-  const why = (problem: OwnPageProblem) => ({
-    name: t('ownPages.needsName'), duplicate: t('ownPages.nameTaken'), empty: t('ownPages.cannotRead'), full: t('ownPages.tooMany'),
+  const why = (problem: OwnPagesProblem | 'not-stored') => ({
+    name: t('ownPages.needsName'), duplicate: t('ownPages.nameTaken'), empty: t('ownPages.cannotRead'),
+    full: t('ownPages.tooMany'), invalid: t('ownPages.cannotRead'), 'not-stored': t('ownPages.notStored'),
   })[problem];
   const leaveLink = () => {
     setOffered(null);
@@ -60,17 +61,19 @@ function Pages({ pages, newer, save, remove: removeKept, workspaceId }: { pages:
   /** true when it is kept */
   const keep = (next: OwnPage, replaces?: string): boolean => {
     const name = next.name.trim();
-    const problem: OwnPageProblem | null = !name || name.length > 60 ? 'name' : !next.parts.length ? 'empty'
+    const problem: OwnPagesProblem | null = !name || name.length > MAX_PAGE_NAME ? 'name' : !next.parts.length ? 'empty'
       : pages.some(p => p.name !== replaces && p.name.toLowerCase() === name.toLowerCase()) || newer.some(n => n.toLowerCase() === name.toLowerCase()) ? 'duplicate'
-        : pages.length >= 20 && !replaces ? 'full' : null;
+        : pages.length >= MAX_OWN_PAGES && !replaces ? 'full' : null;
     if (problem) { setError(why(problem)); return false; }
-    if (!save(next, replaces)) { setError(t('ownPages.notStored')); return false; }
+    const result = save(next, replaces);
+    if (!result.ok) { setError(result.problem === 'full' ? pageWords('tooLarge') : why(result.problem)); return false; }
     setError(''); setEditing(null); setChosen(name); leaveLink();
     return true;
   };
   const remove = (gone: OwnPage) => {
-    if (!removeKept(gone.name)) { setError(t('ownPages.notStored')); return; }
-    toast(t('ownPages.removed', { name: gone.name }), { action: { label: t('ownPages.undo'), onClick: () => { save(gone); } } });
+    const result = removeKept(gone.name);
+    if (!result.ok) { setError(result.problem === 'full' ? pageWords('tooLarge') : why(result.problem)); return; }
+    toast(t('ownPages.removed', { name: gone.name }), { action: { label: t('ownPages.undo'), onClick: () => { if (!result.undo()) setError(t('ownPages.notStored')); } } });
   };
   const copy = async (shown: OwnPage) => {
     try { await navigator.clipboard.writeText(ownPageLink(shown, workspaceId, window.location.href)); setNotice(t('ownPages.linkCopied')); }
@@ -109,7 +112,10 @@ function Pages({ pages, newer, save, remove: removeKept, workspaceId }: { pages:
       <p role="status" className="text-sm text-[var(--muted)]">{notice}</p>
       {newer.length > 0 && <div role="note" className="space-y-1 rounded-lg border border-[var(--line)] bg-[var(--panel)] p-3 text-sm">
         <p>{pageWords('newerReadOnly')}</p>
-        <ul className="list-disc ps-5">{newer.map(name => <li key={name}><bdi>{name}</bdi></li>)}</ul>
+        <ul className="list-disc ps-5">{(() => { const seen = new Map<string, number>(); return newer.map(name => {
+          const n = (seen.get(name) ?? 0) + 1; seen.set(name, n);
+          return <li key={`${name}:${n}`}><bdi>{name || '—'}</bdi></li>;
+        }); })()}</ul>
       </div>}
       {page ? <>
         <h2 id="own-pages-title" className="text-xl font-bold"><bdi>{page.name}</bdi></h2>

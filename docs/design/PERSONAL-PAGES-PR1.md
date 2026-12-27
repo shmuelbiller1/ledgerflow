@@ -4,7 +4,7 @@ Design for review before the rest is built.
 
 ## What exists and what this joins
 
-- My pages (`src/lib/ownPages.ts`, `src/components/reporting/OwnPagesView.tsx`): one saved page with up to 8 report parts, each with a period, a comparison and labels. It is kept in the browser under `ledgerflow:own-pages:v1:` and copied to the person's profile by `layoutPreferences.ts` (saved work, kept by a layout reset).
+- My pages (`src/lib/ownPages.ts`, `src/components/reporting/OwnPagesView.tsx`): one saved page with up to 8 report parts, each with a period, a comparison and labels. It is kept in the browser under `ledgerflow:own-pages:v1:`; the new form lives under its own key `ledgerflow:own-pages:v2:` and the old key is read and left untouched. Both keys are copied to the person's profile by `layoutPreferences.ts` (saved work, kept by a layout reset).
 - Dashboard layouts (`dashboardOverview.ts`), saved list views and filters (`listSavedFilters.ts`, `useSavedViewsStore.ts`), list columns, bookmarks, extra fields, labels and the report registry stay where they are for now. The new recipe is the single form they will be read into; this pull request does not move their screens.
 - The report registry contract (`ReportContract` in `src/server/reports/registry/types.ts`) already says for every report what dates it takes, whether it takes labels and whether it can be compared. The capability table for pages is held to that contract by a test.
 
