@@ -78,7 +78,7 @@ describe('Connected external assistants settings', () => {
     assert.ok(screen.getAllByText('grant-old').length >= 1, 'the grant ID needed by the token exchange is shown');
     assert.ok(screen.getByText('Old workspace app'));
 
-    await act(async () => { useAuthStore.setState({ currentWorkspaceId: 'second-workspace' }); });
+    await act(async () => { useAuthStore.setState(state => ({ currentWorkspaceId: 'second-workspace', workspaces: [...state.workspaces, { ...state.workspaces[0], id: 'second-workspace' }] })); });
     assert.equal(screen.queryByText('one-time-code-abc'), null, 'the code from the old workspace is gone');
     await waitFor(() => assert.ok(screen.getByText('New workspace app')));
     await act(async () => { releaseOldList?.(); await Promise.resolve(); });

@@ -482,6 +482,7 @@ export function WorkspacePolicyDialog({ model }: { model: SystemCommandCenterMod
                       <button
                         type="submit"
                         disabled={savingWorkspace}
+                        aria-busy={savingWorkspace || undefined}
                         className="flex-1 h-12 bg-[var(--surface)] text-[var(--on-brass)] hover:bg-[var(--brass)] rounded-xl font-bold text-xs uppercase tracking-widest transition-all shadow-md flex items-center justify-center gap-2"
                        aria-label={t('workspacePolicyDialog.saveAdministrativeOverride')}>
                         {savingWorkspace ? (

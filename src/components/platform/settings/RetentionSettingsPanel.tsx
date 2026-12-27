@@ -95,7 +95,7 @@ export default function RetentionSettingsPanel() {
         </div>
       </div>
       {isOwner ? (
-        <button type="button" onClick={save} disabled={busy || !dirty} className="btn-primary">
+        <button type="button" onClick={save} disabled={busy || !dirty} aria-busy={busy || undefined} className="btn-primary">
           {busy ? t('aISettings.saving') : t('retentionSettingsPanel.saveRetention')}
         </button>
       ) : (
