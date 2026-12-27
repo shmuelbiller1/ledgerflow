@@ -7,12 +7,12 @@ import crypto from 'node:crypto';
 import type { Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import assert from 'node:assert/strict';
-import { SignJWT } from 'jose';
+import { TestSignIn } from './testSignIn';
 
 export type Db = Awaited<ReturnType<(typeof import('../../server/db/firestore'))['getDb']>>;
 export type CreateApp = () => Promise<{ listen: (port: number, host: string, cb: () => void) => Server }>;
 
-const ENV_KEYS = ['DATABASE_URL', 'SUPABASE_JWT_SECRET', 'SUPABASE_URL', 'SESSION_SECRET', 'SYSTEM_SALT', 'INVITE_SECRET', 'RATE_LIMIT_HIGH'] as const;
+const ENV_KEYS = ['DATABASE_URL', 'SUPABASE_URL', 'SESSION_SECRET', 'SYSTEM_SALT', 'INVITE_SECRET', 'RATE_LIMIT_HIGH'] as const;
 
 export function saveEnv(): Record<string, string | undefined> {
   return Object.fromEntries(ENV_KEYS.map(k => [k, process.env[k]]));
@@ -27,7 +27,6 @@ export function restoreEnv(saved: Record<string, string | undefined>): void {
 
 export function setTestEnv(prefix: string): void {
   process.env.DATABASE_URL = process.env.LF_TEST_DATABASE_URL;
-  process.env.SUPABASE_JWT_SECRET ||= `test-${prefix}-jwt-secret-at-least-32-chars-long!`;
   process.env.SUPABASE_URL ||= `https://${prefix}.supabase.test`;
   process.env.SESSION_SECRET ||= `test-${prefix}-session-secret-000000000000001`;
   process.env.SYSTEM_SALT ||= `test-${prefix}-system-salt-000000000000000001`;
@@ -38,14 +37,13 @@ export function setTestEnv(prefix: string): void {
 /** `signedInAgoSec`: how long ago the person signed in, for what asks for a fresh sign-in. */
 export async function mintJwt(uid: string, email: string, signedInAgoSec = 0): Promise<string> {
   const nowSec = Math.floor(Date.now() / 1000) - signedInAgoSec;
-  return new SignJWT({ email, email_verified: true, aal: 'aal2', role: 'authenticated', user_metadata: { email_verified: true }, auth_time: nowSec, amr: [{ method: 'password', timestamp: nowSec }] })
-    .setProtectedHeader({ alg: 'HS256' })
+  return new TestSignIn({ email, email_verified: true, aal: 'aal2', role: 'authenticated', user_metadata: { email_verified: true }, auth_time: nowSec, amr: [{ method: 'password', timestamp: nowSec }] })
     .setSubject(uid)
     .setAudience('authenticated')
     .setIssuer(`${process.env.SUPABASE_URL}/auth/v1`)
     .setIssuedAt()
     .setExpirationTime('1h')
-    .sign(new TextEncoder().encode(process.env.SUPABASE_JWT_SECRET!));
+    .sign();
 }
 
 export interface ApiResult { status: number; json: unknown; text: string }

@@ -13,7 +13,7 @@ import React from 'react';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import PayrollView from '../components/hr/PayrollView';
 import InventoryItemDialog from '../areas/stock/ui/InventoryItemDialog';
-import AssetLabels from '../components/assets/AssetLabels';
+import AssetLabels from '../areas/assets/ui/AssetLabels';
 import ProjectRecordPage from '../areas/work/ui/ProjectRecordPage';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import { useUIStore } from '../stores/useUIStore';
@@ -111,23 +111,23 @@ describe('P1.9 batch 5 source contracts', () => {
 
   test('Fixed Assets controls use shared variants and keep their disabled and busy gates', () => {
     for (const file of [
-      'src/components/assets/AssetLabels.tsx',
-      'src/components/assets/ConstructionActions.tsx',
-      'src/components/assets/DepreciationScheduleTable.tsx',
-      'src/components/assets/MaintenanceLog.tsx',
+      'src/areas/assets/ui/AssetLabels.tsx',
+      'src/areas/assets/ui/ConstructionActions.tsx',
+      'src/areas/assets/ui/DepreciationScheduleTable.tsx',
+      'src/areas/assets/ui/MaintenanceLog.tsx',
     ]) atMostOnePrimary(file);
 
-    hasShared('src/components/assets/AssetLabels.tsx', 'btn-primary', 'btn-tonal');
-    noOld('src/components/assets/AssetLabels.tsx', 'bg-[var(--brass)] px-3 py-1.5 text-sm font-semibold');
-    assert.match(source('src/components/assets/AssetLabels.tsx'), /disabled=\{tagged\.length === 0\}/);
-    hasShared('src/components/assets/ConstructionActions.tsx', 'btn-quiet', 'btn-primary');
-    noOld('src/components/assets/ConstructionActions.tsx', 'bg-[var(--brass)] text-[var(--ink)]');
-    assert.match(source('src/components/assets/ConstructionActions.tsx'), /disabled=\{busy \|\| \(mode === 'service' && !accountId\)\}/);
-    hasShared('src/components/assets/DepreciationScheduleTable.tsx', 'btn-quiet');
-    noOld('src/components/assets/DepreciationScheduleTable.tsx', 'inline-flex items-center gap-1 text-xs font-semibold text-[var(--brass-text)]');
-    hasShared('src/components/assets/MaintenanceLog.tsx', 'btn-danger', 'btn-primary');
-    noOld('src/components/assets/MaintenanceLog.tsx', 'min-h-11 px-2 text-[var(--neg)] hover:underline');
-    assert.match(source('src/components/assets/MaintenanceLog.tsx'), /disabled=\{busy\}/);
+    hasShared('src/areas/assets/ui/AssetLabels.tsx', 'btn-primary', 'btn-tonal');
+    noOld('src/areas/assets/ui/AssetLabels.tsx', 'bg-[var(--brass)] px-3 py-1.5 text-sm font-semibold');
+    assert.match(source('src/areas/assets/ui/AssetLabels.tsx'), /disabled=\{tagged\.length === 0\}/);
+    hasShared('src/areas/assets/ui/ConstructionActions.tsx', 'btn-quiet', 'btn-primary');
+    noOld('src/areas/assets/ui/ConstructionActions.tsx', 'bg-[var(--brass)] text-[var(--ink)]');
+    assert.match(source('src/areas/assets/ui/ConstructionActions.tsx'), /disabled=\{busy \|\| \(mode === 'service' && !accountId\)\}/);
+    hasShared('src/areas/assets/ui/DepreciationScheduleTable.tsx', 'btn-quiet');
+    noOld('src/areas/assets/ui/DepreciationScheduleTable.tsx', 'inline-flex items-center gap-1 text-xs font-semibold text-[var(--brass-text)]');
+    hasShared('src/areas/assets/ui/MaintenanceLog.tsx', 'btn-danger', 'btn-primary');
+    noOld('src/areas/assets/ui/MaintenanceLog.tsx', 'min-h-11 px-2 text-[var(--neg)] hover:underline');
+    assert.match(source('src/areas/assets/ui/MaintenanceLog.tsx'), /disabled=\{busy\}/);
   });
 
   test('Projects controls use shared variants and keep clear and retry behavior', () => {

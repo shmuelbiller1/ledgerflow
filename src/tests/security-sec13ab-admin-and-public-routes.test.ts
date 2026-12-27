@@ -18,7 +18,7 @@ import crypto from 'node:crypto';
 import type { Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import express from 'express';
-import { SignJWT } from 'jose';
+import { TestSignIn } from './helpers/testSignIn';
 import { registerAdminRoutes } from '../server/routes/adminRoutes';
 import { portalLinkRouter, publicPortalRouter } from '../server/routes/customerPortalRoutes';
 import { signLinkRouter, publicEstimateRouter } from '../server/routes/estimateSignRoutes';
@@ -152,19 +152,18 @@ async function mintAnonJwt(uid: string, admin = false): Promise<string> {
       adminFixtureUids.push(uid);
     } catch { /* no usable database: the claims fast path is the only path */ }
   }
-  return new SignJWT({
+  return new TestSignIn({
     is_anonymous: true,
     aal: 'aal2',
     role: 'authenticated',
     app_metadata: admin ? { admin: true, role: 'admin', provider: 'anonymous' } : { provider: 'anonymous' },
   })
-    .setProtectedHeader({ alg: 'HS256' })
     .setSubject(uid)
     .setAudience('authenticated')
     .setIssuer(`${process.env.SUPABASE_URL}/auth/v1`)
     .setIssuedAt()
     .setExpirationTime('1h')
-    .sign(new TextEncoder().encode(process.env.SUPABASE_JWT_SECRET!));
+    .sign();
 }
 
 describe('SEC-13(a,b) Express HTTP middleware & token/webhook boundaries (always-run)', () => {
@@ -582,7 +581,7 @@ describe('SEC-13(a,b) full createApp + PostgreSQL integration matrix', { skip: !
   let tokViewerA = '';
 
   const mintPlatformAdminJwt = async (uid: string, email: string, authTimeSec = Math.floor(Date.now() / 1000), aal: 'aal1' | 'aal2' = 'aal2') => {
-    return new SignJWT({
+    return new TestSignIn({
       email,
       email_verified: true,
       aal,
@@ -592,13 +591,12 @@ describe('SEC-13(a,b) full createApp + PostgreSQL integration matrix', { skip: !
       auth_time: authTimeSec,
       amr: [{ method: 'password', timestamp: authTimeSec }],
     })
-      .setProtectedHeader({ alg: 'HS256' })
       .setSubject(uid)
       .setAudience('authenticated')
       .setIssuer(`${process.env.SUPABASE_URL}/auth/v1`)
       .setIssuedAt()
       .setExpirationTime('1h')
-      .sign(new TextEncoder().encode(process.env.SUPABASE_JWT_SECRET!));
+      .sign();
   };
 
   before(async () => {

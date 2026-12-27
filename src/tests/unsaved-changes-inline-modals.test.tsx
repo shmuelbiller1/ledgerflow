@@ -14,7 +14,7 @@ import ListSavedFiltersMenu from '../components/ui/ListSavedFiltersMenu';
 import ReceiptEmailInboxModal from '../components/purchases/ReceiptEmailInboxModal';
 import { ApiHubKeys } from '../components/platform/ApiHubKeys';
 import { DeductionsCell } from '../components/hr/DeductionsCell';
-import { ConstructionActions } from '../components/assets/ConstructionActions';
+import { ConstructionActions } from '../areas/assets/ui/ConstructionActions';
 import BudgetManagerScreen from '../components/planning/BudgetManager';
 import { useAuthStore } from '../stores/useAuthStore';
 import { useLedgerStore } from '../stores/useLedgerStore';

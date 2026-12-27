@@ -16,12 +16,11 @@ import test, { after, before, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import express from 'express';
 import rateLimit from 'express-rate-limit';
-import { SignJWT } from 'jose';
+import { TestSignIn } from './helpers/testSignIn';
 import type { Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 
 process.env.SUPABASE_URL ||= 'https://sec13g-test.supabase.co';
-process.env.SUPABASE_JWT_SECRET ||= 'sec13g-test-jwt-secret-at-least-32-chars!!';
 process.env.SESSION_SECRET ||= 'sec13g-test-session-secret-32-characters!!';
 
 import { apiAuthenticate } from '../server/auth/apiAuthenticate';
@@ -44,19 +43,18 @@ import {
 } from './helpers/sec13RouteMatrix';
 
 async function mintAnonJwt(uid: string): Promise<string> {
-  return new SignJWT({
+  return new TestSignIn({
     is_anonymous: true,
     aal: 'aal2',
     role: 'authenticated',
     app_metadata: { provider: 'anonymous' },
   })
-    .setProtectedHeader({ alg: 'HS256' })
     .setSubject(uid)
     .setAudience('authenticated')
     .setIssuer(`${process.env.SUPABASE_URL}/auth/v1`)
     .setIssuedAt()
     .setExpirationTime('1h')
-    .sign(new TextEncoder().encode(process.env.SUPABASE_JWT_SECRET!));
+    .sign();
 }
 
 const SLICE_G_WORKSPACE_ROUTES: readonly Sec13RouteSpec[] = [

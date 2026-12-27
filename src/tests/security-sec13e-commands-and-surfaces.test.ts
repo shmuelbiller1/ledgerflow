@@ -14,7 +14,7 @@ import type { AddressInfo } from 'node:net';
 import test, { after, before, describe } from 'node:test';
 import express from 'express';
 import rateLimit from 'express-rate-limit';
-import { SignJWT } from 'jose';
+import { TestSignIn } from './helpers/testSignIn';
 import { errorMessage, fetchWithAuth, withOccurrenceKeys } from '../components/platform/SystemCommandCenterShared';
 import { fetchTwoStepRequirement } from '../core/auth/twoStepSetup';
 import { auth } from '../firebase';
@@ -168,19 +168,18 @@ const PERSON_ADMIN_COMMANDS: ReadonlyArray<{
 ];
 
 async function mintCustomJwt(uid: string, claims: Record<string, unknown>): Promise<string> {
-  return new SignJWT({
+  return new TestSignIn({
     email: `${uid}@ledgerflow.test`,
     email_verified: true,
     role: 'authenticated',
     ...claims,
   })
-    .setProtectedHeader({ alg: 'HS256' })
     .setSubject(uid)
     .setAudience('authenticated')
     .setIssuer(`${process.env.SUPABASE_URL}/auth/v1`)
     .setIssuedAt()
     .setExpirationTime('1h')
-    .sign(new TextEncoder().encode(process.env.SUPABASE_JWT_SECRET!));
+    .sign();
 }
 
 describe('SEC-13(e) Command unauthenticated HTTP gate & role/schema contracts (always-run)', () => {

@@ -14,7 +14,7 @@ import type { AddressInfo } from 'node:net';
 import type { Server } from 'node:http';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { depreciationSchedule, depreciationThrough } from '../areas/assets/domain/depreciationEngine';
-import FixedAssetsView from '../components/assets/FixedAssetsView';
+import FixedAssetsView from '../areas/assets/ui/FixedAssetsView';
 import { markComponentCollectionsLoaded, setComponentWorkspace } from './helpers/componentFixtures';
 import { stubFetchWithBodies } from './helpers/dom';
 import { useLedgerStore } from '../stores/useLedgerStore';

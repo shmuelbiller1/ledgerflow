@@ -392,7 +392,7 @@ function deriveAuditlessCommandEvents(
     }];
   }
 
-  // Fixed assets (`src/server/commands/assets.ts`)
+  // Fixed assets (`src/areas/assets/commands/assets.ts`)
   if (commandName === 'asset.dispose' || commandName === 'asset.transfer' || commandName === 'asset.placeservice' || commandName === 'asset.costaddition') {
     const assetId = String(inp.assetId ?? res.assetId ?? '');
     if (!assetId) return [];

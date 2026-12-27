@@ -29,7 +29,7 @@ import AssetRegisterReportView from '../components/reporting/AssetRegisterReport
 import { useLedgerStore } from '../stores/useLedgerStore';
 import { useDataNeedsStore } from '../stores/useDataNeedsStore';
 import { formatCurrency } from '../lib/utils';
-import { assetRegisterReport, type AssetRegisterReport } from '../lib/assetRegisterReport';
+import { assetRegisterReport, type AssetRegisterReport } from '../areas/assets/reads/assetRegisterReport';
 import type { ChartAccount, FixedAsset, Transaction } from '../types';
 
 const asOf = '2026-03-31';

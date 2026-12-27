@@ -16,7 +16,7 @@ import { automaticTaxPayable, isCustomersAccount, isNoSupplierDebt, isSuppliersA
 import { isCashAccount } from '../lib/txFilters';
 import { postedControl } from '../lib/postedControl';
 import { isCostOfGoods } from '../lib/costOfGoods';
-import { isFixedAssetAccount } from '../lib/assetFromBill';
+import { isFixedAssetAccount } from '../areas/assets/domain/assetFromBill';
 import { cashFlowSection, computeCashFlow } from '../server/reports/computeReports';
 import { quickBooksAccountType } from '../lib/iifExport';
 import ChartOfAccountsView from '../components/ledger/ChartOfAccountsView';
