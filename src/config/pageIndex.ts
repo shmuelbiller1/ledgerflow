@@ -3,6 +3,7 @@ import { APP_TABS, REPORT_TABS_REGISTRY, SCREEN_TABS_REGISTRY, SETTINGS_TABS_REG
 import type { PinnedPage } from '../lib/pinnedPages';
 import { isModuleOn, MODULES, moduleOfTab, type Modules } from '../lib/modules';
 import { searchFeatures } from '../lib/featureSearch';
+import { featureCatalog, featureIdForPage } from '../lib/featureCatalog';
 import { isLanguage, localized } from '../locales/config';
 
 /** Words people type when looking for a setting (BB-09 settings search). */
@@ -151,24 +152,18 @@ export function pageIndex(language = 'en', opts: { developerMode?: boolean; modu
  */
 export function searchPages(index: PageEntry[], query: string): PageEntry[] {
   const words = foldForSearch(query).split(' ').filter(Boolean);
-  if (words.length === 0) return [];
-  // One shared matcher (P2.7/P2.8): same normalization, synonyms, token matching and typo tolerance
-  // as the catalog. Page entries keep their existing order so old screens and callers stay stable.
-  const catalog = index.map(entry => ({
-    id: `${entry.page.tab}|${entry.page.sub ?? ''}|${entry.disabledModuleId ?? ''}`,
-    kind: 'page' as const,
-    area: 'other' as const,
-    labels: { en: entry.label },
-    descriptions: { en: '' },
-    synonyms: { en: [] },
-    keywords: entry.keywords,
-    page: entry.page,
-    availability: 'available' as const,
-    disabledModuleId: entry.disabledModuleId,
-  }));
-  const scores = new Map(searchFeatures(query, catalog, { limit: catalog.length }).map(result => [result.entry.id, result.score]));
+  if (words.length === 0 || index.length === 0) return [];
+  // One shared matcher (P2.7/P2.8) reading the one feature catalog (P2.2): names, synonyms and
+  // descriptions come from the catalog entries, so search and the catalog cannot drift apart.
+  // Page entries keep their existing order so old screens and callers stay stable.
+  const language = index.some(entry => /[\u05d0-\u05ea]/.test(entry.label)) ? 'he' : 'en';
+  const modules: NonNullable<Modules> = {};
+  for (const entry of index) if (entry.disabledModuleId) modules[entry.disabledModuleId] = false;
+  const catalog = featureCatalog({ language, developerMode: true, isOwner: true, modules });
+  const idOf = (entry: PageEntry) => entry.disabledModuleId ? `module:${entry.disabledModuleId}` : featureIdForPage(entry.page);
+  const scores = new Map(searchFeatures(query, catalog, { language, limit: catalog.length }).map(result => [result.entry.id, result.score]));
   return index
-    .map(entry => ({ entry, score: scores.get(`${entry.page.tab}|${entry.page.sub ?? ''}|${entry.disabledModuleId ?? ''}`) ?? 0 }))
+    .map(entry => ({ entry, score: scores.get(idOf(entry)) ?? 0 }))
     .filter(item => item.score > 0)
     .sort((a, b) => b.score - a.score)
     .map(item => item.entry);

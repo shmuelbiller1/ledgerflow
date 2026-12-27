@@ -10,15 +10,43 @@ export type FeatureActionId =
   | 'recordExpense' | 'importBank' | 'reconcile' | 'estimateToInvoice'
   | 'bringBooks' | 'severalCompanies' | 'whoOwesMe' | 'whoDoIOwe';
 
-export type FeatureAvailability = 'available' | 'module-off' | 'permission-limited' | 'developer-only';
+export type FeatureAvailability = 'available' | 'module-off' | 'permission-limited' | 'developer-only' | 'business-type';
+
+/** Why an entry is off here, in a form a screen can explain (P2.2). */
+export type FeatureAvailabilityReasonCode = 'module-disabled' | 'role-missing' | 'business-type' | 'developer-only';
+
+export interface FeatureAvailabilityReason {
+  code: FeatureAvailabilityReasonCode;
+  /** The module that is off, when code is `module-disabled`. */
+  moduleId?: string;
+  /** The roles that may use it, when code is `role-missing`. */
+  requiredRoles?: readonly string[];
+  /** The kinds of business it suits, when code is `business-type`. */
+  businessTypes?: readonly string[];
+  /** The screen that explains how to get it, when one exists. */
+  guidancePage?: PinnedPage;
+}
+
+/** Who may use an entry, taken from the registries' own rules (P2.2). */
+export interface FeaturePermissions {
+  /** Roles that may use it, or null when every signed-in role may. */
+  roles: readonly string[] | null;
+  ownerOnly: boolean;
+  developerOnly: boolean;
+  /** Changing records needs an owner, accountant or bookkeeper (not a viewer). */
+  needsEdit: boolean;
+  /** Kinds of business the feature suits; `['*']` means every kind. */
+  businessTypes: readonly string[];
+}
 
 export interface FeatureEntry {
-  /** Stable id, never translated: `page:<tab>[:<sub>]` or `action:<name>`. */
+  /** Stable id, never translated: `page:<tab>[:<sub>]`, `action:<name>` or `module:<id>`. */
   id: string;
   kind: 'page' | 'action';
   area: FeatureAreaId;
   /** Names in every supported language, from the registry or the text table. */
   labels: Record<string, string>;
+  /** One-line plain description in every available language. */
   descriptions: Record<string, string>;
   synonyms: Record<string, string[]>;
   /** Words already in the page index (folded). Kept beside the entry, not inside the label. */
@@ -26,6 +54,10 @@ export interface FeatureEntry {
   page?: PinnedPage;
   actionId?: FeatureActionId;
   availability: FeatureAvailability;
+  /** Why the entry is not available here; null when it is available. */
+  availabilityReason: FeatureAvailabilityReason | null;
+  /** Permission metadata from the registry and the action rules. */
+  permissions: FeaturePermissions;
   disabledModuleId?: string;
   /** The screen that explains how to get access, when the entry is not available here. */
   guidancePage?: PinnedPage;
