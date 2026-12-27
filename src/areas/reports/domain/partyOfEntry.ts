@@ -84,7 +84,8 @@ export function payeeOfEntries(papers: Papers | undefined, entries: readonly Tra
 export function takenBackEntries(entries: readonly Transaction[]): Set<string> {
   const ids = new Set<string>();
   for (const tx of entries) {
-    const original = (tx.metadata as Record<string, unknown> | undefined)?.reversesTxId;
+    const { reversesTxId, reversedTransactionId, isReversal } = (tx.metadata ?? {}) as Record<string, unknown>;
+    const original = reversesTxId || (isReversal && reversedTransactionId);
     if (typeof original === 'string' && original) ids.add(tx.id).add(original);
   }
   return ids;
