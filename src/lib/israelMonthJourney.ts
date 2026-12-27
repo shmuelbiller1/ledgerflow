@@ -21,7 +21,9 @@
  * Tax Authority assigns the frequency. Read-only; money is whole cents of the workspace currency.
  */
 import { calculateDocumentNet, calculateDocumentTax } from './documentMath';
+import { monthTitle } from './monthTitle';
 import { monthEnd, type MonthCloseState } from './periodLock';
+import { formatDate } from './utils';
 import { COUNTED_PURCHASES, COUNTED_SALES } from './taxCodes';
 import { allocationNumberProblem, allocationOpenQuestion, allocationThresholdCents, assessAllocationNumber, type AllocationStatus } from './tax/ilAllocation';
 import { belongsTo, israelVatReturnWithBoxes, type IlVatDocument, type IlVatReturn } from './tax/ilVatReturn';
@@ -466,7 +468,7 @@ export function ilPcn874Preview(input: IlPcn874Input & {
   const refusal = dealerId.length === 9 && input.dealerUnknown
     ? taxWords.t('israelMonthJourney.dealerNumberNotOneWorkspaces', { dealerId })
     : input.pendingUntil
-      ? taxWords.t('israelMonthJourney.dealerReportsDraftBuiltAfter', { month: input.month, pendingUntil: input.pendingUntil })
+      ? taxWords.t('israelMonthJourney.dealerReportsDraftBuiltAfter', { month: monthTitle(input.month), pendingUntil: monthTitle(input.pendingUntil) })
       : undefined;
   if (refusal) {
     return { rows: [], unmapped: [], totals: { taxableSalesNis: 0, outputVatNis: 0, zeroRatedSalesNis: 0, inputOtherNis: 0, inputEquipmentNis: 0 }, notRepresented: 0, ...(dealerId.length === 9 ? { dealerId } : {}), problem: refusal, comparison: [], startMonth: input.month, endMonth: input.endMonth || input.month };
@@ -533,7 +535,7 @@ export function israelMonthJourney(given: IsraelMonthInput): IsraelMonth {
   for (const bill of equipment?.mixed || []) {
     const day = String(bill.date || bill.issueDate || '').slice(0, 10);
     if (period && day >= period.startDate && day <= period.endDate) {
-      problems.push(taxWords.t('israelMonthJourney.billHasBothEquipmentOther', { number: bill.number || bill.id, day }));
+      problems.push(taxWords.t('israelMonthJourney.billHasBothEquipmentOther', { number: bill.number || bill.id, day: formatDate(day) }));
     }
   }
   const month = period?.month || String(input.month || '');
@@ -552,7 +554,7 @@ export function israelMonthJourney(given: IsraelMonthInput): IsraelMonth {
       if (own && own.startMonth !== own.endMonth) {
         const whole = [own.startDate, own.endDate].every(day => ilVatRegistrations(input.profiles, day).some(r => r.registration === registration.registration && r.filing === registration.filing));
         if (!whole) {
-          problems.push(taxWords.t('israelMonthJourney.registrationNotRecordedAsWhole', { number: registration.number, filing: String(registration.filing), startMonth: own.startMonth, endMonth: own.endMonth, month }));
+          problems.push(taxWords.t('israelMonthJourney.registrationNotRecordedAsWhole', { number: registration.number, filing: String(registration.filing), startMonth: monthTitle(own.startMonth), endMonth: monthTitle(own.endMonth), month: monthTitle(month) }));
           own = ilVatReportPeriod(month, 'monthly');
         }
       }
@@ -635,8 +637,8 @@ export function israelMonthJourney(given: IsraelMonthInput): IsraelMonth {
       screenLabel: taxWords.t('israelMonthJourney.settingsTaxProfiles'),
       status: registrations.length ? 'done' : 'attention',
       detail: registrations.length
-        ? (taxWords.t('israelMonthJourney.israeliVatRegistrationSForce', { count: registrations.length, endDate, registrations: registrations.map(r => r.number + (r.filing ? ` (${r.filing})` : '')).join(', ') }))
-        : taxWords.t('israelMonthJourney.noIsraeliVatRegistrationRecorded', { endDate }),
+        ? (taxWords.t('israelMonthJourney.israeliVatRegistrationSForce', { count: registrations.length, endDate: formatDate(endDate), registrations: registrations.map(r => r.number + (r.filing ? ` (${r.filing})` : '')).join(', ') }))
+        : taxWords.t('israelMonthJourney.noIsraeliVatRegistrationRecorded', { endDate: formatDate(endDate) }),
       figures: [{ label: taxWords.t('israelMonthJourney.registrationsForce'), count: registrations.length }],
       returns: [],
       allocation: [],
@@ -650,8 +652,8 @@ export function israelMonthJourney(given: IsraelMonthInput): IsraelMonth {
       screenLabel: 'Sales → Invoices',
       status: !allocation.length ? 'not-applicable' : allocationMissing.length ? 'attention' : 'done',
       detail: !allocation.length
-        ? taxWords.t('israelMonthJourney.noInvoiceAboveAllocationThreshold', { month })
-        : taxWords.t('israelMonthJourney.invoiceSNeedAllocationNumber', { count: allocation.length, count2: allocationMissing.length, value: allocationMissing.length ? ` (${allocationMissing.map(c => `#${c.number || c.invoiceId}`).join(', ')})` : '', amount: money(allocationThresholdCents(endDate) || 0, currency), endDate }),
+        ? taxWords.t('israelMonthJourney.noInvoiceAboveAllocationThreshold', { month: monthTitle(month) })
+        : taxWords.t('israelMonthJourney.invoiceSNeedAllocationNumber', { count: allocation.length, count2: allocationMissing.length, value: allocationMissing.length ? ` (${allocationMissing.map(c => `#${c.number || c.invoiceId}`).join(', ')})` : '', amount: money(allocationThresholdCents(endDate) || 0, currency), endDate: formatDate(endDate) }),
       figures: [
         { label: taxWords.t('israelMonthJourney.invoicesNeedingNumber'), count: allocation.length },
         { label: taxWords.t('israelMonthJourney.missingUnusable'), count: allocationMissing.length },
@@ -695,9 +697,9 @@ export function israelMonthJourney(given: IsraelMonthInput): IsraelMonth {
       detail: !registrations.length
         ? taxWords.t('israelMonthJourney.noRegistrationRecordedSoThere2')
         : pcn874Pending
-          ? taxWords.t('israelMonthJourney.twoMonthDraftCoversPrepared', { startMonth: pcn874Period.startMonth, endMonth: pcn874Period.endMonth, month })
+          ? taxWords.t('israelMonthJourney.twoMonthDraftCoversPrepared', { startMonth: monthTitle(pcn874Period.startMonth), endMonth: monthTitle(pcn874Period.endMonth), month: monthTitle(month) })
         : !mapping.rows.length && !mapping.unmapped.length
-          ? (pcn874Period.startMonth === pcn874Period.endMonth ? taxWords.t('israelMonthJourney.noDocumentDatedCanBe', { month }) : taxWords.t('israelMonthJourney.noDocumentDatedCanBe2', { startMonth: pcn874Period.startMonth, endMonth: pcn874Period.endMonth }))
+          ? (pcn874Period.startMonth === pcn874Period.endMonth ? taxWords.t('israelMonthJourney.noDocumentDatedCanBe', { month: monthTitle(month) }) : taxWords.t('israelMonthJourney.noDocumentDatedCanBe2', { startMonth: monthTitle(pcn874Period.startMonth), endMonth: monthTitle(pcn874Period.endMonth) }))
           : mapping.notRepresented ? taxWords.t('israelMonthJourney.rowSCanBeWritten', { count: mapping.rows.length, count2: mapping.unmapped.length, value: mapping.unmapped.length ? ` (${mapping.unmapped.slice(0, 3).map(u => u.number || u.documentId).join(', ')}${mapping.unmapped.length > 3 ? ', …' : ''})` : '', notRepresented: mapping.notRepresented }) : taxWords.t('israelMonthJourney.rowSCanBeWritten2', { count: mapping.rows.length, count2: mapping.unmapped.length, value: mapping.unmapped.length ? ` (${mapping.unmapped.slice(0, 3).map(u => u.number || u.documentId).join(', ')}${mapping.unmapped.length > 3 ? ', …' : ''})` : '' }),
       figures: [
         { label: taxWords.t('israelMonthJourney.rowsCanBeWritten'), count: mapping.rows.length },
@@ -718,13 +720,13 @@ export function israelMonthJourney(given: IsraelMonthInput): IsraelMonth {
       detail: !period
         ? taxWords.t('israelMonthJourney.monthNotReadableSoIts')
         : [
-          !closed ? taxWords.t('israelMonthJourney.stillOpen', { month }) : state === 'hard' ? taxWords.t('israelMonthJourney.closed', { month }) : taxWords.t('israelMonthJourney.softClosed', { month }),
+          !closed ? taxWords.t('israelMonthJourney.stillOpen', { month: monthTitle(month) }) : state === 'hard' ? taxWords.t('israelMonthJourney.closed', { month: monthTitle(month) }) : taxWords.t('israelMonthJourney.softClosed', { month: monthTitle(month) }),
           unfiled
             ? taxWords.t('israelMonthJourney.recordVatReportReturnScreen')
             : !returns.length
-              ? taxWords.t('israelMonthJourney.noIsraeliVatRegistrationRecorded2', { month })
+              ? taxWords.t('israelMonthJourney.noIsraeliVatRegistrationRecorded2', { month: monthTitle(month) })
             : !due.length
-              ? taxWords.t('israelMonthJourney.noVatReportDueTwo', { month, endMonth: returns.find(r => r.pending)?.endMonth || month })
+              ? taxWords.t('israelMonthJourney.noVatReportDueTwo', { month: monthTitle(month), endMonth: monthTitle(returns.find(r => r.pending)?.endMonth || month) })
               : taxWords.t('israelMonthJourney.returnReportPeriodRecorded'),
         ].join(' '),
       figures: [

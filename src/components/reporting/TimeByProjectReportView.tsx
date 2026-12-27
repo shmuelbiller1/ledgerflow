@@ -1,3 +1,4 @@
+import { monthTitle } from '../../lib/monthTitle';
 import { isReportTimeEntry } from '../../lib/reportListRows';
 import { useCurrentRole } from '../../hooks/useCurrentRole';
 import { useReportList } from '../../hooks/useReportList';
@@ -92,7 +93,7 @@ export default function TimeByProjectReportView() {
 
     {report.rows.length > 0 && <ReportSchedule columnControls allowDisplayedExport={!capped} rows={report.rows}
       rowKey={row => JSON.stringify([row.person, row.projectId])}
-      caption={<>{reportText('r.time-logged-by-person-and-project', 'Time logged by person and project,')} <bdi>{month}</bdi></>}
+      caption={<>{reportText('r.time-logged-by-person-and-project', 'Time logged by person and project,')} <bdi>{validMonth ? monthTitle(month) : month}</bdi></>}
       columns={[
         { header: reportText('r.person', 'Person'), cell: row => <bdi>{row.personName}</bdi> },
         { header: reportText('r.project', 'Project'), cell: row => <bdi>{row.projectId ? row.projectName : reportText('r.unspecified-project', 'No project recorded')}</bdi> },
@@ -101,7 +102,7 @@ export default function TimeByProjectReportView() {
         { header: reportText('r.waiting-for-approval', 'Waiting for approval'), align: 'right', cell: row => row.waitingMinutes ? hoursText(row.waitingMinutes) : '—' },
         { header: reportText('r.entries', 'Entries'), align: 'right', cell: row => row.entries },
       ]} />}
-    {entries && validMonth && !capped && !report.rows.length && <p role="status">{reportText('r.no-time-is-logged-in', 'No time is logged in')} <bdi>{month}</bdi>.</p>}
+    {entries && validMonth && !capped && !report.rows.length && <p role="status">{reportText('r.no-time-is-logged-in', 'No time is logged in')} <bdi>{monthTitle(month)}</bdi>.</p>}
 
     <p className="text-xs text-[var(--muted)]">
       {reportText('r.time-logged-for-a-customer-without-a-project-is', 'Time logged for a customer without a project is in No project recorded here; the Time screen keeps the customer on each entry. Minutes are exact in the CSV.')}
