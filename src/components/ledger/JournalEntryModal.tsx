@@ -532,7 +532,8 @@ export default function JournalEntryModal({ isOpen, onClose, user, accounts, wor
 
             {/* Form Content */}
             {draft.banner}
-            <form ref={formRef} onSubmit={handleSubmit} role="region" aria-labelledby={titleId} tabIndex={0} aria-busy={savingEntry} className="flex-1 overflow-y-auto p-4 md:p-6 lg:p-8 space-y-6 md:space-y-8">
+            <div role="region" aria-labelledby={titleId} tabIndex={0} aria-busy={savingEntry} className="flex-1 min-h-0 overflow-y-auto">{/* NOSONAR: S6845 — focusable scrollable dialog body */}
+            <form ref={formRef} onSubmit={handleSubmit} className="p-4 md:p-6 lg:p-8 space-y-6 md:space-y-8">
               {isLocked && (
                 <div className="p-4 rounded-xl bg-[var(--warn)]/10 border border-[var(--warn-line)]/20 text-[var(--warn)] dark:text-[var(--warn)] flex items-start gap-3">
                   <AlertCircle size={20} className="shrink-0 mt-0.5" />
@@ -744,6 +745,7 @@ export default function JournalEntryModal({ isOpen, onClose, user, accounts, wor
                 />
               )}
             </form>
+            </div>
 
             {/* Footer Actions */}
             <div className="p-4 md:p-6 border-t border-[var(--line)] bg-[var(--ink)]/30 flex flex-col sm:flex-row gap-3">

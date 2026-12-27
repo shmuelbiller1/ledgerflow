@@ -35,7 +35,7 @@ import { screenLocale } from '../../lib/monthTitle';
 const CODE_NAMES = { c0: 'SKU', printCss: '@media print { /* H-7 (AI #10): the slip is the print root, so the shared rules in src/index.css narrow the paper to it. The body class is kept for the one thing those rules do not do here — the slip\'s own white paper box — and as a fallback for an engine without :has(). */ body.warehouse-packing-print * { visibility: hidden !important; } body.warehouse-packing-print [data-warehouse-packing-slip], body.warehouse-packing-print [data-warehouse-packing-slip] * { visibility: visible !important; } body.warehouse-packing-print [data-warehouse-packing-slip] { position: absolute !important; left: 0 !important; top: 0 !important; width: 100% !important; padding: 24px !important; background: white !important; color: black !important; } }' } as const;
 
 const field = 'min-h-11 min-w-0 max-w-full border rounded px-3 bg-[var(--panel)] text-[var(--text)]';
-const PICK_CSV_HEADERS = ['Sales order', 'Customer', 'Location', 'Bin', 'SKU', 'Item', 'Quantity to pick'];
+const PICK_CSV_HEADERS = ['Sales order', 'Customer', 'Location', 'Bin', 'SKU', 'Item', 'Quantity to pick', 'Unit'];
 const displayQty = (value: number) => Number(value).toLocaleString(screenLocale(), { minimumFractionDigits: 0, maximumFractionDigits: 2 });
 const displayRowQty = (row: { quantityToPick: number; measurementUnit?: string }) => `${displayQty(row.quantityToPick)}${row.measurementUnit ? ` ${row.measurementUnit}` : ''}`;
 
@@ -175,7 +175,7 @@ export default function PickPackShipPanel({ embedded = false }: { embedded?: boo
   };
 
   const rowsForCsv = allPickRows.map(row => [
-    row.orderNumber, row.customerName, row.locationName, row.bin || 'Unassigned', row.sku, row.description, displayRowQty(row),
+    row.orderNumber, row.customerName, row.locationName, row.bin || 'Unassigned', row.sku, row.description, row.quantityToPick, row.measurementUnit || '',
   ]);
   const selectedLocation = locations.find(location => location.id === locationId);
 

@@ -277,18 +277,20 @@ function BackupExportSettingsBody({ workspaceId, identity, canRestore }: {
       {exportOpen && <WorkspaceExportDialog onClose={() => setExportOpen(false)} />}
       {restoreFile && createPortal(
         <div {...dialogProps} aria-describedby={`${titleId}-warning`} className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-4">
-          <div className="max-h-[90dvh] w-full max-w-lg space-y-4 overflow-y-auto rounded-xl border border-[var(--line)] bg-[var(--surface)] p-5 text-[var(--text)] shadow-xl" role="region" aria-label={t('backupExportSettings.restoreBackup')} tabIndex={0}>
-            <h2 id={titleId} className="text-lg font-bold">{t('backupExportSettings.restoreBackup')}</h2>
-            <p className="break-words text-sm">{fillNodes(t('backupExportSettings.file'), { part: <strong><bdi>{restoreFile.name}</bdi></strong> })}</p>
-            <p id={`${titleId}-warning`} className="break-words text-sm">
-              {fillNodes(t('backupExportSettings.restoreReplacesRecordsChangesMade'), { part: <strong><bdi>{workspaceName}</bdi></strong> })}
-            </p>
-            {restoring && <p role="status" className="text-sm text-[var(--muted)]">{t('backupExportSettings.waitRestoreResultBeforeTrying')}</p>}
-            <div className="flex flex-wrap justify-end gap-2">
+          <div className="max-h-[90dvh] w-full max-w-lg rounded-xl border border-[var(--line)] bg-[var(--surface)] text-[var(--text)] shadow-xl flex flex-col overflow-hidden">
+            <div className="order-2 flex flex-wrap justify-end gap-2 border-t border-[var(--line)] px-5 py-4">
               <AsyncButton type="button" variant="outline" className={outlineAction} disabled={restoring} onClick={closeRestore}>{t('backupExportSettings.cancel')}</AsyncButton>
               <AsyncButton type="button" variant="danger" className="min-h-11 text-[var(--neg)] hover:bg-[var(--surface)] hover:underline" loading={restoring} loadingText={t('backupExportSettings.restoring')} onClick={confirmRestore}>
                 {t('backupExportSettings.replaceWorkspaceRecords')}
               </AsyncButton>
+            </div>
+            <div role="region" aria-labelledby={titleId} tabIndex={0} className="order-1 min-h-0 overflow-y-auto p-5 space-y-4">{/* NOSONAR: S6845 — focusable scrollable dialog body */}
+              <h2 id={titleId} className="text-lg font-bold">{t('backupExportSettings.restoreBackup')}</h2>
+              <p className="break-words text-sm">{fillNodes(t('backupExportSettings.file'), { part: <strong><bdi>{restoreFile.name}</bdi></strong> })}</p>
+              <p id={`${titleId}-warning`} className="break-words text-sm">
+                {fillNodes(t('backupExportSettings.restoreReplacesRecordsChangesMade'), { part: <strong><bdi>{workspaceName}</bdi></strong> })}
+              </p>
+              {restoring && <p role="status" className="text-sm text-[var(--muted)]">{t('backupExportSettings.waitRestoreResultBeforeTrying')}</p>}
             </div>
           </div>
         </div>, document.body,

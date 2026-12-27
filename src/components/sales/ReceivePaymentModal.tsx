@@ -279,7 +279,8 @@ export default function ReceivePaymentModal({
       // allocate each document in its own currency; a mixed-currency request is refused by the server
       const allocations = openDocs
         .map(doc => ({ documentId: doc.id, documentType, amountCents: minorIn(allocationsMap[doc.id] || '', currencyDigits(doc.currency)) }))
-        .filter(a => a.amountCents > 0);
+        .filter(a => a.amountCents > 0)
+        .sort((a, b) => (a.documentId < b.documentId ? -1 : a.documentId > b.documentId ? 1 : 0));
 
       const paymentBody = JSON.stringify({
           workspaceId: currentWorkspaceId,

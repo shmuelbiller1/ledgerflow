@@ -388,6 +388,50 @@ describe('Payment dialog: a stale allocation stops the send (Codex P1 on #1984)'
     assert.equal((screen.getByLabelText(/Amount/) as HTMLInputElement).value, '60');
   });
 
+  test('a retry keeps the same sorted allocation body and operation id when the open documents reorder', async (t) => {
+    const ids: string[] = [];
+    const bodies: string[] = [];
+    let posts = 0;
+    const oldFetch = globalThis.fetch;
+    t.after(() => { globalThis.fetch = oldFetch; });
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (String(input) === '/api/v1/payments') {
+        posts++;
+        ids.push(new Headers(init?.headers).get('x-operation-id') || '');
+        bodies.push(String(init?.body || ''));
+        if (posts === 1) throw new TypeError('Failed to fetch');
+        return new Response(JSON.stringify({ status: 'success', data: { paymentId: 'pay_1' } }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+      }
+      return new Response('{}', { status: 200 });
+    }) as typeof fetch;
+    let closed = 0;
+    render(<ReceivePaymentModal isOpen onClose={() => { closed++; }} defaultContactId="c1" />);
+    fireEvent.change(screen.getByLabelText('Allocation amount for document INV-1'), { target: { value: '100' } });
+    fireEvent.change(screen.getByLabelText('Allocation amount for document INV-2'), { target: { value: '50' } });
+    fireEvent.change(screen.getByLabelText(/Amount/), { target: { value: '150' } });
+    await click('Record & Post Payment');
+    await waitFor(() => assert.equal(ids.length, 1));
+    await new Promise(resolve => setTimeout(resolve, 20));
+    assert.equal(closed, 0, 'an unknown outcome is not reported as saved');
+    // The store lists newest first and the dialog opens documents oldest first. Move INV-2 before INV-1:
+    // the display order changes, but the retry must send the same sorted body and operation id.
+    await act(async () => {
+      useLedgerStore.setState({ invoices: [
+        makeInvoice({ workspaceId: 'w1', id: 'i1', number: 'INV-1', customerId: 'c1', status: 'sent', amountCents: 10000, date: '2026-09-01' }),
+        makeInvoice({ workspaceId: 'w1', id: 'i2', number: 'INV-2', customerId: 'c1', status: 'partial' as never, amountCents: 10000, amountPaidCents: 2000, date: '2026-08-01' }),
+      ] });
+    });
+    await click('Record & Post Payment');
+    await waitFor(() => assert.equal(closed, 1));
+    assert.equal(posts, 2);
+    assert.equal(bodies[1], bodies[0], 'the retry sends the same body');
+    assert.equal(ids[1], ids[0], 'the retry reuses the operation id');
+    assert.deepEqual(JSON.parse(bodies[1]).allocations, [
+      { documentId: 'i1', documentType: 'invoice', amountCents: 10000 },
+      { documentId: 'i2', documentType: 'invoice', amountCents: 5000 },
+    ]);
+  });
+
   test('the first request loses its answer, the invoice becomes paid, and submitting again makes no second request', async (t) => {
     const ids: string[] = [];
     let posts = 0;

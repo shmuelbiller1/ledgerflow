@@ -350,15 +350,15 @@ const Reports = React.memo(() => {
           {/* A-220: the period in the workspace's own date style, on the line the page already had
               (a second line would grow the heading past the 120 px the UI guide allows) */}
           <p className={cn('text-sm text-[var(--muted)]', activeTab === 'my-pages' && 'hidden')}>
-            {workspaceName && <><bdi>{workspaceName}</bdi>{' · '}</>}{periodLabel}{' · '}
-            <ReportPeriodHeading
+            {workspaceName && <span className="hidden sm:inline"><bdi>{workspaceName}</bdi><span aria-hidden="true">{' · '}</span></span>}
+            <span>{periodLabel}{' · '}<ReportPeriodHeading
               as="span"
               className="tabular-nums"
               startDate={period.startDate}
               endDate={period.endDate}
               compareStartDate={comparePeriod?.startDate}
               compareEndDate={comparePeriod?.endDate}
-            />
+            /></span>
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">

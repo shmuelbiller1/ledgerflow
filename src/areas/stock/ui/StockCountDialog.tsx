@@ -86,7 +86,8 @@ export default function StockCountDialog({ items, workspaceId, accounts, currenc
             <X aria-hidden="true" className="w-5 h-5" />
           </button>
         </div>
-        <form onSubmit={submit} role="region" aria-label={t('stockCountDialog.itemsCount')} tabIndex={0} className="p-5 space-y-4 overflow-y-auto">
+        <form onSubmit={submit} className="min-h-0 flex-1 flex flex-col">
+          <div role="region" aria-labelledby={titleId} tabIndex={0} className="min-h-0 flex-1 overflow-y-auto p-5 space-y-4">{/* NOSONAR: S6845 — focusable scrollable dialog body */}
           <input aria-label={t('stockCountDialog.filterItemsCount')} placeholder={t('stockCountDialog.filterNameSkuCategory')} value={filter} onChange={e => setFilter(e.target.value)} className={['input-field', stockFieldClass].filter(Boolean).join(' ')} />
           <ReportSchedule
             caption={t('stockCountDialog.itemsCount')}
@@ -152,7 +153,8 @@ export default function StockCountDialog({ items, workspaceId, accounts, currenc
             <span className="font-mono tabular-nums text-[var(--text)]" data-testid="stock-count-total">{formatCurrency(totalCents, currency)}</span>
           </div>
           {problem && Object.keys(counted).length > 0 && <p role="alert" className="text-xs text-[var(--neg)]">{problem}</p>}
-          <div className="flex justify-end gap-3">
+          </div>
+          <div className="flex justify-end gap-3 p-5 pt-3 border-t border-[var(--line)]">
             <button type="button" onClick={requestClose} disabled={saving} aria-busy={saving} className="px-4 py-2 text-sm rounded-lg text-[var(--text)] hover:bg-[var(--ink)]">{t('stockAdjustDialog.cancel')}</button>
             <button type="submit" disabled={saving || !!problem} aria-busy={saving} className="px-4 py-2 text-sm font-semibold rounded-lg bg-[var(--pos)] text-[var(--on-pos)] disabled:opacity-100 disabled:cursor-not-allowed disabled:bg-[var(--surface)] disabled:text-[var(--muted)]">
               {saving ? t('itemImagePanel.saving') : t('stockCountDialog.saveCount')}

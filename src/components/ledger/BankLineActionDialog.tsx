@@ -149,7 +149,8 @@ export default function BankLineActionDialog({ target, onClose }: { target: Bank
   const title = mode === 'pay' ? (isDeposit ? t('bankLineActionDialog.payInvoicesDeposit') : t('bankLineActionDialog.payBillsPayment')) : t('bankLineActionDialog.splitBankLine');
   return (
     <div {...dialogProps} className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-      <form onSubmit={submit} role="region" aria-label={title} tabIndex={0} className="max-h-[90vh] w-full max-w-lg space-y-4 overflow-y-auto rounded-xl border border-[var(--line)] bg-[var(--panel)] p-6 text-[var(--text)]">{/* NOSONAR: S6845 — focusable scrollable dialog form */}
+      <form onSubmit={submit} className="max-h-[90vh] w-full max-w-lg rounded-xl border border-[var(--line)] bg-[var(--panel)] text-[var(--text)] flex flex-col overflow-hidden">
+        <div role="region" aria-labelledby={titleId} tabIndex={0} className="min-h-0 flex-1 overflow-y-auto p-6 space-y-4">{/* NOSONAR: S6845 — focusable scrollable dialog body */}
         <div>
           <h2 id={titleId} className="text-lg font-bold">{title}</h2>
           <p className="text-xs text-[var(--muted)]">{formatDate(line.date)} · {line.description} · {formatCurrency(line.amountCents, lineCurrency)}</p>
@@ -236,7 +237,8 @@ export default function BankLineActionDialog({ target, onClose }: { target: Bank
         <p className={total === lineCents ? 'text-xs text-[var(--pos)]' : 'text-xs text-[var(--muted)]'}>
           {t(mode === 'pay' && !severalPayments && total < lineCents && total > 0 ? 'bankLineActionDialog.restStaysAsUnappliedPayment' : 'bankLineActionDialog.of', { amount: formatCurrency(total, lineCurrency), amount2: formatCurrency(lineCents, lineCurrency) })}
         </p>
-        <div className="flex justify-end gap-2">
+        </div>
+        <div className="flex justify-end gap-2 p-6 pt-4 border-t border-[var(--line)]">
           <button type="button" onClick={guardedClose} className="btn-tonal">{t('bankFeedImport.cancel')}</button>
           <button type="submit" disabled={busy} aria-busy={busy} className="btn-primary">{busy ? t('bankLineActionDialog.saving') : mode === 'pay' ? t('bankLineActionDialog.recordPayment') : t('bankLineActionDialog.split')}</button>
         </div>

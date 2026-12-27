@@ -58,31 +58,33 @@ export default function ReturnedPaymentDialog({ payment, line, onClose }: { paym
   const label = 'block text-xs font-semibold text-[var(--text)] mb-1';
   return (
     <div {...dialogProps} className="fixed inset-0 z-[220] flex items-center justify-center bg-black/50 p-4">
-      <form onSubmit={submit} role="region" aria-label={t('returnedPaymentDialog.title')} tabIndex={0} className="w-full max-w-md max-h-full overflow-y-auto rounded-xl bg-[var(--panel)] border border-[var(--line)] shadow-xl p-6 space-y-4">{/* NOSONAR: S6845 — focusable scrollable dialog form */}
-        <div>
-          <h2 id={titleId} className="text-lg font-bold text-[var(--text)]">{t('returnedPaymentDialog.title')}</h2>
-          <p className="text-sm text-[var(--muted)] mt-1">{payment.contactName || payment.contactId} · <bdi dir="ltr">{amount}</bdi> · {formatDate(deposited || payment.date)}</p>
-        </div>
-        <p className="text-sm text-[var(--muted)]">{t(payment.direction === 'made' ? 'returnedPaymentDialog.whatHappensPaid' : 'returnedPaymentDialog.whatHappens')}</p>
-        <div>
-          <label htmlFor="returned-date" className={label}>{t('returnedPaymentDialog.date')}</label>
-          <input id="returned-date" type="date" required disabled={busy} min={(deposited || payment.date || '').slice(0, 10)} value={date} onChange={e => { setDate(e.target.value); setError(''); }} aria-invalid={error ? true : undefined} aria-describedby={error ? 'returned-date-error' : undefined} className="input-field w-full px-3 py-2 text-sm bg-[var(--surface)] border border-[var(--line)] rounded-lg text-[var(--text)]" />
-          {error && <p id="returned-date-error" role="alert" className="mt-1 text-xs text-[var(--neg)]">{error}</p>}
-        </div>
-        <div>
-          <label htmlFor="returned-fee" className={label}>{t('returnedPaymentDialog.fee', { currency: home })}</label>
-          <input id="returned-fee" type="number" inputMode="decimal" disabled={busy} min="0" step={amountStep(home)} value={fee} onChange={e => setFee(e.target.value)} className="input-field w-full px-3 py-2 text-sm bg-[var(--surface)] border border-[var(--line)] rounded-lg text-[var(--text)]" />
-        </div>
-        {feeCents > 0 && (
+      <form onSubmit={submit} className="w-full max-w-md max-h-full rounded-xl bg-[var(--panel)] border border-[var(--line)] shadow-xl flex flex-col overflow-hidden">
+        <div role="region" aria-labelledby={titleId} tabIndex={0} className="min-h-0 flex-1 overflow-y-auto p-6 space-y-4">{/* NOSONAR: S6845 — focusable scrollable dialog body */}
           <div>
-            <label htmlFor="returned-account" className={label}>{t('returnedPaymentDialog.account')}</label>
-            <select id="returned-account" disabled={busy} value={feeAccountId} onChange={e => setFeeAccountId(e.target.value)} className="input-field w-full px-3 py-2 text-sm bg-[var(--surface)] border border-[var(--line)] rounded-lg text-[var(--text)]">
-              <option value="">{t('returnedPaymentDialog.chooseAccount')}</option>
-              {costs.map(a => <option key={a.id} value={a.id}>{a.code ? `${a.code} - ` : ''}{a.name}</option>)}
-            </select>
+            <h2 id={titleId} className="text-lg font-bold text-[var(--text)]">{t('returnedPaymentDialog.title')}</h2>
+            <p className="text-sm text-[var(--muted)] mt-1">{payment.contactName || payment.contactId} · <bdi dir="ltr">{amount}</bdi> · {formatDate(deposited || payment.date)}</p>
           </div>
-        )}
-        <div className="flex justify-end gap-3 pt-2">
+          <p className="text-sm text-[var(--muted)]">{t(payment.direction === 'made' ? 'returnedPaymentDialog.whatHappensPaid' : 'returnedPaymentDialog.whatHappens')}</p>
+          <div>
+            <label htmlFor="returned-date" className={label}>{t('returnedPaymentDialog.date')}</label>
+            <input id="returned-date" type="date" required disabled={busy} min={(deposited || payment.date || '').slice(0, 10)} value={date} onChange={e => { setDate(e.target.value); setError(''); }} aria-invalid={error ? true : undefined} aria-describedby={error ? 'returned-date-error' : undefined} className="input-field w-full px-3 py-2 text-sm bg-[var(--surface)] border border-[var(--line)] rounded-lg text-[var(--text)]" />
+            {error && <p id="returned-date-error" role="alert" className="mt-1 text-xs text-[var(--neg)]">{error}</p>}
+          </div>
+          <div>
+            <label htmlFor="returned-fee" className={label}>{t('returnedPaymentDialog.fee', { currency: home })}</label>
+            <input id="returned-fee" type="number" inputMode="decimal" disabled={busy} min="0" step={amountStep(home)} value={fee} onChange={e => setFee(e.target.value)} className="input-field w-full px-3 py-2 text-sm bg-[var(--surface)] border border-[var(--line)] rounded-lg text-[var(--text)]" />
+          </div>
+          {feeCents > 0 && (
+            <div>
+              <label htmlFor="returned-account" className={label}>{t('returnedPaymentDialog.account')}</label>
+              <select id="returned-account" disabled={busy} value={feeAccountId} onChange={e => setFeeAccountId(e.target.value)} className="input-field w-full px-3 py-2 text-sm bg-[var(--surface)] border border-[var(--line)] rounded-lg text-[var(--text)]">
+                <option value="">{t('returnedPaymentDialog.chooseAccount')}</option>
+                {costs.map(a => <option key={a.id} value={a.id}>{a.code ? `${a.code} - ` : ''}{a.name}</option>)}
+              </select>
+            </div>
+          )}
+        </div>
+        <div className="flex justify-end gap-3 p-6 pt-4 border-t border-[var(--line)]">
           <button type="button" onClick={close} disabled={busy} aria-busy={busy} className="btn-quiet">{t('returnedPaymentDialog.cancel')}</button>
           <button type="submit" disabled={busy} aria-busy={busy} className="btn-primary">{busy ? t('creditActionDialog.saving') : t('returnedPaymentDialog.save')}</button>
         </div>

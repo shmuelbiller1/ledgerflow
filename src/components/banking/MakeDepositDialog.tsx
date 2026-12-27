@@ -68,7 +68,8 @@ export default function MakeDepositDialog({ onClose }: { onClose: () => void }) 
 
   return (
     <div {...dialogProps} className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-      <form onSubmit={submit} role="region" aria-label={bankText('deposit.title', 'Make deposit')} tabIndex={0} className="max-h-[90vh] w-full max-w-lg space-y-4 overflow-y-auto rounded-xl border border-[var(--line)] bg-[var(--panel)] p-6 text-[var(--text)]">{/* NOSONAR: S6845 — focusable scrollable dialog form */}
+      <form onSubmit={submit} className="max-h-[90vh] w-full max-w-lg rounded-xl border border-[var(--line)] bg-[var(--panel)] text-[var(--text)] flex flex-col overflow-hidden">
+        <div role="region" aria-labelledby={titleId} tabIndex={0} className="min-h-0 flex-1 overflow-y-auto p-6 space-y-4">{/* NOSONAR: S6845 — focusable scrollable dialog body */}
         <div>
           <h2 id={titleId} className="text-lg font-bold">{bankText('deposit.title', 'Make deposit')}</h2>
           <p className="text-xs text-[var(--muted)]">{bankText('deposit.intro', 'Payments received into Undeposited Funds, taken to the bank together.')}</p>
@@ -104,7 +105,8 @@ export default function MakeDepositDialog({ onClose }: { onClose: () => void }) 
             <p className="text-sm font-bold">{bankText('deposit.total', 'Deposit total:')} <span className="font-mono">{formatCurrency(total, bookCurrency)}</span></p>
           </>
         )}
-        <div className="flex justify-end gap-2">
+        </div>
+        <div className="flex justify-end gap-2 p-6 pt-4 border-t border-[var(--line)]">
           <button type="button" onClick={requestClose} className="btn-tonal">{bankText('action.cancel', 'Cancel')}</button>
           <AsyncButton type="submit" variant="primary" loading={busy} loadingText={bankText('deposit.saving', 'Saving…')} disabled={!hasHolding}>{bankText('deposit.record', 'Record deposit')}</AsyncButton>
         </div>

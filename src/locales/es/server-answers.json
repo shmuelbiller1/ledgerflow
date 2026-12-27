@@ -1645,7 +1645,7 @@
   "documentEmailService.recordProviderEvidenceBeforeReconciling": "Registra la evidencia del proveedor antes de conciliar",
   "documentEmailService.ownerReconcileAmbiguousDelivery": "Solo un propietario puede conciliar una entrega ambigua",
   "documentEmailService.deliveryAwaitingReconciliation": "Esta entrega no está esperando conciliación",
-  "documentEmailService.wait15MinutesActiveDeliveryFinish": "Espera 15 minutos a que termine la entrega activa antes de conciliar",
+  "documentEmailService.waitEmailReconcileWaitMinutesActiveDeliveryFinish": "Espera {emailReconcileWaitMinutes} minutos a que termine la entrega activa antes de conciliar",
   "documentEmailService.emailDeliveryConfirmed": "Entrega de correo confirmada para {claimId}",
   "documentEmailService.emailDeliveryMarkedNotSent": "Entrega de correo marcada como no enviada para {claimId}",
   "documentEmailService.documentsEntity": "no hay documentos para esta entidad",

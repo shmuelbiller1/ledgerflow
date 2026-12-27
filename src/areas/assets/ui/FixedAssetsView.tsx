@@ -342,7 +342,7 @@ export const FixedAssetsView: React.FC = () => {
           />
         )
       ) : (
-        <div className="rounded-lg border border-[var(--line)] bg-[var(--surface)] overflow-x-auto" role="region" tabIndex={0} aria-label={words('fixedAssetsView.fixedAssets')}>
+        <div className="rounded-lg border border-[var(--line)] bg-[var(--surface)] overflow-x-auto" role="region" tabIndex={0} aria-label={words('fixedAssetsView.fixedAssetRegister')}>
           <TanStackDataGrid
 caption={words('fixedAssetsView.fixedAssets')}
 data={shown}
