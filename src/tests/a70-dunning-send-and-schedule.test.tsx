@@ -342,7 +342,15 @@ test('dunning claims survive concurrent manual/cron sends and provider-acceptanc
     failDeliveryLog = false;
     failInvoiceLog = false;
     override runTransaction<T>(handler: Parameters<MemoryDb['runTransaction']>[0]): Promise<T> {
-      const next = this.tail.then(() => super.runTransaction(handler));
+      // the invoice's own note of the sending is written in a transaction: the fault is met there too
+      const next = this.tail.then(() => super.runTransaction((tx => handler(new Proxy(tx as object, { get: (target, name) => {
+        const own = Reflect.get(target, name);
+        if (typeof own !== 'function') return own;
+        return (ref: { path?: string }, ...rest: unknown[]) => {
+          if (name === 'update' && this.failInvoiceLog && ref?.path === 'invoices/inv') { this.failInvoiceLog = false; throw new Error('Invoice metadata persistence unavailable'); }
+          return own.call(target, ref, ...rest);
+        };
+      } }) as never)) as typeof handler));
       this.tail = next.catch(() => undefined);
       return next as Promise<T>;
     }

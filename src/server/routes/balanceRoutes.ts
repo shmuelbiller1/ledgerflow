@@ -104,8 +104,8 @@ export function createBalanceRouter(live = getDb(), db = live): express.Router {
           if (spec.newestFirstBy) read = read.orderBy(spec.newestFirstBy, 'desc');
           read = read.limit(spec.cap);
           const snap = await tx.get(read);
-          // #1029: a view-only member may ask too and may not read bank account numbers; no widget shows them
-          values[key] = snap.docs.map(doc => ({ id: doc.id, ...doc.data(), ...(key === 'vendors' && { bankDetails: undefined, metadata: undefined }) }));
+          // #1029: a view-only member may ask too and may not read bank account or tax numbers; no widget shows them
+          values[key] = snap.docs.map(doc => ({ id: doc.id, ...doc.data(), ...(key === 'vendors' && { bankDetails: undefined, metadata: undefined, taxId: undefined, taxNumber: undefined }) }));
           if (snap.docs.length >= spec.cap) truncated.push(key);
         }
         return { values, truncated };

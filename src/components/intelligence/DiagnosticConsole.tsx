@@ -3,6 +3,7 @@ import { Terminal, Command, X, ChevronRight, Loader2 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
+import { useEntryWho } from '../../areas/reports/ui/useEntryParties';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
 import { booksFindings } from '../../lib/booksFindings';
 import { DoubleEntryAuditor } from '../../services/auditor';
@@ -39,6 +40,8 @@ export default function DiagnosticConsole({ isOpen, onClose }: DiagnosticConsole
   const computedAccounts = useLedgerStore(s => s.computedAccounts);
   const accounts = computedAccounts && computedAccounts.length > 0 ? computedAccounts : rawAccounts;
   const projects = useLedgerStore(s => s.projects);
+  // the lists that say who an entry is with load once the question is typed
+  const whoOf = useEntryWho(transactions, isOpen && input.trim().startsWith('/'));
   useAuthStore(s => s.userProfile);
   const workspaceCurrency = useBookCurrency();
 
@@ -63,7 +66,7 @@ export default function DiagnosticConsole({ isOpen, onClose }: DiagnosticConsole
     setInput('');
 
     if (cmd.startsWith('/')) {
-      const found = booksFindings({ transactions, accounts, projects, currency: workspaceCurrency, today: getLocalDateISO() });
+      const found = booksFindings({ transactions, accounts, projects, nodes: useLedgerStore.getState().dimensionNodes, whoOf, currency: workspaceCurrency, today: getLocalDateISO() });
       setHistory([...newHistory, ...(found.length ? found.map(line => `  ${line}`) : [words('diagnosticConsole.nothingStandsOut')])]);
       return;
     }

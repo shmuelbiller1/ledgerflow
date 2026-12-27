@@ -1,0 +1,148 @@
+name: Books and time zones
+
+# The whole unit suite on yen books in Los Angeles and on KWD books in Auckland: no decimals behind UTC, three
+# decimals ahead of it. Every six hours on main, when main changed (owner, 27 Dec). A pull request runs the tests it
+# reaches on yen books, and its ordinary unit tests on Los Angeles time (ci.yml). By hand on any branch: Actions,
+# "Run workflow". The measurements behind it: docs/CI_STRATEGY.md.
+on:
+  schedule:
+    - cron: '47 1,7,13,19 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: books-and-time-zones-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  changed:
+    name: Anything new on main
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+    outputs:
+      run: ${{ steps.compare.outputs.run }}
+    steps:
+      - id: compare
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          EVENT: ${{ github.event_name }}
+          SHA: ${{ github.sha }}
+        run: |
+          # already passed on this very commit: nothing to test again. When the question fails, it runs.
+          PASSED=""
+          if [ "$EVENT" = schedule ]; then
+            PASSED="$(gh api "repos/$REPO/actions/workflows/books-and-time-zones.yml/runs?head_sha=$SHA&status=success&per_page=1" --jq '.total_count' || true)"
+          fi
+          if [ -n "$PASSED" ] && [ "$PASSED" != 0 ]; then echo "run=false" >> "$GITHUB_OUTPUT"; else echo "run=true" >> "$GITHUB_OUTPUT"; fi
+
+  # The whole unit suite again on yen books (no decimals) and on KWD books (three decimals), so any "assume two decimals / assume USD" money bug fails loudly (owner, 22 Nov).
+  # Tests that fail there today are listed in src/tests/currency-known-failures.json: a new failure
+  # blocks, and a listed test that starts passing must come off the list (scripts/currency-run-check.ts).
+  books:
+    name: Unit tests on ${{ matrix.world.currency }} books in ${{ matrix.world.tz }} (${{ matrix.shard }}/3)
+    needs: changed
+    if: ${{ needs.changed.outputs.run == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        world:
+          - { currency: JPY, tz: America/Los_Angeles }
+          - { currency: KWD, tz: Pacific/Auckland }
+        shard: [1, 2, 3]
+
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres # NOSONAR: S2068 — ephemeral CI test database password, not a production credential
+          POSTGRES_DB: lf_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+
+    env:
+      LF_TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/lf_test
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+        env:
+          NODE_ENV: development
+          npm_config_production: false
+          HUSKY: 0
+
+      - name: Prepare the test database (Supabase migrations)
+        run: npm run db:test-setup
+
+      - name: Unit tests on ${{ matrix.world.currency }} books, this part (new failures block; known ones are listed)
+        run: |
+          node scripts/ci-hang-snapshot.mjs 26 $$ &
+          snapshot=$!
+          status=0
+          npm run test:currency || status=$?
+          kill "$snapshot" 2>/dev/null || true
+          exit "$status"
+        env:
+          LF_TEST_CURRENCY: ${{ matrix.world.currency }}
+          TZ: ${{ matrix.world.tz }}
+          # H-31: a frozen shard dumps where each test process is stuck (scripts/ci-hang-snapshot.mjs)
+          NODE_OPTIONS: --report-on-signal --report-signal=SIGUSR2 --report-directory=hang-reports
+          TEST_SHARD: ${{ matrix.shard }}/3
+          CURRENCY_REPORT: currency-run.jsonl
+          GITHUB_TOKEN: ${{ github.token }} # DEF-118 pin (see the coverage shard above)
+
+      - name: Keep the report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: currency-run-${{ matrix.world.currency }}-${{ matrix.shard }}
+          path: currency-run.jsonl
+          if-no-files-found: ignore
+          retention-days: 7
+
+  report:
+    name: Failure report
+    needs: [changed, books]
+    if: ${{ always() && github.event_name == 'schedule' && (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          TITLE="Yen, KWD or time-zone tests failed on main"
+          BODY="$(printf 'The unit tests on yen books (Los Angeles) or KWD books (Auckland) did not pass on main (%s).\n\nRun: %s\n\nFix this before new work: pull requests run only a part of these, so nothing else may show it (docs/CI_STRATEGY.md).' "$SHA" "$RUN_URL")"
+          OPEN="$(gh api "repos/$REPO/issues?state=open&per_page=100" --jq "[.[] | select(.pull_request == null and .title == \"$TITLE\")][0].number // empty")"
+          if [ -n "$OPEN" ]; then
+            gh api -X POST "repos/$REPO/issues/$OPEN/comments" -f body="$BODY" > /dev/null
+          else
+            gh api -X POST "repos/$REPO/issues" -f title="$TITLE" -f body="$BODY" > /dev/null
+          fi

@@ -1,10 +1,17 @@
-import { minorToMajor } from '../currencyMinorUnits';
 import { AlgorithmDefinition, AlgoResult } from './types';
-import { formatCurrency } from '../../lib/moneyFormat';
+import { formatCurrency, getCurrencyDivisor } from '../../lib/moneyFormat';
 import { Transaction } from '../../types';
 import { parseLocalDate } from '../calendarDate';
+import { takenBackEntries } from '../../areas/reports/domain/partyOfEntry';
 import { baseAbsoluteTotal } from '../txFilters';
 import { shellWords } from '../../locales/areas/shell-words';
+
+/** Whether two entries move an account the same way. An invoice and its payment have one amount and much the same words, and are no duplicates. */
+function postsAlike(a: Transaction, b: Transaction): boolean {
+  const moves = (tx: Transaction) => (tx.lines || []).map(l => `${l.accountId}|${Math.sign(l.amountCents)}`);
+  const first = new Set(moves(a)), second = moves(b);
+  return !first.size || !second.length || second.some(move => first.has(move));
+}
 
 export const DUPLICATE_DETECTION_ALGO: AlgorithmDefinition = {
   id: 'forensics_duplicates',
@@ -34,9 +41,10 @@ export const DUPLICATE_DETECTION_ALGO: AlgorithmDefinition = {
     // 1. Group by exact amount to limit search space
     const amountGroups: Record<number, Transaction[]> = {};
     
+    const takenBack = takenBackEntries(transactions), unit = getCurrencyDivisor(ctx.reportingCurrency);
     transactions.forEach(tx => {
-      // Ignore very small transactions which are prone to false positives (e.g., $1.00 fees)
-      if (totalOf(tx) < 500) return; 
+      // under five units of the books' currency two alike mean nothing (small fees); one taken back is no longer there twice
+      if (totalOf(tx) < 5 * unit || takenBack.has(tx.id)) return;
       
       const amt = totalOf(tx);
       if (!amountGroups[amt]) amountGroups[amt] = [];
@@ -68,6 +76,8 @@ export const DUPLICATE_DETECTION_ALGO: AlgorithmDefinition = {
           // Since it's sorted, if time difference is > window, break inner loop
           if (t2Date - t1Date > windowMs) break;
           
+          if (!postsAlike(t1, t2)) continue;
+
           const desc1 = (t1.description || '').toLowerCase();
           const desc2 = (t2.description || '').toLowerCase();
           
@@ -104,25 +114,11 @@ export const DUPLICATE_DETECTION_ALGO: AlgorithmDefinition = {
     }
 
     // Prepare chart data (Distribution of duplicate sizes)
-    const riskRanges = {
-      'Micro (<$50)': 0,
-      'Small ($50-$500)': 0,
-      'Medium ($500-$5k)': 0,
-      'Large (>$5k)': 0
-    };
-    
-    [...exactDuplicates, ...suspectedDuplicates].forEach(([t1]) => {
-      const amt = minorToMajor(totalOf(t1), ctx.reportingCurrency);
-      if (amt < 50) riskRanges['Micro (<$50)']++;
-      else if (amt < 500) riskRanges['Small ($50-$500)']++;
-      else if (amt < 5000) riskRanges['Medium ($500-$5k)']++;
-      else riskRanges['Large (>$5k)']++;
-    });
-
-    const chartData = Object.keys(riskRanges).map(k => ({
-      Range: k,
-      Count: riskRanges[k as keyof typeof riskRanges]
-    }));
+    // the steps are whole units of the books' own currency, and said in it
+    const steps = [50, 500, 5_000].map(step => step * unit), said = steps.map(step => formatCurrency(step, ctx.reportingCurrency));
+    const counts = [0, 0, 0, 0];
+    for (const [t1] of [...exactDuplicates, ...suspectedDuplicates]) counts[steps.filter(step => totalOf(t1) >= step).length] += 1;
+    const chartData = [`< ${said[0]}`, `${said[0]} – ${said[1]}`, `${said[1]} – ${said[2]}`, `≥ ${said[2]}`].map((Range, i) => ({ Range, Count: counts[i] }));
 
     const rows = [
       ...exactDuplicates.map(([t1, t2]) => ({

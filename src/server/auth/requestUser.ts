@@ -19,6 +19,19 @@ export interface RequestUser extends Partial<Omit<DecodedIdToken, 'uid'>> {
   /** External-assistant grant callers (auth/agentGrant.ts): the live grant and its token version. */
   agentGrantId?: string;
   agentGrantVersion?: number;
+  /** the owner signed in with two steps when they connected this app, so it may work in books that require two steps */
+  agentTwoStep?: boolean;
+}
+
+/** Whether this caller may work in books that require two-step sign-in: a person with two steps now, or an app connected with two steps. */
+export function meetsTwoStep(workspace: Record<string, unknown>, user: Pick<RequestUser, 'agentTwoStep'> & { aal?: unknown }): boolean {
+  return workspace.requireTwoStep !== true || user.aal === 'aal2' || user.agentTwoStep === true;
+}
+
+/** The person whose books a connected app works in, for the steps the server takes in their name (opening their list of drafts, recording what the owner allowed). */
+export function personBehindGrant(grant: { personId: string; personEmail?: string; twoStep?: boolean }): express.Request {
+  const user: RequestUser = { uid: grant.personId, ...(grant.personEmail ? { email: grant.personEmail } : {}), admin: false, agentTwoStep: grant.twoStep === true };
+  return { user, headers: {} } as unknown as express.Request;
 }
 
 export type UserRequest = express.Request & { user: RequestUser };

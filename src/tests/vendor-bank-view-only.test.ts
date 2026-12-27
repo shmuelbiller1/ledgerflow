@@ -31,8 +31,8 @@ test('the database gives a view-only member the last four characters, and writer
   try {
     await client.query('insert into public.workspaces (id,data) values ($1,$2)', [tag, { uid: people.owner, name: 'Print shop', roles: {
       [people.owner]: 'owner', [people.accountant]: 'accountant', [people.bookkeeper]: 'bookkeeper', [people.viewer]: 'viewer', [people.oldRole]: 'admin' } }]);
-    await vendor(`${tag}_1`, { email: 'pay@paper.example', bankDetails: { accountName: 'Paper Co', accountNumber: NUMBER, routingCode: 'WESTGB2L' },
-      metadata: { terms: 'Net 30', vatNumber: 'GB123', bankAccount: NUMBER, IBAN: NUMBER, account_number: NUMBER, nested: { ok: 1 } } });
+    await vendor(`${tag}_1`, { email: 'pay@paper.example', taxId: '12-3456789', taxNumber: 'A-1234', bankDetails: { accountName: 'Paper Co', accountNumber: NUMBER, routingCode: 'WESTGB2L' },
+      metadata: { terms: 'Net 30', vatNumber: 'GB123456780', ein: 987654321, 'Tax ID': { odd: 1 }, vat_reg_no: '', taxPlace: { country: 'GB' }, bankAccount: NUMBER, IBAN: NUMBER, account_number: NUMBER, nested: { ok: 1 } } });
     await vendor(`${tag}_2`, { bankDetails: { accountName: 'Short', accountNumber: '12-34 5' } });
     await vendor(`${tag}_3`, {});
 
@@ -43,7 +43,8 @@ test('the database gives a view-only member the last four characters, and writer
       assert.equal(await read(uid, 'vendors', `${tag}_1`), undefined, 'the full row is not readable');
       const seen = await read(uid, 'vendorDirectory', `${tag}_1`);
       assert.deepEqual(seen.bankDetails, { accountName: 'Paper Co', accountNumberEnding: '5432', routingCode: 'WESTGB2L' });
-      assert.deepEqual(seen.metadata, { terms: 'Net 30', vatNumber: 'GB123', nested: { ok: 1 } });
+      assert.deepEqual(seen.metadata, { terms: 'Net 30', vatNumber: '••••6780', ein: '••••4321', 'Tax ID': '••••', vat_reg_no: '', taxPlace: { country: 'GB' }, nested: { ok: 1 } });
+      assert.deepEqual([seen.taxId, seen.taxNumber], ['••••6789', '••••'], 'a short number would be given away by its last four');
       assert.equal(seen.email, 'pay@paper.example');
       assert.ok(!JSON.stringify(seen).includes('1234 5698'), 'the number is nowhere in the row');
       assert.deepEqual((await read(uid, 'vendorDirectory', `${tag}_2`)).bankDetails, { accountName: 'Short', accountNumberEnding: '' });
@@ -79,7 +80,7 @@ test('the dashboard refresh answers any member without bank details', { skip: !p
   const server = app.listen(0);
   try {
     await db.collection('workspaces').doc(tag).set({ uid: `${tag}_o`, name: 'Print shop', currency: 'USD', roles: { [`${tag}_v`]: 'viewer' } });
-    await db.collection('vendors').doc(`${tag}_1`).set({ workspaceId: tag, name: 'Paper Co', balanceCents: 500, bankDetails: { accountNumber: NUMBER }, metadata: { iban: NUMBER } });
+    await db.collection('vendors').doc(`${tag}_1`).set({ workspaceId: tag, name: 'Paper Co', balanceCents: 500, taxId: '12-3456789', taxNumber: '1', bankDetails: { accountNumber: NUMBER }, metadata: { iban: NUMBER } });
     for (const uid of [`${tag}_v`, `${tag}_o`]) {
       const answer = await fetch(`http://127.0.0.1:${(server.address() as AddressInfo).port}/balances/dashboard-snapshot?workspaceId=${tag}`, { headers: { 'x-test-uid': uid } });
       const text = await answer.text();
@@ -161,6 +162,8 @@ test('only a missing list falls back to the full table: a refusal stays a refusa
 test('the reduced number can never be saved over the real one', () => {
   const save = (bankDetails: Record<string, string>) => vendorUpdateInput.safeParse({ id: 'v1', data: { bankDetails } }).success;
   assert.equal(save({ accountName: 'Paper Co', accountNumber: 'GB82WEST12345698765432' }), true);
+  const saveTax = (taxId: string) => vendorUpdateInput.safeParse({ id: 'v1', data: { taxId } }).success;
+  assert.deepEqual([saveTax('12-3456789'), saveTax('••••6789')], [true, false], 'nor a masked tax number');
   assert.equal(save({ accountName: 'Paper Co', accountNumberEnding: '5432', routingCode: 'X' }), false);
 });
 

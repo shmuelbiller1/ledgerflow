@@ -19,7 +19,7 @@ import { z } from 'zod';
 import { isWorkspaceMemberData, type DocumentReference, type Firestore } from '../db/firestore';
 import { LEDGER_WRITER_ROLES, roleInWorkspace } from '../middleware/requireLedgerWriter';
 import { writeServerAuditLog } from '../services/auditLogService';
-import type { RequestUser } from './requestUser';
+import { meetsTwoStep, type RequestUser } from './requestUser';
 import { agentDigest as secretDigest, agentGrantKey, constantTimeEqualHex } from './agentSecrets';
 import {
   PARTNER_AUDIENCE, PARTNER_BUDGET, PARTNER_CODE_TTL_SECONDS, PARTNER_CONTRACT_VERSION, PARTNER_DEFAULT_OPERATIONS, PARTNER_DEFAULT_FIELDS,
@@ -86,6 +86,8 @@ export interface AgentGrantRecord extends PartnerAbilityChoices {
   redirectUri?: string;
   personId: string;
   personEmail?: string;
+  /** the owner had signed in with two steps when they connected it */
+  twoStep?: boolean;
   operations: PartnerOperation[];
   /** E12: the kinds of work it may prepare; missing = all */
   work?: PartnerWorkKind[];
@@ -333,7 +335,7 @@ export async function requireWorkspaceOwner(db: Firestore, workspaceId: string, 
 export async function consentAgentGrant(
   db: Firestore,
   workspaceId: string,
-  actor: { uid: string; email?: string },
+  actor: { uid: string; email?: string; aal?: unknown },
   input: AgentConsentInput,
   now = Date.now(),
 ): Promise<{ grant: PartnerGrantPublic; authorizationCode: string; codeExpiresAt: string; codeChallengeRequired: boolean; tokenEndpoint: string; mcpEndpoint: string }> {
@@ -377,7 +379,7 @@ export async function consentAgentGrant(
       id: grantId, workspaceId, clientId: input.clientId, clientName: input.clientName,
       ...(input.clientVersion ? { clientVersion: input.clientVersion } : {}),
       ...(input.redirectUri ? { redirectUri: input.redirectUri } : {}),
-      personId: actor.uid, ...(actor.email ? { personEmail: actor.email } : {}),
+      personId: actor.uid, ...(actor.email ? { personEmail: actor.email } : {}), twoStep: actor.aal === 'aal2',
       operations, ...(input.work && operations.includes('drafts.prepare') ? { work: PARTNER_WORK_KINDS.filter(kind => input.work!.includes(kind)) } : {}),
       seenOperations: [...PARTNER_OPERATION_NAMES], ...(input.addSafe ? { addSafe: true } : {}),
       fields: [...new Set(input.fields ?? PARTNER_DEFAULT_FIELDS)], sources: [...new Set(input.sources ?? PARTNER_SOURCES_DEFAULT)],
@@ -649,7 +651,7 @@ export async function resolveAgentGrantContext(db: Firestore, claims: AgentAcces
   const grantOperations = grant.operations.filter(isPartnerOperationDeclared);
   const tokenScope = claims.scope.filter(isPartnerOperationDeclared);
   const operations = derivePartnerAllowedOperations({
-    workspace, plan: plan.plan, role, grantOperations, tokenScope, policy: 'partner',
+    workspace, plan: plan.plan, role, grantOperations, tokenScope, policy: 'partner', sandboxAdmitted: grantMeetsTwoStep({ workspace, grant }),
   });
   return {
     grant, client, workspace, workspaceId: grant.workspaceId, personId: grant.personId, role, plan: plan.plan,
@@ -662,7 +664,7 @@ export async function resolveAgentGrantContext(db: Firestore, claims: AgentAcces
 export function agentRequestUser(context: AgentGrantContext): RequestUser {
   return {
     uid: context.personId, ...(context.grant.personEmail ? { email: context.grant.personEmail } : {}),
-    admin: false, agentGrantId: context.grant.id, agentGrantVersion: context.grant.tokenVersion,
+    admin: false, agentGrantId: context.grant.id, agentGrantVersion: context.grant.tokenVersion, agentTwoStep: context.grant.twoStep === true,
   };
 }
 
@@ -686,8 +688,8 @@ export function requireAgentOperation(context: AgentGrantContext, operation: Par
       throw new AgentGrantRefused('This person’s current role cannot perform this operation for the grant', 403, 'ROLE_REQUIRED', { required: operation });
     }
     refuseWhileStopped(context.workspace);
-    if (context.workspace.requireTwoStep === true) {
-      throw new AgentGrantRefused('This workspace requires fresh two-step sign-in for drafts; a partner cannot provide it', 403, 'TWO_STEP_REQUIRED');
+    if (!grantMeetsTwoStep(context)) {
+      throw new AgentGrantRefused('This workspace requires two-step sign-in. Ask an owner to sign in with two steps and connect this app again', 403, 'TWO_STEP_REQUIRED');
     }
     throw new AgentGrantRefused(`This grant’s plan does not include ${operation}`, 403, 'PLAN_OPERATION_NOT_AVAILABLE', { required: operation, plan: context.plan });
   }
@@ -742,9 +744,8 @@ export async function recordAgentGrantError(db: Firestore, grantId: string, work
   } catch { /* error reporting must never hide the original refusal */ }
 }
 
-export function canDraftProposal(context: AgentGrantContext): boolean {
-  return LEDGER_WRITER_ROLES.includes(context.role) && context.workspace.requireTwoStep !== true;
-}
+export const grantMeetsTwoStep = ({ workspace, grant }: Pick<AgentGrantContext, 'workspace' | 'grant'>): boolean =>
+  meetsTwoStep(workspace, { agentTwoStep: grant.twoStep });
 
 // ── Middleware and request attachment ────────────────────────────────────────────────────────
 

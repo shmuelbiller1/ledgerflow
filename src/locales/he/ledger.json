@@ -280,7 +280,7 @@
   "journalView.reverse3": "היפוך הרישום",
   "journalView.reversed": "הופך",
   "journalView.reverses": "יתהפך ב־{autoReverseOn}",
-  "journalView.searchDescriptionReferenceAccount": "חיפוש תיאור, אסמכתה, חשבון",
+  "journalView.searchDescriptionReferenceAccount": "חיפוש מילים, לקוח, חשבון, תגית, סכום",
   "journalView.searchJournal": "חיפוש ביומן",
   "journalView.showLines": "הצגת השורות של {description} מיום {date}",
   "journalView.showMore": "הצגת עוד {min} מתוך {count}",

@@ -414,6 +414,7 @@
   "financialRatiosReportView.undefined": "Undefined",
   "form856ReportView.chooseWorkspaceBeforeDownloading": "Choose a workspace before downloading.",
   "form856ReportView.demoDataCannotBeExported": "Demo data cannot be exported as a verified yearly record.",
+  "form856ReportView.fullTaxNumbersNeedEditor": "This file needs suppliers’ full tax numbers. Ask someone who can edit these books to download it.",
   "form856ReportView.paymentCacheContainsRecordsFrom": "The payment cache contains records from a different workspace.",
   "form856ReportView.paymentListHasNotFinished": "The payment list has not finished loading for this workspace.",
   "form856ReportView.paymentsListHitItsLimit": "The payments list hit its limit; older payments may be missing.",

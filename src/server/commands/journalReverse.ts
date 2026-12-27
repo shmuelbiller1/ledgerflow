@@ -49,6 +49,13 @@ async function depositedPayments(db: Firestore, t: DbTransaction, entryId: strin
   return found.docs.map(d => ({ ref: d.ref, returned: Boolean(d.data().returnedByBank) }));
 }
 
+/** Whether this is the one opening entry these books stand on: a hand-made entry of that kind beside it does not say when they opened. */
+async function isTheOpeningEntry(db: Firestore, t: DbTransaction, workspaceId: string, entry: Transaction): Promise<boolean> {
+  if (entry.metadata?.type !== OPENING_BALANCE_TYPE) return false;
+  const found = await t.get(db.collection('transactions').where('workspaceId', '==', workspaceId).where('metadata.type', '==', OPENING_BALANCE_TYPE));
+  return found.docs.every(d => d.id === entry.id || d.data().reversalEventId || d.data().status === 'void');
+}
+
 /** Reverse and optionally correct a journal entry in the runner's own transaction. */
 export const journalReverseCommand: CommandDefinition<typeof journalReverseInput, ReverseResult> = {
   name: 'journal.reverse', apiKeyScope: 'write:transactions', input: journalReverseInput, roles: WRITERS, allowPlatformAdmin: true,
@@ -152,6 +159,8 @@ export const journalReverseCommand: CommandDefinition<typeof journalReverseInput
         throw new HttpError(`${lockMessage(replDate, replLock)} Choose a replacement date in an open period.`, 400);
       }
     }
+
+    const opens = await isTheOpeningEntry(db, t, targetWsId, { ...origData, id });
 
     // Pre-read all chart accounts for both reversal and replacement
     const accountIds = new Set<string>();
@@ -295,6 +304,9 @@ export const journalReverseCommand: CommandDefinition<typeof journalReverseInput
       reversalEventId: reversalId,
       updatedAt: FieldValue.serverTimestamp()
     });
+
+    // the books' opening date follows their opening entry: with that entry taken back, no opening balances are recorded
+    if (opens) t.update(wsDoc.ref, { openingBalanceDate: validatedReplacement ? validatedReplacement.date : FieldValue.delete(), updatedAt: new Date().toISOString() });
 
     // C: Create replacement transaction if supplied
     if (validatedReplacement) {

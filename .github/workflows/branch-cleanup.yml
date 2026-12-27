@@ -1,0 +1,37 @@
+name: Clean up merged branches
+
+# A button for the owner (27 Dec): Actions, "Clean up merged branches", "Run workflow". Without the box it only shows
+# the list. With it, it deletes branches whose exact commit was merged into main more than a day ago, and nothing else
+# (scripts/branch-cleanup.mjs). A deleted branch can be restored from its pull request.
+on:
+  workflow_dispatch:
+    inputs:
+      delete:
+        description: Delete them (leave empty to only see the list)
+        type: boolean
+        default: false
+
+concurrency:
+  group: branch-cleanup
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  branches:
+    name: Merged branches
+    if: ${{ github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write # deletes the branches
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - run: node scripts/branch-cleanup.mjs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          DELETE: ${{ inputs.delete }}

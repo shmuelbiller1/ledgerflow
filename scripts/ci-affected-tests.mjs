@@ -7,7 +7,7 @@ import { followedByTheGraph, guardTests, naming } from './ci-test-selection.mjs'
 
 /**
  * Which unit tests the time-zone and currency runs of a pull request need (`.github/workflows/ci.yml`,
- * jobs `timezones` and `currencies`; owner, 8 Dec: "use the map of what touches what to skip tests when
+ * job `currencies`; owner, 8 Dec: "use the map of what touches what to skip tests when
  * possible").
  *
  * Those two jobs run the whole unit suite again under two other time zones and on yen and KWD books, to catch

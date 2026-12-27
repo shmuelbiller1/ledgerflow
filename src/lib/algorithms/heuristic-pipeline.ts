@@ -1,4 +1,8 @@
 import { AlgorithmDefinition, AlgoResult } from './types';
+import { entryFacts } from '../../areas/reports/domain/entryFacts';
+import { getCurrencyDivisor } from '../moneyFormat';
+import { normalizeSearchText } from '../textNormalization';
+import { baseAbsoluteTotal } from '../txFilters';
 import { insightWords } from '../../locales/areas/insight-words';
 
 export const heuristicPipeline: AlgorithmDefinition = {
@@ -18,18 +22,21 @@ export const heuristicPipeline: AlgorithmDefinition = {
     let roundNumberAnomalies = 0;
     let recurringSignatures = 0;
 
-    const payeeFreq: Record<string, number> = {};
+    const payeeFreq: Record<string, number> = Object.create(null);
+    // who an entry is with, by today's name; a whole hundred is one of the books' own currency
+    const { who } = entryFacts(ctx.entities, txs), hundred = 100 * getCurrencyDivisor(ctx.reportingCurrency);
 
     txs.forEach(t => {
-      const payee = (t.payee || t.description || '').toLowerCase();
+      const payee = normalizeSearchText(who(t) || t.description);
       
       // Calculate token entropy
       if (payee) {
         payeeFreq[payee] = (payeeFreq[payee] || 0) + 1;
       }
 
-      // Check for exact dollar amounts which are often transfers or retainers rather than general operational expenses
-      if (t.totalAmountCents % 10000 === 0 && Math.abs(t.totalAmountCents) > 10000) {
+      // Check for whole hundreds, which are often transfers or retainers rather than general operational expenses
+      const total = baseAbsoluteTotal(t, ctx.reportingCurrency);
+      if (total % hundred === 0 && total > hundred) {
         roundNumberAnomalies++;
       }
     });

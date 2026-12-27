@@ -1,3 +1,4 @@
+import { whatEntriesAreFor } from '../../areas/accounting/domain/accountForEntry';
 import { TransactionColumnGrid } from '../ledger/TransactionColumnGrid';
 import { gridTracks, orderedGridTracks } from '../../lib/transactionColumns';
 import type { ColumnLayout } from '../../lib/columnLayout';
@@ -21,7 +22,7 @@ import {
   Paperclip
 } from 'lucide-react';
 import { resolveAccountName, cn, formatDate, formatSignedAmount } from '../../lib/utils';
-import { baseAbsoluteTotal, isCashAccount, isInflow } from '../../lib/txFilters';
+import { baseAbsoluteTotal, isInflow } from '../../lib/txFilters';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import AsyncButton from '../ui/AsyncButton';
 import CategoryWhyPopover from '../common/CategoryWhyPopover';
@@ -272,8 +273,7 @@ const TransactionRow = React.memo(({
                 // one clear line: the category (the side that is not the bank account); the bank account
                 // and any further lines are in the tooltip. Two coloured boxes per entry made rows tall.
                 const lines = tx.lines || [];
-                const isCash = (accountId: string) => isCashAccount(accounts.find(a => a.id === accountId));
-                const shown = categoryLine ?? lines.find(l => !isCash(l.accountId)) ?? lines[0];
+                const shown = categoryLine ?? whatEntriesAreFor(accounts).lines(tx)[0];
                 if (!shown) return <span className="text-[var(--faint)]">—</span>;
                 const others = lines.filter(l => l !== shown).map(l => resolveAccountName(accounts, l.accountId, l.accountName));
                 const name = resolveAccountName(accounts, shown.accountId, shown.accountName);

@@ -1,4 +1,4 @@
-import { reversalPairIds } from '../areas/reports/domain/reversalPairs';
+import { takenBackEntries } from '../areas/reports/domain/partyOfEntry';
 import { namedParty, type Papers } from '../areas/reports/domain/partyOfEntry';
 import { Transaction, ChartAccount } from '../types';
 import { isPostable, isExpenseAccount, isRevenueAccount, lineAmount, isTransactionInDateRange, isTransferTransaction } from './txFilters';
@@ -67,7 +67,7 @@ function totalsByName(
   const accountMap = new Map(accounts.map(a => [a.id, a]));
   // keyed by text from entries (a line's category, a payee): no prototype, so "__proto__" is an ordinary key (CodeRabbit on #496)
   const totals: Record<string, { total: number; count: number }> = Object.create(null);
-  const paired = reversalPairIds(transactions);
+  const paired = takenBackEntries(transactions);
   let grandTotal = 0;
 
   for (const tx of transactions) {
@@ -139,7 +139,7 @@ export function computeTopExpensesAndIncome(
   const accountMap = new Map(accounts.map(a => [a.id, a]));
   const expenses: TopLineItem[] = [];
   const income: TopLineItem[] = [];
-  const paired = reversalPairIds(transactions);
+  const paired = takenBackEntries(transactions);
 
   for (const tx of transactions) {
     if (!isPostable(tx) || isTransferTransaction(tx) || paired.has(tx.id)) continue;
@@ -265,7 +265,7 @@ export function computeTagReport(
   const accountMap = new Map(accounts.map(a => [a.id, a]));
   // keyed by tags typed on entries and lines: no prototype, so "__proto__" is an ordinary tag (as for #496)
   const tagMap: Record<string, { income: number; expense: number; count: number }> = Object.create(null);
-  const paired = reversalPairIds(transactions);
+  const paired = takenBackEntries(transactions);
 
   for (const tx of transactions) {
     if (!isPostable(tx) || isTransferTransaction(tx)) continue;
