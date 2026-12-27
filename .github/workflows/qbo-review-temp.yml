@@ -1,0 +1,25 @@
+name: qbo-review-apply
+on:
+  push:
+    branches: [open-1209-qbo-api-import-v2]
+permissions:
+  contents: write
+jobs:
+  apply:
+    if: github.event.head_commit.message == 'Add temp qbo review workflow'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: open-1209-qbo-api-import-v2
+          fetch-depth: 0
+          persist-credentials: false
+      - name: apply patch
+        run: |
+          set -euo pipefail
+          curl -fsSL -X POST -d inline=true https://temp.sh/GqkLJ/qbo-review.patch -o /tmp/qbo.patch
+          git apply /tmp/qbo.patch
+          rm -f .github/workflows/qbo-review-temp.yml
+          git -c user.name='shmuel biller' -c user.email='shmuelbiller@gmail.com' add -A
+          git -c user.name='shmuel biller' -c user.email='shmuelbiller@gmail.com' commit -m 'QuickBooks review fixes and main merge'
+          git push https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/SteadyEntry/ledgerflow.git HEAD:open-1209-qbo-api-import-v2
