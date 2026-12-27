@@ -1,3 +1,4 @@
+import { entryFacts } from '../../areas/reports/domain/entryFacts';
 import { AlgorithmDefinition } from './types';
 import { currencyDigits } from '../currencyMinorUnits';
 import { groupThousands } from '../textShape';
@@ -149,7 +150,8 @@ export const RECEIPT_CAPTURE_ALGO: AlgorithmDefinition = {
     const start = performance.now();
     const pasted = String(inputs.receiptText || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
     const example = pasted.length === 0;
-    const merchants = Array.from(new Set<string>(transactions.map(t => t.payee || t.description || ''))).filter(m => m.length > 3);
+    const { who } = entryFacts(ctx.entities, transactions);
+    const merchants = Array.from(new Set<string>(transactions.map(t => who(t) || t.description || ''))).filter(m => m.length > 3);
     const result = parseReceiptOCR(example ? EXAMPLE : pasted, merchants);
     const ms = performance.now() - start;
     // The total is named with the receipt's own currency code (a symbol alone is ambiguous when the

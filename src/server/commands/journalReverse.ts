@@ -296,6 +296,9 @@ export const journalReverseCommand: CommandDefinition<typeof journalReverseInput
       updatedAt: FieldValue.serverTimestamp()
     });
 
+    // the books' opening date follows their opening entry: with that entry taken back, no opening balances are recorded
+    if (origData.metadata?.type === OPENING_BALANCE_TYPE) t.update(wsDoc.ref, { openingBalanceDate: validatedReplacement ? validatedReplacement.date : FieldValue.delete(), updatedAt: new Date().toISOString() });
+
     // C: Create replacement transaction if supplied
     if (validatedReplacement) {
       ledgerCreate(t, db.collection('transactions').doc(validatedReplacement.id), {

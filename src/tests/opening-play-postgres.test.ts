@@ -7,6 +7,7 @@
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, describe, test } from 'node:test';
 import { OPENING_BALANCE_TYPE } from '../lib/openingBalances';
+import { getDb } from '../server/db/firestore';
 import { startCompanies, type Companies, type Row } from './helpers/companyJourney';
 import { dice, playsOf } from './helpers/dice';
 import { reportsAgree } from './helpers/reportsAgree';
@@ -79,16 +80,16 @@ describe('opening balances and names in a random order', { skip: !process.env.LF
       },
       correct: async () => {
         if (!opening) return;
-        const was = opening, b = balances(), lines = linesOf(b), said = next() < 0.5;
-        const ok = await press(`corrects the opening entry to ${b.bank} and ${b.loan}${said ? '' : ', without saying what kind of entry it is'}`, 'journal.reverse', {
+        const was = opening, b = balances(), date = day(), lines = linesOf(b), said = next() < 0.5;
+        const ok = await press(`corrects the opening entry to ${b.bank} and ${b.loan} on ${date}${said ? '' : ', without saying what kind of entry it is'}`, 'journal.reverse', {
           id: was.id, reversalDate: was.date, reason: 'wrong figures',
-          replacement: { workspaceId: c.id, date: was.date, description: 'Opening balances', currency: books, status: 'completed', type: 'actual',
+          replacement: { workspaceId: c.id, date, description: 'Opening balances', currency: books, status: 'completed', type: 'actual',
             lines: Object.entries(lines).filter(([, cents]) => cents).map(([accountId, amountCents]) => ({ accountId, amountCents })), ...(said ? { metadata: { type: OPENING_BALANCE_TYPE } } : {}) },
         });
         if (!ok) return;
         add(was.lines, -1);
         assert.equal((await standing()).length, 1, `the corrected entry is still the opening one\n${story()}`);
-        await took(was.date, b);
+        await took(date, b);
       },
       trade: async () => {
         const cents = 100 + upTo(9_000), sale = next() < 0.6, date = day();
@@ -137,6 +138,7 @@ describe('opening balances and names in a random order', { skip: !process.env.LF
       const tb = await c.report('trial-balance', { asOfDate: '2026-12-31' });
       assert.deepEqual(kept(Object.fromEntries(tb.accounts.map((a: Row) => [a.id, a.debit - a.credit]))), kept(held), `what every account holds\n${story()}`);
       assert.equal((await standing()).length, opening ? 1 : 0, `one opening entry at most\n${story()}`);
+      assert.equal((await getDb().collection('workspaces').doc(c.id).get()).data()?.openingBalanceDate, (opening as { date: string } | null)?.date, `the books say they opened on the day of the entry that stands\n${story()}`);
     }
     await reportsAgree({ report: c.report, books, from: '2026-04-01', to: '2026-09-30', story });
     const aged = await c.report('registry/ar-aging-summary', { asOfDate: '2026-12-31' });

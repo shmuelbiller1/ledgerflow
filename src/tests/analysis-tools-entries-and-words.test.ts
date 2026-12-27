@@ -4,8 +4,11 @@
  */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { AUTO_SETUP_ALGO } from '../lib/algorithms/auto-setup';
 import { DUPLICATE_DETECTION_ALGO } from '../lib/algorithms/duplicate-detection';
+import { heuristicPipeline } from '../lib/algorithms/heuristic-pipeline';
 import { ISOLATION_FOREST_ALGO } from '../lib/algorithms/isolation-forest-algo';
+import { RECEIPT_CAPTURE_ALGO } from '../lib/algorithms/receipt-capture';
 import { detectRecurrences } from '../lib/algorithms/recurrence';
 import { induceRules, RULE_INDUCTION_ALGO } from '../lib/algorithms/rule-induction';
 import { buildAlgorithmContext } from '../lib/algorithms/types';
@@ -64,4 +67,22 @@ test('what stands apart is listed under the account it was for', () => {
   const entries = [...Array.from({ length: 30 }, (_, i) => entry(`n${i}`, '2026-06-01', 'Diesel', 'bank', 'fuel', 4_000)), entry('odd', '2026-06-02', 'Rent', 'bank', 'rent', 9_000_000)];
   const rows = ISOLATION_FOREST_ALGO.compute(context(entries), { trees: 100, threshold: 0.5 }).rows ?? [];
   assert.equal(rows.find(row => row.id === 'odd')?.account, 'Rent');
+});
+
+test('a payee that repeats is one supplier by today\'s name, and a whole hundred is one in the books\' currency', () => {
+  for (const [currency, unit] of [['USD', 100], ['JPY', 1], ['KWD', 1_000]] as const) {
+    const { entry } = books(currency);
+    const bills = [1, 2, 3].map(n => ({ ...entry(`b${n}`, `2026-07-0${n}`, `Bill ${n}`, 'payable', 'fuel', 300 * unit, { vendorId: 'v1' }), payee: n === 1 ? 'Old Pump' : 'Pump House' }) as Transaction);
+    // 45 units and one smallest coin more is nobody's whole hundred
+    const odd = entry('odd', '2026-07-09', 'Something else', 'bank', 'rent', 45 * unit + 1);
+    const ctx = buildAlgorithmContext([...bills, odd], accounts, '2026-12-31', { start: '2026-01-01', end: '2026-12-31' }, currency, { vendors: [{ id: 'v1', name: 'Pump House' }] } as never);
+    assert.deepEqual(heuristicPipeline.compute(ctx, { automation: 85 }).metrics.map(m => m.value), ['75.0%', 1, 3], currency);
+    assert.equal(RECEIPT_CAPTURE_ALGO.compute(ctx, { receiptText: 'PUMP HOUSE\n2026-07-01\nTotal 5' }).metrics[0].value, 'Pump House');
+  }
+});
+
+test('the words these books use most are drawn, in any alphabet', () => {
+  const { entry, context } = books('ILS');
+  const result = AUTO_SETUP_ALGO.compute(context([entry('a', '2026-08-01', 'דלק לרכב', 'bank', 'fuel', 100), entry('b', '2026-08-02', 'דלק', 'bank', 'fuel', 100)]), {});
+  assert.deepEqual(result.charts[0].data, [{ name: 'דלק', count: 2 }, { name: 'לרכב', count: 1 }]);
 });
