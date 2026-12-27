@@ -211,8 +211,8 @@ function ScopedTeamSettings() {
           <h2 id={removeTitleId} className="[unicode-bidi:plaintext]">{t('teamSettings.remove', { removeTarget })}</h2>
           <p>{t('teamSettings.personWillLoseAccessWorkspace')}</p>
           {removeError && <p role="alert">{removeError}</p>}
-          <button type="button" disabled={saving} onClick={() => setRemoveTarget(null)}>{t('teamSettings.cancel')}</button>
-          <button type="button" disabled={saving} onClick={() => void handleRemoveMember()}>{t('teamSettings.removeMember')}</button>
+          <button type="button" disabled={saving} aria-busy={saving || undefined} onClick={() => setRemoveTarget(null)}>{t('teamSettings.cancel')}</button>
+          <button type="button" disabled={saving} aria-busy={saving || undefined} onClick={() => void handleRemoveMember()}>{saving ? t('teamSettings.removingMember') : t('teamSettings.removeMember')}</button>
         </div>
       </div>}
       {/* Header & Seat Gauge */}
@@ -276,7 +276,7 @@ function ScopedTeamSettings() {
               <input type="email" aria-label={t('teamSettings.inviteTeamMemberEmail')} value={inviteEmail} placeholder={t('teamSettings.nameExampleCom')}
                 disabled={!canManage || saving || inviting || isSeatLimitReached} onChange={event => { setInviteEmail(event.target.value); setInviteError(''); }}
                 className="input-field min-h-11 flex-1 min-w-0 px-3 bg-[var(--ink)] border border-[var(--line)] rounded-xl text-sm text-[var(--text)]" />
-              <button type="submit" disabled={!canManage || saving || inviting || isSeatLimitReached || !inviteEmail.trim()}
+              <button type="submit" disabled={!canManage || saving || inviting || isSeatLimitReached || !inviteEmail.trim()} aria-busy={inviting || undefined}
                 className="min-h-11 px-4 rounded-xl btn-tonal text-xs font-bold disabled:opacity-50">{inviting ? t('teamSettings.sending') : t('teamSettings.sendInvite')}</button>
               {inviteError && <p role="alert" className="absolute -bottom-6 left-0 text-xs text-[var(--neg)]">{inviteError}</p>}
             </form> : <p className="sm:col-span-6 text-sm text-[var(--muted)]">{t('teamSettings.onlyWorkspaceOwnerCanInvite2')}</p>}
@@ -350,7 +350,7 @@ function ScopedTeamSettings() {
                   </button>
                   <RequireRole requiredRole="owner" disableOnly tooltip={t('teamSettings.onlyWorkspaceOwnerCanRevoke')}>
                     <button
-                      disabled={saving} onClick={() => handleRevokeInvite(inv.id || inv.inviteId || '')}
+                      disabled={saving} aria-busy={saving || undefined} onClick={() => handleRevokeInvite(inv.id || inv.inviteId || '')}
                       className="p-1.5 text-[var(--neg)] hover:bg-[var(--neg)]/10 rounded-lg transition-colors text-xs font-bold flex items-center gap-1"
                       title={t('teamSettings.revokeInvitation')}
                     >
@@ -373,10 +373,13 @@ function ScopedTeamSettings() {
             {t('teamSettings.authorizedActiveWorkspaceMembers', { activeSeatCount })}
           </div>
           <button
+            type="button"
             onClick={fetchTeamData}
-            className="shrink-0 text-xs font-bold text-[var(--muted)] hover:text-[var(--faint)] flex items-center gap-1"
+            disabled={loading}
+            aria-busy={loading || undefined}
+            className="shrink-0 text-xs font-bold text-[var(--muted)] hover:text-[var(--faint)] flex items-center gap-1 disabled:opacity-50"
           >
-            <RefreshCw aria-hidden="true" size={12} className={loading ? 'animate-spin' : ''} /> {t('accessReviewPanel.refresh')}
+            <RefreshCw aria-hidden="true" size={12} className={loading ? 'animate-spin' : ''} /> {loading ? t('teamSettings.loadingTeamMembersRoles') : t('accessReviewPanel.refresh')}
           </button>
         </div>
 
@@ -452,7 +455,7 @@ function ScopedTeamSettings() {
                     {!isOwner && (
                       <RequireRole requiredRole="owner" disableOnly tooltip={t('teamSettings.onlyWorkspaceOwnerCanRemove')}>
                         <button
-                          disabled={saving} onClick={() => { setRemoveError(''); setRemoveTarget(mUid); }}
+                          disabled={saving} aria-busy={saving || undefined} onClick={() => { setRemoveError(''); setRemoveTarget(mUid); }}
                           className="p-1.5 text-[var(--neg)] hover:bg-[var(--neg)]/10 rounded-lg transition-colors text-xs font-bold flex items-center gap-1"
                           title={t('teamSettings.revokeWorkspaceAccess')}
                         >
@@ -495,7 +498,7 @@ function ScopedTeamSettings() {
               </button>
             </div>
 
-            <div className="p-6 overflow-y-auto flex-1 space-y-3">
+            <div role="region" aria-labelledby={overlayTitleId} tabIndex={0} className="p-6 overflow-y-auto flex-1 space-y-3">
               {logsLoading ? (
                 <div className="py-8 text-center text-xs text-[var(--muted)] font-mono">{t('teamSettings.loadingActivityHistory')}</div>
               ) : memberLogs.length === 0 ? (

@@ -67,7 +67,7 @@ export const AcceptInviteView: React.FC<AcceptInviteViewProps> = ({ token: initi
   }, [token]);
 
   const handleAcceptInvite = async () => {
-    if (!token) return;
+    if (!token || accepting) return;
 
     try {
       setAccepting(true);
@@ -193,12 +193,13 @@ export const AcceptInviteView: React.FC<AcceptInviteViewProps> = ({ token: initi
             ) : (
               <button
                 type="button"
-                onClick={handleAcceptInvite}
+                onClick={() => void handleAcceptInvite()}
                 disabled={accepting}
-                className="btn-tonal w-full shadow-lg"
+                aria-busy={accepting || undefined}
+                className="w-full py-3 btn-tonal font-bold text-xs rounded-xl transition-all flex items-center justify-center gap-2 shadow-lg disabled:opacity-50 cursor-pointer"
               >
                 {accepting ? (
-                  <RefreshCw size={16} className="animate-spin" />
+                  <><RefreshCw size={16} className="animate-spin" aria-hidden="true" /> <span>{t('acceptInviteView.joiningWorkspace')}</span></>
                 ) : (
                   <>
                     <UserCheck size={16} />

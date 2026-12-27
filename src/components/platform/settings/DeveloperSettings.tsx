@@ -3,6 +3,7 @@ import { useAuthStore } from '../../../stores/useAuthStore';
 import ReadCounterPanel from './ReadCounterPanel';
 import AutomationStopSetting from '../AutomationStopSetting';
 import ConnectedAppsPanel from './ConnectedAppsPanel';
+import { RequireRole } from '../../ui/RequireRole';
 import { useUIStore } from '../../../stores/useUIStore';
 import { Globe, Webhook, Download, Database, RefreshCw, ChevronRight, FileJson, Trash2, Copy } from 'lucide-react';
 import { copyWithFeedback } from '../../../lib/clipboard';
@@ -48,7 +49,9 @@ export default function DeveloperSettings() {
         </button>
       </div>
       <AutomationStopSetting />
-      <ConnectedAppsPanel key={`${currentUserId ?? 'anonymous'}:${currentWorkspaceId ?? 'none'}`} />
+      <RequireRole requiredRole="owner">
+        <ConnectedAppsPanel key={`${currentUserId ?? 'anonymous'}:${currentWorkspaceId ?? 'none'}`} />
+      </RequireRole>
       {developerMode && <ReadCounterPanel />}
       <div className="ledger-card p-8 md:p-10 bg-[var(--surface)] border-[var(--line)] shadow-sm">
         <div className="flex items-center gap-5 mb-10">
