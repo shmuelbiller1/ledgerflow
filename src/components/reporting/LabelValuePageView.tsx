@@ -4,6 +4,8 @@ import { fetchProfitByLabel } from '../../lib/profitByLabelFetch';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useUIStore } from '../../stores/useUIStore';
+import { useValuesWithProjects } from '../../areas/reports/ui/useLabelValues';
+import { labelKey } from '../../lib/canonicalLineDimensions';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { displayDimensionName } from '../../lib/dimensionUtils';
 import { formatDate, getLocalDateISO } from '../../lib/utils';
@@ -34,7 +36,6 @@ export default function LabelValuePageView() {
   const words = useArea(reportingWords);
   const reportText = useReportText();
   const workspace = useAuthStore(s => s.getCurrentWorkspace());
-  const nodes = useLedgerStore(s => s.dimensionNodes) || [];
   const transactions = useLedgerStore(s => s.transactions);
   const invoices = useLedgerStore(s => s.invoices);
   const bills = useLedgerStore(s => s.bills);
@@ -44,6 +45,7 @@ export default function LabelValuePageView() {
   const [asked] = useState(fromAddress);
   const [label, setLabel] = useState(asked.label);
   const labelId = label || labels[0]?.id || '';
+  const nodes = useValuesWithProjects(labelKey(labelId) === 'project'); // projects are values of their label, as in the reports
   const values = nodes.filter(n => n.dimensionId === labelId && n.status !== 'archived');
   const [value, setValue] = useState(asked.value);
   const valueId = values.some(v => v.id === value) ? value : values[0]?.id || '';
