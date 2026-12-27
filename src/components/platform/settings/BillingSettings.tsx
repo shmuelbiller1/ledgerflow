@@ -3,7 +3,9 @@ import { planSourceText } from '../../../lib/planSourceText';
 import { runCommand, commandErrorMessage } from '../../../lib/runCommand';
 import { uiLanguageNow } from '../../../lib/i18n/uiLanguageNow';
 import React, { useEffect, useRef, useState } from 'react';
-import { PLANS, planFor } from '../../../lib/plans';
+import { PLANS, planFor, planPriceUsd, type PlanPeriod } from '../../../lib/plans';
+import { PlanPeriodChoice } from '../../../areas/platform/ui/PlanPeriodChoice';
+import { commercialWords } from '../../../locales/areas/commercial';
 import { useAuthStore } from '../../../stores/useAuthStore';
 import { CreditCard, ChevronRight, CheckCircle2, AlertTriangle } from 'lucide-react';
 import { toast } from 'sonner';
@@ -17,10 +19,11 @@ import { useArea } from '../../../locales/useArea';
 import { fillNodes } from '../../../locales/fillNodes';
 import { serverAnswer } from '../../../locales/serverAnswer';
 
-type BillingStatus = { plan?: string; paymentStatus?: string | null; hasSubscription?: boolean; checkoutReady?: boolean; planEndsAt?: string | null; effectiveTester?: boolean; effectivePlan?: string; planSource?: string; effectiveGrantExpiresAt?: string | null };
+type BillingStatus = { plan?: string; billingCycle?: string; paymentStatus?: string | null; hasSubscription?: boolean; checkoutReady?: boolean; planEndsAt?: string | null; effectiveTester?: boolean; effectivePlan?: string; planSource?: string; effectiveGrantExpiresAt?: string | null };
 
 export default function BillingSettings() {
   const t = useArea(settingsAccessWords);
+  const pricing = useArea(commercialWords);
   const currentWorkspaceId = useAuthStore(state => state.currentWorkspaceId);
   const isGuest = useAuthStore(state => state.isGuest);
   const workspaces = useAuthStore(state => state.workspaces);
@@ -28,6 +31,9 @@ export default function BillingSettings() {
   // the answer is kept with the company it is about: another company's plan must never show under this one's name
   const [read, setRead] = useState<{ workspaceId: string; status: BillingStatus | null } | null>(null);
   const billingStatus = read && read.workspaceId === currentWorkspace?.id ? read.status : null;
+  // until the person picks one: how this company pays now, else by the month
+  const [picked, setPicked] = useState<PlanPeriod | null>(null);
+  const period: PlanPeriod = picked ?? (billingStatus?.hasSubscription && billingStatus.billingCycle === 'yearly' ? 'year' : 'month');
   const statusFailed = !!read && read.workspaceId === currentWorkspace?.id && !read.status;
   const [attempt, setAttempt] = useState(0);
   const [verifyingFor, setVerifyingFor] = useState<string | null>(null);
@@ -103,7 +109,7 @@ export default function BillingSettings() {
       const data = await runCommand<{ url?: string; message?: string }>({
         path: '/api/v1/billing/checkout',
         method: 'POST',
-        body: { workspaceId: currentWorkspace.id, plan },
+        body: { workspaceId: currentWorkspace.id, plan, period },
       });
       if (data.url) {
         toast.dismiss(toastId);
@@ -154,7 +160,7 @@ export default function BillingSettings() {
 
   // the one plan table (src/lib/plans.ts), shared with the public pricing page and the checkout
   const plans = PLANS.map(p => ({
-    id: p.id, name: p.name, price: `$${p.monthlyUsd}`, period: t('billingSettings.aMonth'),
+    id: p.id, name: p.name, price: `$${planPriceUsd(p, period).toLocaleString('en-US')}`, period: period === 'year' ? pricing('planPeriod.perYear') : t('billingSettings.aMonth'),
     ...(p.recommended ? { badge: t('billingSettings.popular') } : {}),
     desc: p.description, features: p.features,
   }));
@@ -242,7 +248,11 @@ export default function BillingSettings() {
           <div className="p-12 text-center text-[var(--muted)] font-medium animate-pulse">
             {t('billingSettings.verifyingSecureCheckoutPaymentSession')}
           </div>
-        ) : (
+        ) : (<>
+          <div className="mb-8 space-y-2">
+            <PlanPeriodChoice value={period} onChange={setPicked} />
+            {billingStatus?.hasSubscription && <p className="text-center text-xs text-[var(--muted)]">{pricing('planPeriod.switchInPortal')}</p>}
+          </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-6">
             {plans.map(p => {
               const isCurrent = activePlan === p.id;
@@ -321,7 +331,7 @@ export default function BillingSettings() {
               );
             })}
           </div>
-        )}
+        </>)}
       </div>
     </div>
   );
