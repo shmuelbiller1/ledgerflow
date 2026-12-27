@@ -114,16 +114,16 @@ describe('Construction in progress on the register', () => {
     makeChartAccount({ id: 'cip', code: '1700', name: 'Construction in progress', type: 'asset', category: 'Fixed assets' }),
     makeChartAccount({ id: 'buildings', code: '1600', name: 'Buildings', type: 'asset', category: 'Fixed assets' }),
   ];
-  const show = () => {
-    setComponentWorkspace('bookkeeper');
+  const show = (role: 'bookkeeper' | 'accountant' = 'bookkeeper') => {
+    setComponentWorkspace(role);
     useLedgerStore.setState({ assets: [building], accounts } as never);
     markComponentCollectionsLoaded('assets');
     render(<FixedAssetsView />);
   };
 
-  test('it shows as being built; Add cost adds to what it cost', async () => {
+  test('it shows as being built; an accountant can add cost and it adds to what it cost', async () => {
     const calls = stubFetchWithBodies(200, null);
-    show();
+    show('accountant');
     assert.match(screen.getByRole('row', { name: /Warehouse/ }).textContent || '', /Being built since/);
     fireEvent.click(screen.getByRole('button', { name: 'Add cost to Warehouse' }));
     const dialog = screen.getByRole('dialog', { name: 'Add a cost to Warehouse' });
@@ -138,6 +138,12 @@ describe('Construction in progress on the register', () => {
     assert.equal(body.input.amountCents, 125_050);
     assert.equal(body.input.note, 'Roof');
     assert.equal('purchasePriceCents' in body.input, false, 'the basis is derived by the command');
+  });
+
+  test('a bookkeeper is not shown Add cost: the server reserves it for owners and accountants', () => {
+    show('bookkeeper');
+    assert.equal(screen.queryByRole('button', { name: 'Add cost to Warehouse' }), null);
+    assert.ok(screen.getByRole('button', { name: 'Place in service Warehouse' }));
   });
 
   test('Place in service asks the server with the account it belongs in', async () => {

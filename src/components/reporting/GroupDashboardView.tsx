@@ -3,7 +3,7 @@
  * eliminations and intercompany status from the server's read-only dashboard route. It never edits
  * books; every figure comes from the existing group summary.
  */
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Layers, RefreshCw, AlertTriangle } from 'lucide-react';
 import { runCommand } from '../../lib/runCommand';
 import { formatCurrency, formatDate, getLocalDateISO } from '../../lib/utils';
@@ -30,7 +30,14 @@ export default function GroupDashboardView() {
   const [dashboard, setDashboard] = useState<GroupDashboard | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const requestSeq = useRef(0);
   const selectedGroup = useMemo(() => groups?.find(g => g.id === groupId), [groups, groupId]);
+  const invalidate = () => {
+    requestSeq.current += 1;
+    setDashboard(null);
+    setError('');
+    setBusy(false);
+  };
 
   useEffect(() => {
     let live = true;
@@ -41,18 +48,21 @@ export default function GroupDashboardView() {
   }, []);
 
   const load = async () => {
-    if (!groupId) return;
+    if (!groupId || busy) return;
+    const seq = ++requestSeq.current;
     setBusy(true);
     setError('');
     try {
       const query = new URLSearchParams({ groupId, startDate, endDate, ...(reportCurrency ? { reportCurrency } : {}) });
       const data = await runCommand<{ dashboard?: GroupDashboard }>({ path: `/api/v1/reports/group-dashboard?${query.toString()}` });
+      if (seq !== requestSeq.current) return;
       setDashboard(data.dashboard || null);
     } catch (err) {
+      if (seq !== requestSeq.current) return;
       setDashboard(null);
       setError(err instanceof Error ? err.message : String(err));
     } finally {
-      setBusy(false);
+      if (seq === requestSeq.current) setBusy(false);
     }
   };
 
@@ -75,21 +85,21 @@ export default function GroupDashboardView() {
       <div className="grid gap-3 sm:grid-cols-4">
         <label className="text-sm space-y-1">
           <span className="block font-medium">{t('groupDashboardView.group')}</span>
-          <select aria-label={t('groupDashboardView.group')} value={groupId} onChange={e => setGroupId(e.target.value)} className="input-field w-full min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2">
+          <select aria-label={t('groupDashboardView.group')} value={groupId} onChange={e => { setGroupId(e.target.value); invalidate(); }} className="input-field w-full min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2">
             {(groups || []).map(g => <option key={g.id} value={g.id}>{g.name} ({g.workspaceIds.length})</option>)}
           </select>
         </label>
         <label className="text-sm space-y-1">
           <span className="block font-medium">{t('groupDashboardView.from')}</span>
-          <input aria-label={t('groupDashboardView.fromDate')} type="date" value={startDate} onChange={e => setStartDate(e.target.value)} className="input-field w-full min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2" />
+          <input aria-label={t('groupDashboardView.fromDate')} type="date" value={startDate} onChange={e => { setStartDate(e.target.value); invalidate(); }} className="input-field w-full min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2" />
         </label>
         <label className="text-sm space-y-1">
           <span className="block font-medium">{t('groupDashboardView.to')}</span>
-          <input aria-label={t('groupDashboardView.date')} type="date" value={endDate} onChange={e => setEndDate(e.target.value)} className="input-field w-full min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2" />
+          <input aria-label={t('groupDashboardView.date')} type="date" value={endDate} onChange={e => { setEndDate(e.target.value); invalidate(); }} className="input-field w-full min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2" />
         </label>
         <label className="text-sm space-y-1">
           <span className="block font-medium">{t('groupDashboardView.reportingCurrencyOptional')}</span>
-          <input aria-label={t('groupDashboardView.reportingCurrency')} value={reportCurrency} maxLength={3} placeholder={t('groupDashboardView.usd')} onChange={e => setReportCurrency(e.target.value.toUpperCase())} className="input-field w-full min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2" />
+          <input aria-label={t('groupDashboardView.reportingCurrency')} value={reportCurrency} maxLength={3} placeholder={t('groupDashboardView.usd')} onChange={e => { setReportCurrency(e.target.value.toUpperCase()); invalidate(); }} className="input-field w-full min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2" />
         </label>
       </div>
 
@@ -115,7 +125,7 @@ export default function GroupDashboardView() {
             </ul>
           )}
 
-          <div className="overflow-x-auto rounded-xl border border-[var(--line)]">
+          <div className="overflow-x-auto rounded-xl border border-[var(--line)]" role="region" tabIndex={0} aria-label={t('groupDashboardView.groupEntitiesFigures')}>
             <RowTable
               caption={t('groupDashboardView.groupEntitiesFigures')}
               rows={dashboard.members}

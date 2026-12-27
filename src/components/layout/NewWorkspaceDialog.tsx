@@ -15,18 +15,21 @@ export default function NewWorkspaceDialog({ onClose, onCreate }: { onClose: () 
   const [name, setName] = useState('');
   const [currency, setCurrency] = useState(here);
   const [busy, setBusy] = useState(false);
-  const saving = useRef(false);
+  const busyRef = useRef(false);
   const guardedClose = useGuardedClose(Boolean(name.trim()), t('newWorkspace.title'), onClose);
-  const close = () => { if (busy || saving.current) return; guardedClose(); };
+  const close = () => { if (busy || busyRef.current) return; guardedClose(); };
   const { dialogProps, titleId } = useDialog(close, true);
   const create = async () => {
-    if (busy || saving.current || !name.trim()) return;
-    saving.current = true;
+    if (busyRef.current || !name.trim()) return;
+    busyRef.current = true;
     setBusy(true);
     try {
       const created = await onCreate(name.trim(), currency);
-      if (created) onClose(); else setBusy(false);
-    } finally { saving.current = false; }
+      if (created) onClose();
+    } finally {
+      busyRef.current = false;
+      setBusy(false);
+    }
   };
   return (
     <ModalShell dialogProps={dialogProps} onClose={close} panelClassName="w-full max-w-md rounded-xl border border-[var(--line)] bg-[var(--panel)] p-5 shadow-2xl">

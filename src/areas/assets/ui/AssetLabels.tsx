@@ -42,7 +42,7 @@ export default function AssetLabels({ assets, company, onClose }: { assets: Arra
 
   return (
     <div {...dialogProps} className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 print:static print:bg-white print:p-0">
-      <div data-print-root className="w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-xl bg-[var(--surface)] p-4 print:max-h-none print:overflow-visible print:shadow-none">
+      <div data-print-root role="region" tabIndex={0} aria-label={t('assetLabels.assetLabels', { count: tagged.length })} className="w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-xl bg-[var(--surface)] p-4 print:max-h-none print:overflow-visible print:shadow-none">
         <div className="flex items-center justify-between gap-2 mb-3 print:hidden">
           <h2 id={titleId} className="text-sm font-bold text-[var(--text)]">{t('assetLabels.assetLabels', { count: tagged.length })}</h2>
           <div className="flex gap-2">
