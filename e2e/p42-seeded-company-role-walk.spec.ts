@@ -1,11 +1,11 @@
 import { test } from '@playwright/test';
-import { realTestAccountSeed } from '../src/tests/helpers/realTestAccount';
+import { seededCompanySeed } from '../src/tests/helpers/seededCompany';
 import { ROLE_LABEL, WALK_ROLES } from '../src/tests/helpers/moduleRoleMatrix';
 import { runModuleRoleWalk, type ScreenExpectation } from './support/moduleRoleWalk';
 
 /**
- * #1333 P4.2 (OPEN-463): the module-by-module role walk against a fictional test account with
- * real data in it (invoices, bills, estimates, payments, items, payroll and a closed month).
+ * #1333 P4.2 (OPEN-463): the module-by-module role walk against a fictional seeded company with
+ * seeded data in it (invoices, bills, estimates, payments, items, payroll and a closed month).
  *
  * P4.4 walks the screens against a mostly empty sample; this spec proves each screen loads and
  * shows the seeded company's records for every real role (owner, accountant, bookkeeper, viewer
@@ -17,12 +17,12 @@ import { runModuleRoleWalk, type ScreenExpectation } from './support/moduleRoleW
  *     screen; its direct action is refused on the server in the P4.2 server spec);
  *   - shows the module's "no access" state (payroll for viewer and no-role).
  *
- * The seed comes from src/tests/helpers/realTestAccount.ts and is shared with the server spec.
+ * The seed comes from src/tests/helpers/seededCompany.ts and is shared with the server spec.
  * The module list, browser walk and server walk come from the shared moduleRole helpers.
  * No live site, live database, real person or real business is used.
  */
-const WS = 'p42-real-account-walk';
-const seed = realTestAccountSeed(WS);
+const WS = 'p42-seeded-company-walk';
+const seed = seededCompanySeed(WS);
 const ledger = seed.ledger;
 
 const EXPECTATIONS: Record<string, ScreenExpectation> = {
@@ -69,7 +69,7 @@ const WALK = {
 };
 
 for (const role of WALK_ROLES) {
-  test(`P4.2 real test-account module walk as ${ROLE_LABEL[role]}: data, menu and access state`, async ({ page }) => {
+  test(`P4.2 seeded company module walk as ${ROLE_LABEL[role]}: data, menu and access state`, async ({ page }) => {
     test.setTimeout(180_000);
     await runModuleRoleWalk(page, { ...WALK, role });
   });

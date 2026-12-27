@@ -1,28 +1,28 @@
 /**
- * #1333 P4.2 (OPEN-463): a fictional test company with real data in it, for the module/role walk.
+ * #1333 P4.2 (OPEN-463): a fictional seeded company for the module/role walk.
  *
- * The same seed feeds the browser spec (e2e/p42-real-account-role-walk.spec.ts) and the server
- * spec (src/tests/p42-real-account-role-walk.test.ts). Every name, address and figure is invented;
+ * The same seed feeds the browser spec (e2e/p42-seeded-company-role-walk.spec.ts) and the server
+ * spec (src/tests/p42-seeded-company-role-walk.test.ts). Every name, address and figure is invented;
  * nothing here comes from a live site, database, customer or real person. The books include
  * invoices, bills, estimates, payments, items, payroll and a closed month (lockDate) so a screen
  * has real records to show, not an empty state.
  */
-export const REAL_ACCOUNT_USERS = {
-  owner: 'u_real_owner',
-  accountant: 'u_real_accountant',
-  bookkeeper: 'u_real_bookkeeper',
-  viewer: 'u_real_viewer',
-  none: 'u_real_norole',
+export const SEEDED_COMPANY_USERS = {
+  owner: 'u_seeded_owner',
+  accountant: 'u_seeded_accountant',
+  bookkeeper: 'u_seeded_bookkeeper',
+  viewer: 'u_seeded_viewer',
+  none: 'u_seeded_norole',
 } as const;
 
-export type RealAccountRole = keyof typeof REAL_ACCOUNT_USERS;
+export type SeededCompanyRole = keyof typeof SEEDED_COMPANY_USERS;
 
-export const REAL_ACCOUNT_NAME = 'Lark & Pine Supplies';
-export const REAL_ACCOUNT_CLOSED_MONTH_END = '2026-01-31';
+export const SEEDED_COMPANY_NAME = 'Lark & Pine Supplies';
+export const SEEDED_COMPANY_CLOSED_MONTH_END = '2026-01-31';
 
 type Row = Record<string, unknown> & { id: string };
 
-export interface RealTestAccountSeed {
+export interface SeededCompanySeed {
   workspace: Record<string, unknown>;
   /** Keys match useLedgerStore / journeyFixture collection names. */
   ledger: Record<string, Row[]>;
@@ -30,8 +30,8 @@ export interface RealTestAccountSeed {
   collections: Record<string, Row[]>;
 }
 
-export function realTestAccountSeed(workspaceId: string): RealTestAccountSeed {
-  const ownerUid = REAL_ACCOUNT_USERS.owner;
+export function seededCompanySeed(workspaceId: string): SeededCompanySeed {
+  const ownerUid = SEEDED_COMPANY_USERS.owner;
   const row = (id: string, fields: Record<string, unknown> = {}): Row => ({ id, uid: ownerUid, workspaceId, ...fields });
 
   const accounts = [
@@ -264,19 +264,19 @@ export function realTestAccountSeed(workspaceId: string): RealTestAccountSeed {
     id: workspaceId,
     uid: ownerUid,
     ownerId: ownerUid,
-    name: REAL_ACCOUNT_NAME,
-    members: Object.values(REAL_ACCOUNT_USERS),
+    name: SEEDED_COMPANY_NAME,
+    members: Object.values(SEEDED_COMPANY_USERS),
     roles: {
-      [REAL_ACCOUNT_USERS.owner]: 'owner',
-      [REAL_ACCOUNT_USERS.accountant]: 'accountant',
-      [REAL_ACCOUNT_USERS.bookkeeper]: 'bookkeeper',
-      [REAL_ACCOUNT_USERS.viewer]: 'viewer',
+      [SEEDED_COMPANY_USERS.owner]: 'owner',
+      [SEEDED_COMPANY_USERS.accountant]: 'accountant',
+      [SEEDED_COMPANY_USERS.bookkeeper]: 'bookkeeper',
+      [SEEDED_COMPANY_USERS.viewer]: 'viewer',
     },
     status: 'active',
     currency: 'USD',
     fiscalYearStartMonth: 1,
     // January is closed; later months in the seed stay open for normal writes.
-    lockDate: REAL_ACCOUNT_CLOSED_MONTH_END,
+    lockDate: SEEDED_COMPANY_CLOSED_MONTH_END,
   };
 
   const collections: Record<string, Row[]> = {

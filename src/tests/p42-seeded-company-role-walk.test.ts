@@ -2,9 +2,9 @@
  * #1333 P4.2 (OPEN-463): module-by-module role walk on the server against a fictional test
  * account with real data in it.
  *
- * The books come from src/tests/helpers/realTestAccount.ts: a company with invoices, bills,
+ * The books come from src/tests/helpers/seededCompany.ts: a company with invoices, bills,
  * estimates, payments, items, payroll and a closed month (January). The same seed feeds the
- * browser walk in e2e/p42-real-account-role-walk.spec.ts. Every write goes through the real
+ * browser walk in e2e/p42-seeded-company-role-walk.spec.ts. Every write goes through the real
  * command HTTP router and the real command authorization. No live database, site, person or
  * business is used.
  *
@@ -21,12 +21,12 @@ process.env.SESSION_SECRET ||= 'p42-test-session-secret-32-characters!!';
 process.env.CRON_SECRET ||= 'p42-cron-secret-32-characters-minimum!!';
 
 import {
-  REAL_ACCOUNT_CLOSED_MONTH_END,
-  REAL_ACCOUNT_NAME,
-  REAL_ACCOUNT_USERS,
-  realTestAccountSeed,
-  type RealAccountRole,
-} from './helpers/realTestAccount';
+  SEEDED_COMPANY_CLOSED_MONTH_END,
+  SEEDED_COMPANY_NAME,
+  SEEDED_COMPANY_USERS,
+  seededCompanySeed,
+  type SeededCompanyRole,
+} from './helpers/seededCompany';
 import { WALK_MODULES, WALK_ROLES } from './helpers/moduleRoleMatrix';
 import {
   assertDefaultBudgetRefusals,
@@ -37,10 +37,10 @@ import {
   type RoleCommandServer,
 } from './helpers/moduleRoleServer';
 
-const seed = realTestAccountSeed('ws_p42_real_account');
+const seed = seededCompanySeed('ws_p42_seeded_company');
 const WS = String(seed.workspace.id);
 
-describe('P4.2 module/role walk on the server with a real test account', () => {
+describe('P4.2 module/role walk on the server with a seeded company', () => {
   let harness: RoleCommandServer;
 
   before(async () => {
@@ -53,7 +53,7 @@ describe('P4.2 module/role walk on the server with a real test account', () => {
         }
       },
       userForRole: role => ({
-        uid: REAL_ACCOUNT_USERS[role as RealAccountRole],
+        uid: SEEDED_COMPANY_USERS[role as SeededCompanyRole],
         email: `${role}@larkpine.example.test`,
         aal: 'aal2',
         auth_time: Math.floor(Date.now() / 1000),
@@ -65,14 +65,14 @@ describe('P4.2 module/role walk on the server with a real test account', () => {
     await harness.close();
   });
 
-  test('the seeded test account has real data in every collection, including payroll and a closed month', () => {
-    assert.equal(seed.workspace.name, REAL_ACCOUNT_NAME);
-    assert.equal(seed.workspace.lockDate, REAL_ACCOUNT_CLOSED_MONTH_END);
-    assert.ok(REAL_ACCOUNT_NAME.length > 0 && !/example\.com$/.test(String(seed.workspace.name)));
+  test('the seeded company has data in every collection, including payroll and a closed month', () => {
+    assert.equal(seed.workspace.name, SEEDED_COMPANY_NAME);
+    assert.equal(seed.workspace.lockDate, SEEDED_COMPANY_CLOSED_MONTH_END);
+    assert.ok(SEEDED_COMPANY_NAME.length > 0 && !/example\.com$/.test(String(seed.workspace.name)));
     for (const collection of ['invoices', 'bills', 'estimates', 'payments', 'inventory', 'employees', 'payRuns', 'assets', 'loans', 'projects', 'budgets', 'transactions', 'purchaseOrders']) {
-      assert.ok((seed.collections[collection]?.length ?? 0) > 0, `${collection} must hold seeded test-account records`);
+      assert.ok((seed.collections[collection]?.length ?? 0) > 0, `${collection} must hold seeded-company records`);
     }
-    assert.ok(seed.collections.transactions.some(tx => tx.date === REAL_ACCOUNT_CLOSED_MONTH_END.slice(0, 8) + '12'), 'a January entry exists in the closed month');
+    assert.ok(seed.collections.transactions.some(tx => tx.date === SEEDED_COMPANY_CLOSED_MONTH_END.slice(0, 8) + '12'), 'a January entry exists in the closed month');
     assert.ok(seed.collections.invoices.some(invoice => Number(invoice.amountPaidCents) > 0), 'an invoice carries a payment allocation');
     assert.ok(seed.collections.payRuns.some(run => run.status === 'processed'), 'a processed payroll run exists');
   });
@@ -82,11 +82,11 @@ describe('P4.2 module/role walk on the server with a real test account', () => {
   });
 
   test('direct requests from roles without permission are refused on the seeded books; no-role member is read-only', async () => {
-    await assertRoleCommandRefusals(harness, WALK_MODULES, WALK_ROLES, 'seeded test account');
+    await assertRoleCommandRefusals(harness, WALK_MODULES, WALK_ROLES, 'seeded company');
   });
 
   test('budgets stay owner-only by default; a refused budget write from another role changes nothing', async () => {
-    await assertDefaultBudgetRefusals(harness, 'seeded test account');
+    await assertDefaultBudgetRefusals(harness, 'seeded company');
   });
 
   test('the closed month refuses a journal entry for an allowed role and leaves the books unchanged', async () => {
@@ -113,6 +113,6 @@ describe('P4.2 module/role walk on the server with a real test account', () => {
     assert.equal(run.body.code, 'PERIOD_LOCKED', 'closed-month run refusal code');
 
     assert.equal(harness.txStarts(), txBefore, 'A closed-month refusal must open zero database transactions');
-    assert.deepEqual(snapshotMemoryDb(harness.db), before, 'A closed-month refusal must leave the seeded test account unchanged');
+    assert.deepEqual(snapshotMemoryDb(harness.db), before, 'A closed-month refusal must leave the seeded company unchanged');
   });
 });
