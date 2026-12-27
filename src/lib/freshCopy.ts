@@ -8,7 +8,7 @@ export const HAPPENED_TO_THE_ORIGINAL = [
   // whose record it is, and when it was made
   'id', 'uid', 'workspaceId', 'number', 'status', 'date', 'issueDate', 'dueDate', 'createdAt', 'updatedAt', 'openedAs', 'recurrenceOccurrenceKey',
   // paid, settled, written off
-  'amountPaidCents', 'settledByRecordsCents', 'depositCents', 'paymentDate', 'paidAt', 'writtenOffCents', 'writeOffTransactionId', 'writeOffReason', 'writtenOffAt', 'writeOffReversalTransactionId',
+  'amountPaidCents', 'settledByRecordsCents', 'settledByRecordsBaseCents', 'depositCents', 'paymentDate', 'paidAt', 'writtenOffCents', 'writeOffTransactionId', 'writeOffReason', 'writtenOffAt', 'writeOffReversalTransactionId',
   // its entries in the books
   'posted', 'isLocked', 'lockedAt', 'reversalEventId', 'revenueSchedule', 'prepaidSchedule',
   // signed off, sent and seen

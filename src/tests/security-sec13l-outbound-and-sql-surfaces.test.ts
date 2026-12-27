@@ -14,8 +14,8 @@
  *      - Behavioral SSRF, DNS-rebinding, redirect, slowloris/oversized body, `runCommandStage`
  *        transaction-stage refusal, browser `fetchWithTimeout` stream deadline, and `runCommand`
  *        `x-request-id` capture tests.
- *   2. `sql-function-definition` (111 surfaces across 50 migration files -> 63 deployed routines):
- *      - Migration-chain resolution across all 111 definitions (65 declared `schema.name` pairs ->
+ *   2. `sql-function-definition` (112 surfaces across 50 migration files -> 63 deployed routines):
+ *      - Migration-chain resolution across all 112 definitions (65 declared `schema.name` pairs ->
  *        63 deployed routines after `20261013030000_private_helpers.sql` moves `lf_ws_role`,
  *        `lf_mfa_ok`, and `lf_assert_table` out of `public` into `private`).
  *      - Proves 100% of final `SECURITY DEFINER` definitions pin `SET search_path`, and after
@@ -51,6 +51,8 @@ import { bootSec13LiveContext, type Sec13LiveContext } from './helpers/sec13Rout
 const ALL_SURFACES = collectAuthzInventory();
 
 const EXPECTED_OUTBOUND_COUNTS_BY_SOURCE: Record<string, number> = {
+  // OPEN-1209: QuickBooks OAuth token exchange/refresh/revoke and Accounting API query/companyInfo, all through safeFetch
+  'src/areas/platform/server/quickBooksClient.ts': 5,
   'src/components/admin/AuditLogViewer.tsx': 1,
   'src/components/banking/Banking.tsx': 1,
   'src/components/forensics/Vault.tsx': 1,
@@ -345,7 +347,7 @@ describe('SEC-13(l) Part 1 — All 104 outbound-call-candidate surfaces & SSRF/e
   });
 });
 
-describe('SEC-13(l) Part 2 — All 111 sql-function-definition surfaces & PostgreSQL catalog audit', () => {
+describe('SEC-13(l) Part 2 — All 112 sql-function-definition surfaces & PostgreSQL catalog audit', () => {
   /** Three helpers created in `public` in Sep 2026 and moved to `private` by 20261013030000_private_helpers.sql. */
   const MOVED_TO_PRIVATE = new Set(['public.lf_ws_role', 'public.lf_mfa_ok', 'public.lf_assert_table']);
 
@@ -433,9 +435,9 @@ function extractSqlFunctionAttributes(fileText: string, startLine: number): stri
   return out;
 }
 
-  test('all 111 sql-function-definition surfaces resolve cleanly across migrations and 100% of final functions pin search_path', () => {
+  test('all 112 sql-function-definition surfaces resolve cleanly across migrations and 100% of final functions pin search_path', () => {
     const sqlSurfaces = ALL_SURFACES.filter((entry) => entry.kind === 'sql-function-definition');
-    assert.equal(sqlSurfaces.length, 111, `Expected 111 sql-function-definition surfaces, got ${sqlSurfaces.length}`);
+    assert.equal(sqlSurfaces.length, 112, `Expected 112 sql-function-definition surfaces, got ${sqlSurfaces.length}`);
 
     // Guard helper sanity: semicolon boundary prevents adjacent function bleed
     const syntheticAdjacent = [

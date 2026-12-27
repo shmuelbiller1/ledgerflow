@@ -12469,7 +12469,7 @@
     },
     {
       "id": "command:src/server/commands/estimates.ts:estimate.convert#1",
-      "fingerprint": "9c2addff9f823a5ed541e2a5e73aa10fb4f4894bbd81d9280ec66c170c7f4532",
+      "fingerprint": "a8d4de2435e854f601f6d3f87f1e07b16fd57487bc24a085f73f865d1efd9597",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -12497,7 +12497,7 @@
     },
     {
       "id": "command:src/server/commands/estimates.ts:estimate.dropship#1",
-      "fingerprint": "9c2addff9f823a5ed541e2a5e73aa10fb4f4894bbd81d9280ec66c170c7f4532",
+      "fingerprint": "a8d4de2435e854f601f6d3f87f1e07b16fd57487bc24a085f73f865d1efd9597",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -12528,7 +12528,7 @@
     },
     {
       "id": "command:src/server/commands/estimates.ts:estimate.save#1",
-      "fingerprint": "9c2addff9f823a5ed541e2a5e73aa10fb4f4894bbd81d9280ec66c170c7f4532",
+      "fingerprint": "a8d4de2435e854f601f6d3f87f1e07b16fd57487bc24a085f73f865d1efd9597",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -12559,7 +12559,7 @@
     },
     {
       "id": "command:src/server/commands/estimates.ts:estimate.status#1",
-      "fingerprint": "9c2addff9f823a5ed541e2a5e73aa10fb4f4894bbd81d9280ec66c170c7f4532",
+      "fingerprint": "a8d4de2435e854f601f6d3f87f1e07b16fd57487bc24a085f73f865d1efd9597",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -12967,7 +12967,7 @@
     },
     {
       "id": "command:src/server/commands/integrations.ts:integration.dismissexception#1",
-      "fingerprint": "c0012e3e3b134eeafc37758b1d49d13755aa0e26dbe62bb9199e2c6b36a72e31",
+      "fingerprint": "4363ff3e374cef092cd30b306748b5bd3c9623ee3dad01946045b21745ff13d8",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -12997,7 +12997,7 @@
     },
     {
       "id": "command:src/server/commands/integrations.ts:integration.gmailconnectrefresh#1",
-      "fingerprint": "c0012e3e3b134eeafc37758b1d49d13755aa0e26dbe62bb9199e2c6b36a72e31",
+      "fingerprint": "4363ff3e374cef092cd30b306748b5bd3c9623ee3dad01946045b21745ff13d8",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13027,7 +13027,7 @@
     },
     {
       "id": "command:src/server/commands/integrations.ts:integration.gmailconnectstart#1",
-      "fingerprint": "c0012e3e3b134eeafc37758b1d49d13755aa0e26dbe62bb9199e2c6b36a72e31",
+      "fingerprint": "4363ff3e374cef092cd30b306748b5bd3c9623ee3dad01946045b21745ff13d8",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13057,7 +13057,7 @@
     },
     {
       "id": "command:src/server/commands/integrations.ts:integration.gmaildisconnect#1",
-      "fingerprint": "c0012e3e3b134eeafc37758b1d49d13755aa0e26dbe62bb9199e2c6b36a72e31",
+      "fingerprint": "4363ff3e374cef092cd30b306748b5bd3c9623ee3dad01946045b21745ff13d8",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13087,7 +13087,7 @@
     },
     {
       "id": "command:src/server/commands/integrations.ts:integration.retryexception#1",
-      "fingerprint": "c0012e3e3b134eeafc37758b1d49d13755aa0e26dbe62bb9199e2c6b36a72e31",
+      "fingerprint": "4363ff3e374cef092cd30b306748b5bd3c9623ee3dad01946045b21745ff13d8",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13117,7 +13117,7 @@
     },
     {
       "id": "command:src/server/commands/integrations.ts:integration.stripeconnectrefresh#1",
-      "fingerprint": "c0012e3e3b134eeafc37758b1d49d13755aa0e26dbe62bb9199e2c6b36a72e31",
+      "fingerprint": "4363ff3e374cef092cd30b306748b5bd3c9623ee3dad01946045b21745ff13d8",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13147,7 +13147,7 @@
     },
     {
       "id": "command:src/server/commands/integrations.ts:integration.stripeconnectstart#1",
-      "fingerprint": "c0012e3e3b134eeafc37758b1d49d13755aa0e26dbe62bb9199e2c6b36a72e31",
+      "fingerprint": "4363ff3e374cef092cd30b306748b5bd3c9623ee3dad01946045b21745ff13d8",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13178,7 +13178,7 @@
     },
     {
       "id": "command:src/server/commands/integrations.ts:integration.sync#1",
-      "fingerprint": "c0012e3e3b134eeafc37758b1d49d13755aa0e26dbe62bb9199e2c6b36a72e31",
+      "fingerprint": "4363ff3e374cef092cd30b306748b5bd3c9623ee3dad01946045b21745ff13d8",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13783,7 +13783,7 @@
     },
     {
       "id": "command:src/server/commands/journalReverse.ts:journal.reverse#1",
-      "fingerprint": "69fa078f6a34eb442340ccf4382ed4f94ce2b99eee62e0ac0a9b805ec95ddad7",
+      "fingerprint": "7b3f3798f2bb81f274594f7ac77c11583de3cbc0097d71ed120cad3d2dca4beb",
       "policy": "command-workspace",
       "details": {
         "roles": [

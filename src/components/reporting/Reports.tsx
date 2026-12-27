@@ -396,11 +396,11 @@ const Reports = React.memo(() => {
                 <button
                   key={t}
                   type="button"
-                  aria-pressed={timeframe === t}
+                  aria-pressed={!customPeriod && timeframe === t}
                   onClick={() => { setCustomPeriod(undefined); setTimeframe(t); }}
                   className={cn(
                     "option-state btn-quiet min-h-11 px-3 py-1 rounded-md border-0 text-sm font-medium transition-all cursor-pointer",
-                    timeframe === t
+                    !customPeriod && timeframe === t
                       ? "shadow-xs font-bold"
                       : "text-[var(--muted)] hover:text-[var(--text)]"
                   )}

@@ -199,32 +199,34 @@ export default function StatementView({ startDate: pageStartDate, endDate: pageE
         <div className="flex flex-wrap items-center gap-1 p-1 bg-[var(--elevated)] dark:bg-[var(--surface)] rounded-lg">
           <button
             type="button"
+            aria-pressed={type === 'customer'}
             onClick={() => {
               setType('customer');
               setContactId('');
             }}
-            className={`min-h-11 px-3 py-1 text-xs font-semibold rounded-md ${type === 'customer' ? 'bg-[var(--panel)] text-[var(--brass-text)] dark:text-[var(--brass-text)] shadow-xs' : 'text-[var(--muted)]'}`}
+            className={`option-state min-h-11 px-3 py-1 text-xs font-semibold rounded-md ${type === 'customer' ? 'shadow-xs' : 'text-[var(--muted)]'}`}
           >
             {reportText('r.customer-statement', 'Customer Statement')}
           </button>
           <button
             type="button"
+            aria-pressed={type === 'vendor'}
             onClick={() => {
               setType('vendor');
               setContactId('');
             }}
-            className={`min-h-11 px-3 py-1 text-xs font-semibold rounded-md ${type === 'vendor' ? 'bg-[var(--panel)] text-[var(--brass-text)] dark:text-[var(--brass-text)] shadow-xs' : 'text-[var(--muted)]'}`}
+            className={`option-state min-h-11 px-3 py-1 text-xs font-semibold rounded-md ${type === 'vendor' ? 'shadow-xs' : 'text-[var(--muted)]'}`}
           >
             {reportText('r.vendor-statement', 'Vendor Statement')}
           </button>
         </div>
 
-        <div>
+        <div className="min-w-0 max-w-full">
           <Labelled labelClassName="block text-xs font-bold text-[var(--muted)] uppercase mb-1" label={<>{reportText('r.select', 'Select')} {type === 'customer' ? reportText('r.customer', 'Customer') : reportText('r.vendor', 'Vendor')}</>}>
             <select
               value={selectedContact?.id || ''}
               onChange={e => setContactId(e.target.value)}
-              className="input-field px-3 py-1.5 text-xs bg-[var(--surface)] border border-[var(--line)] rounded-lg text-[var(--text)] min-w-[200px]"
+              className="input-field px-3 py-1.5 text-xs bg-[var(--surface)] border border-[var(--line)] rounded-lg text-[var(--text)] min-w-[200px] max-w-full"
             >
               {type === 'customer' ? (
                 customers.map(c => <option key={c.id} value={c.id}>{c.name}</option>)
@@ -236,7 +238,7 @@ export default function StatementView({ startDate: pageStartDate, endDate: pageE
         </div>
 
         {entityChoices.length > 0 && (
-          <div>
+          <div className="min-w-0 max-w-full">
             {/* A-72: one entity label of this contact's documents, or the whole account */}
             <Labelled labelClassName="block text-xs font-bold text-[var(--muted)] uppercase mb-1" label={reportText('r.entity-label', 'Entity label')}>
               <select
@@ -244,7 +246,7 @@ export default function StatementView({ startDate: pageStartDate, endDate: pageE
                 onChange={e => setEntity(e.target.value)}
                 aria-describedby="statement-entity-note"
                 aria-label={reportText('r.entity-label-for-this-statement', 'Entity label for this statement')}
-                className="input-field px-3 py-1.5 text-xs bg-[var(--surface)] border border-[var(--line)] rounded-lg text-[var(--text)] min-w-[160px]"
+                className="input-field px-3 py-1.5 text-xs bg-[var(--surface)] border border-[var(--line)] rounded-lg text-[var(--text)] min-w-[160px] max-w-full"
               >
                 <option value="">{reportText('r.all-entities-whole-account', 'All entities (whole account)')}</option>
                 {entityChoices.map(choice => (
@@ -354,7 +356,7 @@ export default function StatementView({ startDate: pageStartDate, endDate: pageE
 
           {/* Activity Table */}
           {/* A phone scrolls this table sideways, so the scrolling area must be reachable by keyboard. */}
-          <div role="group" aria-label={reportText('r.statement-activity', 'Statement activity')} className="border border-[var(--line)] rounded-lg overflow-x-auto">
+          <div role="region" aria-label={reportText('r.statement-activity', 'Statement activity')} tabIndex={0} className="border border-[var(--line)] rounded-lg overflow-x-auto">{/* NOSONAR: the scroll box is focusable so keyboard users can pan the wide table on a phone */}
             <a href="#statement-activity-end" className="sr-only focus:not-sr-only focus:block focus:p-2 focus:underline">{reportText('r.skip-to-the-end-of-the-statement-rows', 'Skip to the end of the statement rows')}</a>
             <RowTable
 caption={reportText('r.account-statement-2', 'Account statement')}
@@ -384,6 +386,7 @@ columns={[
 ]}
 />
           </div>
+          <span id="statement-activity-end" tabIndex={-1} className="block h-0" />
         </div>
       )}
 

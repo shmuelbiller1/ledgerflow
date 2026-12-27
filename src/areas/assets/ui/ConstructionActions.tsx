@@ -115,7 +115,7 @@ export function ConstructionActions({ asset, accounts, workspaceId, today, curre
   if (asset.status === 'active' && asset.placedInService) {
     const undoable = !(asset.accumulatedDepreciationCents || 0) && !asset.depreciatedThrough;
     return undoable ? (
-      <button type="button" disabled={busy} onClick={() => void undo()} className="block ml-auto mt-1 text-xs font-semibold text-[var(--muted)] hover:underline disabled:opacity-50">
+      <button type="button" disabled={busy} onClick={() => void undo()} className="btn-quiet block ml-auto mt-1 px-2 text-xs font-semibold hover:underline">
         {t('constructionActions.undoPlacingService')}<span className="sr-only"> {asset.name}</span>
       </button>
     ) : null;
@@ -124,10 +124,10 @@ export function ConstructionActions({ asset, accounts, workspaceId, today, curre
 
   return (
     <>
-      <button type="button" onClick={() => open('cost')} className="block ml-auto text-xs font-semibold text-[var(--brass-text)] hover:underline">
+      <button type="button" onClick={() => open('cost')} className="btn-quiet block ml-auto px-2 text-xs font-semibold text-[var(--brass-text)] hover:text-[var(--brass-text)] hover:underline">
         {t('constructionActions.addCost')}<span className="sr-only"> {t('constructionActions.to', { name: asset.name })}</span>
       </button>
-      <button type="button" onClick={() => open('service')} className="block ml-auto mt-1 text-xs font-semibold text-[var(--brass-text)] hover:underline">
+      <button type="button" onClick={() => open('service')} className="btn-quiet block ml-auto mt-1 px-2 text-xs font-semibold text-[var(--brass-text)] hover:text-[var(--brass-text)] hover:underline">
         {t('constructionActions.placeService')}<span className="sr-only"> {asset.name}</span>
       </button>
       {mode && (
@@ -175,8 +175,8 @@ export function ConstructionActions({ asset, accounts, workspaceId, today, curre
               </>
             )}
             <div className="flex justify-end gap-3">
-              <button type="button" onClick={closeDialog} className="px-4 py-2 text-sm rounded-lg text-[var(--text)]">{t('constructionActions.cancel')}</button>
-              <button type="button" disabled={busy || (mode === 'service' && !accountId)} onClick={() => void (mode === 'cost' ? addCost() : placeInService())} className="px-4 py-2 text-sm font-semibold rounded-lg bg-[var(--brass)] text-[var(--ink)] disabled:opacity-50">
+              <button type="button" onClick={closeDialog} className="btn-quiet">{t('constructionActions.cancel')}</button>
+              <button type="button" disabled={busy || (mode === 'service' && !accountId)} onClick={() => void (mode === 'cost' ? addCost() : placeInService())} className="btn-primary font-semibold">
                 {mode === 'cost' ? t('constructionActions.add') : t('constructionActions.placeService')}
               </button>
             </div>

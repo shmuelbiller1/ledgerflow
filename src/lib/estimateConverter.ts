@@ -2,6 +2,7 @@ import { Estimate, Invoice } from '../types';
 import { getLocalDateISO } from './calendarDate';
 import { calculateDueDate } from './paymentTerms';
 import { tradeShared } from '../locales/areas/trade-shared';
+import { isOrder } from './salesOrders';
 
 /**
  * Converts an estimate to a formal customer invoice using canonical Invoice & Estimate fields:
@@ -11,6 +12,9 @@ import { tradeShared } from '../locales/areas/trade-shared';
 export function convertEstimateToInvoice(estimate: Estimate): Invoice {
   if (estimate.status === 'declined') {
     throw new Error(tradeShared.t('estimateConverter.cannotConvertDeclinedEstimateInvoice'));
+  }
+  if (estimate.status === 'expired' && !isOrder(estimate)) {
+    throw new Error(tradeShared.t('estimateConverter.cannotConvertExpiredEstimateInvoice'));
   }
 
   const issueDate = getLocalDateISO();

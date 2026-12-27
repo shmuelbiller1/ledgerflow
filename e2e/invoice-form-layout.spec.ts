@@ -1,6 +1,23 @@
 import { test, expect } from '@playwright/test';
 import { mountJourney, captured, settleStyles } from './support/journeyFixture';
 
+test('invoice due date follows the default Due on Receipt terms when the invoice date changes', async ({ page }) => {
+  await page.goto('/');
+  await page.waitForFunction(() => Boolean(document.getElementById('root')?.childElementCount));
+  const { errors } = await mountJourney(page, {
+    workspaceId: 'invoice-default-due-date', ledger: {},
+    mounts: [{ module: '/src/components/sales/InvoiceModal.tsx', props: {
+      isOpen: true, customers: [], accounts: [], onSave: '__capture:save',
+    } }],
+  });
+  const dialog = page.getByRole('dialog', { name: 'New invoice', exact: true });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByLabel('Payment Terms', { exact: true })).toHaveValue('due_on_receipt');
+  await dialog.getByLabel('Invoice Date', { exact: true }).fill('2027-01-10');
+  await expect(dialog.getByLabel('Due Date', { exact: true })).toHaveValue('2027-01-10');
+  expect(errors).toEqual([]);
+});
+
 for (const width of [390, 1280]) {
   for (const dark of [false, true]) {
     test(`D-86 invoice: ${width}px ${dark ? 'dark' : 'light'} fields, errors and fixed save`, async ({ page }, testInfo) => {

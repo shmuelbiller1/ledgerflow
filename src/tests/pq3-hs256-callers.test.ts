@@ -118,6 +118,8 @@ const PINNED_INDIRECT_HELPER_CALLER_TESTS = [
   'src/tests/month-end-checklist-postgres.test.ts',
   // #1470 C01/C02/E03/E07/E09/E10: outside-assistant suites mint person JWTs with the test harness
   'src/tests/outside-assistant-c-e-postgres.test.ts',
+  // #1470 E09: the connection-key story mints person JWTs with the same harness
+  'src/tests/outside-assistant-e09-postgres.test.ts',
   'src/tests/outside-assistant-sdk-postgres.test.ts',
   // P4.2 role screen walk: hits the real routes to prove the hidden writes are refused with 403
   'src/tests/p42-role-screen-walk.test.tsx',
