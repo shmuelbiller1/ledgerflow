@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-27T18:23:18.666Z",
+  "generatedAt": "2026-12-27T21:16:08.242Z",
   "issues": [
     {
       "number": 150,
@@ -3697,8 +3697,8 @@
         },
         {
           "id": "SF-31",
-          "checked": false,
-          "text": "SF-31 [P3] \"Save templates\" and \"Save automatic emails\" look like plain text: `btn-tonal border-0` takes away the only thing that shows a button. Where: `src/components/platform/settings/EmailSettings.tsx`. From: #1878."
+          "checked": true,
+          "text": "SF-31 [P3] \"Save templates\" and \"Save automatic emails\" look like plain text: `btn-tonal border-0` takes away the only thing that shows a button. Where: `src/components/platform/settings/EmailSettings.tsx`. From: #1878. — fixed in #1978 (15332e27e)"
         },
         {
           "id": "SF-35",
@@ -3804,6 +3804,11 @@
           "id": "SF-45",
           "checked": true,
           "text": "SF-45 [P2] A view-only member can still get a supplier's full tax number from the dashboard refresh when it is kept under another name than `taxId` or `taxNumber` (`ein`, `vatNumber`, `gstin`, `companyNumber`…). Send only the fields the widgets read, or use the same rule as `private.lf_is_tax_number_field`, with a test. Where: `src/server/routes/balanceRoutes.ts` (`/dashboard-snapshot`). From: #1964. — fixed in #1973 (e0009067b)"
+        },
+        {
+          "id": "SF-46",
+          "checked": false,
+          "text": "SF-46 [P3] When a payslip PDF cannot be made, the answer carries the program's raw error text in `details` (`src/areas/payroll/routes/payRunRoutes.ts`, `GET /:payRunId/payslips/:employeeId`). Only an owner or accountant of that workspace can reach it. Log the cause on the server and send only the plain message. Found while reading code scanning alert 249."
         }
       ]
     },
