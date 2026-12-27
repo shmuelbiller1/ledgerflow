@@ -152,7 +152,7 @@ function ScopedAccessReview({ workspaceId }: { workspaceId: string }) {
             className="btn-tonal text-xs font-bold">
             <Printer aria-hidden="true" size={14} /> {t('accessReviewPanel.print')}
           </button>
-          <button type="button" onClick={() => review.reload()} disabled={review.status === 'loading'}
+          <button type="button" onClick={() => review.reload()} disabled={review.status === 'loading'} aria-busy={review.status === 'loading' || undefined}
             className="btn-tonal text-xs font-bold">
             <RefreshCw aria-hidden="true" size={14} className={review.status === 'loading' ? 'animate-spin' : ''} /> {t('accessReviewPanel.refresh')}
           </button>

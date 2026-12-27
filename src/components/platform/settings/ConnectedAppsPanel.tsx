@@ -229,7 +229,7 @@ export default function ConnectedAppsPanel() {
             {t('connectedAppsPanel.giveOneOutsideAppLimited')}
           </p>
         </div>
-        <button type="button" onClick={() => void load()} disabled={loading || !workspaceId} className="btn-tonal text-xs min-h-9 px-3 flex items-center gap-2">
+        <button type="button" onClick={() => void load()} disabled={loading || !workspaceId} aria-busy={loading || undefined} className="btn-tonal text-xs min-h-9 px-3 flex items-center gap-2">
           <RefreshCw size={14} className={loading ? 'animate-spin' : ''} /> {t('accessReviewPanel.refresh')}
         </button>
       </div>
@@ -271,8 +271,8 @@ export default function ConnectedAppsPanel() {
                     {grant.schedules.map(schedule => (
                       <div key={schedule.id} className="flex flex-wrap items-center gap-2 text-xs text-[var(--muted)]">
                         <span className="font-mono">{t(schedule.enabled ? 'connectedAppsPanel.scheduleActive' : 'connectedAppsPanel.schedulePausedNext', { kind: schedule.kind, frequency: schedule.frequency, time: schedule.timeUtc, next: new Date(schedule.nextRunAt).toLocaleString(screenLocale()) })}</span>
-                        <button type="button" disabled={busy || grant.status === 'revoked'} className="btn-tonal text-xs min-h-7 px-2 disabled:opacity-50" onClick={() => void toggleSchedule(grant.id, schedule.id, !schedule.enabled)}>{t(schedule.enabled ? 'connectedAppsPanel.pause' : 'connectedAppsPanel.resume')}</button>
-                        <button type="button" disabled={busy || grant.status === 'revoked'} className="btn-tonal text-xs min-h-7 px-2 text-[var(--neg)] disabled:opacity-50" onClick={() => void removeSchedule(grant.id, schedule.id)}>{t('connectedAppsPanel.delete')}</button>
+                        <button type="button" disabled={busy || grant.status === 'revoked'} aria-busy={busy || undefined} className="btn-tonal text-xs min-h-7 px-2 disabled:opacity-50" onClick={() => void toggleSchedule(grant.id, schedule.id, !schedule.enabled)}>{t(schedule.enabled ? 'connectedAppsPanel.pause' : 'connectedAppsPanel.resume')}</button>
+                        <button type="button" disabled={busy || grant.status === 'revoked'} aria-busy={busy || undefined} className="btn-tonal text-xs min-h-7 px-2 text-[var(--neg)] disabled:opacity-50" onClick={() => void removeSchedule(grant.id, schedule.id)}>{t('connectedAppsPanel.delete')}</button>
                       </div>
                     ))}
                   </div>
@@ -287,7 +287,7 @@ export default function ConnectedAppsPanel() {
                   </div>
                 )}
               </div>
-              <button type="button" disabled={busy || grant.status === 'revoked'} onClick={() => void revoke(grant.id)}
+              <button type="button" disabled={busy || grant.status === 'revoked'} aria-busy={busy || undefined} onClick={() => void revoke(grant.id)}
                 className="btn-tonal text-xs min-h-9 px-3 flex items-center gap-2 text-[var(--neg)] disabled:opacity-50">
                 <Trash2 size={14} /> {grant.status === 'revoked' ? t('connectedAppsPanel.revoked') : t('connectedAppsPanel.revoke')}
               </button>
@@ -352,7 +352,7 @@ export default function ConnectedAppsPanel() {
             {operations.includes('drafts.prepare') && <WorkKindChoices value={work} onChange={setWork} disabled={busy} />}
             <p className="text-xs text-[var(--muted)]">{t('connectedAppsPanel.appOnlyDoesWhatTicked')}</p>
           </fieldset>
-          <button type="submit" disabled={busy || !workspaceId} className="btn-primary text-sm min-h-10 px-4 disabled:opacity-50">
+          <button type="submit" disabled={busy || !workspaceId} aria-busy={busy || undefined} className="btn-primary text-sm min-h-10 px-4 disabled:opacity-50">
             {busy ? t('aISettings.saving') : t('connectedAppsPanel.giveConsent')}
           </button>
         </form>

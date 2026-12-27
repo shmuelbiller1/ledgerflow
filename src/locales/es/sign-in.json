@@ -9,6 +9,7 @@
   "acceptInviteView.invalidExpiredInviteToken": "Token de invitación no válido o caducado",
   "acceptInviteView.invitationInvalidExpired": "Invitación no válida o caducada",
   "acceptInviteView.invitedEmail": "Correo invitado:",
+  "acceptInviteView.joiningWorkspace": "Uniéndote al espacio de trabajo…",
   "acceptInviteView.pleaseSignAcceptWorkspaceInvite": "Inicia sesión para aceptar esta invitación al espacio de trabajo.",
   "acceptInviteView.pleaseSignOutSignAccept": "Cierra la sesión y vuelve a iniciarla con {email} para aceptar.",
   "acceptInviteView.signCreateAccount": "Iniciar sesión / Crear cuenta",
