@@ -8,7 +8,7 @@ import { ViewErrorBoundary } from '../common/ViewErrorBoundary';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useUIStore } from '../../stores/useUIStore';
 import { useCurrentRole } from '../../hooks/useCurrentRole';
-import { checkNewRecordAccess, checkPageAccess, pageAccessMessage, type PageAccessResult } from '../../lib/pageAccess';
+import { checkNewRecordAccess, checkPageAccess, pageAccessMessage, type PageAccessResult } from '../../areas/platform/domain/pageAccess';
 import { TAX_CAPABILITY_TABLE } from '../../lib/tax/capability';
 import { layoutWords } from '../../locales/areas/layout';
 import { pageAccessWords } from '../../locales/areas/page-access';

@@ -4,7 +4,7 @@
 
 ## What changed
 
-- The one access rule is in `src/lib/pageAccess.ts` (`checkPageAccess`, `checkNewRecordAccess`, `pageAccessMessage`), with the screen index in `src/config/screenAccess.ts` (`SCREEN_ACCESS_IDS`, `OWNER_ONLY_SCREEN_IDS`, `DEVELOPER_ONLY_SCREEN_IDS`, `SCREEN_MODULE_TABS`). These are the existing rule and index from the open navigation-visibility branch, not a second rule.
+- The one access rule is in `src/areas/platform/domain/pageAccess.ts` (`checkPageAccess`, `checkNewRecordAccess`, `pageAccessMessage`), with the screen index in `src/areas/platform/domain/screenAccess.ts` (`SCREEN_ACCESS_IDS`, `OWNER_ONLY_SCREEN_IDS`, `DEVELOPER_ONLY_SCREEN_IDS`, `SCREEN_MODULE_TABS`). These are the existing rule and index from the open navigation-visibility branch, not a second rule.
 - The one guard is in `src/components/layout/MainViewSwitcher.tsx:42-48`. Every way in ends at `MainViewSwitcher`; it checks the tab and any new-record request before the screen component mounts. If refused, it renders the not-allowed panel (`role="alert"`) and never mounts the screen, so no data flashes. No screen has its own copy of the check.
 - The guard uses the same owner flag as the existing menu and search code: `isAdmin` (Sidebar, AllToolsMenu, BookmarksGroup, ModuleSubNav, featureCatalog). A viewer or an accountant cannot open `system-command-center`; a platform admin can.
 - Localized refusal text is in `src/locales/areas/page-access.ts` and `src/locales/{en,es,he}/page-access.json`.
@@ -28,7 +28,7 @@ All tests are in `src/tests/hash-access.test.tsx`. Each test checks the refused 
 `the screen index matches the registry and module map` checks that `SCREEN_ACCESS_IDS`, owner/developer flags and module tabs match `SCREEN_TABS_REGISTRY` and `moduleOfTab`.
 
 ## CI fixes
-- Removed the unused `currentPageAccessContext`, `checkRecordAccess` and `checkHashAccess` exports from `src/lib/pageAccess.ts`; the one render gate uses `checkPageAccess` and `checkNewRecordAccess` directly. This fixes the dead-export gate in the unit, time-zone, currency and coverage jobs.
+- Removed the unused `currentPageAccessContext`, `checkRecordAccess` and `checkHashAccess` exports from `src/areas/platform/domain/pageAccess.ts`; the one render gate uses `checkPageAccess` and `checkNewRecordAccess` directly. This fixes the dead-export gate in the unit, time-zone, currency and coverage jobs.
 - `e2e/registry-smoke.spec.ts` no longer opens `system-command-center` as a guest: it now checks that a guest sees the not-allowed alert and the owner-only screen does not mount. This fixes Browser shard 3 and the E2E smoke gate.
 
 ## What was not covered

@@ -199,4 +199,7 @@ async function main() {
   return problems.length === 0;
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await main().then(ok => process.exit(ok ? 0 : 1), error => { console.error(error); process.exit(1); });
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  // Do not top-level await main(): ci-affected-tests.mjs imports helpers from this module, and main() imports it back.
+  main().then(ok => process.exit(ok ? 0 : 1), error => { console.error(error); process.exit(1); });
+}

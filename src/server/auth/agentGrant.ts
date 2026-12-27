@@ -21,8 +21,8 @@ import { LEDGER_WRITER_ROLES, roleInWorkspace } from '../middleware/requireLedge
 import type { RequestUser } from './requestUser';
 import { writeServerAuditLog } from '../services/auditLogService';
 import { agentDigest as secretDigest, agentGrantKey, constantTimeEqualHex } from './agentSecrets';
-import { AGENT_GRANTS_COLLECTION, recordAgentGrantError, recordRevokedConnectionKey } from './agentGrantRefusals';
-export { AGENT_GRANTS_COLLECTION, recordAgentGrantError } from './agentGrantRefusals';
+import { AGENT_GRANTS_COLLECTION, recordAgentGrantError, recordRevokedConnectionKey } from '../../areas/platform/server/agentGrantRefusals';
+export { AGENT_GRANTS_COLLECTION, recordAgentGrantError } from '../../areas/platform/server/agentGrantRefusals';
 import {
   PARTNER_AUDIENCE, PARTNER_BUDGET, PARTNER_CODE_TTL_SECONDS, PARTNER_CONTRACT_VERSION, PARTNER_DEFAULT_OPERATIONS, PARTNER_DEFAULT_FIELDS,
   PARTNER_DEFAULT_BUDGET, PARTNER_GRANT_DEFAULT_DAYS, PARTNER_GRANT_MAX_DAYS, PARTNER_ISSUER, PARTNER_OPERATION_NAMES, PARTNER_WORK_KINDS, type PartnerWorkKind,
@@ -34,10 +34,8 @@ import { effectivePlanLimits } from '../services/planLimitEnforcement';
 import { derivePartnerAllowedOperations, isPartnerOperationDeclared, needsWriterRole } from '../services/partnerPolicy';
 import { automationStopped, type RecordMatchesSwitchWithDaily } from '../../lib/scheduledWork';
 import type { RecordingGroup } from '../../lib/recordingRules';
-
 export const AGENT_CLIENTS_COLLECTION = 'agentClients';
 export const AGENT_EVIDENCE_COLLECTION = 'agentEvidence';
-
 export class AgentGrantRefused extends Error {
   readonly status: number;
   readonly code: string;
@@ -68,7 +66,6 @@ export interface AgentClientRecord {
   createdAt: string;
   updatedAt: string;
 }
-
 export interface AgentGrantUsage { day: string; requests: number; evidence: number; proposals: number }
 
 /** E12: one call that prepared drafts. The steps themselves live in the person's review sandbox and carry this id. */

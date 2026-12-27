@@ -15,7 +15,7 @@ import CommandPalette from '../components/layout/CommandPalette';
 import MainViewSwitcher from '../components/layout/MainViewSwitcher';
 import { pageLabel } from '../config/pageLabels';
 import { APP_TABS, SCREEN_TABS_REGISTRY, VIEW_COMPONENTS } from '../config/registry';
-import { SCREEN_ACCESS_IDS, OWNER_ONLY_SCREEN_IDS, DEVELOPER_ONLY_SCREEN_IDS, SCREEN_MODULE_TABS } from '../config/screenAccess';
+import { SCREEN_ACCESS_IDS, OWNER_ONLY_SCREEN_IDS, DEVELOPER_ONLY_SCREEN_IDS, SCREEN_MODULE_TABS } from '../areas/platform/domain/screenAccess';
 import { moduleOfTab } from '../lib/modules';
 import { bookmarkStorageKey } from '../lib/bookmarks';
 import { useKeyboardShortcuts } from '../hooks/useKeyboardShortcuts';

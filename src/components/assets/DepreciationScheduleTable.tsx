@@ -29,13 +29,8 @@ export default function DepreciationScheduleTable({ asset, currency }: { asset: 
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between gap-3">
-<<<<<<< HEAD
         <p className="text-xs text-[var(--muted)]">{t('depreciationScheduleTable.monthsFromMonthEndRun', { count: months.length, month: monthTitle(months[0].month), month2: monthTitle(months[months.length - 1].month) })}</p>
-        <button type="button" onClick={download} className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--brass-text)] hover:underline">
-=======
-        <p className="text-xs text-[var(--muted)]">{t('depreciationScheduleTable.monthsFromMonthEndRun', { count: months.length, month: months[0].month, month2: months[months.length - 1].month })}</p>
         <button type="button" onClick={download} className="btn-quiet gap-1 px-2 text-xs font-semibold text-[var(--brass-text)] hover:text-[var(--brass-text)] hover:underline">
->>>>>>> origin/ai3/p19-payroll-items-assets-projects
           <Download className="w-3.5 h-3.5" aria-hidden="true" /> {t('depreciationScheduleTable.monthlyScheduleCsv')}
         </button>
       </div>

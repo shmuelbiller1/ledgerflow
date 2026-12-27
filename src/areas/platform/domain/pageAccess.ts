@@ -1,9 +1,9 @@
-import { SCREEN_ACCESS_IDS, OWNER_ONLY_SCREEN_IDS, DEVELOPER_ONLY_SCREEN_IDS, SCREEN_MODULE_TABS } from '../config/screenAccess';
-import { NEW_RECORD_TABS, type NewRecordType } from './recordLinks';
-import type { Modules } from './modules';
-import type { PinnedPage } from './pinnedPages';
-import { pageAccessWords } from '../locales/areas/page-access';
-import type { Language } from '../locales/config';
+import { SCREEN_ACCESS_IDS, OWNER_ONLY_SCREEN_IDS, DEVELOPER_ONLY_SCREEN_IDS, SCREEN_MODULE_TABS } from './screenAccess';
+import { NEW_RECORD_TABS, type NewRecordType } from '../../../lib/recordLinks';
+import type { Modules } from '../../../lib/modules';
+import type { PinnedPage } from '../../../lib/pinnedPages';
+import { pageAccessWords } from '../../../locales/areas/page-access';
+import type { Language } from '../../../locales/config';
 
 /**
  * The one page-access rule: a page opens only when its tab is registered and the current role is

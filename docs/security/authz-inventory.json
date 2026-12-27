@@ -13744,7 +13744,7 @@
       "kind": "command",
       "operation": "estimate.convert",
       "source": "src/server/commands/estimates.ts",
-      "fingerprint": "0723999e3db5989f8479003624efbce8910bdcfe927abbf44a5a7edaa548f879",
+      "fingerprint": "a8d4de2435e854f601f6d3f87f1e07b16fd57487bc24a085f73f865d1efd9597",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13771,7 +13771,7 @@
       "kind": "command",
       "operation": "estimate.dropship",
       "source": "src/server/commands/estimates.ts",
-      "fingerprint": "0723999e3db5989f8479003624efbce8910bdcfe927abbf44a5a7edaa548f879",
+      "fingerprint": "a8d4de2435e854f601f6d3f87f1e07b16fd57487bc24a085f73f865d1efd9597",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13798,7 +13798,7 @@
       "kind": "command",
       "operation": "estimate.save",
       "source": "src/server/commands/estimates.ts",
-      "fingerprint": "0723999e3db5989f8479003624efbce8910bdcfe927abbf44a5a7edaa548f879",
+      "fingerprint": "a8d4de2435e854f601f6d3f87f1e07b16fd57487bc24a085f73f865d1efd9597",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13825,7 +13825,7 @@
       "kind": "command",
       "operation": "estimate.status",
       "source": "src/server/commands/estimates.ts",
-      "fingerprint": "0723999e3db5989f8479003624efbce8910bdcfe927abbf44a5a7edaa548f879",
+      "fingerprint": "a8d4de2435e854f601f6d3f87f1e07b16fd57487bc24a085f73f865d1efd9597",
       "policy": "command-workspace",
       "details": {
         "roles": [

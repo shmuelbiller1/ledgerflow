@@ -3,18 +3,18 @@
  *
  * Kept apart from `agentGrant.ts` so the grant lifecycle module stays under the 800-line limit.
  */
-import type { Firestore } from '../db/firestore';
-import { writeServerAuditLog } from '../services/auditLogService';
-import { agentDigest as secretDigest, constantTimeEqualHex } from './agentSecrets';
-import type { AgentGrantRecord } from './agentGrant';
+import type { Firestore } from '../../../server/db/firestore';
+import { writeServerAuditLog } from '../../../server/services/auditLogService';
+import { agentDigest as secretDigest, constantTimeEqualHex } from '../../../server/auth/agentSecrets';
+import type { AgentGrantRecord } from '../../../server/auth/agentGrant';
 
 export const AGENT_GRANTS_COLLECTION = 'agentGrants';
 
-export async function recordAgentGrantError(db: Firestore, grantId: string, workspaceId: string, code: string, message: string, now = Date.now()): Promise<void> {
+export async function recordAgentGrantError(db: Firestore, grantId: string, workspaceId: string, code: string, message: string, now = Date.now()): Promise<boolean> {
   try {
     const ref = db.collection(AGENT_GRANTS_COLLECTION).doc(grantId);
     const grant = (await ref.get()).data() as AgentGrantRecord | undefined;
-    if (!grant || grant.workspaceId !== workspaceId) return;
+    if (!grant || grant.workspaceId !== workspaceId) return false;
     const at = new Date(now).toISOString();
     const shown = message.slice(0, 200);
     await ref.update({ lastError: { code, message: shown, at } });
@@ -28,7 +28,11 @@ export async function recordAgentGrantError(db: Firestore, grantId: string, work
       },
       timestamp: at,
     }, { db });
-  } catch { /* error reporting must never hide the original refusal */ }
+    return true;
+  } catch {
+    // Error reporting must never hide the original refusal.
+    return false;
+  }
 }
 
 /** A revoked connection key keeps the same answer as an unknown one, but its exact former key is still logged for its owner. */

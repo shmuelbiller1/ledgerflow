@@ -6,7 +6,7 @@ This file is a code-derived list of user-facing features and actions. It does no
 
 ## Method and sources
 
-- Registries: `src/config/registry.tsx` (APP_TABS 44, extra SCREEN_TABS_REGISTRY screens 13, REPORT_TABS_REGISTRY 143, SETTINGS_TABS_REGISTRY 35), `src/config/routeIds.ts`, `src/config/tabVisibility.ts`, `src/config/businessNavigation.ts`, `src/lib/modules.ts`, `src/extensions/catalog.ts`.
+- Registries: `src/config/registry.tsx` (APP_TABS 44, extra SCREEN_TABS_REGISTRY screens 13, REPORT_TABS_REGISTRY 146, SETTINGS_TABS_REGISTRY 35), `src/config/routeIds.ts`, `src/config/tabVisibility.ts`, `src/config/businessNavigation.ts`, `src/lib/modules.ts`, `src/extensions/catalog.ts`.
 - Actions: `src/server/commands/*` and `src/lib/commands.generated.ts` (COMMAND_MANIFEST 271 commands), role checks in `src/components/**` and `src/server/commands/*`, server role lists in `docs/security/authz-inventory.json`.
 - Screen help and navigation: `src/lib/helpCenterArticles.ts`, `src/components/support/HelpGuideView.tsx`, `src/lib/featureCatalog.ts`, `src/lib/featureActions.ts`, `src/config/pageIndex.ts`, `src/stores/useUIStore.ts`, `src/components/layout/MainViewSwitcher.tsx`, `src/core/layout/RootLayout.tsx`.
 - Capability limits and internal-only labels: `docs/CAPABILITIES.md` (rows cited inline).
@@ -25,11 +25,11 @@ This file is a code-derived list of user-facing features and actions. It does no
 - Modules: 13
 - Main screens (APP_TABS): 44
 - Extra screens: 13
-- Reports: 143
+- Reports: 146
 - Settings screens: 35
 - Cross-screen, public and entry actions: 20
 - Commands: 271
-- **Total rows: 539**
+- **Total rows: 542**
 
 ### Known faults and missing-screen summary
 
@@ -49,18 +49,18 @@ This file is a code-derived list of user-facing features and actions. It does no
 |---|---:|---:|
 | Modules | 13 | 2 |
 | Overview, navigation & search | 11 | 1 |
-| Sales & customers | 50 | 11 |
+| Sales & customers | 52 | 11 |
 | Purchases & vendors | 33 | 6 |
 | Contacts | 2 | 2 |
 | Banking & payments | 24 | 14 |
-| Accounting & ledger | 66 | 40 |
+| Accounting & ledger | 92 | 40 |
 | Inventory & assets | 54 | 28 |
-| Payroll, time & tasks | 21 | 19 |
-| Tax & compliance | 31 | 6 |
-| Planning, projects & budgets | 8 | 3 |
-| Reports & analytics | 6 | 3 |
+| Payroll, time & tasks | 25 | 19 |
+| Tax & compliance | 33 | 6 |
+| Planning, projects & budgets | 10 | 3 |
+| Reports & analytics | 14 | 5 |
 | Settings & workspace admin | 103 | 53 |
-| Groups & consolidation | 13 | 13 |
+| Groups & consolidation | 14 | 13 |
 | Specialized extensions (loans, leases, revenue) | 4 | 4 |
 | Integrations & billing | 26 | 13 |
 | Assistant (Flo) | 5 | 0 |
@@ -157,6 +157,8 @@ This file is a code-derived list of user-facing features and actions. It does no
 | Sales & customers | Command: invoice.writeoffreverse | src/server/commands/documentAdjustments.ts; POST /api/v1/commands/invoice.writeoffreverse | owner, accountant | No direct client reference to this command name found; may be reached through REST wrapper, API or assistant. |
 | Sales & customers | Command: portal.linkcreate | src/server/commands/workspaceHousekeeping.ts; POST /api/v1/commands/portal.linkcreate | owner, accountant, bookkeeper | No direct client reference to this command name found; may be reached through REST wrapper, API or assistant. |
 | Sales & customers | Command: portal.linkrevoke | src/server/commands/workspaceHousekeeping.ts; POST /api/v1/commands/portal.linkrevoke | owner, accountant, bookkeeper | No direct client reference to this command name found; may be reached through REST wrapper, API or assistant. |
+| Sales & customers | Report: Open Advances (open-advances) | Reports screen (#reports, report=open-advances); src/components/reporting/OpenAdvancesView.tsx | All workspace members (read-only report; no role gate found in registry) | None found |
+| Sales & customers | Report: Held Back by Customers (held-back) | Reports screen (#reports, report=held-back); src/areas/sales/ui/HeldBackView.tsx | All workspace members (read-only report; no role gate found in registry) | None found |
 
 ### Purchases & vendors
 
@@ -302,6 +304,32 @@ This file is a code-derived list of user-facing features and actions. It does no
 | Accounting & ledger | Command: record.save | src/server/commands/plainRecords.ts; POST /api/v1/commands/record.save; client: src/lib/plainRecords.ts, src/lib/recordWrites.ts | owner, accountant, bookkeeper | Only non-screen client reference found (src/lib/plainRecords.ts); no screen reference by name. |
 | Accounting & ledger | Command: tag.change | src/server/commands/tagAndTax.ts; POST /api/v1/commands/tag.change | owner, accountant, bookkeeper | No direct client reference to this command name found; may be reached through REST wrapper, API or assistant. |
 | Accounting & ledger | Command: transaction.reset | src/server/commands/transactionHousekeeping.ts; POST /api/v1/commands/transaction.reset | owner; high risk | No direct client reference to this command name found; may be reached through REST wrapper, API or assistant. |
+| Accounting & ledger | Report: Transfer Check (one-sided-transfers) | Reports screen (#reports, report=one-sided-transfers); src/components/reporting/OneSidedTransfersReportView.tsx | All workspace members (read-only report; no role gate found in registry) | None found |
+| Accounting & ledger | Report: Profit & Loss (pnl) | Reports screen (#reports, report=pnl); src/components/ledger/ProfitAndLossView.tsx | All workspace members (read-only report; no role gate found in registry) | None found |
+| Accounting & ledger | Report: Balance Sheet (balance-sheet) | Reports screen (#reports, report=balance-sheet); src/components/ledger/BalanceSheetView.tsx | All workspace members (read-only report; no role gate found in registry) | None found |
+| Accounting & ledger | Report: Cash Flow (cash-flow) | Reports screen (#reports, report=cash-flow); src/components/ledger/CashFlowView.tsx | All workspace members (read-only report; no role gate found in registry) | None found |
+| Accounting & ledger | Report: Trial Balance (trial-balance) | Reports screen (#reports, report=trial-balance); src/components/reporting/TrialBalanceView.tsx | All workspace members (read-only report; no role gate found in registry) | None found |
+| Accounting & ledger | Report: Party Linked Trial Balance (party-linked-trial-balance) | Reports screen (#reports, report=party-linked-trial-balance); src/components/reporting/PartyLinkedTrialBalanceView.tsx | All workspace members (read-only report; no role gate found in registry) | None found |
+| Accounting & ledger | Report: Import Acceptance (import-acceptance) | Reports screen (#reports, report=import-acceptance); src/components/reporting/ImportAcceptanceView.tsx | All workspace members (read-only report; no role gate found in registry) | None found |
+| Accounting & ledger | Report: Deferred Revenue Waterfall (deferred-revenue-waterfall) | Reports screen (#reports, report=deferred-revenue-waterfall); src/components/reporting/SpreadWaterfallView.tsx | All workspace members (read-only report; no role gate found in registry) | None found |
+| Accounting & ledger | Report: Exchange Rates Used (exchange-rates-used) | Reports screen (#reports, report=exchange-rates-used); src/components/reporting/ExchangeRateHistoryView.tsx | All workspace members (read-only report; no role gate found in registry) | None found |
+| Accounting & ledger | Report: Financial Ratios (financial-ratios) | Reports screen (#reports, report=financial-ratios); src/components/reporting/FinancialRatiosReportView.tsx | All workspace members (read-only report; no role gate found in registry) | None found |
+| Accounting & ledger | Report: Account Balances as of Date (account-balances-as-of) | Reports screen (#reports, report=account-balances-as-of); src/components/reporting/EverydayReportViews.tsx | All workspace members (read-only report; no role gate found in registry) | None found |
+| Accounting & ledger | Report: Transactions by Reference (transactions-by-reference) | Reports screen (#reports, report=transactions-by-reference); src/components/reporting/TransactionsByReferenceView.tsx | All workspace members (read-only report; no role gate found in registry) | None found |
+| Accounting & ledger | Report: Journal Sheet (journal-sheet) | Reports screen (#reports, report=journal-sheet); src/components/reporting/JournalSheetReportView.tsx | All workspace members (read-only report; no role gate found in registry) | None found |
+| Accounting & ledger | Report: Expense by Category (expense-by-category) | Reports screen (#reports, report=expense-by-category); src/components/reporting/ExpenseByCategoryReportView.tsx | All workspace members (read-only report; no role gate found in registry) | None found |
+| Accounting & ledger | Report: Income by Source (income-by-source) | Reports screen (#reports, report=income-by-source); src/components/reporting/IncomeBySourceReportView.tsx | All workspace members (read-only report; no role gate found in registry) | None found |
+| Accounting & ledger | Report: Top Line Items (top-expenses-income) | Reports screen (#reports, report=top-expenses-income); src/components/reporting/TopExpensesIncomeReportView.tsx | All workspace members (read-only report; no role gate found in registry) | None found |
+| Accounting & ledger | Report: Monthly Averages (monthly-averages) | Reports screen (#reports, report=monthly-averages); src/components/reporting/AverageMonthlyReportView.tsx | All workspace members (read-only report; no role gate found in registry) | None found |
+| Accounting & ledger | Report: Profit by Label (by-label) | Reports screen (#reports, report=by-label); src/components/reporting/LabelProfitReportView.tsx | All workspace members (read-only report; no role gate found in registry) | None found |
+| Accounting & ledger | Report: One label value (label-value) | Reports screen (#reports, report=label-value); src/components/reporting/LabelValuePageView.tsx | All workspace members (read-only report; no role gate found in registry) | None found |
+| Accounting & ledger | Report: Balance Sheet by Label (balance-sheet-by-label) | Reports screen (#reports, report=balance-sheet-by-label); src/components/reporting/LabelBalanceSheetReportView.tsx | All workspace members (read-only report; no role gate found in registry) | None found |
+| Accounting & ledger | Report: Tag Breakdown (tag-breakdown) | Reports screen (#reports, report=tag-breakdown); src/components/reporting/TagBreakdownReportView.tsx | All workspace members (read-only report; no role gate found in registry) | None found |
+| Accounting & ledger | Report: General Ledger (general-ledger) | Reports screen (#reports, report=general-ledger); src/components/ledger/GeneralLedgerView.tsx | All workspace members (read-only report; no role gate found in registry) | None found |
+| Accounting & ledger | Report: Account Statement (statement) | Reports screen (#reports, report=statement); src/components/reporting/StatementView.tsx | All workspace members (read-only report; no role gate found in registry) | None found |
+| Accounting & ledger | Report: Accountant export pack (accountant-export-pack) | Reports screen (#reports, report=accountant-export-pack); src/components/reporting/AccountantExportPackView.tsx | All workspace members (read-only report; no role gate found in registry) | None found |
+| Accounting & ledger | Report: Year-end pack (year-end-pack) | Reports screen (#reports, report=year-end-pack); src/components/reporting/YearEndPackView.tsx | All workspace members (read-only report; no role gate found in registry) | None found |
+| Accounting & ledger | Report: Document Number Gaps (document-number-gaps) | Reports screen (#reports, report=document-number-gaps); src/components/reporting/DocumentNumberGapsReportView.tsx | All workspace members (read-only report; no role gate found in registry) | None found |
 
 ### Inventory & assets
 
@@ -387,6 +415,10 @@ This file is a code-derived list of user-facing features and actions. It does no
 | Payroll, time & tasks | Command: time.rates | src/server/commands/time.ts; POST /api/v1/commands/time.rates | owner, accountant | No direct client reference to this command name found; may be reached through REST wrapper, API or assistant. |
 | Payroll, time & tasks | Command: time.remove | src/server/commands/time.ts; POST /api/v1/commands/time.remove | owner, accountant, bookkeeper, viewer | No direct client reference to this command name found; may be reached through REST wrapper, API or assistant. |
 | Payroll, time & tasks | Command: time.update | src/server/commands/time.ts; POST /api/v1/commands/time.update; client: src/lib/recordingRules.ts | owner, accountant, bookkeeper, viewer | Only non-screen client reference found (src/lib/recordingRules.ts); no screen reference by name. |
+| Payroll, time & tasks | Report: Expense Policy Check (expense-policy-check) | Reports screen (#reports, report=expense-policy-check); src/components/reporting/ExpensePolicyReportView.tsx | All workspace members (read-only report; no role gate found in registry) | None found |
+| Payroll, time & tasks | Report: Expense by Employee (expense-by-employee) | Reports screen (#reports, report=expense-by-employee); src/components/reporting/ExpenseByEmployeeReportView.tsx | All workspace members (read-only report; no role gate found in registry) | None found |
+| Payroll, time & tasks | Report: Time by Person and Project (time-by-project) | Reports screen (#reports, report=time-by-project); src/components/reporting/TimeByProjectReportView.tsx | All workspace members (read-only report; no role gate found in registry) | None found |
+| Payroll, time & tasks | Report: Expense Receipt Checklist (expense-receipt-checklist) | Reports screen (#reports, report=expense-receipt-checklist); src/components/reporting/ExpenseReceiptChecklistReportView.tsx | All workspace members (read-only report; no role gate found in registry) | None found |
 
 ### Tax & compliance
 
@@ -423,6 +455,8 @@ This file is a code-derived list of user-facing features and actions. It does no
 | Tax & compliance | Tax Manager (taxes) | #taxes; src/components/finance/TaxManager.tsx | All workspace members (read-only tax views); edits per server command roles | Tax tables and rule packs are labelled internal/test only in CAPABILITIES (137-142, 161); screen does not decide place of supply or filing. |
 | Tax & compliance | Sales Tax Liability (tax-liability) | #tax-liability; src/components/reporting/TaxLiabilityView.tsx | All workspace members (screen not in main menu; direct route/search only) | None found |
 | Tax & compliance | Command: tax.file | src/server/commands/tagAndTax.ts; POST /api/v1/commands/tax.file; client: src/lib/tax/ilVatReturn.ts, src/lib/tax/returnsByRegistration.ts | owner, accountant | Only non-screen client reference found (src/lib/tax/ilVatReturn.ts); no screen reference by name. |
+| Tax & compliance | Report: Uniform Structure File (BKMVDATA + INI) (uniform-structure) | Reports screen (#reports, report=uniform-structure); src/components/reporting/UniformStructureReportView.tsx | All workspace members (read-only report; no role gate found in registry) | None found |
+| Tax & compliance | Report: Record Retention Review (record-retention-review) | Reports screen (#reports, report=record-retention-review); src/components/reporting/RetentionReviewReportView.tsx | All workspace members (read-only report; no role gate found in registry) | None found |
 
 ### Planning, projects & budgets
 
@@ -436,17 +470,27 @@ This file is a code-derived list of user-facing features and actions. It does no
 | Planning, projects & budgets | Command: project.create | src/server/commands/projects.ts; POST /api/v1/commands/project.create; client: src/lib/recordingRules.ts | owner, accountant, bookkeeper | Only non-screen client reference found (src/lib/recordingRules.ts); no screen reference by name. |
 | Planning, projects & budgets | Command: project.delete | src/server/commands/projects.ts; POST /api/v1/commands/project.delete; client: src/lib/projectUndo.ts | owner, accountant, bookkeeper | Only non-screen client reference found (src/lib/projectUndo.ts); no screen reference by name. |
 | Planning, projects & budgets | Command: project.restore | src/server/commands/projects.ts; POST /api/v1/commands/project.restore; client: src/lib/projectUndo.ts | owner, accountant, bookkeeper | Only non-screen client reference found (src/lib/projectUndo.ts); no screen reference by name. |
+| Planning, projects & budgets | Report: Budget vs Actual (budget-actual) | Reports screen (#reports, report=budget-actual); src/components/reporting/BudgetActualReportView.tsx | All workspace members (read-only report; no role gate found in registry) | None found |
+| Planning, projects & budgets | Report: Work in Progress by Project (work-in-progress) | Reports screen (#reports, report=work-in-progress); src/areas/work/ui/WorkInProgressView.tsx | All workspace members (read-only report; no role gate found in registry) | None found |
 
 ### Reports & analytics
 
 | Area | Feature or action | Where it lives | Who may use it | What is missing |
 |---|---|---|---|---|
-| Reports & analytics | Reports (reports) | #reports; src/components/reporting/Reports.tsx | All workspace members | Some of the 143 reports are limited or labelled internal-only in CAPABILITIES (see Reports rows). |
+| Reports & analytics | Reports (reports) | #reports; src/components/reporting/Reports.tsx | All workspace members | Some of the 146 reports are limited or labelled internal-only in CAPABILITIES (see Reports rows). |
 | Reports & analytics | Visual Analytics (charts) | #charts; src/components/finance/FinancialChartsDashboard.tsx | All workspace members; advanced (not in daily rail; All tools can show it) | None found |
 | Reports & analytics | Insights (intelligence) | #intelligence; src/components/intelligence/IntelligenceCenter.tsx | All workspace members; advanced (not in daily rail; All tools can show it) | None found |
 | Reports & analytics | Ask Ledger (ask) | #ask; src/components/ledger/AskLoop.tsx | All workspace members (screen not in main menu; direct route/search only) | None found |
 | Reports & analytics | Command: reportschedule.preview | src/server/commands/workspaceHousekeeping.ts; POST /api/v1/commands/reportschedule.preview | owner, accountant | No direct client reference to this command name found; may be reached through REST wrapper, API or assistant. |
 | Reports & analytics | Command: reportschedule.send | src/server/commands/workspaceHousekeeping.ts; POST /api/v1/commands/reportschedule.send | owner, accountant | Internal/API command: no direct screen reference found. |
+| Reports & analytics | Report: Ask the Books (ask-books) | Reports screen (#reports, report=ask-books); src/components/reporting/AskBooksView.tsx | All workspace members (read-only report; no role gate found in registry) | Available with limits: reads account names, label values and common periods only (CAPABILITIES 96). |
+| Reports & analytics | Report: Compare (compare) | Reports screen (#reports, report=compare); src/components/reporting/CompareReportView.tsx | All workspace members (read-only report; no role gate found in registry) | None found |
+| Reports & analytics | Report: Profitability by Customer, Item or Project (profitability-by) | Reports screen (#reports, report=profitability-by); src/components/reporting/ProfitabilityByView.tsx | All workspace members (read-only report; no role gate found in registry) | None found |
+| Reports & analytics | Report: My pages (my-pages) | Reports screen (#reports, report=my-pages); src/components/reporting/OwnPagesView.tsx | All workspace members (read-only report; no role gate found in registry) | None found |
+| Reports & analytics | Report: Record Notes (record-notes) | Reports screen (#reports, report=record-notes); src/components/reporting/RecordNotesReportView.tsx | All workspace members (read-only report; no role gate found in registry) | Partial: searches supported loaded records, not an authoritative whole-workspace note index (CAPABILITIES 151). |
+| Reports & analytics | Report: Data Quality Checks (data-quality-checks) | Reports screen (#reports, report=data-quality-checks); src/components/reporting/DataQualityReportView.tsx | All workspace members (read-only report; no role gate found in registry) | None found |
+| Reports & analytics | Report: 12-Month Sample Year & Speed (sample-year-benchmark) | Reports screen (#reports, report=sample-year-benchmark); src/components/reporting/SampleYearBenchmarkReportView.tsx | All workspace members (read-only report; no role gate found in registry) | None found |
+| Reports & analytics | Report: Accountant Queue (accountant-queue) | Reports screen (#reports, report=accountant-queue); src/components/ledger/AccountantQueueView.tsx | All workspace members (read-only report; no role gate found in registry) | None found |
 
 ### Settings & workspace admin
 
@@ -573,6 +617,7 @@ This file is a code-derived list of user-facing features and actions. It does no
 | Groups & consolidation | Command: groups.share | src/server/commands/groups.ts; POST /api/v1/commands/groups.share | owner, accountant, bookkeeper, viewer; person/account scope (any signed-in user, each for own account) | No direct client reference to this command name found; may be reached through REST wrapper, API or assistant. |
 | Groups & consolidation | Command: groups.unshare | src/server/commands/groups.ts; POST /api/v1/commands/groups.unshare | owner, accountant, bookkeeper, viewer; person/account scope (any signed-in user, each for own account) | No direct client reference to this command name found; may be reached through REST wrapper, API or assistant. |
 | Groups & consolidation | Command: groups.update | src/server/commands/groups.ts; POST /api/v1/commands/groups.update | owner, accountant, bookkeeper, viewer; person/account scope (any signed-in user, each for own account) | No direct client reference to this command name found; may be reached through REST wrapper, API or assistant. |
+| Groups & consolidation | Report: Group Summary (group-summary) | Reports screen (#reports, report=group-summary); src/components/reporting/GroupSummaryReportView.tsx | All workspace members (read-only report; no role gate found in registry) | None found |
 
 ### Specialized extensions (loans, leases, revenue)
 
@@ -660,4 +705,3 @@ This file is a code-derived list of user-facing features and actions. It does no
 | Public & entry screens | Status page (/status), legal modal (terms/privacy), cookie consent | src/App.tsx; StatusPage; LegalModal; CookieConsent | Public, no sign-in | None found |
 | Public & entry screens | OAuth connect link (/oauth/authorize) | src/App.tsx; src/lib/pendingConnect.ts | Signed-in person connecting an app | None found |
 | Public & entry screens | Developer component gallery (/dev/components) | src/App.tsx | Developer-only path; not linked from product | Development-only screen; no role rule found. |
-

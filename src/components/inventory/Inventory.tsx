@@ -561,10 +561,9 @@ function InventoryForSession() {
                     aria-label={t('inventory.delete', { name: item.name })}
                     onConfirm={async () => handleDelete(item.id)}
                     confirmMessage={t('inventory.youSureYouWantDelete')}
-                    variant="danger" size="icon" className="btn-danger btn-icon rounded-xl p-2"
-                  >
-                    <Trash2 aria-hidden="true" size={16} />
-                  </ConfirmButton>
+                    variant="danger" size="icon" icon={<Trash2 aria-hidden="true" size={16} />}
+                    className="btn-danger btn-icon rounded-xl p-2"
+                  />
                 )}
               </div>
             </div>
