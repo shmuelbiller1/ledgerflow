@@ -12,6 +12,7 @@ import { pivotPeriodLabel } from '../../lib/pivotSheetExport';
 import type { PivotSheetModel, PeriodFilter } from './PivotSheet';
 import { statementsWords } from '../../locales/areas/statements';
 import { useArea } from '../../locales/useArea';
+import { useEntryWho } from '../../areas/reports/ui/useEntryParties';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 /** the period choices as the screen names them, for the workbook's header */
@@ -19,6 +20,7 @@ export function PivotSheetView({ homeCurrency, layouts, saveCurrentLayout, apply
   const words = useArea(statementsWords);
   const groupLabel = (name: string) => formatDimensionDisplay(groupBy, name);
   const bookCurrency = useBookCurrency();
+  const whoOf = useEntryWho(scopedTransactions);
   const cellMoney = csvMoneyForBook(homeCurrency);
   return (
     <div className={cn(
@@ -117,7 +119,7 @@ export function PivotSheetView({ homeCurrency, layouts, saveCurrentLayout, apply
                       const lines = (t.lines && t.lines.length > 0)
                         ? t.lines
                         : [{ accountId: '', accountName: '', amountCents: t.totalAmountCents }];
-                      return lines.map(l => [t.date, t.id, t.description, t.payee || '', resolveAccountName(accounts, l.accountId, l.accountName), cellMoney(lineAmount(l, t, homeCurrency) || 0)]);
+                      return lines.map(l => [t.date, t.id, t.description, whoOf(t), resolveAccountName(accounts, l.accountId, l.accountName), cellMoney(lineAmount(l, t, homeCurrency) || 0)]);
                     }));
                 }}
                 className="h-9 px-3 border border-[var(--line)] hover:border-[var(--line)] bg-[var(--surface)] hover:bg-[var(--ink)] rounded-xl flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider transition-all cursor-pointer shrink-0"
@@ -294,7 +296,7 @@ export function PivotSheetView({ homeCurrency, layouts, saveCurrentLayout, apply
                           <td className="px-4 py-2.5">
                              <div className="flex flex-col">
                                 <span className="text-xs font-medium text-[var(--text)]">{t.description}</span>
-                                <span className="text-xs font-bold text-[var(--muted)] uppercase tracking-widest mt-0.5">{t.payee || words('pivotSheetView.directLedgerEntry')}</span>
+                                <span className="text-xs font-bold text-[var(--muted)] uppercase tracking-widest mt-0.5">{whoOf(t) || words('pivotSheetView.directLedgerEntry')}</span>
                              </div>
                           </td>
                           <td className="px-4 py-2.5" />

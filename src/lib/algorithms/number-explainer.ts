@@ -8,7 +8,8 @@ import { insightWords } from '../../locales/areas/insight-words';
 import { shellWords } from '../../locales/areas/shell-words';
 
 // Takes a number (e.g. net profit) and the transactions that make it up, and generates a natural sentence.
-export function explainNetProfit(transactions: readonly Transaction[], month: string, accounts?: readonly ChartAccount[], homeCurrency?: string) {
+// `whoOf`: the customer or supplier an entry is with today, so all of one customer's invoices are one driver.
+export function explainNetProfit(transactions: readonly Transaction[], month: string, accounts?: readonly ChartAccount[], homeCurrency?: string, whoOf?: (tx: Transaction) => string) {
     let revenue = 0;
     let expenses = 0;
     const expenseMap = new Map<string, number>();
@@ -19,7 +20,7 @@ export function explainNetProfit(transactions: readonly Transaction[], month: st
         if (!isPostable(t)) return;
         if (!t.date.startsWith(month)) return; // Filter by month (YYYY-MM)
 
-        const payee = t.payee || t.description || insightWords.t('isolationForestAlgo.generalLedger');
+        const payee = whoOf?.(t) || t.payee || t.description || insightWords.t('isolationForestAlgo.generalLedger');
         let txRev = 0;
         let txExp = 0;
 

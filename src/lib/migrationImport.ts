@@ -28,6 +28,9 @@ export interface MigrationRow {
   location?: string;
 }
 
+/** An entry read from the file (migrationFile.ts): its own row, and what its id is made of. */
+export interface MigrationFileEntry { date: string; fileRow: number; idFields: ReadonlyArray<string | number> }
+
 const YMD = /^\d{4}-\d{2}-\d{2}$/;
 
 function realDate(date: string): boolean {
@@ -37,9 +40,11 @@ function realDate(date: string): boolean {
 }
 
 /** The problems that stop the whole import, one per row (row numbers start at 1); empty when it can go ahead. */
-export function migrationPreflight(rows: readonly MigrationRow[], ws: PeriodLockSettings | null | undefined, uid: string): string[] {
+export function migrationPreflight(rows: ReadonlyArray<MigrationRow | MigrationFileEntry>, ws: PeriodLockSettings | null | undefined, uid: string): string[] {
   const problems: string[] = [];
-  rows.forEach((row, i) => {
+  rows.forEach((row, index) => {
+    // the row a person finds in the file
+    const i = 'fileRow' in row ? row.fileRow - 1 : index;
     const date = String(row.date || '');
     if (!realDate(date)) { problems.push(importWords.t('migrationImport.rowNotDateYyyyMm', { i: i + 1, date })); return; }
     // A migration row names a class/location, not the world axis, so it cannot carry a world value.
@@ -54,10 +59,10 @@ async function sha256Hex(text: string): Promise<string> {
   return [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2, '0')).join('');
 }
 
-const rowFields = (r: MigrationRow) => [r.date, r.num ?? '', r.payee ?? '', r.memo ?? '', r.account, r.split ?? '', r.debitCents, r.creditCents, r.netCents, r.class ?? '', r.location ?? ''];
+const rowFields = (r: MigrationRow | MigrationFileEntry) => 'idFields' in r ? r.idFields : [r.date, r.num ?? '', r.payee ?? '', r.memo ?? '', r.account, r.split ?? '', r.debitCents, r.creditCents, r.netCents, r.class ?? '', r.location ?? ''];
 
 /** One entry id per row, from the workspace and that row alone; identical rows are told apart by their occurrence. */
-export async function migrationRowIds(workspaceId: string, rows: readonly MigrationRow[]): Promise<string[]> {
+export async function migrationRowIds(workspaceId: string, rows: ReadonlyArray<MigrationRow | MigrationFileEntry>): Promise<string[]> {
   const seen = new Map<string, number>();
   const ids: string[] = [];
   for (const row of rows) {
