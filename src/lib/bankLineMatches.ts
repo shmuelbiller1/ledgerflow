@@ -137,7 +137,8 @@ export function matchBankLines(input: MatchInput): BankLineMatch[] {
     const lineDay = day(line.date), docDay = day(doc.date);
     if (!Number.isFinite(lineDay) || (Number.isFinite(docDay) && lineDay < docDay)) reasons.add('beforeDocument');
     const sameMoney = line.currency === home ? recorded.get(line.amountCents) ?? []
-      : movements.filter(move => Math.sign(move.amountCents) === Math.sign(line.amountCents) && (homeCents === null || Math.abs(Math.abs(move.amountCents) / homeCents - 1) <= SAME_MONEY_APART));
+      : homeCents === null ? []
+      : movements.filter(move => Math.sign(move.amountCents) === Math.sign(line.amountCents) && Math.abs(Math.abs(move.amountCents) / homeCents - 1) <= SAME_MONEY_APART);
     if (sameMoney.some(move => (!line.accountId || move.accountId === line.accountId)
       && !(Math.abs(day(move.date) - lineDay) > SAME_MONEY_DAYS * 86_400_000))) reasons.add('alreadyRecorded');
     for (const fit of fits) wantedBy.set(`${fit.kind}:${fit.id}`, (wantedBy.get(`${fit.kind}:${fit.id}`) ?? 0) + 1);
