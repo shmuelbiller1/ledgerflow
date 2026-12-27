@@ -123,7 +123,7 @@ export function TransactionGridBody({ model }: { model: TransactionGridModel }) 
                 {canWrite && <input type="checkbox" aria-label={words('transactionGridBody.selectAllTransactions')} checked={selectedIds.size === transactionsWithBalance.length && transactionsWithBalance.length > 0} onChange={(e) => setSelectedIds(e.target.checked ? new Set(transactionsWithBalance.map(t => t.id)) : new Set())} className="w-4 h-4 rounded border-white/20 bg-transparent accent-emerald-500" />}
               </div>
               <div
-                className="p-4 border-r border-white/10 font-black text-xs uppercase tracking-widest truncate flex items-center gap-2 group cursor-pointer hover:bg-[var(--surface)]/5 transition-colors relative"
+                className="px-4 py-1 border-r border-white/10 font-black text-xs uppercase tracking-widest truncate flex items-center gap-2 group cursor-pointer hover:bg-[var(--surface)]/5 transition-colors relative"
               >
                 <SortButton field="date" sortConfig={sortConfig} onSort={handleSort}>{words('accountantQueueView.date')}</SortButton>
                 <FilterTrigger
@@ -174,7 +174,7 @@ export function TransactionGridBody({ model }: { model: TransactionGridModel }) 
                  </FilterPopover>
               </div>
               <div
-                className="p-4 border-r border-white/10 font-black text-xs uppercase tracking-widest truncate flex items-center gap-2 group relative cursor-pointer hover:bg-[var(--surface)]/5 transition-colors"
+                className="px-4 py-1 border-r border-white/10 font-black text-xs uppercase tracking-widest truncate flex items-center gap-2 group relative cursor-pointer hover:bg-[var(--surface)]/5 transition-colors"
               >
                 <SortButton field="description" sortConfig={sortConfig} onSort={handleSort}>{words('journalEntryModal.description')}</SortButton>
                 <FilterTrigger
@@ -194,7 +194,7 @@ export function TransactionGridBody({ model }: { model: TransactionGridModel }) 
               </div>
               {!isMobileGrid && show('category') && (
                 <div
-                  className="p-4 border-r border-white/10 font-black text-xs uppercase tracking-widest truncate flex items-center gap-2 group relative cursor-pointer hover:bg-[var(--surface)]/5 transition-colors"
+                  className="px-4 py-1 border-r border-white/10 font-black text-xs uppercase tracking-widest truncate flex items-center gap-2 group relative cursor-pointer hover:bg-[var(--surface)]/5 transition-colors"
                 >
                   <SortButton field="category" sortConfig={sortConfig} onSort={handleSort}>{words('accountantQueueView.category')}</SortButton>
                   <FilterTrigger
@@ -237,7 +237,7 @@ export function TransactionGridBody({ model }: { model: TransactionGridModel }) 
               )}
               {!isMobileGrid && !isTabletGrid && show('project') && (
                 <div
-                  className="pl-3 pr-1 py-4 border-r border-white/10 font-black text-xs uppercase tracking-widest truncate flex items-center gap-2 group relative cursor-pointer hover:bg-[var(--surface)]/5 transition-colors"
+                  className="pl-3 pr-1 py-1 border-r border-white/10 font-black text-xs uppercase tracking-widest truncate flex items-center gap-2 group relative cursor-pointer hover:bg-[var(--surface)]/5 transition-colors"
                 >
                   <SortButton field="project" sortConfig={sortConfig} onSort={handleSort}>{words('activeFilterChips.project')}</SortButton>
                   <FilterTrigger
@@ -266,7 +266,7 @@ export function TransactionGridBody({ model }: { model: TransactionGridModel }) 
               )}
               {!isMobileGrid && !isTabletGrid && show('class') && (
                 <div
-                  className="pl-3 pr-1 py-4 border-r border-white/10 font-black text-xs uppercase tracking-widest truncate flex items-center justify-between gap-2 group cursor-pointer hover:bg-[var(--surface)]/5 transition-colors relative"
+                  className="pl-3 pr-1 py-1 border-r border-white/10 font-black text-xs uppercase tracking-widest truncate flex items-center justify-between gap-2 group cursor-pointer hover:bg-[var(--surface)]/5 transition-colors relative"
                 >
                   <SortButton field="class" sortConfig={sortConfig} onSort={handleSort}><div className="flex items-center gap-2">{words('activeFilterChips.class')}</div></SortButton>
                   <FilterTrigger
@@ -284,7 +284,7 @@ export function TransactionGridBody({ model }: { model: TransactionGridModel }) 
               )}
               {!isMobileGrid && !isTabletGrid && show('location') && (
                 <div
-                  className="pl-3 pr-1 py-4 border-r border-white/10 font-black text-xs uppercase tracking-widest truncate flex items-center justify-between gap-2 group cursor-pointer hover:bg-[var(--surface)]/5 transition-colors relative"
+                  className="pl-3 pr-1 py-1 border-r border-white/10 font-black text-xs uppercase tracking-widest truncate flex items-center justify-between gap-2 group cursor-pointer hover:bg-[var(--surface)]/5 transition-colors relative"
                 >
                   <SortButton field="location" sortConfig={sortConfig} onSort={handleSort}><div className="flex items-center gap-2">{words('activeFilterChips.location')}</div></SortButton>
                   <FilterTrigger
@@ -307,7 +307,7 @@ export function TransactionGridBody({ model }: { model: TransactionGridModel }) 
               ))}
               {/* one Amount column in every mode: the rows have one amount cell */}{(
               <div
-                className="p-4 border-r border-white/10 font-black text-xs uppercase tracking-widest truncate text-right flex items-center justify-end gap-2 group relative cursor-pointer hover:bg-[var(--surface)]/5 transition-colors"
+                className="px-4 py-1 border-r border-white/10 font-black text-xs uppercase tracking-widest truncate text-right flex items-center justify-end gap-2 group relative cursor-pointer hover:bg-[var(--surface)]/5 transition-colors"
               >
                 <SortButton field="amount" sortConfig={sortConfig} onSort={handleSort} className="justify-end">{words('accountantQueueView.amount')}</SortButton>
                 <FilterTrigger
@@ -391,7 +391,7 @@ export function TransactionGridBody({ model }: { model: TransactionGridModel }) 
               )}
               {!isMobileGrid && show('status') && (
                 <div
-                  className="p-4 border-r border-white/10 font-black text-xs uppercase tracking-widest truncate text-center flex items-center justify-center gap-2 group cursor-pointer hover:bg-[var(--surface)]/5 transition-colors relative"
+                  className="px-4 py-1 border-r border-white/10 font-black text-xs uppercase tracking-widest truncate text-center flex items-center justify-center gap-2 group cursor-pointer hover:bg-[var(--surface)]/5 transition-colors relative"
                 >
                   <SortButton field="status" sortConfig={sortConfig} onSort={handleSort} className="justify-center">{words('activeFilterChips.status')}</SortButton>
                   <FilterTrigger
