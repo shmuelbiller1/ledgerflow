@@ -29,9 +29,9 @@ export class EmailSendError extends Error {
 export const APPROVED_LINK = '[link to the invoice]';
 export const CHANGED_SINCE = 'The invoice, the customer or the words changed after you approved this email, so it was not sent. Write it again.';
 
-/** The invoice as the person knew it when they approved: its amounts, days, lines, state and approval, not the notes kept about it. */
+/** The invoice as the person knew it when they approved: its amounts, days, lines, state and approval, not the notes kept about it or the mark that its original went out, which sending sets. */
 export function approvedInvoice(invoice: DocumentData): string {
-  const { metadata: _notes, updatedAt: _changed, paymentToken: _code, ...facts } = invoice;
+  const { metadata: _notes, updatedAt: _changed, paymentToken: _code, originalIssuedAt: _original, ...facts } = invoice;
   // an email that went out turns an issued invoice to `sent`, which is no change to what it says
   const issued = facts.status === 'pending' || facts.status === 'approved';
   return requestPayloadHash(issued ? { ...facts, status: 'sent' } : facts);
