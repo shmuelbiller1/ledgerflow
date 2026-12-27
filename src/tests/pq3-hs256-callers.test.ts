@@ -5,6 +5,8 @@
  *     the "secret" is our own public key (the classic trick of passing off a public key as a shared secret);
  *  2. nothing in the program or its tests reads that secret or signs with it again.
  *
+ * That an ES256 login is accepted is held in `pq2-signin-algorithms.test.ts`.
+ *
  * `audit/` is not scanned: its probe scripts are a record of old audits and are not run.
  */
 import assert from 'node:assert/strict';
@@ -12,14 +14,11 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { after, afterEach, describe, test } from 'node:test';
+import { afterEach, describe, test } from 'node:test';
 import { createLocalJWKSet, exportJWK, exportSPKI, generateKeyPair, SignJWT, type JWK } from 'jose';
 import { AuthError, setSigningKeysForTests, verifyIdToken } from '../server/auth/supabaseAuth';
-import { TestSignIn } from './helpers/testSignIn';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-const dbUrl = process.env.LF_TEST_DATABASE_URL;
-if (dbUrl) process.env.DATABASE_URL = dbUrl;
 const URL_OF_PROJECT = 'https://example-project.supabase.co';
 const ISSUER = `${URL_OF_PROJECT}/auth/v1`;
 const OLD_SECRET = 'old-shared-secret-with-at-least-32-bytes!!';
@@ -47,7 +46,6 @@ describe('PQ-3: the old shared-secret sign-in is gone', () => {
     put('SUPABASE_JWT_SECRET', before.secret);
     put('SUPABASE_URL', before.url);
   });
-  after(async () => { if (dbUrl) await (await import('../server/db/firestore')).getDb().terminate(); });
 
   test('a login signed with the shared secret is refused, also when the server still has that secret', async () => {
     process.env.SUPABASE_URL = URL_OF_PROJECT;
@@ -61,13 +59,6 @@ describe('PQ-3: the old shared-secret sign-in is gone', () => {
     }
     await assert.rejects(verifyIdToken(await shared(await exportSPKI(publicKey), 'live')), refused, 'the public key used as a secret');
     await assert.rejects(verifyIdToken(await shared(JSON.stringify(jwk), 'live')), refused, 'the published key used as a secret');
-  });
-
-  test('the same person with an ES256 login gets in', { skip: !dbUrl && 'LF_TEST_DATABASE_URL not set' }, async () => {
-    process.env.SUPABASE_URL = URL_OF_PROJECT;
-    const person = claims();
-    const token = await new TestSignIn(person).setIssuer(ISSUER).setAudience('authenticated').setIssuedAt().setExpirationTime('1h').sign();
-    assert.equal((await verifyIdToken(token)).uid, person.sub);
   });
 
   test('nothing reads the old secret or signs with it', () => {
