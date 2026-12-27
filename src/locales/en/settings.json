@@ -628,6 +628,7 @@
   "importIifClasses.readingLabelsBooks": "Reading the labels in the books…",
   "importIifClasses.add1MissingClassValue": "Add 1 missing class value",
   "importIifClasses.addMissingClassValues": "Add {missing} missing class values",
+  "importIifClasses.adding": "Adding classes...",
   "importIifClasses.classesCannotAddedNow": "The classes cannot be added now",
   "importIifClasses.everyClassFileAlreadyBooks2": "Every class in the file is already in the books",
   "importIifClasses.classLabelsAddedBooksOnce": "Class labels are added to the books once; the file’s transactions are posted by the section below, which never reads the Class section.",

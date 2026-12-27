@@ -53,6 +53,7 @@ export function AuthScreen({ onLogin, onEmailLogin, onEmailSignup, onPasswordRes
   const t = (key: Parameters<typeof onboardingText>[0]) => onboardingText(key, language);
 
   const handleGoogleLogin = async () => {
+    if (isSubmitting) return;
     setIsSubmitting(true);
     try {
       await onLogin();
@@ -63,6 +64,7 @@ export function AuthScreen({ onLogin, onEmailLogin, onEmailSignup, onPasswordRes
 
   /** true when the browser is on its way to Microsoft; false when it could not start (the person is told why) */
   const handleMicrosoftLogin = async (): Promise<boolean> => {
+    if (isSubmitting) return false;
     setIsSubmitting(true);
     try {
       await signInWithMicrosoft();
@@ -78,7 +80,7 @@ export function AuthScreen({ onLogin, onEmailLogin, onEmailSignup, onPasswordRes
 
   const handleEmailAction = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!email || !password) return;
+    if (isSubmitting || !email || !password) return;
     // Y-31: the same password rules as a reset
     const weak = isRegistering ? passwordProblemCode(password, email) : null;
     if (weak) {
@@ -107,6 +109,7 @@ export function AuthScreen({ onLogin, onEmailLogin, onEmailSignup, onPasswordRes
   };
 
   const handlePasswordReset = async () => {
+    if (isSubmitting) return;
     if (!email) {
       toast.error(t('auth.error.needEmail'));
       return;
@@ -270,9 +273,10 @@ export function AuthScreen({ onLogin, onEmailLogin, onEmailSignup, onPasswordRes
                     type="button"
                     onClick={handlePasswordReset}
                     disabled={isSubmitting}
+                    aria-busy={isSubmitting || undefined}
                     className="mt-4 inline-flex min-h-11 items-center rounded-sm text-xs font-semibold text-[var(--muted)] underline underline-offset-2 hover:text-[var(--text)] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus)] focus-visible:ring-offset-2"
                   >
-                    {t('auth.forgot')}
+                    {isSubmitting ? t('auth.loading.reset') : t('auth.forgot')}
                   </button>
                 )}
               </form>
@@ -328,6 +332,7 @@ export function AuthScreen({ onLogin, onEmailLogin, onEmailSignup, onPasswordRes
                   onClick={onGuest}
                   type="button"
                   disabled={isSubmitting}
+                  aria-busy={isSubmitting || undefined}
                   className="btn-tonal h-12 border border-[var(--line)] bg-[var(--surface)] text-[var(--text)] hover:bg-[var(--elevated)] hover:border-[var(--brass-line)] rounded-xl font-bold text-sm tracking-wide flex items-center justify-center transition-all disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--text)] focus-visible:ring-offset-2"
                   aria-label={t('auth.aria.guest')}
                 >

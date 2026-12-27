@@ -277,7 +277,7 @@ function BackupExportSettingsBody({ workspaceId, identity, canRestore }: {
       {exportOpen && <WorkspaceExportDialog onClose={() => setExportOpen(false)} />}
       {restoreFile && createPortal(
         <div {...dialogProps} aria-describedby={`${titleId}-warning`} className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-4">
-          <div className="max-h-[90dvh] w-full max-w-lg space-y-4 overflow-y-auto rounded-xl border border-[var(--line)] bg-[var(--surface)] p-5 text-[var(--text)] shadow-xl">
+          <div className="max-h-[90dvh] w-full max-w-lg space-y-4 overflow-y-auto rounded-xl border border-[var(--line)] bg-[var(--surface)] p-5 text-[var(--text)] shadow-xl" role="region" aria-label={t('backupExportSettings.restoreBackup')} tabIndex={0}>
             <h2 id={titleId} className="text-lg font-bold">{t('backupExportSettings.restoreBackup')}</h2>
             <p className="break-words text-sm">{fillNodes(t('backupExportSettings.file'), { part: <strong><bdi>{restoreFile.name}</bdi></strong> })}</p>
             <p id={`${titleId}-warning`} className="break-words text-sm">
@@ -322,7 +322,7 @@ function BackupExportSettingsBody({ workspaceId, identity, canRestore }: {
           {offerPartial && (
             <div className="mt-4 space-y-2 border-t border-[var(--line)] pt-3">
               <p className="text-sm text-[var(--muted)]">{t('backupExportSettings.partialCopyContainsOnlyData')}</p>
-              <AsyncButton type="button" variant="outline" onClick={exportPartial} className={`${outlineAction} w-full`}>{t('backupExportSettings.downloadPartialCopy')}</AsyncButton>
+              <AsyncButton type="button" variant="outline" onClick={exportPartial} loadingText={t('backupExportSettings.preparingBackup')} className={`${outlineAction} w-full`}>{t('backupExportSettings.downloadPartialCopy')}</AsyncButton>
             </div>
           )}
         </section>
@@ -364,14 +364,14 @@ function BackupExportSettingsBody({ workspaceId, identity, canRestore }: {
           <input aria-label={t('backupExportSettings.restoreBackupFile')} type="file" ref={fileInputRef} onChange={handleFileSelect}
             accept=".json,.zip" className="hidden" disabled={!canRestore} />
           <AsyncButton type="button" variant="outline" className={`${outlineAction} w-full`}
-            disabled={!canRestore} aria-disabled={reading || undefined}
+            disabled={!canRestore || reading} loading={reading} loadingText={t('backupExportSettings.checkingBackup')}
             icon={<Upload aria-hidden="true" size={16} />}
             onClick={event => {
               if (!isCurrent() || fileReadPending.current || restoreFile) return;
               event.currentTarget.focus();
               fileInputRef.current?.click();
             }}>
-            {reading ? t('backupExportSettings.checkingBackup') : t('backupExportSettings.restoreWorkspace')}
+            {t('backupExportSettings.restoreWorkspace')}
           </AsyncButton>
           {!canRestore && <p className="mt-2 text-sm text-[var(--muted)]">{t('backupExportSettings.onlySignedWorkspaceOwnerCan')}</p>}
           {restoreError && <p role="alert" className="mt-2 text-sm text-[var(--neg)]">{restoreError}</p>}

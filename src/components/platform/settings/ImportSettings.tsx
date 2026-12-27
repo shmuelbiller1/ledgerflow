@@ -85,6 +85,7 @@ function WorkspaceImportSettings({ workspaceId, userId, canImportAccounts }: { w
   const [acceptPhoneSuggestions, setAcceptPhoneSuggestions] = useState(false);
   const [openingDate, setOpeningDate] = useState(() => getLocalDateISO());
   const [busy, setBusy] = useState(false);
+  const [busyAction, setBusyAction] = useState<'check' | 'import' | 'undo' | null>(null);
   const [readingFile, setReadingFile] = useState<string | null>(null);
   const [fileError, setFileError] = useState('');
   const [check, setCheck] = useState<ImportResult | null>(null);
@@ -253,17 +254,14 @@ function WorkspaceImportSettings({ workspaceId, userId, canImportAccounts }: { w
     }
   };
 
-  const runPending = async (action: (signal: AbortSignal) => Promise<void>) => {
+  const runPending = async (what: 'check' | 'import' | 'undo', action: (signal: AbortSignal) => Promise<void>) => {
     if (pendingAction.current || readingFile || !isCurrent()) return;
     const controller = new AbortController();
     pendingAction.current = controller;
-    setBusy(true);
+    setBusy(true); setBusyAction(what);
     try {
       await action(controller.signal);
-    } finally {
-      pendingAction.current = null;
-      if (isCurrent()) setBusy(false);
-    }
+    } finally { pendingAction.current = null; if (isCurrent()) { setBusy(false); setBusyAction(null); } }
   };
 
   const duplicatesForChunk = (chunk: ImportChunk<unknown>) => {
@@ -299,7 +297,7 @@ function WorkspaceImportSettings({ workspaceId, userId, canImportAccounts }: { w
     }
   };
 
-  const send = (dryRun: boolean) => ready && runPending(async signal => {
+  const send = (dryRun: boolean) => ready && runPending(dryRun ? 'check' : 'import', async signal => {
     setCheck(null);
     setServerIssues([]);
     try {
@@ -374,7 +372,7 @@ function WorkspaceImportSettings({ workspaceId, userId, canImportAccounts }: { w
     }
   });
 
-  const undo = (batchId: string) => runPending(async signal => {
+  const undo = (batchId: string) => runPending('undo', async signal => {
     try {
       const res = await post<{ removed: number; kept: string[]; restored?: number; changedSince?: string[] }>(`/api/v1/workspaces/${encodeURIComponent(workspaceId)}/import-records/${encodeURIComponent(batchId)}/undo`, {}, signal);
       if (!isCurrent()) return;
@@ -604,7 +602,7 @@ function WorkspaceImportSettings({ workspaceId, userId, canImportAccounts }: { w
             )}
 
             {issuesAfterPreview.length > 0 && (
-              <div className="max-h-64 overflow-auto border border-[var(--line)] rounded-xl">
+              <div className="max-h-64 overflow-auto border border-[var(--line)] rounded-xl" role="region" aria-label={t('importSettings.rowsProblems')} tabIndex={0}>
                 <RowTable
                   rowHeaderColumn={false}
                   rowClassName="border-t border-[var(--line)]"
@@ -640,7 +638,7 @@ function WorkspaceImportSettings({ workspaceId, userId, canImportAccounts }: { w
                     {fillNodes(t('importSettings.nothingWrittenYetRowMarked'), { willBeRefused: <strong>{t('importSettings.willBeRefused')}</strong> })}
                     {refused > 0 && <> {previewRows.length > 1 ? fillNodes(t('importSettings.theseShownWillBeRefused'), { refused: <strong className="text-[var(--neg)]">{refused}</strong>, count: previewRows.length }) : fillNodes(t('importSettings.theseShownWillBeRefused2'), { refused: <strong className="text-[var(--neg)]">{refused}</strong> })}</>}
                   </p>
-                  <div className="overflow-auto border border-[var(--line)] rounded-xl max-h-96">
+                  <div className="overflow-auto border border-[var(--line)] rounded-xl max-h-96" role="region" aria-label={t('importSettings.firstRowsImport')} tabIndex={0}>
                     <RowTable
 caption={t('importSettings.firstRowsImport')}
 captionClassName={"sr-only"}
@@ -695,12 +693,12 @@ return (shown); } },
 
             <ImportCountsSummary fileRows={rows.length} passing={prepared.records.length} errors={issues} check={check} noun={definition.label.toLowerCase()} />
             <div className="flex gap-3 flex-wrap">
-              <button type="button" disabled={!ready || busy} onClick={() => send(true)} className="px-4 py-2 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-sm font-semibold text-[var(--text)] disabled:opacity-50">
-                {t('importSettings.checkAgainstExisting', { label: definition.label.toLowerCase() })}
+              <button type="button" disabled={!ready || busy} aria-busy={busyAction === 'check' || undefined} onClick={() => send(true)} className="px-4 py-2 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-sm font-semibold text-[var(--text)] disabled:opacity-50">
+                {busyAction === 'check' ? t('importSettings.checking') : t('importSettings.checkAgainstExisting', { label: definition.label.toLowerCase() })}
               </button>
-              <button type="button" disabled={!ready || busy} onClick={() => send(false)} className="px-4 py-2 rounded-lg bg-[var(--brass)] text-sm font-bold text-[var(--on-brass)] disabled:opacity-50 inline-flex items-center gap-2">
+              <button type="button" disabled={!ready || busy} aria-busy={busyAction === 'import' || undefined} onClick={() => send(false)} className="px-4 py-2 rounded-lg bg-[var(--brass)] text-sm font-bold text-[var(--on-brass)] disabled:opacity-50 inline-flex items-center gap-2">
                 {busy && <Loader2 size={14} className="animate-spin" aria-hidden="true" />}
-                {t('importSettings.import', { count: prepared.records.length, label: definition.label.toLowerCase() })}
+                {busyAction === 'import' ? t('importSettings.importing') : t('importSettings.import', { count: prepared.records.length, label: definition.label.toLowerCase() })}
               </button>
             </div>
           </div>
@@ -751,8 +749,8 @@ columns={[
               {result.openingStockCents > 0 && <> {t('importSettings.openingStockRecorded', { amount: formatCurrency(result.openingStockCents, bookCurrency) })}</>}
             </div>
             {result.batchId && (
-              <button type="button" disabled={busy} onClick={() => undo(String(result.batchId))} className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--brass-text)] hover:underline disabled:opacity-50">
-                <Undo2 size={14} aria-hidden="true" /> {t('importSettings.undoImport')}
+              <button type="button" disabled={busy} aria-busy={busyAction === 'undo' || undefined} onClick={() => undo(String(result.batchId))} className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--brass-text)] hover:underline disabled:opacity-50">
+                <Undo2 size={14} aria-hidden="true" /> {busyAction === 'undo' ? t('importSettings.undoing') : t('importSettings.undoImport')}
               </button>
             )}
           </div>
@@ -786,8 +784,8 @@ columns={[
             {recent.map(r => (
               <li key={r.batchId} className="py-2 flex items-center justify-between gap-4 text-sm">
                 <span className="text-[var(--text)]">{r.description}<span className="block text-xs text-[var(--muted)]">{r.timestamp.slice(0, 16).replace('T', ' ')}</span></span>
-                <button type="button" disabled={busy || readingFile !== null} onClick={() => undo(r.batchId)} className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--brass-text)] hover:underline disabled:opacity-50">
-                  <Undo2 size={14} aria-hidden="true" /> {t('importSettings.undo')}
+                <button type="button" disabled={busy || readingFile !== null} aria-busy={busyAction === 'undo' || undefined} onClick={() => undo(r.batchId)} className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--brass-text)] hover:underline disabled:opacity-50">
+                  <Undo2 size={14} aria-hidden="true" /> {busyAction === 'undo' ? t('importSettings.undoing') : t('importSettings.undo')}
                 </button>
               </li>
             ))}

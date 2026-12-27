@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useDialog, useGuardedClose } from '../../hooks/useDialog';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { bookCurrencyFrom } from '../../lib/bookCurrency';
@@ -15,13 +15,18 @@ export default function NewWorkspaceDialog({ onClose, onCreate }: { onClose: () 
   const [name, setName] = useState('');
   const [currency, setCurrency] = useState(here);
   const [busy, setBusy] = useState(false);
-  const close = useGuardedClose(Boolean(name.trim()), t('newWorkspace.title'), onClose);
+  const saving = useRef(false);
+  const guardedClose = useGuardedClose(Boolean(name.trim()), t('newWorkspace.title'), onClose);
+  const close = () => { if (busy || saving.current) return; guardedClose(); };
   const { dialogProps, titleId } = useDialog(close, true);
   const create = async () => {
-    if (busy || !name.trim()) return;
+    if (busy || saving.current || !name.trim()) return;
+    saving.current = true;
     setBusy(true);
-    const created = await onCreate(name.trim(), currency);
-    if (created) onClose(); else setBusy(false);
+    try {
+      const created = await onCreate(name.trim(), currency);
+      if (created) onClose(); else setBusy(false);
+    } finally { saving.current = false; }
   };
   return (
     <ModalShell dialogProps={dialogProps} onClose={close} panelClassName="w-full max-w-md rounded-xl border border-[var(--line)] bg-[var(--panel)] p-5 shadow-2xl">
@@ -39,8 +44,8 @@ export default function NewWorkspaceDialog({ onClose, onCreate }: { onClose: () 
           <p className="text-xs text-[var(--muted)]">{t('newWorkspace.currencyNote')}</p>
         </div>
         <div className="flex flex-wrap justify-end gap-2">
-          <button type="button" className="btn-tonal" onClick={close}>{t('newWorkspace.cancel')}</button>
-          <button type="submit" className="btn-primary" disabled={busy || !name.trim()}>{busy ? t('newWorkspace.creating') : t('newWorkspace.create')}</button>
+          <button type="button" className="btn-tonal" onClick={close} disabled={busy} aria-busy={busy || undefined}>{t('newWorkspace.cancel')}</button>
+          <button type="submit" className="btn-primary" disabled={busy || !name.trim()} aria-busy={busy || undefined}>{busy ? t('newWorkspace.creating') : t('newWorkspace.create')}</button>
         </div>
       </form>
     </ModalShell>
