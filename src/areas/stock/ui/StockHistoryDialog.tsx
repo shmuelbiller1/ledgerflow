@@ -199,7 +199,7 @@ export default function StockHistoryDialog({ item, workspaceId, currency, onClos
                           onClose();
                           openRecord({ type: 'transaction', id: String(m.transactionId) });
                         }}
-                        className="text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline"
+                        className="text-[var(--brass-text)] dark:text-[var(--brass-text)] link-affordance"
                       >
                         {t('stockHistoryDialog.entry')}<span className="sr-only"> {t('stockHistoryDialog.of', { date: formatDate(m.date) })}</span>
                       </button>

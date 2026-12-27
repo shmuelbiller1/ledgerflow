@@ -296,7 +296,7 @@ export default function ConsignmentStockPanel({
                 disabled={savingMark}
                 aria-busy={savingMark}
                 onClick={() => void assignConsignee(cn.id, null)}
-                className="btn-danger px-2 py-1 text-xs font-semibold"
+                className="btn-danger px-2 py-1 text-xs font-semibold link-affordance"
               >
                 {savingMark ? t('inventory.removing') : t('consignmentStockPanel.unmark')}<span className="sr-only"> {cn.description || cn.id}</span>
               </button>

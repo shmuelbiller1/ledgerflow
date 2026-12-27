@@ -97,8 +97,8 @@ function ScopedMaintenanceLog({ asset, currency }: { asset: FixedAsset; currency
             {entry.by && <span>{fillNodes(t('maintenanceLog.by'), { by: <bdi>{entry.by}</bdi> })}</span>}
             {entry.costCents !== undefined && <bdi className="font-mono" dir="ltr">{formatCurrency(entry.costCents, currency)}</bdi>}
             {canChange && (
-              <button type="button" disabled={busy} aria-busy={busy} onClick={() => void save(log.filter(item => item.id !== entry.id), {}, t('maintenanceLog.maintenanceEntryRemovedFrom', { name: asset.name }))} className="btn-danger min-h-11 px-2 text-xs hover:underline">
-                {busy ? t('maintenanceLog.saving') : t('maintenanceLog.remove')}<span className="sr-only"> {t('fixedAssetsView.on', { description: entry.description, date: formatDate(entry.date) })}</span>
+              <button type="button" disabled={busy} aria-busy={busy} onClick={() => void save(log.filter(item => item.id !== entry.id), {}, t('maintenanceLog.maintenanceEntryRemovedFrom', { name: asset.name }))} className="btn-danger min-h-11 px-2 text-xs link-affordance">
+                {busy ? t('maintenanceLog.saving') : t('maintenanceLog.remove')}<span className="sr-only link-affordance"> {t('fixedAssetsView.on', { description: entry.description, date: formatDate(entry.date) })}</span>
               </button>
             )}
           </li>

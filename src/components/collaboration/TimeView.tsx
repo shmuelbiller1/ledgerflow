@@ -323,8 +323,8 @@ export default function TimeView() {
                 <li key={e.id} className="flex flex-wrap items-center justify-between gap-2">
                   <span><bdi>{personName(e.person)}</bdi> · {formatDate(e.date)} · {formatDuration(e.minutes)} h · <bdi>{e.description}</bdi>{e.customerId ? ` · ${customerName(e.customerId)}` : ''}</span>
                   <span className="flex gap-2 text-xs">
-                    <AsyncButton type="button" variant="ghost" size="sm" loading={pending === `approve:${e.id}`} disabled={busy || Boolean(pending)} onClick={() => guard(`approve:${e.id}`, () => move([e], 'approved', t('timeView.approvedOne')))} className="text-[var(--pos)] hover:underline">{t('timeView.approve')}<span className="sr-only"> {e.description}</span></AsyncButton>
-                    <AsyncButton type="button" variant="ghost" size="sm" loading={pending === `send:${e.id}`} disabled={busy || Boolean(pending)} onClick={() => guard(`send:${e.id}`, () => sendBack(e))} className="text-[var(--neg)] hover:underline">{t('timeView.sendBack')}<span className="sr-only"> {e.description}</span></AsyncButton>
+                    <AsyncButton type="button" variant="ghost" size="sm" loading={pending === `approve:${e.id}`} disabled={busy || Boolean(pending)} onClick={() => guard(`approve:${e.id}`, () => move([e], 'approved', t('timeView.approvedOne')))} className="text-[var(--pos)] link-affordance">{t('timeView.approve')}<span className="sr-only"> {e.description}</span></AsyncButton>
+                    <AsyncButton type="button" variant="ghost" size="sm" loading={pending === `send:${e.id}`} disabled={busy || Boolean(pending)} onClick={() => guard(`send:${e.id}`, () => sendBack(e))} className="text-[var(--neg)] link-affordance">{t('timeView.sendBack')}<span className="sr-only"> {e.description}</span></AsyncButton>
                   </span>
                 </li>
               ))}
@@ -397,7 +397,7 @@ export default function TimeView() {
                 cell: ({ row: { original: e } }) => (
                   <div className="text-right">
                     {((e.person === uid && e.status === 'open') || (canApprove && e.status !== 'invoiced')) && (
-                      <AsyncButton type="button" variant="ghost" size="sm" loading={pending === `remove:${e.id}`} disabled={busy || Boolean(pending)} onClick={() => guard(`remove:${e.id}`, () => remove(e))} className="text-xs text-[var(--neg)] hover:underline">
+                      <AsyncButton type="button" variant="ghost" size="sm" loading={pending === `remove:${e.id}`} disabled={busy || Boolean(pending)} onClick={() => guard(`remove:${e.id}`, () => remove(e))} className="text-xs text-[var(--neg)] link-affordance">
                         {t('tasksView.remove')}
                         <span className="sr-only">
                           {' '}

@@ -43,7 +43,7 @@ export function EmployeeLabelsCell({ employee, canWrite }: { employee: Employee;
   return (
     <>
       <button type="button" disabled={!canWrite} onClick={() => { setLabels(employee.dimensions || {}); setError(''); setOpen(true); }}
-        className="btn-quiet min-h-0 min-w-0 px-0 py-0 text-xs font-normal text-[var(--muted)] hover:underline disabled:no-underline">
+        className="btn-quiet min-h-0 min-w-0 px-0 py-0 text-xs font-normal text-[var(--muted)] link-affordance disabled:no-underline">
         {named || t('employeeLabelsCell.noLabels')}<span className="sr-only">{t('employeeLabelsCell.whereTheirPayIsPosted', { name: employee.name })}</span>
       </button>
       {open && (
@@ -54,8 +54,8 @@ export function EmployeeLabelsCell({ employee, canWrite }: { employee: Employee;
             <LineLabels value={labels} onChange={setLabels} />
             {error && <p role="alert" className="text-[var(--neg)]">{error}</p>}
             <div className="flex justify-end gap-2">
-              <button type="button" onClick={close} disabled={busy} aria-busy={busy} className="btn-quiet text-xs font-semibold">{t('directDepositDialog.cancel')}</button>
-              <button type="button" disabled={busy} aria-busy={busy} onClick={() => void save()} className="btn-primary px-3 font-semibold">{busy ? t('payroll.saving') : t('hourlyPayCell.save')}</button>
+              <button type="button" onClick={close} disabled={busy} aria-busy={busy} className="btn-quiet text-xs font-semibold link-affordance">{t('directDepositDialog.cancel')}</button>
+              <button type="button" disabled={busy} aria-busy={busy} onClick={() => void save()} className="btn-primary px-3 font-semibold link-affordance">{busy ? t('payroll.saving') : t('hourlyPayCell.save')}</button>
             </div>
           </div>
         </div>

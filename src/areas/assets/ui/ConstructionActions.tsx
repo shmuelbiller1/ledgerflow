@@ -154,8 +154,8 @@ export function ConstructionActions({ asset, accounts, workspaceId, today, curre
   if (asset.status === 'active' && asset.placedInService) {
     const undoable = !(asset.accumulatedDepreciationCents || 0) && !asset.depreciatedThrough;
     return undoable && canWrite ? (
-      <button type="button" disabled={busy} aria-busy={busy} onClick={() => void undo()} className="btn-quiet block ml-auto mt-1 px-2 text-xs font-semibold hover:underline">
-        {busy ? t('fixedAssetsView.undoing') : t('constructionActions.undoPlacingService')}<span className="sr-only"> {asset.name}</span>
+      <button type="button" disabled={busy} aria-busy={busy} onClick={() => void undo()} className="btn-quiet block ml-auto mt-1 px-2 text-xs font-semibold link-affordance">
+        {busy ? t('fixedAssetsView.undoing') : t('constructionActions.undoPlacingService')}<span className="sr-only link-affordance"> {asset.name}</span>
       </button>
     ) : null;
   }
@@ -164,13 +164,13 @@ export function ConstructionActions({ asset, accounts, workspaceId, today, curre
   return (
     <>
       {canAddCost && (
-        <button type="button" onClick={() => open('cost')} className="btn-quiet block ml-auto px-2 text-xs font-semibold text-[var(--brass-text)] hover:text-[var(--brass-text)] hover:underline">
-          {t('constructionActions.addCost')}<span className="sr-only"> {t('constructionActions.to', { name: asset.name })}</span>
+        <button type="button" onClick={() => open('cost')} className="btn-quiet block ml-auto px-2 text-xs font-semibold text-[var(--brass-text)] hover:text-[var(--brass-text)] link-affordance">
+          {t('constructionActions.addCost')}<span className="sr-only link-affordance"> {t('constructionActions.to', { name: asset.name })}</span>
         </button>
       )}
       {canWrite && (
-        <button type="button" onClick={() => open('service')} className="btn-quiet block ml-auto mt-1 px-2 text-xs font-semibold text-[var(--brass-text)] hover:text-[var(--brass-text)] hover:underline">
-          {t('constructionActions.placeService')}<span className="sr-only"> {asset.name}</span>
+        <button type="button" onClick={() => open('service')} className="btn-quiet block ml-auto mt-1 px-2 text-xs font-semibold text-[var(--brass-text)] hover:text-[var(--brass-text)] link-affordance">
+          {t('constructionActions.placeService')}<span className="sr-only link-affordance"> {asset.name}</span>
         </button>
       )}
       {mode && (

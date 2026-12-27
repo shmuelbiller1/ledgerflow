@@ -216,7 +216,7 @@ function ScopedOpeningDocumentsDialog({ side, onClose }: { side: 'customer' | 'v
             />
           )}
           <div className="flex justify-end gap-2">
-            <button type="button" onClick={requestClose} disabled={!!busy} aria-busy={!!busy} className="px-3 py-2 text-[var(--muted)] hover:underline disabled:opacity-50">{t('mergePartyDialog.cancel')}</button>
+            <button type="button" onClick={requestClose} disabled={!!busy} aria-busy={!!busy} className="px-3 py-2 text-[var(--muted)] link-affordance disabled:opacity-50">{t('mergePartyDialog.cancel')}</button>
             <button type="button" onClick={() => void preview()} disabled={!signedIn || !file.csv || !!busy || !!current} aria-busy={busy === 'preview'}
               className="px-4 py-2 rounded-lg border border-[var(--line)] text-[var(--text)] font-semibold disabled:opacity-100 disabled:cursor-not-allowed disabled:bg-[var(--surface)] disabled:text-[var(--muted)]">
               {busy === 'preview' ? t('openingDocumentsDialog.checking') : t('openingDocumentsDialog.check')}

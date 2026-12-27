@@ -223,12 +223,12 @@ export default function OrderDeliveryDialog({ order, canWrite, onClose }: { orde
                   <li key={d.deliveryId} className="flex items-center justify-between gap-2 rounded border border-[var(--line)] px-2 py-1">
                     <span>{formatDate(d.date)}: {d.lines.map(l => `${describe(l.position)} × ${l.quantity}`).join(', ')}</span>
                     <span className="flex gap-3">
-                      <button type="button" onClick={() => void openNote(d.deliveryId)} className="text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline">
+                      <button type="button" onClick={() => void openNote(d.deliveryId)} className="text-[var(--brass-text)] dark:text-[var(--brass-text)] link-affordance">
                         {t('orderDeliveryDialog.deliveryNote')}<span className="sr-only"> {t('orderDeliveryDialog.of', { date: formatDate(d.date) })}</span>
                       </button>
                       {canWrite && (
-                        <button type="button" disabled={busy} aria-busy={busy || undefined} onClick={() => void undo(d.deliveryId, d.date)} className="text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline disabled:opacity-50">
-                          {busyAction === 'undo' ? t('orderDeliveryDialog.undoing') : t('orderDeliveryDialog.undo')}<span className="sr-only"> {t('orderDeliveryDialog.delivery2', { date: formatDate(d.date) })}</span>
+                        <button type="button" disabled={busy} aria-busy={busy || undefined} onClick={() => void undo(d.deliveryId, d.date)} className="text-[var(--brass-text)] dark:text-[var(--brass-text)] link-affordance disabled:opacity-50">
+                          {busyAction === 'undo' ? t('orderDeliveryDialog.undoing') : t('orderDeliveryDialog.undo')}<span className="sr-only link-affordance"> {t('orderDeliveryDialog.delivery2', { date: formatDate(d.date) })}</span>
                         </button>
                       )}
                     </span>

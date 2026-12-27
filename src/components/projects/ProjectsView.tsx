@@ -346,7 +346,7 @@ export function ProjectsView({ canWrite, withOccurrenceKeys, formId, projects, t
                       {canWrite && <button
                         type="button"
                         onClick={() => { if (canWrite) void handleSaveProjectTemplate(selectedProject).catch(() => toast.error(words('projects.failedUpdateProject'))); }}
-                        className="text-xs font-bold uppercase tracking-wider text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline"
+                        className="text-xs font-bold uppercase tracking-wider text-[var(--brass-text)] dark:text-[var(--brass-text)] link-affordance"
                       >
                         {words('projectsView.saveAsTemplate')}
                       </button>}

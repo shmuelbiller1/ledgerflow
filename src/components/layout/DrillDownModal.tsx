@@ -71,7 +71,7 @@ function Explained({ request, formatCurrency, onOpen, onFail }: { request: Expla
         columns={[
           { header: drillText('drill.col.date', 'Date'), className: "py-1 font-mono text-xs", headClassName: "text-left font-semibold py-1", cell: (l) => l.date ? formatDate(l.date) : '' },
           { header: drillText('drill.col.entry', 'Entry'), className: "py-1", headClassName: "text-left font-semibold py-1", cell: (l) => (<>{l.document ? (
-                  <button type="button" className="text-left text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline"
+                  <button type="button" className="text-left text-[var(--brass-text)] dark:text-[var(--brass-text)] link-affordance"
                     onClick={() => { onOpen(); openRecord({ type: l.document!.type, id: l.document!.id }); }}>
                     <bdi>{l.description || l.payee || drillText('drill.entry', 'Entry')}</bdi>
                     <span className="sr-only">{l.document.type === 'transaction' ? drillText('drill.openEntry', ' (open the entry)') : drillText('drill.openRecord', ' (open the {type})', { type: l.document.type })}</span>
@@ -135,7 +135,7 @@ export default function DrillDownModal({ isOpen, onClose, accountName, transacti
                 <div>
                   {from && (
                     <nav aria-label={drillText('drill.breadcrumb', 'Breadcrumb')} className="text-xs text-[var(--muted)] mb-1">
-                      <button type="button" onClick={onClose} className="hover:underline">{from}</button>
+                      <button type="button" onClick={onClose} className="link-affordance">{from}</button>
                       <span aria-hidden="true"> › </span>
                       <span aria-current="page">{accountName}</span>
                     </nav>

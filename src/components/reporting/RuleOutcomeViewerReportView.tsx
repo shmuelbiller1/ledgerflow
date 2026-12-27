@@ -277,7 +277,7 @@ export default function RuleOutcomeViewerReportView({
                   <button
                     type="button"
                     onClick={() => choose(e.id)}
-                    className={`text-start font-semibold underline-offset-2 hover:underline ${
+                    className={`text-start font-semibold underline-offset-2 link-affordance ${
                       selected?.id === e.id ? 'text-[var(--brass-text)]' : 'text-[var(--text)]'
                     }`}
                   >
@@ -483,7 +483,7 @@ export default function RuleOutcomeViewerReportView({
                         href={i.rule.source.url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--brass-text)] hover:underline"
+                        className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--brass-text)] link-affordance"
                       >
                         <span>{i.rule.source.authority}</span>
                         <ExternalLink aria-hidden="true" size={12} />
@@ -602,7 +602,7 @@ function LineRules({ items, names, why = false }: { items: OutcomeRuleItem[]; na
         <li key={i.key}>
           <span className="font-semibold">{i.rule.name}</span> · {i.effectSummary}
           {why && <div><RuleWhy item={i} items={names} /></div>}
-          <a href={i.rule.source.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--brass-text)] hover:underline">
+          <a href={i.rule.source.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--brass-text)] link-affordance">
             <span>{i.rule.source.authority}</span>
             <ExternalLink aria-hidden="true" size={12} />
           </a>

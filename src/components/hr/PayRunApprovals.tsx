@@ -175,8 +175,8 @@ export default function PayRunApprovals() {
                     </>
                   )}
                   {(mine || isOwner) && (
-                    <button type="button" disabled={busy === run.id} aria-busy={busy === run.id} onClick={() => void withdraw(run)} className="min-h-11 btn-quiet px-3 text-xs font-semibold disabled:opacity-50">
-                      {busy === run.id ? t('payroll.working') : t('payRunApprovals.withdraw')}<span className="sr-only"> {t('payRunApprovals.payRun', { date: formatDate(run.date) })}</span>
+                    <button type="button" disabled={busy === run.id} aria-busy={busy === run.id} onClick={() => void withdraw(run)} className="min-h-11 btn-quiet px-3 text-xs font-semibold disabled:opacity-50 link-affordance">
+                      {busy === run.id ? t('payroll.working') : t('payRunApprovals.withdraw')}<span className="sr-only link-affordance"> {t('payRunApprovals.payRun', { date: formatDate(run.date) })}</span>
                     </button>
                   )}
                 </div>

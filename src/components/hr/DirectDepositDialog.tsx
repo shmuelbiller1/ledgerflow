@@ -88,7 +88,7 @@ export function DirectDepositDialog({ run, workspace, onClose }: { run: PayRun; 
       <div role="region" aria-label={t('directDepositDialog.directDeposit')} tabIndex={0} className="bg-[var(--surface)] rounded-xl shadow-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-5 space-y-4 text-xs text-left font-sans">
         <div className="flex items-start justify-between gap-3">
           <h2 id={titleId} className="text-base font-bold text-[var(--text)]">{t('directDepositDialog.directDepositFilePayRun', { date: formatDate(run.date) })}</h2>
-          <button type="button" onClick={requestClose} disabled={busy} aria-busy={busy} className="btn-quiet text-xs font-semibold">{busy ? t('payroll.saving') : t('deductionsCell.close')}</button>
+          <button type="button" onClick={requestClose} disabled={busy} aria-busy={busy} className="btn-quiet text-xs font-semibold link-affordance">{busy ? t('payroll.saving') : t('deductionsCell.close')}</button>
         </div>
         <p className="text-[var(--text)]">{t('directDepositDialog.nachaAchFileEachPersons')}</p>
         <fieldset className="space-y-2">
@@ -158,7 +158,7 @@ export function DirectDepositDialog({ run, workspace, onClose }: { run: PayRun; 
                   >
                     {busy ? t('payroll.saving') : t('directDepositDialog.saveAccount')}
                   </button>
-                  <button type="button" onClick={() => setEditing(null)} disabled={busy} aria-busy={busy} className="btn-quiet text-xs font-semibold">
+                  <button type="button" onClick={() => setEditing(null)} disabled={busy} aria-busy={busy} className="btn-quiet text-xs font-semibold link-affordance">
                     {t('directDepositDialog.cancel')}
                   </button>
                 </div>

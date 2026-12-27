@@ -202,7 +202,7 @@ export default function InventoryItemDialog({ open, editingItem, categories, tax
                   />
                   {costLocked && editingItem && <p id="inv-unit-cost-locked" className="text-xs text-[var(--muted)]">
                     {t('inventoryItemDialog.hasStockHandSoIts')}
-                    {onRevalue && <> <button type="button" onClick={() => onRevalue(editingItem)} className="btn-quiet px-1 font-semibold text-[var(--pos)] hover:underline">{t('inventoryItemDialog.revalueCost')}</button></>}
+                    {onRevalue && <> <button type="button" onClick={() => onRevalue(editingItem)} className="btn-quiet px-1 font-semibold text-[var(--pos)] link-affordance">{t('inventoryItemDialog.revalueCost')}</button></>}
                   </p>}
                 </div>
                 <div className="space-y-2">
@@ -223,7 +223,7 @@ export default function InventoryItemDialog({ open, editingItem, categories, tax
                     <div className="flex items-center justify-between px-6 py-4 bg-[var(--ink)] border border-[var(--line)] rounded-xl font-bold">
                       <span className="tabular-nums">{editingItem.quantityAtHand}{editingItem.measurementUnit ? ` ${editingItem.measurementUnit}` : ''}</span>
                       {canChangeStock && (
-                        <button type="button" disabled={!stockActionsAvailable} onClick={() => { if (stockActionsAvailable) onAdjust(editingItem); }} className="inline-flex items-center min-h-11 btn-quiet px-1 text-xs font-semibold text-[var(--pos)] hover:underline">
+                        <button type="button" disabled={!stockActionsAvailable} onClick={() => { if (stockActionsAvailable) onAdjust(editingItem); }} className="inline-flex items-center min-h-11 btn-quiet px-1 text-xs font-semibold text-[var(--pos)] link-affordance">
                           {t('inventoryItemDialog.adjustStock')}
                         </button>
                       )}

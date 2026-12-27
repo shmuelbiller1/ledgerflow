@@ -130,7 +130,7 @@ export default function PeriodClosingPanel({ workspaceId, currency, onOpenMonth 
       {t('periodClosingPanel.agreesBalanceSnapshotEntriesChecksum', { id: doc.snapshot.id, entryCount: doc.snapshot.entryCount, checksum: doc.snapshot.checksum.slice(0, 16) })}
     </p>
     <p data-print-hide className="text-sm print:hidden">
-      <button type="button" onClick={() => onOpenMonth?.(month)} className="text-xs font-semibold text-[var(--brass-text)] hover:underline">
+      <button type="button" onClick={() => onOpenMonth?.(month)} className="text-xs font-semibold text-[var(--brass-text)] link-affordance">
         {t('periodClosingPanel.openCloseChecklistClosePackage', { month: monthTitle(month) })}
       </button>
       <span className="text-xs text-[var(--muted)]"> ({doc.links.closePackage.file})</span>
