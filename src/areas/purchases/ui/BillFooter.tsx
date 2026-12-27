@@ -35,9 +35,11 @@ export default function BillFooter({ totals, currency, pricesIncludeTax, mayAppr
         <button
           type="button"
           onClick={onCancel}
-          className="min-h-11 px-4 sm:px-6 py-3 bg-[var(--surface)] border border-[var(--line)] text-[var(--text)] rounded-xl font-medium uppercase tracking-wider text-xs hover:bg-[var(--ink)] transition-all"
+          disabled={busy}
+          aria-busy={busy}
+          className="min-h-11 px-4 sm:px-6 py-3 bg-[var(--surface)] border border-[var(--line)] text-[var(--text)] rounded-xl font-medium uppercase tracking-wider text-xs hover:bg-[var(--ink)] transition-all disabled:opacity-50"
          aria-label={t('billApproval.cancel')}>
-          {t('billApproval.cancel')}
+          {busy ? t('billModal.saving') : t('billApproval.cancel')}
         </button>
         <AsyncButton
           type="button"

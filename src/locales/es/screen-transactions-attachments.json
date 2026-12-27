@@ -19,5 +19,6 @@
   "attach.noLink": "Enlace de archivo no disponible",
   "attach.remove": "Quitar {name}",
   "attach.closePreview": "Cerrar la vista previa del archivo",
-  "attach.previewOnly": "Solo vista previa; el archivo original sigue adjunto a este registro."
+  "attach.previewOnly": "Solo vista previa; el archivo original sigue adjunto a este registro.",
+  "attach.removing": "Quitando {name}"
 }

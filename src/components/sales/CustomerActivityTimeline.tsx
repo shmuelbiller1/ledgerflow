@@ -99,7 +99,11 @@ export default function CustomerActivityTimeline({
   const [emailResult, setEmailResult] = useState<{ workspaceId: string; customerId: string; events: CustomerEmailEventInput[] } | null>(null);
   const emailEvents = !isGuest && emailResult?.workspaceId === workspaceId && emailResult?.customerId === customer.id
     ? emailResult.events : EMPTY_EMAIL_EVENTS;
+  const [emailLogState, setEmailLogState] = useState<{ key: string; status: 'ready' | 'failed' } | null>(null);
+  const [emailLogTick, setEmailLogTick] = useState(0);
   const [filter, setFilter] = useState<TimelineFilter>('all');
+  const emailLogKey = `${workspaceId || ''}:${customer.id}:${emailLogTick}`;
+  const emailLogStatus = emailLogState?.key === emailLogKey ? emailLogState.status : 'loading';
 
   useEffect(() => {
     let active = true;
@@ -112,15 +116,17 @@ export default function CustomerActivityTimeline({
       .then(json => {
         if (active && Array.isArray(json.events)) {
           setEmailResult({ workspaceId, customerId: customer.id, events: json.events });
-        }
+          setEmailLogState({ key: emailLogKey, status: 'ready' });
+        } else if (active) setEmailLogState({ key: emailLogKey, status: 'failed' });
       })
       .catch(() => {
-        // Offline or unconfigured mail log leaves local invoice/payment/note timeline intact
+        // offline or unconfigured mail log leaves local invoice/payment/note timeline intact
+        if (active) setEmailLogState({ key: emailLogKey, status: 'failed' });
       });
     return () => {
       active = false;
     };
-  }, [customer.id, isGuest, workspaceId]);
+  }, [customer.id, emailLogKey, isGuest, workspaceId]);
 
   const items = useMemo(
     () => buildCustomerActivityTimeline({ customer, invoices, payments, emailEvents, baseCurrency }),
@@ -166,10 +172,21 @@ export default function CustomerActivityTimeline({
         </div>
       </div>
 
+      {!isGuest && workspaceId && customer.id && emailLogStatus === 'loading' && (
+        <p role="status" className="px-4 pt-3 text-xs text-[var(--muted)]">{localized({ en: 'Loading email history…', he: 'טוען היסטוריית דוא״ל…', es: 'Cargando el historial de correos…' }, language)}</p>
+      )}
+      {!isGuest && workspaceId && customer.id && emailLogStatus === 'failed' && (
+        <p role="alert" className="px-4 pt-3 text-xs text-[var(--neg)]">
+          {localized({ en: 'Email history could not be loaded.', he: 'לא ניתן לטעון את היסטוריית הדוא״ל.', es: 'No se pudo cargar el historial de correos.' }, language)}{' '}
+          <button type="button" className="underline" onClick={() => setEmailLogTick(t => t + 1)}>
+            {localized({ en: 'Try again', he: 'נסו שוב', es: 'Intentar de nuevo' }, language)}
+          </button>
+        </p>
+      )}
       {visible.length === 0 ? (
         <div className="p-6 text-center text-sm text-[var(--muted)] dark:text-[var(--faint)]">{t.empty}</div>
       ) : (
-        <ol className="divide-y divide-[var(--line)] max-h-[420px] overflow-y-auto">
+        <ol role="region" aria-label={t.heading} tabIndex={0} className="divide-y divide-[var(--line)] max-h-[420px] overflow-y-auto">
           {visible.map(item => (
             <li key={item.id} className="p-4 flex items-start justify-between gap-3 text-sm">
               <div className="flex items-start gap-3 min-w-0">

@@ -35,7 +35,7 @@ export default function RetentionSettingsPanel() {
     setForm({ ...form, [key]: Math.round(Number(e.target.value) || 0) });
 
   const save = async () => {
-    if (!user) return;
+    if (busy || !user) return;
     // Putting a hold on protects data and nothing is destroyed; ask only before lifting it.
     if (saved.legalHold && !form.legalHold && !window.confirm(t('retentionSettingsPanel.liftLegalHoldLogsPast'))) return;
     setBusy(true);
@@ -95,7 +95,7 @@ export default function RetentionSettingsPanel() {
         </div>
       </div>
       {isOwner ? (
-        <button type="button" onClick={save} disabled={busy || !dirty} className="btn-primary">
+        <button type="button" onClick={save} disabled={busy || !dirty} aria-busy={busy} className="btn-primary">
           {busy ? t('aISettings.saving') : t('retentionSettingsPanel.saveRetention')}
         </button>
       ) : (

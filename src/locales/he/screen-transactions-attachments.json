@@ -19,5 +19,6 @@
   "attach.noLink": "קישור הקובץ אינו זמין",
   "attach.remove": "הסרת {name}",
   "attach.closePreview": "סגירת התצוגה המקדימה",
-  "attach.previewOnly": "תצוגה מקדימה בלבד; הקובץ המקורי נשאר מצורף לרשומה."
+  "attach.previewOnly": "תצוגה מקדימה בלבד; הקובץ המקורי נשאר מצורף לרשומה.",
+  "attach.removing": "מסירים {name}"
 }

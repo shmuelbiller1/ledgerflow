@@ -647,5 +647,6 @@
   "withholdingRates.remove": "הסרת {name}",
   "withholdingRates.removed": "{name} הוסר. לספקים שהשתמשו בו אין עכשיו שיעור.",
   "withholdingRates.saved": "{name} נשמר.",
-  "withholdingRates.notSaved": "השיעורים לא נשמרו. נסה שוב."
+  "withholdingRates.notSaved": "השיעורים לא נשמרו. נסה שוב.",
+  "emailSettings.saving": "שומרים…"
 }

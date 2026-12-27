@@ -57,7 +57,8 @@ export default function InvoiceEmailDialog({ invoice, onClose }: { invoice: Invo
   const [busy, setBusy] = useState(false);
   const [version, setVersion] = useState(0);
   const dirty = to !== savedDraft.to || template !== savedDraft.template;
-  const requestClose = useGuardedClose(dirty, t('invoiceEmailDialog.email'), onClose);
+  const guardedClose = useGuardedClose(dirty, t('invoiceEmailDialog.email'), onClose);
+  const requestClose = () => { if (!busy) guardedClose(); };
   const { dialogProps, titleId } = useDialog(requestClose);
   const base = `/api/v1/workspaces/${encodeURIComponent(workspaceId)}/emails`;
   const logKey = JSON.stringify([base, invoice.id, uid, version]);
@@ -76,6 +77,7 @@ export default function InvoiceEmailDialog({ invoice, onClose }: { invoice: Invo
   }, [base, invoice.id, logKey]);
 
   const send = async () => {
+    if (busy) return;
     const wrong = notAnAddress(to);
     if (wrong) { toast.error(t('invoiceEmailDialog.notAnAddress', { wrong })); return; }
     if (addressesOf(to).length > MOST_ADDRESSES) { toast.error(t('invoiceEmailDialog.tooManyPeople', { most: MOST_ADDRESSES })); return; }
@@ -107,7 +109,7 @@ export default function InvoiceEmailDialog({ invoice, onClose }: { invoice: Invo
           <h2 id={titleId} className="text-sm font-bold text-[var(--text)] inline-flex items-center gap-2">
             <Mail className="w-4 h-4" aria-hidden="true" /> {t('invoiceEmailDialog.emailInvoice', { number: invoice.number || invoice.id })}
           </h2>
-          <button type="button" onClick={requestClose} className="p-1 text-[var(--muted)]" aria-label={t('customerTaxCertificatesButton.close')}><X className="w-4 h-4" aria-hidden="true" /></button>
+          <button type="button" onClick={requestClose} disabled={busy} aria-busy={busy} className="p-1 text-[var(--muted)] disabled:opacity-50" aria-label={t('customerTaxCertificatesButton.close')}><X className="w-4 h-4" aria-hidden="true" /></button>
         </div>
         <div className="space-y-3 p-4 text-sm">
           <div>
@@ -133,7 +135,7 @@ export default function InvoiceEmailDialog({ invoice, onClose }: { invoice: Invo
               {t(canSign ? 'invoiceEmailDialog.pressingSendEmailsRecordsYour' : 'invoiceEmailDialog.ownerAccountantApprovesFromInvoice', { approvalDetail: approvalDetail(approvalState, workspace?.invoiceApproval, invoice.approval, workspace?.currency) })}
             </p>
           )}
-          <button type="button" disabled={busy || !addressesOf(to).length || invoice.status === 'draft'} onClick={send}
+          <button type="button" disabled={busy || !addressesOf(to).length || invoice.status === 'draft' || (held && !canSign)} aria-busy={busy} onClick={send}
             className="rounded-lg bg-[var(--brass)] px-4 py-2 text-sm font-bold text-[var(--on-brass)] disabled:opacity-100 disabled:cursor-not-allowed disabled:bg-[var(--surface)] disabled:text-[var(--muted)]">
             {busy ? t('emailStatementsButton.sending') : held && canSign ? t('invoiceEmailDialog.approveSend') : paperCopy ? t('invoiceEmailDialog.emailAnyway') : t('invoiceEmailDialog.send')}
           </button>
@@ -149,7 +151,7 @@ export default function InvoiceEmailDialog({ invoice, onClose }: { invoice: Invo
             ) : !events ? <p className="text-xs text-[var(--muted)]">{t('invoiceEmailDialog.loading')}</p>
               : events.length === 0 ? <p className="text-xs text-[var(--muted)]">{t('invoiceEmailDialog.noneYet')}</p>
               : (
-                <ul className="max-h-48 space-y-1 overflow-auto text-xs">
+                <ul role="region" aria-label={t('invoiceEmailDialog.emailsInvoice')} tabIndex={0} className="max-h-48 space-y-1 overflow-auto text-xs">
                   {events.map(e => (
                     <li key={`${e.timestamp}:${e.event}:${e.recipient}`} className="flex justify-between gap-3">
                       <span className={GOOD.has(e.event) ? 'text-[var(--text)]' : 'text-[var(--neg)]'}>

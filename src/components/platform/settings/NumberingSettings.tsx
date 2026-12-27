@@ -151,7 +151,7 @@ function SeriesRow({
           {fillNodes(t('numberingSettings.next'), { preview: <span className="font-mono text-[var(--text)]" data-testid={`next-${series.type}`}>{preview}</span> })}
           {series.highestUsed > 0 && <> {t('numberingSettings.highestUsedPrefix', { highestUsed: series.highestUsed })}</>}
         </p>
-        <button type="button" disabled={!changed || saving} onClick={save} className="px-4 py-2 text-sm font-semibold rounded-lg bg-[var(--pos)] text-[var(--on-pos)] disabled:opacity-40">
+        <button type="button" disabled={!changed || saving} aria-busy={saving} onClick={save} className="px-4 py-2 text-sm font-semibold rounded-lg bg-[var(--pos)] text-[var(--on-pos)] disabled:opacity-40">
           {saving ? t('alertsSettings.saving') : t('numberingSettings.save', { labels: LABELS[series.type].toLowerCase() })}
         </button>
       </div>

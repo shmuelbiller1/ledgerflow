@@ -558,5 +558,6 @@
   "groupSummaryExport.salesDifference": "Diferencia entre ambos (se queda en el resultado neto)",
   "groupSummaryExport.eliminatedInvestment": "Eliminado: la inversión de la matriz en las empresas",
   "groupSummaryExport.goodwill": "Fondo de comercio incluido en el total (estimación por valor contable)",
-  "groupSummaryExport.belowBookValue": "Pagado por debajo de la parte del valor contable (queda en el patrimonio)"
+  "groupSummaryExport.belowBookValue": "Pagado por debajo de la parte del valor contable (queda en el patrimonio)",
+  "emailMeMondays.saving": "Guardando…"
 }

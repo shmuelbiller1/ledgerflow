@@ -48,7 +48,7 @@ export function TransactionGridBody({ model }: { model: TransactionGridModel }) 
    if (focusedIndex < 0) return;
    listRef.current?.scrollToItem(focusedIndex, 'smart');
  }, [focusedIndex, editingId, viewMode]);
- return (<div className="flex-1 min-h-0 overflow-x-auto overflow-y-auto relative bg-[var(--surface)]" dir="auto">
+ return (      <div role="region" aria-label={words('transactionGridBody.filterStatus')} tabIndex={0} className="flex-1 min-h-0 overflow-x-auto overflow-y-auto relative bg-[var(--surface)]" dir="auto">
         {viewMode === 'grid' ? (
           <TransactionGridKeyboardRegion
             className="min-w-0"
@@ -384,7 +384,7 @@ export function TransactionGridBody({ model }: { model: TransactionGridModel }) 
                   {activeFilterColumn === 'status' && (
                     <div className="absolute top-full right-0 z-[100] mt-1 w-48 bg-[var(--ink)] border border-[var(--line)] rounded-xl shadow-2xl p-4 normal-case font-medium">
                       <p className="text-xs font-bold text-[var(--muted)] uppercase tracking-widest mb-3">{words('transactionGridBody.filterType')}</p>
-                      <div className="max-h-64 overflow-y-auto space-y-1 custom-scrollbar">
+                      <div role="region" aria-label={words('transactionGridBody.filterType')} tabIndex={0} className="max-h-64 overflow-y-auto space-y-1 custom-scrollbar">
                         {(['Active', 'Pending', 'Void', 'Reconciled'] as const).map(val => (
                           <label htmlFor={`${formId}-status-${encodeURIComponent(val)}`} key={val} className="flex items-center gap-3 p-2 hover:bg-[var(--ink)] rounded-lg cursor-pointer transition-colors">
                             <input
