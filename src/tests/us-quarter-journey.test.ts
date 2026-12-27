@@ -252,7 +252,7 @@ test('closing the quarter’s months', () => {
   const step = journey().steps.find(s => s.id === 'close')!;
   assert.equal(step.status, 'attention');
   assert.equal(step.figures.find(f => f.label === 'Months still open')!.count, 1);
-  assert.match(step.detail, /Still open: 2026-09/);
+  assert.match(step.detail, /Still open: September 2026/);
   // every month closed and the return recorded as filed: the close step is done, but the quarter is
   // not ready while use tax, certificates or the 1099 preview still need a person
   const closed = usQuarterJourney({ currency: 'USD',
