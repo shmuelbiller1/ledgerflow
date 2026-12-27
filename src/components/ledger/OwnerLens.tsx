@@ -1,5 +1,5 @@
 import { formatCurrency, formatDate, formatSignedAmount, getLocalDateISO } from '../../lib/utils';
-import React, { useCallback, useMemo } from 'react';
+import React, { useMemo } from 'react';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { ArrowUpRight, ArrowDownRight, Wallet, ArrowRight, Compass, Sparkles } from 'lucide-react';
 import { explainNetProfit } from '../../lib/algorithms/number-explainer';
@@ -9,7 +9,7 @@ import { LoadedEntriesOnlyNote } from '../common/LoadedEntriesOnlyNote';
 import type { ChartAccount, Transaction } from '../../types';
 import { statementsWords } from '../../locales/areas/statements';
 import { useArea } from '../../locales/useArea';
-import { useEntryParties } from '../../areas/reports/ui/useEntryParties';
+import { useEntryWho } from '../../areas/reports/ui/useEntryParties';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 /**
@@ -53,8 +53,7 @@ export default function OwnerLens() {
     return { moneyIn: income, moneyOut: cogs + expense, left: netIncome };
   }, [transactions, opening, accounts, bookCurrency]);
 
-  const parties = useEntryParties(transactions, true);
-  const whoOf = useCallback((entry: Transaction) => parties?.customer(entry) || parties?.vendor(entry) || entry.payee || '', [parties]);
+  const whoOf = useEntryWho(transactions);
   const monthStr = getLocalDateISO().slice(0, 7);
   const explainer = useMemo(() => explainNetProfit(transactions, monthStr, accounts, bookCurrency, whoOf), [transactions, monthStr, accounts, bookCurrency, whoOf]);
 
