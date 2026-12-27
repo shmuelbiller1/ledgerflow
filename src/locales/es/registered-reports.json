@@ -144,6 +144,6 @@
   "openDocuments.open": "Pendiente",
   "openDocuments.invoice": "Factura",
   "openDocuments.bill": "Factura de proveedor",
-  "openDocuments.creditNote": "Nota de crédito",
-  "openDocuments.vendorCredit": "Crédito de proveedor"
+  "openDocuments.creditNote": "Factura rectificativa",
+  "openDocuments.vendorCredit": "Abono de proveedor"
 }

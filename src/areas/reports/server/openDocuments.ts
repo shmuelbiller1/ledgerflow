@@ -1,15 +1,26 @@
 /** Every invoice not paid in full, and every bill still to pay: the documents behind the aging reports, one by one, the latest first. */
+import { addDaysYMD } from '../../../lib/calendarDate';
 import { registeredReportsRows } from '../../../locales/both/registered-reports';
 import { FULL_LABEL_SUPPORT } from '../../../lib/labelExpression';
 import { z } from '../../../lib/validation';
 import type { ReportRow } from '../../../server/reports/registry';
 import { activityNote } from '../../../server/reports/labelledReports';
 import { dayParam, defineReport, labelsParam, reportColsFromRows } from '../../../server/services/registeredReportCore';
-import { openByDocument } from './openByDocument';
+import { openByDocument, type OpenDocument } from './openByDocument';
 
 type Words = { en: string; he: string; es: string };
 /** Copied: a row of the word table is a live object, which the assistants' read cache cannot keep. */
 const wordsOf = (row: string): Words => { const { en, he, es } = (registeredReportsRows as Record<string, Words>)[`openDocuments.${row}`]; return { en, he, es }; };
+
+/**
+ * The day the oldest part still open is due: what a customer holds back has a day of its own, and none until one is agreed.
+ * Read from the days late, so the two always say the same.
+ */
+function dueDayOf({ doc, date, parts, openCents }: OpenDocument, asOf: string): string | null {
+  if (openCents < 0) return String(doc.dueDate || date).slice(0, 10);
+  const days = parts.filter(part => part.cents !== 0 && Number.isFinite(part.days)).map(part => part.days);
+  return days.length ? addDaysYMD(asOf, -Math.max(...days)) : null;
+}
 
 function openDocumentsReport(side: 'ar' | 'ap') {
   const isAr = side === 'ar', title = wordsOf(isAr ? 'invoicesTitle' : 'billsTitle');
@@ -23,7 +34,7 @@ function openDocumentsReport(side: 'ar' | 'ap') {
     contract: {
       dates: 'as-of', basis: ['accrual'], currency: 'workspace-base', figures: 'documents', openingBalances: 'not-applicable',
       labels: { support: FULL_LABEL_SUPPORT, openingBalancesWithLabels: 'not-applicable' },
-      notes: 'The documents behind the aging report of the same day and label, which has the same total. daysLate counts from the oldest part that is due; lateCents is the part that is due already. A credit has no due date. With a label filter: only the part of each document under it.',
+      notes: 'The documents behind the aging report of the same day and label, which has the same total. dueDate is the day of the oldest part still open and daysLate counts from it; lateCents is the part that is due already. A document without a due date is due on its own date. A credit has no due date, and neither has what a customer holds back until a day is agreed. With a label filter: only the part of each document under it.',
     },
     columns: reportColsFromRows(registeredReportsRows, 'openDocuments', [
       ['party', isAr ? 'customer' : 'vendor', 'text'], ['number', 'number', 'text'], ['kind', 'kind', 'text'], ['date', 'date', 'date'], ['dueDate', 'dueDate', 'date'],
@@ -33,15 +44,16 @@ function openDocumentsReport(side: 'ar' | 'ap') {
     async compute(ctx, params) {
       const { asOfIso, labels, documents, credits, partyName } = await openByDocument(ctx, side, params);
       const kind = wordsOf(isAr ? 'invoice' : 'bill'), creditKind = wordsOf(isAr ? 'creditNote' : 'vendorCredit');
-      const open = documents.map(({ doc, date, partyId, parts, openCents }) => {
+      const open = documents.map(open => {
+        const { doc, date, partyId, parts, openCents } = open;
         const rec = doc as unknown as Record<string, unknown>;
         const late = parts.filter(part => part.days > 0 && part.cents !== 0);
         return { id: doc.id, partyId, words: kind, cells: {
-          party: partyName(partyId, rec), number: String(doc.number || ''), kind: kind.en, date, dueDate: String(doc.dueDate || date).slice(0, 10),
+          party: partyName(partyId, rec), number: String(doc.number || ''), kind: kind.en, date, dueDate: dueDayOf(open, asOfIso),
           daysLate: Math.max(0, ...late.map(part => part.days)), lateCents: late.reduce((sum, part) => sum + part.cents, 0), openCents,
         } };
       });
-      open.sort((a, b) => b.cells.daysLate - a.cells.daysLate || a.cells.dueDate.localeCompare(b.cells.dueDate) || b.cells.openCents - a.cells.openCents || a.id.localeCompare(b.id));
+      open.sort((a, b) => b.cells.daysLate - a.cells.daysLate || (a.cells.dueDate ?? '9999').localeCompare(b.cells.dueDate ?? '9999') || b.cells.openCents - a.cells.openCents || a.id.localeCompare(b.id));
       const unused = credits.map(({ credit, date, openCents }) => {
         const rec = credit as unknown as Record<string, unknown>, partyId = String(rec[isAr ? 'customerId' : 'vendorId'] || 'unassigned');
         return { id: credit.id, partyId, words: creditKind, cells: { party: partyName(partyId, rec), number: String(rec.number || ''), kind: creditKind.en, date, dueDate: null, daysLate: null, lateCents: 0, openCents: -openCents } };

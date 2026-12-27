@@ -55,7 +55,7 @@ describe('what is open, for a label', { skip: !process.env.LF_TEST_DATABASE_URL 
       const openRows = one.rows as Row[], sumOf = (some: Row[], key: string) => some.reduce((sum, row) => sum + row.cells[key], 0);
       assert.equal(sumOf(openRows, 'openCents'), figures.totalCents, `${side} ${asOfDate} ${labels}: the documents are the total`);
       assert.equal(one.totals.openCents, figures.totalCents);
-      const credits = openRows.filter(row => row.cells.dueDate === null);
+      const credits = openRows.filter(row => /credit/i.test(row.cells.kind));
       assert.equal(sumOf(openRows, 'lateCents'), figures.d1_30Cents + figures.d31_60Cents + figures.d61_90Cents + figures.d90PlusCents, `${side} ${asOfDate} ${labels}: what is late`);
       for (const row of (rows as Row[]).filter(r => r.id !== 'open-credits')) assert.equal(sumOf(openRows.filter(r => r.drilldown.targetId === row.drilldown.targetId && !credits.includes(r)), 'openCents'), row.cells.totalCents, `${side} ${asOfDate} ${row.cells.party}`);
       return figures as Row;
