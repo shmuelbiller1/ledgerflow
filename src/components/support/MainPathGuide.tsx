@@ -18,14 +18,14 @@ export default function MainPathGuide() {
       <p className="text-sm text-[var(--muted)]">{fillNodes(t('mainPathGuide.twelveStepsKeepingBooksOrder'), { product: BRAND_NAME, docsCapabilitiesMd: <code>docs/CAPABILITIES.md</code> })}</p>
       <nav aria-label={t('mainPathGuide.mainPathSteps')}>
         <ol className="flex flex-wrap gap-2 text-xs">
-          {MAIN_PATH.map(step => <li key={step.id}><a href={`#main-path-${step.id}`} className="underline">{step.title}</a></li>)}
+          {MAIN_PATH.map(step => <li key={step.id}><a href={`#main-path-${step.id}`} className="link-affordance">{step.title}</a></li>)}
         </ol>
       </nav>
       {MAIN_PATH.map(step => (
         <section key={step.id} id={`main-path-${step.id}`} aria-labelledby={`main-path-${step.id}-title`} className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-5 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 id={`main-path-${step.id}-title`} className="text-lg font-bold text-[var(--text)]">{step.title}</h2>
-            <button type="button" onClick={() => goToPage(step.page)} className="rounded-lg border border-[var(--line)] px-3 py-1.5 text-xs font-semibold">
+            <button type="button" onClick={() => goToPage(step.page)} className="btn-tonal px-3 text-xs">
               {t('mainPathGuide.openScreen')}<span className="sr-only"> {t('mainPathGuide.for', { title: step.title })}</span>
             </button>
           </div>

@@ -178,7 +178,7 @@ export default function EvidenceIntakePanel({ documents }: { documents: CloudDoc
         </div>
         {files.length > 0 && (
           <button type="button" onClick={() => void start()} disabled={starting || active || chosen.length === 0}
-            className="h-10 px-4 rounded-lg bg-[var(--brass)] text-[var(--on-brass)] font-bold text-xs disabled:opacity-50">
+            className="btn-primary h-10 px-4 text-xs">
             {starting ? t('evidenceIntakePanel.starting') : t('evidenceIntakePanel.prepareBills', { count: chosen.length })}
           </button>
         )}
@@ -199,7 +199,7 @@ export default function EvidenceIntakePanel({ documents }: { documents: CloudDoc
         </ul>
       )}
       {files.length > SHOWN && (
-        <button type="button" onClick={() => setShowAll(value => !value)} aria-expanded={showAll} className="h-10 px-1 text-xs font-bold underline">
+        <button type="button" onClick={() => setShowAll(value => !value)} aria-expanded={showAll} className="btn-quiet h-10 px-1 text-xs font-bold">
           {showAll ? t('evidenceIntakePanel.showFewerFiles') : t('evidenceIntakePanel.showAllFiles', { count: files.length })}
         </button>
       )}
@@ -229,9 +229,9 @@ export default function EvidenceIntakePanel({ documents }: { documents: CloudDoc
             {active && (
               <div className="flex gap-1">
                 <button type="button" disabled={changing} onClick={() => void change(run.pausedAt ? 'resume' : 'pause')}
-                  className="h-10 px-3 rounded-lg text-xs font-bold underline disabled:opacity-50">{run.pausedAt ? t('evidenceIntakePanel.continue') : t('evidenceIntakePanel.pause')}</button>
+                  className="btn-quiet h-10 px-3 text-xs font-bold">{run.pausedAt ? t('evidenceIntakePanel.continue') : t('evidenceIntakePanel.pause')}</button>
                 <button type="button" disabled={changing} onClick={() => void change('cancel')}
-                  className="h-10 px-3 rounded-lg text-xs font-bold underline disabled:opacity-50">{t('evidenceIntakePanel.stop')}</button>
+                  className="btn-quiet h-10 px-3 text-xs font-bold">{t('evidenceIntakePanel.stop')}</button>
               </div>
             )}
           </div>
@@ -248,11 +248,11 @@ export default function EvidenceIntakePanel({ documents }: { documents: CloudDoc
                 <li key={step.documentId} className="flex flex-wrap items-center justify-between gap-x-2">
                   <span className="truncate">{step.name}</span>
                   {step.billId
-                    ? <button type="button" onClick={() => useUIStore.getState().openRecord({ type: 'bill', id: step.billId! })} aria-label={t('evidenceIntakePanel.openDraftBill', { name: step.name })} className="h-10 px-1 font-bold underline">{t('evidenceIntakePanel.openDraft')}</button>
+                    ? <button type="button" onClick={() => useUIStore.getState().openRecord({ type: 'bill', id: step.billId! })} aria-label={t('evidenceIntakePanel.openDraftBill', { name: step.name })} className="btn-quiet h-10 px-1 font-bold">{t('evidenceIntakePanel.openDraft')}</button>
                     : step.staged
                       ? step.sandboxUrl
-                        ? <a href={step.sandboxUrl} className="h-10 px-1 font-bold underline">{say('Review draft')}</a>
-                        : <button type="button" disabled={materializing} onClick={() => void materialize()} className="h-10 px-1 font-bold underline disabled:opacity-50">{say('Move to review')}</button>
+                        ? <a href={step.sandboxUrl} className="link-affordance h-10 px-1 font-bold">{say('Review draft')}</a>
+                        : <button type="button" disabled={materializing} onClick={() => void materialize()} className="btn-quiet h-10 px-1 font-bold">{say('Move to review')}</button>
                       : <span className="text-[var(--muted)]">{stateWord(step.status)}</span>}
                   {step.stages && <span className="w-full text-[var(--muted)]">{stageText(step.stages, say)}</span>}
                   {(step.error || step.note) && <span className={`w-full ${step.error ? 'text-[var(--warn)]' : 'text-[var(--muted)]'}`}>{step.error || step.note}</span>}
@@ -267,7 +267,7 @@ export default function EvidenceIntakePanel({ documents }: { documents: CloudDoc
         <ExpandableSection title={t('evidenceIntakePanel.earlierRuns', { count: earlier.length })} className="text-xs">
           <div className="flex flex-col items-start">
             {earlier.map(other => (
-              <button key={other.id} type="button" onClick={() => setRun(other)} className="min-h-10 px-1 text-start underline">
+              <button key={other.id} type="button" onClick={() => setRun(other)} className="btn-quiet min-h-10 px-1 text-start">
                 {t('evidenceIntakePanel.prepared', { date: formatDate(other.completedAt || other.createdAt), statusText: STATUS_TEXT[other.status], prepared: other.progress.prepared, total: other.progress.total })}
               </button>
             ))}

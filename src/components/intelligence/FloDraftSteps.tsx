@@ -157,7 +157,7 @@ export function FloDraftSteps({ base, sandboxId, tick, onChanged, currency, lock
     return reason ? t('Nothing was applied: this change can no longer be made ({reason}). Remove it, or ask Flo to draft it again.', { reason })
       : t('Nothing was applied: this change can no longer be made. Remove it, or ask Flo to draft it again.');
   };
-  const button = 'inline-flex min-h-11 items-center gap-1 rounded-lg border border-[var(--line)] px-3 text-sm font-semibold disabled:opacity-50';
+  const button = 'btn-tonal min-h-11 gap-1 px-3';
   return <section aria-label={draftId ? t('Work {name} prepared', { name: app }) : t('Changes Flo drafted')} className="space-y-2 rounded-xl border border-[var(--line)] bg-[var(--surface)] p-3">
     <div className="flex flex-wrap items-center justify-between gap-2">
       <h2 className="text-sm font-semibold text-[var(--text)]">{open.length === 1 ? t('Waiting for you: 1 change') : t('Waiting for you: {count} changes', { count: open.length })}</h2>
@@ -172,7 +172,7 @@ export function FloDraftSteps({ base, sandboxId, tick, onChanged, currency, lock
     {open.length > 1 && <p className="text-xs text-[var(--muted)]">{t('Accepting a change also accepts the earlier changes it depends on.')}</p>}
     {error && <p role="alert" className="text-sm text-[var(--neg)] dark:text-[var(--neg)]">{error}</p>}
     {reloadFailed && <p role="alert" className="text-sm text-[var(--neg)] dark:text-[var(--neg)]">{draftId ? t('Could not load this work. It is still saved.') : t("Could not load Flo's changes. Anything Flo drafted is still saved.")}
-      <button type="button" className="ms-2 underline" onClick={() => void load()}>{t('Try again')}</button></p>}
+      <button type="button" className="btn-quiet ms-2 min-h-11 px-2" onClick={() => void load()}>{t('Try again')}</button></p>}
     <ul className="space-y-2">
       {open.map(step => <li key={step.id} className="rounded-lg border border-[var(--line)] p-2 text-sm">
         <p className="font-medium text-[var(--text)]">{step.preview.title}</p>
