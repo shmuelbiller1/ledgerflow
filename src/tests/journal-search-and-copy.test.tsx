@@ -70,6 +70,9 @@ test('a copy of an entry starts with the labels of its lines, and shows them', (
   const twins = [...nodes, { id: 'L2', dimensionId: 'location', description: 'Haifa' }] as DimensionNode[];
   assert.equal(linesToCopy([{ ...two.lines[1], dimensions: { location: 'L2' } }], twins, [])[0].dimensions?.location, 'L2');
   assert.equal(linesToCopy([{ ...two.lines[1], dimensions: { project: 'p1' } }], [], [{ id: 'p1', name: 'Kitchen' }] as Project[])[0].dimensions?.project, 'Kitchen');
+  // two projects of one name, their values listed the other way round: the name would save the other one
+  const kitchens = ['p2', 'p1'].map(id => ({ id, dimensionId: 'project', description: 'Kitchen' })) as DimensionNode[];
+  assert.equal(linesToCopy([{ ...two.lines[1], dimensions: { project: 'p1' } }], kitchens, ['p1', 'p2'].map(id => ({ id, name: 'Kitchen' })) as Project[])[0].dimensions?.project, 'p1');
 });
 
 test('the explainer names one supplier once, by the name it has today', () => {

@@ -43,9 +43,11 @@ export function journalList(transactions: readonly Transaction[], accounts: read
 export function linesToCopy(lines: JournalListEntry['lines'], nodes: readonly DimensionNode[], projects: readonly Project[]): JournalListEntry['lines'] {
   const said = (label: string, value: string) => {
     const project = label === 'project' ? projects.find(p => p.id === value)?.name : undefined;
-    if (project && resolveWorkspaceProjectId([project], [...projects], [...nodes]) === value) return project;
-    const name = nodes.find(node => node.dimensionId === label && node.id === value)?.description;
-    return name && normalizeDimensionInputToNodeId(nodes, label, name) === value ? name : value;
+    const name = project || nodes.find(node => node.dimensionId === label && node.id === value)?.description;
+    if (!name) return value;
+    // saving the copy finds a value for the name, and for a project a project too: both must be the ones the entry has
+    const saved = normalizeDimensionInputToNodeId(nodes, label, name), sameProject = !project || resolveWorkspaceProjectId([name], [...projects], [...nodes]) === value;
+    return sameProject && (saved === value || (Boolean(project) && saved === name)) ? name : value;
   };
   return lines.map(line => ({ ...line, dimensions: Object.fromEntries(Object.entries(line.dimensions || {}).filter(([, value]) => Boolean(value)).map(([label, value]) => [label, said(label, value)])) }));
 }
