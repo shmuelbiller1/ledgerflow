@@ -24155,7 +24155,7 @@
       "kind": "express-route",
       "source": "src/server/routes/balanceRoutes.ts",
       "operation": "balanceRouter.get '/dashboard-snapshot'",
-      "fingerprint": "ee55568c6c11c2c97052788d3ebf29937f63d59c6724395c0e927102e27387b5",
+      "fingerprint": "435520a2bcbd55b22c227e846d9d6cc50afe71d1a33c62650473b7f5854be121",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
