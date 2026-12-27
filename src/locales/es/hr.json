@@ -217,6 +217,7 @@
   "payrollView.noIrs1099NecThreshold": "Aún no hay un umbral del IRS para 1099-NEC registrado para {thisYear}, así que se enumeran para revisión todos los contratistas pagados por nóminas contabilizadas.",
   "payrollView.noPayRunsProcessedYet": "Aún no hay nóminas procesadas",
   "payrollView.nothingYet": "nada aún",
+  "payrollView.ownersAccountantsRunPayroll": "Solo los propietarios y contables pueden procesar nóminas.",
   "payrollView.payroll": "Nómina",
   "payrollView.payrollCompensationEngine": "Nómina",
   "payrollView.payrollRecordsRestrictedBookWriters": "Los registros de nómina están restringidos a quienes escriben en los libros. Pide los datos de nómina a una persona autorizada.",

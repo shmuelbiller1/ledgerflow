@@ -77,7 +77,7 @@ export const WALK_MODULES: WalkModule[] = [
   walkModule('purchase-orders', '/src/components/purchases/PurchaseOrdersView.tsx', 'Purchase orders', 'record.save', [['New purchase order']]),
   walkModule('payroll', '/src/components/hr/PayrollView.tsx', 'Payroll', 'payroll.run', [
     ['Add Employee'],
-    ['Generate Pay Run'],
+    ['Generate Pay Run', ['owner', 'accountant']],
     ['Import from payroll provider', ['owner', 'accountant']],
   ], {
     commandRoles: ['owner', 'accountant'],
