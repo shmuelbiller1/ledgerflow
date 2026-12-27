@@ -48,6 +48,8 @@
   "commandPalette.opened": "{label} opened",
   "commandPalette.paidFrom": "Paid from",
   "commandPalette.paidInto": "Paid into",
+  "commandPalette.results": "Search results",
+  "commandPalette.running": "Running…",
   "commandPalette.searchCommandsEnterTransaction": "Search commands or enter a transaction",
   "commandPalette.switch": "Switch to {name}",
   "commandPalette.trySearchingTagsUnitsCategories": "Try searching by tags, units, categories, or dollar amounts.",

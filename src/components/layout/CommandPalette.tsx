@@ -6,7 +6,7 @@ import { useRecentRecordsStore } from '../../stores/useRecentRecordsStore';
 import { recentRecordLabel } from '../../lib/recentRecordLabel';
 import { RecentRecordName } from './RecentRecordName';
 interface PaletteResult { record?: RecordRef; id: string; type: string; label: string; category: string; actionId?: string; payload?: unknown; icon?: React.ReactNode }
-import React, { useEffect, useState, useMemo } from 'react';
+import React, { useCallback, useEffect, useRef, useState, useMemo } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Search, Loader2, ArrowRight, FileText, User, Building, FolderKanban, Tags, DollarSign, Zap, FolderPlus } from 'lucide-react';
 import { toast } from 'sonner';
@@ -54,7 +54,10 @@ interface CommandPaletteProps {
 
 export default function CommandPalette({ isOpen, onClose, onAction }: CommandPaletteProps) {
   const words = useArea(layoutWords);
-  const { dialogProps, titleId } = useDialog(onClose, isOpen);
+  const role = useCurrentRole();
+  const executingRef = useRef(false);
+  const closePalette = useCallback(() => { if (executingRef.current) return; onClose(); }, [onClose]);
+  const { dialogProps, titleId } = useDialog(closePalette, isOpen);
   const [query, setQuery] = useState('');
   const [isExecuting, setIsExecuting] = useState(false);
   const { setSafeTimeout } = useTimeout();
@@ -90,8 +93,9 @@ export default function CommandPalette({ isOpen, onClose, onAction }: CommandPal
   // MU-01: the typed amount is read in the workspace currency's minor units, the currency it posts in.
   // A query that is a record's own number opens that record: it is never offered as a new entry.
   const parsedIntent: ParsedCommandIntent = useMemo(() => {
-    return exactMatches.length ? { type: 'unknown', displaySummary: '' } : parseNaturalLanguageEntry(query, booksCurrency);
-  }, [query, booksCurrency, exactMatches]);
+    if (role === 'viewer' || exactMatches.length) return { type: 'unknown', displaySummary: '' };
+    return parseNaturalLanguageEntry(query, booksCurrency);
+  }, [query, booksCurrency, exactMatches, role]);
   const dimensionNodes = useLedgerStore(s => s.dimensionNodes);
   const [chosenAccountId, setChosenAccountId] = useState('');
   // EU-B6: the bank, cash or card account, when the plan has to ask which one
@@ -119,54 +123,62 @@ export default function CommandPalette({ isOpen, onClose, onAction }: CommandPal
   const typedAccounts = ledger.accounts.filter(a => !a.isArchived && fitsTypedEntry(a, plan?.isExpense ?? true));
 
   const handleExecuteIntent = async () => {
-    if (!parsedIntent || parsedIntent.type === 'unknown') return;
+    if (role === 'viewer' || !parsedIntent || parsedIntent.type === 'unknown' || executingRef.current) return;
+    const entryPlan = plan;
     if (parsedIntent.type === 'transaction') {
-      if (!plan || plan.question || !plan.accountId || !plan.cashAccountId) { toast.error(plan?.question || words('commandPalette.chooseAccountFirst')); return; }
+      if (!entryPlan || entryPlan.question || !entryPlan.accountId || !entryPlan.cashAccountId) { toast.error(entryPlan?.question || words('commandPalette.chooseAccountFirst')); return; }
       if (!confirming) { setConfirming(true); return; } // first Enter shows the line to confirm
-      const { amountCents, isExpense } = plan;
-      const labels = Object.keys(plan.labels).length ? plan.labels : undefined;
-      await handleQuickAdd({
-        date: parsedIntent.dateStr || getLocalDateISO(),
-        description: plan.description,
-        ...(plan.payee ? { payee: plan.payee } : {}),
-        totalAmountCents: amountCents,
-        ...(labels ? { dimensions: labels } : {}),
-        lines: [
-          {
-            accountId: plan.accountId,
-            accountName: plan.accountName,
-            amountCents: isExpense ? amountCents : -amountCents,
-            description: plan.description,
-            ...(labels ? { dimensions: labels } : {}),
-          },
-          {
-            accountId: plan.cashAccountId,
-            accountName: plan.cashAccountName,
-            amountCents: isExpense ? -amountCents : amountCents,
-            description: 'Payment settlement'
-          }
-        ]
-      });
-      setQuery(''); setConfirming(false); setChosenAccountId(''); setChosenMoneyAccountId('');
-      onClose();
-    } else if (parsedIntent.type === 'project' && parsedIntent.projectName) {
-      await addEntity('projects', {
-        name: parsedIntent.projectName,
-        status: 'active',
-        type: 'general',
-        budgetCents: 0,
-        dimensions: ['project'],
-        description: 'Created via Omnibox Command'
-      }, words('commandPalette.createdProject', { projectName: parsedIntent.projectName }));
-      setQuery('');
-      onClose();
-    } else if (parsedIntent.type === 'query' && parsedIntent.queryText) {
-      useUIStore.getState().setFilterCriteria({ searchTerm: parsedIntent.queryText });
-      useUIStore.getState().setActiveTab('transactions');
-      toast.info(words('commandPalette.filteredLedger', { queryText: parsedIntent.queryText }));
-      setQuery('');
-      onClose();
     }
+    executingRef.current = true;
+    setIsExecuting(true);
+    try {
+      if (parsedIntent.type === 'transaction' && entryPlan?.accountId && entryPlan.cashAccountId) {
+        const { amountCents, isExpense } = entryPlan;
+        const labels = Object.keys(entryPlan.labels).length ? entryPlan.labels : undefined;
+        await handleQuickAdd({
+          date: parsedIntent.dateStr || getLocalDateISO(),
+          description: entryPlan.description,
+          ...(entryPlan.payee ? { payee: entryPlan.payee } : {}),
+          totalAmountCents: amountCents,
+          ...(labels ? { dimensions: labels } : {}),
+          lines: [
+            {
+              accountId: entryPlan.accountId,
+              accountName: entryPlan.accountName,
+              amountCents: isExpense ? amountCents : -amountCents,
+              description: entryPlan.description,
+              ...(labels ? { dimensions: labels } : {}),
+            },
+            {
+              accountId: entryPlan.cashAccountId,
+              accountName: entryPlan.cashAccountName,
+              amountCents: isExpense ? -amountCents : amountCents,
+              description: 'Payment settlement'
+            }
+          ]
+        });
+        setQuery(''); setConfirming(false); setChosenAccountId(''); setChosenMoneyAccountId('');
+      } else if (parsedIntent.type === 'project' && parsedIntent.projectName) {
+        await addEntity('projects', {
+          name: parsedIntent.projectName,
+          status: 'active',
+          type: 'general',
+          budgetCents: 0,
+          dimensions: ['project'],
+          description: 'Created via Omnibox Command'
+        }, words('commandPalette.createdProject', { projectName: parsedIntent.projectName }));
+        setQuery('');
+      } else if (parsedIntent.type === 'query' && parsedIntent.queryText) {
+        useUIStore.getState().setFilterCriteria({ searchTerm: parsedIntent.queryText });
+        useUIStore.getState().setActiveTab('transactions');
+        toast.info(words('commandPalette.filteredLedger', { queryText: parsedIntent.queryText }));
+        setQuery('');
+      }
+    } finally {
+      executingRef.current = false;
+      setIsExecuting(false);
+    }
+    closePalette();
   };
 
   const developerMode = useUIStore(state => state.developerMode);
@@ -176,13 +188,13 @@ export default function CommandPalette({ isOpen, onClose, onAction }: CommandPal
   const workspaces = useAuthStore(s => s.workspaces);
   const currentWorkspaceId = useAuthStore(s => s.currentWorkspaceId);
   const switcherUid = useAuthStore(s => s.user?.uid || '');
-  const role = useCurrentRole();
   const ft = useArea(featureSearch);
   const catalog = featureCatalog({ language, developerMode, modules, isOwner: isAdmin, role });
 
   // Map commands to the currently active UI language
   const localizedCommands = React.useMemo(() => {
-    const base = SYSTEM_COMMANDS.map(cmd => ({
+    // A viewer cannot post or create, so the quick-entry write command is not offered.
+    const base = SYSTEM_COMMANDS.filter(cmd => !(role === 'viewer' && cmd.id === 'quick-entry')).map(cmd => ({
       id: cmd.id,
       type: 'command',
       label: (cmd.label as Record<string, string>)[language] || cmd.label['en'],
@@ -207,7 +219,7 @@ export default function CommandPalette({ isOpen, onClose, onAction }: CommandPal
     // manifest. The role filter lives where commands are actually listed and run: the API hub sandbox
     // and `useCommand`, both of which read `paletteRoleFilter`.
     return [...base, ...lenses];
-  }, [language, words]);
+  }, [language, words, role]);
 
   // Deep Omnisearch across the entire business model
   const dataResults = useMemo(() => {
@@ -416,18 +428,18 @@ export default function CommandPalette({ isOpen, onClose, onAction }: CommandPal
       if (e.key === 'k' && (e.metaKey || e.ctrlKey)) {
         e.preventDefault();
         if (isOpen) {
-          onClose();
+          closePalette();
         } else {
           onAction?.('open-command-palette');
         }
       }
-      if (e.key === 'Escape') {
-        onClose();
+      if (e.key === 'Escape' && isOpen) {
+        closePalette();
       }
     };
     document.addEventListener('keydown', down);
     return () => document.removeEventListener('keydown', down);
-  }, [isOpen, onClose, onAction]);
+  }, [isOpen, closePalette, onAction]);
 
   useEffect(() => {
     if (!isOpen) {
@@ -485,33 +497,33 @@ const pageResults: PaletteResult[] = useMemo(() => {
       rememberWorkspace(String(item.payload));
       useAuthStore.getState().setCurrentWorkspaceId(String(item.payload));
       setQuery('');
-      onClose();
+      closePalette();
       return;
     }
     if (item.type === 'page') {
       useUIStore.getState().goToPage(item.payload as PinnedPage);
       setQuery('');
-      onClose();
+      closePalette();
       return;
     }
     if (item.type === 'feature-guidance') {
       const guidance = guidanceFor(item.payload as import('../../lib/featureSearch').FeatureEntry);
       if (guidance) useUIStore.getState().goToPage(guidance);
       setQuery('');
-      onClose();
+      closePalette();
       return;
     }
     if (item.type === 'feature-action') {
       const entry = item.payload as import('../../lib/featureSearch').FeatureEntry;
       if (canUseFeature(entry, { modules, isOwner: isAdmin, developerMode, role }, moduleOfTab, isModuleOn) && entry.actionId && runFeatureAction(entry.actionId)) {
         setQuery('');
-        onClose();
+        closePalette();
         return;
       }
       const guidance = guidanceFor(entry);
       if (guidance) useUIStore.getState().goToPage(guidance);
       setQuery('');
-      onClose();
+      closePalette();
       return;
     }
     setIsExecuting(true);
@@ -524,7 +536,7 @@ const pageResults: PaletteResult[] = useMemo(() => {
     }
     toast.success(words('commandPalette.opened', { label: item.label }));
     setIsExecuting(false);
-    onClose();
+    closePalette();
   };
 
   return (
@@ -536,7 +548,7 @@ const pageResults: PaletteResult[] = useMemo(() => {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             className="fixed inset-0 z-[200] bg-[var(--surface)]/40 backdrop-blur-sm"
-            onClick={onClose}
+            onClick={closePalette}
           />
           <motion.div
             {...dialogProps}
@@ -570,12 +582,14 @@ const pageResults: PaletteResult[] = useMemo(() => {
               </div>
             </div>
             
-            <div className="max-h-[60dvh] overflow-y-auto bg-[var(--ink)]">
+            <div role="region" aria-label={words('commandPalette.results')} tabIndex={0} className="max-h-[60dvh] overflow-y-auto bg-[var(--ink)]">
               {parsedIntent.type !== 'unknown' && (
                 <div className="p-3 bg-[var(--brass-soft)] border-b border-[var(--brass-line)]">
                   <button
                     onClick={handleExecuteIntent}
-                    className="w-full flex items-center justify-between p-4 bg-[var(--brass)] hover:bg-[var(--brass-hover)] text-[var(--on-brass)] rounded-xl transition-all shadow-md group text-start cursor-pointer"
+                    disabled={isExecuting}
+                    aria-busy={isExecuting || undefined}
+                    className="w-full flex items-center justify-between p-4 bg-[var(--brass)] hover:bg-[var(--brass-hover)] text-[var(--on-brass)] rounded-xl transition-all shadow-md group text-start cursor-pointer disabled:opacity-50"
                    aria-label={words('commandPalette.instantCommandExecutionPressEnter')}>
                     <div className="flex items-center gap-3">
                       <div className="p-2.5 bg-[var(--on-brass)]/20 rounded-xl">
@@ -590,7 +604,7 @@ const pageResults: PaletteResult[] = useMemo(() => {
                       </div>
                     </div>
                     <div className="flex items-center gap-2 text-xs font-bold bg-[var(--on-brass)]/20 px-3 py-1.5 rounded-lg group-hover:bg-[var(--on-brass)]/30 transition-colors">
-                      <span>{plan ? confirming ? words('commandPalette.confirm') : words('commandPalette.check') : words('commandPalette.execute')}</span>
+                      <span>{isExecuting ? words('commandPalette.running') : plan ? confirming ? words('commandPalette.confirm') : words('commandPalette.check') : words('commandPalette.execute')}</span>
                       <ArrowRight aria-hidden="true" size={14} className="rtl:rotate-180" />
                     </div>
                   </button>
@@ -620,7 +634,7 @@ const pageResults: PaletteResult[] = useMemo(() => {
               )}
 
               {isExecuting ? (
-                <div className="flex flex-col items-center justify-center p-16 text-[var(--muted)]">
+                <div role="status" aria-live="polite" className="flex flex-col items-center justify-center p-16 text-[var(--muted)]">
                   <Loader2 aria-hidden="true" className="animate-spin mb-4" size={32} />
                   <p className="text-base font-medium">{words('commandPalette.navigatingUniverse')}</p>
                 </div>
@@ -654,7 +668,7 @@ const pageResults: PaletteResult[] = useMemo(() => {
                   ))}
                 </div>
               ) : query.length > 0 ? (
-                <div className="p-16 text-center text-[var(--muted)]">
+                <div role="status" className="p-16 text-center text-[var(--muted)]">
                   <Tags aria-hidden="true" size={48} className="mx-auto mb-4 text-[var(--faint)]" />
                   <p className="text-lg font-bold text-[var(--text)]">{words('commandPalette.noResultsMatched')}</p>
                   <p className="text-sm font-medium mt-1">{words('commandPalette.trySearchingTagsUnitsCategories')}</p>

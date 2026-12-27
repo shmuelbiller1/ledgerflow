@@ -1,5 +1,5 @@
 import { runCommand } from '../../../lib/runCommand';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ListChecks } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuthStore } from '../../../stores/useAuthStore';
@@ -53,6 +53,9 @@ export default function TasksView() {
   const [show, setShow] = useState<Show>('mine');
   const [draft, setDraft] = useState({ title: '', note: '', assignee: '', due: '', recordType: '' as RecordType | '', recordId: '' });
   const [busy, setBusy] = useState(false);
+  const [taskBusy, setTaskBusy] = useState('');
+  const givePending = useRef(false);
+  const taskPending = useRef(false);
   const workspaceId = workspace?.id || '';
   const choices = useRecordChoices(draft.recordType, workspace?.currency || openBooksCurrency());
   const today = getLocalDateISO();
@@ -75,31 +78,39 @@ export default function TasksView() {
   const shown = all.filter(t => (show === 'mine' ? t.status === 'open' && t.assignee === uid : t.status === show));
 
   const give = async () => {
+    if (busy || givePending.current) return;
+    givePending.current = true;
     setBusy(true);
     try {
       const data = await call(workspaceId, '', 'POST', input);
       if (data.task) setTasks(list => [...(list || []), data.task as Task]);
       setDraft({ title: '', note: '', assignee: '', due: '', recordType: '', recordId: '' });
       toast.success(input.assignee === uid ? words('tasksView.taskAddedYourList') : words('tasksView.taskGiven', { nameOf: nameOf(input.assignee) }));
-    } catch (err) { toast.error(err instanceof Error ? err.message : String(err)); } finally { setBusy(false); }
+    } catch (err) { toast.error(err instanceof Error ? err.message : String(err)); } finally { givePending.current = false; setBusy(false); }
   };
   const change = async (task: Task, status: 'open' | 'done') => {
+    if (taskPending.current) return;
+    taskPending.current = true;
+    setTaskBusy(task.id);
     try {
       const data = await call(workspaceId, `/${encodeURIComponent(task.id)}`, 'PATCH', { status });
       setTasks(list => (list || []).map(t => (t.id === task.id && data.task ? data.task : t)));
-    } catch (err) { toast.error(err instanceof Error ? err.message : String(err)); }
+    } catch (err) { toast.error(err instanceof Error ? err.message : String(err)); } finally { taskPending.current = false; setTaskBusy(''); }
   };
   const remove = async (task: Task) => {
+    if (taskPending.current) return;
+    taskPending.current = true;
+    setTaskBusy(task.id);
     try {
       await call(workspaceId, `/${encodeURIComponent(task.id)}`, 'DELETE');
       setTasks(list => (list || []).filter(t => t.id !== task.id));
-    } catch (err) { toast.error(err instanceof Error ? err.message : String(err)); }
+    } catch (err) { toast.error(err instanceof Error ? err.message : String(err)); } finally { taskPending.current = false; setTaskBusy(''); }
   };
   const count = (s: Show) => all.filter(t => (s === 'mine' ? t.status === 'open' && t.assignee === uid : t.status === s)).length;
   const LABELS: Record<Show, string> = { mine: words('tasksView.me'), open: words('tasksView.allOpen'), done: words('tasksView.done') };
 
   return (
-    <div className="h-full overflow-auto p-6 md:p-8">
+    <div role="region" aria-label={words('tasksView.tasks')} tabIndex={0} className="h-full overflow-auto p-6 md:p-8">
       <div className="max-w-4xl mx-auto space-y-5">
         <header className="space-y-1">
           <h1 className="text-2xl font-bold text-[var(--text)] flex items-center gap-2"><ListChecks className="w-6 h-6" aria-hidden="true" /> {words('tasksView.tasks')}</h1>
@@ -135,7 +146,7 @@ export default function TasksView() {
             </div>
             <label className="flex flex-col gap-1 text-[var(--muted)]">{words('tasksView.noteOptional')}<textarea rows={2} placeholder={words('tasksView.writeNameTheirEmailBefore')} maxLength={MAX_TASK_NOTE} value={draft.note} onChange={e => setDraft(d => ({ ...d, note: e.target.value }))} className={['input-field', field].filter(Boolean).join(' ')} /></label>
             {draft.title && problem && <p role="status" className="text-xs text-[var(--warn)] dark:text-[var(--warn)]">{problem}</p>}
-            <button type="button" disabled={Boolean(problem) || (Boolean(draft.recordType) && !draft.recordId)} onClick={() => void give()} className="rounded-lg bg-[var(--brass)] px-3 py-1.5 font-semibold text-[var(--on-brass)] disabled:opacity-50">{words('tasksView.giveTask')}</button>
+            <button type="button" disabled={Boolean(problem) || (Boolean(draft.recordType) && !draft.recordId) || busy} aria-busy={busy || undefined} onClick={() => void give()} className="rounded-lg bg-[var(--brass)] px-3 py-1.5 font-semibold text-[var(--on-brass)] disabled:opacity-50">{busy ? words('tasksView.giving') : words('tasksView.giveTask')}</button>
           </fieldset>
         )}
         <WatchingPanel />
@@ -160,7 +171,7 @@ export default function TasksView() {
             {shown.map(t => (
               <li key={t.id} className="p-4 flex flex-wrap items-start gap-3 text-sm">
                 <input type="checkbox" checked={t.status === 'done'} aria-label={`${t.status === 'done' ? words('tasksView.openAgain') : words('tasksView.done')}: ${t.title}`}
-                  disabled={!(role === 'owner' || t.assignee === uid || t.createdBy === uid)} onChange={e => void change(t, e.target.checked ? 'done' : 'open')} className="mt-1" />
+                  disabled={!(role === 'owner' || t.assignee === uid || t.createdBy === uid) || taskBusy === t.id} aria-busy={taskBusy === t.id || undefined} onChange={e => void change(t, e.target.checked ? 'done' : 'open')} className="mt-1" />
                 <div className="flex-1 min-w-0">
                   <p className={`font-semibold text-[var(--text)] ${t.status === 'done' ? 'line-through' : ''}`}><bdi>{t.title}</bdi></p>
                   <p className="text-xs text-[var(--muted)]">
@@ -171,7 +182,7 @@ export default function TasksView() {
                   {t.record && <button type="button" onClick={() => openRecord({ type: t.record!.type, id: t.record!.id })} className="text-xs text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline"><bdi>{t.record.label}</bdi></button>}
                   {t.note && <p className="mt-1 whitespace-pre-line text-xs text-[var(--text)]"><bdi>{t.note}</bdi></p>}
                 </div>
-                {(role === 'owner' || t.createdBy === uid) && <button type="button" onClick={() => void remove(t)} className="text-xs text-[var(--neg)] hover:underline">{words('tasksView.remove')}<span className="sr-only"> {t.title}</span></button>}
+                {(role === 'owner' || t.createdBy === uid) && <button type="button" disabled={taskBusy === t.id} aria-busy={taskBusy === t.id || undefined} onClick={() => void remove(t)} className="text-xs text-[var(--neg)] hover:underline disabled:opacity-50">{taskBusy === t.id ? words('tasksView.removing') : words('tasksView.remove')}<span className="sr-only"> {t.title}</span></button>}
               </li>
             ))}
           </ul>

@@ -116,6 +116,7 @@
   "dashboardWidgets.reviewNeeded": "Review needed",
   "dashboardWidgets.savedOwnersWhoHaveNot": "Saved: owners who have not arranged their own start from this layout.",
   "dashboardWidgets.savedSWhoHaveNot": "Saved: {forRole}s who have not arranged their own start from this layout.",
+  "dashboardWidgets.savingLayout": "Saving layout…",
   "dashboardWidgets.scenarioPreview": "Scenario preview",
   "dashboardWidgets.selectedPeriodActivityVsPrevious": "Selected period activity · Vs previous period: {amount} ({reportPercent})",
   "dashboardWidgets.startingDashboard": "Starting dashboard for",
