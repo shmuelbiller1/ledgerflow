@@ -26,7 +26,7 @@ export default function SandboxManifestPanel({
     <div className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-4 space-y-3" aria-label={t('Frozen approval')}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="font-semibold text-[var(--text)]">{t('Frozen approval')}</h3>
-        <button type="button" className={button} disabled={busy || !canFreeze} onClick={onFreeze}>{t('Freeze ready steps')}</button>
+        <button type="button" className={button} disabled={busy || !canFreeze} onClick={onFreeze}>{busy ? t('Loading…') : t('Freeze ready steps')}</button>
       </div>
       {manifests.length > 1 && (
         <select aria-label={t('Frozen list')} className="input-field px-2 py-1.5 text-sm" value={manifest?.id || ''} onChange={e => onSelect(e.target.value)}>
@@ -47,8 +47,8 @@ export default function SandboxManifestPanel({
                     <p className="text-xs font-semibold text-[var(--text)]">{group.groupId} · {group.stepIds.length} {t('steps')} · {t(state === 'pending' ? 'Pending' : state === 'accepted' ? 'Accepted' : state === 'paused' ? 'Paused' : 'Uncertain')}</p>
                     {state !== 'accepted' && (
                       <div className="flex flex-wrap gap-2">
-                        {needsConfirm && <button type="button" className={primary} disabled={busy} onClick={() => onApprove(group.groupId, group.stepIds)}>{t('Confirm rechecked steps and approve')}</button>}
-                        {!needsConfirm && <button type="button" className={button} disabled={busy} onClick={() => onApprove(group.groupId)}>{t('Approve group')}</button>}
+                        {needsConfirm && <button type="button" className={primary} disabled={busy} onClick={() => onApprove(group.groupId, group.stepIds)}>{busy ? t('Loading…') : t('Confirm rechecked steps and approve')}</button>}
+                        {!needsConfirm && <button type="button" className={button} disabled={busy} onClick={() => onApprove(group.groupId)}>{busy ? t('Loading…') : t('Approve group')}</button>}
                       </div>
                     )}
                   </div>

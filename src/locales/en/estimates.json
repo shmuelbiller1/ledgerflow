@@ -41,6 +41,7 @@
   "estimateLinesEditor.total": "Total",
   "estimateSignLink.askCustomerSignEstimate": "Ask the customer to sign estimate {number}",
   "estimateSignLink.askSign": "Ask to sign",
+  "estimateSignLink.sending": "Sending…",
   "estimateSignLink.privateLinkWhereCustomerReads": "A private link where the customer reads the estimate and signs to accept it",
   "estimateSignLink.serverAcceptedRequestButReturned": "The server accepted the request but returned no link. Refresh the estimate before trying again.",
   "estimateSignLink.signedOnline": "Signed online by {name} on {date}",

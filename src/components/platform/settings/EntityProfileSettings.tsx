@@ -243,7 +243,7 @@ function ScopedEntityProfiles() {
         </fieldset>
         <button type="submit" data-testid="entity-profile-save" className="min-h-11 border rounded px-3">{busy ? copy.saving : copy.save}</button>
       </fieldset>
-      <button type="button" disabled={busy} onClick={() => { setEditing(null); setError(''); }} data-testid="entity-profile-cancel" className="min-h-11 border rounded px-3">{copy.cancel}</button>
+      <button type="button" disabled={busy} onClick={() => { setEditing(null); setError(''); }} data-testid="entity-profile-cancel" className="min-h-11 border rounded px-3">{busy ? copy.saving : copy.cancel}</button>
     </form>}
     {error && <p role="alert" data-testid="entity-profile-error">{error}</p>}
     <p role="status" data-testid="entity-profile-notice">{notice}</p>

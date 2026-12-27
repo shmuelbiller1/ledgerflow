@@ -91,7 +91,7 @@ export function FloMemorySettings({ base, workspaceId }: { base: string; workspa
       </div>}
       <p>{t('Shortened messages stay saved word for word; only what Flo sees is shorter.')}</p>
       <div className="flex flex-wrap gap-2">
-        <button type="button" onClick={exportAll} disabled={!memory || busy} aria-busy={busy} className="min-h-11 rounded-lg border border-[var(--line)] px-4 font-semibold text-[var(--text)] disabled:opacity-50">{busy ? t('Saving…') : t('Export saved messages')}</button>
+        <button type="button" onClick={exportAll} disabled={!memory || busy} aria-busy={busy} className="btn-tonal font-semibold text-[var(--text)]">{busy ? t('Saving…') : t('Export saved messages')}</button>
         <button type="button" onClick={clearAll} disabled={!memory || busy} aria-busy={busy} className="min-h-11 rounded-lg border border-[var(--neg)]/30 px-4 font-semibold text-[var(--neg)] dark:text-[var(--neg)] disabled:opacity-50">{busy ? t('Saving…') : t('Delete saved messages')}</button>
       </div>
     </div>

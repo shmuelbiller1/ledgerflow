@@ -12,6 +12,7 @@
   "allocationRulesSettings.nowMatches": "{name} מתאים מעכשיו ל־“{next}”",
   "allocationRulesSettings.ownersAccountantsKeepSplitRules": "בעלים ורואי חשבון מנהלים את כללי הפיצול.",
   "allocationRulesSettings.remove": "הסרה",
+  "allocationRulesSettings.saving": "שומר…",
   "allocationRulesSettings.removeShare": "הסרת חלק {i}",
   "allocationRulesSettings.ruleRemoved": "הכלל {name} הוסר",
   "allocationRulesSettings.ruleRenamed": "שם הכלל שונה ל־{next}",

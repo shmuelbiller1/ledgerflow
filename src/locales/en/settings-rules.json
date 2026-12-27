@@ -12,6 +12,7 @@
   "allocationRulesSettings.nowMatches": "{name} now matches “{next}”",
   "allocationRulesSettings.ownersAccountantsKeepSplitRules": "Owners and accountants keep the split rules.",
   "allocationRulesSettings.remove": "Remove",
+  "allocationRulesSettings.saving": "Saving…",
   "allocationRulesSettings.removeShare": "Remove share {i}",
   "allocationRulesSettings.ruleRemoved": "Rule {name} removed",
   "allocationRulesSettings.ruleRenamed": "Rule renamed to {next}",

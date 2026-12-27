@@ -59,7 +59,7 @@ export default function ForensicAuditor({ isEmbedded = false }: { isEmbedded?: b
           <h2 className="text-lg font-bold text-[var(--text)]">{words('forensicAuditor.title')}</h2>
           <p className="text-sm text-[var(--muted)] mt-1">{words('forensicAuditor.intro')}</p>
         </div>
-        <button type="button" onClick={download} className="min-h-11 px-4 inline-flex items-center gap-2 border border-[var(--line)] rounded-lg text-sm font-semibold text-[var(--text)] shrink-0">
+        <button type="button" onClick={download} className="btn-tonal inline-flex items-center gap-2 text-sm font-semibold text-[var(--text)] shrink-0">
           <Download aria-hidden="true" size={16} />{words('forensicAuditor.download')}
         </button>
       </div>

@@ -162,7 +162,7 @@ function SaftLedgerExportBody() {
         type="button"
         onClick={() => void start()}
         disabled={!allowed || busy}
-        className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-[var(--line)] bg-[var(--panel)] px-4 py-2 text-sm font-semibold text-[var(--text)] hover:bg-[var(--elevated)] disabled:opacity-40"
+        className="btn-tonal flex w-full items-center justify-center gap-2 text-sm font-semibold text-[var(--text)] disabled:opacity-40"
       >
         <Download size={16} aria-hidden="true" />
         {busy ? t('saftLedgerExport.preparingValidatingSafTXml') : t('saftLedgerExport.downloadSafTLedgerXml')}

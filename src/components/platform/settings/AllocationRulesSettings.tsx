@@ -120,8 +120,8 @@ export default function AllocationRulesSettings() {
             </div>
             {canChange && (
               <div className="flex gap-2 text-xs">
-                <button type="button" disabled={busy} onClick={() => setEditing({ index, shown: rules, draft: toDraft(r) })} className="btn-quiet min-h-11 px-2 text-xs font-semibold text-[var(--brass-text)] hover:text-[var(--brass-text)]">{t('allocationRulesSettings.change')}<span className="sr-only"> {r.name}</span></button>
-                <button type="button" disabled={busy} onClick={() => void save(rules.filter((_, i) => i !== index), t('allocationRulesSettings.ruleRemoved', { name: r.name }))} className="btn-quiet min-h-11 px-2 text-xs font-semibold text-[var(--neg)] hover:text-[var(--neg)]">{t('allocationRulesSettings.remove')}<span className="sr-only"> {r.name}</span></button>
+                <button type="button" disabled={busy} onClick={() => setEditing({ index, shown: rules, draft: toDraft(r) })} className="btn-quiet min-h-11 px-2 text-xs font-semibold text-[var(--brass-text)] hover:text-[var(--brass-text)]">{busy ? t('allocationRulesSettings.saving') : t('allocationRulesSettings.change')}<span className="sr-only"> {r.name}</span></button>
+                <button type="button" disabled={busy} onClick={() => void save(rules.filter((_, i) => i !== index), t('allocationRulesSettings.ruleRemoved', { name: r.name }))} className="btn-quiet min-h-11 px-2 text-xs font-semibold text-[var(--neg)] hover:text-[var(--neg)]">{busy ? t('allocationRulesSettings.saving') : t('allocationRulesSettings.remove')}<span className="sr-only"> {r.name}</span></button>
               </div>
             )}
           </li>
