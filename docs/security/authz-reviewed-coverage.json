@@ -21059,7 +21059,7 @@
     },
     {
       "id": "express-route:src/server/routes/aiRoutes.ts:aiRouter.post '/process'#1",
-      "fingerprint": "68bb8e8cdd0e5fe1a753596220683f8e8bd395af97c52fc0b5d62f5a8040ef7a",
+      "fingerprint": "29d9c9b6de83b75c1f69c565f830e88aa1cf2c9cea450a6d910efeb1be33bad5",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -21081,7 +21081,7 @@
       ],
       "assertions": "CR4/CR7/SEC-13(f): signed-out callers receive 401 and cross-workspace callers 403; an authorized parse-receipt uses the configured OCR provider and workspace reservation/settlement rather than fixed task weights, with non-sensitive call traces for reconciliation. The OCR service tests cover parse-receipt/read-document and failed configuration; non-OCR legacy tasks return 503 without a provider call or charge.",
       "reviewedAtRevision": "881ede6faadaf6a641442de9a7293edc01bda5cb",
-      "reviewedFingerprint": "68bb8e8cdd0e5fe1a753596220683f8e8bd395af97c52fc0b5d62f5a8040ef7a",
+      "reviewedFingerprint": "29d9c9b6de83b75c1f69c565f830e88aa1cf2c9cea450a6d910efeb1be33bad5",
       "reviewedPolicy": "route-unreviewed"
     },
     {
@@ -28271,7 +28271,7 @@
     },
     {
       "id": "express-route:src/server/routes/workspaceRoutes.ts:workspaceRouter.get '/:workspaceId/usage'#1",
-      "fingerprint": "9c5c3dba9c44a21b0b881db3c8199f70ff1df3dd5d731959c6032feafebcc013",
+      "fingerprint": "9418c0078e265cc0e0df3b12c7e4b6face0bafa0f26d31280846db8977ffd038",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",

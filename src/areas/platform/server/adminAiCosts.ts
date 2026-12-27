@@ -45,7 +45,7 @@ export async function buildAdminAiCosts(db: Firestore, month: string, now = new 
                   and coalesce((data->'assistantTurn'->>'ok')::boolean, true)), 0) as legacy_cents,
                 count(*)::int as turns,
                 count(*) filter (where coalesce((data->'assistantTurn'->>'modelCalls')::int, 0) > 0
-                  and jsonb_typeof(data->'assistantTurn'->'providerCostCents') <> 'number')::int as unpriced
+                  and jsonb_typeof(data->'assistantTurn'->'providerCostCents') is distinct from 'number')::int as unpriced
            from ${db.tableSource('billingLedgerTraces')}
           where data->>'algorithmName' = 'ASSISTANT_TURN'
             and left(data->>'timestamp', 7) = $1

@@ -275,6 +275,10 @@
     },
     {
       "method": "GET",
+      "path": "/api/v1/admin/ai-costs"
+    },
+    {
+      "method": "GET",
       "path": "/api/v1/admin/audit-logs"
     },
     {
@@ -22150,6 +22154,26 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
+      "id": "express-route:src/server/routes/adminRoutes.ts:app.get \"/api/v1/admin/ai-costs\"#1",
+      "kind": "express-route",
+      "source": "src/server/routes/adminRoutes.ts",
+      "operation": "app.get \"/api/v1/admin/ai-costs\"",
+      "fingerprint": "25cb8b465ae58c1c6c7aa7249e99ec6b007b5cea4cda81ffac8ccb496579edec",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "GET",
+        "pathExpression": "\"/api/v1/admin/ai-costs\"",
+        "middleware": [
+          "authenticate",
+          "requireAdmin"
+        ],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
       "id": "express-route:src/server/routes/adminRoutes.ts:app.get \"/api/v1/admin/audit-logs\"#1",
       "kind": "express-route",
       "source": "src/server/routes/adminRoutes.ts",
@@ -23329,7 +23353,7 @@
       "kind": "express-route",
       "source": "src/server/routes/aiRoutes.ts",
       "operation": "aiRouter.post '/process'",
-      "fingerprint": "68bb8e8cdd0e5fe1a753596220683f8e8bd395af97c52fc0b5d62f5a8040ef7a",
+      "fingerprint": "29d9c9b6de83b75c1f69c565f830e88aa1cf2c9cea450a6d910efeb1be33bad5",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -30022,7 +30046,7 @@
       "kind": "express-route",
       "source": "src/server/routes/workspaceRoutes.ts",
       "operation": "workspaceRouter.get '/:workspaceId/usage'",
-      "fingerprint": "9c5c3dba9c44a21b0b881db3c8199f70ff1df3dd5d731959c6032feafebcc013",
+      "fingerprint": "9418c0078e265cc0e0df3b12c7e4b6face0bafa0f26d31280846db8977ffd038",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",

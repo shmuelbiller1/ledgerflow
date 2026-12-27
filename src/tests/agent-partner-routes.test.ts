@@ -711,6 +711,7 @@ describe('Section E: one external assistant', { skip: !hasDb && 'needs LF_TEST_D
   });
 
   test('one refresh token can rotate only once under concurrent requests', async () => {
+    await restartServer();
     const { res, verifier } = await consent('refresh-race-app');
     assert.equal(res.status, 201, res.text);
     const body = res.json as { grant: { id: string }; authorizationCode: string };

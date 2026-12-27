@@ -786,6 +786,7 @@
   "adminOperationsRoutes.platformAdminExecuteAccountDeletionRequest": "Solo un administrador de la plataforma puede ejecutar una solicitud de borrado de cuenta",
   "adminRoutes.failedRetrieveTelemetryData": "No se pudieron obtener los datos de telemetría",
   "adminRoutes.invalidRole": "Rol no válido",
+  "adminRoutes.invalidMonth": "Mes no válido",
   "adminRoutes.recurringProcessingFailed": "Falló el procesamiento recurrente",
   "adminRoutes.errorDigestFailed": "Falló el resumen de errores",
   "adminRoutes.workspaceFound": "espacio de trabajo no encontrado",
