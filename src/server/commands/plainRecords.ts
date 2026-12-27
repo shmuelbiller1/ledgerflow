@@ -9,6 +9,7 @@ import { guardPurchaseOrderApproval } from './purchaseOrderApprovalGuard';
 import {
   PLAIN_RECORD_COLLECTIONS, PLAIN_RECORD_SERVER_KEYS, isPlainRecordCollection, type PlainRecordCollection,
 } from '../../lib/plainRecords';
+import { saveJobName } from '../../areas/work/server/saveJobName';
 import type { CommandContext, CommandDefinition } from './types';
 
 /**
@@ -147,6 +148,7 @@ export const recordSaveCommand: CommandDefinition<typeof recordSaveInput, Record
     for (const field of input.unset ?? []) unsetAt(merged, field);
     guardPlainRecordSave(input.collection, existing, merged, ctx.workspace);
     if (input.collection === 'purchaseOrders') guardPurchaseOrderApproval(existing, merged, { role: ctx.role, uid: ctx.user.uid, workspace: ctx.workspace, now });
+    if (input.collection === 'projects' && merged.name !== existing?.name) merged.name = await saveJobName(ctx, tx, { id, name: merged.name, before: existing?.name, createdAt: existing?.createdAt });
     tx.set(ref, create
       ? { ...merged, id, uid: ctx.user.uid, workspaceId: ctx.workspaceId, createdAt: now, updatedAt: now }
       : { ...merged, id, uid: existing?.uid ?? ctx.user.uid, workspaceId: ctx.workspaceId, createdAt: existing?.createdAt ?? now, updatedAt: now });

@@ -4,8 +4,8 @@ import { useEffect, useState } from 'react';
 import { GroupedRowTable } from '../ui/RowTable';
 import type { BandCell, BandRow } from '../../lib/tableBands';
 import { useAuthStore } from '../../stores/useAuthStore';
-import { useLedgerStore } from '../../stores/useLedgerStore';
 import { getLocalDateISO, formatDate } from '../../lib/utils';
+import { useLabelValues } from '../../areas/reports/ui/useLabelValues';
 import { useReportMoney } from '../../hooks/useReportMoney';
 import { labelCurrency } from '../../lib/currencyDefaults';
 import { LABEL_ROLES, labelRole } from '../../lib/labelRoles';
@@ -33,10 +33,10 @@ export default function LabelBalanceSheetReportView() {
   const t = useArea(reportingWords);
   const reportText = useReportText();
   const workspace = useAuthStore(s => s.getCurrentWorkspace());
-  const nodes = useLedgerStore(s => s.dimensionNodes || []);
   const dimensions = workspace?.dimensions || [];
   const [pickedDimension, setPickedDimension] = useKeptState('report.label-balance-sheet.pickedDimension', '');
   const dimensionId = pickedDimension || dimensions[0]?.id || '';
+  const { values: nodes, name } = useLabelValues(dimensionId);
   const values = nodes.filter(n => n.dimensionId === dimensionId);
   const [picked, setPicked] = useState<{ dimensionId: string; value: string } | null>(null);
   const value = picked && picked.dimensionId === dimensionId ? picked.value : values[0]?.id || '';
@@ -64,7 +64,7 @@ export default function LabelBalanceSheetReportView() {
   const dimensionName = dimension ? displayDimensionName(dimension) : dimensionId;
   // DIM-3: only a self-balancing label is expected to balance for each value
   const role = labelRole(dimension || {});
-  const valueName = values.find(n => n.id === value)?.description || value;
+  const valueName = name(value);
   const money = (cents: number): BandCell => ({ className: "text-right font-mono py-1 px-2", content: cents ? formatCurrency(cents, currency) : '' });
   const total = (label: string, own: number, rest: number): BandRow => (
     { className: "font-semibold border-b border-[var(--line)]", cells: [{ scope: 'row', className: "text-left py-1", content: label }, money(own), money(rest)] }
@@ -87,7 +87,7 @@ export default function LabelBalanceSheetReportView() {
           </label>
           <label className="flex flex-col gap-1 text-[var(--muted)]">{reportText('r.value', 'Value')}
             {values.length > 0
-              ? <select value={value} onChange={e => setPicked({ dimensionId, value: e.target.value })} className={['input-field', field].filter(Boolean).join(' ')}>{values.map(n => <option key={n.id} value={n.id}>{n.description || n.id}</option>)}</select>
+              ? <select value={value} onChange={e => setPicked({ dimensionId, value: e.target.value })} className={['input-field', field].filter(Boolean).join(' ')}>{values.map(n => <option key={n.id} value={n.id}>{name(n.id)}</option>)}</select>
               : <input value={value} onChange={e => setPicked({ dimensionId, value: e.target.value.trim() })} placeholder={reportText('r.the-value-s-code', 'The value\'s code')} className={['input-field', field].filter(Boolean).join(' ')} />}
           </label>
           <label className="flex flex-col gap-1 text-[var(--muted)]">{reportText('r.as-of-2', 'As of')}<input type="date" value={endDate} onChange={e => setEndDate(e.target.value)} className={['input-field', field].filter(Boolean).join(' ')} /></label>

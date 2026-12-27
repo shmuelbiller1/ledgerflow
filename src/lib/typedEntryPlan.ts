@@ -124,7 +124,7 @@ export function planTypedEntry(input: {
   }
   if (!account) {
     const posted = history.filter(t => isPostable(t));
-    const cal = evaluateCalibratedAutoPost({ payee, description }, posted);
+    const cal = evaluateCalibratedAutoPost({ payee, description }, posted, { accounts });
     const histAccount = live(accounts.find(a => a.id === cal.suggestedAccountId));
     if (cal.sampleSize >= 2 && cal.unchangedCount === cal.sampleSize && fits(histAccount)) {
       account = histAccount;

@@ -238,16 +238,16 @@ export default function PaymentRunDialog({ bills, vendors, onClose }: { bills: B
           </p>
           <div className="flex flex-wrap justify-end gap-2">
             <button type="button" onClick={() => downloadBankFile()} disabled={payments.length === 0}
-              className="px-3 py-2 rounded-lg border border-[var(--line)] text-[var(--text)] disabled:opacity-50">
+              className="px-3 py-2 rounded-lg border border-[var(--line)] text-[var(--text)] disabled:opacity-100 disabled:cursor-not-allowed disabled:bg-[var(--surface)] disabled:text-[var(--muted)]">
               {t('paymentRunDialog.bankFileOnly')}
             </button>
             <button type="button" onClick={() => void sendProcessorPayouts()}
               disabled={payments.length === 0 || !cashAccountId || saving || missing.length > 0 || missingConnect.length > 0}
-              className="px-3 py-2 rounded-lg border border-[var(--pos)]/30 text-[var(--pos)] dark:text-[var(--pos)] font-semibold disabled:opacity-50">
+              className="px-3 py-2 rounded-lg border border-[var(--pos)]/30 text-[var(--pos)] dark:text-[var(--pos)] font-semibold disabled:opacity-100 disabled:cursor-not-allowed disabled:bg-[var(--surface)] disabled:text-[var(--muted)]">
               {saving ? t('paymentRunDialog.sending') : t('paymentRunDialog.sendBankPayouts')}
             </button>
             <button type="button" onClick={() => void pay(true)} disabled={payments.length === 0 || !cashAccountId || saving}
-              className="px-4 py-2 rounded-lg bg-[var(--pos)] hover:bg-[var(--pos)] text-[var(--on-pos)] font-semibold disabled:opacity-50">
+              className="px-4 py-2 rounded-lg bg-[var(--pos)] hover:bg-[var(--pos)] text-[var(--on-pos)] font-semibold disabled:opacity-100 disabled:cursor-not-allowed disabled:bg-[var(--surface)] disabled:text-[var(--muted)]">
               {saving ? t('paymentRunDialog.recording') : t('paymentRunDialog.payDownloadBankFile')}
             </button>
           </div>

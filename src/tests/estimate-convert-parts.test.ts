@@ -398,4 +398,3 @@ test('a milestone that is missing, not the part named, or sent without a part is
   assert.equal(db.entries('invoices').length, 0, 'none of the refused milestone requests made an invoice');
   assert.equal((db.read('estimates/est_1')!.milestones as Array<{ id: string; invoicedAt?: string }>).filter(m => m.invoicedAt).length, 0);
 });
-

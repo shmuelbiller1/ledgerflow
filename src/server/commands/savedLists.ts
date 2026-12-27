@@ -22,6 +22,7 @@ import { setAllocationRules } from '../services/allocationRuleService';
 import { setPriceLists } from '../services/priceListService';
 import { setSalesReps } from '../services/salesRepService';
 import { setTaxProfiles } from '../services/taxProfileService';
+import { setWithholdingRates } from '../../areas/purchases/server/withholdingRates';
 import { setRoleDashboard } from '../services/roleDashboardService';
 import { setApprovalDelegate } from '../services/approvalDelegateService';
 import { changePaymentTypes } from '../services/paymentTypeService';
@@ -153,20 +154,29 @@ export const salesRepsSaveCommand = savedListCommand({
 
 export const taxProfilesSaveCommand = savedListCommand({
   name: 'savedlist.taxprofiles', apiKeyScope: 'write:workspaces',
-  run: (ctx, body, tx) => setTaxProfiles(ctx.db, {
-    workspaceId: ctx.workspaceId, uid: ctx.actor, email: ctx.email, profiles: body.profiles,
-  }, tx) as Promise<{ profiles: unknown }>,
+  run(ctx, body, tx): Promise<{ profiles: unknown }> {
+    const by = { workspaceId: ctx.workspaceId, uid: ctx.actor, email: ctx.email };
+    return body.withholdingRates === undefined
+      ? setTaxProfiles(ctx.db, { ...by, profiles: body.profiles }, tx)
+      : setWithholdingRates(ctx.db, { ...by, rates: body.withholdingRates, opened: body.opened }, tx);
+  },
   preview(body) {
+    if (body.withholdingRates !== undefined) {
+      return {
+        title: 'Save the withholding rates',
+        lines: [`${count(body.withholdingRates)} rate(s) replace the workspace's withholding rates`, 'Saving writes one audit line'],
+      };
+    }
     return {
       title: 'Save the tax profiles',
       lines: [`${count(body.profiles)} profile(s) replace the workspace's tax profiles`, 'Saving writes one audit line'],
     };
   },
   describe: {
-    sentence: "Replace the tax profiles the books and label values use, each a rate and the accounts it posts to; do not use it to re-file a tax return.",
-    example: { profiles: [{ id: 'vat17', name: 'VAT 17%', ratePercent: 17, liabilityAccountId: 'acc_vat' }] },
+    sentence: "Replace the tax profiles of the books and of label values (where they are and what they are registered for), or, sent alone, the named withholding rates vendors use; do not use it to re-file a tax return.",
+    example: { withholdingRates: [{ name: 'Services', ratePercent: 20, yearlyFromCents: 500_000 }] },
     refusals: [
-      { code: 'INVALID_INPUT', when: 'A profile has no name or rate, or names an account that is not in the books.', next: 'Fix the named profile and its account.' },
+      { code: 'INVALID_INPUT', when: 'A profile or a withholding rate cannot be read, or a rate has no name of its own or no percentage from 0 to 100.', next: 'Fix the named profile or rate.' },
       workspaceNotFound,
       ownerOrAccountantRequired,
     ],

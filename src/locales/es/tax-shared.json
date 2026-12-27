@@ -51,5 +51,12 @@
   "euReverseChargePack.goodsMustBeTransportedOut": "Los bienes deben transportarse fuera del Estado miembro del proveedor y el NIF-IVA del comprador debe ser válido en otro Estado miembro; el informe del proveedor conserva la justificación.",
   "euReverseChargePack.intraCommunityB2bSupplyGoods": "{countryName}: entrega intracomunitaria de bienes B2B a un comprador con NIF-IVA; exenta con derecho a deducción",
   "euReverseChargePack.supplierIssuesNoOwnCountry": "El proveedor no repercute el IVA de su país y la factura indica «inversión del sujeto pasivo»; el comprador se autoliquida en su Estado miembro.",
-  "registrationThresholdPack.registrationOssRelatedTurnoverThresholds": "Umbrales de registro y de volumen de operaciones relacionados con la ventanilla única (OSS)"
+  "registrationThresholdPack.registrationOssRelatedTurnoverThresholds": "Umbrales de registro y de volumen de operaciones relacionados con la ventanilla única (OSS)",
+  "withholdingRates.notReadable": "Las retenciones no se pueden leer",
+  "withholdingRates.most": "Hasta {max} retenciones",
+  "withholdingRates.needsName": "Cada retención necesita un nombre de 1 a {max} caracteres",
+  "withholdingRates.twice": "«{name}» está dos veces en la lista",
+  "withholdingRates.idUnknown": "{name}: su id no es de estos libros",
+  "withholdingRates.percent": "{name}: la retención es un porcentaje de 0 a 100, con dos decimales como máximo",
+  "withholdingRates.amount": "{name}: el importe anual es mayor que cero, o se deja vacío"
 }

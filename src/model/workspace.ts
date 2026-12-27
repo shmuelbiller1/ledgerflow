@@ -155,7 +155,7 @@ export interface Workspace {
   // Billing & Tenant Resource Constraints
   plan?: 'free' | 'growth' | 'pro' | 'enterprise';
   billingCycle?: 'monthly' | 'yearly' | 'free';
-  paymentStatus?: 'active' | 'past_due' | 'unpaid' | string;
+  paymentStatus?: 'active' | 'past_due' | 'unpaid' | string | null;
   trialEndsAt?: string;
   stripeSubscriptionId?: string | null;
   stripeCustomerId?: string | null;
@@ -188,8 +188,9 @@ export interface Workspace {
   subscriptionStatus?: string;
   /** A cancel booked for the end of the paid month: the plan stays until this date. Server-only. */
   planEndsAt?: string | null;
-  /** The end of the month already paid for. Server-only. */
-  currentPeriodEnd?: string;
+  /** The end of the month or year already paid for. Server-only. */
+  currentPeriodEnd?: string | null;
+  /** When the plan's credits were last topped up. Server-only. */
   lastRenewedAt?: string;
   lastDowngradedAt?: string;
   deletedAt?: string;
