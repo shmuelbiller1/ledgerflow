@@ -9,6 +9,7 @@
  * and removing, payroll and employees, closing or opening a month, and the settings of the books. The owner can keep a
  * connection to some kinds of work as well.
  */
+import { personBehindGrant } from '../auth/requestUser';
 import { randomUUID } from 'node:crypto';
 import type express from 'express';
 import { z } from 'zod';
@@ -208,9 +209,6 @@ async function rememberEffect(db: Firestore, context: AgentGrantContext, draft: 
   return kept;
 }
 
-const personRequest = (context: AgentGrantContext, live: AgentGrantRecord) =>
-  ({ user: { uid: context.personId, ...(live.personEmail ? { email: live.personEmail } : {}), admin: false }, headers: {} }) as unknown as express.Request;
-
 /** What this connection may record in one mode, or null when that is off. The grant row holds the switch, the kinds and the day's total. */
 function grantRecordingHolder(db: Firestore, context: AgentGrantContext, live: AgentGrantRecord, sandboxId: string, mode: PartnerRecordingMode, now: number): RecordingHolder | null {
   const home = bookCurrencyFrom(context.workspace) ?? '';
@@ -223,7 +221,7 @@ function grantRecordingHolder(db: Firestore, context: AgentGrantContext, live: A
   if (!allowed) return null;
   let locked = live;
   return {
-    ...allowed, workspaceId: context.workspaceId, workspace: context.workspace, sandboxId, home, request: personRequest(context, live),
+    ...allowed, workspaceId: context.workspaceId, workspace: context.workspace, sandboxId, home, request: personBehindGrant(live),
     marks: { via: 'app_record', app: live.clientName, appId: live.id, through: live.clientName, switchedOnBy: allowed.limit.byUid,
       ...(mode === 'record_alone' ? { recordedAlone: true } : {}) },
     async readAgain(runner) {
@@ -363,9 +361,8 @@ export async function partnerPrepareDrafts(db: Firestore, context: AgentGrantCon
   }
   // after the look for the same work sent before: that one is answered as it stands
   await accountsOfSteps(db, context, sent);
-  const personReq = { user: { uid: context.personId, ...(context.grant.personEmail ? { email: context.grant.personEmail } : {}), admin: false }, headers: {} } as unknown as express.Request;
   const open = earlier && (await listOpenSandboxes(db.pool, context.workspaceId, context.personId)).some(row => row.id === earlier.sandboxId);
-  const sandboxId = open ? earlier.sandboxId : await chooseProposalSandbox(db, context, live, personReq, at);
+  const sandboxId = open ? earlier.sandboxId : await chooseProposalSandbox(db, context, live, personBehindGrant(live), at);
   const draft = await reserveDraft(db, context, { id, requestHash, sandboxId, createdAt: earlier?.createdAt ?? at });
   let steps: StoredStep[];
   try {

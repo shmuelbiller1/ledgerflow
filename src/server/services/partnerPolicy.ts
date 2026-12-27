@@ -4,7 +4,7 @@
  * Every operation comes from the partner command definitions (PARTNER_OPERATIONS), then is
  * intersected with the grant, the token scope, the person's current workspace role, the partner
  * policy, the workspace's effective plan and sandbox admission (drafting is refused when the
- * workspace requires two-step sign-in the partner cannot provide). It never adds permission.
+ * workspace requires two-step sign-in and the owner connected the app without it). It never adds permission.
  *
  * Owner decision continued from #1523: no plan gate is enforced in this section. The plan table
  * below is explicit and evaluated on every call; every current plan maps to the same operation set,

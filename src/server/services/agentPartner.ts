@@ -16,6 +16,7 @@ import { listOpenSandboxes, stepsOf, type StoredStep } from '../db/pg/sandboxRev
 import { openSandbox, reviewSandbox } from '../commands/sandboxReview';
 import type express from 'express';
 import { agentGrantKey } from '../auth/agentSecrets';
+import { personBehindGrant } from '../auth/requestUser';
 import {
   AGENT_EVIDENCE_COLLECTION, AGENT_GRANTS_COLLECTION, AgentGrantRefused, agentGrantContext, agentRequestUser,
   assertAgentGrantUsable, consumeAgentGrantBudget, recordAgentGrantError, requireAgentOperation,
@@ -530,11 +531,7 @@ export async function proposePartnerBill(
       });
     }
 
-    const personReq = {
-      user: { uid: context.personId, ...(context.grant.personEmail ? { email: context.grant.personEmail } : {}), admin: false },
-      headers: {},
-    } as unknown as express.Request;
-    const sandboxId = await chooseProposalSandbox(db, context, liveGrant, personReq, at);
+    const sandboxId = await chooseProposalSandbox(db, context, liveGrant, personBehindGrant(liveGrant), at);
     const partnerReq = { user: agentRequestUser(context), headers: {} } as unknown as express.Request;
     const sourceRef = `${evidence.canonicalSourceId ?? `${context.grant.clientId}:${evidence.source}:${evidence.sourceRef.externalId}:${evidence.sourceRef.version ?? 'v1'}`}`;
     const billInput = {
