@@ -6,6 +6,7 @@
   "tryAgain": "Try again",
   "loading": "Loading…",
   "ownersOnly": "An owner or accountant can set this up.",
+  "ownerConnects": "Only the owner can connect the Stripe account. After that you can choose here where the money is recorded.",
   "sample": "The sample company cannot take real payments. Open your own company to set this up.",
   "country": "Country of the business",
   "bank": "Bank account Stripe pays into",

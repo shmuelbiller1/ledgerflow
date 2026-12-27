@@ -44,6 +44,8 @@ function CompanyPayments({ workspaceId }: { workspaceId: string | null }) {
   const id = useId();
   const role = useCurrentRole();
   const canChange = role === 'owner' || role === 'accountant';
+  // whoever connects Stripe decides where the money goes; an accountant chooses the accounts it is recorded in
+  const canConnect = role === 'owner';
   const accounts = useLedgerStore(s => s.accounts);
   useLedgerCollections('accounts');
   const sample = guestSession();
@@ -137,6 +139,7 @@ function CompanyPayments({ workspaceId }: { workspaceId: string | null }) {
     if (failed) return <p role="alert" className="text-sm text-[var(--text)]">{t('loadFailed')} <button type="button" className="btn-tonal" onClick={() => void load()}>{t('tryAgain')}</button></p>;
     if (!status) return <p role="status" className="text-sm text-[var(--muted)]">{t('loading')}</p>;
     if (!connection && !status.paymentsReady) return <p role="status" className="text-sm text-[var(--text)]">{t('notOpen')}</p>;
+    if (!connection && !canConnect) return <p role="status" className="text-sm text-[var(--text)]">{t('ownerConnects')}</p>;
     const ready = status.canBePaidOnline;
     // Stripe is done with this account, and customers still cannot pay: the platform's key is off, or a second account is in the way
     const stripeDone = connection?.status === 'connected' && connection.metadata?.chargesEnabled === true;
@@ -167,7 +170,7 @@ function CompanyPayments({ workspaceId }: { workspaceId: string | null }) {
             disabled={busy || (connection ? Object.keys(chosen).length === 0 : (Object.keys(CHOICES) as AccountField[]).some(name => !shown(name)))}>
             {t(connection ? 'save' : 'connect')}
           </button>
-          {connection && (!stripeDone || connection.metadata?.payoutsEnabled !== true) && <button type="button" className="btn-tonal" onClick={() => void goToStripe()} disabled={busy}>{t('continue')}</button>}
+          {connection && canConnect && (!stripeDone || connection.metadata?.payoutsEnabled !== true) && <button type="button" className="btn-tonal" onClick={() => void goToStripe()} disabled={busy}>{t('continue')}</button>}
           {connection && <button type="button" className="btn-tonal" onClick={() => void check()} disabled={busy}>{t('check')}</button>}
         </div>
         {!connection && <p className="text-xs text-[var(--muted)]">{t('connectHelp')}</p>}
