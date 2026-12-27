@@ -867,6 +867,17 @@ filter, button, text). A person saves only a recipe: which bricks, figures, filt
 | 14. Starters | A ready setup an accountant can use for many clients | A test proves that no name, number or balance goes along |
 | 15. Inside other assistants | Work rules for agents (Skills over MCP) first, then pages (MCP Apps) | The same rights and the same yes as in our app |
 
+**Added from the agents' joint plan (27 Dec):**
+
+- Every figure says what it counts, what it leaves out, its date and its currency, and has one meaning everywhere.
+- Real, budget, expected, trial and waiting amounts are always marked as such.
+- Missing is never 0. A brick that cannot follow a filter says so and never shows more than was asked for.
+- Extra fields used in figures keep their history (40 beds until September, 50 from October).
+- The first complete page to show: five houses with income, expenses, profit, unpaid contractors and electricity; choose one, see its entries,
+  record a part payment, compare with last year, try a higher rent, save it. Then a building project and an accountant with many clients.
+- Checked in the code: 24 reports for outside agents, 21 for own pages, 13 of those with labels. `budget-vs-actual` takes no labels, which "budget
+  per property" needs. "Since your last visit" and what is left of a budget (`BudgetLeft`) exist in a small form; build on them.
+
 **A new user** finds a good standard page at once. Flo asks three short questions (what do you do, what do you count, what do you want to see
 first), each with Skip; the page changes after each answer. Tapping an answer needs no AI (owner, 27 Dec).
 
