@@ -46,9 +46,8 @@ export interface TaskInput { title?: unknown; note?: unknown; assignee?: unknown
 
 /** A date written YYYY-MM-DD that is on the calendar: "2026-02-31" would otherwise be read as 3 March. */
 const isDay = (text: string) => {
-  const [, year, month, day] = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text) || [];
-  const at = new Date(Date.UTC(Number(year), Number(month) - 1, Number(day)));
-  return at.getUTCMonth() === Number(month) - 1 && at.getUTCDate() === Number(day);
+  const [, year, month, day] = (/^(\d{4})-(\d{2})-(\d{2})$/.exec(text) || []).map(Number);
+  return month >= 1 && month <= 12 && day >= 1 && day <= new Date(year, month, 0).getDate(); // day 0 of the next month is this month's last
 };
 
 /** What a new task needs; null when it is fine. Who may be given it is checked by the server. */
