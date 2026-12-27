@@ -112,7 +112,7 @@ export function withoutBooksId(value: unknown): unknown {
 }
 
 /** What the books keep about a record themselves. An app that saw them in the list of fields would try to set them. */
-const KEPT_BY_THE_BOOKS = new Set(['uid', 'posted', 'isLocked', 'lockedAt', 'reversalEventId', 'paymentToken', 'amountPaidCents', 'settledByRecordsCents', 'approval']);
+const KEPT_BY_THE_BOOKS = new Set(['uid', 'posted', 'isLocked', 'lockedAt', 'reversalEventId', 'paymentToken', 'amountPaidCents', 'settledByRecordsCents', 'settledByRecordsBaseCents', 'approval']);
 /** A schema without those fields; in `required` too. Only names of fields are looked at, never a field's own description. */
 export function withoutKeptFields(schema: unknown): unknown {
   if (Array.isArray(schema)) return schema.map(withoutKeptFields);

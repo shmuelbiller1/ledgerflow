@@ -345,7 +345,7 @@ export async function runDuePartnerWorkRequests(db: Firestore, now = Date.now())
           const evidence = (await db.collection(AGENT_EVIDENCE_COLLECTION).doc(record.evidenceId).get()).data() as AgentEvidenceRecord | undefined;
           const proposal = await runPartnerOperation(db, context, 'work.request',
             () => proposePartnerBill(db, context, { evidenceId: record.evidenceId, accountId: record.accountId! }, key, now),
-            { budgetKind: evidence?.proposal ? 'request' : 'proposal', now, recordErrors: false });
+            { budgetKind: evidence?.proposal ? 'request' : 'proposal', now });
           await updateWorkRequest(db, grant.id, record.id, {
             status: proposal.proposalStatus as PartnerWorkRequestView['status'], proposalId: proposal.proposalId,
             sandboxId: proposal.sandboxId, reviewUrl: proposal.reviewUrl,

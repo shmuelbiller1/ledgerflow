@@ -14,6 +14,25 @@ removed from this list.
 
 Last updated: 2026-12-27 (your twelve answers of 27 Dec; finished sections moved to the archive).
 
+## 25 Dec — P4.7 independent review: owner and tester questions (#1333)
+
+- [ ] **Finding estimates:** Estimates is now in Sales, in the daily rail and on its own page. Does that settle the "could not find estimates" complaint, or do you want another way in?
+- [ ] **Selected options:** Are selected choices easy to read in light, dark and Hebrew? Do you want a measured contrast check?
+- [ ] **Text actions:** Many faint text actions only underline when the pointer is on them. Should they all be underlined at rest, or only the main screen actions?
+- [ ] **Feedback upload:** You can attach a screenshot from a phone, see a preview, and replace or remove it. Does that settle the upload complaint?
+- [ ] **Navigation boundaries:** Hidden and owner-only pages can still be opened from a saved pin, a keyboard shortcut, an action bookmark or a direct link, though the server refuses their data. Should the page itself refuse to open too, or is hiding it from discovery enough?
+
+
+## 25 Dec — Same screen, different names: three label pairs (#1747)
+
+From the P4.3 fresh-user walks. In each pair, the button or menu uses one name and the screen or dialog it opens uses another.
+Wording is yours, so nothing changes until you answer.
+
+- [ ] **“Record a payment” opens “Receive Customer Payment”.**
+- [ ] **Sidebar “Recurring Items” opens the heading “Recurring Transactions”.**
+- [ ] **Row button “Edit Transaction Details” opens “Edit Ledger Entry details”.**
+
+*Default: keep all three pairs as they are. Suggested: use one name for each pair, the same on the button and the screen it opens.*
 
 ## 25 Dec — Customers and suppliers in another currency: two choices (#1685)
 

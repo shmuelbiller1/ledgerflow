@@ -17,10 +17,14 @@ test('switching workspace starts the open screen fresh', async () => {
   setComponentWorkspace();
   let made = 0;
   const Probe = () => { const [n] = useState(() => ++made); return <p>screen instance {n}</p>; };
-  (VIEW_COMPONENTS as Record<string, React.ComponentType>).__probe = Probe;
-  render(<MainViewSwitcher activeTab="__probe" />);
-  assert.ok(await screen.findByText('screen instance 1'));
-  await act(async () => { useAuthStore.setState({ currentWorkspaceId: 'another-workspace' }); });
-  assert.ok(await screen.findByText('screen instance 2'));
-  delete (VIEW_COMPONENTS as Record<string, unknown>).__probe;
+  const original = VIEW_COMPONENTS.dashboard;
+  VIEW_COMPONENTS.dashboard = Probe;
+  try {
+    render(<MainViewSwitcher activeTab="dashboard" />);
+    assert.ok(await screen.findByText('screen instance 1'));
+    await act(async () => { useAuthStore.setState({ currentWorkspaceId: 'another-workspace' }); });
+    assert.ok(await screen.findByText('screen instance 2'));
+  } finally {
+    VIEW_COMPONENTS.dashboard = original;
+  }
 });

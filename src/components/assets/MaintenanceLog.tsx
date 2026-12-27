@@ -97,7 +97,7 @@ function ScopedMaintenanceLog({ asset, currency }: { asset: FixedAsset; currency
             {entry.by && <span>{fillNodes(t('maintenanceLog.by'), { by: <bdi>{entry.by}</bdi> })}</span>}
             {entry.costCents !== undefined && <bdi className="font-mono" dir="ltr">{formatCurrency(entry.costCents, currency)}</bdi>}
             {canChange && (
-              <button type="button" disabled={busy} onClick={() => void save(log.filter(item => item.id !== entry.id), {}, t('maintenanceLog.maintenanceEntryRemovedFrom', { name: asset.name }))} className="min-h-11 px-2 text-[var(--neg)] hover:underline">
+              <button type="button" disabled={busy} onClick={() => void save(log.filter(item => item.id !== entry.id), {}, t('maintenanceLog.maintenanceEntryRemovedFrom', { name: asset.name }))} className="btn-danger min-h-11 px-2 text-xs hover:underline">
                 {t('maintenanceLog.remove')}<span className="sr-only"> {t('fixedAssetsView.on', { description: entry.description, date: formatDate(entry.date) })}</span>
               </button>
             )}

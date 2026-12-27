@@ -103,7 +103,7 @@ export function PayRunHistory({ payRuns, canRunPayroll, onDone, onError }: {
                     <button
                       type="button"
                       onClick={() => void downloadPayslip(run, e.employeeId, e.name)}
-                      className="px-2.5 py-1 rounded-md border border-[var(--line)] text-xs text-[var(--text)] hover:bg-[var(--surface)]"
+                      className="btn-tonal px-2.5 text-xs font-semibold"
                     >
                       {t('payRunHistory.payslipPdf', { name: e.name })}
                     </button>
@@ -159,13 +159,13 @@ export function PayRunHistory({ payRuns, canRunPayroll, onDone, onError }: {
                             type="button"
                             aria-expanded={slipsOf === run.id}
                             onClick={() => setSlipsOf(slipsOf === run.id ? '' : run.id)}
-                            className="mr-3 text-xs font-semibold text-[var(--text)] hover:underline"
+                            className="btn-quiet mr-3 min-h-0 min-w-0 px-0 py-0 text-xs font-semibold text-[var(--text)] hover:underline"
                           >
                             {t('payRunHistory.payslips')}<span className="sr-only"> {t('payRunHistory.payRun', { date: formatDate(run.date) })}</span>
                           </button>
                         )}
                         {run.status === 'processed' && (run.employees || []).length > 0 && (
-                          <button type="button" onClick={() => setDepositOf(run)} className="mr-3 text-xs font-semibold text-[var(--text)] hover:underline">
+                          <button type="button" onClick={() => setDepositOf(run)} className="btn-quiet mr-3 min-h-0 min-w-0 px-0 py-0 text-xs font-semibold text-[var(--text)] hover:underline">
                             {t('payRunHistory.directDepositFile')}<span className="sr-only"> {t('payRunHistory.payRun', { date: formatDate(run.date) })}</span>
                           </button>
                         )}
@@ -174,7 +174,7 @@ export function PayRunHistory({ payRuns, canRunPayroll, onDone, onError }: {
                             type="button"
                             disabled={undoingRun === run.id}
                             onClick={() => void undoRun(run)}
-                            className="text-xs font-semibold text-[var(--muted)] hover:underline disabled:opacity-50"
+                            className="btn-quiet min-h-0 min-w-0 px-0 py-0 text-xs font-semibold hover:underline disabled:opacity-50"
                           >
                             {t('payRunHistory.undo')}<span className="sr-only"> {t('payRunApprovals.payRun', { date: formatDate(run.date) })}</span>
                           </button>

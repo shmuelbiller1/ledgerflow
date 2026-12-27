@@ -183,6 +183,8 @@
   "inventoryColumns.standardCost": "Coste estándar de {name}",
   "inventoryColumns.standardCostLockedWhileStandard": "El coste estándar está bloqueado mientras haya existencias valoradas a coste estándar; revaloriza o vende/cuenta existencias hasta llegar a cero primero.",
   "inventoryColumns.standardCostZeroMore": "Un coste estándar es cero o más",
+  "inventoryColumns.costZeroMore": "Un coste unitario es cero o más",
+  "inventoryColumns.priceZeroMore": "Un precio es cero o más",
   "inventoryColumns.stockCannotBeBelowZero": "Las existencias no pueden ser inferiores a cero",
   "inventoryColumns.stockHistory": "Historial de existencias",
   "inventoryColumns.strategicValue": "Importancia",

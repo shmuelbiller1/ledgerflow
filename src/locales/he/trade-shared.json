@@ -18,6 +18,7 @@
   "customerGrossProfit.unknownCustomer": "לקוח לא ידוע ({id})",
   "documentTrends.unknownVendor": "ספק לא ידוע ({vendorId})",
   "estimateConverter.cannotConvertDeclinedEstimateInvoice": "אי אפשר להפוך הצעת מחיר שנדחתה לחשבונית",
+  "estimateConverter.cannotConvertExpiredEstimateInvoice": "אי אפשר להפוך הצעת מחיר שפג תוקפה לחשבונית",
   "estimateSignature.tickIAcceptSign": "סמנו \"אני מאשר/ת\" כדי לחתום",
   "estimateSignature.typeYourFullName": "הקלידו את השם המלא",
   "estimateSignature.typeYourFullName2": "הקלידו את השם המלא (2 עד {maxSignerName} תווים)",
