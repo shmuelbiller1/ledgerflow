@@ -125,8 +125,8 @@ test('Tasks list: giving, ticking and removing guard double actions and mark the
 
 test('Command palette: a viewer gets no write intent or quick-entry, and close waits for running work', () => {
   const palette = read('src/components/layout/CommandPalette.tsx');
-  assert.match(palette, /if \(role === 'viewer' \|\| exactMatches\.length\) return \{ type: 'unknown', displaySummary: '' \};/);
-  assert.match(palette, /if \(role === 'viewer' \|\| !parsedIntent \|\| parsedIntent\.type === 'unknown' \|\| executingRef\.current\) return;/);
+  assert.match(palette, /if \(role === 'viewer' && \(intent\.type === 'transaction' \|\| intent\.type === 'project'\)\) return \{ type: 'unknown', displaySummary: '' \};/);
+  assert.match(palette, /if \(role === 'viewer' && parsedIntent\.type !== 'query'\) return;/);
   assert.match(palette, /SYSTEM_COMMANDS\.filter\(cmd => !\(role === 'viewer' && cmd\.id === 'quick-entry'\)\)/);
   assert.match(palette, /const closePalette = useCallback\(\(\) => \{ if \(executingRef\.current\) return; onClose\(\); \}, \[onClose\]\);/);
   assert.match(palette, /useDialog\(closePalette, isOpen\)/);

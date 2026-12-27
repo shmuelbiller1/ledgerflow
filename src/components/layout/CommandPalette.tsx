@@ -44,6 +44,17 @@ import { layoutWords } from '../../locales/areas/layout';
 import { createLabelSearch, readLabelAsks } from '../../lib/labelSearch';
 import { useLabelCatalog } from '../../hooks/useLabelCatalog';
 
+/** A typed sentence as search terms: quoted phrases stay whole, and the quotes themselves are not searched for. */
+function readSearchTerms(text: string): string[] {
+  const terms: string[] = [];
+  const pattern = /"([^"]*)"|'([^']*)'|(\S+)/g;
+  for (const match of text.matchAll(pattern)) {
+    const term = normalizeSearchText(match[1] ?? match[2] ?? match[3]).trim();
+    if (term) terms.push(term);
+  }
+  return terms;
+}
+
 interface CommandPaletteProps {
   isOpen: boolean;
   onClose: () => void;
@@ -93,8 +104,11 @@ export default function CommandPalette({ isOpen, onClose, onAction }: CommandPal
   // MU-01: the typed amount is read in the workspace currency's minor units, the currency it posts in.
   // A query that is a record's own number opens that record: it is never offered as a new entry.
   const parsedIntent: ParsedCommandIntent = useMemo(() => {
-    if (role === 'viewer' || exactMatches.length) return { type: 'unknown', displaySummary: '' };
-    return parseNaturalLanguageEntry(query, booksCurrency);
+    if (exactMatches.length) return { type: 'unknown', displaySummary: '' };
+    const intent = parseNaturalLanguageEntry(query, booksCurrency);
+    // #2001: a viewer may search by sentence; only the kinds that write are refused, here and on execute
+    if (role === 'viewer' && (intent.type === 'transaction' || intent.type === 'project')) return { type: 'unknown', displaySummary: '' };
+    return intent;
   }, [query, booksCurrency, exactMatches, role]);
   const dimensionNodes = useLedgerStore(s => s.dimensionNodes);
   const [chosenAccountId, setChosenAccountId] = useState('');
@@ -123,7 +137,8 @@ export default function CommandPalette({ isOpen, onClose, onAction }: CommandPal
   const typedAccounts = ledger.accounts.filter(a => !a.isArchived && fitsTypedEntry(a, plan?.isExpense ?? true));
 
   const handleExecuteIntent = async () => {
-    if (role === 'viewer' || !parsedIntent || parsedIntent.type === 'unknown' || executingRef.current) return;
+    if (!parsedIntent || parsedIntent.type === 'unknown' || executingRef.current) return;
+    if (role === 'viewer' && parsedIntent.type !== 'query') return;
     const entryPlan = plan;
     if (parsedIntent.type === 'transaction') {
       if (!entryPlan || entryPlan.question || !entryPlan.accountId || !entryPlan.cashAccountId) { toast.error(entryPlan?.question || words('commandPalette.chooseAccountFirst')); return; }
@@ -221,20 +236,27 @@ export default function CommandPalette({ isOpen, onClose, onAction }: CommandPal
     return [...base, ...lenses];
   }, [language, words, role]);
 
-  // Deep Omnisearch across the entire business model
+  // Deep Omnisearch across the entire business model. A sentence such as "show repairs" searches with its
+  // words, not with the command word; the words may be spread over the fields a person sees.
+  const searchText = parsedIntent.type === 'query' && parsedIntent.queryText ? parsedIntent.queryText : query;
   const dataResults = useMemo(() => {
     if (!query || query.length < 2) return [];
     
     // `property:house-1 gas`: the label asked for, and the other words, as the entries' own search box reads them
-    const { asks, rest } = readLabelAsks(normalizeSearchText(query), labelCatalog.dimensions);
+    const { asks, rest } = readLabelAsks(normalizeSearchText(searchText), labelCatalog.dimensions);
     const results: PaletteResult[] = [];
-    const searchTerms = rest.split(' ').filter(t => t.length > 0);
+    const searchTerms = readSearchTerms(rest);
 
     // Helper to check if all search terms match a string
     const match = (str?: string) => {
       if (!str) return false;
       const lower = normalizeSearchText(str);
       return searchTerms.every(term => lower.includes(term));
+    };
+    // Helper for the fields a record shows together: a name in one field and an amount in another
+    const matchFields = (...parts: Array<string | undefined>) => {
+      const haystack = parts.filter(Boolean).join(' ');
+      return Boolean(haystack) && match(haystack);
     };
 
     // Helper to check array of tags
@@ -255,8 +277,8 @@ export default function CommandPalette({ isOpen, onClose, onAction }: CommandPal
     ledger.transactions.filter(isPostable).forEach(t => {
       if (asks.length && !labelSearch.meets(t, asks)) return;
       
-      if (match(t.description) || matchArray(t.tags) || match(whoOf(t)) || match(t.payee) || match(t.id)) {
-        const absAmount = baseAbsoluteTotal(t, booksCurrency);
+      const absAmount = baseAbsoluteTotal(t, booksCurrency);
+      if (matchFields(t.description, ...(t.tags ?? []), whoOf(t), t.payee, t.id, formatCurrency(absAmount, booksCurrency))) {
         results.push({
           id: `tx-${t.id}`,
           type: 'data',
@@ -271,8 +293,8 @@ export default function CommandPalette({ isOpen, onClose, onAction }: CommandPal
         // Search inside lines
         for (const line of t.lines) {
           const accName = resolveAccountName(accounts, line.accountId, line.accountName);
-          if (match(line.description) || match(accName) || matchArray(line.tags) || labelled({ ...t, lines: [line] })) {
-            const amount = lineAmount(line, t, booksCurrency);
+          const amount = lineAmount(line, t, booksCurrency);
+          if (matchFields(line.description, accName, ...(line.tags ?? []), formatCurrency(Math.abs(amount), booksCurrency)) || labelled({ ...t, lines: [line] })) {
             results.push({
               id: `tx-line-${t.id}-${line.accountId}`,
               type: 'data',
@@ -421,7 +443,7 @@ export default function CommandPalette({ isOpen, onClose, onAction }: CommandPal
     });
 
     return results.slice(0, 50); // Limit to top 50 results
-  }, [query, whoOf, labelCatalog, ledger.transactions, ledger.projects, ledger.customers, ledger.vendors, ledger.accounts, ledger.invoices, ledger.bills, ledger.inventory, booksCurrency, words]);
+  }, [query, searchText, whoOf, labelCatalog, ledger.transactions, ledger.projects, ledger.customers, ledger.vendors, ledger.accounts, ledger.invoices, ledger.bills, ledger.inventory, booksCurrency, words]);
 
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
