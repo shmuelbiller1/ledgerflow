@@ -264,7 +264,7 @@ export default function ConsignorSupplierSection({
                 type="button"
                 disabled={busy}
                 onClick={() => void saveConsignorMark(cn.id, null)}
-                className="text-[var(--neg)] hover:underline"
+                className="text-[var(--neg)] link-affordance"
               >
                 {t('consignmentStockPanel.unmark')}<span className="sr-only"> {cn.description || cn.id}</span>
               </button>

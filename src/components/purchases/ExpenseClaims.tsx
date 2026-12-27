@@ -93,7 +93,7 @@ export default function ExpenseClaims({ bills, vendors, accounts, userRole: role
           {t('expenseClaims.expenseClaims')} {waiting.length > 0 && <span className="text-[var(--muted)] font-normal">{t('expenseClaims.waiting', { count: waiting.length })}</span>}
         </h2>
         {canSubmit && (
-          <button type="button" onClick={() => setCreating(true)} className="text-xs font-semibold text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline flex items-center gap-1">
+          <button type="button" onClick={() => setCreating(true)} className="text-xs font-semibold text-[var(--brass-text)] dark:text-[var(--brass-text)] link-affordance flex items-center gap-1">
             <Plus className="w-3.5 h-3.5" aria-hidden="true" /> {t('expenseClaims.newExpenseClaim')}
           </button>
         )}
@@ -426,7 +426,7 @@ function NewClaimDialog({ bills, vendors, accounts, currency, draft, onClose, on
               </div>
             ))}
             <button type="button" onClick={() => setLines(prev => [...prev, blankLine(prev[prev.length - 1]?.accountId || '')])}
-              className="text-xs font-semibold text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline">{t('expenseClaims.addLine')}</button>
+              className="text-xs font-semibold text-[var(--brass-text)] dark:text-[var(--brass-text)] link-affordance">{t('expenseClaims.addLine')}</button>
           </fieldset>
           <div className="space-y-1">
             <label className="block">
@@ -466,7 +466,7 @@ function NewClaimDialog({ bills, vendors, accounts, currency, draft, onClose, on
           <div className="flex items-center justify-between">
             <span className="font-semibold">{t('expenseClaims.total', { amount: formatCurrency(total, currency) })}</span>
             <div className="flex gap-2">
-              <button type="button" onClick={requestClose} className="px-3 py-2 text-[var(--muted)] hover:underline">{t('billApproval.cancel')}</button>
+              <button type="button" onClick={requestClose} className="px-3 py-2 text-[var(--muted)] link-affordance">{t('billApproval.cancel')}</button>
               <button type="button" onClick={() => void submit()} disabled={Boolean(problem) || saving}
                 className="px-4 py-2 rounded-lg bg-[var(--brass)] text-[var(--on-brass)] font-semibold disabled:opacity-100 disabled:cursor-not-allowed disabled:bg-[var(--surface)] disabled:text-[var(--muted)]">{saving ? t('expenseClaims.submitting') : t('expenseClaims.submitApproval')}</button>
             </div>

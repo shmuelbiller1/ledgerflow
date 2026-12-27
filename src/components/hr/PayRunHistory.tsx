@@ -159,13 +159,13 @@ export function PayRunHistory({ payRuns, canRunPayroll, onDone, onError }: {
                             type="button"
                             aria-expanded={slipsOf === run.id}
                             onClick={() => setSlipsOf(slipsOf === run.id ? '' : run.id)}
-                            className="mr-3 text-xs font-semibold text-[var(--text)] hover:underline"
+                            className="mr-3 text-xs font-semibold text-[var(--text)] link-affordance"
                           >
                             {t('payRunHistory.payslips')}<span className="sr-only"> {t('payRunHistory.payRun', { date: formatDate(run.date) })}</span>
                           </button>
                         )}
                         {run.status === 'processed' && (run.employees || []).length > 0 && (
-                          <button type="button" onClick={() => setDepositOf(run)} className="mr-3 text-xs font-semibold text-[var(--text)] hover:underline">
+                          <button type="button" onClick={() => setDepositOf(run)} className="mr-3 text-xs font-semibold text-[var(--text)] link-affordance">
                             {t('payRunHistory.directDepositFile')}<span className="sr-only"> {t('payRunHistory.payRun', { date: formatDate(run.date) })}</span>
                           </button>
                         )}
@@ -174,7 +174,7 @@ export function PayRunHistory({ payRuns, canRunPayroll, onDone, onError }: {
                             type="button"
                             disabled={undoingRun === run.id}
                             onClick={() => void undoRun(run)}
-                            className="text-xs font-semibold text-[var(--muted)] hover:underline disabled:opacity-50"
+                            className="text-xs font-semibold text-[var(--muted)] link-affordance disabled:opacity-50"
                           >
                             {t('payRunHistory.undo')}<span className="sr-only"> {t('payRunApprovals.payRun', { date: formatDate(run.date) })}</span>
                           </button>

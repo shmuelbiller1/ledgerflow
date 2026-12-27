@@ -291,7 +291,7 @@ export default function ConsignmentStockPanel({
                 type="button"
                 disabled={savingMark}
                 onClick={() => void assignConsignee(cn.id, null)}
-                className="text-[var(--neg)] hover:underline"
+                className="text-[var(--neg)] link-affordance"
               >
                 {t('consignmentStockPanel.unmark')}<span className="sr-only"> {cn.description || cn.id}</span>
               </button>

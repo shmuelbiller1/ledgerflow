@@ -119,7 +119,7 @@ export default function CustomerPortalLink({ customer }: { customer: Customer })
             if (!navigator.clipboard?.writeText) { toast.error(t('customerPortalLink.clipboardUnavailableSelectLinkCopy')); return; }
             void navigator.clipboard.writeText(link).then(() => toast.success(t('customerPortalLink.linkCopied'))).catch(() => { toast.error(t('customerPortalLink.couldNotCopyLinkClipboard')); });
           }}
-            className="text-xs font-semibold text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline">{t('customerPortalLink.copy')}</button>
+            className="text-xs font-semibold text-[var(--brass-text)] dark:text-[var(--brass-text)] link-affordance">{t('customerPortalLink.copy')}</button>
             <>
               <button type="button" disabled={busy} onClick={() => { if (safeConfirm(t('customerPortalLink.makeNewLinkOldOne'))) void call('POST'); }}
                 className="btn-quiet">{t('customerPortalLink.newLink')}</button>

@@ -295,7 +295,7 @@ export default function RecordNotesPanel({ entityType, entityId, entityName, met
                   <button type="button" data-print-hide
                     aria-label={notesText('notes.changeNote', 'Change note on {name}: {preview}', { name: entityName, preview: notePreview(note) })}
                     onClick={() => { setEditingId(note.id); setEditDraft(note.body); setProblem(''); }}
-                    className="text-xs text-[var(--muted)] hover:underline">
+                    className="text-xs text-[var(--muted)] link-affordance">
                     {notesText('notes.change', 'Change')}
                   </button>
                 )}
@@ -361,7 +361,7 @@ export default function RecordNotesPanel({ entityType, entityId, entityName, met
                               setThreadEditDraft(comment.body);
                               setThreadProblem('');
                             }}
-                            className="text-xs text-[var(--muted)] hover:underline"
+                            className="text-xs text-[var(--muted)] link-affordance"
                           >
                             {notesText('notes.editComment', 'Edit comment')}
                           </button>

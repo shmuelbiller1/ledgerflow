@@ -182,7 +182,7 @@ export default function OrderInvoiceDialog({ estimate, progress, currency, onCre
           {error && <p role="alert" className="text-xs font-semibold text-[var(--neg)]">{error}</p>}
           <p className="text-xs text-[var(--muted)]">{t('orderInvoiceDialog.savedAsDraftReviewSales')}</p>
           <div className="flex justify-end gap-2">
-            <button type="button" onClick={close} className="px-3 py-2 text-[var(--muted)] hover:underline">{t('estimateDepositDialog.cancel')}</button>
+            <button type="button" onClick={close} className="px-3 py-2 text-[var(--muted)] link-affordance">{t('estimateDepositDialog.cancel')}</button>
             <button type="button" onClick={() => void create()} disabled={Boolean(problem) || saving}
               className="px-4 py-2 rounded-lg bg-[var(--pos)] hover:bg-[var(--pos)] text-[var(--on-pos)] font-semibold disabled:opacity-50">
               {saving ? t('orderInvoiceDialog.creating') : t('orderInvoiceDialog.createInvoice', { amount: money(cents) })}

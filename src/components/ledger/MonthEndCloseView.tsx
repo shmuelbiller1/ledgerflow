@@ -432,7 +432,7 @@ function WorkspaceCloseView({ workspaceId }: { workspaceId: string }) {
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
                     {item.status !== 'done' && tab && (
-                      <button type="button" onClick={() => { if (item.id === 'rates') useUIStore.getState().setActiveSettingsTab('currencies'); setActiveTab(tab); }} className="text-xs font-semibold text-[var(--brass-text)] hover:underline inline-flex items-center gap-1">
+                      <button type="button" onClick={() => { if (item.id === 'rates') useUIStore.getState().setActiveSettingsTab('currencies'); setActiveTab(tab); }} className="text-xs font-semibold text-[var(--brass-text)] link-affordance inline-flex items-center gap-1">
                         {t('groupCloseStatus.open')} <ArrowRight className="w-3 h-3" aria-hidden="true" />
                       </button>
                     )}
@@ -493,7 +493,7 @@ function WorkspaceCloseView({ workspaceId }: { workspaceId: string }) {
                       <span className="block text-xs text-[var(--muted)]">{m.detail}{m.issue === 'amount' ? ` ${t('monthEndCloseView.documentLedger', { amount: formatCurrency(m.expectedCents, baseCurrency), amount2: formatCurrency(m.postedCents, baseCurrency) })}` : ''}</span>
                     </span>
                     {canSign && (
-                      <button type="button" disabled={busy} onClick={() => repost([m])} className="text-xs font-semibold text-[var(--brass-text)] hover:underline disabled:opacity-50">{t('monthEndCloseView.repost')}</button>
+                      <button type="button" disabled={busy} onClick={() => repost([m])} className="text-xs font-semibold text-[var(--brass-text)] link-affordance disabled:opacity-50">{t('monthEndCloseView.repost')}</button>
                     )}
                   </li>
                 ))}

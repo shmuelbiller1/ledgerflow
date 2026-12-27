@@ -58,7 +58,7 @@ export default function TimeRatesPanel({ workspaceId, rates, onSaved, people }: 
         {KINDS.flatMap(k => Object.entries(rates[k] || {}).map(([key, value]) => (
           <li key={`${k}-${key}`} className="flex items-center justify-between gap-2">
             <span>{fillNodes(t('timeRatesPanel.hour'), { kindLabel: t(KIND_LABEL[k]), nameOf: <bdi>{nameOf(k, key)}</bdi>, amount: formatCurrency(value, currency) })}</span>
-            <button type="button" onClick={() => drop(k, key)} className="text-xs text-[var(--neg)] hover:underline">{t('tasksView.remove')}<span className="sr-only"> {t('timeRatesPanel.rate', { nameOf: nameOf(k, key) })}</span></button>
+            <button type="button" onClick={() => drop(k, key)} className="text-xs text-[var(--neg)] link-affordance">{t('tasksView.remove')}<span className="sr-only"> {t('timeRatesPanel.rate', { nameOf: nameOf(k, key) })}</span></button>
           </li>
         )))}
       </ul>

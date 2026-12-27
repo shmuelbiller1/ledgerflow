@@ -170,7 +170,7 @@ export default function PayRunApprovals() {
                     </>
                   )}
                   {(mine || isOwner) && (
-                    <button type="button" disabled={busy === run.id} onClick={() => void withdraw(run)} className="min-h-9 px-3 rounded-lg text-[var(--muted)] hover:underline disabled:opacity-50">
+                    <button type="button" disabled={busy === run.id} onClick={() => void withdraw(run)} className="min-h-9 px-3 rounded-lg text-[var(--muted)] link-affordance disabled:opacity-50">
                       {t('payRunApprovals.withdraw')}<span className="sr-only"> {t('payRunApprovals.payRun', { date: formatDate(run.date) })}</span>
                     </button>
                   )}

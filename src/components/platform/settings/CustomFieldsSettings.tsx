@@ -148,7 +148,7 @@ columns={[
                     checked={Boolean(def.required)}
                     onChange={e => change(defs.map(d => (d.id === def.id ? { ...d, required: e.target.checked } : d)))} />) },
 { header: <span className="sr-only">{words('customFieldsSettings.actions')}</span>, headClassName: "text-left py-1 px-2", className: "py-1 px-2", cell: ({ def, index }) => (<button type="button" aria-label={words('customFieldsSettings.removeField', { index: index + 1 })} disabled={!canChange}
-                    onClick={() => change(defs.filter(d => d.id !== def.id))} className="text-[var(--neg)] hover:underline">
+                    onClick={() => change(defs.filter(d => d.id !== def.id))} className="text-[var(--neg)] link-affordance">
                     <Trash2 size={16} aria-hidden="true" /> {words('allocationRulesSettings.remove')}
                   </button>) }
 ]}

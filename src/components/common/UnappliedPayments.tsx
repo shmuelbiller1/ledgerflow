@@ -108,7 +108,7 @@ export default function UnappliedPayments({ side, partyId, scopedWorkspaceId }: 
               <span className="text-[var(--muted)]">{formatDate(p.date?.slice(0, 10))} · {p.number || t('unappliedPayments.payment')}</span>
               <span className="font-mono font-bold">{t('unappliedPayments.unapplied', { amount: formatCurrency(p.unappliedCents, p.currency || baseCurrency) })}</span>
               {canApply && openId !== p.id && (
-                <button type="button" onClick={() => start(p)} className="text-[var(--brass-text)] dark:text-[var(--brass-text)] font-semibold hover:underline">
+                <button type="button" onClick={() => start(p)} className="text-[var(--brass-text)] dark:text-[var(--brass-text)] font-semibold link-affordance">
                   {received ? t('unappliedPayments.applyInvoices') : t('unappliedPayments.applyBills')}
                 </button>
               )}
@@ -144,7 +144,7 @@ export default function UnappliedPayments({ side, partyId, scopedWorkspaceId }: 
                   >
                     {busy ? t('unappliedPayments.applying') : t('unappliedPayments.apply', { amount: formatCurrency(total, currency) })}
                   </button>
-                  <button type="button" onClick={() => setOpenId(null)} className="text-xs text-[var(--muted)] hover:underline">{t('mergePartyDialog.cancel')}</button>
+                  <button type="button" onClick={() => setOpenId(null)} className="text-xs text-[var(--muted)] link-affordance">{t('mergePartyDialog.cancel')}</button>
                 </div>
               </div>
             )}

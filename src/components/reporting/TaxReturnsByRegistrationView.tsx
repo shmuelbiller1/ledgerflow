@@ -367,7 +367,7 @@ export default function TaxReturnsByRegistrationView({
                   <button
                     type="button"
                     onClick={() => setSelectedKey(r.key)}
-                    className={`text-start font-semibold underline-offset-2 hover:underline ${
+                    className={`text-start font-semibold underline-offset-2 link-affordance ${
                       selectedRow?.key === r.key ? 'text-[var(--brass-text)]' : 'text-[var(--text)]'
                     }`}
                   >

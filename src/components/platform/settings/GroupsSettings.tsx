@@ -60,14 +60,14 @@ function SharePanel({ group, onChanged }: { group: WorkspaceGroup; onChanged: ()
     <div className="mt-2 space-y-1 text-xs">
       {(group.sharedWith || []).map(p => (
         <p key={p.uid} className="flex items-center gap-2 text-[var(--muted)]">
-          {fillNodes(t('groupsSettings.shared'), { email: <bdi>{p.email}</bdi>, link: <button type="button" disabled={busy} onClick={() => void run(() => call(`/${encodeURIComponent(group.id)}/share/${encodeURIComponent(p.uid)}`, 'DELETE'), t('groupsSettings.noLongerShared', { name: group.name, email: p.email }))} className="text-[var(--neg)] hover:underline">
+          {fillNodes(t('groupsSettings.shared'), { email: <bdi>{p.email}</bdi>, link: <button type="button" disabled={busy} onClick={() => void run(() => call(`/${encodeURIComponent(group.id)}/share/${encodeURIComponent(p.uid)}`, 'DELETE'), t('groupsSettings.noLongerShared', { name: group.name, email: p.email }))} className="text-[var(--neg)] link-affordance">
             {t('groupsSettings.stopSharing')}<span className="sr-only"> {t('groupsSettings.with', { name: group.name, email: p.email })}</span>
           </button> })}
         </p>
       ))}
       <form className="flex flex-wrap items-center gap-2" onSubmit={e => { e.preventDefault(); if (email.trim()) void run(async () => { await call(`/${encodeURIComponent(group.id)}/share`, 'POST', { email }); setEmail(''); }, t('groupsSettings.shared2', { name: group.name, email: email.trim() })); }}>
         <input type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder={t('groupsSettings.theirSignEmail')} aria-label={t('groupsSettings.shareEmail', { name: group.name })} className={`input-field ${field} w-56`} />
-        <button type="submit" disabled={busy || !email.trim()} className="text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline disabled:opacity-50">{t('groupsSettings.share')}<span className="sr-only"> {group.name}</span></button>
+        <button type="submit" disabled={busy || !email.trim()} className="text-[var(--brass-text)] dark:text-[var(--brass-text)] link-affordance disabled:opacity-50">{t('groupsSettings.share')}<span className="sr-only"> {group.name}</span></button>
         <span className="text-[var(--muted)]">{t('groupsSettings.theySeeGroupItsSummary')}</span>
       </form>
     </div>
@@ -192,16 +192,16 @@ export default function GroupsSettings() {
               </div>
               {g.mine === false ? (
                 <div className="flex gap-2 text-xs">
-                  <button type="button" disabled={busy || !myUid} onClick={() => void leave(g)} className="text-[var(--neg)] hover:underline">
+                  <button type="button" disabled={busy || !myUid} onClick={() => void leave(g)} className="text-[var(--neg)] link-affordance">
                     {t('groupsSettings.leave')}<span className="sr-only"> {g.name}</span>
                   </button>
                 </div>
               ) : (
                 <div className="flex gap-2 text-xs">
-                  <button type="button" disabled={busy} onClick={() => edit(g)} className="text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline">
+                  <button type="button" disabled={busy} onClick={() => edit(g)} className="text-[var(--brass-text)] dark:text-[var(--brass-text)] link-affordance">
                     {t('allocationRulesSettings.change')}<span className="sr-only"> {g.name}</span>
                   </button>
-                  <button type="button" disabled={busy} onClick={() => void remove(g)} className="text-[var(--neg)] hover:underline">
+                  <button type="button" disabled={busy} onClick={() => void remove(g)} className="text-[var(--neg)] link-affordance">
                     {t('allocationRulesSettings.remove')}<span className="sr-only"> {g.name}</span>
                   </button>
                 </div>
@@ -253,7 +253,7 @@ export default function GroupsSettings() {
           {problem && <p role="status" className="text-xs text-[var(--warn)] dark:text-[var(--warn)]">{problem}</p>}
           <div className="flex gap-2">
             <button type="button" onClick={() => void save()} disabled={Boolean(problem)} className="rounded-lg bg-[var(--brass)] px-3 py-1.5 font-semibold text-[var(--on-brass)] disabled:opacity-50">{t('groupsSettings.saveGroup')}</button>
-            <button type="button" onClick={() => setEditing(null)} className="text-[var(--muted)] hover:underline">{t('allocationRulesSettings.cancel')}</button>
+            <button type="button" onClick={() => setEditing(null)} className="text-[var(--muted)] link-affordance">{t('allocationRulesSettings.cancel')}</button>
           </div>
         </fieldset>
       ) : (

@@ -199,7 +199,7 @@ export function buildInventoryColumns(deps: InventoryColumnDeps): ColumnDef<Inve
               </span>
             )}
             {item.quantityAtHand > 0 && canRevalue && (
-              <button type="button" onClick={() => onRevalueItem(item)} className="min-h-11 self-start text-xs font-semibold text-[var(--pos)] dark:text-[var(--pos)] hover:underline">
+              <button type="button" onClick={() => onRevalueItem(item)} className="min-h-11 self-start text-xs font-semibold text-[var(--pos)] dark:text-[var(--pos)] link-affordance">
                 {inventoryWords.t('inventoryColumns.revalue', { name: item.name })}
               </button>
             )}

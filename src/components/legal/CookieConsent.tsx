@@ -55,7 +55,7 @@ export default function CookieConsent({ onOpenPrivacyPolicy }: CookieConsentProp
             <button
               type="button"
               onClick={onOpenPrivacyPolicy}
-              className="min-h-11 text-[var(--brass-text)] hover:underline font-semibold"
+              className="min-h-11 text-[var(--brass-text)] link-affordance font-semibold"
             >
               {t('cookieConsent.readPrivacyPolicy')}
             </button>

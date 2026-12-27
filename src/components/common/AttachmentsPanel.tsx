@@ -149,7 +149,7 @@ function AttachmentsPanelContent({ target, className = '', workspaceId, uid, rol
             <Paperclip className="w-3.5 h-3.5" aria-hidden="true" /> {attachText('attach.title', 'Files')}{files && files.length > 0 ? ` (${files.length})` : ''}
           </h3>
           {canAttach && (
-            <label htmlFor={inputId} className={`inline-flex min-h-11 items-center rounded-md px-3 text-sm font-semibold text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline cursor-pointer focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 ${busy ? 'opacity-50 pointer-events-none' : ''}`}>
+            <label htmlFor={inputId} className={`inline-flex min-h-11 items-center rounded-md px-3 text-sm font-semibold text-[var(--brass-text)] dark:text-[var(--brass-text)] link-affordance cursor-pointer focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 ${busy ? 'opacity-50 pointer-events-none' : ''}`}>
               {busy ? attachText('attach.busy', 'Attaching…') : attachText('attach.choose', 'Choose files')}
               <input id={inputId} type="file" multiple className="sr-only" aria-label={attachText('attach.input', 'Attach files to {label}', { label: target.label })}
                 onChange={e => { void add(e.target.files); e.target.value = ''; }} />

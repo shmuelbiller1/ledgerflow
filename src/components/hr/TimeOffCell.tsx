@@ -111,7 +111,7 @@ export function TimeOffCell({ employee, runs, canWrite }: { employee: Employee; 
     <>
       <div className="font-mono text-[var(--text)]">{hasPto ? `${pto.balanceHours} h` : <span className="text-[var(--muted)]">{words('timeOffCell.notSet')}</span>}</div>
       {hasPto && <div className="text-xs text-[var(--muted)]">{words('timeOffCell.worth', { amount: formatCurrency(pto.valueCents, bookCurrency) })}</div>}
-      <button type="button" onClick={start} className="mt-1 text-xs font-semibold text-[var(--text)] hover:underline">
+      <button type="button" onClick={start} className="mt-1 text-xs font-semibold text-[var(--text)] link-affordance">
         {words('timeOffCell.timeOff2')}<span className="sr-only"> {words('deductionsCell.of', { name: employee.name })}</span>
       </button>
       {open && (
@@ -162,7 +162,7 @@ export function TimeOffCell({ employee, runs, canWrite }: { employee: Employee; 
                   <li key={key} className="flex items-center justify-between py-1.5">
                     <span>{formatDate(t.date)}: {t.hours} h{t.note ? ` · ${t.note}` : ''}</span>
                     {canWrite && (
-                      <button type="button" disabled={busy} onClick={() => remove(i)} className="text-[var(--muted)] hover:underline disabled:opacity-50">
+                      <button type="button" disabled={busy} onClick={() => remove(i)} className="text-[var(--muted)] link-affordance disabled:opacity-50">
                         {words('deductionsCell.remove')}<span className="sr-only"> {words('timeOffCell.timeOff4', { date: formatDate(t.date) })}</span>
                       </button>
                     )}

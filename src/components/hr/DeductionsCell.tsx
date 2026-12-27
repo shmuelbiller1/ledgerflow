@@ -102,7 +102,7 @@ export function DeductionsCell({ employee, canWrite }: { employee: Employee; can
   return (
     <>
       {total > 0 && <div className="text-xs text-[var(--muted)]">{t('deductionsCell.afterDeducted', { amount: formatCurrency(total, currency) })}</div>}
-      <button type="button" onClick={start} className="mt-1 text-xs font-semibold text-[var(--text)] hover:underline">
+      <button type="button" onClick={start} className="mt-1 text-xs font-semibold text-[var(--text)] link-affordance">
         {t('deductionsCell.deductions')}<span className="sr-only"> {t('deductionsCell.of', { name: employee.name })}</span>
       </button>
       {open && (
@@ -133,7 +133,7 @@ export function DeductionsCell({ employee, canWrite }: { employee: Employee; can
                         )}
                       </span>
                       {canWrite && (
-                        <button type="button" disabled={busy} onClick={() => void store(list.filter(x => x.id !== d.id), `${d.name} removed`)} className="text-[var(--muted)] hover:underline disabled:opacity-50">
+                        <button type="button" disabled={busy} onClick={() => void store(list.filter(x => x.id !== d.id), `${d.name} removed`)} className="text-[var(--muted)] link-affordance disabled:opacity-50">
                           {t('deductionsCell.remove')}<span className="sr-only"> {d.name}</span>
                         </button>
                       )}

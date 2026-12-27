@@ -433,7 +433,7 @@ function PivotAmount({ cents, currency, entries, label, className, onOpen }: { c
     <td className={cn('text-end font-mono text-xs tabular-nums', className)}>
       {entries.length === 0 ? <span className="text-[var(--muted)]">{cents === 0 ? '–' : shown}</span> : (
         <button type="button" title={label} aria-label={`${shown}. ${label}`} onClick={onOpen}
-          className={cn('-me-2 inline-flex min-h-8 items-center rounded-md px-2 hover:bg-[var(--brass-soft)] hover:underline', cents >= 0 ? 'text-[var(--pos)]' : 'text-[var(--neg)]')}>
+          className={cn('-me-2 inline-flex min-h-8 items-center rounded-md px-2 hover:bg-[var(--brass-soft)] link-affordance', cents >= 0 ? 'text-[var(--pos)]' : 'text-[var(--neg)]')}>
           {shown}
         </button>
       )}

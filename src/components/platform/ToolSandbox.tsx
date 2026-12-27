@@ -382,7 +382,7 @@ export default function ToolSandbox({ toolId, onClose }: ToolSandboxProps) {
                              onClose();
                              setActiveTab('transactions');
                            }}
-                           className="text-xs font-bold text-[var(--brass-text)] hover:underline flex items-center gap-1 cursor-pointer ml-2"
+                           className="text-xs font-bold text-[var(--brass-text)] link-affordance flex items-center gap-1 cursor-pointer ml-2"
                          >
                            {t('toolSandbox.viewLedgerGrid')} <ArrowUpRight aria-hidden="true" size={14} />
                          </button>

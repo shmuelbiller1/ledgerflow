@@ -648,7 +648,7 @@ export const PurchaseOrdersView: React.FC = () => {
                 <legend className="font-semibold">{t('purchaseOrdersView.items')}</legend>
                 {lastOrder && linesEmpty && (
                   <button type="button" onClick={() => setPoItems(lastOrder.lines.map(l => ({ ...l, key: crypto.randomUUID() })))}
-                    className="flex items-center gap-1 font-semibold text-[var(--text)] underline-offset-2 hover:underline">
+                    className="flex items-center gap-1 font-semibold text-[var(--text)] underline-offset-2 link-affordance">
                     <Copy className="w-3.5 h-3.5" aria-hidden="true" /> {lastOrder.lines.length === 1 ? t('purchaseOrdersView.sameAsLastOrder1', { poNumber: lastOrder.poNumber }) : t('purchaseOrdersView.sameAsLastOrderLines', { poNumber: lastOrder.poNumber, count: lastOrder.lines.length })}
                   </button>
                 )}

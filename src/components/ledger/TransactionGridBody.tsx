@@ -28,6 +28,19 @@ import { useArea } from '../../locales/useArea';
 import { ColumnChoices } from '../../areas/reports/ui/ColumnChoices';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
 import { useCurrentRole } from '../../hooks/useCurrentRole';
+import { useDialog } from '../../hooks/useDialog';
+function ColumnFilterDialog({ id, title, onClose, width = 'w-64', children }: {
+  id: string; title: string; onClose: () => void; width?: string; children: React.ReactNode;
+}) {
+  const { dialogProps, titleId } = useDialog<HTMLDivElement>(onClose, true);
+  return (
+    <div {...dialogProps} id={id} className={cn("absolute top-full start-0 z-[100] mt-1 rounded-xl border border-[var(--line)] bg-[var(--surface)] p-4 font-medium normal-case text-[var(--text)] shadow-lg cursor-default", width)}>
+      <h2 id={titleId} className="mb-3 text-xs font-bold uppercase tracking-widest text-[var(--muted)]">{title}</h2>
+      {children}
+    </div>
+  );
+}
+
 export function TransactionGridBody({ model }: { model: TransactionGridModel }) {
  const words = useArea(ledgerWords);
  const canWrite = useCurrentRole() !== 'viewer';
@@ -44,6 +57,12 @@ export function TransactionGridBody({ model }: { model: TransactionGridModel }) 
  const focusedIndex = focusedCell?.index ?? -1;
  // also when Enter starts an edit: the row may have been scrolled away, and its editor only exists while it is drawn
  const editingId = editingCell?.id;
+ const filterPanelId = (column: string) => `${formId}-${column}-filter`;
+ const filterTrigger = (column: string) => ({
+   'aria-haspopup': 'dialog' as const,
+   'aria-expanded': activeFilterColumn === column,
+   'aria-controls': filterPanelId(column),
+ });
  useEffect(() => {
    if (focusedIndex < 0) return;
    listRef.current?.scrollToItem(focusedIndex, 'smart');
@@ -72,31 +91,32 @@ export function TransactionGridBody({ model }: { model: TransactionGridModel }) 
                   {words('accountantQueueView.date')} {sortConfig?.key === 'date' && (sortConfig.direction === 'asc' ? <ArrowUpRight aria-hidden="true" size={10} className="text-[var(--brass-text)]" /> : <ArrowDownRight aria-hidden="true" size={10} className="text-[var(--brass-text)]" />)}
                 </button>
                 <button
+                  type="button"
                   aria-label={words('transactionGridBody.filterDate')}
+                  {...filterTrigger('date')}
                   onClick={(e) => { e.stopPropagation(); setActiveFilterColumn(activeFilterColumn === 'date' ? null : 'date'); }}
                   className={cn("opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 p-1 hover:bg-[var(--elevated)] rounded transition-all", (filterCriteria?.startDate || filterCriteria?.endDate) && "opacity-100 text-[var(--brass-text)]")}
                 >
                   <Filter aria-hidden="true" size={10} />
                 </button>
                 {activeFilterColumn === 'date' && (
-                  <div role="presentation" className="absolute top-full left-0 z-[100] mt-1 w-64 bg-[var(--ink)] border border-[var(--line)] rounded-xl shadow-2xl p-4 normal-case font-medium text-[var(--text)] cursor-default" onClick={e => e.stopPropagation()}>
-                    <p className="text-xs font-bold text-[var(--muted)] uppercase tracking-widest mb-3">{words('transactionGridBody.dateSelection')}</p>
+                  <ColumnFilterDialog id={filterPanelId('date')} title={words('transactionGridBody.dateSelection')} onClose={() => setActiveFilterColumn(null)}>
                     <div className="space-y-4">
                        <button
                          onClick={() => { setSearchTerm('today'); setActiveFilterColumn(null); }}
-                         className="w-full text-left p-2 hover:bg-[var(--ink)] rounded-lg text-sm"
+                         className="w-full min-h-11 text-start p-2 hover:bg-[var(--ink)] rounded-lg text-sm"
                        >
                          {words('transactionGridBody.today')}
                        </button>
                        <button
                          onClick={() => { setSearchTerm('last month'); setActiveFilterColumn(null); }}
-                         className="w-full text-left p-2 hover:bg-[var(--ink)] rounded-lg text-sm"
+                         className="w-full min-h-11 text-start p-2 hover:bg-[var(--ink)] rounded-lg text-sm"
                        >
                          {words('transactionGridBody.lastMonth')}
                        </button>
                        <button
                          onClick={() => { setSearchTerm('this year'); setActiveFilterColumn(null); }}
-                         className="w-full text-left p-2 hover:bg-[var(--ink)] rounded-lg text-sm"
+                         className="w-full min-h-11 text-start p-2 hover:bg-[var(--ink)] rounded-lg text-sm"
                        >
                          {words('transactionGridBody.year')}
                        </button>
@@ -106,19 +126,19 @@ export function TransactionGridBody({ model }: { model: TransactionGridModel }) 
                            <input
                              aria-label={words('transactionGridBody.filterStartDate')}
                              type="date"
-                             className="input-field text-xs p-1 h-8 bg-[var(--ink)] border border-[var(--line)] rounded"
+                             className="input-field text-xs"
                              onChange={(e) => onFilterApplied({ ...filterCriteria, startDate: e.target.value })}
                            />
                            <input
                              aria-label={words('transactionGridBody.filterEndDate')}
                              type="date"
-                             className="input-field text-xs p-1 h-8 bg-[var(--ink)] border border-[var(--line)] rounded"
+                             className="input-field text-xs"
                              onChange={(e) => onFilterApplied({ ...filterCriteria, endDate: e.target.value })}
                            />
                          </div>
                        </div>
                     </div>
-                  </div>
+                  </ColumnFilterDialog>
                 )}
               </div>
               <div
@@ -128,21 +148,22 @@ export function TransactionGridBody({ model }: { model: TransactionGridModel }) 
                   {words('journalEntryModal.description')} {sortConfig?.key === 'description' && (sortConfig.direction === 'asc' ? <ArrowUpRight aria-hidden="true" size={10} className="text-[var(--brass-text)]" /> : <ArrowDownRight aria-hidden="true" size={10} className="text-[var(--brass-text)]" />)}
                 </button>
                 <button
+                  type="button"
                   aria-label={words('transactionGridBody.filterDescription')}
+                  {...filterTrigger('description')}
                   onClick={(e) => { e.stopPropagation(); setActiveFilterColumn(activeFilterColumn === 'description' ? null : 'description'); }}
                   className="opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 p-1 hover:bg-[var(--surface)]/10 rounded transition-all"
                 >
                   <Filter aria-hidden="true" size={10} />
                 </button>
                 {activeFilterColumn === 'description' && (
-                  <div role="presentation" className="absolute top-full left-0 z-[100] mt-1 w-64 bg-[var(--ink)] border border-[var(--line)] rounded-xl shadow-2xl p-4 normal-case font-medium text-[var(--text)] cursor-default" onClick={e => e.stopPropagation()}>
-                    <p className="text-xs font-bold text-[var(--muted)] uppercase tracking-widest mb-3">{words('transactionGridBody.textFilters')}</p>
+                  <ColumnFilterDialog id={filterPanelId('description')} title={words('transactionGridBody.textFilters')} onClose={() => setActiveFilterColumn(null)}>
                     <div className="space-y-1">
-                       <button onClick={() => { setSearchTerm('starts with '); setActiveFilterColumn(null); }} className="w-full text-left p-2 hover:bg-[var(--ink)] rounded-lg text-sm">{words('transactionGridBody.starts')}</button>
-                       <button onClick={() => { setSearchTerm('ends with '); setActiveFilterColumn(null); }} className="w-full text-left p-2 hover:bg-[var(--ink)] rounded-lg text-sm">{words('transactionGridBody.ends')}</button>
-                       <button onClick={() => { setSearchTerm('contains '); setActiveFilterColumn(null); }} className="w-full text-left p-2 hover:bg-[var(--ink)] rounded-lg text-sm">{words('transactionGridBody.contains')}</button>
+                       <button onClick={() => { setSearchTerm('starts with '); setActiveFilterColumn(null); }} className="w-full min-h-11 text-start p-2 hover:bg-[var(--ink)] rounded-lg text-sm">{words('transactionGridBody.starts')}</button>
+                       <button onClick={() => { setSearchTerm('ends with '); setActiveFilterColumn(null); }} className="w-full min-h-11 text-start p-2 hover:bg-[var(--ink)] rounded-lg text-sm">{words('transactionGridBody.ends')}</button>
+                       <button onClick={() => { setSearchTerm('contains '); setActiveFilterColumn(null); }} className="w-full min-h-11 text-start p-2 hover:bg-[var(--ink)] rounded-lg text-sm">{words('transactionGridBody.contains')}</button>
                     </div>
-                  </div>
+                  </ColumnFilterDialog>
                 )}
               </div>
               {!isMobileGrid && show('category') && (
@@ -153,22 +174,23 @@ export function TransactionGridBody({ model }: { model: TransactionGridModel }) 
                     {words('accountantQueueView.category')} {sortConfig?.key === 'category' && (sortConfig.direction === 'asc' ? <ArrowUpRight aria-hidden="true" size={10} className="text-[var(--brass-text)]" /> : <ArrowDownRight aria-hidden="true" size={10} className="text-[var(--brass-text)]" />)}
                   </button>
                   <button
+                    type="button"
                     aria-label={words('transactionGridBody.filterCategory')}
+                    {...filterTrigger('category')}
                   onClick={(e) => { e.stopPropagation(); setActiveFilterColumn(activeFilterColumn === 'category' ? null : 'category'); }}
                     className={cn("opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 p-1 hover:bg-[var(--surface)]/10 rounded transition-all", ((filterCriteria?.selectedCategories?.length ?? 0) > 0) && "opacity-100 text-[var(--pos)]")}
                   >
                     <Filter aria-hidden="true" size={10} />
                   </button>
                   {activeFilterColumn === 'category' && (
-                    <div role="presentation" className="absolute top-full left-0 z-[100] mt-1 w-64 bg-[var(--ink)] border border-[var(--line)] rounded-xl shadow-2xl p-4 normal-case font-medium text-[var(--text)] cursor-default" onClick={e => e.stopPropagation()}>
-                      <p className="text-xs font-bold text-[var(--muted)] uppercase tracking-widest mb-3">{words('transactionGridBody.filterCategory2')}</p>
+                    <ColumnFilterDialog id={filterPanelId('category')} title={words('transactionGridBody.filterCategory2')} onClose={() => setActiveFilterColumn(null)}>
                       <div className="mb-3 relative group/lsearch">
-                        <Search aria-hidden="true" className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--muted)] group-hover/lsearch:text-[var(--brass-text)] transition-colors" size={12} />
+                        <Search aria-hidden="true" className="absolute start-3 top-1/2 -translate-y-1/2 text-[var(--muted)] group-hover/lsearch:text-[var(--brass-text)] transition-colors" size={12} />
                         <input
                           type="text"
                           aria-label={words('transactionGridBody.searchCategoryFilters')}
                           placeholder={words('transactionGridBody.searchCategories')}
-                          className="input-field w-full pl-8 pr-3 py-1.5 bg-[var(--ink)] border border-[var(--line)] rounded-lg text-xs focus:outline-none focus:ring-1 focus:ring-[var(--focus)]"
+                          className="input-field w-full ps-8 pe-3 py-1.5 text-xs"
                           value={columnSearchTerms.category || ''}
                           onChange={(e) => setColumnSearchTerms(prev => ({ ...prev, category: e.target.value }))}
                         />
@@ -178,18 +200,18 @@ export function TransactionGridBody({ model }: { model: TransactionGridModel }) 
                       <div className="mt-4 pt-3 border-t border-[var(--line)] flex justify-between">
                          <button
                            onClick={() => onFilterApplied({ ...filterCriteria, selectedCategories: [] })}
-                           className="text-xs font-bold text-[var(--muted)] hover:text-[var(--text)] uppercase tracking-wider"
+                           className="btn-quiet min-h-11 px-3 text-xs font-bold uppercase tracking-wider"
                          >
                            {words('transactionGridBody.reset')}
                          </button>
                          <button
                            onClick={() => setActiveFilterColumn(null)}
-                           className="text-xs font-bold text-[var(--brass-text)] uppercase tracking-wider"
+                           className="btn-tonal min-h-11 px-3 text-xs font-bold uppercase tracking-wider"
                          >
                            {words('transactionGridBody.apply')}
                          </button>
                       </div>
-                    </div>
+                    </ColumnFilterDialog>
                   )}
                 </div>
               )}
@@ -201,29 +223,30 @@ export function TransactionGridBody({ model }: { model: TransactionGridModel }) 
                     {words('activeFilterChips.project')} {sortConfig?.key === 'project' && (sortConfig.direction === 'asc' ? <ArrowUpRight aria-hidden="true" size={10} className="text-[var(--brass-text)]" /> : <ArrowDownRight aria-hidden="true" size={10} className="text-[var(--brass-text)]" />)}
                   </button>
                   <button
+                    type="button"
                     aria-label={words('transactionGridBody.filterProject')}
+                    {...filterTrigger('project')}
                   onClick={(e) => { e.stopPropagation(); setActiveFilterColumn(activeFilterColumn === 'project' ? null : 'project'); }}
                     className={cn("absolute right-0.5 top-1/2 -translate-y-1/2 bg-[var(--surface)] opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 p-1 hover:bg-[var(--surface)]/10 rounded transition-all", ((filterCriteria?.selectedProjects?.length ?? 0) > 0) && "md:opacity-100 text-[var(--pos)]")}
                   >
                     <Filter aria-hidden="true" size={10} />
                   </button>
                   {activeFilterColumn === 'project' && (
-                    <div role="presentation" className="absolute top-full left-0 z-[100] mt-1 w-64 bg-[var(--ink)] border border-[var(--line)] rounded-xl shadow-2xl p-4 normal-case font-medium text-[var(--text)] cursor-default" onClick={e => e.stopPropagation()}>
-                      <p className="text-xs font-bold text-[var(--muted)] uppercase tracking-widest mb-3">{words('transactionGridBody.filterProjects')}</p>
+                    <ColumnFilterDialog id={filterPanelId('project')} title={words('transactionGridBody.filterProjects')} onClose={() => setActiveFilterColumn(null)}>
                       <div className="mb-3 relative group/psearch">
-                        <Search aria-hidden="true" className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--muted)] group-hover/psearch:text-[var(--brass-text)] transition-colors" size={12} />
+                        <Search aria-hidden="true" className="absolute start-3 top-1/2 -translate-y-1/2 text-[var(--muted)] group-hover/psearch:text-[var(--brass-text)] transition-colors" size={12} />
                         <input
                           type="text"
                           aria-label={words('transactionGridBody.searchProjectFilters')}
                           placeholder={words('transactionGridBody.searchEntities')}
-                          className="input-field w-full pl-8 pr-3 py-1.5 bg-[var(--ink)] border border-[var(--line)] rounded-lg text-xs focus:outline-none focus:ring-1 focus:ring-[var(--focus)]"
+                          className="input-field w-full ps-8 pe-3 py-1.5 text-xs"
                           value={columnSearchTerms.project || ''}
                           onChange={(e) => setColumnSearchTerms(prev => ({ ...prev, project: e.target.value }))}
                         />
                       </div>
                       <ColumnChoices id={`${formId}-project`} choices={columnFilterValues.project} chosen={filterCriteria?.selectedProjects} search={columnSearchTerms.project}
                         nameless={words('transactionGridBody.unassigned')} label={val => words('transactionGridBody.projectFilter', { val })} onToggle={val => toggleColumnFilter('project', val)} />
-                    </div>
+                    </ColumnFilterDialog>
                   )}
                 </div>
               )}
@@ -235,18 +258,19 @@ export function TransactionGridBody({ model }: { model: TransactionGridModel }) 
                     <div className="flex items-center gap-2">{words('activeFilterChips.class')} {sortConfig?.key === 'class' && (sortConfig.direction === 'asc' ? <ArrowUpRight aria-hidden="true" size={10} className="text-[var(--brass-text)]" /> : <ArrowDownRight aria-hidden="true" size={10} className="text-[var(--brass-text)]" />)}</div>
                   </button>
                   <button
+                    type="button"
                     aria-label={words('transactionGridBody.filterClass')}
+                    {...filterTrigger('class')}
                   onClick={(e) => { e.stopPropagation(); setActiveFilterColumn(activeFilterColumn === 'class' ? null : 'class'); }}
                     className={cn("absolute right-0.5 top-1/2 -translate-y-1/2 bg-[var(--surface)] opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 p-1 hover:bg-[var(--surface)]/10 rounded transition-all", (filterCriteria?.selectedClasses?.length || 0) > 0 && "md:opacity-100 text-[var(--pos)]")}
                   >
                     <Filter aria-hidden="true" size={10} />
                   </button>
                   {activeFilterColumn === 'class' && (
-                    <div role="presentation" className="absolute top-full left-0 z-[100] mt-1 w-64 bg-[var(--ink)] border border-[var(--line)] rounded-xl shadow-2xl p-4 normal-case font-medium text-[var(--text)] cursor-default" onClick={e => e.stopPropagation()}>
-                      <p className="text-xs font-bold text-[var(--muted)] uppercase tracking-widest mb-3">{words('transactionGridBody.filterClass2')}</p>
+                    <ColumnFilterDialog id={filterPanelId('class')} title={words('transactionGridBody.filterClass2')} onClose={() => setActiveFilterColumn(null)}>
                       <ColumnChoices id={`${formId}-class`} choices={columnFilterValues.class} chosen={filterCriteria?.selectedClasses}
                         nameless={words('transactionGridBody.unassigned')} label={val => words('transactionGridBody.classFilter', { val })} onToggle={val => toggleColumnFilter('class', val)} />
-                    </div>
+                    </ColumnFilterDialog>
                   )}
                 </div>
               )}
@@ -258,18 +282,19 @@ export function TransactionGridBody({ model }: { model: TransactionGridModel }) 
                     <div className="flex items-center gap-2">{words('activeFilterChips.location')} {sortConfig?.key === 'location' && (sortConfig.direction === 'asc' ? <ArrowUpRight aria-hidden="true" size={10} className="text-[var(--brass-text)]" /> : <ArrowDownRight aria-hidden="true" size={10} className="text-[var(--brass-text)]" />)}</div>
                   </button>
                   <button
+                    type="button"
                     aria-label={words('transactionGridBody.filterLocation')}
+                    {...filterTrigger('location')}
                   onClick={(e) => { e.stopPropagation(); setActiveFilterColumn(activeFilterColumn === 'location' ? null : 'location'); }}
                     className={cn("absolute right-0.5 top-1/2 -translate-y-1/2 bg-[var(--surface)] opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 p-1 hover:bg-[var(--surface)]/10 rounded transition-all", (filterCriteria?.selectedLocations?.length || 0) > 0 && "md:opacity-100 text-[var(--pos)]")}
                   >
                     <Filter aria-hidden="true" size={10} />
                   </button>
                   {activeFilterColumn === 'location' && (
-                    <div role="presentation" className="absolute top-full left-0 z-[100] mt-1 w-64 bg-[var(--ink)] border border-[var(--line)] rounded-xl shadow-2xl p-4 normal-case font-medium text-[var(--text)] cursor-default" onClick={e => e.stopPropagation()}>
-                      <p className="text-xs font-bold text-[var(--muted)] uppercase tracking-widest mb-3">{words('transactionGridBody.filterLocation2')}</p>
+                    <ColumnFilterDialog id={filterPanelId('location')} title={words('transactionGridBody.filterLocation2')} onClose={() => setActiveFilterColumn(null)}>
                       <ColumnChoices id={`${formId}-location`} choices={columnFilterValues.location} chosen={filterCriteria?.selectedLocations}
                         nameless={words('transactionGridBody.unassigned')} label={val => words('transactionGridBody.locationFilter', { val })} onToggle={val => toggleColumnFilter('location', val)} />
-                    </div>
+                    </ColumnFilterDialog>
                   )}
                 </div>
               )}
@@ -286,26 +311,27 @@ export function TransactionGridBody({ model }: { model: TransactionGridModel }) 
                   {words('accountantQueueView.amount')} {sortConfig?.key === 'amount' && (sortConfig.direction === 'asc' ? <ArrowUpRight aria-hidden="true" size={10} className="text-[var(--brass-text)]" /> : <ArrowDownRight aria-hidden="true" size={10} className="text-[var(--brass-text)]" />)}
                 </button>
                 <button
+                  type="button"
                   aria-label={words('transactionGridBody.filterAmount')}
+                  {...filterTrigger('amount')}
                   onClick={(e) => { e.stopPropagation(); setActiveFilterColumn(activeFilterColumn === 'amount' ? null : 'amount'); }}
                   className={cn("opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 p-1 hover:bg-[var(--surface)]/10 rounded transition-all", (filterCriteria?.minAmount !== undefined || filterCriteria?.maxAmount !== undefined) && "opacity-100 text-[var(--pos)]")}
                 >
                   <Filter aria-hidden="true" size={10} />
                 </button>
                 {activeFilterColumn === 'amount' && (
-                  <div role="presentation" className="absolute top-full right-0 z-[100] mt-1 w-72 bg-[var(--ink)] border border-[var(--line)] rounded-xl shadow-2xl p-5 normal-case font-medium text-[var(--text)] cursor-default" onClick={e => e.stopPropagation()}>
-                    <p className="text-xs font-bold text-[var(--muted)] uppercase tracking-widest mb-4">{words('transactionGridBody.amountRangeLogic')}</p>
+                  <ColumnFilterDialog id={filterPanelId('amount')} title={words('transactionGridBody.amountRangeLogic')} onClose={() => setActiveFilterColumn(null)} width="w-72">
                     <div className="space-y-5">
                        <div className="grid grid-cols-2 gap-4">
                           <div className="space-y-2">
                              <label htmlFor={`${formId}-min-amount`} className="text-xs font-black uppercase text-[var(--muted)] tracking-wider">{words('transactionGridBody.minValue')}</label>
                              <div className="relative">
-                               <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--muted)] text-xs italic">{currencySign(baseCurrency)}</span>
+                               <span className="absolute start-3 top-1/2 -translate-y-1/2 text-[var(--muted)] text-xs italic">{currencySign(baseCurrency)}</span>
                                <input
                                   id={`${formId}-min-amount`}
                                   type="number"
                                   placeholder="0"
-                                  className="input-field w-full pl-6 pr-3 py-2 bg-[var(--ink)] border border-[var(--line)] rounded-lg text-xs font-mono focus:ring-1 focus:ring-[var(--focus)] outline-none"
+                                  className="input-field w-full ps-6 pe-3 text-xs font-mono"
                                   value={filterCriteria?.minAmount !== undefined ? minorToMajor(amountFilterValueToMinorUnits(filterCriteria.minAmount), baseCurrency) : ''}
                                   onChange={(e) => onFilterApplied({ ...filterCriteria, minAmount: e.target.value ? amountFilterValueFromMinorUnits(parseAmountToCents(e.target.value, { currency: baseCurrency }) ?? 0) : undefined })}
                                />
@@ -314,12 +340,12 @@ export function TransactionGridBody({ model }: { model: TransactionGridModel }) 
                           <div className="space-y-2">
                              <label htmlFor={`${formId}-max-amount`} className="text-xs font-black uppercase text-[var(--muted)] tracking-wider">{words('transactionGridBody.maxValue')}</label>
                              <div className="relative">
-                               <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--muted)] text-xs italic">{currencySign(baseCurrency)}</span>
+                               <span className="absolute start-3 top-1/2 -translate-y-1/2 text-[var(--muted)] text-xs italic">{currencySign(baseCurrency)}</span>
                                <input
                                   id={`${formId}-max-amount`}
                                   type="number"
                                   placeholder="∞"
-                                  className="input-field w-full pl-6 pr-3 py-2 bg-[var(--ink)] border border-[var(--line)] rounded-lg text-xs font-mono focus:ring-1 focus:ring-[var(--focus)] outline-none"
+                                  className="input-field w-full ps-6 pe-3 text-xs font-mono"
                                   value={filterCriteria?.maxAmount !== undefined ? minorToMajor(amountFilterValueToMinorUnits(filterCriteria.maxAmount), baseCurrency) : ''}
                                   onChange={(e) => onFilterApplied({ ...filterCriteria, maxAmount: e.target.value ? amountFilterValueFromMinorUnits(parseAmountToCents(e.target.value, { currency: baseCurrency }) ?? 0) : undefined })}
                                />
@@ -330,15 +356,15 @@ export function TransactionGridBody({ model }: { model: TransactionGridModel }) 
                        <div className="pt-4 border-t border-[var(--line)] space-y-2">
                           <p className="text-xs font-black text-[var(--muted)] uppercase tracking-widest mb-2">{words('transactionGridBody.statisticalSegments')}</p>
                           <div className="grid grid-cols-1 gap-1">
-                             <button onClick={() => { setSearchTerm('above average'); setActiveFilterColumn(null); }} className="w-full text-left p-2 hover:bg-[var(--ink)] rounded-lg text-xs font-bold flex justify-between items-center group">
+                             <button onClick={() => { setSearchTerm('above average'); setActiveFilterColumn(null); }} className="w-full min-h-11 text-start p-2 hover:bg-[var(--ink)] rounded-lg text-xs font-bold flex justify-between items-center group">
                                 {words('transactionGridBody.aboveAverage')}
                                 <TrendingUp aria-hidden="true" size={12} className="opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 text-[var(--pos)]" />
                              </button>
-                             <button onClick={() => { setSearchTerm('top 10 %'); setActiveFilterColumn(null); }} className="w-full text-left p-2 hover:bg-[var(--ink)] rounded-lg text-xs font-bold flex justify-between items-center group">
+                             <button onClick={() => { setSearchTerm('top 10 %'); setActiveFilterColumn(null); }} className="w-full min-h-11 text-start p-2 hover:bg-[var(--ink)] rounded-lg text-xs font-bold flex justify-between items-center group">
                                 {words('transactionGridBody.top10HighValue')}
                                 <Sparkles aria-hidden="true" size={12} className="opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 text-[var(--warn)]" />
                              </button>
-                             <button onClick={() => { setSearchTerm('below average'); setActiveFilterColumn(null); }} className="w-full text-left p-2 hover:bg-[var(--ink)] rounded-lg text-xs font-bold flex justify-between items-center group">
+                             <button onClick={() => { setSearchTerm('below average'); setActiveFilterColumn(null); }} className="w-full min-h-11 text-start p-2 hover:bg-[var(--ink)] rounded-lg text-xs font-bold flex justify-between items-center group">
                                 {words('transactionGridBody.belowAverage')}
                                 <TrendingDown aria-hidden="true" size={12} className="opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 text-[var(--neg)]" />
                              </button>
@@ -348,19 +374,19 @@ export function TransactionGridBody({ model }: { model: TransactionGridModel }) 
                        <div className="flex gap-2 pt-2">
                           <button
                             onClick={() => { onFilterApplied({ ...filterCriteria, minAmount: undefined, maxAmount: undefined }); setActiveFilterColumn(null); }}
-                            className="flex-1 py-2.5 bg-[var(--ink)] text-xs font-medium uppercase tracking-wider rounded-lg hover:bg-[var(--neg)]/10 hover:text-[var(--neg)] transition-all"
+                            className="btn-tonal flex-1 min-h-11 px-3 text-xs uppercase tracking-wider"
                           >
                             {words('transactionGridBody.reset')}
                           </button>
                           <button
                             onClick={() => setActiveFilterColumn(null)}
-                            className="flex-1 py-2.5 bg-[var(--contrast-bg)] text-[var(--contrast-fg)] text-xs font-medium uppercase tracking-wider rounded-lg hover:brightness-95 transition-all"
+                            className="btn-primary flex-1 min-h-11 px-3 text-xs uppercase tracking-wider"
                           >
                             {words('transactionGridBody.apply')}
                           </button>
                        </div>
                     </div>
-                  </div>
+                  </ColumnFilterDialog>
                 )}
                 </div>
               )}
@@ -375,18 +401,19 @@ export function TransactionGridBody({ model }: { model: TransactionGridModel }) 
                     {words('activeFilterChips.status')} {sortConfig?.key === 'status' && (sortConfig.direction === 'asc' ? <ArrowUpRight aria-hidden="true" size={10} className="text-[var(--brass-text)]" /> : <ArrowDownRight aria-hidden="true" size={10} className="text-[var(--brass-text)]" />)}
                   </button>
                   <button
+                    type="button"
                     aria-label={words('transactionGridBody.filterStatus')}
+                    {...filterTrigger('status')}
                   onClick={(e) => { e.stopPropagation(); setActiveFilterColumn(activeFilterColumn === 'status' ? null : 'status'); }}
                     className={cn("opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 p-1 hover:bg-[var(--surface)]/10 rounded transition-all", ((filterCriteria?.selectedStatuses?.length ?? 0) > 0) && "opacity-100 text-[var(--pos)]")}
                   >
                     <Filter aria-hidden="true" size={10} />
                   </button>
                   {activeFilterColumn === 'status' && (
-                    <div className="absolute top-full right-0 z-[100] mt-1 w-48 bg-[var(--ink)] border border-[var(--line)] rounded-xl shadow-2xl p-4 normal-case font-medium">
-                      <p className="text-xs font-bold text-[var(--muted)] uppercase tracking-widest mb-3">{words('transactionGridBody.filterType')}</p>
+                    <ColumnFilterDialog id={filterPanelId('status')} title={words('transactionGridBody.filterType')} onClose={() => setActiveFilterColumn(null)} width="w-48">
                       <div className="max-h-64 overflow-y-auto space-y-1 custom-scrollbar">
                         {(['Active', 'Pending', 'Void', 'Reconciled'] as const).map(val => (
-                          <label htmlFor={`${formId}-status-${encodeURIComponent(val)}`} key={val} className="flex items-center gap-3 p-2 hover:bg-[var(--ink)] rounded-lg cursor-pointer transition-colors">
+                          <label htmlFor={`${formId}-status-${encodeURIComponent(val)}`} key={val} className="flex min-h-11 items-center gap-3 p-2 hover:bg-[var(--ink)] rounded-lg cursor-pointer transition-colors">
                             <input
                               id={`${formId}-status-${encodeURIComponent(val)}`}
                               aria-label={words('transactionGridBody.statusFilter', { val: words(`transactionGridBody.status.${val}`) })}
@@ -399,7 +426,7 @@ export function TransactionGridBody({ model }: { model: TransactionGridModel }) 
                           </label>
                         ))}
                       </div>
-                    </div>
+                    </ColumnFilterDialog>
                   )}
                 </div>
               )}

@@ -87,7 +87,7 @@ export function DirectDepositDialog({ run, workspace, onClose }: { run: PayRun; 
       <div className="bg-[var(--surface)] rounded-xl shadow-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-5 space-y-4 text-xs text-left font-sans">
         <div className="flex items-start justify-between gap-3">
           <h2 id={titleId} className="text-base font-bold text-[var(--text)]">{t('directDepositDialog.directDepositFilePayRun', { date: formatDate(run.date) })}</h2>
-          <button type="button" onClick={requestClose} className="text-[var(--muted)] hover:underline">{t('deductionsCell.close')}</button>
+          <button type="button" onClick={requestClose} className="text-[var(--muted)] link-affordance">{t('deductionsCell.close')}</button>
         </div>
         <p className="text-[var(--text)]">{t('directDepositDialog.nachaAchFileEachPersons')}</p>
         <fieldset className="space-y-2">
@@ -156,7 +156,7 @@ export function DirectDepositDialog({ run, workspace, onClose }: { run: PayRun; 
                   >
                     {t('directDepositDialog.saveAccount')}
                   </button>
-                  <button type="button" onClick={() => setEditing(null)} className="text-[var(--muted)] hover:underline">
+                  <button type="button" onClick={() => setEditing(null)} className="text-[var(--muted)] link-affordance">
                     {t('directDepositDialog.cancel')}
                   </button>
                 </div>

@@ -10,7 +10,7 @@ export function ColumnChoices({ id, choices, chosen, search = '', nameless, labe
   return (
     <div className="max-h-64 overflow-y-auto space-y-1 custom-scrollbar">
       {named.filter(({ title }) => title.toLowerCase().includes(search.toLowerCase())).map(({ value, title }) => (
-        <label htmlFor={`${id}-${encodeURIComponent(value)}`} key={value} className="flex items-center gap-3 p-2 hover:bg-[var(--ink)] rounded-lg cursor-pointer transition-colors">
+        <label htmlFor={`${id}-${encodeURIComponent(value)}`} key={value} className="flex min-h-11 items-center gap-3 p-2 hover:bg-[var(--ink)] rounded-lg cursor-pointer transition-colors">
           <input id={`${id}-${encodeURIComponent(value)}`} aria-label={label(title)} type="checkbox" checked={Boolean(chosen?.includes(value))} onChange={() => onToggle(value)}
             className="w-4 h-4 rounded border-[var(--line)] text-[var(--brass-text)]" />
           <span className="text-sm text-[var(--text)] truncate">{title}</span>

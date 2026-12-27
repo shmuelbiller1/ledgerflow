@@ -276,7 +276,7 @@ export default function GroupSummaryReportView() {
                 ...rowsFor(reportText).map(row => ({ key: row.key, className: `border-b border-[var(--line)]/50 ${row.strong ? 'font-semibold' : ''}`, cells: [
                   { scope: 'row', className: "text-left font-normal py-1.5", content: row.label },
                   ...summary.members.map(m => ({ key: m.workspaceId, className: "text-right font-mono py-1.5 px-2", content: (
-                    <button type="button" onClick={() => open(m, row.report)} className="hover:underline" title={fillText(reportText('r.open-the-0-of-1', 'Open the {0} of {1}'), { 0: row.report === 'pnl' ? reportText('r.profit-and-loss-lc', 'profit and loss') : reportText('r.balance-sheet-lc', 'balance sheet'), 1: m.name })}>
+                    <button type="button" onClick={() => open(m, row.report)} className="link-affordance" title={fillText(reportText('r.open-the-0-of-1', 'Open the {0} of {1}'), { 0: row.report === 'pnl' ? reportText('r.profit-and-loss-lc', 'profit and loss') : reportText('r.balance-sheet-lc', 'balance sheet'), 1: m.name })}>
                       {m.translated && summary.total ? formatCurrency(m.translated[row.key], summary.total.currency) : formatCurrency(m[row.key], m.currency)}<span className="sr-only"> {row.label} {reportText('r.of', 'of')} {m.name}{reportText('r.open-its-report', ': open its report')}</span>
                     </button>
                   ) })),
@@ -330,7 +330,7 @@ export default function GroupSummaryReportView() {
                                 {summary.accountLines!.filter(o => o.section === l.section && o.key !== l.key).map(o => <option key={o.key} value={o.key}>{o.code ? `${o.code} ` : ''}{o.name}</option>)}
                               </select>
                               {(l.combined || []).map(from => (
-                                <button key={from} type="button" className="text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline"
+                                <button key={from} type="button" className="text-[var(--brass-text)] dark:text-[var(--brass-text)] link-affordance"
                                   onClick={() => { const next = { ...summary.lineMerges!.merges }; delete next[from]; void combine(next); }}>
                                   {reportText('r.undo', 'Undo')} {from.split('|')[1]?.replace(/^(code|name):/, '')}
                                 </button>
@@ -396,7 +396,7 @@ rowHeaderClassName={'font-normal text-start'}
 rowClassName={"border-b border-[var(--line)]/50"}
 columns={[
 { header: reportText('r.company', 'Company'), headClassName: "text-left font-semibold py-1", className: "py-1", cell: ({ i, member }) => (<bdi>{member?.name || i.workspaceId}</bdi>) },
-{ header: reportText('r.entry', 'Entry'), headClassName: "text-left font-semibold py-1", className: "py-1", cell: ({ i }) => (<button type="button" className="text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline"
+{ header: reportText('r.entry', 'Entry'), headClassName: "text-left font-semibold py-1", className: "py-1", cell: ({ i }) => (<button type="button" className="text-[var(--brass-text)] dark:text-[var(--brass-text)] link-affordance"
                               onClick={() => { setCurrentWorkspaceId(i.workspaceId); openRecord({ type: 'transaction', id: i.transactionId }); }}>
                               {formatDate(i.date)}: <bdi>{i.description || reportText('r.entry-2', 'entry')}</bdi>
                             </button>) },

@@ -177,7 +177,7 @@ columns={[
 { header: t('customerPortalPage.stillDue'), headClassName: "p-3 text-right", className: "p-3 text-right tabular-nums", cell: inv => (formatCurrency(inv.dueCents, inv.currency)) },
 { header: t('customerPortalPage.status'), headClassName: "p-3", cellProps: inv => ({ "className": `p-3 ${inv.status === 'overdue' ? 'text-[var(--neg)] font-semibold' : inv.status === 'paid' ? 'text-[var(--muted)]' : ''}` }), cell: inv => (STATUS[inv.status]) },
 { header: <span className="sr-only">{t('customerPortalPage.open')}</span>, headClassName: "p-3", className: "p-3", cell: inv => (inv.payPath && (
-                            <a href={inv.payPath} className="font-semibold text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline whitespace-nowrap">
+                            <a href={inv.payPath} className="font-semibold text-[var(--brass-text)] dark:text-[var(--brass-text)] link-affordance whitespace-nowrap">
                               {inv.status === 'paid' ? t('customerPortalPage.view') : t('customerPortalPage.viewPay')}<span className="sr-only"> {t('customerPortalPage.invoice', { number: inv.number })}</span>
                             </a>
                           )) }
@@ -206,7 +206,7 @@ columns={[
                       { header: t('freeInvoiceMaker.amount'), align: 'right', className: "p-3 tabular-nums", headClassName: "p-3", cell: (q) => formatCurrency(q.amountCents, q.currency || data.currency) },
                       { header: t('customerPortalPage.status'), className: "p-3", headClassName: "p-3", cell: (q) => QUOTE_STATE[q.state] },
                       { header: <span className="sr-only">{t('customerPortalPage.accept')}</span>, className: "p-3", headClassName: "p-3", cell: (q) => q.canAccept && q.signToken && (
-                              <a href={`/e/${encodeURIComponent(q.signToken)}`} className="font-semibold text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline whitespace-nowrap">
+                              <a href={`/e/${encodeURIComponent(q.signToken)}`} className="font-semibold text-[var(--brass-text)] dark:text-[var(--brass-text)] link-affordance whitespace-nowrap">
                                 {t('customerPortalPage.reviewAccept')}<span className="sr-only"> {t('customerPortalPage.quote2', { number: q.number })}</span>
                               </a>
                             ) },

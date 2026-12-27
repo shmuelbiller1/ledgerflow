@@ -286,7 +286,7 @@ function BackupExportSettingsBody({ workspaceId, identity, canRestore }: {
             {restoring && <p role="status" className="text-sm text-[var(--muted)]">{t('backupExportSettings.waitRestoreResultBeforeTrying')}</p>}
             <div className="flex flex-wrap justify-end gap-2">
               <AsyncButton type="button" variant="outline" className={outlineAction} disabled={restoring} onClick={closeRestore}>{t('backupExportSettings.cancel')}</AsyncButton>
-              <AsyncButton type="button" variant="danger" className="min-h-11 text-[var(--neg)] hover:bg-[var(--surface)] hover:underline" loading={restoring} loadingText={t('backupExportSettings.restoring')} onClick={confirmRestore}>
+              <AsyncButton type="button" variant="danger" className="min-h-11 text-[var(--neg)] hover:bg-[var(--surface)] link-affordance" loading={restoring} loadingText={t('backupExportSettings.restoring')} onClick={confirmRestore}>
                 {t('backupExportSettings.replaceWorkspaceRecords')}
               </AsyncButton>
             </div>
@@ -313,7 +313,7 @@ function BackupExportSettingsBody({ workspaceId, identity, canRestore }: {
             {t('backupExportSettings.downloadSnapshotYourBooksSettings')}
           </p>
           <AsyncButton type="button" onClick={exportJSON} loadingText={t('backupExportSettings.preparingBackup')}
-            className="min-h-11 w-full text-[var(--ink)] hover:bg-[var(--brass)] hover:underline"
+            className="min-h-11 w-full text-[var(--ink)] hover:bg-[var(--brass)] link-affordance"
             icon={<Download aria-hidden="true" size={16} />}>
             {t('backupExportSettings.exportJsonBackup')}
           </AsyncButton>

@@ -451,7 +451,7 @@ function InventoryForSession() {
                 </button>
               ))}
               {canChangeStock && (
-                <button type="button" onClick={() => setIsManagingCategories(true)} className="px-3 py-1.5 rounded-full text-xs font-semibold text-[var(--pos)] hover:underline">
+                <button type="button" onClick={() => setIsManagingCategories(true)} className="px-3 py-1.5 rounded-full text-xs font-semibold text-[var(--pos)] link-affordance">
                   {t('inventory.manageCategories')}
                 </button>
               )}

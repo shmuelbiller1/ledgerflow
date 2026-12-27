@@ -115,7 +115,7 @@ export function ConstructionActions({ asset, accounts, workspaceId, today, curre
   if (asset.status === 'active' && asset.placedInService) {
     const undoable = !(asset.accumulatedDepreciationCents || 0) && !asset.depreciatedThrough;
     return undoable ? (
-      <button type="button" disabled={busy} onClick={() => void undo()} className="block ml-auto mt-1 text-xs font-semibold text-[var(--muted)] hover:underline disabled:opacity-50">
+      <button type="button" disabled={busy} onClick={() => void undo()} className="block ml-auto mt-1 text-xs font-semibold text-[var(--muted)] link-affordance disabled:opacity-50">
         {t('constructionActions.undoPlacingService')}<span className="sr-only"> {asset.name}</span>
       </button>
     ) : null;
@@ -124,10 +124,10 @@ export function ConstructionActions({ asset, accounts, workspaceId, today, curre
 
   return (
     <>
-      <button type="button" onClick={() => open('cost')} className="block ml-auto text-xs font-semibold text-[var(--brass-text)] hover:underline">
+      <button type="button" onClick={() => open('cost')} className="block ml-auto text-xs font-semibold text-[var(--brass-text)] link-affordance">
         {t('constructionActions.addCost')}<span className="sr-only"> {t('constructionActions.to', { name: asset.name })}</span>
       </button>
-      <button type="button" onClick={() => open('service')} className="block ml-auto mt-1 text-xs font-semibold text-[var(--brass-text)] hover:underline">
+      <button type="button" onClick={() => open('service')} className="block ml-auto mt-1 text-xs font-semibold text-[var(--brass-text)] link-affordance">
         {t('constructionActions.placeService')}<span className="sr-only"> {asset.name}</span>
       </button>
       {mode && (

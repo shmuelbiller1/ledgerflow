@@ -161,8 +161,8 @@ export default function SalesRepsSettings() {
               </div>
               {canChange && (
                 <div className="flex gap-2 text-xs">
-                  <button type="button" disabled={busy} onClick={() => setEditing({ index, shown: reps, draft: toDraft(r) })} className="text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline">{t('priceListsSettings.change')}<span className="sr-only"> {r.name}</span></button>
-                  <button type="button" disabled={busy} onClick={() => void save(reps.filter((_, i) => i !== index), t('salesRepsSettings.salesRepRemoved', { name: r.name }))} className="text-[var(--neg)] hover:underline">{t('priceListsSettings.remove')}<span className="sr-only"> {r.name}</span></button>
+                  <button type="button" disabled={busy} onClick={() => setEditing({ index, shown: reps, draft: toDraft(r) })} className="text-[var(--brass-text)] dark:text-[var(--brass-text)] link-affordance">{t('priceListsSettings.change')}<span className="sr-only"> {r.name}</span></button>
+                  <button type="button" disabled={busy} onClick={() => void save(reps.filter((_, i) => i !== index), t('salesRepsSettings.salesRepRemoved', { name: r.name }))} className="text-[var(--neg)] link-affordance">{t('priceListsSettings.remove')}<span className="sr-only"> {r.name}</span></button>
                 </div>
               )}
             </li>
@@ -182,7 +182,7 @@ export default function SalesRepsSettings() {
               <button
                 type="button"
                 onClick={() => set({ groupRows: [...draft.groupRows, { rowId: makeGroupRowId(), group: '', percent: '' }] })}
-                className="text-xs text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline"
+                className="text-xs text-[var(--brass-text)] dark:text-[var(--brass-text)] link-affordance"
               >
                 {t('salesRepsSettings.addItemGroupRate')}
               </button>
@@ -210,7 +210,7 @@ export default function SalesRepsSettings() {
                 <button
                   type="button"
                   onClick={() => set({ groupRows: draft.groupRows.filter(r => r.rowId !== row.rowId) })}
-                  className="text-xs text-[var(--neg)] hover:underline py-1.5"
+                  className="text-xs text-[var(--neg)] link-affordance py-1.5"
                 >
                   {t('salesRepsSettings.removeGroupRate')}
                 </button>
@@ -235,7 +235,7 @@ export default function SalesRepsSettings() {
           {problem && <p role="status" className="text-xs text-[var(--warn)] dark:text-[var(--warn)]">{problem}</p>}
           <div className="flex gap-2">
             <button type="button" disabled={Boolean(problem)} onClick={() => void save(nextReps(draft), t('salesRepsSettings.salesRepSaved', { name: draft.name.trim() }), false, editing?.shown)} className="rounded-lg bg-[var(--brass)] px-3 py-1.5 font-semibold text-[var(--on-brass)] disabled:opacity-50">{t('salesRepsSettings.saveSalesRep')}</button>
-            <button type="button" onClick={() => setEditing(null)} className="text-[var(--muted)] hover:underline">{t('brandingProfilesSettings.cancel')}</button>
+            <button type="button" onClick={() => setEditing(null)} className="text-[var(--muted)] link-affordance">{t('brandingProfilesSettings.cancel')}</button>
           </div>
         </fieldset>
       )}

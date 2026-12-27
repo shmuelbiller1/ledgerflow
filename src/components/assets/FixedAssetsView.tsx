@@ -335,7 +335,7 @@ columns={[
                       </div>
                     ))}
                     <button type="button" aria-expanded={scheduleOf === asset.id} onClick={() => setScheduleOf(scheduleOf === asset.id ? '' : asset.id)}
-                      className="mt-1 text-xs font-semibold text-[var(--brass-text)] hover:underline">
+                      className="mt-1 text-xs font-semibold text-[var(--brass-text)] link-affordance">
                       {scheduleOf === asset.id ? words('fixedAssetsView.hideSchedule') : words('fixedAssetsView.schedule')}<span className="sr-only"> {words('fixedAssetsView.of', { name: asset.name })}</span>
                     </button></>) },
 { id: 'bought', header: words('fixedAssetsView.bought'), accessorFn: asset => asset.purchaseDate, cell: ({ row: { original: asset } }) => (formatDate(asset.purchaseDate)) },
@@ -347,27 +347,27 @@ columns={[
                       ? <>{words((asset.disposalProceedsCents || 0) > 0 ? 'fixedAssetsView.sold2' : 'fixedAssetsView.scrapped2', { date: formatDate(asset.disposedOn) })}{asset.disposalGainLossCents ? ` · ${asset.disposalGainLossCents > 0 ? 'gain' : 'loss'} ${formatCurrency(Math.abs(asset.disposalGainLossCents), bookCurrency)}` : ''}</>
                       : asset.status === 'in_progress' ? words('fixedAssetsView.beingBuiltSince', { date: formatDate(asset.purchaseDate) }) : asset.depreciatedThrough || words('depreciationScheduleTable.notYet')) },
 ...(canWrite ? [{ id: 'actions', header: words('fixedAssetsView.actions'), enableSorting: false, cell: ({ row: { original: asset } }: { row: { original: FixedAsset } }) => (<div className="text-end tabular-nums">{<>{asset.status !== 'disposed' ? (
-                        <button type="button" onClick={() => setDisposing(asset)} className="text-xs font-semibold text-[var(--brass-text)] hover:underline">
+                        <button type="button" onClick={() => setDisposing(asset)} className="text-xs font-semibold text-[var(--brass-text)] link-affordance">
                           {words('fixedAssetsView.sellScrap')}<span className="sr-only"> {asset.name}</span>
                         </button>
                       ) : asset.disposalTransactionId ? (
-                        <button type="button" disabled={undoing === asset.id} onClick={() => void undoDisposal(asset)} className="text-xs font-semibold text-[var(--muted)] hover:underline disabled:opacity-50">
+                        <button type="button" disabled={undoing === asset.id} onClick={() => void undoDisposal(asset)} className="text-xs font-semibold text-[var(--muted)] link-affordance disabled:opacity-50">
                           {words('fixedAssetsView.undoDisposal')}<span className="sr-only"> {words('fixedAssetsView.of', { name: asset.name })}</span>
                         </button>
                       ) : null}
                       {workspace && <ConstructionActions asset={asset} accounts={chart} workspaceId={workspace.id} today={today} currency={workspace.currency || openBooksCurrency()} />}
                       {asset.status !== 'disposed' && (
-                        <button type="button" onClick={() => setMoving(asset)} className="block ml-auto mt-1 text-xs font-semibold text-[var(--brass-text)] hover:underline">
+                        <button type="button" onClick={() => setMoving(asset)} className="block ml-auto mt-1 text-xs font-semibold text-[var(--brass-text)] link-affordance">
                           {words('fixedAssetsView.move')}<span className="sr-only"> {asset.name}</span>
                         </button>
                       )}
                       {asset.status !== 'disposed' && (asset.transfers || []).length > 0 && (
-                        <button type="button" disabled={undoing === asset.id} onClick={() => void undoMove(asset)} className="block ml-auto mt-1 text-xs font-semibold text-[var(--muted)] hover:underline disabled:opacity-50">
+                        <button type="button" disabled={undoing === asset.id} onClick={() => void undoMove(asset)} className="block ml-auto mt-1 text-xs font-semibold text-[var(--muted)] link-affordance disabled:opacity-50">
                           {words('fixedAssetsView.undoLastMove')}<span className="sr-only"> {words('fixedAssetsView.of', { name: asset.name })}</span>
                         </button>
                       )}
                       {asset.status !== 'disposed' && (asset.partialDisposals || []).length > 0 && (
-                        <button type="button" disabled={undoing === asset.id} onClick={() => void undoDisposal(asset)} className="block ml-auto mt-1 text-xs font-semibold text-[var(--muted)] hover:underline disabled:opacity-50">
+                        <button type="button" disabled={undoing === asset.id} onClick={() => void undoDisposal(asset)} className="block ml-auto mt-1 text-xs font-semibold text-[var(--muted)] link-affordance disabled:opacity-50">
                           {words('fixedAssetsView.undoLastPartSold')}<span className="sr-only"> {words('fixedAssetsView.of', { name: asset.name })}</span>
                         </button>
                       )}</>}</div>) }] : [])

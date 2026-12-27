@@ -31,7 +31,7 @@ export const COVERED_ELSEWHERE = [
 
 export const NOT_COVERED_OVERLAYS: Array<{ component: string; reason: string }> = [
   { component: 'AllToolsMenu', reason: 'inline sidebar tool index, not a dialog/listbox overlay; phase9 geometry matrix covers its layout' },
-  { component: 'CategoryWhyPopover', reason: 'inline field-help popover, not a dialog or menu' },
+  { component: 'CategoryWhyPopover', reason: 'inline field-help dialog; P1.2 tests its focus, Escape and shared variant, and P4.1 does not run its overlay contrast check' },
   { component: 'PinnedPagesBar', reason: 'shell navigation bar, not a dialog or menu; phase9 geometry matrix covers it' },
   { component: 'Mobile navigation drawer', reason: 'phone-only shell drawer (not rendered at 1280px); phase9 geometry matrix covers it' },
   { component: 'FloFeedbackDialog', reason: 'needs an AI assistant response (executionId) from the live Flo service, not a seeded local workspace' },

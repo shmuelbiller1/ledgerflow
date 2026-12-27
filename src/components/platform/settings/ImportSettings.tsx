@@ -466,7 +466,7 @@ function WorkspaceImportSettings({ workspaceId, userId, canImportAccounts }: { w
               );
             })}
           </div>
-          <button type="button" onClick={() => downloadSample(kind)} className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--brass-text)] hover:underline">
+          <button type="button" onClick={() => downloadSample(kind)} className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--brass-text)] link-affordance">
             <Download size={14} aria-hidden="true" /> {t('importSettings.downloadEmptyTemplate', { label: definition.label.toLowerCase() })}
           </button>
         </fieldset>
@@ -750,7 +750,7 @@ columns={[
               {result.openingStockCents > 0 && <> {t('importSettings.openingStockRecorded', { amount: formatCurrency(result.openingStockCents, bookCurrency) })}</>}
             </div>
             {result.batchId && (
-              <button type="button" disabled={busy} onClick={() => undo(String(result.batchId))} className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--brass-text)] hover:underline disabled:opacity-50">
+              <button type="button" disabled={busy} onClick={() => undo(String(result.batchId))} className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--brass-text)] link-affordance disabled:opacity-50">
                 <Undo2 size={14} aria-hidden="true" /> {t('importSettings.undoImport')}
               </button>
             )}
@@ -784,7 +784,7 @@ columns={[
             {recent.map(r => (
               <li key={r.batchId} className="py-2 flex items-center justify-between gap-4 text-sm">
                 <span className="text-[var(--text)]">{r.description}<span className="block text-xs text-[var(--muted)]">{r.timestamp.slice(0, 16).replace('T', ' ')}</span></span>
-                <button type="button" disabled={busy || readingFile !== null} onClick={() => undo(r.batchId)} className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--brass-text)] hover:underline disabled:opacity-50">
+                <button type="button" disabled={busy || readingFile !== null} onClick={() => undo(r.batchId)} className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--brass-text)] link-affordance disabled:opacity-50">
                   <Undo2 size={14} aria-hidden="true" /> {t('importSettings.undo')}
                 </button>
               </li>

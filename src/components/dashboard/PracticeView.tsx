@@ -48,7 +48,7 @@ export default function PracticeView() {
   }))), [shown]);
   const open = (r: PracticeRow, page: PinnedPage) => { setCurrentWorkspaceId(r.workspaceId); goToPage(page); };
   const count = (r: PracticeRow, n: number, openIt: string, page: PinnedPage) => (n > 0
-    ? <button type="button" onClick={() => open(r, page)} className="font-semibold text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline">{n}<span className="sr-only"> {openIt}</span></button>
+    ? <button type="button" onClick={() => open(r, page)} className="font-semibold text-[var(--brass-text)] dark:text-[var(--brass-text)] link-affordance">{n}<span className="sr-only"> {openIt}</span></button>
     : <span className="text-[var(--muted)]">0</span>);
 
   return (
@@ -108,7 +108,7 @@ enableGlobalFilter={false}
 emptyState={<div className="p-4 text-center">{t('practiceView.noBooksMatch')}</div>}
 getRowProps={() => ({ className: "border-b border-[var(--line)]/50" })}
 columns={[
-{ id: 'books', header: t('practiceView.books'), accessorFn: ({ r }) => r.name, cell: ({ row: { original: { r } } }) => (<><button type="button" onClick={() => open(r, { tab: 'dashboard' })} className="font-semibold text-[var(--text)] hover:underline"><bdi>{r.name}</bdi></button>
+{ id: 'books', header: t('practiceView.books'), accessorFn: ({ r }) => r.name, cell: ({ row: { original: { r } } }) => (<><button type="button" onClick={() => open(r, { tab: 'dashboard' })} className="font-semibold text-[var(--text)] link-affordance"><bdi>{r.name}</bdi></button>
                     <span className="block text-xs text-[var(--muted)]">{stateWord(r.role)} · {r.currency}{r.groups.length ? ` · ${r.groups.join(', ')}` : ''}{practiceWork(r) === 0 ? ` ${t('practiceView.nothingWaiting')}` : ''}</span></>) },
 { id: 'bank-lines', header: t('practiceView.bankLines'), accessorFn: ({ r }) => r.bankLines, cell: ({ row: { original: { r } } }) => (<div className="text-end tabular-nums">{count(r, r.bankLines, t('practiceView.openBankLines', { name: r.name }), { tab: 'reconciliation' })}</div>) },
 { id: 'bank-logins', header: t('practiceView.bankLogins'), accessorFn: ({ r }) => r.bankLogins, cell: ({ row: { original: { r } } }) => (<div className="text-end tabular-nums">{count(r, r.bankLogins, t('practiceView.openBankLogins', { name: r.name }), { tab: 'banking' })}</div>) },
@@ -127,8 +127,8 @@ columns={[
                       {readiness.score}%
                     </span>}</div>) },
 { id: 'last-month', header: t('practiceView.lastMonth'), enableSorting: false, cell: ({ row: { original: { r } } }) => (r.lastMonthClosed ? <span className="text-[var(--muted)]">{t('practiceView.closed', { monthName: monthName(r.lastMonth) })}</span>
-                      : <button type="button" onClick={() => open(r, { tab: 'month-end-close' })} className="text-[var(--warn)] dark:text-[var(--warn)] hover:underline">{t('practiceView.open2', { monthName: monthName(r.lastMonth) })}<span className="sr-only"> {t('practiceView.close', { name: r.name })}</span></button>) },
-{ id: 'next-recurring', header: t('practiceView.nextRecurring'), enableSorting: false, cell: ({ row: { original: { r } } }) => (r.nextRecurring ? <button type="button" onClick={() => open(r, { tab: 'recurring' })} className="hover:underline">{formatDate(r.nextRecurring.date)}: <bdi>{r.nextRecurring.description}</bdi></button> : <span className="text-[var(--muted)]">—</span>) }
+                      : <button type="button" onClick={() => open(r, { tab: 'month-end-close' })} className="text-[var(--warn)] dark:text-[var(--warn)] link-affordance">{t('practiceView.open2', { monthName: monthName(r.lastMonth) })}<span className="sr-only"> {t('practiceView.close', { name: r.name })}</span></button>) },
+{ id: 'next-recurring', header: t('practiceView.nextRecurring'), enableSorting: false, cell: ({ row: { original: { r } } }) => (r.nextRecurring ? <button type="button" onClick={() => open(r, { tab: 'recurring' })} className="link-affordance">{formatDate(r.nextRecurring.date)}: <bdi>{r.nextRecurring.description}</bdi></button> : <span className="text-[var(--muted)]">—</span>) }
 ]}
 />
         </div>
