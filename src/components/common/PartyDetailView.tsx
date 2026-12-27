@@ -165,7 +165,7 @@ export function PartyDetailView({ partyId, side, onBack, onNewDocument, scopedLi
               {config.documentPlural} ({documents.length})
             </h2>
           </div>
-          <div className="divide-y divide-[var(--line)] overflow-y-auto max-h-[380px]">
+          <div role="region" aria-label={config.documentPlural} tabIndex={0} className="divide-y divide-[var(--line)] overflow-y-auto max-h-[380px]">
             {documents.map(document => {
               const isOverdue = outstandingBaseCents(document, side, baseCurrency) > 0 && daysOverdue(document, today) > 0;
               // calculateAmountDue is in the document's own currency; the cards above use base currency.
@@ -215,7 +215,7 @@ export function PartyDetailView({ partyId, side, onBack, onNewDocument, scopedLi
               {config.detail.paymentsHeading} ({partyPayments.length})
             </h2>
           </div>
-          <div className="divide-y divide-[var(--line)] overflow-y-auto max-h-[380px]">
+          <div role="region" aria-label={config.detail.paymentsHeading} tabIndex={0} className="divide-y divide-[var(--line)] overflow-y-auto max-h-[380px]">
             {partyPayments.map(payment => (
               <div key={payment.id} className="p-4 hover:bg-[var(--elevated)]/30 transition-colors flex items-center justify-between">
                 <div>

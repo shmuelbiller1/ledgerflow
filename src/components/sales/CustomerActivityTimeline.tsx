@@ -169,7 +169,8 @@ export default function CustomerActivityTimeline({
       {visible.length === 0 ? (
         <div className="p-6 text-center text-sm text-[var(--muted)] dark:text-[var(--faint)]">{t.empty}</div>
       ) : (
-        <ol className="divide-y divide-[var(--line)] max-h-[420px] overflow-y-auto">
+        <div role="region" aria-label={t.heading} tabIndex={0} className="max-h-[420px] overflow-y-auto">
+        <ol className="divide-y divide-[var(--line)]">
           {visible.map(item => (
             <li key={item.id} className="p-4 flex items-start justify-between gap-3 text-sm">
               <div className="flex items-start gap-3 min-w-0">
@@ -263,6 +264,7 @@ export default function CustomerActivityTimeline({
             </li>
           ))}
         </ol>
+        </div>
       )}
     </section>
   );

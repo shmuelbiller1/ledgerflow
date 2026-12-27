@@ -11,7 +11,7 @@ import './helpers/dom';
 import test, { afterEach, beforeEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import ListSavedFiltersMenu from '../components/ui/ListSavedFiltersMenu';
 import Sales from '../components/sales/Sales';
 import Purchases from '../components/purchases/Purchases';
@@ -304,5 +304,6 @@ function openAsSavedFilters(): void {
 function saveNamed(name: string): void {
   fireEvent.change(screen.getByLabelText('Name these filters'), { target: { value: name } });
   fireEvent.click(screen.getByRole('button', { name: /Save current/ }));
-  assert.match(screen.getByRole('status').textContent || '', /Saved\./);
+  const dialog = screen.getByRole('dialog', { name: 'Saved filters' });
+  assert.match(within(dialog).getByRole('status').textContent || '', /Saved\./);
 }

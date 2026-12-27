@@ -44,6 +44,20 @@ describe('Which bills, and the bank file', () => {
     assert.deepEqual(billsDueBy(bills, '2026-12-31').map(b => b.id), ['eur', 'b-1', 'b-3', 'b-2']);
   });
 
+  test('a pending bill that is owed is payable; paid and void bills are not', () => {
+    const pending = bill('pending', 'ink', 'Ink Ltd', '2026-01-15', 500, { status: 'pending' });
+    const paid = bill('paid-2', 'ink', 'Ink Ltd', '2026-01-15', 500, { status: 'paid', amountPaidCents: 500 });
+    const voided = bill('void-2', 'ink', 'Ink Ltd', '2026-01-15', 500, { status: 'void' });
+    assert.equal(billsDueBy([pending], '2026-12-31').some(b => b.id === 'pending'), true);
+    assert.deepEqual(billsDueBy([paid, voided], '2026-12-31'), []);
+    const { payments, skipped } = paymentPlan([pending], 'bill', 'USD');
+    assert.deepEqual(payments.map(p => p.allocations.map(a => a.documentId)), [['pending']]);
+    assert.equal(skipped.length, 0);
+    const excluded = paymentPlan([paid, voided], 'bill', 'USD');
+    assert.equal(excluded.payments.length, 0);
+    assert.equal(excluded.skipped.length, 2);
+  });
+
   test('IBAN check digits, account number rules and the masked view', () => {
     assert.equal(ibanValid('GB82 WEST 1234 5698 7654 32'), true);
     assert.equal(ibanValid('DE89370400440532013000'), true);

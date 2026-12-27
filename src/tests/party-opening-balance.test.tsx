@@ -134,6 +134,15 @@ describe('On the contact page', () => {
     act(() => useLedgerStore.setState({ truncatedCollections: {} }));
   });
 
+  test('the amount shows the books currency and uses that currency’s decimal places', () => {
+    setComponentWorkspace('bookkeeper', 'JPY');
+    render(<PartyOpeningBalance side="vendor" party={{ id: 'v1', name: 'Paper Co' }} />);
+    const input = screen.getByLabelText('Opening balance of Paper Co') as HTMLInputElement;
+    const currency = screen.getByText('JPY');
+    assert.equal(input.placeholder, '0', 'JPY has no minor units');
+    assert.equal(input.getAttribute('aria-describedby'), currency.id);
+  });
+
   test('once entered it is shown, not entered again; viewers only read', () => {
     useLedgerStore.setState({ bills: [makeBill({ id: 'b1', workspaceId: 'component-workspace', vendorId: 'v1', amountCents: 4000, date: '2026-01-01', status: 'pending', metadata: { type: 'opening-balance' } })] });
     render(<PartyOpeningBalance side="vendor" party={{ id: 'v1', name: 'Paper Co' }} />);

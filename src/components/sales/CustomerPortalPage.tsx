@@ -87,12 +87,21 @@ export default function CustomerPortalPage() {
     return data.invoices;
   }, [data, filter]);
 
-  const totalBilledCents = useMemo(
-    () => (data ? data.invoices.reduce((sum, inv) => sum + inv.totalCents, 0) : 0),
+  // The summary cards are formatted in the books' currency: never add another currency's cents to them.
+  const billedInvoices = useMemo(
+    () => (data ? data.invoices.filter(inv => inv.currency === data.currency) : []),
     [data],
   );
+  const totalBilledCents = useMemo(
+    () => billedInvoices.reduce((sum, inv) => sum + inv.totalCents, 0),
+    [billedInvoices],
+  );
   const totalPaidCents = useMemo(
-    () => (data ? data.invoices.reduce((sum, inv) => sum + Math.max(0, inv.totalCents - inv.dueCents), 0) : 0),
+    () => billedInvoices.reduce((sum, inv) => sum + Math.max(0, inv.totalCents - inv.dueCents), 0),
+    [billedInvoices],
+  );
+  const otherCurrencies = useMemo(
+    () => (data ? [...new Set(data.invoices.map(inv => inv.currency).filter(cur => cur && cur !== data.currency))].sort((a, b) => a.localeCompare(b)) : []),
     [data],
   );
 
@@ -133,6 +142,9 @@ export default function CustomerPortalPage() {
                 <div className="text-lg font-bold tabular-nums mt-1">{formatCurrency(totalBilledCents, data.currency)}</div>
               </div>
             </section>
+            {otherCurrencies.length > 0 && (
+              <p className="text-xs text-[var(--muted)]">{t('customerPortalPage.otherCurrenciesNotIncluded', { currency: data.currency, currencies: otherCurrencies.join(', ') })}</p>
+            )}
 
             {data.invoices.length > 0 && (
               <div className="flex flex-wrap gap-1.5" role="group" aria-label={t('customerPortalPage.filterInvoices')}>

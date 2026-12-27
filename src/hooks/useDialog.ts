@@ -114,10 +114,22 @@ export function useDialog<T extends HTMLElement = HTMLDivElement>(onClose: () =>
     if (modal) { openDialogs.push(entry); notifyModals(); }
     else node.dataset.nonModalDialog = '';
     const onDocumentKeyDown = (e: KeyboardEvent) => {
-      if (!modal || e.key !== 'Escape' || e.defaultPrevented) return;
+      if (!modal || e.defaultPrevented) return;
       if (topmostDialog() !== entry) return;
-      if (e.target instanceof Node && node.contains(e.target)) return;
       if (e.target instanceof Element && e.target.closest('[data-non-modal-dialog]')) return;
+      if (e.key === 'Tab') {
+        // A disabled action (busy save) drops focus to the body. Pull Tab back into the modal so
+        // focus cannot escape to the page behind it while the dialog is still open.
+        const active = document.activeElement;
+        if (active instanceof Node && node.contains(active) && active !== node) return;
+        const items = focusables();
+        e.preventDefault();
+        if (items.length === 0) { node.focus(); return; }
+        (e.shiftKey ? items[items.length - 1] : items[0]).focus();
+        return;
+      }
+      if (e.key !== 'Escape') return;
+      if (e.target instanceof Node && node.contains(e.target)) return;
       e.stopPropagation();
       closeRef.current();
     };

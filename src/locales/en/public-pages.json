@@ -15,6 +15,7 @@
   "customerPortalPage.noInvoicesMatchFilter": "No invoices match this filter.",
   "customerPortalPage.nothingPayMomentThankYou": "Nothing to pay at the moment. Thank you.",
   "customerPortalPage.open": "Open",
+  "customerPortalPage.otherCurrenciesNotIncluded": "These totals include only {currency} invoices. Other invoices in this list use {currencies}.",
   "customerPortalPage.paidInvoicesFromLast12": "Paid invoices from the last 12 months are shown. Questions about an invoice? Reply to the email it came with.",
   "customerPortalPage.paidLast12Months": "Paid (last 12 months)",
   "customerPortalPage.quote": "Quote",

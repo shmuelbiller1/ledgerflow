@@ -201,6 +201,20 @@ describe('useDialog', () => {
     assert.equal(document.activeElement, opener, 'focus still returns to the opener');
   });
 
+  test('Tab after focus drifted to the body returns into the dialog', () => {
+    render(<Page />);
+    fireEvent.click(screen.getByText('Open'));
+    const close = screen.getByText('Close');
+    const save = screen.getByText('Save');
+    (document.activeElement as HTMLElement).blur();
+    assert.equal(document.activeElement, document.body);
+    fireEvent.keyDown(document.body, { key: 'Tab' });
+    assert.equal(document.activeElement, close, 'Tab from a busy/disabled dialog control lands on the first focusable control');
+    (document.activeElement as HTMLElement).blur();
+    fireEvent.keyDown(document.body, { key: 'Tab', shiftKey: true });
+    assert.equal(document.activeElement, save, 'Shift+Tab from the body lands on the last focusable control');
+  });
+
   test('drifted-focus Escape closes nested dialogs one at a time, the topmost first', () => {
     let outer = 0;
     let inner = 0;
