@@ -1,5 +1,5 @@
-import type { Transaction } from '../types';
-import { shellWords } from '../locales/areas/shell-words';
+import type { Transaction } from '../../../types';
+import { shellWords } from '../../../locales/areas/shell-words';
 /** Older imports can link by name. Renaming must not strand those observed references. */
 export function assertProjectRenameSafe(oldName: string, transactions: Transaction[], incomplete: boolean) {
   if (incomplete) throw new Error(shellWords.t('projectRenameGuard.loadCompleteProjectHistoryBefore'));

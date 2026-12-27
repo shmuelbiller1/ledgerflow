@@ -5,7 +5,7 @@ import ExpandableSection from '../ui/ExpandableSection';
 import { toast } from 'sonner';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useUIStore } from '../../stores/useUIStore';
-import { TASK_RECORD_TYPES } from '../../lib/tasks';
+import { TASK_RECORD_TYPES } from '../../areas/work/domain/tasks';
 import type { Watch } from '../../lib/watches';
 import type { RecordType } from '../../lib/recordLinks';
 import { useRecordChoices } from './recordChoices';

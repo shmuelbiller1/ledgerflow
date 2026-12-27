@@ -1,18 +1,18 @@
 import express from 'express';
-import { getDb } from '../db/firestore';
-import { listTasks, TaskError } from '../services/taskService';
-import { myWatches, WatchError } from '../services/watchService';
-import { LinkError, linksOf } from '../services/entryLinkService';
-import { listTime, TimeError } from '../services/timeService';
-import { readStages, StageError } from '../services/stageService';
-import { executeCommand, withLegacyInputIdempotencyHash } from '../utils/commandExecutor';
-import type { CommandDefinition, CommandExecutionOutcome } from '../commands/types';
+import { getDb } from '../../../server/db/firestore';
+import { listTasks, TaskError } from '../../../server/services/taskService';
+import { myWatches, WatchError } from '../../../server/services/watchService';
+import { LinkError, linksOf } from '../../../server/services/entryLinkService';
+import { listTime, TimeError } from '../../../server/services/timeService';
+import { readStages, StageError } from '../../../server/services/stageService';
+import { executeCommand, withLegacyInputIdempotencyHash } from '../../../server/utils/commandExecutor';
+import type { CommandDefinition, CommandExecutionOutcome } from '../../../server/commands/types';
 import { taskCreateCommand, taskRemoveCommand, taskStatusCommand } from '../commands/tasks';
-import { watchCreateCommand, watchRemoveCommand } from '../commands/watches';
-import { entryLinkCreateCommand, entryLinkRemoveCommand } from '../commands/entryLinks';
+import { watchCreateCommand, watchRemoveCommand } from '../../../server/commands/watches';
+import { entryLinkCreateCommand, entryLinkRemoveCommand } from '../../../server/commands/entryLinks';
 import { timeInvoiceCommand, timeLogCommand, timeMoveCommand, timeRatesCommand, timeRemoveCommand, timeUpdateCommand } from '../commands/time';
-import { stageDefineCommand, stageMoveCommand } from '../commands/stages';
-import { commandFailureResponse } from '../utils/commandResponses';
+import { stageDefineCommand, stageMoveCommand } from '../../../server/commands/stages';
+import { commandFailureResponse } from '../../../server/utils/commandResponses';
 
 /**
  * Tasks (BG-02, BG-03), mounted at /api/v1/workspaces/:workspaceId/tasks (workspaceRoutes.ts, every

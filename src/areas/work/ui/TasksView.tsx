@@ -1,19 +1,19 @@
-import { runCommand } from '../../lib/runCommand';
+import { runCommand } from '../../../lib/runCommand';
 import React, { useEffect, useState } from 'react';
 import { ListChecks } from 'lucide-react';
 import { toast } from 'sonner';
-import { useAuthStore } from '../../stores/useAuthStore';
-import { useUIStore } from '../../stores/useUIStore';
-import { useCurrentRole } from '../../hooks/useCurrentRole';
-import { formatDate, getLocalDateISO } from '../../lib/utils';
-import { useRecordChoices } from './recordChoices';
-import WatchingPanel from './WatchingPanel';
-import { EmptyState } from '../ui/EmptyState';
-import { isLate, MAX_TASK_NOTE, MAX_TASK_TITLE, sortTasks, TASK_RECORD_TYPES, taskProblem, type Task } from '../../lib/tasks';
-import type { RecordType } from '../../lib/recordLinks';
-import { collaborationWords } from '../../locales/areas/collaboration';
-import { useArea } from '../../locales/useArea';
-import { openBooksCurrency } from '../../lib/currencyMinorUnits';
+import { useAuthStore } from '../../../stores/useAuthStore';
+import { useUIStore } from '../../../stores/useUIStore';
+import { useCurrentRole } from '../../../hooks/useCurrentRole';
+import { formatDate, getLocalDateISO } from '../../../lib/utils';
+import { useRecordChoices } from '../../../components/collaboration/recordChoices';
+import WatchingPanel from '../../../components/collaboration/WatchingPanel';
+import { EmptyState } from '../../../components/ui/EmptyState';
+import { isLate, MAX_TASK_NOTE, MAX_TASK_TITLE, sortTasks, TASK_RECORD_TYPES, taskProblem, type Task } from '../domain/tasks';
+import type { RecordType } from '../../../lib/recordLinks';
+import { collaborationWords } from '../../../locales/areas/collaboration';
+import { useArea } from '../../../locales/useArea';
+import { openBooksCurrency } from '../../../lib/currencyMinorUnits';
 
 interface Person { uid: string; role: string; email?: string }
 type Show = 'mine' | 'open' | 'done';

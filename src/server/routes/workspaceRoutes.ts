@@ -20,7 +20,7 @@ import { journalTemplateRouter } from './journalTemplateRoutes';
 import { reportScheduleRouter } from './reportScheduleRoutes';
 import { portalLinkRouter } from './customerPortalRoutes';
 import { signLinkRouter } from './estimateSignRoutes';
-import { mountTeamRoutes } from './taskRoutes';
+import { mountTeamRoutes } from '../../areas/work/routes/taskRoutes';
 import { clientQueryRouter } from './clientQueryRoutes';
 import { accountMergeRouter } from './accountMergeRoutes';
 import { assetDisposalRouter } from './assetDisposalRoutes';

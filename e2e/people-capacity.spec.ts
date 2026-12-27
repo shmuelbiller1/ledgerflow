@@ -13,7 +13,7 @@ for (const width of [1280, 390]) {
     let weekMinutes: Record<string, number> = { 'u-ana': 2_400 };
     const { errors, requests } = await mountJourney(page, {
       workspaceId, ledger: { projects: [{ id: 'ramp', uid: 'journey-user', workspaceId, name: 'Boat ramp', status: 'active', type: 'general', budgetCents: 0, dimensions: [], createdAt: '2026-01-02' }] },
-      mounts: [{ module: '/src/components/reporting/TimeByProjectReportView.tsx' }],
+      mounts: [{ module: '/src/areas/work/ui/TimeByProjectReportView.tsx' }],
       api: ({ url, method, body }) => {
         if (url.endsWith('/tasks')) return { json: { tasks: [], people } };
         if (url.endsWith('/time/rates') && method === 'PUT') { weekMinutes = (body as { rates: { weekMinutes: Record<string, number> } }).rates.weekMinutes; return { json: { rates: { weekMinutes } } }; }
