@@ -67,7 +67,7 @@ export default function MakeDepositDialog({ onClose }: { onClose: () => void }) 
 
   return (
     <div {...dialogProps} className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-      <form onSubmit={submit} className="max-h-[90vh] w-full max-w-lg space-y-4 overflow-y-auto rounded-2xl border border-[var(--line)] bg-[var(--panel)] p-6 text-[var(--text)]">
+      <form onSubmit={submit} role="region" aria-label={bankText('deposit.title', 'Make deposit')} tabIndex={0} className="max-h-[90vh] w-full max-w-lg space-y-4 overflow-y-auto rounded-2xl border border-[var(--line)] bg-[var(--panel)] p-6 text-[var(--text)]">{/* NOSONAR: S6845 — focusable scrollable dialog form */}
         <div>
           <h2 id={titleId} className="text-lg font-bold">{bankText('deposit.title', 'Make deposit')}</h2>
           <p className="text-xs text-[var(--muted)]">{bankText('deposit.intro', 'Payments received into Undeposited Funds, taken to the bank together.')}</p>
@@ -105,7 +105,7 @@ export default function MakeDepositDialog({ onClose }: { onClose: () => void }) 
         )}
         <div className="flex justify-end gap-2">
           <button type="button" onClick={requestClose} className="rounded-lg border border-[var(--line)] px-4 py-2 text-sm">{bankText('action.cancel', 'Cancel')}</button>
-          <button type="submit" disabled={busy || !hasHolding} className="rounded-lg border border-transparent bg-[var(--brass)] px-4 py-2 text-sm font-bold text-[var(--on-brass)] disabled:cursor-not-allowed disabled:border-[var(--line)] disabled:bg-[var(--surface)] disabled:text-[var(--muted)] disabled:opacity-100">{busy ? bankText('deposit.saving', 'Saving…') : bankText('deposit.record', 'Record deposit')}</button>
+          <button type="submit" disabled={busy || !hasHolding} aria-busy={busy} className="rounded-lg border border-transparent bg-[var(--brass)] px-4 py-2 text-sm font-bold text-[var(--on-brass)] disabled:cursor-not-allowed disabled:border-[var(--line)] disabled:bg-[var(--surface)] disabled:text-[var(--muted)] disabled:opacity-100">{busy ? bankText('deposit.saving', 'Saving…') : bankText('deposit.record', 'Record deposit')}</button>
         </div>
       </form>
     </div>

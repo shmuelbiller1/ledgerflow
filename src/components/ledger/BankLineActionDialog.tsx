@@ -12,6 +12,7 @@ import ExchangeRateInput from '../common/ExchangeRateInput';
 import { LineLabels } from '../common/LineLabels';
 import { usePaymentsWaiting } from '../../hooks/usePaymentsWaiting';
 import { useDialog, useGuardedClose } from '../../hooks/useDialog';
+import { hasRoleAtLeast, useCurrentRole } from '../../hooks/useCurrentRole';
 import { runCommand, writeWasAccepted } from '../../lib/runCommand';
 import { runNamedCommand } from '../../lib/commandByName';
 import { reconcileWords } from '../../locales/areas/reconcile';
@@ -32,6 +33,7 @@ const inputClass = 'w-full rounded-lg border border-[var(--line)] bg-[var(--surf
  */
 export default function BankLineActionDialog({ target, onClose }: { target: BankLineActionTarget; onClose: () => void }) {
   const t = useArea(reconcileWords);
+  const canWrite = hasRoleAtLeast(useCurrentRole(), 'bookkeeper');
   const { line, mode } = target;
   const workspaceId = useAuthStore(s => s.currentWorkspaceId);
   const invoices = useLedgerStore(s => s.invoices);
@@ -83,6 +85,7 @@ export default function BankLineActionDialog({ target, onClose }: { target: Bank
   const chosenParties = new Set(chosen.map(a => documents.find(d => d.id === a.documentId)?.party));
   const otherLines = others.map(x => ({ accountId: x.accountId, amountCents: (x.added ? 1 : -1) * cents(x.amount), description: x.description || undefined, ...(Object.keys(x.dimensions).length ? { dimensions: x.dimensions } : {}) }));
   const waiting = usePaymentsWaiting(bookCurrency).filter(p => mode === 'pay' && isDeposit && lineCurrency === bookCurrency && (p.date || '').slice(0, 10) <= line.date.slice(0, 10));
+  if (!canWrite) return null;
   const waitingCents = waiting.filter(p => taken.includes(p.id)).reduce((s, p) => s + p.inBooks, 0);
   const severalPayments = mode === 'pay' && isDeposit && (chosenParties.size > 1 || others.length > 0 || taken.length > 0);
   const total = mode === 'pay' ? chosen.reduce((s, a) => s + a.amountCents, 0) + otherLines.reduce((s, x) => s + x.amountCents, 0) + waitingCents : splits.reduce((s, x) => s + cents(x.amount), 0);
@@ -146,7 +149,7 @@ export default function BankLineActionDialog({ target, onClose }: { target: Bank
   const title = mode === 'pay' ? (isDeposit ? t('bankLineActionDialog.payInvoicesDeposit') : t('bankLineActionDialog.payBillsPayment')) : t('bankLineActionDialog.splitBankLine');
   return (
     <div {...dialogProps} className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-      <form onSubmit={submit} className="max-h-[90vh] w-full max-w-lg space-y-4 overflow-y-auto rounded-xl border border-[var(--line)] bg-[var(--panel)] p-6 text-[var(--text)]">
+      <form onSubmit={submit} role="region" aria-label={title} tabIndex={0} className="max-h-[90vh] w-full max-w-lg space-y-4 overflow-y-auto rounded-xl border border-[var(--line)] bg-[var(--panel)] p-6 text-[var(--text)]">{/* NOSONAR: S6845 — focusable scrollable dialog form */}
         <div>
           <h2 id={titleId} className="text-lg font-bold">{title}</h2>
           <p className="text-xs text-[var(--muted)]">{formatDate(line.date)} · {line.description} · {formatCurrency(line.amountCents, lineCurrency)}</p>
@@ -235,7 +238,7 @@ export default function BankLineActionDialog({ target, onClose }: { target: Bank
         </p>
         <div className="flex justify-end gap-2">
           <button type="button" onClick={guardedClose} className="btn-tonal">{t('bankFeedImport.cancel')}</button>
-          <button type="submit" disabled={busy} className="btn-primary">{busy ? t('bankLineActionDialog.saving') : mode === 'pay' ? t('bankLineActionDialog.recordPayment') : t('bankLineActionDialog.split')}</button>
+          <button type="submit" disabled={busy} aria-busy={busy} className="btn-primary">{busy ? t('bankLineActionDialog.saving') : mode === 'pay' ? t('bankLineActionDialog.recordPayment') : t('bankLineActionDialog.split')}</button>
         </div>
       </form>
     </div>

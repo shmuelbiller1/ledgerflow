@@ -13,6 +13,7 @@ import React from 'react';
 import ExpensePolicyReportView from '../components/reporting/ExpensePolicyReportView';
 import { useAuthStore } from '../stores/useAuthStore';
 import { useLedgerStore } from '../stores/useLedgerStore';
+import { formatCurrency } from '../lib/utils';
 
 const previousAuth = useAuthStore.getState();
 const previousLedger = useLedgerStore.getState();
@@ -32,7 +33,7 @@ const HOTEL = {
   note: 'Hotel: up to $250.00 a night', validFrom: '2026-01-01',
 };
 
-const claimBill = (input: { id: string; date: string; amountCents: number; description: string }) => ({
+const claimBill = (input: { id: string; date: string; amountCents: number; description: string; currency?: string }) => ({
   id: input.id,
   workspaceId: 'ws-1',
   number: `BILL-${input.id}`,
@@ -40,7 +41,7 @@ const claimBill = (input: { id: string; date: string; amountCents: number; descr
   date: input.date,
   dueDate: input.date,
   status: 'draft',
-  currency: 'USD',
+  currency: input.currency || 'USD',
   exchangeRate: 1,
   amountCents: input.amountCents,
   splits: [{ accountId: 'exp-travel', amountCents: input.amountCents, description: input.description }],
@@ -95,6 +96,16 @@ test('a corrupt stored policy row is reported, not silently dropped', () => {
   });
   render(<ExpensePolicyReportView endDate="2026-06-30" />);
   assert.ok(screen.getByText(/1 stored policy row\(s\) could not be read and were ignored/));
+});
+
+test('a claim in another currency is shown in its own currency, not the books currency', () => {
+  setup({
+    policy: { rows: [] },
+    bills: [claimBill({ id: 'eur', date: '2026-05-05', amountCents: 12_500, currency: 'EUR', description: 'Hotel night' })],
+  });
+  render(<ExpensePolicyReportView endDate="2026-06-30" />);
+  assert.ok(screen.getByText(formatCurrency(12_500, 'EUR')));
+  assert.equal(screen.queryByText(formatCurrency(12_500, 'USD')), null);
 });
 
 test('a bill that is not an expense claim is not checked here', () => {

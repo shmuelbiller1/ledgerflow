@@ -173,7 +173,7 @@ export function TransactionsByPartyView<P, D1, D2>({
 
   const filteredRows = useMemo(() => {
     if (!searchTerm.trim()) return rows;
-    const term = searchTerm.toLowerCase();
+    const term = searchTerm.trim().toLowerCase();
     return rows.filter((r) =>
       r.partyName.toLowerCase().includes(term) ||
       r.reference.toLowerCase().includes(term) ||
