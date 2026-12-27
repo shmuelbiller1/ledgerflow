@@ -124,6 +124,20 @@ You said on 23 Dec: AI #1 checks each merged database update and runs it without
   changing it. It changes no data and can run twice. Until then setup works, because it saves through the server; only a
   direct save of the books' own row from a browser would be refused for books that have the new field, and no screen was found that does that.
 
+## 27 Dec — #1029 / OPEN-479 (what Flo sends to the AI company): one question
+
+The safety test now checks the exact request Flo sends to the AI provider for every role (owner, accountant,
+bookkeeper and view-only). Hidden fields (pay, bank, tax identity, portal links, stored files, scanned text and
+unreviewed metadata) stay out for every role, and view-only cannot draft. Two limits remain:
+
+- **Text a person typed on a record** (an invoice's notes or description, a line's description) is sent to the AI
+  company as data when Flo reads the record through its sandbox tools. It is never turned into a step. Should typed
+  notes and descriptions be hidden from Flo too? Default until you answer: unchanged.
+- **The field allowlist** is complete for people and parties (employees, suppliers, customers). Other record types
+  still use the sensitive-key denylist plus the reviewed `metadata` allowlist, not their own full allowlist.
+
+**Question:** should Flo hide text a person typed on a record (notes, descriptions), or keep sending it as data?
+
 ## 22 Dec — #1029 (view-only members and supplier bank accounts): migration to apply, and one question
 
 Until now a view-only member could read a supplier's full bank account number straight from the database; the screen only
