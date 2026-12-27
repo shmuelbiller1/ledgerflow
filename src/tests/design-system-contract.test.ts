@@ -171,7 +171,7 @@ test('phone quick-create keeps the primary accent and shared controls keep seman
 test('filled semantic badges keep paired foregrounds and saved-view swatches stay distinct', () => {
   const why = read('src/components/common/CategoryWhyPopover.tsx');
   const pnl = read('src/components/ledger/ProfitAndLossView.tsx');
-  const barcode = read('src/components/assets/AssetBarcode.tsx');
+  const barcode = read('src/areas/assets/ui/AssetBarcode.tsx');
   const manager = read('src/components/ui/SavedViewsManagerModal.tsx');
   const grid = read('src/components/ledger/TransactionGrid.tsx');
   const rowHeightLib = read('src/lib/transactionColumns.ts');

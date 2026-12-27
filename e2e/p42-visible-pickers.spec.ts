@@ -151,7 +151,7 @@ const PICKER_STATES: PickerState[] = [
     title: 'asset maintenance: visible Choose files control attaches a receipt',
     file: payload('receipt.txt', 'text/plain', 'fictional service receipt'),
     mount: page => mountSingle(page, MAINTENANCE_WORKSPACE, {
-      module: '/src/components/assets/MaintenanceLog.tsx',
+      module: '/src/areas/assets/ui/MaintenanceLog.tsx',
       exportName: 'MaintenanceLog',
       props: { asset: maintenanceAsset, currency: 'USD' },
     }, { assets: [maintenanceAsset] }),

@@ -119,12 +119,8 @@ If the invoice of an order's milestone is voided or cancelled, the milestone sta
 
 You said on 23 Dec: AI #1 checks each merged database update and runs it without asking you, also when you are away.
 
-- [ ] **Merged on 27 Dec, not run yet:** `supabase/migrations/20261227010000_vendor_tax_numbers_view_only.sql` (from #1964). For the AI #1 session with the database connection.
-  A view-only member then gets only the last four characters of a supplier's tax number from the database. It changes no saved data and can run twice.
-  Until it runs, a view-only member can still read the whole number straight from the database.
-- [ ] **Merged on 27 Dec, not run yet:** `supabase/migrations/20261227020000_document_settled_base_cents.sql` (from #1961). For the AI #1 session with the database connection; run it after `20261227010000`.
-  It keeps the open amount of an invoice or bill in another currency right to the cent when it is paid in several parts.
-  **Run it soon:** the program already writes the new field. Until the database knows it, saving such an invoice or bill from the browser after a payment can be refused.
+- [x] `supabase/migrations/20261227010000_vendor_tax_numbers_view_only.sql` (from #1964) applied to the live database on 27 Dec.
+- [x] `supabase/migrations/20261227020000_document_settled_base_cents.sql` (from #1961) applied to the live database on 27 Dec.
 - [x] `supabase/migrations/20261223040000_workspace_scheduled_work.sql` (from #1567) applied to the live database on 23 Dec.
 - [x] `supabase/migrations/20261223050000_dimension_nodes_default_currency.sql` (from #1570) applied to the live database on 23 Dec.
 - [x] `supabase/migrations/20261224010000_workspace_moved_currency.sql` (from #1612) applied to the live database on 24 Dec. All 127 updates on
@@ -286,9 +282,12 @@ Plaid's free sandbox, which has made-up banks.
 
 `docs/FIRST_TESTERS_GATE.md` lists the exact checks (G-01, G-02, G-05, G-06). While signed in as owner, also create and rename a label, edit a customer, save a setting, and upload and remove an attachment. If anything says "permission denied", tell Claude what you clicked.
 
-## Old sign-in path (PQ-3): may Claude remove it?
+## Old sign-in path (PQ-3): removed
 
-The old HS256 sign-in should be unused, but Vercel keeps logs for only 1 hour, so a full day cannot be checked. **Answered 27 Dec: remove it** if nothing uses it. AI #1 checks that first and opens the pull request.
+Done in #1987 on 27 Dec, as you decided. What is left for you:
+
+- [x] Sign out and in once on the live site. Done on 27 Dec at 16:27 UTC, on the version with #1987: it works, two-step sign-in too.
+- [ ] Delete `SUPABASE_JWT_SECRET` in Vercel (Settings, Environment Variables). Nothing reads it any more. Do **not** revoke the old secret in Supabase: the site's own keys may still be signed with it.
 
 ## Free and tester access: six short questions (#1335 A4, A6, A7, C6)
 

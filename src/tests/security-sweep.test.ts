@@ -24,7 +24,7 @@ import path from 'node:path';
 import type { AddressInfo } from 'node:net';
 import type { Server } from 'node:http';
 import express from 'express';
-import { SignJWT } from 'jose';
+import { strangerKey, TestSignIn } from './helpers/testSignIn';
 import pg from 'pg';
 
 const url = process.env.LF_TEST_DATABASE_URL;
@@ -68,7 +68,6 @@ describe('Security sweep (database)', { skip: !url && 'LF_TEST_DATABASE_URL not 
   // that account part-way through, and every later answer would be about a person who no longer exists.
   const actsOnCaller = (route: { method: string; path: string }) => route.method !== 'GET' && route.method !== 'HEAD' && /^\/api\/v1\/(auth|account)\//.test(route.path);
   const issuer = 'https://security-sweep.test.invalid';
-  const secretText = `sweep-${crypto.randomBytes(24).toString('hex')}`;
   let server: Server;
   let base = '';
   let routes: Array<{ method: string; path: string }> = [];
@@ -77,12 +76,12 @@ describe('Security sweep (database)', { skip: !url && 'LF_TEST_DATABASE_URL not 
   const quiet = ['log', 'info', 'warn', 'error', 'debug'] as const;
   const consoleBefore = Object.fromEntries(quiet.map(k => [k, console[k]])) as Record<typeof quiet[number], typeof console.log>;
 
-  const mint = (sub: string, opts: { key?: string; expiresIn?: string | number } = {}) =>
-    new SignJWT({ role: 'authenticated', aal: 'aal2', email: `${sub}@security-sweep.test.invalid` })
-      .setProtectedHeader({ alg: 'HS256' }).setSubject(sub).setIssuer(`${issuer}/auth/v1`).setAudience('authenticated')
+  const mint = (sub: string, opts: { forged?: boolean; expiresIn?: string | number } = {}) =>
+    new TestSignIn({ role: 'authenticated', aal: 'aal2', email: `${sub}@security-sweep.test.invalid` })
+      .setSubject(sub).setIssuer(`${issuer}/auth/v1`).setAudience('authenticated')
       .setIssuedAt(opts.expiresIn === 'past' ? Math.floor(Date.now() / 1000) - 7200 : undefined)
       .setExpirationTime(opts.expiresIn === 'past' ? Math.floor(Date.now() / 1000) - 3600 : (opts.expiresIn ?? '15m'))
-      .sign(new TextEncoder().encode(opts.key ?? secretText));
+      .sign(opts.forged ? strangerKey() : undefined);
 
   /** An unsigned token: header says "none", the classic way to ask a careless server to skip the check. */
   const unsigned = (sub: string) => {
@@ -95,7 +94,6 @@ describe('Security sweep (database)', { skip: !url && 'LF_TEST_DATABASE_URL not 
     for (const k of quiet) console[k] = () => undefined;
     process.env.DATABASE_URL = url;
     process.env.SUPABASE_URL = issuer;
-    process.env.SUPABASE_JWT_SECRET = secretText;
 
     // Express 5 keeps only a matcher on a mounted router, so note each mount path as it is registered.
     const mounts = new Map<unknown, string[]>();
@@ -185,7 +183,7 @@ describe('Security sweep (database)', { skip: !url && 'LF_TEST_DATABASE_URL not 
   test('every route: who gets an answer, and nothing leaks', async () => {
     assert.ok(routes.length > 100, `only ${routes.length} routes were found: the route walk is broken, so nothing was checked`);
     const tokens = {
-      forged: await mint(outsider, { key: `not-${secretText}` }),
+      forged: await mint(outsider, { forged: true }),
       expired: await mint(outsider, { expiresIn: 'past' }),
       unsigned: unsigned(outsider),
       outsider: await mint(outsider),

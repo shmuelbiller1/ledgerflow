@@ -5,7 +5,7 @@ import { useAuthStore } from '../../stores/useAuthStore';
 import { useDataNeedsStore } from '../../stores/useDataNeedsStore';
 import { ScreenDataNotice } from '../ui/ScreenDataNotice';
 import { formatCurrency, getLocalDateISO, formatDate } from '../../lib/utils';
-import { useServerDepreciationLedger } from '../../hooks/useServerAssetRegister';
+import { useServerDepreciationLedger } from '../../areas/assets/ui/useServerAssetRegister';
 import { RangeReportSourceNote } from './RangeReportSourceNote';
 import { RowTable } from '../ui/RowTable';
 import { useReportText } from './useReportText';
@@ -23,7 +23,7 @@ const field = 'px-2 py-1.5 border border-[var(--line)] rounded bg-[var(--panel)]
 /**
  * Asset depreciation ledger (CB-27): for a period, each fixed asset's cost, depreciation before it,
  * in it (from the monthly runs) and at its end, and its book value, with the totals
- * (src/lib/depreciationLedger.ts).
+ * (src/areas/assets/reads/depreciationLedger.ts).
  */
 export default function DepreciationLedgerReportView() {
   const t = useArea(reportingWords);
