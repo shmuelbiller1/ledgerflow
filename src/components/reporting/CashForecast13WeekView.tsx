@@ -141,7 +141,7 @@ export function CashForecast13WeekPanel({ report, currency = openBooksCurrency()
         <button type="button" aria-pressed={layout === 'weeks'} onClick={() => setLayout('weeks')} className="option-state btn-quiet">{t('moneyCalendar.weeks')}</button>
         <button type="button" aria-pressed={layout === 'month'} onClick={() => setLayout('month')} className="option-state btn-quiet">{t('moneyCalendar.month')}</button>
       </div>}
-      <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]" disabled={!report || loading || partial}
+      <button type="button" className="btn-tonal" disabled={!report || loading || partial}
         onClick={() => report && downloadCsv('cash-forecast-13-week', CASH_FORECAST_CSV_HEADERS, cashForecastCsvRows(report))}>{reportText('r.export-csv', 'Export CSV')}</button>
     </div>
 

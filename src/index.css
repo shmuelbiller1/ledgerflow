@@ -233,6 +233,10 @@
     border-color: var(--line);
     box-shadow: none;
   }
+  /* Standard 44px tonal and primary actions (reports, settings panels, shared dialogs) belong to
+     this family. Do not copy the legacy class "min-h-11 px-4 rounded border border-[var(--line)]":
+     it drops the 8px radius and the disabled look. src/tests/p19-standard-button-guard.test.ts
+     keeps the remaining one-off copies shrinking. */
   .btn-tonal {
     @apply bg-[var(--surface)] border-[var(--line)] text-[var(--text)]
            hover:bg-[var(--elevated)] hover:border-[var(--brass-line)] active:brightness-95;

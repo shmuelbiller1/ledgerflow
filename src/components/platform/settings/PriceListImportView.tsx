@@ -133,9 +133,9 @@ export default function PriceListImportView() {
           setUndoPlan(null);
         }} />
       <div className="flex flex-wrap gap-3" data-print-hide>
-        <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]" disabled={!text.trim() || busy}
+        <button type="button" className="btn-tonal" disabled={!text.trim() || busy}
           onClick={runRead}>{t('priceListImportView.readFile')}</button>
-        {read?.problems.length ? <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]"
+        {read?.problems.length ? <button type="button" className="btn-tonal"
           onClick={() => downloadCsv('price-list-import-problems', PROBLEM_CSV_HEADERS, read.problems.map(p => [p.line, p.message]))}>
           {t('priceListImportView.exportProblemsCsv')}</button> : null}
       </div>
@@ -188,7 +188,7 @@ export default function PriceListImportView() {
               ]}
             />
           </ReportTableScroll>
-          <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]" disabled={busy || !canChange || (isGuest && !localSample)}
+          <button type="button" className="btn-tonal" disabled={busy || !canChange || (isGuest && !localSample)}
             onClick={() => plan && save(plan.lists, plan.createdLists ? t('priceListImportView.priceListsImportedPriceS', { pricesSet: plan.pricesSet, createdLists: plan.createdLists }) : t('priceListImportView.priceListsImportedPriceS2', { pricesSet: plan.pricesSet }), plan)}>
             {busy ? t('priceListImportView.saving') : t('priceListImportView.saveImport')}</button>
         </>}
@@ -196,7 +196,7 @@ export default function PriceListImportView() {
 
     {undoPlan && <div className="border rounded p-3 border-[var(--line)] space-y-2">
       <p className="text-sm">{undoPlan.createdLists ? t('priceListImportView.importSavedPriceSCreated', { pricesSet: undoPlan.pricesSet, createdLists: undoPlan.createdLists }) : t('priceListImportView.importSavedPriceSUndo', { pricesSet: undoPlan.pricesSet })}</p>
-      <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]" disabled={busy || !canChange || (isGuest && !localSample)}
+      <button type="button" className="btn-tonal" disabled={busy || !canChange || (isGuest && !localSample)}
         onClick={() => save(undoPlan.previous, t('priceListImportView.importWasUndonePriceLists'))}>
         {busy ? t('priceListImportView.saving') : t('priceListImportView.undoImport')}</button>
     </div>}

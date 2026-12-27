@@ -62,7 +62,7 @@ export function CustomerLifetimeValuePanel({ from = '', asOf }: { from?: string;
           onChange={event => setLifespan(event.target.value)}
           onBlur={() => setLifespanProblem(usableLifespan ? '' : t('customerLifetimeValueReportView.lifespanMustBeWholeNumber'))} />
       </label>
-      <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]" disabled={!report?.rows.length}
+      <button type="button" className="btn-tonal" disabled={!report?.rows.length}
         onClick={() => report && downloadCsv('customer-lifetime-value', CUSTOMER_LIFETIME_VALUE_CSV_HEADERS, customerLifetimeValueCsvRows(report))}>{reportText('r.export-csv', 'Export CSV')}</button>
     </div>
     {lifespanProblem && <p role="alert" className="text-sm">{lifespanProblem}</p>}
