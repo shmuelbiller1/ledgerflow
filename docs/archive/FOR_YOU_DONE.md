@@ -2079,7 +2079,7 @@ history, so it is temporary. Nothing was encrypted at the time (0 bank/app conne
 The plan table is final (you, 22 Dec) and in the code (#1518, plus the monthly email allowance in this branch). Yearly prices ($290, $990, $2,990) are built too: a person picks monthly or yearly.
 
 **Both answered, 27 Dec:**
-- **Stripe's card fee (CR-D1).** A LedgerFlow plan: the fee is in the price. A payment a business takes through LedgerFlow: that business pays the fee, not LedgerFlow. Online card payments stay off until this is built and tried with Stripe's test keys.
+- **Stripe's card fee (CR-D1).** A LedgerFlow plan: the fee is in the price. A payment a business takes through LedgerFlow: LedgerFlow never pays the fee. Each business sets up who does, itself or its customer. Default used by AI #1: the business, until it chooses. Adding the fee for the customer is offered only where the card rules allow it. Online card payments stay off until this is built and tried with Stripe's test keys.
 - **The second Supabase project (CR-D2): delete it.** Only you can, in Supabase. Delete the one named "ledger flow" in Canada (ca-central-1), and **only** if its address does not start with `sbxxbbscuwmlkvcvkbxi`: that one is the live site.
 
 ## 22 Dec — Background bill preparation (#1470 D14): does it use the AI allowance?
