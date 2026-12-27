@@ -851,7 +851,7 @@ filter, button, text). A person saves only a recipe: which bricks, figures, filt
 - Words in a vendor name, a note or an email can never make Flo change a page, a figure or a word.
 - Own words are for screens only. Tax forms, bank files, official exports and the audit history keep the official words.
 
-**Order, after the open bugs; one agent owns all of it:**
+**Order. It starts after LedgerFlow is out and people really use it (owner, 27 Dec), not before; one agent owns all of it:**
 
 | Step | What it gives | Ready when |
 |---|---|---|
