@@ -29,7 +29,7 @@ export function useReconciliationModel() {
   const bankLines = useLedgerStore(s => s.bankLines || []);
   const accounts = useLedgerStore(s => s.accounts);
   const agreements = useLedgerStore(s => s.reconciliations);
-  useLedgerCollections('bankLines', 'reconciliations');
+  useLedgerCollections('bankLines', 'reconciliations', 'payments');
   const txActions = useTransactionActions();
   const onMatch = txActions.handleReconcileMatch;
   const onIgnore = txActions.handleReconcileIgnore;

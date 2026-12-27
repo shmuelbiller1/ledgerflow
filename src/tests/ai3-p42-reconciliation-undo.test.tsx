@@ -12,7 +12,7 @@ import Reconciliation from '../components/ledger/Reconciliation';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import { useUIStore } from '../stores/useUIStore';
 import type { BankStatementLine } from '../types';
-import { makeChartAccount, makeTransaction } from './fixtures';
+import { makeChartAccount, makePayment, makeTransaction } from './fixtures';
 import { markComponentCollectionsLoaded, setComponentWorkspace } from './helpers/componentFixtures';
 
 const accounts = [
@@ -35,7 +35,7 @@ describe('AI #3 — undo a bank line match', () => {
     setComponentWorkspace('owner');
     markComponentCollectionsLoaded('bankLines', 'transactions', 'accounts', 'reconciliations');
     useUIStore.setState({ activeTab: 'reconciliation' });
-    useLedgerStore.setState({ accounts, transactions: [payment], bankLines: [line], reconciliations: [], autoRules: [] });
+    useLedgerStore.setState({ accounts, transactions: [payment], bankLines: [line], reconciliations: [], autoRules: [], payments: [] });
   });
   afterEach(() => { window.confirm = origConfirm; cleanup(); });
 
@@ -65,6 +65,21 @@ describe('AI #3 — undo a bank line match', () => {
     await waitFor(() => assert.equal(calls.length, 2));
     assert.equal(calls[1].url, '/api/v1/transactions/reconcile');
     assert.deepEqual((calls[1].body as { operations: unknown[] }).operations, [
+      { type: 'updateBankLine', id: 'm1', data: { status: 'pending', matchedTransactionId: null } },
+      { type: 'updateTransaction', id: 't1', data: { status: 'completed' } },
+    ]);
+  });
+
+  test('a payment inside a bank deposit is only unlinked, not voided, using its deposit link', async () => {
+    useLedgerStore.setState({ payments: [{ ...makePayment({ id: 'pay1', contactId: 'c1' }), depositTransactionId: 'dep1' } as never] });
+    const calls = stubFetchWithBodies(200, { status: 'ok' });
+    render(<Reconciliation />);
+    await click(screen.getByRole('button', { name: /Matched \(1\)/ }));
+    await click(screen.getByText('Undo match'));
+    await waitFor(() => assert.ok(calls.some(c => c.url === '/api/v1/transactions/reconcile')));
+    assert.equal(calls.some(c => c.url.includes('payment.void')), false, 'SF-40: no void attempt for a deposited payment');
+    const reconcile = calls.find(c => c.url === '/api/v1/transactions/reconcile')!;
+    assert.deepEqual((reconcile.body as { operations: unknown[] }).operations, [
       { type: 'updateBankLine', id: 'm1', data: { status: 'pending', matchedTransactionId: null } },
       { type: 'updateTransaction', id: 't1', data: { status: 'completed' } },
     ]);
