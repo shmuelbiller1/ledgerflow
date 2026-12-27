@@ -21,7 +21,7 @@ process.env.SYSTEM_SALT ||= 'a185-test-salt-0123456789abcdef';
 import { afterEach, describe, it } from 'node:test';
 import React from 'react';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { MemoryDb, fakeRequest, owner, runnerDependencies, seedBooks, SerialDb } from './helpers/commandTestUtils';
+import { MemoryDb, fakeRequest, owner, runnerDependencies, seedWorkspace } from './helpers/commandTestUtils';
 import { runRegisteredCommand } from '../server/utils/commandExecutor';
 import { creditNoteCreateCommand, creditNoteUpdateCommand, invoiceCreateCommand, invoiceUpdateCommand, invoiceDeleteCommand } from '../server/commands/documents';
 import { buildDraftCreditNoteFromInvoice, canDraftCreditNoteFromInvoice, remainingCreditableInvoiceCents } from '../lib/draftCreditNoteFromInvoice';
@@ -31,7 +31,22 @@ import { markComponentCollectionsLoaded, setComponentWorkspace } from './helpers
 import { useLedgerStore } from '../stores/useLedgerStore';
 import { useUIStore } from '../stores/useUIStore';
 import { getSupabase } from '../lib/db/client';
-import type { CreditNote, Customer, Invoice, Transaction } from '../types';
+import type { ChartAccount, CreditNote, Customer, Invoice, Transaction } from '../types';
+
+function seedBooks(db: MemoryDb, ws: string, currency: string) {
+  Object.assign(db, { tablesExist: async () => true });
+  seedWorkspace(db, ws, { currency, defaultCurrency: currency });
+  const accounts: Array<Partial<ChartAccount> & { id: string; name: string; type: ChartAccount['type']; code: string }> = [
+    { id: `${ws}_cash`, name: 'Cash & Cash Equivalents', type: 'asset', category: 'Cash & Cash Equivalents', code: '1000' },
+    { id: `${ws}_ar`, name: 'Accounts Receivable', type: 'asset', category: 'Receivables', code: '1100' },
+    { id: `${ws}_sales`, name: 'Sales Revenue', type: 'income', category: 'Revenue', code: '4000' },
+    { id: `${ws}_tax`, name: 'Sales Tax Payable', type: 'liability', category: 'Taxes', code: '2200' },
+  ];
+  for (const acc of accounts) {
+    db.seed(`chartAccounts/${acc.id}`, { workspaceId: ws, uid: owner.uid, balanceCents: 0, ...acc });
+  }
+  db.seed(`customers/${ws}_c1`, { id: `${ws}_c1`, workspaceId: ws, uid: owner.uid, name: 'Bright Side Co' });
+}
 
 function accountBalance(txs: Transaction[], accountId: string): number {
   let sum = 0;
@@ -360,6 +375,14 @@ describe('A-185: buildDraftCreditNoteFromInvoice & server draft-then-issue posti
 it('invoice-linked issuance rechecks current eligibility and aggregate credits under concurrent requests (JPY/KWD)', async () => {
   // Serialize commits as PostgreSQL's SERIALIZABLE conflict/retry does. Both prepares can still
   // observe the same original invoice; only the in-transaction predicate decides the winner.
+  class SerialDb extends MemoryDb {
+    private tail: Promise<unknown> = Promise.resolve();
+    override runTransaction<T>(handler: Parameters<MemoryDb['runTransaction']>[0]): Promise<T> {
+      const next = this.tail.then(() => super.runTransaction(handler));
+      this.tail = next.catch(() => undefined);
+      return next as Promise<T>;
+    }
+  }
   for (const [currency, total] of [['JPY', 10000], ['KWD', 100000]] as const) {
     const ws = `issue-${currency}`;
     const db = new SerialDb();

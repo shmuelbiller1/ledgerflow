@@ -168,7 +168,6 @@ export function buildInventoryColumns(deps: InventoryColumnDeps): ColumnDef<Inve
               display={formatCurrency(item.unitCostCents, currency)}
               label={inventoryWords.t('inventoryColumns.unitCost', { name: item.name })}
               canEdit={canChangeStock && !(item.quantityAtHand > 0)}
-              validate={v => (Number(v) >= 0 ? null : inventoryWords.t('inventoryColumns.costZeroMore'))}
               onSave={v => onSaveField(item, 'unitCostCents', v)}
               className="text-sm font-bold text-[var(--muted)] font-mono tabular-nums"
             />
@@ -200,7 +199,7 @@ export function buildInventoryColumns(deps: InventoryColumnDeps): ColumnDef<Inve
               </span>
             )}
             {item.quantityAtHand > 0 && canRevalue && (
-              <button type="button" onClick={() => onRevalueItem(item)} className="btn-quiet min-h-11 self-start px-1 text-xs font-semibold text-[var(--pos)] hover:text-[var(--pos)] hover:underline">
+              <button type="button" onClick={() => onRevalueItem(item)} className="min-h-11 self-start text-xs font-semibold text-[var(--pos)] dark:text-[var(--pos)] hover:underline">
                 {inventoryWords.t('inventoryColumns.revalue', { name: item.name })}
               </button>
             )}
@@ -287,7 +286,6 @@ export function buildInventoryColumns(deps: InventoryColumnDeps): ColumnDef<Inve
               display={formatCurrency(item.unitPriceCents, currency)}
               label={inventoryWords.t('inventoryColumns.price', { name: item.name })}
               canEdit={canChangeStock}
-              validate={v => (Number(v) >= 0 ? null : inventoryWords.t('inventoryColumns.priceZeroMore'))}
               onSave={v => onSaveField(item, 'unitPriceCents', v)}
               className="text-sm font-black text-[var(--pos)] dark:text-[var(--pos)] font-mono tabular-nums"
             />
@@ -313,7 +311,7 @@ export function buildInventoryColumns(deps: InventoryColumnDeps): ColumnDef<Inve
                 type="button"
                 onClick={() => onCogsItem(item)}
                 title={inventoryWords.t('cogsDialog.recognizeCogsRecordSale')}
-                className="btn-tonal min-h-11 gap-1.5 rounded-lg border-[var(--pos)]/30 bg-[var(--pos)]/10 px-2.5 py-1 text-xs font-semibold text-[var(--pos)] hover:bg-[var(--pos)]/10"
+                className="px-2.5 py-1 bg-[var(--pos)]/10 hover:bg-[var(--pos)]/10 text-[var(--pos)] rounded-lg border border-[var(--pos)]/30 text-xs font-semibold flex items-center gap-1.5 transition-all"
               >
                 <ShoppingCart aria-hidden="true" size={12} />
                 <span className="hidden lg:inline">{inventoryWords.t('inventory.cogs')}</span>
@@ -326,7 +324,7 @@ export function buildInventoryColumns(deps: InventoryColumnDeps): ColumnDef<Inve
                 title={inventoryWords.t('inventoryItemDialog.adjustStock')}
                 disabled={!canPostStock}
                 onClick={() => { if (canPostStock) onAdjustItem(item); }}
-                className="btn-quiet btn-icon min-h-11 min-w-11 rounded-xl p-2"
+                className="p-2 hover:bg-[var(--surface)] rounded-xl border border-transparent hover:border-[var(--line)] transition-all"
               >
                 <SlidersHorizontal aria-hidden="true" size={14} className="text-[var(--muted)]" />
               </button>
@@ -336,7 +334,7 @@ export function buildInventoryColumns(deps: InventoryColumnDeps): ColumnDef<Inve
               aria-label={inventoryWords.t('inventory.stockHistory', { name: item.name })}
               title={inventoryWords.t('inventoryColumns.stockHistory')}
               onClick={() => onHistoryItem(item)}
-              className="btn-quiet btn-icon min-h-11 min-w-11 rounded-xl p-2"
+              className="p-2 hover:bg-[var(--surface)] rounded-xl border border-transparent hover:border-[var(--line)] transition-all"
             >
               <History aria-hidden="true" size={14} className="text-[var(--muted)]" />
             </button>
@@ -345,7 +343,7 @@ export function buildInventoryColumns(deps: InventoryColumnDeps): ColumnDef<Inve
                 type="button"
                 aria-label={inventoryWords.t('inventory.editItem', { name: item.name })}
                 onClick={() => onEditItem(item)}
-                className="btn-quiet btn-icon min-h-11 min-w-11 rounded-xl p-2"
+                className="p-2 hover:bg-[var(--surface)] rounded-xl border border-transparent hover:border-[var(--line)] transition-all"
               >
                 <Edit2 aria-hidden="true" size={14} className="text-[var(--faint)]" />
               </button>
@@ -355,9 +353,10 @@ export function buildInventoryColumns(deps: InventoryColumnDeps): ColumnDef<Inve
                 aria-label={inventoryWords.t('inventory.delete', { name: item.name })}
                 onConfirm={async () => onDeleteItem(item.id)}
                 confirmMessage={inventoryWords.t('inventory.youSureYouWantDelete')}
-                variant="danger" size="icon" icon={<Trash2 aria-hidden="true" size={14} />}
-                className="btn-danger btn-icon min-h-11 min-w-11 rounded-xl p-2"
-              />
+                className="p-2 hover:bg-[var(--neg)]/10 rounded-xl border border-transparent hover:border-[var(--neg)]/30 transition-all text-[var(--neg)]"
+              >
+                <Trash2 aria-hidden="true" size={14} />
+              </ConfirmButton>
             )}
           </div>
         );

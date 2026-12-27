@@ -35,14 +35,12 @@ export function allocateCents(totalCents: number, weights: number[]): number[] {
 /**
  * What a document posts, shared over its own lines so the parts add up exactly. A line below zero (a discount, a returned
  * deposit) takes its share below zero, so it lands on its own account and labels and not on those of the other lines.
- * Without such a line, when the mixed-sign lines add up to nothing, or when their negative sum meets a positive total,
- * it is `allocateCents`. A negative total over a negative mixed-sign sum takes the same signed shares as a positive one.
+ * Without such a line, or when the lines add up to nothing or less, it is `allocateCents`.
  */
 export function shareOverLines(totalCents: number, lineCents: number[]): number[] {
   const lines = lineCents.map(c => (Number.isFinite(c) ? c : 0));
   const sum = lines.reduce((a, b) => a + b, 0);
-  const mixedSign = lines.some(c => c < 0) && lines.some(c => c > 0);
-  if (!mixedSign || sum === 0 || (sum < 0 && totalCents >= 0)) return allocateCents(totalCents, lineCents);
+  if (sum <= 0 || !lines.some(c => c < 0)) return allocateCents(totalCents, lineCents);
   if (!Number.isSafeInteger(totalCents)) throw new Error('shareOverLines: totalCents must be a safe integer.');
   const exact = lines.map(c => (totalCents * c) / sum);
   const parts = exact.map(e => Math.floor(e) || 0);

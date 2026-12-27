@@ -688,5 +688,18 @@
   "workspaceDetailPanel.stripeStillCharges": "Stripe עדיין גובה תשלום עבור סביבת העבודה הזו ({status}).",
   "workspaceDetailPanel.statusNotRecorded": "הסטטוס לא נרשם",
   "workspaceDetailPanel.noStripeSubscription": "לא רשום מנוי Stripe לסביבת העבודה הזו.",
-  "auditLogViewer.makeFile": "יצירת הקובץ"
+  "auditLogViewer.makeFile": "יצירת הקובץ",
+  "adminAiCostsPanel.title": "עלות AI ונקודות שחויבו",
+  "adminAiCostsPanel.intro": "עלות הספק מספקי AI, כולל קריאות שנכשלו, לצד נקודות שחויבו לכל עסק בחודש שנבחר.",
+  "adminAiCostsPanel.month": "חודש",
+  "adminAiCostsPanel.refresh": "רענון",
+  "adminAiCostsPanel.loading": "טוען…",
+  "adminAiCostsPanel.loadFailed": "לא ניתן היה לטעון את עלות ה-AI ({status})",
+  "adminAiCostsPanel.invalidAnswer": "תשובת עלות ה-AI לא הייתה שלמה.",
+  "adminAiCostsPanel.empty": "לא נמצאו עסקים.",
+  "adminAiCostsPanel.business": "עסק",
+  "adminAiCostsPanel.providerCost": "עלות ספק (סנטים אמריקאיים)",
+  "adminAiCostsPanel.chargedCredits": "נקודות שחויבו",
+  "adminAiCostsPanel.turns": "תורות",
+  "adminAiCostsPanel.unpricedTurns": "{count} ללא עלות ספק"
 }

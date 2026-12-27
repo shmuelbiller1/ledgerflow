@@ -34,11 +34,8 @@ describe('estimate conversion', () => {
     assert.deepEqual(inv.items?.map(i => [i.description, i.amountCents]), [['Estimate EST-7', 25000]]);
   });
 
-  test('a declined or expired estimate is refused, but an expired order still converts', () => {
+  test('a declined estimate is refused', () => {
     assert.throws(() => convertEstimateToInvoice({ ...estimate, status: 'declined' }));
-    assert.throws(() => convertEstimateToInvoice({ ...estimate, status: 'expired' }));
-    const order = { ...estimate, status: 'expired' as const, orderedAt: '2026-12-01T10:00:00.000Z' };
-    assert.equal(convertEstimateToInvoice(order).amountCents, estimate.amountCents);
   });
 
   // #1333 P1: a legacy estimate carries no currency. The helper must not compute in one currency

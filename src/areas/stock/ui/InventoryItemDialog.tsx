@@ -110,13 +110,8 @@ export default function InventoryItemDialog({ open, editingItem, categories, tax
   return (
     <AnimatePresence>
         {open && (
-          <section className="fixed inset-0 z-[200] flex items-center justify-center p-4">
-            <motion.button
-              type="button"
-              role="button"
-              aria-label={t('inventoryItemDialog.closeItemDialog')}
-              aria-hidden="true"
-              tabIndex={-1}
+          <div {...itemDialogProps} className="fixed inset-0 z-[200] flex items-center justify-center p-4">
+            <motion.div 
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
@@ -124,7 +119,6 @@ export default function InventoryItemDialog({ open, editingItem, categories, tax
               className="absolute inset-0 bg-[var(--surface)]/60 backdrop-blur-md"
             />
             <motion.div
-              {...itemDialogProps}
               initial={{ opacity: 0, scale: 0.95, y: 20 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 20 }}
@@ -136,7 +130,7 @@ export default function InventoryItemDialog({ open, editingItem, categories, tax
                 </h2>
                 <button type="button" aria-label={t('inventoryItemDialog.closeItemDialog')}
                   onClick={requestClose} 
-                  className="btn-quiet btn-icon min-h-11 min-w-11 rounded-full p-2"
+                  className="min-h-11 min-w-11 p-2 hover:bg-[var(--surface)] rounded-full transition-colors"
                 >
                   <X aria-hidden="true" size={20} className="text-[var(--faint)]" />
                 </button>
@@ -199,7 +193,7 @@ export default function InventoryItemDialog({ open, editingItem, categories, tax
                   />
                   {costLocked && editingItem && <p id="inv-unit-cost-locked" className="text-xs text-[var(--muted)]">
                     {t('inventoryItemDialog.hasStockHandSoIts')}
-                    {onRevalue && <> <button type="button" onClick={() => onRevalue(editingItem)} className="btn-quiet px-1 font-semibold text-[var(--pos)] hover:underline">{t('inventoryItemDialog.revalueCost')}</button></>}
+                    {onRevalue && <> <button type="button" onClick={() => onRevalue(editingItem)} className="min-h-11 px-1 font-semibold text-[var(--pos)] hover:underline">{t('inventoryItemDialog.revalueCost')}</button></>}
                   </p>}
                 </div>
                 <div className="space-y-2">
@@ -220,7 +214,7 @@ export default function InventoryItemDialog({ open, editingItem, categories, tax
                     <div className="flex items-center justify-between px-6 py-4 bg-[var(--ink)] border border-[var(--line)] rounded-xl font-bold">
                       <span className="tabular-nums">{editingItem.quantityAtHand}</span>
                       {canChangeStock && (
-                        <button type="button" disabled={!stockActionsAvailable} onClick={() => { if (stockActionsAvailable) onAdjust(editingItem); }} className="btn-quiet px-1 text-xs font-semibold text-[var(--pos)] hover:underline">
+                        <button type="button" disabled={!stockActionsAvailable} onClick={() => { if (stockActionsAvailable) onAdjust(editingItem); }} className="text-xs font-semibold text-[var(--pos)] hover:underline">
                           {t('inventoryItemDialog.adjustStock')}
                         </button>
                       )}
@@ -278,7 +272,7 @@ export default function InventoryItemDialog({ open, editingItem, categories, tax
                     <label htmlFor="inv-bundle-qty" className="sr-only">{t('inventoryItemDialog.howManyPartOneBundle')}</label>
                     <input id="inv-bundle-qty" aria-invalid={Boolean(candidateProblem)} aria-describedby={candidateProblem ? 'inv-bundle-candidate-error' : undefined} type="number" min={1} step={1} value={partQuantity} onChange={e => setPartQuantity(e.target.value)}
                       className="input-field w-24 px-4 py-3 bg-[var(--ink)] border border-[var(--line)] rounded-2xl font-bold text-sm" />
-                    <button type="button" disabled={!partToAdd || Boolean(candidateProblem)} onClick={addPart} className="btn-tonal px-4 py-3 rounded-2xl text-xs font-black uppercase tracking-widest">{t('inventoryItemDialog.addPart')}</button>
+                    <button type="button" disabled={!partToAdd || Boolean(candidateProblem)} onClick={addPart} className="px-4 py-3 rounded-2xl bg-[var(--text)] text-[var(--surface)] text-xs font-black uppercase tracking-widest">{t('inventoryItemDialog.addPart')}</button>
                   </div>
                   {candidateProblem && <p id="inv-bundle-candidate-error" role="alert" className="text-xs text-[var(--muted)]">{candidateProblem}</p>}
                   {parts.length > 0 && (
@@ -287,7 +281,7 @@ export default function InventoryItemDialog({ open, editingItem, categories, tax
                         <li key={part.itemId} className="flex items-center gap-2 px-3 py-1.5 rounded-full border border-[var(--line)] text-xs font-semibold">
                           <span>{part.quantity} × {allItems.find(i => i.id === part.itemId)?.name || t('inventoryItemDialog.removedItem')}</span>
                           <button type="button" aria-label={t('inventoryItemDialog.remove', { name: allItems.find(i => i.id === part.itemId)?.name || t('inventoryItemDialog.removedPart') })}
-                            onClick={() => setParts(prev => prev.filter(p => p.itemId !== part.itemId))} className="btn-quiet btn-icon min-h-11 min-w-11">×</button>
+                            onClick={() => setParts(prev => prev.filter(p => p.itemId !== part.itemId))} className="min-h-11 min-w-11 text-[var(--muted)] hover:text-[var(--text)]">×</button>
                         </li>
                       ))}
                     </ul>
@@ -390,10 +384,10 @@ export default function InventoryItemDialog({ open, editingItem, categories, tax
                   />
                 </div>
                 <div className="sm:col-span-2 pt-4">
-                  <AsyncButton
-                    type="submit" variant="primary" disabled={Boolean(partsProblem)}
+                  <AsyncButton 
+                    type="submit" disabled={Boolean(partsProblem)}
                     loadingText={editingItem ? t('inventoryItemDialog.updating') : t('inventoryItemDialog.adding')}
-                    className="btn-primary w-full py-5 rounded-xl font-black"
+                    className="w-full py-5 bg-[var(--contrast-bg)] text-[var(--contrast-fg)] rounded-xl font-black hover:brightness-95 transition-all shadow-xl shadow-zinc-900/20"
                   >
                     {editingItem ? t('inventoryItemDialog.updateItem') : t('inventoryItemDialog.addInventory')}
                   </AsyncButton>
@@ -409,7 +403,7 @@ export default function InventoryItemDialog({ open, editingItem, categories, tax
                 </div>
               )}
             </motion.div>
-          </section>
+          </div>
         )}
 
     </AnimatePresence>

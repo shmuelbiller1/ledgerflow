@@ -88,8 +88,6 @@
   "aISettings.on": "Activado",
   "aISettings.onlyAnswersCalculatedFromYour": "{off}: solo respuestas calculadas desde tus libros. No se usa IA y no se gastan créditos de IA.",
   "aISettings.openAiAssistant": "Abrir asistente de IA",
-  "aISettings.ownersAccountantsBookkeepersClearPatterns": "Solo los propietarios, contables y tenedores de libros pueden borrar los patrones aprendidos.",
-  "aISettings.ownersAccountantsChangeAiSettings": "Solo los propietarios y contables pueden cambiar la configuración de IA.",
   "aISettings.questionsYourBooksCannotAnswer": "{on}: las preguntas que tus libros no pueden responder directamente las responde la IA y usan créditos de IA.",
   "aISettings.saveAssistantBoundary": "Guardar límite del asistente",
   "aISettings.saveMatchingThreshold": "Guardar umbral de coincidencia",
@@ -482,6 +480,11 @@
   "usagePanel.aiCreditsMonthReset": "Créditos de IA (este mes, se restablecen el {resetsOn})",
   "usagePanel.aiTurnHasIncompleteCost": "Un turno de IA tiene estimaciones de coste incompletas. La estimación mostrada está incompleta; no representa cargos verificados del proveedor.",
   "usagePanel.aiTurnsHaveIncompleteCost": "Los turnos de IA tienen estimaciones de coste incompletas. La estimación mostrada está incompleta; no representa cargos verificados del proveedor.",
+  "usagePanel.aiCostAndCredits": "Coste de IA y créditos",
+  "usagePanel.chargedCreditsMonth": "Créditos cobrados este mes",
+  "usagePanel.failedCallsCoveredByMarkup": "Las llamadas de IA fallidas cuestan 0 créditos. Las llamadas correctas se cobran a su coste del proveedor más el {markup}% de margen, que cubre las llamadas fallidas.",
+  "usagePanel.providerCostMonth": "Coste del proveedor este mes (incluye llamadas fallidas)",
+  "usagePanel.usdCentsAmount": "{n} céntimos de EE. UU.",
   "usagePanel.assistantAiCostMonth": "Coste de IA del asistente (este mes)",
   "usagePanel.assistantAnswersUsingAiMonth": "Respuestas del asistente con IA (este mes)",
   "usagePanel.assistantsAiLimitMonthReached": "Se ha alcanzado el límite de IA del asistente para este mes: las preguntas que necesitan IA se rechazan hasta el mes que viene o hasta un cambio de plan. Las respuestas leídas directamente de tus libros siguen funcionando.",
@@ -549,5 +552,6 @@
   "connectedAppsPanel.throughAppTitle": "Registrar lo que apruebo en esta app",
   "connectedAppsPanel.throughAppNote": "«Lo que apruebo en esta app va a mis libros.» La app prepara y luego registra ese mismo trabajo; los asientos dicen «a través de (nombre de la conexión)», nunca que tú los aprobaste.",
   "securitySettings.signInTitle": "Inicio de sesión y tu cuenta",
-  "securitySettings.signInHelp": "Inicio de sesión en dos pasos, claves de acceso y dónde tienes sesión iniciada"
+  "securitySettings.signInHelp": "Inicio de sesión en dos pasos, claves de acceso y dónde tienes sesión iniciada",
+  "usagePanel.aiCreditsLeft": "Créditos de IA restantes este mes: {left}"
 }

@@ -19,6 +19,7 @@ import { StressTestPanel } from './StressTestPanel';
 import { WorkspaceDetailPanel } from './WorkspaceDetailPanel';
 import { GlobalDefaultsPanel } from './GlobalDefaultsPanel';
 import { FloQualityPanel } from './FloQualityPanel';
+import { AdminAiCostsPanel } from '../../areas/platform/ui/AdminAiCostsPanel';
 import type { SystemCommandCenterModel } from './SystemCommandCenter';
 import { adminWords } from '../../locales/areas/admin';
 import { useArea } from '../../locales/useArea';
@@ -173,6 +174,8 @@ export function SystemCommandCenterView(model: SystemCommandCenterModel) {
           {/* Right Column - Incident Stream */}
           <StressTestPanel model={model} />
         </div>
+
+        <AdminAiCostsPanel />
 
         {/* #1335 B5: workspace detail and global defaults in the same navigation */}
         <div className="grid grid-cols-1 xl:grid-cols-2 gap-8">

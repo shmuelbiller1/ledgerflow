@@ -35,7 +35,7 @@ describe('Sales Tax Liability Summary: tax by rate (J-11)', () => {
     creditNotes: [doc('cn', 1000, 50, { status: 'applied', taxBreakdown: [gst(50)] })],
     bills: [doc('bill', 4000, 200, { status: 'approved', taxBreakdown: [gst(200)] })],
     vendorCredits: [],
-    startDate: '2026-07-01', endDate: '2026-07-31', baseCurrency: 'USD',
+    startDate: '2026-07-01', endDate: '2026-07-31',
   };
 
   test('each tax collected and paid in the home currency; credits reduce it; drafts and other months left out', () => {

@@ -6,8 +6,7 @@ import { BOOK_CURRENCY_MISSING, bookCurrencyFrom } from '../../lib/bookCurrency'
  */
 import { formatTzDate } from '../../lib/calendarDate';
 import { linesWithOwnLabels } from '../../lib/dimensionUtils';
-import { recordsClearedBaseCents, settledStatus } from '../../lib/documentMath';
-import { convertMinorUnits } from '../../lib/currencyMinorUnits';
+import { settledStatus } from '../../lib/documentMath';
 import { lineAmount } from '../../lib/txFilters';
 import type { TransactionLine } from '../../types';
 import { assertPostingOpen, postingLock, workspaceRole, worldValuesOfEntry } from '../../lib/periodLock';
@@ -118,17 +117,6 @@ export async function voidPayment(db: Firestore, input: { workspaceId: string; u
     const returned = input.returned ? await planReturn(db, tx, { workspaceId, payment, returned: input.returned, home: bookCurrencyFrom(wsData) || '' }) : null;
     const back = await backInDrawer(db, tx, workspaceId, paymentId);
     const rows = ledgerReady ? await liveStoredRowsOfSource(db, tx, workspaceId, 'payment', paymentId) : [];
-    const clearedBaseByDoc = new Map<string, number>();
-    // keep every real figure, including a zero cleared amount, so the fallback behind it runs only when one is missing
-    for (const row of rows) {
-      const raw = row.data.baseClearedCents;
-      if (raw === undefined || raw === null || raw === '') continue;
-      const baseClearedCents = Number(raw);
-      if (!Number.isFinite(baseClearedCents)) continue;
-      const id = String(row.data.documentId || '');
-      clearedBaseByDoc.set(id, (clearedBaseByDoc.get(id) || 0) + baseClearedCents);
-    }
-    const books = bookCurrencyFrom(wsData);
 
     const received = payment.direction === 'received';
     const perDoc = new Map<string, { documentType: 'invoice' | 'bill'; cents: number }>();
@@ -149,13 +137,9 @@ export async function voidPayment(db: Firestore, input: { workspaceId: string; u
       const status = !ISSUED_STATUSES.has(String(doc.status)) ? String(doc.status)
         : paid > 0 ? settledStatus(doc, paid)
         : overdue ? 'overdue' : documentType === 'invoice' ? 'sent' : 'approved';
-      const docRate = typeof doc.exchangeRate === 'number' && doc.exchangeRate > 0 ? doc.exchangeRate : 1;
-      const reversedBase = clearedBaseByDoc.get(documentId) ?? (books ? convertMinorUnits(cents, docRate, String(doc.currency || books), books) : 0);
       docUpdates.push({ ref, documentId, amountPaidCents: paid, status, updates: {
         amountPaidCents: paid,
         settledByRecordsCents: Math.max(0, (Number(doc.settledByRecordsCents) || 0) - cents),
-        ...(books && (typeof doc.settledByRecordsBaseCents === 'number' || clearedBaseByDoc.has(documentId))
-          ? { settledByRecordsBaseCents: Math.max(0, recordsClearedBaseCents(doc, books) - reversedBase) } : {}),
         status,
         updatedAt: new Date().toISOString(),
       } });
@@ -176,7 +160,7 @@ export async function voidPayment(db: Firestore, input: { workspaceId: string; u
       throw new PaymentApplyError(409, err instanceof Error ? err.message : String(err));
     }
 
-    const freeLines = date === paymentDate && !returned ? await freeBankLinesOf(db, tx, workspaceId, toReverse as never, { workspace: wsData, uid }) : null;
+    const freeLines = date === paymentDate && !returned ? await freeBankLinesOf(db, tx, workspaceId, toReverse as never) : null;
 
     const reason = String(input.reason || '').trim().slice(0, 300);
     const { TransactionValidator } = await import('../../kernel/validation/TransactionValidator');
@@ -264,8 +248,7 @@ export async function voidPayment(db: Firestore, input: { workspaceId: string; u
     }));
     for (const u of docUpdates) tx.update(u.ref, u.updates);
     freeLines?.();
-    // the line shows the reversal, not a payment made from it: the payment is already void, so undoing this match unlinks the line
-    if (returned?.bankLine && shown) tx.update(returned.bankLine.ref, { status: 'matched', matchedTransactionId: shown, accountId: returned.bank.id, updatedAt: now });
+    if (returned?.bankLine && shown) tx.update(returned.bankLine.ref, { status: 'matched', matchedTransactionId: shown, matchedPaymentId: paymentId, accountId: returned.bank.id, updatedAt: now });
     const result: VoidPaymentResult = {
       paymentId, date, transactionIds: reversals.flatMap(r => r.chunks.map(c => String(c.id))), reversedAllocationIds,
       documents: docUpdates.map(u => ({ documentId: u.documentId, amountPaidCents: u.amountPaidCents, status: u.status })),

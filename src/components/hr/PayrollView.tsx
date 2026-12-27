@@ -355,36 +355,30 @@ const PayrollViewContent: React.FC = () => {
         </div>
         <div className="flex flex-wrap items-center gap-3">
           {canRunPayroll && (
-            <button onClick={() => setImportOpen(true)} className="btn-tonal bg-[var(--elevated)] hover:bg-[var(--elevated)] px-3.5 gap-1.5 text-xs font-semibold" id="import-payroll-btn">
+            <button onClick={() => setImportOpen(true)} className="min-h-11 px-3.5 py-2 text-xs font-semibold bg-[var(--elevated)] hover:bg-[var(--elevated)] text-[var(--text)] rounded-lg border border-[var(--line)] cursor-pointer" id="import-payroll-btn">
               {t('payrollView.importFromPayrollProvider')}
             </button>
           )}
           <button
             disabled={!canWrite}
             onClick={() => { setEmployeeError(''); setIsAddingEmployee(true); }}
-            className="btn-tonal bg-[var(--elevated)] hover:bg-[var(--elevated)] px-3.5 gap-1.5 text-xs font-semibold"
+            className="px-3.5 py-2 text-xs font-semibold bg-[var(--elevated)] hover:bg-[var(--elevated)] text-[var(--text)] rounded-lg flex items-center gap-1.5 transition-colors border border-[var(--line)] cursor-pointer"
             id="add-employee-btn"
           >
             <Plus aria-hidden="true" className="w-3.5 h-3.5" />
             {t('payrollView.addEmployee')}
           </button>
-          {canRunPayroll && (
-            <button
-              onClick={openRun}
-              disabled={employees.length === 0}
-              className="btn-primary px-4 gap-1.5 text-xs font-semibold shadow-sm disabled:opacity-50"
-              id="create-pay-run-btn"
-            >
-              <Play aria-hidden="true" className="w-3.5 h-3.5" />
-              {t('payrollView.generatePayRun')}
-            </button>
-          )}
+          <button
+            onClick={openRun}
+            disabled={employees.length === 0}
+            className="px-4 py-2 text-xs font-semibold bg-[var(--contrast-bg)] hover:brightness-95 text-[var(--contrast-fg)] rounded-lg flex items-center gap-1.5 shadow-sm transition-colors disabled:opacity-50 cursor-pointer"
+            id="create-pay-run-btn"
+          >
+            <Play aria-hidden="true" className="w-3.5 h-3.5" />
+            {t('payrollView.generatePayRun')}
+          </button>
         </div>
       </div>
-
-      {!canRunPayroll && (
-        <p className="text-sm text-[var(--muted)]">{t('payrollView.ownersAccountantsRunPayroll')}</p>
-      )}
 
       {importOpen && currentWorkspace && (
         <PayrollImportDialog workspaceId={currentWorkspace.id} accounts={usable} dimensions={currentWorkspace.dimensions || []} currency={currentWorkspace.currency} onClose={() => setImportOpen(false)} />
@@ -405,7 +399,7 @@ const PayrollViewContent: React.FC = () => {
             <CheckCircle2 aria-hidden="true" className="w-4 h-4 text-[var(--pos)]" />
             <span>{successMessage}</span>
           </div>
-          <button aria-label={t('payrollView.dismissPayrollConfirmation')} onClick={() => setSuccessMessage(null)} className="btn-quiet btn-icon text-[var(--pos)] hover:text-[var(--pos)]">
+          <button aria-label={t('payrollView.dismissPayrollConfirmation')} onClick={() => setSuccessMessage(null)} className="text-[var(--pos)] hover:text-[var(--pos)]">
             <X aria-hidden="true" className="w-4 h-4" />
           </button>
         </div>
@@ -417,7 +411,7 @@ const PayrollViewContent: React.FC = () => {
           type="button"
           aria-pressed={activeTab === 'runs'}
           onClick={() => setActiveTab('runs')}
-          className={`option-state btn-quiet whitespace-normal rounded-md px-4 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+          className={`option-state px-4 py-1.5 text-xs font-semibold rounded-md transition-colors cursor-pointer ${
             activeTab === 'runs' ? 'bg-[var(--surface)] text-[var(--text)] shadow-xs' : 'text-[var(--muted)] hover:text-[var(--text)]'
           }`}
         >
@@ -427,7 +421,7 @@ const PayrollViewContent: React.FC = () => {
           type="button"
           aria-pressed={activeTab === 'employees'}
           onClick={() => setActiveTab('employees')}
-          className={`option-state btn-quiet whitespace-normal rounded-md px-4 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+          className={`option-state px-4 py-1.5 text-xs font-semibold rounded-md transition-colors cursor-pointer ${
             activeTab === 'employees' ? 'bg-[var(--surface)] text-[var(--text)] shadow-xs' : 'text-[var(--muted)] hover:text-[var(--text)]'
           }`}
         >
@@ -446,16 +440,14 @@ const PayrollViewContent: React.FC = () => {
             <p className="text-xs text-[var(--muted)] mt-1 max-w-md mx-auto">
               {t('payrollView.addEmployeesYourRosterExecute')}
             </p>
-            {canRunPayroll && (
-              <button
-                onClick={openRun}
-                disabled={employees.length === 0}
-                className="btn-tonal mt-4 gap-1.5 text-xs font-semibold disabled:opacity-50"
-              >
-                <Play aria-hidden="true" className="w-3.5 h-3.5" />
-                {t('payrollView.generateFirstPayRun')}
-              </button>
-            )}
+            <button
+              onClick={openRun}
+              disabled={employees.length === 0}
+              className="mt-4 px-4 py-2 text-xs font-semibold bg-[var(--contrast-bg)] text-[var(--contrast-fg)] rounded-lg inline-flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
+            >
+              <Play aria-hidden="true" className="w-3.5 h-3.5" />
+              {t('payrollView.generateFirstPayRun')}
+            </button>
           </div>
         ) : (
           <PayRunHistory payRuns={payRuns} canRunPayroll={canRunPayroll}
@@ -473,7 +465,7 @@ const PayrollViewContent: React.FC = () => {
             <button
               disabled={!canWrite}
             onClick={() => { setEmployeeError(''); setIsAddingEmployee(true); }}
-              className="btn-tonal mt-4 gap-1.5 text-xs font-semibold disabled:opacity-50"
+              className="mt-4 px-4 py-2 text-xs font-semibold bg-[var(--contrast-bg)] text-[var(--contrast-fg)] rounded-lg inline-flex items-center gap-1.5 cursor-pointer"
             >
               <Plus aria-hidden="true" className="w-3.5 h-3.5" />
               {t('payrollView.addEmployee')}

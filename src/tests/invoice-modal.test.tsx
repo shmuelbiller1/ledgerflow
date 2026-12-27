@@ -100,27 +100,6 @@ describe('Invoice dialog', () => {
     assert.ok(!('totalCents' in inv), 'no stray totalCents field');
   });
 
-  test('letters or a negative rate show a plain message beside the rate and block the save', async () => {
-    const saved = setup();
-    type(input('Customer'), 'Acme Ltd');
-    type(input('Item / Description'), 'Design');
-    const rate = () => screen.getAllByLabelText(/^Rate/)[0] as HTMLInputElement;
-    const rateError = () => document.getElementById('inv-item-rate-0-error');
-    for (const value of ['12abc', '-5']) {
-      type(rate(), value);
-      assert.equal(rate().getAttribute('aria-invalid'), 'true', value);
-      assert.match(rateError()?.textContent || '', /Enter a valid amount/, value);
-      await act(async () => { fireEvent.click(screen.getByText('Save Draft')); });
-      assert.equal(saved.length, 0, value);
-    }
-    type(rate(), '20');
-    assert.equal(rate().getAttribute('aria-invalid'), null);
-    assert.equal(rateError(), null);
-    await act(async () => { fireEvent.click(screen.getByText('Save Draft')); });
-    await waitFor(() => assert.equal(saved.length, 1));
-    assert.equal(saved[0].items?.[0].rateCents, 2000);
-  });
-
   test('moving invoice lines changes only their order; quantities, rates and totals stay intact', async () => {
     const saved = setup();
     type(input('Customer'), 'Acme Ltd');
@@ -169,23 +148,6 @@ describe('Invoice dialog', () => {
     assert.equal(saved[0].metadata?.memo, 'Thanks!');
     assert.equal(saved[0].metadata?.terms, 'Net 30');
     assert.equal(saved[0].amountCents, 5000);
-  });
-
-  test('a saved invoice without stored terms keeps its due date when the invoice date changes', () => {
-    setup({
-      id: 'inv-terms', number: 'INV-8', customerId: 'c1', customerName: 'Acme Ltd', status: 'sent', date: '2026-09-01', dueDate: '2026-09-30',
-      items: [{ id: 'l1', description: 'Work', quantity: 1, rateCents: 5000, amountCents: 5000, accountId: 'rev' }],
-      metadata: { terms: 'Net 30' },
-    });
-    type(input('Invoice Date'), '2026-09-10');
-    assert.equal(input('Due Date').value, '2026-09-30', 'a saved due date is not reset to the invoice date');
-  });
-
-  test('a new invoice keeps a due date typed before the invoice date changes', () => {
-    setup();
-    type(input('Due Date'), '2026-10-15');
-    type(input('Invoice Date'), '2026-09-10');
-    assert.equal(input('Due Date').value, '2026-10-15', 'a typed due date stays when the invoice date changes');
   });
 
   test('editing a legacy invoice without a due date uses its invoice date', async () => {

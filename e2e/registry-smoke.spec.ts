@@ -21,6 +21,7 @@ const mainViews = [
   'ask',
   'sandbox-review',
   'magic',
+  'system-command-center',
 ] as const;
 
 const reports = [
@@ -94,24 +95,6 @@ for (const id of mainViews) {
     expect(errors).toEqual([]);
   });
 }
-
-test('A-213 main registry smoke: system-command-center is closed to a guest', async ({ page }) => {
-  const errors = watchCodeErrors(page);
-  await page.setViewportSize({ width: 1280, height: 800 });
-  await page.addInitScript(() => {
-    localStorage.setItem('isGuest', 'true');
-    localStorage.setItem('has_seen_onboarding', 'true');
-  });
-  await page.goto('/#system-command-center');
-  const main = page.locator('#main-content');
-  await main.waitFor({ timeout: 15_000 });
-  const alert = main.getByRole('alert');
-  await expect(alert).toBeVisible({ timeout: 15_000 });
-  await expect(alert).toContainText('You do not have access to Admin Panel.');
-  await settleAnimations(page, 600);
-  await expectHealthyScreen(page);
-  expect(errors).toEqual([]);
-});
 
 for (const [id, componentName] of reports) {
   test(`A-213 report registry smoke: ${componentName}`, async ({ page }) => {

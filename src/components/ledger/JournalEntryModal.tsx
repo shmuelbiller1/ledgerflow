@@ -76,7 +76,7 @@ export default function JournalEntryModal({ isOpen, onClose, user, accounts, wor
   const [reverseOnTyped, setReverseOnTyped] = useState('');
   const reverseOn = reverseOnTyped || (date ? firstOfNextMonth(date) : '');
   const [suggestion, setSuggestion] = useState<string | null>(null);
-  const [showDimensions, setShowDimensions] = useState(() => Boolean(initialEntry?.lines.some(l => Object.values(l.dimensions || {}).some(Boolean))));
+  const [showDimensions, setShowDimensions] = useState(false);
   const [stagedFiles, setStagedFiles] = useState<File[]>([]);
   const isGuest = useAuthStore(state => state.isGuest);
   

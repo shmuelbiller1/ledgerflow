@@ -65,6 +65,7 @@ describe('#1335 closing checks (PostgreSQL)', { skip: !hasDb && 'needs LF_TEST_D
       const people = Object.values(ids);
       await db.pool.query('delete from public."auditLogs" where workspace_id like $1 or id like $2 or data->>\'uid\' = any($3::text[])', [like, `${tag}%`, people]);
       await db.pool.query('delete from public.transactions where workspace_id like $1', [like]);
+      await db.pool.query('delete from public."billingLedgerTraces" where workspace_id like $1', [like]);
       await db.pool.query('delete from public."platformGrants" where data->>\'uid\' = any($1::text[]) or id like $2', [people, `%${tag}%`]);
       await db.pool.query('delete from public.workspaces where id like $1', [like]);
       for (const table of ['"platformStaffRoles"', 'admins', 'users']) await db.pool.query(`delete from public.${table} where id = any($1::text[])`, [people]);
@@ -239,6 +240,46 @@ describe('#1335 closing checks (PostgreSQL)', { skip: !hasDb && 'needs LF_TEST_D
       const row = (await get<Page>(`/api/v1/admin/telemetry?search=${ws(name)}`)).body.tenants.find(r => r.id === ws(name))!;
       assert.deepEqual([row.effectivePlan, row.planSource, row.billingBypassed, row.tester, row.seatLimit], [...shown, customer.effectiveSeatLimit], `${name}: registry`);
     }
+  });
+
+  it('AI costs: an admin sees provider cost beside charged credits for a business and month; customers and support are refused', async () => {
+    const costWs = ws('aicost');
+    const legacyWs = ws('ailegacy');
+    await putWorkspace(costWs, { plan: 'growth' });
+    await putWorkspace(legacyWs, { plan: 'pro', aiCreditMarkup: 0.5 });
+    const trace = (id: string, workspaceId: string, timestamp: string, data: Record<string, unknown>) => db.collection('billingLedgerTraces').doc(`${tag}_${id}`).set({
+      id: `${tag}_${id}`, workspaceId, timestamp, algorithmName: 'ASSISTANT_TURN', ...data,
+    });
+    await trace('ai-a1', costWs, '2026-11-06T10:00:00.000Z', { aiCredits: 84, assistantTurn: { path: 'model', model: 'model-a', modelCalls: 1, costCents: 7, providerCostCents: 7, ok: true } });
+    await trace('ai-a2', costWs, '2026-11-06T11:00:00.000Z', { assistantTurn: { path: 'model', model: 'model-a', modelCalls: 1, costCents: 0.5, providerCostCents: 0.5, ok: true } });
+    await trace('ai-a3', costWs, '2026-11-06T12:00:00.000Z', { aiCredits: 0, assistantTurn: { path: 'model', model: 'model-a', modelCalls: 1, costCents: null, providerCostCents: 21, ok: false } });
+    await trace('ai-a4', costWs, '2026-11-06T13:00:00.000Z', { assistantTurn: { path: 'model', model: 'model-b', modelCalls: 1, costCents: null, ok: true } });
+    await trace('ai-a-old', costWs, '2026-10-06T10:00:00.000Z', { aiCredits: 500, assistantTurn: { path: 'model', model: 'model-a', modelCalls: 1, costCents: 100, providerCostCents: 100, ok: true } });
+    await trace('ai-b1', legacyWs, '2026-11-07T10:00:00.000Z', { assistantTurn: { path: 'model', model: 'model-b', modelCalls: 1, costCents: 10, providerCostCents: 9, ok: true } });
+
+    const admin = await get<{ month: string; checkedAt: string; rows: Array<{ workspaceId: string; name: string; providerCostCents: number; chargedCredits: number; turns: number; unpricedTurns: number }> }>('/api/v1/admin/ai-costs?month=2026-11');
+    assert.equal(admin.status, 200, JSON.stringify(admin.body));
+    assert.equal(admin.body.month, '2026-11');
+    assert.ok(Number.isFinite(Date.parse(admin.body.checkedAt)));
+    assert.deepEqual(admin.body.rows.find(r => r.workspaceId === costWs), {
+      workspaceId: costWs, name: `Closing ${costWs}`, providerCostCents: 28.5, chargedCredits: 90, turns: 4, unpricedTurns: 1,
+    });
+    assert.deepEqual(admin.body.rows.find(r => r.workspaceId === legacyWs), {
+      workspaceId: legacyWs, name: `Closing ${legacyWs}`, providerCostCents: 9, chargedCredits: 150, turns: 1, unpricedTurns: 0,
+    });
+    for (const bad of ['2026-13', 'not-a-month', '2026-1']) assert.equal((await get(`/api/v1/admin/ai-costs?month=${bad}`)).status, 400, bad);
+    assert.equal((await get('/api/v1/admin/ai-costs?month=2026-11', 'owner')).status, 403);
+    assert.equal((await get('/api/v1/admin/ai-costs?month=2026-11', 'support')).status, 403);
+
+    // The same business's owner sees credits only, never the admin's cost fields.
+    const customer = await get<{ usage: { assistant: Record<string, unknown> } }>(`/api/v1/workspaces/${costWs}/usage`, 'owner');
+    assert.equal(customer.status, 200, JSON.stringify(customer.body));
+    assert.match(JSON.stringify(customer.body), /"credits"/);
+    assert.doesNotMatch(JSON.stringify(customer.body), /providerCostCents|costCents|markup/);
+    const customerTurns = await get<{ turns: Array<Record<string, unknown>> }>(`/api/v1/workspaces/${costWs}/usage/assistant-turns`, 'owner');
+    assert.equal(customerTurns.status, 200, JSON.stringify(customerTurns.body));
+    assert.ok(customerTurns.body.turns.length > 0);
+    assert.doesNotMatch(JSON.stringify(customerTurns.body), /providerCostCents|costCents|markup/);
   });
 
   it('C6: the snapshot for the dry run is one read, holds no names or texts, and the report reads it', async () => {

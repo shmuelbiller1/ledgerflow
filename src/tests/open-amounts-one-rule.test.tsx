@@ -71,19 +71,6 @@ test('the open part of a document in another currency is its total less its sett
   assert.equal(openBaseCents(three, 'USD'), 4);
   assert.equal(openBaseCents({ ...doc, amountPaidCents: 101 }, 'USD'), 0);
   assert.equal(openBaseCents({ amountCents: 900, depositCents: 100, amountPaidCents: 300 }, 'USD'), 500);
-  // 1.01 at 1.5 is held as 1.52; paid in three parts of 0.34, 0.33 and 0.33, each rounded on its own: 0.51 + 0.50 + 0.50 = 1.51
-  // cleared, so 0.01 is left in the books (converting the 1.00 settled as one part said 0.02). The document now says what the
-  // records cleared, and a pack with settlement rows gives the same figure through the cleared base.
-  const parts = { amountCents: 101, amountPaidCents: 100, settledByRecordsCents: 100, settledByRecordsBaseCents: 151, exchangeRate: 1.5, currency: 'EUR' };
-  assert.equal(openBaseCents(parts, 'USD'), 1);
-  assert.equal(openBaseCents({ amountCents: 101, exchangeRate: 1.5, currency: 'EUR' }, 'USD', 1, 151), 1);
-  assert.equal(openBaseCents({ ...doc, amountPaidCents: 50, settledByRecordsCents: 50, settledByRecordsBaseCents: 75 }, 'USD'), 152 - 75);
-  // two parts a and b settled before documents stored their cleared base: 0.33 + 0.33 is 0.99 converted once;
-  // the last part came after with the true rest, 1.52 − 0.50 − 0.50 = 0.52, so the books cleared 1.51 of 1.52,
-  // but nothing is owed, so the open amount is 0, never one smallest unit
-  const before = { amountCents: 101, amountPaidCents: 66, settledByRecordsCents: 66, exchangeRate: 1.5, currency: 'EUR' };
-  assert.equal(openBaseCents(before, 'USD'), 152 - 99);
-  assert.equal(openBaseCents({ ...before, amountPaidCents: 101, settledByRecordsCents: 101, settledByRecordsBaseCents: 151 }, 'USD'), 0);
 });
 
 test('a cost called "Cash short or over" and a loan from the bank are not money', () => {

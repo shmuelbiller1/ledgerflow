@@ -118,15 +118,13 @@ export function taxByRate(input: {
   vendorCredits?: TaxableDocument[];
   startDate: string;
   endDate: string;
-  baseCurrency: string;
+  baseCurrency?: string;
   claimable: TaxClaimable;
 }): TaxRateRow[] {
-  const baseCurrency = String(input.baseCurrency || '').trim();
-  if (!baseCurrency) throw new Error('taxByRate needs the books\' base currency');
   const rows = new Map<string, TaxRateRow>();
   const toBase = (cents: number, rate?: number, currency?: string) => {
     const r = rate && rate > 0 ? rate : 1;
-    return roundConverted(cents * (currency ? minorUnitRate(r, currency, baseCurrency) : r));
+    return roundConverted(cents * (currency && input.baseCurrency ? minorUnitRate(r, currency, input.baseCurrency) : r));
   };
   const credited = { sales: new Map(input.invoices.map(d => [d.id, d])), purchases: new Map(input.bills.map(d => [d.id, d])) };
   const add = (docs: TaxableDocument[] | undefined, counted: Set<string>, sign: 1 | -1, side: 'sales' | 'purchases') => {

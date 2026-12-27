@@ -58,11 +58,11 @@ export default function InlineEdit({
   const returnFocus = useRef(false);
 
   useLayoutEffect(() => {
-    if (!editing && !saving && returnFocus.current) {
+    if (!editing && returnFocus.current) {
       returnFocus.current = false;
       editButton.current?.focus();
     }
-  }, [editing, saving]);
+  }, [editing]);
 
   const shown = display ?? (value === null || value === undefined || value === '' ? null : String(value));
   if (!canEdit) return <span className={className}>{shown ?? <span className="text-[var(--faint)]">—</span>}</span>;
@@ -79,11 +79,10 @@ export default function InlineEdit({
     if (done.current) return;
     if (!save) { done.current = true; setEditing(false); return; }
     const parsed = parseInlineValue(kind, draft, moneyCurrency);
-    // a refused value keeps the box open: the next leave must not jump focus back to the edit button
-    if (parsed === null) { returnFocus.current = false; setError(kind === 'email' ? t('inlineEdit.enterEmailAddress') : kind === 'date' ? t('inlineEdit.enterDate') : t('inlineEdit.enterNumber')); return; }
+    if (parsed === null) { setError(kind === 'email' ? t('inlineEdit.enterEmailAddress') : kind === 'date' ? t('inlineEdit.enterDate') : t('inlineEdit.enterNumber')); return; }
     if (sameInlineValue(kind, value, parsed, draft)) { done.current = true; setEditing(false); return; }
     const refused = validate?.(parsed);
-    if (refused) { returnFocus.current = false; setError(refused); return; }
+    if (refused) { setError(refused); return; }
     done.current = true;
     setSaving(true);
     setEditing(false);
@@ -99,7 +98,6 @@ export default function InlineEdit({
       toast.error(t('inlineEdit.notSaved', { label }), { description: failure });
       if (!reopenOnFailure) return;
       // what was typed isn't lost: the box opens again with it and the reason (Esc gives up)
-      returnFocus.current = false;
       done.current = false;
       setError(failure);
       setEditing(true);
@@ -108,7 +106,7 @@ export default function InlineEdit({
 
   const onKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); returnFocus.current = true; void finish(false); }
-    else if (e.key === 'Enter' && (kind !== 'textarea' || e.metaKey || e.ctrlKey)) { e.preventDefault(); returnFocus.current = true; void finish(true); }
+    else if (e.key === 'Enter' && (kind !== 'textarea' || e.metaKey || e.ctrlKey)) { e.preventDefault(); void finish(true); }
   };
 
   if (editing) {

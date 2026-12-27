@@ -188,7 +188,7 @@ export default function ConsignorSupplierSection({
           <button
             type="button"
             onClick={() => downloadCsv('consignor-supplier-stock.csv', CONSIGNOR_LOCATION_CSV_HEADERS, consignorLocationCsvRows(rows))}
-            className="btn-tonal min-h-11 px-4 py-2 rounded-2xl text-xs font-black uppercase tracking-widest"
+            className="px-4 py-2 rounded-2xl border border-[var(--line)] text-xs font-black uppercase tracking-widest text-[var(--text)]"
           >
             {t('consignorSupplierSection.downloadSupplierConsignmentCsv')}
           </button>
@@ -253,7 +253,7 @@ export default function ConsignorSupplierSection({
             type="button"
             disabled={busy || !locId || !vendorId}
             onClick={() => void saveConsignorMark(locId, vendorId)}
-            className="btn-tonal min-h-11 px-3 font-semibold"
+            className="min-h-9 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 font-semibold text-[var(--text)] hover:bg-[var(--elevated)] disabled:opacity-50"
           >
             {t('consignorSupplierSection.markAsSupplierConsignment')}
           </button>
@@ -264,7 +264,7 @@ export default function ConsignorSupplierSection({
                 type="button"
                 disabled={busy}
                 onClick={() => void saveConsignorMark(cn.id, null)}
-                className="btn-danger px-2 py-1 text-xs font-semibold"
+                className="text-[var(--neg)] hover:underline"
               >
                 {t('consignmentStockPanel.unmark')}<span className="sr-only"> {cn.description || cn.id}</span>
               </button>
@@ -331,7 +331,7 @@ export default function ConsignorSupplierSection({
             type="button"
             disabled={busy || !moveLocId || !moveItemId}
             onClick={() => void submitConsignmentMove()}
-            className="btn-tonal min-h-11 px-3 font-semibold"
+            className="min-h-9 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 font-semibold text-[var(--text)] hover:bg-[var(--elevated)] disabled:opacity-50"
           >
             {moveDir === 'receive' ? t('consignorSupplierSection.recordReceipt') : t('consignorSupplierSection.recordReturn')}
           </button>
@@ -378,7 +378,7 @@ export default function ConsignorSupplierSection({
                     type="button"
                     disabled={busy}
                     onClick={() => void createSettlementDraft(cn)}
-                    className="btn-tonal px-3 py-1.5 font-semibold"
+                    className="rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 py-1.5 font-semibold text-[var(--text)] hover:bg-[var(--elevated)] disabled:opacity-50"
                   >
                     {t('consignorSupplierSection.draftSettlementBill')}
                   </button>

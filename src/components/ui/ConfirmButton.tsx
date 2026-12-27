@@ -8,7 +8,6 @@ interface ConfirmButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
   confirmMessage?: string;
   variant?: 'primary' | 'secondary' | 'danger' | 'ghost' | 'outline';
   size?: 'sm' | 'md' | 'lg' | 'icon';
-  icon?: React.ReactNode;
 }
 
 export function ConfirmButton({ onConfirm, confirmMessage = uiWords.t('confirmButton.youSure'), children, className, variant = 'danger', size, ...props }: ConfirmButtonProps) {

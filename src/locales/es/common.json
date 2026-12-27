@@ -53,7 +53,6 @@
   "documentLineEditor.actions": "Acciones",
   "documentLineEditor.addItem": "Añadir artículo",
   "documentLineEditor.addLine": "Añadir línea",
-  "documentLineEditor.enterValidAmount": "Introduce un importe válido",
   "documentLineEditor.addSplit": "Añadir reparto",
   "documentLineEditor.addSplitExpense": "Añadir gasto repartido",
   "documentLineEditor.amount": "Importe ({currency})",

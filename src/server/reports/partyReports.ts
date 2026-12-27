@@ -1,7 +1,7 @@
 import type { Invoice, Bill, Payment, CreditNote, VendorCredit, Customer, Vendor } from "../../types";
 import { getDateInTimezoneISO, getLocalDateISO } from "../../lib/calendarDate";
 import { convertMinorUnits } from "../../lib/currencyMinorUnits";
-import { calculateAmountDue, depositAppliedCents } from "../../lib/documentMath";
+import { calculateAmountDue } from "../../lib/documentMath";
 import { creditsTaken, paymentCounted, paymentsTaken, type PartySettlements } from "../../lib/partySettlements";
 import { partyTitles } from '../../areas/reports/domain/partyOfEntry';
 
@@ -40,35 +40,15 @@ export function toBaseCents(
 /**
  * What is open on a document, in the books' currency, as the books hold it: a payment takes its converted part off the
  * converted total, so the rest is the total less the settled part and not the rest converted by itself (a cent apart).
- * When the document says what its payment records cleared in the books (`settledByRecordsBaseCents`), that figure is
- * used, so a foreign document paid in several parts agrees with the books to the cent instead of one per extra part.
- * `openCents` is the open amount in the document's own currency, when it is another than today's; `clearedBaseCents`
- * is what the books cleared of it for that open amount, when the caller has the settlement rows (a pack on a past day).
+ * `openCents` is the open amount in the document's own currency, when it is another than today's.
  */
 export function openBaseCents(
-  doc: {
-    amountCents?: number; amountPaidCents?: number; depositCents?: number; exchangeRate?: number; currency?: string | null;
-    settledByRecordsCents?: number; settledByRecordsBaseCents?: number;
-  },
+  doc: { amountCents?: number; amountPaidCents?: number; depositCents?: number; exchangeRate?: number; currency?: string | null },
   baseCurrency: string | null | undefined,
   openCents = calculateAmountDue(doc),
-  clearedBaseCents?: number,
 ): number {
   const total = doc.amountCents || 0;
-  // nothing is open in the document's own currency: never a smallest unit left over from rounding
-  if (openCents === 0 && clearedBaseCents === undefined) return 0;
-  const totalBase = toBaseCents(total, doc.exchangeRate, doc.currency, baseCurrency);
-  if (clearedBaseCents !== undefined) return totalBase - clearedBaseCents;
-  if (openCents === calculateAmountDue(doc) && typeof doc.settledByRecordsBaseCents === 'number' && Number.isFinite(doc.settledByRecordsBaseCents)) {
-    const paid = Math.max(0, doc.amountPaidCents || 0);
-    const records = Math.max(0, Math.min(paid, doc.settledByRecordsCents ?? 0));
-    const withDocument = Math.max(0, paid - records);
-    const cleared = toBaseCents(depositAppliedCents(doc), doc.exchangeRate, doc.currency, baseCurrency)
-      + toBaseCents(withDocument, doc.exchangeRate, doc.currency, baseCurrency)
-      + Math.max(0, doc.settledByRecordsBaseCents);
-    return totalBase - cleared;
-  }
-  return totalBase - toBaseCents(total - openCents, doc.exchangeRate, doc.currency, baseCurrency);
+  return toBaseCents(total, doc.exchangeRate, doc.currency, baseCurrency) - toBaseCents(total - openCents, doc.exchangeRate, doc.currency, baseCurrency);
 }
 
 export interface CustomerBalanceSummaryRow {
