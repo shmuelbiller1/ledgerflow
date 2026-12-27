@@ -78,7 +78,7 @@ export function PayRunHistory({ payRuns, canRunPayroll, onDone, onError }: {
   };
 
   return (
-    <div className="bg-[var(--surface)] border border-[var(--line)] rounded-lg overflow-hidden shadow-xs">
+    <div className="bg-[var(--surface)] border border-[var(--line)] rounded-lg relative overflow-hidden shadow-xs">
       <TanStackDataGrid
         data={payRuns}
         getRowId={(run) => run.id}
