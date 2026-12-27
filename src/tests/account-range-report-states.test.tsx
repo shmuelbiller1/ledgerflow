@@ -57,7 +57,7 @@ const reports = [
 for (const [name, View, empty] of reports) {
   test(`${name}: loading, refused read, manual retry, and a genuinely empty period`, () => {
     useLedgerStore.setState({ transactions: [] });
-    useDataNeedsStore.setState({ loaded: { accounts: true, bills: true } });
+    useDataNeedsStore.setState({ loaded: { accounts: true, bills: true, customers: true, invoices: true, creditNotes: true } });
     render(<View selectedYear={2026} />);
     assert.ok(!screen.queryByText(empty), 'cannot declare no activity before a snapshot');
     assert.ok(screen.getByText('Loading report records…'));
@@ -201,4 +201,17 @@ test('the bill panel requests its own list before displaying bill counts, withou
   assert.ok(screen.getByRole('button', { name: 'Export CSV' }));
   act(() => useDataNeedsStore.getState().markLoaded('bills'));
   assert.ok(screen.getByLabelText('Filter bills by expense category'));
+});
+
+test('Income by Source: a customer list that has not arrived, or failed, asks the server and leaves no CSV of wrong names', async () => {
+  useLedgerStore.setState({ transactions: workedBook, customers: [] });
+  useDataNeedsStore.setState({ loaded: { accounts: true, transactions: true, bills: true, invoices: true, creditNotes: true } });
+  const pending = holdRequests();
+  render(<IncomeBySourceReportView selectedYear={2026} />);
+  await waitFor(() => assert.equal(pending.length, 1));
+  assert.match(pending[0].url.pathname, /income-by-source/);
+  act(() => useDataNeedsStore.getState().markFailed('customers', 'Unavailable'));
+  assert.equal(screen.queryByRole('button', { name: 'Export CSV' }), null);
+  await act(async () => pending[0].answer(Response.json({ sources: [{ source: 'Acme', totalAmountCents: 1000, transactionCount: 1, percentage: 100 }] })));
+  assert.ok(screen.getByText('Acme'));
 });

@@ -4,7 +4,7 @@ import { LedgerEngine } from '../kernel/ledger/LedgerEngine';
 import { DoubleEntryAuditor, AuditResult } from '../services/auditor';
 import { globalEventBus } from '../lib/eventBus';
 import { isPostable, lineAmount, calculateTransactionImpact } from '../lib/txFilters';
-import { resultKind } from '../lib/projectResults';
+import { resultKind } from '../areas/reports/domain/resultKind';
 import { 
   Transaction, 
   ChartAccount, 

@@ -1,7 +1,9 @@
 import { useUIStore } from '../../stores/useUIStore';
 // Keep trial helpers reachable for the structural module guard.
 import { getTrialStatus as _getTrialStatus } from '../../lib/trialManager';
-import React from 'react';
+import React, { useState } from 'react';
+import { PlanPeriodChoice } from '../../areas/platform/ui/PlanPeriodChoice';
+import type { PlanPeriod } from '../../lib/plans';
 import { Check, Shield, Zap, Building, Sparkles } from 'lucide-react';
 import { PRICING_TIERS } from '../../lib/featureFlags';
 import { commercialWords } from '../../locales/areas/commercial';
@@ -10,6 +12,7 @@ import { fillNodes } from '../../locales/fillNodes';
 
 export const PricingPage: React.FC = () => {
   const t = useArea(commercialWords);
+  const [period, setPeriod] = useState<PlanPeriod>('month');
   return (
     <div className="max-w-7xl mx-auto px-4 py-12">
       <div className="text-center max-w-3xl mx-auto mb-12">
@@ -22,12 +25,12 @@ export const PricingPage: React.FC = () => {
         <p className="mt-3 text-base sm:text-lg text-[var(--muted)]">
           {t('pricingPage.onePricePerWorkspaceBilled')}
         </p>
-
+        <div className="mt-6"><PlanPeriodChoice value={period} onChange={setPeriod} /></div>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
         {PRICING_TIERS.map((tier) => {
-          const price = tier.monthlyPriceUsd;
+          const price = (period === 'year' ? tier.yearlyPriceUsd : tier.monthlyPriceUsd).toLocaleString('en-US');
 
           return (
             <div
@@ -58,7 +61,7 @@ export const PricingPage: React.FC = () => {
 
                 <div className="mb-6">
                   <span className="text-4xl font-black text-[var(--text)]">${price}</span>
-                  <span className="text-xs text-[var(--muted)] dark:text-[var(--faint)]"> / month</span>
+                  <span className="text-xs text-[var(--muted)] dark:text-[var(--faint)]"> {period === 'year' ? t('planPeriod.perYear') : t('planPeriod.perMonth')}</span>
                 </div>
 
                 <div className="space-y-2.5 mb-8">

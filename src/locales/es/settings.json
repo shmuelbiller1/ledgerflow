@@ -629,5 +629,20 @@
   "importIifClasses.everyClassFileAlreadyBooks2": "Todas las clases del archivo ya están en los libros",
   "importIifClasses.classLabelsAddedBooksOnce": "Las etiquetas de clase se añaden a los libros una vez; las transacciones del archivo las contabiliza la sección siguiente, que nunca lee la sección Clase.",
   "importIifClasses.labelsBooksCouldNotRead": "No se pudieron leer las etiquetas de los libros.",
-  "defaultsSettings.automaticWord": "automático"
+  "defaultsSettings.automaticWord": "automático",
+  "withholdingRates.title": "Retenciones a proveedores",
+  "withholdingRates.help": "Guarde aquí una retención una sola vez y elíjala en cada proveedor al que corresponda. Al pagarle se rellena sola y usted puede cambiarla. El certificado propio del proveedor va primero. Con un importe anual, se rellena cuando lo pagado a ese proveedor en el año natural, incluido este pago, llega a esa cifra, y se aplica a todo el pago.",
+  "withholdingRates.name": "Nombre de la retención",
+  "withholdingRates.percent": "Retención, %",
+  "withholdingRates.amount": "Importe anual desde el que se aplica, {currency}",
+  "withholdingRates.add": "Añadir retención",
+  "withholdingRates.fromAmount": "desde {amount} al año",
+  "withholdingRates.fromFirst": "desde el primer pago",
+  "withholdingRates.nameOf": "Nombre de {name}",
+  "withholdingRates.percentOf": "Porcentaje de {name}",
+  "withholdingRates.amountOf": "Importe anual de {name}",
+  "withholdingRates.remove": "Quitar {name}",
+  "withholdingRates.removed": "{name} quitada. Los proveedores que la usaban ya no tienen retención.",
+  "withholdingRates.saved": "{name} guardada.",
+  "withholdingRates.notSaved": "No se guardaron las retenciones. Inténtelo de nuevo."
 }

@@ -17,7 +17,7 @@ import { useBookCurrency } from '../../hooks/useBookCurrency';
 /** the period choices as the screen names them, for the workbook's header */
 export function PivotSheetView({ homeCurrency, layouts, saveCurrentLayout, applyLayout, removeLayout, transactions, isEmbedded, accounts, activeDimensions, pivotMode, setPivotMode, rowDim, setRowDim, colDim, setColDim, groupBy, setGroupBy, searchTerm, setSearchTerm, hasLevels, withLevels, setWithLevels, period, setPeriod, customStartDate, setCustomStartDate, customEndDate, setCustomEndDate, expandedGroups, drillDownTarget, setDrillDownTarget, toggleGroup, scopedTransactions, formatDimensionDisplay, groupedData, matrixData }: PivotSheetModel) {
   const words = useArea(statementsWords);
-  const groupLabel = (name: string) => (name === 'Unassigned' ? words('pivotSheetView.unassigned') : name);
+  const groupLabel = (name: string) => formatDimensionDisplay(groupBy, name);
   const bookCurrency = useBookCurrency();
   const cellMoney = csvMoneyForBook(homeCurrency);
   return (
