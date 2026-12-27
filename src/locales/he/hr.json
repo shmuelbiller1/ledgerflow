@@ -217,6 +217,7 @@
   "payrollView.noIrs1099NecThreshold": "עדיין לא נרשם סף 1099-NEC של ה־IRS לשנת {thisYear}, ולכן מופיע לבדיקה כל קבלן ששולם לו בריצות שכר שנרשמו.",
   "payrollView.noPayRunsProcessedYet": "עדיין לא עובדו ריצות שכר",
   "payrollView.nothingYet": "עדיין כלום",
+  "payrollView.ownersAccountantsRunPayroll": "רק בעלים ורואי חשבון יכולים להריץ שכר.",
   "payrollView.payroll": "שכר",
   "payrollView.payrollCompensationEngine": "שכר",
   "payrollView.payrollRecordsRestrictedBookWriters": "רשומות השכר מוגבלות למי שרושמים בספרים. בקשו את פרטי השכר ממי שמורשים לכך.",

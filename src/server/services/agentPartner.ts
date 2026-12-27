@@ -134,6 +134,7 @@ export function partnerCapabilities(context: AgentGrantContext): PartnerCapabili
     },
     mcp: { endpoint: PARTNER_MCP_ENDPOINT, transport: 'streamable-http', supportedProtocolVersions: ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'] },
     prohibited: PARTNER_PROHIBITED_OPERATIONS,
+    prohibitedMeans: 'No tool here does these by itself. Many can still be prepared for a person to accept, such as reversing an entry: ask ledgerflow_find_action.',
   };
 }
 

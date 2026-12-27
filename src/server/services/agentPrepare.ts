@@ -34,6 +34,8 @@ import { cutLongNumbers } from './partnerRecordView';
 import { learnedDifferences } from './rememberedDecisions';
 import { tellWaiting } from './agentWaiting';
 import { isSensitiveKey } from './sandboxTools';
+import { personOnlyFor } from '../../areas/assistant/domain/personOnly';
+import { fieldsOfKind, kindIn, neededByKind } from '../../areas/assistant/domain/recordKinds';
 import type { PartnerDraftStep, PartnerDraftView, PartnerStatusView, PartnerTryOutView, PartnerWorkKind } from '../../lib/agentPartnerContract';
 
 /** Every area an outside assistant may prepare, and the kind of work it is. An area that is not here is not for it. */
@@ -144,24 +146,41 @@ function commandsFor(context: AgentGrantContext) {
 /** Flo is LedgerFlow's own assistant; another one reads the same sentences about itself. */
 const forAnyAssistant = (text: string): string => text.replace(/\bFlo(’s|'s)?\b/g, (_found, of) => (of ? 'an assistant’s' : 'an assistant'));
 
+function pageLink(page: string): string {
+  try { return `${getTrustedAppUrl()}/#${page}`; } catch { return `/#${page}`; }
+}
+
+/** `record.save` takes many kinds: the one the words are about with its fields, else what each kind needs. */
+function withRecordFields(command: string, words: string, inputSchema: unknown): { inputSchema: unknown; neededByCollection?: Record<string, string[]> } {
+  if (command !== 'record.save') return { inputSchema };
+  const kind = kindIn(words), schema = inputSchema as { properties?: Record<string, Record<string, unknown>> };
+  if (!kind) return { inputSchema, neededByCollection: neededByKind() };
+  const { collection } = schema.properties ?? {};
+  return { inputSchema: { ...schema, properties: { ...schema.properties, collection: { ...collection, description: `${kind} for what you asked; data below is what it takes` }, data: fieldsOfKind(kind) } }, neededByCollection: { [kind]: neededByKind()[kind]! } };
+}
+
 export const partnerActionNames = (context: AgentGrantContext): string[] => commandsFor(context).map(command => command.name);
 
-export function partnerFindAction(context: AgentGrantContext, raw: unknown): { actions: Array<{ action: string; description: string; inputSchema: unknown }>; available?: string[] } {
+export function partnerFindAction(context: AgentGrantContext, raw: unknown): { actions: Array<{ action: string; description: string; inputSchema: unknown; neededByCollection?: Record<string, string[]> }>; available?: string[]; doneByAPerson?: { what: string; page: string; instead?: string }; notInLedgerFlow?: { what: string; instead?: string } } {
   requireAgentOperation(context, 'drafts.prepare');
   const parsed = partnerFindInput.safeParse(raw ?? {});
   if (!parsed.success) throw new AgentGrantRefused('Say in a few words what to do', 400, 'INVALID_INPUT', parsed.error.issues);
   const commands = commandsFor(context);
+  const own = personOnlyFor(parsed.data.words);
+  // beside the actions, never instead of them: the words may still mean something an app can prepare
+  const person = own?.notHere ? { notInLedgerFlow: { what: `${own.what} are not kept here.`, ...(own.instead ? { instead: own.instead } : {}) } } : own ? { doneByAPerson: { what: `${own.what} is not something an app can do or prepare: a person does it, on the page below.`, page: pageLink(own.page), ...(own.instead ? { instead: own.instead } : {}) } } : {};
   const matches = findAssistantCommands(commands, parsed.data.words, parsed.data.limit ?? 3);
   // An empty answer reads as "this cannot be done": say what there is, so the app can ask again by name.
-  if (!matches.length) return { actions: [], available: commands.map(command => command.name) };
+  if (!matches.length) return { actions: [], available: commands.map(command => command.name), ...person };
   return {
+    ...person,
     actions: matches.map(({ command }) => {
       const found = commands.find(row => row.name === command)!;
       const { sentence, example, refusals } = found.describe;
       return {
         action: command,
         description: forAnyAssistant([sentence, `Example input: ${JSON.stringify(withoutBooksId(example))}`, ...refusals.map(row => `${row.code}: ${row.when} ${row.next}`)].join('\n')),
-        inputSchema: withoutKeptFields(withoutBooksId(z.toJSONSchema(found.input, { io: 'input', unrepresentable: 'any' }))),
+        ...withRecordFields(command, parsed.data.words, withoutKeptFields(withoutBooksId(z.toJSONSchema(found.input, { io: 'input', unrepresentable: 'any' })))),
       };
     }),
   };

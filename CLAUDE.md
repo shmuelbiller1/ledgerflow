@@ -14,6 +14,10 @@ changes: read the diff, run what looks wrong, and leave one review comment per r
 (blocking problems first). Merge a PR only when it is ready, green and you have checked it. Your own building work comes
 after the review queue is clear.
 
+**AI #1 plans, reviews and merges; it builds nothing new (owner, 27 Dec).** Building goes to the other AIs, with a written task. AI #1 reviews
+and comments, merges what is ready without waiting, runs each database update after its merge (the owner presses approve, so start it last and
+never let other work wait for it), and keeps the owner's page "Open items sorted" up to date: its "Right now" part whenever something moves.
+
 **Start each PR from a clean branch, if you can (owner, 13 Dec).** After your PR merges, reset your branch to the
 latest `main` (a force-with-lease push is fine when the branch holds only merged work), so old commits never cause
 conflicts. If your setup cannot do that, carry on as before: this never blocks you.

@@ -41,6 +41,7 @@ import { booksAcross, booksOfRead, readsTheBooks, scopeOfRead } from './figureSc
 import { effectivePlanLimits } from './planLimitEnforcement';
 import { PARTNER_PLAN_OPERATIONS } from './partnerPolicy';
 import { planFor, type PlanId } from '../../lib/plans';
+import { recordProblem } from '../../areas/assistant/domain/recordKinds';
 import { partnerBookReportPath, PARTNER_BOOK_REPORTS, PARTNER_REPORTS, PARTNER_REPORT_NAMES as CONTRACT_PARTNER_REPORT_NAMES } from '../../lib/agentPartnerContract';
 
 // ── Draftable commands: admission, risk overrides, narrowed Flo definitions ─────────────────────
@@ -193,7 +194,10 @@ const NARROWED_STEPS = new Set(['workspace.dimensionnode', 'workspace.dimensionn
 /** Parse a step input through the same narrowed schema that discovery offers and batch validates. */
 export function parseAgentStepInput(command: AnyCommandDefinition, proposed: unknown, workspaceId: string): unknown {
   try {
-    return parseCommandInput(command, proposed, workspaceId);
+    const input = parseCommandInput(command, proposed, workspaceId);
+    const problem = command.name === 'record.save' ? recordProblem(input as Parameters<typeof recordProblem>[0]) : undefined;
+    if (problem) throw new CommandRefusal(`This record is not complete or not right: ${problem}`, 400, 'INVALID_INPUT');
+    return input;
   } catch (error) {
     if (NARROWED_STEPS.has(command.name) && (error instanceof z.ZodError
       || (error instanceof CommandRefusal && error.status >= 400 && error.status < 500 && error.code === 'INVALID_INPUT'))) {

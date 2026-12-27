@@ -217,6 +217,7 @@
   "payrollView.noIrs1099NecThreshold": "No IRS 1099-NEC threshold is recorded for {thisYear} yet, so every contractor paid by posted pay runs is listed for review.",
   "payrollView.noPayRunsProcessedYet": "No Pay Runs Processed Yet",
   "payrollView.nothingYet": "nothing yet",
+  "payrollView.ownersAccountantsRunPayroll": "Only owners and accountants can run payroll.",
   "payrollView.payroll": "Payroll",
   "payrollView.payrollCompensationEngine": "Payroll",
   "payrollView.payrollRecordsRestrictedBookWriters": "Payroll records are restricted to book writers. Ask an authorized person for payroll details.",
