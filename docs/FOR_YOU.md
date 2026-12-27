@@ -12,7 +12,17 @@ is needed, it takes the default written below and moves on. When you have time, 
 as you like in one message, e.g. **"1 done, 4 yes, 11 hide, 10 keep Hebrew"**. Answered items are
 removed from this list.
 
-Last updated: 2026-12-27 (your twelve answers of 27 Dec; finished sections moved to the archive).
+Last updated: 2026-12-27 (your twelve answers of 27 Dec; finished sections moved to the archive; P4.7 questions added).
+
+## 27 Dec — P4.7 independent review: owner and tester questions (#1333)
+
+These are the customer-experience and page-access questions from the P4.7 review. Everything works today with the defaults below. Answer with the number and a word, e.g. "1 good, 4 good".
+
+- [ ] **1. Finding estimates.** Estimates is now in Sales, in the daily rail and on its own page. Does that settle the "could not find estimates" complaint, or do you want another way in? *Default: keep the current places; change nothing until you ask.*
+- [ ] **2. Selected options.** Are selected choices easy to read in light, dark and Hebrew? Do you want a measured contrast check? *Default: keep the current selected style; add a measured check only if you ask.*
+- [ ] **3. Text actions.** Many faint text actions only underline when the pointer is on them. Should they all be underlined at rest, or only the main screen actions? *Default: keep today's hover underline; no broad restyle.*
+- [ ] **4. Feedback upload.** You can attach a screenshot from a phone, see a preview, and replace or remove it. Does that settle the upload complaint? *Default: keep the current upload flow.*
+- [ ] **5. Page access.** A hidden or owner-only page can still be opened from a saved pin, a keyboard shortcut, an action bookmark or a direct link; the server still refuses its data. Should the page itself refuse to open too, or is hiding it from discovery enough? *Default: keep today's server refusal and discovery hiding; a separate change under review adds a page-level refusal.*
 
 
 ## 25 Dec — Customers and suppliers in another currency: two choices (#1685)
