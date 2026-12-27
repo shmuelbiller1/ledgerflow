@@ -35,10 +35,10 @@ const synonyms = new Map<string, string[]>(Object.entries({
 
 /** What people also say for the actions used most, where the action's own sentence does not. */
 const alsoKnownAs: Record<string, string> = {
-  'bill.create': 'vendor expense purchase card cash bank allocate branch property house label',
+  'bill.create': 'vendor expense purchase card cash bank branch property house label',
   'invoice.create': 'customer bill charge sell',
   'journal.create': 'manual contribution petty cash',
-  'bill.spread': 'prepaid expense insurance split months',
+  'bill.spread': 'prepaid expense insurance split allocate months',
   'chartaccount.update': 'rename account',
   'document.save': 'receipt',
   'estimate.status': 'send quote',
@@ -113,15 +113,23 @@ function asksForLabel(words: string): boolean {
 }
 
 const SHARES = /\b(split|divide|allocat\w*|share)\b/i;
-/** "Split the electricity bill between my houses": one document with a label on each line, not one spread over months. */
-function sharedOverLabels(words: string): string | undefined {
+/**
+ * "Split the electricity bill between my houses": one document with a label on each line, not one spread over months. A request
+ * that takes something back, or that names another kind of record ("split a payment"), is looked for as it was said.
+ */
+function sharedOverLabels(words: string, names: ReadonlySet<string>): string | undefined {
   const said = wordsIn(words);
-  if (!SHARES.test(words) || !said.some(word => keptApart.has(word)) || /\b(bank|transactions?|deposits?|months?)\b/i.test(words)) return undefined;
-  return said.some(word => /^invoices?$/.test(word)) && !said.some(word => /^(bills?|expenses?|suppliers?|vendors?)$/.test(word)) ? 'create invoice' : 'create bill';
+  if (!SHARES.test(words) || !said.some(word => keptApart.has(word)) || /\b(bank|transactions?|deposits?|months?)\b/i.test(words) || said.some(word => takingBack.has(word))) return undefined;
+  const isInvoice = (word: string) => /^invoices?$/.test(word), isBill = (word: string) => /^(bills?|expenses?|suppliers?|vendors?)$/.test(word);
+  const another = said.some(word => (names.has(word) || names.has(word.replace(/s$/, ''))) && !isInvoice(word) && !isBill(word) && !SHARES.test(word) && !keptApart.has(word) && !makingWords.has(word) && !filler.has(word));
+  if (another) return undefined;
+  return said.some(isInvoice) && !said.some(isBill) ? 'create invoice' : 'create bill';
 }
+
+const alsoSaid = new Set(Object.values(alsoKnownAs).flatMap(wordsIn));
 
 export function findActions(commands: readonly AnyCommandDefinition[], said: string, options: { strict?: boolean } = {}): AnyCommandDefinition[] {
   const names = new Set(commands.flatMap(command => wordsIn(command.name)));
-  const words = inSearchWords(said, word => makingWords.has(word) || synonyms.has(word) || takingBack.has(word) || names.has(word));
-  return search(commands, asksForLabel(words) ? LABELS : sharedOverLabels(words) ?? words, options);
+  const words = inSearchWords(said, word => makingWords.has(word) || synonyms.has(word) || takingBack.has(word) || names.has(word) || alsoSaid.has(word));
+  return search(commands, asksForLabel(words) ? LABELS : sharedOverLabels(words, names) ?? words, options);
 }

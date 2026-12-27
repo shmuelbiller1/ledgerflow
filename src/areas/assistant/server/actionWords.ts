@@ -52,7 +52,8 @@ export function inSearchWords(text: string, isEnglish: (word: string) => boolean
     while (size > 0 && !(word = meaning(said.slice(i, i + size)))) size -= 1;
     // "for the customer" says who it is for, not what is wanted
     if (word && found.length && FOR.test(said[i]) && !phrases().has(said.slice(i, i + size).join(' '))) found.push('for');
-    if (word) { found.push(word); translated = true; } else if (isEnglish(said[i])) found.push(said[i]);
+    // "rename cuenta bancaria": the English word says what to do, so the phrase only says to what
+    if (word) { found.push(english ? word.replace(/^(?:add|create|new) /, '') : word); translated = true; } else if (isEnglish(said[i])) found.push(said[i]);
     i += Math.max(1, size);
   }
   return translated ? found.join(' ') : text;

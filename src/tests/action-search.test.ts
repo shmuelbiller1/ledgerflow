@@ -82,6 +82,17 @@ test('undoing a reconciliation finds what takes a match or a mark back', () => {
   for (const words of ['undo reconciliation', 'undoing reconciliation', 'unmatch a bank line']) assert.match(findActions(commands, words)[0]?.name ?? '', /^reconciliations\.(reconcile|clear)$/, words);
 });
 
+test('sharing over labels makes a bill or an invoice, and never the opposite or another kind of record', () => {
+  const commands = stepCommandNames().map(stepCommand);
+  const first = (words: string) => findActions(commands, words)[0]?.name ?? '';
+  assert.deepEqual(['split the rent between my houses', 'allocate the electricity bill across my houses', 'split an invoice between departments'].map(first), ['bill.create', 'bill.create', 'invoice.create']);
+  for (const words of ['undo split bill between branches', 'cancel split invoice across departments', 'delete split bill between branches']) assert.doesNotMatch(first(words), /create|save/, words);
+  assert.equal(first('split payment between branches'), 'reconciliations.banklinesplit');
+  assert.match(first('split inventory between branches'), /^inventory/);
+  assert.equal(first('allocate a bill across months'), 'bill.spread');
+  for (const words of ['remove cliente', 'rename cuenta bancaria']) assert.doesNotMatch(first(words), /create|save/, words);
+});
+
 test('words that name nothing here find nothing', () => {
   const commands = stepCommandNames().map(stepCommand);
   assert.deepEqual(findActions(commands, 'please and the'), []);
