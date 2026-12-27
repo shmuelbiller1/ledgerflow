@@ -1,6 +1,6 @@
-import { WRITERS, ACCOUNTANTS } from './types';
-import { optionalAny, id200, z } from '../../lib/validation';
-import { ratesProblem, timeProblem, TIME_KIND, type TimeEntry, type TimeInput, type TimeRates, type TimeStatus } from '../../lib/timeEntries';
+import { WRITERS, ACCOUNTANTS } from '../../../server/commands/types';
+import { optionalAny, id200, z } from '../../../lib/validation';
+import { ratesProblem, timeProblem, TIME_KIND, type TimeEntry, type TimeInput, type TimeRates, type TimeStatus } from '../domain/timeEntries';
 import {
   changeTimeInTransaction,
   logTimeInTransaction,
@@ -11,10 +11,10 @@ import {
   TimeError,
   type TimeEntryWriteResult,
   type TimeMoveWriteResult,
-} from '../services/timeService';
-import { notify } from '../services/notificationService';
-import { changedByBoth } from './sharedRefusals';
-import type { CommandDefinition } from './types';
+} from '../../../server/services/timeService';
+import { notify } from '../../../server/services/notificationService';
+import { changedByBoth } from '../../../server/commands/sharedRefusals';
+import type { CommandDefinition } from '../../../server/commands/types';
 
 const timeEntryMissing = { code: 'NOT_FOUND', when: 'The time entry is not in the selected workspace.', next: 'Reload the time list and select an existing entry.' };
 

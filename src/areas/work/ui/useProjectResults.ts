@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useAuthStore } from '../stores/useAuthStore';
-import { useLedgerStore } from '../stores/useLedgerStore';
-import { projectCostsByAccount, projectResults, type ProjectOpening, type ProjectResult } from '../lib/projectResults';
-import { runCommand } from '../lib/runCommand';
-import { workspaceScope } from '../lib/serverAction';
-import { openingCutoff, openingDayFingerprint } from '../lib/serverBalances';
-import type { Project } from '../types';
+import { useAuthStore } from '../../../stores/useAuthStore';
+import { useLedgerStore } from '../../../stores/useLedgerStore';
+import { projectCostsByAccount, projectResults, type ProjectOpening, type ProjectResult } from '../../../lib/projectResults';
+import { runCommand } from '../../../lib/runCommand';
+import { workspaceScope } from '../../../lib/serverAction';
+import { openingCutoff, openingDayFingerprint } from '../../../lib/serverBalances';
+import type { Project } from '../../../types';
 
 export interface ProjectResultsRead {
   results: Record<string, ProjectResult>;

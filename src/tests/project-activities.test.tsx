@@ -11,7 +11,7 @@ import { activitiesOf, activityKey, activityName, activityTime, withActivity } f
 import ProjectActivities from '../areas/work/ui/ProjectActivities';
 import TimeRatesPanel from '../components/collaboration/TimeRatesPanel';
 import TimeView from '../components/collaboration/TimeView';
-import { entryValueCents, invoiceLinesFromTime, rateFor, ratesProblem, ratesUsedBy, timeProblem, type TimeEntry, type TimeRates } from '../lib/timeEntries';
+import { entryValueCents, invoiceLinesFromTime, rateFor, ratesProblem, ratesUsedBy, timeProblem, type TimeEntry, type TimeRates } from '../areas/work/domain/timeEntries';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import type { Project } from '../types';
 import { setComponentWorkspace } from './helpers/componentFixtures';

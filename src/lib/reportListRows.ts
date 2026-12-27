@@ -1,5 +1,5 @@
 import { AGE_BUCKETS, STOCK_MOVE_LABEL, type ItemDetails, type StockAge } from './stockMoves';
-import type { TimeEntry } from './timeEntries';
+import type { TimeEntry } from '../areas/work/domain/timeEntries';
 
 // Validate the fields the reports actually consume. A truncated/malformed row is not a
 // zero-quantity movement, an empty month or an exportable financial result.
