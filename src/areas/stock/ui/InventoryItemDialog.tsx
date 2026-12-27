@@ -323,7 +323,7 @@ export default function InventoryItemDialog({ open, editingItem, categories, tax
                     name="reorderPoint" 
                     type="number" 
                     defaultValue={editingItem?.reorderPoint}
-                    required 
+                    placeholder="0"
                     className="input-field w-full px-6 py-4 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:outline-none focus:ring-2 focus:ring-[var(--line)] transition-all font-bold" 
                   />
                 </div>
