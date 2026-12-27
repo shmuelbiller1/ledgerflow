@@ -46,7 +46,28 @@ describe('AI #3 — undo a bank line match', () => {
     await click(screen.getByText('Undo match'));
     await waitFor(() => assert.equal(calls.length, 1));
     assert.equal(calls[0].url, '/api/v1/commands/payment.void');
-    assert.deepEqual(calls[0].body, { workspaceId: 'component-workspace', input: { paymentId: 'pay1', reason: 'Bank line match undone' } });
+    assert.deepEqual(calls[0].body, { workspaceId: 'component-workspace', input: { paymentId: 'pay1', date: '2026-10-01', reason: 'Bank line match undone' } });
+  });
+
+  test('a payment that is already void is not voided again: the line is unlinked through reconciliation', async () => {
+    stubFetchWithBodies(200, { status: 'ok' });
+    const base = globalThis.fetch;
+    const calls: Array<{ url: string; body: unknown }> = [];
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      calls.push({ url, body: typeof init?.body === 'string' ? JSON.parse(init.body) : undefined });
+      if (url.includes('/payment.void')) return Response.json({ status: 'ok', data: { paymentId: 'pay1', replayed: true } });
+      return base(input, init);
+    }) as typeof fetch;
+    render(<Reconciliation />);
+    await click(screen.getByRole('button', { name: /Matched \(1\)/ }));
+    await click(screen.getByText('Undo match'));
+    await waitFor(() => assert.equal(calls.length, 2));
+    assert.equal(calls[1].url, '/api/v1/transactions/reconcile');
+    assert.deepEqual((calls[1].body as { operations: unknown[] }).operations, [
+      { type: 'updateBankLine', id: 'm1', data: { status: 'pending', matchedTransactionId: null } },
+      { type: 'updateTransaction', id: 't1', data: { status: 'completed' } },
+    ]);
   });
 
   test('a line in an already reconciled period warns first and sends nothing when the person cancels', async () => {
