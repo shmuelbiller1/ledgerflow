@@ -7,14 +7,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { runExplainFigure } from '../areas/reports/server/explainFigureTool';
-import { runComparePeriods } from '../areas/reports/server/comparePeriodsTool';
-import { runTraceDocument } from '../areas/reports/server/traceDocumentTool';
-import { runCheckBooks } from '../areas/reports/server/checkBooksTool';
-import { runCashForecast } from '../areas/reports/server/cashForecastTool';
-import { runBankLineSuggestions } from '../areas/reports/server/bankSuggestionsTool';
-import { runBookTool } from '../server/services/bookToolsService';
-import type { BooksToolsContext } from '../areas/reports/server/booksTools';
+import {
+  runExplainFigure, runComparePeriods, runTraceDocument, runCheckBooks, runCashForecast, runBankLineSuggestions,
+} from '../areas/reports/server';
+import { runBookTool } from '../areas/assistant/server/bookToolsService';
+import type { BooksToolsContext } from '../areas/reports/server';
 
 type Row = Record<string, unknown> & { id: string; workspaceId?: string };
 

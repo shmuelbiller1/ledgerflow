@@ -4,15 +4,17 @@
  * checks the four books reads. Nothing here writes anything.
  */
 import { z } from 'zod';
-import { AgentGrantRefused, type AgentGrantContext } from '../auth/agentGrant';
-import type { Firestore } from '../db/firestore';
-import { explainFigureInput, runExplainFigure } from '../../areas/reports/server/explainFigureTool';
-import { comparePeriodsInput, runComparePeriods } from '../../areas/reports/server/comparePeriodsTool';
-import { traceDocumentInput, runTraceDocument } from '../../areas/reports/server/traceDocumentTool';
-import { checkBooksInput, runCheckBooks } from '../../areas/reports/server/checkBooksTool';
-import { cashForecastInput, runCashForecast } from '../../areas/reports/server/cashForecastTool';
-import { bankLineSuggestionsInput, runBankLineSuggestions } from '../../areas/reports/server/bankSuggestionsTool';
-import type { BooksToolsContext } from '../../areas/reports/server/booksTools';
+import { AgentGrantRefused, type AgentGrantContext } from '../../../server/auth/agentGrant';
+import type { Firestore } from '../../../server/db/firestore';
+import {
+  explainFigureInput, runExplainFigure,
+  comparePeriodsInput, runComparePeriods,
+  traceDocumentInput, runTraceDocument,
+  checkBooksInput, runCheckBooks,
+  cashForecastInput, runCashForecast,
+  bankLineSuggestionsInput, runBankLineSuggestions,
+  type BooksToolsContext,
+} from '../../reports/server';
 
 export const BOOK_TOOL_NAMES = ['explain-figure', 'compare-periods', 'trace-document', 'check-the-books', 'cash-forecast', 'bank-line-suggestions'] as const;
 export type BookToolName = typeof BOOK_TOOL_NAMES[number];

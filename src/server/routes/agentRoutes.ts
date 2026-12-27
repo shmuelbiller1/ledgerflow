@@ -32,7 +32,7 @@ import {
 } from '../services/agentPartner';
 import { agentPermissionsRequest, changeAgentPermissions } from '../services/agentPermissions';
 import { partnerReadBooks } from '../services/agentBooks';
-import { BOOK_TOOL_NAMES, BOOK_TOOLS, runBookTool } from '../services/bookToolsService';
+import { BOOK_TOOL_NAMES, BOOK_TOOLS, runBookTool } from '../../areas/assistant/server/bookToolsService';
 import { partnerFindAction, partnerPrepareDrafts, partnerRecordDraft, triesOut } from '../services/agentPrepare';
 import { partnerOverview, partnerStatusByKey } from '../services/agentOverview';
 import { savePartnerRun } from '../services/agentRunsOfApps';

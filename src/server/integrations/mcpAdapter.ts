@@ -19,7 +19,7 @@ import {
   partnerReadReport, parsePartnerReportQuery,
   proposePartnerBill, runPartnerOperation, submitPartnerEvidence,
 } from '../services/agentPartner';
-import { BOOK_TOOL_NAMES, BOOK_TOOLS, BOOK_TOOLS_LIST, runBookTool } from '../services/bookToolsService';
+import { BOOK_TOOL_NAMES, BOOK_TOOLS, BOOK_TOOLS_LIST, runBookTool } from '../../areas/assistant/server/bookToolsService';
 import { partnerGetStatus, partnerListStatus, createPartnerWorkRequest, workRequestBudget } from '../services/agentWorkRequests';
 import { PARTNER_PERIODS, partnerBookReports, partnerReadBooks, partnerReadSchema } from '../services/agentBooks';
 import { partnerFindAction, partnerFindInput, partnerPrepareDrafts, partnerPrepareInput, partnerRecordDraft, triesOut } from '../services/agentPrepare';
