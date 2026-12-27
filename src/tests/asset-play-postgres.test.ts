@@ -15,7 +15,7 @@
  */
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, describe, test } from 'node:test';
-import { assetRegisterAsOf, depreciationLedgerOver } from '../server/services/assetRegisterService';
+import { assetRegisterAsOf, depreciationLedgerOver } from '../areas/assets/server/assetRegisterService';
 import { startCompanies, type Companies, type Row } from './helpers/companyJourney';
 import { dice } from './helpers/dice';
 

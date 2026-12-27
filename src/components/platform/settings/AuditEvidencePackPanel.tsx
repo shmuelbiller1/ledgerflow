@@ -230,11 +230,11 @@ function ScopedEvidencePack({ workspaceId }: { workspaceId: string }) {
           <input type="date" value={to} min={from} onChange={event => setTo(event.target.value)}
             className="input-field mt-1 block min-h-11 w-full bg-[var(--ink)] border border-[var(--line)] rounded-xl px-3 text-[var(--text)]" />
         </label>
-        <button type="button" onClick={download} disabled={invalidPeriod || busy || Boolean(blocked)}
+        <button type="button" onClick={download} disabled={invalidPeriod || busy || Boolean(blocked)} aria-busy={busy || undefined}
           className="min-h-11 px-4 border border-[var(--line)] rounded-xl text-xs font-bold flex items-center gap-2 disabled:opacity-50">
           <Download aria-hidden="true" size={14} /> {t('auditEvidencePackPanel.downloadZip')}
         </button>
-        <button type="button" onClick={() => void downloadLenderPack()} disabled={invalidPeriod || busy || lenderBusy || Boolean(blocked)}
+        <button type="button" onClick={() => void downloadLenderPack()} disabled={invalidPeriod || busy || lenderBusy || Boolean(blocked)} aria-busy={lenderBusy || busy || undefined}
           className="min-h-11 px-4 border border-[var(--pos)]/30/50 text-[var(--pos)] dark:text-[var(--pos)] rounded-xl text-xs font-bold flex items-center gap-2 disabled:opacity-50">
           <Briefcase aria-hidden="true" size={14} /> {lenderBusy ? t('auditEvidencePackPanel.fetchingFullLedger') : t('auditEvidencePackPanel.lenderReadyPackageZip')}
         </button>
@@ -368,7 +368,7 @@ function AuditChainCheck({ workspaceId, auditLogs, loading }: { workspaceId: str
       )}
       <p className="text-[var(--muted)]">{summary.limits}</p>
       <div className="flex flex-wrap items-center gap-2">
-        <button type="button" onClick={() => void checkAll()} disabled={checking}
+        <button type="button" onClick={() => void checkAll()} disabled={checking} aria-busy={checking || undefined}
           className="min-h-11 px-4 border border-[var(--line)] rounded-xl text-xs font-bold disabled:opacity-50">
           {checkButtonLabel(checking, Boolean(fullRun))}
         </button>

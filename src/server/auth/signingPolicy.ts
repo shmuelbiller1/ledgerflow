@@ -5,6 +5,6 @@
  *
  * To follow Supabase to a new algorithm (ES384/ES512 now; ML-DSA when it is offered and jose supports it), add it
  * here with a test that signs with a real key of that kind. Never add `none`, and never an HMAC algorithm: the
- * legacy shared secret (HS256) is a separate, explicit path (PQ-3).
+ * old shared secret (HS256) was removed in PQ-3 and is refused.
  */
 export const SIGNIN_TOKEN_ALGORITHMS: readonly string[] = Object.freeze(['ES256', 'ES384', 'ES512', 'RS256', 'EdDSA']);

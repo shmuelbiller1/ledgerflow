@@ -15,12 +15,11 @@ import test, { after, before, describe, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import express from 'express';
-import { SignJWT } from 'jose';
+import { TestSignIn } from './helpers/testSignIn';
 import type { Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 
 process.env.SUPABASE_URL ||= 'https://sec13followup.supabase.co';
-process.env.SUPABASE_JWT_SECRET ||= 'sec13followup-jwt-secret-at-least-32-chars!!';
 process.env.SESSION_SECRET ||= 'sec13followup-session-secret-32chars!!';
 
 import { Firestore } from '../server/db/firestore';
@@ -30,19 +29,18 @@ import { registerLabelingRoutes } from '../server/routes/labelingRoutes';
 import type { ServerContext } from '../server/http/serverKit';
 
 async function mintAnonJwt(uid: string): Promise<string> {
-  return new SignJWT({
+  return new TestSignIn({
     is_anonymous: true,
     aal: 'aal2',
     role: 'authenticated',
     app_metadata: { provider: 'anonymous' },
   })
-    .setProtectedHeader({ alg: 'HS256' })
     .setSubject(uid)
     .setAudience('authenticated')
     .setIssuer(`${process.env.SUPABASE_URL}/auth/v1`)
     .setIssuedAt()
     .setExpirationTime('1h')
-    .sign(new TextEncoder().encode(process.env.SUPABASE_JWT_SECRET!));
+    .sign();
 }
 
 describe('SEC-13 follow-up: workspace authz refusals answer 403 and 500s do not leak internals', () => {

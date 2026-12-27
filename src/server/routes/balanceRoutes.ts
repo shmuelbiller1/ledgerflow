@@ -10,7 +10,7 @@ import { activityOver, balancesAsOf, freshSnapshot, customerGrossProfitOver, ite
 import { olderEntriesOf } from '../services/olderEntries';
 import { OLDER_ENTRY_KINDS, olderEntriesNeedId, type OlderEntriesAsk } from '../../lib/olderEntries';
 import { ENTRY_QUERY_TEXT_MAX } from '../../lib/entryQuery';
-import { assetRegisterAsOf, depreciationLedgerOver } from '../services/assetRegisterService';
+import { assetRegisterAsOf, depreciationLedgerOver } from '../../areas/assets/server';
 import { validCustomReportPeriod } from '../../lib/reportCustomPeriod';
 import { PROFITABILITY_BY, type ProfitabilityBy } from '../../lib/profitabilityLines';
 import { logSafe, logSafeDetail } from '../utils/logSafe';

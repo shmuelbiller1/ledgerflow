@@ -858,6 +858,18 @@
       "path": "/api/v1/integrations"
     },
     {
+      "method": "GET",
+      "path": "/api/v1/integrations/quickbooks/callback"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/integrations/quickbooks/disconnect"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/integrations/quickbooks/start"
+    },
+    {
       "method": "POST",
       "path": "/api/v1/inventory/adjust"
     },
@@ -11012,6 +11024,194 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
+      "id": "command:src/areas/assets/commands/assets.ts:asset.costaddition#1",
+      "kind": "command",
+      "operation": "asset.costaddition",
+      "source": "src/areas/assets/commands/assets.ts",
+      "fingerprint": "5acec3cd15bd7975baa483406de36c3f030241453d1d24f3861cff68f666a522",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner",
+          "accountant"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:transactions",
+        "peopleOnly": false,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "command:src/areas/assets/commands/assets.ts:asset.dispose#1",
+      "kind": "command",
+      "operation": "asset.dispose",
+      "source": "src/areas/assets/commands/assets.ts",
+      "fingerprint": "5acec3cd15bd7975baa483406de36c3f030241453d1d24f3861cff68f666a522",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner",
+          "accountant",
+          "bookkeeper"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:transactions",
+        "peopleOnly": false,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "command:src/areas/assets/commands/assets.ts:asset.placeservice#1",
+      "kind": "command",
+      "operation": "asset.placeservice",
+      "source": "src/areas/assets/commands/assets.ts",
+      "fingerprint": "5acec3cd15bd7975baa483406de36c3f030241453d1d24f3861cff68f666a522",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner",
+          "accountant",
+          "bookkeeper"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:transactions",
+        "peopleOnly": false,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "command:src/areas/assets/commands/assets.ts:asset.transfer#1",
+      "kind": "command",
+      "operation": "asset.transfer",
+      "source": "src/areas/assets/commands/assets.ts",
+      "fingerprint": "5acec3cd15bd7975baa483406de36c3f030241453d1d24f3861cff68f666a522",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner",
+          "accountant",
+          "bookkeeper"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:transactions",
+        "peopleOnly": false,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "command:src/areas/assets/commands/assets.ts:asset.undispose#1",
+      "kind": "command",
+      "operation": "asset.undispose",
+      "source": "src/areas/assets/commands/assets.ts",
+      "fingerprint": "5acec3cd15bd7975baa483406de36c3f030241453d1d24f3861cff68f666a522",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner",
+          "accountant",
+          "bookkeeper"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:transactions",
+        "peopleOnly": false,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "command:src/areas/assets/commands/assets.ts:asset.undoplaceservice#1",
+      "kind": "command",
+      "operation": "asset.undoplaceservice",
+      "source": "src/areas/assets/commands/assets.ts",
+      "fingerprint": "5acec3cd15bd7975baa483406de36c3f030241453d1d24f3861cff68f666a522",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner",
+          "accountant",
+          "bookkeeper"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:transactions",
+        "peopleOnly": false,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "command:src/areas/assets/commands/assets.ts:asset.undotransfer#1",
+      "kind": "command",
+      "operation": "asset.undotransfer",
+      "source": "src/areas/assets/commands/assets.ts",
+      "fingerprint": "5acec3cd15bd7975baa483406de36c3f030241453d1d24f3861cff68f666a522",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner",
+          "accountant",
+          "bookkeeper"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:transactions",
+        "peopleOnly": false,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
       "id": "command:src/areas/payroll/commands/payroll.ts:payroll.approval#1",
       "kind": "command",
       "operation": "payroll.approval",
@@ -12177,194 +12377,6 @@
         "risk": "normal",
         "apiKeyScope": "write:workspaces",
         "peopleOnly": true,
-        "apiKeyAllowed": false,
-        "denyWorkspaceApiKey": false,
-        "allowPlatformAdmin": false,
-        "recentSignInSec": null,
-        "authorizeInput": false,
-        "dated": null,
-        "capacity": null
-      },
-      "evidence": "SOURCE_PATTERN"
-    },
-    {
-      "id": "command:src/server/commands/assets.ts:asset.costaddition#1",
-      "kind": "command",
-      "operation": "asset.costaddition",
-      "source": "src/server/commands/assets.ts",
-      "fingerprint": "abe3e4c8fb98f1e8b5f4569b7db71169c50746b292b6d49a816880fac013d374",
-      "policy": "command-workspace",
-      "details": {
-        "roles": [
-          "owner",
-          "accountant"
-        ],
-        "scope": "workspace",
-        "risk": "normal",
-        "apiKeyScope": "write:transactions",
-        "peopleOnly": false,
-        "apiKeyAllowed": false,
-        "denyWorkspaceApiKey": false,
-        "allowPlatformAdmin": false,
-        "recentSignInSec": null,
-        "authorizeInput": false,
-        "dated": null,
-        "capacity": null
-      },
-      "evidence": "SOURCE_PATTERN"
-    },
-    {
-      "id": "command:src/server/commands/assets.ts:asset.dispose#1",
-      "kind": "command",
-      "operation": "asset.dispose",
-      "source": "src/server/commands/assets.ts",
-      "fingerprint": "abe3e4c8fb98f1e8b5f4569b7db71169c50746b292b6d49a816880fac013d374",
-      "policy": "command-workspace",
-      "details": {
-        "roles": [
-          "owner",
-          "accountant",
-          "bookkeeper"
-        ],
-        "scope": "workspace",
-        "risk": "normal",
-        "apiKeyScope": "write:transactions",
-        "peopleOnly": false,
-        "apiKeyAllowed": false,
-        "denyWorkspaceApiKey": false,
-        "allowPlatformAdmin": false,
-        "recentSignInSec": null,
-        "authorizeInput": false,
-        "dated": null,
-        "capacity": null
-      },
-      "evidence": "SOURCE_PATTERN"
-    },
-    {
-      "id": "command:src/server/commands/assets.ts:asset.placeservice#1",
-      "kind": "command",
-      "operation": "asset.placeservice",
-      "source": "src/server/commands/assets.ts",
-      "fingerprint": "abe3e4c8fb98f1e8b5f4569b7db71169c50746b292b6d49a816880fac013d374",
-      "policy": "command-workspace",
-      "details": {
-        "roles": [
-          "owner",
-          "accountant",
-          "bookkeeper"
-        ],
-        "scope": "workspace",
-        "risk": "normal",
-        "apiKeyScope": "write:transactions",
-        "peopleOnly": false,
-        "apiKeyAllowed": false,
-        "denyWorkspaceApiKey": false,
-        "allowPlatformAdmin": false,
-        "recentSignInSec": null,
-        "authorizeInput": false,
-        "dated": null,
-        "capacity": null
-      },
-      "evidence": "SOURCE_PATTERN"
-    },
-    {
-      "id": "command:src/server/commands/assets.ts:asset.transfer#1",
-      "kind": "command",
-      "operation": "asset.transfer",
-      "source": "src/server/commands/assets.ts",
-      "fingerprint": "abe3e4c8fb98f1e8b5f4569b7db71169c50746b292b6d49a816880fac013d374",
-      "policy": "command-workspace",
-      "details": {
-        "roles": [
-          "owner",
-          "accountant",
-          "bookkeeper"
-        ],
-        "scope": "workspace",
-        "risk": "normal",
-        "apiKeyScope": "write:transactions",
-        "peopleOnly": false,
-        "apiKeyAllowed": false,
-        "denyWorkspaceApiKey": false,
-        "allowPlatformAdmin": false,
-        "recentSignInSec": null,
-        "authorizeInput": false,
-        "dated": null,
-        "capacity": null
-      },
-      "evidence": "SOURCE_PATTERN"
-    },
-    {
-      "id": "command:src/server/commands/assets.ts:asset.undispose#1",
-      "kind": "command",
-      "operation": "asset.undispose",
-      "source": "src/server/commands/assets.ts",
-      "fingerprint": "abe3e4c8fb98f1e8b5f4569b7db71169c50746b292b6d49a816880fac013d374",
-      "policy": "command-workspace",
-      "details": {
-        "roles": [
-          "owner",
-          "accountant",
-          "bookkeeper"
-        ],
-        "scope": "workspace",
-        "risk": "normal",
-        "apiKeyScope": "write:transactions",
-        "peopleOnly": false,
-        "apiKeyAllowed": false,
-        "denyWorkspaceApiKey": false,
-        "allowPlatformAdmin": false,
-        "recentSignInSec": null,
-        "authorizeInput": false,
-        "dated": null,
-        "capacity": null
-      },
-      "evidence": "SOURCE_PATTERN"
-    },
-    {
-      "id": "command:src/server/commands/assets.ts:asset.undoplaceservice#1",
-      "kind": "command",
-      "operation": "asset.undoplaceservice",
-      "source": "src/server/commands/assets.ts",
-      "fingerprint": "abe3e4c8fb98f1e8b5f4569b7db71169c50746b292b6d49a816880fac013d374",
-      "policy": "command-workspace",
-      "details": {
-        "roles": [
-          "owner",
-          "accountant",
-          "bookkeeper"
-        ],
-        "scope": "workspace",
-        "risk": "normal",
-        "apiKeyScope": "write:transactions",
-        "peopleOnly": false,
-        "apiKeyAllowed": false,
-        "denyWorkspaceApiKey": false,
-        "allowPlatformAdmin": false,
-        "recentSignInSec": null,
-        "authorizeInput": false,
-        "dated": null,
-        "capacity": null
-      },
-      "evidence": "SOURCE_PATTERN"
-    },
-    {
-      "id": "command:src/server/commands/assets.ts:asset.undotransfer#1",
-      "kind": "command",
-      "operation": "asset.undotransfer",
-      "source": "src/server/commands/assets.ts",
-      "fingerprint": "abe3e4c8fb98f1e8b5f4569b7db71169c50746b292b6d49a816880fac013d374",
-      "policy": "command-workspace",
-      "details": {
-        "roles": [
-          "owner",
-          "accountant",
-          "bookkeeper"
-        ],
-        "scope": "workspace",
-        "risk": "normal",
-        "apiKeyScope": "write:transactions",
-        "peopleOnly": false,
         "apiKeyAllowed": false,
         "denyWorkspaceApiKey": false,
         "allowPlatformAdmin": false,
@@ -14722,7 +14734,7 @@
       "kind": "command",
       "operation": "integration.dismissexception",
       "source": "src/server/commands/integrations.ts",
-      "fingerprint": "c0012e3e3b134eeafc37758b1d49d13755aa0e26dbe62bb9199e2c6b36a72e31",
+      "fingerprint": "4363ff3e374cef092cd30b306748b5bd3c9623ee3dad01946045b21745ff13d8",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14748,7 +14760,7 @@
       "kind": "command",
       "operation": "integration.gmailconnectrefresh",
       "source": "src/server/commands/integrations.ts",
-      "fingerprint": "c0012e3e3b134eeafc37758b1d49d13755aa0e26dbe62bb9199e2c6b36a72e31",
+      "fingerprint": "4363ff3e374cef092cd30b306748b5bd3c9623ee3dad01946045b21745ff13d8",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14774,7 +14786,7 @@
       "kind": "command",
       "operation": "integration.gmailconnectstart",
       "source": "src/server/commands/integrations.ts",
-      "fingerprint": "c0012e3e3b134eeafc37758b1d49d13755aa0e26dbe62bb9199e2c6b36a72e31",
+      "fingerprint": "4363ff3e374cef092cd30b306748b5bd3c9623ee3dad01946045b21745ff13d8",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14800,7 +14812,7 @@
       "kind": "command",
       "operation": "integration.gmaildisconnect",
       "source": "src/server/commands/integrations.ts",
-      "fingerprint": "c0012e3e3b134eeafc37758b1d49d13755aa0e26dbe62bb9199e2c6b36a72e31",
+      "fingerprint": "4363ff3e374cef092cd30b306748b5bd3c9623ee3dad01946045b21745ff13d8",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14826,7 +14838,7 @@
       "kind": "command",
       "operation": "integration.retryexception",
       "source": "src/server/commands/integrations.ts",
-      "fingerprint": "c0012e3e3b134eeafc37758b1d49d13755aa0e26dbe62bb9199e2c6b36a72e31",
+      "fingerprint": "4363ff3e374cef092cd30b306748b5bd3c9623ee3dad01946045b21745ff13d8",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14852,7 +14864,7 @@
       "kind": "command",
       "operation": "integration.stripeaccounts",
       "source": "src/server/commands/integrations.ts",
-      "fingerprint": "c0012e3e3b134eeafc37758b1d49d13755aa0e26dbe62bb9199e2c6b36a72e31",
+      "fingerprint": "4363ff3e374cef092cd30b306748b5bd3c9623ee3dad01946045b21745ff13d8",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14878,7 +14890,7 @@
       "kind": "command",
       "operation": "integration.stripeconnectrefresh",
       "source": "src/server/commands/integrations.ts",
-      "fingerprint": "c0012e3e3b134eeafc37758b1d49d13755aa0e26dbe62bb9199e2c6b36a72e31",
+      "fingerprint": "4363ff3e374cef092cd30b306748b5bd3c9623ee3dad01946045b21745ff13d8",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14904,7 +14916,7 @@
       "kind": "command",
       "operation": "integration.stripeconnectstart",
       "source": "src/server/commands/integrations.ts",
-      "fingerprint": "c0012e3e3b134eeafc37758b1d49d13755aa0e26dbe62bb9199e2c6b36a72e31",
+      "fingerprint": "4363ff3e374cef092cd30b306748b5bd3c9623ee3dad01946045b21745ff13d8",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14929,7 +14941,7 @@
       "kind": "command",
       "operation": "integration.sync",
       "source": "src/server/commands/integrations.ts",
-      "fingerprint": "c0012e3e3b134eeafc37758b1d49d13755aa0e26dbe62bb9199e2c6b36a72e31",
+      "fingerprint": "4363ff3e374cef092cd30b306748b5bd3c9623ee3dad01946045b21745ff13d8",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -15064,7 +15076,7 @@
       "kind": "command",
       "operation": "journal.reverse",
       "source": "src/server/commands/journalReverse.ts",
-      "fingerprint": "588ef227f457858338498bc5f08642c905175d10a7bb2440ba41dadcaa4c05c1",
+      "fingerprint": "7b3f3798f2bb81f274594f7ac77c11583de3cbc0097d71ed120cad3d2dca4beb",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -15435,7 +15447,7 @@
       "kind": "command",
       "operation": "period.balancesrebuild",
       "source": "src/server/commands/periods.ts",
-      "fingerprint": "d9dedf4ceee7ff7f9d29a1e2fcdab415646ff9b5a2d93bbbe6a15a68c705c523",
+      "fingerprint": "a2c931e2f94805a8b8e756992a9c5d935794132061520e4086febd3a36aad456",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -15460,7 +15472,7 @@
       "kind": "command",
       "operation": "period.close",
       "source": "src/server/commands/periods.ts",
-      "fingerprint": "d9dedf4ceee7ff7f9d29a1e2fcdab415646ff9b5a2d93bbbe6a15a68c705c523",
+      "fingerprint": "a2c931e2f94805a8b8e756992a9c5d935794132061520e4086febd3a36aad456",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -15486,7 +15498,7 @@
       "kind": "command",
       "operation": "period.closesteps",
       "source": "src/server/commands/periods.ts",
-      "fingerprint": "d9dedf4ceee7ff7f9d29a1e2fcdab415646ff9b5a2d93bbbe6a15a68c705c523",
+      "fingerprint": "a2c931e2f94805a8b8e756992a9c5d935794132061520e4086febd3a36aad456",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -15512,7 +15524,7 @@
       "kind": "command",
       "operation": "period.depreciation",
       "source": "src/server/commands/periods.ts",
-      "fingerprint": "d9dedf4ceee7ff7f9d29a1e2fcdab415646ff9b5a2d93bbbe6a15a68c705c523",
+      "fingerprint": "a2c931e2f94805a8b8e756992a9c5d935794132061520e4086febd3a36aad456",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -15539,7 +15551,7 @@
       "kind": "command",
       "operation": "period.fxrevaluation",
       "source": "src/server/commands/periods.ts",
-      "fingerprint": "d9dedf4ceee7ff7f9d29a1e2fcdab415646ff9b5a2d93bbbe6a15a68c705c523",
+      "fingerprint": "a2c931e2f94805a8b8e756992a9c5d935794132061520e4086febd3a36aad456",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -15565,7 +15577,7 @@
       "kind": "command",
       "operation": "period.fxrevaluationundo",
       "source": "src/server/commands/periods.ts",
-      "fingerprint": "d9dedf4ceee7ff7f9d29a1e2fcdab415646ff9b5a2d93bbbe6a15a68c705c523",
+      "fingerprint": "a2c931e2f94805a8b8e756992a9c5d935794132061520e4086febd3a36aad456",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -15591,7 +15603,7 @@
       "kind": "command",
       "operation": "period.relock",
       "source": "src/server/commands/periods.ts",
-      "fingerprint": "d9dedf4ceee7ff7f9d29a1e2fcdab415646ff9b5a2d93bbbe6a15a68c705c523",
+      "fingerprint": "a2c931e2f94805a8b8e756992a9c5d935794132061520e4086febd3a36aad456",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -15617,7 +15629,7 @@
       "kind": "command",
       "operation": "period.reopen",
       "source": "src/server/commands/periods.ts",
-      "fingerprint": "d9dedf4ceee7ff7f9d29a1e2fcdab415646ff9b5a2d93bbbe6a15a68c705c523",
+      "fingerprint": "a2c931e2f94805a8b8e756992a9c5d935794132061520e4086febd3a36aad456",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -15643,7 +15655,7 @@
       "kind": "command",
       "operation": "period.signoff",
       "source": "src/server/commands/periods.ts",
-      "fingerprint": "d9dedf4ceee7ff7f9d29a1e2fcdab415646ff9b5a2d93bbbe6a15a68c705c523",
+      "fingerprint": "a2c931e2f94805a8b8e756992a9c5d935794132061520e4086febd3a36aad456",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -15670,7 +15682,7 @@
       "kind": "command",
       "operation": "period.unlock",
       "source": "src/server/commands/periods.ts",
-      "fingerprint": "d9dedf4ceee7ff7f9d29a1e2fcdab415646ff9b5a2d93bbbe6a15a68c705c523",
+      "fingerprint": "a2c931e2f94805a8b8e756992a9c5d935794132061520e4086febd3a36aad456",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -15696,7 +15708,7 @@
       "kind": "command",
       "operation": "period.yearclose",
       "source": "src/server/commands/periods.ts",
-      "fingerprint": "d9dedf4ceee7ff7f9d29a1e2fcdab415646ff9b5a2d93bbbe6a15a68c705c523",
+      "fingerprint": "a2c931e2f94805a8b8e756992a9c5d935794132061520e4086febd3a36aad456",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -20721,6 +20733,120 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
+      "id": "express-route:src/areas/assets/routes/assetDisposalRoutes.ts:assetDisposalRouter.delete '/'#1",
+      "kind": "express-route",
+      "source": "src/areas/assets/routes/assetDisposalRoutes.ts",
+      "operation": "assetDisposalRouter.delete '/'",
+      "fingerprint": "1d04620d4e7d56ac87eaffc64087ab0ee16e0875f37abe0b0167f02ed1bdc801",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "DELETE",
+        "pathExpression": "'/'",
+        "middleware": [],
+        "guardCallCandidates": [
+          "executeCommand"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/areas/assets/routes/assetDisposalRoutes.ts:assetDisposalRouter.post '/'#1",
+      "kind": "express-route",
+      "source": "src/areas/assets/routes/assetDisposalRoutes.ts",
+      "operation": "assetDisposalRouter.post '/'",
+      "fingerprint": "f5910ac96122169e29a087fa8b6fed530d8e8ba617a4c230dd0997b111e76dcf",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "'/'",
+        "middleware": [],
+        "guardCallCandidates": [
+          "executeCommand"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/areas/assets/routes/assetTransferRoutes.ts:assetTransferRouter.delete '/'#1",
+      "kind": "express-route",
+      "source": "src/areas/assets/routes/assetTransferRoutes.ts",
+      "operation": "assetTransferRouter.delete '/'",
+      "fingerprint": "a8675d2c9800bcb30365947a4f115df111912f28cc44be0f233544fb1c9ac1fb",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "DELETE",
+        "pathExpression": "'/'",
+        "middleware": [],
+        "guardCallCandidates": [
+          "executeCommand"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/areas/assets/routes/assetTransferRoutes.ts:assetTransferRouter.post '/'#1",
+      "kind": "express-route",
+      "source": "src/areas/assets/routes/assetTransferRoutes.ts",
+      "operation": "assetTransferRouter.post '/'",
+      "fingerprint": "d45ccd53bfebd5976a99c15ab98a1e52889ffa3af3f624ee26c626fe1a109d3e",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "'/'",
+        "middleware": [],
+        "guardCallCandidates": [
+          "executeCommand"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/areas/assets/routes/placeInServiceRoutes.ts:placeInServiceRouter.delete '/'#1",
+      "kind": "express-route",
+      "source": "src/areas/assets/routes/placeInServiceRoutes.ts",
+      "operation": "placeInServiceRouter.delete '/'",
+      "fingerprint": "7e9be2d2918b2bd365558745ab28992b267d53ee2d1d74568bf01ad3c82ca87e",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "DELETE",
+        "pathExpression": "'/'",
+        "middleware": [],
+        "guardCallCandidates": [
+          "executeCommand"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/areas/assets/routes/placeInServiceRoutes.ts:placeInServiceRouter.post '/'#1",
+      "kind": "express-route",
+      "source": "src/areas/assets/routes/placeInServiceRoutes.ts",
+      "operation": "placeInServiceRouter.post '/'",
+      "fingerprint": "74da19307bb6a742491194da5dbdadc7cf2c7cf6cf1f6cd477cbd4506e88ca4a",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "'/'",
+        "middleware": [],
+        "guardCallCandidates": [
+          "executeCommand"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
       "id": "express-route:src/areas/payroll/routes/payRunRoutes.ts:payRunRouter.delete '/:payRunId'#1",
       "kind": "express-route",
       "source": "src/areas/payroll/routes/payRunRoutes.ts",
@@ -20865,6 +20991,63 @@
         "guardCallCandidates": [
           "executeCommand"
         ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/areas/platform/routes.ts:app.get \"/api/v1/integrations/quickbooks/callback\"#1",
+      "kind": "express-route",
+      "source": "src/areas/platform/routes.ts",
+      "operation": "app.get \"/api/v1/integrations/quickbooks/callback\"",
+      "fingerprint": "ee7d00ac1abbda3d7ab344587fec319a78e57272c06b301ae6f49caf3158d76a",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "GET",
+        "pathExpression": "\"/api/v1/integrations/quickbooks/callback\"",
+        "middleware": [],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/areas/platform/routes.ts:app.post '/api/v1/integrations/quickbooks/disconnect'#1",
+      "kind": "express-route",
+      "source": "src/areas/platform/routes.ts",
+      "operation": "app.post '/api/v1/integrations/quickbooks/disconnect'",
+      "fingerprint": "af7bc5ea3109b11581924985fc2ffd34d663e12bf6a145cf0fa8dde4cdd3d7ff",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "'/api/v1/integrations/quickbooks/disconnect'",
+        "middleware": [
+          "authenticate",
+          "integrationAdmins"
+        ],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/areas/platform/routes.ts:app.post '/api/v1/integrations/quickbooks/start'#1",
+      "kind": "express-route",
+      "source": "src/areas/platform/routes.ts",
+      "operation": "app.post '/api/v1/integrations/quickbooks/start'",
+      "fingerprint": "19668f92e37592311b95ee07dd0f5703982487ef2d679cdc51509010c85afa66",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "'/api/v1/integrations/quickbooks/start'",
+        "middleware": [
+          "authenticate",
+          "integrationAdmins"
+        ],
+        "guardCallCandidates": [],
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
@@ -23756,82 +23939,6 @@
         ],
         "guardCallCandidates": [
           "authorizeWorkspace"
-        ],
-        "pathResolution": "literal-local-path",
-        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
-      },
-      "evidence": "SOURCE_PATTERN"
-    },
-    {
-      "id": "express-route:src/server/routes/assetDisposalRoutes.ts:assetDisposalRouter.delete '/'#1",
-      "kind": "express-route",
-      "source": "src/server/routes/assetDisposalRoutes.ts",
-      "operation": "assetDisposalRouter.delete '/'",
-      "fingerprint": "1d04620d4e7d56ac87eaffc64087ab0ee16e0875f37abe0b0167f02ed1bdc801",
-      "policy": "route-unreviewed",
-      "details": {
-        "method": "DELETE",
-        "pathExpression": "'/'",
-        "middleware": [],
-        "guardCallCandidates": [
-          "executeCommand"
-        ],
-        "pathResolution": "literal-local-path",
-        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
-      },
-      "evidence": "SOURCE_PATTERN"
-    },
-    {
-      "id": "express-route:src/server/routes/assetDisposalRoutes.ts:assetDisposalRouter.post '/'#1",
-      "kind": "express-route",
-      "source": "src/server/routes/assetDisposalRoutes.ts",
-      "operation": "assetDisposalRouter.post '/'",
-      "fingerprint": "f5910ac96122169e29a087fa8b6fed530d8e8ba617a4c230dd0997b111e76dcf",
-      "policy": "route-unreviewed",
-      "details": {
-        "method": "POST",
-        "pathExpression": "'/'",
-        "middleware": [],
-        "guardCallCandidates": [
-          "executeCommand"
-        ],
-        "pathResolution": "literal-local-path",
-        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
-      },
-      "evidence": "SOURCE_PATTERN"
-    },
-    {
-      "id": "express-route:src/server/routes/assetTransferRoutes.ts:assetTransferRouter.delete '/'#1",
-      "kind": "express-route",
-      "source": "src/server/routes/assetTransferRoutes.ts",
-      "operation": "assetTransferRouter.delete '/'",
-      "fingerprint": "a8675d2c9800bcb30365947a4f115df111912f28cc44be0f233544fb1c9ac1fb",
-      "policy": "route-unreviewed",
-      "details": {
-        "method": "DELETE",
-        "pathExpression": "'/'",
-        "middleware": [],
-        "guardCallCandidates": [
-          "executeCommand"
-        ],
-        "pathResolution": "literal-local-path",
-        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
-      },
-      "evidence": "SOURCE_PATTERN"
-    },
-    {
-      "id": "express-route:src/server/routes/assetTransferRoutes.ts:assetTransferRouter.post '/'#1",
-      "kind": "express-route",
-      "source": "src/server/routes/assetTransferRoutes.ts",
-      "operation": "assetTransferRouter.post '/'",
-      "fingerprint": "d45ccd53bfebd5976a99c15ab98a1e52889ffa3af3f624ee26c626fe1a109d3e",
-      "policy": "route-unreviewed",
-      "details": {
-        "method": "POST",
-        "pathExpression": "'/'",
-        "middleware": [],
-        "guardCallCandidates": [
-          "executeCommand"
         ],
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
@@ -27085,44 +27192,6 @@
         "pathExpression": "'/close-steps'",
         "middleware": [],
         "guardCallCandidates": [],
-        "pathResolution": "literal-local-path",
-        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
-      },
-      "evidence": "SOURCE_PATTERN"
-    },
-    {
-      "id": "express-route:src/server/routes/placeInServiceRoutes.ts:placeInServiceRouter.delete '/'#1",
-      "kind": "express-route",
-      "source": "src/server/routes/placeInServiceRoutes.ts",
-      "operation": "placeInServiceRouter.delete '/'",
-      "fingerprint": "7e9be2d2918b2bd365558745ab28992b267d53ee2d1d74568bf01ad3c82ca87e",
-      "policy": "route-unreviewed",
-      "details": {
-        "method": "DELETE",
-        "pathExpression": "'/'",
-        "middleware": [],
-        "guardCallCandidates": [
-          "executeCommand"
-        ],
-        "pathResolution": "literal-local-path",
-        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
-      },
-      "evidence": "SOURCE_PATTERN"
-    },
-    {
-      "id": "express-route:src/server/routes/placeInServiceRoutes.ts:placeInServiceRouter.post '/'#1",
-      "kind": "express-route",
-      "source": "src/server/routes/placeInServiceRoutes.ts",
-      "operation": "placeInServiceRouter.post '/'",
-      "fingerprint": "74da19307bb6a742491194da5dbdadc7cf2c7cf6cf1f6cd477cbd4506e88ca4a",
-      "policy": "route-unreviewed",
-      "details": {
-        "method": "POST",
-        "pathExpression": "'/'",
-        "middleware": [],
-        "guardCallCandidates": [
-          "executeCommand"
-        ],
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
@@ -30448,6 +30517,71 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
+      "id": "outbound-call-candidate:src/areas/platform/server/quickBooksClient.ts:safeFetch#1",
+      "kind": "outbound-call-candidate",
+      "source": "src/areas/platform/server/quickBooksClient.ts",
+      "operation": "safeFetch",
+      "fingerprint": "27cf23554b7f9d1f5cf5ecd6cb6445b8de3b6454ccc8447ea69768e6df4e08e4",
+      "policy": "outbound-unreviewed",
+      "details": {
+        "targetExpression": "url",
+        "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "outbound-call-candidate:src/areas/platform/server/quickBooksClient.ts:safeFetch#2",
+      "kind": "outbound-call-candidate",
+      "source": "src/areas/platform/server/quickBooksClient.ts",
+      "operation": "safeFetch",
+      "fingerprint": "27cf23554b7f9d1f5cf5ecd6cb6445b8de3b6454ccc8447ea69768e6df4e08e4",
+      "policy": "outbound-unreviewed",
+      "details": {
+        "targetExpression": "url",
+        "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "outbound-call-candidate:src/areas/platform/server/quickBooksClient.ts:safeFetch#3",
+      "kind": "outbound-call-candidate",
+      "source": "src/areas/platform/server/quickBooksClient.ts",
+      "operation": "safeFetch",
+      "fingerprint": "414f3099ae196546cbaa8e03d7ce0233db0d049a56f8909095a5eb7c63122bb1",
+      "policy": "outbound-unreviewed",
+      "details": {
+        "targetExpression": "prefsUrl",
+        "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "outbound-call-candidate:src/areas/platform/server/quickBooksClient.ts:safeFetch#4",
+      "kind": "outbound-call-candidate",
+      "source": "src/areas/platform/server/quickBooksClient.ts",
+      "operation": "safeFetch",
+      "fingerprint": "27cf23554b7f9d1f5cf5ecd6cb6445b8de3b6454ccc8447ea69768e6df4e08e4",
+      "policy": "outbound-unreviewed",
+      "details": {
+        "targetExpression": "url",
+        "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "outbound-call-candidate:src/areas/platform/server/quickBooksClient.ts:safeFetch#5",
+      "kind": "outbound-call-candidate",
+      "source": "src/areas/platform/server/quickBooksClient.ts",
+      "operation": "safeFetch",
+      "fingerprint": "27cf23554b7f9d1f5cf5ecd6cb6445b8de3b6454ccc8447ea69768e6df4e08e4",
+      "policy": "outbound-unreviewed",
+      "details": {
+        "targetExpression": "url",
+        "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
       "id": "outbound-call-candidate:src/components/admin/AuditLogViewer.tsx:fetch#1",
       "kind": "outbound-call-candidate",
       "source": "src/components/admin/AuditLogViewer.tsx",
@@ -31072,37 +31206,11 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
-      "id": "outbound-call-candidate:src/server/auth/supabaseAuth.ts:decodeProtectedHeader#1",
-      "kind": "outbound-call-candidate",
-      "source": "src/server/auth/supabaseAuth.ts",
-      "operation": "decodeProtectedHeader",
-      "fingerprint": "0c5499ac800261bda5cfa452a31c4ca061a4e26da077bb5d4d3b0f0d90a5968c",
-      "policy": "outbound-unreviewed",
-      "details": {
-        "targetExpression": "token",
-        "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
-      },
-      "evidence": "SOURCE_PATTERN"
-    },
-    {
       "id": "outbound-call-candidate:src/server/auth/supabaseAuth.ts:jwtVerify#1",
       "kind": "outbound-call-candidate",
       "source": "src/server/auth/supabaseAuth.ts",
       "operation": "jwtVerify",
-      "fingerprint": "2ee5f4fddfd27ba782bd5ca723a522124ca63e50cb9053899475677dfcc5e126",
-      "policy": "outbound-unreviewed",
-      "details": {
-        "targetExpression": "token",
-        "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
-      },
-      "evidence": "SOURCE_PATTERN"
-    },
-    {
-      "id": "outbound-call-candidate:src/server/auth/supabaseAuth.ts:jwtVerify#2",
-      "kind": "outbound-call-candidate",
-      "source": "src/server/auth/supabaseAuth.ts",
-      "operation": "jwtVerify",
-      "fingerprint": "3eafee071ec3cc4355226739476061c01245ea1ad4f27cc9a542c1ec73a4d3b2",
+      "fingerprint": "963c70d28b63226ab72a2b7cf61b9c462dcd0b91662a0d34830d480c86f39d4c",
       "policy": "outbound-unreviewed",
       "details": {
         "targetExpression": "token",

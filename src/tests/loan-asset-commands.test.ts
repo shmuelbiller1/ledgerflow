@@ -13,7 +13,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { executeCommand } from '../server/utils/commandExecutor';
 import { loanPaymentCommand, loanPaymentInput } from '../extensions/loans';
-import { assetCostAdditionCommand, assetCostAdditionInput } from '../server/commands/assets';
+import { assetCostAdditionCommand, assetCostAdditionInput } from '../areas/assets/commands/assets';
 import { captureResponse, fakeRequest, MemoryDb, owner, runnerDependencies, seedWorkspace, workspaceId } from './helpers/commandTestUtils';
 
 const runLoan = (input: unknown, db: MemoryDb) =>

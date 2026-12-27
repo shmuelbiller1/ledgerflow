@@ -32,7 +32,6 @@ import type { Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 
 process.env.SUPABASE_URL ||= 'https://sec13f-test.supabase.co';
-process.env.SUPABASE_JWT_SECRET ||= 'sec13f-test-jwt-secret-at-least-32-chars!!';
 process.env.SESSION_SECRET ||= 'sec13f-test-session-secret-32-characters!!';
 process.env.CRON_SECRET ||= 'sec13f-cron-secret-32-bytes-minimum!!';
 process.env.EMAIL_WEBHOOK_SECRET ||= 'sec13f-email-webhook-secret-32-bytes!!';
@@ -59,7 +58,7 @@ import { billingRouter } from '../server/routes/billingRoutes';
 import { supportRouter } from '../server/routes/supportRoutes';
 import { aiRouter } from '../server/routes/aiRoutes';
 import { requireWorkspaceRole } from '../server/routes/workspaceRoutes';
-import { SignJWT } from 'jose';
+import { TestSignIn } from './helpers/testSignIn';
 import {
   bootSec13LiveContext,
   verifyCrossWorkspaceAndRoleGates,
@@ -81,19 +80,18 @@ async function mintAnonJwt(uid: string, admin = false): Promise<string> {
       await db.collection('admins').doc(uid).set({ uid, email: `${uid}@sec13.test`, isAdmin: true, updatedAt: now }, { merge: true });
     } catch { /* no usable database: the claims fast path is the only path */ }
   }
-  return new SignJWT({
+  return new TestSignIn({
     is_anonymous: true,
     aal: 'aal2',
     role: 'authenticated',
     app_metadata: admin ? { admin: true, role: 'admin', provider: 'anonymous' } : { provider: 'anonymous' },
   })
-    .setProtectedHeader({ alg: 'HS256' })
     .setSubject(uid)
     .setAudience('authenticated')
     .setIssuer(`${process.env.SUPABASE_URL}/auth/v1`)
     .setIssuedAt()
     .setExpirationTime('1h')
-    .sign(new TextEncoder().encode(process.env.SUPABASE_JWT_SECRET!));
+    .sign();
 }
 
 const AUTH_PERSON_AND_WORKSPACE_ROUTES: readonly Sec13RouteSpec[] = [
