@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-27T06:09:58.502Z",
+  "generatedAt": "2026-12-27T08:39:21.597Z",
   "issues": [
     {
       "number": 150,
@@ -2156,7 +2156,7 @@
           "id": "P4.2",
           "checked": false,
           "partial": true,
-          "text": "P4.2 (OPEN-461) Include actual visible picker interaction, not only programmatic upload; selected tabs, action links, inline edits, table actions, validation, successful/failed saves, keyboard and touch. Add screenshot evidence where useful; do not blindly regenerate baselines to hide regressions. — partly done: pickers, tabs, inline edits, failed saves and phone rows are tested by real clicks in #1734, #1739, #1898, #1902, #1904, #1907, #1912, #1934 and #1866 (16649898b). Left: pictures of the ",
+          "text": "P4.2 (OPEN-461) Include actual visible picker interaction, not only programmatic upload; selected tabs, action links, inline edits, table actions, validation, successful/failed saves, keyboard and touch. Add screenshot evidence where useful; do not blindly regenerate baselines to hide regressions. — partly done: pickers, tabs, inline edits, failed saves and phone rows are tested by real clicks in #1734, #1739, #1898, #1902, #1904, #1907, #1912, #1934, #1866 (16649898b) and #1916 (db2bada6e: cont",
           "grade": "P3"
         },
         {
@@ -2258,8 +2258,7 @@
         },
         {
           "id": "A4",
-          "checked": false,
-          "partial": true,
+          "checked": true,
           "text": "A4 Specify user vs workspace scope explicitly, including whether selected, all currently owned, or future owned workspaces receive a grant. Preserve unrelated membership rights; require explicit scope confirmation. Recheck identity/ownership and policy version at commit. — [~] 22 Dec check: a grant can cover selected books or all owned books, including later ones (`platformGrantService.ts`). Left: check the confirmation step and the re-check at commit. — author's part done in #1626 (6711dac57) —"
         },
         {
@@ -3786,13 +3785,28 @@
         },
         {
           "id": "SF-41",
-          "checked": false,
-          "text": "SF-41 [P2] Duplicating a journal entry can put a line on the wrong one of two projects that share a name (the copy shows the name, and saving picks the first). Fix is on branch `claude/tender-planck-uy7h93-next`. Where: `src/areas/accounting/domain/journalList.ts`. From: #1955."
+          "checked": true,
+          "text": "SF-41 [P2] Duplicating a journal entry can put a line on the wrong one of two projects that share a name (the copy shows the name, and saving picks the first). Fix is on branch `claude/tender-planck-uy7h93-next`. Where: `src/areas/accounting/domain/journalList.ts`. From: #1955. — fixed in #1970 (0ad4e86fc)"
         },
         {
           "id": "SF-42",
           "checked": false,
           "text": "SF-42 [P2] When it is not known whether an approved invoice email went out, it cannot be approved again until the next day, also when the owner has seen at the provider that it did not go. Reconciling works for payment letters only. Where: `documentEmailService.ts` (`reconcileDunning`), `invoiceEmail.ts`. From: #1953."
+        },
+        {
+          "id": "SF-43",
+          "checked": false,
+          "text": "SF-43 [P3] Giving free access with \"workspaces opened later: no\" and sending it again after a lost answer is refused (409) when the person opened a workspace in between, because the list of workspaces is made again. Nothing is given twice. Where: src/server/routes/adminDirectoryRoutes.ts. From: #1964."
+        },
+        {
+          "id": "SF-44",
+          "checked": false,
+          "text": "SF-44 [P3] With many accounts that have a sign-in but no profile, a page of the admin people list can be empty while more remain. Seen on a test database with about 190 such accounts: `acc6-admin-directory.test.ts` says \"a page is never empty while more remain\". Where: the admin directory reader behind `adminDirectoryRoutes.ts`. From: #1964 (not caused by it)."
+        },
+        {
+          "id": "SF-45",
+          "checked": false,
+          "text": "SF-45 [P2] A view-only member can still get a supplier's full tax number from the dashboard refresh when it is kept under another name than `taxId` or `taxNumber` (`ein`, `vatNumber`, `gstin`, `companyNumber`…). Send only the fields the widgets read, or use the same rule as `private.lf_is_tax_number_field`, with a test. Where: `src/server/routes/balanceRoutes.ts` (`/dashboard-snapshot`). From: #1964."
         }
       ]
     },
@@ -3848,7 +3862,7 @@
       "number": 1671,
       "title": "Deep Audit (Dec 21–24): 40 verified bugs across accounting, inventory, tax, locks, labels, security, sandbox & SQL",
       "state": "open",
-      "owner": "unassigned",
+      "owner": "AI #3",
       "checkboxes": [
         {
           "id": "BUG-01",
@@ -4056,9 +4070,8 @@
         },
         {
           "id": "BUG-35",
-          "checked": false,
-          "partial": true,
-          "text": "BUG-35 — `lf_` API keys and `aal1` sessions bypass `workspace.requireTwoStep === true` on normal commands (`src/server/auth/apiAuthenticate.ts`, `src/server/utils/commandExecutor.ts`) — Owner, 27 Dec: keys keep working. They are made to work without a person, and books that require two-step sign-in must not be worse off for it. Left (AI #1): a connected app may also prepare work in such books when the person who connected it signed in with two steps.",
+          "checked": true,
+          "text": "BUG-35 — `lf_` API keys and `aal1` sessions bypass `workspace.requireTwoStep === true` on normal commands (`src/server/auth/apiAuthenticate.ts`, `src/server/utils/commandExecutor.ts`) — Owner, 27 Dec: keys keep working. They are made to work without a person, and books that require two-step sign-in must not be worse off for it. Left (AI #1): a connected app may also prepare work in such books when the person who connected it signed in with two steps. — fixed in #1964 (77fc9524b): a connected app",
           "grade": "P1"
         },
         {

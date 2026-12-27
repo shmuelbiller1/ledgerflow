@@ -1,3 +1,4 @@
+import { categoryLine, linesOnAccount, waitsForAccount, whatEntriesAreFor } from '../../areas/accounting/domain/accountForEntry';
 import { useEntryOriginText } from '../../hooks/useEntryOriginText';
 import { currentLabelColumns } from '../../lib/currentLabelColumns';
 import { TransactionGridView } from './TransactionGridView';
@@ -86,12 +87,13 @@ function useTransactionGridModel() {
   // "Create rule" from a row: future transactions with this description go to this row's account
   const onCreateRule = useCallback(async (tx: Transaction) => {
     if (!tx || !tx.description) return;
-    const accountId = tx.lines?.[0]?.accountId;
-    const accountName = tx.lines?.[0]?.accountName || 'Unassigned';
-    if (!accountId) {
-      toast.error(ledgerWords.t('transactionGrid.pickAccountTransactionFirstRule'));
+    // the account the entry was for: never its bank side, and none when it was for several
+    const chart = useLedgerStore.getState().accounts, line = categoryLine(tx, chart);
+    if (!line) {
+      toast.error(waitsForAccount(tx, chart) ? ledgerWords.t('transactionGrid.pickAccountTransactionFirstRule') : ledgerWords.t('transactionGridShared.entryHasNoSingleCategory'));
       return;
     }
+    const accountId = line.accountId, accountName = resolveAccountName(chart, accountId, line.accountName);
     const pattern = tx.description.trim();
     const saved = await saveRule({
       id: `rule_${Date.now()}_${tx.id.slice(-6)}`,
@@ -349,7 +351,7 @@ function useTransactionGridModel() {
     const labelCols = currentLabelColumns();
     downloadCsv(`ledger_export_${getLocalDateISO()}.csv`,
       ['Date', 'Description', 'Category', 'Project', 'Amount', 'Currency', 'Status', enteredLabel, ...labelCols.headers],
-      transactionsWithBalance.map(t => [t.date, t.description, resolveAccountName(accounts, t.lines?.[0]?.accountId, t.lines?.[0]?.accountName), entryLabels.project.text(t) || 'General', csvMoneyIn(baseCurrency)(signedCents(t)), baseCurrency || '', t.status, originText(t), ...labelCols.cells(t)]));
+      transactionsWithBalance.map(t => [t.date, t.description, whatEntriesAreFor(accounts).text(t), entryLabels.project.text(t) || 'General', csvMoneyIn(baseCurrency)(signedCents(t)), baseCurrency || '', t.status, originText(t), ...labelCols.cells(t)]));
     toast.success(words('transactionGrid.transactionsExported'));
   };
 
@@ -398,16 +400,15 @@ function useTransactionGridModel() {
       const tx = txMap.get(id);
       const targetAcc = accountNameMap.get(suggestion.accountName);
 
-      if (tx && targetAcc && (!tx.lines || tx.lines.length === 0 || tx.lines[0].accountName === 'Uncategorized' || tx.lines[0].accountName === 'Unassigned')) {
+      if (tx && targetAcc && (!tx.lines?.length || waitsForAccount(tx, accounts))) {
         const bankAcc = accounts.find(a => isCashAccount(a)) || accounts[0];
-        const updatedLines = tx.lines && tx.lines.length >= 2 ? [
-          { ...tx.lines[0], accountId: targetAcc.id, accountName: targetAcc.name, dimensions: suggestion.dimensions || tx.lines[0].dimensions },
-          ...tx.lines.slice(1)
-        ] : [
+        // the account goes on the side that waits for one, wherever it stands; where that is not clear the entry stays as it is
+        const updatedLines = tx.lines && tx.lines.length >= 2 ? linesOnAccount(tx, targetAcc, accounts)?.map((line, at) => (
+          suggestion.dimensions && line.accountId !== tx.lines[at].accountId ? { ...line, dimensions: suggestion.dimensions } : line)) : [
           { accountId: targetAcc.id, accountName: targetAcc.name, amountCents: Math.abs(tx.totalAmountCents), dimensions: suggestion.dimensions || undefined },
           { accountId: bankAcc?.id || accounts[0]?.id || '', accountName: bankAcc?.name || 'Main Checking', amountCents: -Math.abs(tx.totalAmountCents) }
         ];
-        planned.push({ id, lines: updatedLines as Transaction['lines'] });
+        if (updatedLines) planned.push({ id, lines: updatedLines as Transaction['lines'] });
       }
     });
 

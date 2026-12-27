@@ -1,3 +1,4 @@
+import { journalList, linesToCopy } from '../../areas/accounting/domain/journalList';
 import { useKeptState } from '../../hooks/useKeptState';
 import { runCommand, commandErrorMessage, ServerCommandError } from '../../lib/runCommand';
 import { uiLanguageNow } from '../../lib/i18n/uiLanguageNow';
@@ -14,7 +15,6 @@ import type { ChartAccount } from '../../types';
 import type { ReconciliationResult } from './ReconciliationWizard';
 import { cn, reportError, OperationType, formatCurrency, readAmountCents, formatDate } from '../../lib/utils';
 import { amountStep, minorToMajor, openBooksCurrency } from '../../lib/currencyMinorUnits';
-import { isPostable, lineAmount } from '../../lib/txFilters';
 import { accountParentProblem, allowedParentAccounts } from '../../lib/accountGroups';
 import { format } from 'date-fns';
 import { toast } from 'sonner';
@@ -83,7 +83,6 @@ import { kindsForType } from '../../areas/accounting/domain/accountKind';
 import { ledgerWords } from '../../locales/areas/ledger';
 import { useArea } from '../../locales/useArea';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
-import { recordEntry } from '../../lib/recordEntries';
 
 const Ledger = React.memo(() => {
   const words = useArea(ledgerWords);
@@ -104,34 +103,7 @@ const Ledger = React.memo(() => {
   const balancesNote = serverOpening
     ? words('ledger.balancesEveryEntryThroughAs', { asOf: formatDate(serverOpening.asOf), count: entriesAfter(transactions || [], serverOpening.asOf).length })
     : words('ledger.balancesLoadedEntriesOnlyServer');
-  const journalEntries = React.useMemo<JournalListEntry[]>(() => (transactions || []).filter(isPostable).map(tx => ({
-    id: tx.id,
-    kind: tx.type,
-    isReversal: Boolean(tx.metadata?.isReversal),
-    deposit: (tx.metadata as { type?: unknown } | undefined)?.type === 'bank-deposit',
-    refund: (tx.metadata as { type?: unknown } | undefined)?.type === 'credit-refund',
-    undoneElsewhere: Boolean(recordEntry(tx) && !recordEntry(tx)?.reverse),
-    reversedBy: (tx as { reversalEventId?: string }).reversalEventId || undefined,
-    autoReverseOn: typeof tx.metadata?.autoReverseOn === 'string' ? tx.metadata.autoReverseOn : undefined,
-    adjusting: tx.metadata?.adjusting === true,
-    foreign: Boolean(tx.currency && tx.currency !== bookCurrency),
-    uid: tx.uid || 'system',
-    workspaceId: tx.workspaceId || '',
-    date: tx.date || '',
-    description: tx.description || '',
-    reference: tx.reference || tx.id,
-    lines: (tx.lines || []).map(l => {
-      const amt = lineAmount(l, tx, bookCurrency);
-      return {
-        accountId: l.accountId,
-        accountName: l.accountName || '',
-        debit: amt > 0 ? amt : 0,
-        credit: amt < 0 ? Math.abs(amt) : 0,
-        description: l.description
-      };
-    }),
-    createdAt: tx.createdAt || new Date().toISOString()
-  })), [transactions, bookCurrency]);
+  const journalEntries = React.useMemo(() => journalList(transactions || [], rawAccounts, bookCurrency), [transactions, rawAccounts, bookCurrency]);
   useLedgerStore(s => s.reconciliations);
   useLedgerStore(s => s.bankLines || []);
   useLedgerStore(s => s.partners);
@@ -654,7 +626,7 @@ const Ledger = React.memo(() => {
       {user && <JournalEntryModal 
         key={duplicateOf?.id || 'new'}
         isOpen={activeModal === 'journal'}
-        initialEntry={duplicateOf ? { description: duplicateOf.description, reference: '', lines: duplicateOf.lines, adjusting: duplicateOf.adjusting } : undefined}
+        initialEntry={duplicateOf ? { description: duplicateOf.description, reference: '', lines: linesToCopy(duplicateOf.lines, useLedgerStore.getState().dimensionNodes || [], useLedgerStore.getState().projects || []), adjusting: duplicateOf.adjusting } : undefined}
         onClose={() => { setActiveModal(null); setDuplicateOf(null); }}
         user={user}
         accounts={accounts}

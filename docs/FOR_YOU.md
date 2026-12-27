@@ -68,6 +68,9 @@ If the invoice of an order's milestone is voided or cancelled, the milestone sta
 
 You said on 23 Dec: AI #1 checks each merged database update and runs it without asking you, also when you are away.
 
+- [ ] **Merged on 27 Dec, not run yet:** `supabase/migrations/20261227010000_vendor_tax_numbers_view_only.sql` (from #1964). For the AI #1 session with the database connection.
+  A view-only member then gets only the last four characters of a supplier's tax number from the database. It changes no saved data and can run twice.
+  Until it runs, a view-only member can still read the whole number straight from the database.
 - [x] `supabase/migrations/20261223040000_workspace_scheduled_work.sql` (from #1567) applied to the live database on 23 Dec.
 - [x] `supabase/migrations/20261223050000_dimension_nodes_default_currency.sql` (from #1570) applied to the live database on 23 Dec.
 - [x] `supabase/migrations/20261224010000_workspace_moved_currency.sql` (from #1612) applied to the live database on 24 Dec. All 127 updates on
@@ -102,6 +105,20 @@ You said on 23 Dec: AI #1 checks each merged database update and runs it without
   changing it. It changes no data and can run twice. Until then setup works, because it saves through the server; only a
   direct save of the books' own row from a browser would be refused for books that have the new field, and no screen was found that does that.
 
+## 27 Dec — #1029 / OPEN-479 (what Flo sends to the AI company): one question
+
+The safety test now checks the exact request Flo sends to the AI provider for every role (owner, accountant,
+bookkeeper and view-only). Hidden fields (pay, bank, tax identity, portal links, stored files, scanned text and
+unreviewed metadata) stay out for every role, and view-only cannot draft. Two limits remain:
+
+- **Text a person typed on a record** (an invoice's notes or description, a line's description) is sent to the AI
+  company as data when Flo reads the record through its sandbox tools. It is never turned into a step. Should typed
+  notes and descriptions be hidden from Flo too? Default until you answer: unchanged.
+- **The field allowlist** is complete for people and parties (employees, suppliers, customers). Other record types
+  still use the sensitive-key denylist plus the reviewed `metadata` allowlist, not their own full allowlist.
+
+**Question:** should Flo hide text a person typed on a record (notes, descriptions), or keep sending it as data?
+
 ## 22 Dec — #1029 (view-only members and supplier bank accounts): migration to apply, and one question
 
 Until now a view-only member could read a supplier's full bank account number straight from the database; the screen only
@@ -109,7 +126,7 @@ hid it. `supabase/migrations/20261222210000_vendor_bank_details_view_only.sql` g
 instead. It changes no saved data and is safe to run twice. Owners, accountants and bookkeepers see everything as before.
 
 - [x] Applied to the live database on 22 Dec (`vendor_bank_details_view_only`), after #1532 merged.
-- [x] **Answered 27 Dec: as suggested** (last four characters; those exports only for people who can edit the books). AI #1 builds it. **May a view-only member see suppliers' tax numbers?** They still can. Tax reports they export (1099, VAT lists)
+- [x] **Answered 27 Dec: as suggested** (last four characters; those exports only for people who can edit the books). Built in #1964 (77fc9524b); its database update is in the list above. **May a view-only member see suppliers' tax numbers?** They still can. Tax reports they export (1099, VAT lists)
   need the number, but in the US it can be a person's Social Security number. Default until you answer: unchanged.
   **Suggested:** show the last four there too, and leave those exports to people who can edit the books.
 
@@ -223,7 +240,7 @@ The old HS256 sign-in should be unused, but Vercel keeps logs for only 1 hour, s
 
 Everything works today with the defaults below. Answer with the number and a word, e.g. "1 yes, 4 only me".
 
-- [x] **1. New books.** **Answered 27 Dec: a choice of its own, yes or no, when access is given, and it can be changed later.** AI #1 builds it. Until then: yes.
+- [x] **1. New books.** **Answered 27 Dec: a choice of its own, yes or no, when access is given, and it can be changed later.** Built in #1964 (77fc9524b).
 - [ ] **2. Limits.** Free access lifts the normal plan limits, but not the AI spending and request limits (`docs/QUOTA_LIMIT_INVENTORY.md`). Keep it so? **Default: yes.**
 - [ ] **3. Free access and a paid subscription together.** The Billing screen shows the free plan first and says under it that Stripe still charges. Good? A tester who pays sees the same, with the word "tester". **Default: yes.**
 - [ ] **4. Changing someone's plan by hand.** Who may do it? **Default: every platform admin, after a fresh two-step sign-in, and it is written in the audit trail.**

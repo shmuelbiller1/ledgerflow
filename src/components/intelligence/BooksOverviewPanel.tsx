@@ -12,6 +12,7 @@ import { chartColors } from '../../lib/chartPalette';
 import { cn, formatCurrency, getLocalDateISO } from '../../lib/utils';
 import type { ChartAccount } from '../../types';
 import { intelligenceWords } from '../../locales/areas/intelligence';
+import { useEntryWho } from '../../areas/reports/ui/useEntryParties';
 import { useArea } from '../../locales/useArea';
 import { D3LedgerVisualizer } from './D3LedgerVisualizer';
 
@@ -23,12 +24,14 @@ export default function BooksOverviewPanel({ accounts, days }: { accounts: Chart
   const currency = useBookCurrency();
   const transactions = useLedgerStore(s => s.transactions);
   const projects = useLedgerStore(s => s.projects);
+  const nodes = useLedgerStore(s => s.dimensionNodes);
+  const whoOf = useEntryWho(transactions);
   const today = getLocalDateISO();
   const money = (cents: number) => formatCurrency(cents, currency);
 
   const overview = useMemo(() => booksOverview({ transactions, accounts, currency, today, days }), [transactions, accounts, currency, today, days]);
   // `t` is a dependency because the sentences come out in the screen's language
-  const findings = useMemo(() => { void t; return booksFindings({ transactions, accounts, projects, currency, today }); }, [t, transactions, accounts, projects, currency, today]);
+  const findings = useMemo(() => { void t; return booksFindings({ transactions, accounts, projects, nodes, whoOf, currency, today }); }, [t, transactions, accounts, projects, nodes, whoOf, currency, today]);
 
   const cards: Card[] = [
     {

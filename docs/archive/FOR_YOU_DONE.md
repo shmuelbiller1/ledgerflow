@@ -2100,4 +2100,4 @@ Flo will be able to prepare draft bills from files while you are away. The first
 
 The new page "Get paid online" lets the owner **or an accountant** connect the Stripe account. Whoever connects it decides where your customers' money goes. Example: an accountant connects a Stripe account by mistake that is not yours, and a customer's payment lands there. Should only the owner connect it? The accountant would still choose which accounts the money is recorded in. **Default until you answer:** as it was before (owner or accountant). AI #1 suggests owner only. Nothing can go wrong before the Stripe key is added.
 
-**Answered by the owner (27 Dec): only the owner.** An accountant still chooses the accounts the money is recorded in. AI #1 builds it with the other access answers of that day.
+**Answered by the owner (27 Dec): only the owner.** An accountant still chooses the accounts the money is recorded in. Built in #1964 (77fc9524b).

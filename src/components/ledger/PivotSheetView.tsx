@@ -1,3 +1,4 @@
+import { whatEntriesAreFor } from '../../areas/accounting/domain/accountForEntry';
 import { isFull, MAX_LAYOUTS } from '../../lib/compareLayouts';
 import React from 'react';
 import { Table as TableIcon, Search, Download, ChevronDown, ChevronRight, Calculator, Grid3X3, ListCollapse, ExternalLink, Calendar } from 'lucide-react';
@@ -302,7 +303,7 @@ export function PivotSheetView({ homeCurrency, layouts, saveCurrentLayout, apply
                           <td className="px-4 py-2.5" />
                           <td className="px-4 py-2.5">
                              <span className="px-2 py-0.5 bg-[var(--surface)] border border-[var(--line)] rounded text-xs font-bold uppercase text-[var(--muted)]">
-                                {resolveAccountName(accounts, t.lines[0]?.accountId, t.lines[0]?.accountName)}
+                                {whatEntriesAreFor(accounts).text(t)}
                              </span>
                           </td>
                           <td className="px-6 py-2.5 text-right font-mono text-xs font-medium">

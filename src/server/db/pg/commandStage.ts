@@ -108,7 +108,7 @@ async function readVersions(stage: Stage, writes: readonly RecordRef[]): Promise
 
 export const refKey = (ref: RecordRef) => `${ref.collectionId}/${ref.id}`;
 
-const SERVER_BOOKKEEPING = new Set(['auditLogs', 'outboxEvents', 'quotaMeters']);
+const SERVER_BOOKKEEPING = new Set(['auditLogs', 'outboxEvents', 'quotaMeters', 'emailEvents']);
 
 function validateWrites(writes: readonly RecordRef[], options: StageOptions): void {
   if (writes.some(ref => !options.writable.has(ref.collectionId))) {
@@ -118,7 +118,7 @@ function validateWrites(writes: readonly RecordRef[], options: StageOptions): vo
   }
   if (!options.expectedLive) return;
   const expected = new Set(options.expectedLive.writes.map(refKey));
-  // server bookkeeping written beside the step (the audit trail, the outbox, the monthly quota's meter) is not
+  // server bookkeeping written beside the step (the audit trail, the outbox, the monthly quota's meter, the send log) is not
   // part of what the reviewed step itself changes
   const actual = new Set(writes.filter(ref => !SERVER_BOOKKEEPING.has(ref.collectionId)).map(refKey));
   if (actual.size !== expected.size || [...actual].some(path => !expected.has(path))) {

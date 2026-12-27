@@ -5356,7 +5356,7 @@
     },
     {
       "name": "propose_integration_stripeconnectstart",
-      "description": "Propose integration.stripeconnectstart for review; never apply it to the live books. Start or resume Stripe Connect business onboarding for this workspace and store the connected account in the integration vault.\nHigh risk: the person must confirm this step alone with two-step sign-in.\nExample input: {\"returnUrl\":\"https://app.ledgerflow.example/settings/integrations?stripe=return\",\"refreshUrl\":\"https://app.ledgerflow.example/settings/integrations?stripe=refresh\",\"country\":\"US\",\"displayName\":\"Stripe US\"}\nROLE_REQUIRED: Your workspace role is neither owner nor accountant when attempting to start Stripe Connect onboarding. Ask a workspace owner or accountant to start Stripe Connect onboarding.\nPERSON_ONLY: An API key attempted to start Stripe Connect onboarding instead of a signed-in person. Sign in interactively as an owner or accountant to start Stripe Connect onboarding.\nNOT_FOUND: The target integration connection or sync exception does not exist in this workspace. Reload the Integrations & Quarantine view and verify the record ID.\nINVALID_INPUT: The returnUrl, refreshUrl, or country code is invalid or non-HTTPS. Pass valid HTTPS returnUrl and refreshUrl addresses and a 2-letter ISO country code.",
+      "description": "Propose integration.stripeconnectstart for review; never apply it to the live books. Start or resume Stripe Connect business onboarding for this workspace and store the connected account in the integration vault.\nHigh risk: the person must confirm this step alone with two-step sign-in.\nExample input: {\"returnUrl\":\"https://app.ledgerflow.example/settings/integrations?stripe=return\",\"refreshUrl\":\"https://app.ledgerflow.example/settings/integrations?stripe=refresh\",\"country\":\"US\",\"displayName\":\"Stripe US\"}\nROLE_REQUIRED: You are not an owner of this workspace. Ask an owner of this workspace to connect Stripe.\nPERSON_ONLY: An API key attempted to start Stripe Connect onboarding instead of a signed-in person. Sign in interactively as an owner or accountant to start Stripe Connect onboarding.\nNOT_FOUND: The target integration connection or sync exception does not exist in this workspace. Reload the Integrations & Quarantine view and verify the record ID.\nINVALID_INPUT: The returnUrl, refreshUrl, or country code is invalid or non-HTTPS. Pass valid HTTPS returnUrl and refreshUrl addresses and a 2-letter ISO country code.",
       "parametersJsonSchema": {
         "type": "object",
         "properties": {
@@ -6768,6 +6768,45 @@
         },
         "required": [
           "id"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "propose_invoice_email",
+      "description": "Propose invoice.email for review; never apply it to the live books. Write an email to a customer about an invoice, or a reminder that it is late; it goes out only when a person approves it. Do not use it to make or change the invoice.\nExample input: {\"invoiceId\":\"inv_123\",\"template\":\"reminder\",\"subject\":\"Invoice {{number}} is late\",\"body\":\"Hello {{customer}},\\n\\n{{amount_due}} was due on {{due_date}}. You can see the invoice here:\\n\\n{{link}}\\n\\n{{company}}\"}\nCONFLICT: The invoice is a draft, void or waits for an approval, nothing on it is late, the customer has no working email address, or one was already approved today. Tell the person the reason. The address is kept on the customer.\nEMAIL_NOT_SET_UP: A person approves it before email is set up. Keep the draft and tell the person: it can be approved after an owner has set email up.\nINVALID_INPUT: The text holds a word in brackets that is not known. Use only the ones listed for the text.\nNOT_FOUND: The invoice or its customer is not in this workspace. Choose an invoice of this workspace.",
+      "parametersJsonSchema": {
+        "type": "object",
+        "properties": {
+          "invoiceId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "template": {
+            "default": "invoice",
+            "description": "invoice: the invoice itself; reminder: ask for what is late",
+            "type": "string",
+            "enum": [
+              "invoice",
+              "reminder"
+            ]
+          },
+          "subject": {
+            "description": "left out: the words these books use",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "body": {
+            "description": "plain text, with {{customer}}, {{number}}, {{amount_due}}, {{due_date}}, {{days_overdue}}, {{company}} and {{link}} filled in when it is sent",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 5000
+          }
+        },
+        "required": [
+          "invoiceId"
         ],
         "additionalProperties": false
       }

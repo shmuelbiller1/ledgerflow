@@ -22,7 +22,7 @@ import { addressesOf, MOST_ADDRESSES, notAnAddress, sendToEach } from '../../are
 
 interface LogEvent { event: string; recipient: string; subject: string | null; template: string | null; error: string | null; againstPreference: string | null; times?: number | null; timestamp: string }
 
-const EVENT_LABEL: Record<string, string> = { get sent() { return salesWords.t('invoiceEmailDialog.sent'); }, get failed() { return salesWords.t('invoiceEmailDialog.failed'); }, get bounced() { return salesWords.t('invoiceEmailDialog.bounced'); }, get complaint() { return salesWords.t('invoiceEmailDialog.markedAsSpam'); }, get delivered() { return salesWords.t('invoiceEmailDialog.delivered'); }, get opened() { return salesWords.t('invoiceEmailDialog.opened'); } };
+const EVENT_LABEL: Record<string, string> = { get sent() { return salesWords.t('invoiceEmailDialog.sent'); }, get failed() { return salesWords.t('invoiceEmailDialog.failed'); }, get bounced() { return salesWords.t('invoiceEmailDialog.bounced'); }, get complaint() { return salesWords.t('invoiceEmailDialog.markedAsSpam'); }, get delivered() { return salesWords.t('invoiceEmailDialog.delivered'); }, get pending() { return salesWords.t('invoiceEmailDialog.onItsWay'); }, get sending() { return salesWords.t('invoiceEmailDialog.onItsWay'); }, get ambiguous() { return salesWords.t('invoiceEmailDialog.notKnown'); }, get opened() { return salesWords.t('invoiceEmailDialog.opened'); } };
 const GOOD = new Set(['sent', 'delivered', 'opened']);
 
 interface SendAnswer { to?: string }

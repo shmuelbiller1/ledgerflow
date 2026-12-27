@@ -199,3 +199,16 @@ export function tradeFirst<T extends Pick<ChartAccount, 'code' | 'name'>>(unorde
   const retained = (a: T) => RETAINAGE_RECEIVABLE_KEYS.some(key => (a.name || '').toLowerCase().includes(key));
   return [...accounts.filter(a => !retained(a)), ...accounts.filter(retained)];
 }
+
+/**
+ * Resolves account name dynamically from chart of accounts using accountId first,
+ * falling back to line.accountName or line.accountId if deleted/archived.
+ */
+export function resolveAccountName(accounts: { id: string; name?: string }[], accountId?: string, fallbackName?: string): string {
+  if (!accountId && !fallbackName) return 'Uncategorized';
+  if (accountId && Array.isArray(accounts)) {
+    const matched = accounts.find(a => a.id === accountId);
+    if (matched?.name) return matched.name;
+  }
+  return fallbackName || accountId || 'Uncategorized';
+}

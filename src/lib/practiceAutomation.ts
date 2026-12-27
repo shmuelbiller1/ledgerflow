@@ -450,6 +450,7 @@ export interface ConnectedAlgorithmSignals {
  */
 export function buildConnectedAlgorithmSignals(params: {
   transactions: readonly Transaction[];
+  accounts?: readonly ChartAccount[];
   invoices?: readonly Invoice[];
   bankDepositTargetCents?: number;
   trialBalanceDiscrepancyCents?: number;
@@ -458,6 +459,7 @@ export function buildConnectedAlgorithmSignals(params: {
 }): ConnectedAlgorithmSignals {
   const {
     transactions,
+    accounts = [],
     invoices = [],
     bankDepositTargetCents,
     trialBalanceDiscrepancyCents = 0,
@@ -470,8 +472,8 @@ export function buildConnectedAlgorithmSignals(params: {
       : { ...t, verification: { status: 'verified' as const, method: 'manual' as const, hash: '', timestamp: '' } },
   );
 
-  const inducedRules = induceRules(verifiedCorpus, 3, 0.85);
-  const crossDimensionRules = learnCrossDimensionRules(transactions);
+  const inducedRules = induceRules(verifiedCorpus, 3, 0.85, accounts);
+  const crossDimensionRules = learnCrossDimensionRules(transactions, accounts);
   const recurringPatterns = detectRecurrences(transactions, homeCurrency, 2);
 
   const openInvoiceCandidates = invoices

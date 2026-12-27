@@ -713,6 +713,7 @@
   "cashRunway.infiniteProfitable": "בלי הגבלה (רווחי)",
   "numberExplainer.minusExpenses": "פחות {amount} הוצאות",
   "numberExplainer.topDriver": "(הגורם העיקרי: {payee}, {amount})",
+  "numberExplainer.largestExpense": "(הגדולה ביותר: {payee}, {amount}).",
   "allocationPreview.totalCostMinorUnits": "העלות הכוללת (ביחידות משנה)",
   "customerCohorts.monthsAfterFirstInvoiceToShow": "כמה חודשים להציג אחרי החשבונית הראשונה",
   "depreciationConventions.assetCostMinorUnits": "עלות הנכס (ביחידות משנה)",

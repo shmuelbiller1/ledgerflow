@@ -6,6 +6,7 @@
   "tryAgain": "Inténtalo de nuevo",
   "loading": "Cargando…",
   "ownersOnly": "Solo un propietario o un contable puede configurar esto.",
+  "ownerConnects": "Solo el propietario puede conectar la cuenta de Stripe. Después podrás elegir aquí dónde se registra el dinero.",
   "sample": "La empresa de ejemplo no puede recibir pagos reales. Abre tu propia empresa para configurarlo.",
   "country": "País del negocio",
   "bank": "Cuenta bancaria a la que paga Stripe",

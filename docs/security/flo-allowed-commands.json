@@ -61,6 +61,7 @@
     "inventoryitem.save",
     "invoice.create",
     "invoice.delete",
+    "invoice.email",
     "invoice.spread",
     "invoice.spreadundo",
     "invoice.update",
