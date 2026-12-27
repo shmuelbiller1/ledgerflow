@@ -43,6 +43,7 @@ export async function startRoleCommandServer(options: {
   const counters = { runs: 0, previews: 0, afterCommit: 0, audits: 0 };
 
   const app = express();
+  app.disable('x-powered-by');
   app.use(rateLimit({ windowMs: 60_000, max: 20_000, standardHeaders: true, legacyHeaders: false }));
   app.use(express.json());
   app.use((req, _res, next) => {
@@ -79,8 +80,8 @@ export async function startRoleCommandServer(options: {
 /** Every Settings -> Modules entry has one representative command row, with the declared role policy. */
 export function assertModuleMatrixCoversRegistry(modules: WalkModule[]): void {
   assert.deepEqual(
-    modules.map(entry => entry.id).sort(),
-    MODULES.map(module => module.id).sort(),
+    modules.map(entry => entry.id).sort((a, b) => a.localeCompare(b)),
+    MODULES.map(module => module.id).sort((a, b) => a.localeCompare(b)),
     'Every module needs one representative screen or action, including the vertical-accounting extension',
   );
   for (const entry of modules) {
