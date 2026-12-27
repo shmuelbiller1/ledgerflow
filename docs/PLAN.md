@@ -832,5 +832,31 @@ page for projects, saved for this person, and later for everyone in these books 
    pinned pages and links of §16 point 6. Done in #1802: Reports → My pages.
 4. **Flo and outside agents may propose such a view** (OR-12); the person sees it first and keeps it or not. Done in #1802.
 
+**The design (owner, 27 Dec): one program, different for everyone.** We build the bricks (number, table, chart, list of records, report,
+filter, button, text). A person saves only a recipe: which bricks, figures, filters and order. The same app reads the recipe and draws the page.
+
+- A recipe holds no program code and no amount. Figures are read when the page opens, with the rights of the person who opens it.
+- By hand, through Flo, by an outside agent or from a starter: all make the same kind of recipe, and each can change what another made.
+- Flo chooses from our bricks and never writes code. If a brick is missing, Flo says so. A kept page opens without AI.
+- Four layers, the last one wins: our standard, a starter for the kind of business, the company or role, the person. Only the differences are
+  saved, and Restore goes back one layer.
+- Nobody can hide errors, tax dates, bank differences or closed-month notices this way.
+
+**Order, after the open bugs; one agent owns all of it:**
+
+| Step | What it gives | Ready when |
+|---|---|---|
+| 5. One form for recipes | My pages, the dashboard, saved views and list columns kept in one checked form with a version number | Old pages open unchanged on phone and computer |
+| 6. Keep this | Flo answers with bricks, and the answer can be kept as a page | A kept page updates with AI turned off |
+| 7. Own figures | For example profit per property, what is left of a budget, days to pay; formula, dates and currency visible | Tests with real numbers in dollars, yen and dinar, a page with two currencies, dividing by zero, and totals of percentages |
+| 8. A section on a record | "When I open a project, show its costs beside last year" | A person without the right does not see the figures |
+| 9. Clicks and filters | Choosing one row changes the other bricks | Each brick follows, or says that it cannot |
+| 10. Company and role | The owner sets a page for the workers | Restore goes back one layer |
+| 11. Customize button | Normal screens changed by hand | Works with a keyboard and on a phone |
+| 12. Starters | A ready setup an accountant can use for many clients | No client data goes along |
+
+**Open until the owner decides:** whether the owner can lock a page, who may make a figure for the whole company, whether an own figure is marked
+on paper, and which plans include it. Later, when customers ask: own kinds of records, a workflow builder, small apps, a marketplace.
+
 **Not now:** agents that change the program itself for one customer. For our own work a small helper would do: click on a part of the screen
 in the test version, and get its file and page for the person or agent who fixes it.
