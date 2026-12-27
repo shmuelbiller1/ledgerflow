@@ -55,7 +55,8 @@ export default function EstimateDepositDialog({ estimate, onClose }: { estimate:
   const [method, setMethod] = useState('bank_transfer');
   const [saving, setSaving] = useState(false);
   const dirty = rateTyped || amount !== initialAmount || date !== initialDate || cashAccountId !== defaultCashAccountId || method !== 'bank_transfer';
-  const requestClose = useGuardedClose(dirty, t('estimateDepositDialog.deposit'), onClose, true);
+  const guardedClose = useGuardedClose(dirty, t('estimateDepositDialog.deposit'), onClose, true);
+  const requestClose = () => { if (saving) return; guardedClose(); };
   const rateNote = useSuggestedRate({ currency, homeCurrency: home, enabled: foreign && !rateTyped, docs: invoices || [], date, onRate: (found, from) => { setRate(found); setRateSource(from.source); } });
   const { dialogProps, titleId } = useDialog(requestClose, true);
   const cents = readAmountCents(amount, { currency }) ?? 0; // MU-01: the estimate's minor units
@@ -144,7 +145,7 @@ export default function EstimateDepositDialog({ estimate, onClose }: { estimate:
           {problem && <p role="alert" className="text-xs text-[var(--neg)]">{problem}</p>}
           <div className="flex justify-end gap-2">
             <button type="button" onClick={requestClose} className="px-3 py-2 text-[var(--muted)] hover:underline">{t('estimateDepositDialog.cancel')}</button>
-            <button type="button" onClick={() => void save()} disabled={Boolean(problem) || saving}
+            <button type="button" onClick={() => void save()} disabled={Boolean(problem) || saving} aria-busy={saving || undefined}
               className="px-4 py-2 rounded-lg bg-[var(--pos)] hover:bg-[var(--pos)] text-[var(--on-pos)] font-semibold disabled:opacity-50">
               {saving ? t('estimateDepositDialog.recording') : t('estimateDepositDialog.recordDeposit', { amount: formatCurrency(cents > 0 ? cents : 0, currency) })}
             </button>

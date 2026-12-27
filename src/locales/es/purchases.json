@@ -532,5 +532,7 @@
   "manyBills.problem.currency": "Este proveedor factura en otra moneda. Registre esa factura aparte, con su tipo de cambio.",
   "manyBills.problem.date": "Indique la fecha de la factura y su vencimiento.",
   "manyBills.problem.account": "Elija una cuenta.",
-  "manyBills.problem.amount": "Escriba un importe mayor que cero."
+  "manyBills.problem.amount": "Escriba un importe mayor que cero.",
+  "purchaseOrdersView.saving": "Guardando…",
+  "purchaseOrdersView.takingBack": "Retirando…"
 }

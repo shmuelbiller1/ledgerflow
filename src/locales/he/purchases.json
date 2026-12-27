@@ -532,5 +532,7 @@
   "manyBills.problem.currency": "הספק הזה מחייב במטבע אחר. יש להזין את החשבון הזה בנפרד, עם השער שלו.",
   "manyBills.problem.date": "יש להזין את תאריך החשבון ואת מועד התשלום.",
   "manyBills.problem.account": "יש לבחור חשבון בספרים.",
-  "manyBills.problem.amount": "יש להקליד סכום גדול מאפס."
+  "manyBills.problem.amount": "יש להקליד סכום גדול מאפס.",
+  "purchaseOrdersView.saving": "שומר…",
+  "purchaseOrdersView.takingBack": "מחזיר…"
 }

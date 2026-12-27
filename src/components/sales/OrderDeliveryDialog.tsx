@@ -49,6 +49,7 @@ export default function OrderDeliveryDialog({ order, canWrite, onClose }: { orde
   // one id per attempt: a retry after a lost answer is recognised by the server, a new delivery is not
   const [deliveryId, setDeliveryId] = useState(newDeliveryId);
   const [busy, setBusy] = useState(false);
+  const [busyAction, setBusyAction] = useState<'deliver' | 'return' | 'undo' | null>(null);
   const quantities = lines.map(l => ({ position: l.position, quantity: now[l.position]?.trim() ? Number(now[l.position]) : 0 }));
   const problem = deliveryProblem(lines, quantities);
   // goods that came back after a delivery
@@ -90,7 +91,8 @@ export default function OrderDeliveryDialog({ order, canWrite, onClose }: { orde
     || locationId.trim() !== ''
     || lines.some(l => (now[l.position] ?? String(l.left)) !== String(l.left))
     || Object.values(back).some(v => v.trim() !== '');
-  const requestClose = useGuardedClose(dirty, t('orderDeliveryDialog.delivery'), onClose, true);
+  const guardedClose = useGuardedClose(dirty, t('orderDeliveryDialog.delivery'), onClose, true);
+  const requestClose = () => { if (busy) return; guardedClose(); };
   useEffect(() => { closeRef.current = requestClose; });
 
   const recordReturn = async () => {
@@ -98,6 +100,7 @@ export default function OrderDeliveryDialog({ order, canWrite, onClose }: { orde
     const accountIds = stockAccounts();
     if (!accountIds) { toast.error(t('orderDeliveryDialog.addInventoryAccountCostGoods')); return; }
     setBusy(true);
+    setBusyAction('return');
     try {
       await request('/api/v1/inventory/deliveries/returns', { workspaceId: workspace.id, orderId: order.id, returnId, date, lines: backQuantities.filter(q => q.quantity > 0), ...accountIds });
       toast.success(t('orderDeliveryDialog.recordedGoodsBackStockMake'));
@@ -108,6 +111,7 @@ export default function OrderDeliveryDialog({ order, canWrite, onClose }: { orde
       toast.error(err instanceof Error ? err.message : String(err));
     } finally {
       setBusy(false);
+      setBusyAction(null);
     }
   };
 
@@ -118,6 +122,7 @@ export default function OrderDeliveryDialog({ order, canWrite, onClose }: { orde
     const cogs = findAccount(accounts || [], mappings, ['cogs', 'cost of goods sold', 'direct costs'], a => resolveAccountRole(a) === 'cogs');
     if (!inventory || !cogs) { toast.error(t('orderDeliveryDialog.addInventoryAccountCostGoods')); return; }
     setBusy(true);
+    setBusyAction('deliver');
     try {
       const data = await request('/api/v1/inventory/deliveries', {
         workspaceId: workspace.id, orderId: order.id, deliveryId, date, lines: quantities.filter(q => q.quantity > 0),
@@ -131,12 +136,14 @@ export default function OrderDeliveryDialog({ order, canWrite, onClose }: { orde
       toast.error(err instanceof Error ? err.message : String(err));
     } finally {
       setBusy(false);
+      setBusyAction(null);
     }
   };
 
   const undo = async (id: string, deliveredOn: string) => {
     if (busy || !workspace) return;
     setBusy(true);
+    setBusyAction('undo');
     try {
       await request(`/api/v1/inventory/deliveries/${encodeURIComponent(id)}/undo`, { workspaceId: workspace.id, orderId: order.id, date: reversalDate(deliveredOn, getLocalDateISO()) });
       toast.success(t('orderDeliveryDialog.deliveryUndoneUnitsBackStock'));
@@ -145,6 +152,7 @@ export default function OrderDeliveryDialog({ order, canWrite, onClose }: { orde
       toast.error(err instanceof Error ? err.message : String(err));
     } finally {
       setBusy(false);
+      setBusyAction(null);
     }
   };
 
@@ -152,7 +160,7 @@ export default function OrderDeliveryDialog({ order, canWrite, onClose }: { orde
 
   return (
     <div {...dialogProps} className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-      <div className="bg-[var(--surface)] rounded-xl shadow-xl max-w-lg w-full max-h-[90vh] overflow-y-auto border border-[var(--line)]">
+      <div role="region" aria-labelledby={titleId} tabIndex={0} className="bg-[var(--surface)] rounded-xl shadow-xl max-w-lg w-full max-h-[90vh] overflow-y-auto border border-[var(--line)]">
         <div className="flex items-center justify-between p-5 border-b border-[var(--line)]">
           <h2 id={titleId} className="text-lg font-bold text-[var(--text)]">{fillNodes(t('orderDeliveryDialog.deliverOrder'), { name: <bdi>{name}</bdi> })}</h2>
           <button type="button" onClick={requestClose} aria-label={t('orderDeliveryDialog.close')} className="p-1 rounded-lg text-[var(--muted)] hover:text-[var(--text)]">
@@ -187,8 +195,8 @@ export default function OrderDeliveryDialog({ order, canWrite, onClose }: { orde
                 <input list="delivery-locations" value={locationId} onChange={e => setLocationId(e.target.value)} className={`input-field ${field} w-36`} />
               </label>
               <datalist id="delivery-locations">{(nodes || []).filter(n => n.dimensionId === 'location').map(n => <option key={n.id} value={n.id}>{n.description}</option>)}</datalist>
-              <button type="button" onClick={() => void deliver()} disabled={Boolean(problem) || busy || older.state === 'waiting'}
-                className="ml-auto rounded-lg bg-[var(--brass)] px-3 py-1.5 font-semibold text-[var(--on-brass)] disabled:opacity-50">{t('estimatesView.deliver')}</button>
+              <button type="button" onClick={() => void deliver()} disabled={Boolean(problem) || busy || older.state === 'waiting'} aria-busy={busy || undefined}
+                className="ml-auto rounded-lg bg-[var(--brass)] px-3 py-1.5 font-semibold text-[var(--on-brass)] disabled:opacity-50">{busyAction === 'deliver' ? t('orderDeliveryDialog.delivering') : t('estimatesView.deliver')}</button>
               {problem && <p role="status" className="w-full text-[var(--warn)] dark:text-[var(--warn)]">{problem}</p>}
             </div>
           )}
@@ -203,8 +211,8 @@ export default function OrderDeliveryDialog({ order, canWrite, onClose }: { orde
                 </label>
               ))}
               {Object.values(back).some(v => v.trim()) && backProblem && <p role="status" className="text-[var(--warn)] dark:text-[var(--warn)]">{backProblem}</p>}
-              <button type="button" onClick={() => void recordReturn()} disabled={Boolean(backProblem) || busy || older.state === 'waiting'}
-                className="rounded-lg border border-[var(--line)] px-3 py-1.5 font-semibold text-[var(--text)] disabled:opacity-50">{t('orderDeliveryDialog.recordWhatCameBack')}</button>
+              <button type="button" onClick={() => void recordReturn()} disabled={Boolean(backProblem) || busy || older.state === 'waiting'} aria-busy={busy || undefined}
+                className="rounded-lg border border-[var(--line)] px-3 py-1.5 font-semibold text-[var(--text)] disabled:opacity-50">{busyAction === 'return' ? t('estimateDepositDialog.recording') : t('orderDeliveryDialog.recordWhatCameBack')}</button>
             </fieldset>
           )}
           {deliveries.length > 0 && (
@@ -219,8 +227,8 @@ export default function OrderDeliveryDialog({ order, canWrite, onClose }: { orde
                         {t('orderDeliveryDialog.deliveryNote')}<span className="sr-only"> {t('orderDeliveryDialog.of', { date: formatDate(d.date) })}</span>
                       </button>
                       {canWrite && (
-                        <button type="button" disabled={busy} onClick={() => void undo(d.deliveryId, d.date)} className="text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline disabled:opacity-50">
-                          {t('orderDeliveryDialog.undo')}<span className="sr-only"> {t('orderDeliveryDialog.delivery2', { date: formatDate(d.date) })}</span>
+                        <button type="button" disabled={busy} aria-busy={busy || undefined} onClick={() => void undo(d.deliveryId, d.date)} className="text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline disabled:opacity-50">
+                          {busyAction === 'undo' ? t('orderDeliveryDialog.undoing') : t('orderDeliveryDialog.undo')}<span className="sr-only"> {t('orderDeliveryDialog.delivery2', { date: formatDate(d.date) })}</span>
                         </button>
                       )}
                     </span>

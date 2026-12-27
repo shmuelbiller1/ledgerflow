@@ -12,7 +12,9 @@
  */
 import type { Estimate, Invoice } from '../types';
 import { allocateCents } from './Allocation';
+import { getLocalDateISO } from './calendarDate';
 import { convertEstimateToInvoice } from './estimateConverter';
+import { isQuoteExpired } from './estimateSignature';
 import { tradeWords } from '../locales/areas/trade-words';
 import { tradeShared } from '../locales/areas/trade-shared';
 
@@ -73,9 +75,9 @@ export function orderProgress(est: Estimate, invoices: Invoice[]): OrderProgress
 }
 
 /** Where an estimate stands, in the words the list shows. */
-export function orderStage(est: Estimate, progress: OrderProgress): OrderStage {
+export function orderStage(est: Estimate, progress: OrderProgress, today = getLocalDateISO()): OrderStage {
   if (est.status === 'declined') return 'declined';
-  if (!isOrder(est)) return est.status === 'converted' ? 'invoiced' : est.status === 'expired' ? 'expired' : 'quote';
+  if (!isOrder(est)) return est.status === 'converted' ? 'invoiced' : isQuoteExpired(est, today) ? 'expired' : 'quote';
   if (progress.totalCents > 0 && progress.invoicedCents >= progress.totalCents) return 'invoiced';
   return progress.invoicedCents > 0 ? 'partly invoiced' : 'order';
 }

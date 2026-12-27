@@ -456,5 +456,6 @@
   "r.current-customer-certificates-recorded-expiry-as": "Certificados actuales de clientes — vencimiento registrado evaluado el",
   "r.not-readable": "Ilegible",
   "r.not-recorded": "No registrado",
-  "r.no-customer-certificates-are-recorded-add-the-ce": "No hay certificados de clientes registrados. Añade el número de certificado y el vencimiento en el editor del cliente y actualiza esta lista."
+  "r.no-customer-certificates-are-recorded-add-the-ce": "No hay certificados de clientes registrados. Añade el número de certificado y el vencimiento en el editor del cliente y actualiza esta lista.",
+  "r.filing": "Presentando…"
 }

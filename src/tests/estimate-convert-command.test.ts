@@ -157,6 +157,26 @@ test('an expired quote is closed and not converted into an invoice', async () =>
   assert.equal(db.read('estimates/est_1')!.convertedInvoiceId, undefined);
 });
 
+test('a sent quote past its expiry date is refused for conversion and acceptance', async () => {
+  const db = new MemoryDb();
+  seedBooks(db, workspaceId);
+  db.seed('estimates/est_1', quote({ status: 'sent', expiryDate: '2020-01-01' }));
+  const refused = await runConvert(db, { id: 'est_1', invoice: buildWholeInvoice(quote()), postingDay: '2026-12-11' });
+  assert.equal(refused.ok, false);
+  if (!refused.ok) {
+    assert.equal(refused.code, 'CONFLICT');
+    assert.match(String(refused.message), /expired/i);
+  }
+  const accepted = await runStatus(db, { id: 'est_1', status: 'accepted' });
+  assert.equal(accepted.ok, false);
+  if (!accepted.ok) {
+    assert.equal(accepted.code, 'CONFLICT');
+    assert.match(String(accepted.message), /expired/i);
+  }
+  assert.equal(db.read('estimates/est_1')!.status, 'sent', 'the quote stays open until someone issues a new one');
+  assert.equal(db.entries('invoices').length, 0, 'no invoice was written');
+});
+
 test('an already-converted quote hands back the invoice it names (the legacy two-write path included)', async () => {
   const db = new MemoryDb();
   seedBooks(db, workspaceId);

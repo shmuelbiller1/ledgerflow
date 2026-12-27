@@ -83,6 +83,13 @@ describe('The rules', () => {
     assert.equal(orderStage(order({ status: 'declined' }), orderProgress(est, [])), 'declined');
   });
 
+  test('a quote past its expiry date is expired; an accepted order keeps its stage', () => {
+    const est = order();
+    assert.equal(orderStage(order({ orderedAt: undefined, status: 'sent', expiryDate: '2026-12-26' }), orderProgress(est, []), '2026-12-27'), 'expired');
+    assert.equal(orderStage(order({ orderedAt: undefined, status: 'sent', expiryDate: '2026-12-27' }), orderProgress(est, []), '2026-12-27'), 'quote');
+    assert.equal(orderStage(order({ status: 'accepted', orderedAt: '2026-09-02T10:00:00Z', expiryDate: '2026-12-26' }), orderProgress(est, []), '2026-12-27'), 'order');
+  });
+
   test('how much a part is, and when it is refused', () => {
     const progress = orderProgress(order({ amountCents: 100001 }), [invoice('inv-1', 40000)]);
     assert.equal(partCents({ mode: 'rest' }, progress), 60001);
@@ -187,6 +194,18 @@ describe('On the estimates screen', () => {
     await waitFor(() => assert.ok(written(calls, 'estimates').some(d => d.orderedAt)));
     const saved = written(calls, 'estimates').find(d => d.orderedAt)!;
     assert.deepEqual([saved.status, saved.customerReference], ['accepted', 'PO-77']);
+  });
+
+  test('a sent quote past its expiry date shows expired and offers no Order, Deposit or Convert', () => {
+    setComponentWorkspace('owner', 'USD');
+    useLedgerStore.setState({ estimates: [order({ orderedAt: undefined, status: 'sent', expiryDate: '2020-01-01' })], invoices: [], payments: [], customers: [] });
+    stubServer();
+    render(<EstimatesView />);
+    assert.match(document.body.textContent || '', /expired/i);
+    assert.equal(screen.queryByRole('button', { name: /Convert to invoice/ }), null);
+    assert.equal(screen.queryByRole('button', { name: /Make it an order/ }), null);
+    assert.equal(screen.queryByRole('button', { name: /Take a deposit/ }), null);
+    assert.equal(screen.queryByRole('button', { name: /Ask the customer to sign/ }), null);
   });
 
   test('an order shows what is invoiced and left; a part becomes a draft invoice', async () => {

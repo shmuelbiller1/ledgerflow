@@ -5,7 +5,8 @@ import { bookCurrencyFrom, BOOK_CURRENCY_MISSING } from '../../lib/bookCurrency'
 import { CommandRefusal } from '../utils/commandExecutor';
 import { getLocalDateISO } from '../../lib/calendarDate';
 import { convertEstimateToInvoice } from '../../lib/estimateConverter';
-import { isOrder, nonStockPartLinesProblem, orderProgress, partCents as centsOfPart, remainingOrderQuantityProblem } from '../../lib/salesOrders';
+import { isQuoteExpired } from '../../lib/estimateSignature';
+import { nonStockPartLinesProblem, orderProgress, partCents as centsOfPart, remainingOrderQuantityProblem } from '../../lib/salesOrders';
 import { documentCurrency } from '../../lib/bookCurrency';
 import { formatMoney } from '../../lib/moneyFormat';
 import { nextPoNumber } from '../../lib/purchaseOrderNumbering';
@@ -142,6 +143,9 @@ export const estimateStatusCommand: CommandDefinition<typeof estimateStatusInput
     if (current === input.status) return { id: input.id, created: false, status: current };
     const transitionProblem = estimateStatusTransitionProblem(current, input.status);
     if (transitionProblem) throw Object.assign(new HttpError(transitionProblem, 409), { code: 'CONFLICT' });
+    if (input.status === 'accepted' && isQuoteExpired(existing as unknown as Estimate, getLocalDateISO())) {
+      throw Object.assign(new HttpError('An expired quote is closed and not accepted as an order; issue a new quote to continue.', 409), { code: 'CONFLICT' });
+    }
     if (input.extras?.length && input.status !== 'accepted') commandError('Extras are chosen when the quote is accepted.', 400, 'INVALID_INPUT');
     if (input.status === 'converted' && !input.convertedInvoiceId) {
       throw Object.assign(new HttpError('A converted quote names the invoice that took it over.', 400), { code: 'INVALID_INPUT' });
@@ -311,7 +315,7 @@ function conversionDocumentFieldProblem(invoice: InvoiceDocumentInput): string |
 
 function assertIsQuoteConversion(ctx: Pick<CommandContext, 'workspaceId' | 'workspace' | 'user'>, est: EstimateRow, invoice: InvoiceDocumentInput): void {
   const status = String(est.status || 'draft');
-  if (status === 'declined' || (status === 'expired' && !isOrder(est as unknown as Estimate))) {
+  if (status === 'declined' || isQuoteExpired(est as unknown as Estimate, getLocalDateISO())) {
     commandError(status === 'declined'
       ? 'A declined quote is not converted into an invoice; write a new quote the customer accepts.'
       : 'An expired quote is closed and not converted into an invoice; issue a new quote to continue.', 409, 'CONFLICT');

@@ -259,6 +259,7 @@ export function IsraelVatReportPanel({
           </button>
           <button
             type="button"
+            aria-busy={loading || undefined}
             disabled={!report || loading || partial || failedKeys.length > 0 || missingRegistration}
             onClick={() => {
               if (report) {
