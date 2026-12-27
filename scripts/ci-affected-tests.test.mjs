@@ -97,7 +97,7 @@ test('git name-status pairs, renames included, and the outputs for the workflow'
   assert.equal(outputLines({ selection: 'none', tests: [] })[0], 'unit_selection=none');
 });
 
-test('the workflow wires selection into the time-zone/currency runs and the draft unit tier, and nowhere else', () => {
+test('the workflow wires selection into the run on yen books and the draft unit tier, and nowhere else', () => {
   const ci = readFileSync(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8');
   const job = name => { const i = ci.indexOf(`\n  ${name}:\n`); const rest = ci.slice(i + 1); const j = rest.search(/\n {2}[a-z0-9_]+:\n/); return rest.slice(0, j); };
   assert.match(job('changes'), /node scripts\/ci-affected-tests\.mjs > affected\.txt/);
@@ -105,7 +105,7 @@ test('the workflow wires selection into the time-zone/currency runs and the draf
   assert.match(job('changes'), /unit_selection: \$\{\{ steps\.affected\.outputs\.unit_selection \|\| 'all' \}\}/);
   assert.match(job('changes'), /draft_unit_selection: \$\{\{ steps\.affected\.outputs\.draft_unit_selection \|\| 'all' \}\}/);
   assert.match(job('changes'), /draft_unit_shard_count: \$\{\{ steps\.affected\.outputs\.draft_unit_shard_count \|\| '4' \}\}/);
-  for (const name of ['timezones', 'currencies']) {
+  for (const name of ['currencies']) {
     assert.match(job(name), /needs\.changes\.outputs\.unit_selection != 'none'/, name);
     assert.match(job(name), /shard: \$\{\{ fromJSON\(needs\.changes\.outputs\.unit_shards\) \}\}/, name);
     assert.match(job(name), /UNIT_FILES: \$\{\{ needs\.changes\.outputs\.unit_files \}\}/, name);

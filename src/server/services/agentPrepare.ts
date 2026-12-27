@@ -160,7 +160,7 @@ function withRecordFields(command: string, words: string, inputSchema: unknown):
 
 export const partnerActionNames = (context: AgentGrantContext): string[] => commandsFor(context).map(command => command.name);
 
-export function partnerFindAction(context: AgentGrantContext, raw: unknown): { actions: Array<{ action: string; description: string; inputSchema: unknown; neededByCollection?: Record<string, string[]> }>; available?: string[]; doneByAPerson?: { what: string; page: string; instead?: string }; notInLedgerFlow?: { what: string; instead?: string } } {
+export function partnerFindAction(context: AgentGrantContext, raw: unknown): { actions: Array<{ action: string; description: string; inputSchema: unknown; neededByCollection?: Record<string, string[]> }>; available?: string[]; next?: string; doneByAPerson?: { what: string; page: string; instead?: string }; notInLedgerFlow?: { what: string; instead?: string } } {
   requireAgentOperation(context, 'drafts.prepare');
   const parsed = partnerFindInput.safeParse(raw ?? {});
   if (!parsed.success) throw new AgentGrantRefused('Say in a few words what to do', 400, 'INVALID_INPUT', parsed.error.issues);
@@ -170,7 +170,7 @@ export function partnerFindAction(context: AgentGrantContext, raw: unknown): { a
   const person = own?.notHere ? { notInLedgerFlow: { what: `${own.what} are not kept here.`, ...(own.instead ? { instead: own.instead } : {}) } } : own ? { doneByAPerson: { what: `${own.what} is not something an app can do or prepare: a person does it, on the page below.`, page: pageLink(own.page), ...(own.instead ? { instead: own.instead } : {}) } } : {};
   const matches = findAssistantCommands(commands, parsed.data.words, parsed.data.limit ?? 3);
   // An empty answer reads as "this cannot be done": say what there is, so the app can ask again by name.
-  if (!matches.length) return { actions: [], available: commands.map(command => command.name), ...person };
+  if (!matches.length) return { actions: [], available: commands.map(command => command.name), next: 'No action fits these words. Ask again with only the thing and what to do with it, such as "create invoice" or "undo entry", or with a name from available.', ...person };
   return {
     ...person,
     actions: matches.map(({ command }) => {
