@@ -133,7 +133,7 @@ export default function ConsignmentStockPanel({
         .then(result => {
           if (active) { setLoadedMoves(result); setLoadError(''); }
         })
-        .catch(() => { if (active) setLoadError(t('consignmentStockPanel.couldNotLoadStockMoves')); });
+        .catch(() => { if (active) setLoadError(inventoryWords.t('consignmentStockPanel.couldNotLoadStockMoves')); });
     };
     refresh();
     const q = query(collection(db, 'stockMoves'), where('workspaceId', '==', workspaceId));
@@ -145,7 +145,7 @@ export default function ConsignmentStockPanel({
           setLoadError('');
         }
       },
-      () => { if (active) setLoadError(t('consignmentStockPanel.couldNotLoadStockMoves')); },
+      () => { if (active) setLoadError(inventoryWords.t('consignmentStockPanel.couldNotLoadStockMoves')); },
     );
     const unsubLocal = subscribeStockMovesChanged(workspaceId, refresh);
     return () => {
@@ -153,7 +153,7 @@ export default function ConsignmentStockPanel({
       unsubSnap();
       unsubLocal();
     };
-  }, [propMoves, workspaceId, consignmentNodeIdsKey, itemsQtySignature, reloadToken, t]);
+  }, [propMoves, workspaceId, consignmentNodeIdsKey, itemsQtySignature, reloadToken]);
 
   const effectiveMoves = propMoves ?? loadedMoves;
   const locRows = useMemo(

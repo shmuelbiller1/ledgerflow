@@ -208,6 +208,9 @@ test('Empty, error and loading states say something useful', () => {
   assert.match(payroll, /if \(payableTimeError\) \{ setPostError\(payableTimeError\); return; \}/);
   assert.match(read('src/areas/stock/ui/StockCountDialog.tsx'), /shown\.length === 0 && items\.length > 0/);
   assert.match(read('src/areas/stock/ui/ConsignmentStockPanel.tsx'), /loadError && <p role="alert"/);
+  const consignment = read('src/areas/stock/ui/ConsignmentStockPanel.tsx');
+  assert.match(consignment, /inventoryWords\.t\('consignmentStockPanel\.couldNotLoadStockMoves'\)/);
+  assert.match(consignment, /\}, \[propMoves, workspaceId, consignmentNodeIdsKey, itemsQtySignature, reloadToken\]\);/);
   assert.match(read('src/areas/stock/ui/StockHistoryDialog.tsx'), /ordersError && <p role="alert"/);
   assert.match(read('src/components/reporting/AgedInventoryByLotReportView.tsx'), /ordersError && <p role="alert"/);
   assert.match(read('src/components/reporting/SerialLotLookupReportView.tsx'), /\|\| ordersError\)/);
