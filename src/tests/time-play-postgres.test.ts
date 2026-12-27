@@ -12,7 +12,7 @@
  */
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, describe, test } from 'node:test';
-import { invoiceLinesFromTime, type TimeEntry, type TimeRates } from '../lib/timeEntries';
+import { invoiceLinesFromTime, type TimeEntry, type TimeRates } from '../areas/work/domain/timeEntries';
 import { listTime } from '../server/services/timeService';
 import { startCompanies, type Companies, type Row } from './helpers/companyJourney';
 import { dice, playsOf } from './helpers/dice';

@@ -94,7 +94,7 @@ describe('P1.9 batch 2 source contracts', () => {
     assert.match(source('src/components/ledger/TrialBalanceView.tsx'), /min-h-11 px-3 py-1 bg-\[var\(--ink\)\]/,
       'the compact trial-balance report controls stay for the reporting batch');
     assert.match(source('src/components/charts/ChartDragBrush.tsx'), /onPointerDown=/);
-    assert.match(source('src/components/intelligence/ProjectProfitMatrix.tsx'), /onClick=/);
+    assert.match(source('src/areas/work/ui/ProjectProfitMatrix.tsx'), /onClick=/);
   });
 });
 

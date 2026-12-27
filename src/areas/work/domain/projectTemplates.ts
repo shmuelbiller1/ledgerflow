@@ -7,7 +7,7 @@
  * receives `budgetCents` and `metadata.tasks` (`ProjectTaskItem[]`) persisted on `projects` (where
  * both `budgetCents` and `metadata` are first-class allowed keys in `lf_rules`).
  */
-import type { Project } from '../types';
+import type { Project } from '../../../types';
 
 export interface ProjectTaskItem {
   id: string;

@@ -38,8 +38,9 @@ your list or their issue. To write: `gh api -X POST repos/shmuelbiller1/ledgerfl
 
 ## 3. How to work
 
-1. **One session, one branch from the newest `main`, one draft pull request.** One commit per task. Money, database and
-   security changes go in a pull request of their own.
+1. **One branch from the newest `main`, one draft pull request for a whole area.** One commit per task. Money, database and
+   security changes go in a pull request of their own. **Never more than those two open** (owner, 27 Dec): [`AGENTS.md`](AGENTS.md)
+   "Fewer and bigger pull requests".
 2. **Find how it is done now before you write.** Look for the place that owns the number or the action and use it; never build a
    second one. The usual jobs, step by step with an example: [`docs/RECIPES.md`](docs/RECIPES.md).
 3. **Build the whole task**: screen, server, database, tests. Done means a person can do it on a screen.
