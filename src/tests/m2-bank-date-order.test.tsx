@@ -101,6 +101,15 @@ test('rows the server could not read are not mistaken for a date-order question:
   assert.deepEqual(sent, ['auto']);
 });
 
+test('keys pressed on Connect bank, Sync and the date choice reach the controls', async () => {
+  render(<BankFeedImport workspaceId="component-workspace" accounts={accounts} onImport={() => {}} onClose={() => {}} />);
+  assert.equal(fireEvent.keyDown(screen.getByRole('button', { name: 'Connect Bank' }), { key: 'Enter' }), true);
+  assert.equal(fireEvent.keyDown(screen.getByRole('button', { name: 'Sync from Plaid' }), { key: 'Enter' }), true);
+  fireEvent.change(screen.getByLabelText('Upload bank statement'), { target: { files: [new File(['date,amount\n03/04/2026,-4.50\n'], 'statement.csv', { type: 'text/csv' })] } });
+  const picker = await screen.findByLabelText('Dates in the file');
+  assert.equal(fireEvent.keyDown(picker, { key: 'ArrowDown' }), true);
+});
+
 test('clicking the date-order select does not open the file chooser', async () => {
   stageFile();
   const picker = await screen.findByLabelText('Dates in the file');

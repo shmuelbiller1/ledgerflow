@@ -183,7 +183,7 @@ const TransactionRow = React.memo(({
     <div className="flex flex-col w-full h-full relative group/row">
       <TransactionColumnGrid naturalOrder={naturalOrder} order={order} role="presentation"
         onClickCapture={(event) => {
-          if (event.target instanceof Element && event.target.closest('button, a, input, select, textarea, [role="button"], [role="link"]')) return;
+          if (event.target instanceof Element && event.target.closest('button, a, input, select, textarea, [role="button"], [role="link"], [role="dialog"]')) return;
           onSelect?.(tx.id);
         }}
         className={cn(

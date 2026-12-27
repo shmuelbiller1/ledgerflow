@@ -53,8 +53,7 @@ describe('shared feature matcher (P2.7)', () => {
   test('an exact word beats a prefix and a prefix beats a typo', () => {
     const entry = (label: string, synonyms: string[] = []): FeatureEntry => ({
       id: `test:${label}`, kind: 'page', area: 'other', labels: { en: label }, descriptions: { en: '' },
-      synonyms: { en: synonyms }, availability: 'available', availabilityReason: null,
-      permissions: { roles: null, ownerOnly: false, developerOnly: false, needsEdit: false, businessTypes: ['*'] },
+      synonyms: { en: synonyms }, availability: 'available',
     });
     const exact = scoreFeature(entry('Bill'), 'bill', 'en')!.score;
     const prefix = scoreFeature(entry('Billing'), 'bill', 'en')!.score;

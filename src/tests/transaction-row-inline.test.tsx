@@ -57,6 +57,18 @@ describe('Transaction list: edit in place', () => {
     assert.deepEqual(updates[0].lines?.map(l => [l.accountId, l.accountName, l.amountCents]), [['rent', 'Rent', 2500], ['bank', 'Checking', -2500]]);
   });
 
+  test('a click inside the Why? window does not select the row; a click on the row does', () => {
+    const selected: string[] = [];
+    const view = render(<TransactionRow tx={{ ...plain, balanceCents: 0 }} isSelected={false} isSetA={false} isSetB={false} isFocused={false} isEven focusedField={null}
+      onToggleSelection={() => {}} onVoid={() => {}} onUpdate={() => {}} onCreateRule={() => {}} onProjectClick={() => {}} onSplit={() => {}} onSelect={id => selected.push(id)}
+      formatCurrency={c => String(c)} gridColumns="1fr" />);
+    fireEvent.click(screen.getByRole('button', { name: 'Why?' }));
+    fireEvent.click(screen.getByRole('dialog'));
+    assert.deepEqual(selected, [], 'the Why? window stays out of row selection');
+    fireEvent.click(view.container.firstElementChild!.firstElementChild!);
+    assert.deepEqual(selected, ['t1']);
+  });
+
   test('class is set on every line; a split entry has no category box; a locked period edits nothing', async () => {
     const updates: Array<Partial<Transaction>> = [];
     row(split, (_id, u) => updates.push(u));
