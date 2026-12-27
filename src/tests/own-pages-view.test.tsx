@@ -77,3 +77,34 @@ test('a link with a part that cannot be read says so and asks nothing', () => {
   assert.match(screen.getByRole('alert').textContent!, /cannot be shown/);
   assert.equal(answers.length, 0);
 });
+
+test('a page from a newer version is shown for reading only and is kept when another page is saved', async () => {
+  books();
+  const future = { version: 3, name: 'From the future', bricks: [{ id: 'x1', kind: 'sheet' }] };
+  const key = `ledgerflow:own-pages:v1:${JSON.stringify(['test-user', 'component-workspace'])}`;
+  localStorage.setItem(key, JSON.stringify({ version: 2, pages: [future] }));
+  render(<OwnPagesView />);
+  assert.ok(screen.getByText(/newer version/));
+  assert.ok(screen.getByText('From the future'));
+  assert.equal(screen.queryByRole('button', { name: 'Change page' }), null);
+  fireEvent.click(screen.getByRole('button', { name: 'New page' }));
+  fireEvent.change(screen.getByLabelText('Name of the page'), { target: { value: 'Fresh' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Save page' }));
+  const stored = JSON.parse(localStorage.getItem(key)!) as { pages: unknown[] };
+  assert.ok(stored.pages.some(p => JSON.stringify(p) === JSON.stringify(future)), 'the newer page is not rewritten');
+  assert.ok(stored.pages.some(p => JSON.stringify(p).includes('Fresh')), 'the new page is kept beside it');
+});
+
+test('a report that cannot do what a page asks says "Not possible here" with the reason and asks the server nothing', async () => {
+  books();
+  const key = `ledgerflow:own-pages:v1:${JSON.stringify(['test-user', 'component-workspace'])}`;
+  const recipe = { version: 2, id: 'page-bad', name: 'Budget by label', layer: 'person', choices: [], bricks: [
+    { id: 'r1', kind: 'report', report: 'budget-vs-actual', period: 'this-month', compare: 'none', labels: 'project=P1' },
+  ] };
+  localStorage.setItem(key, JSON.stringify({ version: 2, pages: [recipe] }));
+  render(<OwnPagesView />);
+  assert.ok(screen.getByText('Not possible here'));
+  assert.ok(screen.getByText(/cannot be filtered by labels/));
+  assert.equal(answers.length, 0, 'never shows more than was asked for');
+  assert.equal(document.querySelector('table'), null);
+});

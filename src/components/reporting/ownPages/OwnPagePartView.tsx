@@ -4,13 +4,14 @@ import { useAuthStore } from '../../../stores/useAuthStore';
 import { useUIStore } from '../../../stores/useUIStore';
 import { runCommand } from '../../../lib/runCommand';
 import { formatDate, workspaceToday } from '../../../lib/utils';
-import { compareOutputs, OWN_PAGE_REPORTS, partRequests, type OwnPagePart } from '../../../lib/ownPages';
+import { brickProblem, checkBrick, compareOutputs, OWN_PAGE_REPORTS, partRequests, type OwnPagePart } from '../../../lib/ownPages';
 import { filterOfText, labelFilterScreenWords } from '../../../lib/labelFilterRows';
 import { uiLanguageNow } from '../../../lib/i18n/uiLanguageNow';
 import { localized } from '../../../locales/config';
 import type { ReportColumnSpec, ReportOutput } from '../../../server/reports/registry';
 import { RegisteredReportView } from '../RegisteredReportView';
 import { reportingWords } from '../../../locales/areas/reporting';
+import { ownPagesWords } from '../../../locales/areas/own-pages';
 import { useArea } from '../../../locales/useArea';
 
 const columnName = (c: ReportColumnSpec) => localized({ en: c.header, he: c.headerHe ?? c.header, es: c.headerEs ?? c.header }, uiLanguageNow());
@@ -18,19 +19,27 @@ const columnName = (c: ReportColumnSpec) => localized({ en: c.header, he: c.head
 /** One report of a page: read from the server with the reader's own rights, beside itself then when that is asked for. */
 export function OwnPagePartView({ part, workspaceId }: { part: OwnPagePart; workspaceId: string }) {
   const t = useArea(reportingWords);
+  const page = useArea(ownPagesWords);
   const workspace = useAuthStore(s => s.getCurrentWorkspace());
   const openReport = useUIStore(s => s.setActiveReportTab);
   const { now, earlier, period, comparePeriod } = partRequests(part, workspaceId, workspaceToday(), workspace?.fiscalYearStartMonth || 1);
+  const checked = checkBrick({ id: 'r1', kind: 'report', report: part.report, period: part.period, compare: part.compare, labels: part.labels });
+  const problem = checked ? brickProblem(checked) : { reason: 'unknown-report' as const };
+  const blocked = problem !== null;
+  const problemText = problem ? ({
+    'unknown-report': page('whyUnknown'), 'compare-not-supported': page('whyCompare'), 'labels-not-supported': page('whyLabels'),
+  })[problem.reason] : '';
   const [round, setRound] = useState(0);
   const key = `${now}|${earlier}|${round}`;
   const [result, setResult] = useState<{ key: string; now?: ReportOutput; earlier?: ReportOutput | null; error?: string } | null>(null);
   useEffect(() => {
+    if (blocked) return;
     let live = true;
     Promise.all([runCommand<ReportOutput>({ path: now }), earlier ? runCommand<ReportOutput>({ path: earlier }) : null])
       .then(([current, before]) => { if (live) setResult({ key, now: current, earlier: before }); })
       .catch((err: unknown) => { if (live) setResult({ key, error: err instanceof Error ? err.message : reportingWords.t('registeredReportExplorer.reportCouldNotBeLoaded') }); });
     return () => { live = false; };
-  }, [key, now, earlier]);
+  }, [key, now, earlier, blocked]);
   const shown = result?.key === key ? result : null; // never the figures of another period or label
   const output = !shown?.now ? null : !shown.earlier ? shown.now : compareOutputs(shown.now, shown.earlier, {
     before: column => t('ownPages.before', { column }), change: column => t('ownPages.change', { column }),
@@ -40,6 +49,12 @@ export function OwnPagePartView({ part, workspaceId }: { part: OwnPagePart; work
     ? t('ownPages.onDay', { date: formatDate(p.endDate) })
     : t('ownPages.fromTo', { start: formatDate(p.startDate), end: formatDate(p.endDate) }));
   const filter = filterOfText(part.labels);
+  if (problem) return (
+    <div className="space-y-1 rounded-lg border border-[var(--line)] bg-[var(--panel)] p-3 text-sm" data-testid="own-page-part">
+      <p className="font-semibold">{page('notPossible')}</p>
+      <p className="text-[var(--muted)]">{problemText}</p>
+    </div>
+  );
   return (
     <div className="space-y-1" data-testid="own-page-part">
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--muted)]">

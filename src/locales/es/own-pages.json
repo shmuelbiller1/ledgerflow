@@ -1,0 +1,7 @@
+{
+  "notPossible": "No es posible aquí",
+  "whyCompare": "Este informe no se puede comparar con otro periodo.",
+  "whyLabels": "Este informe no se puede filtrar por etiquetas.",
+  "whyUnknown": "Este informe no se conoce aquí.",
+  "newerReadOnly": "Estas páginas se hicieron con una versión más nueva de LedgerFlow. Se abren solo para lectura y aquí no cambian."
+}

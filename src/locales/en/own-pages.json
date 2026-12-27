@@ -1,0 +1,7 @@
+{
+  "notPossible": "Not possible here",
+  "whyCompare": "This report cannot be compared with another period.",
+  "whyLabels": "This report cannot be filtered by labels.",
+  "whyUnknown": "This report is not known here.",
+  "newerReadOnly": "These pages were made by a newer version of LedgerFlow. They open for reading only and are not changed here."
+}

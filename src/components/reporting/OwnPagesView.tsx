@@ -3,10 +3,12 @@ import { toast } from 'sonner';
 import { Link2, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useOwnPages } from '../../hooks/useOwnPages';
-import { ownPageFromLink, ownPageLink, withoutOwnPage, withOwnPage, type OwnPage, type OwnPagePart, type OwnPageProblem } from '../../lib/ownPages';
+import { ownPageFromLink, ownPageLink, withoutOwnPage, type OwnPage, type OwnPagePart, type OwnPageProblem } from '../../lib/ownPages';
 import { OwnPageEditor } from './ownPages/OwnPageEditor';
 import { OwnPagePartView } from './ownPages/OwnPagePartView';
 import { useOwnPageWords } from './ownPages/useOwnPageWords';
+import { ownPagesWords } from '../../locales/areas/own-pages';
+import { useArea } from '../../locales/useArea';
 
 const quiet = 'btn-tonal inline-flex min-h-11 items-center gap-1 px-3 text-sm';
 
@@ -26,14 +28,15 @@ function withKeys(parts: readonly OwnPagePart[]) {
  * the same page to somebody else in the books, who sees it with their own rights and may keep it.
  */
 export default function OwnPagesView() {
-  const { pages, store, scope } = useOwnPages();
+  const { pages, newer, save, remove, scope } = useOwnPages();
   const workspaceId = useAuthStore(s => s.currentWorkspaceId);
   if (!workspaceId) return null;
-  return <Pages key={scope} pages={pages} store={store} workspaceId={workspaceId} />;
+  return <Pages key={scope} pages={pages} newer={newer} save={save} remove={remove} workspaceId={workspaceId} />;
 }
 
-function Pages({ pages, store, workspaceId }: { pages: OwnPage[]; store: (pages: readonly OwnPage[]) => boolean; workspaceId: string }) {
+function Pages({ pages, newer, save, remove: removeKept, workspaceId }: { pages: OwnPage[]; newer: string[]; save: (page: OwnPage, replaces?: string) => boolean; remove: (name: string) => boolean; workspaceId: string }) {
   const { t } = useOwnPageWords();
+  const pageWords = useArea(ownPagesWords);
   const [offered, setOffered] = useState(() => ownPageFromLink(window.location.search));
   const [chosen, setChosen] = useState('');
   const [editing, setEditing] = useState<{ page: OwnPage; replaces?: string } | null>(null);
@@ -56,16 +59,18 @@ function Pages({ pages, store, workspaceId }: { pages: OwnPage[]; store: (pages:
   };
   /** true when it is kept */
   const keep = (next: OwnPage, replaces?: string): boolean => {
-    const result = withOwnPage(pages, next, replaces);
-    if ('problem' in result) { setError(why(result.problem)); return false; }
-    if (!store(result.pages)) { setError(t('ownPages.notStored')); return false; }
-    setError(''); setEditing(null); setChosen(next.name.trim()); leaveLink();
+    const name = next.name.trim();
+    const problem: OwnPageProblem | null = !name || name.length > 60 ? 'name' : !next.parts.length ? 'empty'
+      : pages.some(p => p.name !== replaces && p.name.toLowerCase() === name.toLowerCase()) || newer.some(n => n.toLowerCase() === name.toLowerCase()) ? 'duplicate'
+        : pages.length >= 20 && !replaces ? 'full' : null;
+    if (problem) { setError(why(problem)); return false; }
+    if (!save(next, replaces)) { setError(t('ownPages.notStored')); return false; }
+    setError(''); setEditing(null); setChosen(name); leaveLink();
     return true;
   };
   const remove = (gone: OwnPage) => {
-    const before = pages;
-    if (!store(pages.filter(p => p.name !== gone.name))) { setError(t('ownPages.notStored')); return; }
-    toast(t('ownPages.removed', { name: gone.name }), { action: { label: t('ownPages.undo'), onClick: () => { store(before); } } });
+    if (!removeKept(gone.name)) { setError(t('ownPages.notStored')); return; }
+    toast(t('ownPages.removed', { name: gone.name }), { action: { label: t('ownPages.undo'), onClick: () => { save(gone); } } });
   };
   const copy = async (shown: OwnPage) => {
     try { await navigator.clipboard.writeText(ownPageLink(shown, workspaceId, window.location.href)); setNotice(t('ownPages.linkCopied')); }
@@ -102,6 +107,10 @@ function Pages({ pages, store, workspaceId }: { pages: OwnPage[]; store: (pages:
       </div>}
       {error && <p role="alert" className="text-sm text-[var(--neg)]">{error}</p>}
       <p role="status" className="text-sm text-[var(--muted)]">{notice}</p>
+      {newer.length > 0 && <div role="note" className="space-y-1 rounded-lg border border-[var(--line)] bg-[var(--panel)] p-3 text-sm">
+        <p>{pageWords('newerReadOnly')}</p>
+        <ul className="list-disc ps-5">{newer.map(name => <li key={name}><bdi>{name}</bdi></li>)}</ul>
+      </div>}
       {page ? <>
         <h2 id="own-pages-title" className="text-xl font-bold"><bdi>{page.name}</bdi></h2>
         {withKeys(page.parts).map(({ part, key }) => <OwnPagePartView key={key} part={part} workspaceId={workspaceId} />)}
