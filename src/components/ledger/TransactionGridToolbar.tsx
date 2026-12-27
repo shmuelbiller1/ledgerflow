@@ -1,3 +1,4 @@
+import { whatEntriesAreFor } from '../../areas/accounting/domain/accountForEntry';
 import { useEntryOriginText } from '../../hooks/useEntryOriginText';
 import { EntryOriginSelect } from './EntryOriginSelect';
 import { currentLabelColumns } from '../../lib/currentLabelColumns';
@@ -14,7 +15,7 @@ import { columnLabel } from '../../lib/columnLayout';
 import { ledgerWords } from '../../locales/areas/ledger';
 import { useArea } from '../../locales/useArea';
 
-import { cn, resolveAccountName, formatCurrency, getLocalDateISO } from '../../lib/utils';
+import { cn, formatCurrency, getLocalDateISO } from '../../lib/utils';
 import { csvMoneyIn, downloadCsv } from '../../lib/csvExport';
 
 import SavedViewsBar from '../ui/SavedViewsBar';
@@ -61,7 +62,7 @@ export function TransactionGridToolbar({ model }: { model: TransactionGridModel 
    const labelCols = currentLabelColumns();
    downloadCsv(`${BRAND.fileSlug}_transactions_${getLocalDateISO()}.csv`,
      ['Date', 'Description', 'Amount', 'Currency', 'Account', 'Project', 'Notes', enteredLabel, ...labelCols.headers],
-     transactionsWithBalance.map(t => [t.date, t.description, csvMoneyIn(bookCurrency)(signedCents(t)), bookCurrency, resolveAccountName(accounts, t.lines?.[0]?.accountId, t.lines?.[0]?.accountName), entryLabels.project.text(t), t.notes || '', originText(t), ...labelCols.cells(t)]));
+     transactionsWithBalance.map(t => [t.date, t.description, csvMoneyIn(bookCurrency)(signedCents(t)), bookCurrency, whatEntriesAreFor(accounts).text(t), entryLabels.project.text(t), t.notes || '', originText(t), ...labelCols.cells(t)]));
    toast.success(journalText('journal.exported', 'Transactions exported to CSV.'));
  };
  return (<div className="px-4 py-2.5 border-b border-[var(--line)] bg-[var(--surface)] space-y-2">

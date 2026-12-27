@@ -91,6 +91,14 @@ export interface QueryEngineOptions<T extends NormalizedTransaction = Normalized
   parties?: { customer: (tx: Transaction) => string; vendor: (tx: Transaction) => string };
 }
 
+/** What "above average" and "top 10%" mean among these entries. */
+export function searchThresholds(normalized: ReadonlyArray<{ _normalized: { absAmount: number } }>): QueryEngineOptions['thresholds'] {
+  if (normalized.length === 0) return { avg: 0, totalVolume: 0, percentiles: { top10: 0, top25: 0, bottom10: 0 } };
+  const totalVolume = normalized.reduce((acc, t) => acc + t._normalized.absAmount, 0);
+  const amounts = normalized.map(t => t._normalized.absAmount).sort((a, b) => b - a), at = (share: number) => amounts[Math.floor(amounts.length * share)] || 0;
+  return { avg: totalVolume / normalized.length, totalVolume, percentiles: { top10: at(0.1), top25: at(0.25), bottom10: at(0.9) } };
+}
+
 export class TransactionQueryEngine {
   static query<T extends NormalizedTransaction>(options: QueryEngineOptions<T>): T[] {
     const {
@@ -315,6 +323,7 @@ export class TransactionQueryEngine {
       if (normalizeSearchText((t.description || '')).includes(kw)) return true;
       if (normalizeSearchText(t._normalized?.sanitizedDescription).includes(kw)) return true;
       if (normalizeSearchText((t.payee || '')).includes(kw) || isWith(t, kw)) return true;
+      if (normalizeSearchText(t.reference || '').includes(kw) || normalizeSearchText(t.notes || '').includes(kw)) return true;
       if (t.project && labelTextMatches(t.project, kw)) return true;
       if (normalizeSearchText((t.id || '')).includes(kw)) return true;
       if (normalizeSearchText((t.type || '')).includes(kw)) return true;

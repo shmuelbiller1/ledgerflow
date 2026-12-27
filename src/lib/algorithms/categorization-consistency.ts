@@ -1,13 +1,14 @@
 import { ChartAccount } from '../../types';
 import { lineAmount } from '../../lib/txFilters';
+import { takenBackEntries } from '../../areas/reports/domain/partyOfEntry';
+import { normalizeSearchText } from '../textNormalization';
 import { AlgorithmDefinition } from './types';
 import { insightWords } from '../../locales/areas/insight-words';
 
 function normalize(description: string): string {
-  return description
-    .toUpperCase()
-    .replace(/\d+/g, "")
-    .replace(/[^A-Z\s]/g, "")
+  // letters of any alphabet: with only A–Z kept, a Hebrew description was empty and never looked at
+  return normalizeSearchText(description)
+    .replace(/[^\p{L}\p{M}\s]/gu, "")
     .replace(/\s+/g, " ")
     .trim();
 }
@@ -33,8 +34,9 @@ export const CATEGORIZATION_CONSISTENCY_ALGO: AlgorithmDefinition = {
     // Extract history
     const history: { description: string; accountId: string; txId: string; amountCents: number; date: string }[] = [];
     
+    const takenBack = takenBackEntries(transactions);
     for (const tx of transactions) {
-      if (!tx.description) continue;
+      if (!tx.description || takenBack.has(tx.id)) continue;
       // Assume the most significant line in the target domain is the categorization target
       // e.g., finding the first expense line for an expense transaction
       const targetLine = tx.lines.find(l => {

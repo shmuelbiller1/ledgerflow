@@ -2,6 +2,7 @@ import { Transaction, ChartAccount } from '../../types';
 import { formatCurrency } from '../../lib/moneyFormat';
 import { AlgorithmDefinition } from './types';
 import { isPostable, lineAmount } from '../txFilters';
+import { entryFacts } from '../../areas/reports/domain/entryFacts';
 import { resultKind } from '../../areas/reports/domain/resultKind';
 import { workspaceYearMonth } from '../utils';
 import { insightWords } from '../../locales/areas/insight-words';
@@ -98,7 +99,7 @@ export const NUMBER_EXPLAINER_ALGO: AlgorithmDefinition = {
     const targetMonth = Number(inputs?.targetMonth) || (workspaceYearMonth().month + 1);
     const monthStr = `${year}-${targetMonth.toString().padStart(2, '0')}`;
     
-    const result = explainNetProfit(transactions, monthStr, accounts, ctx.reportingCurrency);
+    const result = explainNetProfit(transactions, monthStr, accounts, ctx.reportingCurrency, entryFacts(ctx.entities, transactions).who);
     const ms = performance.now() - start;
 
     return {
