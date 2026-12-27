@@ -92,6 +92,7 @@ You said on 23 Dec: AI #1 checks each merged database update and runs it without
   Until it runs, a view-only member can still read the whole number straight from the database.
 - [ ] **Merged on 27 Dec, not run yet:** `supabase/migrations/20261227020000_document_settled_base_cents.sql` (from #1961). For the AI #1 session with the database connection; run it after `20261227010000`.
   It keeps the open amount of an invoice or bill in another currency right to the cent when it is paid in several parts.
+  **Run it soon:** the program already writes the new field. Until the database knows it, saving such an invoice or bill from the browser after a payment can be refused.
 - [x] `supabase/migrations/20261223040000_workspace_scheduled_work.sql` (from #1567) applied to the live database on 23 Dec.
 - [x] `supabase/migrations/20261223050000_dimension_nodes_default_currency.sql` (from #1570) applied to the live database on 23 Dec.
 - [x] `supabase/migrations/20261224010000_workspace_moved_currency.sql` (from #1612) applied to the live database on 24 Dec. All 127 updates on
