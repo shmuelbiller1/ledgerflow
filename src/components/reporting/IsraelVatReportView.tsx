@@ -259,6 +259,7 @@ export function IsraelVatReportPanel({
           </button>
           <button
             type="button"
+            aria-busy={loading}
             disabled={!report || loading || partial || failedKeys.length > 0 || missingRegistration}
             onClick={() => {
               if (report) {
@@ -268,7 +269,7 @@ export function IsraelVatReportPanel({
             className="min-h-11 px-3 py-1.5 rounded-lg border border-[var(--line)] bg-[var(--surface)] hover:bg-[var(--panel)] text-sm flex items-center gap-2 disabled:opacity-50"
           >
             <Download size={16} aria-hidden="true" />
-            <span>{reportText('r.export-csv', 'Export CSV')}</span>
+            <span>{loading ? reportText('r.loading', 'Loading…') : reportText('r.export-csv', 'Export CSV')}</span>
           </button>
         </div>
       </div>

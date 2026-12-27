@@ -228,9 +228,10 @@ export function DataQualityReportPanel({
           type="button"
           className="min-h-11 px-4 rounded border border-[var(--line)] text-sm font-medium disabled:opacity-50"
           disabled={loading || partial || filteredTotal === 0}
+          aria-busy={loading}
           onClick={() => downloadCsv(`data-quality-${report.taxYear}`, DATA_QUALITY_CSV_HEADERS, dataQualityCsvRows(filteredReport))}
         >
-          {reportText('r.export-csv', 'Export CSV')}
+          {loading ? reportText('r.loading', 'Loading…') : reportText('r.export-csv', 'Export CSV')}
         </button>
       </div>
 

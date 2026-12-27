@@ -35,45 +35,7 @@ const areaFiles = [
 ];
 
 /** Waiting controls in Banking/Reports that still lack aria-busy. Only shrinks. */
-const WAITING_LEFTOVERS: Record<string, number> = {
-  'src/components/reporting/BlanketOrdersReportView.tsx': 1,
-  'src/components/reporting/BudgetActualReportView.tsx': 1,
-  'src/components/reporting/CashForecast13WeekView.tsx': 1,
-  'src/components/reporting/CustomerQuotesReportView.tsx': 1,
-  'src/components/reporting/CustomerTaxCertificatesView.tsx': 2,
-  'src/components/reporting/DataQualityReportView.tsx': 1,
-  'src/components/reporting/DiscountMismatchView.tsx': 2,
-  'src/components/reporting/DocumentNumberGapsReportView.tsx': 1,
-  'src/components/reporting/DunningLettersReportView.tsx': 2,
-  'src/components/reporting/DuplicateBillsReviewView.tsx': 1,
-  'src/components/reporting/DuplicateContactReviewReportView.tsx': 1,
-  'src/components/reporting/ExpenseByEmployeeReportView.tsx': 1,
-  'src/components/reporting/ExpenseReceiptChecklistReportView.tsx': 1,
-  'src/components/reporting/IsraelMonthJourneyReportView.tsx': 2,
-  'src/components/reporting/IsraelVatReportView.tsx': 1,
-  'src/components/reporting/LandedCostPostPanel.tsx': 3,
-  'src/components/reporting/PartyPeriodSummaryView.tsx': 1,
-  'src/components/reporting/PickPackShipPanel.tsx': 1,
-  'src/components/reporting/PurchaseItemTrendsView.tsx': 1,
-  'src/components/reporting/PurchasePriceVarianceReportView.tsx': 1,
-  'src/components/reporting/QuoteVersionsReportView.tsx': 1,
-  'src/components/reporting/ReorderSuggestionsReportView.tsx': 1,
-  'src/components/reporting/ReportProvenanceNote.tsx': 1,
-  'src/components/reporting/RetentionReviewReportView.tsx': 1,
-  'src/components/reporting/ReturnAuthorizationsPanel.tsx': 5,
-  'src/components/reporting/SalesByTerritoryReportView.tsx': 1,
-  'src/components/reporting/SerialLotLookupReportView.tsx': 1,
-  'src/components/reporting/StandardCostReportView.tsx': 1,
-  'src/components/reporting/TaxCodeSuggestionsReportView.tsx': 1,
-  'src/components/reporting/TaxLiabilityView.tsx': 1,
-  'src/components/reporting/UsQuarterJourneyReportView.tsx': 1,
-  'src/components/reporting/Vendor1099ReadinessReportView.tsx': 1,
-  'src/components/reporting/VendorQuotesCompareView.tsx': 2,
-  'src/components/reporting/VendorTaxRecordsView.tsx': 2,
-  'src/components/reporting/VendorWithholdingView.tsx': 1,
-  'src/components/reporting/WarrantyRegisterPanel.tsx': 1,
-  'src/components/reporting/reportPack/ReportPackDialog.tsx': 2,
-};
+const WAITING_LEFTOVERS: Record<string, number> = {};
 
 test('Banking/Reports waiting controls: exact leftovers that can only shrink', () => {
   const leftovers: Record<string, number> = {};

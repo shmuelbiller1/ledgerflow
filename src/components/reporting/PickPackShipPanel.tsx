@@ -287,7 +287,7 @@ export default function PickPackShipPanel({ embedded = false }: { embedded?: boo
             <label className="flex min-w-0 max-w-full flex-col gap-1 text-sm">{reportText('r.shipment-date', 'Shipment date')}
               <input aria-label={reportText('r.shipment-date', 'Shipment date')} type="date" className={['input-field', field].filter(Boolean).join(' ')} max={today} value={shippedDate} onChange={event => setShippedDate(event.target.value)} />
             </label>
-            <button type="button" onClick={() => { void markShipped(); }} disabled={!canEdit || !mayUseCurrentRows || !currentSource || saving}
+            <button type="button" onClick={() => { void markShipped(); }} disabled={!canEdit || !mayUseCurrentRows || !currentSource || saving} aria-busy={saving}
               className="min-h-11 px-4 rounded bg-[var(--text)] text-[var(--surface)] disabled:opacity-50">{saving ? reportText('r.saving-shipment', 'Saving shipment…') : reportText('r.mark-shipped', 'Mark shipped')}</button>
           </div>}
           {!unshippedSources.length && <p className="text-sm text-[var(--muted)]">{reportText('r.every-existing-fulfilment-source-for-this-order', 'Every existing fulfillment source for this order already has a shipment record.')}</p>}

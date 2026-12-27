@@ -52,11 +52,11 @@ describe('Reorder suggestions screen', () => {
     assert.ok(!tableText().includes('Advice'), 'a service is never suggested');
   });
 
-  test('an item never bought sits with no vendor at the item cost, and a guest cannot create drafts', () => {
+  test('an item never bought sits with no vendor at the item cost, and a guest cannot create drafts', async () => {
     render(<ReorderSuggestionsReportView />);
     assert.match(screen.getByRole('heading', { name: /No preferred vendor yet/ }).textContent || '', /1 item\(s\) · about \$15\.00/);
     assert.match(tableText(), /RibbonR-1055\$3\.00\$15\.00item record/);
-    const create = screen.getByRole('button', { name: /Create 1 draft purchase order/ });
+    const create = await screen.findByRole('button', { name: /Create 1 draft purchase order/ });
     assert.ok((create as HTMLButtonElement).disabled, 'a guest workspace has no signed-in user to write the drafts');
     assert.ok(screen.getByText(/A guest workspace has no signed-in user/));
   });

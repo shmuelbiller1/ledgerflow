@@ -130,13 +130,13 @@ export default function SerialLotLookupReportView({ purchaseOrders: purchaseOrde
             placeholder={reportText('r.type-part-of-the-serial', 'Type part of the serial')} dir="auto"
             className="input-field min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)] w-72" />
         </label>
-        <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]" disabled={!matches.length || loading || ordersLoading || partial}
+        <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]" disabled={!matches.length || loading || ordersLoading || partial} aria-busy={loading || ordersLoading}
           onClick={() => downloadCsv('serial-lookup', SERIAL_LOOKUP_CSV_HEADERS, serialLookupCsvRows(
             matches.map(({ serial, documentId, documentType, date, line, description, lotNumber }) => ({
               serial, documentId, documentType, date, line, description, lotNumber,
             })),
           ))}>
-          {reportText('r.export-csv', 'Export CSV')}
+          {loading || ordersLoading ? reportText('r.loading', 'Loading…') : reportText('r.export-csv', 'Export CSV')}
         </button>
       </div>
 
