@@ -3,6 +3,7 @@ import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import PlatformAdmins from '../../areas/platform/ui/PlatformAdmins';
 import { useOperationIds } from '../../areas/platform/ui/useOperationIds';
+import { useDialog } from '../../hooks/useDialog';
 import { fetchWithAuth } from './SystemCommandCenterShared';
 import { adminWords } from '../../locales/areas/admin';
 import { useArea } from '../../locales/useArea';
@@ -139,6 +140,11 @@ export function GrantManagementPanel() {
   const workspaceLookupSeq = useRef(0);
   const mountedRef = useRef(true);
   const { operationIdFor, clearOperationId } = useOperationIds();
+  const extendSaving = Boolean(extending && busyGrantId === extending.grantId);
+  const { dialogProps: extendDialogProps, titleId: extendTitleId } = useDialog(() => {
+    if (!extending || busyGrantId === extending.grantId) return;
+    setExtending(null);
+  }, Boolean(extending));
 
   const loadGrants = useCallback(async function fetchGrants() {
     const seq = ++grantListSeq.current;
@@ -394,7 +400,7 @@ export function GrantManagementPanel() {
 
   const submitExtend = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!extending) return;
+    if (!extending || busyGrantId === extending.grantId) return;
     const grantBeingExtended = extending;
     if (!extendExpiry) { toast.error(t('grantManagementPanel.chooseNewExpiryDateExtend')); return; }
     const reason = extendReason.trim();
@@ -524,8 +530,8 @@ export function GrantManagementPanel() {
             <label htmlFor={`${ids.grantDuration}-credits`} className="text-xs text-[var(--muted)] flex flex-col gap-1">{t('grantManagementPanel.aiCreditsOptionalOneMonth')}
               <input id={`${ids.grantDuration}-credits`} type="number" min={1} max={10000000} step={1} value={grantAiCredits} onChange={e => setGrantAiCredits(e.target.value)} placeholder={t('grantManagementPanel.emptyNone')} className="input-field min-h-11 w-36 px-3 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-[var(--text)]" />
             </label>
-            <button type="button" onClick={() => void submitPreview()} disabled={previewing || creating || !grantEmail} className="min-h-11 px-4 rounded-lg border border-[var(--line)] text-[var(--text)] text-xs font-bold disabled:opacity-50">{previewing ? t('grantManagementPanel.previewing') : t('grantManagementPanel.previewEffect')}</button>
-            <button type="submit" disabled={creating || !grantEmail || !activePreview?.ok} title={!activePreview?.ok ? t('grantManagementPanel.previewGrantEffectFirst') : undefined} className="min-h-11 px-4 rounded-lg bg-[var(--text)] text-[var(--ink)] text-xs font-bold disabled:opacity-50">{creating ? t('grantManagementPanel.creating') : t('grantManagementPanel.grantAccess')}</button>
+            <button type="button" onClick={() => void submitPreview()} disabled={previewing || creating || !grantEmail} aria-busy={previewing || undefined} className="min-h-11 px-4 rounded-lg border border-[var(--line)] text-[var(--text)] text-xs font-bold disabled:opacity-50">{previewing ? t('grantManagementPanel.previewing') : t('grantManagementPanel.previewEffect')}</button>
+            <button type="submit" disabled={creating || !grantEmail || !activePreview?.ok} aria-busy={creating || undefined} title={!activePreview?.ok ? t('grantManagementPanel.previewGrantEffectFirst') : undefined} className="min-h-11 px-4 rounded-lg bg-[var(--text)] text-[var(--ink)] text-xs font-bold disabled:opacity-50">{creating ? t('grantManagementPanel.creating') : t('grantManagementPanel.grantAccess')}</button>
           </div>
           {activePreview && (
             <div role="region" aria-label={t('grantManagementPanel.grantEffectPreview')} className="rounded-lg border border-[var(--line)] bg-[var(--panel)] p-3 space-y-2 text-xs">
@@ -558,7 +564,7 @@ export function GrantManagementPanel() {
           {grantScope === 'selected_workspaces' && (
             <div className="rounded-lg border border-[var(--line)] bg-[var(--panel)] p-3 space-y-2">
               <div className="flex flex-wrap items-center gap-2">
-                <button type="button" onClick={() => void loadOwnedWorkspaces()} disabled={loadingWorkspaces || !grantEmail.trim()} className="min-h-11 px-3 rounded-lg border border-[var(--line)] text-xs font-bold text-[var(--text)] disabled:opacity-50">
+                <button type="button" onClick={() => void loadOwnedWorkspaces()} disabled={loadingWorkspaces || !grantEmail.trim()} aria-busy={loadingWorkspaces || undefined} className="min-h-11 px-3 rounded-lg border border-[var(--line)] text-xs font-bold text-[var(--text)] disabled:opacity-50">
                   {loadingWorkspaces ? t('grantManagementPanel.loadingWorkspaces') : t('grantManagementPanel.loadOwnedWorkspaces')}
                 </button>
                 {workspaceLookupEmail && <span className="text-xs text-[var(--muted)]">{t('grantManagementPanel.loaded', { workspaceLookupEmail })}</span>}
@@ -639,9 +645,9 @@ export function GrantManagementPanel() {
                   <p className="text-[var(--muted)]">{g.reason}{g.purpose ? ` — ${g.purpose}` : ''}</p>
                   {!ended && (
                     <div className="flex gap-2">
-                      <button type="button" hidden={g.status === 'waiting'} disabled={isBusy} onClick={() => openExtend(g)} className="px-2.5 py-1 rounded-md border border-[var(--line)] text-[var(--text)] hover:bg-[var(--ink)] disabled:opacity-50">{t('grantManagementPanel.extend')}</button>
-                      <button type="button" hidden={g.status === 'waiting'} disabled={isBusy} onClick={() => void changeLaterBooks(g)} className="px-2.5 py-1 rounded-md border border-[var(--line)] text-[var(--text)] hover:bg-[var(--ink)] disabled:opacity-50">{t(g.scope === 'all_owned_workspaces' ? 'grantManagementPanel.leaveLater' : 'grantManagementPanel.coverLater')}</button>
-                      <button type="button" disabled={isBusy} onClick={() => void revokeGrant(g)} className="px-2.5 py-1 rounded-md border border-[var(--neg)]/30 text-[var(--neg)] hover:bg-[var(--neg)]/10 disabled:opacity-50">{t('adminOperationsPanel.revoke')}</button>
+                      <button type="button" hidden={g.status === 'waiting'} disabled={isBusy} aria-busy={isBusy || undefined} onClick={() => openExtend(g)} className="px-2.5 py-1 rounded-md border border-[var(--line)] text-[var(--text)] hover:bg-[var(--ink)] disabled:opacity-50">{t('grantManagementPanel.extend')}</button>
+                      <button type="button" hidden={g.status === 'waiting'} disabled={isBusy} aria-busy={isBusy || undefined} onClick={() => void changeLaterBooks(g)} className="px-2.5 py-1 rounded-md border border-[var(--line)] text-[var(--text)] hover:bg-[var(--ink)] disabled:opacity-50">{t(g.scope === 'all_owned_workspaces' ? 'grantManagementPanel.leaveLater' : 'grantManagementPanel.coverLater')}</button>
+                      <button type="button" disabled={isBusy} aria-busy={isBusy || undefined} onClick={() => void revokeGrant(g)} className="px-2.5 py-1 rounded-md border border-[var(--neg)]/30 text-[var(--neg)] hover:bg-[var(--neg)]/10 disabled:opacity-50">{t('adminOperationsPanel.revoke')}</button>
                     </div>
                   )}
                   {ended && g.revokeReason && <p className="text-[var(--muted)]">{t('grantManagementPanel.revoked', { revokeReason: g.revokeReason })}</p>}
@@ -654,9 +660,9 @@ export function GrantManagementPanel() {
 
       {/* extend dialog */}
       {extending && (
-        <div className="fixed inset-0 bg-[var(--surface)]/60 flex items-center justify-center z-[250] p-4" role="dialog" aria-modal="true" aria-labelledby={`${ids.grantsTitle}-extend`}>
+        <div {...extendDialogProps} className="fixed inset-0 bg-[var(--surface)]/60 flex items-center justify-center z-[250] p-4">
           <form onSubmit={submitExtend} className="bg-[var(--surface)] rounded-xl border border-[var(--line)] shadow-2xl p-6 space-y-4 w-full max-w-sm">
-            <h3 id={`${ids.grantsTitle}-extend`} className="text-sm font-bold text-[var(--text)]">{t('grantManagementPanel.extendGrant', { email: extending.email })}</h3>
+            <h3 id={extendTitleId} className="text-sm font-bold text-[var(--text)]">{t('grantManagementPanel.extendGrant', { email: extending.email })}</h3>
             <label htmlFor={`${ids.grantDuration}-ext`} className="text-xs text-[var(--muted)] flex flex-col gap-1">{t('grantManagementPanel.newExpiryDate')}
               <input id={`${ids.grantDuration}-ext`} type="datetime-local" required value={extendExpiry} onChange={e => setExtendExpiry(e.target.value)} className="input-field min-h-11 px-3 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-[var(--text)]" />
             </label>
@@ -664,8 +670,8 @@ export function GrantManagementPanel() {
               <input id={`${ids.grantReason}-ext`} type="text" required minLength={8} value={extendReason} onChange={e => setExtendReason(e.target.value)} className="input-field min-h-11 px-3 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-[var(--text)]" />
             </label>
             <div className="flex gap-2 justify-end">
-              <button type="button" onClick={() => setExtending(null)} className="px-3 py-1.5 rounded-lg border border-[var(--line)] text-xs font-semibold text-[var(--muted)]">{t('grantManagementPanel.cancel')}</button>
-              <button type="submit" disabled={busyGrantId === extending.grantId} className="px-4 py-1.5 rounded-lg bg-[var(--text)] text-[var(--ink)] text-xs font-bold disabled:opacity-50">{t('grantManagementPanel.extend')}</button>
+              <button type="button" disabled={extendSaving} aria-busy={extendSaving || undefined} onClick={() => { if (!extendSaving) setExtending(null); }} className="px-3 py-1.5 rounded-lg border border-[var(--line)] text-xs font-semibold text-[var(--muted)] disabled:opacity-50">{t('grantManagementPanel.cancel')}</button>
+              <button type="submit" disabled={extendSaving} aria-busy={extendSaving || undefined} className="px-4 py-1.5 rounded-lg bg-[var(--text)] text-[var(--ink)] text-xs font-bold disabled:opacity-50">{extendSaving ? t('grantManagementPanel.saving') : t('grantManagementPanel.extend')}</button>
             </div>
           </form>
         </div>
@@ -686,7 +692,7 @@ export function GrantManagementPanel() {
               <option value="none">{t('grantManagementPanel.takeAccessAwayFree')}</option>
             </select>
           </label>
-          <button type="submit" disabled={overrideBusy || !overrideEmail} className="min-h-11 px-4 rounded-lg bg-[var(--text)] text-[var(--ink)] text-xs font-bold disabled:opacity-50">{overrideBusy ? t('grantManagementPanel.saving') : t('grantManagementPanel.setPlan')}</button>
+          <button type="submit" disabled={overrideBusy || !overrideEmail} aria-busy={overrideBusy || undefined} className="min-h-11 px-4 rounded-lg bg-[var(--text)] text-[var(--ink)] text-xs font-bold disabled:opacity-50">{overrideBusy ? t('grantManagementPanel.saving') : t('grantManagementPanel.setPlan')}</button>
         </form>
       </section>
 

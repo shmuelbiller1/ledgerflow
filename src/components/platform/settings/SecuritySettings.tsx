@@ -14,6 +14,7 @@ import { totpDigits } from '../../../lib/totpCode';
 import { auth } from '../../../firebase';
 import { toast } from 'sonner';
 import { RequireRole } from '../../ui/RequireRole';
+import { hasRoleAtLeast, useCurrentRole } from '../../../hooks/useCurrentRole';
 import { useUIStore } from '../../../stores/useUIStore';
 import RetentionSettingsPanel from './RetentionSettingsPanel';
 import { retentionFor } from '../../../lib/retentionPolicy';
@@ -278,10 +279,10 @@ function TwoStepLoginPanel({ onRecoveryCodesPending }: { onRecoveryCodesPending?
       {available && !setup && !codesPending && <>
         <ul className="space-y-3">{factors?.map(factor => <li key={factor.id} className="flex flex-wrap items-center justify-between gap-3">
           <span className="min-w-0 break-words text-sm">{t(factor.status === 'verified' ? 'securitySettings.verified' : 'securitySettings.unfinishedSetup', { friendlyname: factor.friendly_name || t('securitySettings.authenticator') })}</span>
-          {factor.status === 'verified' ? <button type="button" disabled={busy} className={`${buttonClass} px-4 border border-[var(--line)] rounded-xl`} onClick={() => { setRemoving(factor); setCode(''); setError(''); setNotice(''); }}>{t('securitySettings.remove', { friendlyname: factor.friendly_name || t('securitySettings.authenticator2') })}</button> : <AsyncButton type="button" disabled={busy} variant="secondary" className={buttonClass} onClick={() => run('cancel', factor)}>{t('securitySettings.cancelUnfinishedSetup')}</AsyncButton>}
+          {factor.status === 'verified' ? <button type="button" disabled={busy} aria-busy={busy || undefined} className={`${buttonClass} px-4 border border-[var(--line)] rounded-xl`} onClick={() => { setRemoving(factor); setCode(''); setError(''); setNotice(''); }}>{t('securitySettings.remove', { friendlyname: factor.friendly_name || t('securitySettings.authenticator2') })}</button> : <AsyncButton type="button" disabled={busy} variant="secondary" className={buttonClass} onClick={() => run('cancel', factor)}>{t('securitySettings.cancelUnfinishedSetup')}</AsyncButton>}
         </li>)}</ul>
         <div className="flex flex-wrap gap-3">
-          <button type="button" disabled={busy || factors === null} className={`${buttonClass} px-4 bg-[var(--surface)] border border-[var(--line)] rounded-xl`} onClick={() => run('add')}>{busy ? t('recoveryCodesPanel.working') : t('securitySettings.addAuthenticator')}</button>
+          <button type="button" disabled={busy || factors === null} aria-busy={busy || undefined} className={`${buttonClass} px-4 bg-[var(--surface)] border border-[var(--line)] rounded-xl`} onClick={() => run('add')}>{busy ? t('recoveryCodesPanel.working') : t('securitySettings.addAuthenticator')}</button>
           <AsyncButton type="button" disabled={busy} variant="secondary" className={buttonClass} onClick={() => run('reload')}>{t('securitySettings.reloadStatus')}</AsyncButton>
         </div>
         {verified.length > 0 && <RecoveryCodesPanel />}
@@ -296,7 +297,7 @@ function TwoStepLoginPanel({ onRecoveryCodesPending }: { onRecoveryCodesPending?
         <input ref={codeRef} id={`${id}-code`} type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={9} value={code} readOnly={busy} onChange={e => setCode(totpDigits(e.target.value))} className="input-field min-h-11 w-full max-w-48 px-3 bg-[var(--surface)] border border-[var(--line)] rounded-xl text-[var(--text)]" />
         <div className="flex flex-wrap gap-3">
           <AsyncButton type="button" disabled={busy || !/^\d{6}$/.test(code)} className={buttonClass} variant={secret ? 'primary' : 'danger'} onClick={() => run(secret ? 'verify' : 'remove')}>{secret ? t('securitySettings.verifyAdd') : t('securitySettings.verifyRemove')}</AsyncButton>
-          {secret ? <AsyncButton type="button" variant="secondary" className={buttonClass} disabled={busy} onClick={() => run('cancel')}>{t('securitySettings.cancelSetup')}</AsyncButton> : <button type="button" className={`${buttonClass} px-4 border border-[var(--line)] rounded-xl`} disabled={busy} onClick={() => { setRemoving(null); setCode(''); setError(''); statusRef.current?.focus(); }}>{t('securitySettings.cancelRemoval')}</button>}
+          {secret ? <AsyncButton type="button" variant="secondary" className={buttonClass} disabled={busy} onClick={() => run('cancel')}>{t('securitySettings.cancelSetup')}</AsyncButton> : <button type="button" className={`${buttonClass} px-4 border border-[var(--line)] rounded-xl`} disabled={busy} aria-busy={busy || undefined} onClick={() => { setRemoving(null); setCode(''); setError(''); statusRef.current?.focus(); }}>{t('securitySettings.cancelRemoval')}</button>}
         </div>
       </div>}
     </section>
@@ -308,6 +309,9 @@ export default function SecuritySettings() {
   const t = useArea(settingsAccessWords);
   const lockDate = useLedgerStore(s => s.lockDate);
   const [isResetting, setIsResetting] = useState(false);
+  const [downloadingData, setDownloadingData] = useState(false);
+  const [deletingAccount, setDeletingAccount] = useState(false);
+  const canClosePeriods = hasRoleAtLeast(useCurrentRole(), 'accountant');
   const currentWorkspaceId = useAuthStore(state => state.currentWorkspaceId);
   const sessionBoundaryKey = useAuthStore(state =>
     JSON.stringify([
@@ -319,6 +323,7 @@ export default function SecuritySettings() {
   const txActions = useTransactionActions();
 
   const handleLockDateChange = async (dateStr: string | null) => {
+    if (!canClosePeriods) return;
     if (dateStr) {
       await txActions.handleCloseMonth(dateStr);
     } else {
@@ -370,12 +375,15 @@ export default function SecuritySettings() {
               {t('securitySettings.transactionsBeforeDateCannotBe')}
             </p>
           </div>
-          <input aria-label={t('securitySettings.closedPeriodLockDate')}
-            type="date" 
-            value={lockDate || ''}
-            onChange={(e) => handleLockDateChange(e.target.value || null)}
-            className="input-field bg-[var(--surface)] border border-[var(--line)] px-4 py-2.5 rounded-xl font-bold text-[var(--text)] outline-none focus:border-[var(--focus)] shadow-sm"
-          />
+          <RequireRole requiredRole="accountant" disableOnly tooltip={t('roleDescriptions.cannotLockPeriodsManageUsers')}>
+            <input aria-label={t('securitySettings.closedPeriodLockDate')}
+              type="date" 
+              value={lockDate || ''}
+              disabled={!canClosePeriods}
+              onChange={(e) => handleLockDateChange(e.target.value || null)}
+              className="input-field bg-[var(--surface)] border border-[var(--line)] px-4 py-2.5 rounded-xl font-bold text-[var(--text)] outline-none focus:border-[var(--focus)] shadow-sm"
+            />
+          </RequireRole>
         </div>
       </div>
 
@@ -410,7 +418,11 @@ export default function SecuritySettings() {
                 </div>
                 <button
                   type="button"
+                  disabled={downloadingData}
+                  aria-busy={downloadingData || undefined}
                   onClick={async () => {
+                    if (downloadingData) return;
+                    setDownloadingData(true);
                     try {
                       // read the body exactly once: calling res.json() twice left this saving "{}"
                       const mine = await runCommand({ path: '/api/v1/account/my-data' });
@@ -423,11 +435,13 @@ export default function SecuritySettings() {
                     } catch (err) {
                       const described = describeError(err, 'get', uiLanguageNow());
                       toast.error(described.title, { description: described.remedy });
+                    } finally {
+                      setDownloadingData(false);
                     }
                   }}
-                  className="px-6 py-3 bg-[var(--surface)] border border-[var(--line)] text-[var(--text)] rounded-xl text-xs font-bold uppercase tracking-wider transition-all flex items-center gap-2 shrink-0"
+                  className="px-6 py-3 bg-[var(--surface)] border border-[var(--line)] text-[var(--text)] rounded-xl text-xs font-bold uppercase tracking-wider transition-all flex items-center gap-2 shrink-0 disabled:opacity-50"
                 >
-                  {t('securitySettings.downloadMyData')}
+                  {downloadingData ? t('securitySettings.downloadingData') : t('securitySettings.downloadMyData')}
                 </button>
             </div>
 
@@ -439,8 +453,13 @@ export default function SecuritySettings() {
                   </p>
                 </div>
                 <button 
+                  type="button"
+                  disabled={deletingAccount}
+                  aria-busy={deletingAccount || undefined}
                   onClick={async () => {
+                    if (deletingAccount) return;
                     if (safeConfirm(t('securitySettings.deleteYourAccountYourSign'))) {
+                      setDeletingAccount(true);
                       try {
                         try {
                           await runCommand({ path: '/api/v1/auth/delete-account', method: 'DELETE' });
@@ -458,13 +477,15 @@ export default function SecuritySettings() {
                       } catch (err) {
                         const described = describeError(err, 'delete', uiLanguageNow());
                         toast.error(described.title, { description: described.remedy });
+                      } finally {
+                        setDeletingAccount(false);
                       }
                     }
                   }}
-                  className="px-6 py-3 bg-[var(--neg)] text-[var(--on-neg)] rounded-xl text-xs font-bold uppercase tracking-wider hover:bg-[var(--neg)] transition-all shadow-md flex items-center gap-2 cursor-pointer shrink-0"
+                  className="px-6 py-3 bg-[var(--neg)] text-[var(--on-neg)] rounded-xl text-xs font-bold uppercase tracking-wider hover:bg-[var(--neg)] transition-all shadow-md flex items-center gap-2 cursor-pointer shrink-0 disabled:opacity-50"
                 >
                   <AlertCircle aria-hidden="true" size={14} />
-                  {t('securitySettings.deleteAccount')}
+                  {deletingAccount ? t('securitySettings.deletingAccount') : t('securitySettings.deleteAccount')}
                 </button>
             </div>
 
@@ -480,6 +501,7 @@ export default function SecuritySettings() {
                   <button 
                     onClick={handleSystemPurge}
                     disabled={isResetting}
+                    aria-busy={isResetting || undefined}
                     className="px-6 py-3 bg-[var(--neg)] text-[var(--on-neg)] rounded-xl text-xs font-bold uppercase tracking-wider hover:bg-[var(--neg)] transition-all shadow-md flex items-center gap-2 disabled:opacity-50 cursor-pointer shrink-0"
                   >
                     {isResetting ? <RefreshCw aria-hidden="true" size={14} className="animate-spin" /> : <AlertCircle aria-hidden="true" size={14} />}
