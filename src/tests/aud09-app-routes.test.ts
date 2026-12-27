@@ -8,14 +8,13 @@ import assert from 'node:assert/strict';
 import crypto from 'crypto';
 import type { AddressInfo } from 'node:net';
 import type { Server } from 'node:http';
-import { SignJWT } from 'jose';
+import { TestSignIn } from './helpers/testSignIn';
 
 const url = process.env.LF_TEST_DATABASE_URL;
 process.env.SUPABASE_URL = 'https://example-project.supabase.co';
-process.env.SUPABASE_JWT_SECRET = 'test-jwt-secret-with-at-least-32-characters-long';
-const token = (sub: string, admin = false) => new SignJWT({ role: 'authenticated', app_metadata: { provider: 'email', ...(admin ? { admin: true } : {}) }, sub, email: `${sub.slice(0, 8)}@example.com`, aal: 'aal2' })
-  .setProtectedHeader({ alg: 'HS256', typ: 'JWT' }).setIssuer('https://example-project.supabase.co/auth/v1').setAudience('authenticated')
-  .setIssuedAt().setExpirationTime('1h').sign(new TextEncoder().encode(process.env.SUPABASE_JWT_SECRET));
+const token = (sub: string, admin = false) => new TestSignIn({ role: 'authenticated', app_metadata: { provider: 'email', ...(admin ? { admin: true } : {}) }, sub, email: `${sub.slice(0, 8)}@example.com`, aal: 'aal2' })
+  .setIssuer('https://example-project.supabase.co/auth/v1').setAudience('authenticated')
+  .setIssuedAt().setExpirationTime('1h').sign();
 
 type Db = { pool: { query: (q: string, p: unknown[]) => Promise<unknown> }; terminate: () => Promise<void>; collection: (n: string) => { doc: (id: string) => { set: (d: object) => Promise<unknown>; get: () => Promise<{ exists: boolean }> } } };
 
