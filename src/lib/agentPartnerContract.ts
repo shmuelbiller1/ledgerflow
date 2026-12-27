@@ -508,6 +508,8 @@ export interface PartnerCapabilities {
   limits: { pageSizeMax: number; recordsPerAnswerMax?: number; maxRequestBytes: number; rateLimitPerMinute: number };
   mcp: { endpoint: string; transport: 'streamable-http'; supportedProtocolVersions: string[] };
   prohibited: readonly string[];
+  /** what `prohibited` is about: doing it directly, not preparing it */
+  prohibitedMeans?: string;
   /** what this connection may still do today; amounts in minor units */
   left?: PartnerLeft;
   /** jobs of several steps this connection saved and has not finished: go on there */

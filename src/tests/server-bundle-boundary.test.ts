@@ -155,9 +155,10 @@ describe('Server and serverless bundle boundary isolation', () => {
     // Text both sides read lives in the `*-shared` areas, so the browser's word tables stay out of this build.
     // 24 Dec: the build imports its own files at the start (scripts/build-server.mjs), which takes away 816 module
     // wrappers (340 KB); main at 5,416,122 B.
-    // Owner-approved growth ceiling: 5.0 MB (10 Dec), 5.5 MB (22 Dec), 6.0 MB (24 Dec: all of it server code).
-    console.log(`Server source bundle: ${outputBytes} / 6000000 B`);
-    assert.ok(outputBytes > 0 && outputBytes < 6_000_000, `Unexpected server source bundle size: ${outputBytes} B`);
+    // Owner-approved growth ceiling: 5.0 MB (10 Dec), 5.5 MB (22 Dec), 6.0 MB (24 Dec: all of it server code),
+    // 6.5 MB (27 Dec: main at about 5,984,000 B; what connected apps may do needs 43 KB more, and only some 15 KB could be cut).
+    console.log(`Server source bundle: ${outputBytes} / 6500000 B`);
+    assert.ok(outputBytes > 0 && outputBytes < 6_500_000, `Unexpected server source bundle size: ${outputBytes} B`);
   });
 
   test('a word table that travels compressed says exactly what its file says, in every language', async () => {
