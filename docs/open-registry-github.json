@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-27T22:32:18.895Z",
+  "generatedAt": "2026-12-27T23:37:24.671Z",
   "issues": [
     {
       "number": 150,
@@ -3813,7 +3813,7 @@
         {
           "id": "SF-47",
           "checked": false,
-          "text": "SF-47 [P2] The check of stored files (`src/server/services/storedFileCheck.ts`) keeps disk images (`.iso`, `.img`, `.vhd`, `.vhdx`), `.7z`/`.rar` and any `.zip`, also when the zip is called `.xlsx` or `.pdf` with the type `application/octet-stream`. A common trick hides a program inside a disk image inside a zip. Supplier links, Gmail and the email inbox (#1965) are safe, because they take only PDFs, pictures and a few plain types; this is about a file that a signed-in person or a connected app "
+          "text": "SF-47 [P2] The check of stored files (`src/server/services/storedFileCheck.ts`) keeps disk images (`.iso`, `.img`, `.vhd`, `.vhdx`), `.7z`/`.rar` and any `.zip`, also when the zip is called `.xlsx` or `.pdf` with the type `application/octet-stream`. A common trick hides a program inside a disk image inside a zip. The supplier link, Gmail and the email inbox (#1965) take only a short list of types, so the plain zip is refused there, but \"safe\" (written here earlier) was too strong: points 6 to 9 "
         }
       ]
     },
