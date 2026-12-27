@@ -3,12 +3,12 @@ import type { Firestore } from '../../../server/db/firestore';
 import { notify } from '../../../server/services/notificationService';
 import { logger } from '../../../server/utils/logger';
 
-export async function tellApprovedEmailTrouble(db: Firestore, { workspaceId, invoiceId, number, unknown, why, propagateErrors }: { propagateErrors?: boolean; workspaceId: string; invoiceId: string; number: string; unknown: boolean; why: string }) {
+export async function tellApprovedEmailTrouble(db: Firestore, { workspaceId, invoiceId, number, claim, unknown, why, propagateErrors }: { propagateErrors?: boolean; /** its row in the send log and which try: each is told once */ claim: string; workspaceId: string; invoiceId: string; number: string; unknown: boolean; why: string }) {
   await notify(db, {
     workspaceId, kind: 'email.not_sent',
     title: unknown ? `It is not known if the email about invoice ${number} went out` : `The email about invoice ${number} was not sent`,
     ...(propagateErrors ? { propagateErrors } : {}),
-    message: why, eventKey: `email.not_sent:${invoiceId}:${new Date().toISOString()}`, recordId: invoiceId,
+    message: why, eventKey: `email.not_sent:${claim}`, recordId: invoiceId,
   });
 }
 
@@ -24,7 +24,7 @@ export async function tellStuckEmails(db: Firestore, now = Date.now()): Promise<
     const unknown = claim.event === 'sending';
     try {
       // told first: a notice that failed is tried again the next day
-      await tellApprovedEmailTrouble(db, { workspaceId: String(claim.workspaceId), invoiceId: String(claim.invoiceId), number: String(claim.documentNumber ?? claim.invoiceId), unknown, why: '', propagateErrors: true });
+      await tellApprovedEmailTrouble(db, { workspaceId: String(claim.workspaceId), invoiceId: String(claim.invoiceId), number: String(claim.documentNumber ?? claim.invoiceId), claim: `${row.id}-${Number(claim.attempt) || 1}`, unknown, why: '', propagateErrors: true });
       await row.ref.update({ event: unknown ? 'ambiguous' : 'failed', error: 'The server stopped before the email was finished.' });
       told += 1;
     } catch (error) {

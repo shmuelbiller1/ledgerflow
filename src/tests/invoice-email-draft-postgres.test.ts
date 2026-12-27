@@ -4,6 +4,7 @@ import { after, before, beforeEach, describe, test } from 'node:test';
 import { recordingRuleOf } from '../lib/recordingRules';
 import { Firestore } from '../server/db/firestore';
 import { tellStuckEmails } from '../areas/sales/server/approvedEmails';
+import { recordInvoiceView } from '../server/services/invoiceViewService';
 import { MailRejected, setMailTransportForTests, type MailMessage } from '../server/services/mailer';
 import { partnerMayPrepare } from '../server/services/agentPrepare';
 import { partnerMayRecordCommand } from '../server/services/partnerRecording';
@@ -87,8 +88,8 @@ describe('an email as a draft', { skip: !url && 'LF_TEST_DATABASE_URL not set' }
   });
 
   test('words without an amount do not hide a changed invoice: raised, paid or voided since, it is not sent', async t => {
-    for (const change of [{ amountCents: 99_900 }, { amountPaidCents: 12_300, status: 'paid' }, { status: 'void' }]) {
-      const { f, invoice, email } = await books(t, `mail-facts-${Object.keys(change)[0]}-${String(Object.values(change).at(-1))}`);
+    for (const change of [{ amountCents: 99_900 }, { amountPaidCents: 12_300, status: 'paid' }, { status: 'void' }, { metadata: { retainageDueDate: '2099-01-01' } }]) {
+      const { f, invoice, email } = await books(t, `mail-facts-${Object.keys(change).join('-')}`);
       const second = `invoices/${f.id('inv2')}`;
       await live.doc(second).create({ ...(await live.doc(invoice).get()).data(), id: f.id('inv2'), number: 'INV-8' });
       await email({ body: 'Please see the invoice.' });
@@ -99,6 +100,50 @@ describe('an email as a draft', { skip: !url && 'LF_TEST_DATABASE_URL not set' }
       assert.equal((await yes(f, draft)).outcome, 'accepted');
       assert.deepEqual([sent.length, (await told(f)).filter(title => /INV-8 was not sent/.test(title)).length], [1, 1], JSON.stringify(change));
     }
+  });
+
+  test('a customer who opens the invoice meanwhile changes nothing: the email goes out and signs the invoice off', async t => {
+    const { f, invoice } = await books(t, 'mail-viewed');
+    const limit = (thresholdCents: number) => live.doc(`workspaces/${f.workspaceId}`).update({ invoiceApproval: { enabled: true, thresholdCents } });
+    const second = `invoices/${f.id('inv2')}`;
+    await live.doc(invoice).update({ status: 'pending' });
+    await live.doc(second).create({ ...(await live.doc(invoice).get()).data(), id: f.id('inv2'), number: 'INV-8' });
+    await limit(100);
+    const both = async () => {
+      sent = [];
+      await f.add('invoice.email', { invoiceId: f.id('inv'), template: 'invoice', body: 'Here it is.' });
+      return f.add('invoice.email', { invoiceId: f.id('inv2'), template: 'invoice', body: 'Here it is.' });
+    };
+    const views = async () => { for (const path of [invoice, second]) await recordInvoiceView(live, live.doc(path), (await live.doc(path).get()).data()!, new Date(Date.now() + 7_200_000 * (sent.length + 1))); };
+    setMailTransportForTests(async message => { sent.push(message); await views(); return { delivered: true, provider: 'test' }; });
+    assert.equal((await yes(f, await both())).outcome, 'accepted');
+    assert.equal(sent.length, 2);
+    for (const path of [invoice, second]) {
+      const kept = (await f.data(path)) as { viewCount?: number; approval?: { state?: string } };
+      assert.deepEqual([Number(kept.viewCount) >= 1, kept.approval?.state], [true, 'approved'], path);
+    }
+  });
+
+  test('two emails about one invoice that waits for a signature both go; a limit set since is read again', async t => {
+    const { f, invoice, email } = await books(t, 'mail-two');
+    const limit = (thresholdCents: number) => live.doc(`workspaces/${f.workspaceId}`).update({ invoiceApproval: { enabled: true, thresholdCents } });
+    await live.doc(invoice).update({ status: 'pending' });
+    await limit(100);
+    await f.add('invoice.email', { invoiceId: f.id('inv'), template: 'invoice', body: 'Here it is.' });
+    assert.equal((await yes(f, await email())).outcome, 'accepted');
+    assert.equal(sent.length, 2);
+
+    const other = await books(t, 'mail-limit');
+    const second = `invoices/${other.f.id('inv2')}`;
+    await live.doc(other.invoice).update({ status: 'pending' });
+    await live.doc(second).create({ ...(await live.doc(other.invoice).get()).data(), id: other.f.id('inv2'), number: 'INV-8' });
+    await other.email({ body: 'Please see it.' });
+    const draft = await other.f.add('invoice.email', { invoiceId: other.f.id('inv2'), template: 'reminder', body: 'Please see it.' });
+    sent = [];
+    setMailTransportForTests(async message => { sent.push(message); await live.doc(`workspaces/${other.f.workspaceId}`).update({ invoiceApproval: { enabled: true, thresholdCents: 100 } }); return { delivered: true, provider: 'test' }; });
+    assert.equal((await yes(other.f, draft)).outcome, 'accepted');
+    assert.equal(sent.length, 1, 'nobody read that the second also approves the invoice');
+    assert.equal(((await other.f.data(second)) as { approval?: unknown }).approval, undefined);
   });
 
   test('an invoice voided while its email is on its way stays void', async t => {
@@ -151,6 +196,10 @@ describe('an email as a draft', { skip: !url && 'LF_TEST_DATABASE_URL not set' }
     await live.doc(`emailEvents/${id}`).create({ id, workspaceId: f.workspaceId, invoiceId: f.id('inv'), documentNumber: 'INV-7', approved: true, event: 'pending', recipient: 'pay@alder.example', timestamp: '2026-01-01T00:00:00.000Z' });
     assert.ok(await tellStuckEmails(live) >= 1);
     assert.deepEqual([(await claims(f)).map(c => c.event), await told(f)], [['failed'], ['The email about invoice INV-7 was not sent']]);
+    await tellStuckEmails(live);
+    assert.equal((await told(f)).length, 1, 'said once');
+    // told, but the row was not changed: the next day finds it again and says nothing new
+    await live.doc(`emailEvents/${id}`).update({ event: 'pending' });
     await tellStuckEmails(live);
     assert.equal((await told(f)).length, 1, 'said once');
   });

@@ -29,7 +29,7 @@ type Input = z.output<typeof invoiceEmailInput>;
 type Read = { exists: boolean; data(): unknown };
 
 /** `basis`: what the person approved. Another address, amount or template is read again before it goes out. */
-type Asked = { id: string; to: string; subject: string; text: string; shown: string[]; basis: string; invoice: string };
+type Asked = { id: string; to: string; subject: string; text: string; shown: string[]; basis: string; invoice: string; held: boolean };
 
 const NOT_SET_UP = 'Email is not set up yet, so nothing can be sent. Approve this after an owner has set it up.';
 const NO_INVOICE = 'This invoice is not in the selected workspace.';
@@ -61,7 +61,7 @@ function writtenEmail(ctx: Pick<CommandContext, 'workspace' | 'actor'>, input: I
       if (String(metadata?.lastReminderAt || '').slice(0, 10) === facts.today) throw refused('A reminder for this invoice already went out today.');
     }
     const { subject, text } = message;
-    return { id: input.invoiceId, to, subject, text, invoice: approvedInvoice(invoice), basis: requestPayloadHash([to, facts.outstandingCents, facts.currency, words]),
+    return { id: input.invoiceId, to, subject, text, invoice: approvedInvoice(invoice), held, basis: requestPayloadHash([to, facts.outstandingCents, facts.currency, words]),
       shown: [`To: ${to}`, `Subject: ${subject}`, ...text.split('\n').filter(line => line.trim()), 'The invoice comes with it as a PDF, and a button opens it',
         ...(held ? ['Sending this also approves the invoice, which is over the approval limit'] : []),
         ...(againstPreference(customer as never) ? ['This customer asked for paper, not email'] : [])] };
@@ -87,11 +87,11 @@ const claimOf = (ctx: Pick<CommandContext, 'workspaceId'>, input: Input, day: st
 async function afterTrouble(ctx: CommandContext, claimId: string, number: string, invoiceId: string, error: unknown) {
   const why = (error instanceof Error ? error.message : String(error)).slice(0, 300);
   const claim = ctx.db.collection('emailEvents').doc(claimId);
-  const { event } = (await claim.get()).data() ?? {};
+  const { event, attempt } = (await claim.get()).data() ?? {};
   if (event === 'sent') { logger.warn('approved email sent, its invoice not updated', { invoiceId, error: why }); return; }
   // stopped before the provider was asked: it may be approved again
   if (event === 'pending') await claim.update({ event: 'failed', error: why });
-  await tellApprovedEmailTrouble(ctx.db, { workspaceId: ctx.workspaceId, invoiceId, number, unknown: event === 'ambiguous' || event === 'sending', why: error instanceof EmailSendError ? why : '' });
+  await tellApprovedEmailTrouble(ctx.db, { workspaceId: ctx.workspaceId, invoiceId, number, claim: `${claimId}-${Number(attempt) || 1}`, unknown: event === 'ambiguous' || event === 'sending', why: error instanceof EmailSendError ? why : '' });
 }
 
 export const invoiceEmailCommand: CommandDefinition<typeof invoiceEmailInput, Asked> = {
@@ -122,7 +122,7 @@ export const invoiceEmailCommand: CommandDefinition<typeof invoiceEmailInput, As
     }
     deferEffects(ctx.db, [{ kind: 'email', action: 'invoice', target: asked.to }], ctx.afterCommit, async () => {
       try {
-        await emailInvoice(ctx.db, { workspaceId: ctx.workspaceId, uid: ctx.actor, baseUrl: getTrustedAppUrl(), to: asked.to, ...input, approved: { claimId, subject: asked.subject, text: asked.text, invoice: asked.invoice } });
+        await emailInvoice(ctx.db, { workspaceId: ctx.workspaceId, uid: ctx.actor, baseUrl: getTrustedAppUrl(), to: asked.to, ...input, approved: { claimId, subject: asked.subject, text: asked.text, invoice: asked.invoice, held: asked.held } });
       } catch (error) {
         await afterTrouble(ctx, claimId, number, input.invoiceId, error);
       }

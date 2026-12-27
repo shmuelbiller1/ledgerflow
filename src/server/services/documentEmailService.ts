@@ -78,7 +78,7 @@ export interface EmailInvoiceInput {
   subject?: string;
   body?: string;
   /** A draft a person approved (invoiceEmail.ts): its row in the send log, and the words they read, with `APPROVED_LINK` for the link. */
-  approved?: { claimId: string; subject: string; text: string; /** `approvedInvoice` of it at that moment */ invoice: string };
+  approved?: { claimId: string; subject: string; text: string; /** `approvedInvoice` of it at that moment */ invoice: string; /** they read that sending also signs it off */ held: boolean };
   /** Scheduled reminders: no role check (the workspace's own schedule). */
   system?: boolean;
 }
@@ -163,7 +163,7 @@ export async function emailInvoice(db: Firestore, input: EmailInvoiceInput) {
     // what goes out is what was read: anything that changed the words since is for the person again
     if (input.approved) {
       const now = written(APPROVED_LINK);
-      if (now.subject !== input.approved.subject || now.text !== input.approved.text || approvedInvoice(invoice) !== input.approved.invoice) throw new EmailSendError(409, CHANGED_SINCE);
+      if (now.subject !== input.approved.subject || now.text !== input.approved.text || approvedInvoice(invoice) !== input.approved.invoice || (held && !input.approved.held)) throw new EmailSendError(409, CHANGED_SINCE);
     }
   }
 
@@ -188,7 +188,8 @@ export async function emailInvoice(db: Firestore, input: EmailInvoiceInput) {
   const providerKey = claimRef ? await db.runTransaction(async tx => {
     const claim = (await tx.get(claimRef)).data();
     const fresh = (await tx.get(invoiceRef)).data();
-    const same = fresh !== undefined && requestPayloadHash(fresh) === requestPayloadHash(invoice);
+    const as = input.approved ? approvedInvoice : requestPayloadHash;
+    const same = fresh !== undefined && as(fresh) === as(invoice);
     if (input.approved) {
       if (!same) throw new EmailSendError(409, CHANGED_SINCE);
       if (claim?.event !== 'pending') throw new EmailSendError(409, 'This email was already taken up for sending.');

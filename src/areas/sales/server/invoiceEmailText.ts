@@ -29,12 +29,23 @@ export class EmailSendError extends Error {
 export const APPROVED_LINK = '[link to the invoice]';
 export const CHANGED_SINCE = 'The invoice, the customer or the words changed after you approved this email, so it was not sent. Write it again.';
 
-/** The invoice as the person knew it when they approved: its amounts, days, lines, state and approval, not the notes kept about it or the mark that its original went out, which sending sets. */
+/** Notes the program keeps on an invoice while it is sent, opened by the customer or signed off. They change nothing it says. */
+const KEPT_NOTES = new Set(['metadata', 'updatedAt', 'paymentToken', 'originalIssuedAt', 'viewedAt', 'lastViewedAt', 'viewCount', 'approval', 'status']);
+
+/**
+ * The invoice as the person knew it when they approved. A field nobody listed above counts as a change: an email refused
+ * in vain is told and written again, one with another invoice cannot be taken back.
+ */
 export function approvedInvoice(invoice: DocumentData): string {
-  const { metadata: _notes, updatedAt: _changed, paymentToken: _code, originalIssuedAt: _original, ...facts } = invoice;
-  // an email that went out turns an issued invoice to `sent`, which is no change to what it says
-  const issued = facts.status === 'pending' || facts.status === 'approved';
-  return requestPayloadHash(issued ? { ...facts, status: 'sent' } : facts);
+  const status = String(invoice.status);
+  const approval = invoice.approval as { state?: string } | null | undefined;
+  return requestPayloadHash({
+    ...Object.fromEntries(Object.entries(invoice).filter(([field]) => !KEPT_NOTES.has(field))),
+    // sending turns an issued invoice to `sent` and signs one off; sent back by a colleague is something else
+    status: status === 'pending' || status === 'approved' ? 'sent' : status,
+    sentBack: approval?.state === 'rejected' ? approval : null,
+    heldBackDue: (invoice.metadata as { retainageDueDate?: unknown } | undefined)?.retainageDueDate ?? null,
+  });
 }
 
 export const NOT_ISSUED = new Set(['draft', 'void', 'cancelled', 'rejected']);
