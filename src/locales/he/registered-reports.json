@@ -130,5 +130,20 @@
   "booksOverview.bankLines": "שורות בנק להתאמה",
   "booksOverview.monthEnd": "שלבי סוף חודש שנותרו",
   "booksOverview.customersCredits": "זיכויים פתוחים ללקוחות, כבר הופחתו",
-  "booksOverview.suppliersCredits": "זיכויים פתוחים מספקים, כבר הופחתו"
+  "booksOverview.suppliersCredits": "זיכויים פתוחים מספקים, כבר הופחתו",
+  "openDocuments.invoicesTitle": "חשבוניות שלא שולמו, אחת אחת",
+  "openDocuments.billsTitle": "חשבונות ספקים שלא שולמו, אחד אחד",
+  "openDocuments.customer": "לקוח",
+  "openDocuments.vendor": "ספק",
+  "openDocuments.number": "מספר",
+  "openDocuments.kind": "מסמך",
+  "openDocuments.date": "תאריך",
+  "openDocuments.dueDate": "לתשלום עד",
+  "openDocuments.daysLate": "ימי איחור",
+  "openDocuments.late": "באיחור",
+  "openDocuments.open": "פתוח",
+  "openDocuments.invoice": "חשבונית",
+  "openDocuments.bill": "חשבון ספק",
+  "openDocuments.creditNote": "הודעת זיכוי",
+  "openDocuments.vendorCredit": "זיכוי מספק"
 }

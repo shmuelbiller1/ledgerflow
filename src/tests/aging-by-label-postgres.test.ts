@@ -50,6 +50,14 @@ describe('what is open, for a label', { skip: !process.env.LF_TEST_DATABASE_URL 
     const totals = async (side: 'ar' | 'ap', asOfDate: string, labels?: string) => {
       const { totals: figures, rows } = await c.report(`registry/${side}-aging-summary`, { asOfDate, ...(labels ? { labels } : {}) });
       for (const column of COLUMNS) assert.equal((rows as Row[]).reduce((sum, row) => sum + row.cells[column], 0), figures[column], `${side} ${asOfDate} ${labels}: the rows are the total`);
+      // the documents one by one are the same report: whole, by customer (supplier), and what is late
+      const one = await c.report(`registry/open-${side === 'ar' ? 'invoices' : 'bills'}`, { asOfDate, ...(labels ? { labels } : {}) });
+      const openRows = one.rows as Row[], sumOf = (some: Row[], key: string) => some.reduce((sum, row) => sum + row.cells[key], 0);
+      assert.equal(sumOf(openRows, 'openCents'), figures.totalCents, `${side} ${asOfDate} ${labels}: the documents are the total`);
+      assert.equal(one.totals.openCents, figures.totalCents);
+      const credits = openRows.filter(row => row.cells.dueDate === null);
+      assert.equal(sumOf(openRows, 'lateCents'), figures.d1_30Cents + figures.d31_60Cents + figures.d61_90Cents + figures.d90PlusCents, `${side} ${asOfDate} ${labels}: what is late`);
+      for (const row of (rows as Row[]).filter(r => r.id !== 'open-credits')) assert.equal(sumOf(openRows.filter(r => r.drilldown.targetId === row.drilldown.targetId && !credits.includes(r)), 'openCents'), row.cells.totalCents, `${side} ${asOfDate} ${row.cells.party}`);
       return figures as Row;
     };
     const held = async (code: string, asOfDate: string, labels: string) => {
@@ -70,6 +78,10 @@ describe('what is open, for a label', { skip: !process.env.LF_TEST_DATABASE_URL 
         assert.deepEqual(added, Object.fromEntries(COLUMNS.map(column => [column, all[column]])), `${side} ${day}: the branches and the rest are the whole`);
       }
     }
+    const listed = (await c.report('registry/open-invoices', { asOfDate: '2026-04-10' })).rows as Row[];
+    assert.deepEqual(listed.map(row => [row.cells.number, row.cells.kind, row.cells.date, row.cells.dueDate, row.cells.daysLate, row.cells.lateCents]).slice(0, 3), [
+      ['INV-1', 'Invoice', '2026-01-10', '2026-01-31', 69, 200_01], ['INV-3', 'Invoice', '2026-02-01', '2026-02-15', 54, listed[1].cells.openCents], ['INV-2', 'Invoice', '2026-01-15', '2026-03-15', 26, 100_00]]);
+    assert.deepEqual(listed.slice(-1).map(row => [row.cells.number, row.cells.kind, row.cells.dueDate, row.cells.openCents]), [['CN-1', 'Credit note', null, -25_00]]);
     const refused = await c.report('registry/ar-aging-summary', { labels: 'location' }).then(() => 'answered', (error: Error) => error.message);
     assert.match(refused, /LABEL_SYNTAX/);
   });

@@ -130,5 +130,20 @@
   "booksOverview.bankLines": "Líneas del banco por conciliar",
   "booksOverview.monthEnd": "Pasos de cierre pendientes",
   "booksOverview.customersCredits": "Abonos abiertos de clientes, ya descontados",
-  "booksOverview.suppliersCredits": "Abonos abiertos de proveedores, ya descontados"
+  "booksOverview.suppliersCredits": "Abonos abiertos de proveedores, ya descontados",
+  "openDocuments.invoicesTitle": "Facturas sin pagar, una por una",
+  "openDocuments.billsTitle": "Facturas de proveedores sin pagar, una por una",
+  "openDocuments.customer": "Cliente",
+  "openDocuments.vendor": "Proveedor",
+  "openDocuments.number": "Número",
+  "openDocuments.kind": "Documento",
+  "openDocuments.date": "Fecha",
+  "openDocuments.dueDate": "Vence",
+  "openDocuments.daysLate": "Días de retraso",
+  "openDocuments.late": "Vencido",
+  "openDocuments.open": "Pendiente",
+  "openDocuments.invoice": "Factura",
+  "openDocuments.bill": "Factura de proveedor",
+  "openDocuments.creditNote": "Nota de crédito",
+  "openDocuments.vendorCredit": "Crédito de proveedor"
 }
