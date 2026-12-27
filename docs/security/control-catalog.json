@@ -689,7 +689,7 @@
       "verification": "Tests with invalid, expired and wrong-audience synthetic tokens.",
       "proposedPriority": "P0",
       "status": "PASS",
-      "evidence": "JWTs are verified server-side per request against SUPABASE_JWT_SECRET with fixed algorithm and Supabase issuer/audience (src/server/auth/supabaseAuth.ts); expiry and claims (aal, workspace membership) are checked on every call — a stale aal1 session is refused 403 TWO_STEP_REQUIRED on privileged doors (S-11 pins the command and legacy-route variants plus a two-hour-old session).",
+      "evidence": "JWTs are verified server-side per request against the keys Supabase publishes (ES256; a shared-secret HS256 token is refused, PQ-3) with a fixed algorithm list and Supabase issuer/audience (src/server/auth/supabaseAuth.ts); expiry and claims (aal, workspace membership) are checked on every call — a stale aal1 session is refused 403 TWO_STEP_REQUIRED on privileged doors (S-11 pins the command and legacy-route variants plus a two-hour-old session).",
       "priority": "P2",
       "evidenceTests": [
         "src/tests/security-s11-session-hardening.test.ts"

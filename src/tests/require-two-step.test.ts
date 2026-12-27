@@ -9,17 +9,16 @@ import assert from 'node:assert/strict';
 import crypto from 'crypto';
 import type { AddressInfo } from 'node:net';
 import type { Server } from 'node:http';
-import { SignJWT } from 'jose';
+import { TestSignIn } from './helpers/testSignIn';
 import type { JWTPayload } from 'jose';
 import type { Firestore } from '../server/db/pgFirestore';
 
 const url = process.env.LF_TEST_DATABASE_URL;
 process.env.SUPABASE_URL = 'https://example-project.supabase.co';
-process.env.SUPABASE_JWT_SECRET = 'test-jwt-secret-with-at-least-32-characters-long';
 
-const token = (claims: JWTPayload) => new SignJWT({ role: 'authenticated', app_metadata: { provider: 'email' }, ...claims })
-  .setProtectedHeader({ alg: 'HS256', typ: 'JWT' }).setIssuer('https://example-project.supabase.co/auth/v1').setAudience('authenticated')
-  .setIssuedAt().setExpirationTime('1h').sign(new TextEncoder().encode(process.env.SUPABASE_JWT_SECRET));
+const token = (claims: JWTPayload) => new TestSignIn({ role: 'authenticated', app_metadata: { provider: 'email' }, ...claims })
+  .setIssuer('https://example-project.supabase.co/auth/v1').setAudience('authenticated')
+  .setIssuedAt().setExpirationTime('1h').sign();
 
 describe('Two-step login required by a workspace (database)', { skip: !url && 'LF_TEST_DATABASE_URL not set' }, () => {
   const ws = `ws_2fa_${crypto.randomBytes(4).toString('hex')}`;
