@@ -73,7 +73,7 @@ describe('audit BR-01/BR-03: the reconciliation wizard adds up every selected en
 
   test('finalizing shows a busy label and reports a failed finish instead of closing silently', async () => {
     stubFetchWithBodies(200, {});
-    setComponentWorkspace('owner');
+    setComponentWorkspace('owner', 'USD'); // the amounts below are dollars
     markComponentCollectionsLoaded('transactions', 'accounts', 'reconciliations');
     const bank = makeChartAccount({ id: 'bank', name: 'Checking', type: 'asset', category: 'Cash', openingBalanceCents: 0, balanceCents: 10000 });
     const sale = makeTransaction({ id: 'receipt100', date: '2026-05-01', description: 'Customer receipt', totalAmountCents: 10000, status: 'completed', lines: [{ id: 'l1', accountId: 'bank', amountCents: 10000 }, { id: 'l2', accountId: 'sales', amountCents: -10000 }] });

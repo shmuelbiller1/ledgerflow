@@ -77,7 +77,10 @@ export function useDialog<T extends HTMLElement = HTMLDivElement>(onClose: () =>
     const node = ref.current;
     if (!open || !node) return;
     previousFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const focusables = () => Array.from(node.querySelectorAll<HTMLElement>(FOCUSABLE)).filter(visible);
+    // A scrolling panel with its own buttons or fields is no first or last stop: Tab reaches those, and
+    // they scroll it (also while a save has them switched off). A panel of text alone stays a stop, or the keyboard could not scroll it.
+    const scrollsItsControls = (el: HTMLElement) => el.matches('[role="region"]') && el.querySelector('button, input, select, textarea, a[href]') !== null;
+    const focusables = () => Array.from(node.querySelectorAll<HTMLElement>(FOCUSABLE)).filter(el => visible(el) && !scrollsItsControls(el));
 
     if (!node.contains(document.activeElement)) {
       const field = Array.from(node.querySelectorAll<HTMLElement>(FIELD)).find(visible);
@@ -94,6 +97,7 @@ export function useDialog<T extends HTMLElement = HTMLDivElement>(onClose: () =>
       const items = focusables();
       if (items.length === 0) {
         e.preventDefault();
+        node.focus(); // a click beside a switched-off button leaves the focus on the panel around it
         return;
       }
       const first = items[0];

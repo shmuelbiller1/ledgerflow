@@ -46,7 +46,8 @@ test('Fixed Assets and Multi-company waiting controls: exact leftovers that can 
 
 test('Fixed Assets and Multi-company scrollable lists are keyboard reachable: exact leftovers that can only shrink', () => {
   const leftovers = countByFile(areaFiles, source => [...source.matchAll(/<[a-zA-Z][^>]*\boverflow-(?:x|y)-auto\b[^>]*>/g)]
-    .filter(match => !/tabIndex=\{?0\}?/.test(match[0])).length);
+    // around our data table the frame is no second stop: the table inside is a named one itself
+    .filter(match => !/tabIndex=\{?0\}?/.test(match[0]) && !/^\s*<TanStackDataGrid\b/.test(source.slice(match.index + match[0].length))).length);
   assert.deepEqual(leftovers, SCROLL_LEFTOVERS);
 });
 
@@ -97,7 +98,7 @@ test('After a workspace switch no old company figures stay and late answers do n
   const reports = read('src/components/reporting/Reports.tsx');
   assert.match(reports, /const workspaceName = useAuthStore\(s => s\.getCurrentWorkspace\(\)\?\.name \|\| ''\);/);
   assert.match(reports, /\{workspaceName && <p className="text-sm font-semibold"><bdi>\{workspaceName\}<\/bdi><\/p>\}/);
-  assert.match(reports, /\{workspaceName && <><bdi>\{workspaceName\}<\/bdi>\{' · '\}<\/>\}/);
+  assert.match(reports, /\{workspaceName && <span className="hidden sm:inline"><bdi>\{workspaceName\}<\/bdi>\{' · '\}<\/span>\}/);
 });
 
 test('Every amount input in Fixed Assets shows its own currency, and labels are translated', () => {

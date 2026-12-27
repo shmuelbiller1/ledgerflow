@@ -277,20 +277,18 @@ function BackupExportSettingsBody({ workspaceId, identity, canRestore }: {
       {exportOpen && <WorkspaceExportDialog onClose={() => setExportOpen(false)} />}
       {restoreFile && createPortal(
         <div {...dialogProps} aria-describedby={`${titleId}-warning`} className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-4">
-          <div className="max-h-[90dvh] w-full max-w-lg rounded-xl border border-[var(--line)] bg-[var(--surface)] text-[var(--text)] shadow-xl flex flex-col overflow-hidden">
-            <div className="order-2 flex flex-wrap justify-end gap-2 border-t border-[var(--line)] px-5 py-4">
+          <div className="max-h-[90dvh] w-full max-w-lg space-y-4 overflow-y-auto rounded-xl border border-[var(--line)] bg-[var(--surface)] p-5 text-[var(--text)] shadow-xl" role="region" aria-label={t('backupExportSettings.restoreBackup')} tabIndex={0}>
+            <h2 id={titleId} className="text-lg font-bold">{t('backupExportSettings.restoreBackup')}</h2>
+            <p className="break-words text-sm">{fillNodes(t('backupExportSettings.file'), { part: <strong><bdi>{restoreFile.name}</bdi></strong> })}</p>
+            <p id={`${titleId}-warning`} className="break-words text-sm">
+              {fillNodes(t('backupExportSettings.restoreReplacesRecordsChangesMade'), { part: <strong><bdi>{workspaceName}</bdi></strong> })}
+            </p>
+            {restoring && <p role="status" className="text-sm text-[var(--muted)]">{t('backupExportSettings.waitRestoreResultBeforeTrying')}</p>}
+            <div className="flex flex-wrap justify-end gap-2">
               <AsyncButton type="button" variant="outline" className={outlineAction} disabled={restoring} onClick={closeRestore}>{t('backupExportSettings.cancel')}</AsyncButton>
               <AsyncButton type="button" variant="danger" className="min-h-11 text-[var(--neg)] hover:bg-[var(--surface)] hover:underline" loading={restoring} loadingText={t('backupExportSettings.restoring')} onClick={confirmRestore}>
                 {t('backupExportSettings.replaceWorkspaceRecords')}
               </AsyncButton>
-            </div>
-            <div role="region" aria-labelledby={titleId} tabIndex={0} className="order-1 min-h-0 overflow-y-auto p-5 space-y-4">{/* NOSONAR: S6845 — focusable scrollable dialog body */}
-              <h2 id={titleId} className="text-lg font-bold">{t('backupExportSettings.restoreBackup')}</h2>
-              <p className="break-words text-sm">{fillNodes(t('backupExportSettings.file'), { part: <strong><bdi>{restoreFile.name}</bdi></strong> })}</p>
-              <p id={`${titleId}-warning`} className="break-words text-sm">
-                {fillNodes(t('backupExportSettings.restoreReplacesRecordsChangesMade'), { part: <strong><bdi>{workspaceName}</bdi></strong> })}
-              </p>
-              {restoring && <p role="status" className="text-sm text-[var(--muted)]">{t('backupExportSettings.waitRestoreResultBeforeTrying')}</p>}
             </div>
           </div>
         </div>, document.body,
@@ -366,14 +364,14 @@ function BackupExportSettingsBody({ workspaceId, identity, canRestore }: {
           <input aria-label={t('backupExportSettings.restoreBackupFile')} type="file" ref={fileInputRef} onChange={handleFileSelect}
             accept=".json,.zip" className="hidden" disabled={!canRestore} />
           <AsyncButton type="button" variant="outline" className={`${outlineAction} w-full`}
-            disabled={!canRestore || reading} loading={reading} loadingText={t('backupExportSettings.checkingBackup')}
+            disabled={!canRestore} aria-disabled={reading || undefined} aria-busy={reading || undefined}
             icon={<Upload aria-hidden="true" size={16} />}
             onClick={event => {
               if (!isCurrent() || fileReadPending.current || restoreFile) return;
               event.currentTarget.focus();
               fileInputRef.current?.click();
             }}>
-            {t('backupExportSettings.restoreWorkspace')}
+            {reading ? t('backupExportSettings.checkingBackup') : t('backupExportSettings.restoreWorkspace')}
           </AsyncButton>
           {!canRestore && <p className="mt-2 text-sm text-[var(--muted)]">{t('backupExportSettings.onlySignedWorkspaceOwnerCan')}</p>}
           {restoreError && <p role="alert" className="mt-2 text-sm text-[var(--neg)]">{restoreError}</p>}

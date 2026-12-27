@@ -131,7 +131,9 @@ test('Dialogs cannot close while saving and keep focus in their panels', () => {
   assert.match(newWorkspace, /const close = \(\) => \{ if \(busy \|\| busyRef\.current\) return; guardedClose\(\); \};/);
 
   const backup = read('src/components/platform/settings/BackupExportSettings.tsx');
-  assert.match(backup, /disabled=\{!canRestore \|\| reading\} loading=\{reading\}/);
+  // switched off with aria-disabled only: a truly disabled button loses the keyboard, and closing the window could not give it back
+  assert.match(backup, /disabled=\{!canRestore\} aria-disabled=\{reading \|\| undefined\} aria-busy=\{reading \|\| undefined\}/);
+  assert.match(backup, /if \(!isCurrent\(\) \|\| fileReadPending\.current \|\| restoreFile\) return;/);
   assert.match(backup, /const closeRestore = \(\) => \{ if \(!restorePending\.current\) setRestoreFile\(null\); \};/);
   assert.match(backup, /tabIndex=\{0\}/);
 });

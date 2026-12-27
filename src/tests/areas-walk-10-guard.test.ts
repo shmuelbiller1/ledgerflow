@@ -135,7 +135,9 @@ test('Charts and list panels keep keyboard reach, names and currency per amount'
 
   const practice = read('src/components/dashboard/PracticeView.tsx');
   assert.match(practice, /<p role="status" className="text-sm text-\[var\(--muted\)\]">\{t\('dashboardWidgets\.loading2'\)\}<\/p>/);
-  assert.match(practice, /<div role="region" aria-label=\{t\('practiceView\.allMyBooks'\)\} tabIndex=\{0\} className="overflow-x-auto">/);
+  // the table inside is the named stop for the keyboard; a second landmark of the same name would confuse a screen reader
+  assert.match(practice, /<div className="overflow-x-auto">\s*<TanStackDataGrid\s+caption=/);
+  assert.match(read('src/components/ui/TanStackDataGrid.tsx'), /role="region"\s+aria-label=\{caption\}\s+tabIndex=\{0/);
 
   assert.match(read('src/components/layout/Sidebar.tsx'), /<div role="region" aria-label=\{words\('sidebar\.mainNavigation'\)\} tabIndex=\{0\} className="flex-1 overflow-y-auto custom-scrollbar/);
 
