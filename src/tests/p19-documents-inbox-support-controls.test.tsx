@@ -55,7 +55,7 @@ test('P1.9 source: Documents controls use shared button variants and keep their 
   assert.match(bulk, /disabled=\{busy\}/);
   const vault = source('src/components/forensics/Vault.tsx');
   for (const gate of ['role="status"', 'aria-label={words(\'vault.open\', { name: docItem.name })}', 'aria-label={words(\'vault.deleteDocument\'']) {
-    assert.ok(vault.includes(gate) || vault.includes(gate.replace('\'', '\'')), `Vault keeps ${gate}`);
+    assert.ok(vault.includes(gate), `Vault keeps ${gate}`);
   }
 });
 

@@ -135,14 +135,15 @@ export function useDialog<T extends HTMLElement = HTMLDivElement>(onClose: () =>
   // Restore after React's mutation-phase selection restoration. Layout cleanup runs before
   // that restoration, which can otherwise refocus an exiting AnimatePresence dialog.
   useEffect(() => {
-    if (!open || !ref.current) return;
+    const node = ref.current;
+    if (!open || !node) return;
     const previous = previousFocus.current;
     return () => {
       if (!modal || !previous?.isConnected) return;
-      // A handoff to another dialog (for example one grid column filter to the next) has already
-      // moved focus into the new dialog: restoring this trigger would pull focus back out of it.
       const active = document.activeElement;
-      if (active instanceof Element && active.closest('[role="dialog"]')) return;
+      const other = active instanceof Element ? active.closest('[role="dialog"], [role="alertdialog"]') : null;
+      // another dialog took the focus and the trigger is not inside it: leave it there
+      if (other && other !== node && !other.contains(previous)) return;
       previous.focus();
     };
   }, [open, modal]);
