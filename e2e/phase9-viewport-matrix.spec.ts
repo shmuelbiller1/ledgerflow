@@ -163,7 +163,7 @@ test.describe('Phase 9 viewport matrix: public, onboarding and shell overlays', 
     await page.goto('/c/portal-token', { waitUntil: 'domcontentloaded' });
     const main = page.locator('main').first();
     await expect(main.getByRole('heading', { name: /Invoices for/ })).toBeVisible({ timeout: 30_000 });
-    await runMatrix(page, testInfo, 'customer-portal', { surface: main });
+    await runMatrix(page, testInfo, 'customer-portal', { surface: main, forceLtr: true });
     for (const width of [320, 390]) {
       await page.setViewportSize({ width, height: 844 });
       const scroller = page.getByRole('region', { name: eitherLanguage('public-pages', 'customerPortalPage.yourInvoices') });

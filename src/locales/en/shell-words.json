@@ -566,5 +566,17 @@
   "booksFindings.largePayment": "{payee}: {amount} on {date}, against {usual} on average before.",
   "booksFindings.oneAccount": "{percent}% of the last 12 months' costs are in one account: {name}.",
   "booksFindings.projectNearBudget": "Project {name}: {spent} spent of a budget of {budget}.",
-  "farFromUsual.reason": "{account}: {amount} here, {usual} is the usual amount."
+  "farFromUsual.reason": "{account}: {amount} here, {usual} is the usual amount.",
+  "savedViews.liquidCash.name": "Liquid Cash & Bank Funds",
+  "savedViews.liquidCash.about": "Real-time liquidity across cash and liquid bank asset accounts",
+  "savedViews.highRevenue.name": "High-Value Revenue",
+  "savedViews.highRevenue.about": "Major sales, customer receipts, and high-value income streams",
+  "savedViews.majorOutflows.name": "Major Outflows & Vendor Expenses",
+  "savedViews.majorOutflows.about": "Substantial company expenses and recurring operational costs",
+  "savedViews.taxDeductible.name": "Tax Deductible Expenses",
+  "savedViews.taxDeductible.about": "Schedule C / Business tax deductible purchases for audit prep",
+  "savedViews.pending.name": "Pending & Uncleared Items",
+  "savedViews.pending.about": "Unreconciled, pending, or review-required transactions",
+  "savedViews.criticalOutflows.name": "Critical Outflows",
+  "savedViews.criticalOutflows.about": "High capital commitments requiring executive review"
 }

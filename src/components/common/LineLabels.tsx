@@ -14,6 +14,7 @@ import { requiredLabelWarnings } from '../../lib/requiredLabels';
 import { DimensionValueActions, InlineAddDimensionAxis } from './DimensionValueActions';
 import { commonWords } from '../../locales/areas/common';
 import { useArea } from '../../locales/useArea';
+import { serverAnswer } from '../../locales/serverAnswer';
 
 /**
  * Renders expandable dimension inputs and inline label creation/rename actions for a single document line.
@@ -73,7 +74,7 @@ export function LineLabels({ value, onChange, onPatch, accountId, date, lineNumb
         {t('lineLabels.labels')}{lineNumber !== undefined && <span className="sr-only"> {t('lineLabels.line', { lineNumber })}</span>}
         {set.length > 0 && <span className="font-normal">: {set.map(([k, v]) => `${axisName(k)} ${resolveDimensionLabel(nodes, k, v)}`).join(' · ')}</span>}
       </button>
-      {warnings.length > 0 && <p role="status" className="text-[var(--warn)] dark:text-[var(--warn)]">{warnings.join('; ')}</p>}
+      {warnings.length > 0 && <p role="status" className="text-[var(--warn)] dark:text-[var(--warn)]">{warnings.map(serverAnswer).join('; ')}</p>}
       {shown && (
         <div id={`${id}-labels`} className="space-y-2">
           <div className="grid grid-cols-2 gap-2">

@@ -9,6 +9,9 @@ import { useAuthStore } from '../../stores/useAuthStore';
 import { TAX_CAPABILITY_TABLE } from '../../lib/tax/capability';
 import { layoutWords } from '../../locales/areas/layout';
 import { useArea } from '../../locales/useArea';
+import { wordsReady } from '../../locales/load';
+import { useUIStore } from '../../stores/useUIStore';
+import { hasUnsavedDocumentWork } from '../../lib/pwaUpdateManager';
 import { createRetryableLazy } from '../../lib/lazyWithRetry';
 
 const TaxCapabilityNotice = createRetryableLazy(() => import('../reporting/TaxCapabilityNotice'));
@@ -25,12 +28,22 @@ const MainViewSwitcher = React.memo(({ activeTab }: MainViewSwitcherProps) => {
   const workspaceKey = useAuthStore(s => `${s.user?.uid ?? ''}:${s.currentWorkspaceId ?? ''}`);
   // C-55/C-60: capability badge on tax screens, with the tax-profile facts banner when profiles exist.
   const taxProfiles = useAuthStore(s => s.getCurrentWorkspace()?.taxProfiles);
+  // a screen keeps some of its words (a sorted list, a chosen label): in another language it starts again, once that
+  // language is here — but never over typed work, which would be lost
+  const language = useUIStore(s => s.language);
+  const [shown, setShown] = React.useState(language);
+  React.useEffect(() => {
+    if (shown === language) return undefined;
+    let left = false;
+    void wordsReady(language).then(() => { if (!left && !hasUnsavedDocumentWork()) setShown(language); });
+    return () => { left = true; };
+  }, [shown, language]);
   useCommandDispatcher();
   useBrowserTitle();
   
   return (
     <div className="relative flex-1 flex flex-col w-full min-h-full">
-      <ViewErrorBoundary key={`${activeTab}:${workspaceKey}`} viewName={activeTab}>
+      <ViewErrorBoundary key={`${activeTab}:${workspaceKey}:${shown}`} viewName={activeTab}>
         <Suspense fallback={
           <div className="min-h-full flex flex-col items-center justify-center space-y-6 flex-1">
             <Loader2 className="animate-spin text-[var(--faint)]" size={32} />

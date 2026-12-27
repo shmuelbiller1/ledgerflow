@@ -30,6 +30,7 @@ import type { Invoice } from '../../types';
 import { useReportText, fill } from './useReportText';
 import { reportingWords } from '../../locales/areas/reporting';
 import { useArea } from '../../locales/useArea';
+import { serverAnswer } from '../../locales/serverAnswer';
 import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 const DAY_MS = 86_400_000;
@@ -301,7 +302,7 @@ export default function DunningLettersReportView() {
         {reportText('r.export-csv', 'Export CSV')}</button>
     </div>
 
-    {schedule.problem && <p role="alert" className="text-sm">{schedule.problem}</p>}
+    {schedule.problem && <p role="alert" className="text-sm">{serverAnswer(schedule.problem)}</p>}
     {actionError && <p role="alert" className="text-sm text-[var(--neg)]">{actionError}</p>}
     {actionMessage && <p role="status" className="text-sm text-[var(--text)]">{actionMessage}</p>}
     {loading && <p role="status" className="text-sm text-[var(--muted)]">{reportText('r.loading-invoices-and-customers', 'Loading invoices and customers…')}</p>}

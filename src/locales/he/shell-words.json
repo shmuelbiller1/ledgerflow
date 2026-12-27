@@ -566,5 +566,17 @@
   "booksFindings.largePayment": "{payee}: {amount} בתאריך {date}, לעומת {usual} בממוצע לפני כן.",
   "booksFindings.oneAccount": "{percent}% מההוצאות ב-12 החודשים האחרונים הן בחשבון אחד: {name}.",
   "booksFindings.projectNearBudget": "פרויקט {name}: הוצאו {spent} מתוך תקציב של {budget}.",
-  "farFromUsual.reason": "{account}: כאן {amount}, הסכום הרגיל הוא {usual}."
+  "farFromUsual.reason": "{account}: כאן {amount}, הסכום הרגיל הוא {usual}.",
+  "savedViews.liquidCash.name": "מזומן וכספים בנקאיים נזילים",
+  "savedViews.liquidCash.about": "נזילות בזמן אמת בחשבונות מזומן ונכסים בנקאיים נזילים",
+  "savedViews.highRevenue.name": "הכנסות בעלות ערך גבוה",
+  "savedViews.highRevenue.about": "מכירות משמעותיות, תקבולים מלקוחות וזרמי הכנסה בעלי ערך גבוה",
+  "savedViews.majorOutflows.name": "הוצאות גדולות והוצאות ספקים",
+  "savedViews.majorOutflows.about": "הוצאות חברה משמעותיות ועלויות תפעוליות חוזרות",
+  "savedViews.taxDeductible.name": "הוצאות מוכרות במס",
+  "savedViews.taxDeductible.about": "רכישות עסקיות מוכרות במס (טופס C) להכנה לביקורת",
+  "savedViews.pending.name": "פריטים ממתינים ולא מיועדים",
+  "savedViews.pending.about": "תנועות לא מותאמות, ממתינות או הדורשות סקירה",
+  "savedViews.criticalOutflows.name": "הוצאות קריטיות",
+  "savedViews.criticalOutflows.about": "התחייבויות הון גבוהות הדורשות סקירת הנהלה"
 }

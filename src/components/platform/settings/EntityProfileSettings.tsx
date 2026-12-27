@@ -15,6 +15,7 @@ import { useUIStore } from '../../../stores/useUIStore';
 import { runCommand, ServerCommandError } from '../../../lib/runCommand';
 import { settingsWords } from '../../../locales/areas/settings';
 import { useArea } from '../../../locales/useArea';
+import { serverAnswer } from '../../../locales/serverAnswer';
 import { localized } from '../../../locales/config';
 
 const field = 'min-h-11 w-full rounded border border-[var(--line)] bg-[var(--surface)] px-2';
@@ -145,7 +146,7 @@ function ScopedEntityProfiles() {
     if (!workspace || !uid) return false;
     // keys already stored are kept as they are, even from before keys had to be dimension:node (nit 4)
     const problem = entityProfilesProblem(submitted.target === 'books' ? { books: submitted.draft } : { labels: { [submitted.target]: submitted.draft } }, { storedKeys: Object.keys(profiles.labels || {}) });
-    if (problem) throw new Error(problem);
+    if (problem) throw new Error(serverAnswer(problem));
     // Refresh and preserve unrelated profiles instead of submitting an old whole-workspace cache.
     const fresh = await getDoc(doc(db, 'workspaces', workspace.id));
     if (!current()) return false;
@@ -161,7 +162,7 @@ function ScopedEntityProfiles() {
       : { ...latest, labels: { ...latest.labels, [submitted.target]: submitted.draft } };
     // the whole set is checked too: all logos together have a cap that one profile alone cannot see
     const setProblem = entityProfilesProblem(next, { storedKeys });
-    if (setProblem) throw new Error(setProblem);
+    if (setProblem) throw new Error(serverAnswer(setProblem));
     if (!current()) return false;
     const active = useAuthStore.getState(), activeWorkspace = active.getCurrentWorkspace();
     const activeRole = activeWorkspace?.uid === uid ? 'owner' : activeWorkspace?.roles?.[uid];
