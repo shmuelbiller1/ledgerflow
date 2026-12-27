@@ -3206,5 +3206,8 @@
   "quickBooks.paymentPartyMissing": "El pago {id} es para QuickBooks {side} {partyExternalId}, que aún no está en {brandName}. Importa primero el {side} y vuelve a sincronizar",
   "quickBooks.paymentAccountNotOpen": "El pago {id} pasó por la cuenta de QuickBooks {cashAccountExternalId}, que aún no es una cuenta abierta en el plan de cuentas de {brandName}. Importa primero la cuenta (o corrige la cuenta por la que se rechazó) y vuelve a sincronizar",
   "quickBooks.paymentDocumentMissing": "El pago {id} se aplica a QuickBooks {documentType} {documentExternalId}, que aún no está en {brandName} (impórtalo o corrige lo que lo rechazó) y vuelve a sincronizar",
-  "quickBooks.connectionNoCompanyOrToken": "La conexión de QuickBooks no tiene empresa ni token; vuelve a conectar QuickBooks"
+  "quickBooks.connectionNoCompanyOrToken": "La conexión de QuickBooks no tiene empresa ni token; vuelve a conectar QuickBooks",
+  "quickBooks.browserBindingMissing": "No se pudo vincular el inicio de sesión de QuickBooks con este navegador. Inicia la conexión de nuevo desde la aplicación",
+  "quickBooks.linkExpiredOrOtherBrowser": "El enlace de inicio de sesión de QuickBooks ha caducado, ya se usó o pertenece a otro navegador. Inicia la conexión de nuevo desde la aplicación",
+  "quickBooks.connectionIdentityMismatch": "Esta conexión de QuickBooks es para otra empresa. Desconéctala antes de conectar una empresa diferente"
 }
