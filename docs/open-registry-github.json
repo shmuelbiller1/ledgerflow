@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-27T10:38:58.895Z",
+  "generatedAt": "2026-12-27T11:45:46.530Z",
   "issues": [
     {
       "number": 150,
@@ -14,9 +14,8 @@
         },
         {
           "id": "AF-002",
-          "checked": false,
-          "partial": true,
-          "text": "AF-002: by-label rounding on invoice/bill tax/discount/receivable allocation; payment/credit/FX extensions. — [~] PARTIAL (reconciliation 15 Dec, main 576aae2c4) — left: payment/credit/FX extensions named in the box not shown by any test"
+          "checked": true,
+          "text": "AF-002: by-label rounding on invoice/bill tax/discount/receivable allocation; payment/credit/FX extensions. — [~] PARTIAL (reconciliation 15 Dec, main 576aae2c4) — left: payment/credit/FX extensions named in the box not shown by any test — the payment, credit and exchange extensions are shown by tests in #1985 (384775e46); there is no fee path in payments to test"
         },
         {
           "id": "AF-003",
