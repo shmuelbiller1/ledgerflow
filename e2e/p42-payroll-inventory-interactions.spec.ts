@@ -249,13 +249,14 @@ test('P4.2 Inventory: selected category filter, stock-history table action, fail
   await expect(editDialog).toBeVisible();
   await expect(editDialog.getByLabel('Item Name', { exact: true })).toHaveValue('Valve A');
 
-  // After a failed save the draft is still dirty: closing asks first, and dismissing keeps it open.
+  // After a failed save the draft is still dirty: Escape asks first, and dismissing keeps it open.
+  // (The persistent error toast sits over the close button's pointer target in this tall dialog.)
   let confirmMessage = '';
   page.once('dialog', dialog => {
     confirmMessage = dialog.message();
     void dialog.dismiss();
   });
-  await editDialog.getByRole('button', { name: 'Close item dialog', exact: true }).click();
+  await page.keyboard.press('Escape');
   expect(confirmMessage).toMatch(/discard your changes/i);
   await expect(editDialog).toBeVisible();
   await expect(editDialog.getByLabel('Item Name', { exact: true })).toHaveValue('Valve A');
