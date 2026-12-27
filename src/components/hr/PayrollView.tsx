@@ -411,7 +411,7 @@ const PayrollViewContent: React.FC = () => {
           type="button"
           aria-pressed={activeTab === 'runs'}
           onClick={() => setActiveTab('runs')}
-          className={`px-4 py-1.5 text-xs font-semibold rounded-md transition-colors cursor-pointer ${
+          className={`option-state px-4 py-1.5 text-xs font-semibold rounded-md transition-colors cursor-pointer ${
             activeTab === 'runs' ? 'bg-[var(--surface)] text-[var(--text)] shadow-xs' : 'text-[var(--muted)] hover:text-[var(--text)]'
           }`}
         >
@@ -421,7 +421,7 @@ const PayrollViewContent: React.FC = () => {
           type="button"
           aria-pressed={activeTab === 'employees'}
           onClick={() => setActiveTab('employees')}
-          className={`px-4 py-1.5 text-xs font-semibold rounded-md transition-colors cursor-pointer ${
+          className={`option-state px-4 py-1.5 text-xs font-semibold rounded-md transition-colors cursor-pointer ${
             activeTab === 'employees' ? 'bg-[var(--surface)] text-[var(--text)] shadow-xs' : 'text-[var(--muted)] hover:text-[var(--text)]'
           }`}
         >
