@@ -3142,5 +3142,15 @@
   "goodsReceived.deliveryGone": "Esta entrega no está en el pedido o ya se anuló",
   "goodsReceived.tookBack": "Entrega {receiptNumber} anulada",
   "badDebtService.writeOffEarlierThanInvoice": "La fecha de cancelación ({date}) no puede ser anterior a la fecha de la factura ({invoiceDate})",
-  "documentPostService.datedAfterWriteOff": "Esta factura se canceló como incobrable el {writeOffDate}, así que su fecha no puede ser posterior. Primero deshaga la cancelación y después cambie la fecha"
+  "documentPostService.datedAfterWriteOff": "Esta factura se canceló como incobrable el {writeOffDate}, así que su fecha no puede ser posterior. Primero deshaga la cancelación y después cambie la fecha",
+  "invoiceEmail.notSetUp": "El correo aún no está configurado, así que no se puede enviar nada. Apruébalo cuando un propietario lo haya configurado",
+  "invoiceEmail.strangeWords": "Estas palabras entre llaves no se conocen: {strange}",
+  "invoiceEmail.nothingOpen": "No queda nada pendiente en esta factura, así que no hay nada que recordar",
+  "invoiceEmail.notLate": "Esta factura aún no está vencida, así que no se escribe ningún recordatorio",
+  "invoiceEmail.sentToday": "Hoy ya salió un recordatorio de esta factura",
+  "invoiceEmail.approvedToday": "Hoy ya se aprobó un correo como este para esta factura",
+  "invoiceEmail.notSent": "El correo sobre la factura {number} no se envió",
+  "invoiceEmail.emailTo": "Correo a {to}",
+  "invoiceEmail.noInvoice": "Esta factura no está en los libros seleccionados",
+  "invoiceEmail.noCustomer": "El cliente de esta factura no está en los libros seleccionados"
 }

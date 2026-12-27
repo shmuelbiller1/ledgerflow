@@ -3142,5 +3142,15 @@
   "goodsReceived.deliveryGone": "הקבלה הזו אינה בהזמנה, או שכבר בוטלה",
   "goodsReceived.tookBack": "בוטלה הקבלה {receiptNumber}",
   "badDebtService.writeOffEarlierThanInvoice": "תאריך המחיקה ({date}) לא יכול להיות מוקדם מתאריך החשבונית ({invoiceDate})",
-  "documentPostService.datedAfterWriteOff": "החשבונית נמחקה כחוב אבוד ב-{writeOffDate}, ולכן התאריך שלה לא יכול להיות מאוחר יותר. קודם מבטלים את המחיקה ואז משנים את התאריך"
+  "documentPostService.datedAfterWriteOff": "החשבונית נמחקה כחוב אבוד ב-{writeOffDate}, ולכן התאריך שלה לא יכול להיות מאוחר יותר. קודם מבטלים את המחיקה ואז משנים את התאריך",
+  "invoiceEmail.notSetUp": "שליחת מיילים עוד לא הוגדרה, ולכן אי אפשר לשלוח. אשרו את זה אחרי שבעלים יגדיר אותה",
+  "invoiceEmail.strangeWords": "המילים האלה בסוגריים אינן מוכרות: {strange}",
+  "invoiceEmail.nothingOpen": "לא נשאר סכום פתוח בחשבונית הזו, ולכן אין על מה להזכיר",
+  "invoiceEmail.notLate": "החשבונית הזו עוד לא באיחור, ולכן לא נכתבת תזכורת",
+  "invoiceEmail.sentToday": "תזכורת על החשבונית הזו כבר יצאה היום",
+  "invoiceEmail.approvedToday": "מייל כזה על החשבונית הזו כבר אושר היום",
+  "invoiceEmail.notSent": "המייל על חשבונית {number} לא נשלח",
+  "invoiceEmail.emailTo": "מייל אל {to}",
+  "invoiceEmail.noInvoice": "החשבונית הזו אינה בספרים שנבחרו",
+  "invoiceEmail.noCustomer": "הלקוח של החשבונית הזו אינו בספרים שנבחרו"
 }

@@ -5339,6 +5339,34 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
+      "id": "assistant-proposal-tool:src/server/services/agentOperations.ts:propose_invoice_email#1",
+      "kind": "assistant-proposal-tool",
+      "operation": "propose_invoice_email",
+      "source": "src/server/services/agentOperations.ts",
+      "fingerprint": "27f1991463b4abd3abcc51263be36d4c614afdcf38fdb8e94dede1bc7f9bb522",
+      "policy": "assistant-proposal",
+      "details": {
+        "command": "invoice.email",
+        "roles": [
+          "owner",
+          "accountant",
+          "bookkeeper"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": true,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
       "id": "assistant-proposal-tool:src/server/services/agentOperations.ts:propose_invoice_spread#1",
       "kind": "assistant-proposal-tool",
       "operation": "propose_invoice_spread",
@@ -11028,6 +11056,33 @@
         "risk": "normal",
         "apiKeyScope": "write:transactions",
         "peopleOnly": false,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "command:src/areas/sales/commands/invoiceEmail.ts:invoice.email#1",
+      "kind": "command",
+      "operation": "invoice.email",
+      "source": "src/areas/sales/commands/invoiceEmail.ts",
+      "fingerprint": "51b04e2b7ffbe1f23dcdc1b716ddd7a4c7cd4783103cc398d209b19b73d191a7",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner",
+          "accountant",
+          "bookkeeper"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": true,
         "apiKeyAllowed": false,
         "denyWorkspaceApiKey": false,
         "allowPlatformAdmin": false,

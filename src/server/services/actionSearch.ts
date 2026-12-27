@@ -39,6 +39,7 @@ const alsoKnownAs: Record<string, string> = {
   'chartaccount.update': 'rename account',
   'document.save': 'receipt',
   'estimate.status': 'send quote',
+  'invoice.email': 'send remind chase overdue late payment',
   'chartaccount.create': 'bank checking savings category',
   'payment.receive': 'pay vendor bill customer invoice',
   'reconciliations.banklinesplit': 'transaction',

@@ -6,11 +6,9 @@ import type { TaxProfiles } from '../../lib/tax/profile';
 import crypto from 'crypto';
 import type { DocumentData, Firestore } from '../db/firestore';
 import { calculateAmountDue } from '../../lib/documentMath';
-import { askableCents, openDueDay } from '../../areas/sales/domain/heldBack';
-import { dayNumber } from '../../lib/fiscalCalendar';
+import { askableCents } from '../../areas/sales/domain/heldBack';
 import { workspaceRole } from '../../lib/periodLock';
 import { formatMoney as formatCurrency } from '../../lib/moneyFormat';
-import { formatTzDate } from '../../lib/calendarDate';
 import { renderEmail, resolveTemplate } from '../../lib/emailTemplates';
 import type { EmailTemplateKey, EmailTemplates, TemplateValues } from '../../lib/emailTemplates';
 import {
@@ -29,33 +27,12 @@ import { contactTerms, documentLanguage } from '../../lib/documentLanguage';
 import { loadStatement, StatementEntityError, StatementScopeError } from './statementService';
 import { isArchivedParty } from '../../lib/contacts';
 import { againstPreference, sendsByEmail } from '../../lib/delivery';
-import { approvalDecision, approvalStatus, holdsSending, isApproverRole } from '../../lib/invoiceApproval';
-import { mayApprove, TWO_PERSON_REFUSAL, twoPersonOn } from '../../lib/twoPersonRule';
-import { approvesInPlace, workspaceToday } from '../../lib/approvalDelegation';
+import { approvalDecision } from '../../lib/invoiceApproval';
 import { isEmailShape, trimEndChar } from '../../lib/textShape';
 import { ensurePayCode } from './publicLinkCodes';
 import { assertEmailAllowance, PlanLimitError } from './planLimitEnforcement';
-
-/**
- * The book's currency, or '' when the workspace never set one. An email states an amount, so a
- * document that names no currency of its own must be shown in the book's; there is no dollar
- * default (#1081: a $ sign on a shekel book's invoice is a lie the customer acts on).
- */
-function bookCurrencyOf(workspace: DocumentData): string {
-  return typeof workspace.currency === 'string' ? workspace.currency : '';
-}
-
-/**
- * The currency an emailed document's amounts are shown in: the document's own, else the book's. A mail
- * that states an amount cannot be sent without one — `formatCurrency('')` still prints a dollar sign,
- * which would be a lie on a book in any other money (AI #1 audit, #1287).
- */
-function emailCurrency(documentCurrency: unknown, workspace: DocumentData): string {
-  const own = typeof documentCurrency === 'string' ? documentCurrency.trim().toUpperCase() : '';
-  const code = /^[A-Z]{3}$/.test(own) ? own : bookCurrencyOf(workspace);
-  if (!code) throw new EmailSendError(409, 'Set the workspace currency before this document is emailed: its amounts are kept in it');
-  return code;
-}
+import { bookCurrencyOf, EmailSendError, emailCurrency, invoiceEmailFacts, invoiceEmailText, NOT_ISSUED, signatureForSending } from '../../areas/sales/server/invoiceEmailText';
+export { EmailSendError };
 
 /**
  * Emailing an invoice or a payment reminder to the customer (S-01, BE-01, BL-03, BL-05, K-08).
@@ -73,15 +50,7 @@ function emailCurrency(documentCurrency: unknown, workspace: DocumentData): stri
  *   held back is filtered out before a reminder is considered (reminderService.ts).
  */
 
-export class EmailSendError extends Error {
-  constructor(readonly status: number, message: string) {
-    super(message);
-    this.name = 'EmailSendError';
-  }
-}
-
 const WRITER_ROLES = ['owner', 'accountant', 'bookkeeper'];
-const NOT_ISSUED = new Set(['draft', 'void', 'cancelled', 'rejected']);
 
 export async function isSuppressed(db: Firestore, address: string): Promise<boolean> {
   const snap = await db.collection('emailEvents')
@@ -132,43 +101,11 @@ export async function emailInvoice(db: Firestore, input: EmailInvoiceInput) {
   if (!isMailConfigured()) throw new EmailSendError(503, 'Email sending is not set up yet (add an email provider key in the settings)');
   await ensureEmailAllowance(db, input.workspaceId, workspace);
 
-  // BE-04: over the approval limit, a person who cannot sign gets refused; a person who can signs.
-  const settings = workspace.invoiceApproval;
-  const baseCurrency = bookCurrencyOf(workspace);
-  // the limit is in the book's money: without one, the comparison cannot be made here
-  if (!baseCurrency) throw new EmailSendError(409, 'Set the workspace currency before this invoice is emailed (the approval limit is kept in it)');
-  const held = holdsSending(invoice, settings, baseCurrency);
-  let now = new Date().toISOString();
-  const approver = isApproverRole(workspaceRole(workspace, input.uid))
-    || Boolean(approvesInPlace(workspace, input.uid, workspaceToday(workspace, now)));
-  // The job's earlier selection can be stale. A scheduled send is never an
-  // approval, so the shared send boundary must still refuse a held invoice.
-  if (held && input.system) throw new EmailSendError(409, 'This invoice must be approved before a scheduled email is sent');
-  if (held && !input.system) {
-    if (!approver) {
-      throw new EmailSendError(409, approvalStatus(invoice, settings, baseCurrency) === 'rejected'
-        ? 'An owner or an accountant sent this invoice back — fix what they wrote before it goes to the customer'
-        : 'This invoice is over the approval limit: an owner or an accountant must approve it first (Settings → Emails & Reminders)');
-    }
-    // PR-044: emailing a held invoice must obey the same two-person rule as saving it. The preparer (or
-    // the sole approver) cannot sign off by email; only someone allowed to approve may, and a delegate
-    // approving in place counts the same way serverApproval treats it.
-    const preparedBy = (invoice.approval as { requestedBy?: string } | undefined)?.requestedBy || (invoice.uid as string | undefined);
-    if (twoPersonOn(workspace) && !mayApprove(true, input.uid, preparedBy)) {
-      throw new EmailSendError(409, TWO_PERSON_REFUSAL);
-    }
-  }
-
+  const { settings, held, approver } = signatureForSending(workspace, invoice, input.uid, input.system);
   // kept before the email is written, so the link in it works whoever else asks for this invoice's code meanwhile
   const token = await ensurePayCode(db, input.invoiceId, input.workspaceId);
 
-  const currency = emailCurrency(invoice.currency, workspace);
-  const today = formatTzDate(new Date(), typeof workspace.timezone === 'string' ? workspace.timezone : 'UTC');
-  // a reminder asks for what is due by now; what the customer holds back until the work is done waits for its own day
-  const chasing = input.template === 'reminder' || input.template === 'dunning';
-  const due = typeof invoice.dueDate === 'string' ? openDueDay(invoice) : '';
-  const outstandingCents = (chasing && askableCents(invoice, today)) || calculateAmountDue(invoice);
-  const daysOverdue = due && /^\d{4}-\d{2}-\d{2}$/.test(due) ? Math.max(0, dayNumber(today) - dayNumber(due)) : 0;
+  const { today, due, currency, outstandingCents, daysOverdue } = invoiceEmailFacts(workspace, invoice, input.template === 'reminder' || input.template === 'dunning');
   // CC-01: the link carries this email's own row in the send log, so opening it says who opened the invoice. A payment
   // letter's row is named after its step, which is what keeps a step from being sent twice.
   let eventId = db.collection('emailEvents').doc().id;
@@ -219,18 +156,7 @@ export async function emailInvoice(db: Firestore, input: EmailInvoiceInput) {
       { language: letter.language },
     );
   } else {
-    const values: TemplateValues = {
-      company: documentCompany(invoice, workspace),
-      customer: String(invoice.customerName || customer?.name || ''),
-      number: String(invoice.number || input.invoiceId),
-      amount: formatCurrency(Number(invoice.amountCents) || 0, currency),
-      amount_due: formatCurrency(outstandingCents, currency),
-      due_date: due || String(invoice.dueDate || '').slice(0, 10),
-      days_overdue: String(daysOverdue),
-      link: linkOf(),
-    };
-    const template = resolveTemplate(input.template, workspace.emailTemplates as EmailTemplates | undefined, effectiveLanguage);
-    message = renderEmail({ subject: input.subject?.trim() || template.subject, body: input.body?.trim() || template.body }, values, { language: effectiveLanguage });
+    message = invoiceEmailText({ workspace, invoice, invoiceId: input.invoiceId, customer, template: input.template, subject: input.subject, body: input.body, language: input.language, link: linkOf() }).message;
   }
 
 
@@ -283,7 +209,7 @@ export async function emailInvoice(db: Firestore, input: EmailInvoiceInput) {
   if (claimRef) await claimRef.update(delivery);
   else await logEmailEvent(db, { ...logBase, ...delivery }, eventId);
 
-  now = new Date().toISOString();
+  const now = new Date().toISOString();
   const metadata: Record<string, unknown> = {
     ...(invoice.metadata || {}),
     lastSentAt: now,

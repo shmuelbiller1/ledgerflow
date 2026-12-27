@@ -3142,5 +3142,15 @@
   "goodsReceived.deliveryGone": "This delivery is not on the order, or was already taken back",
   "goodsReceived.tookBack": "Took back delivery {receiptNumber}",
   "badDebtService.writeOffEarlierThanInvoice": "The write-off date ({date}) cannot be earlier than the invoice date ({invoiceDate})",
-  "documentPostService.datedAfterWriteOff": "This invoice was written off on {writeOffDate}, so its date cannot be later. Undo the write-off first, then change the date"
+  "documentPostService.datedAfterWriteOff": "This invoice was written off on {writeOffDate}, so its date cannot be later. Undo the write-off first, then change the date",
+  "invoiceEmail.notSetUp": "Email is not set up yet, so nothing can be sent. Approve this after an owner has set it up",
+  "invoiceEmail.strangeWords": "These words in brackets are not known: {strange}",
+  "invoiceEmail.nothingOpen": "Nothing is open on this invoice, so there is nothing to remind of",
+  "invoiceEmail.notLate": "This invoice is not late yet, so no reminder is written",
+  "invoiceEmail.sentToday": "A reminder for this invoice already went out today",
+  "invoiceEmail.approvedToday": "An email like this for this invoice was already approved today",
+  "invoiceEmail.notSent": "The email about invoice {number} was not sent",
+  "invoiceEmail.emailTo": "Email to {to}",
+  "invoiceEmail.noInvoice": "This invoice is not in the selected workspace",
+  "invoiceEmail.noCustomer": "The customer of this invoice is not in the selected workspace"
 }
