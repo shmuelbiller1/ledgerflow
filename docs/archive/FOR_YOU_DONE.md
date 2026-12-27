@@ -1995,3 +1995,103 @@ edit. People who may not edit no longer see the add and edit buttons. The questi
 
 Raise the limit for the server code from 5,000,000 to 5,500,000 bytes. The limit is an alarm for screen code slipping
 into the server; two other checks in the same test catch that directly and stay as they were.
+
+## 23 Dec — May an outside agent record in the books without asking you each time? (PLAN §21)
+
+You said your goal is an agent that does the whole bookkeeping, marked so you can check and change it. The plan has three levels
+for each connected app: look, prepare, record alone. Looking and preparing are being built now. The question is only about the third.
+Example: the agent sees a phone bill you get every month. At level 2 it waits for your OK. At level 3 it records it, and you see it
+on the agent's page, marked, with an undo button.
+
+- [x] **Decided 24 Dec: yes.** An outside app may record by itself when the owner of those books turns it on. What it recorded is marked as
+  that app's work, with its own colour on the page "Who did what", and can be checked, changed or undone. The switch is off at the start and
+  the owner picks an "always ask me above this" amount. It never pays, sends, files, deletes, or changes a closed month.
+  You also said (24 Dec): start with the most that is safe, because someone who uses an outside system for this probably trusts it. So it may
+  record the everyday bookkeeping from the first day: bills, invoices, credits, payments from customers, ordinary entries, bank lines, stock,
+  time, projects and tasks. The full list is in PLAN §21. Default used by AI #1 for what you did not mention: the owner can also set an amount
+  for a whole day.
+  Another currency is allowed too (you, 24 Dec). Default used by AI #1: it asks when the exchange rate is missing or more than 5 percent away
+  from that day's rate.
+  The owner of the books chooses with switches which kinds of work it may record (you, 24 Dec). Default used by AI #1: the everyday work starts
+  on, new customers, vendors, accounts and rules start off, and what cannot be taken back (paying, payroll, sending, deleting, bank details,
+  access, closed months) has no switch and always asks.
+
+## 22 Dec — #1527 (one approval for a large run): migration to apply
+
+`supabase/migrations/20261222220000_review_manifests.sql` merged with #1527. AI #1 had no database connection in that
+session, so it is **not applied**. It adds one new private table, changes no existing data and is safe to run twice.
+Until then, freezing and approving a large run does not work. Everything else is unaffected.
+
+- [x] Applied to the live database on 22 Dec (`review_manifests`).
+
+## 22 Dec — four bugs from #1513: you chose the suggestions
+
+- [x] **Two checkout tabs (LB-05).** The second subscription is cancelled and refunded. Done in #1548.
+- [x] **View-only members and shared AI credits (LB-07).** They cannot spend them. Done in #1548.
+- [x] **Older Stripe notice addresses (LB-04).** Removed in #1548.
+- [x] **Link codes (LB-28).** Kept where only the server reads them; sent links keep working. In two steps: #1551
+  (merged, ceab268f3), then the move. Each needs a database change applied after its merge.
+- [x] `supabase/migrations/20261222230000_public_link_codes.sql` (from #1551) applied to the live database on 22 Dec.
+- [x] `supabase/migrations/20261222233000_move_public_link_codes.sql` (from #1560) applied to the live database on 23 Dec.
+  No codes were on the live rows, so nothing had to move.
+
+The two Stripe settings that were listed here are now in "Launch day" below (you, 23 Dec: no Stripe before launch).
+
+## 22 Dec — #1493 (closing one company at a time): migration to confirm
+
+`supabase/migrations/20261221130000_per_world_period_locks.sql` merged with #1493. The last recorded live check
+(115 files, 21 Dec) was before it, and nothing records it as applied. It makes the database itself refuse postings
+into a single closed company or location.
+
+- [x] Applied to the live database on 22 Dec (`per_world_period_locks`).
+
+## 22 Dec — #1511 (who may edit budgets): migration to apply
+
+`supabase/migrations/20261222100000_workspace_budget_editors.sql` merged with #1511. AI #1 had no database connection in
+that session, so it is **not applied**. It only tells the database about the new setting and changes no data.
+
+- [x] Applied to the live database on 22 Dec (`workspace_budget_editors`).
+
+## 22 Dec — #1504 (Flo prepares bills from files): migration to apply
+
+`supabase/migrations/20261222120000_evidence_intake_and_agent_runs.sql` merged with #1504. AI #1 had no database
+connection in that session, so it is **not applied**. It adds two new private tables, changes no existing data and is
+safe to run twice.
+
+- [x] Applied to the live database on 22 Dec (`evidence_intake_and_agent_runs`).
+
+## 21 Dec — Field-encryption key: temporary key set (replace it later)
+
+`FIELD_ENCRYPTION_KEY` was missing on Vercel, so field encryption (bank tokens, app logins, webhook
+secrets) fell back to `SYSTEM_SALT`. On 21 Dec Claude added a temporary `FIELD_ENCRYPTION_KEY`
+(normal, not Sensitive; production + preview) and redeployed, with your OK. Its value is in that chat's
+history, so it is temporary. Nothing was encrypted at the time (0 bank/app connections).
+
+- [x] **Done by you, 23 Dec** (you said so in chat; the value itself can't be checked from here): replace it with a value only you have seen (32+ random
+  characters, e.g. from Proton Pass). Do this **before** any bank or app connection is saved: then you
+  can just edit the value and redeploy. If something has been saved by then, follow
+  `docs/runbooks/key-rotation.md` (add `FIELD_ENCRYPTION_KEY_V3`, re-encrypt, keep the old one until done).
+- Never delete this variable once data is encrypted. `SYSTEM_SALT` and `INVITE_SECRET` stay as they are
+  (your decision, 21 Dec: you are the only Vercel team member).
+
+## #1423: two pricing questions left
+
+The plan table is final (you, 22 Dec) and in the code (#1518, plus the monthly email allowance in this branch). Yearly prices ($290, $990, $2,990) are built too: a person picks monthly or yearly.
+
+**Both answered, 27 Dec:**
+- **Stripe's card fee (CR-D1).** A LedgerFlow plan: the fee is in the price. A payment a business takes through LedgerFlow: that business pays the fee, not LedgerFlow. Online card payments stay off until this is built and tried with Stripe's test keys.
+- **The second Supabase project (CR-D2): delete it.** Only you can, in Supabase. Delete the one named "ledger flow" in Canada (ca-central-1), and **only** if its address does not start with `sbxxbbscuwmlkvcvkbxi`: that one is the live site.
+
+## 22 Dec — Background bill preparation (#1470 D14): does it use the AI allowance?
+
+Flo will be able to prepare draft bills from files while you are away. The first version reads the files without calling an AI model. Should that still count against the monthly AI allowance? **Default: no, it counts only when a model is called.** Built that way in #1504.
+
+**Also answered by the owner (24 Dec):** everything goes by money. AI credits are the only monthly AI limit; plans no longer also count how many times AI is used. A use costs what the AI company says it billed us; when it names no amount, the tokens (in, out and cached) times its price list. The 20% markup stays and covers failed calls. Default used by AI #1: in the rare case that a good answer comes back with no amount and no token count, it keeps the up to 15 credits (about 1.5 cents) held for it, so AI use is never free; before, that hold ended after ten minutes.
+
+- [x] **Decided 24 Dec: free businesses only.** A failed AI question is free for the customer, but the AI company may still bill you for it. A business on the Free plan can have 50 failed AI uses a day (questions and receipts together; the day ends at midnight UTC), then the assistant rests until tomorrow. Paid plans have no such limit.
+
+**Answered by the owner (24 Dec):** the AI allowance charges only real AI cost. The price comes from the API cost, plus your markup. Failed calls are free to the customer, and a successful call in the same turn is charged its own cost; the markup covers them. Failed turns cost nothing; the 20% markup covers them. A failed call inside a turn that answers is free; the successful calls in that turn are charged at their own cost. A background bill preparation that makes no model call counts nothing. Built in the D11/D15 change: failed calls cost no credits and our provider cost stays in the trace, a no-model run uses no allowance, a model-budget run expires with a clear message when the allowance is used up, and the allowance recovers after the monthly reset.
+
+## 21 Dec — Payment-volume limit (#1473): warn or block?
+
+**Answered by the owner (23 Dec): only a warning.** When a business passes its plan's monthly online payment volume, LedgerFlow says so to its owner. No customer payment and no payout is ever refused or held back because of it. Built in #1569 (b27e8f140): Settings, Usage shows the amount, and the owner gets one notice a month. The refusal in #1549 is not used. The other limits (books, clients, storage, emails) are in since #1473 and still refuse.
