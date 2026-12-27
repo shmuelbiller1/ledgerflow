@@ -1,6 +1,5 @@
 
 
-import { whatEntriesAreFor } from '../../areas/accounting/domain/accountForEntry';
 import { ClearSearchButton } from '../ui/ClearSearchButton';
 import { useState, useMemo } from 'react';
 import { needYouFirst, reconciliationSummary } from '../../lib/reconciliationSummary';
@@ -8,7 +7,7 @@ import { CreateFromBankLine } from './CreateFromBankLine';
 import BankLineDetails from './BankLineDetails';
 import { ArrowLeftRight, Sparkles, Search, AlertCircle, ArrowRight, ShieldCheck, Zap, RefreshCw, Link as LinkIcon, X, Check, Loader2, Lock, History, Info, Layers, Maximize2 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
-import { cn, formatCurrency, formatDate } from '../../lib/utils';
+import { cn, formatCurrency, resolveAccountName, formatDate } from '../../lib/utils';
 import { bankLineAgeGroup, bankLineAgeLabels, oldestBankLinesFirst } from '../../lib/bankLineAge';
 import { civilMonthDay, getLocalDateISO } from '../../lib/calendarDate';
 import { cashLegForBankLine } from '../../lib/reconciliationSuggestions';
@@ -354,7 +353,7 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
                       <div className="text-start flex flex-col gap-1 overflow-hidden ps-1">
                         <div className="flex items-center gap-2">
                           <span className={cn("text-xs font-semibold uppercase tracking-wider font-mono", isSelected ? "text-[var(--text)]" : "text-[var(--muted)]")}>
-                            {civilMonthDay(ltx.date)} • {whatEntriesAreFor(accounts).text(ltx)}
+                            {civilMonthDay(ltx.date)} • {resolveAccountName(accounts, ltx.lines?.[0]?.accountId, ltx.lines?.[0]?.accountName)}
                           </span>
                           {isPossibleMatch && !isSelected && <Zap aria-hidden="true" size={10} className="text-[var(--pos)] animate-pulse" />}
                         </div>

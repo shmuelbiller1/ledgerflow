@@ -1,11 +1,11 @@
 import React from 'react';
-import { formatCurrency } from '../../lib/utils';
-import type { Project } from '../../types';
-import { RecordInlineField } from '../ui/RecordInlineField';
-import { projectsWords } from '../../locales/areas/projects';
-import { useArea } from '../../locales/useArea';
-import { useBookCurrency } from '../../hooks/useBookCurrency';
-import { AGREED_PRICE_FIELD, agreedPriceOf } from '../../areas/work/domain/workInProgress';
+import { formatCurrency } from '../../../lib/utils';
+import type { Project } from '../../../types';
+import { RecordInlineField } from '../../../components/ui/RecordInlineField';
+import { projectsWords } from '../../../locales/areas/projects';
+import { useArea } from '../../../locales/useArea';
+import { useBookCurrency } from '../../../hooks/useBookCurrency';
+import { AGREED_PRICE_FIELD, agreedPriceOf } from '../domain/workInProgress';
 export function ProjectInlineDetails({ project, canWrite = true }: { project: Project; canWrite?: boolean }) {
   const t = useArea(projectsWords);
   const bookCurrency = useBookCurrency();

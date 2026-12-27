@@ -6,7 +6,7 @@ import ReportEmptyState from '../../../components/reporting/ReportEmptyState';
 import { useBookCurrency } from '../../../hooks/useBookCurrency';
 import { useCurrentRole } from '../../../hooks/useCurrentRole';
 import { useLedgerCollections } from '../../../hooks/useLedgerCollections';
-import { useProjectResults } from '../../../hooks/useProjectResults';
+import { useProjectResults } from './useProjectResults';
 import { csvMoneyForBook, downloadCsv } from '../../../lib/csvExport';
 import { formatCurrency } from '../../../lib/utils';
 import { projectsWords } from '../../../locales/areas/projects';

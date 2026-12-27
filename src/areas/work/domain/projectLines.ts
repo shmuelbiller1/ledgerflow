@@ -1,5 +1,5 @@
-import type { DimensionNode, Project, Transaction, TransactionLine } from '../types';
-import { jobReader, type JobReader } from '../areas/work/domain/jobNames';
+import type { DimensionNode, Project, Transaction, TransactionLine } from '../../../types';
+import { jobReader, type JobReader } from './jobNames';
 
 /**
  * Whether a ledger line belongs to a workspace Project: by its id or name, in the line's map or its old `project`

@@ -1,17 +1,17 @@
-import { WRITERS } from './types';
-import { deferEffects, type EffectIntent } from '../services/sandboxEffects';
-import { optionalAny, id200, z } from '../../lib/validation';
-import { TASK_KIND, taskProblem, type Task, type TaskInput } from '../../lib/tasks';
-import { workspaceRole } from '../../lib/periodLock';
-import { notify } from '../services/notificationService';
-import { notifyMentions } from '../services/mentionService';
+import { WRITERS } from '../../../server/commands/types';
+import { deferEffects, type EffectIntent } from '../../../server/services/sandboxEffects';
+import { optionalAny, id200, z } from '../../../lib/validation';
+import { TASK_KIND, taskProblem, type Task, type TaskInput } from '../domain/tasks';
+import { workspaceRole } from '../../../lib/periodLock';
+import { notify } from '../../../server/services/notificationService';
+import { notifyMentions } from '../../../server/services/mentionService';
 import {
   createTaskInTransaction,
   removeTaskInTransaction,
   setTaskStatusInTransaction,
   TaskError,
-} from '../services/taskService';
-import type { CommandDefinition } from './types';
+} from '../../../server/services/taskService';
+import type { CommandDefinition } from '../../../server/commands/types';
 
 const taskMissing = { code: 'NOT_FOUND', when: 'The task is not in the selected workspace.', next: 'Reload the task list and choose an existing task.' };
 

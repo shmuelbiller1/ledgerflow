@@ -5,8 +5,8 @@
  * Kept with the workspace's documents (kind "task", no `uid`, so they never show in anyone's Vault)
  * and written by the server only (src/server/services/taskService.ts).
  */
-import type { RecordRef, RecordType } from './recordLinks';
-import { recordShared } from '../locales/areas/record-shared';
+import type { RecordRef, RecordType } from '../../../lib/recordLinks';
+import { recordShared } from '../../../locales/areas/record-shared';
 
 export const TASK_KIND = 'task';
 export const MAX_TASK_TITLE = 200;
@@ -45,7 +45,10 @@ export const TASK_RECORD_TYPES: Array<{ value: RecordType; label: string }> = [
 export interface TaskInput { title?: unknown; note?: unknown; assignee?: unknown; due?: unknown; record?: unknown }
 
 /** A date written YYYY-MM-DD that is on the calendar: "2026-02-31" would otherwise be read as 3 March. */
-const isDay = (text: string) => /^\d{4}-\d{2}-\d{2}$/.test(text) && !Number.isNaN(Date.parse(text)) && new Date(text).toISOString().slice(0, 10) === text;
+const isDay = (text: string) => {
+  const [, year, month, day] = (/^(\d{4})-(\d{2})-(\d{2})$/.exec(text) || []).map(Number);
+  return month >= 1 && month <= 12 && day >= 1 && day <= new Date(year, month, 0).getDate(); // day 0 of the next month is this month's last
+};
 
 /** What a new task needs; null when it is fine. Who may be given it is checked by the server. */
 export function taskProblem(input: TaskInput): string | null {

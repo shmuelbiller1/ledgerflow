@@ -24,6 +24,13 @@ Owner's request (26 Nov 2026): work out how AI use is charged. Measure what each
 add a markup (failed calls cost nothing; the markup covers them), turn it into points the customer can see,
 give each plan a default amount, and let the admin override a workspace (for example "treat as paid").
 
+
+## Who sees the real cost (owner, 27 Dec 2026)
+
+A customer sees credits only: used, left, and what each answer took. What the AI company charged LedgerFlow, an estimate of it, and the
+markup are shown on LedgerFlow's own admin page and nowhere else. The server leaves them out of every answer a customer's browser or
+connected app gets; hiding them on the screen is not enough.
+
 ## What happens today: three meters that disagree
 
 | Meter | Used by | What it charges | Problem |

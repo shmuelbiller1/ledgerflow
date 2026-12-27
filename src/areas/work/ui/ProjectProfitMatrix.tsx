@@ -1,18 +1,18 @@
-import ChartFrame, { ChartTooltip } from '../charts/ChartFrame';
-import { useAuthStore } from '../../stores/useAuthStore';
+import ChartFrame, { ChartTooltip } from '../../../components/charts/ChartFrame';
+import { useAuthStore } from '../../../stores/useAuthStore';
 
 
 import { motion } from 'motion/react';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, BarChart, Bar } from 'recharts';
 import { TrendingUp } from 'lucide-react';
-import { cn } from '../../lib/utils';
+import { cn } from '../../../lib/utils';
 
-import { useCommandDispatcher } from '../../hooks/useSystemContext';
-import { chartColor, chartColors, chartTick } from '../../lib/chartPalette';
-import { intelligenceWords } from '../../locales/areas/intelligence';
-import { useArea } from '../../locales/useArea';
-import { fillNodes } from '../../locales/fillNodes';
-import { screenLocale } from '../../lib/monthTitle';
+import { useCommandDispatcher } from '../../../hooks/useSystemContext';
+import { chartColor, chartColors, chartTick } from '../../../lib/chartPalette';
+import { intelligenceWords } from '../../../locales/areas/intelligence';
+import { useArea } from '../../../locales/useArea';
+import { fillNodes } from '../../../locales/fillNodes';
+import { screenLocale } from '../../../lib/monthTitle';
 
 interface ProjectProfitMatrixProps {
  projectStats: { id: string; name: string; profit: number; margin: number; expense: number }[];

@@ -290,6 +290,15 @@ export const ExecutePayRunModal: React.FC<ExecutePayRunModalProps> = ({
 }) => {
   const t = useArea(hrWords);
   const bookCurrency = useBookCurrency();
+  const scheduleOptions: Array<{ value: ExecutePayRunModalProps['runSchedule']; label: string }> = [
+    { value: 'all', label: t('payrollModals.everyoneEachOnePeriodTheir') },
+    { value: 'Monthly', label: t('payrollModals.monthlyPaidPeople') },
+    { value: 'Semi-Monthly', label: t('payrollModals.peoplePaidTwiceMonth') },
+    { value: 'Bi-Weekly', label: t('payrollModals.peoplePaidEveryTwoWeeks') },
+    { value: 'Weekly', label: t('payrollModals.weeklyPaidPeople') },
+  ];
+  const selectedScheduleLabel = (scheduleOptions.find(option => option.value === runSchedule) ?? scheduleOptions[0]).label;
+  const whoPaidDetailId = `${titleId}-who-paid-detail`;
   return (
   <div {...dialogProps} className="fixed inset-0 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4 z-50">
     <div className="bg-[var(--surface)] rounded-xl shadow-xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden border border-[var(--line)]">
@@ -317,16 +326,13 @@ export const ExecutePayRunModal: React.FC<ExecutePayRunModalProps> = ({
               />
             </Labelled>
           </div>
-          <div>
+          <div className="sm:col-span-2">
             <Labelled labelClassName="block font-semibold text-[var(--text)] mb-1" label={t('payRunApprovals.whoPaid')}>
-              <select value={runSchedule} onChange={e => setRunSchedule(e.target.value as typeof runSchedule)} className="input-field w-full p-2 bg-[var(--surface)] border border-[var(--line)] rounded-lg">
-                <option value="all">{t('payrollModals.everyoneEachOnePeriodTheir')}</option>
-                <option value="Monthly">{t('payrollModals.monthlyPaidPeople')}</option>
-                <option value="Semi-Monthly">{t('payrollModals.peoplePaidTwiceMonth')}</option>
-                <option value="Bi-Weekly">{t('payrollModals.peoplePaidEveryTwoWeeks')}</option>
-                <option value="Weekly">{t('payrollModals.weeklyPaidPeople')}</option>
+              <select value={runSchedule} onChange={e => setRunSchedule(e.target.value as typeof runSchedule)} aria-describedby={whoPaidDetailId} className="input-field w-full p-2 bg-[var(--surface)] border border-[var(--line)] rounded-lg">
+                {scheduleOptions.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
               </select>
             </Labelled>
+            <p id={whoPaidDetailId} className="mt-1 text-[var(--muted)] whitespace-normal break-words">{selectedScheduleLabel}</p>
           </div>
           {([
             [t('payrollModals.bankAccountPayGoesOut'), selectedBankAccountId, setSelectedBankAccountId, bankAccounts],
