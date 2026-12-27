@@ -17,13 +17,15 @@ Also prevent bypass by automated contributors and require branches to be up to d
 
 ## Draft tier (owner, 9 Dec 2026)
 
-A **draft** pull request runs the quick tier on every push; marking it **ready for review** runs the full tier
-on the same commit, and every later push to a ready pull request runs the full tier again.
+A **draft** pull request runs the draft tier on every push; marking it **ready for review** runs the full tier
+on the same commit, and every later push to a ready pull request runs the full tier again. A push to `main`
+uses the separate `quick` tier: validate, the whole unit suite with its coverage gate, and the build (no
+browsers, time zones or currencies). `tier=draft` is only a draft pull request.
 
-| | Draft (quick) | Ready, `main`, by hand (full) |
+| | Draft (draft tier) | Ready, `main`, by hand (full) |
 |---|---|---|
 | Lint, typecheck, database rules | yes | yes |
-| Unit suite (4 shards) and coverage gate | yes | yes |
+| Unit tests | changed area: import-reached tests, whole-code guards and tests naming a changed file (1, 2 or 4 shards) | the whole suite in four shards with the merged coverage gate |
 | Production build | when a bundle input changed | when a bundle input changed |
 | Browser tests | only the specs the change touched | all five shards (or the changed specs for a spec-only change) |
 | Time-zone and currency runs (12 jobs) | no | the unit tests the change reaches |
@@ -35,17 +37,51 @@ One run by hand is not a full run: the robot's pull request that refreshes `docs
 merge, 16 times in 90 minutes, while the pull requests of nine agents waited. It now runs what its files need, as any pull request:
 the documentation checks. A file that is not a document in that branch, or a comparison that fails, still runs everything.
 
-Marking a draft ready does not repeat what already passed on that commit. A draft's runs have a concurrency
-group of their own, so marking it ready does not cancel the draft's run of the same commit (before 9 Dec it
-did, and the ready run then found nothing to reuse and ran everything again). The `reuse` job waits for that
-run to finish (up to 35 minutes); if its validate, all four unit shards and its build (when it ran) passed,
-the ready run's validate, unit shards and build report "skipped" and the coverage gate names that run, even
-if something else in the draft's run failed. The jobs the draft skipped (time zones, currencies, browsers)
-do not wait: they start at once. A push is a new commit, so it never reuses anything.
+Marking a draft ready does not cancel the draft's run of the same commit (a concurrency group of its own;
+before 9 Dec it did, and the ready run then found nothing to reuse and ran everything again). The `reuse` job
+waits for that run to finish (up to 35 minutes). If validate, all four unit shards and the build (when it ran)
+passed, the ready run reuses validate, the unit shards and the build and the coverage gate names that run,
+even if something else in the draft's run failed. For a draft-tier draft, validate and the build are still
+reused when they passed, but its `(draft)` unit jobs never stand in for the full suite: the ready run always
+starts all four unit shards and the coverage gate again. This is the cost of fewer unit tests on a draft:
+a ready run can no longer reuse the unit result of a green draft on the same commit. The jobs the draft
+skipped (time zones, currencies, browsers) do not wait for `reuse`: they start at once. A push is a new
+commit, so it never reuses anything.
 
 GitHub cannot merge a draft, so every merge has passed the full tier. `scripts/ci-change-scope.mjs`
-(`applyTier`, `CI_TIER=quick`) decides; `node scripts/ci-change-scope.mjs --explain <files>` with
-`CI_TIER=quick` shows the quick plan.
+(`applyTier`, `CI_TIER=draft`) decides; `node scripts/ci-change-scope.mjs --explain <files>` with
+`CI_TIER=draft` shows the draft plan.
+
+The draft's unit selection comes from `scripts/ci-affected-tests.mjs` (`selectDraftUnitTests`): the
+import graph from the changed files plus the whole-code guards from `scripts/ready.mjs` and the tests
+that name a changed file. A setup change, a deletion or an unreadable diff fails closed to the whole
+suite. The shard count comes from the length of the shard list (`draft_unit_shard_count`), so the job
+name and `TEST_SHARD` say `(draft) 1/1` for one shard and `1/2`, `2/2` for two; the step prints
+"ran N of M files". Draft unit job names carry `(draft)` and the draft gate is named
+`Accounting & Security Test Suites (draft, changed area only)` (and the browser gate
+`Playwright E2E Smoke Suite (draft, changed specs only)`), so the required full gate names are missing
+until the full run reports. A ready run always runs the whole unit suite and the coverage gate; a push
+to main (`tier=quick`) keeps the full four unit shards and the coverage gate.
+
+### P4.5 (OPEN-464) CI efficiency, 26 Dec 2026
+
+Measured from the last 15 completed CI runs on `main` and 15 completed CI runs on pull requests
+(26 Dec 2026): the four full unit shards took a median 14.8 min each on both `main` and pull requests,
+while the six time-zone jobs took 11.1–11.2 min and the six currency jobs 11.2–11.7 min. Pull-request
+runs had 9 of 15 cancelled by the next push; 33 of 56 started unit-shard jobs were cancelled. Browser
+shards 1–5 took medians 13.1, 11.8, 11.8, 11.0 and 13.7 min. The unit suite was the biggest repeated
+work on every draft push and every cancelled run. Draft PRs now run the changed-area unit tests; ready
+PRs, main and the nightly run the full four-shard suite and coverage gate. A draft change that selects
+only the whole-code guards (for example a browser-spec-only change) runs 2 shards in this repository,
+saving 2 shard jobs; a broad change still reaches most of the suite and runs all 4, and setup, workflow
+or dependency changes fail closed to the full suite. A draft-tier draft still reuses its passed validate
+and build on a ready run, but not its unit result (see above). The measured saving per such draft push is
+about 29.6 runner-minutes (two shards at the 14.8 min median); broad drafts save no unit-shard time.
+
+Not done, because it would weaken a gate: running only a changed-area subset on ready PRs, skipping any
+whole-code guard, or lowering the coverage gate, pixel threshold, timeout or shard count; no job is
+deleted or marked optional. The browser shard weights were left alone because no shard exceeded the
+slowest by more than 2.7 minutes and no fresh per-spec artifact data was used to rebalance them.
 
 Why (measured 8 Dec, PR runs of CI): 72 runs, of which **38 were cancelled** by the next push to the same pull
 request, 12 failed and 22 passed. Every one of them started 27 jobs, about 140 runner-minutes, on a public
