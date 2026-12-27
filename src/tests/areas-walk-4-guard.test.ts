@@ -57,7 +57,6 @@ const WAITING_LEFTOVERS: Record<string, number> = {
   'src/components/platform/settings/MigrationTrialBalanceProof.tsx': 1,
   'src/components/platform/settings/MoveHomeCurrency.tsx': 3,
   'src/components/platform/settings/NumberingSettings.tsx': 1,
-  'src/components/platform/settings/OnlinePaymentsSettings.tsx': 3,
   'src/components/platform/settings/PaymentTermsSettings.tsx': 1,
   'src/components/platform/settings/PaymentTypesSettings.tsx': 1,
   'src/components/platform/settings/PriceListImportView.tsx': 3,
