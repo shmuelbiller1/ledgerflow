@@ -123,7 +123,7 @@ function CompanyPayments({ workspaceId }: { workspaceId: string | null }) {
   const accountField = (name: AccountField, label: string, help?: string) => (
     <div>
       <label htmlFor={`${id}-${name}`} className="micro-label">{label}</label>
-      <select id={`${id}-${name}`} value={shown(name)} onChange={e => setChosen(all => ({ ...all, [name]: e.target.value }))}
+      <select id={`${id}-${name}`} value={shown(name)} disabled={busy} onChange={e => setChosen(all => ({ ...all, [name]: e.target.value }))}
         aria-describedby={help ? `${id}-${name}-help` : undefined} className="input-field w-full min-h-11 px-3 py-2 text-sm bg-[var(--surface)] border border-[var(--line)] rounded-lg text-[var(--text)]">
         {/* an account that is saved can be changed, not taken away: the money has to be recorded somewhere */}
         {!valueOf(name) && <option value="">{t('choose')}</option>}
@@ -136,7 +136,7 @@ function CompanyPayments({ workspaceId }: { workspaceId: string | null }) {
   const body = () => {
     if (sample) return <p className="text-sm text-[var(--muted)]">{t('sample')}</p>;
     if (!canChange) return <p className="text-sm text-[var(--muted)]">{t('ownersOnly')}</p>;
-    if (failed) return <p role="alert" className="text-sm text-[var(--text)]">{t('loadFailed')} <button type="button" className="btn-tonal" onClick={() => void load()}>{t('tryAgain')}</button></p>;
+    if (failed) return <p role="alert" className="text-sm text-[var(--text)]">{t('loadFailed')} <button type="button" className="btn-tonal" disabled={busy} aria-busy={busy} onClick={() => run(async () => { setFailed(false); await load(); })}>{busy ? t('loading') : t('tryAgain')}</button></p>;
     if (!status) return <p role="status" className="text-sm text-[var(--muted)]">{t('loading')}</p>;
     if (!connection && !status.paymentsReady) return <p role="status" className="text-sm text-[var(--text)]">{t('notOpen')}</p>;
     if (!connection && !canConnect) return <p role="status" className="text-sm text-[var(--text)]">{t('ownerConnects')}</p>;
@@ -156,7 +156,7 @@ function CompanyPayments({ workspaceId }: { workspaceId: string | null }) {
         <div className="grid gap-4 sm:grid-cols-2">
           {!connection && <div>
             <label htmlFor={`${id}-country`} className="micro-label">{t('country')}</label>
-            <select id={`${id}-country`} value={country} onChange={e => setCountry(e.target.value)} className="input-field w-full min-h-11 px-3 py-2 text-sm bg-[var(--surface)] border border-[var(--line)] rounded-lg text-[var(--text)]">
+            <select id={`${id}-country`} value={country} disabled={busy} onChange={e => setCountry(e.target.value)} className="input-field w-full min-h-11 px-3 py-2 text-sm bg-[var(--surface)] border border-[var(--line)] rounded-lg text-[var(--text)]">
               {[...ONLINE_PAYMENT_COUNTRIES].map(code => ({ code, name: names.of(code) ?? code })).sort((a, b) => a.name.localeCompare(b.name))
                 .map(({ code, name }) => <option key={code} value={code}>{name}</option>)}
             </select>
@@ -167,11 +167,11 @@ function CompanyPayments({ workspaceId }: { workspaceId: string | null }) {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <button type="button" className="btn-primary" onClick={() => void (connection ? save() : goToStripe())}
-            disabled={busy || (connection ? Object.keys(chosen).length === 0 : (Object.keys(CHOICES) as AccountField[]).some(name => !shown(name)))}>
-            {t(connection ? 'save' : 'connect')}
+            disabled={busy || (connection ? Object.keys(chosen).length === 0 : (Object.keys(CHOICES) as AccountField[]).some(name => !shown(name)))} aria-busy={busy}>
+            {busy ? t('working') : t(connection ? 'save' : 'connect')}
           </button>
-          {connection && canConnect && (!stripeDone || connection.metadata?.payoutsEnabled !== true) && <button type="button" className="btn-tonal" onClick={() => void goToStripe()} disabled={busy}>{t('continue')}</button>}
-          {connection && <button type="button" className="btn-tonal" onClick={() => void check()} disabled={busy}>{t('check')}</button>}
+          {connection && canConnect && (!stripeDone || connection.metadata?.payoutsEnabled !== true) && <button type="button" className="btn-tonal" onClick={() => void goToStripe()} disabled={busy} aria-busy={busy}>{busy ? t('working') : t('continue')}</button>}
+          {connection && <button type="button" className="btn-tonal" onClick={() => void check()} disabled={busy} aria-busy={busy}>{busy ? t('checking') : t('check')}</button>}
         </div>
         {!connection && <p className="text-xs text-[var(--muted)]">{t('connectHelp')}</p>}
       </div>

@@ -9,6 +9,7 @@ import { booksFindings } from '../../lib/booksFindings';
 import { DoubleEntryAuditor } from '../../services/auditor';
 import { cn, formatCurrency, getLocalDateISO } from '../../lib/utils';
 import { baseAbsoluteTotal } from '../../lib/txFilters';
+import { useDialog, useGuardedClose } from '../../hooks/useDialog';
 
 import { BRAND_NAME } from '../../config/brand';
 import { shellWords } from '../../locales/areas/shell-words';
@@ -34,6 +35,8 @@ export default function DiagnosticConsole({ isOpen, onClose }: DiagnosticConsole
   const [history, setHistory] = useState<string[]>([]);
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const requestClose = useGuardedClose(input.trim() !== '', words('diagnosticConsole.systemTerminal', { product: BRAND_NAME }), onClose, isOpen);
+  const { dialogProps, titleId } = useDialog(requestClose, isOpen);
 
   const transactions = useLedgerStore(s => s.transactions);
   const rawAccounts = useLedgerStore(s => s.accounts);
@@ -151,10 +154,10 @@ export default function DiagnosticConsole({ isOpen, onClose }: DiagnosticConsole
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            onClick={onClose}
+            onClick={requestClose}
             className="fixed inset-0 bg-black/40 backdrop-blur-sm z-50"
           />
-          <motion.div 
+          <motion.div {...dialogProps}
             initial={{ opacity: 0, scale: 0.95, y: 20 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 20 }}
@@ -163,13 +166,14 @@ export default function DiagnosticConsole({ isOpen, onClose }: DiagnosticConsole
             <div className="bg-[var(--surface)] px-5 py-3.5 flex items-center justify-between border-b border-[var(--line)]">
               <div className="flex items-center gap-3">
                 <Terminal aria-hidden="true" size={16} className="text-[var(--brass-text)]" />
-                <span className="text-xs font-medium text-[var(--faint)] uppercase tracking-wider">{words('diagnosticConsole.systemTerminal', { product: BRAND_NAME })}</span>
+                <span id={titleId} className="text-xs font-medium text-[var(--faint)] uppercase tracking-wider">{words('diagnosticConsole.systemTerminal', { product: BRAND_NAME })}</span>
               </div>
-              <button aria-label={words('aICustomBlueprint.close')} onClick={onClose} className="dialog-close text-[var(--faint)] hover:text-[var(--text)] transition-colors"><X aria-hidden="true" size={18} /></button>
+              <button aria-label={words('aICustomBlueprint.close')} onClick={requestClose} className="dialog-close text-[var(--faint)] hover:text-[var(--text)] transition-colors"><X aria-hidden="true" size={18} /></button>
             </div>
 
             <div 
               ref={scrollRef}
+              role="region" aria-label={words('diagnosticConsole.systemTerminal', { product: BRAND_NAME })} tabIndex={0}
               className="min-h-[250px] max-h-[55vh] p-6 overflow-y-auto custom-scrollbar text-xs leading-relaxed text-[var(--faint)]"
             >
               {withHistoryKeys(history).map(({ line, key }) => (

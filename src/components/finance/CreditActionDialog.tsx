@@ -44,7 +44,8 @@ export default function CreditActionDialog({ target, onClose }: { target: Credit
   const [date, setDate] = useState(initialDate);
   const [busy, setBusy] = useState(false);
   const dirty = Boolean(documentId || cashAccountId || amount !== initialAmount || date !== initialDate);
-  const guardedClose = useGuardedClose(dirty && !busy, target.mode === 'apply' ? t('creditActionDialog.creditApplication') : t('creditActionDialog.creditRefund'), onClose);
+  const guardedClose = useGuardedClose(dirty, target.mode === 'apply' ? t('creditActionDialog.creditApplication') : t('creditActionDialog.creditRefund'), onClose);
+  const requestClose = () => { if (!busy) guardedClose(); };
   const { dialogProps, titleId } = useDialog(guardedClose);
 
   const openDocuments = useMemo(() => {
@@ -61,6 +62,7 @@ export default function CreditActionDialog({ target, onClose }: { target: Credit
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (busy) return;
     if (!currency) return toast.error(t('creditActionDialog.setWorkspaceCurrencyBeforeApplying'));
     const amountCents = TruthEngine.parseAmountToCents(amount || '0', currency); // the credit's own currency or the books' currency for a legacy credit
     if (!amountCents || amountCents <= 0) return toast.error(t('creditActionDialog.enterAmount'));
@@ -126,8 +128,8 @@ export default function CreditActionDialog({ target, onClose }: { target: Credit
           <input id="credit-amount" inputMode="decimal" disabled={!currency} value={amount} onChange={e => setAmount(e.target.value)} className="input-field w-full rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 py-2 font-mono text-sm" />
         </div>
         <div className="flex justify-end gap-2">
-          <button type="button" onClick={guardedClose} className="rounded-lg border border-[var(--line)] px-4 py-2 text-sm">{t('accountRegisterView.cancel')}</button>
-          <button type="submit" disabled={busy || !currency} className="rounded-lg bg-[var(--brass)] px-4 py-2 text-sm font-bold text-[var(--on-brass)] disabled:opacity-50">{busy ? t('creditActionDialog.saving') : title}</button>
+          <button type="button" onClick={requestClose} disabled={busy} aria-busy={busy} className="rounded-lg border border-[var(--line)] px-4 py-2 text-sm disabled:opacity-50">{t('accountRegisterView.cancel')}</button>
+          <button type="submit" disabled={busy || !currency} aria-busy={busy} className="rounded-lg bg-[var(--brass)] px-4 py-2 text-sm font-bold text-[var(--on-brass)] disabled:opacity-50">{busy ? t('creditActionDialog.saving') : title}</button>
         </div>
       </form>
     </div>

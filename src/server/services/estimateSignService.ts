@@ -9,6 +9,7 @@ import { SIGN_TOKEN, signatureProblem, signState, type EstimateSignature } from 
 import { formatMoney as formatCurrency } from '../../lib/moneyFormat';
 import { writeServerAuditLog } from './auditLogService';
 import { notify } from './notificationService';
+import { todayIn } from './postingContextLoader';
 
 /**
  * Signing an estimate online (Y-20, src/lib/estimateSignature.ts). The bearer token is stored in a
@@ -55,7 +56,7 @@ const WRITERS = ['owner', 'accountant', 'bookkeeper'];
 export async function createSignLink(
   db: Firestore,
   input: { workspaceId: string; estimateId: string; uid: string; email?: string },
-  today: string,
+  today?: string,
   outerTx?: Transaction,
 ): Promise<{ token: string }> {
   const work = async (t: Transaction): Promise<{ token: string }> => {
@@ -67,7 +68,8 @@ export async function createSignLink(
     if (!est || est.workspaceId !== input.workspaceId) throw new SignError(404, 'That estimate is not in this workspace');
     // asking the customer to sign is sending it: a quote starts as a draft, and nothing else in the app moves it on
     const draft = est.status === 'draft';
-    const state = signState(draft ? { ...est, status: 'sent' } : est, today);
+    const day = today ?? todayIn(typeof ws.timezone === 'string' ? ws.timezone : undefined);
+    const state = signState(draft ? { ...est, status: 'sent' } : est, day);
     if (state === 'signed') throw new SignError(409, 'This estimate is already accepted');
     if (state !== 'open') throw new SignError(409, state === 'expired' ? 'This estimate has expired: give it a later date first.' : 'This estimate can no longer be accepted');
 
@@ -136,7 +138,7 @@ function offerOf(est: Record<string, unknown>, ws: Record<string, unknown>) {
 const markOf = (offer: ReturnType<typeof offerOf>): string => crypto.createHash('sha256').update(JSON.stringify(offer)).digest('hex').slice(0, 32);
 
 /** What the customer sees on the signing page; null for a link that is not valid. */
-export async function signView(db: Firestore, token: string, today: string) {
+export async function signView(db: Firestore, token: string, today?: string) {
   const found = await byToken(db, token);
   if (!found) return null;
   const { link } = found;
@@ -151,17 +153,18 @@ export async function signView(db: Firestore, token: string, today: string) {
   // A remaining writer can request a replacement, which rotates the old bearer token out.
   if (!link.createdBy || !WRITERS.includes(workspaceRole(ws as never, link.createdBy))) return null;
   const offer = offerOf(est, ws);
+  const day = today ?? todayIn(typeof ws.timezone === 'string' ? ws.timezone : undefined);
   const signature = est.signature as EstimateSignature | undefined;
   return {
     company: documentCompany(est, ws),
     ...offer,
     terms: markOf(offer),
-    state: signState(est, today),
+    state: signState(est, day),
     ...(signature ? { signedBy: signature.name, signedAt: signature.signedAt } : {}),
   };
 }
 
-export async function signEstimate(db: Firestore, token: string, input: { name?: unknown; agree?: unknown; extras?: unknown; totalCents?: unknown; terms?: unknown }, evidence: { ip?: string; userAgent?: string }, today: string) {
+export async function signEstimate(db: Firestore, token: string, input: { name?: unknown; agree?: unknown; extras?: unknown; totalCents?: unknown; terms?: unknown }, evidence: { ip?: string; userAgent?: string }, today?: string) {
   const problem = signatureProblem(input);
   if (problem) throw new SignError(400, problem);
   const chosen = Array.isArray(input.extras) ? input.extras.slice(0, MAX_EXTRAS).map(String) : [];
@@ -182,7 +185,8 @@ export async function signEstimate(db: Firestore, token: string, input: { name?:
     if (!WRITERS.includes(workspaceRole(ws as never, link.createdBy))) {
       throw new SignError(403, 'This signing link is no longer valid. Ask for a new one.');
     }
-    const state = signState(est, today);
+    const day = today ?? todayIn(typeof ws.timezone === 'string' ? ws.timezone : undefined);
+    const state = signState(est, day);
     if (state === 'signed') throw new SignError(409, 'This estimate is already accepted');
     if (state !== 'open') throw new SignError(409, state === 'expired' ? 'This estimate has expired. Ask for a new one.' : 'This estimate can no longer be accepted');
     const agreed = withExtras(est, chosen);

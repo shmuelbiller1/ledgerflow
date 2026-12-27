@@ -172,6 +172,34 @@ describe('useDialog', () => {
     assert.equal(document.activeElement, description, 'Escape returns focus to the filter trigger');
   });
 
+  test('a scrolling panel with buttons is no stop of its own; one with text alone is', () => {
+    function Panel({ children }: { children: React.ReactNode }) {
+      const { dialogProps, titleId } = useDialog(() => {});
+      return <div {...dialogProps}><div role="region" aria-labelledby={titleId} tabIndex={0}><h2 id={titleId}>Restore?</h2>{children}</div></div>;
+    }
+    const first = render(<Panel><button type="button">Cancel</button><button type="button">Replace</button></Panel>);
+    const cancel = screen.getByRole('button', { name: 'Cancel' });
+    const replace = screen.getByRole('button', { name: 'Replace' });
+    assert.equal(document.activeElement, cancel, 'the first button has the focus, not the panel');
+    fireEvent.keyDown(cancel, { key: 'Tab', shiftKey: true });
+    assert.equal(document.activeElement, replace);
+    fireEvent.keyDown(replace, { key: 'Tab' });
+    assert.equal(document.activeElement, cancel);
+    first.unmount();
+    const saving = render(<Panel><button type="button" disabled>Cancel</button></Panel>);
+    assert.equal(document.activeElement, screen.getByRole('dialog'), 'while a save has the buttons switched off, the focus stays on the window');
+    saving.unmount();
+    render(<Panel><p>A long text</p></Panel>);
+    assert.equal(document.activeElement, screen.getByRole('region'), 'text alone can still be scrolled with the keyboard');
+  });
+
+  test('no form is called a region: it keeps its own role', () => {
+    const files = (dir: string): string[] => fs.readdirSync(dir, { withFileTypes: true }).flatMap(entry => (
+      entry.isDirectory() ? files(`${dir}/${entry.name}`) : entry.name.endsWith('.tsx') ? [`${dir}/${entry.name}`] : []));
+    const wrong = [...files('src/components'), ...files('src/areas')].filter(file => /<form\b(?:=>|[^>])*role="region"/.test(fs.readFileSync(file, 'utf8')));
+    assert.deepEqual(wrong, []);
+  });
+
   test('Escape in a dialog inside another closes only the inner one', () => {
     let outer = 0;
     let inner = 0;
@@ -199,6 +227,20 @@ describe('useDialog', () => {
     assert.equal(closed, 1, 'the modal answers Escape even when the event starts outside it');
     assert.equal(screen.queryByRole('dialog'), null);
     assert.equal(document.activeElement, opener, 'focus still returns to the opener');
+  });
+
+  test('Tab after focus drifted to the body returns into the dialog', () => {
+    render(<Page />);
+    fireEvent.click(screen.getByText('Open'));
+    const close = screen.getByText('Close');
+    const save = screen.getByText('Save');
+    (document.activeElement as HTMLElement).blur();
+    assert.equal(document.activeElement, document.body);
+    fireEvent.keyDown(document.body, { key: 'Tab' });
+    assert.equal(document.activeElement, close, 'Tab from a busy/disabled dialog control lands on the first focusable control');
+    (document.activeElement as HTMLElement).blur();
+    fireEvent.keyDown(document.body, { key: 'Tab', shiftKey: true });
+    assert.equal(document.activeElement, save, 'Shift+Tab from the body lands on the last focusable control');
   });
 
   test('drifted-focus Escape closes nested dialogs one at a time, the topmost first', () => {

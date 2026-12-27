@@ -90,7 +90,7 @@ export const AddEmployeeModal: React.FC<AddEmployeeModalProps> = ({
     <div className="bg-[var(--surface)] rounded-xl shadow-xl max-w-md w-full overflow-hidden border border-[var(--line)]">
       <div className="p-4 border-b border-[var(--line)] flex items-center justify-between bg-[var(--panel)]">
         <h2 id={titleId} className="text-sm font-bold text-[var(--text)]">{t('payrollModals.addEmployeeRoster')}</h2>
-        <button disabled={employeeSaving} aria-label={t('payrollModals.closeEmployeeDialog')} onClick={onClose} className="dialog-close p-1.5 text-[var(--muted)] hover:text-[var(--text)] rounded-md">
+        <button disabled={employeeSaving} aria-busy={employeeSaving} aria-label={t('payrollModals.closeEmployeeDialog')} onClick={onClose} className="dialog-close p-1.5 text-[var(--muted)] hover:text-[var(--text)] rounded-md">
           <X aria-hidden="true" className="w-4 h-4" />
         </button>
       </div>
@@ -211,6 +211,7 @@ export const AddEmployeeModal: React.FC<AddEmployeeModalProps> = ({
             type="button"
             onClick={onClose}
             disabled={employeeSaving}
+            aria-busy={employeeSaving}
             className="px-4 py-2 text-xs font-semibold text-[var(--text)] hover:bg-[var(--elevated)] rounded-lg transition-colors cursor-pointer"
           >
             {t('directDepositDialog.cancel')}
@@ -219,6 +220,7 @@ export const AddEmployeeModal: React.FC<AddEmployeeModalProps> = ({
             type="button"
             onClick={onSave}
             disabled={!empName || !empSalary || employeeSaving || !canWrite}
+            aria-busy={employeeSaving}
             className="px-4 py-2 text-xs font-semibold bg-[var(--contrast-bg)] hover:brightness-95 text-[var(--contrast-fg)] rounded-lg flex items-center gap-1.5 shadow-sm transition-colors disabled:opacity-50 cursor-pointer"
           >
             <Check aria-hidden="true" className="w-3.5 h-3.5" />
@@ -309,12 +311,12 @@ export const ExecutePayRunModal: React.FC<ExecutePayRunModalProps> = ({
             {t('payrollModals.previewWithholdingTaxesPostBalanced')}
           </p>
         </div>
-        <button aria-label={t('payrollModals.closePayrollRunDialog')} onClick={onClose} className="dialog-close p-1.5 text-[var(--muted)] hover:text-[var(--text)] rounded-md">
+        <button aria-label={t('payrollModals.closePayrollRunDialog')} onClick={onClose} disabled={posting} aria-busy={posting} className="dialog-close p-1.5 text-[var(--muted)] hover:text-[var(--text)] rounded-md">
           <X aria-hidden="true" className="w-4 h-4" />
         </button>
       </div>
 
-      <div className="flex-1 overflow-y-auto p-5 space-y-4 text-xs">
+      <div role="region" aria-label={t('payrollModals.executePayRun')} tabIndex={0} className="flex-1 overflow-y-auto p-5 space-y-4 text-xs">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <Labelled labelClassName="block font-semibold text-[var(--text)] mb-1" label={t('payrollModals.disbursementDate')}>
@@ -399,6 +401,8 @@ export const ExecutePayRunModal: React.FC<ExecutePayRunModalProps> = ({
       <div className="p-4 border-t border-[var(--line)] bg-[var(--panel)] flex items-center justify-between">
         <button
           onClick={onClose}
+          disabled={posting}
+          aria-busy={posting}
           className="px-4 py-2 text-xs font-semibold text-[var(--text)] hover:bg-[var(--elevated)] rounded-lg transition-colors cursor-pointer"
         >
           {t('directDepositDialog.cancel')}
@@ -407,6 +411,7 @@ export const ExecutePayRunModal: React.FC<ExecutePayRunModalProps> = ({
           type="button"
           onClick={onSubmit}
           disabled={posting || !canRunPayroll || !postingOn || staleTaxTable('us-federal-payroll', runPayDate) !== null}
+          aria-busy={posting}
           title={!canRunPayroll ? t('payrollModals.ownersAccountantsPostPayRuns') : staleTaxTable('us-federal-payroll', runPayDate) ? t('payrollModals.payrollTaxTablesNeedUpdating') : postingOn ? undefined : t('payrollModals.postingEstimatedPayRunsOff')}
           className="px-4 py-2 text-xs font-semibold bg-[var(--contrast-bg)] hover:brightness-95 text-[var(--contrast-fg)] rounded-lg flex items-center gap-1.5 shadow-sm transition-colors cursor-pointer disabled:opacity-50"
         >

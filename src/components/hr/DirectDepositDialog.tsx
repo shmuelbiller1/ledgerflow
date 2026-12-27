@@ -40,7 +40,8 @@ export function DirectDepositDialog({ run, workspace, onClose }: { run: PayRun; 
   const [editing, setEditing] = useState<{ id: string; bank: EmployeeBank } | null>(null);
   const [busy, setBusy] = useState(false);
   const dirty = editing !== null || JSON.stringify(company) !== savedCompanyJson;
-  const requestClose = useGuardedClose(dirty, t('directDepositDialog.directDeposit'), onClose, true);
+  const guardedClose = useGuardedClose(dirty, t('directDepositDialog.directDeposit'), onClose, true);
+  const requestClose = () => { if (!busy) guardedClose(); };
   const { dialogProps, titleId } = useDialog(requestClose, true);
   const bankOf = (id: string): EmployeeBank => {
     const e = employees.find(x => x.id === id);
@@ -52,7 +53,7 @@ export function DirectDepositDialog({ run, workspace, onClose }: { run: PayRun; 
   const setCo = (change: Partial<CompanyBank>) => setCompany(c => ({ ...c, ...change }));
 
   const saveBank = async () => {
-    if (!editing) return;
+    if (!editing || busy) return;
     const problem = bankProblem(editing.bank);
     if (problem) { toast.error(problem); return; }
     setBusy(true);
@@ -84,10 +85,10 @@ export function DirectDepositDialog({ run, workspace, onClose }: { run: PayRun; 
 
   return (
     <div {...dialogProps} className="fixed inset-0 bg-black/40 flex items-center justify-center p-4 z-50">
-      <div className="bg-[var(--surface)] rounded-xl shadow-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-5 space-y-4 text-xs text-left font-sans">
+      <div role="region" aria-label={t('directDepositDialog.directDeposit')} tabIndex={0} className="bg-[var(--surface)] rounded-xl shadow-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-5 space-y-4 text-xs text-left font-sans">
         <div className="flex items-start justify-between gap-3">
           <h2 id={titleId} className="text-base font-bold text-[var(--text)]">{t('directDepositDialog.directDepositFilePayRun', { date: formatDate(run.date) })}</h2>
-          <button type="button" onClick={requestClose} className="btn-quiet text-xs font-semibold">{t('deductionsCell.close')}</button>
+          <button type="button" onClick={requestClose} disabled={busy} aria-busy={busy} className="btn-quiet text-xs font-semibold">{busy ? t('payroll.saving') : t('deductionsCell.close')}</button>
         </div>
         <p className="text-[var(--text)]">{t('directDepositDialog.nachaAchFileEachPersons')}</p>
         <fieldset className="space-y-2">
@@ -151,12 +152,13 @@ export function DirectDepositDialog({ run, workspace, onClose }: { run: PayRun; 
                   <button
                     type="button"
                     disabled={busy}
+                    aria-busy={busy}
                     onClick={() => void saveBank()}
                     className="btn-tonal px-2.5 text-xs font-semibold disabled:opacity-50"
                   >
-                    {t('directDepositDialog.saveAccount')}
+                    {busy ? t('payroll.saving') : t('directDepositDialog.saveAccount')}
                   </button>
-                  <button type="button" onClick={() => setEditing(null)} className="btn-quiet text-xs font-semibold">
+                  <button type="button" onClick={() => setEditing(null)} disabled={busy} aria-busy={busy} className="btn-quiet text-xs font-semibold">
                     {t('directDepositDialog.cancel')}
                   </button>
                 </div>

@@ -14,7 +14,8 @@ import { useGuardedClose } from '../../hooks/useUnsavedChangesGuard';
 import { useFormDraft } from '../../hooks/useFormDraft';
 import { useNewRecord } from '../../hooks/useNewRecord';
 import { keptWith } from '../../lib/formDrafts';
-import { formatCurrency, formatDate, getLocalDateISO, readAmountCents } from '../../lib/utils';
+import { formatCurrency, formatDate, formatDecimal, getLocalDateISO, readAmountCents, safeConfirm } from '../../lib/utils';
+import { isQuoteExpired } from '../../lib/estimateSignature';
 import { isDefinitiveCommandRefusal } from '../../lib/commandTransport';
 import { Plus, ArrowRight, FileText, Eye, Download, Paperclip } from 'lucide-react';
 import { nextDocumentNumber } from '../../services/documentNumbers';
@@ -195,11 +196,12 @@ function EstimatesView() {
     valid: (v: unknown): v is typeof draftValue => keptWith(v, ['customerId', 'description', 'amountDollars', 'expiryDate'], 'lines') && v.currency === workspaceCurrency,
   });
   useNewRecord('estimate', canWrite, () => setIsCreating(true));
-  const closeCreateEstimate = useGuardedClose(estimateDirty, t('estimatesView.estimate'), () => { draft.clear(); resetCreateEstimate(); }, isCreating);
+  const guardedCloseCreateEstimate = useGuardedClose(estimateDirty, t('estimatesView.estimate'), () => { draft.clear(); resetCreateEstimate(); }, isCreating);
+  const closeCreateEstimate = () => { if (!isSubmitting) guardedCloseCreateEstimate(); };
 
   const handleCreateEstimate = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!currentWorkspaceId || !user) return;
+    if (!currentWorkspaceId || !user || isSubmitting) return;
     setCreateError(null);
     setSaveError('');
     const linesProblem = lines.length > 0 ? estimateLinesProblem(lines, workspaceCurrency) ?? estimateLinesProblem(extras, workspaceCurrency, true) : null;
@@ -290,7 +292,8 @@ function EstimatesView() {
   // converted → same invoice back) is the authority; this is the visible half.
   const [convertingId, setConvertingId] = useState<string | null>(null);
   const handleConvertToInvoice = async (est: EstimateRow) => {
-    if (!canWrite || !currentWorkspaceId || !user || ['converted', 'declined', 'expired'].includes(String(est.status)) || convertingId) return;
+    if (!canWrite || !currentWorkspaceId || !user || ['converted', 'declined'].includes(String(est.status)) || (String(est.status) === 'expired' && !isOrder(est)) || convertingId) return;
+    if (isQuoteExpired(est, getLocalDateISO()) && !safeConfirm(t('estimatesView.quoteEndedConvertAnyway', { date: formatDate(est.expiryDate || '') }))) return;
     setConvertingId(est.id);
 
     try {
@@ -314,7 +317,7 @@ function EstimatesView() {
       }
 
       const deposit = estimateDeposits(payments || [], est.id);
-      toast.success(t(deposit.unappliedCents > 0 ? 'estimatesView.estimateConvertedDraftInvoiceOpen' : 'estimatesView.estimateConvertedDraftInvoiceOpen2', { invoiceNumber, amount: formatCurrency(deposit.unappliedCents, est.currency) }));
+      toast.success(t(deposit.unappliedCents > 0 ? 'estimatesView.estimateConvertedDraftInvoiceOpen' : 'estimatesView.estimateConvertedDraftInvoiceOpen2', { invoiceNumber, amount: formatCurrency(deposit.unappliedCents, est.currency || workspaceCurrency) }));
     } catch (err) {
       toast.error((err as Error).message || t('estimatesView.failedConvertEstimate'));
     } finally {
@@ -325,6 +328,7 @@ function EstimatesView() {
   // K-04: the customer said yes — the estimate becomes a sales order, invoiced in one go or in parts
   const confirmOrder = async (est: EstimateRow) => {
     if (!user) return;
+    if (isQuoteExpired(est, getLocalDateISO()) && !safeConfirm(t('estimatesView.quoteEndedAcceptAnyway', { date: formatDate(est.expiryDate || '') }))) return;
     try {
       await setEstimateStatus(currentWorkspaceId || '', est.id, 'accepted', {
         ...(customerReference.trim() ? { customerReference: customerReference.trim().slice(0, 100) } : {}),
@@ -472,7 +476,7 @@ function EstimatesView() {
                       type="number"
                       step={amountStep(workspaceCurrency)}
                       min={amountStep(workspaceCurrency)}
-                      placeholder="0.00"
+                      placeholder={formatDecimal(0, workspaceCurrency)}
                       value={amountDollars}
                       onChange={e => { setAmountDollars(e.target.value); clearFieldError('estimate-amount'); }}
                       required
@@ -538,14 +542,17 @@ function EstimatesView() {
             <button
               type="button"
               onClick={closeCreateEstimate}
-              className="px-3 py-1.5 text-xs text-[var(--muted)] hover:bg-[var(--elevated)] dark:hover:bg-[var(--surface)] rounded-lg"
+              disabled={isSubmitting}
+              aria-busy={isSubmitting}
+              className="px-3 py-1.5 text-xs text-[var(--muted)] hover:bg-[var(--elevated)] dark:hover:bg-[var(--surface)] rounded-lg disabled:opacity-50"
             >
               {t('estimateDepositDialog.cancel')}
             </button>
             <button
               type="submit"
               disabled={isSubmitting}
-              className="px-4 py-1.5 text-xs font-semibold bg-[var(--pos)] hover:bg-[var(--pos)] text-[var(--on-pos)] rounded-lg"
+              aria-busy={isSubmitting || undefined}
+              className="px-4 py-1.5 text-xs font-semibold bg-[var(--pos)] hover:bg-[var(--pos)] text-[var(--on-pos)] rounded-lg disabled:opacity-50"
             >
               {t('estimatesView.saveEstimate')}
             </button>
@@ -636,20 +643,20 @@ columns={[
                         <Download className="w-3.5 h-3.5" aria-hidden="true" />
                       </button>
                       {canTakeDeposit && !['converted', 'declined', 'expired'].includes(est.status) && (
-                        <button type="button" disabled={isGuest} title={isGuest ? t('estimatesView.depositsNeedSignedWorkspace') : undefined} onClick={() => { if (!isGuest) setDepositFor(est); }}
+                        <button type="button" disabled={isGuest} title={isGuest ? t('estimatesView.depositsNeedSignedWorkspace') : undefined} onClick={() => { if (!isGuest && (!isQuoteExpired(est, getLocalDateISO()) || safeConfirm(t('estimatesView.quoteEndedDepositAnyway', { date: formatDate(est.expiryDate || '') })))) setDepositFor(est); }}
                           className="px-2.5 py-1 text-xs font-semibold border border-[var(--line)] text-[var(--text)] rounded-md hover:bg-[var(--elevated)]"
                           aria-label={t('estimatesView.takeDepositEstimate', { number: est.number || '' }).trim()}>
                           {t('estimatesView.deposit')}
                         </button>
                       )}
-                      {canWrite && stage === 'quote' && (
+                      {canWrite && (stage === 'quote' || (stage === 'expired' && est.status !== 'expired')) && (
                         <>
                           <button type="button" onClick={() => { setOrdering(est.id); setCustomerReference(''); setTakenExtras([]); }}
                             className="px-2.5 py-1 text-xs font-semibold border border-[var(--brass)]/40 text-[var(--brass-text)] dark:text-[var(--brass-text)] rounded-md hover:bg-[var(--brass)]/10"
                             aria-label={t('estimatesView.makeEstimateOrder', { number: est.number || est.id })} title={t('estimatesView.customerSaidYesInvoiceOne')}>
                             {t('estimatesView.order')}
                           </button>
-                          {currentWorkspaceId && !isGuest && <EstimateSignLink workspaceId={currentWorkspaceId} estimate={est} />}
+                          {currentWorkspaceId && !isGuest && !isQuoteExpired(est, getLocalDateISO()) && <EstimateSignLink workspaceId={currentWorkspaceId} estimate={est} />}
                           <button type="button" onClick={() => void declineEstimate(est)}
                             className="px-2.5 py-1 text-xs text-[var(--muted)] hover:text-[var(--text)] hover:underline"
                             aria-label={t('estimatesView.markEstimateDeclined', { number: est.number || est.id })}>
@@ -672,8 +679,8 @@ columns={[
                           <ArrowRight className="w-3 h-3 rtl:rotate-180" aria-hidden="true" />
                         </button>
                       )}
-                      {canWrite && est.status !== 'converted' && !isOrder(est) && stage !== 'declined' && stage !== 'expired' && (
-                        <button type="button" onClick={() => void handleConvertToInvoice(est)} disabled={convertingId !== null}
+                      {canWrite && est.status !== 'converted' && !isOrder(est) && stage !== 'declined' && est.status !== 'expired' && (
+                        <button type="button" onClick={() => void handleConvertToInvoice(est)} disabled={convertingId !== null} aria-busy={convertingId === est.id || undefined}
                           className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold bg-[var(--pos)] hover:bg-[var(--pos)] text-[var(--on-pos)] rounded-md transition-colors ms-1 disabled:opacity-60 disabled:cursor-not-allowed"
                           title={t('estimatesView.createDraftInvoiceFromEstimate')}>
                           <span>{convertingId === est.id ? t('estimatesView.converting') : t('estimatesView.convertInvoice')}</span>

@@ -64,12 +64,12 @@ export default function RecordingChoice({ stored, groups, home, active, stopped,
             <label htmlFor={`${id}-day`} className="block text-xs font-bold text-[var(--text)]">{t('aboveDay', { home })}</label>
             <MoneyInput id={`${id}-day`} value={day} currency={home} emptyWhenZero disabled={locked} onChange={setTypedDay} className={FIELD} />
           </div>
-          <button type="button" className="btn-tonal min-h-11 px-4 text-sm" disabled={locked || cents <= 0 || unchanged} onClick={() => void send({ enabled: true, ...amounts }, t('saved'))}>{active ? t('save') : t('turnOn')}</button>
-          {stored?.enabled && <button type="button" className="btn-quiet min-h-11 px-3 text-sm" disabled={locked} onClick={() => void send({ enabled: false }, t('turnedOff'))}>{t('turnOff')}</button>}
+          <button type="button" className="btn-tonal min-h-11 px-4 text-sm" disabled={locked || cents <= 0 || unchanged} aria-busy={locked} onClick={() => void send({ enabled: true, ...amounts }, t('saved'))}>{locked ? t('wait.saving') : active ? t('save') : t('turnOn')}</button>
+          {stored?.enabled && <button type="button" className="btn-quiet min-h-11 px-3 text-sm" disabled={locked} aria-busy={locked} onClick={() => void send({ enabled: false }, t('turnedOff'))}>{locked ? t('wait.saving') : t('turnOff')}</button>}
         </div>
       )}
       {active && stored?.askAboveCents && (
-        <fieldset disabled={!isOwner || locked}>
+        <fieldset disabled={!isOwner || locked} aria-busy={locked}>
           <legend className="text-xs font-bold text-[var(--text)]">{t('kinds')}</legend>
           {RECORDING_GROUPS.map(group => (
             <label key={group} className="flex min-h-11 items-center gap-3 text-sm text-[var(--text)]">

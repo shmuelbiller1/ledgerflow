@@ -163,6 +163,38 @@ test('review P2: after paging to the final page, the 15s poll does not collapse 
   assert.ok(screen.getAllByText('page2@example.test').length >= 1, 'paged rows survive the poll tick');
 });
 
+test('SF-44: load more de-duplicates rows against earlier pages, not only the response users', async t => {
+  const person = (uid: string, email: string, extra: Record<string, unknown> = {}) =>
+    ({ uid, email, role: 'member', status: 'active', grant: null, plan: 'free', ...extra });
+  const alice = person('11111111-1111-4111-8111-111111111111', 'alice@example.test');
+  const bob = person('22222222-2222-4222-8222-222222222222', 'bob@example.test');
+  const orphanA = person('33333333-3333-4333-8333-333333333333', 'orphan.a@example.test', { accountState: 'unprovisioned', hasProfile: false });
+  const orphanB = person('44444444-4444-4444-8444-444444444444', 'orphan.b@example.test', { accountState: 'unprovisioned', hasProfile: false });
+  t.mock.method(globalThis, 'fetch', async (input: RequestInfo | URL) => {
+    const url = String(input);
+    if (url === '/api/v1/admin/telemetry') return Response.json({ status: 'success', tenants: [], liveLogs: [] });
+    if (url.startsWith('/api/v1/admin/users')) {
+      if (url.includes('startAfter=cursor1')) {
+        return Response.json({ status: 'success', users: [bob, alice], orphaned: [orphanA, orphanB], counts: { profiles: 3, orphaned: 2 } });
+      }
+      return Response.json({ status: 'success', users: [alice], orphaned: [orphanA], counts: { profiles: 3, orphaned: 2 }, nextStartAfter: 'cursor1' });
+    }
+    return Response.json({ status: 'success' });
+  });
+  render(<SystemCommandCenter />);
+  fireEvent.click(await screen.findByRole('button', { name: /deep user matrix/i }));
+  await waitFor(() => assert.ok(screen.getAllByText('alice@example.test').length >= 1));
+  await waitFor(() => assert.ok(screen.getAllByText('orphan.a@example.test').length >= 1));
+  const loadMore = await screen.findByRole('button', { name: /load more/i });
+  await waitFor(() => assert.equal((loadMore as HTMLButtonElement).disabled, false));
+  fireEvent.click(loadMore);
+  await waitFor(() => assert.ok(screen.getAllByText('bob@example.test').length >= 1));
+  await waitFor(() => assert.ok(screen.getByText(/Showing 4 loaded of 3 profiles/), 'earlier rows are not appended twice'));
+  assert.ok(screen.getAllByText('alice@example.test').length >= 1);
+  assert.ok(screen.getAllByText('orphan.a@example.test').length >= 1);
+  assert.ok(screen.getAllByText('orphan.b@example.test').length >= 1);
+});
+
 test('#1335 E14: search, the next page and opening a workspace each ask the server for exactly that', async t => {
   const urls: string[] = [];
   t.mock.method(globalThis, 'fetch', async (input: RequestInfo | URL) => {

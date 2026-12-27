@@ -93,7 +93,7 @@ export default function PracticeView() {
         )}
       </div>
       {error && <p role="alert" className="text-sm text-[var(--neg)]">{error}</p>}
-      {rows === null ? <p className="text-sm text-[var(--muted)]">{t('dashboardWidgets.loading2')}</p> : (
+      {rows === null ? <p role="status" className="text-sm text-[var(--muted)]">{t('dashboardWidgets.loading2')}</p> : (
         <div className="overflow-x-auto">
           <TanStackDataGrid
 caption={t('practiceView.yourBooksWhatWaitingEach')}

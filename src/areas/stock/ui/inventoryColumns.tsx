@@ -116,6 +116,7 @@ export function buildInventoryColumns(deps: InventoryColumnDeps): ColumnDef<Inve
               onSave={v => onCountItem(item, Number(v))}
               className={cn('text-sm font-black font-mono tabular-nums', item.quantityAtHand <= item.reorderPoint ? 'text-[var(--neg)] dark:text-[var(--neg)]' : 'text-[var(--text)]')}
             />
+            {item.measurementUnit && <span className="text-xs text-[var(--muted)]">{item.measurementUnit}</span>}
             {item.quantityAtHand <= item.reorderPoint && (
               <AlertTriangle aria-hidden="true" size={14} className="text-[var(--neg)] animate-pulse" />
             )}

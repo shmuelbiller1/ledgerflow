@@ -37,7 +37,7 @@ export default function AgedInventoryByLotReportView({
   const inventory = useLedgerStore(s => s.inventory);
   const invoices = useLedgerStore(s => s.invoices);
   const { loading } = useLedgerCollections('inventory', 'invoices');
-  const { data: loadedOrders, loading: ordersLoading } = useCollection<PurchaseOrder>('purchaseOrders', {
+  const { data: loadedOrders, loading: ordersLoading, error: ordersError } = useCollection<PurchaseOrder>('purchaseOrders', {
     orderByField: 'createdAt',
     orderDirection: 'desc',
     limit: 500,
@@ -117,6 +117,7 @@ export default function AgedInventoryByLotReportView({
           <Download className="w-4 h-4" aria-hidden="true" /> {reportText('r.export-csv', 'Export CSV')}
         </button>
       </div>
+      {ordersError && <p role="alert" className="text-sm text-[var(--neg)]">{reportText('r.could-not-read-purchase-orders', 'Could not read purchase orders.')}</p>}
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-[var(--panel)] border border-[var(--line)] rounded-xl p-4">
         <div>

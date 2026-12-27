@@ -37,13 +37,15 @@ export function PayRunHistory({ payRuns, canRunPayroll, onDone, onError }: {
   const workspace = useAuthStore(s => s.getCurrentWorkspace());
   const setPayRuns = useLedgerStore(s => s.setPayRuns);
   const [undoingRun, setUndoingRun] = useState('');
+  const [payslipBusy, setPayslipBusy] = useState('');
   // U-01: the run whose payslips are listed
   const listText = useArea(listsWords);
   const [slipsOf, setSlipsOf] = useState('');
   // U-09: the run whose direct deposit file is being made
   const [depositOf, setDepositOf] = useState<PayRun | null>(null);
   const downloadPayslip = async (run: PayRun, employeeId: string, name: string) => {
-    if (!workspace?.id) return;
+    if (!workspace?.id || payslipBusy === `${run.id}:${employeeId}`) return;
+    setPayslipBusy(`${run.id}:${employeeId}`);
     try {
       const res = await fetch(`/api/v1/workspaces/${encodeURIComponent(workspace.id)}/pay-runs/${encodeURIComponent(run.id)}/payslips/${encodeURIComponent(employeeId)}`, {
         headers: { Authorization: `Bearer ${await getIdToken()}` },
@@ -60,11 +62,13 @@ export function PayRunHistory({ payRuns, canRunPayroll, onDone, onError }: {
       setTimeout(() => URL.revokeObjectURL(url), 10000);
     } catch (err) {
       onError(commandErrorMessage(err, uiLanguageNow()));
+    } finally {
+      setPayslipBusy('');
     }
   };
 
   const undoRun = async (run: PayRun) => {
-    if (!workspace?.id || !window.confirm(t('payRunHistory.undoPayRunItsLedger', { date: formatDate(run.date) }))) return;
+    if (undoingRun === run.id || !workspace?.id || !window.confirm(t('payRunHistory.undoPayRunItsLedger', { date: formatDate(run.date) }))) return;
     setUndoingRun(run.id);
     try {
       await runCommand({ path: `/api/v1/workspaces/${encodeURIComponent(workspace.id)}/pay-runs/${encodeURIComponent(run.id)}`, method: 'DELETE' });
@@ -103,9 +107,11 @@ export function PayRunHistory({ payRuns, canRunPayroll, onDone, onError }: {
                     <button
                       type="button"
                       onClick={() => void downloadPayslip(run, e.employeeId, e.name)}
+                      disabled={payslipBusy === `${run.id}:${e.employeeId}`}
+                      aria-busy={payslipBusy === `${run.id}:${e.employeeId}`}
                       className="btn-tonal px-2.5 text-xs font-semibold"
                     >
-                      {t('payRunHistory.payslipPdf', { name: e.name })}
+                      {payslipBusy === `${run.id}:${e.employeeId}` ? t('payroll.makingPayslip') : t('payRunHistory.payslipPdf', { name: e.name })}
                     </button>
                   </li>
                 ))}
@@ -173,10 +179,11 @@ export function PayRunHistory({ payRuns, canRunPayroll, onDone, onError }: {
                           <button
                             type="button"
                             disabled={undoingRun === run.id}
+                            aria-busy={undoingRun === run.id}
                             onClick={() => void undoRun(run)}
                             className="btn-quiet min-h-0 min-w-0 px-0 py-0 text-xs font-semibold hover:underline disabled:opacity-50"
                           >
-                            {t('payRunHistory.undo')}<span className="sr-only"> {t('payRunApprovals.payRun', { date: formatDate(run.date) })}</span>
+                            {undoingRun === run.id ? t('payroll.undoing') : t('payRunHistory.undo')}<span className="sr-only"> {t('payRunApprovals.payRun', { date: formatDate(run.date) })}</span>
                           </button>
                         )}
                       </>

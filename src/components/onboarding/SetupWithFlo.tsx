@@ -1,4 +1,4 @@
-import React, { useEffect, useId, useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { Sparkles, X } from 'lucide-react';
 import { SETUP_AI_CREDITS } from '../../lib/aiCredits';
@@ -39,6 +39,7 @@ export default function SetupWithFlo({ workspaceId, currency, hasAccounts, langu
   /** answers already sent, so a later plan does not forget them */
   const [answered, setAnswered] = useState<Array<{ ask: string; answer: string }>>([]);
   const [busy, setBusy] = useState<'plan' | 'save' | null>(null);
+  const busyRef = useRef(false);
 
   useEffect(() => {
     if (guestSession()) return;
@@ -51,11 +52,13 @@ export default function SetupWithFlo({ workspaceId, currency, hasAccounts, langu
   if (credits === null || (credits < 1 && !plan)) return null;
 
   const attempt = async (what: 'plan' | 'save', action: () => Promise<void>) => {
+    if (busyRef.current) return;
+    busyRef.current = true;
     setBusy(what);
     try { await action(); } catch (err) {
       const described = describeError(err, what === 'save' ? 'update' : 'load', language);
       toast.error(described.title, { description: described.remedy });
-    } finally { setBusy(null); }
+    } finally { busyRef.current = false; setBusy(null); }
   };
 
   const addFiles = async (picked: File[]) => {
@@ -121,7 +124,7 @@ export default function SetupWithFlo({ workspaceId, currency, hasAccounts, langu
               )}
             </div>
             {creditLine}
-            <button type="button" className="btn-tonal min-h-11" onClick={ask} disabled={busy !== null || !story.trim()}>{t('setup.ai.ask')}</button>
+            <button type="button" className="btn-tonal min-h-11" onClick={ask} disabled={busy !== null || !story.trim()} aria-busy={busy !== null || undefined}>{t('setup.ai.ask')}</button>
           </>
         ) : (
           <>
@@ -129,9 +132,9 @@ export default function SetupWithFlo({ workspaceId, currency, hasAccounts, langu
             {hasAccounts && <p className="text-sm">{t('setup.ai.replaces')}</p>}
             {creditLine}
             <div className="flex flex-wrap gap-2">
-              <button type="button" className="btn-primary min-h-11 bg-[var(--text)] text-[var(--surface)]" onClick={save} disabled={busy !== null}>{busy === 'save' ? t('setup.saving') : t('setup.ai.use')}</button>
-              {credits >= 1 && plan.questions.length > 0 && <button type="button" className="btn-tonal min-h-11" onClick={ask} disabled={busy !== null || !Object.values(answers).some(a => a.trim())}>{t('setup.ai.again')}</button>}
-              <button type="button" className="btn-tonal min-h-11" onClick={startOver} disabled={busy !== null}>{t('setup.ai.startOver')}</button>
+              <button type="button" className="btn-primary min-h-11 bg-[var(--text)] text-[var(--surface)]" onClick={save} disabled={busy !== null} aria-busy={busy !== null || undefined}>{busy === 'save' ? t('setup.saving') : t('setup.ai.use')}</button>
+              {credits >= 1 && plan.questions.length > 0 && <button type="button" className="btn-tonal min-h-11" onClick={ask} disabled={busy !== null || !Object.values(answers).some(a => a.trim())} aria-busy={busy !== null || undefined}>{busy === 'plan' ? setupTextWith('setup.ai.working', language, { count: Math.max(1, Math.round(seconds / 60)) }) : t('setup.ai.again')}</button>}
+              <button type="button" className="btn-tonal min-h-11" onClick={startOver} disabled={busy !== null} aria-busy={busy !== null || undefined}>{t('setup.ai.startOver')}</button>
             </div>
           </>
         )}

@@ -10,6 +10,7 @@ import { useDataNeedsStore } from '../../stores/useDataNeedsStore';
 import { LEDGER_COLLECTIONS } from '../../lib/ledgerCollections';
 import { downloadCsv } from '../../lib/csvExport';
 import { exactW2Cents, usW2Review, US_W2_REVIEW_YEARS, type W2ReviewEmployee } from '../../lib/tax/usW2Review';
+import { formatDecimal } from '../../lib/utils';
 import { hrWords } from '../../locales/areas/hr';
 import { useArea } from '../../locales/useArea';
 import { fillNodes } from '../../locales/fillNodes';
@@ -108,7 +109,7 @@ export function UsW2Review({ payRuns, homeCurrency }: { payRuns: readonly PayRun
             {BOXES.map(box => <label key={box.key} className="space-y-1 text-xs text-[var(--text)]">
               <span className="block">{t('usW2Review.usd', { name: box.name })}</span>
               <input aria-label={t('usW2Review.for', { name: box.name, name2: name })} type="text" inputMode="decimal"
-                value={drafts[id]?.[box.key] ?? ''} placeholder="0.00"
+                value={drafts[id]?.[box.key] ?? ''} placeholder={formatDecimal(0, 'USD')}
                 onChange={event => update(id, box.key, event.target.value)}
                 className="input-field min-h-11 w-full rounded-lg border border-[var(--line)] px-3 font-mono text-sm" />
             </label>)}

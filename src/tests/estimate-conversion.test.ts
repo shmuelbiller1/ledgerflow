@@ -41,6 +41,12 @@ describe('estimate conversion', () => {
     assert.equal(convertEstimateToInvoice(order).amountCents, estimate.amountCents);
   });
 
+  test('a sent quote past its expiry date still converts in the books; an order past its date too', () => {
+    assert.equal(convertEstimateToInvoice({ ...estimate, status: 'sent', expiryDate: '2020-01-01' }).amountCents, estimate.amountCents);
+    const orderPastDate = { ...estimate, status: 'accepted' as const, orderedAt: '2026-12-01T10:00:00.000Z', expiryDate: '2020-01-01' };
+    assert.equal(convertEstimateToInvoice(orderPastDate).amountCents, estimate.amountCents);
+  });
+
   // #1333 P1: a legacy estimate carries no currency. The helper must not compute in one currency
   // and let the screen relabel the result: it copies minor units verbatim and never stamps a
   // currency — the screen adds `est.currency || workspaceCurrency` (JPY here, KWD there).

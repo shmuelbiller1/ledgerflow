@@ -53,7 +53,7 @@ export function QBOMigrationWizardView({ readFile, chooseDateOrder, bookCurrency
         </div>
 
         {/* Content Body */}
-        <div className="flex-1 overflow-y-auto p-6 md:p-8 custom-scrollbar">
+        <div className="flex-1 overflow-y-auto p-6 md:p-8 custom-scrollbar" role="region" aria-label={t('qBOMigrationWizardView.quickbooksSwitcher')} tabIndex={0}>
           <AnimatePresence mode="wait">
             {step === 1 && (
               <motion.div
@@ -98,7 +98,7 @@ export function QBOMigrationWizardView({ readFile, chooseDateOrder, bookCurrency
                   <p className="text-xs text-[var(--muted)]">{t('qBOMigrationWizardView.supportsCsvXlsxExportsOlder')}</p>
                   
                   {file && !readError && (
-                    <div className="mt-4 inline-flex items-center gap-2 px-4 py-1.5 bg-[var(--pos)]/10 text-[var(--pos)] rounded-full text-xs font-bold border border-[var(--pos)]/30/20">
+                    <div role="status" aria-busy={isReading || undefined} className="mt-4 inline-flex items-center gap-2 px-4 py-1.5 bg-[var(--pos)]/10 text-[var(--pos)] rounded-full text-xs font-bold border border-[var(--pos)]/30/20">
                       {isReading ? (
                         <>
                           <Loader2 aria-hidden="true" size={14} className="animate-spin" />
@@ -281,7 +281,9 @@ columns={[
           <button
             type="button"
             onClick={step === 1 ? onClose : () => setStep(step - 1)}
-            className="px-5 py-2.5 font-bold text-xs text-[var(--muted)] hover:text-[var(--text)] transition-colors cursor-pointer"
+            disabled={isProcessing}
+            aria-busy={isProcessing || undefined}
+            className="px-5 py-2.5 font-bold text-xs text-[var(--muted)] hover:text-[var(--text)] transition-colors cursor-pointer disabled:opacity-50"
           >
             {step === 1 ? t('qBOMigrationWizardView.cancel') : t('qBOMigrationWizardView.back')}
           </button>
@@ -290,6 +292,7 @@ columns={[
             type="button"
             onClick={handleNext}
             disabled={isProcessing || (step === 1 && parsedRows.length === 0)}
+            aria-busy={isProcessing || undefined}
             className="px-6 py-2.5 btn-tonal disabled:opacity-50 rounded-xl text-xs font-bold transition-all shadow-md flex items-center gap-2 cursor-pointer">
             {isProcessing ? (
               <><Loader2 aria-hidden="true" size={16} className="animate-spin" /> {t('qBOMigrationWizardView.importingTransactions')}</>

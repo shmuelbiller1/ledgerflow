@@ -35,8 +35,9 @@ import { screenLocale } from '../../lib/monthTitle';
 const CODE_NAMES = { c0: 'SKU', printCss: '@media print { /* H-7 (AI #10): the slip is the print root, so the shared rules in src/index.css narrow the paper to it. The body class is kept for the one thing those rules do not do here — the slip\'s own white paper box — and as a fallback for an engine without :has(). */ body.warehouse-packing-print * { visibility: hidden !important; } body.warehouse-packing-print [data-warehouse-packing-slip], body.warehouse-packing-print [data-warehouse-packing-slip] * { visibility: visible !important; } body.warehouse-packing-print [data-warehouse-packing-slip] { position: absolute !important; left: 0 !important; top: 0 !important; width: 100% !important; padding: 24px !important; background: white !important; color: black !important; } }' } as const;
 
 const field = 'min-h-11 min-w-0 max-w-full border rounded px-3 bg-[var(--panel)] text-[var(--text)]';
-const PICK_CSV_HEADERS = ['Sales order', 'Customer', 'Location', 'Bin', 'SKU', 'Item', 'Quantity to pick'];
+const PICK_CSV_HEADERS = ['Sales order', 'Customer', 'Location', 'Bin', 'SKU', 'Item', 'Quantity to pick', 'Unit'];
 const displayQty = (value: number) => Number(value).toLocaleString(screenLocale(), { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+const displayRowQty = (row: { quantityToPick: number; measurementUnit?: string }) => `${displayQty(row.quantityToPick)}${row.measurementUnit ? ` ${row.measurementUnit}` : ''}`;
 
 export default function PickPackShipPanel({ embedded = false }: { embedded?: boolean } = {}) {
   const t = useArea(reportingWords);
@@ -174,7 +175,7 @@ export default function PickPackShipPanel({ embedded = false }: { embedded?: boo
   };
 
   const rowsForCsv = allPickRows.map(row => [
-    row.orderNumber, row.customerName, row.locationName, row.bin || 'Unassigned', row.sku, row.description, row.quantityToPick,
+    row.orderNumber, row.customerName, row.locationName, row.bin || 'Unassigned', row.sku, row.description, row.quantityToPick, row.measurementUnit || '',
   ]);
   const selectedLocation = locations.find(location => location.id === locationId);
 
@@ -253,7 +254,7 @@ export default function PickPackShipPanel({ embedded = false }: { embedded?: boo
           {
             header: reportText('r.quantity-to-pick', 'Quantity to pick'),
             headClassName: 'text-right py-2 px-2', className: 'text-right py-2 px-2',
-            cell: (row) => displayQty(row.quantityToPick),
+            cell: (row) => displayRowQty(row),
           },
         ]}
       />
@@ -287,7 +288,7 @@ export default function PickPackShipPanel({ embedded = false }: { embedded?: boo
             <label className="flex min-w-0 max-w-full flex-col gap-1 text-sm">{reportText('r.shipment-date', 'Shipment date')}
               <input aria-label={reportText('r.shipment-date', 'Shipment date')} type="date" className={['input-field', field].filter(Boolean).join(' ')} max={today} value={shippedDate} onChange={event => setShippedDate(event.target.value)} />
             </label>
-            <button type="button" onClick={() => { void markShipped(); }} disabled={!canEdit || !mayUseCurrentRows || !currentSource || saving}
+            <button type="button" onClick={() => { void markShipped(); }} disabled={!canEdit || !mayUseCurrentRows || !currentSource || saving} aria-busy={saving}
               className="min-h-11 px-4 rounded bg-[var(--text)] text-[var(--surface)] disabled:opacity-50">{saving ? reportText('r.saving-shipment', 'Saving shipment…') : reportText('r.mark-shipped', 'Mark shipped')}</button>
           </div>}
           {!unshippedSources.length && <p className="text-sm text-[var(--muted)]">{reportText('r.every-existing-fulfilment-source-for-this-order', 'Every existing fulfillment source for this order already has a shipment record.')}</p>}
@@ -346,7 +347,7 @@ export default function PickPackShipPanel({ embedded = false }: { embedded?: boo
           {
             header: reportText('r.quantity', 'Quantity'),
             headClassName: 'text-right border-b border-black py-2 px-2', className: 'text-right py-2 px-2',
-            cell: (row) => displayQty(row.quantityToPick),
+            cell: (row) => displayRowQty(row),
           },
         ]}
       />

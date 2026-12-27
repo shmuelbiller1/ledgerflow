@@ -63,6 +63,28 @@ describe('Posting a pay run', () => {
     await waitFor(() => assert.equal(useLedgerStore.getState().payRuns.length, 1));
   });
 
+  test('a 409 confirmation sends one more request with again: true', async () => {
+    const calls: Array<{ body: Record<string, unknown> }> = [];
+    globalThis.fetch = (async (_input: RequestInfo | URL, init?: RequestInit) => {
+      calls.push({ body: typeof init?.body === 'string' ? JSON.parse(init.body) : {} });
+      if (calls.length === 1) return new Response(JSON.stringify({ status: 'error', message: 'A pay run for this date is already posted.' }), { status: 409 });
+      return new Response(JSON.stringify({ status: 'success', payRunId: 'pr1', transactionId: 'tx1', costCents: 538_250, netCents: 400_000, employees: [{}] }), { status: 200 });
+    }) as typeof fetch;
+    const realConfirm = window.confirm;
+    const asked: string[] = [];
+    window.confirm = (message?: string) => { asked.push(String(message)); return true; };
+    try {
+      open('accountant');
+      await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Post the pay run to the ledger' })); });
+      await waitFor(() => assert.equal(calls.length, 2));
+      assert.equal(asked.length, 1, 'the server asks before a second pay run');
+      assert.equal(calls[0].body.again, undefined, 'the first request is the normal post');
+      assert.equal(calls[1].body.again, true, 'the confirmed request asks for another run');
+      await waitFor(() => assert.equal(useLedgerStore.getState().payRuns.length, 1));
+      assert.equal(calls.length, 2, 'only one second request was sent');
+    } finally { window.confirm = realConfirm; }
+  });
+
   test('PY-01: with posting estimated pay runs off, the run is shown but cannot be posted, and says why', () => {
     open('accountant', false);
     assert.equal((screen.getByRole('button', { name: 'Post the pay run to the ledger' }) as HTMLButtonElement).disabled, true);

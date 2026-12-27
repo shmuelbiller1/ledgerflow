@@ -29,5 +29,7 @@
   "checked": "Estado actualizado.",
   "feeNote": "La comisión de la plataforma se descuenta de cada pago en línea y se registra en la cuenta de comisiones.",
   "statusClosed": "Tu cuenta de Stripe está lista, pero los pagos en línea aún no están disponibles.",
-  "statusBlocked": "Tu cuenta de Stripe está lista, pero los clientes aún no pueden pagar: esta empresa tiene más de una cuenta de Stripe. Escribe a soporte."
+  "statusBlocked": "Tu cuenta de Stripe está lista, pero los clientes aún no pueden pagar: esta empresa tiene más de una cuenta de Stripe. Escribe a soporte.",
+  "working": "Procesando…",
+  "checking": "Comprobando…"
 }

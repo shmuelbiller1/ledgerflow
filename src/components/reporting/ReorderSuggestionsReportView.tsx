@@ -173,9 +173,9 @@ export default function ReorderSuggestionsReportView({ loadItemMoves }: { loadIt
           <option value="location">{reportText('r.location-minimum-maximum', 'Location (minimum / maximum)')}</option>
         </select>
       </label>
-      <button type="button" className="btn-tonal" disabled={!vendorGroups.length || busy || !canCreate || isGuest || loading || ordersLoading || movesLoading}
+      <button type="button" className="btn-tonal" disabled={!vendorGroups.length || busy || !canCreate || isGuest || loading || ordersLoading || movesLoading} aria-busy={busy || loading || ordersLoading || movesLoading}
         onClick={createDrafts}>
-        {busy ? reportText('r.creating-drafts', 'Creating drafts…') : (vendorGroups.length === 1 ? reportText('r.create-one-draft-po', 'Create 1 draft purchase order') : fill(reportText('r.create-n-draft-pos', 'Create {n} draft purchase orders'), { n: vendorGroups.length || '' }))}
+        {busy ? reportText('r.creating-drafts', 'Creating drafts…') : (loading || ordersLoading || movesLoading) ? reportText('r.loading', 'Loading…') : (vendorGroups.length === 1 ? reportText('r.create-one-draft-po', 'Create 1 draft purchase order') : fill(reportText('r.create-n-draft-pos', 'Create {n} draft purchase orders'), { n: vendorGroups.length || '' }))}
       </button>
       <button type="button" className="btn-tonal" disabled={!shown.length}
         onClick={() => downloadCsv('reorder-suggestions', mode === 'location' ? LOCATION_CSV_HEADERS : CSV_HEADERS, csvRows(shown))}>{reportText('r.export-csv', 'Export CSV')}</button>

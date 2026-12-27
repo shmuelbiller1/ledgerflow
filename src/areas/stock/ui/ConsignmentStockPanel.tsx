@@ -102,6 +102,8 @@ export default function ConsignmentStockPanel({
   );
 
   const [loadedMoves, setLoadedMoves] = useState<StockMove[]>([]);
+  const [loadError, setLoadError] = useState('');
+  const [reloadToken, setReloadToken] = useState(0);
   const [selectedLocId, setSelectedLocId] = useState('');
   const [selectedCustomerId, setSelectedCustomerId] = useState('');
   const [savingMark, setSavingMark] = useState(false);
@@ -129,9 +131,9 @@ export default function ConsignmentStockPanel({
     const refresh = () => {
       void loadWorkspaceStockMoves(workspaceId)
         .then(result => {
-          if (active) setLoadedMoves(result);
+          if (active) { setLoadedMoves(result); setLoadError(''); }
         })
-        .catch(() => undefined);
+        .catch(() => { if (active) setLoadError(inventoryWords.t('consignmentStockPanel.couldNotLoadStockMoves')); });
     };
     refresh();
     const q = query(collection(db, 'stockMoves'), where('workspaceId', '==', workspaceId));
@@ -140,9 +142,10 @@ export default function ConsignmentStockPanel({
       snapshot => {
         if (active) {
           setLoadedMoves(orderedMoves(snapshot.docs.map(d => ({ ...(d.data() as StockMove), id: d.id }))));
+          setLoadError('');
         }
       },
-      () => undefined,
+      () => { if (active) setLoadError(inventoryWords.t('consignmentStockPanel.couldNotLoadStockMoves')); },
     );
     const unsubLocal = subscribeStockMovesChanged(workspaceId, refresh);
     return () => {
@@ -150,7 +153,7 @@ export default function ConsignmentStockPanel({
       unsubSnap();
       unsubLocal();
     };
-  }, [propMoves, workspaceId, consignmentNodeIdsKey, itemsQtySignature]);
+  }, [propMoves, workspaceId, consignmentNodeIdsKey, itemsQtySignature, reloadToken]);
 
   const effectiveMoves = propMoves ?? loadedMoves;
   const locRows = useMemo(
@@ -279,10 +282,11 @@ export default function ConsignmentStockPanel({
           <button
             type="button"
             disabled={savingMark || !selectedLocId || !selectedCustomerId}
+            aria-busy={savingMark}
             onClick={() => void assignConsignee(selectedLocId, selectedCustomerId)}
             className="btn-tonal min-h-11 px-3 font-semibold"
           >
-            {t('consignmentStockPanel.markAsConsignee')}
+            {savingMark ? t('inventory.saving') : t('consignmentStockPanel.markAsConsignee')}
           </button>
           {consigneeNodes.map(cn => (
             <span key={cn.id} className="inline-flex items-center gap-1.5 rounded-full border border-[var(--line)] bg-[var(--surface)] px-2.5 py-1 text-[var(--text)]">
@@ -290,10 +294,11 @@ export default function ConsignmentStockPanel({
               <button
                 type="button"
                 disabled={savingMark}
+                aria-busy={savingMark}
                 onClick={() => void assignConsignee(cn.id, null)}
                 className="btn-danger px-2 py-1 text-xs font-semibold"
               >
-                {t('consignmentStockPanel.unmark')}<span className="sr-only"> {cn.description || cn.id}</span>
+                {savingMark ? t('inventory.removing') : t('consignmentStockPanel.unmark')}<span className="sr-only"> {cn.description || cn.id}</span>
               </button>
             </span>
           ))}
@@ -330,6 +335,7 @@ export default function ConsignmentStockPanel({
         </div>
       )}
 
+      {loadError && <p role="alert" className="text-xs text-[var(--neg)]">{loadError} <button type="button" className="underline font-semibold" onClick={() => setReloadToken(n => n + 1)}>{t('inventory.tryAgain')}</button></p>}
       <OlderEntriesNote read={older} />
       <ConsignorSupplierSection
         workspaceId={workspaceId}
@@ -345,7 +351,7 @@ export default function ConsignmentStockPanel({
         onNodesChanged={updater => setStoreNodes(updater(useLedgerStore.getState().dimensionNodes || []))}
         onMovesChanged={() => {
           if (workspaceId && propMoves === undefined) {
-            void loadWorkspaceStockMoves(workspaceId).then(setLoadedMoves).catch(() => undefined);
+            void loadWorkspaceStockMoves(workspaceId).then(result => { setLoadedMoves(result); setLoadError(''); }).catch(() => setLoadError(t('consignmentStockPanel.couldNotLoadStockMoves')));
           }
         }}
       />

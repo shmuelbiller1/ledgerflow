@@ -10,7 +10,7 @@ import { useTransactionActions } from '../../hooks/useTransactionActions';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useTimeout } from '../../hooks/useTimeout';
 import { descriptionSuggestions } from '../../lib/accountChoices';
-import { formatCurrency, getLocalDateISO } from '../../lib/utils';
+import { formatCurrency, formatDecimal, getLocalDateISO } from '../../lib/utils';
 import { TruthEngine } from '../../modules/integrity/TruthEngine';
 import {
   CASH_MOVEMENT_LABELS, cashAccountOptions, cashMovementProblem, cashMovementSentence, counterAccountChoices, createCashMovement,
@@ -53,7 +53,8 @@ const CashMovementDialog: React.FC<CashMovementDialogProps> = ({ isOpen, onClose
   const user = useAuthStore(s => s.user);
   const role = useCurrentRole();
   const { setSafeTimeout } = useTimeout();
-  const money = (cents: number) => formatCurrency(cents, getCurrentWorkspace()?.currency);
+  const currency = getCurrentWorkspace()?.currency || openBooksCurrency();
+  const money = (cents: number) => formatCurrency(cents, currency);
 
   const [initialDate] = useState(getLocalDateISO);
   const [amount, setAmount] = useState('');
@@ -64,6 +65,7 @@ const CashMovementDialog: React.FC<CashMovementDialogProps> = ({ isOpen, onClose
   const [description, setDescription] = useState('');
   const [reference, setReference] = useState('');
   const [posted, setPosted] = useState<string | null>(null);
+  const [posting, setPosting] = useState(false);
   const [refused, setRefused] = useState<string | null>(null);
   const movementOps = useRef(new Map<string, string>());
   const isDirty = !posted && (
@@ -75,7 +77,7 @@ const CashMovementDialog: React.FC<CashMovementDialogProps> = ({ isOpen, onClose
     || reference.trim() !== ''
     || date !== initialDate
   );
-  const requestClose = useGuardedClose(isDirty, t('cashMovementDialog.cashMovement'), onClose, isOpen);
+  const requestClose = useGuardedClose(isDirty || posting, t('cashMovementDialog.cashMovement'), onClose, isOpen);
   const { dialogProps, titleId } = useDialog(requestClose, isOpen);
 
   const cashAccounts = useMemo(() => cashAccountOptions(accounts), [accounts]);
@@ -84,7 +86,7 @@ const CashMovementDialog: React.FC<CashMovementDialogProps> = ({ isOpen, onClose
   // names the workspace already holds, for who paid / who was paid; the entry keeps the name in its
   // description rather than a link, so a renamed contact does not leave this entry pointing at nothing
   const names = useMemo(() => [...new Set([...customers, ...vendors].map(p => (p.name || '').trim()).filter(Boolean))].sort(byCodeUnit).slice(0, 200), [customers, vendors]);
-  const amountCents = useMemo(() => (amount.trim() ? TruthEngine.parseAmountToCents(amount, getCurrentWorkspace()?.currency) : 0), [amount, getCurrentWorkspace]);
+  const amountCents = useMemo(() => (amount.trim() ? TruthEngine.parseAmountToCents(amount, currency) : 0), [amount, currency]);
   const cashAccount = accounts.find(a => a.id === cashAccountId);
   const counterAccount = accounts.find(a => a.id === counterAccountId);
   // only say it once there is something to say it about: an empty form is not an error
@@ -96,7 +98,8 @@ const CashMovementDialog: React.FC<CashMovementDialogProps> = ({ isOpen, onClose
   if (!isOpen) return null;
 
   const submit = async () => {
-    const cents = amount.trim() ? TruthEngine.parseAmountToCents(amount, getCurrentWorkspace()?.currency) : 0;
+    if (posting) return;
+    const cents = amount.trim() ? TruthEngine.parseAmountToCents(amount, currency) : 0;
     const why = cashMovementProblem({ direction, amountCents: cents, date, cashAccountId, counterAccountId }, accounts);
     if (why || !cashAccount || !counterAccount || !user) {
       setRefused(why || t('cashMovementDialog.needsYouBeSigned'));
@@ -107,7 +110,7 @@ const CashMovementDialog: React.FC<CashMovementDialogProps> = ({ isOpen, onClose
       amountCents: cents, date,
       cashAccount: { id: cashAccount.id, name: cashAccount.name },
       counterAccount: { id: counterAccount.id, name: counterAccount.name },
-      currency: getCurrentWorkspace()?.currency || openBooksCurrency(),
+      currency,
       description: description.trim() || undefined,
       contactName: contactName.trim() || undefined,
       reference: reference.trim() || undefined,
@@ -115,8 +118,14 @@ const CashMovementDialog: React.FC<CashMovementDialogProps> = ({ isOpen, onClose
     const sentence = cashMovementSentence(input, money);
     setRefused(null);
     const operationId = operationIdFor(movementOps.current, JSON.stringify(input));
-    const saved = await txActions.handleQuickAdd(createCashMovement(input), operationId);
-    if (saved !== true) return;
+    setPosting(true);
+    let saved: boolean;
+    try {
+      saved = (await txActions.handleQuickAdd(createCashMovement(input), operationId)) === true;
+    } finally {
+      setPosting(false);
+    }
+    if (!saved) return;
     movementOps.current.clear();
     setAmount('');
     setCashAccountId('');
@@ -144,17 +153,17 @@ const CashMovementDialog: React.FC<CashMovementDialogProps> = ({ isOpen, onClose
           </button>
         </div>
 
-        <fieldset disabled={Boolean(posted)} className="space-y-3 p-4 disabled:opacity-60">
+        <fieldset disabled={Boolean(posted) || posting} className="space-y-3 p-4 disabled:opacity-60">
           <div className="grid grid-cols-2 gap-3">
             <Labelled label={bankText('cash.amount', 'Amount')}>
               <input
                 id={amountId}
                 type="text"
                 inputMode="decimal"
-                disabled={Boolean(posted)}
+                disabled={Boolean(posted) || posting}
                 value={amount}
                 onChange={e => { setAmount(e.target.value); setRefused(null); }}
-                placeholder="0.00"
+                placeholder={`${formatDecimal(0, currency)} ${currency}`}
                 className="input-field h-9 w-full rounded-lg border border-[var(--line)] px-2 text-sm"
               />
             </Labelled>
@@ -221,10 +230,11 @@ const CashMovementDialog: React.FC<CashMovementDialogProps> = ({ isOpen, onClose
             <button
               type="button"
               onClick={() => { void submit(); }}
-              disabled={!!problem || !amountCents || Boolean(posted)}
+              disabled={!!problem || !amountCents || Boolean(posted) || posting}
+              aria-busy={posting}
               className="h-9 w-full rounded-lg bg-[var(--contrast-bg)] text-xs font-bold text-[var(--contrast-fg)] disabled:cursor-not-allowed disabled:bg-[var(--muted)]"
             >
-              {direction === 'in' ? bankText('cash.buttonIn', 'Record money in') : bankText('cash.buttonOut', 'Record money out')}
+              {posting ? bankText('transfer.recording', 'Recording…') : direction === 'in' ? bankText('cash.buttonIn', 'Record money in') : bankText('cash.buttonOut', 'Record money out')}
             </button>
           )}
         </fieldset>

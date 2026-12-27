@@ -76,7 +76,8 @@ export default function ReconciliationWizard({ isOpen, onClose, accounts, onComp
   const [endingBalance, setEndingBalance] = useState<string>('0');
   const [picked, setPicked] = useState<string[] | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
-  const [, setIsFinalizing] = useState(false);
+  const [finalizing, setIsFinalizing] = useState(false);
+  const [finalizeError, setFinalizeError] = useState<string | null>(null);
 
   const account = useMemo(() => accounts.find(a => a.name === selectedAccount || a.id === selectedAccount), [accounts, selectedAccount]);
   
@@ -170,6 +171,7 @@ export default function ReconciliationWizard({ isOpen, onClose, accounts, onComp
     }
 
     setIsFinalizing(true);
+    setFinalizeError(null);
     try {
       await onComplete({
         accountId: account?.id,
@@ -182,6 +184,8 @@ export default function ReconciliationWizard({ isOpen, onClose, accounts, onComp
       onClose();
     } catch (err) {
       console.error('Finalization error:', err);
+      const detail = err instanceof Error ? err.message : '';
+      setFinalizeError(detail ? `${words('reconciliationWizard.finalizeFailed')} ${detail}` : words('reconciliationWizard.finalizeFailed'));
     } finally {
       setIsFinalizing(false);
     }
@@ -357,6 +361,8 @@ export default function ReconciliationWizard({ isOpen, onClose, accounts, onComp
           </AnimatePresence>
         </div>
 
+        {finalizeError && <p role="alert" className="px-4 md:px-10 pb-3 text-xs font-bold text-[var(--neg)]">{finalizeError}</p>}
+
         {/* Footer */}
         <div className="p-4 md:p-10 border-t border-[var(--line)] flex justify-between bg-[var(--ink)]/20">
           {step === 2 && (
@@ -394,15 +400,16 @@ export default function ReconciliationWizard({ isOpen, onClose, accounts, onComp
               </button>
               <button 
                 onClick={handleFinalize}
+                disabled={finalizing}
+                aria-busy={finalizing}
                 className={cn(
                   "flex items-center gap-3 px-12 py-4 rounded-xl font-black uppercase tracking-[0.2em] text-xs transition-all shadow-xl",
                   Math.abs(stats.difference) < 1 
                     ? "bg-[var(--contrast-bg)] text-[var(--contrast-fg)] hover:brightness-110 shadow-ledger-google-blue/20" 
                     : "bg-[var(--ink)] text-[var(--muted)]/30 cursor-not-allowed border border-[var(--line)] grayscale"
-                )}
-               aria-label={words('reconciliationWizard.finishReconciliation')}>
+                )}>
                 <CheckCircle2 aria-hidden="true" size={18} />
-                {words('reconciliationWizard.finishReconciliation')}
+                {finalizing ? words('reconciliationWizard.finalizing') : words('reconciliationWizard.finishReconciliation')}
               </button>
             </div>
           )}

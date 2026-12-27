@@ -158,7 +158,7 @@
   "inventory.stockCountsNeedSignedWorkspace": "כדי לבצע ספירת מלאי צריך להתחבר לסביבת עבודה.",
   "inventory.stockHistory": "היסטוריית המלאי של {name}",
   "inventory.stockLevel": "רמת מלאי",
-  "inventory.tryAgain": "ניסיון נוסף",
+  "inventory.tryAgain": "נסו שוב",
   "inventory.unitCost": "עלות ליחידה",
   "inventory.unitPrice": "מחיר ליחידה",
   "inventory.youSureYouWantDelete": "למחוק את פריט המלאי הזה?",
@@ -386,5 +386,16 @@
   "stockPolicySwitch.chooseAccountIfEachLocation": "יש לבחור חשבון אם לכל מיקום יש מאזן משלו. החשבון מראה מה המיקומים חייבים זה לזה, והוא אפס עבור כל החברה. העברות שנעשו קודם אינן משתנות.",
   "inventory.itemsKept": "פריטים במלאי",
   "inventory.atReorderPoint": "בנקודת ההזמנה או מתחתיה",
-  "inventory.pricedBelowCost": "המחיר נמוך מהעלות"
+  "inventory.pricedBelowCost": "המחיר נמוך מהעלות",
+  "inventory.saving": "שומרים…",
+  "inventory.working": "עובדים…",
+  "inventory.moving": "מעבירים…",
+  "inventory.removing": "מסירים…",
+  "inventory.adding": "מוסיפים…",
+  "inventory.posting": "רושמים…",
+  "inventory.applying": "מיישמים…",
+  "inventory.savingImage": "שומרים תמונה…",
+  "stockCountDialog.noItemsMatchFilter": "אין פריטים שתואמים לסינון הזה.",
+  "stockHistoryDialog.couldNotLoadPurchaseOrders": "לא ניתן לטעון הזמנות רכש. היסטוריית המלאי משמיטה אותן.",
+  "consignmentStockPanel.couldNotLoadStockMoves": "לא ניתן לטעון תנועות מלאי למלאי במסירה."
 }

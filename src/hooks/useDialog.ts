@@ -77,7 +77,10 @@ export function useDialog<T extends HTMLElement = HTMLDivElement>(onClose: () =>
     const node = ref.current;
     if (!open || !node) return;
     previousFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const focusables = () => Array.from(node.querySelectorAll<HTMLElement>(FOCUSABLE)).filter(visible);
+    // A scrolling panel with its own buttons or fields is no first or last stop: Tab reaches those, and
+    // they scroll it (also while a save has them switched off). A panel of text alone stays a stop, or the keyboard could not scroll it.
+    const scrollsItsControls = (el: HTMLElement) => el.matches('[role="region"]') && el.querySelector('button, input, select, textarea, a[href]') !== null;
+    const focusables = () => Array.from(node.querySelectorAll<HTMLElement>(FOCUSABLE)).filter(el => visible(el) && !scrollsItsControls(el));
 
     if (!node.contains(document.activeElement)) {
       const field = Array.from(node.querySelectorAll<HTMLElement>(FIELD)).find(visible);
@@ -94,6 +97,7 @@ export function useDialog<T extends HTMLElement = HTMLDivElement>(onClose: () =>
       const items = focusables();
       if (items.length === 0) {
         e.preventDefault();
+        node.focus(); // a click beside a switched-off button leaves the focus on the panel around it
         return;
       }
       const first = items[0];
@@ -114,10 +118,22 @@ export function useDialog<T extends HTMLElement = HTMLDivElement>(onClose: () =>
     if (modal) { openDialogs.push(entry); notifyModals(); }
     else node.dataset.nonModalDialog = '';
     const onDocumentKeyDown = (e: KeyboardEvent) => {
-      if (!modal || e.key !== 'Escape' || e.defaultPrevented) return;
+      if (!modal || e.defaultPrevented) return;
       if (topmostDialog() !== entry) return;
-      if (e.target instanceof Node && node.contains(e.target)) return;
       if (e.target instanceof Element && e.target.closest('[data-non-modal-dialog]')) return;
+      if (e.key === 'Tab') {
+        // A disabled action (busy save) drops focus to the body. Pull Tab back into the modal so
+        // focus cannot escape to the page behind it while the dialog is still open.
+        const active = document.activeElement;
+        if (active instanceof Node && node.contains(active) && active !== node) return;
+        const items = focusables();
+        e.preventDefault();
+        if (items.length === 0) { node.focus(); return; }
+        (e.shiftKey ? items[items.length - 1] : items[0]).focus();
+        return;
+      }
+      if (e.key !== 'Escape') return;
+      if (e.target instanceof Node && node.contains(e.target)) return;
       e.stopPropagation();
       closeRef.current();
     };

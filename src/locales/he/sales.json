@@ -262,6 +262,7 @@
   "receivePaymentModal.creditDebitCard": "כרטיס אשראי / חיוב",
   "receivePaymentModal.customer": "לקוח *",
   "receivePaymentModal.depositAccount": "הפקדה לחשבון *",
+  "receivePaymentModal.documentChanged": "מסמך שאליו שייכתם את התשלום השתנה.",
   "receivePaymentModal.eGChk90412": "למשל CHK-90412",
   "receivePaymentModal.leavesAsExchangeGainAgainst": "יוצא כ־{amount}; רווח מהפרשי שער {amount2} מול שער המסמך ({rate}){value}",
   "receivePaymentModal.leavesAsExchangeLossAgainst": "יוצא כ־{amount}; הפסד מהפרשי שער {amount2} מול שער המסמך ({rate}){value}",
@@ -497,5 +498,16 @@
   "lateFee.madeDraft": "{number}: טיוטה על {amount}, חושב עד {to}",
   "lateFee.accountWords": "פיגור, ריבית",
   "invoiceEmailDialog.onItsWay": "בדרך",
-  "invoiceEmailDialog.notKnown": "לא ידוע אם יצא"
+  "invoiceEmailDialog.notKnown": "לא ידוע אם יצא",
+  "customerPortalLink.turningOff": "מבטלים…",
+  "invoiceRecordPage.emailUnknownTitle": "לא ידוע אם המייל המאושר נשלח",
+  "invoiceRecordPage.emailUnknownSending": "המייל המאושר אל {recipient} החל להישלח ב-{date}, אך לא נשמרה תוצאה. בדקו את ספק המייל לפני שממשיכים.",
+  "invoiceRecordPage.emailUnknownAmbiguous": "המייל המאושר אל {recipient} נשלח ב-{date}, אך תשובת הספק לא נשמרה. בדקו את ספק המייל לפני שממשיכים.",
+  "invoiceRecordPage.emailUnknownEvidence": "מה הראה ספק המייל?",
+  "invoiceRecordPage.emailUnknownEvidencePlaceholder": "לדוגמה: לא נמסרה הודעה לכתובת הזו.",
+  "invoiceRecordPage.emailUnknownTryAgain": "הוא לא יצא, נסו שוב",
+  "invoiceRecordPage.emailUnknownItArrived": "הוא הגיע",
+  "invoiceRecordPage.emailUnknownWorking": "שומר…",
+  "invoiceRecordPage.emailUnknownCleared": "המייל שוחרר. אפשר לאשר אותו שוב.",
+  "invoiceRecordPage.emailUnknownFailed": "מצב המייל לא השתנה. בדקו את הראיות ונסו שוב."
 }

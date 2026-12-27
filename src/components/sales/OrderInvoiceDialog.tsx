@@ -48,7 +48,8 @@ export default function OrderInvoiceDialog({ estimate, progress, currency, onCre
   const [retryLocked, setRetryLocked] = useState(Boolean(pendingAttempt));
   // I-07: leaving with a part chosen but not made asks first, like the invoice and bill forms.
   const [dirty, setDirty] = useState(Boolean(pendingAttempt));
-  const close = useGuardedClose(dirty, t('orderInvoiceDialog.orderInvoice'), onClose);
+  const guardedClose = useGuardedClose(dirty, t('orderInvoiceDialog.orderInvoice'), onClose);
+  const close = () => { if (saving) return; guardedClose(); };
   // V-09: the order's milestone schedule, and the milestone being invoiced now
   const [milestones, setMilestones] = useState<Milestone[]>(() => estimate.milestones || []);
   const [milestone, setMilestone] = useState<Milestone | null>(null);
@@ -183,7 +184,7 @@ export default function OrderInvoiceDialog({ estimate, progress, currency, onCre
           <p className="text-xs text-[var(--muted)]">{t('orderInvoiceDialog.savedAsDraftReviewSales')}</p>
           <div className="flex justify-end gap-2">
             <button type="button" onClick={close} className="px-3 py-2 text-[var(--muted)] hover:underline">{t('estimateDepositDialog.cancel')}</button>
-            <button type="button" onClick={() => void create()} disabled={Boolean(problem) || saving}
+            <button type="button" onClick={() => void create()} disabled={Boolean(problem) || saving} aria-busy={saving || undefined}
               className="px-4 py-2 rounded-lg bg-[var(--pos)] hover:bg-[var(--pos)] text-[var(--on-pos)] font-semibold disabled:opacity-50">
               {saving ? t('orderInvoiceDialog.creating') : t('orderInvoiceDialog.createInvoice', { amount: money(cents) })}
             </button>

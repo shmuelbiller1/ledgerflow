@@ -1,4 +1,5 @@
 {
+  "loading": "Checking for matches…",
   "title": "Bank lines that pay an open invoice or bill",
   "ready.one": "1 is ready to record.",
   "ready.many": "{count} are ready to record.",

@@ -14,7 +14,7 @@ import { redactForLogs } from '../../lib/logRedaction';
  */
 export const emailRouter = express.Router({ mergeParams: true });
 
-type AuthedRequest = express.Request & { user: { uid: string } };
+type AuthedRequest = express.Request & { user: { uid: string; email?: string } };
 
 const sendSchema = z.object({
   template: z.enum(['invoice', 'reminder', 'dunning']).default('invoice'),
@@ -30,7 +30,8 @@ emailRouter.post('/invoices/:invoiceId', async (req, res) => {
   try {
     const { reconciliation, ...body } = sendSchema.parse(req.body);
     if (reconciliation) {
-      await reconcileDunning(getDb(), workspaceId, (req as unknown as AuthedRequest).user.uid, reconciliation.claimId, reconciliation.sent, reconciliation.evidence, invoiceId);
+      const actor = (req as unknown as AuthedRequest).user;
+      await reconcileDunning(getDb(), workspaceId, actor.uid, reconciliation.claimId, reconciliation.sent, reconciliation.evidence, invoiceId, actor.email || '');
       return res.json({ status: 'success' });
     }
     const result = await emailInvoice(getDb(), { workspaceId, invoiceId, uid: (req as unknown as AuthedRequest).user.uid, baseUrl: getTrustedAppUrl(req), ...body });

@@ -11,7 +11,7 @@ export type Row = Record<string, unknown>;
 
 export const quote = (fields: Row = {}): Row => ({
   id: 'est_1', workspaceId, uid: owner.uid, number: 'EST-1042', customerId: `${workspaceId}_c1`, customerName: 'Bright Side Co',
-  date: '2026-11-16', expiryDate: '2026-12-16', amountCents: 250_000, currency: 'USD', status: 'sent',
+  date: '2026-11-16', expiryDate: '2027-12-16', amountCents: 250_000, currency: 'USD', status: 'sent',
   lines: [{ description: 'Five chairs', quantity: 5, unitPriceCents: 50_000, amountCents: 250_000 }],
   ...fields,
 });

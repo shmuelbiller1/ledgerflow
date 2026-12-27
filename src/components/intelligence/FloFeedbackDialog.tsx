@@ -104,7 +104,8 @@ export function FloFeedbackDialog({ workspaceId, executionId, rating, question, 
   // A half-written report is a draft: leaving asks first, so the note and the ticked boxes are not lost.
   const dirty = !sent && (chosen !== rating || categories.length > 0 || note.trim().length > 0
     || share.questionAndAnswer || share.previousMessages || share.selectedAccountingDetails);
-  const close = useGuardedClose(dirty, words('floFeedbackDialog.report'), onClose);
+  const guardedClose = useGuardedClose(dirty, words('floFeedbackDialog.report'), onClose);
+  const close = () => { if (!busy) guardedClose(); };
   // The shared dialog lifecycle (src/components/AGENTS.md): named title, initial focus, trapped Tab, the
   // top dialog's Escape and restored focus. Escape goes through `close`, so a half-written report is never
   // thrown away by a keystroke.
@@ -203,10 +204,10 @@ export function FloFeedbackDialog({ workspaceId, executionId, rating, question, 
   // backdrop is a plain layer rather than a second focusable "Close" in the tab order.
   return <div {...dialogProps} className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-0 sm:items-center sm:p-4">
     <div aria-hidden="true" onClick={close} className="absolute inset-0" />
-    <div className="relative max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-t-2xl bg-[var(--surface)] p-4 shadow-xl sm:rounded-xl sm:p-5">
+    <div role="region" aria-label={t('How was this answer?')} tabIndex={0} className="relative max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-t-2xl bg-[var(--surface)] p-4 shadow-xl sm:rounded-xl sm:p-5">
       <div className="flex items-start justify-between gap-3">
         <h2 id={titleId} className="text-lg font-semibold text-[var(--text)]">{sent ? t('Thank you') : t('How was this answer?')}</h2>
-        <button type="button" onClick={close} aria-label={t('Close')} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-[var(--muted)] hover:bg-[var(--elevated)]">
+        <button type="button" onClick={close} disabled={busy} aria-busy={busy} aria-label={t('Close')} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-[var(--muted)] hover:bg-[var(--elevated)] disabled:opacity-50">
           <X aria-hidden="true" size={18} />
         </button>
       </div>
@@ -291,11 +292,11 @@ export function FloFeedbackDialog({ workspaceId, executionId, rating, question, 
 
         {error && <p role="alert" className="mt-3 text-sm text-[var(--neg)]">{error}</p>}
         <div className="mt-4 flex flex-wrap items-center justify-end gap-2">
-          <button type="button" onClick={close} className="min-h-11 rounded-lg px-3 text-sm text-[var(--muted)] hover:bg-[var(--elevated)]">{t('Cancel')}</button>
-          <button type="button" onClick={() => void previewReport()} disabled={previewBusy || busy} className="min-h-11 rounded-lg border border-[var(--line)] px-4 text-sm font-semibold text-[var(--text)] hover:bg-[var(--elevated)] disabled:opacity-60">
+          <button type="button" onClick={close} disabled={busy} aria-busy={busy} className="min-h-11 rounded-lg px-3 text-sm text-[var(--muted)] hover:bg-[var(--elevated)] disabled:opacity-50">{t('Cancel')}</button>
+          <button type="button" onClick={() => void previewReport()} disabled={previewBusy || busy} aria-busy={previewBusy || busy} className="min-h-11 rounded-lg border border-[var(--line)] px-4 text-sm font-semibold text-[var(--text)] hover:bg-[var(--elevated)] disabled:opacity-60">
             {previewBusy ? t('Preparing preview…') : t('Preview')}
           </button>
-          <button type="button" onClick={() => void submit()} disabled={busy} className="min-h-11 rounded-lg bg-[var(--brass)] px-4 text-sm font-semibold text-[var(--on-brass)] hover:bg-[var(--brass-hover)] disabled:opacity-60">
+          <button type="button" onClick={() => void submit()} disabled={busy} aria-busy={busy} className="min-h-11 rounded-lg bg-[var(--brass)] px-4 text-sm font-semibold text-[var(--on-brass)] hover:bg-[var(--brass-hover)] disabled:opacity-60">
             {busy ? t('Sending…') : t('Send')}
           </button>
         </div>

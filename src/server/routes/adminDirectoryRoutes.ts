@@ -24,12 +24,16 @@ import { requireAdminStepUp } from '../services/adminStepUpService';
 import { MAX_GRANT_AI_CREDITS } from '../../lib/entitlements';
 
 /** The grant an operation id already committed, if any; an unchanged retry replays it without a new preview. */
-async function committedGrant(db: ReturnType<typeof getDb>, operationId: string | undefined): Promise<{ id: string } | null> {
+async function committedGrant(db: ReturnType<typeof getDb>, operationId: string | undefined): Promise<{ id: string; scope?: 'all_owned_workspaces' | 'selected_workspaces'; workspaceIds?: string[] } | null> {
   const id = operationId?.trim();
   if (!id) return null;
   const snap = await db.collection('idempotencyKeys').doc(deriveScopedOperationKey('system', 'PLATFORM_GRANT_CREATE', id)).get();
-  const data = snap.exists ? snap.data() as { status?: string; result?: { id?: string; grant?: { id?: string } } } : undefined;
-  return data?.status === 'success' && data.result ? { id: String(data.result.grant?.id ?? data.result.id ?? '') } : null;
+  const data = snap.exists ? snap.data() as { status?: string; result?: { id?: string; grant?: { id?: string; scope?: unknown; workspaceIds?: unknown } } } : undefined;
+  if (data?.status !== 'success' || !data.result) return null;
+  const grant = data.result.grant;
+  const scope = grant?.scope === 'all_owned_workspaces' || grant?.scope === 'selected_workspaces' ? grant.scope : undefined;
+  const workspaceIds = Array.isArray(grant?.workspaceIds) ? grant.workspaceIds.map(String) : undefined;
+  return { id: String(grant?.id ?? data.result.id ?? ''), ...(scope ? { scope } : {}), ...(workspaceIds ? { workspaceIds } : {}) };
 }
 import {
   adminIdentityStatus,
@@ -314,9 +318,13 @@ export function registerAdminDirectoryRoutes(app: express.Express): void {
       const target = body.uid
         ? await resolveTarget(body.uid)
         : await resolveTargetByEmail(body.email!, true) || { uid: nobodyYet(body.email!), email: body.email! };
-      const scope = await grantScopeFor(db, target.uid, body);
       const operationId = extractCanonicalOperationId(req);
       const committed = await committedGrant(db, operationId);
+      // A committed retry keeps the workspace snapshot stored with the grant: the person may have
+      // opened more workspaces since, and rebuilding the list would change the request fingerprint.
+      const scope = committed?.scope
+        ? { scope: committed.scope, ...(committed.workspaceIds ? { workspaceIds: committed.workspaceIds } : {}) }
+        : await grantScopeFor(db, target.uid, body);
       // a retry of access that waited is answered as that, also when the person has made the account since
       const noAccountYet = target.uid === nobodyYet(target.email) || (Boolean(body.email) && isWaitingGrantId(committed?.id ?? ''));
 
@@ -372,6 +380,8 @@ export function registerAdminDirectoryRoutes(app: express.Express): void {
           kind: body.kind,
           ...(body.level ? { level: body.level } : {}),
           ...scope,
+          requestedScope: body.scope,
+          requestedWorkspaceIds: body.workspaceIds,
           reason: body.reason,
           ...(body.purpose ? { purpose: body.purpose } : {}),
           ...(body.aiCredits !== undefined ? { aiCredits: body.aiCredits } : {}),

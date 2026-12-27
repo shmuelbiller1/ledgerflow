@@ -3,6 +3,7 @@ import { toast } from 'sonner';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { runCommand } from '../../lib/runCommand';
 import { runNamedCommand } from '../../lib/commandByName';
+import { hasRoleAtLeast, useCurrentRole } from '../../hooks/useCurrentRole';
 import { formatCurrency } from '../../lib/moneyFormat';
 import { ruleFromDecision } from '../../lib/ruleFromDecision';
 import { PARTNER_ANSWERS_PER_CALL, type WaitingQuestions } from '../../lib/agentPartnerContract';
@@ -32,6 +33,7 @@ function answerOf(question: Question, reply: Reply, nameOf: (id: string) => stri
 export function AgentQuestions({ workspaceId, alone = false }: { workspaceId: string; /** the page is only this, so it also says when nothing waits */ alone?: boolean }) {
   const t = useAssistantText();
   const language = useUiLanguage();
+  const canWrite = hasRoleAtLeast(useCurrentRole(), 'bookkeeper');
   const accounts = useLedgerStore(s => s.accounts) as Account[];
   const [apps, setApps] = useState<WaitingQuestions[] | null>(null);
   const [failed, setFailed] = useState(false);
@@ -44,12 +46,13 @@ export function AgentQuestions({ workspaceId, alone = false }: { workspaceId: st
   const [asked, setAsked] = useState(0);
   const load = () => setAsked(n => n + 1);
   useEffect(() => {
+    if (!canWrite) return;
     let on = true;
     runCommand<{ apps?: WaitingQuestions[] }>({ path })
       .then(body => { if (on) { setApps(body.apps ?? []); setFailed(false); } })
       .catch(() => { if (on) setFailed(true); });
     return () => { on = false; };
-  }, [path, asked]);
+  }, [path, asked, canWrite]);
 
   const all = (apps ?? []).flatMap(app => app.questions.map(question => ({ app, question, reply: replies[question.id] ?? {} })));
   const ready = all.flatMap(row => { const answer = answerOf(row.question, row.reply, nameOf); return answer ? [{ ...row, answer }] : []; });
@@ -80,6 +83,7 @@ export function AgentQuestions({ workspaceId, alone = false }: { workspaceId: st
     setBusy(false);
   };
 
+  if (!canWrite) return <p role="status" className="text-sm text-[var(--text)]">{t('Only owners, accountants and bookkeepers can accept or answer prepared work.')}</p>;
   if (failed) return <p role="alert" className="text-sm text-[var(--text)]">{t('Could not load the questions of your connected apps.')} <button type="button" className="btn-tonal" onClick={() => load()}>{t('Try again')}</button></p>;
   if (!all.length) return alone && apps ? <p className="text-sm text-[var(--muted)]">{t('No question waits for you.')}</p> : null;
   return (
@@ -132,7 +136,7 @@ export function AgentQuestions({ workspaceId, alone = false }: { workspaceId: st
           })}
         </div>
       ))}
-      <button type="button" className="btn-tonal" disabled={busy || ready.length === 0} onClick={() => void send()}>{ready.length === all.length ? t('Send all answers') : t('Send {count} of {total} answers', { count: ready.length, total: all.length })}</button>
+      <button type="button" className="btn-tonal" disabled={busy || ready.length === 0} aria-busy={busy} onClick={() => void send()}>{busy ? t('Sending…') : ready.length === all.length ? t('Send all answers') : t('Send {count} of {total} answers', { count: ready.length, total: all.length })}</button>
     </section>
   );
 }

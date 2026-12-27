@@ -21,6 +21,8 @@ import type { DomainEventEnvelope } from '../server/events/domainEvents';
 import { orderPartInvoice, orderProgress } from '../lib/salesOrders';
 import { buildWholeInvoice, quote, runConvert, seedBooks, SerialDb, type Row } from './helpers/estimateConvertTestUtils';
 import { MemoryDb, fakeRequest, owner, runnerDependencies, seedWorkspace, workspaceId } from './helpers/commandTestUtils';
+import { addDaysYMD } from '../lib/calendarDate';
+import { todayIn } from '../server/services/postingContextLoader';
 import type { Estimate } from '../types';
 
 /** The stage command the legacy two-write path used — a bookkeeper can still set a conversion's link. */
@@ -155,6 +157,38 @@ test('an expired quote is closed and not converted into an invoice', async () =>
   assert.equal(db.entries('invoices').length, 0, 'no invoice was written');
   assert.equal(db.read('estimates/est_1')!.status, 'expired', 'the quote stays closed');
   assert.equal(db.read('estimates/est_1')!.convertedInvoiceId, undefined);
+});
+
+test('an accepted order marked expired is still invoiced whole', async () => {
+  const db = new MemoryDb();
+  seedBooks(db, workspaceId);
+  const order = quote({ status: 'expired', orderedAt: '2026-12-01T10:00:00.000Z', orderedBy: owner.uid });
+  db.seed('estimates/est_1', order);
+  const outcome = await runConvert(db, { id: 'est_1', invoice: buildWholeInvoice(order), postingDay: '2026-12-11' });
+  assert.equal(outcome.ok, true, JSON.stringify(outcome));
+  assert.equal(db.entries('invoices').length, 1, 'the whole order made its invoice');
+  const est = db.read('estimates/est_1')!;
+  assert.equal(est.status, 'converted');
+  assert.equal(String(est.convertedInvoiceId), String(db.entries('invoices')[0].data.id));
+});
+
+test('a bookkeeper accepts a quote that ended yesterday, and a past-date quote still converts in the books', async () => {
+  const db = new MemoryDb();
+  seedBooks(db, workspaceId);
+  const bookkeeper = { ...owner, uid: 'book-1', email: 'book@example.test' };
+  seedWorkspace(db, workspaceId, { timezone: 'UTC', members: [owner.uid, bookkeeper.uid], roles: { [bookkeeper.uid]: 'bookkeeper' } });
+  const yesterday = addDaysYMD(todayIn('UTC'), -1);
+  db.seed('estimates/est_1', quote({ status: 'sent', expiryDate: yesterday }));
+  const accepted = await runStatus(db, { id: 'est_1', status: 'accepted' }, bookkeeper);
+  assert.equal(accepted.ok, true, JSON.stringify(accepted));
+  assert.equal(db.read('estimates/est_1')!.status, 'accepted', 'a late yes from the business is accepted');
+  assert.ok(db.read('estimates/est_1')!.orderedAt, 'the acceptance is stamped');
+
+  db.seed('estimates/est_2', quote({ id: 'est_2', status: 'sent', expiryDate: '2020-01-01' }));
+  const converted = await runConvert(db, { id: 'est_2', invoice: buildWholeInvoice(quote({ id: 'est_2' }), 'INV-LATE'), postingDay: '2026-12-11' });
+  assert.equal(converted.ok, true, JSON.stringify(converted));
+  assert.equal(db.read('estimates/est_2')!.status, 'converted', 'a past-date quote converts in the books');
+  assert.equal(db.entries('invoices').length, 1, 'only the conversion made an invoice');
 });
 
 test('an already-converted quote hands back the invoice it names (the legacy two-write path included)', async () => {

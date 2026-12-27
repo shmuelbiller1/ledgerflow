@@ -116,6 +116,7 @@
   "dashboardWidgets.reviewNeeded": "נדרשת בדיקה",
   "dashboardWidgets.savedOwnersWhoHaveNot": "נשמר: בעלים שלא סידרו פריסה משלהם יתחילו מהפריסה הזו.",
   "dashboardWidgets.savedSWhoHaveNot": "נשמר: מי שתפקידם {forRole} ולא סידרו פריסה משלהם יתחילו מהפריסה הזו.",
+  "dashboardWidgets.savingLayout": "שומר פריסה…",
   "dashboardWidgets.scenarioPreview": "תצוגה מקדימה של תרחיש",
   "dashboardWidgets.selectedPeriodActivityVsPrevious": "הפעילות בתקופה שנבחרה · לעומת התקופה הקודמת: {amount} ({reportPercent})",
   "dashboardWidgets.startingDashboard": "לוח בקרה התחלתי עבור",

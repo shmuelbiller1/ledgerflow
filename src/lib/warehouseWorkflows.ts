@@ -32,6 +32,7 @@ export interface PickListLine {
   locationName: string;
   bin: string;
   quantityToPick: number;
+  measurementUnit?: string;
 }
 
 export interface ShipmentLine {
@@ -148,6 +149,7 @@ export function buildWarehousePickList(
       locationName,
       bin: item ? itemBinForLocation(item, locationId) : '',
       quantityToPick: line.quantityToPick,
+      measurementUnit: item?.measurementUnit,
     });
   }
   return rows.sort((a, b) =>

@@ -70,7 +70,7 @@ function PaymentsView() {
   const [searchTerm, setSearchTerm] = useKeptState('payments.search', '');
 
   const filteredPayments = useMemo(() => {
-    const term = searchTerm.toLowerCase();
+    const term = searchTerm.trim().toLowerCase();
     // #642: each date is parsed once, not twice per comparison (a parse builds a time-zone formatter)
     return payments.filter(p => !term || `${p.contactName || p.contactId} ${p.method} ${p.reference || ''}`.toLowerCase().includes(term))
       .map(p => ({ p, t: parseLocalDate(p.date).getTime() }))

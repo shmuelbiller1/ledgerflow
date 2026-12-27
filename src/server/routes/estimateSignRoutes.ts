@@ -4,7 +4,6 @@ import { SignError, signEstimate, signView } from '../services/estimateSignServi
 import { signLinkCreateCommand } from '../commands/workspaceHousekeeping';
 import { executeCommand } from '../utils/commandExecutor';
 import { legacyAnswer, workspaceInvocation } from '../utils/legacyCommandRoute';
-import { formatTzDate } from '../../lib/calendarDate';
 
 /**
  * Signing an estimate online (Y-20). `signLinkRouter`: make the private link, mounted at
@@ -14,7 +13,6 @@ import { formatTzDate } from '../../lib/calendarDate';
  */
 export const signLinkRouter = express.Router({ mergeParams: true });
 
-const today = () => formatTzDate(new Date(), 'UTC');
 const fail = (res: express.Response, err: unknown, what: string) => {
   if (err instanceof SignError) return res.status(err.status).json({ status: 'error', message: err.message });
   console.error('[Estimate signing]', what, err);
@@ -33,7 +31,7 @@ export const publicEstimateRouter = express.Router();
 
 publicEstimateRouter.get('/:token', async (req, res) => {
   try {
-    const view = await signView(getDb(), String(req.params.token || ''), today());
+    const view = await signView(getDb(), String(req.params.token || ''));
     if (!view) return res.status(404).json({ status: 'error', message: 'This link is not valid any more. Ask for a new one.' });
     res.set('Cache-Control', 'no-store');
     res.json({ status: 'success', estimate: view });
@@ -42,7 +40,7 @@ publicEstimateRouter.get('/:token', async (req, res) => {
 
 publicEstimateRouter.post('/:token/sign', async (req, res) => {
   try {
-    const signed = await signEstimate(getDb(), String(req.params.token || ''), { name: req.body?.name, agree: req.body?.agree, extras: req.body?.extras, totalCents: req.body?.totalCents, terms: req.body?.terms }, { ip: req.ip, userAgent: req.get('user-agent') || undefined }, today());
+    const signed = await signEstimate(getDb(), String(req.params.token || ''), { name: req.body?.name, agree: req.body?.agree, extras: req.body?.extras, totalCents: req.body?.totalCents, terms: req.body?.terms }, { ip: req.ip, userAgent: req.get('user-agent') || undefined });
     res.json({ status: 'success', ...signed });
   } catch (err) { fail(res, err, 'The signature could not be saved'); }
 });

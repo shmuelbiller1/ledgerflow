@@ -247,8 +247,13 @@ function ScopedDashboardWidgets({ children, viewsBar }: { children?: React.React
   // BC-02: an owner gives a role this arrangement as its starting dashboard
   const [forRole, setForRole] = useState<DashboardRole>('bookkeeper');
   const [roleNote, setRoleNote] = useState('');
+  const rolePending = useRef(false);
+  const [roleSaving, setRoleSaving] = useState(false);
   const giveToRole = async () => {
-    if (!workspace) return;
+    if (!workspace || rolePending.current) return;
+    rolePending.current = true;
+    setRoleSaving(true);
+    setRoleNote('');
     // a failed save only means the starting dashboard is not remembered; say so and carry on
     let body: { roleDashboards?: Workspace['roleDashboards'] } = {};
     try {
@@ -256,6 +261,9 @@ function ScopedDashboardWidgets({ children, viewsBar }: { children?: React.React
     } catch (err) {
       setRoleNote(commandErrorMessage(err, uiLanguageNow()));
       return;
+    } finally {
+      rolePending.current = false;
+      setRoleSaving(false);
     }
     useAuthStore.setState(state => ({ workspaces: state.workspaces.map(w => (w.id === workspace.id ? { ...w, roleDashboards: body.roleDashboards } : w)) }));
     setRoleNote(forRole === 'owner' ? t('dashboardWidgets.savedOwnersWhoHaveNot') : t('dashboardWidgets.savedSWhoHaveNot', { forRole }));
@@ -476,7 +484,7 @@ function ScopedDashboardWidgets({ children, viewsBar }: { children?: React.React
         return <div key={id} className="flex flex-wrap items-center gap-2"><label className="min-h-11 flex items-center gap-2 flex-1"><input type="checkbox" checked={!layout.hidden.includes(id)} onChange={event => changeLayout({ ...layout, hidden: event.target.checked ? layout.hidden.filter(key => key !== id) : [...layout.hidden, id] })} />{LABELS[id]}</label><button type="button" aria-label={t('dashboardWidgets.moveUp', { labels: LABELS[id] })} disabled={index === 0} onClick={() => move(id, -1)} className="btn-tonal min-h-11 min-w-11 px-2 text-xs disabled:opacity-40">{t('dashboardWidgets.up')}</button><button type="button" aria-label={t('dashboardWidgets.moveDown', { labels: LABELS[id] })} disabled={index === members.length - 1} onClick={() => move(id, 1)} className="btn-tonal min-h-11 min-w-11 px-2 text-xs disabled:opacity-40">{t('dashboardWidgets.down')}</button></div>;
       })}
       <div className="flex flex-wrap gap-2 pt-2"><button type="button" onClick={resetLayout} className="btn-tonal min-h-11">{t('dashboardWidgets.resetLayout')}</button><button type="button" onClick={() => window.dispatchEvent(new window.Event('ledgerflow:edit-details'))} className="btn-tonal min-h-11" title={t('dashboardWidgets.editRecordDetailsCtrlAlt')}><Pencil aria-hidden="true" size={16} />{t('dashboardWidgets.editDetails')}</button></div>
-      {role === 'owner' && <div className="flex flex-wrap items-center gap-2 pt-2"><label className="min-h-11 flex items-center gap-2">{t('dashboardWidgets.startingDashboard')}<select value={forRole} onChange={event => setForRole(event.target.value as DashboardRole)} className="input-field border border-[var(--line)] rounded bg-[var(--panel)] px-2 py-1">{DASHBOARD_ROLES.map(r => <option key={r} value={r}>{r === 'owner' ? t('dashboardWidgets.owners') : `${r}s`}</option>)}</select></label><button type="button" onClick={() => void giveToRole()} className="btn-tonal min-h-11">{t('dashboardWidgets.giveThemLayout')}</button>{roleNote && <p role="status">{roleNote}</p>}</div>}
+      {role === 'owner' && <div className="flex flex-wrap items-center gap-2 pt-2"><label className="min-h-11 flex items-center gap-2">{t('dashboardWidgets.startingDashboard')}<select value={forRole} onChange={event => setForRole(event.target.value as DashboardRole)} className="input-field border border-[var(--line)] rounded bg-[var(--panel)] px-2 py-1">{DASHBOARD_ROLES.map(r => <option key={r} value={r}>{r === 'owner' ? t('dashboardWidgets.owners') : `${r}s`}</option>)}</select></label><button type="button" disabled={roleSaving} aria-busy={roleSaving || undefined} onClick={() => void giveToRole()} className="btn-tonal min-h-11 disabled:opacity-50">{roleSaving ? t('dashboardWidgets.savingLayout') : t('dashboardWidgets.giveThemLayout')}</button>{roleNote && <p role="status">{roleNote}</p>}</div>}
     </ExpandableSection>
     {storageError && <p role="status">{t('dashboardWidgets.layoutChangedVisitBrowserCould')}</p>}
     {layout.hidden.length === DASHBOARD_WIDGETS.length && <p>{t('dashboardWidgets.allWidgetsHiddenUseCustomize')}</p>}

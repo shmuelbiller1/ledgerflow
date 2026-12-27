@@ -2,7 +2,7 @@ import { menuRows } from '../locales/both/menu';
 import { APP_TABS, REPORT_TABS_REGISTRY, SCREEN_TABS_REGISTRY, SETTINGS_TABS_REGISTRY } from './registry';
 import type { PinnedPage } from '../lib/pinnedPages';
 import { isModuleOn, MODULES, moduleOfTab, type Modules } from '../lib/modules';
-import { searchFeatures } from '../lib/featureSearch';
+import { FEATURE_ROLES, searchFeatures } from '../lib/featureSearch';
 import { isLanguage, localized } from '../locales/config';
 
 /** Words people type when looking for a setting (BB-09 settings search). */
@@ -164,6 +164,11 @@ export function searchPages(index: PageEntry[], query: string): PageEntry[] {
     keywords: entry.keywords,
     page: entry.page,
     availability: 'available' as const,
+    availabilityReason: '',
+    moduleEnabled: true,
+    businessTypes: ['*'],
+    permission: { roles: [...FEATURE_ROLES], ownerOnly: false, developerOnly: false, editRequired: false },
+    route: `#${entry.page.tab}${entry.page.sub ? `/${entry.page.sub}` : ''}`,
     disabledModuleId: entry.disabledModuleId,
   }));
   const scores = new Map(searchFeatures(query, catalog, { limit: catalog.length }).map(result => [result.entry.id, result.score]));

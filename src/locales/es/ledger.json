@@ -638,5 +638,7 @@
   "accountKind.customer_deposits": "Anticipos de clientes",
   "accountKind.other_liability": "Otra deuda",
   "accountKind.cost_of_goods": "Coste de lo vendido",
-  "accountKind.operating_expense": "Gasto corriente"
+  "accountKind.operating_expense": "Gasto corriente",
+  "journalEntryModal.savingTemplate": "Guardando…",
+  "journalView.reversing": "Reversando…"
 }

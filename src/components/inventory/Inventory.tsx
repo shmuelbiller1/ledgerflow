@@ -164,13 +164,14 @@ function InventoryForSession() {
   const economicItems = useMemo(() => StrategicEngine.analyzeUnitEconomics(items, activeTransactions, accounts, baseCurrency), [items, activeTransactions, accounts, baseCurrency]);
 
   const [editingItem, setEditingItem] = useState<InventoryItem | null>(null);
+  const [itemSaving, setItemSaving] = useState(false);
   const [imageRefresh, setImageRefresh] = useState<Record<string, number>>({});
   const taxRatesForItems = useLedgerStore(s => s.taxRates || []);
   const salesTaxCodes = useMemo(() => taxRatesForItems.filter(r => r.type === 'Sales' && r.appliesTo !== 'purchases').map(r => ({ id: r.id, name: r.name })), [taxRatesForItems]);
 
   const handleUpdate = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (!editingItem) return;
+    if (itemSaving || !editingItem) return;
 
     const formData = new FormData(e.currentTarget);
     const updates: Partial<InventoryItem> = {
@@ -190,6 +191,7 @@ function InventoryForSession() {
       consignment: (formData.get('consignment') as string) || undefined,
       locationLevels: parseLocationLevelsJson(formData.get('locationLevels')) };
 
+    setItemSaving(true);
     try {
       const defaults = cleanDocumentDefaults(JSON.parse(String(formData.get('documentDefaults') || '{}')));
       await saveInventoryItem(workspaceId || '', {
@@ -202,6 +204,8 @@ function InventoryForSession() {
       toast.success(t('inventory.inventoryItemUpdated'));
     } catch (err) {
       toast.error(t('inventory.failedUpdateItem'), { description: commandErrorMessage(err, uiLanguageNow()) });
+    } finally {
+      setItemSaving(false);
     }
   };
 
@@ -223,6 +227,7 @@ function InventoryForSession() {
 
   const handleAdd = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (itemSaving) return;
     const formData = new FormData(e.currentTarget);
 
     const newItem: Omit<InventoryItem, 'id'> = {
@@ -254,6 +259,7 @@ function InventoryForSession() {
 
     const openingQty = newItem.itemType === 'service' ? 0 : Number(formData.get('quantity')) || 0;
     if (isGuest && openingQty !== 0) { toast.error(t('inventory.openingStockNeedsSignedWorkspace2')); return; }
+    setItemSaving(true);
     try {
       const saved = await saveInventoryItem(workspaceId || '', newItem as unknown as Record<string, unknown>) as { id?: string } | undefined;
       setIsAdding(false);
@@ -261,6 +267,8 @@ function InventoryForSession() {
       else toast.success(t('inventory.inventoryItemAdded'));
     } catch (err) {
       toast.error(t('inventory.failedAddItem'), { description: commandErrorMessage(err, uiLanguageNow()) });
+    } finally {
+      setItemSaving(false);
     }
   };
 
@@ -343,7 +351,7 @@ function InventoryForSession() {
   const itemList = useOwnFieldColumns<InventoryRowItem>('item', { columns: inventoryColumns, exportConfig: itemExport,
     columnNames: [t('inventory.itemSku'), t('inventory.category'), t('inventory.stockLevel'), t('inventory.unitCost'), t('inventory.unitPrice'), t('inventory.actions')] });
 
-  const closeItemDialog = () => { setIsAdding(false); setEditingItem(null); };
+  const closeItemDialog = () => { if (itemSaving) return; setIsAdding(false); setEditingItem(null); };
 
   return (
     <div className="space-y-8 p-4 sm:p-6 lg:p-8">
@@ -596,7 +604,7 @@ function InventoryForSession() {
         </div>
       )}
 
-      <InventoryItemDialog key={editingItem?.id || 'new-item'} open={isAdding || !!editingItem} editingItem={editingItem} categories={categories} canChangeStock={canChangeStock} currency={baseCurrency} taxCodes={salesTaxCodes} allItems={items} stockActionsAvailable={!isGuest}
+      <InventoryItemDialog key={editingItem?.id || 'new-item'} open={isAdding || !!editingItem} editingItem={editingItem} categories={categories} canChangeStock={canChangeStock} currency={baseCurrency} taxCodes={salesTaxCodes} allItems={items} stockActionsAvailable={!isGuest} saving={itemSaving}
         onClose={closeItemDialog} onSubmit={editingItem ? handleUpdate : handleAdd}
         onItemImageChange={itemId => setImageRefresh(current => ({ ...current, [itemId]: (current[itemId] || 0) + 1 }))}
         onAdjust={it => { if (canPostStock) { setEditingItem(null); setAdjustItem(it); } }}

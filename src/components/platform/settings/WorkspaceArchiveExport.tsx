@@ -68,7 +68,7 @@ function WorkspaceArchiveExportBody() {
       {reminderFailed && <p role="status" className="mb-3 text-sm text-[var(--muted)]">
         {t('workspaceArchiveExport.zipDownloadStartedButReminder')}
       </p>}
-      <button type="button" onClick={() => void start()} disabled={!allowed || busy}
+      <button type="button" onClick={() => void start()} disabled={!allowed || busy} aria-busy={busy || undefined}
         className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-[var(--brass)] px-4 py-2 text-sm font-semibold text-[var(--on-brass)] hover:bg-[var(--brass-hover)] disabled:opacity-40">
         <Download size={16} aria-hidden="true" />
         {busy ? t('workspaceArchiveExport.preparingVerifiedArchive') : t('workspaceArchiveExport.downloadWorkspaceZipArchive')}

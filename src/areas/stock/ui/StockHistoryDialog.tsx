@@ -33,7 +33,9 @@ import { LoadingState } from '../../../components/ui/LoadingState';
 
 export default function StockHistoryDialog({ item, workspaceId, currency, onClose }: { item: InventoryItem; workspaceId: string; currency: string; onClose: () => void }) {
   const t = useArea(inventoryWords);
-  const { dialogProps, titleId } = useDialog(onClose, true);
+  const [moving, setMoving] = useState(false);
+  const requestClose = () => { if (moving) return; onClose(); };
+  const { dialogProps, titleId } = useDialog(requestClose, true);
   const openRecord = useUIStore(s => s.openRecord);
   const [moves, setMoves] = useState<StockMove[] | null>(null);
   const [error, setError] = useState('');
@@ -42,7 +44,8 @@ export default function StockHistoryDialog({ item, workspaceId, currency, onClos
   const nodes = useLedgerStore(s => s.dimensionNodes || []);
   const locationName = (id: string) => (id === NO_LOCATION ? t('stockHistoryDialog.noLocation') : resolveDimensionLabel(nodes, 'location', id));
   const [move, setMove] = useState({ from: NO_LOCATION, to: '', quantity: '', date: getLocalDateISO() });
-  const [moving, setMoving] = useState(false);
+
+  const withUnit = (value: number | string) => `${value}${item.measurementUnit ? ` ${item.measurementUnit}` : ''}`;
 
   useEffect(() => {
     let live = true;
@@ -54,7 +57,7 @@ export default function StockHistoryDialog({ item, workspaceId, currency, onClos
 
   // DIM-2: where each change came from or went (the document and the party on it), read from what is loaded
   const { loading: docsLoading } = useLedgerCollections('bills', 'invoices', 'creditNotes', 'vendorCredits', 'estimates', 'transactions', 'vendors', 'customers');
-  const { data: purchaseOrders, loading: ordersLoading, truncated: ordersTruncated } = useCollection<PurchaseOrder>('purchaseOrders', { workspaceId, limit: 1000 });
+  const { data: purchaseOrders, loading: ordersLoading, truncated: ordersTruncated, error: ordersError } = useCollection<PurchaseOrder>('purchaseOrders', { workspaceId, limit: 1000 });
   const bills = useLedgerStore(s => s.bills);
   const invoices = useLedgerStore(s => s.invoices);
   const creditNotes = useLedgerStore(s => s.creditNotes);
@@ -72,17 +75,17 @@ export default function StockHistoryDialog({ item, workspaceId, currency, onClos
       bills, invoices, creditNotes, vendorCredits, orders, purchaseOrders: purchaseOrders || [], transactions, vendors, customers,
       partial: {
         bills: cut('bills'), invoices: cut('invoices'), creditNotes: cut('creditNotes'), vendorCredits: cut('vendorCredits'), orders: cut('estimates'),
-        transactions: cut('transactions'), purchaseOrders: ordersLoading || Boolean(ordersTruncated),
+        transactions: cut('transactions'), purchaseOrders: ordersLoading || Boolean(ordersTruncated) || Boolean(ordersError),
       },
     } as unknown as StockTrailDocs);
-  }, [moves, bills, invoices, creditNotes, vendorCredits, orders, purchaseOrders, transactions, vendors, customers, truncatedCollections, docsLoading, ordersLoading, ordersTruncated]);
+  }, [moves, bills, invoices, creditNotes, vendorCredits, orders, purchaseOrders, transactions, vendors, customers, truncatedCollections, docsLoading, ordersLoading, ordersTruncated, ordersError]);
   const stepOf = useMemo(() => new Map<string, TrailStep>((trail?.steps || []).map(st => [st.move.id || st.move.seq, st])), [trail]);
   const problem = moves ? stockHistoryProblem(item, moves) : null;
   // W-01: where the units are (an item without a history has all its stock at no location)
   const at = moves && moves.length > 0 ? stockByLocation(moves) : new Map([[NO_LOCATION, Number(item.quantityAtHand) || 0]]);
   const moveProblem = move.quantity ? transferProblem({ quantity: Number(move.quantity), from: move.from, to: move.to.trim() }, at) : null;
   const doMove = async () => {
-    if (moveProblem || !move.quantity) return;
+    if (moving || moveProblem || !move.quantity) return;
     setMoving(true);
     try {
       await runCommand<CommandBody>({ path: '/api/v1/inventory/transfer', method: 'POST', body: { workspaceId, itemId: item.id, from: move.from, to: move.to.trim(), quantity: Number(move.quantity), date: move.date } });
@@ -100,10 +103,10 @@ export default function StockHistoryDialog({ item, workspaceId, currency, onClos
 
   return (
     <div {...dialogProps} className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-      <div className="bg-[var(--surface)] rounded-xl shadow-xl max-w-3xl w-full max-h-[90vh] overflow-y-auto border border-[var(--line)]">
+      <div role="region" aria-labelledby={titleId} tabIndex={0} className="bg-[var(--surface)] rounded-xl shadow-xl max-w-3xl w-full max-h-[90vh] overflow-y-auto border border-[var(--line)]">
         <div className="flex items-center justify-between p-5 border-b border-[var(--line)]">
           <h2 id={titleId} className="text-lg font-bold text-[var(--text)]">{fillNodes(t('stockHistoryDialog.stockHistory'), { name: <bdi>{item.name}</bdi> })}</h2>
-          <button type="button" onClick={onClose} aria-label={t('stockHistoryDialog.close')} className="dialog-close p-1 rounded-lg text-[var(--muted)] hover:text-[var(--text)]">
+          <button type="button" onClick={requestClose} disabled={moving} aria-busy={moving} aria-label={t('stockHistoryDialog.close')} className="dialog-close p-1 rounded-lg text-[var(--muted)] hover:text-[var(--text)]">
             <X aria-hidden="true" className="w-5 h-5" />
           </button>
         </div>
@@ -137,10 +140,11 @@ export default function StockHistoryDialog({ item, workspaceId, currency, onClos
               <label className="flex flex-col gap-0.5">{t('stockAccountFields.date')}
                 <input type="date" value={move.date} onChange={e => setMove(m => ({ ...m, date: e.target.value }))} className="input-field rounded border border-[var(--line)] bg-[var(--panel)] px-2 py-1" />
               </label>
-              <button type="button" onClick={() => void doMove()} disabled={!move.quantity || Boolean(moveProblem)} className="rounded-lg bg-[var(--brass)] px-3 py-1.5 font-semibold text-[var(--on-brass)] disabled:opacity-50">{t('stockHistoryDialog.move')}</button>
+              <button type="button" onClick={() => void doMove()} disabled={moving || !move.quantity || Boolean(moveProblem)} aria-busy={moving} className="rounded-lg bg-[var(--brass)] px-3 py-1.5 font-semibold text-[var(--on-brass)] disabled:opacity-50">{moving ? t('inventory.moving') : t('stockHistoryDialog.move')}</button>
               {moveProblem && <p role="status" className="w-full text-[var(--warn)] dark:text-[var(--warn)]">{moveProblem}</p>}
             </fieldset>
           )}
+          {ordersError && <p role="alert" className="text-xs text-[var(--neg)]">{t('stockHistoryDialog.couldNotLoadPurchaseOrders')}</p>}
           {moves === null ? <LoadingState label={t('stockHistoryDialog.loading')} rows={3} /> : moves.length === 0 ? (
             <p className="text-xs text-[var(--muted)]">{t('stockHistoryDialog.noRecordedChangesYetChanges')}</p>
           ) : (
@@ -175,9 +179,9 @@ export default function StockHistoryDialog({ item, workspaceId, currency, onClos
                   header: t('stockAdjustDialog.change'),
                   headClassName: 'text-right font-semibold py-1',
                   cellProps: (m) => ({ className: `py-1 text-right font-mono ${m.quantity < 0 ? 'text-[var(--neg)]' : 'text-[var(--pos)] dark:text-[var(--pos)]'}` }),
-                  cell: (m) => signed(m.quantity),
+                  cell: (m) => withUnit(signed(m.quantity)),
                 },
-                { header: t('stockHistoryDialog.handAfter'), headClassName: 'text-right font-semibold py-1', className: 'py-1 text-right font-mono', cell: (m) => m.quantityAfter },
+                { header: t('stockHistoryDialog.handAfter'), headClassName: 'text-right font-semibold py-1', className: 'py-1 text-right font-mono', cell: (m) => withUnit(m.quantityAfter) },
                 { header: t('stockCountDialog.value'), headClassName: 'text-right font-semibold py-1', className: 'py-1 text-right font-mono', cell: (m) => formatCurrency(m.valueCents, currency) },
                 {
                   header: t('stockHistoryDialog.from2'),

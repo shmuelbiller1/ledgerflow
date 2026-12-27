@@ -59,7 +59,7 @@ const COUNTS: Record<string, number> = {
   'reports-more9': 50,
   'reports-main': 475, // the label picker's six rows moved to `common`: a list screen reads them too (D-62); three rows added: statement empty states and PDF button name (SF-38, SF-39)
   overview: 72,
-  onboarding: 71,
+  onboarding: 73, // two rows added for waiting labels (password reset, policy acceptance)
   setup: 96, // 40 added with "Let Flo set up your books"
   'screen-forensics-audit': 31, // "Security protocols active" was a fixed 4, not a check
   'screen-forensics-audit-trail': 22,
@@ -139,7 +139,7 @@ describe('I18N-2: the folded tables', () => {
     assert.equal(REPORT_STRINGS_8.length, 22);
     assert.equal(REPORT_STRINGS_9.length, 50);
     assert.equal(OVERVIEW_TRANSLATIONS.length, 72);
-    assert.equal(ONBOARDING_STRINGS.length, 71);
+    assert.equal(ONBOARDING_STRINGS.length, 73, 'two rows added for waiting labels (password reset, policy acceptance)');
     assert.equal(SETUP_TRANSLATIONS.length, 96);
     assert.equal(SCREEN_TEXT_PARTS.length, 14, 'the screens’ text parts');
     assert.equal(SCREEN_TEXT_PARTS.reduce((total, part) => total + part.strings.length, 0), 441, 'their rows');

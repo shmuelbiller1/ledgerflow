@@ -3,8 +3,8 @@ import { refuseIfChangedSinceOpened } from '../services/documentChangedMeanwhile
 import { HttpError } from '../auth/requestUser';
 import { bookCurrencyFrom, BOOK_CURRENCY_MISSING } from '../../lib/bookCurrency';
 import { CommandRefusal } from '../utils/commandExecutor';
-import { getLocalDateISO } from '../../lib/calendarDate';
 import { convertEstimateToInvoice } from '../../lib/estimateConverter';
+import { todayIn } from '../services/postingContextLoader';
 import { isOrder, nonStockPartLinesProblem, orderProgress, partCents as centsOfPart, remainingOrderQuantityProblem } from '../../lib/salesOrders';
 import { documentCurrency } from '../../lib/bookCurrency';
 import { formatMoney } from '../../lib/moneyFormat';
@@ -732,7 +732,7 @@ export const estimateDropshipCommand: CommandDefinition<typeof estimateDropshipI
     const rows = ((await tx.get(ctx.db.collection('purchaseOrders').where('workspaceId', '==', ctx.workspaceId)) as unknown as { docs: Array<{ data(): Record<string, unknown> | undefined }> }).docs
       .map(d => d.data() || {}));
     if (rows.some(po => (po.metadata as Record<string, unknown> | undefined)?.estimateId === input.id)) commandError('A drop-ship order for this order already exists.', 409, 'CONFLICT');
-    const issueDate = getLocalDateISO();
+    const issueDate = todayIn(typeof ctx.workspace.timezone === 'string' ? ctx.workspace.timezone : undefined);
     const items = dropLines.map((line, i) => {
       const quantity = Number(line.quantity);
       const unitPriceCents = Math.round(Number(line.unitPriceCents) || 0);
