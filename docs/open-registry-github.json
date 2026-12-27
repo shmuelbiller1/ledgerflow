@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-27T06:09:58.502Z",
+  "generatedAt": "2026-12-27T07:07:15.318Z",
   "issues": [
     {
       "number": 150,
@@ -2156,7 +2156,7 @@
           "id": "P4.2",
           "checked": false,
           "partial": true,
-          "text": "P4.2 (OPEN-461) Include actual visible picker interaction, not only programmatic upload; selected tabs, action links, inline edits, table actions, validation, successful/failed saves, keyboard and touch. Add screenshot evidence where useful; do not blindly regenerate baselines to hide regressions. — partly done: pickers, tabs, inline edits, failed saves and phone rows are tested by real clicks in #1734, #1739, #1898, #1902, #1904, #1907, #1912, #1934 and #1866 (16649898b). Left: pictures of the ",
+          "text": "P4.2 (OPEN-461) Include actual visible picker interaction, not only programmatic upload; selected tabs, action links, inline edits, table actions, validation, successful/failed saves, keyboard and touch. Add screenshot evidence where useful; do not blindly regenerate baselines to hide regressions. — partly done: pickers, tabs, inline edits, failed saves and phone rows are tested by real clicks in #1734, #1739, #1898, #1902, #1904, #1907, #1912, #1934, #1866 (16649898b) and #1916 (db2bada6e: cont",
           "grade": "P3"
         },
         {
@@ -3793,6 +3793,16 @@
           "id": "SF-42",
           "checked": false,
           "text": "SF-42 [P2] When it is not known whether an approved invoice email went out, it cannot be approved again until the next day, also when the owner has seen at the provider that it did not go. Reconciling works for payment letters only. Where: `documentEmailService.ts` (`reconcileDunning`), `invoiceEmail.ts`. From: #1953."
+        },
+        {
+          "id": "SF-43",
+          "checked": false,
+          "text": "SF-43 [P3] Giving free access with \"workspaces opened later: no\" and sending it again after a lost answer is refused (409) when the person opened a workspace in between, because the list of workspaces is made again. Nothing is given twice. Where: src/server/routes/adminDirectoryRoutes.ts. From: #1964."
+        },
+        {
+          "id": "SF-44",
+          "checked": false,
+          "text": "SF-44 [P3] With many accounts that have a sign-in but no profile, a page of the admin people list can be empty while more remain. Seen on a test database with about 190 such accounts: `acc6-admin-directory.test.ts` says \"a page is never empty while more remain\". Where: the admin directory reader behind `adminDirectoryRoutes.ts`. From: #1964 (not caused by it)."
         }
       ]
     },
@@ -3848,7 +3858,7 @@
       "number": 1671,
       "title": "Deep Audit (Dec 21–24): 40 verified bugs across accounting, inventory, tax, locks, labels, security, sandbox & SQL",
       "state": "open",
-      "owner": "unassigned",
+      "owner": "AI #3",
       "checkboxes": [
         {
           "id": "BUG-01",

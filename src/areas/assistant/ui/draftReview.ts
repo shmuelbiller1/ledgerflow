@@ -58,6 +58,7 @@ export function reasonText(t: AssistantText, entry: SkippedStep): string {
       return entry.message.startsWith('Probable') ? t('Probable duplicate of step {step}', { step }) : t('Duplicate: same evidence as step {step}', { step });
     }
     case 'high-risk': return t('High-risk: confirm separately');
+    case 'read-first': return t('An email: read it, then choose it to send it');
     case 'needs-recheck': return t('Books changed: recheck');
     case 'dependency': return t('Depends on an earlier step that is not ready');
     case 'not-selected': return t('Not selected');

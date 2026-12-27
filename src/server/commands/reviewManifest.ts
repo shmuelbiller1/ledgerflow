@@ -31,6 +31,7 @@ export const MANIFEST_MAX_TTL_SECONDS = 24 * 60 * 60;
 export function isBulkExcludedCommand(name: string): boolean {
   if (!commandRegistry.get(name)) return true; // unknown commands fail closed
   const excluded = new Set([
+    'invoice.email', // a person reads the whole text first
     'loan.payment', 'payment.apply', 'payment.creditapply', 'payment.creditrefund', 'payment.creditsautoapply', 'payment.deposit',
     'payment.receive', 'payment.void', 'reconciliations.banklinepay', 'reconciliations.banklinedeposit', 'tax.file', 'groups.share', 'groups.unshare',
     'invite.accept', 'workspace.addmember', 'workspace.invite', 'workspace.removemember', 'workspace.revokeinvite',
