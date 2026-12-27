@@ -342,7 +342,7 @@ export default defineConfig({
               return 'small-rules';
             }
             // Which line of an entry is its account, and what else it could be: the entries' list and its saving read both.
-            if (/src[/\\]lib[/\\]accountChoices\.ts$|src[/\\]areas[/\\]accounting[/\\]domain[/\\]accountForEntry\.ts$/.test(id)) {
+            if (/src[/\\]lib[/\\]accountChoices\.ts$|src[/\\]areas[/\\]accounting[/\\]domain[/\\]accountForEntry\.ts$|src[/\\]areas[/\\]reports[/\\]domain[/\\]entryFacts\.ts$/.test(id)) {
               return 'account-of-entry';
             }
             return undefined;
