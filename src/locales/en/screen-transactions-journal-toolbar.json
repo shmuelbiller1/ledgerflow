@@ -30,6 +30,5 @@
   "journal.flag": "Flag",
   "journal.void": "Void",
   "journal.clearSelection": "Clear transaction selection",
-  "journal.exported": "Transactions exported to CSV.",
-  "journal.working": "Working…"
+  "journal.exported": "Transactions exported to CSV."
 }

@@ -216,6 +216,5 @@
   "estimatesView.severalCustomersCalled": "Hay más de un cliente llamado \"{name}\" con distintas mayúsculas. Elija el cliente de la lista.",
   "shippingNote.free": "Gratis: el pedido es de {from} o más.",
   "shippingNote.pricedIn": "Este precio de envío está en {own}. Escríbalo en {currency}.",
-  "estimatesView.saving": "Guardando…",
   "estimateSignLink.making": "Creando…"
 }

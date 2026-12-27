@@ -19,6 +19,5 @@
   "attach.noLink": "File link unavailable",
   "attach.remove": "Remove {name}",
   "attach.closePreview": "Close file preview",
-  "attach.previewOnly": "Preview only; the original file remains attached to this record.",
-  "attach.removing": "Removing {name}"
+  "attach.previewOnly": "Preview only; the original file remains attached to this record."
 }

@@ -30,6 +30,5 @@
   "journal.flag": "סימון לבדיקה",
   "journal.void": "ביטול",
   "journal.clearSelection": "ניקוי בחירת התנועות",
-  "journal.exported": "התנועות יוצאו לקובץ CSV.",
-  "journal.working": "פועלים…"
+  "journal.exported": "התנועות יוצאו לקובץ CSV."
 }

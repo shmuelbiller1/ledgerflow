@@ -552,7 +552,7 @@ function EstimatesView() {
               aria-busy={isSubmitting}
               className="px-4 py-1.5 text-xs font-semibold bg-[var(--pos)] hover:bg-[var(--pos)] text-[var(--on-pos)] rounded-lg disabled:opacity-50"
             >
-              {isSubmitting ? t('estimatesView.saving') : t('estimatesView.saveEstimate')}
+              {t('estimatesView.saveEstimate')}
             </button>
           </div>
         </form>

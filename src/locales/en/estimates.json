@@ -216,6 +216,5 @@
   "estimatesView.severalCustomersCalled": "More than one customer is called \"{name}\" in different capitals. Pick the customer from the list.",
   "shippingNote.free": "Free: the order is {from} or more.",
   "shippingNote.pricedIn": "This shipping price is in {own}. Type it in {currency}.",
-  "estimatesView.saving": "Saving…",
   "estimateSignLink.making": "Making…"
 }

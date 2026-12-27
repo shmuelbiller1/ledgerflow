@@ -17,5 +17,8 @@
   "customerActivityTimeline.emailGeneric": "אימייל",
   "customerActivityTimeline.step": "שלב",
   "customerActivityTimeline.to": "אל",
-  "customerActivityTimeline.by": "ע״י"
+  "customerActivityTimeline.by": "ע״י",
+  "customerActivityTimeline.loadingEmailHistory": "טוען היסטוריית דוא״ל…",
+  "customerActivityTimeline.emailHistoryFailed": "לא ניתן לטעון את היסטוריית הדוא״ל.",
+  "customerActivityTimeline.tryAgain": "נסו שוב"
 }

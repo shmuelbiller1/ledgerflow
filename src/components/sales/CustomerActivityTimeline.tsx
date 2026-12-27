@@ -1,4 +1,4 @@
-import { activityRows } from '../../locales/both/activity';
+import { activityRows, activityWords } from '../../locales/both/activity';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Clock, DollarSign, FileText, Mail, StickyNote } from 'lucide-react';
 import { runCommand } from '../../lib/runCommand';
@@ -91,6 +91,7 @@ export default function CustomerActivityTimeline({
   baseCurrency,
 }: CustomerActivityTimelineProps) {
   const words = useArea(salesWords);
+  const activityText = useArea(activityWords);
   const language = useUIStore(s => s.language);
   const t = localized({ en: LABELS.en, he: LABELS.he }, language);
   const isGuest = useAuthStore(s => s.isGuest);
@@ -173,13 +174,13 @@ export default function CustomerActivityTimeline({
       </div>
 
       {!isGuest && workspaceId && customer.id && emailLogStatus === 'loading' && (
-        <p role="status" className="px-4 pt-3 text-xs text-[var(--muted)]">{localized({ en: 'Loading email history…', he: 'טוען היסטוריית דוא״ל…', es: 'Cargando el historial de correos…' }, language)}</p>
+        <p role="status" className="px-4 pt-3 text-xs text-[var(--muted)]">{activityText('customerActivityTimeline.loadingEmailHistory')}</p>
       )}
       {!isGuest && workspaceId && customer.id && emailLogStatus === 'failed' && (
         <p role="alert" className="px-4 pt-3 text-xs text-[var(--neg)]">
-          {localized({ en: 'Email history could not be loaded.', he: 'לא ניתן לטעון את היסטוריית הדוא״ל.', es: 'No se pudo cargar el historial de correos.' }, language)}{' '}
+          {activityText('customerActivityTimeline.emailHistoryFailed')}{' '}
           <button type="button" className="underline" onClick={() => setEmailLogTick(t => t + 1)}>
-            {localized({ en: 'Try again', he: 'נסו שוב', es: 'Intentar de nuevo' }, language)}
+            {activityText('customerActivityTimeline.tryAgain')}
           </button>
         </p>
       )}

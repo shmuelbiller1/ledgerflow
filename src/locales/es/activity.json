@@ -17,5 +17,8 @@
   "customerActivityTimeline.emailGeneric": "Correo",
   "customerActivityTimeline.step": "Paso",
   "customerActivityTimeline.to": "a",
-  "customerActivityTimeline.by": "por"
+  "customerActivityTimeline.by": "por",
+  "customerActivityTimeline.loadingEmailHistory": "Cargando el historial de correos…",
+  "customerActivityTimeline.emailHistoryFailed": "No se pudo cargar el historial de correos.",
+  "customerActivityTimeline.tryAgain": "Intentar de nuevo"
 }

@@ -30,6 +30,5 @@
   "journal.flag": "Marcar",
   "journal.void": "Anular",
   "journal.clearSelection": "Quitar la selección de transacciones",
-  "journal.exported": "Transacciones exportadas a CSV.",
-  "journal.working": "Procesando…"
+  "journal.exported": "Transacciones exportadas a CSV."
 }
