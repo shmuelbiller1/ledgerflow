@@ -23,7 +23,7 @@ The closing list is in `docs/H09-CLOSING-LIST.md`. These are the open items that
 - [ ] **D13 — watched daily run.** One watched daily preparation run on the live site is still left. Which workspace should it use, and when should it be watched? *Default: record D13 as not done and leave the live run for after testers.*
 - [ ] **Independent review.** H09 asks for independent review before closing. No separate independent sign-off for the whole H set is in `main`. Do you want an independent review pass before closing, or accept the per-PR tests and reviews as the review? *Default: do not close until independent review signs off.*
 
-H04 and D14, asked here in the older draft #1807, are ticked done in #1470 after #1780 and #1802. The question on showing our AI cost to customers is #1810 above.
+H04 and D14, asked here in the older draft #1807, are ticked done in #1470 after #1780 and #1802.
 
 ## 25 Dec — P4.7 independent review: owner and tester questions (#1333)
 
