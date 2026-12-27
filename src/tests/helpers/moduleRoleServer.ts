@@ -160,4 +160,3 @@ export async function assertDefaultBudgetRefusals(server: RoleCommandServer, boo
   assert.deepEqual(snapshotMemoryDb(server.db), before, `Refused budget writes must leave the ${booksLabel} unchanged`);
   return before;
 }
-
