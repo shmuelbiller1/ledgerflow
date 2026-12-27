@@ -260,6 +260,15 @@ export default function ReceivePaymentModal({
       toast.error(direction === 'received' ? words('receivePaymentModal.pleaseSelectCustomer') : words('receivePaymentModal.pleaseSelectVendor'));
       return;
     }
+    // A document with an amount typed against it that left the open list (paid, voided or changed by a refresh)
+    // must stop the send: silently dropping it would change the payment's intent, send money to nothing, or turn
+    // a retry after a lost answer into a second payment. Keep every typed value so the person can check and re-enter.
+    const hasStaleAllocation = Object.entries(allocationsMap).some(([documentId, value]) =>
+      Number.parseFloat(value) > 0 && !openDocs.some(doc => doc.id === documentId));
+    if (hasStaleAllocation) {
+      toast.error(words('receivePaymentModal.documentChanged'), { description: words('receivePaymentModal.checkPaymentsListBeforeEntering') });
+      return;
+    }
 
     setIsSubmitting(true);
     try {

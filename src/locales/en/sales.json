@@ -262,6 +262,7 @@
   "receivePaymentModal.creditDebitCard": "Credit / Debit Card",
   "receivePaymentModal.customer": "Customer *",
   "receivePaymentModal.depositAccount": "Deposit to Account *",
+  "receivePaymentModal.documentChanged": "A document you applied this payment to changed.",
   "receivePaymentModal.eGChk90412": "e.g. CHK-90412",
   "receivePaymentModal.leavesAsExchangeGainAgainst": "Leaves as {amount}; exchange gain {amount2} against the document's rate ({rate}){value}",
   "receivePaymentModal.leavesAsExchangeLossAgainst": "Leaves as {amount}; exchange loss {amount2} against the document's rate ({rate}){value}",
