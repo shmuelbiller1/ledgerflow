@@ -11450,7 +11450,7 @@
       "kind": "command",
       "operation": "invoice.email",
       "source": "src/areas/sales/commands/invoiceEmail.ts",
-      "fingerprint": "c239d387401a864496b8756b96a9e580cef75c6f309ceb59a6abf7f1e1b38f40",
+      "fingerprint": "a7edc60279629560ed6527cd81ba4ac46b6ee96f67569feee02cba1de8034b88",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -21908,7 +21908,7 @@
       "kind": "express-route",
       "source": "src/server/routes/adminDirectoryRoutes.ts",
       "operation": "app.post '/api/v1/admin/platform-grants'",
-      "fingerprint": "370e87451c4f03bd53a48b0198b4345e7662f0b9ffa5b7b9aa2d725aacc80b22",
+      "fingerprint": "24ebb1b2abe76490c62cde40b519b3a065167b79008ebb04c4edc13471ad3a58",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -25301,7 +25301,7 @@
       "kind": "express-route",
       "source": "src/server/routes/emailRoutes.ts",
       "operation": "emailRouter.post '/invoices/:invoiceId'",
-      "fingerprint": "0378ac00e10a759915457aab9085dd93d7088ad1a8b079597905674e98bba024",
+      "fingerprint": "2143e735a8f80ad7358c6f8fafad76edea0104b7b5ae0ee3114cd7f3a0b9fa5a",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",

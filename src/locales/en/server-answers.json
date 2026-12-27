@@ -1646,6 +1646,8 @@
   "documentEmailService.ownerReconcileAmbiguousDelivery": "Only an owner can reconcile an ambiguous delivery",
   "documentEmailService.deliveryAwaitingReconciliation": "This delivery is not awaiting reconciliation",
   "documentEmailService.wait15MinutesActiveDeliveryFinish": "Wait 15 minutes for the active delivery to finish before reconciling",
+  "documentEmailService.emailDeliveryConfirmed": "Email delivery confirmed for {claimId}",
+  "documentEmailService.emailDeliveryMarkedNotSent": "Email delivery marked not sent for {claimId}",
   "documentEmailService.documentsEntity": "no documents for this entity",
   "documentEmailService.customerHere": "not a customer here",
   "documentEmailService.nothingOpen": "nothing is open",

@@ -209,6 +209,10 @@ export interface CreateGrantInput {
   level?: PlatformGrantLevel;
   scope?: PlatformGrantScope;
   workspaceIds?: string[];
+  /** The requested scope before a committed retry reused its stored workspace snapshot; hashed for idempotency. */
+  requestedScope?: PlatformGrantScope;
+  /** The requested workspace ids before a committed retry reused its stored workspace snapshot; hashed for idempotency. */
+  requestedWorkspaceIds?: string[];
   reason: string;
   purpose?: string;
   /** Explicit AI credits for the grant month (B3); validated against the safety ceiling. */
@@ -292,9 +296,10 @@ export async function createPlatformGrant(
     // was requested, the explicit `expiresAt` otherwise — so materially different access requests
     // cannot be accepted as equivalent replays (review P2: a permanent grant replayed with a
     // finite expiry must be refused, not silently kept permanent).
+    const requestedScope = input.requestedScope ?? scope;
     const payloadHash = createHash('sha256').update(JSON.stringify({
-      uid: input.uid, kind: input.kind, level: input.level ?? null, scope,
-      workspaceIds: scope === 'selected_workspaces' ? (input.workspaceIds || []).map(String) : null,
+      uid: input.uid, kind: input.kind, level: input.level ?? null, scope: requestedScope,
+      workspaceIds: requestedScope === 'selected_workspaces' ? (input.requestedWorkspaceIds ?? input.workspaceIds ?? []).map(String) : null,
       reason, purpose: input.purpose ? String(input.purpose) : null,
       aiCredits: aiCredits ?? null,
       durationDays: input.durationDays ?? null,
