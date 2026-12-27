@@ -64,7 +64,7 @@ export default function GrossMarginByItemGroupReportView() {
           {[thisYear - 2, thisYear - 1, thisYear, thisYear + 1].map(y => <option key={y} value={y}>{y}</option>)}
         </select>
       </label>
-      <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]" disabled={!complete || !report.rows.length}
+      <button type="button" className="btn-tonal" disabled={!complete || !report.rows.length}
         onClick={() => downloadCsv('gross-margin-by-item-group', groupMarginCsvHeaders(report.months), groupMarginCsvRows(report.rows))}>{reportText('r.export-csv', 'Export CSV')}</button>
     </div>
 

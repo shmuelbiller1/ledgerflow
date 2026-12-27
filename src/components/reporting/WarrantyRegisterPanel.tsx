@@ -120,7 +120,7 @@ export default function WarrantyRegisterPanel() {
         <input aria-label={reportText('r.find-warranty-record', 'Find warranty record')} type="search" className={['input-field', field].filter(Boolean).join(' ')} value={query} onChange={event => setQuery(event.target.value)} placeholder={reportText('r.search-warranty-register', 'Search warranty register')} />
       </label>
       <span className="text-sm text-[var(--muted)]">{rows.length} {reportText('r.of', 'of')} {candidates.length} {reportText('r.serial-s', 'serial(s)')}</span>
-      <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)] disabled:opacity-50" disabled={loading || partial || !rows.length}
+      <button type="button" className="btn-tonal" disabled={loading || partial || !rows.length}
         onClick={() => downloadCsv(`warranty-register-${today}`, CSV_HEADERS, csvRows)}>{reportText('r.export-warranty-csv', 'Export warranty CSV')}</button>
     </div>
 

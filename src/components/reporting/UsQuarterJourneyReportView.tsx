@@ -145,7 +145,7 @@ export function UsQuarterJourneyPanel({ journey, currency = openBooksCurrency(),
       <label className="flex flex-col gap-1 text-sm">{reportText('r.quarter', 'Quarter')}
         <input aria-label={reportText('r.quarter', 'Quarter')} className={['input-field', field].filter(Boolean).join(' ')} value={quarterText} onChange={event => onQuarterChange(event.target.value)} placeholder={CODE_NAMES.c0} />
       </label>
-      <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]" disabled={!journey || loading}
+      <button type="button" className="btn-tonal" disabled={!journey || loading}
         onClick={() => journey && downloadCsv(`us-quarter-journey-${journey.quarter}`, [...US_QUARTER_JOURNEY_CSV_HEADERS, 'Capability'], usQuarterJourneyCsvRows(journey, currency).map(row => [...row, taxCapabilityCsvValue('us-quarter-journey')]))}>{reportText('r.export-csv', 'Export CSV')}</button>
     </div>
 
@@ -161,7 +161,7 @@ export function UsQuarterJourneyPanel({ journey, currency = openBooksCurrency(),
 
     {journey && <JourneySteps steps={journey.steps} currency={currency} formatCurrency={formatCurrency} statusLabel={stepStatusLabel('quarter', reportText)}
       afterFigures={step => step.returns.length > 0 ? <StateReturnTable returns={step.returns} currency={currency} /> : null}
-      openScreen={step => <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)] text-sm"
+      openScreen={step => <button type="button" className="btn-tonal"
         onClick={() => goToPage({ tab: step.tab, sub: step.screen })}>{reportText('r.open', 'Open')} {step.screenLabel}</button>} />}
   </section>;
 }

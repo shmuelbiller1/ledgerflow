@@ -236,7 +236,7 @@ export function RetentionReviewPanel({ report, asOfDate, loading = false, partia
       <label className="flex flex-col gap-1 text-sm">{reportText('r.find-a-record', 'Find a record')}
         <input aria-label={reportText('r.find-a-retained-record', 'Find a retained record')} className={['input-field', field].filter(Boolean).join(' ')} value={search} onChange={event => setSearch(event.target.value)} placeholder={reportText('r.number-entity-or-country', 'Number, entity or country')} />
       </label>
-      <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]" disabled={!rows.length || loading || partial || !report}
+      <button type="button" className="btn-tonal" disabled={!rows.length || loading || partial || !report}
         onClick={() => report && downloadCsv('record-retention-review', RETENTION_REVIEW_CSV_HEADERS, retentionReviewCsvRows(rows))}>{reportText('r.export-csv', 'Export CSV')}</button>
     </div>
 

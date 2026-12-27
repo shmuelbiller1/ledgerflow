@@ -243,7 +243,7 @@ export default function IsraelAdvanceTaxReportView() {
         <button
           type="button"
           onClick={handleExportCsv}
-          className="min-h-11 px-4 rounded border border-[var(--line)] bg-[var(--panel)] text-sm font-semibold hover:bg-[var(--surface)]"
+          className="btn-tonal"
         >
           {reportText('r.export-csv', 'Export CSV')}
         </button>

@@ -132,7 +132,7 @@ export function CashForecast13WeekPanel({ report, currency = openBooksCurrency()
       <label className="flex flex-col gap-1 text-sm">{reportText('r.cash-and-bank-today', 'Cash and bank today (')}{currency})
         <input aria-label={fill(reportText('r.cash-today-currency', 'Cash and bank today ({currency})'), { currency })} className={['input-field', field].filter(Boolean).join(' ')} inputMode="decimal" value={openingCashText} onChange={event => onOpeningCashChange(event.target.value)} placeholder="0.00" />
       </label>
-      <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]" disabled={!report || loading || partial}
+      <button type="button" className="btn-tonal" disabled={!report || loading || partial}
         onClick={() => report && downloadCsv('cash-forecast-13-week', CASH_FORECAST_CSV_HEADERS, cashForecastCsvRows(report))}>{reportText('r.export-csv', 'Export CSV')}</button>
     </div>
 

@@ -85,7 +85,7 @@ export default function GsaPerDiemReportView() {
         <input aria-label={reportText('r.search-localities', 'Search localities')} className="input-field min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]"
           placeholder={CODE_NAMES.c0} value={search} onChange={e => setSearch(e.target.value)} />
       </label>}
-      {read && <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]" disabled={!rows.length}
+      {read && <button type="button" className="btn-tonal" disabled={!rows.length}
         onClick={() => downloadCsv(`gsa-per-diem-fy${read.fiscalYear}`, [...GSA_LOCALITIES_CSV_HEADERS], gsaLocalitiesCsvRows(rows, today))}>{reportText('r.export-csv', 'Export CSV')}</button>}
     </div>
 

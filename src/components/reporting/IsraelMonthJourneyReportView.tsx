@@ -349,9 +349,9 @@ export function IsraelMonthJourneyPanel({ journey, preview, currency = 'ILS', mo
         <input aria-label={reportText('r.dealer-number-9-digits', 'Dealer number (9 digits)')} inputMode="numeric" maxLength={9} className={['input-field', field].filter(Boolean).join(' ')} value={dealerId}
           onChange={event => onDealerIdChange(event.target.value.replace(/\D/g, '').slice(0, 9))} placeholder="514000000" />
       </label>
-      <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]" disabled={!journey || loading}
+      <button type="button" className="btn-tonal" disabled={!journey || loading}
         onClick={() => journey && downloadCsv(`israel-month-journey-${journey.month}`, [...IL_MONTH_JOURNEY_CSV_HEADERS, 'Capability'], ilMonthJourneyCsvRows(journey).map(row => [...row, taxCapabilityCsvValue('il-month-journey')]))}>{reportText('r.export-csv', 'Export CSV')}</button>
-      <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]" disabled={!preview?.draft}
+      <button type="button" className="btn-tonal" disabled={!preview?.draft}
         onClick={() => preview?.draft && downloadText(`pcn874-${preview.startMonth === preview.endMonth ? preview.startMonth : `${preview.startMonth}-to-${preview.endMonth}`}-draft.txt`, preview.draft.text)}>{reportText('r.download-pcn874-draft', 'Download PCN874 draft')}</button>
     </div>
 
@@ -372,7 +372,7 @@ export function IsraelMonthJourneyPanel({ journey, preview, currency = 'ILS', mo
       </>}
       openScreen={step => step.id === 'pcn874'
         ? <PCN874ValidationView preview={preview} />
-        : <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)] text-sm"
+        : <button type="button" className="btn-tonal"
           onClick={() => goToPage({ tab: step.tab, sub: step.screen })}>{reportText('r.open', 'Open')} {step.screenLabel}</button>} />}
 
     {preview && <section aria-labelledby="pcn874-preview" className="rounded border border-[var(--line)] p-3 space-y-2">

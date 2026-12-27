@@ -60,7 +60,11 @@ export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPrevi
     <AnimatePresence>
       <div {...dialogProps} className="fixed inset-0 z-[210] flex items-center justify-center p-4">
         {/* Backdrop overlay */}
-        <motion.div 
+        <motion.button
+          type="button"
+          role="button"
+          aria-hidden="true"
+          tabIndex={-1}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
@@ -96,12 +100,13 @@ export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPrevi
             </div>
 
             <button aria-label={t('splitEditor.close')} 
+              type="button"
               onClick={onClose} 
-              className="p-2 hover:bg-[var(--surface)] rounded-full transition-all text-[var(--faint)] hover:text-[var(--text)]"
+              className="btn-quiet btn-icon min-h-0 min-w-0 p-2 rounded-full text-[var(--faint)] hover:text-[var(--text)]"
             ><X aria-hidden="true" size={18} /></button>
           </div>
 
-          {refreshError && <div role="status" className="px-6 py-3">{t('transactionEditModalView.couldNotRefreshEntryYour')} <button type="button" aria-label={t('transactionEditModalView.retryEntryRefresh')} onClick={onRetryRefresh}>{t('transactionEditModalView.tryAgain')}</button></div>}
+          {refreshError && <div role="status" className="px-6 py-3">{t('transactionEditModalView.couldNotRefreshEntryYour')} <button type="button" aria-label={t('transactionEditModalView.retryEntryRefresh')} onClick={onRetryRefresh} className="btn-quiet min-h-0 px-1 underline">{t('transactionEditModalView.tryAgain')}</button></div>}
 
           {/* Form Content body */}
           <div className="flex-1 overflow-y-auto p-4 md:p-6 lg:p-8 space-y-8">
@@ -151,7 +156,7 @@ export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPrevi
                   <button
                     type="button"
                     onClick={() => setIsReverseMode(true)}
-                    className="px-3 py-1.5 bg-[var(--warn)] hover:bg-[var(--warn)] text-[var(--on-warn)] rounded-lg text-xs font-bold shrink-0 transition-colors shadow-sm"
+                    className="btn-quiet bg-[var(--warn)] hover:bg-[var(--warn)] text-[var(--on-warn)] border-[var(--warn)] px-3 py-1.5 text-xs font-bold shrink-0 shadow-sm"
                   >
                     {t('transactionEditModalView.reverseCorrect')}
                   </button>
@@ -355,7 +360,7 @@ export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPrevi
                           setIsFetchingRate(false);
                         }
                       }}
-                      className="text-xs font-bold text-[var(--pos)] hover:text-[var(--pos)] disabled:opacity-50 flex items-center gap-1"
+                      className="btn-quiet min-h-0 px-0 text-xs font-bold text-[var(--pos)] hover:text-[var(--pos)] disabled:opacity-50"
                     >
                       <RefreshCcw aria-hidden="true" size={12} className={isFetchingRate ? 'animate-spin' : ''} />
                       {t('transactionEditModalView.syncFromMarket')}
@@ -405,14 +410,14 @@ export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPrevi
                            }
                         }
                       }}
-                      className="flex items-center gap-1 px-3 py-1 bg-[var(--pos)]/10 text-[var(--pos)] hover:bg-[var(--pos)]/10 border border-[var(--pos)]/30 text-xs uppercase tracking-widest font-black rounded-lg transition-all"
+                      className="btn-tonal min-h-0 px-3 py-1 bg-[var(--pos)]/10 text-[var(--pos)] hover:bg-[var(--pos)]/20 border border-[var(--pos)]/30 text-xs uppercase tracking-widest font-black"
                     >
                       {t('transactionEditModalView.convertTransfer')}
                     </button>
                     <button
                       type="button"
                       onClick={handleAddLine}
-                      className="flex items-center gap-1 px-3 py-1 bg-[var(--contrast-bg)] hover:brightness-95 text-[var(--contrast-fg)] text-xs font-bold rounded-lg transition-all"
+                      className="btn-primary min-h-0 px-3 py-1 text-xs font-bold"
                      aria-label={t('transactionEditModalView.addSplitVector')}>
                       <Plus aria-hidden="true" size={12} />
                       <span>{t('transactionEditModalView.addSplitVector')}</span>
@@ -484,7 +489,7 @@ export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPrevi
                           aria-label={t('transactionEditModalView.removeDistributionLine', { idx: idx + 1 })}
                           type="button"
                           onClick={() => handleRemoveLine(idx)}
-                          className="p-1 px-2.5 text-[var(--neg)] hover:bg-[var(--neg)]/10 hover:text-[var(--neg)] rounded-lg transition-all"
+                          className="btn-quiet btn-icon min-h-0 min-w-0 p-1 px-2.5 text-[var(--neg)] hover:bg-[var(--neg)]/10 hover:text-[var(--neg)]"
                           title={t('transactionEditModalView.removeDistributionVector')}
                         >
                           <Trash2 aria-hidden="true" size={14} />
@@ -707,7 +712,7 @@ export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPrevi
                       {!isLocked && (
                         <button aria-label={t('transactionEditModalView.removeAttachedDocument')}
                           onClick={() => setFileUrls(prev => prev.filter((_, index) => index !== i))}
-                          className="absolute top-1 right-1 p-1 bg-[var(--neg)]/80 hover:bg-[var(--neg)] text-[var(--on-neg)] rounded-md opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 transition-opacity"
+                          className="btn-danger btn-icon absolute top-1 right-1 min-h-0 min-w-0 bg-[var(--neg)]/80 hover:bg-[var(--neg)] text-[var(--on-neg)] rounded-md p-1 opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100"
                         >
                           <Trash2 aria-hidden="true" size={12} />
                         </button>
@@ -742,19 +747,19 @@ export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPrevi
             <button
               onClick={onClose}
               type="button"
-              className="px-4 py-2 hover:bg-[var(--surface)] rounded-xl text-xs font-semibold text-[var(--muted)] hover:text-[var(--text)] transition-colors"
+              className="btn-quiet min-h-0 px-4 py-2 text-xs font-semibold"
              aria-label={t('entryLinks.cancel')}>
               {t('entryLinks.cancel')}
             </button>
             <AsyncButton
+              role="button"
+              variant={isReverseMode ? 'primary' : 'secondary'}
               onClick={handleSave}
               disabled={isLocked}
               loadingText={isReverseMode ? t('transactionEditModalView.postingReversalCorrection') : t('transactionEditModalView.recording')}
               className={cn(
-                "px-5 py-2 rounded-xl text-xs font-bold transition-all shadow-md disabled:opacity-50",
-                isReverseMode 
-                  ? "bg-[var(--brass)] text-[var(--on-brass)] hover:bg-[var(--brass-hover)] shadow-indigo-600/20" 
-                  : "bg-[var(--surface)] text-[var(--text)] hover:bg-[var(--surface)] shadow-zinc-800/15"
+                "min-h-0 px-5 py-2 text-xs font-bold shadow-md",
+                isReverseMode ? "btn-primary shadow-indigo-600/20" : "btn-tonal shadow-zinc-800/15"
               )}
             >
               {isReverseMode ? t('transactionEditModalView.postReversalCorrection') : t('transactionEditModalView.recordSynchronizedChanges')}

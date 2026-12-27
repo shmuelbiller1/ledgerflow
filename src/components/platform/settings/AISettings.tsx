@@ -84,7 +84,7 @@ function AISettingsContent({ workspaceId, initialThreshold, initialAiOff, initia
           <option value="">{t('aISettings.noWorldBoundary')}</option>
           {worldNodes.map(node => <option key={node.id} value={node.id}>{node.name}</option>)}
         </select>
-        <AsyncButton variant="secondary" onClick={saveWorldScope} disabled={!workspaceId || savingWorldScope} loadingText={t('aISettings.saving')} className="text-sm font-semibold">{t('aISettings.saveAssistantBoundary')}</AsyncButton>
+        <AsyncButton role="button" variant="secondary" onClick={saveWorldScope} disabled={!workspaceId || savingWorldScope} loadingText={t('aISettings.saving')} className="text-sm font-semibold">{t('aISettings.saveAssistantBoundary')}</AsyncButton>
         {worldNodes.length === 0 && <p className="text-xs text-[var(--muted)]">{t('aISettings.createWorldAxisLeastOne')}</p>}
       </div>
       <fieldset className="space-y-2" disabled={savingAi} aria-busy={savingAi}>
@@ -103,12 +103,12 @@ function AISettingsContent({ workspaceId, initialThreshold, initialAiOff, initia
       <label htmlFor="matching-threshold" className="block text-sm font-semibold">{t('aISettings.matchingConfidence', { threshold: Math.round(threshold * 100) })}</label>
       <input id="matching-threshold" type="range" min="0.50" max="0.99" step="0.01" value={threshold} onChange={e => setThreshold(Number(e.target.value))} className="w-full" />
       <p className="text-sm text-[var(--muted)]">{t('aISettings.higherThresholdRequiresCloserMatch')}</p>
-      <AsyncButton variant="secondary" onClick={save} disabled={!workspaceId} loadingText={t('aISettings.saving')} className="text-sm font-semibold">{t('aISettings.saveMatchingThreshold')}</AsyncButton>
+      <AsyncButton role="button" variant="secondary" onClick={save} disabled={!workspaceId} loadingText={t('aISettings.saving')} className="text-sm font-semibold">{t('aISettings.saveMatchingThreshold')}</AsyncButton>
     </section>
     <section className="ledger-card space-y-3 p-6" aria-labelledby="patterns-title">
       <h2 id="patterns-title" className="text-xl font-bold">{t('aISettings.learnedMatchingPatterns')}</h2>
       <p className="text-sm text-[var(--muted)]">{t('aISettings.clearLearnedPatternsWorkspaceYour')}</p>
-      <AsyncButton variant="secondary" onClick={reset} disabled={!workspaceId} loadingText={t('aISettings.clearing')} className="text-sm font-semibold">{t('aISettings.clearLearnedPatterns')}</AsyncButton>
+      <AsyncButton role="button" variant="secondary" onClick={reset} disabled={!workspaceId} loadingText={t('aISettings.clearing')} className="text-sm font-semibold">{t('aISettings.clearLearnedPatterns')}</AsyncButton>
     </section>
   </div>;
 }

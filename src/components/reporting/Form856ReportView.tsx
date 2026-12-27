@@ -134,7 +134,7 @@ export default function Form856ReportView() {
             if (!canDownloadWorksheet) return;
             downloadCsv(`form-856-review-${year}.csv`, [...worksheet.headers, 'Capability'], worksheet.rows.map(row => [...row, taxCapabilityCsvValue('form-856')]));
           }}
-          className="min-h-11 rounded-xl border border-[var(--line)] px-4 py-2 text-sm font-semibold disabled:opacity-40">
+          className="btn-tonal">
           {reportText('r.download-review-worksheet-csv', 'Download review worksheet CSV')}
         </button>
 
@@ -158,7 +158,7 @@ export default function Form856ReportView() {
                 if (!canDownloadAuthority) return;
                 downloadCsv(`form-856-authority-${year}.csv`, [...authority.headers, 'Capability'], authority.rows.map(row => [...row, taxCapabilityCsvValue('form-856')]));
               }}
-              className="min-h-11 rounded-xl border border-[var(--line)] px-4 py-2 text-sm font-semibold disabled:opacity-40">
+              className="btn-tonal">
               {reportText('r.download-authority-order-csv-draft', 'Download authority-order CSV (draft)')}
             </button>
           </div>

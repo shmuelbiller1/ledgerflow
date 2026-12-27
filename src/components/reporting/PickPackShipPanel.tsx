@@ -210,10 +210,10 @@ export default function PickPackShipPanel({ embedded = false }: { embedded?: boo
           {orders.map(candidate => <option key={candidate.id} value={candidate.id}>{candidate.number || candidate.id} — {candidate.customerName || reportText('r.customer', 'Customer')}</option>)}
         </select>
       </label>
-      <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)] disabled:opacity-50"
+      <button type="button" className="btn-tonal"
         disabled={!pickRows.length || !mayUseCurrentRows || locationId === NO_LOCATION_VALUE}
         onClick={() => { setShowPackingSlip(true); setPrintRequest(current => current + 1); }}>{reportText('r.print-packing-slip', 'Print packing slip')}</button>
-      <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)] disabled:opacity-50"
+      <button type="button" className="btn-tonal"
         disabled={!allPickRows.length || !mayUseCurrentRows}
         onClick={() => downloadCsv(`warehouse-pick-list-${today}`, PICK_CSV_HEADERS, rowsForCsv)}>{reportText('r.export-pick-list-csv', 'Export pick list CSV')}</button>
     </div>

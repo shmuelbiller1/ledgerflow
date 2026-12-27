@@ -43,7 +43,7 @@ export default function MileageRatesReportView() {
           {reportText('r.in-force-on', 'In force on')} {date}: <b>{active ? centsPerMile(active.rateCentsPerMile) : reportText('r.no-row-covers-that-date', 'No row covers that date')}</b>
           {active?.note ? ` — ${active.note}` : ''}
         </p>
-        <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]" onClick={() => downloadCsv('us-mileage-rates', CSV_HEADERS, rowsToCsv(US_MILEAGE_RATES))}>{reportText('r.export-csv', 'Export CSV')}</button>
+        <button type="button" className="btn-tonal" onClick={() => downloadCsv('us-mileage-rates', CSV_HEADERS, rowsToCsv(US_MILEAGE_RATES))}>{reportText('r.export-csv', 'Export CSV')}</button>
       </div>
 
       <StaleTaxTablesNotice family="us-mileage" date={date} />
