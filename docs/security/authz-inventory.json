@@ -9709,7 +9709,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_workspace_rollout",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "be30dc02416f29b352123153ffa32f274e5f9718b6ff8f9b624c6efe3217c789",
+      "fingerprint": "1e9bb769c4fd2d0e6896da0f5c07302a630090dc8fd0e0e15da86ef7adcde3ba",
       "policy": "assistant-proposal",
       "details": {
         "command": "workspace.rollout",
@@ -14886,7 +14886,7 @@
       "kind": "command",
       "operation": "journal.reverse",
       "source": "src/server/commands/journalReverse.ts",
-      "fingerprint": "a726844a2d3fc80a48c1a3c69d88fc37071257d07655736a56fda0474c7ec604",
+      "fingerprint": "8129316895369d25e819fdcc23c511c5b78d097798c7640ff9f7be3873e41e24",
       "policy": "command-workspace",
       "details": {
         "roles": [
