@@ -9,6 +9,7 @@
 import { extrasOf, withExtras } from '../areas/sales/domain/quoteExtras';
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { addDaysYMD, getLocalDateISO } from '../lib/calendarDate';
 import { executeCommand } from '../server/utils/commandExecutor';
 import { estimateSaveCommand, estimateStatusCommand } from '../server/commands/estimates';
 import { estimateSaveInput, estimateStatusInput } from '../areas/sales/commands/estimateInputs';
@@ -29,7 +30,7 @@ const runAccount = (input: unknown, db: MemoryDb, user = owner) =>
     { definition: chartAccountUpdateCommand, workspaceId, input }, runnerDependencies(db));
 
 const quote = {
-  number: 'EST-1042', customerId: 'cust_1', customerName: 'Acme', date: '2026-11-16', expiryDate: '2027-12-16',
+  number: 'EST-1042', customerId: 'cust_1', customerName: 'Acme', date: '2026-11-16', expiryDate: addDaysYMD(getLocalDateISO(), 30),
   amountCents: 250000, currency: 'USD', description: 'Three chairs',
 } as const;
 

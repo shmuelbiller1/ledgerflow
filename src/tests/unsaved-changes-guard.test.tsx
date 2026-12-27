@@ -32,6 +32,7 @@ import { markComponentCollectionsLoaded, setComponentWorkspace } from './helpers
 import { stubFetch } from './helpers/dom';
 import { makeBill, makeChartAccount, makeCustomer, makeInvoice, makeTransaction, makeVendor } from './fixtures';
 import { addCalendarDays } from '../lib/documentDefaults';
+import { addDaysYMD } from '../lib/calendarDate';
 import { getLocalDateISO } from '../lib/utils';
 import type { Estimate } from '../types';
 
@@ -192,7 +193,7 @@ describe('remaining document forms unsaved changes (F-9 parity)', () => {
       customerId: 'cust-1',
       customerName: 'Acme Co',
       date: '2026-02-01',
-      expiryDate: '2027-03-01',
+      expiryDate: addDaysYMD(getLocalDateISO(), 30),
       amountCents: 50_000,
       status: 'accepted',
       createdAt: '2026-02-01T00:00:00.000Z',
