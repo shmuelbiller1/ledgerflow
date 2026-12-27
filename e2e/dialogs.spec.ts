@@ -140,6 +140,19 @@ test.describe('Dialogs', () => {
     });
   }
 
+  test('a fading window gives focus back to the button that opened it after Escape', async ({ page }) => {
+    const opener = page.getByRole('button', { name: 'Sales', exact: true }).first();
+    await opener.focus();
+    await expect(opener).toBeFocused();
+    await page.keyboard.press('Control+/'); // mod+/ opens the keyboard shortcuts list
+    const dialog = page.getByRole('dialog', { name: 'Keyboard shortcuts' });
+    await expect(dialog).toBeVisible();
+    expect(await dialog.evaluate(el => el.contains(document.activeElement))).toBe(true);
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await expect(opener).toBeFocused();
+  });
+
   test('estimate form: no accessibility problems (E-16)', async ({ page }) => {
     await open(page, 'Sales', 'Estimates & Quotes');
     await page.getByRole('button', { name: /New Estimate/ }).first().click();

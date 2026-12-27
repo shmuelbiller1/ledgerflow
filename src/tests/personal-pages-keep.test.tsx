@@ -16,13 +16,13 @@ import { useOwnPages } from '../hooks/useOwnPages';
 import { useAuthStore } from '../stores/useAuthStore';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import {
-  checkRecipe, ownPagePeriod, ownPagesKey, parseRecipeStore, withRecipe, type PageRecipe,
+  checkRecipe, ownPageFromLink, ownPagePeriod, ownPagesKey, parseRecipeStore, RECIPE_VERSION_WITH_CHOICE_SETS, withRecipe, type PageRecipe,
 } from '../lib/ownPages';
 import { formatMoney } from '../lib/moneyFormat';
 import { workspaceToday } from '../lib/utils';
 import { MemoryDb, owner, seedWorkspace } from './helpers/commandTestUtils';
 import { setComponentWorkspace } from './helpers/componentFixtures';
-import { FIVE_HOUSES } from '../areas/reports/domain/personalPages/fiveHouses';
+import { FIVE_HOUSES } from './helpers/fiveHouses';
 
 const realFetch = globalThis.fetch;
 const authBefore = useAuthStore.getState();
@@ -30,13 +30,15 @@ afterEach(() => {
   cleanup(); globalThis.fetch = realFetch; localStorage.clear(); window.history.pushState({}, '', '/');
   useAuthStore.setState(authBefore, true);
   useLedgerStore.getState().setDimensionNodes([]);
+  useLedgerStore.getState().setAccounts([]);
+  useLedgerStore.getState().setVendors([]);
 });
 
-const HOUSE_CHOICE = { id: 'house', name: 'House', values: FIVE_HOUSES.map(h => h.id), value: 'alder', sets: 'label', label: 'property' } as const;
+const HOUSE_CHOICE = { id: 'house', name: 'House', value: 'alder', sets: 'label', label: 'property' } as const;
 
 function houseRecipe(over: Partial<PageRecipe> = {}): PageRecipe {
   const checked = checkRecipe({
-    version: 2, id: 'page-houses', name: 'My houses', layer: 'person',
+    version: 3, id: 'page-houses', name: 'My houses', layer: 'person',
     choices: [HOUSE_CHOICE],
     bricks: [{ id: 'electricity', kind: 'report', report: 'profit-and-loss', period: 'this-year', compare: 'lastYear', listensTo: ['house'] }],
     ...over,
@@ -142,11 +144,13 @@ test('a page with a house choice is saved, read back as written, and compares ea
   const stored = parseRecipeStore(storedText);
   assert.equal(stored.recipes.length, 1);
   assert.deepEqual(stored.recipes[0], recipe, 'read back exactly as written: id, choice meaning and listensTo stay');
+  assert.equal(stored.recipes[0].version, RECIPE_VERSION_WITH_CHOICE_SETS);
+  assert.equal(JSON.parse(storedText).pages[0].version, 3, 'a page with sets is stored as version 3');
 
   render(<OwnPagesView />);
   assert.ok(screen.getByRole('heading', { name: 'My houses' }));
   const select = screen.getByLabelText('House') as HTMLSelectElement;
-  assert.deepEqual(Array.from(select.options).map(o => o.textContent), FIVE_HOUSES.map(h => h.name));
+  assert.deepEqual(Array.from(select.options).map(o => o.textContent), ['All houses', ...FIVE_HOUSES.map(h => h.name)]);
   await waitFor(() => assert.ok(asked.some(a => a.reportId === 'profit-and-loss' && a.params.get('labels') === 'property=alder' && a.params.get('startDate') === '2026-01-01')));
   await waitFor(() => assert.match(screen.getByRole('table').textContent!, new RegExp(formatMoney(111100, 'USD').replace(/[$.,]/g, '\\$&'))));
 
@@ -202,7 +206,15 @@ test('the inspect action opens the entries behind an account figure, or shows th
   const today = workspaceToday();
   const expected = ownPagePeriod('this-year', today);
   await waitFor(() => assert.ok(asked.some(a => a.reportId === 'general-ledger' && a.params.get('accountId') === 'house-electricity' && a.params.get('startDate') === expected.startDate && a.params.get('endDate') === expected.endDate && a.params.get('labels') === 'property=alder')));
+  await waitFor(() => assert.ok(asked.some(a => a.reportId === 'general-ledger' && a.params.get('accountId') === 'house-electricity' && a.params.get('startDate') === '2025-01-01' && a.params.get('endDate') === '2025-12-31' && a.params.get('labels') === 'property=alder')));
   await waitFor(() => assert.match(screen.getByTestId('own-page-entries').textContent!, /Electricity Alder January/));
+  const entriesText = screen.getByTestId('own-page-entries').textContent!;
+  assert.match(entriesText, /This period: Entries from/, 'the cut-off list names the current period');
+  assert.match(entriesText, /Earlier period: Entries from/, 'the cut-off list names the comparison period');
+  assert.ok(screen.getByTestId('own-page-entries').querySelector('th')?.textContent !== undefined);
+  assert.match(entriesText, /Period/, 'the comparison column is present');
+  assert.match(entriesText, /This period/, 'rows say their period');
+  assert.match(entriesText, /Earlier period/, 'earlier rows are in the same list');
   cleanup();
 
   setUp(houseRecipe());
@@ -231,8 +243,8 @@ test('Flo offers a page: settings changed before keeping are stored, Not now sto
   await waitFor(() => assert.match(screen.getByRole('table').textContent!, new RegExp(formatMoney(111100, 'USD').replace(/[$.,]/g, '\\$&'))));
   fireEvent.change(screen.getByLabelText('Page name'), { target: { value: 'Our houses' } });
   fireEvent.change(screen.getByLabelText('Choice House'), { target: { value: 'birch' } });
-  fireEvent.change(screen.getByLabelText('profit-and-loss Period'), { target: { value: 'last-year' } });
-  fireEvent.change(screen.getByLabelText('profit-and-loss Compare with'), { target: { value: 'previous' } });
+  fireEvent.change(screen.getByLabelText('Profit & Loss Period'), { target: { value: 'last-year' } });
+  fireEvent.change(screen.getByLabelText('Profit & Loss Compare with'), { target: { value: 'previous' } });
   await waitFor(() => assert.match(screen.getByRole('table').textContent!, new RegExp(formatMoney(222200, 'USD').replace(/[$.,]/g, '\\$&')), 'the preview follows the settings'));
   fireEvent.click(screen.getByRole('button', { name: 'Keep this page' }));
   assert.match(screen.getByRole('status').textContent!, /Kept in My pages/);
@@ -282,4 +294,297 @@ test('a bad offer is refused before it is shown, and offer_page saves nothing an
   assert.equal(page?.name, 'My houses');
   assert.equal(db.directWriteCount, 0, 'offer_page writes nothing');
   await assert.rejects(executeAgentRead(caller, handle, 'offer_page', { name: 'Bad', bricks: [{ id: 'b1', report: 'not-a-report', period: 'this-year' }] }), /personal page checks/);
+});
+
+test('house options come from the books: a sixth house and All houses appear, a rename stays chosen, a deleted one says so', async () => {
+  setUp(houseRecipe());
+  useLedgerStore.getState().setDimensionNodes([
+    ...FIVE_HOUSES.map(house => ({ id: house.id, dimensionId: 'property', description: house.name, status: 'active' })),
+    { id: 'fir', dimensionId: 'property', description: 'Fir House', status: 'active' },
+  ] as never);
+  let asked = stubReports();
+  let view = render(<OwnPagesView />);
+  const select = screen.getByLabelText('House') as HTMLSelectElement;
+  assert.ok(Array.from(select.options).some(option => option.textContent === 'Fir House'), 'the sixth house is in the list');
+  assert.equal(Array.from(select.options).some(option => option.textContent === 'All houses'), true, 'All houses is a choice');
+  await waitFor(() => assert.ok(asked.some(item => item.reportId === 'profit-and-loss' && item.params.get('labels') === 'property=alder')));
+  view.unmount();
+  cleanup();
+
+  setUp(houseRecipe());
+  useLedgerStore.getState().setDimensionNodes(FIVE_HOUSES.map(house => ({
+    id: house.id, dimensionId: 'property', description: house.id === 'alder' ? 'Alder Manor' : house.name, status: 'active',
+  })) as never);
+  asked = stubReports();
+  view = render(<OwnPagesView />);
+  const renamed = screen.getByLabelText('House') as HTMLSelectElement;
+  assert.equal(renamed.value, 'alder');
+  assert.equal(renamed.options[renamed.selectedIndex].textContent, 'Alder Manor');
+  await waitFor(() => assert.ok(asked.some(item => item.params.get('labels') === 'property=alder')));
+  view.unmount();
+  cleanup();
+
+  setUp(houseRecipe());
+  useLedgerStore.getState().setDimensionNodes(FIVE_HOUSES.filter(house => house.id !== 'alder').map(house => ({
+    id: house.id, dimensionId: 'property', description: house.name, status: 'active',
+  })) as never);
+  asked = stubReports();
+  view = render(<OwnPagesView />);
+  assert.ok(screen.getAllByText(/not in these books/).length > 0);
+  assert.equal((screen.getByLabelText('House') as HTMLSelectElement).value, 'alder', 'the deleted value is not turned into All');
+  await new Promise(resolve => setTimeout(resolve, 20));
+  assert.equal(asked.length, 0, 'no report is asked for a deleted value');
+  assert.equal(screen.queryByRole('table'), null);
+  view.unmount();
+  cleanup();
+
+  setUp(houseRecipe());
+  asked = stubReports();
+  render(<OwnPagesView />);
+  await waitFor(() => assert.ok(asked.some(item => item.params.get('labels') === 'property=alder')));
+  const beforeAll = asked.length;
+  fireEvent.change(screen.getByLabelText('House'), { target: { value: '' } });
+  await waitFor(() => assert.ok(asked.slice(beforeAll).some(item => item.reportId === 'profit-and-loss' && item.params.get('labels') === null)));
+});
+
+test('a house choice narrows a brick own label clause and says so when nothing fits', async () => {
+  setUp();
+  const narrow = houseRecipe({
+    bricks: [{ id: 'electricity', kind: 'report', report: 'profit-and-loss', period: 'this-year', compare: 'none', labels: 'property=alder|birch', listensTo: ['house'] }],
+  });
+  setUp(narrow);
+  const asked = stubReports();
+  render(<OwnPagesView />);
+  await waitFor(() => assert.ok(asked.some(item => item.reportId === 'profit-and-loss' && item.params.get('labels') === 'property=alder')));
+  const before = asked.length;
+  fireEvent.change(screen.getByLabelText('House'), { target: { value: 'cedar' } });
+  await waitFor(() => assert.match(screen.getByTestId('own-page-part').textContent!, /does not include this choice/));
+  await new Promise(resolve => setTimeout(resolve, 20));
+  assert.equal(asked.slice(before).some(item => item.params.get('labels') === 'property=cedar'), false, 'house C is never asked for when the brick is for A or B');
+  assert.equal(screen.queryByRole('table'), null);
+  fireEvent.change(screen.getByLabelText('House'), { target: { value: 'birch' } });
+  await waitFor(() => assert.ok(asked.slice(before).some(item => item.params.get('labels') === 'property=birch')));
+});
+
+test('a brick that promises one figure shows only that row from the report, and calculated rows have no inspect button', async () => {
+  setUp();
+  const recipe = checkRecipe({
+    version: 2, id: 'page-one-row', name: 'One row', layer: 'person', choices: [],
+    bricks: [{ id: 'electricity', kind: 'report', report: 'profit-and-loss', period: 'this-year', compare: 'none', labels: '', account: 'house-electricity' }],
+  });
+  assert.ok(recipe);
+  setUp(recipe);
+  globalThis.fetch = (async (input: RequestInfo | URL) => {
+    const url = new URL(String(input), 'https://x.test');
+    const output = reportAnswer('profit-and-loss', url.searchParams) as unknown as { rows: unknown[] };
+    output.rows = [
+      output.rows[0],
+      { id: 'acc:house-income', depth: 1, cells: { code: '4000', account: 'Rent income', section: 'Income', amountCents: 500000 }, drilldown: { kind: 'account', targetId: 'house-income' } } as never,
+      { id: 'subtotal:income', emphasis: 'subtotal', cells: { code: '', account: 'Total Income', section: 'Income', amountCents: 500000 } } as never,
+    ];
+    return new Response(JSON.stringify(output), { status: 200, headers: { 'Content-Type': 'application/json' } });
+  }) as typeof fetch;
+  render(<OwnPagesView />);
+  await waitFor(() => assert.match(screen.getByRole('table').textContent!, /Electricity/));
+  const table = screen.getByRole('table').textContent!;
+  assert.ok(table.includes('Electricity'));
+  assert.equal(table.includes('Rent income'), false, 'the other account row is not shown');
+  assert.equal(table.includes('Net Income'), false, 'the whole report totals are not shown');
+  cleanup();
+
+  setUp(houseRecipe());
+  globalThis.fetch = (async (input: RequestInfo | URL) => {
+    const url = new URL(String(input), 'https://x.test');
+    const output = reportAnswer('profit-and-loss', url.searchParams) as unknown as { rows: unknown[] };
+    output.rows = [
+      output.rows[0],
+      { id: 'subtotal:income', emphasis: 'subtotal', cells: { code: '', account: 'Total Income', section: 'Income', amountCents: 500000 } } as never,
+    ];
+    return new Response(JSON.stringify(output), { status: 200, headers: { 'Content-Type': 'application/json' } });
+  }) as typeof fetch;
+  render(<OwnPagesView />);
+  await waitFor(() => assert.match(screen.getByRole('table').textContent!, /Total Income/));
+  assert.equal(screen.getAllByRole('button', { name: /Drill down into/ }).length, 1, 'the calculated row has no inspect button');
+});
+
+test('entries panel lists accounts under a parent and names the cut-off without a start date for a report at a date', async () => {
+  setUp();
+  useLedgerStore.getState().setAccounts([
+    { id: 'utilities', name: 'Utilities', type: 'expense' },
+    { id: 'electricity', name: 'Electricity', type: 'expense', parentId: 'utilities' },
+  ] as never);
+  const recipe = checkRecipe({
+    version: 2, id: 'page-bs', name: 'Balance sheet', layer: 'person', choices: [],
+    bricks: [{ id: 'bs', kind: 'report', report: 'balance-sheet', period: 'this-year', compare: 'none', labels: '' }],
+  });
+  assert.ok(recipe);
+  setUp(recipe);
+  const asked: string[] = [];
+  const scope = { workspaceId: 'component-workspace', baseCurrency: 'USD', timezone: 'UTC', fiscalYearStartMonth: 1, basis: 'accrual' };
+  globalThis.fetch = (async (input: RequestInfo | URL) => {
+    const url = new URL(String(input), 'https://x.test');
+    asked.push(url.pathname + url.search);
+    if (url.pathname.endsWith('/balance-sheet')) {
+      return new Response(JSON.stringify({
+        reportId: 'balance-sheet', title: 'Balance Sheet', category: 'financial_statement', generatedAt: '2026-12-27T00:00:00Z', scope,
+        columns: [{ id: 'account', header: 'Account', kind: 'text' }, { id: 'balanceCents', header: 'Balance', kind: 'money_cents' }],
+        rows: [{ id: 'acc:utilities', depth: 1, cells: { account: 'Utilities', balanceCents: 5000 }, drilldown: { kind: 'account', targetId: 'utilities' } }],
+        emptyMessage: 'Nothing found', provenance: { source: 'server', calculatedAt: '2026-12-27T00:00:00Z' },
+      }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    }
+    return new Response(JSON.stringify(reportAnswer('general-ledger', url.searchParams)), { status: 200, headers: { 'Content-Type': 'application/json' } });
+  }) as typeof fetch;
+  render(<OwnPagesView />);
+  fireEvent.click(await screen.findByRole('button', { name: /Drill down into/ }));
+  await waitFor(() => assert.ok(asked.some(item => item.includes('/general-ledger') && item.includes('accountId=utilities'))));
+  await waitFor(() => assert.ok(asked.some(item => item.includes('/general-ledger') && item.includes('accountId=electricity'))));
+  const ledgerRequests = asked.filter(item => item.includes('/general-ledger'));
+  assert.ok(ledgerRequests.every(item => !item.includes('startDate=')), 'a report at a date sends no startDate');
+  assert.match(screen.getByTestId('own-page-entries-cutoff').textContent!, /Entries through/);
+  assert.equal(screen.getByTestId('own-page-entries-cutoff').textContent!.includes('Entries from'), false, 'no heading start date when none was sent');
+});
+
+test('a link to a page carries the chosen house in the labels of every part that listens', async () => {
+  setUp(houseRecipe());
+  const asked = stubReports();
+  let copied = '';
+  const clipboard = { writeText: async (text: string) => { copied = text; } };
+  const previous = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
+  Object.defineProperty(navigator, 'clipboard', { value: clipboard, configurable: true });
+  try {
+    render(<OwnPagesView />);
+    await waitFor(() => assert.ok(asked.some(item => item.params.get('labels') === 'property=alder')));
+    fireEvent.change(screen.getByLabelText('House'), { target: { value: 'birch' } });
+    await waitFor(() => assert.ok(asked.some(item => item.params.get('labels') === 'property=birch')));
+    fireEvent.click(screen.getByRole('button', { name: /Copy link/ }));
+    await waitFor(() => assert.ok(copied));
+    const url = new URL(copied);
+    const part = url.searchParams.get('part') || '';
+    assert.match(decodeURIComponent(part), /property=birch/, 'the chosen house is in the linked part labels');
+    const read = ownPageFromLink(url.search);
+    assert.ok(read && read !== 'invalid');
+    assert.equal(read.page.parts[0].labels, 'property=birch');
+  } finally {
+    if (previous) Object.defineProperty(navigator, 'clipboard', previous);
+  }
+});
+
+test('the offer card shows custom dates, localized report names and only the comparison a report can do', async () => {
+  setUp();
+  stubReports();
+  const recipe = checkRecipe({
+    version: 3, id: 'page-offer-dates', name: 'Dates offer', layer: 'person', choices: [HOUSE_CHOICE],
+    bricks: [
+      { id: 'rent', report: 'profit-and-loss', period: { startDate: '2026-02-01', endDate: '2026-02-28' }, compare: 'none', listensTo: ['house'] },
+      { id: 'bills', report: 'ap-aging-summary', period: 'this-year', compare: 'none' },
+    ],
+  });
+  assert.ok(recipe);
+  render(<FloOwnPageOffer recipe={recipe} workspaceId="component-workspace" />);
+  assert.ok(screen.getByText('Profit & Loss'), 'the report name is the person\'s language');
+  assert.equal(screen.queryByText('profit-and-loss'), null);
+  const periodSelect = screen.getByLabelText('Profit & Loss Period') as HTMLSelectElement;
+  assert.equal(periodSelect.value, '__custom__');
+  const customText = periodSelect.options[periodSelect.selectedIndex].textContent || '';
+  assert.ok(customText.includes('2026'), `the brick own dates show, not This year (${customText})`);
+  assert.equal(customText.toLowerCase().includes('this year'), false);
+  assert.equal(screen.getAllByLabelText(/Compare with/).length, 1, 'only the profit and loss report offers a comparison');
+  assert.equal(screen.getByLabelText('Profit & Loss Compare with').tagName, 'SELECT');
+});
+
+test('the offer card refuses with the real reason: name taken, list full, and does not keep into other books', async () => {
+  setUp(houseRecipe());
+  stubReports();
+  const recipe = houseRecipe({ id: 'page-offer-new', name: 'My houses' });
+  const first = render(<FloOwnPageOffer recipe={recipe} workspaceId="component-workspace" />);
+  fireEvent.click(screen.getByRole('button', { name: 'Keep this page' }));
+  assert.match(screen.getByRole('alert').textContent!, /already have a page with this name/);
+  first.unmount();
+
+  localStorage.clear();
+  let raw: string | null = null;
+  for (let i = 0; i < 20; i++) {
+    const result = withRecipe(raw, houseRecipe({ id: `page-${i}`, name: `Page ${i}` }));
+    assert.ok('text' in result);
+    raw = result.text;
+  }
+  localStorage.setItem(ownPagesKey('test-user', 'component-workspace'), raw!);
+  const full = render(<FloOwnPageOffer recipe={houseRecipe({ id: 'page-more', name: 'One more' })} workspaceId="component-workspace" />);
+  fireEvent.click(screen.getByRole('button', { name: 'Keep this page' }));
+  assert.match(screen.getByRole('alert').textContent!, /too large/);
+  full.unmount();
+
+  localStorage.clear();
+  const workspace = useAuthStore.getState().workspaces[0];
+  useAuthStore.setState({ workspaces: [workspace, { ...workspace, id: 'other-books', name: 'Other books' } as never], currentWorkspaceId: 'other-books' });
+  render(<FloOwnPageOffer recipe={houseRecipe({ id: 'page-other', name: 'Other page' })} workspaceId="component-workspace" />);
+  assert.match(screen.getByRole('note').textContent!, /made in Test workspace/);
+  const keep = screen.getByRole('button', { name: 'Keep this page' }) as HTMLButtonElement;
+  assert.equal(keep.disabled, true);
+  fireEvent.click(keep);
+  assert.equal(Object.keys(localStorage).filter(key => key.includes('own-pages')).length, 0, 'nothing is saved in the other books or here');
+});
+
+test('server offer checks label ids, label values, accounts and vendors against these books, including a person\'s own label', async () => {
+  const db = new MemoryDb();
+  seedWorkspace(db, 'ws-pages');
+  const workspace = db.read('workspaces/ws-pages') as Record<string, unknown>;
+  const customLabel = 'owner-made-label-with-more-than-thirty-two-characters';
+  db.seed('workspaces/ws-pages', { ...workspace, dimensions: [{ id: 'property', name: 'Property' }, { id: customLabel, name: 'My units' }] });
+  db.seed('dimensionNodes/ws-pages:property:alder', { id: 'alder', dimensionId: 'property', description: 'Alder House', status: 'active', workspaceId: 'ws-pages' });
+  db.seed(`dimensionNodes/ws-pages:${customLabel}:unit-a`, { id: 'unit-a', dimensionId: customLabel, description: 'Unit A', status: 'active', workspaceId: 'ws-pages' });
+  db.seed('chartAccounts/ws-pages:acct-custom', { id: 'acct-custom', workspaceId: 'ws-pages', code: '5100', name: 'Custom cost', type: 'expense', subtype: 'utilities', balanceCents: 0 });
+  db.seed('vendors/vendor-custom', { id: 'vendor-custom', workspaceId: 'ws-pages', name: 'Custom vendor' });
+  const live = db as unknown as Firestore;
+  const caller = { user: owner, workspaceId: 'ws-pages', workspace: db.read('workspaces/ws-pages')!, policy: 'sandbox' as const };
+  const handle = { live, books: live, workspaceId: 'ws-pages', sandboxId: 'sbx-1' };
+  const valid = {
+    name: 'My custom page',
+    choices: [{ id: 'unit', name: 'Unit', value: 'unit-a', sets: 'label', label: customLabel }],
+    bricks: [{ id: 'b1', report: 'profit-and-loss', period: 'this-year', account: 'acct-custom', labels: `${customLabel}=unit-a`, listensTo: ['unit'] }],
+  };
+  const answer = await executeAgentRead(caller, handle, 'offer_page', valid);
+  assert.equal(answer.status, 200);
+  assert.equal(parseOwnPageOffer((answer.body as { page?: unknown }).page)?.choices[0].label, customLabel);
+  const refuses = [
+    { ...valid, choices: [{ id: 'unit', name: 'Unit', value: 'unit-a', sets: 'label', label: 'not-a-label' }] },
+    { ...valid, choices: [{ id: 'unit', name: 'Unit', value: 'unit-gone', sets: 'label', label: customLabel }] },
+    { ...valid, bricks: [{ id: 'b1', report: 'profit-and-loss', period: 'this-year', account: 'not-an-account' }] },
+    { ...valid, choices: [], bricks: [{ id: 'b1', report: 'ap-aging-summary', period: 'this-year', vendor: 'not-a-vendor' }] },
+    { ...valid, choices: [], bricks: [{ id: 'b1', report: 'profit-and-loss', period: 'this-year', labels: 'property=not-a-value' }] },
+  ];
+  for (const input of refuses) {
+    await assert.rejects(executeAgentRead(caller, handle, 'offer_page', input), /personal page checks/);
+  }
+});
+
+test('saving through the real hook accepts a label a person made, long id and all, and refuses an unknown one', () => {
+  setUp();
+  const customLabel = 'owner-made-label-with-more-than-thirty-two-characters';
+  const workspace = useAuthStore.getState().workspaces[0];
+  useAuthStore.setState({ workspaces: [{ ...workspace, dimensions: [{ id: customLabel, name: 'My units' }] } as never] });
+  useLedgerStore.getState().setDimensionNodes([{ id: 'unit-a', dimensionId: customLabel, description: 'Unit A', status: 'active' }] as never);
+  const customRecipe = checkRecipe({
+    version: 3, id: 'page-custom', name: 'Custom units', layer: 'person',
+    choices: [{ id: 'unit', name: 'Unit', value: 'unit-a', sets: 'label', label: customLabel }],
+    bricks: [{ id: 'r1', kind: 'report', report: 'profit-and-loss', period: 'this-year', compare: 'none', labels: '', listensTo: ['unit'] }],
+  });
+  assert.ok(customRecipe);
+  const probe = render(<SaveProbe recipe={customRecipe} />);
+  fireEvent.click(screen.getByRole('button', { name: 'Probe save' }));
+  assert.equal((window as unknown as { __saveResult?: { ok?: boolean } }).__saveResult?.ok, true);
+  probe.unmount();
+
+  const unknown = checkRecipe({
+    version: 3, id: 'page-unknown', name: 'Unknown label', layer: 'person',
+    choices: [{ id: 'unit', name: 'Unit', value: 'unit-a', sets: 'label', label: 'no-such-label' }],
+    bricks: [{ id: 'r1', kind: 'report', report: 'profit-and-loss', period: 'this-year', compare: 'none', labels: '', listensTo: ['unit'] }],
+  });
+  assert.ok(unknown);
+  const probe2 = render(<SaveProbe recipe={unknown} />);
+  fireEvent.click(screen.getByRole('button', { name: 'Probe save' }));
+  const result = (window as unknown as { __saveResult?: { ok?: boolean; problem?: string } }).__saveResult;
+  assert.equal(result?.ok, false);
+  assert.equal(result?.problem, 'invalid');
+  probe2.unmount();
 });

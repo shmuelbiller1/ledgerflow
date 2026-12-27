@@ -1,9 +1,34 @@
 import { useCallback, useMemo, useState } from 'react';
 import { useAuthStore } from '../stores/useAuthStore';
+import { useLedgerStore } from '../stores/useLedgerStore';
 import {
-  RECIPE_VERSION, checkRecipe, legacyOwnPagesKey, newPageId, ownPagesKey, parseRecipeStore, recipeToOwnPage, removeRecipe, restoreRecipe, withRecipe,
-  type OwnPage, type OwnPageProblem, type OwnPagePart, type PageRecipe, type RecipeBrick,
+  RECIPE_VERSION, RECIPE_VERSION_WITH_CHOICE_SETS, checkRecipe, legacyOwnPagesKey, newPageId, ownPagesKey, parseRecipeStore, recipeToOwnPage, removeRecipe, restoreRecipe, withRecipe,
+  type OwnPage, type OwnPageProblem, type OwnPagePart, type PageRecipe, type RecipeBrick, type RecipeContext,
 } from '../lib/ownPages';
+
+/** The labels, label values, accounts and vendors of these books, for the checks that save a recipe. */
+function recipeContextFor(workspaceId: string): RecipeContext {
+  const auth = useAuthStore.getState();
+  const workspace = auth.workspaces.find(w => w.id === workspaceId) as { dimensions?: Array<{ id?: unknown }> } | undefined;
+  const ledger = useLedgerStore.getState();
+  const dimensions = Array.isArray(workspace?.dimensions)
+    ? workspace!.dimensions.filter((d): d is { id: string } => typeof d?.id === 'string' && Boolean(d.id)).map(d => d.id)
+    : [];
+  const labelValues: Record<string, string[]> = {};
+  for (const node of ledger.dimensionNodes ?? []) {
+    if (!node || typeof node.dimensionId !== 'string' || typeof node.id !== 'string') continue;
+    const list = labelValues[node.dimensionId] ?? (labelValues[node.dimensionId] = []);
+    if (!list.includes(node.id)) list.push(node.id);
+  }
+  const freeLabelIds = dimensions.includes('project') && !labelValues.project?.length ? ['project'] : [];
+  return {
+    labelIds: dimensions,
+    labelValues,
+    freeLabelIds,
+    accountIds: (ledger.accounts ?? []).map(account => account.id),
+    vendorIds: (ledger.vendors ?? []).map(vendor => vendor.id),
+  };
+}
 
 export type OwnPagesProblem = OwnPageProblem | 'invalid';
 export type OwnPagesResult = { ok: true } | { ok: false; problem: OwnPagesProblem | 'not-stored' };
@@ -47,6 +72,9 @@ function mergeOwnPage(page: OwnPage, old: PageRecipe | undefined, id: string): P
     return {
       ...(before?.id ? { id: before.id } : { id: freshId() }),
       kind: 'report', report: p.report, period: p.period, compare: p.compare, labels: p.labels,
+      ...(before?.basis ? { basis: before.basis } : {}),
+      ...(before?.account ? { account: before.account } : {}),
+      ...(before?.vendor ? { vendor: before.vendor } : {}),
       ...(before?.listensTo?.length ? { listensTo: before.listensTo } : {}),
       ...(before?.dependsOn?.length ? { dependsOn: before.dependsOn } : {}),
     };
@@ -71,8 +99,9 @@ function mergeOwnPage(page: OwnPage, old: PageRecipe | undefined, id: string): P
     delete without.dependsOn;
     return without;
   }) : bricks;
+  const version = old.choices.some(choice => choice.sets !== undefined) ? RECIPE_VERSION_WITH_CHOICE_SETS : RECIPE_VERSION;
   return {
-    version: RECIPE_VERSION, id: old.id, name: page.name.trim(), layer: old.layer,
+    version, id: old.id, name: page.name.trim(), layer: old.layer,
     choices: old.choices, bricks: cleaned,
   };
 }
@@ -82,7 +111,7 @@ function mergeOwnPage(page: OwnPage, old: PageRecipe | undefined, id: string): P
  * and its version 1 pages; the old key is read and left untouched. The browser keeps them; layoutSync.ts copies them.
  * A page made by a newer version is kept byte for byte and shown for reading only.
  */
-export function useOwnPages(): {
+export function useOwnPages(booksId?: string): {
   pages: OwnPage[];
   /** the same pages as checked recipes, with their choices, ids and what each brick listens to */
   recipes: PageRecipe[];
@@ -94,7 +123,8 @@ export function useOwnPages(): {
   scope: string;
 } {
   const uid = useAuthStore(s => s.user?.uid ?? 'guest');
-  const workspaceId = useAuthStore(s => s.currentWorkspaceId ?? 'none');
+  const currentWorkspaceId = useAuthStore(s => s.currentWorkspaceId ?? 'none');
+  const workspaceId = booksId ?? currentWorkspaceId;
   const key = ownPagesKey(uid, workspaceId);
   const oldKey = legacyOwnPagesKey(uid, workspaceId);
   const [revision, setRevision] = useState(0);
@@ -120,12 +150,13 @@ export function useOwnPages(): {
     if (replaces !== undefined && !old) return { ok: false, problem: 'invalid' };
     const id = old ? old.id : newPageId(current.recipes.map(r => r.id));
     const recipe = mergeOwnPage(page, old, id);
-    const result = withRecipe(raw, recipe, old?.id);
+    const result = withRecipe(raw, recipe, old?.id, recipeContextFor(workspaceId));
     if ('problem' in result) return { ok: false, problem: result.problem };
     return write(result.text) ? { ok: true } : { ok: false, problem: 'not-stored' };
-  }, [key, oldKey, write]);
+  }, [key, oldKey, write, workspaceId]);
   const saveRecipe = useCallback((input: unknown, replaces?: string): OwnPagesResult => {
-    const checked = checkRecipe(input);
+    const context = recipeContextFor(workspaceId);
+    const checked = checkRecipe(input, context);
     if (!checked) return { ok: false, problem: 'invalid' };
     const currentText = read(key);
     const raw = currentText !== null ? currentText : read(oldKey);
@@ -135,10 +166,10 @@ export function useOwnPages(): {
     const taken = current.recipes.map(r => r.id).filter(id => id !== old?.id);
     const id = old ? old.id : taken.includes(checked.id) ? newPageId(taken) : checked.id;
     const recipe: PageRecipe = { ...checked, id, layer: old?.layer ?? 'person' };
-    const result = withRecipe(raw, recipe, old?.id);
+    const result = withRecipe(raw, recipe, old?.id, context);
     if ('problem' in result) return { ok: false, problem: result.problem };
     return write(result.text) ? { ok: true } : { ok: false, problem: 'not-stored' };
-  }, [key, oldKey, write]);
+  }, [key, oldKey, write, workspaceId]);
   const remove = useCallback((name: string): OwnPagesRemoveResult => {
     const currentText = read(key);
     const raw = currentText !== null ? currentText : read(oldKey);

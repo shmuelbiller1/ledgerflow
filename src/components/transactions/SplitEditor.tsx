@@ -155,7 +155,7 @@ export default function SplitEditor({
             </h2>
             <p className="text-xs text-[var(--muted)] mt-1 font-black uppercase tracking-[0.2em]">{transaction.description} • {formatCurrency(entryTotalCents, currency)}</p>
           </div>
-          <button aria-label={t('splitEditor.close')} onClick={requestClose} className="p-2 hover:bg-[var(--contrast-bg)] rounded-full transition-colors text-[var(--muted)] hover:text-[var(--contrast-fg)]"><X aria-hidden="true" size={20} /></button>
+          <button aria-label={t('splitEditor.close')} onClick={requestClose} className="dialog-close p-2 hover:bg-[var(--contrast-bg)] rounded-full transition-colors text-[var(--muted)] hover:text-[var(--contrast-fg)]"><X aria-hidden="true" size={20} /></button>
         </div>
 
         <div className="flex-1 overflow-auto p-4 md:p-6 space-y-4 custom-scrollbar bg-[var(--ink)]">

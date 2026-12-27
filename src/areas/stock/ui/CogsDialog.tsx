@@ -70,7 +70,7 @@ export default function CogsDialog({ item, workspaceId, accounts, currency, onCl
             <h2 id={titleId} className="text-lg font-black text-[var(--text)] tracking-tight">{t('cogsDialog.recognizeCogsRecordSale')}</h2>
             <p className="text-xs text-[var(--muted)] font-mono mt-0.5">{item.name} ({item.sku})</p>
           </div>
-          <button type="button" aria-label={t('cogsDialog.closeCostGoodsSoldDialog')} onClick={guardedClose} className="p-2 hover:bg-[var(--ink)] rounded-full transition-colors">
+          <button type="button" aria-label={t('cogsDialog.closeCostGoodsSoldDialog')} onClick={guardedClose} className="dialog-close p-2 hover:bg-[var(--ink)] rounded-full transition-colors">
             <X aria-hidden="true" size={18} className="text-[var(--muted)]" />
           </button>
         </div>

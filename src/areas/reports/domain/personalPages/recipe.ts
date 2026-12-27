@@ -18,10 +18,10 @@ import { validCustomReportPeriod } from '../../../../lib/reportCustomPeriod';
 // --- what a report can do
 
 /** What a report can do on a page. A test holds this table to the contracts the server declares. */
-export interface OwnPageReport { dates: 'period' | 'as-of'; labels: boolean; compare: boolean; tab?: string }
+export interface OwnPageReport { dates: 'period' | 'as-of'; labels: boolean; compare: boolean; cash?: boolean; tab?: string }
 export const OWN_PAGE_REPORTS: Readonly<Record<string, OwnPageReport>> = {
   'books-overview': { dates: 'as-of', labels: true, compare: false },
-  'profit-and-loss': { dates: 'period', labels: true, compare: true, tab: 'pnl' },
+  'profit-and-loss': { dates: 'period', labels: true, compare: true, cash: true, tab: 'pnl' },
   'balance-sheet': { dates: 'as-of', labels: true, compare: true, tab: 'balance-sheet' },
   'cash-flow-statement': { dates: 'period', labels: true, compare: true, tab: 'cash-flow' },
   'trial-balance': { dates: 'as-of', labels: true, compare: true, tab: 'trial-balance' },
@@ -54,6 +54,12 @@ export interface OwnPagePart {
   compare: CompareMode;
   /** the reports' label filter in its text form (labelExpression.ts), or '' */
   labels: string;
+  /** cash basis, for the reports that can read cash entries */
+  basis?: 'cash';
+  /** one account row, for a figure the page promises */
+  account?: string;
+  /** one vendor row, for a figure the page promises */
+  vendor?: string;
 }
 export interface OwnPage { name: string; parts: OwnPagePart[] }
 
@@ -70,6 +76,11 @@ export const MAX_DEPENDENCY_DEPTH = 8;
 
 /** The recipe version this program reads and writes. A page with a higher version opens for reading only. */
 export const RECIPE_VERSION = 2;
+/** A page with `sets` choices is version 3, so the older program keeps it aside as a newer page. */
+export const RECIPE_VERSION_WITH_CHOICE_SETS = 3;
+export type RecipeVersion = 2 | 3;
+/** The choice value that means all values of a label: no label clause is added. */
+export const LABEL_ALL_VALUE = '';
 /** The old form, read into the current one on open. */
 export const LEGACY_RECIPE_VERSION = 1;
 
@@ -188,14 +199,26 @@ export type RecipeLayer = (typeof RECIPE_LAYERS)[number];
 export const KNOWN_BRICKS = ['report', 'number', 'table', 'chart', 'list', 'filter', 'button', 'text'] as const;
 export type BrickKind = (typeof KNOWN_BRICKS)[number];
 
-export type BrickProblemReason = 'unknown-report' | 'compare-not-supported' | 'labels-not-supported';
+export type BrickProblemReason = 'unknown-report' | 'compare-not-supported' | 'labels-not-supported' | 'basis-not-supported' | 'account-not-supported' | 'vendor-not-supported' | 'account-unknown' | 'vendor-unknown';
 export interface BrickProblem { reason: BrickProblemReason; report?: string }
+
+/** The books a page is checked against: the label ids and values, accounts and vendors that really exist there. */
+export interface RecipeContext {
+  labelIds?: readonly string[];
+  labelValues?: Readonly<Record<string, readonly string[]>>;
+  freeLabelIds?: readonly string[];
+  accountIds?: readonly string[];
+  vendorIds?: readonly string[];
+  /** the books' own check of a brick's label filter (known labels, values and syntax) */
+  labelFilterValid?: (labels: string) => boolean;
+}
 
 /** What picking a value of a choice changes on the bricks that listen to it. */
 export type RecipeChoiceSets = 'label' | 'period' | 'compare';
 export interface RecipeChoice {
   id: string;
   name: string;
+  /** fixed values for the choices that are not a label; a label choice has no fixed list (empty here) */
   values: string[];
   /** the value picked now, one of `values` */
   value: string;
@@ -212,13 +235,19 @@ export interface RecipeBrick {
   period?: OwnPagePart['period'];
   compare?: CompareMode;
   labels?: string;
+  /** cash basis, for a report that can read cash entries */
+  basis?: 'cash';
+  /** one account id: show only that account's row (a figure the page promises) */
+  account?: string;
+  /** one vendor id: show only that vendor's row */
+  vendor?: string;
   /** names of the page's choices this brick listens to */
   listensTo?: string[];
   /** ids of the page's bricks or choices this brick depends on */
   dependsOn?: string[];
 }
 export interface PageRecipe {
-  version: typeof RECIPE_VERSION;
+  version: RecipeVersion;
   /** fixed id: a renamed page keeps it */
   id: string;
   name: string;
@@ -247,9 +276,13 @@ const safeText = (value: unknown, max: number): value is string => hasText(value
 const isObject = (value: unknown): value is Record<string, unknown> => Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 const sameKeys = (obj: Record<string, unknown>, allowed: readonly string[]): boolean => Object.keys(obj).every(k => allowed.includes(k));
 
-const BRICK_KEYS = ['id', 'kind', 'report', 'period', 'compare', 'labels', 'listensTo', 'dependsOn'] as const;
+const BRICK_KEYS = ['id', 'kind', 'report', 'period', 'compare', 'labels', 'basis', 'account', 'vendor', 'listensTo', 'dependsOn'] as const;
 const CHOICE_KEYS = ['id', 'name', 'values', 'value', 'sets', 'label'] as const;
 const PAGE_KEYS = ['version', 'id', 'name', 'layer', 'bricks', 'choices'] as const;
+/** A label id or a row id: ids the workspace really has may be of any length up to 120, never with a slash. */
+const hasRef = (value: unknown): value is string => safeText(value, 120) && !value.includes('/');
+export const ACCOUNT_ROW_REPORTS: readonly string[] = ['profit-and-loss'];
+export const VENDOR_ROW_REPORTS: readonly string[] = ['ap-aging-summary'];
 
 function validPeriod(value: unknown): OwnPagePart['period'] | null {
   if (typeof value === 'string') return OWN_PAGE_PERIODS.find(p => p === value) ?? null;
@@ -269,10 +302,22 @@ function validIdList(value: unknown, max: number): string[] | null {
   return out;
 }
 
-/** Check one choice. Strict: an unknown key is refused, never kept. */
-export function checkChoice(value: unknown): RecipeChoice | null {
+/** Check one choice. Strict: an unknown key is refused, never kept. A label choice has no fixed list of values. */
+export function checkChoice(value: unknown, context?: RecipeContext): RecipeChoice | null {
   if (!isObject(value) || !sameKeys(value, CHOICE_KEYS)) return null;
   if (typeof value.id !== 'string' || !ID.test(value.id) || !safeText(value.name, 60)) return null;
+  if (value.sets === 'label') {
+    if (!hasRef(value.label)) return null;
+    // a label choice takes its values from the books' labels, not from a list frozen into the page
+    if (value.values !== undefined && (!Array.isArray(value.values) || value.values.length > 0)) return null;
+    if (typeof value.value !== 'string' || value.value.length > 120 || value.value.includes('/') || (value.value !== '' && !value.value.trim())) return null;
+    if (context?.labelIds && !context.labelIds.includes(value.label)) return null;
+    if (value.value !== '' && context?.labelValues && !(context?.freeLabelIds ?? []).includes(value.label)) {
+      const allowed = context.labelValues[value.label];
+      if (!allowed || !allowed.includes(value.value)) return null;
+    }
+    return { id: value.id, name: value.name, values: [], value: value.value, sets: 'label', label: value.label };
+  }
   if (!Array.isArray(value.values) || !value.values.length || value.values.length > MAX_CHOICE_VALUES) return null;
   const values: string[] = [];
   for (const item of value.values) {
@@ -284,11 +329,7 @@ export function checkChoice(value: unknown): RecipeChoice | null {
     if (value.label !== undefined) return null;
     return { id: value.id, name: value.name, values, value: value.value };
   }
-  if (value.sets !== 'label' && value.sets !== 'period' && value.sets !== 'compare') return null;
-  if (value.sets === 'label') {
-    if (typeof value.label !== 'string' || !WORD.test(value.label)) return null;
-    return { id: value.id, name: value.name, values, value: value.value, sets: 'label', label: value.label };
-  }
+  if (value.sets !== 'period' && value.sets !== 'compare') return null;
   if (value.label !== undefined) return null;
   if (value.sets === 'period' && values.some(v => !(OWN_PAGE_PERIODS as readonly string[]).includes(v))) return null;
   if (value.sets === 'compare' && values.some(v => v !== 'none' && v !== 'previous' && v !== 'lastYear')) return null;
@@ -305,8 +346,9 @@ export function checkBrick(value: unknown): RecipeBrick | null {
   const dependsOn = validIdList(value.dependsOn, MAX_PAGE_CHOICES + MAX_PAGE_PARTS);
   if (!listensTo || !dependsOn) return null;
   if (kind !== 'report') {
-    // other bricks are held empty for later steps: no report, dates or labels ride on them
-    if (value.report !== undefined || value.period !== undefined || value.compare !== undefined || value.labels !== undefined) return null;
+    // other bricks are held empty for later steps: no report, dates, labels or row ids ride on them
+    if (value.report !== undefined || value.period !== undefined || value.compare !== undefined || value.labels !== undefined
+      || value.basis !== undefined || value.account !== undefined || value.vendor !== undefined) return null;
     return {
       id: value.id, kind: kind as BrickKind,
       ...(listensTo.length ? { listensTo } : {}), ...(dependsOn.length ? { dependsOn } : {}),
@@ -317,6 +359,10 @@ export function checkBrick(value: unknown): RecipeBrick | null {
   if (!period) return null;
   if (value.compare !== undefined && value.compare !== 'none' && value.compare !== 'previous' && value.compare !== 'lastYear') return null;
   const compare: CompareMode = value.compare === 'previous' || value.compare === 'lastYear' ? value.compare : 'none';
+  if (value.basis !== undefined && value.basis !== 'accrual' && value.basis !== 'cash') return null;
+  const basis = value.basis === 'cash' ? 'cash' as const : undefined;
+  if (value.account !== undefined && !hasRef(value.account)) return null;
+  if (value.vendor !== undefined && !hasRef(value.vendor)) return null;
   let labels = '';
   if (value.labels !== undefined && value.labels !== '') {
     if (typeof value.labels !== 'string' || value.labels.length > MAX_PART_LABELS) return null;
@@ -324,24 +370,31 @@ export function checkBrick(value: unknown): RecipeBrick | null {
   }
   return {
     id: value.id, kind: 'report', report: value.report, period, compare, labels,
+    ...(basis ? { basis } : {}), ...(typeof value.account === 'string' ? { account: value.account } : {}),
+    ...(typeof value.vendor === 'string' ? { vendor: value.vendor } : {}),
     ...(listensTo.length ? { listensTo } : {}), ...(dependsOn.length ? { dependsOn } : {}),
   };
 }
 
 /** What a report cannot do for this brick, with the reason; null when it can do all that was asked. */
-export function brickProblem(brick: RecipeBrick): BrickProblem | null {
+export function brickProblem(brick: RecipeBrick, context?: RecipeContext): BrickProblem | null {
   if (brick.kind !== 'report') return null;
   const report = brick.report && Object.hasOwn(OWN_PAGE_REPORTS, brick.report) ? OWN_PAGE_REPORTS[brick.report] : undefined;
   if (!report) return { reason: 'unknown-report', report: brick.report };
   if (brick.compare && brick.compare !== 'none' && !report.compare) return { reason: 'compare-not-supported', report: brick.report };
   if (brick.labels && brick.labels !== '' && !report.labels) return { reason: 'labels-not-supported', report: brick.report };
+  if (brick.basis === 'cash' && !report.cash) return { reason: 'basis-not-supported', report: brick.report };
+  if (brick.account && (!brick.report || !ACCOUNT_ROW_REPORTS.includes(brick.report))) return { reason: 'account-not-supported', report: brick.report };
+  if (brick.account && context?.accountIds && !context.accountIds.includes(brick.account)) return { reason: 'account-unknown', report: brick.report };
+  if (brick.vendor && (!brick.report || !VENDOR_ROW_REPORTS.includes(brick.report))) return { reason: 'vendor-not-supported', report: brick.report };
+  if (brick.vendor && context?.vendorIds && !context.vendorIds.includes(brick.vendor)) return { reason: 'vendor-unknown', report: brick.report };
   return null;
 }
 
 /** Check a whole recipe: ids, limits, known bricks, known choices and what depends on what (no circle, no depth over 8). */
-export function checkRecipe(value: unknown): PageRecipe | null {
+export function checkRecipe(value: unknown, context?: RecipeContext): PageRecipe | null {
   if (!isObject(value) || !sameKeys(value, PAGE_KEYS)) return null;
-  if (value.version !== undefined && value.version !== RECIPE_VERSION) return null;
+  if (value.version !== undefined && value.version !== RECIPE_VERSION && value.version !== RECIPE_VERSION_WITH_CHOICE_SETS) return null;
   if (typeof value.id !== 'string' || value.id.length > MAX_PAGE_ID || !/^[a-zA-Z0-9:_-]+$/.test(value.id)) return null;
   if (!safeText(value.name, MAX_PAGE_NAME)) return null;
   const layer = value.layer === undefined ? 'person' : value.layer;
@@ -350,12 +403,20 @@ export function checkRecipe(value: unknown): PageRecipe | null {
   if (!Array.isArray(rawChoices) || rawChoices.length > MAX_PAGE_CHOICES) return null;
   if (!Array.isArray(value.bricks) || !value.bricks.length || value.bricks.length > MAX_PAGE_PARTS) return null;
   const choices: RecipeChoice[] = [];
-  for (const raw of rawChoices) { const c = checkChoice(raw); if (!c || choices.some(x => x.id === c.id)) return null; choices.push(c); }
+  for (const raw of rawChoices) { const c = checkChoice(raw, context); if (!c || choices.some(x => x.id === c.id)) return null; choices.push(c); }
   const bricks: RecipeBrick[] = [];
-  for (const raw of value.bricks) { const b = checkBrick(raw); if (!b || bricks.some(x => x.id === b.id)) return null; bricks.push(b); }
+  for (const raw of value.bricks) {
+    const b = checkBrick(raw);
+    if (!b || bricks.some(x => x.id === b.id)) return null;
+    if (context?.accountIds && b.account && !context.accountIds.includes(b.account)) return null;
+    if (context?.vendorIds && b.vendor && !context.vendorIds.includes(b.vendor)) return null;
+    if (b.labels && context?.labelFilterValid && !context.labelFilterValid(b.labels)) return null;
+    bricks.push(b);
+  }
+  const version: RecipeVersion = choices.some(c => c.sets !== undefined) ? RECIPE_VERSION_WITH_CHOICE_SETS : RECIPE_VERSION;
+  if (value.version !== undefined && value.version !== version) return null;
   const ids = new Set([...choices.map(c => c.id), ...bricks.map(b => b.id)]);
-  const choiceIds = new Set(choices.map(c => c.id));
-  const brickIds = new Set(bricks.map(b => b.id));
+  const choiceIds = new Set(choices.map(c => c.id)), brickIds = new Set(bricks.map(b => b.id));
   for (const b of bricks) {
     for (const name of b.listensTo ?? []) if (!choiceIds.has(name)) return null;
     for (const name of b.dependsOn ?? []) if (!ids.has(name) || name === b.id) return null;
@@ -370,7 +431,7 @@ export function checkRecipe(value: unknown): PageRecipe | null {
     return 1 + Math.max(...next.map(n => depth(n, seen, limit - 1)));
   };
   for (const b of bricks) if (depth(b.id, new Set(), MAX_DEPENDENCY_DEPTH) > MAX_DEPENDENCY_DEPTH) return null;
-  const recipe: PageRecipe = { version: RECIPE_VERSION, id: value.id, name: value.name.trim(), layer: layer as RecipeLayer, bricks, choices };
+  const recipe: PageRecipe = { version, id: value.id, name: value.name.trim(), layer: layer as RecipeLayer, bricks, choices };
   if (JSON.stringify(recipe).length > MAX_STORED) return null;
   return recipe;
 }
@@ -445,9 +506,10 @@ export function parseRecipeStore(raw: string | null): RecipeStore {
     const futureOuter = version > RECIPE_VERSION;
     for (const item of parsed.pages) {
       const itemVersion = isObject(item) ? item.version : undefined;
-      const ourItem = isObject(item) && (futureOuter ? itemVersion === RECIPE_VERSION : (itemVersion === undefined || itemVersion === RECIPE_VERSION));
+      // version 3 is this program's own page with `sets` choices; version 2 stays for pages without them
+      const ourItem = isObject(item) && (futureOuter ? itemVersion === RECIPE_VERSION : (itemVersion === undefined || itemVersion === RECIPE_VERSION || itemVersion === RECIPE_VERSION_WITH_CHOICE_SETS));
       if (!ourItem) {
-        if (futureOuter || (isObject(item) && typeof itemVersion === 'number' && itemVersion > RECIPE_VERSION)) addNewer(item);
+        if (futureOuter || (isObject(item) && typeof itemVersion === 'number' && itemVersion > RECIPE_VERSION_WITH_CHOICE_SETS)) addNewer(item);
         continue;
       }
       if (recipes.length >= MAX_OWN_PAGES) {
@@ -476,30 +538,30 @@ const sealBrick = (b: RecipeBrick): Record<string, unknown> => ({
   id: b.id,
   ...(b.kind !== 'report' ? { kind: b.kind } : {}),
   ...(b.kind === 'report' ? {
-    report: b.report,
-    period: b.period,
-    ...(b.compare && b.compare !== 'none' ? { compare: b.compare } : {}),
+    report: b.report, period: b.period, ...(b.compare && b.compare !== 'none' ? { compare: b.compare } : {}),
     ...(b.labels ? { labels: b.labels } : {}),
+    ...(b.basis === 'cash' ? { basis: 'cash' } : {}), ...(b.account ? { account: b.account } : {}),
+    ...(b.vendor ? { vendor: b.vendor } : {}),
   } : {}),
   ...(b.listensTo?.length ? { listensTo: b.listensTo } : {}),
   ...(b.dependsOn?.length ? { dependsOn: b.dependsOn } : {}),
 });
 
 const sealRecipe = (recipe: PageRecipe, withVersion = false): Record<string, unknown> => ({
-  ...(withVersion ? { version: RECIPE_VERSION } : {}),
+  ...(recipe.version === RECIPE_VERSION_WITH_CHOICE_SETS ? { version: RECIPE_VERSION_WITH_CHOICE_SETS }
+    : withVersion ? { version: RECIPE_VERSION } : {}),
   id: recipe.id, name: recipe.name,
   ...(recipe.layer !== 'person' ? { layer: recipe.layer } : {}),
   bricks: recipe.bricks.map(sealBrick),
   ...(recipe.choices.length ? { choices: recipe.choices.map(c => ({
-    id: c.id, name: c.name, values: c.values, value: c.value,
+    id: c.id, name: c.name, ...(c.sets === 'label' ? {} : { values: c.values }), value: c.value,
     ...(c.sets ? { sets: c.sets } : {}), ...(c.label ? { label: c.label } : {}),
   })) } : {}),
 });
 
 /** The stored text of the list: compact current recipes and newer pages untouched, byte for byte, with outer fields. */
 export function serializeRecipeStore(store: Pick<RecipeStore, 'recipes' | 'newer'> & Partial<Pick<RecipeStore, 'outer' | 'order'>>): string {
-  const outer: Record<string, unknown> = store.outer && typeof store.outer.version === 'number' && store.outer.version >= RECIPE_VERSION
-    ? { ...store.outer } : { version: RECIPE_VERSION };
+  const outer: Record<string, unknown> = store.outer && typeof store.outer.version === 'number' && store.outer.version >= RECIPE_VERSION ? { ...store.outer } : { version: RECIPE_VERSION };
   if (typeof outer.version !== 'number') outer.version = RECIPE_VERSION;
   const futureOuter = (outer.version as number) > RECIPE_VERSION;
   const recipes = store.recipes.map(r => sealRecipe(r, futureOuter));
@@ -526,15 +588,14 @@ export function serializeRecipeStore(store: Pick<RecipeStore, 'recipes' | 'newer
 
 export type RecipeProblem = OwnPageProblem | 'invalid';
 /** The stored text with this recipe in it (in the place of `replaces`, if named), or why it cannot be kept. */
-export function withRecipe(raw: string | null, recipe: PageRecipe, replaces?: string): { text: string; store: RecipeStore } | { problem: RecipeProblem } {
+export function withRecipe(raw: string | null, recipe: PageRecipe, replaces?: string, context?: RecipeContext): { text: string; store: RecipeStore } | { problem: RecipeProblem } {
   const store = parseRecipeStore(raw);
-  const checked = checkRecipe(recipe);
+  const checked = checkRecipe(recipe, context);
   if (!checked) return { problem: 'invalid' };
   const replaced = replaces === undefined ? undefined : store.recipes.find(r => r.id === replaces || r.name === replaces);
   if (replaces !== undefined && !replaced) return { problem: 'invalid' };
   if (store.recipes.some(r => r.id !== replaced?.id && r.id === checked.id)) return { problem: 'duplicate' };
-  if (store.recipes.some(r => r.id !== replaced?.id && r.name.toLowerCase() === checked.name.toLowerCase())
-    || store.newer.some(n => n.name && n.name.toLowerCase() === checked.name.toLowerCase())) return { problem: 'duplicate' };
+  if (store.recipes.some(r => r.id !== replaced?.id && r.name.toLowerCase() === checked.name.toLowerCase()) || store.newer.some(n => n.name && n.name.toLowerCase() === checked.name.toLowerCase())) return { problem: 'duplicate' };
   const recipes = replaced ? store.recipes.map(r => (r.id === replaced.id ? checked : r)) : [...store.recipes, checked];
   if (recipes.length > MAX_OWN_PAGES) return { problem: 'full' };
   const order = store.order ? store.order.map(e => ('recipeId' in e && replaced && e.recipeId === replaced.id ? { recipeId: checked.id } : e)) : undefined;
@@ -562,9 +623,9 @@ export function removeRecipe(raw: string | null, target: string): { text: string
 }
 
 /** Put a removed page back at its place in the current list, keeping every page saved after it was removed. */
-export function restoreRecipe(raw: string | null, recipe: PageRecipe, index: number): { text: string; store: RecipeStore } | { problem: RecipeProblem } {
+export function restoreRecipe(raw: string | null, recipe: PageRecipe, index: number, context?: RecipeContext): { text: string; store: RecipeStore } | { problem: RecipeProblem } {
   const store = parseRecipeStore(raw);
-  const checked = checkRecipe(recipe);
+  const checked = checkRecipe(recipe, context);
   if (!checked) return { problem: 'invalid' };
   if (store.recipes.some(r => r.id === checked.id || r.name.toLowerCase() === checked.name.toLowerCase())) return { problem: 'duplicate' };
   if (store.newer.some(n => n.name && n.name.toLowerCase() === checked.name.toLowerCase())) return { problem: 'duplicate' };
@@ -590,22 +651,86 @@ export function restoreRecipe(raw: string | null, recipe: PageRecipe, index: num
   return { text, store: nextStore };
 }
 
-/** The value of a choice now: the person's pick when it is one of its values, else the stored one. */
+/** The value of a choice now: the person's pick when it is allowed, else the stored one. */
 export function pickedChoiceValue(choice: RecipeChoice, picks: Readonly<Record<string, string>> = {}): string {
   const picked = picks[choice.id];
+  if (choice.sets === 'label') return picked !== undefined ? picked : choice.value;
   return picked !== undefined && choice.values.includes(picked) ? picked : choice.value;
 }
 
-/** Add the choice's label clause, replacing a clause on the same label (one label may stand once in a filter). */
-function withLabelClause(labels: string, labelId: string, value: string): string {
-  const clauses = labels ? parseLabelExpression(labels).clauses.filter(clause => clause.dimensionId !== labelId) : [];
-  clauses.push({ dimensionId: labelId, values: [value] });
-  return formatLabelExpression({ clauses });
+/** The values of one label, read from the books' label nodes; a renamed value keeps its id. */
+export function labelChoiceValues(
+  label: string,
+  dimensions: ReadonlyArray<{ id: string }>,
+  nodes: ReadonlyArray<{ id: string; dimensionId: string; description: string; status?: string }>,
+): { labelExists: boolean; values: Array<{ id: string; name: string }> } {
+  const labelExists = dimensions.some(dimension => dimension.id === label);
+  const seen = new Set<string>();
+  const values = nodes
+    .filter(node => node.dimensionId === label && node.status !== 'archived' && !seen.has(node.id) && seen.add(node.id))
+    .map(node => ({ id: node.id, name: node.description || node.id }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+  return { labelExists, values };
+}
+
+/** Why a label choice cannot show its value on this page; null when it can. An unknown or deleted label never means "all". */
+export function labelChoiceProblem(
+  choice: RecipeChoice,
+  dimensions: ReadonlyArray<{ id: string }>,
+  nodes: ReadonlyArray<{ id: string; dimensionId: string; description: string; status?: string }>,
+  picks: Readonly<Record<string, string>> = {},
+): 'unknown-label' | 'missing-value' | null {
+  if (choice.sets !== 'label' || !choice.label) return null;
+  const { labelExists, values } = labelChoiceValues(choice.label, dimensions, nodes);
+  if (!labelExists) return 'unknown-label';
+  const value = pickedChoiceValue(choice, picks);
+  if (value !== LABEL_ALL_VALUE && !values.some(item => item.id === value)) return 'missing-value';
+  return null;
+}
+
+/** Add a label choice to a brick's own labels, keeping both conditions. Null when the choice is outside the brick's own clause. */
+function applyLabelChoice(labels: string, labelId: string, value: string): { labels: string } | null {
+  if (value === LABEL_ALL_VALUE) return { labels };
+  const clauses = labels ? [...parseLabelExpression(labels).clauses] : [];
+  const at = clauses.findIndex(clause => clause.dimensionId === labelId);
+  if (at < 0) {
+    clauses.push({ dimensionId: labelId, values: [value] });
+  } else {
+    const existing = clauses[at];
+    if (existing.exclude) {
+      // the brick excludes some values: the chosen value must not be one of them; the include clause keeps both true
+      if (existing.values.includes(value)) return null;
+      clauses[at] = { dimensionId: labelId, values: [value] };
+    } else if (existing.beneath) {
+      // a beneath clause includes only the values named and their descendants; only the same named value is certain here
+      if (!existing.values.includes(value)) return null;
+      clauses[at] = { dimensionId: labelId, values: [value] };
+    } else {
+      if (!existing.values.includes(value)) return null;
+      clauses[at] = { dimensionId: labelId, values: [value] };
+    }
+  }
+  return { labels: formatLabelExpression({ clauses }) };
+}
+
+/** True when a label choice asks for a value the brick's own label clause does not include. */
+export function choiceLabelConflict(brick: RecipeBrick, choices: readonly RecipeChoice[], picks: Readonly<Record<string, string>> = {}): boolean {
+  if (brick.kind !== 'report' || !brick.report || !brick.period) return false;
+  let labels = brick.labels ?? '';
+  for (const id of brick.listensTo ?? []) {
+    const choice = choices.find(c => c.id === id);
+    if (!choice || choice.sets !== 'label' || !choice.label) continue;
+    const next = applyLabelChoice(labels, choice.label, pickedChoiceValue(choice, picks));
+    if (!next) return true;
+    labels = next.labels;
+  }
+  return false;
 }
 
 /**
  * What one report brick asks for once the person's picks are applied: its own period, comparison and labels, with each
- * choice it listens to changing what that choice sets. The preview, the saved page and the entries panel all use this.
+ * choice it listens to changing what that choice sets. A label choice narrows the brick's own labels, never widens
+ * them; when the choice is outside the brick's own label clause this returns null and the page says so.
  */
 export function brickPartWithChoices(brick: RecipeBrick, choices: readonly RecipeChoice[], picks: Readonly<Record<string, string>> = {}): OwnPagePart | null {
   if (brick.kind !== 'report' || !brick.report || !brick.period) return null;
@@ -616,27 +741,88 @@ export function brickPartWithChoices(brick: RecipeBrick, choices: readonly Recip
     const choice = choices.find(c => c.id === id);
     if (!choice) continue;
     const value = pickedChoiceValue(choice, picks);
-    if (choice.sets === 'label' && choice.label) labels = withLabelClause(labels, choice.label, value);
-    else if (choice.sets === 'period') period = value as MovingPeriod;
+    if (choice.sets === 'label' && choice.label) {
+      const next = applyLabelChoice(labels, choice.label, value);
+      if (!next) return null;
+      labels = next.labels;
+    } else if (choice.sets === 'period') period = value as MovingPeriod;
     else if (choice.sets === 'compare') compare = value as CompareMode;
   }
-  return { report: brick.report, period, compare, labels };
+  return {
+    report: brick.report, period, compare, labels,
+    ...(brick.basis === 'cash' ? { basis: 'cash' } : {}),
+    ...(brick.account ? { account: brick.account } : {}),
+    ...(brick.vendor ? { vendor: brick.vendor } : {}),
+  };
+}
+
+/** The accounts in a figure: the account itself and every account under it in the chart. */
+export function accountFamily(accounts: ReadonlyArray<{ id: string; parentId?: string }>, accountId: string): string[] {
+  const children = new Map<string, string[]>();
+  for (const account of accounts) {
+    if (!account.parentId) continue;
+    children.set(account.parentId, [...(children.get(account.parentId) ?? []), account.id]);
+  }
+  const out: string[] = [];
+  const seen = new Set<string>();
+  const visit = (id: string) => {
+    if (seen.has(id)) return;
+    seen.add(id);
+    out.push(id);
+    for (const child of children.get(id) ?? []) visit(child);
+  };
+  visit(accountId);
+  return out;
+}
+
+export interface EntryPeriod { startDate?: string; endDate: string }
+export interface OwnPageEntryRequest { path: string; period: EntryPeriod; accountId: string; which: 'now' | 'earlier' }
+
+function entriesPath(part: OwnPagePart, accountId: string, dates: EntryPeriod, workspaceId: string): string {
+  const report = OWN_PAGE_REPORTS[part.report];
+  const query = new URLSearchParams({ workspaceId, accountId });
+  if (report?.dates === 'period' && dates.startDate) { query.set('startDate', dates.startDate); query.set('endDate', dates.endDate); }
+  else query.set('endDate', dates.endDate);
+  if (part.basis === 'cash' && report?.cash) query.set('basis', 'cash');
+  if (part.labels) query.set('labels', part.labels);
+  return `/api/v1/reports/registry/general-ledger?${query}`;
 }
 
 /** The existing general-ledger request for the entries behind one account figure of this part, with its dates and labels. */
-export function entriesRequest(part: OwnPagePart, accountId: string, workspaceId: string, today: string, fiscalStart = 1): { path: string; period: ReportPeriod } {
+export function entriesRequest(part: OwnPagePart, accountId: string, workspaceId: string, today: string, fiscalStart = 1): { path: string; period: EntryPeriod } {
   const report = OWN_PAGE_REPORTS[part.report];
-  const period = ownPagePeriod(part.period, today, fiscalStart);
-  const query = new URLSearchParams({ workspaceId, accountId });
-  if (report?.dates === 'period') { query.set('startDate', period.startDate); query.set('endDate', period.endDate); }
-  else query.set('endDate', period.endDate);
-  if (part.labels) query.set('labels', part.labels);
-  return { path: `/api/v1/reports/registry/general-ledger?${query}`, period };
+  const full = ownPagePeriod(part.period, today, fiscalStart);
+  const period: EntryPeriod = report?.dates === 'period' ? { startDate: full.startDate, endDate: full.endDate } : { endDate: full.endDate };
+  return { path: entriesPath(part, accountId, period, workspaceId), period };
+}
+
+/** The entries behind a figure: every account in its family, now and (with a comparison) in the earlier period. */
+export function entriesRequests(part: OwnPagePart, accountIds: readonly string[], workspaceId: string, today: string, fiscalStart = 1): OwnPageEntryRequest[] {
+  const report = OWN_PAGE_REPORTS[part.report];
+  const full = ownPagePeriod(part.period, today, fiscalStart);
+  const now: EntryPeriod = report?.dates === 'period' ? { startDate: full.startDate, endDate: full.endDate } : { endDate: full.endDate };
+  const periods: Array<{ which: 'now' | 'earlier'; period: EntryPeriod }> = [{ which: 'now', period: now }];
+  if (report?.compare && part.compare !== 'none') {
+    const before = getComparePeriod(full.startDate, full.endDate, part.compare);
+    if (before) periods.push({ which: 'earlier', period: report.dates === 'period' ? { startDate: before.startDate, endDate: before.endDate } : { endDate: before.endDate } });
+  }
+  return accountIds.flatMap(accountId => periods.map(({ which, period }) => ({
+    path: entriesPath(part, accountId, period, workspaceId), period, accountId, which,
+  })));
 }
 
 /** A page with one brick that cannot be shown: the brick stays, the reason stays with it. */
-export function recipeProblems(recipe: PageRecipe): { brick: RecipeBrick; problem: BrickProblem }[] {
-  return recipe.bricks.flatMap(brick => { const problem = brickProblem(brick); return problem ? [{ brick, problem }] : []; });
+export function recipeProblems(recipe: PageRecipe, context?: RecipeContext): { brick: RecipeBrick; problem: BrickProblem }[] {
+  return recipe.bricks.flatMap(brick => { const problem = brickProblem(brick, context); return problem ? [{ brick, problem }] : []; });
+}
+
+/** The old page form with the choices as they are on screen, so a link carries the chosen house in its labels. */
+export function linkedOwnPage(recipe: PageRecipe, picks: Readonly<Record<string, string>> = {}): OwnPage {
+  const parts = recipe.bricks.flatMap((brick): OwnPagePart[] => {
+    const part = brickPartWithChoices(brick, recipe.choices, picks);
+    return part ? [part] : [];
+  });
+  return { name: recipe.name, parts };
 }
 
 // --- as a link: `books=<id>&page=<name>&part=<report>~<period>~<comparison>~<labels>`, one `part` for each report
@@ -715,6 +901,7 @@ export function partRequests(part: OwnPagePart, workspaceId: string, today: stri
     if (report?.dates === 'period') { query.set('startDate', dates.startDate); query.set('endDate', dates.endDate); }
     // the balance sheet names its day `endDate`, the other reports of one day `asOfDate`
     else query.set(part.report === 'balance-sheet' ? 'endDate' : 'asOfDate', dates.endDate);
+    if (part.basis === 'cash' && report?.cash) query.set('basis', 'cash');
     if (part.labels) query.set('labels', part.labels);
     return `/api/v1/reports/registry/${encodeURIComponent(part.report)}?${query}`;
   };

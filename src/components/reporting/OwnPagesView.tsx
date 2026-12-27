@@ -3,7 +3,7 @@ import { toast } from 'sonner';
 import { Link2, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useOwnPages, type OwnPagesProblem } from '../../hooks/useOwnPages';
-import { MAX_OWN_PAGES, MAX_PAGE_NAME, ownPageFromLink, ownPageLink, withoutOwnPage, type OwnPage, type OwnPagePart, type PageRecipe } from '../../lib/ownPages';
+import { MAX_OWN_PAGES, MAX_PAGE_NAME, linkedOwnPage, ownPageFromLink, ownPageLink, withoutOwnPage, type OwnPage, type OwnPagePart, type PageRecipe } from '../../lib/ownPages';
 import { OwnPageEditor } from './ownPages/OwnPageEditor';
 import { OwnPagePartView } from './ownPages/OwnPagePartView';
 import { PersonalPageBricks } from '../../areas/reports/ui/PersonalPageBricks';
@@ -40,6 +40,7 @@ function Pages({ pages, recipes, newer, save, remove: removeKept, workspaceId }:
   const pageWords = useArea(ownPagesWords);
   const [offered, setOffered] = useState(() => ownPageFromLink(window.location.search));
   const [chosen, setChosen] = useState('');
+  const [picks, setPicks] = useState<Record<string, string>>({});
   const [editing, setEditing] = useState<{ page: OwnPage; replaces?: string } | null>(null);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -78,7 +79,9 @@ function Pages({ pages, recipes, newer, save, remove: removeKept, workspaceId }:
     toast(t('ownPages.removed', { name: gone.name }), { action: { label: t('ownPages.undo'), onClick: () => { if (!result.undo()) setError(t('ownPages.notStored')); } } });
   };
   const copy = async (shown: OwnPage) => {
-    try { await navigator.clipboard.writeText(ownPageLink(shown, workspaceId, window.location.href)); setNotice(t('ownPages.linkCopied')); }
+    // a link carries the choices as they are on screen: the chosen house goes into the labels of every part that listens
+    const linked = recipe ? linkedOwnPage(recipe, picks) : shown;
+    try { await navigator.clipboard.writeText(ownPageLink(linked, workspaceId, window.location.href)); setNotice(t('ownPages.linkCopied')); }
     catch { setNotice(t('ownPages.linkNotCopied')); }
   };
   const start = () => { setError(''); setEditing({ page: { name: '', parts: [{ report: 'profit-and-loss', period: 'this-month', compare: 'lastYear', labels: '' }] } }); };
@@ -92,7 +95,7 @@ function Pages({ pages, recipes, newer, save, remove: removeKept, workspaceId }:
       </p>
       <div data-print-hide className="flex flex-wrap items-center gap-2">
         {!linked && pages.length > 1 && <label className="text-sm font-semibold">{t('ownPages.page')}{' '}
-          <select className="input-field min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2" value={page?.name ?? ''} onChange={e => { setChosen(e.target.value); setNotice(''); }}>
+          <select className="input-field min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2" value={page?.name ?? ''} onChange={e => { setChosen(e.target.value); setPicks({}); setNotice(''); }}>
             {pages.map(p => <option key={p.name} value={p.name}>{p.name}</option>)}
           </select>
         </label>}
@@ -125,7 +128,7 @@ function Pages({ pages, recipes, newer, save, remove: removeKept, workspaceId }:
       </div>}
       {page ? <>
         <h2 id="own-pages-title" className="text-xl font-bold"><bdi>{page.name}</bdi></h2>
-        {recipe ? <PersonalPageBricks recipe={recipe} workspaceId={workspaceId} />
+        {recipe ? <PersonalPageBricks recipe={recipe} workspaceId={workspaceId} picks={picks} onPick={(choiceId, value) => setPicks(previous => ({ ...previous, [choiceId]: value }))} />
           : withKeys(page.parts).map(({ part, key }) => <OwnPagePartView key={key} part={part} workspaceId={workspaceId} />)}
       </> : <div className="space-y-2">
         <h2 id="own-pages-title" className="text-xl font-bold">{t('ownPages.title')}</h2>

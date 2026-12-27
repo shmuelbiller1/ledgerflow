@@ -8,13 +8,13 @@ import type { Firestore } from '../server/db/firestore';
 import { executeRegisteredReport } from '../server/services/registeredReportsService';
 import { profitByLabel } from '../server/reports/byLabel';
 import {
-  brickPartWithChoices, checkRecipe, OWN_PAGE_REPORTS, partRequests, type PageRecipe, type RecipeBrick,
+  brickPartWithChoices, checkRecipe, entriesRequests, OWN_PAGE_REPORTS, partRequests, type PageRecipe, type RecipeBrick,
 } from '../lib/ownPages';
 import { offerPageFromInput, parseOwnPageOffer } from '../areas/reports/domain/personalPages/offer';
 import { offerPageInput } from '../areas/reports/domain/personalPages/offer';
 import {
   FIVE_HOUSES, FIVE_HOUSES_PAGE, PROJECT_PAGE, fiveHousesBooks, type FiveHousesBooks,
-} from '../areas/reports/domain/personalPages/fiveHouses';
+} from './helpers/fiveHouses';
 import { MemoryDb } from './helpers/commandTestUtils';
 
 function seedBooks(books: Pick<FiveHousesBooks, 'workspaceId' | 'currency' | 'accounts' | 'dimensionNodes' | 'transactions'> & Partial<Pick<FiveHousesBooks, 'vendors' | 'bills'>>, extraTransactions: FiveHousesBooks['transactions'] = []): { db: MemoryDb; execute: (reportId: string, params?: Record<string, unknown>, workspaceId?: string) => Promise<Awaited<ReturnType<typeof executeRegisteredReport>>> } {
@@ -96,6 +96,27 @@ for (const currency of ['USD', 'JPY', 'KWD'] as const) {
     assert.equal(rowAmount(lastYear, 'acc:house-income'),
       profitByLabel(books.accounts, books.transactions, 'property', '2025-01-01', '2025-12-31', currency, books.dimensionNodes).columns.find(c => c.value === 'alder')?.accounts['house-income']);
 
+    // the electricity brick promises one account row, and its entries add up to that figure (now and a year before)
+    assert.equal(electricityBrick.account, 'house-electricity');
+    const entryRequests = entriesRequests(alderPart, ['house-electricity'], books.workspaceId, '2026-12-27');
+    assert.equal(entryRequests.length, 2, 'the comparison period is listed too');
+    const sumEntries = async (path: string) => {
+      const ledger = await execute('general-ledger', paramsOf(path));
+      return ledger.rows.filter(row => row.id.startsWith('gl:entry:'))
+        .reduce((sum, row) => sum + Number(row.cells.debitCents || 0) - Number(row.cells.creditCents || 0), 0);
+    };
+    const nowRequest = entryRequests.find(request => request.which === 'now')!;
+    const earlierRequest = entryRequests.find(request => request.which === 'earlier')!;
+    assert.equal(await sumEntries(nowRequest.path), rowAmount(alderOutput, 'acc:house-electricity'), `entries add up to the electricity figure in ${currency}`);
+    assert.equal(await sumEntries(earlierRequest.path), rowAmount(lastYear, 'acc:house-electricity'), `earlier entries add up in ${currency}`);
+
+    // cash basis: the figure and the entries behind it are both read on cash basis
+    const cashPart = { ...alderPart, basis: 'cash' as const };
+    const cashOutput = await execute('profit-and-loss', paramsOf(partRequests(cashPart, books.workspaceId, '2026-12-27').now));
+    const cashEntry = entriesRequests(cashPart, ['house-electricity'], books.workspaceId, '2026-12-27').find(request => request.which === 'now')!;
+    assert.match(cashEntry.path, /basis=cash/);
+    assert.equal(await sumEntries(cashEntry.path), rowAmount(cashOutput, 'acc:house-electricity'), `cash-basis entries add up in ${currency}`);
+
     // changing the House choice changes the label filter and the figures
     const birchPart = brickPartWithChoices(electricityBrick, recipe.choices, { house: 'birch' })!;
     assert.equal(birchPart.labels, 'property=birch');
@@ -103,13 +124,15 @@ for (const currency of ['USD', 'JPY', 'KWD'] as const) {
     const birchOutput = await execute('profit-and-loss', paramsOf(birchUrl));
     assert.notEqual(rowAmount(birchOutput, 'acc:house-electricity'), rowAmount(alderOutput, 'acc:house-electricity'));
 
-    // unpaid contractor bills: two open bills, one part paid, from the existing open-bills report
+    // unpaid contractor bills: only the contractor's row from the payables aging report, not every open bill
     const billsPart = brickPartWithChoices(recipe.bricks.find(brick => brick.id === 'bills')!, recipe.choices)!;
+    assert.equal(billsPart.vendor, 'vendor-contractor');
     const billsUrl = partRequests(billsPart, books.workspaceId, '2026-12-27').now;
-    const bills = await execute('open-bills', paramsOf(billsUrl));
+    const bills = await execute('ap-aging-summary', paramsOf(billsUrl));
     assert.equal(bills.scope.baseCurrency, currency);
-    assert.equal(bills.metadata?.openCents, 148_000 + 70_000);
-    assert.equal(bills.rows.length, 2);
+    const contractor = bills.rows.find(row => row.id === 'party:vendor-contractor');
+    assert.equal(contractor?.cells.totalCents, 148_000 + 70_000, 'the contractor row holds both unpaid bills, one part paid');
+    assert.equal(bills.rows.filter(row => row.id.startsWith('party:')).length, 1, 'no other vendor is on the page');
   });
 }
 

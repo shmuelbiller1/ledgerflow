@@ -80,12 +80,12 @@ export default function MilestoneBillingReportView() {
           </option>)}
         </select>
       </label>
-      <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]" disabled={!selected}
+      <button type="button" className="btn-tonal" disabled={!selected}
         onClick={() => selected && downloadCsv('milestone-billing',
           ['Order', 'Date', 'Customer', ...MILESTONE_BILLING_CSV_HEADERS],
           milestoneBillingCsvRows(selected.billing).map(row => [selected.est.number || selected.est.id, String(selected.est.date || '').slice(0, 10), selected.est.customerName || '', ...row]))}>
         {reportText('r.export-milestones-csv', 'Export milestones CSV')}</button>
-      <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]" disabled={!orders.length}
+      <button type="button" className="btn-tonal" disabled={!orders.length}
         onClick={() => downloadCsv('milestone-billing-orders', ORDERS_CSV_HEADERS, orders.map(o => {
           const next = nextOf(o.billing);
           return [o.est.number || o.est.id, String(o.est.date || '').slice(0, 10), o.est.customerName || '', o.est.status,

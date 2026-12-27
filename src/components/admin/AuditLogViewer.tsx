@@ -215,7 +215,7 @@ function AuditLogViewerForUser() {
               type="button"
               onClick={handleApplyFilter}
               aria-busy={loading || undefined}
-              className="w-full bg-[var(--contrast-bg)] text-[var(--contrast-fg)] rounded-xl py-2 text-xs font-black uppercase tracking-widest hover:brightness-95 transition-all flex items-center justify-center gap-2"
+              className="btn-primary w-full uppercase tracking-widest"
             >
               <Search aria-hidden="true" size={14} />
               {t('auditLogViewer.applyFilter')}
@@ -231,7 +231,7 @@ function AuditLogViewerForUser() {
             <History aria-hidden="true" size={16} className="text-[var(--muted)]" />
             <h2 className="text-xs font-black uppercase tracking-widest text-[var(--text)]">{t('auditLogViewer.institutionalAuditTrail')}</h2>
           </div>
-          <button type="button" onClick={() => void startExport()} disabled={exporting || !hasWorkspace} aria-busy={exporting || undefined} className="min-h-11 rounded-xl border border-[var(--line)] px-4 text-xs font-bold disabled:opacity-40">
+          <button type="button" onClick={() => void startExport()} disabled={exporting || !hasWorkspace} aria-busy={exporting || undefined} className="btn-tonal min-h-11 px-4 text-xs font-bold disabled:opacity-40">
             {exporting ? t('auditLogViewer.exporting') : t('auditLogViewer.exportWhoWhatWhen')}
           </button>
           {!loading && !error && <span className="text-xs font-bold text-[var(--muted)] uppercase tracking-widest">{t('auditLogViewer.showingReturnedOperationsLimitedList', { count: logs.length })}</span>}
@@ -260,7 +260,7 @@ function AuditLogViewerForUser() {
                 <button
                   type="button" onClick={() => setExpandedId(expandedId === log.id ? null : log.id)}
                   aria-expanded={expandedId === log.id}
-                  className="w-full text-left p-4 md:p-6 cursor-pointer flex items-center gap-4"
+                  className="btn-quiet w-full items-center justify-start gap-4 whitespace-normal rounded-none p-4 text-left md:p-6"
                 >
                   <div className={cn(
                     "w-10 h-10 rounded-xl flex items-center justify-center border",

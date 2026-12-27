@@ -5,7 +5,7 @@
  * contractor bills, and one split electricity entry shared between two houses. The second business uses Project
  * instead of Property. Nothing here touches a real workspace: the tests seed it into the test database only.
  */
-import type { Bill, ChartAccount, DimensionNode, Transaction, Vendor } from '../../../../types';
+import type { Bill, ChartAccount, DimensionNode, Transaction, Vendor } from '../../types';
 
 export interface FiveHouse {
   id: string;
@@ -171,18 +171,19 @@ export function fiveHousesBooks(currency: string, workspaceId = 'five-houses'): 
   };
 }
 
-/** The page Flo offers for the houses: Electricity (this year, compared with last year) plus a rent figure. */
+/** The page Flo offers for the houses: electricity, income and profit (compared with last year) and unpaid contractors. */
 export const FIVE_HOUSES_PAGE = {
   name: 'My houses',
   choices: [
-    { id: 'house', name: 'House', values: FIVE_HOUSES.map(h => h.id), value: 'alder', sets: 'label', label: 'property' },
+    { id: 'house', name: 'House', value: 'alder', sets: 'label', label: 'property' },
     { id: 'when', name: 'When', values: ['this-year', 'this-month', 'last-year'], value: 'this-year', sets: 'period' },
     { id: 'against', name: 'Compare with', values: ['none', 'previous', 'lastYear'], value: 'lastYear', sets: 'compare' },
   ],
   bricks: [
-    { id: 'electricity', report: 'profit-and-loss', period: 'this-year', compare: 'lastYear', listensTo: ['house', 'when', 'against'] },
-    { id: 'rent', report: 'profit-and-loss', period: 'this-year', compare: 'lastYear', listensTo: ['house', 'when', 'against'] },
-    { id: 'bills', report: 'open-bills', period: 'this-year', listensTo: ['when'] },
+    { id: 'electricity', report: 'profit-and-loss', period: 'this-year', compare: 'lastYear', account: 'house-electricity', listensTo: ['house', 'when', 'against'] },
+    { id: 'income', report: 'profit-and-loss', period: 'this-year', compare: 'lastYear', account: 'house-income', listensTo: ['house', 'when', 'against'] },
+    { id: 'profit', report: 'profit-and-loss', period: 'this-year', compare: 'lastYear', listensTo: ['house', 'when', 'against'] },
+    { id: 'bills', report: 'ap-aging-summary', period: 'this-year', vendor: 'vendor-contractor', listensTo: ['when'] },
   ],
 } as const;
 
@@ -190,11 +191,11 @@ export const FIVE_HOUSES_PAGE = {
 export const PROJECT_PAGE = {
   name: 'My projects',
   choices: [
-    { id: 'picked', name: 'Project', values: ['p-alpha', 'p-beta'], value: 'p-alpha', sets: 'label', label: 'project' },
+    { id: 'picked', name: 'Project', value: 'p-alpha', sets: 'label', label: 'project' },
     { id: 'when', name: 'When', values: ['this-year', 'this-month', 'last-year'], value: 'this-year', sets: 'period' },
     { id: 'against', name: 'Compare with', values: ['none', 'previous', 'lastYear'], value: 'lastYear', sets: 'compare' },
   ],
   bricks: [
-    { id: 'income', report: 'profit-and-loss', period: 'this-year', compare: 'lastYear', listensTo: ['picked', 'when', 'against'] },
+    { id: 'income', report: 'profit-and-loss', period: 'this-year', compare: 'lastYear', account: 'proj-income', listensTo: ['picked', 'when', 'against'] },
   ],
 } as const;

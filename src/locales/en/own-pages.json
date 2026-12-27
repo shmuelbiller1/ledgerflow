@@ -24,5 +24,20 @@
   "offerNotStored": "The page could not be kept in this browser.",
   "compareNone": "No comparison",
   "comparePrevious": "Previous period",
-  "compareLastYear": "Last year"
+  "compareLastYear": "Last year",
+  "labelGone": "This page uses a label that is not in these books.",
+  "choiceValueGone": "The value chosen for this page is not in these books.",
+  "choiceConflict": "This brick's own label filter does not include this choice, so it has nothing to show.",
+  "allValues": "All {name}",
+  "allHouses": "All houses",
+  "allProjects": "All projects",
+  "whyBasis": "This report cannot be read on cash basis.",
+  "whyAccount": "This report cannot show one account row, or that account is not in these books.",
+  "whyVendor": "This report cannot show one vendor row, or that vendor is not in these books.",
+  "entriesPeriod": "Period",
+  "entriesEarlier": "Earlier period",
+  "entriesNow": "This period",
+  "entriesFromTo": "Entries from {start} to {end}",
+  "entriesThrough": "Entries through {date}",
+  "offerOtherBooks": "This page was made in {name}. Open those books to keep it."
 }

@@ -624,8 +624,46 @@ export async function executeAgentRead(caller: AgentCaller, handle: AgentBookHan
       }
       case 'offer_page': {
         const parsed = parse(offerPageInput, input);
-        const page = offerPageFromInput(parsed, newPageId([]));
-        if (!page) throw new CommandRefusal('This page does not pass the personal page checks. Use known reports, choices that set a label, period or comparison, and stay within the page limits.', 400, 'INVALID_PAGE');
+        // the offer belongs to these books: label ids, label values, accounts and vendors are checked against them
+        const db = books && typeof books.collection === 'function' ? books : live;
+        const [{ loadLabelCatalog }, { FULL_LABEL_SUPPORT, parseLabelExpression, resolveLabelExpression }] = await Promise.all([
+          import('../reports/labelledReports'),
+          import('../../lib/labelExpression'),
+        ]);
+        const [catalog, accountsSnap, vendorsSnap] = await Promise.all([
+          loadLabelCatalog(db, workspaceId, currentWorkspace),
+          db.collection('chartAccounts').where('workspaceId', '==', workspaceId).get(),
+          db.collection('vendors').where('workspaceId', '==', workspaceId).get(),
+        ]);
+        const labelIds = catalog.dimensions.map(dimension => dimension.id);
+        const labelValues: Record<string, string[]> = {};
+        for (const node of catalog.nodes) {
+          const key = String(node.dimensionId);
+          const list = labelValues[key] ?? (labelValues[key] = []);
+          if (!list.includes(node.id)) list.push(node.id);
+        }
+        const accountIds = accountsSnap.docs.map(doc => {
+          const data = doc.data() as { id?: unknown };
+          return typeof data.id === 'string' && data.id ? data.id : doc.id;
+        });
+        const vendorIds = vendorsSnap.docs.map(doc => {
+          const data = doc.data() as { id?: unknown };
+          return typeof data.id === 'string' && data.id ? data.id : doc.id;
+        });
+        const page = offerPageFromInput(parsed, newPageId([]), {
+          labelIds,
+          labelValues,
+          freeLabelIds: catalog.free ? [...catalog.free] : [],
+          accountIds,
+          vendorIds,
+          labelFilterValid: labels => {
+            try {
+              resolveLabelExpression(parseLabelExpression(labels), catalog, FULL_LABEL_SUPPORT);
+              return true;
+            } catch { return false; }
+          },
+        });
+        if (!page) throw new CommandRefusal('This page does not pass the personal page checks. Use known reports, choices that set a label, period or comparison, labels, accounts and vendors that exist in these books, and stay within the page limits.', 400, 'INVALID_PAGE');
         return ok({ page });
       }
       default: throw new CommandRefusal(`Unknown tool: ${tool}`, 404, 'TOOL_NOT_FOUND');

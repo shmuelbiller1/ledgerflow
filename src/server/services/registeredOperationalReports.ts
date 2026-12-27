@@ -6,7 +6,8 @@ import { registeredReportsRows } from '../../locales/both/registered-reports';
 import { z, trimmedNonempty } from '../../lib/validation';
 import { allocations } from '../../accounting';
 import type { Bill, CreditNote, Customer, Invoice, Vendor, VendorCredit } from '../../types';
-import { computeGeneralLedger } from '../reports/computeReports';
+import { computeGeneralLedger, profitAndLossPeriodEntries } from '../reports/computeReports';
+import { cashBasisEntries, type CashBasisPayment } from '../reports/cashBasis';
 import { BILL_IS_ISSUED, INVOICE_IS_ISSUED, toBaseCents } from '../reports/partyReports';
 import type { ReportRow } from '../reports/registry';
 import { openingBefore } from '../reports/reportOpening';
@@ -20,6 +21,7 @@ import {
   reportCol,
 } from './registeredReportCore';
 import { FULL_LABEL_SUPPORT, scopeTransactionsToExpression } from '../../lib/labelExpression';
+import type { Firestore } from '../db/firestore';
 import { documentLabelShares, type LabelledDocuments } from '../../areas/reports/server/documentLabelShares';
 import { openByDocument } from '../../areas/reports/server/openByDocument';
 import { effectiveDocDate, documentLabelsOrRefusal, labelsOrRefusal } from '../../areas/reports/server/reportLabels';
@@ -132,6 +134,24 @@ function buildAgingReportDefinition(side: 'ar' | 'ap') {
 export const arAgingSummaryReport = buildAgingReportDefinition('ar');
 export const apAgingSummaryReport = buildAgingReportDefinition('ap');
 
+async function loadCashPaymentsForLedger(db: Firestore, wsId: string): Promise<CashBasisPayment[]> {
+  const [paySnap, advSnap] = await Promise.all([
+    db.collection('payments').where('workspaceId', '==', wsId).get(),
+    db.collection('paymentAllocations').where('workspaceId', '==', wsId).where('kind', '==', 'advance_application').get(),
+  ]);
+  const payments = paySnap.docs.map(d => ({ ...d.data(), id: d.id }) as CashBasisPayment);
+  const byPay = new Map<string, CashBasisPayment['applications']>();
+  for (const d of advSnap.docs) {
+    const r = d.data() as { sourceId?: string; documentId?: string; documentType?: 'invoice' | 'bill'; date?: string };
+    if (!r.sourceId || !r.documentId || !r.date) continue;
+    const list = byPay.get(r.sourceId) ?? [];
+    list.push({ documentId: r.documentId, documentType: r.documentType || 'invoice', date: r.date });
+    byPay.set(r.sourceId, list);
+  }
+  for (const p of payments) { const apps = byPay.get(p.id); if (apps) p.applications = apps; }
+  return payments;
+}
+
 export const generalLedgerReport = defineReport({
   id: 'general-ledger',
   title: registeredReportsRows['registeredOperationalReports.general-ledger.title'].en,
@@ -144,6 +164,7 @@ export const generalLedgerReport = defineReport({
       startDate: dayParam.optional(),
       endDate: dayParam.optional(),
       accountId: trimmedNonempty.max(160).optional(),
+      basis: z.enum(['accrual', 'cash']).default('accrual'),
       labels: labelsParam.optional(),
     })
     .strict()
@@ -152,9 +173,9 @@ export const generalLedgerReport = defineReport({
       path: ['endDate'],
     }),
   contract: {
-    dates: 'period', basis: ['accrual'], currency: 'workspace-base', figures: 'activity-and-balance', openingBalances: 'included',
+    dates: 'period', basis: ['accrual', 'cash'], currency: 'workspace-base', figures: 'activity-and-balance', openingBalances: 'included',
     labels: { support: FULL_LABEL_SUPPORT, openingBalancesWithLabels: 'excluded-unattributable' },
-    notes: 'Opening and running balances: with a label filter they are built from labelled entries since the beginning, without the accounts\' own opening balances (they carry no label).',
+    notes: 'Opening and running balances: with a label filter they are built from labelled entries since the beginning, without the accounts\' own opening balances (they carry no label). On cash basis the entries are the cash-basis settlement entries of the profit and loss.',
   },
   columns: [
     reportCol('date', registeredReportsRows['registeredOperationalReports.date'].en, registeredReportsRows['registeredOperationalReports.date'].he, 'date', undefined, registeredReportsRows['registeredOperationalReports.date'].es),
@@ -166,12 +187,26 @@ export const generalLedgerReport = defineReport({
     reportCol('runningBalanceCents', registeredReportsRows['registeredOperationalReports.runningBalance'].en, registeredReportsRows['registeredOperationalReports.runningBalance'].he, 'money_cents', undefined, registeredReportsRows['registeredOperationalReports.runningBalance'].es),
   ],
   emptyMessage: 'No posted general ledger entries in the selected period.',
-  async compute(ctx, { startDate, endDate, accountId, labels: labelText }) {
+  async compute(ctx, { startDate, endDate, accountId, basis, labels: labelText }) {
     const { workspaceId, baseCurrency } = ctx.scope;
     let gl: ReturnType<typeof computeGeneralLedger> | undefined;
     const labels = await labelsOrRefusal(ctx, labelText);
     let labelFilter: LabelScopeNote | undefined;
-    if (labels) {
+    if (basis === 'cash') {
+      const [{ accounts, transactions }, payments] = await Promise.all([
+        loadWorkspaceAccountsAndTransactions(ctx.db, workspaceId, undefined, endDate),
+        loadCashPaymentsForLedger(ctx.db, workspaceId),
+      ]);
+      const conv = cashBasisEntries(accounts, transactions, payments, baseCurrency, endDate);
+      const cashEntries = profitAndLossPeriodEntries(conv.entries, startDate, endDate);
+      if (labels) {
+        const chart = chartWithoutOpenings(accounts, a => !accountId || a.id === accountId);
+        gl = computeGeneralLedger(chart.accounts, scopeTransactionsToExpression(cashEntries, labels), startDate, endDate, accountId, undefined, baseCurrency);
+        labelFilter = historyNote(labels, chart.excluded);
+      } else {
+        gl = computeGeneralLedger(accounts, cashEntries, startDate, endDate, accountId, undefined, baseCurrency);
+      }
+    } else if (labels) {
       // every labelled line since the beginning: the opening line is the labelled entries before the period
       const full = await loadWorkspaceAccountsAndTransactions(ctx.db, workspaceId, undefined, endDate);
       const chart = chartWithoutOpenings(full.accounts, a => !accountId || a.id === accountId);
@@ -245,7 +280,7 @@ export const generalLedgerReport = defineReport({
         runningBalanceCents: null,
       },
       metadata: { accountCount, totalDebitsCents, totalCreditsCents },
-      scope: { period: { ...(startDate ? { startDate } : {}), ...(endDate ? { endDate } : {}) }, ...(labelFilter ? { labelFilter } : {}) },
+      scope: { ...(basis === 'cash' ? { basis: 'cash' as const } : {}), period: { ...(startDate ? { startDate } : {}), ...(endDate ? { endDate } : {}) }, ...(labelFilter ? { labelFilter } : {}) },
     };
   },
 });

@@ -20,6 +20,7 @@
   "algorithmChart.operationalTopologyProjection": "הקשר בין המספרים",
   "chartDragBrush.dragBrush": "גרירה לבחירת טווח ב{title}",
   "chartDragBrush.dragSelectReportMonthsFrom": "גררו כדי לבחור חודשים לדוח. המחוונים \"מ/עד\" שלמטה מאפשרים גישה מהמקלדת.",
+  "chartDragBrush.keyboardHelp": "מקשים שמאלה וימינה בוחרים חודש, Enter מחיל אותו, ו־Escape מנקה את הבחירה.",
   "chartDragBrush.selected": "נבחר: {label} עד {label2}",
   "chartExploration.daysPay": "ימים לתשלום",
   "chartExploration.expenseCategorySunburstExactValues": "תרשים טבעות של קטגוריות ההוצאה; ערכים מדויקים בטבלה",

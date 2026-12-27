@@ -128,6 +128,7 @@ export default function PayrollImportDialog({ workspaceId, accounts, dimensions,
             <div>
               <label htmlFor="payroll-import-file" className={label}>{t('payrollImportDialog.csvFile')}</label>
               <input id="payroll-import-file" type="file" accept=".csv,text/csv" onChange={e => { const file = e.target.files?.[0]; e.target.value = ''; void loadFile(file); }} className={field} />
+              {fileName && <p role="status" className="text-xs text-[var(--muted)] mt-1"><bdi>{fileName}</bdi></p>}
             </div>
             <div className="sm:col-span-2">
               <label htmlFor="payroll-import-label" className={label}>{t('payrollImportDialog.splitCostsLabelOptional')}</label>

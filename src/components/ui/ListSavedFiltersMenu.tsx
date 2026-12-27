@@ -56,6 +56,7 @@ export default function ListSavedFiltersMenu({ listId, current, onApply, classNa
   }, []);
   const requestClose = useGuardedClose(Boolean(name.trim()), words('listSavedFiltersMenu.savedFilter'), close, open);
   const { dialogProps, titleId } = useDialog(requestClose, open);
+  const panelId = `${titleId}-panel`;
 
   const measure = useCallback(() => {
     const rect = triggerRef.current?.getBoundingClientRect();
@@ -100,6 +101,7 @@ export default function ListSavedFiltersMenu({ listId, current, onApply, classNa
         type="button"
         aria-expanded={open}
         aria-haspopup="dialog"
+        aria-controls={panelId}
         onClick={() => (open ? requestClose() : setOpen(true))}
         className="min-h-11 px-3 py-2 rounded-lg border border-[var(--line)] bg-[var(--surface)] text-xs font-semibold text-[var(--text)] hover:bg-[var(--elevated)] inline-flex items-center gap-2"
       >
@@ -110,6 +112,7 @@ export default function ListSavedFiltersMenu({ listId, current, onApply, classNa
       {open && createPortal(
         <div
           {...dialogProps}
+          id={panelId}
           className="fixed z-50 w-72 rounded-xl border border-[var(--line)] bg-[var(--surface)] shadow-lg p-2 space-y-2 overflow-y-auto"
           style={{
             top: panelPos?.top ?? -9999,

@@ -11,6 +11,7 @@ import { INTRASTAT_CSV_HEADERS, intrastatCsvRows, type IntrastatResult } from '.
 import { downloadCsv } from '../../lib/csvExport';
 import { formatCurrency, getLocalDateISO } from '../../lib/utils';
 import ReportTableScroll from './ReportTableScroll';
+import { LoadingState } from '../ui/LoadingState';
 import { RowTable } from '../ui/RowTable';
 import { useReportText, fill } from './useReportText';
 import { screenLocale } from '../../lib/monthTitle';
@@ -60,14 +61,14 @@ export default function IntrastatReportView() {
       <input aria-label={reportText('r.intrastat-month', 'Intrastat month')} type="month" className={['input-field', field].filter(Boolean).join(' ')} value={month} onChange={event => setMonth(event.target.value)} />
     </label>
     {!workspaceId && <p className="text-sm text-[var(--muted)]">{reportText('r.eu-needs-workspace', 'This report is made on the server from a signed-in workspace’s saved records.')}</p>}
-    {workspaceId && valid && !current && <p className="text-sm text-[var(--muted)]">{reportText('r.loading', 'Loading…')}</p>}
+    {workspaceId && valid && !current && <LoadingState label={reportText('r.loading', 'Loading…')} rows={3} />}
     {current?.error && <p role="alert" className="text-sm text-[var(--warn)]">{current.error}</p>}
     {report?.status === 'refused' && <p role="alert" className="text-sm text-[var(--warn)]">{report.problem === 'no-books-country'
       ? reportText('r.eu-books-no-country', 'Set the books’ country in Settings → Taxes first: the list is only for books in an EU country.')
       : reportText('r.eu-books-not-eu', 'The books’ country (Settings → Taxes) is not an EU country, so there is no EC Sales List or Intrastat to make.')}</p>}
     {report?.status === 'ok' && <>
       {report.rows.length > 0 && <button type="button" data-print-hide disabled={report.missingExchangeRate.length > 0}
-        className="min-h-11 px-4 rounded border border-[var(--line)] text-sm font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
+        className="btn-tonal"
         onClick={() => { if (report.missingExchangeRate.length > 0) return; downloadCsv(`intrastat-${month}`, INTRASTAT_CSV_HEADERS, intrastatCsvRows(report)); }}>{reportText('r.export-csv', 'Export CSV')}</button>}
       {report.missingExchangeRate.length > 0 && <p role="alert" className="text-sm text-[var(--warn)]">{reportText('r.eu-export-disabled-missing-rate', 'CSV export is disabled until every foreign-currency document listed below has an exchange rate.')}</p>}
       <ReportTableScroll><RowTable

@@ -23,11 +23,13 @@ export function OwnPagePartView({ part, workspaceId, onDrilldown }: { part: OwnP
   const workspace = useAuthStore(s => s.getCurrentWorkspace());
   const openReport = useUIStore(s => s.setActiveReportTab);
   const { now, earlier, period, comparePeriod } = partRequests(part, workspaceId, workspaceToday(), workspace?.fiscalYearStartMonth || 1);
-  const checked = checkBrick({ id: 'r1', kind: 'report', report: part.report, period: part.period, compare: part.compare, labels: part.labels });
+  const checked = checkBrick({ id: 'r1', kind: 'report', report: part.report, period: part.period, compare: part.compare, labels: part.labels, ...(part.basis ? { basis: part.basis } : {}), ...(part.account ? { account: part.account } : {}), ...(part.vendor ? { vendor: part.vendor } : {}) });
   const problem = checked ? brickProblem(checked) : { reason: 'unknown-report' as const };
   const blocked = problem !== null;
   const problemText = problem ? ({
     'unknown-report': page('whyUnknown'), 'compare-not-supported': page('whyCompare'), 'labels-not-supported': page('whyLabels'),
+    'basis-not-supported': page('whyBasis'), 'account-not-supported': page('whyAccount'), 'account-unknown': page('whyAccount'),
+    'vendor-not-supported': page('whyVendor'), 'vendor-unknown': page('whyVendor'),
   })[problem.reason] : '';
   const [round, setRound] = useState(0);
   const key = `${now}|${earlier}|${round}`;
@@ -41,9 +43,16 @@ export function OwnPagePartView({ part, workspaceId, onDrilldown }: { part: OwnP
     return () => { live = false; };
   }, [key, now, earlier, blocked]);
   const shown = result?.key === key ? result : null; // never the figures of another period or label
-  const output = !shown?.now ? null : !shown.earlier ? shown.now : compareOutputs(shown.now, shown.earlier, {
+  const combined = !shown?.now ? null : !shown.earlier ? shown.now : compareOutputs(shown.now, shown.earlier, {
     before: column => t('ownPages.before', { column }), change: column => t('ownPages.change', { column }),
   }, columnName);
+  // a brick that promises one figure shows only that row: the report's own row, never the whole report again
+  const rowId = part.account ? `acc:${part.account}` : part.vendor ? `party:${part.vendor}` : null;
+  const output = combined && rowId ? {
+    ...combined,
+    rows: combined.rows.filter(row => row.id === rowId),
+    totals: undefined,
+  } : combined;
   const filter = filterOfText(part.labels);
   if (problem) return (
     <div className="space-y-1 rounded-lg border border-[var(--line)] bg-[var(--panel)] p-3 text-sm" data-testid="own-page-part">
