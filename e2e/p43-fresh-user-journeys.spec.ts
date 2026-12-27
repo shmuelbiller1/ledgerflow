@@ -345,7 +345,7 @@ journey('P4.3 fresh user: customer statement shows the open balance', async ({ p
   await main.locator('summary').filter({ hasText: 'Report:' }).click();
   await main.getByLabel('Search reports').fill('Account Statement');
   await main.locator('#report-picker-select').selectOption('statement');
-  await expect(main.getByRole('group', { name: 'Statement activity' })).toBeVisible();
+  await expect(main.getByRole('region', { name: 'Statement activity' })).toBeVisible();
   await main.getByLabel('Select Customer').selectOption({ label: 'Acme' });
   await expect(main.getByText('STATEMENT OF ACCOUNT')).toBeVisible();
   await expect(main.getByText('Ending Outstanding Balance')).toBeVisible();
