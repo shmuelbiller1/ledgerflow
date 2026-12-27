@@ -193,8 +193,8 @@ for (const language of ['en', 'he'] as const) {
       mounts: [{ module: '/src/components/platform/settings/RecentAssistantTurns.tsx' }],
       api: ({ url }) => {
         if (url.includes('/usage/assistant-turns?')) return { json: { turns: [
-          { at: '2026-12-06T12:00:00Z', path: 'model', model: 'model-a', steps: 2, costCents: null, ok: true },
-          { at: '2026-12-06T11:00:00Z', path: 'code', model: null, steps: 0, costCents: 0, ok: true },
+          { at: '2026-12-06T12:00:00Z', path: 'model', model: 'model-a', steps: 2, costCents: null, providerCostCents: 0.5, chargedCredits: null, ok: true },
+          { at: '2026-12-06T11:00:00Z', path: 'code', model: null, steps: 0, costCents: 0, providerCostCents: null, chargedCredits: 0, ok: true },
         ] } };
         return null;
       },

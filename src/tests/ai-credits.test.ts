@@ -1,7 +1,7 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { aiCreditBalance, creditsForCostCents, markupFor, settleCredits, DEFAULT_AI_MARKUP, PLAN_AI_CREDITS, RESERVED_TURN_CREDITS, AI_CREDIT_PACKS, allocatePurchasedAiCredits, matchingPaidAiPack } from '../lib/aiCredits';
-import { assistantLimitRefusal, assistantUsage, reserveAssistantModelTurn, type AssistantUsage } from '../server/middleware/planCapacity';
+import { assistantLimitRefusal, assistantUsage, recentAssistantTurns, reserveAssistantModelTurn, type AssistantUsage } from '../server/middleware/planCapacity';
 import { recordAssistantTurn, turnMetric, type ModelClient } from '../server/services/assistantTurn';
 import { setupAiCreditWorkspace } from './helpers/aiCreditsDb';
 
@@ -113,7 +113,7 @@ describe('AI credits', () => {
     assert.equal(aiCreditBalance({ plan: 'free' }, 0, new Date('2026-12-31T23:00:00Z')).resetsOn, '2027-01-01');
   });
   test('the assistant is refused when credits run out, not when unlimited', () => {
-    const base: AssistantUsage = { month: '2026-11', turns: 0, modelTurns: 0, inputTokens: 0, outputTokens: 0, costCents: 0, unpricedTurns: 0,
+    const base: AssistantUsage = { month: '2026-11', turns: 0, modelTurns: 0, inputTokens: 0, outputTokens: 0, costCents: 0, providerCostCents: 0, unpricedTurns: 0,
       limits: { modelTurns: 1000, costCents: 100000 } };
     const now = new Date('2026-11-26T12:00:00Z');
     assert.equal(assistantLimitRefusal({ ...base, credits: aiCreditBalance({ plan: 'free' }, 10, now) }), null);
@@ -415,6 +415,40 @@ describe('AI credits against the database', { skip: !dbUrl && 'LF_TEST_DATABASE_
       const usage = await assistantUsage(db, workspaceId);
       assert.equal(usage?.unpricedTurns, 1);
       assert.equal(usage?.credits?.used, 0);
+    } finally {
+      await cleanup();
+    }
+  });
+
+  test('one turn with a failed paid call and a successful call charges only the successful call once; owner sees both figures', async () => {
+    const { db, workspaceId, ws, cleanup } = await setupAiCreditWorkspace('ws-mixed-call-turn');
+    const { answerTurn } = await import('../server/services/assistantRouter');
+    try {
+      let call = 0;
+      const client: ModelClient = { models: { generateContent: async () => {
+        call++;
+        if (call === 1) throw Object.assign(new Error('provider rejected the request'), { status: 400, providerCostCents: 4 });
+        return { text: 'No amount is available.', providerCostCents: 5 };
+      } } };
+      const turn = await answerTurn({ client, model: 'simple', systemPrompt: 's', question: 'Explain my totals', currency: 'USD', tools: [], callTool: async () => ({}),
+        modelRule: { choose: () => ({ tier: 'simple', model: 'simple', reason: 'simple' }), strong: 'strong' } });
+      assert.equal(turn.metric.modelCalls, 2);
+      assert.equal(turn.metric.modelReason, 'simple-model-failed');
+      assert.equal(turn.metric.billableCostCents, 5, 'the failed 4c call adds nothing; the successful 5c call is charged once');
+      const held = await reserveAssistantModelTurn(db, workspaceId, 'u1', ws);
+      assert.ok('id' in held);
+      await recordAssistantTurn(db, workspaceId, 'u1', turn.metric, held.id, 0.2, 'sandbox', turn.traces);
+      const row = (await db.collection('billingLedgerTraces').doc(held.id).get()).data()!;
+      assert.equal(call, 2);
+      assert.ok(Math.abs(row.aiCredits - 60) < 1e-9, '5c + 20% markup is 60 credits, not 9c');
+      assert.equal(row.assistantTurn.providerCostCents, 9, 'provider cost 4c failed + 5c succeeded is kept separately');
+      const usage = await assistantUsage(db, workspaceId);
+      assert.equal(usage?.credits?.used, 60);
+      assert.equal(usage?.providerCostCents, 9);
+      assert.equal(usage?.credits?.markup, 0.2);
+      const recent = await recentAssistantTurns(db, workspaceId);
+      assert.equal(recent.length, 1);
+      assert.deepEqual({ providerCostCents: recent[0].providerCostCents, chargedCredits: recent[0].chargedCredits, ok: recent[0].ok }, { providerCostCents: 9, chargedCredits: 60, ok: true });
     } finally {
       await cleanup();
     }

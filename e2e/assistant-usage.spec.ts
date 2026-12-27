@@ -9,8 +9,8 @@ test('G-27: recent assistant turns show the server cost and never imply an unkno
     api: request => {
       seen.push(request.url);
       if (request.url.includes('/usage/assistant-turns?')) return { json: { turns: [
-        { at: '2026-12-06T12:00:00Z', path: 'model', model: 'model-a', steps: 2, costCents: null, ok: true },
-        { at: '2026-12-06T11:00:00Z', path: 'code', model: null, steps: 0, costCents: 0, ok: true },
+        { at: '2026-12-06T12:00:00Z', path: 'model', model: 'model-a', steps: 2, costCents: null, providerCostCents: 0.5, chargedCredits: null, ok: true },
+        { at: '2026-12-06T11:00:00Z', path: 'code', model: null, steps: 0, costCents: 0, providerCostCents: null, chargedCredits: 0, ok: true },
       ] } };
       return null;
     },
