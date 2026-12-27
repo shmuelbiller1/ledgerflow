@@ -420,7 +420,7 @@ describe('AI credits against the database', { skip: !dbUrl && 'LF_TEST_DATABASE_
     }
   });
 
-  test('one turn with a failed paid call and a successful call charges only the successful call once; owner sees both figures', async () => {
+  test('one turn with a failed paid call and a successful call charges only the successful call once; the internal allowance keeps both figures and the recent list shows credits only', async () => {
     const { db, workspaceId, ws, cleanup } = await setupAiCreditWorkspace('ws-mixed-call-turn');
     const { answerTurn } = await import('../server/services/assistantRouter');
     try {
@@ -448,7 +448,8 @@ describe('AI credits against the database', { skip: !dbUrl && 'LF_TEST_DATABASE_
       assert.equal(usage?.credits?.markup, 0.2);
       const recent = await recentAssistantTurns(db, workspaceId);
       assert.equal(recent.length, 1);
-      assert.deepEqual({ providerCostCents: recent[0].providerCostCents, chargedCredits: recent[0].chargedCredits, ok: recent[0].ok }, { providerCostCents: 9, chargedCredits: 60, ok: true });
+      assert.deepEqual({ chargedCredits: recent[0].chargedCredits, ok: recent[0].ok }, { chargedCredits: 60, ok: true });
+      assert.deepEqual(Object.keys(recent[0]).toSorted(), ['at', 'chargedCredits', 'model', 'ok', 'path', 'steps'], 'customers never see provider cost');
     } finally {
       await cleanup();
     }

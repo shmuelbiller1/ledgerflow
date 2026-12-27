@@ -554,5 +554,6 @@
   "connectedAppsPanel.throughAppTitle": "Record what I approve in this app",
   "connectedAppsPanel.throughAppNote": "“What I approve in this app goes into my books.” The app prepares, then records that same work; entries say “through (name of the connection)”, never that you approved them.",
   "securitySettings.signInTitle": "Sign-in and your account",
-  "securitySettings.signInHelp": "Two-step login, passkeys and where you are signed in"
+  "securitySettings.signInHelp": "Two-step login, passkeys and where you are signed in",
+  "usagePanel.aiCreditsLeft": "AI credits left this month: {left}"
 }

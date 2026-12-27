@@ -201,6 +201,28 @@ export interface AssistantUsage {
   credits?: AiCreditBalance;
 }
 
+/** What a customer's browser and a connected app may see: credits and counts, never cost or markup. */
+export type PublicAiCreditBalance = Omit<AiCreditBalance, 'markup'>;
+export type PublicAssistantUsage = Omit<AssistantUsage, 'costCents' | 'providerCostCents' | 'limits' | 'credits'> & {
+  limits: Omit<NonNullable<AssistantUsage['limits']>, 'costCents'> | null;
+  credits?: PublicAiCreditBalance;
+};
+export type PublicWorkspaceUsage = Omit<WorkspaceUsage, 'assistant'> & { assistant: PublicAssistantUsage };
+
+/** Remove provider cost, estimated cost, the cost limit and the markup from one usage answer. */
+export function publicAssistantUsage(usage: AssistantUsage): PublicAssistantUsage {
+  const { costCents: _costCents, providerCostCents: _providerCostCents, limits, credits, ...rest } = usage;
+  const publicLimits = limits ? (({ costCents: _limitCostCents, ...shown }) => shown)(limits) : limits;
+  let publicCredits: PublicAiCreditBalance | undefined;
+  if (credits) { const { markup: _markup, ...shown } = credits; publicCredits = shown; }
+  return { ...rest, limits: publicLimits, ...(publicCredits ? { credits: publicCredits } : {}) };
+}
+
+/** Remove every cost field from the workspace usage answer a customer receives. */
+export function publicWorkspaceUsage(usage: WorkspaceUsage): PublicWorkspaceUsage {
+  return { ...usage, assistant: publicAssistantUsage(usage.assistant) };
+}
+
 /** So nobody can run up our AI bill for nothing with uses that fail again and again. A paid plan has no such limit. */
 export const FREE_FAILED_AI_A_DAY = 50;
 
@@ -441,17 +463,13 @@ export async function workspaceUsage(db: Firestore, workspaceId: string): Promis
   };
 }
 
-/** G-27: one recent assistant turn as the usage screen may show it. Only these fields; never text, tokens or who asked. */
+/** G-27: one recent assistant turn as the usage screen may show it. Only these fields; never text, tokens, cost or who asked. */
 export interface RecentAssistantTurn {
   at: string;
   path: string;
   model: string | null;
   /** model calls the turn made */
   steps: number;
-  /** US cents; null when the turn used a model with no price row ("not priced") */
-  costCents: number | null;
-  /** Provider-reported cost in US cents, including failed calls; null when the provider did not report one. */
-  providerCostCents: number | null;
   /** Credits charged for this settled turn; 0 for a failed turn or a no-model answer; null for older rows without a settled credit value. */
   chargedCredits: number | null;
   ok: boolean;
@@ -470,9 +488,9 @@ export async function recentAssistantTurns(db: Firestore, workspaceId: string, l
     `select data->>'timestamp' as at, data->'assistantTurn' as t, data->'aiCredits' as credits from ${db.tableSource('billingLedgerTraces')} where workspace_id=$1 and data->>'algorithmName'='ASSISTANT_TURN' and data->'assistantTurn'->>'reserved' is distinct from 'true' order by 1 desc limit $2`,
     [workspaceId, Math.min(RECENT_TURNS_MAX, Math.max(1, Math.trunc(limit) || 20))]);
   const nonNegative = (value: unknown) => typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : null;
-  // only these fields leave the server; a missing or non-number cost is "not priced" (null)
+  // only these fields leave the server; provider cost and estimated cost stay inside the server
   return rows.map(({ at, t, credits }) => ({ at, path: String(t.path ?? 'unknown'), model: (t.model as string) ?? null, steps: Number(t.modelCalls) || 0,
-    costCents: nonNegative(t.costCents), providerCostCents: nonNegative(t.providerCostCents), chargedCredits: nonNegative(credits), ok: t.ok !== false }));
+    chargedCredits: nonNegative(credits), ok: t.ok !== false }));
 }
 
 /**

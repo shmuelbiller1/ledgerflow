@@ -554,5 +554,6 @@
   "connectedAppsPanel.throughAppTitle": "רישום מה שאני מאשר באפליקציה הזו",
   "connectedAppsPanel.throughAppNote": "״מה שאני מאשר באפליקציה הזו נכנס לספרים שלי.״ האפליקציה מכינה, ואז רושמת את אותה עבודה; הרישומים אומרים ״דרך (שם החיבור)״, לעולם לא שאתה אישרת אותם.",
   "securitySettings.signInTitle": "כניסה והחשבון שלכם",
-  "securitySettings.signInHelp": "כניסה דו־שלבית, מפתחות גישה והמקומות שבהם אתם מחוברים"
+  "securitySettings.signInHelp": "כניסה דו־שלבית, מפתחות גישה והמקומות שבהם אתם מחוברים",
+  "usagePanel.aiCreditsLeft": "נקודות AI שנותרו החודש: {left}"
 }

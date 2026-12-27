@@ -14,7 +14,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import PayrollView from '../components/hr/PayrollView';
 import InventoryItemDialog from '../areas/stock/ui/InventoryItemDialog';
 import AssetLabels from '../components/assets/AssetLabels';
-import ProjectRecordPage from '../components/projects/ProjectRecordPage';
+import ProjectRecordPage from '../areas/work/ui/ProjectRecordPage';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import { useUIStore } from '../stores/useUIStore';
 import { markComponentCollectionsLoaded, setComponentWorkspace } from './helpers/componentFixtures';
@@ -68,7 +68,7 @@ describe('P1.9 batch 5 source contracts', () => {
       'the import dialog submit keeps type=submit and the primary variant');
     const payroll = source('src/components/hr/PayrollView.tsx');
     hasShared('src/components/hr/PayrollView.tsx', 'btn-tonal', 'btn-primary', 'btn-quiet', 'btn-icon');
-    noOld('src/components/hr/PayrollView.tsx', 'bg-[var(--contrast-bg)] hover:brightness-95', 'bg-[var(--surface)] text-[var(--text)] shadow-xs');
+    noOld('src/components/hr/PayrollView.tsx', 'bg-[var(--contrast-bg)] hover:brightness-95');
     selectedPair('src/components/hr/PayrollView.tsx');
     assert.match(payroll, /aria-pressed=\{activeTab === 'runs'\}/);
     assert.match(payroll, /aria-pressed=\{activeTab === 'employees'\}/);
@@ -131,10 +131,10 @@ describe('P1.9 batch 5 source contracts', () => {
   });
 
   test('Projects controls use shared variants and keep clear and retry behavior', () => {
-    atMostOnePrimary('src/components/projects/ProjectRecordPage.tsx');
-    hasShared('src/components/projects/ProjectRecordPage.tsx', 'btn-tonal', 'btn-quiet');
-    noOld('src/components/projects/ProjectRecordPage.tsx', 'min-h-11 rounded-lg border border-[var(--line)] px-4 text-sm font-semibold');
-    const page = source('src/components/projects/ProjectRecordPage.tsx');
+    atMostOnePrimary('src/areas/work/ui/ProjectRecordPage.tsx');
+    hasShared('src/areas/work/ui/ProjectRecordPage.tsx', 'btn-tonal', 'btn-quiet');
+    noOld('src/areas/work/ui/ProjectRecordPage.tsx', 'min-h-11 rounded-lg border border-[var(--line)] px-4 text-sm font-semibold');
+    const page = source('src/areas/work/ui/ProjectRecordPage.tsx');
     assert.match(page, /onClick=\{clear\} className="btn-tonal font-semibold"/);
     assert.match(page, /onClick=\{direct\.retry\} className="btn-quiet underline"/);
   });

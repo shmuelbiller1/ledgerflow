@@ -206,5 +206,6 @@
   "shared content": "תוכן משותף",
   "waiting for a second admin": "ממתין למנהל שני",
   "yes": "כן",
-  "{high} high · {total} in all · {executions} answers": "{high} גבוהות · {total} בסך הכול · {executions} תשובות"
+  "{high} high · {total} in all · {executions} answers": "{high} גבוהות · {total} בסך הכול · {executions} תשובות",
+  "Up to 20 finished turns, newest first. Questions and answers are not shown. Steps are model calls; charged credits are shown for each answer.": "עד 20 תורות שהסתיימו, מהחדש לישן. השאלות והתשובות אינן מוצגות. צעדים הם קריאות למודל; נקודות שחויבו מוצגות לכל תשובה."
 }
