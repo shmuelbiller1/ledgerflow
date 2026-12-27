@@ -169,10 +169,11 @@ test('P4.2 Payroll: keyboard tabs, add-employee validation and failed-save retry
   expect(created[0]).toMatchObject({ workspaceId: WS, input: { name: 'Dana Cohen', email: 'dana@example.test' } });
 
   // Inline edit with the keyboard: a failed save keeps a Retry control; Retry saves the same value.
-  const nameEdit = main.locator('button[data-inline-edit]').filter({ hasText: 'Dana Cohen' }).first();
+  const nameEdit = main.getByRole('button', { name: /^Edit Name of Dana Cohen: / });
   await nameEdit.focus();
   await page.keyboard.press('Enter');
-  const nameInput = main.getByRole('textbox', { name: 'Name of Dana Cohen', exact: true });
+  // The name field offers datalist suggestions, so its input role is combobox; its label is the field name.
+  const nameInput = main.getByLabel('Name of Dana Cohen', { exact: true });
   await expect(nameInput).toBeVisible();
   await nameInput.fill('Dana Levi');
   await page.keyboard.press('Enter');
@@ -180,7 +181,7 @@ test('P4.2 Payroll: keyboard tabs, add-employee validation and failed-save retry
   await expect(main.getByRole('alert')).toContainText('Fictional field outage');
   await main.getByRole('button', { name: 'Retry Name of Dana Cohen', exact: true }).click();
   await expect.poll(() => fieldCalls).toBe(2);
-  await expect(main.locator('button[data-inline-edit]').filter({ hasText: 'Dana Levi' }).first()).toBeVisible();
+  await expect(main.getByRole('button', { name: /^Edit Name of Dana Levi: / })).toBeVisible();
 
   // Pay-run table actions: Payslips toggles its detail; Direct deposit opens and Escape closes it.
   await runsTab.focus();
@@ -249,11 +250,13 @@ test('P4.2 Inventory: selected category filter, stock-history table action, fail
   await expect(editDialog.getByLabel('Item Name', { exact: true })).toHaveValue('Valve A');
 
   // After a failed save the draft is still dirty: closing asks first, and dismissing keeps it open.
-  await page.once('dialog', async dialog => {
-    expect(dialog.message()).toMatch(/discard your changes/i);
-    await dialog.dismiss();
+  let confirmMessage = '';
+  page.once('dialog', dialog => {
+    confirmMessage = dialog.message();
+    void dialog.dismiss();
   });
   await editDialog.getByRole('button', { name: 'Close item dialog', exact: true }).click();
+  expect(confirmMessage).toMatch(/discard your changes/i);
   await expect(editDialog).toBeVisible();
   await expect(editDialog.getByLabel('Item Name', { exact: true })).toHaveValue('Valve A');
 
