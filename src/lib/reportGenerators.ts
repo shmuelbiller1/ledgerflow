@@ -1,3 +1,4 @@
+import { reversalPairIds } from '../areas/reports/domain/reversalPairs';
 import { namedParty, type Papers } from '../areas/reports/domain/partyOfEntry';
 import { Transaction, ChartAccount } from '../types';
 import { isPostable, isExpenseAccount, isRevenueAccount, lineAmount, isTransactionInDateRange, isTransferTransaction } from './txFilters';
@@ -50,23 +51,6 @@ export interface TagBreakdown {
   expenseCents: number;
   netCents: number;
   count: number;
-}
-
-/**
- * Entries that cancel out: every reversal and the entry it reverses. Lists of single items (top
- * expenses) leave both out; totals simply add every line with its sign, so a reversal cancels
- * what it reverses and a refund reduces the total (L-157).
- */
-function reversalPairIds(transactions: Transaction[]): Set<string> {
-  const ids = new Set<string>();
-  for (const tx of transactions) {
-    const reversed = tx.metadata?.reversesTxId || tx.metadata?.reversedTransactionId;
-    if (tx.metadata?.isReversal && typeof reversed === 'string') {
-      ids.add(tx.id);
-      ids.add(reversed);
-    }
-  }
-  return ids;
 }
 
 /** The lines of one kind of account added up under a name, each with its share of the whole, largest first. */
