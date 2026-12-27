@@ -64,10 +64,6 @@ If the invoice of an order's milestone is voided or cancelled, the milestone sta
 
 - [ ] Should voiding or cancelling a milestone's invoice reopen that milestone, so it can be invoiced again? *Default: no change; a person changes the schedule if they need to invoice it again. Suggestion: yes, reopen it.*
 
-## 23 Dec — Who may connect the Stripe account? (#1575)
-
-The new page "Get paid online" lets the owner **or an accountant** connect the Stripe account. Whoever connects it decides where your customers' money goes. Example: an accountant connects a Stripe account by mistake that is not yours, and a customer's payment lands there. Should only the owner connect it? The accountant would still choose which accounts the money is recorded in. **Default until you answer:** as it was before (owner or accountant). AI #1 suggests owner only. Nothing can go wrong before the Stripe key is added.
-
 ## 23 Dec — database updates: AI #1 runs them itself (your decision)
 
 You said on 23 Dec: AI #1 checks each merged database update and runs it without asking you, also when you are away.
