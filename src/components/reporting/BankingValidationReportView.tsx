@@ -71,7 +71,7 @@ export default function BankingValidationReportView() {
       </div>
 
       <div className="flex gap-3">
-        <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]" onClick={() => downloadCsv('iban-country-lengths', IBAN_CSV, ibanRows)}>{reportText('r.export-iban-lengths-csv', 'Export IBAN lengths CSV')}</button>
+        <button type="button" className="btn-tonal" onClick={() => downloadCsv('iban-country-lengths', IBAN_CSV, ibanRows)}>{reportText('r.export-iban-lengths-csv', 'Export IBAN lengths CSV')}</button>
       </div>
 
       <ReportTableScroll>

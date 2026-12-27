@@ -76,7 +76,7 @@ export function ThreeWayMatchReviewPanel({ from = '', to = '', orders, ordersLoa
           {(Object.keys(STATUS_LABEL) as ThreeWayStatus[]).map(key => <option key={key} value={key}>{STATUS_LABEL[key]}</option>)}
         </select>
       </label>
-      <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]" disabled={!report.rows.length}
+      <button type="button" className="btn-tonal" disabled={!report.rows.length}
         onClick={() => downloadCsv('three-way-match-review', THREE_WAY_REVIEW_CSV_HEADERS, threeWayReviewCsvRows(report))}>{reportText('r.export-csv', 'Export CSV')}</button>
     </div>
 

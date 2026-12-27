@@ -79,7 +79,7 @@ export function SalesByTerritoryPanel({ report, from = '', to = '', locationLabe
       <label className="flex flex-col gap-1 text-sm">{reportText('r.find-a', 'Find a')} {locationLabel.toLowerCase()}
         <input aria-label={reportText('r.find-a-territory', 'Find a territory')} className={['input-field', field].filter(Boolean).join(' ')} value={search} onChange={event => setSearch(event.target.value)} placeholder={reportText('r.search-locations', 'Search locations')} />
       </label>
-      <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]" disabled={!rows.length || loading || partial || !validPeriod}
+      <button type="button" className="btn-tonal" disabled={!rows.length || loading || partial || !validPeriod}
         onClick={() => report && downloadCsv('sales-by-territory', SALES_BY_TERRITORY_CSV_HEADERS, salesByTerritoryCsvRows(rows))}>{reportText('r.export-csv', 'Export CSV')}</button>
     </div>
 

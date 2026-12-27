@@ -145,8 +145,8 @@ export default function Us1099PreviewReportView() {
         <input type="checkbox" checked={usePosted} onChange={e => { setUsePosted(e.target.checked); setManualEdits(null); }} />
         {reportText('r.only-posted-outgoing-payments', 'Only posted outgoing payments')}
       </label>
-      <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]" disabled={!preview || !preview.forms.length} onClick={() => preview && downloadCsv(`us-1099-preview-${taxYear}`, [...CSV_HEADERS, 'Capability'], us1099ReviewCsvRows(preview).map(row => [...row, taxCapabilityCsvValue('us-1099-preview')]))}>{reportText('r.export-review-csv', 'Export review CSV')}</button>
-      <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]" onClick={() => setManualEdits(null)}>{reportText('r.reset-to-workspace-payments', 'Reset to workspace payments')}</button>
+      <button type="button" className="btn-tonal" disabled={!preview || !preview.forms.length} onClick={() => preview && downloadCsv(`us-1099-preview-${taxYear}`, [...CSV_HEADERS, 'Capability'], us1099ReviewCsvRows(preview).map(row => [...row, taxCapabilityCsvValue('us-1099-preview')]))}>{reportText('r.export-review-csv', 'Export review CSV')}</button>
+      <button type="button" className="btn-tonal" onClick={() => setManualEdits(null)}>{reportText('r.reset-to-workspace-payments', 'Reset to workspace payments')}</button>
     </div>
 
     {loading && <p role="status">{reportText('r.loading-vendors-and-payments', 'Loading vendors and payments…')}</p>}
@@ -196,7 +196,7 @@ export default function Us1099PreviewReportView() {
             }} placeholder="####" maxLength={4} /></label>
             <button type="button" className="min-h-11 px-3 rounded border border-[var(--line)]" onClick={() => { const next = totals.filter((_, i) => i !== idx); setManualEdits(next); }}>{reportText('r.remove', 'Remove')}</button>
           </div>)}
-          <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]" onClick={() => setManualEdits([...totals, { vendorId: `manual-${totals.length}`, vendorName: 'New vendor', form, box, paidCents: 0 }])}>{reportText('r.add-vendor-total', 'Add vendor total')}</button>
+          <button type="button" className="btn-tonal" onClick={() => setManualEdits([...totals, { vendorId: `manual-${totals.length}`, vendorName: 'New vendor', form, box, paidCents: 0 }])}>{reportText('r.add-vendor-total', 'Add vendor total')}</button>
         </div>
       </ExpandableSection>}
     </>}
