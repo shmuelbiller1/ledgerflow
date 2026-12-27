@@ -125,8 +125,7 @@ function StatementImporterContent({
   patternCache
 }: StatementImporterProps & { scopeVersion: React.RefObject<number> }) {
   const words = useArea(reconcileWords);
-  const importPending = useRef(false);
-  const closeImporter = () => { if (importPending.current) return; onClose(); };
+  const importPending = useRef(false); const closeImporter = () => { if (importPending.current) return; onClose(); };
   const { dialogProps: overlayDialogProps, titleId: overlayTitleId } = useDialog(closeImporter, isOpen);
   const formId = useId();
   const user = useAuthStore(s => s.user);
@@ -460,18 +459,14 @@ function StatementImporterContent({
 
   const [importing, setImporting] = useState(false);
   const handleImport = async () => {
-    if (importing || importPending.current) return;
-    importPending.current = true;
+    if (importing || importPending.current) return; importPending.current = true;
     const toImport = parsedTxs.filter(t => t.selected);
     const sameSession = captureSession();
     setImporting(true);
     let stored: void | boolean;
     try {
       stored = await onImport(bankAccount ? toImport.map(t => ({ ...t, bankAccountId: bankAccount.id })) : toImport);
-    } finally {
-      importPending.current = false;
-      if (sameSession()) setImporting(false);
-    }
+    } finally { importPending.current = false; if (sameSession()) setImporting(false); }
     // A late completion belongs to the old screen, not a new person's open importer.
     if (!sameSession()) return;
     // #110: close and clear only when the import was stored
@@ -759,8 +754,7 @@ function StatementImporterContent({
             <button 
               ref={backButtonRef}
               onClick={() => setStep('input')}
-              disabled={importing}
-              aria-busy={importing || undefined}
+              disabled={importing} aria-busy={importing || undefined}
               className="px-5 py-2.5 text-[var(--muted)] font-bold hover:text-[var(--text)] transition-all cursor-pointer text-xs uppercase tracking-wider disabled:opacity-50"
             >
               {words('statementImporter.backInput')}
@@ -773,8 +767,7 @@ function StatementImporterContent({
             {step === 'input' ? (
               <button 
                 onClick={handleParse}
-                disabled={isParsing || !rawText.trim()}
-                aria-busy={isParsing || undefined}
+                disabled={isParsing || !rawText.trim()} aria-busy={isParsing || undefined}
                 className="px-8 py-3 bg-[var(--brass)] text-[var(--ink)] rounded-xl font-bold hover:opacity-90 transition-all flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed shadow-md text-xs uppercase tracking-wider cursor-pointer"
                >
                 {isParsing ? <Loader2 aria-hidden="true" className="animate-spin" size={16} /> : <ArrowRight aria-hidden="true" size={16} />}

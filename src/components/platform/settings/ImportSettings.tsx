@@ -257,14 +257,10 @@ function WorkspaceImportSettings({ workspaceId, userId, canImportAccounts }: { w
     if (pendingAction.current || readingFile || !isCurrent()) return;
     const controller = new AbortController();
     pendingAction.current = controller;
-    setBusy(true);
-    setBusyAction(what);
+    setBusy(true); setBusyAction(what);
     try {
       await action(controller.signal);
-    } finally {
-      pendingAction.current = null;
-      if (isCurrent()) { setBusy(false); setBusyAction(null); }
-    }
+    } finally { pendingAction.current = null; if (isCurrent()) { setBusy(false); setBusyAction(null); } }
   };
 
   const duplicatesForChunk = (chunk: ImportChunk<unknown>) => {
