@@ -63,7 +63,7 @@ describe('P1.9 batch 2 source contracts', () => {
     hasShared('src/components/ledger/BankLineActionDialog.tsx', 'btn-tonal', 'btn-primary', 'btn-quiet');
     hasShared('src/components/ledger/CreateFromBankLine.tsx', 'btn-primary');
     noOld('src/components/ledger/BankLineActionDialog.tsx', 'rounded-lg bg-[var(--brass)] px-4 py-2 text-sm font-bold');
-    assert.match(source('src/components/ledger/BankLineActionDialog.tsx'), /<button type="submit" disabled=\{busy\} className="btn-primary">/);
+    assert.match(source('src/components/ledger/BankLineActionDialog.tsx'), /<button type="submit" disabled=\{busy\} aria-busy=\{busy\} className="btn-primary">/);
     const reconciliation = source('src/components/ledger/ReconciliationView.tsx');
     assert.match(reconciliation, /<motion\.button type="button" role="button" aria-pressed=\{isSelected\}/,
       'the animated ledger row is recognised as a button and is no longer a custom-clickable candidate');

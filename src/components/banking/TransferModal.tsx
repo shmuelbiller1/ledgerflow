@@ -342,7 +342,7 @@ export const TransferModal: React.FC<TransferModalProps> = ({
                   {bankText('transfer.none', 'No unmatched inter-account transfer pairs detected in the current ledger.')}
                 </div>
               ) : (
-                <div role="region" aria-label={bankText('transfer.suggestions', 'Transfer suggestions')} tabIndex={0} className="space-y-2 max-h-72 overflow-y-auto pe-1">{/* NOSONAR: S6845 — focusable scrollable candidate list */}
+                <div role="region" aria-label={bankText('transfer.tabSuggestions', 'Transfer Suggestions')} tabIndex={0} className="space-y-2 max-h-72 overflow-y-auto pe-1">{/* NOSONAR: S6845 — focusable scrollable candidate list */}
                   {candidates.map(cand => (
                     <div key={candidateKey(cand)} className="p-3 bg-[var(--surface)] border border-[var(--line)] rounded-lg flex items-center justify-between gap-3 text-xs">
                       <div>
