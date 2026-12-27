@@ -3149,8 +3149,21 @@
   "invoiceEmail.notLate": "Esta factura aún no está vencida, así que no se escribe ningún recordatorio",
   "invoiceEmail.sentToday": "Hoy ya salió un recordatorio de esta factura",
   "invoiceEmail.approvedToday": "Hoy ya se aprobó un correo como este para esta factura",
-  "invoiceEmail.notSent": "El correo sobre la factura {number} no se envió",
   "invoiceEmail.emailTo": "Correo a {to}",
   "invoiceEmail.noInvoice": "Esta factura no está en los libros seleccionados",
-  "invoiceEmail.noCustomer": "El cliente de esta factura no está en los libros seleccionados"
+  "invoiceEmail.noCustomer": "El cliente de esta factura no está en los libros seleccionados",
+  "sandboxReviewPlan.readFirst": "Un correo: léelo y elígelo para enviarlo",
+  "invoiceEmail.changedSince": "La factura, el cliente o el texto cambiaron después de que aprobaras este correo, así que no se envió. Escríbelo de nuevo",
+  "invoiceEmail.hiddenLetters": "El texto tiene caracteres ocultos que no se pueden ver. Escríbelo sin ellos",
+  "invoiceEmail.tooLong": "El correo es demasiado largo. Escríbelo más corto",
+  "invoiceEmail.alreadyTaken": "Este correo ya se tomó para enviar",
+  "invoiceEmail.pdfFailed": "No se pudo crear el PDF de la factura: {err}",
+  "invoiceEmail.to": "Para: {to}",
+  "invoiceEmail.subject": "Asunto: {subject}",
+  "invoiceEmail.comesWith": "La factura va adjunta en PDF y un botón la abre",
+  "invoiceEmail.paper": "Este cliente pidió papel, no correo",
+  "invoiceEmail.signs": "Al enviarlo también apruebas la factura, que supera el límite de aprobación",
+  "invoiceEmail.serverStopped": "El servidor se detuvo antes de terminar el correo",
+  "invoiceEmail.linkHere": "[enlace a la factura]",
+  "invoiceEmail.noPdf": "No se pudo crear el PDF de la factura"
 }

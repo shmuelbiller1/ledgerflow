@@ -11071,7 +11071,7 @@
       "kind": "command",
       "operation": "invoice.email",
       "source": "src/areas/sales/commands/invoiceEmail.ts",
-      "fingerprint": "51b04e2b7ffbe1f23dcdc1b716ddd7a4c7cd4783103cc398d209b19b73d191a7",
+      "fingerprint": "332d6bf134c72fd8b5954701df9109e23fe9da61a71b6a4b90748b3eac06dcf4",
       "policy": "command-workspace",
       "details": {
         "roles": [

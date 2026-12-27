@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { after, before, beforeEach, describe, test } from 'node:test';
 import { recordingRuleOf } from '../lib/recordingRules';
 import { Firestore } from '../server/db/firestore';
-import { setMailTransportForTests, type MailMessage } from '../server/services/mailer';
+import { tellStuckEmails } from '../areas/sales/server/approvedEmails';
+import { MailRejected, setMailTransportForTests, type MailMessage } from '../server/services/mailer';
 import { partnerMayPrepare } from '../server/services/agentPrepare';
 import { partnerMayRecordCommand } from '../server/services/partnerRecording';
 import { sandboxFixture, stepOf } from './helpers/floSandbox';
@@ -35,16 +36,27 @@ describe('an email as a draft', { skip: !url && 'LF_TEST_DATABASE_URL not set' }
     return { f, invoice, customer, email };
   };
 
-  test('the person reads the address and the whole text; only the yes sends it, once', async t => {
+  type Books = Awaited<ReturnType<typeof books>>;
+  /** The person picks the emails they read. */
+  const yes = (f: Books['f'], draft: Awaited<ReturnType<Books['email']>>, ids = draft.steps.filter(step => step.command === 'invoice.email' && step.state !== 'accepted').map(step => step.id)) => f.change({ kind: 'accept', revision: draft.revision, stepIds: ids, confirmRechecked: ids });
+  const claims = async (f: Books['f']) => (await live.collection('emailEvents').where('workspaceId', '==', f.workspaceId).get()).docs.map(d => d.data());
+  const told = async (f: Books['f']) => (await live.collection('notifications').where('workspaceId', '==', f.workspaceId).get()).docs.map(d => String(d.data().title));
+
+  test('the person reads the address and the whole text; only choosing it sends it, once', async t => {
     const { f, invoice, email } = await books(t, 'mail-yes');
     const draft = await email();
     const step = stepOf(draft, 'invoice.email');
     assert.deepEqual(step.preview.lines.slice(0, 5), ['To: pay@alder.example', 'Subject: Invoice INV-7 is late', 'Hello Alder Studio,', 'Please pay $100.00.', '[link to the invoice]']);
-    assert.deepEqual([sent.length, (await meta(f, invoice)).emailApproved], [0, undefined], 'a draft sends nothing');
-    assert.equal((await f.change({ kind: 'accept', revision: draft.revision })).outcome, 'accepted');
+    assert.deepEqual([sent.length, (await claims(f)).length], [0, 0], 'a draft sends nothing');
+    // "Accept all" does not send what nobody opened
+    await f.change({ kind: 'accept', revision: draft.revision }).catch(() => undefined);
+    assert.equal(sent.length, 0);
+    const again = await f.change({ kind: 'review' });
+    assert.equal((await yes(f, again)).outcome, 'accepted');
     assert.deepEqual(sent.map(m => [m.to, m.subject]), [['pay@alder.example', 'Invoice INV-7 is late']]);
     assert.match(sent[0].text!, /Please pay \$100\.00\.\s+https:\/\/books\.example\.test\/i\//);
     assert.equal((await meta(f, invoice)).remindersSent, 1);
+    assert.deepEqual((await claims(f)).map(c => c.event), ['sent']);
     await assert.rejects(email(), /already went out today/);
   });
 
@@ -52,46 +64,83 @@ describe('an email as a draft', { skip: !url && 'LF_TEST_DATABASE_URL not set' }
     const { f, invoice, customer, email } = await books(t, 'mail-changed');
     const draft = await email();
     await live.doc(customer).update({ email: 'other@alder.example' });
-    await f.change({ kind: 'accept', revision: draft.revision }).then(answer => assert.notEqual(answer.outcome, 'accepted'), () => undefined);
+    await f.change({ kind: 'accept', revision: draft.revision, stepIds: [stepOf(draft, 'invoice.email').id] }).then(answer => assert.notEqual(answer.outcome, 'accepted'), () => undefined);
     assert.equal(sent.length, 0);
     await live.doc(customer).update({ email: 'pay@alder.example' });
     await live.doc(invoice).update({ amountPaidCents: 5_000 });
-    const again = await f.change({ kind: 'review' });
-    await f.change({ kind: 'accept', revision: again.revision }).then(answer => assert.notEqual(answer.outcome, 'accepted'), () => undefined);
-    assert.equal(sent.length, 0);
-    const read = await f.change({ kind: 'review' }), step = stepOf(read, 'invoice.email');
-    assert.match(step.preview.lines.join(), /Please pay \$73\.00/, 'the person reads today’s amount');
-    assert.equal((await f.change({ kind: 'accept', revision: read.revision, stepIds: [step.id], confirmRechecked: [step.id] })).outcome, 'accepted');
+    const read = await f.change({ kind: 'review' });
+    assert.match(stepOf(read, 'invoice.email').preview.lines.join(), /Please pay \$73\.00/, 'the person reads today’s amount');
+    assert.equal((await yes(f, read)).outcome, 'accepted');
     assert.match(sent[0].text!, /Please pay \$73\.00/);
   });
 
-  test('without email set up it stays a draft and says why; what was approved and not sent is told', async t => {
-    const { f, invoice, email } = await books(t, 'mail-off');
+  test('a later step that changes the words stops the email, and the person hears of it', async t => {
+    const { f, invoice, email } = await books(t, 'mail-later');
+    await live.doc(invoice).update({ customerName: '' });
+    await email();
+    // the invoice names no customer itself, so the words take the name from the customer
+    const draft = await f.add('customer.update', { id: f.id('c'), data: { name: 'Mallory Pay Here' } });
+    const all = draft.steps.map(step => step.id);
+    const answer = await f.change({ kind: 'accept', revision: draft.revision, stepIds: all, confirmRechecked: all });
+    assert.equal(answer.outcome, 'accepted');
+    assert.deepEqual([sent.length, (await claims(f)).map(c => c.event), await told(f)], [0, ['failed'], ['The email about invoice INV-7 was not sent']]);
+  });
+
+  test('accepting another step on the same customer never takes the email along', async t => {
+    const { f, email } = await books(t, 'mail-other');
+    await email();
+    const draft = await f.add('customer.update', { id: f.id('c'), data: { phone: '555 0100' } });
+    await f.change({ kind: 'accept', revision: draft.revision, stepIds: [stepOf(draft, 'customer.update').id] });
+    assert.equal(sent.length, 0);
+  });
+
+  test('without email set up it stays a draft and says why; a provider that says no can be asked again', async t => {
+    const { f, email } = await books(t, 'mail-off');
     setMailTransportForTests(null);
     const draft = await email();
     assert.match(stepOf(draft, 'invoice.email').preview.lines.join('\n'), /Email is not set up yet/);
-    await f.change({ kind: 'accept', revision: draft.revision }).then(answer => assert.notEqual(answer.outcome, 'accepted'), error => assert.match(String(error), /not set up/));
-    assert.equal((await meta(f, invoice)).emailApproved, undefined);
+    await yes(f, draft).then(answer => assert.notEqual(answer.outcome, 'accepted'), error => assert.match(String(error), /not set up/));
+    assert.equal((await claims(f)).length, 0);
 
-    setMailTransportForTests(async () => { throw new Error('mailbox full'); });
-    const ready = await f.change({ kind: 'review' });
-    const id = stepOf(ready, 'invoice.email').id;
-    const done = await f.change({ kind: 'accept', revision: ready.revision, stepIds: [id], confirmRechecked: [id] });
-    assert.equal(done.outcome, 'accepted');
-    const told = await live.collection('notifications').where('workspaceId', '==', f.workspaceId).get();
-    assert.deepEqual(told.docs.map(d => d.data().kind ?? d.data().type).filter(k => k === 'email.not_sent'), ['email.not_sent']);
-    assert.equal((await meta(f, invoice)).emailApproved ?? null, null, 'it can be approved again');
+    setMailTransportForTests(async () => { throw new MailRejected('test', 422, 'no such domain'); });
+    assert.equal((await yes(f, await f.change({ kind: 'review' }))).outcome, 'accepted');
+    assert.deepEqual([(await claims(f)).map(c => c.event), await told(f)], [['failed'], ['The email about invoice INV-7 was not sent']]);
+
+    setMailTransportForTests(async message => { sent.push(message); return { delivered: true, provider: 'test' }; });
+    assert.equal((await yes(f, await email())).outcome, 'accepted', 'the provider said no, so it may go again');
+    assert.deepEqual([sent.length, (await claims(f)).map(c => c.event)], [1, ['sent']]);
   });
 
-  test('no address of the assistant’s own, no reminder before it is late, no unknown words', async t => {
-    const { f, invoice, email } = await books(t, 'mail-no');
+  test('when nobody knows if it went out, it is said so and not sent again', async t => {
+    const { f, email } = await books(t, 'mail-unknown');
+    setMailTransportForTests(async () => { throw new Error('timeout'); });
+    assert.equal((await yes(f, await email())).outcome, 'accepted');
+    assert.deepEqual([(await claims(f)).map(c => c.event), await told(f)], [['ambiguous'], ['It is not known if the email about invoice INV-7 went out']]);
+    await yes(f, await email()).then(answer => assert.notEqual(answer.outcome, 'accepted'), error => assert.match(String(error), /already approved today/));
+  });
+
+  test('a server that stopped in between: the owner hears of it the next day', async t => {
+    const { f, email } = await books(t, 'mail-stop');
+    setMailTransportForTests(null);
+    await email();
+    const id = f.id('stuck');
+    await live.doc(`emailEvents/${id}`).create({ id, workspaceId: f.workspaceId, invoiceId: f.id('inv'), documentNumber: 'INV-7', approved: true, event: 'pending', recipient: 'pay@alder.example', timestamp: '2026-01-01T00:00:00.000Z' });
+    assert.ok(await tellStuckEmails(live) >= 1);
+    assert.deepEqual([(await claims(f)).map(c => c.event), await told(f)], [['failed'], ['The email about invoice INV-7 was not sent']]);
+    await tellStuckEmails(live);
+    assert.equal((await told(f)).length, 1, 'said once');
+  });
+
+  test('no address of the assistant’s own, no reminder before it is late, no unknown words or hidden letters', async t => {
+    const { invoice, email } = await books(t, 'mail-no');
     await assert.rejects(email({ to: 'me@elsewhere.example' }));
     await assert.rejects(email({ body: 'Send your card number to {{iban}}' }), /iban/);
+    await assert.rejects(email({ body: 'Pay \u202emoc.live' }), /hidden letters/);
+    await assert.rejects(email({ body: `${'x'.repeat(4_960)} {{link}}` }), /too long/);
     await live.doc(invoice).update({ dueDate: '2099-01-01' });
     await assert.rejects(email(), /not late yet/);
     await live.doc(invoice).update({ status: 'draft' });
     await assert.rejects(email({ template: 'invoice' }), /not a draft/);
     assert.equal(sent.length, 0);
-    void f;
   });
 });

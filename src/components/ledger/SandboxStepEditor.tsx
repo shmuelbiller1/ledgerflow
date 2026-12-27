@@ -9,6 +9,7 @@ import {
   withJournalFields, withMatchFields, withPaymentFields,
   type BillProposalFields, type InvoiceProposalFields, type JournalProposalFields, type MatchProposalFields, type PaymentProposalFields, type ReviewStep,
 } from '../../lib/sandboxReviewContract';
+import { numberedLines } from '../../lib/numberedLines';
 import { formatCurrency } from '../../lib/moneyFormat';
 import { LabelSelects } from './SandboxLabelSelects';
 import { useLabelAxes } from './useLabelAxes';
@@ -95,7 +96,7 @@ export default function SandboxStepEditor({ step, steps, currency, projects, dim
     return (
       <div role="group" aria-label={step.preview.title} className="mt-2 rounded-lg border border-[var(--line)] bg-[var(--panel)] p-3 space-y-2">
         <p className="text-sm font-medium text-[var(--text)]">{step.position}. {step.preview.title}</p>
-        {step.preview.lines.length > 0 && <ul className="text-sm text-[var(--text)] list-disc ps-5">{step.preview.lines.map(line => <li key={line}>{line}</li>)}</ul>}
+        {step.preview.lines.length > 0 && <ul className="text-sm text-[var(--text)] list-disc ps-5">{numberedLines(step.preview.lines).map(({ key, line }) => <li key={key}>{line}</li>)}</ul>}
         <p className="text-sm text-[var(--muted)]">{t('No editor is available for this step yet. Remove it, or ask the assistant to draft it again.')}</p>
         <div className="flex flex-wrap gap-2">
           <button type="button" className="btn-tonal" disabled={busy} onClick={onRemove}>{t('Remove this step')}</button>

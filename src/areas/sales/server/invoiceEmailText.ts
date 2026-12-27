@@ -24,6 +24,10 @@ export class EmailSendError extends Error {
   }
 }
 
+/** Stands for the customer's own link in what a person reads and approves. */
+export const APPROVED_LINK = '[link to the invoice]';
+export const CHANGED_SINCE = 'The invoice, the customer or the words changed after you approved this email, so it was not sent. Write it again.';
+
 export const NOT_ISSUED = new Set(['draft', 'void', 'cancelled', 'rejected']);
 
 /**

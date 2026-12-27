@@ -340,7 +340,7 @@ async function applySelection(batch: SandboxBatch, db: Firestore, actor: ReviewA
     // exactly the tables the reviewed draft wrote; `expectedLive` then holds the replay to the same records
     // the gate's own record (`quotaMeters`, QT1) is bookkeeping written by the server beside the reviewed
     // writes, as the audit trail is — never a record of the step's own posting
-    const writable = new Set([...step.dependencies.filter(ref => ref.written).map(ref => ref.collectionId), 'auditLogs', 'outboxEvents', 'quotaMeters']);
+    const writable = new Set([...step.dependencies.filter(ref => ref.written).map(ref => ref.collectionId), 'auditLogs', 'outboxEvents', 'quotaMeters', 'emailEvents']);
     try {
       const { value } = await batch.live({ ids: new Map(Object.entries(step.preview.allocatedIds)), writable,
         expectedLive: { workspaceId: actor.workspaceId, writes: step.dependencies.filter(ref => ref.written), creates: step.recordIds } },

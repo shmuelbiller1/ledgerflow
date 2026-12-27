@@ -20,7 +20,7 @@ import {
   type DunningLanguage,
   type DunningLogEntry,
 } from '../../lib/dunningLetters';
-import { isMailConfigured, sendMail } from './mailer';
+import { isMailConfigured, MailRejected, sendMail } from './mailer';
 import { notify } from './notificationService';
 import { contactAddress, documentCompany, generateDocumentPdf, labelBranding } from './pdfService';
 import { contactTerms, documentLanguage } from '../../lib/documentLanguage';
@@ -31,7 +31,7 @@ import { approvalDecision } from '../../lib/invoiceApproval';
 import { isEmailShape, trimEndChar } from '../../lib/textShape';
 import { ensurePayCode } from './publicLinkCodes';
 import { assertEmailAllowance, PlanLimitError } from './planLimitEnforcement';
-import { bookCurrencyOf, EmailSendError, emailCurrency, invoiceEmailFacts, invoiceEmailText, NOT_ISSUED, signatureForSending } from '../../areas/sales/server/invoiceEmailText';
+import { APPROVED_LINK, bookCurrencyOf, CHANGED_SINCE, EmailSendError, emailCurrency, invoiceEmailFacts, invoiceEmailText, NOT_ISSUED, signatureForSending } from '../../areas/sales/server/invoiceEmailText';
 export { EmailSendError };
 
 /**
@@ -77,6 +77,8 @@ export interface EmailInvoiceInput {
   to?: string;
   subject?: string;
   body?: string;
+  /** A draft a person approved (invoiceEmail.ts): its row in the send log, and the words they read, with `APPROVED_LINK` for the link. */
+  approved?: { claimId: string; subject: string; text: string };
   /** Scheduled reminders: no role check (the workspace's own schedule). */
   system?: boolean;
 }
@@ -108,7 +110,7 @@ export async function emailInvoice(db: Firestore, input: EmailInvoiceInput) {
   const { today, due, currency, outstandingCents, daysOverdue } = invoiceEmailFacts(workspace, invoice, input.template === 'reminder' || input.template === 'dunning');
   // CC-01: the link carries this email's own row in the send log, so opening it says who opened the invoice. A payment
   // letter's row is named after its step, which is what keeps a step from being sent twice.
-  let eventId = db.collection('emailEvents').doc().id;
+  let eventId = input.approved?.claimId ?? db.collection('emailEvents').doc().id;
   const linkOf = () => `${trimEndChar(input.baseUrl, '/')}/i/${token}?e=${eventId}`;
   const docLang = documentLanguage(labelBranding({ ...invoice, id: input.invoiceId }, workspace), customer);
   const effectiveLanguage = input.language ?? docLang;
@@ -156,7 +158,13 @@ export async function emailInvoice(db: Firestore, input: EmailInvoiceInput) {
       { language: letter.language },
     );
   } else {
-    message = invoiceEmailText({ workspace, invoice, invoiceId: input.invoiceId, customer, template: input.template, subject: input.subject, body: input.body, language: input.language, link: linkOf() }).message;
+    const written = (link: string) => invoiceEmailText({ workspace, invoice, invoiceId: input.invoiceId, customer, template: input.template as 'invoice' | 'reminder', subject: input.subject, body: input.body, language: input.language, link }).message;
+    message = written(linkOf());
+    // what goes out is what was read: anything that changed the words since is for the person again
+    if (input.approved) {
+      const now = written(APPROVED_LINK);
+      if (now.subject !== input.approved.subject || now.text !== input.approved.text) throw new EmailSendError(409, CHANGED_SINCE);
+    }
   }
 
 
@@ -176,11 +184,18 @@ export async function emailInvoice(db: Firestore, input: EmailInvoiceInput) {
   };
   // Claim the workspace/invoice/step before the external effect. A pending/ambiguous claim is
   // never automatically expired: Postmark/SendGrid cannot guarantee an idempotent retry.
-  const claimRef = dunningStep ? db.collection('emailEvents').doc(eventId) : undefined;
+  const claimRef = dunningStep || input.approved ? db.collection('emailEvents').doc(eventId) : undefined;
   const providerKey = claimRef ? await db.runTransaction(async tx => {
     const claim = (await tx.get(claimRef)).data();
     const fresh = (await tx.get(invoiceRef)).data();
-    if (!fresh || requestPayloadHash(fresh) !== requestPayloadHash(invoice)) throw new EmailSendError(409, 'The invoice is no longer eligible for dunning.');
+    const same = fresh !== undefined && requestPayloadHash(fresh) === requestPayloadHash(invoice);
+    if (input.approved) {
+      if (!same) throw new EmailSendError(409, CHANGED_SINCE);
+      if (claim?.event !== 'pending') throw new EmailSendError(409, 'This email was already taken up for sending.');
+      tx.update(claimRef, { ...logBase, event: 'sending', timestamp: new Date().toISOString() });
+      return `${claimRef.id}-${Number(claim.attempt) || 1}`;
+    }
+    if (!same) throw new EmailSendError(409, 'The invoice is no longer eligible for dunning.');
     if (claim && claim.event !== 'retry-authorized') throw new EmailSendError(409, 'Dunning delivery is already claimed. If its outcome is pending, check the provider and reconcile the send log before retrying.');
     const attempt = Number(claim?.attempt || 0) + 1;
     tx.set(claimRef, { id: claimRef.id, ...logBase, event: 'pending', attempt, timestamp: new Date().toISOString() });
@@ -193,7 +208,12 @@ export async function emailInvoice(db: Firestore, input: EmailInvoiceInput) {
     const copyMark = await takeCopyMark(db, 'invoice', input.invoiceId, workspace as { taxProfiles?: TaxProfiles });
     const pdf = await generateDocumentPdf('invoice', { ...invoice, id: input.invoiceId }, workspace, { paymentUrl: linkOf(), language: effectiveLanguage, terms: contactTerms(customer), ...contactAddress(customer), ...(copyMark ? { copyMark } : {}) });
     attachments = [{ filename: `invoice_${String(invoice.number || input.invoiceId)}.pdf`, content: pdf, contentType: 'application/pdf' }];
-  } catch {
+  } catch (err) {
+    // the person was told the invoice comes with it
+    if (input.approved && claimRef) {
+      await claimRef.update({ event: 'failed', error: 'The PDF of the invoice could not be made.' });
+      throw new EmailSendError(409, `The PDF of the invoice could not be made: ${err instanceof Error ? err.message : String(err)}`);
+    }
     attachments = undefined;
   }
 
@@ -201,7 +221,9 @@ export async function emailInvoice(db: Firestore, input: EmailInvoiceInput) {
   try {
     result = await sendMail({ to, subject: message.subject, html: message.html, text: message.text, attachments, ...(providerKey ? { idempotencyKey: providerKey } : {}) });
   } catch (err) {
-    if (claimRef) await claimRef.update({ event: 'ambiguous', error: 'Provider outcome unknown; verify delivery before authorizing a retry.' }).catch(() => undefined);
+    // the provider said no: it did not go, and may be approved again
+    if (input.approved && claimRef && err instanceof MailRejected && err.notSent) await claimRef.update({ event: 'failed', error: err.message.slice(0, 300) });
+    else if (claimRef) await claimRef.update({ event: 'ambiguous', error: 'Provider outcome unknown; verify delivery before authorizing a retry.' }).catch(() => undefined);
     else await logEmailEvent(db, { ...logBase, event: 'failed', error: err instanceof Error ? err.message.slice(0, 300) : String(err) });
     throw new EmailSendError(502, `The email could not be sent: ${err instanceof Error ? err.message : String(err)}`);
   }
@@ -211,7 +233,6 @@ export async function emailInvoice(db: Firestore, input: EmailInvoiceInput) {
 
   const now = new Date().toISOString();
   const metadata: Record<string, unknown> = {
-    ...(invoice.metadata || {}),
     lastSentAt: now,
     sentTo: to,
     sendCount: (Number(invoice.metadata?.sendCount) || 0) + 1,
@@ -238,7 +259,10 @@ export async function emailInvoice(db: Firestore, input: EmailInvoiceInput) {
     metadata.lastDunningAt = now;
     metadata.lastDunningStep = dunningStep;
   }
-  await invoiceRef.update({
+  // beside what others wrote on the invoice while the email was on its way
+  await db.runTransaction(async tx => {
+    const kept = (await tx.get(invoiceRef)).data()?.metadata as Record<string, unknown> | undefined;
+    tx.update(invoiceRef, {
     // pending/approved → sent (all are issued, already in the books); other statuses stay
     ...(invoice.status === 'pending' || invoice.status === 'approved' ? { status: 'sent' } : {}),
     // an approver (or a delegate approving in place) sending a held invoice signs it off on the spot (BE-04),
@@ -246,8 +270,9 @@ export async function emailInvoice(db: Firestore, input: EmailInvoiceInput) {
     ...(held && approver && !input.system
       ? { approval: approvalDecision(settings, 'approved', { uid: input.uid, now }) }
       : {}),
-    metadata,
+    metadata: { ...(kept ?? {}), ...metadata },
     updatedAt: now,
+    });
   });
   if (input.template === 'invoice') {
     await notify(db, {

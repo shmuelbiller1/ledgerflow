@@ -3149,8 +3149,21 @@
   "invoiceEmail.notLate": "This invoice is not late yet, so no reminder is written",
   "invoiceEmail.sentToday": "A reminder for this invoice already went out today",
   "invoiceEmail.approvedToday": "An email like this for this invoice was already approved today",
-  "invoiceEmail.notSent": "The email about invoice {number} was not sent",
   "invoiceEmail.emailTo": "Email to {to}",
   "invoiceEmail.noInvoice": "This invoice is not in the selected workspace",
-  "invoiceEmail.noCustomer": "The customer of this invoice is not in the selected workspace"
+  "invoiceEmail.noCustomer": "The customer of this invoice is not in the selected workspace",
+  "sandboxReviewPlan.readFirst": "An email: read it, then choose it to send it",
+  "invoiceEmail.changedSince": "The invoice, the customer or the words changed after you approved this email, so it was not sent. Write it again",
+  "invoiceEmail.hiddenLetters": "The text holds hidden letters that a person cannot see. Write it without them",
+  "invoiceEmail.tooLong": "The email is too long. Write it shorter",
+  "invoiceEmail.alreadyTaken": "This email was already taken up for sending",
+  "invoiceEmail.pdfFailed": "The PDF of the invoice could not be made: {err}",
+  "invoiceEmail.to": "To: {to}",
+  "invoiceEmail.subject": "Subject: {subject}",
+  "invoiceEmail.comesWith": "The invoice comes with it as a PDF, and a button opens it",
+  "invoiceEmail.paper": "This customer asked for paper, not email",
+  "invoiceEmail.signs": "Sending this also approves the invoice, which is over the approval limit",
+  "invoiceEmail.serverStopped": "The server stopped before the email was finished",
+  "invoiceEmail.linkHere": "[link to the invoice]",
+  "invoiceEmail.noPdf": "The PDF of the invoice could not be made"
 }
