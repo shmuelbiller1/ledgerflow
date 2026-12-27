@@ -14,7 +14,7 @@ import { useGuardedClose } from '../../hooks/useUnsavedChangesGuard';
 import { useFormDraft } from '../../hooks/useFormDraft';
 import { useNewRecord } from '../../hooks/useNewRecord';
 import { keptWith } from '../../lib/formDrafts';
-import { formatCurrency, formatDate, getLocalDateISO, readAmountCents } from '../../lib/utils';
+import { formatCurrency, formatDate, formatDecimal, getLocalDateISO, readAmountCents } from '../../lib/utils';
 import { isDefinitiveCommandRefusal } from '../../lib/commandTransport';
 import { Plus, ArrowRight, FileText, Eye, Download, Paperclip } from 'lucide-react';
 import { nextDocumentNumber } from '../../services/documentNumbers';
@@ -195,10 +195,12 @@ function EstimatesView() {
     valid: (v: unknown): v is typeof draftValue => keptWith(v, ['customerId', 'description', 'amountDollars', 'expiryDate'], 'lines') && v.currency === workspaceCurrency,
   });
   useNewRecord('estimate', canWrite, () => setIsCreating(true));
-  const closeCreateEstimate = useGuardedClose(estimateDirty, t('estimatesView.estimate'), () => { draft.clear(); resetCreateEstimate(); }, isCreating);
+  const guardedCloseCreateEstimate = useGuardedClose(estimateDirty, t('estimatesView.estimate'), () => { draft.clear(); resetCreateEstimate(); }, isCreating);
+  const closeCreateEstimate = () => { if (!isSubmitting) guardedCloseCreateEstimate(); };
 
   const handleCreateEstimate = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmitting) return;
     if (!currentWorkspaceId || !user) return;
     setCreateError(null);
     setSaveError('');
@@ -472,7 +474,7 @@ function EstimatesView() {
                       type="number"
                       step={amountStep(workspaceCurrency)}
                       min={amountStep(workspaceCurrency)}
-                      placeholder="0.00"
+                      placeholder={formatDecimal(0, workspaceCurrency)}
                       value={amountDollars}
                       onChange={e => { setAmountDollars(e.target.value); clearFieldError('estimate-amount'); }}
                       required
@@ -538,14 +540,17 @@ function EstimatesView() {
             <button
               type="button"
               onClick={closeCreateEstimate}
-              className="px-3 py-1.5 text-xs text-[var(--muted)] hover:bg-[var(--elevated)] dark:hover:bg-[var(--surface)] rounded-lg"
+              disabled={isSubmitting}
+              aria-busy={isSubmitting}
+              className="px-3 py-1.5 text-xs text-[var(--muted)] hover:bg-[var(--elevated)] dark:hover:bg-[var(--surface)] rounded-lg disabled:opacity-50"
             >
               {t('estimateDepositDialog.cancel')}
             </button>
             <button
               type="submit"
               disabled={isSubmitting}
-              className="px-4 py-1.5 text-xs font-semibold bg-[var(--pos)] hover:bg-[var(--pos)] text-[var(--on-pos)] rounded-lg"
+              aria-busy={isSubmitting}
+              className="px-4 py-1.5 text-xs font-semibold bg-[var(--pos)] hover:bg-[var(--pos)] text-[var(--on-pos)] rounded-lg disabled:opacity-50"
             >
               {t('estimatesView.saveEstimate')}
             </button>

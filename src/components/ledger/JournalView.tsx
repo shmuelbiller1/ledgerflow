@@ -80,6 +80,7 @@ export default function JournalView({ journalEntries = [], formatCurrency, canEd
   const [open, setOpen] = useState<string | null>(null);
   const [filesOpenId, setFilesOpenId] = useState<string | null>(null);
   const [reversing, setReversing] = useState<string | null>(null);
+  const [reversingBusy, setReversingBusy] = useState(false);
   const [reverseOn, setReverseOn] = useState(getLocalDateISO());
   const [reason, setReason] = useState('');
   const [repeating, setRepeating] = useState<string | null>(null);
@@ -226,9 +227,9 @@ export default function JournalView({ journalEntries = [], formatCurrency, canEd
                     <label className="flex items-center gap-1">{words('journalView.why')}
                       <input value={reason} onChange={ev => setReason(ev.target.value)} placeholder={words('journalView.enteredTwice')} className="input-field px-2 py-1 border border-[var(--line)] rounded bg-[var(--panel)]" />
                     </label>
-                    <button type="button" disabled={!reason.trim() || reverseOn < String(e.date).slice(0, 10)}
-                      onClick={async () => { await onReverse?.(e, reverseOn, reason.trim()); setReversing(null); }}
-                      className="btn-danger">{words('journalView.reverse3')}</button>
+                    <button type="button" disabled={!reason.trim() || reverseOn < String(e.date).slice(0, 10) || reversingBusy} aria-busy={reversingBusy}
+                      onClick={async () => { if (reversingBusy) return; setReversingBusy(true); try { await onReverse?.(e, reverseOn, reason.trim()); setReversing(null); } finally { setReversingBusy(false); } }}
+                      className="btn-danger">{reversingBusy ? words('journalView.reversing') : words('journalView.reverse3')}</button>
                     <button type="button" onClick={() => setReversing(null)} className="btn-quiet">{words('journalEntryModal.cancel')}</button>
                   </div>
                 )}

@@ -105,7 +105,7 @@ export function TransactionGridBody({ model }: { model: TransactionGridModel }) 
    if (focusedIndex < 0) return;
    listRef.current?.scrollToItem(focusedIndex, 'smart');
  }, [focusedIndex, editingId, viewMode]);
- return (<div className="flex-1 min-h-0 overflow-x-auto overflow-y-auto relative bg-[var(--surface)]" dir="auto">
+ return (      <div role="region" aria-label={words('transactionGridBody.filterStatus')} tabIndex={0} className="flex-1 min-h-0 overflow-x-auto overflow-y-auto relative bg-[var(--surface)]" dir="auto">
         {viewMode === 'grid' ? (
           <TransactionGridKeyboardRegion
             className="min-w-0"
@@ -402,7 +402,7 @@ export function TransactionGridBody({ model }: { model: TransactionGridModel }) 
                     className={cn("opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 p-1 hover:bg-[var(--surface)]/10", ((filterCriteria?.selectedStatuses?.length ?? 0) > 0) && "opacity-100 text-[var(--pos)]")}
                   />
                   <FilterPopover id={`${formId}-filter-status`} title={words('transactionGridBody.filterType')} open={activeFilterColumn === 'status'} onClose={() => setActiveFilterColumn(null)} width="w-48" align="end" cursorDefault={false}>
-                      <div className="max-h-64 overflow-y-auto space-y-1 custom-scrollbar">
+                      <div role="region" aria-label={words('transactionGridBody.filterType')} tabIndex={0} className="max-h-64 overflow-y-auto space-y-1 custom-scrollbar">
                         {(['Active', 'Pending', 'Void', 'Reconciled'] as const).map(val => (
                           <FilterOption key={val} id={`${formId}-status-${encodeURIComponent(val)}`} ariaLabel={words('transactionGridBody.statusFilter', { val: words(`transactionGridBody.status.${val}`) })} checked={filterCriteria?.selectedStatuses?.includes(val)} onChange={() => toggleColumnFilter('status', val)}>{words(`transactionGridBody.status.${val}`)}</FilterOption>
                         ))}

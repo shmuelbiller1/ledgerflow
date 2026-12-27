@@ -130,6 +130,8 @@ export default function JournalEntryModal({ isOpen, onClose, user, accounts, wor
   const [templates, setTemplates] = useState<JournalTemplate[]>([]);
   const [templateId, setTemplateId] = useState('');
   const [templateName, setTemplateName] = useState<string | null>(null);
+  const [templateBusy, setTemplateBusy] = useState(false);
+  const [savingEntry, setSavingEntry] = useState(false);
   const chosenTemplate = templates.find(t => t.id === templateId);
 
   useEffect(() => {
@@ -157,9 +159,11 @@ export default function JournalEntryModal({ isOpen, onClose, user, accounts, wor
   };
 
   const saveTemplate = async () => {
+    if (templateBusy) return;
     const input = { name: (templateName || '').trim(), description: description.trim(), adjusting, lines: templateLines(balancedInCurrency(lines, { from: transactionCurrency, to: baseCurrency })) };
     const problem = templateProblem(input, new Set(accounts.map(a => a.id)));
     if (problem) { toast.error(problem); return; }
+    setTemplateBusy(true);
     try {
       const { template, replaced } = await saveJournalTemplate(workspaceId, input);
       setTemplates(list => [...list.filter(t => t.id !== template.id), template].sort((a, b) => a.name.localeCompare(b.name)));
@@ -168,11 +172,12 @@ export default function JournalEntryModal({ isOpen, onClose, user, accounts, wor
       toast.success(replaced ? tx('journalEntryModal.templateReplaced', { name: template.name }) : tx('journalEntryModal.savedAsTemplate', { name: template.name }));
     } catch (err) {
       toast.error(err instanceof Error ? err.message : String(err));
-    }
+    } finally { setTemplateBusy(false); }
   };
 
   const removeTemplate = async () => {
-    if (!chosenTemplate || !safeConfirm(tx('journalEntryModal.removeTemplateEntriesAlreadyMade', { name: chosenTemplate.name }))) return;
+    if (templateBusy || !chosenTemplate || !safeConfirm(tx('journalEntryModal.removeTemplateEntriesAlreadyMade', { name: chosenTemplate.name }))) return;
+    setTemplateBusy(true);
     try {
       await removeJournalTemplate(workspaceId, chosenTemplate.id);
       setTemplates(list => list.filter(t => t.id !== chosenTemplate.id));
@@ -180,7 +185,7 @@ export default function JournalEntryModal({ isOpen, onClose, user, accounts, wor
       toast.success(tx('journalEntryModal.templateRemoved', { name: chosenTemplate.name }));
     } catch (err) {
       toast.error(err instanceof Error ? err.message : String(err));
-    }
+    } finally { setTemplateBusy(false); }
   };
 
   // EU-B3: a typed entry is kept in this browser until it is recorded or discarded (closing keeps it)
@@ -200,6 +205,7 @@ export default function JournalEntryModal({ isOpen, onClose, user, accounts, wor
     valid: (v: unknown): v is typeof draftValue => typeof v === 'object' && v !== null && Array.isArray((v as { lines?: unknown }).lines) && (v as { lines: unknown[] }).lines.length > 0,
   });
   const requestClose = () => {
+    if (savingEntry) return;
     if (!formDirty || safeConfirm(tx('journalEntryModal.discardYourChangesJournalEntry'))) { draft.clear(); onClose(); }
   };
   // refresh, back and closing the tab cannot be intercepted by the dialog, so they ask here
@@ -291,6 +297,7 @@ export default function JournalEntryModal({ isOpen, onClose, user, accounts, wor
   /** Validates double-entry balance, registers line dimension labels sequentially, preserves workspace project IDs, and posts the journal entry. */
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (savingEntry) return;
     if (isLocked) {
       showFieldError('je-date', tx('journalEntryModal.ledgerPeriodSealedCannotModify', { lockDate: String(lockDate) }));
       toast.error(tx('journalEntryModal.ledgerPeriodSealedCannotModify', { lockDate: String(lockDate) }));
@@ -304,6 +311,7 @@ export default function JournalEntryModal({ isOpen, onClose, user, accounts, wor
       return;
     }
 
+    setSavingEntry(true);
     try {
       const isForeignCurrency = transactionCurrency !== baseCurrency;
       if (isForeignCurrency && !(exchangeRate && exchangeRate > 0)) {
@@ -486,7 +494,7 @@ export default function JournalEntryModal({ isOpen, onClose, user, accounts, wor
       // PREV-5: why, in words (it said only "Failed to record journal entry"); the entry stays in the form
       const described = describeError(error, 'create', uiLanguageNow());
       toast.error(tx('journalEntryModal.journalEntryNotRecorded', { title: described.title.charAt(0).toLowerCase(), title2: described.title.slice(1) }), { description: described.remedy });
-    }
+    } finally { setSavingEntry(false); }
   };
 
   const activeCurrency = (transactionCurrency && /^[A-Z]{3}$/.test(transactionCurrency)) ? transactionCurrency : (baseCurrency || openBooksCurrency());
@@ -519,12 +527,12 @@ export default function JournalEntryModal({ isOpen, onClose, user, accounts, wor
                   <p className="text-xs md:text-sm text-[var(--muted)] font-medium">{tx('journalEntryModal.recordManualAdjustmentsLedger')}</p>
                 </div>
               </div>
-              <button aria-label={tx('journalEntryModal.close')} onClick={requestClose} className="dialog-close p-2 hover:bg-[var(--ink)] rounded-full transition-colors shrink-0 cursor-pointer"><X size={20} className="text-[var(--muted)]" /></button>
+              <button aria-label={tx('journalEntryModal.close')} onClick={requestClose} disabled={savingEntry} aria-busy={savingEntry} className="dialog-close p-2 hover:bg-[var(--ink)] rounded-full transition-colors shrink-0 cursor-pointer disabled:opacity-50"><X size={20} className="text-[var(--muted)]" /></button>
             </div>
 
             {/* Form Content */}
             {draft.banner}
-            <form ref={formRef} onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-4 md:p-6 lg:p-8 space-y-6 md:space-y-8">
+            <form ref={formRef} onSubmit={handleSubmit} role="region" aria-labelledby={titleId} tabIndex={0} aria-busy={savingEntry} className="flex-1 overflow-y-auto p-4 md:p-6 lg:p-8 space-y-6 md:space-y-8">
               {isLocked && (
                 <div className="p-4 rounded-xl bg-[var(--warn)]/10 border border-[var(--warn-line)]/20 text-[var(--warn)] dark:text-[var(--warn)] flex items-start gap-3">
                   <AlertCircle size={20} className="shrink-0 mt-0.5" />
@@ -663,7 +671,7 @@ export default function JournalEntryModal({ isOpen, onClose, user, accounts, wor
                   )}
                   {chosenTemplate && <span className="text-xs text-[var(--muted)]">{templateSummary(chosenTemplate, c => formatCurrency(c, activeCurrency))}</span>}
                   {chosenTemplate && canSaveTemplates && (
-                    <button type="button" onClick={() => void removeTemplate()} className="text-xs text-[var(--muted)] hover:text-[var(--neg)] cursor-pointer">{tx('journalEntryModal.removeTemplate')}</button>
+                    <button type="button" onClick={() => void removeTemplate()} disabled={templateBusy} aria-busy={templateBusy} className="text-xs text-[var(--muted)] hover:text-[var(--neg)] cursor-pointer disabled:opacity-50">{templateBusy ? tx('journalEntryModal.savingTemplate') : tx('journalEntryModal.removeTemplate')}</button>
                   )}
                   {canSaveTemplates && (templateName === null ? (
                     <button type="button" onClick={() => setTemplateName(chosenTemplate?.name || description.trim())}
@@ -672,8 +680,8 @@ export default function JournalEntryModal({ isOpen, onClose, user, accounts, wor
                     <span className="flex flex-wrap items-center gap-2">
                       <input aria-label={tx('journalEntryModal.templateName')} value={templateName} maxLength={60} onChange={e => setTemplateName(e.target.value)} placeholder={tx('journalEntryModal.eGMonthlyPayrollAccrual')}
                         dir="auto" className="input-field px-3 py-1.5 bg-[var(--ink)] border border-[var(--line)] rounded-lg text-[var(--text)]" />
-                      <button type="button" onClick={() => void saveTemplate()} disabled={!templateName.trim()}
-                        className="px-3 py-1.5 text-xs rounded-lg bg-[var(--brass)] text-[var(--ink)] font-bold disabled:opacity-50 cursor-pointer">{tx('journalEntryModal.saveTemplate')}</button>
+                      <button type="button" onClick={() => void saveTemplate()} disabled={!templateName.trim() || templateBusy} aria-busy={templateBusy}
+                        className="px-3 py-1.5 text-xs rounded-lg bg-[var(--brass)] text-[var(--ink)] font-bold disabled:opacity-50 cursor-pointer">{templateBusy ? tx('journalEntryModal.savingTemplate') : tx('journalEntryModal.saveTemplate')}</button>
                       <button type="button" onClick={() => setTemplateName(null)} className="text-xs text-[var(--muted)] hover:underline cursor-pointer">{tx('journalEntryModal.cancel')}</button>
                       <span className="text-xs text-[var(--muted)]">{tx('journalEntryModal.keepsAccountsAnyAmountsTyped')}</span>
                     </span>
@@ -742,7 +750,9 @@ export default function JournalEntryModal({ isOpen, onClose, user, accounts, wor
               <button 
                 type="button"
                 onClick={requestClose}
-                className="py-3 px-4 bg-[var(--surface)] border border-[var(--line)] text-[var(--muted)] rounded-xl font-bold hover:bg-[var(--ink)] hover:text-[var(--text)] transition-all order-2 sm:order-1 sm:flex-1 cursor-pointer text-xs uppercase tracking-wider"
+                disabled={savingEntry}
+                aria-busy={savingEntry}
+                className="py-3 px-4 bg-[var(--surface)] border border-[var(--line)] text-[var(--muted)] rounded-xl font-bold hover:bg-[var(--ink)] hover:text-[var(--text)] transition-all order-2 sm:order-1 sm:flex-1 cursor-pointer text-xs uppercase tracking-wider disabled:opacity-50"
                aria-label={tx('journalEntryModal.discardEntry')}>
                 {tx('journalEntryModal.discardEntry')}
               </button>

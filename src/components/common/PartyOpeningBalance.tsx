@@ -57,6 +57,7 @@ export default function PartyOpeningBalance({ side, party }: { side: PartySide; 
   if (accountsCapped || !accountsHealth.ready || (isGuest && !accountsLoaded)) return <span className="text-[var(--muted)]">{t('partyOpeningBalance.cannotAddOpeningBalanceWhile')}</span>;
 
   const add = async () => {
+    if (busy) return;
     const cents = parseInlineValue('money', amount, currency); // MU-01: the books' minor units
     if (typeof cents !== 'number' || cents <= 0) { toast.error(t('partyOpeningBalance.enterAmountAbove0')); return; }
     setBusy(true);
@@ -84,7 +85,7 @@ export default function PartyOpeningBalance({ side, party }: { side: PartySide; 
   return (
     <span className="flex flex-wrap items-center gap-1.5">
       <label htmlFor={`${id}-amount`} className="sr-only">{t('partyOpeningBalance.openingBalance', { name: party.name })}</label>
-      <input id={`${id}-amount`} inputMode="decimal" placeholder={formatDecimal(0, currency)} value={amount} onChange={e => setAmount(e.target.value)}
+      <input id={`${id}-amount`} inputMode="decimal" disabled={busy} placeholder={formatDecimal(0, currency)} value={amount} onChange={e => setAmount(e.target.value)}
         aria-describedby={`${id}-currency`} onKeyDown={e => { if (e.key === 'Enter') void add(); }} className={`input-field ${field} w-24 text-right`} />
       <span id={`${id}-currency`} className="text-xs text-[var(--muted)]">{currency}</span>
       <label htmlFor={`${id}-date`} className="sr-only">{t('partyOpeningBalance.openingBalanceDate')}</label>

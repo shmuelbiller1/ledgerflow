@@ -558,5 +558,6 @@
   "groupSummaryExport.salesDifference": "ההפרש בין שני אלה (נשאר ברווח הנקי)",
   "groupSummaryExport.eliminatedInvestment": "הוצא: השקעת חברת האם בחברות",
   "groupSummaryExport.goodwill": "מוניטין שנשאר בסכום (הערכה לפי ערך בספרים)",
-  "groupSummaryExport.belowBookValue": "שולם פחות מהחלק בערך בספרים (נשאר בהון)"
+  "groupSummaryExport.belowBookValue": "שולם פחות מהחלק בערך בספרים (נשאר בהון)",
+  "emailMeMondays.saving": "שומרים…"
 }

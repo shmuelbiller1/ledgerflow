@@ -638,5 +638,7 @@
   "accountKind.customer_deposits": "Customer deposits",
   "accountKind.other_liability": "Other debt",
   "accountKind.cost_of_goods": "Cost of what is sold",
-  "accountKind.operating_expense": "Running cost"
+  "accountKind.operating_expense": "Running cost",
+  "journalEntryModal.savingTemplate": "Saving…",
+  "journalView.reversing": "Reversing…"
 }

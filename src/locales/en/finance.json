@@ -479,5 +479,6 @@
   "returnedLinesPanel.explain": "These bank lines say so, for the amount of a payment in your books.",
   "returnedLinesPanel.could": "Could be the payment of {name} from {date}",
   "returnedLinesPanel.record": "Record it",
-  "returnedLinesPanel.recordFor": "Record it: the bank returned the payment of {name} ({line})"
+  "returnedLinesPanel.recordFor": "Record it: the bank returned the payment of {name} ({line})",
+  "fiscalPeriodManager.closing": "Closing…"
 }

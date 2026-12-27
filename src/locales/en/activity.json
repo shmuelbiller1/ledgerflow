@@ -17,5 +17,8 @@
   "customerActivityTimeline.emailGeneric": "Email",
   "customerActivityTimeline.step": "Step",
   "customerActivityTimeline.to": "to",
-  "customerActivityTimeline.by": "by"
+  "customerActivityTimeline.by": "by",
+  "customerActivityTimeline.loadingEmailHistory": "Loading email history…",
+  "customerActivityTimeline.emailHistoryFailed": "Email history could not be loaded.",
+  "customerActivityTimeline.tryAgain": "Try again"
 }

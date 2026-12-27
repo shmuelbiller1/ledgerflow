@@ -638,5 +638,7 @@
   "accountKind.customer_deposits": "מקדמות מלקוחות",
   "accountKind.other_liability": "חוב אחר",
   "accountKind.cost_of_goods": "עלות המכר",
-  "accountKind.operating_expense": "הוצאה שוטפת"
+  "accountKind.operating_expense": "הוצאה שוטפת",
+  "journalEntryModal.savingTemplate": "שומרים…",
+  "journalView.reversing": "מבטלים…"
 }

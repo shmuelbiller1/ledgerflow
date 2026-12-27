@@ -40,6 +40,7 @@ export default function EmailStatementsButton({ className, scope, label, confirm
   if (!workspaceId || role === 'viewer') return null;
 
   const run = async () => {
+    if (busy) return;
     if (!safeConfirm(confirmText || t('emailStatementsButton.emailStatementEveryActiveCustomer'))) return;
     setBusy(true);
     try {
@@ -61,7 +62,7 @@ export default function EmailStatementsButton({ className, scope, label, confirm
   };
 
   return (
-    <button type="button" disabled={busy} onClick={run}
+    <button type="button" disabled={busy} aria-busy={busy} onClick={run}
       className={className || 'btn-tonal'}>
       <Mail aria-hidden="true" className="w-3.5 h-3.5" /> {busy ? t('emailStatementsButton.sending') : label || t('emailStatementsButton.emailStatements')}
     </button>

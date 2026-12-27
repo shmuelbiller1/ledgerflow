@@ -647,5 +647,6 @@
   "withholdingRates.remove": "Remove {name}",
   "withholdingRates.removed": "{name} removed. Vendors that used it have no rate now.",
   "withholdingRates.saved": "{name} saved.",
-  "withholdingRates.notSaved": "The rates were not saved. Try again."
+  "withholdingRates.notSaved": "The rates were not saved. Try again.",
+  "emailSettings.saving": "Saving…"
 }

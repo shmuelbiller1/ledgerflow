@@ -558,5 +558,6 @@
   "groupSummaryExport.salesDifference": "Difference between those two (kept in net income)",
   "groupSummaryExport.eliminatedInvestment": "Taken out: the parent's investment in the companies",
   "groupSummaryExport.goodwill": "Goodwill kept in the total (a book-value estimate)",
-  "groupSummaryExport.belowBookValue": "Paid below the share of book value (left in equity)"
+  "groupSummaryExport.belowBookValue": "Paid below the share of book value (left in equity)",
+  "emailMeMondays.saving": "Saving…"
 }
