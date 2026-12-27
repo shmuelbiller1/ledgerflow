@@ -39,7 +39,6 @@ const labelledAsOfParams = z.object({ asOfDate: dayParam.optional(), labels: lab
 
 function buildAgingReportDefinition(side: 'ar' | 'ap') {
   const isAr = side === 'ar';
-  const docType: 'invoice' | 'bill' = isAr ? 'invoice' : 'bill';
   return defineReport({
     id: isAr ? 'ar-aging-summary' : 'ap-aging-summary',
     title: isAr ? registeredReportsRows['registeredOperationalReports.title'].en : registeredReportsRows['registeredOperationalReports.title2'].en,
