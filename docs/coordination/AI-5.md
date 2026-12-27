@@ -29,7 +29,7 @@ Bank statement files, CSV/QuickBooks imports, exports and document files. Not ho
    - [x] **#1293 statement by entity:** "not in this statement" lists payments of any date and direction (`statementByEntity.ts:293`). Apply `computeStatement`'s direction and date ≤ end filter first. **Fixed in #1394 (ee0f0b666).**
    - [x] **#1276 receipt capture:** a receipt with no stated currency is parsed as two decimals and labelled with the book currency (`receipt-capture.ts:153`). JPY "12.50" shows JPY 1250. Show it without a code, or refuse. **Fixed in #1387 (5bb5ff77d).**
    - [x] **#1237 receipt e-mail date:** the Date header becomes a UTC day (`receiptEmailParser.ts:218`), so a bill can land in the previous (closed) period. Use the header's offset or the workspace time zone. **Fixed in #1394 (ee0f0b666).**
-   - [ ] **#1094 statement upload date order:** `dateOrder: 'auto'` refuses files that are not ambiguous (`logsUploadRoutes.ts:124`). Resolve to US order when any second part is above 12.
+   - [x] (fixed; checked on main 27 Dec, AI #1: `detectDateOrder` reads the order from the file, and a second part above 12 means month first) **#1094 statement upload date order:** `dateOrder: 'auto'` refuses files that are not ambiguous (`logsUploadRoutes.ts:124`). Resolve to US order when any second part is above 12.
    - [x] **#1096 re-import after delete:** a deleted imported record is never imported again, because the link stays (`recordImportService.ts:232`). Check that the linked record still exists, as `openItemImportService` does. Fixed in #1516 (LB-22).
 
 ## Older task lists (historical; items still open here were moved to the active queue or retired)

@@ -4,7 +4,7 @@ import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { formatCurrency, readAmountCents } from '../../lib/utils';
 import { currencyDigits } from '../../lib/currencyMinorUnits';
-import { hourlyProblem, isHourly } from '../../lib/hourlyPay';
+import { hourlyProblem, isHourly } from '../../areas/payroll/domain/hourlyPay';
 import { useHandOvers } from '../collaboration/useHandOvers';
 import type { Employee } from '../../types';
 import { saveEmployee } from '../../lib/recordWrites';

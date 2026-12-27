@@ -130,5 +130,20 @@
   "booksOverview.bankLines": "Bank lines to match",
   "booksOverview.monthEnd": "Month-end steps left",
   "booksOverview.customersCredits": "Open customer credits, already taken off",
-  "booksOverview.suppliersCredits": "Open supplier credits, already taken off"
+  "booksOverview.suppliersCredits": "Open supplier credits, already taken off",
+  "openDocuments.invoicesTitle": "Unpaid invoices, one by one",
+  "openDocuments.billsTitle": "Unpaid bills, one by one",
+  "openDocuments.customer": "Customer",
+  "openDocuments.vendor": "Vendor",
+  "openDocuments.number": "Number",
+  "openDocuments.kind": "Document",
+  "openDocuments.date": "Date",
+  "openDocuments.dueDate": "Due",
+  "openDocuments.daysLate": "Days late",
+  "openDocuments.late": "Late",
+  "openDocuments.open": "Open",
+  "openDocuments.invoice": "Invoice",
+  "openDocuments.bill": "Bill",
+  "openDocuments.creditNote": "Credit note",
+  "openDocuments.vendorCredit": "Vendor credit"
 }

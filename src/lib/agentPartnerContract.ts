@@ -165,7 +165,7 @@ export type PartnerSavedList = typeof PARTNER_SAVED_LISTS[number];
 /** The registered reports `books.read` can run, with every row. */
 export const PARTNER_BOOK_REPORTS = [
   'books-overview',
-  'profit-and-loss', 'balance-sheet', 'trial-balance', 'cash-flow-statement', 'general-ledger', 'ar-aging-summary', 'ap-aging-summary',
+  'profit-and-loss', 'balance-sheet', 'trial-balance', 'cash-flow-statement', 'general-ledger', 'ar-aging-summary', 'ap-aging-summary', 'open-invoices', 'open-bills',
   'sales-by-customer', 'expenses-by-vendor', 'payment-ledger', 'budget-vs-actual', 'inventory-valuation', 'tax-summary', 'month-end-checklist',
   'profitability', 'depreciation-ledger', 'vendor-1099-readiness', 'vendor-withholding', 'contact-statement',
   'by-label', 'balance-sheet-by-label',
@@ -508,6 +508,8 @@ export interface PartnerCapabilities {
   limits: { pageSizeMax: number; recordsPerAnswerMax?: number; maxRequestBytes: number; rateLimitPerMinute: number };
   mcp: { endpoint: string; transport: 'streamable-http'; supportedProtocolVersions: string[] };
   prohibited: readonly string[];
+  /** what `prohibited` is about: doing it directly, not preparing it */
+  prohibitedMeans?: string;
   /** what this connection may still do today; amounts in minor units */
   left?: PartnerLeft;
   /** jobs of several steps this connection saved and has not finished: go on there */

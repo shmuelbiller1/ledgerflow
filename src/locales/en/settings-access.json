@@ -88,6 +88,8 @@
   "aISettings.on": "On",
   "aISettings.onlyAnswersCalculatedFromYour": "{off}: only answers calculated from your books. No AI is used and no AI credits are spent.",
   "aISettings.openAiAssistant": "Open AI assistant",
+  "aISettings.ownersAccountantsBookkeepersClearPatterns": "Only owners, accountants and bookkeepers can clear learned patterns.",
+  "aISettings.ownersAccountantsChangeAiSettings": "Only owners and accountants can change AI settings.",
   "aISettings.questionsYourBooksCannotAnswer": "{on}: questions your books cannot answer directly are answered by AI and use AI credits.",
   "aISettings.saveAssistantBoundary": "Save assistant boundary",
   "aISettings.saveMatchingThreshold": "Save matching threshold",

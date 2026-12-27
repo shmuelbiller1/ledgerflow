@@ -10,7 +10,7 @@
  * and never added across currencies. A linked file is recorded evidence on the checklist's terms;
  * nothing here approves, rejects or posts a claim.
  */
-import { receiptChecklist, type ReceiptChecklistInput, type ReceiptChecklistRow } from './receiptChecklist';
+import { receiptChecklist, type ReceiptChecklistInput, type ReceiptChecklistRow } from '../../../lib/receiptChecklist';
 
 export interface EmployeeExpenseRow {
   employee: string;
