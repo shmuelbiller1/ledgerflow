@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-27T09:11:16.840Z",
+  "generatedAt": "2026-12-27T10:38:58.895Z",
   "issues": [
     {
       "number": 150,
@@ -3714,8 +3714,8 @@
         },
         {
           "id": "SF-21",
-          "checked": false,
-          "text": "SF-21 [P3] A document in another currency that was paid in several parts can show one smallest unit (a cent) more or less per extra part on the overview and in the packs than in the books, because a document does not say how each part was rounded. Where: `openBaseCents` in `src/server/reports/partyReports.ts`. From: #1778."
+          "checked": true,
+          "text": "SF-21 [P3] A document in another currency that was paid in several parts can show one smallest unit (a cent) more or less per extra part on the overview and in the packs than in the books, because a document does not say how each part was rounded. Where: `openBaseCents` in `src/server/reports/partyReports.ts`. From: #1778. — fixed in #1961 (b3f89e6eb); its database update 20261227020000 still has to be run"
         },
         {
           "id": "SF-22",
@@ -3804,8 +3804,8 @@
         },
         {
           "id": "SF-45",
-          "checked": false,
-          "text": "SF-45 [P2] A view-only member can still get a supplier's full tax number from the dashboard refresh when it is kept under another name than `taxId` or `taxNumber` (`ein`, `vatNumber`, `gstin`, `companyNumber`…). Send only the fields the widgets read, or use the same rule as `private.lf_is_tax_number_field`, with a test. Where: `src/server/routes/balanceRoutes.ts` (`/dashboard-snapshot`). From: #1964."
+          "checked": true,
+          "text": "SF-45 [P2] A view-only member can still get a supplier's full tax number from the dashboard refresh when it is kept under another name than `taxId` or `taxNumber` (`ein`, `vatNumber`, `gstin`, `companyNumber`…). Send only the fields the widgets read, or use the same rule as `private.lf_is_tax_number_field`, with a test. Where: `src/server/routes/balanceRoutes.ts` (`/dashboard-snapshot`). From: #1964. — fixed in #1973 (e0009067b)"
         }
       ]
     },
@@ -4240,6 +4240,10 @@
       "type": "pr",
       "state": "merged"
     },
+    "1333": {
+      "type": "issue",
+      "state": "open"
+    },
     "1335": {
       "type": "issue",
       "state": "open"
@@ -4325,6 +4329,10 @@
       "state": "merged"
     },
     "1740": {
+      "type": "pr",
+      "state": "merged"
+    },
+    "1747": {
       "type": "pr",
       "state": "merged"
     },
