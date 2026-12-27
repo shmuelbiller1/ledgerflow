@@ -805,8 +805,8 @@ draft for each connection, then recording from the outside app. Checklist: #1470
 ## 23. Software that adapts to the business (owner, 25 Dec)
 
 The goal: LedgerFlow adapts to the business, and the business does not have to adapt to LedgerFlow. A person says in plain words what
-they want to see, and Flo or a connected outside agent puts it together from what the program already has. This comes after the open
-bugs and the present work; only step 1 is for now.
+they want to see, and Flo or a connected outside agent puts it together from what the program already has. Steps 1 to 4 are done;
+steps 5 and 6 are built now, beside the bugs (owner, 27 Dec).
 
 **Saved settings, never new program code.** What a person changes for themselves is a saved and checked description: which report parts,
 which labels, which periods to compare, which figures, in which order, and when to give notice. So nobody needs their own copy of the
