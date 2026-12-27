@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
+import { isViewOnlyMember } from '../../lib/guestActor';
 import { useUIStore } from '../../stores/useUIStore';
 import { useDataNeedsStore } from '../../stores/useDataNeedsStore';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
@@ -334,6 +335,7 @@ export function IsraelMonthJourneyPanel({ journey, preview, currency = 'ILS', mo
   const t = useArea(reportingWords);
   const reportText = useReportText();
   const goToPage = useUIStore(state => state.goToPage);
+  const viewOnly = useAuthStore(isViewOnlyMember);
   const problem = israelMonthProblem(monthText, getLocalDateISO());
 
   return <section aria-label={reportText('r.israel-month-journey', 'Israel month journey')} className="p-4 space-y-4 min-w-0">
@@ -352,9 +354,10 @@ export function IsraelMonthJourneyPanel({ journey, preview, currency = 'ILS', mo
       </label>
       <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]" disabled={!journey || loading}
         onClick={() => journey && downloadCsv(`israel-month-journey-${journey.month}`, [...IL_MONTH_JOURNEY_CSV_HEADERS, 'Capability'], ilMonthJourneyCsvRows(journey).map(row => [...row, taxCapabilityCsvValue('il-month-journey')]))}>{reportText('r.export-csv', 'Export CSV')}</button>
-      <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]" disabled={!preview?.draft}
+      <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]" disabled={!preview?.draft || viewOnly}
         onClick={() => preview?.draft && downloadText(`pcn874-${preview.startMonth === preview.endMonth ? preview.startMonth : `${preview.startMonth}-to-${preview.endMonth}`}-draft.txt`, preview.draft.text)}>{reportText('r.download-pcn874-draft', 'Download PCN874 draft')}</button>
     </div>
+    {viewOnly && <p className="text-sm text-[var(--muted)]">{t('form856ReportView.fullTaxNumbersNeedEditor')}</p>}
 
     <JourneyNotices problem={problem} loading={loading} partial={partial} problems={journey?.problems}
       loadingText={t('israelMonthJourneyReportView.loadingMonthsDocumentsReturnsRecorded')} />

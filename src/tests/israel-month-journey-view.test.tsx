@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import React from 'react';
 import { cleanup, render, screen } from '@testing-library/react';
 afterEach(() => cleanup());
+import { useAuthStore } from '../stores/useAuthStore';
 import { formatCurrency } from '../lib/utils';
 import { ilPcn874Preview, israelMonthJourney, type IsraelMonth } from '../lib/israelMonthJourney';
 import type { TaxProfiles } from '../lib/tax/profile';
@@ -111,6 +112,20 @@ test('A-152 screen: the download is offered only when every document maps and th
   const button = screen.getByRole('button', { name: 'Download PCN874 draft' }) as HTMLButtonElement;
   assert.equal(button.disabled, true);
   assert.match(screen.getByRole('status').textContent ?? '', /9-digit dealer number/);
+});
+
+test('#1029 screen: a view-only member cannot download the draft that carries suppliers\u2019 full tax numbers', () => {
+  const previous = useAuthStore.getState();
+  const ready = ilPcn874Preview({ month: '2026-09', generatedOn: '2026-10-19', currency: 'ILS', dealerId: '514000000', invoices: [invoices[0]], bills, customers, vendors, returns: journey().steps.find(s => s.id === 'vat-report')!.returns });
+  try {
+    for (const [role, held] of [['bookkeeper', false], ['viewer', true]] as const) {
+      useAuthStore.setState({ isGuest: false, user: { uid: 'p1' } as never, currentWorkspaceId: 'w1', workspaces: [{ id: 'w1', uid: 'someone', name: 'Print shop', currency: 'ILS', roles: { p1: role } } as never] });
+      panel({ preview: ready });
+      assert.equal((screen.getByRole('button', { name: 'Download PCN874 draft' }) as HTMLButtonElement).disabled, held, role);
+      assert.equal(screen.queryAllByText(/needs suppliers\u2019 full tax numbers/).length, held ? 1 : 0, role);
+      cleanup();
+    }
+  } finally { useAuthStore.setState(previous, true); }
 });
 
 test('A-152 screen: a month that is not written as one is reported, not guessed', () => {

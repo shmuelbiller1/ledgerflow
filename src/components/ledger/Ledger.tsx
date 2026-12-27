@@ -83,8 +83,6 @@ import { kindsForType } from '../../areas/accounting/domain/accountKind';
 import { ledgerWords } from '../../locales/areas/ledger';
 import { useArea } from '../../locales/useArea';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
-import { recordEntry } from '../../lib/recordEntries';
-import { monthTitle } from '../../lib/monthTitle';
 
 const Ledger = React.memo(() => {
   const words = useArea(ledgerWords);

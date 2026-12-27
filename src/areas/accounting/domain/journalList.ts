@@ -43,6 +43,7 @@ export function journalList(transactions: readonly Transaction[], accounts: read
 export function linesToCopy(lines: JournalListEntry['lines'], nodes: readonly DimensionNode[], projects: readonly Project[]): JournalListEntry['lines'] {
   const said = (label: string, value: string) => {
     const project = label === 'project' ? projects.find(p => p.id === value)?.name : undefined;
+    if (project && resolveWorkspaceProjectId([project], [...projects], [...nodes]) === value) return project;
     const name = project || nodes.find(node => node.dimensionId === label && node.id === value)?.description;
     if (!name) return value;
     // saving the copy finds a value for the name, and for a project a project too: both must be the ones the entry has

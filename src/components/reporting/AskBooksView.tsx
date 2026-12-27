@@ -1,4 +1,5 @@
 import { runCommand, ServerCommandError } from '../../lib/runCommand';
+import { useValuesWithProjects } from '../../areas/reports/ui/useLabelValues';
 import React, { useEffect, useMemo, useState } from 'react';
 import { MessageSquareText } from 'lucide-react';
 import { useAuthStore } from '../../stores/useAuthStore';
@@ -30,7 +31,7 @@ export default function AskBooksView() {
   const reportText = useReportText();
   const workspace = useAuthStore(s => s.getCurrentWorkspace());
   const accounts = useLedgerStore(s => s.accounts);
-  const nodes = useLedgerStore(s => s.dimensionNodes);
+  const nodes = useValuesWithProjects(true);
   const openRecord = useUIStore(s => s.openRecord);
   const [question, setQuestion] = useState('');
   const [reading, setReading] = useState<AskReading | null>(null);

@@ -1,6 +1,6 @@
 import type { Transaction } from '../types';
 import { entryLabel } from '../areas/reports/domain/entryLabels';
-import { reversalPairIds } from '../areas/reports/domain/reversalPairs';
+import { takenBackEntries } from '../areas/reports/domain/partyOfEntry';
 import { isPostable } from './txFilters';
 import { booksWords } from '../locales/areas/books-words';
 
@@ -18,7 +18,7 @@ export function ledgerComplianceStats(transactions: Transaction[]): ComplianceSt
   const project = entryLabel('project', []);
   const sameSigMap = new Map<string, number>();
   
-  const takenBack = reversalPairIds(transactions);
+  const takenBack = takenBackEntries(transactions);
 
   for (const t of transactions) {
     if (!isPostable(t)) continue;

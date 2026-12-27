@@ -50,6 +50,31 @@ export function categoryLine(entry: Entry, accounts: Chart): TransactionLine | u
   return places.length === 1 && line && !isWaiting(line, accounts) ? line : undefined;
 }
 
+/** The sides that say how an entry was settled, not what it was for. */
+const SETTLES = new Set(['cash', 'ar', 'ap']);
+
+export interface EntryPurpose { lines: (entry: Entry) => TransactionLine[]; text: (entry: Entry) => string }
+const purposes = new WeakMap<Chart, EntryPurpose>();
+/**
+ * What entries were for: the lines beside the bank and what customers and suppliers owe; those too when there is nothing else
+ * (a customer's payment), and every line of a transfer. The list, its order and its files say the same accounts.
+ */
+export function whatEntriesAreFor(accounts: Chart): EntryPurpose {
+  const known = purposes.get(accounts);
+  if (known) return known;
+  const chart = new Map(accounts.map(account => [account.id, account]));
+  const role = (line: TransactionLine) => resolveAccountRole(chart.get(line.accountId)) || '';
+  const lines = (entry: Entry) => {
+    const all = entry.lines || [], purpose = all.filter(line => !SETTLES.has(role(line)));
+    if (purpose.length) return purpose;
+    const owed = all.filter(line => role(line) !== 'cash');
+    return owed.length ? owed : [...all];
+  };
+  const purpose: EntryPurpose = { lines, text: entry => [...new Set(lines(entry).map(line => chart.get(line.accountId)?.name || line.accountName || '').filter(Boolean))].join('; ') };
+  purposes.set(accounts, purpose);
+  return purpose;
+}
+
 /** The entry's lines with the chosen account on the right side; null when it is not clear which side that is. */
 export function linesOnAccount(entry: Entry, account: Pick<ChartAccount, 'id' | 'name'>, accounts: Chart): TransactionLine[] | null {
   const lines = entry.lines || [];

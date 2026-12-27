@@ -1,28 +1,36 @@
 import { AlgorithmDefinition } from './types';
-import { Transaction } from '../../types';
+import { ChartAccount, Transaction } from '../../types';
+import { entryFacts, type EntryFacts } from '../../areas/reports/domain/entryFacts';
+import { saysWhatFor, takenBackEntries } from '../../areas/reports/domain/partyOfEntry';
 import { percentOf } from '../percentBar';
 import { shellWords } from '../../locales/areas/shell-words';
 import { insightShared } from '../../locales/areas/insight-shared';
 
-export function learnCrossDimensionRules(transactions: readonly Transaction[]) {
-  // Vendor -> Category/Account mapping frequency
-  const vendorToAccountFreq: Record<string, Record<string, number>> = {};
-  const vendorToProjectFreq: Record<string, Record<string, number>> = {};
+/**
+ * Which account and project each customer or supplier usually goes with. With the chart of accounts only the accounts an
+ * entry is about count (income, costs, stock and other assets bought): the bank is on one side of almost every entry, so counted along with
+ * them it kept every simple entry at 50%, under the share a rule needs.
+ */
+export function learnCrossDimensionRules(transactions: readonly Transaction[], accounts: readonly ChartAccount[] = [], facts: EntryFacts = entryFacts(undefined, transactions)) {
+  const chart = new Map(accounts.map(account => [account.id, account]));
+  // keyed by typed names: no prototype, so "constructor" is an ordinary supplier
+  const table = (): Record<string, Record<string, number>> => Object.create(null);
+  const vendorToAccountFreq = table(), vendorToProjectFreq = table();
+  const takenBack = takenBackEntries(transactions);
 
-  transactions.forEach(tx => {
-    const vendor = (tx.payee || 'generic').toLowerCase();
-    const proj = tx.projectId || 'general';
-
-    if (!vendorToAccountFreq[vendor]) vendorToAccountFreq[vendor] = {};
-    if (!vendorToProjectFreq[vendor]) vendorToProjectFreq[vendor] = {};
-
-    tx.lines.forEach(line => {
-      const acc = line.accountName || 'unknown';
-      vendorToAccountFreq[vendor][acc] = (vendorToAccountFreq[vendor][acc] || 0) + 1;
-    });
-
-    vendorToProjectFreq[vendor][proj] = (vendorToProjectFreq[vendor][proj] || 0) + 1;
-  });
+  for (const tx of transactions) {
+    const vendor = facts.who(tx);
+    if (!vendor || takenBack.has(tx.id)) continue;
+    const byAccount = (vendorToAccountFreq[vendor] ??= Object.create(null)), byProject = (vendorToProjectFreq[vendor] ??= Object.create(null));
+    for (const line of tx.lines) {
+      const account = chart.get(line.accountId);
+      if (!saysWhatFor(account)) continue;
+      const name = account?.name || line.accountName || 'unknown';
+      byAccount[name] = (byAccount[name] || 0) + 1;
+    }
+    const projects = facts.projects(tx);
+    for (const project of projects.length ? projects : ['general']) byProject[project] = (byProject[project] || 0) + 1;
+  }
 
   const inferredRules: { vendor: string; likelyAccount: string; likelyProject: string; confidence: number }[] = [];
 
@@ -36,7 +44,7 @@ export function learnCrossDimensionRules(transactions: readonly Transaction[]) {
       const confidence = Math.round(percentOf(accEntries[0][1], accTotal));
       const topProj = projEntries[0] ? projEntries[0][0] : 'general';
 
-      if (confidence >= 60 && vendor !== 'generic') {
+      if (confidence >= 60) {
         inferredRules.push({
           vendor,
           likelyAccount: topAcc,
@@ -58,7 +66,7 @@ export const CROSS_DIMENSION_INFERENCE_ALGO: AlgorithmDefinition = {
   inputs: [],
   compute: (ctx, _inputs) => {
     const { transactions } = ctx;
-    const rules = learnCrossDimensionRules(transactions);
+    const rules = learnCrossDimensionRules(transactions, ctx.accounts, entryFacts(ctx.entities, transactions));
 
     return {
       metrics: [
