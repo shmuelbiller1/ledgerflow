@@ -3,7 +3,7 @@ export const EMAIL_RECONCILE_WAIT_MINUTES = 15;
 export const EMAIL_RECONCILE_WAIT_MS = EMAIL_RECONCILE_WAIT_MINUTES * 60_000;
 
 /** True when an email event timestamp is old enough to be treated as an interrupted delivery. */
-export function emailReconcileWaited(timestamp: string | null | undefined, now = Date.now()): boolean {
+export function emailReconcileWaited(timestamp: string | null | undefined, now: number): boolean {
   const at = Date.parse(String(timestamp || ''));
   return Number.isFinite(at) && now - at >= EMAIL_RECONCILE_WAIT_MS;
 }

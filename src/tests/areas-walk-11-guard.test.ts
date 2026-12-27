@@ -6,11 +6,7 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import path from 'node:path';
-
-const root = process.cwd();
-const read = (file: string) => fs.readFileSync(path.join(root, file), 'utf8');
+import { countByFile, exists, filesWhere, read } from './helpers/areaWalkGuard';
 
 const assetFiles = [
   'src/areas/assets/ui/FixedAssetsView.tsx',
@@ -42,27 +38,15 @@ const WAITING_LEFTOVERS: Record<string, number> = {};
 const SCROLL_LEFTOVERS: Record<string, number> = {};
 
 test('Fixed Assets and Multi-company waiting controls: exact leftovers that can only shrink', () => {
-  const leftovers: Record<string, number> = {};
-  for (const file of areaFiles) {
-    let count = 0;
-    for (const match of read(file).matchAll(/<button\b[^>]*>/g)) {
-      const tag = match[0];
-      if (/disabled=\{[^}]*(busy|saving|loading|submitting|working|pending|sending|processing|posting|creating|deleting|exporting|running|tagging|filling|undoing)/i.test(tag) && !/aria-busy/.test(tag)) count++;
-    }
-    if (count) leftovers[file] = count;
-  }
+  const leftovers = countByFile(areaFiles, source => [...source.matchAll(/<button\b[^>]*>/g)]
+    .filter(match => /disabled=\{[^}]*(busy|saving|loading|submitting|working|pending|sending|processing|posting|creating|deleting|exporting|running|tagging|filling|undoing)/i.test(match[0]) && !/aria-busy/.test(match[0]))
+    .length);
   assert.deepEqual(leftovers, WAITING_LEFTOVERS);
 });
 
 test('Fixed Assets and Multi-company scrollable lists are keyboard reachable: exact leftovers that can only shrink', () => {
-  const leftovers: Record<string, number> = {};
-  for (const file of areaFiles) {
-    let count = 0;
-    for (const match of read(file).matchAll(/<[a-zA-Z][^>]*\boverflow-(?:x|y)-auto\b[^>]*>/g)) {
-      if (!/tabIndex=\{?0\}?/.test(match[0])) count++;
-    }
-    if (count) leftovers[file] = count;
-  }
+  const leftovers = countByFile(areaFiles, source => [...source.matchAll(/<[a-zA-Z][^>]*\boverflow-(?:x|y)-auto\b[^>]*>/g)]
+    .filter(match => !/tabIndex=\{?0\}?/.test(match[0])).length);
   assert.deepEqual(leftovers, SCROLL_LEFTOVERS);
 });
 
@@ -141,8 +125,7 @@ test('Group actions are guarded and marked busy, and report share controls name 
 });
 
 test('No customer screen shows a real cost, markup or provider price', () => {
-  const customerFiles = ['src/components/customers/CustomersView.tsx', 'src/components/sales/CustomerDetailsPanel.tsx']
-    .filter(file => fs.existsSync(path.join(root, file)));
-  const leftovers = customerFiles.filter(file => /providerPrice|\bmarkup\b|realCost|providerCost|purchaseCost/.test(read(file)));
+  const customerFiles = ['src/components/customers/CustomersView.tsx', 'src/components/sales/CustomerDetailsPanel.tsx'].filter(exists);
+  const leftovers = filesWhere(customerFiles, source => /providerPrice|\bmarkup\b|realCost|providerCost|purchaseCost/.test(source));
   assert.deepEqual(leftovers, []);
 });

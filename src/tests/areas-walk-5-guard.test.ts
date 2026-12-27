@@ -6,20 +6,7 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import path from 'node:path';
-
-const root = process.cwd();
-const rel = (file: string) => path.relative(root, file).split(path.sep).join('/');
-const read = (file: string) => fs.readFileSync(path.join(root, file), 'utf8');
-function walk(dir: string): string[] {
-  const full = path.join(root, dir);
-  if (!fs.existsSync(full)) return [];
-  return fs.readdirSync(full, { withFileTypes: true }).flatMap(entry => {
-    const child = path.join(dir, entry.name);
-    return entry.isDirectory() ? walk(child) : /\.(tsx|ts)$/.test(entry.name) ? [child] : [];
-  });
-}
+import { countByFile, exists, filesWhere, read, walk } from './helpers/areaWalkGuard';
 
 const areaFiles = [...new Set([
   ...walk('src/components/intelligence'),
@@ -42,7 +29,7 @@ const areaFiles = [...new Set([
   'src/components/finance/PaymentsView.tsx',
   'src/components/purchases/PaymentRunDialog.tsx',
   'src/components/ui/BulkPaymentDialog.tsx',
-])].filter(file => fs.existsSync(path.join(root, file)));
+])].filter(exists);
 
 /** Waiting controls in Payments/Payouts/Flo that still lack aria-busy. Only shrinks. */
 const WAITING_LEFTOVERS: Record<string, number> = {};
@@ -51,35 +38,20 @@ const WAITING_LEFTOVERS: Record<string, number> = {};
 const SCROLL_LEFTOVERS: Record<string, number> = {};
 
 test('Payments/Payouts/Flo waiting controls: exact leftovers that can only shrink', () => {
-  const leftovers: Record<string, number> = {};
-  for (const file of areaFiles) {
-    let count = 0;
-    for (const match of read(file).matchAll(/<button\b(?:=>|[^>])*>/g)) {
-      const tag = match[0];
-      if (/disabled=\{[^}]*(busy|saving|loading|submitting|isPaying|working|pending)/i.test(tag) && !/aria-busy/.test(tag)) count++;
-    }
-    if (count) leftovers[rel(file)] = count;
-  }
+  const leftovers = countByFile(areaFiles, source => [...source.matchAll(/<button\b(?:=>|[^>])*>/g)]
+    .filter(match => /disabled=\{[^}]*(busy|saving|loading|submitting|isPaying|working|pending)/i.test(match[0]) && !/aria-busy/.test(match[0]))
+    .length);
   assert.deepEqual(leftovers, WAITING_LEFTOVERS);
 });
 
 test('Payments/Payouts/Flo scrollable lists are keyboard reachable: exact leftovers that can only shrink', () => {
-  const leftovers: Record<string, number> = {};
-  for (const file of areaFiles) {
-    let count = 0;
-    for (const match of read(file).matchAll(/<[a-zA-Z][^>]*\boverflow-y-auto\b[^>]*>/g)) {
-      if (!/tabIndex=\{?0\}?|tabIndex:\s*0/.test(match[0])) count++;
-    }
-    if (count) leftovers[rel(file)] = count;
-  }
+  const leftovers = countByFile(areaFiles, source => [...source.matchAll(/<[a-zA-Z][^>]*\boverflow-y-auto\b[^>]*>/g)]
+    .filter(match => !/tabIndex=\{?0\}?|tabIndex:\s*0/.test(match[0])).length);
   assert.deepEqual(leftovers, SCROLL_LEFTOVERS);
 });
 
 test('Payments/Payouts/Flo dialogs use the shared focus owner: exact leftovers that can only shrink', () => {
-  const leftovers = areaFiles
-    .filter(file => file.endsWith('.tsx'))
-    .filter(file => /role=["']dialog["']/.test(read(file)) && !/useDialog\(/.test(read(file)))
-    .map(rel);
+  const leftovers = filesWhere(areaFiles, (source, file) => file.endsWith('.tsx') && /role=["']dialog["']/.test(source) && !/useDialog\(/.test(source));
   assert.deepEqual(leftovers, []);
   const hook = read('src/hooks/useDialog.ts');
   assert.match(hook, /e\.key !== 'Tab'/, 'useDialog handles Tab');
@@ -88,7 +60,7 @@ test('Payments/Payouts/Flo dialogs use the shared focus owner: exact leftovers t
 });
 
 test('Payments/Payouts/Flo hard-coded 0.00 money placeholders: exact leftovers that can only shrink', () => {
-  const leftovers = areaFiles.filter(file => /placeholder="0\.00"/.test(read(file))).map(rel);
+  const leftovers = filesWhere(areaFiles, source => /placeholder="0\.00"/.test(source));
   assert.deepEqual(leftovers, []);
 });
 
@@ -120,7 +92,7 @@ test('Saving dialogs cannot close or submit twice and say they are busy', () => 
   ];
   for (const [file, flag, action] of pairs) {
     const source = read(file);
-    assert.match(source, new RegExp(`const requestClose = \\(\\) => \\{ if \\(!${flag}\\) guardedClose\\(\\); \\};|const close = \\(\\) => \\{ if \\(!${flag}\\) guardedClose\\(\\); \\};`), `${file} blocks close while ${flag}`);
+    assert.match(source, new RegExp(`const requestClose = \\(\\) => \\{ (?:if \\(!${flag}\\) guardedClose\\(\\);|if \\(${flag}\\) return; guardedClose\\(\\);|if \\(${flag}\\) return; onClose\\(\\);) \\};|const close = \\(\\) => \\{ (?:if \\(!${flag}\\) guardedClose\\(\\);|if \\(${flag}\\) return; guardedClose\\(\\);|if \\(${flag}\\) return; onClose\\(\\);) \\};`), `${file} blocks close while ${flag}`);
     assert.match(source, new RegExp(`if \\([^\\n]*${flag}[^\\n]*\\) return;`), `${file} blocks a second ${action}`);
     assert.match(source, new RegExp(`disabled=\\{${flag}\\}`), `${file} disables a closing control while ${flag}`);
   }

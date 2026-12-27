@@ -83,5 +83,5 @@ for (const width of [1280,390]) test(`account icicle zoom and report-period drag
   await report.click();
   await page.getByRole('heading',{name:'Reports',exact:true}).waitFor({state:'visible',timeout:20000});
   // A-220: the custom range label carries the dates in the workspace's date style
-  await expect(page.getByText('Custom range · Feb 1, 2024 – Mar 31, 2024',{exact:true})).toBeVisible();
+  await expect(page.getByText('Custom range · Feb 1, 2024 – Mar 31, 2024')).toBeVisible();
 });

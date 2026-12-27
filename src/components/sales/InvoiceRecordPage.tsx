@@ -145,7 +145,7 @@ export default function InvoiceRecordPage({
         const events = Array.isArray(data?.events) ? data.events : [];
         const found = events.find((item): item is EmailLogEvent & { id: string; event: string } =>
           typeof item.id === 'string' && item.id.startsWith('approved-')
-          && (item.event === 'ambiguous' || (item.event === 'sending' && emailReconcileWaited(item.timestamp))));
+          && (item.event === 'ambiguous' || (item.event === 'sending' && emailReconcileWaited(item.timestamp, Date.now()))));
         if (found) {
           setEmailTrouble({ invoiceId: invoiceEmailLogId, id: found.id, event: found.event, recipient: found.recipient || null, error: found.error || null, timestamp: found.timestamp || null });
           setReconcileDoneFor(null);

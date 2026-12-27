@@ -6,11 +6,7 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import path from 'node:path';
-
-const root = process.cwd();
-const read = (file: string) => fs.readFileSync(path.join(root, file), 'utf8');
+import { countByFile, filesWhere, read } from './helpers/areaWalkGuard';
 
 const areaFiles = [
   'src/components/sales/EstimatesView.tsx',
@@ -39,33 +35,20 @@ const areaFiles = [
 const WAITING_LEFTOVERS: Record<string, number> = {};
 
 test('Estimates/Orders/Tax waiting controls say they are busy: exact leftovers that can only shrink', () => {
-  const leftovers: Record<string, number> = {};
-  for (const file of areaFiles) {
-    let count = 0;
-    for (const match of read(file).matchAll(/<button\b(?:=>|[^>])*>/g)) {
-      const tag = match[0];
-      if (/disabled=\{[^}]*(busy|saving|loading|submitting|isPaying|working|pending)/i.test(tag) && !/aria-busy/.test(tag)) count++;
-    }
-    if (count) leftovers[file] = count;
-  }
+  const leftovers = countByFile(areaFiles, source => [...source.matchAll(/<button\b(?:=>|[^>])*>/g)]
+    .filter(match => /disabled=\{[^}]*(busy|saving|loading|submitting|isPaying|working|pending)/i.test(match[0]) && !/aria-busy/.test(match[0]))
+    .length);
   assert.deepEqual(leftovers, WAITING_LEFTOVERS);
 });
 
 test('Estimates/Orders/Tax scrollable lists are keyboard reachable: exact leftovers that can only shrink', () => {
-  const leftovers: Record<string, number> = {};
-  for (const file of areaFiles) {
-    let count = 0;
-    for (const line of read(file).split('\n')) {
-      if (/overflow-y-auto/.test(line) && !/tabIndex=\{?0\}?/.test(line)) count++;
-    }
-    if (count) leftovers[file] = count;
-  }
+  const leftovers = countByFile(areaFiles, source => source.split('\n')
+    .filter(line => /overflow-y-auto/.test(line) && !/tabIndex=\{?0\}?/.test(line)).length);
   assert.deepEqual(leftovers, {});
 });
 
 test('Estimates/Orders/Tax dialogs use the shared focus owner: exact leftovers that can only shrink', () => {
-  const leftovers = areaFiles
-    .filter(file => /role=["']dialog["']/.test(read(file)) && !/useDialog\(/.test(read(file)));
+  const leftovers = filesWhere(areaFiles, source => /role=["']dialog["']/.test(source) && !/useDialog\(/.test(source));
   assert.deepEqual(leftovers, []);
   const hook = read('src/hooks/useDialog.ts');
   assert.match(hook, /e\.key !== 'Tab'/, 'useDialog handles Tab');
@@ -74,7 +57,7 @@ test('Estimates/Orders/Tax dialogs use the shared focus owner: exact leftovers t
 });
 
 test('Estimates/Orders/Tax hard-coded 0.00 money placeholders: exact leftovers that can only shrink', () => {
-  assert.deepEqual(areaFiles.filter(file => /placeholder="0\.00"/.test(read(file))), []);
+  assert.deepEqual(filesWhere(areaFiles, source => /placeholder="0\.00"/.test(source)), []);
 });
 
 test('a quote marked expired stays closed, while a past-date quote warns before accept, convert or deposit', () => {
@@ -85,7 +68,7 @@ test('a quote marked expired stays closed, while a past-date quote warns before 
   assert.match(read('src/lib/estimateConverter.ts'), /estimate\.status === 'expired'/, 'only a marked expired quote is refused');
   assert.match(read('src/lib/salesOrders.ts'), /isQuoteExpired\(est, today\)/);
   const command = read('src/server/commands/estimates.ts');
-  assert.match(command, /status === 'declined' \|\| status === 'expired'/, 'only a marked expired quote is refused in the books');
+  assert.match(command, /status === 'declined' \|\| \(status === 'expired' && !isOrder\(est as unknown as Estimate\)\)/, 'only a marked expired quote is refused in the books');
   assert.match(command, /todayIn\(/, 'the server uses the books own day');
   const view = read('src/components/sales/EstimatesView.tsx');
   assert.match(view, /quoteEndedAcceptAnyway/, 'accepting a past-date quote warns first');

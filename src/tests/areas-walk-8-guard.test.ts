@@ -6,26 +6,21 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import path from 'node:path';
-
-const root = process.cwd();
-const rel = (file: string) => path.relative(root, file).split(path.sep).join('/');
-const read = (file: string) => fs.readFileSync(path.join(root, file), 'utf8');
+import { countByFile, exists, filesWhere, read, readdir } from './helpers/areaWalkGuard';
 
 const stockFiles = [
-  ...fs.readdirSync(path.join(root, 'src/areas/stock/ui')).filter(name => name.endsWith('.tsx')).map(name => `src/areas/stock/ui/${name}`),
+  ...readdir('src/areas/stock/ui').filter(name => name.endsWith('.tsx')).map(name => `src/areas/stock/ui/${name}`),
   'src/components/inventory/Inventory.tsx',
   ...['AgedInventoryByLotReportView', 'ExpiringLotsReportView', 'InventoryDetailsReportView', 'InventoryTurnoverReportView', 'InventoryValuationReportView', 'InventoryWorkflowTabs', 'ItemRegisterReportView', 'KitAssemblyReportView', 'LandedCostPostPanel', 'LandedCostPreviewReportView', 'PickPackShipPanel', 'ReorderSuggestionsReportView', 'SerialLotLookupReportView', 'SlowMovingStockView', 'StandardCostReportView', 'StockAgingReportView', 'StockClosingPanel', 'StockSourcesUsesReportView', 'StockTransfersReportView', 'StockValueByLocationLotReportView', 'WarehouseBinLocationsPanel', 'WarehouseOperationsReportView', 'CycleCountReportView', 'ReportTableScroll', 'OneSidedTransfersReportView'].map(name => `src/components/reporting/${name}.tsx`),
   'src/components/sales/OrderDeliveryDialog.tsx',
   'src/components/sales/OrderInvoiceDialog.tsx',
 ];
 const payrollFiles = [
-  ...fs.readdirSync(path.join(root, 'src/components/hr')).filter(name => name.endsWith('.tsx')).map(name => `src/components/hr/${name}`),
+  ...readdir('src/components/hr').filter(name => name.endsWith('.tsx')).map(name => `src/components/hr/${name}`),
   'src/components/reporting/ExpenseByEmployeeReportView.tsx',
   'src/areas/payroll/ui/EmployeeInlineDetails.tsx',
 ];
-const areaFiles = [...stockFiles, ...payrollFiles].filter(file => fs.existsSync(path.join(root, file)));
+const areaFiles = [...stockFiles, ...payrollFiles].filter(exists);
 
 /** Waiting controls in Inventory/Stock/Payroll that still lack aria-busy. Only shrinks. */
 const WAITING_LEFTOVERS: Record<string, number> = {};
@@ -44,35 +39,20 @@ const QUANTITY_UNIT_LEFTOVERS: Record<string, number> = {
 };
 
 test('Inventory/Stock/Payroll waiting controls: exact leftovers that can only shrink', () => {
-  const leftovers: Record<string, number> = {};
-  for (const file of areaFiles) {
-    let count = 0;
-    for (const match of read(file).matchAll(/<button\b(?:=>|[^>])*>/g)) {
-      const tag = match[0];
-      if (/disabled=\{[^}]*(busy|saving|loading|submitting|isPaying|working|pending|sending|processing|reversing|approving|importing|posting|creating|deleting|exporting)/i.test(tag) && !/aria-busy/.test(tag)) count++;
-    }
-    if (count) leftovers[rel(file)] = count;
-  }
+  const leftovers = countByFile(areaFiles, source => [...source.matchAll(/<button\b(?:=>|[^>])*>/g)]
+    .filter(match => /disabled=\{[^}]*(busy|saving|loading|submitting|isPaying|working|pending|sending|processing|reversing|approving|importing|posting|creating|deleting|exporting)/i.test(match[0]) && !/aria-busy/.test(match[0]))
+    .length);
   assert.deepEqual(leftovers, WAITING_LEFTOVERS);
 });
 
 test('Inventory/Stock/Payroll scrollable lists are keyboard reachable: exact leftovers that can only shrink', () => {
-  const leftovers: Record<string, number> = {};
-  for (const file of areaFiles) {
-    let count = 0;
-    for (const match of read(file).matchAll(/<[a-zA-Z][^>]*\boverflow-y-auto\b[^>]*>/g)) {
-      if (!/tabIndex=\{?0\}?|tabIndex:\s*0/.test(match[0])) count++;
-    }
-    if (count) leftovers[rel(file)] = count;
-  }
+  const leftovers = countByFile(areaFiles, source => [...source.matchAll(/<[a-zA-Z][^>]*\boverflow-y-auto\b[^>]*>/g)]
+    .filter(match => !/tabIndex=\{?0\}?|tabIndex:\s*0/.test(match[0])).length);
   assert.deepEqual(leftovers, SCROLL_LEFTOVERS);
 });
 
 test('Inventory/Stock/Payroll dialogs use the shared focus owner: exact leftovers that can only shrink', () => {
-  const leftovers = areaFiles
-    .filter(file => file.endsWith('.tsx'))
-    .filter(file => /role=["']dialog["']/.test(read(file)) && !/useDialog\(/.test(read(file)))
-    .map(rel);
+  const leftovers = filesWhere(areaFiles, (source, file) => file.endsWith('.tsx') && /role=["']dialog["']/.test(source) && !/useDialog\(/.test(source));
   assert.deepEqual(leftovers, []);
   for (const file of [
     'src/areas/stock/ui/InventoryItemDialog.tsx',
@@ -98,7 +78,7 @@ test('Inventory/Stock/Payroll dialogs use the shared focus owner: exact leftover
 });
 
 test('Inventory/Stock/Payroll hard-coded 0.00 money placeholders: exact leftovers that can only shrink', () => {
-  const leftovers = areaFiles.filter(file => /placeholder="0\.00"/.test(read(file))).map(rel);
+  const leftovers = filesWhere(areaFiles, source => /placeholder="0\.00"/.test(source));
   assert.deepEqual(leftovers, PLACEHOLDER_LEFTOVERS);
 });
 

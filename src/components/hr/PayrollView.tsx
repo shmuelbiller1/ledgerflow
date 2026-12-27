@@ -327,7 +327,11 @@ const PayrollViewContent: React.FC = () => {
         // posted or waiting, and asking whether a second one is really wanted. That question keeps
         // its own wording, so it is caught before the generic message.
         if (err instanceof ServerCommandError && err.status === 409 && !again && /already (posted|waiting)/.test(serverWords(err.message))) {
-          if (window.confirm(needsApproval ? t('payrollView.prepareAnotherPayRun', { reason: err.message, runPayDate: formatDate(runPayDate) }) : t('payrollView.postAnotherPayRun', { reason: err.message, runPayDate: formatDate(runPayDate) }))) { setPosting(false); await handlePostPayRunToLedger(true); }
+          if (window.confirm(needsApproval ? t('payrollView.prepareAnotherPayRun', { reason: err.message, runPayDate: formatDate(runPayDate) }) : t('payrollView.postAnotherPayRun', { reason: err.message, runPayDate: formatDate(runPayDate) }))) {
+            // The confirmed call is the same pending operation; release the guard just before it
+            // starts so it can send, and let that call set it again before its first await.
+            postingRef.current = false; setPosting(false); await handlePostPayRunToLedger(true);
+          }
           return;
         }
         throw err;

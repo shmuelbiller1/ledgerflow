@@ -389,6 +389,7 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
         </div>
 
         {draft.banner}
+        <div role="region" aria-labelledby={titleId} tabIndex={0} aria-busy={isSubmitting} className="flex-1 min-h-0 overflow-y-auto custom-scrollbar">
         <form ref={formRef} onSubmit={handleSubmit} onInvalid={e => {
           const field = e.target as unknown as HTMLInputElement;
           if (field.id) setFieldErrors(prev => ({ ...prev, [field.id]: field.validationMessage }));
@@ -403,7 +404,7 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
             for (const k of keys) delete next[k];
             return next;
           });
-        }} role="region" aria-labelledby={titleId} tabIndex={0} aria-busy={isSubmitting} className="flex-1 min-h-0 overflow-y-auto p-4 md:p-8 space-y-8 custom-scrollbar">
+        }} className="p-4 md:p-8 space-y-8">
           {!bill.id && <div className="flex flex-wrap items-center justify-end gap-2">
             {onSeveral && !dirty && !initialBill && <button type="button" onClick={onSeveral} className="btn-quiet">{t('manyBills.title')}</button>}
             <ReceiptEmailInboxLauncher />
@@ -632,6 +633,7 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
 
           </DocumentMoreOptions>
         </form>
+        </div>
 
         {/* F-8: a save that never reached the server keeps the form and offers Retry */}
         <div className="px-3 md:px-6 pt-2">

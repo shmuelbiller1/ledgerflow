@@ -159,6 +159,19 @@ test('an expired quote is closed and not converted into an invoice', async () =>
   assert.equal(db.read('estimates/est_1')!.convertedInvoiceId, undefined);
 });
 
+test('an accepted order marked expired is still invoiced whole', async () => {
+  const db = new MemoryDb();
+  seedBooks(db, workspaceId);
+  const order = quote({ status: 'expired', orderedAt: '2026-12-01T10:00:00.000Z', orderedBy: owner.uid });
+  db.seed('estimates/est_1', order);
+  const outcome = await runConvert(db, { id: 'est_1', invoice: buildWholeInvoice(order), postingDay: '2026-12-11' });
+  assert.equal(outcome.ok, true, JSON.stringify(outcome));
+  assert.equal(db.entries('invoices').length, 1, 'the whole order made its invoice');
+  const est = db.read('estimates/est_1')!;
+  assert.equal(est.status, 'converted');
+  assert.equal(String(est.convertedInvoiceId), String(db.entries('invoices')[0].data.id));
+});
+
 test('a bookkeeper accepts a quote that ended yesterday, and a past-date quote still converts in the books', async () => {
   const db = new MemoryDb();
   seedBooks(db, workspaceId);

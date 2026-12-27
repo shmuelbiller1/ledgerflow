@@ -225,10 +225,10 @@ export default function GroupSummaryReportView() {
             </select>
           </label>
           <label className="flex flex-col gap-1 text-[var(--muted)]">{reportText('r.from', 'From')}
-            <input type="date" value={startDate} onChange={e => { setStartDate(e.target.value); clearSummary(true); }} className="input-field px-2 py-1.5 border border-[var(--line)] rounded bg-[var(--panel)] text-[var(--text)]" />
+            <input type="date" value={startDate} onChange={e => { setStartDate(e.target.value); clearSummary(); }} className="input-field px-2 py-1.5 border border-[var(--line)] rounded bg-[var(--panel)] text-[var(--text)]" />
           </label>
           <label className="flex flex-col gap-1 text-[var(--muted)]">{reportText('r.to', 'To')}
-            <input type="date" value={endDate} onChange={e => { setEndDate(e.target.value); clearSummary(true); }} className="input-field px-2 py-1.5 border border-[var(--line)] rounded bg-[var(--panel)] text-[var(--text)]" />
+            <input type="date" value={endDate} onChange={e => { setEndDate(e.target.value); clearSummary(); }} className="input-field px-2 py-1.5 border border-[var(--line)] rounded bg-[var(--panel)] text-[var(--text)]" />
           </label>
           <label className="flex items-center gap-2 text-[var(--muted)] pb-1.5">
             <input type="checkbox" checked={byAccount} onChange={e => { setByAccount(e.target.checked); clearSummary(); }} /> {reportText('r.account-by-account', 'Account by account')}

@@ -5,7 +5,7 @@ import { bookCurrencyFrom, BOOK_CURRENCY_MISSING } from '../../lib/bookCurrency'
 import { CommandRefusal } from '../utils/commandExecutor';
 import { convertEstimateToInvoice } from '../../lib/estimateConverter';
 import { todayIn } from '../services/postingContextLoader';
-import { nonStockPartLinesProblem, orderProgress, partCents as centsOfPart, remainingOrderQuantityProblem } from '../../lib/salesOrders';
+import { isOrder, nonStockPartLinesProblem, orderProgress, partCents as centsOfPart, remainingOrderQuantityProblem } from '../../lib/salesOrders';
 import { documentCurrency } from '../../lib/bookCurrency';
 import { formatMoney } from '../../lib/moneyFormat';
 import { nextPoNumber } from '../../lib/purchaseOrderNumbering';
@@ -311,7 +311,7 @@ function conversionDocumentFieldProblem(invoice: InvoiceDocumentInput): string |
 
 function assertIsQuoteConversion(ctx: Pick<CommandContext, 'workspaceId' | 'workspace' | 'user'>, est: EstimateRow, invoice: InvoiceDocumentInput): void {
   const status = String(est.status || 'draft');
-  if (status === 'declined' || status === 'expired') {
+  if (status === 'declined' || (status === 'expired' && !isOrder(est as unknown as Estimate))) {
     commandError(status === 'declined'
       ? 'A declined quote is not converted into an invoice; write a new quote the customer accepts.'
       : 'An expired quote is closed and not converted into an invoice; issue a new quote to continue.', 409, 'CONFLICT');

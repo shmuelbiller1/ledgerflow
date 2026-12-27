@@ -292,7 +292,7 @@ function EstimatesView() {
   // converted → same invoice back) is the authority; this is the visible half.
   const [convertingId, setConvertingId] = useState<string | null>(null);
   const handleConvertToInvoice = async (est: EstimateRow) => {
-    if (!canWrite || !currentWorkspaceId || !user || ['converted', 'declined', 'expired'].includes(String(est.status)) || convertingId) return;
+    if (!canWrite || !currentWorkspaceId || !user || ['converted', 'declined'].includes(String(est.status)) || (String(est.status) === 'expired' && !isOrder(est)) || convertingId) return;
     if (isQuoteExpired(est, getLocalDateISO()) && !safeConfirm(t('estimatesView.quoteEndedConvertAnyway', { date: formatDate(est.expiryDate || '') }))) return;
     setConvertingId(est.id);
 

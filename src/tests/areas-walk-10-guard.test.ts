@@ -7,20 +7,7 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import path from 'node:path';
-
-const root = process.cwd();
-const rel = (file: string) => path.relative(root, file).split(path.sep).join('/');
-const read = (file: string) => fs.readFileSync(path.join(root, file), 'utf8');
-function walk(dir: string): string[] {
-  const full = path.join(root, dir);
-  if (!fs.existsSync(full)) return [];
-  return fs.readdirSync(full, { withFileTypes: true }).flatMap(entry => {
-    const child = path.join(dir, entry.name);
-    return entry.isDirectory() ? walk(child) : /\.(tsx|ts)$/.test(entry.name) ? [child] : [];
-  });
-}
+import { countByFile, exists, filesWhere, read, walk } from './helpers/areaWalkGuard';
 
 /**
  * Files in this walk's scope. InviteAccountantCard is intentionally left to open PR #1999
@@ -44,7 +31,7 @@ const areaFiles = [
   'src/components/layout/CommandPortal.tsx',
   'src/components/layout/BottomNav.tsx',
   'src/components/layout/Header.tsx',
-].filter(file => fs.existsSync(path.join(root, file)));
+].filter(exists);
 
 /** Waiting controls in these areas that still lack aria-busy. Only shrinks. */
 const WAITING_LEFTOVERS: Record<string, number> = {};
@@ -59,35 +46,21 @@ const SCROLL_LEFTOVERS: Record<string, number> = {
 const scrollFiles = [...areaFiles, 'src/components/platform/settings/WorkspaceExportDialog.tsx'];
 
 test('Walk 10 waiting controls: exact leftovers that can only shrink', () => {
-  const leftovers: Record<string, number> = {};
-  for (const file of areaFiles) {
-    let count = 0;
-    for (const match of read(file).matchAll(/<button\b(?:=>|[^>])*>/g)) {
-      const tag = match[0];
-      if (/disabled=\{[^}]*(busy|saving|loading|submitting|isPaying|working|pending|processing|reading|importing|restoring|exporting)/i.test(tag)
-        && !/aria-busy/.test(tag)) count++;
-    }
-    if (count) leftovers[rel(file)] = count;
-  }
+  const leftovers = countByFile(areaFiles, source => [...source.matchAll(/<button\b(?:=>|[^>])*>/g)]
+    .filter(match => /disabled=\{[^}]*(busy|saving|loading|submitting|isPaying|working|pending|processing|reading|importing|restoring|exporting)/i.test(match[0])
+      && !/aria-busy/.test(match[0]))
+    .length);
   assert.deepEqual(leftovers, WAITING_LEFTOVERS);
 });
 
 test('Walk 10 scrollable panels are keyboard reachable: exact leftovers that can only shrink', () => {
-  const leftovers: Record<string, number> = {};
-  for (const file of scrollFiles) {
-    let count = 0;
-    for (const line of read(file).split('\n')) {
-      if (/overflow-(?:y-)?auto/.test(line) && !/tabIndex=\{?0\}?/.test(line)) count++;
-    }
-    if (count) leftovers[rel(file)] = count;
-  }
+  const leftovers = countByFile(scrollFiles, source => source.split('\n')
+    .filter(line => /overflow-(?:y-)?auto/.test(line) && !/tabIndex=\{?0\}?/.test(line)).length);
   assert.deepEqual(leftovers, SCROLL_LEFTOVERS);
 });
 
 test('Walk 10 dialogs use the shared focus owner: exact leftovers that can only shrink', () => {
-  const leftovers = areaFiles
-    .filter(file => /<[^>]*role=["']dialog["']/.test(read(file)) && !/useDialog\(/.test(read(file)))
-    .map(rel);
+  const leftovers = filesWhere(areaFiles, source => /<[^>]*role=["']dialog["']/.test(source) && !/useDialog\(/.test(source));
   assert.deepEqual(leftovers, []);
 });
 
@@ -173,6 +146,6 @@ test('Charts and list panels keep keyboard reach, names and currency per amount'
 });
 
 test('Customer screens in this walk show no real cost, markup or provider price', () => {
-  const bad = areaFiles.filter(file => /unitCostCents|markup|providerPrice|provider_price|purchaseCost/i.test(read(file))).map(rel);
+  const bad = filesWhere(areaFiles, source => /unitCostCents|markup|providerPrice|provider_price|purchaseCost/i.test(source));
   assert.deepEqual(bad, []);
 });

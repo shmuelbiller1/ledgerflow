@@ -34,34 +34,42 @@ const page = () => render(
     onReceivePayment={noop} onPreviewPdf={noop} onDownloadPdf={noop} onVoid={noop} onOpenCustomer={noop} />,
 );
 
+const claimIdOf = (letter: string) => `approved-${letter.repeat(64)}`;
+
+/** A send-log fetch that clears the claim after a reconcile POST and records the bodies sent. */
+function reconcileFetch(claimId: string, event: 'sending' | 'ambiguous', sent: boolean) {
+  const bodies: unknown[] = [];
+  let cleared = false;
+  let logCalls = 0;
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = String(input);
+    if (url.endsWith(`/api/v1/workspaces/${ws}/emails/log/${invoice.id}`)) {
+      logCalls += 1;
+      return Response.json({
+        status: 'success',
+        events: [{
+          id: claimId,
+          event: cleared ? (sent ? 'sent' : 'retry-authorized') : event,
+          recipient: 'billing@acme.example',
+          error: cleared ? null : 'Provider outcome unknown; verify delivery before authorizing a retry.',
+          timestamp: new Date(Date.now() - 16 * 60_000).toISOString(),
+        }],
+      });
+    }
+    if (url.endsWith(`/api/v1/workspaces/${ws}/emails/invoices/${invoice.id}`) && init?.method === 'POST') {
+      bodies.push(typeof init.body === 'string' ? JSON.parse(init.body) : init.body);
+      cleared = true;
+      return Response.json({ status: 'success' });
+    }
+    return new Response('not found', { status: 404 });
+  }) as typeof fetch;
+  return { bodies, logCalls: () => logCalls };
+}
+
 for (const event of ['sending', 'ambiguous'] as const) {
   test(`SF-42: owner sees the unknown ${event} send, records evidence, and clears it for retry`, async () => {
-    const claimId = `approved-${'a'.repeat(64)}`;
-    const bodies: unknown[] = [];
-    let cleared = false;
-    let logCalls = 0;
-    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
-      const url = String(input);
-      if (url.endsWith(`/api/v1/workspaces/${ws}/emails/log/${invoice.id}`)) {
-        logCalls += 1;
-        return Response.json({
-          status: 'success',
-          events: [{
-            id: claimId,
-            event: cleared ? 'retry-authorized' : event,
-            recipient: 'billing@acme.example',
-            error: cleared ? null : 'Provider outcome unknown; verify delivery before authorizing a retry.',
-            timestamp: new Date(Date.now() - 16 * 60_000).toISOString(),
-          }],
-        });
-      }
-      if (url.endsWith(`/api/v1/workspaces/${ws}/emails/invoices/${invoice.id}`) && init?.method === 'POST') {
-        bodies.push(typeof init.body === 'string' ? JSON.parse(init.body) : init.body);
-        cleared = true;
-        return Response.json({ status: 'success' });
-      }
-      return new Response('not found', { status: 404 });
-    }) as typeof fetch;
+    const claimId = claimIdOf('a');
+    const { bodies, logCalls } = reconcileFetch(claimId, event, false);
 
     page();
     const button = await screen.findByRole('button', { name: 'It did not go out, try again' });
@@ -77,35 +85,13 @@ for (const event of ['sending', 'ambiguous'] as const) {
     assert.deepEqual(bodies[0], { reconciliation: { claimId, sent: false, evidence: 'No message in provider search' } });
     await waitFor(() => assert.equal(screen.queryByRole('button', { name: 'It did not go out, try again' }), null));
     assert.ok(screen.getAllByText('The email is cleared. It can be approved again.').length >= 1);
-    assert.ok(logCalls >= 2, 'the send log is read again after reconcile');
+    assert.ok(logCalls() >= 2, 'the send log is read again after reconcile');
   });
 }
 
 test('SF-42: owner confirms the email arrived and records sent: true', async () => {
-  const claimId = `approved-${'b'.repeat(64)}`;
-  const bodies: unknown[] = [];
-  let cleared = false;
-  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
-    const url = String(input);
-    if (url.endsWith(`/api/v1/workspaces/${ws}/emails/log/${invoice.id}`)) {
-      return Response.json({
-        status: 'success',
-        events: [{
-          id: claimId,
-          event: cleared ? 'sent' : 'ambiguous',
-          recipient: 'billing@acme.example',
-          error: cleared ? null : 'Provider outcome unknown; verify delivery before authorizing a retry.',
-          timestamp: new Date(Date.now() - 16 * 60_000).toISOString(),
-        }],
-      });
-    }
-    if (url.endsWith(`/api/v1/workspaces/${ws}/emails/invoices/${invoice.id}`) && init?.method === 'POST') {
-      bodies.push(typeof init.body === 'string' ? JSON.parse(init.body) : init.body);
-      cleared = true;
-      return Response.json({ status: 'success' });
-    }
-    return new Response('not found', { status: 404 });
-  }) as typeof fetch;
+  const claimId = claimIdOf('b');
+  const { bodies } = reconcileFetch(claimId, 'ambiguous', true);
 
   page();
   const arrived = await screen.findByRole('button', { name: 'It arrived' });

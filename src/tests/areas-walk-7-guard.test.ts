@@ -6,12 +6,7 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import path from 'node:path';
-
-const root = process.cwd();
-const rel = (file: string) => path.relative(root, file).split(path.sep).join('/');
-const read = (file: string) => fs.readFileSync(path.join(root, file), 'utf8');
+import { countByFile, exists, filesWhere, read } from './helpers/areaWalkGuard';
 
 const areaFiles = [
   'src/components/sales/InvoiceModal.tsx',
@@ -43,47 +38,32 @@ const areaFiles = [
   'src/components/ledger/GeneralLedgerView.tsx',
   'src/components/ledger/PeriodClosingPanel.tsx',
   'src/components/ledger/TransactionGridView.tsx',
-].filter(file => fs.existsSync(path.join(root, file)));
+].filter(exists);
 
 /** Waiting controls in Documents/Emails/Transactions that still lack aria-busy. Only shrinks. */
 const WAITING_LEFTOVERS: Record<string, number> = {
-  // The dunning save, export and send controls are owned by the open #1991 branch.
-  'src/components/reporting/DunningLettersReportView.tsx': 3,
+  // The dunning send control still lacks aria-busy.
+  'src/components/reporting/DunningLettersReportView.tsx': 1,
 };
 
 /** Scrollable lists without keyboard reach. Only shrinks. */
 const SCROLL_LEFTOVERS: Record<string, number> = {};
 
 test('Documents/Emails/Transactions waiting controls: exact leftovers that can only shrink', () => {
-  const leftovers: Record<string, number> = {};
-  for (const file of areaFiles) {
-    let count = 0;
-    for (const match of read(file).matchAll(/<button\b(?:=>|[^>])*>/g)) {
-      const tag = match[0];
-      if (/disabled=\{[^}]*(busy|saving|loading|submitting|isPaying|working|pending|sending|processing|reversing|templateBusy|savingEntry|bulkBusy)/i.test(tag) && !/aria-busy/.test(tag)) count++;
-    }
-    if (count) leftovers[rel(file)] = count;
-  }
+  const leftovers = countByFile(areaFiles, source => [...source.matchAll(/<button\b(?:=>|[^>])*>/g)]
+    .filter(match => /disabled=\{[^}]*(busy|saving|loading|submitting|isPaying|working|pending|sending|processing|reversing|templateBusy|savingEntry|bulkBusy)/i.test(match[0]) && !/aria-busy/.test(match[0]))
+    .length);
   assert.deepEqual(leftovers, WAITING_LEFTOVERS);
 });
 
 test('Documents/Emails/Transactions scrollable lists are keyboard reachable: exact leftovers that can only shrink', () => {
-  const leftovers: Record<string, number> = {};
-  for (const file of areaFiles) {
-    let count = 0;
-    for (const match of read(file).matchAll(/<[a-zA-Z][^>]*\boverflow-y-auto\b[^>]*>/g)) {
-      if (!/tabIndex=\{?0\}?|tabIndex:\s*0/.test(match[0])) count++;
-    }
-    if (count) leftovers[rel(file)] = count;
-  }
+  const leftovers = countByFile(areaFiles, source => [...source.matchAll(/<[a-zA-Z][^>]*\boverflow-y-auto\b[^>]*>/g)]
+    .filter(match => !/tabIndex=\{?0\}?|tabIndex:\s*0/.test(match[0])).length);
   assert.deepEqual(leftovers, SCROLL_LEFTOVERS);
 });
 
 test('Documents/Emails/Transactions dialogs use the shared focus owner: exact leftovers that can only shrink', () => {
-  const leftovers = areaFiles
-    .filter(file => file.endsWith('.tsx'))
-    .filter(file => /role=["']dialog["']/.test(read(file)) && !/useDialog\(/.test(read(file)))
-    .map(rel);
+  const leftovers = filesWhere(areaFiles, (source, file) => file.endsWith('.tsx') && /role=["']dialog["']/.test(source) && !/useDialog\(/.test(source));
   assert.deepEqual(leftovers, []);
   const hook = read('src/hooks/useDialog.ts');
   assert.match(hook, /e\.key !== 'Tab'/, 'useDialog handles Tab');
@@ -92,7 +72,7 @@ test('Documents/Emails/Transactions dialogs use the shared focus owner: exact le
 });
 
 test('Documents/Emails/Transactions hard-coded 0.00 money placeholders: exact leftovers that can only shrink', () => {
-  const leftovers = areaFiles.filter(file => /placeholder="0\.00"/.test(read(file))).map(rel);
+  const leftovers = filesWhere(areaFiles, source => /placeholder="0\.00"/.test(source));
   assert.deepEqual(leftovers, []);
 });
 
@@ -124,7 +104,7 @@ test('Document, email and journal dialogs cannot close or submit twice while sav
   assert.match(read('src/components/sales/EstimatesView.tsx'), /const closeCreateEstimate = \(\) => \{ if \(!isSubmitting\) guardedCloseCreateEstimate\(\); \};/);
   const credits = read('src/components/finance/CreditNotesView.tsx');
   assert.match(credits, /const closeCreateModal = \(\) => \{ if \(!saving\) guardedCreateClose\(\); \};/);
-  assert.match(read('src/components/sales/EstimatesView.tsx'), /if \(isSubmitting\) return;/);
+  assert.match(read('src/components/sales/EstimatesView.tsx'), /if \(!currentWorkspaceId \|\| !user \|\| isSubmitting\) return;/);
   assert.match(read('src/components/sales/InvoiceEmailDialog.tsx'), /const requestClose = \(\) => \{ if \(!busy\) guardedClose\(\); \};/);
   assert.match(read('src/components/sales/InvoiceEmailDialog.tsx'), /const send = async \(\) => \{\n\s*if \(busy\) return;/);
   assert.match(read('src/components/ledger/JournalEntryModal.tsx'), /if \(savingEntry\) return;/);

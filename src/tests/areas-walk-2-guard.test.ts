@@ -6,20 +6,8 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
 import path from 'node:path';
-
-const root = process.cwd();
-const rel = (file: string) => path.relative(root, file).split(path.sep).join('/');
-const read = (file: string) => fs.readFileSync(path.join(root, file), 'utf8');
-function walk(dir: string): string[] {
-  const full = path.join(root, dir);
-  if (!fs.existsSync(full)) return [];
-  return fs.readdirSync(full, { withFileTypes: true }).flatMap(entry => {
-    const child = path.join(dir, entry.name);
-    return entry.isDirectory() ? walk(child) : /\.(tsx|ts)$/.test(entry.name) ? [child] : [];
-  });
-}
+import { countByFile as countFiles, filesWhere as filesMatching, read, rel, walk } from './helpers/areaWalkGuard';
 
 const areaFiles = [
   ...walk('src/components/sales'),
@@ -30,18 +18,8 @@ const areaFiles = [
   'src/components/common/RelatedRecordEditButton.tsx',
 ];
 
-function countByFile(countIn: (source: string) => number): Record<string, number> {
-  const leftovers: Record<string, number> = {};
-  for (const file of areaFiles) {
-    const count = countIn(read(file));
-    if (count) leftovers[rel(file)] = count;
-  }
-  return leftovers;
-}
-
-function filesWhere(predicate: (source: string, file: string) => boolean): string[] {
-  return areaFiles.filter(file => predicate(read(file), file)).map(rel);
-}
+const countByFile = (countIn: (source: string) => number) => countFiles(areaFiles, countIn);
+const filesWhere = (predicate: (source: string, file: string) => boolean) => filesMatching(areaFiles, predicate);
 
 /** Waiting controls in Sales/Purchases that still lack aria-busy. Only shrinks. */
 const WAITING_LEFTOVERS: Record<string, number> = {
