@@ -278,9 +278,10 @@ function CustomerQuotesContent() {
           type="button"
           onClick={() => { void exportCsv(); }}
           disabled={!quoteRows.length || loading || partial || exportingCsv}
+          aria-busy={loading || exportingCsv}
           className="min-h-11 px-3 py-1.5 rounded border text-sm disabled:opacity-50"
         >
-          {exportingCsv ? reportText('r.preparing-csv', 'Preparing CSV…') : reportText('r.download-csv', 'Download CSV')}
+          {loading ? reportText('r.loading', 'Loading…') : exportingCsv ? reportText('r.preparing-csv', 'Preparing CSV…') : reportText('r.download-csv', 'Download CSV')}
         </button>
       </div>
 

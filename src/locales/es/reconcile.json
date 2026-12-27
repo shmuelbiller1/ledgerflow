@@ -173,6 +173,8 @@
   "reconciliationWizard.difference": "Diferencia",
   "reconciliationWizard.differenceMustBeZeroFinalize": "La diferencia debe ser cero para finalizar la conciliación.",
   "reconciliationWizard.enterEndingDateBalanceExactly": "Introduce la fecha de cierre y el saldo exactamente como aparecen en el extracto bancario. Determinan qué transacciones deben quedar conciliadas.",
+  "reconciliationWizard.finalizeFailed": "No se ha podido finalizar la conciliación. No se ha guardado nada. Inténtalo de nuevo.",
+  "reconciliationWizard.finalizing": "Finalizando…",
   "reconciliationWizard.finishReconciliation": "Finalizar conciliación",
   "reconciliationWizard.noTransactionsClearStatementDate": "No hay transacciones que conciliar para la fecha de este extracto.",
   "reconciliationWizard.reconcileAccount": "Conciliar cuenta",

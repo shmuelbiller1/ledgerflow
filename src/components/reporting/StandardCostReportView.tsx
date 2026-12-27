@@ -86,7 +86,7 @@ export default function StandardCostReportView() {
             }
             className="min-h-11 px-3 py-1.5 rounded border border-[var(--line)] bg-[var(--surface)] text-[var(--text)] text-sm disabled:opacity-50"
           >
-            {reportText('r.download-csv', 'Download CSV')}
+            {loading ? reportText('r.loading', 'Loading…') : reportText('r.download-csv', 'Download CSV')}
           </button>
         )}
       </div>

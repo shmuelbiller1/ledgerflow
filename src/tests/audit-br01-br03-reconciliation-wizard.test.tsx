@@ -15,7 +15,7 @@ import './helpers/dom';
 import test, { afterEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import ReconciliationWizard, { type ReconciliationResult } from '../components/ledger/ReconciliationWizard';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import { markComponentCollectionsLoaded, setComponentWorkspace } from './helpers/componentFixtures';
@@ -68,6 +68,37 @@ describe('audit BR-01/BR-03: the reconciliation wizard adds up every selected en
       // the beginning balance is the recorded $0, so a $100 statement with no selection differs by $100
       fireEvent.click(screen.getByRole('button', { name: 'Finish reconciliation' }));
       await waitFor(() => assert.equal(result, undefined, 'the $100 receipt on the statement is not cleared for free'));
+    } finally { cleanup(); }
+  });
+
+  test('finalizing shows a busy label and reports a failed finish instead of closing silently', async () => {
+    stubFetchWithBodies(200, {});
+    setComponentWorkspace('owner');
+    markComponentCollectionsLoaded('transactions', 'accounts', 'reconciliations');
+    const bank = makeChartAccount({ id: 'bank', name: 'Checking', type: 'asset', category: 'Cash', openingBalanceCents: 0, balanceCents: 10000 });
+    const sale = makeTransaction({ id: 'receipt100', date: '2026-05-01', description: 'Customer receipt', totalAmountCents: 10000, status: 'completed', lines: [{ id: 'l1', accountId: 'bank', amountCents: 10000 }, { id: 'l2', accountId: 'sales', amountCents: -10000 }] });
+    useLedgerStore.setState({ accounts: [bank], transactions: [sale], reconciliations: [] });
+    let rejectFinish!: (reason: unknown) => void;
+    const pending = new Promise<void>((_, reject) => { rejectFinish = reject; });
+    const onClose = () => {};
+    try {
+      render(<ReconciliationWizard isOpen onClose={onClose} accounts={[bank]} onComplete={() => pending} formatCurrency={n => `$${(n / 100).toFixed(2)}`} />);
+      fireEvent.change(screen.getByRole('combobox'), { target: { value: 'Checking' } });
+      fireEvent.change(screen.getByLabelText('Statement date'), { target: { value: '2026-05-31' } });
+      fireEvent.change(screen.getByLabelText(/^Statement ending balance \(/), { target: { value: '100' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+      fireEvent.click(await screen.findByRole('button', { name: /Customer receipt/ }));
+      fireEvent.click(screen.getByRole('button', { name: 'Finish reconciliation' }));
+      const busy = await screen.findByRole('button', { name: 'Finalizing…' });
+      assert.equal(busy.getAttribute('aria-busy'), 'true');
+      assert.equal((busy as HTMLButtonElement).disabled, true);
+      await act(async () => { rejectFinish(new Error('server refused')); });
+      const alert = await screen.findByRole('alert');
+      assert.match(alert.textContent || '', /Could not finish the reconciliation/);
+      assert.match(alert.textContent || '', /server refused/);
+      const retry = screen.getByRole('button', { name: 'Finish reconciliation' }) as HTMLButtonElement;
+      assert.equal(retry.getAttribute('aria-busy'), 'false');
+      assert.equal(retry.disabled, false);
     } finally { cleanup(); }
   });
 });

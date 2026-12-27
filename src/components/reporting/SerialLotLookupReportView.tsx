@@ -136,7 +136,7 @@ export default function SerialLotLookupReportView({ purchaseOrders: purchaseOrde
               serial, documentId, documentType, date, line, description, lotNumber,
             })),
           ))}>
-          {reportText('r.export-csv', 'Export CSV')}
+          {loading || ordersLoading ? reportText('r.loading', 'Loading…') : reportText('r.export-csv', 'Export CSV')}
         </button>
       </div>
 

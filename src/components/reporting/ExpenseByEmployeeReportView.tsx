@@ -79,7 +79,7 @@ export default function ExpenseByEmployeeReportView({ startDate = '', endDate = 
 
     <div data-print-hide>
       <button type="button" className="btn-tonal" disabled={!report.rows.length || loading || partial} aria-busy={loading}
-        onClick={() => downloadCsv('expense-by-employee', [...EXPENSE_BY_EMPLOYEE_CSV_HEADERS], expenseByEmployeeCsvRows(report.rows))}>{reportText('r.export-csv', 'Export CSV')}</button>
+        onClick={() => downloadCsv('expense-by-employee', [...EXPENSE_BY_EMPLOYEE_CSV_HEADERS], expenseByEmployeeCsvRows(report.rows))}>{loading ? reportText('r.loading', 'Loading…') : reportText('r.export-csv', 'Export CSV')}</button>
     </div>
 
     <ReportTableScroll nameFromCaption allowDisplayedExport={false}>

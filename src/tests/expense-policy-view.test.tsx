@@ -98,7 +98,7 @@ test('a corrupt stored policy row is reported, not silently dropped', () => {
   assert.ok(screen.getByText(/1 stored policy row\(s\) could not be read and were ignored/));
 });
 
-test('the exported file names each amount\'s currency and keeps the claim\'s own minor units', async () => {
+  test('the exported file names each amount\'s currency and keeps the claim\'s own minor units', async () => {
   setup({
     policy: { rows: [] },
     bills: [

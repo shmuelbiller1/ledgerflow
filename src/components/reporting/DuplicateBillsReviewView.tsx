@@ -107,8 +107,8 @@ export function DuplicateBillsReviewPanel({ review, currency = openBooksCurrency
       <label className="flex flex-col gap-1 text-sm">{reportText('r.find-a-bill-or-vendor', 'Find a bill or vendor')}
         <input aria-label={reportText('r.find-a-bill-or-vendor', 'Find a bill or vendor')} className={['input-field', field].filter(Boolean).join(' ')} value={search} onChange={event => setSearch(event.target.value)} placeholder={reportText('r.number-vendor-or-bill-id', 'Number, vendor or bill id')} />
       </label>
-      <button type="button" className="btn-tonal" disabled={!visible.length || loading || partial || review.truncated}
-        onClick={() => downloadCsv('duplicate-bill-review', DUPLICATE_BILL_CSV_HEADERS, duplicateBillCsvRows(visible, currency))}>{reportText('r.export-csv', 'Export CSV')}</button>
+      <button type="button" className="btn-tonal" disabled={!visible.length || loading || partial || review.truncated} aria-busy={loading}
+        onClick={() => downloadCsv('duplicate-bill-review', DUPLICATE_BILL_CSV_HEADERS, duplicateBillCsvRows(visible, currency))}>{loading ? reportText('r.loading', 'Loading…') : reportText('r.export-csv', 'Export CSV')}</button>
     </div>
 
     <p className="text-sm"><b>{reportText('r.pairs-shown', 'Pairs shown:')}</b> {visible.length} {reportText('r.of', 'of')} {review.pairs.length}</p>

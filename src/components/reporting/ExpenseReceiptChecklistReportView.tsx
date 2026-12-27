@@ -156,7 +156,7 @@ export function ExpenseReceiptChecklistPanel({
     </div>}
 
     <div data-print-hide>
-      <button type="button" className="btn-tonal" onClick={exportRows} disabled={!report.rows.length || loading || partial || !attachmentIndexAvailable}>{reportText('r.export-csv', 'Export CSV')}</button>
+      <button type="button" className="btn-tonal" onClick={exportRows} disabled={!report.rows.length || loading || partial || !attachmentIndexAvailable} aria-busy={loading}>{loading ? reportText('r.loading', 'Loading…') : reportText('r.export-csv', 'Export CSV')}</button>
     </div>
 
     <ReportTableScroll>

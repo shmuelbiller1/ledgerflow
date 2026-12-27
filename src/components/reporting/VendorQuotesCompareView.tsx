@@ -255,9 +255,10 @@ function ScopedVendorQuotesCompareView() {
               <button
                 type="submit"
                 disabled={saving}
+                aria-busy={saving}
                 className="btn-primary"
               >
-                <Plus className="w-4 h-4" aria-hidden="true" /> {reportText('r.save-quote', 'Save quote')}
+                <Plus className="w-4 h-4" aria-hidden="true" /> {saving ? reportText('r.saving', 'Saving…') : reportText('r.save-quote', 'Save quote')}
               </button>
             </div>
           </form>
@@ -301,7 +302,7 @@ function ScopedVendorQuotesCompareView() {
                   ? <bdi dir="ltr">{formatCurrency(row.lastBill.unitCostCents, row.lastBill.currency)} ({row.lastBill.billNumber})</bdi> : '—' },
                 canWrite ? { header: reportText('r.actions', 'Actions'), headClassName: 'text-end', className: 'text-end', cell: row => {
                   const label = fill(reportText('r.remove-quote-from-0-for-1', 'Remove quote from {0} for {1}'), { 0: row.vendorName, 1: row.itemName });
-                  return <button type="button" title={label} aria-label={label} disabled={saving} onClick={() => handleDeleteQuote(row.itemId, row.id)}
+                  return <button type="button" title={label} aria-label={saving ? reportText('r.saving', 'Saving…') : label} disabled={saving} aria-busy={saving} onClick={() => handleDeleteQuote(row.itemId, row.id)}
                     className="inline-flex min-h-11 min-w-11 items-center justify-center text-[var(--neg)] hover:bg-[var(--neg)]/10 dark:hover:bg-[var(--neg)]/30 rounded-lg">
                     <Trash2 className="w-4 h-4" aria-hidden="true" />
                   </button>;
