@@ -10,7 +10,7 @@ import crypto from 'crypto';
 import type { AddressInfo } from 'node:net';
 import type { Server } from 'node:http';
 import { recordRouters, writeRoutes } from './helpers/routeRecorder';
-import { TASK_KIND } from '../lib/tasks';
+import { TASK_KIND } from '../areas/work/domain/tasks';
 
 const hasDb = !!process.env.LF_TEST_DATABASE_URL;
 /**

@@ -7,7 +7,7 @@ import { TransactionValidator } from '../../kernel/validation/TransactionValidat
 import { lockMessage, postingLock, workspaceRole, worldValuesOfEntry, worldValuesOfPayload } from '../../lib/periodLock';
 import { mayApprove, TWO_PERSON_REFUSAL, twoPersonOn } from '../../lib/twoPersonRule';
 import { hoursToPay, sharedTime, sharedTimeMessage, type PayableTime } from '../../lib/hourlyPay';
-import { TIME_KIND } from '../../lib/timeEntries';
+import { TIME_KIND } from '../../areas/work/domain/timeEntries';
 import { isVerifiedPayrollYear, VERIFIED_PAYROLL_YEARS } from '../../lib/payroll-engine';
 import { payRunLines, payRunTotals, totalsOfLines, ytdFicaWages, type PayRunAccounts, type PayRunEmployeeLine, type PayRunTotals, type PaySchedule } from '../../lib/payRunPosting';
 import { isCashAccount } from '../../lib/txFilters';

@@ -1,4 +1,4 @@
-import { recordWords } from '../locales/areas/record-words';
+import { recordWords } from '../../../locales/areas/record-words';
 /**
  * R-10 (#924), the screen half: a project's split rules are percentages of a whole, so the
  * screen must refuse a share outside 0–100 (two decimals) and a set that does not add to 100

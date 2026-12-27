@@ -1,5 +1,5 @@
-import { peopleWords } from '../locales/areas/people-words';
-import { peopleShared } from '../locales/areas/people-shared';
+import { peopleWords } from '../../../locales/areas/people-words';
+import { peopleShared } from '../../../locales/areas/people-shared';
 /**
  * Time tracking (V-01 time entries, V-03 billable, V-04 rates, V-05 approval, V-06 time → invoice
  * lines). A person logs time on a day (what, for which customer or project, billable or not) and
@@ -8,9 +8,9 @@ import { peopleShared } from '../locales/areas/people-shared';
  * Kept with the workspace's documents (kind "timeEntry", and one "timeRates"), written by the server
  * only (src/server/services/timeService.ts).
  */
-import type { DimensionNode } from '../types';
-import type { EntryOrigin } from './entryOrigin';
-import { activityKey } from '../areas/work/domain/activities';
+import type { DimensionNode } from '../../../types';
+import type { EntryOrigin } from '../../../lib/entryOrigin';
+import { activityKey } from './activities';
 
 export const TIME_KIND = 'timeEntry';
 export const RATES_KIND = 'timeRates';

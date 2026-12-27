@@ -10,7 +10,7 @@ import assert from 'node:assert/strict';
 import React from 'react';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import FixedAssetsView from '../components/assets/FixedAssetsView';
-import TasksView from '../components/collaboration/TasksView';
+import TasksView from '../areas/work/ui/TasksView';
 import TimeView from '../components/collaboration/TimeView';
 import JournalView from '../components/ledger/JournalView';
 import ChartOfAccountsView from '../components/ledger/ChartOfAccountsView';
