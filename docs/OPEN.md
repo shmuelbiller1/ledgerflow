@@ -8,7 +8,7 @@
 > Severity/owner/status corrections and duplicate merges: `docs/open-registry-overrides.json`, then re-run the script.
 > Every other file keeps its detail but only points here.
 
-Generated: 2026-12-27 · Rows scanned: 2905 · Open: 307 (source-stated P0–P2: 11, unrated: 282, backlog P3: 14) · Decided: 19 · Done: 1068 · Duplicates merged: 418
+Generated: 2026-12-27 · Rows scanned: 2905 · Open: 306 (source-stated P0–P2: 10, unrated: 282, backlog P3: 14) · Decided: 19 · Done: 1069 · Duplicates merged: 418
 
 ## How to read this
 
@@ -36,15 +36,15 @@ Generated: 2026-12-27 · Rows scanned: 2905 · Open: 307 (source-stated P0–P2:
 | Open bucket | Rows | What it means |
 |---|---|---|
 | Still open in its source | 102 | listed and unticked in the source file |
-| In progress | 96 | started, not finished ([~]) |
+| In progress | 95 | started, not finished ([~]) |
 | Waiting for an owner | 33 | questions/decisions that need the owner first |
 | Needs re-verification | 7 | evidence may be stale — includes code-fingerprint drift |
 | Stopped / deferred | 69 | parked on purpose ([P]) |
-| **Total open** | **307** | sum of the rows above |
+| **Total open** | **306** | sum of the rows above |
 
-Severity coverage of those 307: **282 carry no severity** (no source states a grade — the check pass assigns it), 11 are source-graded P0–P2, 14 are P3 backlog.
+Severity coverage of those 306: **282 carry no severity** (no source states a grade — the check pass assigns it), 10 are source-graded P0–P2, 14 are P3 backlog.
 
-**Code check — read against the actual code, not just the citation:** 2 of 2 open rows that cite code have been read (on 2026-12-14): 0 still open in the code, 0 fixed in code (close candidates), 2 unclear; 0 cited rows not yet read. The other 305 open rows cite no code (owner questions/decisions — they are not code-checkable).
+**Code check — read against the actual code, not just the citation:** 2 of 2 open rows that cite code have been read (on 2026-12-14): 0 still open in the code, 0 fixed in code (close candidates), 2 unclear; 0 cited rows not yet read. The other 304 open rows cite no code (owner questions/decisions — they are not code-checkable).
 
 How bad the 0 code-verified-still-open rows are, judged from the code: .
 
@@ -54,7 +54,7 @@ Same-ID rows not yet reconciled (4 rows: BUG-02, N-12) — no mergeIds mapping n
 |---|---|
 | P0 | 0 |
 | P1 | 4 |
-| P2 | 7 |
+| P2 | 6 |
 | P3 | 14 |
 | unrated | 282 |
 
@@ -62,7 +62,7 @@ Same-ID rows not yet reconciled (4 rows: BUG-02, N-12) — no mergeIds mapping n
 |---|---|
 | AI #1 | 112 |
 | AI #3 | 70 |
-| unassigned | 59 |
+| unassigned | 58 |
 | Owner | 33 |
 | AI #4 | 12 |
 | AI #7 | 9 |
@@ -72,7 +72,7 @@ Same-ID rows not yet reconciled (4 rows: BUG-02, N-12) — no mergeIds mapping n
 
 | Status | Open |
 |---|---|
-| in-progress | 96 |
+| in-progress | 95 |
 | needs-owner | 33 |
 | needs-verification | 7 |
 | open | 102 |
@@ -87,7 +87,7 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-199 | unclear | none | P2 | src/services/strategicEngine.ts:634 | strategicEngine:634 EOQ calc catch /* Safe fallback */ — diagnostic metric, eoq stays 0. — VERDICT STALE: src/services/strategicEngine.ts:634 beyond EOF (258 lines) — file shrank, verify |
 | OPEN-315 | unclear | none | P2 | src/components/migration/QBOMigrationWizard.tsx:501 | QBOMigrationWizard account-creation loop is documented fail-fast (PREV-0 comment: a failed account stops the import before any entry, accounts reused on retry) — the loop shape is the deliberate safety design. — VERDICT STALE: src/components/migration/QBOMigrationWizard.tsx:501 beyond EOF (476 lines) — file shrank, verify |
 
-## Open — source-stated P0–P2 (11) — work these first
+## Open — source-stated P0–P2 (10) — work these first
 
 | ID | Sev | Owner | Status | Title | Source | Code check | Evidence |
 |---|---|---|---|---|---|---|---|
@@ -95,7 +95,6 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-040 | P1 | AI #3 | in-progress | P1.5 (OPEN-040) Standardize visible focus, keyboard operation, touch targets and loading feedback; keep reduced motion, RTL and screen-reader semantics. Use minimum AA normal text 4.5:1, large text 3:1 and applicable non | GitHub #1333 (P1.5) | no code cited | GitHub #1333:0 · source ID P1.5 · #1333 |
 | OPEN-044 | P1 | AI #3 | in-progress | P1.9 (OPEN-044) Migrate mechanically safe repeated controls by area in batches: Sales/Purchases, Banking/Reconciliation, Journal/Accounts, Reports/Settings, Inbox/Documents/Support, Payroll/Inventory/Assets/Projects, oth | GitHub #1333 (P1.9) | no code cited | GitHub #1333:0 · source ID P1.9 · #1457, #1465 |
 | OPEN-3626 | P1 | AI #1 | in-progress | OR-1 (High) · checked on 25 Dec with the real Claude Code on a local server: it finds the sign-in page, registers, signs in and connects (`docs/AGENT_PROVIDER_MATRIX.md`). Claude on the web is connected to the live site  | docs/TRACKER.md (OR-1) | no code cited | docs/TRACKER.md:100 · source ID OR-1 |
-| OPEN-3466 | P2 | unassigned | in-progress | ANY-5 (medium) · Flo's test questions cover them too. Today all 104 are about one small company, with no question about a branch, stock or a group of companies (`scripts/eval/cases.ts`). Partly fixed in #1592 (16dab0637) | GitHub #1319 (ANY-5) | no code cited | GitHub #1319:0 · source ID ANY-5 · #1592 |
 | OPEN-162 | P2 | AI #3 | in-progress | P2.1 (OPEN-162) Inventory actual user-facing features from APP_TABS, report/settings registries, module definitions, help, existing screen actions and command metadata. Include enabled/disabled module status, roles, busi | GitHub #1333 (P2.1) | no code cited | GitHub #1333:0 · source ID P2.1 |
 | OPEN-163 | P2 | AI #3 | in-progress | P2.2 (OPEN-163) Establish a shared customer-facing feature catalog derived from existing registries (no divergent source of truth). Every entry has stable ID, English/Hebrew names, synonyms, user-language description, bu | GitHub #1333 (P2.2) | no code cited | GitHub #1333:0 · source ID P2.2 |
 | OPEN-199 | P2 | AI #4 | needs-verification | silent-catch src/services/strategicEngine.ts:634 — (anonymous) | docs/BUG_PATTERNS.md | unclear — needs a human | Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. safe fallback for an advisory figure, strategicEngine.ts:634 · src/services/strategicEngine.ts:634 beyond EOF (258 lines) — file shrank, verify |
@@ -162,8 +161,8 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-3693 | unrated | unassigned | open | SF-44 [P3] With many accounts that have a sign-in but no profile, a page of the admin people list can be empty while more remain. Seen on a test database with about 190 such accounts: `acc6-admin-directory.test.ts` says  | GitHub #1620 (SF-44) | no code cited | GitHub #1620:0 · source ID SF-44 · #1964 |
 | OPEN-3694 | unrated | unassigned | open | SF-45 [P2] A view-only member can still get a supplier's full tax number from the dashboard refresh when it is kept under another name than `taxId` or `taxNumber` (`ein`, `vatNumber`, `gstin`, `companyNumber`…). Send onl | GitHub #1620 (SF-45) | no code cited | GitHub #1620:0 · source ID SF-45 · #1964 |
 | OPEN-852 | unrated | AI #1 | in-progress | G-2 Guided first month (AI #6, this branch: truthful manually marked checklist, isolated by user/workspace; local-browser-only persistence) — a checklist for a new workspace's first month (bank, opening balances, first i | docs/COORDINATION.md (G-2) | no code cited | docs/COORDINATION.md:1028 · source ID G-2 |
-| OPEN-3695 | unrated | Owner | needs-owner | 25 Dec — P4.7 independent review: owner and tester questions (#1333) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:17 · #1333 |
-| OPEN-3696 | unrated | Owner | needs-owner | 25 Dec — Same screen, different names: three label pairs (#1747) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:26 · #1747 |
+| OPEN-3696 | unrated | Owner | needs-owner | 25 Dec — P4.7 independent review: owner and tester questions (#1333) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:17 · #1333 |
+| OPEN-3697 | unrated | Owner | needs-owner | 25 Dec — Same screen, different names: three label pairs (#1747) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:26 · #1747 |
 | OPEN-3638 | unrated | Owner | needs-owner | 24 Dec — US use tax: is stock bought to resell? (#1672) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:46 · #1672 |
 | OPEN-3631 | unrated | Owner | needs-owner | 24 Dec — Flo sets up a new business: two settings and four answers | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:64 |
 | OPEN-3632 | unrated | Owner | needs-owner | Which model reads real people's setup? DeepSeek V4.1 Flash with thinking off (`deepseek-v4p1-flash-1214`, `none`) did as well and is a little faster. But you decided that real customers' data goes to OpenAI, not Arena, a | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:75 |
@@ -171,7 +170,7 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-3634 | unrated | Owner | needs-owner | May Terra go? You asked to drop it. It is only the backup when Luna fails. Astra in its place costs 8 times as much per word. You then named Luna or DeepSeek as the backup. On 97 hard questions Luna got 93 or 94 right an | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:77 |
 | OPEN-3635 | unrated | Owner | needs-owner | How many failed plans a day? A plan that fails costs the person nothing, but it costs you a little. *Default: after 5 failed plans in 24 hours that person waits a day.* | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:78 |
 | OPEN-3503 | unrated | Owner | needs-owner | 23 Dec — database updates: AI #1 runs them itself (your decision) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:86 |
-| OPEN-3697 | unrated | Owner | needs-owner | 27 Dec — #1029 / OPEN-479 (what Flo sends to the AI company): one question | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:127 · #1029 |
+| OPEN-3695 | unrated | Owner | needs-owner | 27 Dec — #1029 / OPEN-479 (what Flo sends to the AI company): one question | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:127 · #1029 |
 | OPEN-3484 | unrated | Owner | needs-owner | 22 Dec — #1029 (view-only members and supplier bank accounts): migration to apply, and one question | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:141 · #1029 |
 | OPEN-3469 | unrated | Owner | needs-owner | 22 Dec — Who is LedgerFlow for first? | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:168 |
 | OPEN-3470 | unrated | Owner | needs-owner | 17 Dec — Budgets (#1392): should "block" stop everything? | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:178 · #1392 |
@@ -1200,7 +1199,7 @@ Each group is one finding tracked in several files; the canonical row is the act
 
 …and 239 more groups (see `--json`).
 
-## Done (1068) — kept for audit, not counted as open
+## Done (1069) — kept for audit, not counted as open
 
 | ID | Sev | Owner | Title | Source | Evidence |
 |---|---|---|---|---|---|
@@ -1329,6 +1328,7 @@ Each group is one finding tracked in several files; the canonical row is the act
 | OPEN-3462 | P2 | unassigned | ANY-1 (medium) · One Warehouse label, not two. The distributor preset names its `location` label "Warehouse" and the distributor group blueprint adds a second label, `warehouse`. Stock follows only `location`. Make the b | GitHub #1319 (ANY-1) | GitHub #1319:0 · source ID ANY-1 · #1518 |
 | OPEN-3463 | P2 | unassigned | ANY-2 (medium) · Suggested labels for the 16 ready-made charts that have none (`businessPresets.ts`), including restaurants, clinics, factories, farms, transport, franchises and holding companies, and an "Other" choice w | GitHub #1319 (ANY-2) | GitHub #1319:0 · source ID ANY-2 · #1589 |
 | OPEN-3465 | P2 | unassigned | ANY-4 (medium) · Six test companies from PLAN §18 as sample books with hand-worked figures, taken through setup, import, invoice, bill, bank match, month close and reports. Fixed in #1598, #1601 and #1604 (46a0c509a): al | GitHub #1319 (ANY-4) | GitHub #1319:0 · source ID ANY-4 · #1598, #1601, #1604 |
+| OPEN-3466 | P2 | unassigned | ANY-5 (medium) · Flo's test questions cover them too. Today all 104 are about one small company, with no question about a branch, stock or a group of companies (`scripts/eval/cases.ts`). Partly fixed in #1592 (16dab0637) | GitHub #1319 (ANY-5) | GitHub #1319:0 · source ID ANY-5 · #1592, #1975 |
 | OPEN-3490 | P2 | unassigned | ANY-7 (medium) · A default currency people can change (owner, 23 Dec). Fixed in #1570 (784cd22f7); its migration is on the live database. Defaults for tax code, account and payment terms are not built; they were only to  | GitHub #1319 (ANY-7) | GitHub #1319:0 · source ID ANY-7 · #1570 |
 | OPEN-3520 | P2 | unassigned | ANY-8 (medium) · Change the home currency after the start (owner, 23 Dec: it must work for every business, also one that moves). Today it is refused once there is one entry, because every amount is stored in that currenc | GitHub #1319 (ANY-8) | GitHub #1319:0 · source ID ANY-8 · #1599, #1612 |
 | OPEN-3521 | P2 | unassigned | ANY-9 (medium) · See a report in another currency (owner, 23 Dec). Several currencies in one set of books already work: invoices, bills, entries and bank accounts can each have their own, a label value or company can hav | GitHub #1319 (ANY-9) | GitHub #1319:0 · source ID ANY-9 |
@@ -1403,8 +1403,7 @@ Each group is one finding tracked in several files; the canonical row is the act
 | OPEN-3413 | P2 | unassigned | LB-14 [P2] Work through the remaining money spots screen by screen until the count is 0, on the yen and dinar test books too. Today (23 Dec): 614 (280 dollar fallbacks, 255 with no currency, 62 fixed ×100, 17 fixed two d | GitHub #1513 (LB-14) | GitHub #1513:0 · source ID LB-14 · #1081, #1525, #1572, #1590 · GitHub #1513 closed |
 | OPEN-3414 | P2 | unassigned | LB-16 [P2] CSV files from four screens still assume two decimals: register, chart of accounts, closing check and saved queries. The pivot sheet is fixed. Where: `TransactionGridToolbar.tsx:39`, `ChartOfAccountsView.tsx:1 | GitHub #1513 (LB-16) | GitHub #1513:0 · source ID LB-16 · #1094, #1081, #1516 · GitHub #1513 closed |
 | OPEN-3415 | P2 | unassigned | LB-17 [P2] The cash-flow forecast divides by 100, so yen and dinar books show wrong figures. Where: `strategicEngine.ts:444`. How it moved: found 29 Nov, partly fixed in #1094 (#1081 PR-048) → checked 22 Dec, still open. | GitHub #1513 (LB-17) | GitHub #1513:0 · source ID LB-17 · #1094, #1081, #1516 · GitHub #1513 closed |
-| OPEN-3416 | P2 | unassigned | LB-21 [P2] A stocked item can still be switched to a service from its card while there is stock. Where: `inventoryItems.ts:76`. How it moved: found 10 Dec, half fixed in #1358, re-opened 16 Dec (#1322 IT1) → checked 22 D | GitHub #1513 (LB-21) | GitHub #1513:0 · source ID LB-21 · #1358, #1322, #1516 · GitHub #1513 closed |
-| … | | | 868 more done rows (see `--json`) | | |
+| … | | | 869 more done rows (see `--json`) | | |
 
 ## Frozen audit history (1093 rows across 85 files) — pinned to old code, not live truth
 
@@ -2523,9 +2522,9 @@ Snapshot statuses: 23 done · 12 in-progress · 1018 needs-verification · 38 op
 | docs/coordination/AI-7.md | 9 |
 | GitHub #1335 | 8 |
 | docs/coordination/AI-2.md | 6 |
-| GitHub #1319 | 5 |
 | GitHub #1477 | 5 |
 | docs/coordination/AI-6.md | 5 |
+| GitHub #1319 | 4 |
 | GitHub #1423 | 4 |
 | GitHub #1470 | 4 |
 | GitHub #150 | 4 |
@@ -2544,4 +2543,4 @@ Snapshot statuses: 23 done · 12 in-progress · 1018 needs-verification · 38 op
 | docs/coordination/AI-9.md | 1 |
 
 Frozen audit history: every `.md` under `audit/` (recursively) — checkbox rows and status tables — is its own section at the bottom. It is pinned to old code, never counted as live open, and each row keeps the audit's own wording in its evidence.
-GitHub audit issues are cached in `docs/open-registry-github.json` - cache generated: 2026-12-27T08:39:21.597Z ; refresh: `node scripts/open-registry.mjs --refresh-gh`).
+GitHub audit issues are cached in `docs/open-registry-github.json` - cache generated: 2026-12-27T09:11:16.840Z ; refresh: `node scripts/open-registry.mjs --refresh-gh`).

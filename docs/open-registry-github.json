@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-27T08:39:21.597Z",
+  "generatedAt": "2026-12-27T09:11:16.840Z",
   "issues": [
     {
       "number": 150,
@@ -971,9 +971,8 @@
         },
         {
           "id": "ANY-5",
-          "checked": false,
-          "partial": true,
-          "text": "ANY-5 (medium) · Flo's test questions cover them too. Today all 104 are about one small company, with no question about a branch, stock or a group of companies (`scripts/eval/cases.ts`). Partly fixed in #1592 (16dab0637): branches and stock have test questions. Left: a group of companies."
+          "checked": true,
+          "text": "ANY-5 (medium) · Flo's test questions cover them too. Today all 104 are about one small company, with no question about a branch, stock or a group of companies (`scripts/eval/cases.ts`). Partly fixed in #1592 (16dab0637): branches and stock have test questions. Left: a group of companies. — group-of-companies questions added in #1975 (b97c841b3)"
         },
         {
           "id": "ANY-6",
