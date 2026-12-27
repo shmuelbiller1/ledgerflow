@@ -468,7 +468,7 @@ export default function AppearanceSettings() {
               ))}
             </select>
             <p className="text-xs text-[var(--muted)]">How the tax on an invoice or bill is rounded to the cent when it is created or edited. Documents already saved keep their tax.</p>
-            {!canSetTaxRounding && <p className="text-xs text-[var(--muted)]">{t('appearanceSettings.taxRoundingCouldNotBe')}</p>}
+            {!canSetTaxRounding && <p className="text-xs text-[var(--muted)]">{t('appearanceSettings.ownersAccountantsChangeTaxRounding')}</p>}
           </div>
 
           {/* Payment terms (CC-08) */}

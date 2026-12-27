@@ -77,7 +77,7 @@ describe('P4.2 role screen walk', () => {
     assert.equal((screen.getByLabelText('Tax rounding') as HTMLSelectElement).disabled, true);
     assert.ok(screen.getByText('Only owners and accountants can change the time zone.'));
     assert.ok(screen.getByText('Only owners and accountants can change the fiscal year start.'));
-    assert.ok(screen.getByText(/Tax rounding could not be saved/));
+    assert.ok(screen.getByText('Only owners and accountants can change tax rounding.'));
   });
 
   test('customer portal link: a viewer sees no share control and a plain line why', () => {
@@ -87,7 +87,7 @@ describe('P4.2 role screen walk', () => {
     assert.ok(screen.getByText('Only owners, accountants and bookkeepers can share a portal link.'));
   });
 
-  test('server refuses the hidden writes with 403 and writes nothing', async () => {
+  test('server refuses the hidden writes with 403 and writes nothing', { skip: !process.env.LF_TEST_DATABASE_URL && 'LF_TEST_DATABASE_URL not set' }, async () => {
     const ctx = await bootSec13LiveContext('p42role');
     try {
       await ctx.db.collection('workspaces').doc(ctx.wsA).update({ timezone: 'UTC' } as never);

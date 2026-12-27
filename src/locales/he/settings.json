@@ -76,6 +76,7 @@
   "appearanceSettings.oceanTeal": "טורקיז אוקיינוס",
   "appearanceSettings.operatingCashFlowGenerated142": "תזרים המזומנים מפעילות שוטפת הניב החודש {amount} בכל החשבונות הפעילים. כל הרישומים עומדים בכללי האיזון של הנהלת חשבונות כפולה.",
   "appearanceSettings.ownersAccountantsChangeFiscalYear": "רק בעלים ורואי חשבון יכולים לשנות את תחילת שנת הכספים.",
+  "appearanceSettings.ownersAccountantsChangeTaxRounding": "רק בעלים ורואי חשבון יכולים לשנות את עיגול המס.",
   "appearanceSettings.ownersAccountantsChangeTimeZone": "רק בעלים ורואי חשבון יכולים לשנות את אזור הזמן.",
   "appearanceSettings.precisionGeometricSans": "גופן גאומטרי מדויק ללא סריפים",
   "appearanceSettings.reducedMotion": "הפחתת תנועה",
