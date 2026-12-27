@@ -30,7 +30,7 @@ export interface UsNexusRow {
   note?: string;
 }
 
-const CHECKED = '2026-12-27';
+const CHECKED = '2026-10-11';
 // currency-fixed: USD (US state sales-tax thresholds)
 const usd = (dollars: number) => dollars * 100;
 const dor = (host: string) => `https://${host}/`;

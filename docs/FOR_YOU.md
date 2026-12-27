@@ -17,7 +17,6 @@ Last updated: 2026-12-27 (your twelve answers of 27 Dec; finished sections moved
 ## 27 Dec — Task 5: US sales tax verification (OPEN-1453, OPEN-1467)
 
 - **Which states may be marked supported?** `US_SUPPORTED_STATES` still has only TX, CA, NY, WA and CO. OPEN-1467/A-290 needs one real published address per state checked against the state's own lookup and its published combined rate; I did not add states without that check, because a wrong rate is a money/tax rule. Please confirm which states have approved address/rate evidence, or ask for a separate verified pass with the state lookups.
-- **What does “checked this month” mean for nexus rows?** On 27 Dec I checked every official source link in `usNexus.ts` (and fixed the AR, OH, OK and TN URLs) and moved their `checked` date to 2026-12-27. Should `checked` mean only that the link is live, or that every threshold number was re-read from the state this month? *Default: the link was checked; the threshold values did not change.*
 
 ## 27 Dec — QuickBooks Online API import (OPEN-1209): what only you can decide
 
