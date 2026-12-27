@@ -8,7 +8,7 @@
 > Severity/owner/status corrections and duplicate merges: `docs/open-registry-overrides.json`, then re-run the script.
 > Every other file keeps its detail but only points here.
 
-Generated: 2026-12-27 · Rows scanned: 2904 · Open: 308 (source-stated P0–P2: 12, unrated: 282, backlog P3: 14) · Decided: 19 · Done: 1066 · Duplicates merged: 418
+Generated: 2026-12-27 · Rows scanned: 2905 · Open: 307 (source-stated P0–P2: 11, unrated: 282, backlog P3: 14) · Decided: 19 · Done: 1068 · Duplicates merged: 418
 
 ## How to read this
 
@@ -36,15 +36,15 @@ Generated: 2026-12-27 · Rows scanned: 2904 · Open: 308 (source-stated P0–P2:
 | Open bucket | Rows | What it means |
 |---|---|---|
 | Still open in its source | 102 | listed and unticked in the source file |
-| In progress | 97 | started, not finished ([~]) |
+| In progress | 96 | started, not finished ([~]) |
 | Waiting for an owner | 33 | questions/decisions that need the owner first |
 | Needs re-verification | 7 | evidence may be stale — includes code-fingerprint drift |
 | Stopped / deferred | 69 | parked on purpose ([P]) |
-| **Total open** | **308** | sum of the rows above |
+| **Total open** | **307** | sum of the rows above |
 
-Severity coverage of those 308: **282 carry no severity** (no source states a grade — the check pass assigns it), 12 are source-graded P0–P2, 14 are P3 backlog.
+Severity coverage of those 307: **282 carry no severity** (no source states a grade — the check pass assigns it), 11 are source-graded P0–P2, 14 are P3 backlog.
 
-**Code check — read against the actual code, not just the citation:** 2 of 2 open rows that cite code have been read (on 2026-12-14): 0 still open in the code, 0 fixed in code (close candidates), 2 unclear; 0 cited rows not yet read. The other 306 open rows cite no code (owner questions/decisions — they are not code-checkable).
+**Code check — read against the actual code, not just the citation:** 2 of 2 open rows that cite code have been read (on 2026-12-14): 0 still open in the code, 0 fixed in code (close candidates), 2 unclear; 0 cited rows not yet read. The other 305 open rows cite no code (owner questions/decisions — they are not code-checkable).
 
 How bad the 0 code-verified-still-open rows are, judged from the code: .
 
@@ -53,7 +53,7 @@ Same-ID rows not yet reconciled (4 rows: BUG-02, N-12) — no mergeIds mapping n
 | Severity | Open |
 |---|---|
 | P0 | 0 |
-| P1 | 5 |
+| P1 | 4 |
 | P2 | 7 |
 | P3 | 14 |
 | unrated | 282 |
@@ -61,7 +61,7 @@ Same-ID rows not yet reconciled (4 rows: BUG-02, N-12) — no mergeIds mapping n
 | Owner | Open |
 |---|---|
 | AI #1 | 112 |
-| AI #3 | 71 |
+| AI #3 | 70 |
 | unassigned | 59 |
 | Owner | 33 |
 | AI #4 | 12 |
@@ -72,7 +72,7 @@ Same-ID rows not yet reconciled (4 rows: BUG-02, N-12) — no mergeIds mapping n
 
 | Status | Open |
 |---|---|
-| in-progress | 97 |
+| in-progress | 96 |
 | needs-owner | 33 |
 | needs-verification | 7 |
 | open | 102 |
@@ -87,14 +87,13 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-199 | unclear | none | P2 | src/services/strategicEngine.ts:634 | strategicEngine:634 EOQ calc catch /* Safe fallback */ — diagnostic metric, eoq stays 0. — VERDICT STALE: src/services/strategicEngine.ts:634 beyond EOF (258 lines) — file shrank, verify |
 | OPEN-315 | unclear | none | P2 | src/components/migration/QBOMigrationWizard.tsx:501 | QBOMigrationWizard account-creation loop is documented fail-fast (PREV-0 comment: a failed account stops the import before any entry, accounts reused on retry) — the loop shape is the deliberate safety design. — VERDICT STALE: src/components/migration/QBOMigrationWizard.tsx:501 beyond EOF (476 lines) — file shrank, verify |
 
-## Open — source-stated P0–P2 (12) — work these first
+## Open — source-stated P0–P2 (11) — work these first
 
 | ID | Sev | Owner | Status | Title | Source | Code check | Evidence |
 |---|---|---|---|---|---|---|---|
 | OPEN-037 | P1 | AI #3 | in-progress | P1.2 (OPEN-037) Define approved primary, secondary, destructive, icon, link/quiet, toggle, tab/segmented, dropdown/menu, inline edit and upload variants; consistent size, spacing, label, affordance, disabled/loading/focu | GitHub #1333 (P1.2) | no code cited | GitHub #1333:0 · source ID P1.2 · #1457, #1465, #1830 |
 | OPEN-040 | P1 | AI #3 | in-progress | P1.5 (OPEN-040) Standardize visible focus, keyboard operation, touch targets and loading feedback; keep reduced motion, RTL and screen-reader semantics. Use minimum AA normal text 4.5:1, large text 3:1 and applicable non | GitHub #1333 (P1.5) | no code cited | GitHub #1333:0 · source ID P1.5 · #1333 |
 | OPEN-044 | P1 | AI #3 | in-progress | P1.9 (OPEN-044) Migrate mechanically safe repeated controls by area in batches: Sales/Purchases, Banking/Reconciliation, Journal/Accounts, Reports/Settings, Inbox/Documents/Support, Payroll/Inventory/Assets/Projects, oth | GitHub #1333 (P1.9) | no code cited | GitHub #1333:0 · source ID P1.9 · #1457, #1465 |
-| OPEN-3616 | P1 | AI #3 | in-progress | BUG-35 — `lf_` API keys and `aal1` sessions bypass `workspace.requireTwoStep === true` on normal commands (`src/server/auth/apiAuthenticate.ts`, `src/server/utils/commandExecutor.ts`) — Owner, 27 Dec: keys keep working.  | GitHub #1671 (BUG-35) | no code cited | GitHub #1671:0 · source ID BUG-35 |
 | OPEN-3626 | P1 | AI #1 | in-progress | OR-1 (High) · checked on 25 Dec with the real Claude Code on a local server: it finds the sign-in page, registers, signs in and connects (`docs/AGENT_PROVIDER_MATRIX.md`). Claude on the web is connected to the live site  | docs/TRACKER.md (OR-1) | no code cited | docs/TRACKER.md:100 · source ID OR-1 |
 | OPEN-3466 | P2 | unassigned | in-progress | ANY-5 (medium) · Flo's test questions cover them too. Today all 104 are about one small company, with no question about a branch, stock or a group of companies (`scripts/eval/cases.ts`). Partly fixed in #1592 (16dab0637) | GitHub #1319 (ANY-5) | no code cited | GitHub #1319:0 · source ID ANY-5 · #1592 |
 | OPEN-162 | P2 | AI #3 | in-progress | P2.1 (OPEN-162) Inventory actual user-facing features from APP_TABS, report/settings registries, module definitions, help, existing screen actions and command metadata. Include enabled/disabled module status, roles, busi | GitHub #1333 (P2.1) | no code cited | GitHub #1333:0 · source ID P2.1 |
@@ -158,12 +157,12 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-3683 | unrated | unassigned | open | SF-38 [P3] Account Statement says "Please select a customer to view statement." when the workspace has no customers yet (and the same for a vendor when there are no vendors), with an empty select and nothing to choose. S | GitHub #1620 (SF-38) | no code cited | GitHub #1620:0 · source ID SF-38 · #1951 |
 | OPEN-3684 | unrated | unassigned | open | SF-39 [P3] On Account Statement the "Download PDF" button is announced only as "Download PDF" and does not say which contact's statement it downloads. Include the report and contact in its name. Where: `src/components/re | GitHub #1620 (SF-39) | no code cited | GitHub #1620:0 · source ID SF-39 · #1951 |
 | OPEN-3685 | unrated | unassigned | open | SF-40 [P3] Undoing a bank line match recognises "this payment is in a bank deposit" by its English words, so in Hebrew or Spanish it would show the refusal instead of only unlinking. No way to reach it was found (a payme | GitHub #1620 (SF-40) | no code cited | GitHub #1620:0 · source ID SF-40 · #1918 |
-| OPEN-3686 | unrated | unassigned | open | SF-41 [P2] Duplicating a journal entry can put a line on the wrong one of two projects that share a name (the copy shows the name, and saving picks the first). Fix is on branch `claude/tender-planck-uy7h93-next`. Where:  | GitHub #1620 (SF-41) | no code cited | GitHub #1620:0 · source ID SF-41 · #1955 |
 | OPEN-3687 | unrated | unassigned | open | SF-42 [P2] When it is not known whether an approved invoice email went out, it cannot be approved again until the next day, also when the owner has seen at the provider that it did not go. Reconciling works for payment l | GitHub #1620 (SF-42) | no code cited | GitHub #1620:0 · source ID SF-42 · #1953 |
 | OPEN-3692 | unrated | unassigned | open | SF-43 [P3] Giving free access with "workspaces opened later: no" and sending it again after a lost answer is refused (409) when the person opened a workspace in between, because the list of workspaces is made again. Noth | GitHub #1620 (SF-43) | no code cited | GitHub #1620:0 · source ID SF-43 · #1964 |
 | OPEN-3693 | unrated | unassigned | open | SF-44 [P3] With many accounts that have a sign-in but no profile, a page of the admin people list can be empty while more remain. Seen on a test database with about 190 such accounts: `acc6-admin-directory.test.ts` says  | GitHub #1620 (SF-44) | no code cited | GitHub #1620:0 · source ID SF-44 · #1964 |
+| OPEN-3694 | unrated | unassigned | open | SF-45 [P2] A view-only member can still get a supplier's full tax number from the dashboard refresh when it is kept under another name than `taxId` or `taxNumber` (`ein`, `vatNumber`, `gstin`, `companyNumber`…). Send onl | GitHub #1620 (SF-45) | no code cited | GitHub #1620:0 · source ID SF-45 · #1964 |
 | OPEN-852 | unrated | AI #1 | in-progress | G-2 Guided first month (AI #6, this branch: truthful manually marked checklist, isolated by user/workspace; local-browser-only persistence) — a checklist for a new workspace's first month (bank, opening balances, first i | docs/COORDINATION.md (G-2) | no code cited | docs/COORDINATION.md:1028 · source ID G-2 |
-| OPEN-3694 | unrated | Owner | needs-owner | 26 Dec — H09 closing tracker: three decisions before #1470 can close | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:18 · #1470 |
+| OPEN-3697 | unrated | Owner | needs-owner | 26 Dec — H09 closing tracker: three decisions before #1470 can close | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:18 · #1470 |
 | OPEN-3695 | unrated | Owner | needs-owner | 25 Dec — P4.7 independent review: owner and tester questions (#1333) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:28 · #1333 |
 | OPEN-3696 | unrated | Owner | needs-owner | 25 Dec — Same screen, different names: three label pairs (#1747) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:37 · #1747 |
 | OPEN-3638 | unrated | Owner | needs-owner | 24 Dec — US use tax: is stock bought to resell? (#1672) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:57 · #1672 |
@@ -1201,7 +1200,7 @@ Each group is one finding tracked in several files; the canonical row is the act
 
 …and 239 more groups (see `--json`).
 
-## Done (1066) — kept for audit, not counted as open
+## Done (1068) — kept for audit, not counted as open
 
 | ID | Sev | Owner | Title | Source | Evidence |
 |---|---|---|---|---|---|
@@ -1273,6 +1272,7 @@ Each group is one finding tracked in several files; the canonical row is the act
 | OPEN-3612 | P1 | AI #3 | BUG-31 — `creditapply`, `creditsautoapply`, and `deposit` commands lack `implicitIdempotency: true` (`src/server/commands/payments.ts`) — fixed in #1711 | GitHub #1671 (BUG-31) | GitHub #1671:0 · source ID BUG-31 · #1711 |
 | OPEN-3614 | P1 | AI #3 | BUG-33 — `reviewManifest` cross-collection ID collision & untrimmed `workspaceId` (`src/server/commands/reviewManifest.ts`) Fixed in #1687 (09ada6782). For the first half; the second half was not a fault. | GitHub #1671 (BUG-33) | GitHub #1671:0 · source ID BUG-33 · #1687 |
 | OPEN-3615 | P1 | AI #3 | BUG-34 — Stale `pending` idempotency record falls through to `legacyKey` replay without payload-hash, workspace, or expiry checks (`src/server/utils/idempotency.ts`) Fixed in #1704 (e0837ccbc). | GitHub #1671 (BUG-34) | GitHub #1671:0 · source ID BUG-34 · #1704 |
+| OPEN-3616 | P1 | AI #3 | BUG-35 — `lf_` API keys and `aal1` sessions bypass `workspace.requireTwoStep === true` on normal commands (`src/server/auth/apiAuthenticate.ts`, `src/server/utils/commandExecutor.ts`) — Owner, 27 Dec: keys keep working.  | GitHub #1671 (BUG-35) | GitHub #1671:0 · source ID BUG-35 · #1964 |
 | OPEN-3618 | P1 | AI #3 | BUG-37 — `proposePartnerBill` discards parsed `Idempotency-Key` (`src/server/services/agentPartner.ts`) — fixed in #1703 | GitHub #1671 (BUG-37) | GitHub #1671:0 · source ID BUG-37 · #1703 |
 | OPEN-3619 | P1 | AI #3 | BUG-38 — `claimPublicFreeInvoiceEmail` locks out retries on transient PDF/mail failure (`src/server/services/freeInvoiceService.ts`) — fixed in #1711 | GitHub #1671 (BUG-38) | GitHub #1671:0 · source ID BUG-38 · #1711 |
 | OPEN-3620 | P1 | AI #3 | BUG-39 — `LedgerEngine.computeDimensionalBalances` crashes on zero/negative split weights; `useLedgerComputation` picks first asset as simulated cash offset (`src/kernel/ledger/LedgerEngine.ts`, `src/hooks/useLedgerCompu | GitHub #1671 (BUG-39) | GitHub #1671:0 · source ID BUG-39 · #1687 |
@@ -1404,8 +1404,7 @@ Each group is one finding tracked in several files; the canonical row is the act
 | OPEN-3414 | P2 | unassigned | LB-16 [P2] CSV files from four screens still assume two decimals: register, chart of accounts, closing check and saved queries. The pivot sheet is fixed. Where: `TransactionGridToolbar.tsx:39`, `ChartOfAccountsView.tsx:1 | GitHub #1513 (LB-16) | GitHub #1513:0 · source ID LB-16 · #1094, #1081, #1516 · GitHub #1513 closed |
 | OPEN-3415 | P2 | unassigned | LB-17 [P2] The cash-flow forecast divides by 100, so yen and dinar books show wrong figures. Where: `strategicEngine.ts:444`. How it moved: found 29 Nov, partly fixed in #1094 (#1081 PR-048) → checked 22 Dec, still open. | GitHub #1513 (LB-17) | GitHub #1513:0 · source ID LB-17 · #1094, #1081, #1516 · GitHub #1513 closed |
 | OPEN-3416 | P2 | unassigned | LB-21 [P2] A stocked item can still be switched to a service from its card while there is stock. Where: `inventoryItems.ts:76`. How it moved: found 10 Dec, half fixed in #1358, re-opened 16 Dec (#1322 IT1) → checked 22 D | GitHub #1513 (LB-21) | GitHub #1513:0 · source ID LB-21 · #1358, #1322, #1516 · GitHub #1513 closed |
-| OPEN-3417 | P2 | unassigned | LB-23 [P2] Merging accounts and renaming tags save in several separate steps, so a failure can leave them half done. Where: `accountMergeService.ts:58,160`, `tagService.ts:90`. How it moved: found 29 Nov, partly fixed, r | GitHub #1513 (LB-23) | GitHub #1513:0 · source ID LB-23 · #1081, #1516 · GitHub #1513 closed |
-| … | | | 866 more done rows (see `--json`) | | |
+| … | | | 868 more done rows (see `--json`) | | |
 
 ## Frozen audit history (1093 rows across 85 files) — pinned to old code, not live truth
 
@@ -2533,7 +2532,6 @@ Snapshot statuses: 23 done · 12 in-progress · 1018 needs-verification · 38 op
 | GitHub #1456 | 3 |
 | docs/coordination/AI-10.md | 3 |
 | docs/BUG_PATTERNS.md | 2 |
-| GitHub #1671 | 1 |
 | FINDINGS.md | 1 |
 | GitHub #1029 | 1 |
 | GitHub #1373 | 1 |
@@ -2546,4 +2544,4 @@ Snapshot statuses: 23 done · 12 in-progress · 1018 needs-verification · 38 op
 | docs/coordination/AI-9.md | 1 |
 
 Frozen audit history: every `.md` under `audit/` (recursively) — checkbox rows and status tables — is its own section at the bottom. It is pinned to old code, never counted as live open, and each row keeps the audit's own wording in its evidence.
-GitHub audit issues are cached in `docs/open-registry-github.json` - cache generated: 2026-12-27T07:07:15.318Z ; refresh: `node scripts/open-registry.mjs --refresh-gh`).
+GitHub audit issues are cached in `docs/open-registry-github.json` - cache generated: 2026-12-27T08:39:21.597Z ; refresh: `node scripts/open-registry.mjs --refresh-gh`).
