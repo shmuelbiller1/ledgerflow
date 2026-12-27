@@ -233,7 +233,8 @@ for (const currency of ['USD', 'JPY'] as const) {
       }
       await refused('budget-vs-actual', { month: '2026-03', labels: 'property=P1' }, 'LABEL_UNSUPPORTED');
       await refused('balance-sheet', { endDate: P.endDate, basis: 'cash', labels: 'property=P1' }, 'LABEL_UNSUPPORTED');
-      assert.equal((await report('registry/ar-aging-summary', { asOfDate: P.endDate, labels: 'property=P1' })).status, 400, 'a registered report without labels refuses them');
+      assert.equal((await report('registry/inventory-valuation', { asOfDate: P.endDate })).status, 200);
+      assert.equal((await report('registry/inventory-valuation', { asOfDate: P.endDate, labels: 'property=P1' })).status, 400, 'a registered report without labels refuses them');
       // repeated parameters are refused, not read as the first one
       const twice = await send(`/api/v1/reports/profit-and-loss?workspaceId=${ws}&startDate=${P.startDate}&endDate=${P.endDate}&labels=property=P1&labels=property=P2`);
       assert.equal(twice.status, 400);

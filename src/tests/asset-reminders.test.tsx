@@ -10,7 +10,7 @@ import assert from 'node:assert/strict';
 import crypto from 'crypto';
 import React from 'react';
 import { cleanup, render, screen } from '@testing-library/react';
-import { assetRemindersDue, reminderText } from '../lib/assetReminders';
+import { assetRemindersDue, reminderText } from '../areas/assets/reads/assetReminders';
 import FixedAssetsView from '../components/assets/FixedAssetsView';
 import { markComponentCollectionsLoaded, setComponentWorkspace } from './helpers/componentFixtures';
 import { useLedgerStore } from '../stores/useLedgerStore';

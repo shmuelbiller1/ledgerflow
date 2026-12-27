@@ -1,4 +1,5 @@
-import type { Invoice, Transaction } from '../types';
+import { categoryLine, waitsForAccount } from '../areas/accounting/domain/accountForEntry';
+import type { ChartAccount, Invoice, Transaction } from '../types';
 import { normalizeSearchText } from './textNormalization';
 import { computeTFIDFWeights, similarityWithTFIDF } from './algorithms/tf-idf';
 import { induceRules } from './algorithms/rule-induction';
@@ -10,9 +11,7 @@ import { DUPLICATE_DETECTION_ALGO } from './algorithms/duplicate-detection';
 import { fingerprintBusiness } from './algorithms/auto-setup';
 import { runContinuousCloseCheck } from './algorithms/continuous-close';
 import { evaluateAmountExpression } from './amountExpression';
-import { calculateLateFee } from './paymentTerms';
 import { calculateAmountDue } from './documentMath';
-import { askableCents, openDueDay } from '../areas/sales/domain/heldBack';
 import { baseAbsoluteTotal, isPostable } from './txFilters';
 import { shellWords } from '../locales/areas/shell-words';
 import { appShared } from '../locales/areas/app-shared';
@@ -167,6 +166,8 @@ export function computeFirmNoTouchSummary(
 }
 
 export interface CalibratedAutoPostOptions {
+  /** the chart: with it an earlier entry counts by the line that says what it was for, never by its bank line */
+  accounts?: readonly ChartAccount[];
   minCases?: number;
   minAccuracy?: number;
 }
@@ -224,7 +225,9 @@ export function evaluateCalibratedAutoPost(
     const txKey = normalizePayeeKey(tx.payee, tx.description);
     if (txKey !== payeeKey) continue;
 
-    const primaryLine = tx.lines?.find(l => l.accountId && l.accountName !== 'Uncategorized');
+    // an entry of several accounts is one more entry of this payee, but it backs no account
+    if (options.accounts && !waitsForAccount(tx, options.accounts) && !categoryLine(tx, options.accounts)) { totalMatches += 1; continue; }
+    const primaryLine = options.accounts ? categoryLine(tx, options.accounts) : tx.lines?.find(l => l.accountId && l.accountName !== 'Uncategorized');
     if (!primaryLine?.accountId) continue;
 
     totalMatches += 1;
@@ -315,7 +318,6 @@ export interface SimilarLineCluster {
   memberIds: string[];
   count: number;
   totalAbsAmountCents: number;
-  suggestedCategory: string | null;
 }
 
 /**
@@ -354,11 +356,6 @@ export function groupSimilarUnreviewedLines(
       }
     }
 
-    const suggestedCategory =
-      lead.lines?.find(l => l.accountName && l.accountName !== 'Uncategorized')?.accountName ||
-      lead.lines?.find(l => l.category && l.category !== 'Uncategorized')?.category ||
-      null;
-
     clusters.push({
       clusterId: `cluster_${lead.id}`,
       label: lead.payee || lead.description || shellWords.t('practiceAutomation.unreviewedEntry'),
@@ -366,7 +363,6 @@ export function groupSimilarUnreviewedLines(
       memberIds,
       count: memberIds.length,
       totalAbsAmountCents,
-      suggestedCategory,
     });
   }
 
@@ -446,7 +442,6 @@ export interface ConnectedAlgorithmSignals {
   duplicateInsights: string[];
   industryFingerprint: ReturnType<typeof fingerprintBusiness>;
   continuousClose: ReturnType<typeof runContinuousCloseCheck>;
-  overdueLateFees: Array<{ invoiceId: string; invoiceNumber: string; daysOverdue: number; lateFeeCents: number }>;
 }
 
 /**
@@ -458,7 +453,6 @@ export function buildConnectedAlgorithmSignals(params: {
   invoices?: readonly Invoice[];
   bankDepositTargetCents?: number;
   trialBalanceDiscrepancyCents?: number;
-  asOfDateIso?: string;
   /** the books' currency */
   homeCurrency: string;
 }): ConnectedAlgorithmSignals {
@@ -467,7 +461,6 @@ export function buildConnectedAlgorithmSignals(params: {
     invoices = [],
     bankDepositTargetCents,
     trialBalanceDiscrepancyCents = 0,
-    asOfDateIso = new Date().toISOString().slice(0, 10),
     homeCurrency,
   } = params;
 
@@ -512,21 +505,6 @@ export function buildConnectedAlgorithmSignals(params: {
     { timeWindowDays: 3 },
   );
 
-  const overdueLateFees = invoices
-    .filter(inv => inv.status !== 'paid' && inv.status !== 'void' && inv.status !== 'draft' && inv.dueDate)
-    .map(inv => {
-      const fee = calculateLateFee(openDueDay(inv) ? askableCents(inv, asOfDateIso) : 0, openDueDay(inv), asOfDateIso);
-      return {
-        invoiceId: inv.id,
-        invoiceNumber: inv.number || inv.id,
-        daysOverdue: fee.daysOverdue,
-        lateFeeCents: fee.lateFeeCents,
-        isOverdue: fee.isOverdue,
-      };
-    })
-    .filter(x => x.isOverdue && x.lateFeeCents > 0)
-    .map(({ isOverdue: _over, ...rest }) => rest);
-
   return {
     inducedRules,
     crossDimensionRules,
@@ -536,7 +514,6 @@ export function buildConnectedAlgorithmSignals(params: {
     duplicateInsights: dupResult.insights || [],
     industryFingerprint: fingerprintBusiness(transactions),
     continuousClose: runContinuousCloseCheck(transactions, homeCurrency),
-    overdueLateFees,
   };
 }
 

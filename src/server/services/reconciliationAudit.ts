@@ -16,15 +16,19 @@ import { resolveAccountRole } from '../../lib/accountUtils';
  * that only moves A/P and expense never moved money at the bank. Returns the refusal, or null.
  */
 export function cashMovementRefusal(
-  line: { accountId?: unknown; amountCents?: unknown },
+  line: { accountId?: unknown; amountCents?: unknown; currency?: unknown },
   entryLines: unknown,
   accountsById: ReadonlyMap<string, DocumentData>,
   entry: { exchangeRate?: unknown; currency?: unknown },
   homeCurrency: string | undefined,
 ): string | null {
   const amount = Number(line.amountCents);
-  const lines = Array.isArray(entryLines) ? entryLines as Array<{ accountId?: unknown; amountCents?: unknown }> : [];
-  const home = (l: { amountCents?: unknown }) => lineAmount(l as Parameters<typeof lineAmount>[0], entry as Parameters<typeof lineAmount>[1], homeCurrency);
+  const lines = Array.isArray(entryLines) ? entryLines as Array<{ accountId?: unknown; amountCents?: unknown; exchangeRate?: unknown }> : [];
+  // a line and an entry kept in the same other currency are compared in it; a line of the entry at rate 1 is the books' own money
+  const code = (value: unknown) => String(value || '').trim().toUpperCase();
+  const money = code(line.currency) || code(accountsById.get(String(line.accountId || ''))?.currency);
+  const same = money !== '' && money !== code(homeCurrency) && money === code(entry.currency);
+  const home = (l: { amountCents?: unknown; exchangeRate?: unknown }) => same ? (l.exchangeRate === 1 ? 0 : Number(l.amountCents)) : lineAmount(l as Parameters<typeof lineAmount>[0], entry as Parameters<typeof lineAmount>[1], homeCurrency);
   const ownAccount = typeof line.accountId === 'string' && line.accountId ? line.accountId : null;
   const isCash = (id: string) => resolveAccountRole(accountsById.get(id) as ChartAccount | undefined) === 'cash';
   const legs = new Map<string, number>();

@@ -8,7 +8,7 @@ import React, { useState, useMemo, useId, useRef } from 'react';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { createAccountTransfer, detectPotentialTransfers, TransferMatchCandidate } from '../../lib/transferEngine';
-import { amountStep, getLocalDateISO, formatCurrency, formatDecimal } from '../../lib/utils';
+import { amountStep, getLocalDateISO, formatCurrency, formatDecimal, formatDate } from '../../lib/utils';
 import { isCashAccount } from '../../lib/txFilters';
 import { useTimeout } from '../../hooks/useTimeout';
 import { ArrowRightLeft, Check, X, Sparkles, HelpCircle } from 'lucide-react';
@@ -78,16 +78,14 @@ export const TransferModal: React.FC<TransferModalProps> = ({
 
   if (!isOpen) return null;
 
+  const sameAccount = Boolean(fromAccountId) && fromAccountId === toAccountId;
   const handleCreateTransfer = async () => {
     if (saving) return;
     if (!fromAccountId || !toAccountId || !amount || Number.parseFloat(amount) <= 0) {
       return;
     }
 
-    if (fromAccountId === toAccountId) {
-      alert(t('transferModal.sourceDestinationAccountsMustBe'));
-      return;
-    }
+    if (sameAccount) return; // said under the field
 
     const fromAcc = accounts.find(a => a.id === fromAccountId);
     const toAcc = accounts.find(a => a.id === toAccountId);
@@ -243,6 +241,8 @@ export const TransferModal: React.FC<TransferModalProps> = ({
                 <Labelled labelClassName="block font-semibold text-[var(--text)] mb-1" label={bankText('transfer.to', 'To Account (Destination)')}>
                   <select
                     value={toAccountId}
+                    aria-invalid={sameAccount || undefined}
+                    aria-describedby={sameAccount ? 'transfer-same-account' : undefined}
                     onChange={e => setToAccountId(e.target.value)}
                     className="input-field w-full p-2.5 bg-[var(--panel)] border border-[var(--line)] rounded-lg text-xs focus:ring-1 focus:ring-[var(--line)] focus:outline-hidden"
                   >
@@ -254,6 +254,7 @@ export const TransferModal: React.FC<TransferModalProps> = ({
                     ))}
                   </select>
                 </Labelled>
+                {sameAccount && <p id="transfer-same-account" role="alert" className="text-xs text-[var(--neg)] mt-1">{t('transferModal.sourceDestinationAccountsMustBe')}</p>}
               </div>
 
               <div className="grid grid-cols-2 gap-3">
@@ -343,7 +344,7 @@ export const TransferModal: React.FC<TransferModalProps> = ({
                           <span>{cand.toAccount.name}</span>
                         </div>
                         <div className="text-xs text-[var(--muted)] mt-0.5">
-                          {formatCurrency(cand.amountCents, currentWorkspace?.currency)} • {cand.outflowTx.date}
+                          {formatCurrency(cand.amountCents, currentWorkspace?.currency)} • {formatDate(cand.outflowTx.date)}
                           {cand.dateDiffDays > 0 ? ` (+${cand.dateDiffDays} ${bankText('transfer.days', 'days')})` : ''}
                         </div>
                       </div>

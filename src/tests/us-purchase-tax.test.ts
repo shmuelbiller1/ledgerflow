@@ -69,6 +69,9 @@ describe('what follows from it', () => {
     const taxLine = (isCost: boolean) => mapReceiptToCoordinates(receipt, chart, undefined, undefined, isCost).find(line => line.tags?.includes('tax'));
     assert.deepEqual([taxLine(true)?.accountId, taxLine(true)?.amountCents], ['paper', 400]);
     assert.equal(taxLine(false)?.accountId, 'tax');
+    // CE-01: an asset for claimable tax takes it, also when the person said what kind of asset it is; a loan named after tax does not
+    const own = (subtype?: string) => mapReceiptToCoordinates(receipt, [...chart.filter(a => a.id !== 'tax'), { id: 'loan', name: 'Tax loan', type: 'liability', subtype: 'loan' }, { id: 'input', name: 'Input Tax', type: 'asset', subtype }] as unknown as ChartAccount[]).find(line => line.tags?.includes('tax'))?.accountId;
+    assert.deepEqual([own(), own('other_asset'), own('prepaid')], ['input', 'input', 'input']);
   });
 
   test('a machine bought in the United States cost what was paid, tax included', () => {

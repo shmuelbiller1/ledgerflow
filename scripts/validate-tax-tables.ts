@@ -3,17 +3,43 @@ import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { TAX_TABLES, NON_TABLE_MODULES } from './tax-table-catalog';
 import { normalizeRows, validateTable, type Problem } from './tax-table-validation';
+import { allTaxFiles } from './source-sets.mjs';
 
 const TAX_DIRECTORY = new URL('../src/lib/tax/', import.meta.url);
+const TAX_ROOTS = ['src/lib/tax/', 'src/areas/tax/domain/tax/'];
 const record = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object' && !Array.isArray(value);
+interface DiscoveredTaxFile { name: string; url: string }
+async function discoverTaxFiles(directory: URL): Promise<DiscoveredTaxFile[]> {
+  if (directory.href !== TAX_DIRECTORY.href) {
+    return (await readdir(directory, { recursive: true })).map(file => {
+      const name = file.replaceAll('\\', '/');
+      return { name, url: new URL(name, directory).href };
+    });
+  }
+  return allTaxFiles(process.cwd(), { includeTests: true, includeGenerated: true, includeDeclarations: true }).flatMap(file => {
+    const root = TAX_ROOTS.find(prefix => file.startsWith(prefix));
+    if (!root) return [];
+    return [{ name: file.slice(root.length), url: new URL(`../${file}`, import.meta.url).href }];
+  });
+}
 /** Public structured constants carrying legal facts must have a declared table contract. */
 export function looksLikeTaxTable(value: unknown): boolean {
   const rows = Array.isArray(value) ? value : record(value) ? [value, ...Object.values(value)] : [];
   return rows.some(row => record(row) && ['validFrom', 'validTo', 'source', 'rate', 'ratePercent', 'percent', 'thresholdCents', 'from', 'socialSecurityWageBaseCents'].some(key => key in row));
 }
 export async function checkTaxTables(directory: URL = TAX_DIRECTORY) {
-  const files = (await readdir(directory, { recursive: true })).map(file => file.replaceAll('\\', '/')).filter(file => file.endsWith('.ts') && !file.endsWith('.d.ts')).sort();
+  const allEntries = (await discoverTaxFiles(directory))
+    .filter(entry => entry.name.endsWith('.ts') && !entry.name.endsWith('.d.ts'))
+    .sort((a, b) => a.name.localeCompare(b.name));
+  const counts = new Map<string, number>();
+  for (const entry of allEntries) counts.set(entry.name, (counts.get(entry.name) ?? 0) + 1);
   const problems: Problem[] = [];
+  for (const [name, count] of counts) {
+    if (count > 1) problems.push({ table: name, row: 0, rule: 'discovery', message: 'Duplicate tax module name across the tax roots; keep one file per module name.' });
+  }
+  const entries = allEntries.filter((entry, index) => allEntries.findIndex(candidate => candidate.name === entry.name) === index);
+  const files = entries.map(entry => entry.name);
+  const urls = new Map(entries.map(entry => [entry.name, entry.url]));
   const declarations = new Set([...TAX_TABLES.map(table => table.file), ...Object.keys(NON_TABLE_MODULES)]);
   for (const file of declarations) if (!files.includes(file)) problems.push({ table: file, row: 0, rule: 'discovery', message: 'Declared module no longer exists; reconcile the catalog.' });
   let rowCount = 0;
@@ -22,7 +48,7 @@ export async function checkTaxTables(directory: URL = TAX_DIRECTORY) {
       problems.push({ table: file, row: 0, rule: 'discovery', message: 'New tax module needs table contracts or an explicit non-table reason.' });
       continue; // Unknown modules must be reviewed before executing their top-level code.
     }
-    const exported = await import(new URL(file, directory).href) as Record<string, unknown>;
+    const exported = await import(urls.get(file)!) as Record<string, unknown>;
     const specs = TAX_TABLES.filter(table => table.file === file);
     for (const spec of specs) {
       problems.push(...validateTable(spec, exported[spec.name]));

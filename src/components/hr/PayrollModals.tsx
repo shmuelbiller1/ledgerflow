@@ -11,6 +11,7 @@ import { EmployeeInlineDetails } from './EmployeeInlineDetails';
 import { LocalTaxNotCalculatedNote } from './LocalTaxNotCalculatedNote';
 import { hrWords } from '../../locales/areas/hr';
 import { useArea } from '../../locales/useArea';
+import { currencyName } from '../../lib/currencySign';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 type PayrollCalculationResult = ReturnType<typeof computePeriodPayroll>;
@@ -83,6 +84,7 @@ export const AddEmployeeModal: React.FC<AddEmployeeModalProps> = ({
   onSave,
 }) => {
   const t = useArea(hrWords);
+  const salaryCurrency = useBookCurrency();
   return (
   <div {...dialogProps} className="fixed inset-0 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4 z-50">
     <div className="bg-[var(--surface)] rounded-xl shadow-xl max-w-md w-full overflow-hidden border border-[var(--line)]">
@@ -133,7 +135,7 @@ export const AddEmployeeModal: React.FC<AddEmployeeModalProps> = ({
 
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <Labelled labelClassName="block font-semibold text-[var(--text)] mb-1" label={t('payrollModals.annualSalary')}>
+            <Labelled labelClassName="block font-semibold text-[var(--text)] mb-1" label={t('payrollModals.annualSalary', { currency: currencyName(salaryCurrency) })}>
               <input
                 type="number"
                 placeholder="95000"

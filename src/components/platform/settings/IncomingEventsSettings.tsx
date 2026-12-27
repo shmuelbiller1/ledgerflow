@@ -66,7 +66,7 @@ export default function IncomingEventsSettings() {
           <h2 id="incoming-title" className="text-lg font-bold text-[var(--text)]">{t('incomingEventsSettings.incomingEvents')}</h2>
           <p className="text-sm text-[var(--muted)]">{t('incomingEventsSettings.whatStripeEmailProviderTold')}</p>
         </div>
-        <button type="button" onClick={() => setAsked(n => n + 1)} className="btn-tonal min-h-11 px-3">
+        <button type="button" onClick={() => setAsked(n => n + 1)} className="btn-tonal min-h-11 shrink-0 px-3">
           <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" /> {t('incomingEventsSettings.refresh')}
         </button>
       </div>

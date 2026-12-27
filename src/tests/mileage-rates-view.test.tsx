@@ -29,7 +29,9 @@ describe('Mileage rates report units (MU-01 follow-up)', () => {
     const text = document.body.textContent || '';
     assert.match(text, /72\.5¢ per mile/);
     assert.match(text, /76\.0¢ per mile/);
-    assert.doesNotMatch(text, /(?<![\d-])\d{3,}\.\d¢ per mile/, 'no rate is shown ten times too large');
+    const rates = screen.getAllByRole('cell').map(cell => cell.textContent || '').filter(cell => /¢ per mile$/.test(cell));
+    assert.ok(rates.length > 5);
+    assert.deepEqual(rates.filter(rate => !/^\d{1,2}\.\d¢ per mile$/.test(rate)), [], 'no rate is shown ten times too large');
     fireEvent.change(screen.getByLabelText('Check date'), { target: { value: '2027-03-01' } });
     assert.match(document.body.textContent || '', /No row covers that date/);
   });

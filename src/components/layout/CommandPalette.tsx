@@ -18,7 +18,7 @@ import { recentWorkspaceIds, rememberWorkspace, switcherRows } from '../../lib/w
 import { parseNaturalLanguageEntry, ParsedCommandIntent } from '../../lib/algorithms/nl-parser';
 import { useShallow } from 'zustand/react/shallow';
 import type { DimensionNode, Transaction } from '../../types';
-import { getLocalDateISO, resolveAccountName, formatCurrency } from '../../lib/utils';
+import { formatDate, getLocalDateISO, resolveAccountName, formatCurrency } from '../../lib/utils';
 import { useTransactionActions } from '../../hooks/useTransactionActions';
 import { useEntityOperations } from '../../hooks/useEntityOperations';
 import { isPostable, lineAmount, baseAbsoluteTotal } from '../../lib/txFilters';
@@ -36,6 +36,7 @@ import { useArea } from '../../locales/useArea';
 import { useCurrentRole } from '../../hooks/useCurrentRole';
 import { inBackground } from '../../lib/inBackground';
 import { isCollectionCapped } from '../../lib/ledgerCollections';
+import { typedAmountText } from '../../lib/currencySign';
 import { fitsTypedEntry, planTypedEntry } from '../../lib/typedEntryPlan';
 import { useBankRules } from '../../hooks/useBankRules';
 import { layoutWords } from '../../locales/areas/layout';
@@ -109,7 +110,7 @@ export default function CommandPalette({ isOpen, onClose, onAction }: CommandPal
       text: query, amountCents: parsedIntent.amountCents || 0, isExpense: parsedIntent.action === 'expense',
       description: parsedIntent.description || '', parsedPayee: parsedIntent.payee, accounts: ledger.accounts, rules,
       history: ledger.transactions, nodes: dimensionNodes || [], labelNames: Object.fromEntries((workspace?.dimensions || []).map(d => [d.id, d.name])),
-      format: cents => formatCurrency(cents, booksCurrency), chosenAccountId, chosenMoneyAccountId,
+      currency: booksCurrency, format: cents => formatCurrency(cents, booksCurrency), chosenAccountId, chosenMoneyAccountId,
       date: parsedIntent.dateStr || getLocalDateISO(), historyIncomplete,
     });
   }, [parsedIntent, query, ledger.accounts, ledger.transactions, historyIncomplete, rules, dimensionNodes, workspace, booksCurrency, chosenAccountId, chosenMoneyAccountId]);
@@ -246,7 +247,7 @@ export default function CommandPalette({ isOpen, onClose, onAction }: CommandPal
           id: `tx-${t.id}`,
           type: 'data',
           label: `${t.description || words('commandPalette.kind.transaction')} - ${formatCurrency(absAmount, booksCurrency)}`,
-          category: `${words('commandPalette.kind.transaction')} • ${t.date} ${t.tags ? '• ' + t.tags.join(', ') : ''}`,
+          category: `${words('commandPalette.kind.transaction')} • ${formatDate(t.date)} ${t.tags ? '• ' + t.tags.join(', ') : ''}`,
           actionId: 'switch-tab',
           record: { type: 'transaction', id: t.id },
               payload: { tab: 'transactions', id: t.id },
@@ -544,7 +545,7 @@ const pageResults: PaletteResult[] = useMemo(() => {
               <input aria-label={words('commandPalette.searchCommandsEnterTransaction')}
                 ref={focusOnMount}
                 className="input-field flex-1 bg-transparent border-none outline-none text-[var(--text)] placeholder:text-[var(--faint)] text-xl font-medium"
-                placeholder={words('commandPalette.type40GasCashPaid')}
+                placeholder={words('commandPalette.type40GasCashPaid', { amount: typedAmountText(40, booksCurrency) })}
                 value={query}
                 onChange={(e) => { setQuery(e.target.value); setConfirming(false); setChosenAccountId(''); setChosenMoneyAccountId(''); }}
                 onKeyDown={(e) => {

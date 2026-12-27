@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
 import { getIdToken } from '../../../firebase';
-import { formatCurrency } from '../../../lib/utils';
+import { formatCurrency, formatDate } from '../../../lib/utils';
 import { useBookCurrency } from '../../../hooks/useBookCurrency';
 import { readSourceTrialBalance, type AccountChoices, type SourceTrialBalance as AcceptanceSource } from '../../../lib/importAcceptance';
 import { readReportFile, REPORT_FILES, trialBalanceDay } from '../../../lib/movedReports';
@@ -193,7 +193,7 @@ export function MigrationTrialBalanceProof({ workspaceId }: { workspaceId: strin
               data-testid="migration-ready-banner"
               className="rounded-xl border border-[var(--pos)]/30/40 bg-[var(--pos)]/10 px-3 py-2 font-semibold text-sm text-[var(--pos)] dark:text-[var(--pos)]"
             >
-              {t('migrationTrialBalanceProof.youReadyEveryAccountAll', { product: BRAND_NAME, date })}
+              {t('migrationTrialBalanceProof.youReadyEveryAccountAll', { product: BRAND_NAME, date: formatDate(date) })}
             </p>
           ) : (
             <p role="status" className="font-semibold text-sm text-[var(--text)]">
@@ -236,7 +236,7 @@ export function MigrationTrialBalanceProof({ workspaceId }: { workspaceId: strin
             </div>
             {proof.subledgerControls && (proof.subledgerControls.openArCount > 0 || proof.subledgerControls.openApCount > 0) && (
               <p className="text-xs text-[var(--muted)]" data-testid="migration-subledger-summary">
-                {t('migrationTrialBalanceProof.openDocumentsRP', { date, amount: amount(proof.subledgerControls.openArCents), openArCount: proof.subledgerControls.openArCount, amount2: amount(proof.subledgerControls.openApCents), openApCount: proof.subledgerControls.openApCount })}
+                {t('migrationTrialBalanceProof.openDocumentsRP', { date: formatDate(date), amount: amount(proof.subledgerControls.openArCents), openArCount: proof.subledgerControls.openArCount, amount2: amount(proof.subledgerControls.openApCents), openApCount: proof.subledgerControls.openApCount })}
               </p>
             )}
             {proof.differences.length > 0 && (

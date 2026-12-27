@@ -139,7 +139,7 @@
   "payrollImportDialog.splitCostsLabelOptional": "Split costs by label (optional)",
   "payrollModals.addEmployeeRoster": "Add Employee to Roster",
   "payrollModals.alexCompanyCom": "alex@company.com",
-  "payrollModals.annualSalary": "Annual Salary ($)",
+  "payrollModals.annualSalary": "Annual Salary ({currency})",
   "payrollModals.biWeekly26Yr": "Bi-Weekly (26/yr)",
   "payrollModals.caNyTx": "CA / NY / TX",
   "payrollModals.closeEmployeeDialog": "Close employee dialog",

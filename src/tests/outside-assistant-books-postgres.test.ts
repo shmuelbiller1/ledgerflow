@@ -389,6 +389,12 @@ describe('Outside assistant: read the books and prepare work (PostgreSQL)', { sk
     const refused = await prepare([entry(100)], 'sales-0001', sales);
     assert.equal(refused.status, 403, refused.text);
     const { partnerMayPrepare } = await import('../server/services/agentPrepare');
+    // a new area Flo may draft in is offered to connected apps too, or is named here as one for people and Flo only
+    const { draftableCommands } = await import('../server/services/agentOperations');
+    const area = (name: string) => name.split('.')[0];
+    const draftable = draftableCommands({ uid: owner, members: [owner] }, { uid: owner }).map(command => command.name);
+    const offered = new Set(draftable.filter(name => partnerMayPrepare(name)).map(area));
+    assert.deepEqual([...new Set(draftable.map(area))].filter(name => !offered.has(name)).sort(), ['employee', 'payroll', 'period', 'query']);
     for (const unknown of ['apikey.provision', 'user.provision', 'webhook.replay', 'seller.saveplan']) assert.equal(partnerMayPrepare(unknown), false, unknown);
     const { partnerWorkSchema } = await import('../server/auth/agentGrant');
     assert.equal(partnerWorkSchema.safeParse([]).success, false, 'no kind at all is the same as not ticking it');
@@ -511,7 +517,7 @@ describe('Outside assistant: read the books and prepare work (PostgreSQL)', { sk
     assert.deepEqual(labels.location.values, [{ id: 'L1', name: 'Harbor desk …7788' }], 'long numbers are cut, closed values are left out');
     assert.deepEqual(first.books.currencies, ['USD', 'CAD']);
     assert.equal(first.books.postedEntriesIn, 'transactions');
-    assert.ok(first.books.reportsByLabel.includes('profit-and-loss') && !first.books.reportsByLabel.includes('tax-summary'));
+    assert.ok(first.books.reportsByLabel.includes('profit-and-loss') && !first.books.reportsByLabel.includes('inventory-valuation'));
     // OR-12: the link it is told to offer opens as a page of these books
     const offer = first.books.ownPage.link.replace('NAME', 'Harbor%20desk').replace('REPORT~PERIOD~COMPARE~LABELS', `${first.books.ownPage.comparable[0]}~${first.books.ownPage.periods[0]}~lastYear~location%3DL1`);
     assert.deepEqual(ownPageFromLink(new URL(offer, 'https://x.test').search), { books: ws, page: { name: 'Harbor desk', parts: [{ report: 'profit-and-loss', period: 'this-month', compare: 'lastYear', labels: 'location=L1' }] } });

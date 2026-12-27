@@ -334,7 +334,7 @@
   "r.sales-shown": "מכירות מוצגות:",
   "r.issued-invoices-in-the-full-report": "חשבוניות שהונפקו בדוח המלא:",
   "r.issued-invoice-line-sales-by": "מכירות משורות חשבוניות שהונפקו לפי",
-  "r.amounts-in": "; סכומים ב-$",
+  "r.amounts-in": "; סכומים ב־",
   "r.base-minor-units": "יחידות משנה של מטבע הבסיס",
   "r.no-issued-invoice-item-line-is-recorded-in-this": "לא נרשמה שורת פריט בחשבונית שהונפקה בתקופה זו.",
   "r.slow-moving-items": "פריטים בתנועה איטית",

@@ -29,6 +29,7 @@
  * the second record); an archived or nameless record is not written and is counted with the
  * reason instead of being dropped quietly.
  */
+import { chosenKind, type AccountKind } from '../areas/accounting/domain/accountKind';
 import { BRAND } from '../config/brand';
 import type { ChartAccount, Customer, Vendor, InventoryItem } from '../types';
 import { csvMoneyForCurrency } from './csvExport';
@@ -62,6 +63,11 @@ const cell = (value: unknown): string => {
   return clean.replace(/ +/g, ' ').trim();
 };
 
+const QUICKBOOKS_KINDS: Record<AccountKind, string> = {
+  bank: 'BANK', savings: 'BANK', cash: 'BANK', receivable: 'AR', payable: 'AP', credit_card: 'CCARD', fixed_asset: 'FIXASSET', loan: 'LTLIAB', cost_of_goods: 'COGS',
+  undeposited_funds: 'OCASSET', inventory: 'OCASSET', prepaid: 'OCASSET', loan_given: 'OCASSET', other_asset: 'OCASSET',
+  tax: 'OCLIAB', payroll: 'OCLIAB', customer_deposits: 'OCLIAB', other_liability: 'OCLIAB', operating_expense: 'EXPENSE',
+};
 /**
  * The workspace account's QuickBooks Desktop type code. Every code here is in the reader's
  * ACCOUNT_TYPES table, so the export always imports back without a "type not recognised" row.
@@ -70,6 +76,8 @@ const cell = (value: unknown): string => {
  * Other Current Asset, anything liability-like but not long-term debt is Other Current Liability.
  */
 export function quickBooksAccountType(account: Pick<ChartAccount, 'type' | 'category' | 'subtype'>): string {
+  const kind = chosenKind(account);
+  if (kind) return QUICKBOOKS_KINDS[kind];
   const category = String(account.category || '').trim().toLowerCase();
   const subtype = String(account.subtype || '').trim().toLowerCase();
   if (subtype === 'bank' || category === 'cash') return 'BANK';

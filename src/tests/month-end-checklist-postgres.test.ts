@@ -82,7 +82,7 @@ describe('the month-end checklist as a report', { skip: !process.env.LF_TEST_DAT
       [`reconcile:bankLines:open_${tag}`, `open_${tag}`, '2026-11-09'],
       [`anomalies:transactions:flagged_${tag}`, `flagged_${tag}`, '2026-11-05'],
     ]);
-    assert.deepEqual(report.metadata, { month: '2026-11', monthIs: 'open', readyToClose: false, stepsLeft: ['drafts', 'reconcile', 'anomalies', 'step:cs_oven01'], recordsNotNamed: 0 });
+    assert.deepEqual(report.metadata, { month: '2026-11', monthIs: 'open', readyToClose: false, stepsLeft: ['drafts', 'reconcile', 'anomalies', 'step:cs_oven01'], agreements: [], recordsNotNamed: 0 });
     const rows = async (table: string) => (await db.collection(table).where('workspaceId', '==', ws).get()).docs.map(doc => ({ ...doc.data(), id: doc.id }));
     const screen = buildCloseChecklist({ month: '2026-11', baseCurrency: 'JPY', transactions: await rows('transactions'), bankLines: await rows('bankLines'), invoices: await rows('invoices'), bills: [] } as unknown as CloseChecklistInput);
     assert.deepEqual(screen.map(item => [item.id, item.count, item.detail]), report.rows.filter(row => !row.depth && !row.id.startsWith('step:')).map(row => [row.id, row.cells.count, row.cells.detail]));

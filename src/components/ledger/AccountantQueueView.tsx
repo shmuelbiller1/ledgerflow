@@ -26,6 +26,7 @@ import type { ColumnDef } from '@tanstack/react-table';
 import { useReportText } from '../reporting/useReportText';
 import { ledgerWords } from '../../locales/areas/ledger';
 import { useArea } from '../../locales/useArea';
+import { formatDate } from '../../lib/utils';
 
 const KIND_LABELS: Record<'all' | AccountantQueueKind, string> = {
   get all() { return ledgerWords.t('accountantQueueView.allItems'); },
@@ -93,7 +94,7 @@ export default function AccountantQueueView({
         </span>
       );
     } },
-    { id: 'date', accessorFn: row => row.date || '', header: reportText('r.rov.col.date', 'Date'), cell: info => <span className="tabular-nums text-[var(--muted)]">{String(info.getValue()) || '—'}</span> },
+    { id: 'date', accessorFn: row => row.date || '', header: reportText('r.rov.col.date', 'Date'), cell: info => <span className="tabular-nums text-[var(--muted)]">{formatDate(info.row.original.date) || '—'}</span> },
     { id: 'amount', accessorFn: row => row.amountFormatted || '', header: reportText('r.amount', 'Amount'), cell: info => <span className="tabular-nums font-semibold">{String(info.getValue()) || '—'}</span> },
     { id: 'open', header: reportText('r.open', 'Open'), cell: info => (
       <button

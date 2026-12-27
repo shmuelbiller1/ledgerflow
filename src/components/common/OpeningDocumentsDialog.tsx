@@ -10,7 +10,7 @@ import { readReportFile, REPORT_FILES } from '../../lib/movedReports';
 import { readUnpaidReport, type DayOrder } from '../../lib/unpaidReport';
 import { openingRowsCsv } from '../../lib/partyOpeningBalance';
 import type { OpenItemRow } from '../../lib/openItemImport';
-import { formatCurrency } from '../../lib/utils';
+import { formatDate, formatCurrency } from '../../lib/utils';
 
 import { BRAND_NAME } from '../../config/brand';
 import { commandErrorMessage, runCommand, ServerCommandError } from '../../lib/runCommand';
@@ -159,7 +159,7 @@ function ScopedOpeningDocumentsDialog({ side, onClose }: { side: 'customer' | 'v
         </div>
         <div className="p-5 space-y-4 text-sm">
           <p className="text-xs text-[var(--muted)]">
-            {side === 'customer' ? t('openingDocumentsDialog.invoicesStillUnpaidWhenYou', { product: BRAND_NAME }) : t('openingDocumentsDialog.billsStillUnpaidWhenYou', { product: BRAND_NAME })}{` ${t('openingDocumentsDialog.number')}`}{` ${t('openingDocumentsDialog.date')}`}{` ${t('openingDocumentsDialog.dueDateOptional')}`}{` ${t('openingDocumentsDialog.amountStillOwed')} `}{t('openingDocumentsDialog.datesAsYyyyMmDd')}{startDate ? ` ${t('openingDocumentsDialog.datedBeforeDayBooksStart', { startDate })}` : ''}{side === 'customer' ? ` ${t('openingDocumentsDialog.eachContactMustAlreadyBe')} ` : ` ${t('openingDocumentsDialog.eachContactMustAlreadyBe2')} `}{side === 'customer' ? t('openingDocumentsDialog.theyCountTowardsWhatCustomers') : t('openingDocumentsDialog.theyCountTowardsWhatYou')}
+            {side === 'customer' ? t('openingDocumentsDialog.invoicesStillUnpaidWhenYou', { product: BRAND_NAME }) : t('openingDocumentsDialog.billsStillUnpaidWhenYou', { product: BRAND_NAME })}{` ${t('openingDocumentsDialog.number')}`}{` ${t('openingDocumentsDialog.date')}`}{` ${t('openingDocumentsDialog.dueDateOptional')}`}{` ${t('openingDocumentsDialog.amountStillOwed')} `}{t('openingDocumentsDialog.datesAsYyyyMmDd')}{startDate ? ` ${t('openingDocumentsDialog.datedBeforeDayBooksStart', { startDate: formatDate(startDate) })}` : ''}{side === 'customer' ? ` ${t('openingDocumentsDialog.eachContactMustAlreadyBe')} ` : ` ${t('openingDocumentsDialog.eachContactMustAlreadyBe2')} `}{side === 'customer' ? t('openingDocumentsDialog.theyCountTowardsWhatCustomers') : t('openingDocumentsDialog.theyCountTowardsWhatYou')}
           </p>
           <label className="block">
             <span className="block text-xs font-semibold text-[var(--muted)] mb-1">{side === 'customer' ? t('openingDocumentsDialog.reportOfInvoices') : t('openingDocumentsDialog.reportOfBills')}</span>
@@ -204,8 +204,8 @@ function ScopedOpeningDocumentsDialog({ side, onClose }: { side: 'customer' | 'v
                 { header: t('openingDocumentsDialog.line'), headClassName: 'text-left', cell: (r) => pastedLine(r) },
                 { header: side === 'customer' ? t('openingDocumentsDialog.customer') : t('openingDocumentsDialog.vendor'), headClassName: 'text-left', cell: (r) => <bdi>{r.contactName}</bdi> },
                 { header: t('openingDocumentsDialog.number2'), headClassName: 'text-left', cell: (r) => r.number },
-                { header: t('openingDocumentsDialog.date2'), headClassName: 'text-left', cell: (r) => r.date },
-                { header: t('openingDocumentsDialog.due'), headClassName: 'text-left', cell: (r) => r.dueDate },
+                { header: t('openingDocumentsDialog.date2'), headClassName: 'text-left', cell: (r) => formatDate(r.date) },
+                { header: t('openingDocumentsDialog.due'), headClassName: 'text-left', cell: (r) => formatDate(r.dueDate) },
                 {
                   header: t('openingDocumentsDialog.owed'),
                   headClassName: 'text-right', className: 'text-right tabular-nums',
@@ -217,11 +217,11 @@ function ScopedOpeningDocumentsDialog({ side, onClose }: { side: 'customer' | 'v
           <div className="flex justify-end gap-2">
             <button type="button" onClick={requestClose} className="px-3 py-2 text-[var(--muted)] hover:underline">{t('mergePartyDialog.cancel')}</button>
             <button type="button" onClick={() => void preview()} disabled={!signedIn || !file.csv || !!busy || !!current}
-              className="px-4 py-2 rounded-lg border border-[var(--line)] text-[var(--text)] font-semibold disabled:opacity-50">
+              className="px-4 py-2 rounded-lg border border-[var(--line)] text-[var(--text)] font-semibold disabled:opacity-100 disabled:cursor-not-allowed disabled:bg-[var(--surface)] disabled:text-[var(--muted)]">
               {busy === 'preview' ? t('openingDocumentsDialog.checking') : t('openingDocumentsDialog.check')}
             </button>
             <button type="button" onClick={() => void add()} disabled={!signedIn || !current || !ok.length || !!problems || !!busy}
-              className="px-4 py-2 rounded-lg bg-[var(--brass)] text-[var(--on-brass)] font-semibold disabled:opacity-50">
+              className="px-4 py-2 rounded-lg bg-[var(--brass)] text-[var(--on-brass)] font-semibold disabled:opacity-100 disabled:cursor-not-allowed disabled:bg-[var(--surface)] disabled:text-[var(--muted)]">
               {busy === 'confirm' ? t('openingDocumentsDialog.adding') : side === 'customer' ? ok.length === 1 ? t('openingDocumentsDialog.add1OpeningInvoice') : t('openingDocumentsDialog.addOpeningInvoices', { count: ok.length }) : ok.length === 1 ? t('openingDocumentsDialog.add1OpeningBill') : t('openingDocumentsDialog.addOpeningBills', { count: ok.length })}
             </button>
           </div>

@@ -3,8 +3,9 @@ import { clickVisible, goTo, overlayTests } from './helpers/p41OverlayMatrix';
 
 /**
  * P4.1 (OPEN-460): code-scan inventory of dialogs and menus.
- * 67 candidates = 24 covered by the five new matrix files + 1 LegalModal already covered by
- * public-auth-contrast.spec.ts + 42 listed here with the reason they are kept out of this pass.
+ * 67 candidates = 24 covered by the first five matrix files + 35 local-workspace overlays covered by the
+ * five signed-in matrix files + 1 LegalModal already covered by public-auth-contrast.spec.ts
+ * + 7 listed here with the reason they are kept out of this pass.
  */
 export const COVERED_NEW_MATRIX = [
   'CommandPalette', 'QuickCreateMenu', 'NotificationDrawer', 'FeedbackWidget', 'SavedViewsManagerModal',
@@ -12,6 +13,16 @@ export const COVERED_NEW_MATRIX = [
   'InvoiceModal', 'CustomerModal', 'BillModal', 'VendorModal', 'CreditActionDialog',
   'TransferModal', 'MakeDepositDialog', 'CashMovementDialog', 'HealthCheckModal',
   'ReportPackDialog', 'WorkspaceExportDialog', 'StockHistoryDialog', 'InventoryItemDialog', 'CogsDialog',
+  // 35 overlays that need only a seeded local signed-in workspace (signed-in matrix files).
+  'BankLineActionDialog', 'BulkPaymentDialog', 'CategoryManagerDialog', 'DirectDepositDialog',
+  'DisposeAssetDialog', 'DrillDownModal', 'EstimateDepositDialog', 'InvoiceEmailDialog',
+  'JournalEntryModal', 'LedgerInterruptOverlay', 'ListSavedFiltersMenu', 'MergeAccountDialog',
+  'MergePartyDialog', 'OpeningDocumentsDialog', 'OrderDeliveryDialog', 'OrderInvoiceDialog',
+  'PartyModal', 'PaymentRunDialog', 'PayrollImportDialog', 'PayrollModals',
+  'PdfPreviewModal', 'ReceiptEmailInboxModal', 'ReceivePaymentModal', 'RecordDetailsDrawer',
+  'SpreadBillDialog', 'SpreadDialog', 'StockAdjustDialog', 'StockCountDialog',
+  'StockRevalueDialog', 'TransactionEditModal', 'TransactionRecordLoadDialog', 'TransferAssetDialog',
+  'WriteOffModal', 'TransactionGridToolbar More actions menu', 'NewClaimDialog',
 ];
 
 export const COVERED_ELSEWHERE = [
@@ -20,47 +31,12 @@ export const COVERED_ELSEWHERE = [
 
 export const NOT_COVERED_OVERLAYS: Array<{ component: string; reason: string }> = [
   { component: 'AllToolsMenu', reason: 'inline sidebar tool index, not a dialog/listbox overlay; phase9 geometry matrix covers its layout' },
-  { component: 'BankLineActionDialog', reason: 'needs a selected bank line action in Banking' },
-  { component: 'BulkPaymentDialog', reason: 'needs selected unpaid bills and a payment batch' },
-  { component: 'CategoryManagerDialog', reason: 'guest sample is a viewer; Manage categories requires an owner or accountant' },
   { component: 'CategoryWhyPopover', reason: 'inline field-help popover, not a dialog or menu' },
-  { component: 'DirectDepositDialog', reason: 'payroll direct-deposit setup needs a signed-in owner and saved employee bank data' },
-  { component: 'DisposeAssetDialog', reason: 'needs an asset selected for disposal and a posting date' },
-  { component: 'DrillDownModal', reason: 'opened from a chosen report row drill-down' },
-  { component: 'EstimateDepositDialog', reason: 'needs an accepted estimate/order row and deposit workflow' },
-  { component: 'FloFeedbackDialog', reason: 'needs an AI assistant response (executionId) from the live service' },
-  { component: 'InvoiceEmailDialog', reason: 'needs a live email provider connection and an invoice recipient' },
-  { component: 'JournalEntryModal', reason: 'Ledger mounts it only for a signed-in user; the guest sample has no user' },
-  { component: 'LedgerInterruptOverlay', reason: 'needs a ledger interruption/forensic state reached from ledger workflows' },
-  { component: 'ListSavedFiltersMenu', reason: 'needs a saved filter list in Transactions' },
-  { component: 'MergeAccountDialog', reason: 'needs two selected chart accounts' },
-  { component: 'MergePartyDialog', reason: 'needs two selected customers or vendors' },
-  { component: 'OpeningDocumentsDialog', reason: 'needs opening-document import data and a signed-in workspace' },
-  { component: 'OrderDeliveryDialog', reason: 'needs an order row and delivery workflow' },
-  { component: 'OrderInvoiceDialog', reason: 'needs an order row ready for invoicing' },
-  { component: 'PartyModal', reason: 'generic party editor reached from party-detail flows, not the guest sample list' },
-  { component: 'PaymentRunDialog', reason: 'needs selected bills/vendors and a payment run' },
-  { component: 'PayrollImportDialog', reason: 'needs signed-in payroll access and a provider CSV' },
-  { component: 'PayrollModals', reason: 'employee and pay-run dialogs need signed-in payroll access' },
-  { component: 'PdfPreviewModal', reason: 'needs a generated document PDF/blob from a document workflow' },
-  { component: 'ReceiptEmailInboxModal', reason: 'needs a live connected email inbox service' },
-  { component: 'ReceivePaymentModal', reason: 'needs an open invoice and payment allocation' },
-  { component: 'RecordDetailsDrawer', reason: 'needs a focused record from a record-detail drawer/deep-link workflow' },
-  { component: 'SandboxStepDialogs', reason: 'developer sandbox step dialogs, not a guest screen overlay' },
-  { component: 'SpreadBillDialog', reason: 'needs a bill spread across periods' },
-  { component: 'SpreadDialog', reason: 'needs a transaction spread across periods' },
-  { component: 'StockAdjustDialog', reason: 'guest sample blocks stock posting; needs a signed-in workspace' },
-  { component: 'StockCountDialog', reason: 'guest sample blocks stock counts; needs a signed-in workspace' },
-  { component: 'StockRevalueDialog', reason: 'guest sample blocks revaluation; needs a signed-in owner or accountant' },
-  { component: 'TransactionEditModal', reason: 'needs a selected transaction row edit state' },
-  { component: 'TransactionRecordLoadDialog', reason: 'needs a deep-linked record still loading from the live service' },
-  { component: 'TransferAssetDialog', reason: 'needs an asset selected for transfer' },
-  { component: 'WorkspacePolicyDialog', reason: 'platform System Command Center admin dialog needs live platform data and owner access' },
-  { component: 'WriteOffModal', reason: 'needs an open invoice and write-off workflow' },
   { component: 'PinnedPagesBar', reason: 'shell navigation bar, not a dialog or menu; phase9 geometry matrix covers it' },
   { component: 'Mobile navigation drawer', reason: 'phone-only shell drawer (not rendered at 1280px); phase9 geometry matrix covers it' },
-  { component: 'TransactionGridToolbar More actions menu', reason: 'inline toolbar overflow menu in Transactions; needs selected transaction rows' },
-  { component: 'NewClaimDialog', reason: 'expense-claim creation needs an expense-claim workflow/record' },
+  { component: 'FloFeedbackDialog', reason: 'needs an AI assistant response (executionId) from the live Flo service, not a seeded local workspace' },
+  { component: 'WorkspacePolicyDialog', reason: 'platform System Command Center admin dialog needs live platform data and owner/admin access' },
+  { component: 'SandboxStepDialogs', reason: 'assistant sandbox draft/review step dialogs from the sandbox service, not a seeded local workspace dialog' },
 ];
 
 /** Report pack, export and inventory read-only dialogs and their disabled states. */

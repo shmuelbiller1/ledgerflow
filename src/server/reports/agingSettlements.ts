@@ -1,9 +1,11 @@
 import type { Firestore } from '../db/firestore';
 import type { SettlementEvent } from '../../lib/aging';
 import { convertMinorUnits } from '../../lib/currencyMinorUnits';
-import { takenByRefund } from './partySettlements';
+import { isPostable } from '../../lib/txFilters';
+import type { OpenPart } from '../../lib/openParts';
+import { partsOfRefund, takenByRefund } from './partySettlements';
 
-interface LedgerRow { documentId?: unknown; documentType?: unknown; date?: unknown; amountCents?: unknown; baseClearedCents?: unknown; kind?: unknown; sourceType?: unknown; sourceId?: unknown }
+export interface LedgerRow { documentId?: unknown; documentType?: unknown; date?: unknown; amountCents?: unknown; baseClearedCents?: unknown; kind?: unknown; sourceType?: unknown; sourceId?: unknown }
 interface PaymentRecord {
   id: string; status?: unknown; paymentDate?: unknown; date?: unknown; voidDate?: unknown; voidedAt?: unknown;
   currency?: unknown; exchangeRate?: unknown;
@@ -44,6 +46,7 @@ export function agingSettlementEvents(
       documentId: String(r.documentId), documentType, date: r.date,
       // baseClearedCents is what the control account cleared (not the cash settlement value)
       amountCents: Number(r.baseClearedCents) || 0,
+      ...(Number.isSafeInteger(r.amountCents) && Number.isSafeInteger(r.baseClearedCents) ? { documentCents: r.amountCents as number } : {}),
       ...(r.kind === undefined ? {} : { kind: String(r.kind) }),
     });
   }
@@ -52,6 +55,8 @@ export function agingSettlementEvents(
     if (!paidOn) continue;
     const rate = typeof p.exchangeRate === 'number' && p.exchangeRate > 0 ? p.exchangeRate : 1;
     const currency = typeof p.currency === 'string' && p.currency ? p.currency : baseCurrency;
+    // without its rate the amount in the books is only a guess, and nothing is worked out from it
+    const rated = currency === baseCurrency || (typeof p.exchangeRate === 'number' && p.exchangeRate > 0);
     const voided = p.status === 'void';
     const voidOn = String(p.voidDate || p.voidedAt || '').slice(0, 10) || paidOn;
     // the payment's allocations, per document, less what the ledger holds of them
@@ -65,18 +70,26 @@ export function agingSettlementEvents(
       const cents = allocated - (inLedger.get(pair(p.id, documentId)) ?? 0);
       if (cents <= 0) continue;
       const base = convertMinorUnits(cents, rate, currency, baseCurrency);
-      events.push({ documentId, documentType, date: paidOn, amountCents: base, kind: 'payment' });
-      if (voided) events.push({ documentId, documentType, date: voidOn, amountCents: -base, kind: 'reversal' });
+      events.push({ documentId, documentType, date: paidOn, amountCents: base, ...(rated ? { documentCents: cents } : {}), kind: 'payment' });
+      if (voided) events.push({ documentId, documentType, date: voidOn, amountCents: -base, ...(rated ? { documentCents: -cents } : {}), kind: 'reversal' });
     }
   }
   return events;
 }
 
-/** One dated use of a credit on an invoice (bill), or one dated refund of it, in base cents. */
+/** One dated use of a credit on an invoice (bill), or one dated refund of it (and by label), in base cents. */
 export interface CreditOpenSettlements {
   uses: Array<{ creditId: string; date: string; baseSettledCents: number }>;
-  refunds: Array<{ creditId: string; date: string; cents: number; baseTakenCents: number }>;
+  refunds: Array<{ creditId: string; date: string; cents: number; baseTakenCents: number; entryId: string; parts: OpenPart[] }>;
 }
+
+/** What one refund entry took off its credit, and when. */
+const asRefund = (doc: { id: string; data(): unknown }) => {
+  const entry = doc.data() as Record<string, unknown>;
+  const meta = (entry.metadata || {}) as Record<string, unknown>;
+  const taken = takenByRefund(entry);
+  return { creditId: String(meta.refundOfCreditId || ''), date: String(entry.date || '').slice(0, 10), cents: Number(meta.documentAmountCents ?? taken) || 0, baseTakenCents: taken, entryId: doc.id, parts: partsOfRefund(entry) };
+};
 
 /**
  * What each credit of one side was used for and paid back, all-time, so the aging can say what was still open on a day.
@@ -99,15 +112,16 @@ export async function loadCreditOpenSettlements(
     .filter(r => r.sourceType === sourceType && typeof r.sourceId === 'string' && r.sourceId && typeof r.date === 'string' && r.date)
     .map(r => ({ creditId: String(r.sourceId), date: String(r.date).slice(0, 10), baseSettledCents: Number(r.baseSettledCents) || 0 }));
   const standing = new Set(credits.flatMap(c => (Array.isArray(c.refundTransactionIds) ? c.refundTransactionIds : []).map(String)));
-  const refunds = refundDocs.docs
-    .filter(d => standing.has(d.id))
-    .map(d => {
-      const entry = d.data() as Record<string, unknown>;
-      const meta = (entry.metadata || {}) as Record<string, unknown>;
-      const taken = takenByRefund(entry);
-      const cents = Number(meta.documentAmountCents ?? taken) || 0;
-      return { creditId: String(meta.refundOfCreditId || ''), date: String(entry.date || '').slice(0, 10), cents, baseTakenCents: taken };
-    })
+  // a refund that was taken back later was still paid on the days between: it counts until the day it was reversed
+  const undone = refundDocs.docs.filter(d => !standing.has(d.id) && (d.data() as { reversalEventId?: unknown }).reversalEventId && isPostable(d.data() as never));
+  const reversals = undone.length ? await db.getAll(...undone.map(d => db.collection('transactions').doc(String((d.data() as { reversalEventId?: unknown }).reversalEventId)))) : [];
+  const takenBack = undone.flatMap((d, i) => {
+    const reversal = reversals[i].data();
+    if (!reversal || reversal.workspaceId !== workspaceId || !isPostable(reversal as never)) return [];
+    const back = asRefund(d);
+    return [back, { ...back, date: String(reversal.date || '').slice(0, 10), cents: -back.cents, baseTakenCents: -back.baseTakenCents }];
+  });
+  const refunds = [...refundDocs.docs.filter(d => standing.has(d.id)).map(asRefund), ...takenBack]
     .filter(r => r.creditId && r.date);
   return { uses, refunds };
 }

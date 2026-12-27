@@ -1,3 +1,4 @@
+import { currencyDigits } from './currencyMinorUnits';
 import { BRAND_NAME } from '../config/brand';
 import { appShared } from '../locales/areas/app-shared';
 import { PLAN_AI_CREDITS } from './aiCredits';
@@ -54,6 +55,8 @@ export interface Plan {
   id: PlanId;
   name: string;
   monthlyUsd: number;
+  /** Paid once for twelve months (owner, 22 Dec 2026, #1423): ten months' price. */
+  yearlyUsd: number;
   description: string;
   limits: PlanLimits;
   features: string[];
@@ -66,7 +69,7 @@ const aiEachMonth = (id: PlanId) => appShared.t('plans.aiEachMonth', { credits: 
 /** Sets of books, people, storage and AI credits are the owner's final table (22 Dec 2026, #1423). */
 export const PLANS: Plan[] = [
   {
-    id: 'free', get name() { return appShared.t('plans.free'); }, monthlyUsd: 0,
+    id: 'free', get name() { return appShared.t('plans.free'); }, monthlyUsd: 0, yearlyUsd: 0,
     get description() { return appShared.t('plans.tryingSoloBooksUnlimitedEntries', { product: BRAND_NAME }); },
     limits: {
       transactions: null,
@@ -89,7 +92,7 @@ export const PLANS: Plan[] = [
     ]; },
   },
   {
-    id: 'growth', get name() { return appShared.t('plans.growth'); }, monthlyUsd: 29,
+    id: 'growth', get name() { return appShared.t('plans.growth'); }, monthlyUsd: 29, yearlyUsd: 290,
     get description() { return appShared.t('plans.activeBusinessesGrowingTeamsBoutique'); },
     limits: {
       transactions: null,
@@ -112,7 +115,7 @@ export const PLANS: Plan[] = [
     ]; },
   },
   {
-    id: 'pro', get name() { return appShared.t('plans.pro'); }, monthlyUsd: 99, recommended: true,
+    id: 'pro', get name() { return appShared.t('plans.pro'); }, monthlyUsd: 99, yearlyUsd: 990, recommended: true,
     get description() { return appShared.t('plans.groupsCompaniesMultiBranchBusinesses'); },
     limits: {
       transactions: null,
@@ -135,7 +138,7 @@ export const PLANS: Plan[] = [
     ]; },
   },
   {
-    id: 'enterprise', get name() { return appShared.t('plans.enterprise'); }, monthlyUsd: 299,
+    id: 'enterprise', get name() { return appShared.t('plans.enterprise'); }, monthlyUsd: 299, yearlyUsd: 2990,
     get description() { return appShared.t('plans.consolidatedGroupsCpaFirmsLarge'); },
     limits: {
       transactions: null,
@@ -158,6 +161,19 @@ export const PLANS: Plan[] = [
     ]; },
   },
 ];
+
+/** How a paid plan is paid. */
+export type PlanPeriod = 'month' | 'year';
+
+export const planPriceUsd = (plan: Pick<Plan, 'monthlyUsd' | 'yearlyUsd'>, period: PlanPeriod): number =>
+  (period === 'year' ? plan.yearlyUsd : plan.monthlyUsd);
+
+/** The same price as Stripe takes it, in the smallest unit of the dollar. */
+export const planPriceCents = (plan: Pick<Plan, 'monthlyUsd' | 'yearlyUsd'>, period: PlanPeriod): number =>
+  planPriceUsd(plan, period) * 10 ** currencyDigits('USD');
+
+/** What is kept on the set of books (`billingCycle`) for a payment period. */
+export const billingCycleOf = (period: unknown): 'monthly' | 'yearly' => (period === 'year' ? 'yearly' : 'monthly');
 
 /** Older stored names map onto the table ('sandbox' was the free plan's earlier name). */
 export function planFor(id: string | undefined | null): Plan {

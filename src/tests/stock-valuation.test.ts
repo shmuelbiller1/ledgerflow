@@ -15,7 +15,7 @@ import assert from 'node:assert/strict';
 import {
   valuationByLocation, valuationByLots, stockValueLocationCsvRows, stockValueLotCsvRows,
   LOT_ON_HAND_LIMIT, NO_LOCATION, type LotReceiptLine, type LotSaleRef,
-} from '../lib/stockValuation';
+} from '../areas/stock/domain/stockValuation';
 import { itemDetails, type StockMove } from '../lib/stockMoves';
 
 let seq = 0;

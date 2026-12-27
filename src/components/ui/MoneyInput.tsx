@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { amountStep, minorToMajor, readAmountCents } from '../../lib/utils';
 import { currencyDigits } from '../../lib/currencyMinorUnits';
+import { isSum, sumCents } from '../../lib/amountExpression';
 
 interface MoneyInputProps {
   /** The amount in minor units of `currency` (cents, yen units, fils). */
@@ -18,6 +19,8 @@ interface MoneyInputProps {
   ariaLabel?: string;
   /** Called after a finished amount is accepted (Enter or leaving the field). */
   onCommit?: () => void;
+  /** Enter on a finished amount: where a list of rows goes on. */
+  onEnter?: () => void;
   className?: string;
   disabled?: boolean;
   /** An invalid state coming from outside the field (a form's own validation). */
@@ -58,6 +61,7 @@ export function MoneyInput({
   min,
   ariaLabel,
   onCommit,
+  onEnter,
   className,
   disabled,
   invalid,
@@ -102,7 +106,8 @@ export function MoneyInput({
     }
     // "12." is still being typed: not a finished amount
     if (/[.,]$/.test(raw)) return false;
-    const minorUnits = readAmountCents(raw, { currency });
+    // "1200/12" counts as its answer (P-1): the total follows as it is typed, the box shows it when it is left
+    const minorUnits = readAmountCents(raw, { currency }) ?? sumCents(raw, currency);
     if (minorUnits === null) return false;
     if (min !== undefined && minorUnits < min) return false;
     if (raw === accepted) return true; // already committed: don't commit twice
@@ -111,6 +116,14 @@ export function MoneyInput({
     onChange(minorUnits);
     onCommit?.();
     return true;
+  };
+
+  const showAnswer = () => {
+    const cents = isSum(text) ? sumCents(text, currency) : null;
+    if (cents === null) return;
+    const answer = editText(cents, currency, emptyWhenZero);
+    setText(answer);
+    setAccepted(answer);
   };
 
   return (
@@ -135,22 +148,24 @@ export function MoneyInput({
         setText(next);
         // A finished amount is committed as it is typed (the line totals follow immediately);
         // a partial or malformed text is left alone and committed — or reverted — on leave.
-        if (!accept(next)) setBadText(readAmountCents(next, { currency }) === null && next !== '');
+        if (!accept(next)) setBadText(readAmountCents(next, { currency }) === null && !isSum(`${next}1`) && next !== '');
       }}
       onBlur={() => {
         if (!accept(text)) {
           // a partial or malformed amount is not committed: show the last good value
           setText(editText(value, currency, emptyWhenZero));
           setBadText(true);
-        }
+        } else showAnswer();
       }}
       onKeyDown={event => {
         if (event.key === 'Enter') {
-          event.preventDefault();
+          // Ctrl/⌘+Enter goes on to save the dialog
+          if (!event.ctrlKey && !event.metaKey) event.preventDefault();
           if (!accept(text)) {
             setText(editText(value, currency, emptyWhenZero));
             setBadText(true);
-          }
+          } else if (isSum(text)) showAnswer(); // a sum shows its answer first; the next Enter goes on
+          else if (!event.ctrlKey && !event.metaKey) onEnter?.();
         }
       }}
     />

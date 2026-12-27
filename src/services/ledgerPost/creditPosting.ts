@@ -1,14 +1,17 @@
 import { roundConverted } from '../../lib/currencyMinorUnits';
-import { isVendorCreditAccount } from '../../lib/creditEdits';
+import { billedAccounts, isVendorCreditAccount } from '../../lib/creditEdits';
 import { postedControl } from '../../lib/postedControl';
 import { roundCents } from '../../lib/cents';
 import { calculateDocumentTax } from '../../lib/documentMath';
 import { planReturnEntries, returnableLines, returnProblem } from '../../lib/salesReturns';
-import { isCustomersAccount, isIncomeAccount, isSuppliersAccount, resolveAccountRole, tradeFirst } from '../../lib/accountUtils';
-import { CreditNote, VendorCredit } from '../../types';
+import { isCustomersAccount, isIncomeAccount, isPurchaseTaxAccount, isSalesTaxAccount, isSuppliersAccount, resolveAccountRole, tradeFirst } from '../../lib/accountUtils';
+import type { ChartAccount, CreditNote, VendorCredit } from '../../types';
+import { lineAmount } from '../../lib/txFilters';
+import { formatMoney } from '../../lib/moneyFormat';
 import { BookCurrencyMissingError, bookCurrencyFrom } from '../../lib/bookCurrency';
 import { getAccounts, getTransactions, getWorkspaces, inBaseCurrency, verifyLockDate, resolveAccount, postTxsServerApi, findAccount, getInvoices, postingToday, documentMinorRate, liveDocumentPostings, reversalEntries } from './postingCore';
 import { BILL_ACCRUAL_TYPE, type BillStockLine } from '../../lib/billStock';
+import { creditsOfSellers } from '../../lib/tax/profile';
 import { isBillTaxLine, purchaseTaxClaimable, TAX_ADJUSTMENT_TYPE } from '../../lib/tax/purchaseTax';
 import { validStandardCost } from '../../lib/standardCostSettings';
 import { accountOf, creditEntryLines, lineLabels, sharesLike, sharesOver, wholeInvoice, type LabelShare } from './creditLabels';
@@ -106,7 +109,7 @@ export async function postCreditNoteLedger(
     accounts,
     mappings,
     ['tax payable', 'sales tax', 'tax liability', 'tax'],
-    a => a.type === 'liability' && (a.name.toLowerCase().includes('tax') || a.category === 'Taxes'),
+    isSalesTaxAccount,
     'Sales Tax Payable'
   ) : null;
 
@@ -270,7 +273,9 @@ export async function postVendorCreditLedger(
     return;
   }
 
-  if (vendorCreditData.accountId && (!chosen || !isVendorCreditAccount(chosen))) throw new Error('Choose an expense or cost of goods account of these books for the vendor credit.');
+  const bill = (context?.bills || []).find(b => b.id === vendorCreditData.billId);
+  const billed = billedAccounts(bill?.splits);
+  if (vendorCreditData.accountId && (!chosen || !isVendorCreditAccount(chosen, billed))) throw new Error('Choose an expense or cost of goods account of these books, or an asset the credited bill bought, for the vendor credit.');
 
   const rawAmount = vendorCreditData.amountCents || 0;
   // BM-04: minor units of the document's currency → minor units of the books'
@@ -284,16 +289,15 @@ export async function postVendorCreditLedger(
   // The credited bill's share of input tax is no longer reclaimable (L-118). It goes back the way the bill posted it:
   // tax that was part of the bill's cost comes off the cost, not off the tax owed
   // (a bill corrected by a tax adjustment, or one that had no tax and so shows neither way, follows today's rule)
-  const bill = (context?.bills || []).find(b => b.id === vendorCreditData.billId);
   const untaxed = Boolean(bill) && calculateDocumentTax(bill!) === 0;
   const billEntry = untaxed || ofBill.some(t => t.metadata?.type === TAX_ADJUSTMENT_TYPE) ? undefined : ofBill.find(t => t.metadata?.type === BILL_ACCRUAL_TYPE);
-  const taxApart = billEntry ? (billEntry.lines || []).some(line => isBillTaxLine(line.description)) : purchaseTaxClaimable(currentWs, vendorCreditData);
+  const taxApart = billEntry ? (billEntry.lines || []).some(line => isBillTaxLine(line.description)) : purchaseTaxClaimable(currentWs, creditsOfSellers([vendorCreditData], context?.bills)[0]);
   const vcTax = vendorCreditData.taxVersion === 2 && taxApart ? Math.min(amount, roundConverted((vendorCreditData.taxAmountCents || 0) * rate)) : 0;
   const vcTaxAccount = vcTax > 0 ? resolveAccount(
     accounts,
     mappings,
     ['tax paid', 'input tax', 'tax asset', 'tax', 'tax expense'],
-    a => (a.type === 'asset' || a.type === 'expense' || a.type === 'liability') && a.name.toLowerCase().includes('tax'),
+    isPurchaseTaxAccount,
     'Tax Paid'
   ) : null;
 
@@ -329,7 +333,20 @@ export async function postVendorCreditLedger(
     .filter(t => t.metadata?.type === BILL_ACCRUAL_TYPE).flatMap(t => (t.metadata?.stockIn as BillStockLine[] | undefined) || []);
   const placeOf = (g: { billLine?: number }) => received.find(r => r.line === g.billLine)?.locationId;
   const rebatesTo = findAccount(accounts, mappings, ['purchase rebates'], () => false);
-  const rebateShares = rebate !== 0 ? sharesOver(bill?.splits?.map(s => ({ amountCents: s.amountCents, dimensions: s.dimensions, account: chosen ?? rebatesTo ?? (s.itemId || s.landedCost ? undefined : accountOf(s, accounts, a => a.type === 'expense')) })), rebate) : [];
+  // SF-11: what the bill and its other credits left on an asset; a credit never takes more off it than that
+  const otherCredits = new Set(context?.otherCreditsOfBill || []);
+  const ofBillNow = [...ofBill, ...liveDocumentPostings(getTransactions(context), t => otherCredits.has(String(t.metadata?.vendorCreditId)))];
+  const leftOn = (id: string) => ofBillNow.reduce((sum, t) => sum + (t.lines || []).filter(l => l.accountId === id).reduce((s, l) => s + lineAmount(l, t, creditBookCurrency(currentWs)), 0), 0);
+  if (chosen?.type === 'asset' && rebate > leftOn(chosen.id)) {
+    const books = creditBookCurrency(currentWs);
+    throw new Error(`The credited bill has ${formatMoney(Math.max(0, leftOn(chosen.id)), books)} left on "${chosen.name}": lower the credit, or choose another account for it.`);
+  }
+  const follows = (usable: (a: ChartAccount) => boolean) => sharesOver(bill?.splits?.map(s => ({ amountCents: s.amountCents, dimensions: s.dimensions, account: chosen ?? rebatesTo ?? (s.itemId || s.landedCost ? undefined : accountOf(s, accounts, usable)) })), rebate);
+  const costOnly = (a: ChartAccount) => a.type === 'expense';
+  const likeTheBill = rebate !== 0 ? follows(a => costOnly(a) || (a.type === 'asset' && isVendorCreditAccount(a, billed))) : [];
+  const full = new Set(chosen ? [] : [...billed].filter(id => accounts.some(a => a.id === id && a.type === 'asset')
+    && likeTheBill.reduce((sum, share) => sum + (share.account?.id === id ? share.cents : 0), 0) > leftOn(id)));
+  const rebateShares = full.size ? follows(a => costOnly(a) || (a.type === 'asset' && !full.has(a.id) && isVendorCreditAccount(a, billed))) : likeTheBill;
   const minus = (shares: LabelShare[]) => shares.map(s => ({ ...s, cents: -s.cents }));
 
   const vcTx = {

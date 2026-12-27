@@ -34,7 +34,7 @@ after(async () => {
 });
 
 describe('F-47 / W12: Group Summary CSV export builder', () => {
-  test('exports side-by-side member figures, translation difference, and intercompany eliminations matching screen currency formatting', () => {
+  test('exports side-by-side member figures, translation difference, and intercompany eliminations as numbers a spreadsheet can add up', () => {
     const sample: GroupSummaryExportData = {
       group: { id: 'grp-1', name: 'Holdings Group' },
       members: [
@@ -101,12 +101,12 @@ describe('F-47 / W12: Group Summary CSV export builder', () => {
     };
 
     const { headers, rows } = buildGroupSummaryCsvRows(sample);
-    assert.deepEqual(headers, ['Line', 'Parent USD', 'Sub ILS', 'Group total']);
-    const incomeRow = rows.find(r => r[0] === 'Income')!;
-    assert.deepEqual(incomeRow, ['Income', '$2,500.00', '$1,000.00', '$3,300.00']);
-    assert.ok(rows.some(r => r[0] === 'of which translation difference' && r[3] === '$50.00'));
-    assert.ok(rows.some(r => r[0] === 'Eliminated intercompany assets' && r[3] === '$300.00'));
-    assert.ok(rows.some(r => r[0] === 'Eliminated intercompany income' && r[3] === '$200.00'));
+    assert.deepEqual(headers, ['Figure', 'Parent USD', 'Sub ILS', 'Group total']);
+    assert.deepEqual(rows[0], ['Currency', 'USD', 'USD', 'USD'], 'the second company is translated, so its column is in dollars');
+    assert.deepEqual(rows.find(r => r[0] === 'Income'), ['Income', '2500.00', '1000.00', '3300.00']);
+    assert.ok(rows.some(r => r[0] === 'of which translation difference' && r[3] === '50.00'));
+    assert.ok(rows.some(r => r[0] === 'Taken out: what the companies are owed by each other' && r[3] === '300.00'));
+    assert.ok(rows.some(r => r[0] === 'Taken out: income from each other' && r[3] === '200.00'));
   });
 });
 

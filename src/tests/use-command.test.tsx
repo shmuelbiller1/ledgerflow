@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 import { cleanup, renderHook, waitFor } from '@testing-library/react';
 import { act } from 'react';
 import { useCommand } from '../hooks/useCommand';
-import { COMMAND_MANIFEST } from '../lib/commands.generated';
+import { COMMAND_MANIFEST } from '../generated/commands';
 import { useAuthStore } from '../stores/useAuthStore';
 import { useUIStore } from '../stores/useUIStore';
 import { loadAreaText } from '../locales/load';

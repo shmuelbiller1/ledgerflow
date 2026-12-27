@@ -240,7 +240,7 @@ function ReceiptEmailInboxSession({ isOpen, onClose }: ReceiptEmailInboxModalPro
   return createPortal(
     <div {...dialogProps} aria-labelledby={titleId} className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs">
       <div
-        className="flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-[var(--line)] bg-white shadow-xl dark:border-[var(--line)] dark:bg-[var(--surface)]"
+        className="flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-xl border border-[var(--line)] bg-white shadow-xl dark:border-[var(--line)] dark:bg-[var(--surface)]"
       >
         <div className="flex items-center justify-between border-b border-[var(--line)] px-6 py-4 dark:border-[var(--line)]">
           <div className="flex items-center gap-2.5">

@@ -116,7 +116,7 @@ export default function LegalModal({ isOpen, onClose, initialTab = 'terms' }: Le
           initial={{ opacity: 0, scale: 0.95, y: 10 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.95, y: 10 }}
-          className="bg-[var(--panel)] border border-[var(--line)] rounded-2xl shadow-2xl w-full max-w-3xl overflow-hidden flex flex-col max-h-[85vh]"
+          className="bg-[var(--panel)] border border-[var(--line)] rounded-xl shadow-2xl w-full max-w-3xl overflow-hidden flex flex-col max-h-[85vh]"
         >
           {/* Header */}
           <div className="flex items-center justify-between p-6 border-b border-[var(--line)] bg-[var(--surface)]/50">

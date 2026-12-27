@@ -57,11 +57,11 @@ describe('The report', () => {
   test('shows the invoices by month with totals, and switches to bills', () => {
     render(<SpreadWaterfallView startDate="2026-10-01" endDate="2026-11-30" />);
     const region = screen.getByRole('region', { name: 'Deferred revenue waterfall' });
-    assert.ok(screen.getByRole('columnheader', { name: 'Earned by 2026-11-30' }));
+    assert.ok(screen.getByRole('columnheader', { name: 'Earned by Nov 30, 2026' }));
     assert.match(region.textContent || '', new RegExp(String.raw`Invoice INV-1 · Acme${moneyPattern(10000)}${moneyPattern(10000)}${moneyPattern(30000)}${moneyPattern(10011)}`));
     assert.match(region.textContent || '', new RegExp(String.raw`Total${moneyPattern(15000)}${moneyPattern(10000)}${moneyPattern(35000)}${moneyPattern(10011)}`));
     fireEvent.change(screen.getByLabelText('Show'), { target: { value: 'bill' } });
-    assert.ok(screen.getByRole('columnheader', { name: 'Still prepaid after 2026-11-30' }));
+    assert.ok(screen.getByRole('columnheader', { name: 'Still prepaid after Nov 30, 2026' }));
     assert.match(region.textContent || '', /Bill B-9 · Shield/);
   });
 

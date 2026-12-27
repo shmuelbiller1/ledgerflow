@@ -64,21 +64,21 @@ describe('A-295: the screens', () => {
     render(<MileageRatesReportView />);
     fireEvent.change(screen.getByLabelText('Check date'), { target: { value: '2026-12-31' } });
     assert.equal(screen.queryByTestId('stale-tax-tables'), null, 'the last covered day: no warning');
-    assert.match(document.body.textContent || '', /In force on 2026-12-31: 76\.0¢/);
+    assert.match(document.body.textContent || '', /In force on Dec 31, 2026: 76\.0¢/);
     fireEvent.change(screen.getByLabelText('Check date'), { target: { value: '2027-02-01' } });
-    assert.match(screen.getByTestId('stale-tax-tables').textContent || '', /These tax tables need updating: the US standard mileage rates have rows up to 2026-12-31, and 2027-02-01 is after that/);
-    assert.match(document.body.textContent || '', /In force on 2027-02-01: No row covers that date/);
+    assert.match(screen.getByTestId('stale-tax-tables').textContent || '', /These tax tables need updating: the US standard mileage rates have rows up to Dec 31, 2026, and Feb 01, 2027 is after that/);
+    assert.match(document.body.textContent || '', /In force on Feb 01, 2027: No row covers that date/);
     cleanup();
     useUIStore.setState({ language: 'he' });
     render(<MileageRatesReportView />);
     fireEvent.change(screen.getByLabelText('תאריך לבדיקה'), { target: { value: '2027-02-01' } });
-    assert.match(screen.getByTestId('stale-tax-tables').textContent || '', /יש לעדכן את טבלאות המס: בתעריפי הנסועה הסטנדרטיים של ארה״ב יש שורות עד 2026-12-31/);
+    assert.match(screen.getByTestId('stale-tax-tables').textContent || '', /יש לעדכן את טבלאות המס: בתעריפי הנסועה הסטנדרטיים של ארה״ב יש שורות עד Dec 31, 2026/);
   });
 
   test('Israel self-employed NI: past 2026 the open row is not reused — the warning, and no advance or settlement', () => {
     render(<IlSelfEmploymentNiReportView />);
     fireEvent.change(screen.getByLabelText('Check date'), { target: { value: '2027-01-15' } });
-    assert.match(screen.getByTestId('stale-tax-tables').textContent || '', /Israel self-employed National Insurance rates have rows up to 2026-12-31/);
+    assert.match(screen.getByTestId('stale-tax-tables').textContent || '', /Israel self-employed National Insurance rates have rows up to Dec 31, 2026/);
     assert.equal(document.body.querySelector('[data-figure="Advance, a month"]'), null);
     assert.equal(document.body.querySelector('[data-figure="Settlement, a quarter"]'), null);
     fireEvent.change(screen.getByLabelText('Check date'), { target: { value: '2026-12-31' } });
@@ -88,7 +88,7 @@ describe('A-295: the screens', () => {
 
   test('1099 readiness: a year past the thresholds says the tables need updating (before, the screen threw)', () => {
     render(<Vendor1099ReadinessPanel report={null} currency="USD" taxYearText="2028" onTaxYearChange={() => undefined} />);
-    assert.match(screen.getByTestId('stale-tax-tables').textContent || '', /the 1099 reporting thresholds have rows up to 2027-12-31, and 2028-01-01 is after that/);
+    assert.match(screen.getByTestId('stale-tax-tables').textContent || '', /the 1099 reporting thresholds have rows up to Dec 31, 2027, and Jan 01, 2028 is after that/);
     cleanup();
     render(<Vendor1099ReadinessPanel report={null} currency="USD" taxYearText="2027" onTaxYearChange={() => undefined} />);
     assert.equal(screen.queryByTestId('stale-tax-tables'), null);

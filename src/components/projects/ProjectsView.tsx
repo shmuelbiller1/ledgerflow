@@ -13,7 +13,6 @@ import { ProjectInlineDetails } from './ProjectInlineDetails';
 import { BrainCircuit, Pencil, Plus, Search, FolderKanban, Trash2, Target, Users, BookOpen, DollarSign, BarChart3, Calendar, LayoutDashboard, List } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { cn, minorToMajor, parseAmountToCents, formatCurrency } from '../../lib/utils';
-import { baseAbsoluteTotal, isPostable } from '../../lib/txFilters';
 import AsyncButton from '../ui/AsyncButton';
 import ProjectPipeline from './ProjectPipeline';
 import { Labelled } from '../ui/Labelled';
@@ -46,7 +45,7 @@ function ProfitabilityTab({ transactions }: Pick<ProjectsModel, 'transactions'>)
     <ProjectProfitability transactions={transactions.filter(t => t.workspaceId === workspace)} partial={partial} formatCurrency={formatCurrency} /></Suspense>;
 }
 
-export function ProjectsView({ canWrite, withOccurrenceKeys, isProjectTx, formId, projects, transactions, loading, onUpdate, searchTerm, setSearchTerm, activeSubTab, setActiveSubTab, isNewProjectModalOpen, setIsNewProjectModalOpen, closeNewProjectModal, overlay1DialogProps, overlay1TitleId, editingProject, setEditingProject, closeEditProjectModal, overlay2DialogProps, overlay2TitleId, selectedProjectId, setSelectedProjectId, newProject, setNewProject, selectedTemplateId, projectTemplates, handleApplyTemplate, handleToggleProjectTask, handleSaveProjectTemplate, handleAddProject, handleUpdateProject, handleDeleteProject, filteredProjects, projectStats, resultsState, retryResults, selectedProject, projectVendors }: ProjectsModel) {
+export function ProjectsView({ canWrite, withOccurrenceKeys, formId, projects, transactions, loading, onUpdate, searchTerm, setSearchTerm, activeSubTab, setActiveSubTab, isNewProjectModalOpen, setIsNewProjectModalOpen, closeNewProjectModal, overlay1DialogProps, overlay1TitleId, editingProject, setEditingProject, closeEditProjectModal, overlay2DialogProps, overlay2TitleId, selectedProjectId, setSelectedProjectId, newProject, setNewProject, selectedTemplateId, projectTemplates, handleApplyTemplate, handleToggleProjectTask, handleSaveProjectTemplate, handleAddProject, handleUpdateProject, handleDeleteProject, filteredProjects, projectStats, resultsState, retryResults, selectedProject, projectVendors }: ProjectsModel) {
   const words = useArea(projectsWords);
   const reportText = useReportText();
   const projectCurrency = useBookCurrency();
@@ -278,7 +277,7 @@ export function ProjectsView({ canWrite, withOccurrenceKeys, isProjectTx, formId
                   </div>
 
                   <div className="space-y-2">
-                    {projectVendors.length > 0 ? projectVendors.map(vendor => (
+                    {projectVendors.length > 0 ? projectVendors.map(({ vendor, costCents }) => (
                       <div key={vendor.id} className="flex items-center justify-between p-3 bg-[var(--ink)] rounded-xl border border-[var(--line)]/60 hover:border-[var(--line)] transition-all">
                         <div className="flex items-center gap-3">
                           <div className="w-8 h-8 rounded-lg bg-[var(--contrast-bg)] flex items-center justify-center text-[var(--contrast-fg)] font-black text-xs shadow-3xs">
@@ -291,14 +290,9 @@ export function ProjectsView({ canWrite, withOccurrenceKeys, isProjectTx, formId
                         </div>
                         <div className="text-right">
                           <p className="text-xs font-bold font-mono text-[var(--text)] col-span-1 tabular-nums">
-                            {formatCurrency(
-                              transactions.filter(t =>
-                                isPostable(t) && selectedProject && isProjectTx(t, selectedProject) &&
-                                (t.metadata?.vendorId === vendor.id || t.payee?.toLowerCase() === vendor.name.toLowerCase())
-                              ).reduce((sum, t) => sum + baseAbsoluteTotal(t, projectCurrency), 0), projectCurrency
-                            )}
+                            {formatCurrency(costCents, projectCurrency)}
                           </p>
-                          <p className="text-xs text-[var(--muted)] uppercase tracking-wider">{words('projectsView.settled')}</p>
+                          <p className="text-xs text-[var(--muted)] uppercase tracking-wider">{words('projectPipeline.spent')}</p>
                         </div>
                       </div>
                     )) : (

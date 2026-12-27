@@ -19,6 +19,7 @@ import {
 } from "../server/reports/computeReports";
 import { makeChartAccount, makeTransaction } from "./fixtures";
 import type { ReportColumnMode, StatementKind } from "../lib/reportColumns";
+import type { ExplainRequest } from "../lib/reportExplain";
 
 const accounts = [
   makeChartAccount({ code: "", id: "cash", name: "Cash" }),
@@ -58,7 +59,7 @@ function Harness({
   startDate?: string;
   endDate?: string;
   compare?: boolean;
-  drill?: (name: string, entries: typeof transactions) => void;
+  drill?: (name: string, entries: typeof transactions, explain: ExplainRequest) => void;
 }) {
   const [mode, setMode] = useState<ReportColumnMode>("total");
   const [percent, setPercent] = useState(false);
@@ -359,3 +360,21 @@ for (const [currency, rate, expected, usdScale] of [["JPY", 150, "150", "15000"]
     assert.ok(!cells.includes(usdScale), cells.join(" | "));
   });
 }
+
+test("a figure in a period column opens the lines of its own account, period and filter, in the figure's sign", () => {
+  const asked: unknown[] = [];
+  const click = (kind: StatementKind, name: RegExp) => {
+    const view = render(<Harness kind={kind} compare={false} drill={(_name, _entries, explain) => asked.push(explain)} />);
+    fireEvent.change(view.getByLabelText("Columns:"), { target: { value: "months" } });
+    fireEvent.click(view.getAllByRole("button", { name })[0]);
+    view.unmount();
+  };
+  click("pl", /Sales/);
+  click("pl", /Rent/);
+  click("bs", /Cash/);
+  assert.deepEqual(asked, [
+    { accountIds: ["income"], startDate: "2024-02-01", endDate: "2024-02-29", expectedCents: 2000, sign: -1 },
+    { accountIds: ["rent"], startDate: "2024-02-01", endDate: "2024-02-29", expectedCents: 500, sign: 1 },
+    { accountIds: ["cash"], startDate: undefined, endDate: "2024-02-29", expectedCents: 1500, sign: 1 },
+  ]);
+});

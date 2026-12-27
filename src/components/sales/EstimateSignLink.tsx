@@ -56,7 +56,7 @@ export function EstimateSignLink({ workspaceId, estimate }: { workspaceId: strin
   return (
     <>
       <button type="button" disabled={busy} onClick={() => void ask()}
-        className="px-2.5 py-1 text-xs font-semibold border border-[var(--line)] text-[var(--text)] rounded-md hover:bg-[var(--elevated)] disabled:opacity-50"
+        className="btn-tonal"
         aria-label={t('estimateSignLink.askCustomerSignEstimate', { number: estimate.number || estimate.id })} title={t('estimateSignLink.privateLinkWhereCustomerReads')}>
         {t('estimateSignLink.askSign')}
       </button>

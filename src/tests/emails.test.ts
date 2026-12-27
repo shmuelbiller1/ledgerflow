@@ -146,6 +146,8 @@ describe('Emailing an invoice', { skip: !url && 'LF_TEST_DATABASE_URL not set' }
     assert.equal(inv?.paymentToken, undefined, 'the pay code is not on the row members read');
     const log = await fetch(`${base}/api/v1/workspaces/${ws}/emails/log/${id('inv')}`, { headers: { 'x-test-uid': 'view-1' } }).then(r => r.json()) as { events: Array<{ event: string; recipient: string }> };
     assert.deepEqual(log.events.map(e => [e.event, e.recipient]), [['sent', 'billing@acme.test']]);
+    const row = (await db.collection('emailEvents').where('workspaceId', '==', ws).where('documentId', '==', id('inv')).get()).docs[0];
+    assert.ok(mail.html.includes(`${kept?.code}?e=${row.id}`), 'the link names its own row in the send log');
   });
 
   test('a bounce report (with the secret) is logged on the invoice, and the address is not emailed again', async () => {

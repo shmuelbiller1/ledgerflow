@@ -288,5 +288,8 @@
   "timeMachine.firstDay": "First day",
   "timeMachine.loadingEntries": "Loading the entries...",
   "timeMachine.noBalanceMoved": "No account balance changed between these two days.",
-  "timeMachine.secondDay": "Second day"
+  "timeMachine.secondDay": "Second day",
+  "monthEndCloseView.couldntCompareAccounts": "Could not compare the open documents and the stock with their accounts. The month can be closed without it.",
+  "monthEndCloseView.compareAgain": "Compare again",
+  "monthEndCloseView.comparingAccounts": "Comparing the open documents and the stock with their accounts…"
 }

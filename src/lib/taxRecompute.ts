@@ -7,6 +7,7 @@
  * nothing; re-posting the document later reverses them together with its entry.
  * Amounts are in the base currency (document tax × exchange rate), like the postings.
  */
+import { isPurchaseTaxAccount, isSalesTaxAccount } from './accountUtils';
 import type { Bill, ChartAccount, Invoice, Transaction, TransactionLine } from '../types';
 import { calculateDocumentTax } from './documentMath';
 import { claimableTaxCents, isBillTaxLine, TAX_ADJUSTMENT_TYPE, type PurchaseTaxBooks } from './tax/purchaseTax';
@@ -133,8 +134,8 @@ export function fallbackTaxAccounts(kind: Kind, accounts: ChartAccount[], mappin
   const byKeys = (keys: string[]) => keys.map(k => live.find(a => a.id === mappings[k])).find(Boolean);
   const named = (a: ChartAccount) => (a.name || '').toLowerCase().includes('tax');
   const tax = kind === 'invoice'
-    ? byKeys(['tax payable', 'sales tax', 'tax liability', 'tax']) || live.find(a => a.type === 'liability' && (named(a) || a.category === 'Taxes'))
-    : byKeys(['tax paid', 'input tax', 'tax asset', 'tax', 'tax expense']) || live.find(a => ['asset', 'expense', 'liability'].includes(a.type) && named(a));
+    ? byKeys(['tax payable', 'sales tax', 'tax liability', 'tax']) || live.find(isSalesTaxAccount)
+    : byKeys(['tax paid', 'input tax', 'tax asset', 'tax', 'tax expense']) || live.find(isPurchaseTaxAccount);
   const offset = kind === 'invoice'
     ? byKeys(['revenue', 'sales', 'income']) || live.find(a => a.type === 'income' || a.category === 'Revenue' || a.category === 'Sales')
     : byKeys(['expense', 'expenses', 'operating expenses']) || live.find(a => a.type === 'expense' && !named(a));

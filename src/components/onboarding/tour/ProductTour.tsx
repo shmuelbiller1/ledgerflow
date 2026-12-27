@@ -38,7 +38,7 @@ export default function ProductTour() {
 
   return (
     <div {...dialogProps} className="fixed inset-0 z-[90] flex items-end justify-center bg-black/30 p-4 sm:items-center">
-      <div className="w-full max-w-md rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5 shadow-xl space-y-3">
+      <div className="w-full max-w-md rounded-xl border border-[var(--line)] bg-[var(--surface)] p-5 shadow-xl space-y-3">
         <p className="text-xs text-[var(--muted)]">{t('productTour.step', { step: step + 1, count: TOUR_STEPS.length })}</p>
         <h2 id={titleId} className="text-lg font-bold text-[var(--text)]">{current.title}</h2>
         <p className="text-sm text-[var(--text)]">{current.text}</p>

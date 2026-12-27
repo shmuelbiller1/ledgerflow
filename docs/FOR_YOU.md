@@ -118,6 +118,9 @@ You said on 23 Dec: AI #1 checks each merged database update and runs it without
   A company's closed month then also holds in the database for a record that writes the label in capital letters; the program checks this already. No data changed.
 - [x] **Live since 25 Dec, checked on the live database.** `supabase/migrations/20261225030000_converted_half_away_from_zero.sql` (from #1752) is merged on 25 Dec. Before it, the database's own check could differ by one cent on an amount in another currency that lands on exactly half a cent.
 - [x] **Live since 25 Dec, checked on the live database.** `supabase/migrations/20261225040000_document_number_indexes.sql` (from #1752) is merged on 25 Dec. It only makes looking up a document number fast.
+- [x] `supabase/migrations/20261225070000_quote_extras_and_letter.sql` (from #1856) applied to the live database on 27 Dec, and checked there: the two fields are known to the row guard.
+- [x] `supabase/migrations/20261226010000_papers_for_their_people.sql` (from #1863) applied to the live database on 27 Dec, and checked there: members no longer read hourly rates or other people's hours; the only other reading rule is for the server's sandbox role.
+- [x] `supabase/migrations/20261226020000_label_families.sql` (from #1910) applied to the live database on 27 Dec, and checked there: no books there had a parent or another name to fill in; from now on each save keeps it.
 - [x] `supabase/migrations/20261225010000_vendor_credit_account.sql` (from #1703) applied to the live database on 25 Dec.
   It lets the database know the cost account a person chooses for a supplier's credit. No data changed.
 - [x] `supabase/migrations/20261223120000_workspace_business_types.sql` (from #1589) applied to the live database on 23 Dec.
@@ -229,7 +232,7 @@ recurring entries. The normal setting is "warn", which stops nothing.
 
 ## #1423: two pricing questions left
 
-The plan table is final (you, 22 Dec) and in the code (#1518, plus the monthly email allowance in this branch). Yearly prices are not built yet.
+The plan table is final (you, 22 Dec) and in the code (#1518, plus the monthly email allowance in this branch). Yearly prices ($290, $990, $2,990) are built too: a person picks monthly or yearly.
 
 Still yours: who pays Stripe's card fee on invoices (CR-D1; online card payments stay off until then), and whether the second Supabase project is needed (CR-D2).
 
@@ -275,8 +278,8 @@ people import a bank file and upload their receipts.
    `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `customer.subscription.updated`,
    `customer.subscription.deleted`, `invoice.paid`, `invoice.payment_failed`, `refund.failed`. Put its signing secret in
    Vercel as `STRIPE_WEBHOOK_SECRET`. In Stripe, switch on the customer portal, which "Manage subscription" opens, and allow
-   changing plan and cancelling in it. For plan changes, first create one monthly US dollar price in Stripe for each paid
-   plan, with exactly the amounts in `src/lib/plans.ts`: the app recognises a changed plan by its price.
+   changing plan and cancelling in it. For plan changes, first create one monthly and one yearly US dollar price in Stripe for each
+   paid plan, with exactly the amounts in `src/lib/plans.ts`: the app recognises a changed plan by its price.
 4. **Customers paying invoices online** (can come later). Turn on Stripe Connect. Add a second webhook, for events on
    connected accounts, to `https://<your domain>/api/webhooks/stripe` with `account.updated`,
    `account.application.deauthorized`, `payout.paid` and `payout.failed`. Put its signing secret in Vercel as

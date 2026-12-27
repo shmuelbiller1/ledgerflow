@@ -88,7 +88,7 @@ From about 31 December there is less use of strong models. Until then the strong
 - [x] HARD-8 (High) · One command before a push that finds what turns CI red and says what to do (`npm run ready`), and one that refreshes the security lists (`npm run pins`). Of 92 red jobs looked at, it finds 60 before the push. In #1623. **Fixed in #1623 (99a11ec8f).**
 - [x] HARD-9 (High) · Each kind of entry a service posts says how it is undone, and a test fails for a new kind that does not say it. Undoing only the entry of a pay run, a write-off, a spread bill or an asset left its record as it was. In #1627 (waits for #1621), with the test. **Fixed in #1627 (649aabab9).**
 - [x] HARD-10 (High) · What settles a document or a credit (payment, credit, refund, write-off, advance) is worked out in five services, each with its own rounding, labels and choice of accounts. Every audit since 20 December found another cent or a wrong account there (#1319 ANY-11, 13, 17, 18). One shared calculation, and a test that plays random series of settlements in several currencies and labels and checks that nothing stays open. Built in #1627 (waits for #1621): one calculation (`src/lib/openParts.ts`, `src/server/services/openAmounts.ts`); 21 of 60 random plays left money open before, none of 336 now. **Fixed in #1627 (649aabab9).**
-- [ ] HARD-11 (Medium) · The screens and services that change most have no room left under the 800 lines a file may have (`Sales.tsx` 799, `estimates.ts` 799, `ReconciliationView.tsx` 787, `Purchases.tsx` 788, `BillModal.tsx` 752, `Ledger.tsx` 752…): one added line turns CI red. Split the ten that change most along what they do, without changing what they do.
+- [ ] HARD-11 (Medium) · The screens and services that change most have no room left under the 800 lines a file may have (`Sales.tsx` 799, `estimates.ts` 799, `ReconciliationView.tsx` 787, `Purchases.tsx` 788, `BillModal.tsx` 752, `Ledger.tsx` 752…): one added line turns CI red. Split the ten that change most along what they do, without changing what they do. Done so far: `Sales.tsx` and `Purchases.tsx` (#1852), `estimates.ts` (#1856), `BillModal.tsx`, `SandboxReviewView.tsx` and `ProfitAndLossView.tsx` (#1867), `commandExecutor.ts`, `reportRoutes.ts`, `GrantManagementPanel.tsx` and `DimensionsSettings.tsx` (#1879).
 - [x] HARD-12 (Medium) · Step by step guides for the usual jobs (a bug, a command, a field or setting, a screen, a report, a text, a migration, a way to settle, a kind of entry), each with the files in order, a merged example and the checks: `docs/RECIPES.md`. Done 24 Dec (this commit).
 - [x] HARD-13 (Medium) · An agent read about 8,600 words of rules before it started, and some said the same thing differently. Now one page of about 1,000 words, `CURRENT_WORK.md`; the rest is looked up when a task touches it. Done 24 Dec (this commit).
 - [x] HARD-14 (Medium) · Asked to enter a supplier's bill that is already in the books, the chat said that no such bill exists: it searched for the supplier's own reference, which people keep in the notes, and it may not read notes. Being fixed on `claude/confident-galileo-0houce`: a search that finds nothing says that notes are not searched, and the first try to draft a bill like one in the books (same supplier, currency and amount, same number or at most three days apart) asks the person instead. **Fixed in #1672 (fe59548dc).**
@@ -438,12 +438,12 @@ Measured at `origin/main` @ `936add6` · tsc 0 real errors · 293 tests (291 pas
 - [ ] BJ-07 Breach notification
 - [ ] BJ-10 ISO 27001 mapping
 - [ ] BK-02 QBO API import
-- [~] BK-03 Wave import — **10 Oct (Claude)**: Wave's customers, vendors, items and chart of accounts exports import with their columns and account types recognised (CE-09). **Open:** its transactions.
-- [~] BK-04 FreshBooks import — 22 Dec check (AI #1): clients, vendors and items import (95619267, 11 Oct). Left: transactions
+- [x] BK-03 Wave import — **10 Oct (Claude)**: Wave's customers, vendors, items and chart of accounts exports import with their columns and account types recognised (CE-09). Its transactions: fixed in #1935 (1a4138ae5); no real file of this program was at hand, so its column names come from what is known of them.
+- [x] BK-04 FreshBooks import — 22 Dec check (AI #1): clients, vendors and items import (95619267, 11 Oct). Its transactions: fixed in #1935 (1a4138ae5); no real file of this program was at hand, so its column names come from what is known of them.
 - [x] BL-02 Spam complaints — 22 Dec check (AI #1): built: complaints from the provider are logged and that address is skipped (`emailRoutes.ts`, `documentEmailService.ts`)
 - [P] BL-04 Sender verification — 22 Dec check (AI #1): parked, waits for the domain (owner, 16 Dec); same work as Y-29
 - [x] BL-06 Resend — 22 Dec check (AI #1): built in `mailer.ts`; it only needs your key (FOR_YOU, "After you buy the domain")
-- [ ] BL-07 Open / click tracking
+- [~] BL-07 Open / click tracking — fixed in part in #1856 (e1d2d4a56): who opened an emailed invoice or quote, and when. Counting clicks on other links is not done.
 - [~] BM-05 RTL number alignment (AI #1 Appearance settings shipped; AI #2, 11 Oct: P&L, balance sheet, period columns and aging/document-detail/totals isolate existing locale-formatted money with bdi; he-IL minus/accounting DOM cases, mixed Hebrew identity and phone CSV/print verified. Shared Money isolation retained. Remaining primary sales/purchase document lists belong to AI #1; no amounts or financial CSV formats changed.)
 - [x] BN-03 Usage dashboard — 22 Dec check (AI #1): built as L-15: usage against the plan in Settings → Billing (b4a843a5, 10 Oct)
 - [ ] BN-04 SLO tracking
@@ -451,8 +451,8 @@ Measured at `origin/main` @ `936add6` · tsc 0 real errors · 293 tests (291 pas
 - [ ] BN-06 Alert routing
 - [ ] BO-04 Video walkthroughs
 - [x] BP-01 Docker compose — 22 Dec check (AI #1): built: `docker-compose.yml` runs the local Postgres (7eb43531, 20 Nov)
-- [ ] BP-02 Emulator setup docs
-- [ ] BP-04 Storybook
+- [x] BP-02 Emulator setup docs — the program runs on Postgres now, not on an emulator; the local database is set up in `docs/GETTING_STARTED.md` ("npm run db:test-setup") (checked on main 26 Dec, AI #1)
+- [x] BP-04 Storybook — same item as D-25, fixed in #1170: `/dev/components` shows the shared pieces in development (`src/components/dev/ComponentGallery.tsx`; checked on main 26 Dec, AI #1)
 - [ ] BP-07 Canary rollout
 
 # SECTION CA–CG — FROM 12 OPEN-SOURCE PRODUCTS
@@ -460,34 +460,34 @@ Measured at `origin/main` @ `936add6` · tsc 0 real errors · 293 tests (291 pas
 - [ ] CA-05 Finance books
 - [x] CA-13 Bank transaction rules with conditions — the conditions exist (AutoRule) and the groups are K-38; closes with K-39 (roadmap 7 Oct, Later P1) — 22 Dec check (AI #1): K-38 and K-39 are both done, and this item closes with them
 - [ ] CA-14 Bank guarantee
-- [ ] CA-17 Tax rule engine
-- [ ] CA-18 Withholding category
+- [x] CA-17 Tax rule engine — same item as T-01/T-02 (merged-duplicates list): compound taxes and tax codes with several parts (checked on main 26 Dec, AI #1)
+- [x] CA-18 Withholding category — 26 Dec check (AI #1): a rate, certificate and end day per vendor, taken over when paying, and a report by vendor. Left: a named rate for many vendors, with the yearly amount it starts at — fixed in #1932 (81525c148): named rates with the yearly amount they start at, chosen on the vendor and filled in when it is paid
 - [ ] CA-19 TDS summary
-- [ ] CA-20 Tax category per party
-- [~] CA-21 Pricing rules — 17 Nov code check (Claude): price lists exist (`PriceListImportView`, line pricing); conditional pricing rules not found
-- [ ] CA-22 Coupons
+- [x] CA-20 Tax category per party — same item as T-01/T-02; per customer: the exemption certificate (T-05) and the tax place that suggests the code, `tax-exemption.test.tsx` (checked on main 26 Dec, AI #1)
+- [x] CA-21 Pricing rules — price lists by quantity, day, customer and group, filled in on new lines — fixed in #1845 (071d5c0b8)
+- [x] CA-22 Coupons — offer codes on a price list, typed on the invoice — fixed in #1845 (071d5c0b8)
 - [ ] CA-23 Loyalty
-- [ ] CA-24 Shipping rules
+- [x] CA-24 Shipping rules — fixed in #1852 (cbe81c7cf)
 *Finished [x] items from this section were moved to [docs/archive/TRACKER_DONE.md](archive/TRACKER_DONE.md) on 10 Nov 2026 (AI #13 cleanup).*
 
-- [ ] CA-30 Payment request
-- [ ] CA-31 Payment order
+- [x] CA-30 Payment request — fixed in #1852 (cbe81c7cf)
+- [x] CA-31 Payment order — same item as K-24: Purchases → Payment run, one payment per vendor and a bank file, `payment-run.test.tsx` (checked on main 26 Dec, AI #1)
 - [ ] CB-15 Partner commission
 - [~] CB-22 Discount mismatch
-- [~] CB-26 Consolidated TB — **step 1 done 8 Oct (Claude), on the group summary:** what the companies owe each other (balances on intercompany accounts: role 'intercompany' or "Intercompany" in the name) is taken out of the group's total assets and liabilities, at the closing rate when translated; if the two sides differ, the difference is said and kept in equity so the total balances (`groupReport.ts`, tests `group-summary.test.tsx`). **Step 2 done 8 Oct (Claude):** sales between the companies (the income and costs of intercompany entries in force between members, in the period) are taken out of the group's income, cost of goods sold and expenses, at the average rate when translated; net income stays the companies' own, so a difference between the two sides is said and stays in it (tests `main-path-group.test.ts` through the app's own intercompany posting, `group-summary.test.tsx`). **Account by account:** on Group Summary since 8 Oct (Z-20), matched by code or name. **Mapping for charts whose codes and names both differ: done 10 Oct** (Z-20, combining lines).
+- [x] CB-26 Consolidated TB — **step 1 done 8 Oct (Claude), on the group summary:** what the companies owe each other (balances on intercompany accounts: role 'intercompany' or "Intercompany" in the name) is taken out of the group's total assets and liabilities, at the closing rate when translated; if the two sides differ, the difference is said and kept in equity so the total balances (`groupReport.ts`, tests `group-summary.test.tsx`). **Step 2 done 8 Oct (Claude):** sales between the companies (the income and costs of intercompany entries in force between members, in the period) are taken out of the group's income, cost of goods sold and expenses, at the average rate when translated; net income stays the companies' own, so a difference between the two sides is said and stays in it (tests `main-path-group.test.ts` through the app's own intercompany posting, `group-summary.test.tsx`). **Account by account:** on Group Summary since 8 Oct (Z-20), matched by code or name. **Mapping for charts whose codes and names both differ: done 10 Oct** (Z-20, combining lines).
 - [P] CB-28 POS register — 22 Dec check (AI #1): parked, agreed not to build (FOR_YOU, 22 Oct)
-- [~] CC-01 Per-recipient invitation links + view tracking — 17 Nov code check (Claude): `viewCount` is tracked on invoices; per-recipient links not found
-- [ ] CC-02 Design templates
-- [ ] CC-03 Proposals
+- [x] CC-01 Per-recipient invitation links + view tracking — fixed in #1856 (e1d2d4a56): several addresses, a link of its own for each, and who opened it. Before: 17 Nov code check (Claude): `viewCount` is tracked on invoices; per-recipient links not found
+- [x] CC-02 Design templates — same item as Y-11/Y-12/Y-13: Settings → Branding, three page styles, logo and colour (checked on main 26 Dec, AI #1)
+- [x] CC-03 Proposals — fixed in #1856 (e1d2d4a56): a quote can carry a letter and optional extras the customer chooses, and is signed as shown
 - [ ] CC-06 Gateway tokens
 - [ ] CC-07 Multiple gateways
 - [ ] CC-15 E-invoicing log
 - [x] CD-01 Scheduled transactions — fixed in #1826 (68a1b955b): a last day for every schedule, and "Repeat" on a journal entry
-- [ ] CD-02 Undo / redo
+- [x] CD-02 Undo / redo — same item as I-09 and BO-08 (duplicates list of 11 Oct): "Undo" for 30 seconds after adding or voiding an entry, and "Deleted · Undo" for a customer, vendor, item or draft bill (`src/lib/undoableDelete.ts`; checked on main 26 Dec, AI #1)
 - [ ] CD-03 Query language
 - [ ] CD-04 Formula engine
 - [ ] CD-05 E2E encryption
-- [ ] CE-01 Account subtypes
+- [x] CE-01 Account subtypes — say what an account is (bank, savings, card, tax, deposits, cost of sales …) and posting, cash flow and gross profit follow it — fixed in #1841 (940e32974)
 - [ ] CE-02 Holdings
 - [ ] CE-03 Securities + prices
 - [ ] CE-04 Trades with cost basis
@@ -502,18 +502,18 @@ Measured at `origin/main` @ `936add6` · tsc 0 real errors · 293 tests (291 pas
 - [x] CF-04 Working time / capacity — fixed in #1824 (fcdbafcd8): hours a week per person, on "Time by person and project"
 - [x] CF-05 Per-user bookmarks — 22 Dec check (AI #1): built: sidebar bookmarks per person and workspace, kept in that browser (f046fd74, 12 Oct)
 - [~] CF-08 Meta fields on any entity — **14 Oct (AI #3)**: A-36 keeps notes as meta fields on eight record kinds and A-37 defines custom fields (text/number/date/choice) on customers, vendors and items with their values in each record's metadata; “any entity” beyond those kinds waits on the reserved document forms.
-- [~] CG-04 Exchange rate provider + log — 22 Dec check (AI #1): rates come from free providers (`freeFxRates.ts`). Left: a log of the rates used
+- [x] CG-04 Exchange rate provider + log — rates come from free providers (`freeFxRates.ts`); the report "Exchange Rates Used" lists each rate, its day and how many documents used it (`ExchangeRateHistoryView.tsx`, K-29, `rate-history.test.tsx`; checked on main 26 Dec, AI #1)
 - [ ] CG-05 File disk abstraction
 - [ ] CG-06 Teams
 - [ ] CG-07 Role permissions as data
 - [ ] CG-08 Granular RBAC
-- [ ] CG-09 Promotion engine
-- [ ] CG-10 Region entity
-- [ ] CG-11 Sales channel
+- [x] CG-09 Promotion engine — a price list with days, a smallest quantity and a code (no limit on how often a code is used) — fixed in #1845 (071d5c0b8)
+- [x] CG-10 Region entity — a region is a label of your own with its values, and every report splits or filters by it (ROADMAP "do not build": no entity of its own; checked 26 Dec, AI #1)
+- [x] CG-11 Sales channel — the same: a label of your own (ROADMAP "do not build"; checked 26 Dec, AI #1)
 - [x] CG-12 Stock location — 22 Dec check (AI #1): built as W-01: stock per location and moves between locations (7ba94d7c, 7 Oct)
 - [P] CG-13 Workflow engine — 22 Dec check (AI #1): parked, agreed not to build (FOR_YOU, 22 Oct)
 - [x] CG-14 Locking module — 25 Dec check (AI #1): built before: months are closed, reopened, some of its days unlocked with a reason and locked again (`src/server/commands/periods.ts`), and every posting asks `src/lib/periodLock.ts`
-- [ ] CG-15 Translation module — *(corrected 21 Dec, AI #1)* not done: ~70 % of Hebrew text is still written inside 1,429 source files and only `en`/`he` are possible. Owner's plan (21 Dec): one table, one column per language — [`docs/design/I18N-ONE-TABLE.md`](design/I18N-ONE-TABLE.md); work items I18N-1…I18N-9 in `docs/coordination/AI-3.md` and `AI-17.md`.
+- [~] CG-15 Translation module — *(26 Dec, AI #1)* the words are in `src/locales/{en,he,es}/*.json` and Spanish is a third language; left: Hebrew still inside code (the count only goes down, `quality-ratchet.test.ts`). As it was on 21 Dec: ~70 % of Hebrew text is still written inside 1,429 source files and only `en`/`he` are possible. Owner's plan (21 Dec): one table, one column per language — [`docs/design/I18N-ONE-TABLE.md`](design/I18N-ONE-TABLE.md); work items I18N-1…I18N-9 in `docs/coordination/AI-3.md` and `AI-17.md`.
 
 # SECTION DA — CONNECTED WORKFLOWS (owner's roadmap, 7 Oct; `docs/ROADMAP.md`)
 

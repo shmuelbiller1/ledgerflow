@@ -5,17 +5,14 @@
  */
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import path from 'node:path';
 import test from 'node:test';
 import ts from 'typescript';
 import { DOCUMENT_POSTING_TYPES, RECORD_ENTRIES, REVERSED_AS_IT_IS } from '../lib/recordEntries';
+import { allSourceFiles } from '../../scripts/source-sets.mjs';
 
-function sourceFiles(directory: string): string[] {
-  return fs.readdirSync(directory, { withFileTypes: true }).flatMap(entry => {
-    const file = path.posix.join(directory, entry.name);
-    if (entry.isDirectory()) return /^(tests|node_modules)$|generated/.test(entry.name) ? [] : sourceFiles(file);
-    return /\.tsx?$/.test(entry.name) && !/\.test\.|generated/.test(entry.name) ? [file] : [];
-  });
+function sourceFiles(): string[] {
+  return allSourceFiles(process.cwd(), { includeTests: true, includeGenerated: true, includeDeclarations: true })
+    .filter(file => /\.tsx?$/.test(file) && !/\.test\.|generated/.test(file) && !file.includes('/tests/'));
 }
 const visit = (node: ts.Node, see: (node: ts.Node) => void) => { see(node); node.forEachChild(child => visit(child, see)); };
 const bare = (node: ts.Expression): ts.Expression => (ts.isAsExpression(node) || ts.isParenthesizedExpression(node) || ts.isSatisfiesExpression(node) ? bare(node.expression) : node);
@@ -61,7 +58,7 @@ const lists: Array<[string, Set<string>]> = [
 ];
 
 test('every kind of entry the program posts says how it is undone', () => {
-  const { kinds, unreadable } = postedKinds(sourceFiles('src').map(name => ({ name, text: fs.readFileSync(name, 'utf8') })));
+  const { kinds, unreadable } = postedKinds(sourceFiles().map(name => ({ name, text: fs.readFileSync(name, 'utf8') })));
   assert.ok(kinds.size > 40, `it finds them: ${kinds.size}`);
   assert.deepEqual(unreadable, [], 'write metadata.type as a name in quotes, or a constant that is one');
   const missing = [...kinds].filter(([kind]) => !lists.some(([, list]) => list.has(kind))).map(([kind, file]) => `${kind} (${file})`);

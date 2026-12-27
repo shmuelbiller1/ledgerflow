@@ -61,7 +61,7 @@ const LoadedReport: React.FC<Props> = ({
 
   return (
     <div className="space-y-6 max-w-5xl mx-auto p-4 sm:p-6" id="top-expenses-income-report">
-      <div className="flex items-center justify-between border-b border-[var(--line)] pb-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--line)] pb-4">
         <div>
           <h2 className="text-lg font-bold text-[var(--text)] flex items-center gap-2">
             <BarChart3 className="w-5 h-5 text-[var(--text)]" />

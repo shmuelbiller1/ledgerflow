@@ -159,24 +159,74 @@ top divider or no chevron.
 - Search, command palette, notifications, account/help/feedback menus keep accessible names,
   expanded state and Escape/focus behaviour.
 
-### 9.1 Dropdown and menu variants
+### 9.1 Dropdown, menu, segmented and list variants
 
-These are the approved dropdown/menu variants. They reuse `useDialog`, `.btn-*`, `.input-field`,
+These are the approved variants. They reuse `useDialog`, `.btn-*`, `.input-field`,
 `.option-state` and the semantic tokens; no parallel menu component or new colour/size is added.
+Pick the lightest control that keeps the choice visible: a menu holds secondary actions, a
+segmented control holds a small view choice, and a plain list holds content that stays on the page.
 
-| Variant | Existing example | Trigger | Panel and items | Focus, keys and states |
+| Variant | Use when | Existing example | Trigger look | Panel and items |
 | --- | --- | --- | --- | --- |
-| Action menu | `TransactionGridToolbar` More | Native button with `aria-haspopup="menu"`, `aria-expanded` and `aria-controls`; `.btn-tonal` or the compact toolbar trigger (44px phone, 36px desktop) | `role="menu"` panel, `rounded-xl`, `role="menuitem"` / `role="menuitemcheckbox"` items, `rounded-lg`, `text-sm`, minimum 44px, `text-start`; dividers `role="separator"`; checked items use `.option-state` | `useDialog` moves focus in, closes on Escape and returns focus to the trigger; Up/Down/Home/End move; done actions close, checked toggles stay open; disabled uses `disabled` and `opacity-50` |
-| Selection listbox | `WorkspaceSwitcher` | Native button with `aria-haspopup="listbox"`, `aria-expanded` and `aria-controls` | `rounded-xl` panel; search field `input-field`; `role="listbox"` with `role="option"` rows, `.option-state`, `rounded-lg`, `text-sm`, minimum 44px | Focus enters the search field; typing filters; Up/Down move the active option, Enter chooses, Escape closes and returns focus to the trigger; the current option is marked in text and `aria-selected` |
-| Filter or popover dialog | `ListSavedFiltersMenu`, `TransactionGridToolbar` Columns | Native button with `aria-haspopup="dialog"`, `aria-expanded` and `aria-controls`; menu trigger or compact toolbar trigger | `useDialog` `role="dialog"` with a heading and `aria-labelledby`; `rounded-xl`; buttons `rounded-lg`; inputs `input-field`; row actions `text-start`; destructive delete uses the danger colour token and an accessible name with the item name | Focus enters the first field or action; Tab stays inside; Escape closes and returns focus to the trigger; a dirty form asks before closing and keeps the typed value |
-| Action launcher | `QuickCreateMenu` | Brass `.btn-primary` or phone quick-create button with `aria-haspopup="dialog"` and `aria-expanded`; disabled when the role cannot create | `useDialog` modal dialog, `rounded-xl`; action buttons `rounded-lg`, `text-sm`, `text-start`, minimum 44px, `hover:bg-[var(--ink)]`; icon close button `.btn-quiet.btn-icon` | `useDialog` focus entry, Tab trap, Escape close and focus return; role restrictions disable the trigger and actions; no action runs while disabled |
-| Native select | Existing `<select>` fields | Visible label above the field | Native control with `.input-field`; options stay native | Native keyboard and screen-reader behaviour; no custom menu replaces it |
+| Action menu | 2–7 short secondary actions for the current screen, row or toolbar, or view toggles that do not need to stay visible | `TransactionGridToolbar` More | Native `button` with a visible label/icon and accessible name, `aria-haspopup="menu"`, `aria-expanded` and `aria-controls`; `.btn-tonal` or the compact toolbar trigger (44px phone, 36px desktop; `rounded-lg`, 1px `--line` border, `--surface` fill, `text-xs`/`text-sm` semibold, 8px icon gap); disabled uses native `disabled` and `opacity-50` | `role="menu"` panel anchored to logical `end-0`/`start-0`, `rounded-xl`, `--surface`, `--line`, `shadow-lg`, `p-1.5`; `role="menuitem"` / `role="menuitemcheckbox"` native buttons, `rounded-lg`, `text-sm`, `min-h-11`, `text-start`; dividers `role="separator"`; checkable items use `.option-state`, `aria-checked` and a check icon |
+| Selection listbox | One choice from a longer or searchable set, such as workspaces | `WorkspaceSwitcher` | Native `button` showing the current value and a chevron, `min-h-11`, `rounded-lg`, `text-start`, `aria-haspopup="listbox"`, `aria-expanded` and `aria-controls`; hidden when there is only one choice | `rounded-xl` `--surface` panel; autofocus search field with `.input-field`; `role="listbox"` with `role="option"` rows, `rounded-lg`, `text-sm`, `min-h-11`, `.option-state`; the current workspace also shows the word Current |
+| Filter or popover dialog | 2+ filter fields, checkboxes or a small form with Apply, Reset, Save or Delete | `TransactionGridToolbar` Columns, `ListSavedFiltersMenu`, `CategoryWhyPopover` | Native `button` with `aria-haspopup="dialog"`, `aria-expanded` and `aria-controls`; `.btn-tonal`, compact toolbar trigger or the small brass-soft Why? trigger (`min-h-11 min-w-11`, `rounded-lg`); accessible name names the purpose | `useDialog` `role="dialog"` with heading and `aria-labelledby`; `rounded-xl`, `--surface`, `--line`, logical edge (`start-*`/`end-*`); inputs `.input-field`; buttons and rows `rounded-lg`, `min-h-11`, `text-start`; delete uses `--neg` and an accessible name with the item name |
+| Action launcher | Create a record or choose the next record type, within the role's permission | `QuickCreateMenu` | Brass-filled button (`--brass` fill, `--on-brass` text, `rounded-lg`) or phone quick-create button with `aria-haspopup="dialog"`, `aria-expanded` and accessible name; disabled for viewers and when the role cannot create, with the reason in `title` | `useDialog` modal portal, `rounded-xl` `--surface` dialog with heading; icon close button `.btn-quiet.btn-icon`; action rows native buttons `rounded-lg`, `text-sm`, `text-start`, `min-h-11`, hover `--ink` |
+| Segmented control | 2–5 mutually exclusive choices for a view, period or filter, where every option can stay visible and applies immediately | Report tabs; `TabsAndSegmentedDemo` in `/dev/components` | No popup trigger: inline `role="group"` with native buttons and `aria-pressed`, or `role="tablist"`/`role="tab"` with `aria-selected` and `aria-controls`; container `rounded-lg` with `--line` border and `--surface` fill; each option `.btn-quiet.option-state`, `min-h-11`, 8px gap | Stays in the page flow (no overlay); selected option uses `.option-state` with weight 600, soft fill and boundary; selected tab controls its `role="tabpanel"`; wrap on phone instead of scrolling the page |
+| Plain list | Records, links or choices that stay visible in the page flow for scanning, comparing or navigating | Settings lists, account lists; `RowTable` for report tables, `TanStackDataGrid` for interactive lists | No trigger, no `aria-haspopup`/`aria-expanded` and no overlay; each row has its own link or native button | Page-flow rows in a table or list; row actions remain visible and reachable by keyboard, not hover-only; selected row uses `.option-state` or `aria-current`, never color alone |
+| Native select | One value from a fixed list in a form, with a visible label | Existing `<select>` fields | Visible label above the field; native control with `.input-field` | Native options and native state; keep native semantics and keyboard behaviour |
 
 Panel radius is `rounded-xl` (12px card radius); trigger, item, field and icon-button radius is
 `rounded-lg` (8px control radius). Panels use `--surface`, borders `--line`, hover `--elevated` or
 `--ink`, text `--text`/`--muted`, and selected state only through `.option-state`. Use logical
 utilities (`start-*`, `end-*`, `text-start`) so Hebrew RTL mirrors correctly. Every trigger has an
 accessible name and an expanded state; loading and disabled states keep their label readable.
+
+#### Open, hover, focus, selected and disabled states
+
+- **Open:** the trigger has `aria-expanded="true"` and `aria-controls` points to the mounted panel;
+  focus moves inside and the closed panel unmounts. Position panels with logical edges so RTL mirrors.
+- **Hover:** rows and action buttons use an `--elevated` or `--ink` wash with no size or position
+  shift. Hover never reveals the only trigger on touch: toolbar/filter controls stay visible on
+  phone, and pin/view actions are not hover-only.
+- **Focus:** `useDialog` moves focus to the first field, else the first control; focus stays inside
+  the open menu or dialog, shows the global 2px `--focus` `:focus-visible` outline, and Escape closes
+  and returns focus to the trigger. Every trigger is a native button, so Enter/Space opens it.
+- **Selected:** only `.option-state` with native `aria-pressed`, `aria-selected`, `aria-checked` or
+  `aria-current`; soft fill, brass boundary, semibold text, plus a check icon or the word Current
+  where useful. Never rely on color alone. In the workspace listbox, `aria-selected` follows the
+  active option and the current workspace says Current in text.
+- **Disabled:** native `disabled`, `opacity-50`, a readable label, not focusable and not
+  activatable; arrow keys skip disabled items. A disabled trigger cannot open. Role restrictions
+  disable the trigger and actions and explain why in `title`. Busy states keep the label and use
+  `disabled`/`opacity-50` or `cursor-wait`; loading keeps the label readable.
+
+#### Keyboard keys
+
+- **Action menu:** Up/Down move through enabled items (wrap at the ends), Home/End go to the first or
+  last item; Enter/Space activates; Escape closes and returns focus to the trigger. Done actions
+  close the menu; checkable toggles stay open so several choices can be changed.
+- **Selection listbox:** typing filters; Up/Down move the active option; Enter chooses and returns
+  focus to the trigger; Escape closes and returns focus; pointer or tap chooses.
+- **Filter/popover dialog and action launcher:** Tab/Shift+Tab stay inside; Enter/Space activates the
+  focused button; Enter in a saved-filter name field saves; Escape closes and returns focus; a dirty
+  saved-filters form asks before closing and keeps the typed value.
+- **Segmented control and plain list:** Tab reaches each native button or link; Enter/Space chooses
+  or activates; no custom arrow-key trapping is added.
+- **Native select:** native keys (`Tab`, arrows, Enter, Escape, type-ahead).
+
+#### What a menu must never do
+
+- Never hold the screen's primary action, navigation, a form field or a long searchable choice; use
+  a visible button/link, field, selection listbox or native select.
+- Never stand in for a segmented control or a plain list: 2–5 always-relevant view choices stay
+  inline, and records or links that should be scanned stay in the page flow.
+- Never be the only way to reach a feature, and never hide actions behind hover on touch.
+- Never use a raw `div` or `span` as a clickable item, remove the focus ring, use physical
+  `left-*`/`right-*`/`text-left`, or add a second radius, colour, shadow or selected style.
+- Never rely on color alone, run a disabled action, or close a dialog with an unsaved draft without
+  asking.
+- Never leave focus trapped: Escape must close and return focus to the trigger.
 
 ## 10. Dashboard contract
 

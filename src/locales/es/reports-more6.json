@@ -334,7 +334,7 @@
   "r.sales-shown": "Ventas mostradas:",
   "r.issued-invoices-in-the-full-report": "Facturas emitidas en el informe completo:",
   "r.issued-invoice-line-sales-by": "Ventas de líneas de facturas emitidas por",
-  "r.amounts-in": "; importes en $",
+  "r.amounts-in": "; importes en",
   "r.base-minor-units": "unidades menores de la moneda base",
   "r.no-issued-invoice-item-line-is-recorded-in-this": "No hay ninguna línea de artículo de factura emitida registrada en este periodo.",
   "r.slow-moving-items": "Artículos de baja rotación",

@@ -24,7 +24,7 @@ export default function NewWorkspaceDialog({ onClose, onCreate }: { onClose: () 
     if (created) onClose(); else setBusy(false);
   };
   return (
-    <ModalShell dialogProps={dialogProps} onClose={close} panelClassName="w-full max-w-md rounded-2xl border border-[var(--line)] bg-[var(--panel)] p-5 shadow-2xl">
+    <ModalShell dialogProps={dialogProps} onClose={close} panelClassName="w-full max-w-md rounded-xl border border-[var(--line)] bg-[var(--panel)] p-5 shadow-2xl">
       <form className="space-y-4" onSubmit={event => { event.preventDefault(); void create(); }}>
         <h2 id={titleId} className="text-lg font-bold text-[var(--text)]">{t('newWorkspace.title')}</h2>
         <div className="space-y-1">

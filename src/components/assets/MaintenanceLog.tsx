@@ -7,9 +7,9 @@ import { useCurrentRole } from '../../hooks/useCurrentRole';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
-import { formatCurrency, getLocalDateISO, readAmountCents } from '../../lib/utils';
+import { formatDate, formatCurrency, getLocalDateISO, readAmountCents } from '../../lib/utils';
 import { currencyDigits } from '../../lib/currencyMinorUnits';
-import { MAX_MAINTENANCE, maintenanceCost, maintenanceProblem, withEntry } from '../../lib/assetMaintenance';
+import { MAX_MAINTENANCE, maintenanceCost, maintenanceProblem, withEntry } from '../../areas/assets/domain/assetMaintenance';
 import { inlineRecordAdapter } from '../../lib/inlineRecordAdapter';
 import AttachmentsPanel from '../common/AttachmentsPanel';
 import { assetsWords } from '../../locales/areas/assets';
@@ -93,12 +93,12 @@ function ScopedMaintenanceLog({ asset, currency }: { asset: FixedAsset; currency
       <ol className="mt-1 space-y-1">
         {log.map(entry => (
           <li key={entry.id} className="flex flex-wrap items-center gap-2">
-            <span className="font-mono">{entry.date}</span><bdi className="text-[var(--text)]">{entry.description}</bdi>
+            <span className="font-mono">{formatDate(entry.date)}</span><bdi className="text-[var(--text)]">{entry.description}</bdi>
             {entry.by && <span>{fillNodes(t('maintenanceLog.by'), { by: <bdi>{entry.by}</bdi> })}</span>}
             {entry.costCents !== undefined && <bdi className="font-mono" dir="ltr">{formatCurrency(entry.costCents, currency)}</bdi>}
             {canChange && (
               <button type="button" disabled={busy} onClick={() => void save(log.filter(item => item.id !== entry.id), {}, t('maintenanceLog.maintenanceEntryRemovedFrom', { name: asset.name }))} className="min-h-11 px-2 text-[var(--neg)] hover:underline">
-                {t('maintenanceLog.remove')}<span className="sr-only"> {t('fixedAssetsView.on', { description: entry.description, date: entry.date })}</span>
+                {t('maintenanceLog.remove')}<span className="sr-only"> {t('fixedAssetsView.on', { description: entry.description, date: formatDate(entry.date) })}</span>
               </button>
             )}
           </li>

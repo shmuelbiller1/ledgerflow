@@ -13,7 +13,7 @@ import crypto from 'crypto';
 import type { AddressInfo } from 'node:net';
 import type { Server } from 'node:http';
 import type { Firestore } from '../server/db/pgFirestore';
-import { disposalGainLoss, disposalLines, disposalProblem, partialDisposalInput, portionOf, portionProblem } from '../lib/assetDisposal';
+import { disposalGainLoss, disposalLines, disposalProblem, partialDisposalInput, portionOf, portionProblem } from '../areas/assets/domain/assetDisposal';
 
 const acc = (id: string) => ({ id, name: id });
 

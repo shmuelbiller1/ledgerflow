@@ -9,6 +9,7 @@
  * a copy can go out that way. The invoice stays untouched: the reminder counters only move when an
  * email actually goes.
  */
+import { booksAtRest } from '../../lib/scheduledWork';
 import type { Firestore } from '../db/firestore';
 import { bookCurrencyFrom } from '../../lib/bookCurrency';
 import { emailInvoice, emailStatements } from './documentEmailService';
@@ -46,6 +47,7 @@ export async function runReminders(db: Firestore, now = new Date(), baseUrl?: st
   const workspaces = await db.collection('workspaces').where('reminderSettings.enabled', '==', true).get();
   for (const wsDoc of workspaces.docs) {
     const workspace = wsDoc.data();
+    if (booksAtRest(workspace)) continue;
     const settings = normalizeReminderSettings(workspace.reminderSettings);
     if (!settings.enabled) continue;
     const today = formatTzDate(now, typeof workspace.timezone === 'string' ? workspace.timezone : 'UTC');
@@ -95,6 +97,7 @@ export async function runDunningReminders(db: Firestore, now = new Date(), baseU
   const workspaces = await db.collection('workspaces').where('reminderSettings.dunningEnabled', '==', true).get();
   for (const wsDoc of workspaces.docs) {
     const workspace = wsDoc.data();
+    if (booksAtRest(workspace)) continue;
     if (!workspace?.reminderSettings?.dunningEnabled) continue;
     const schedule = resolveWorkspaceDunningSchedule(workspace);
     const today = formatTzDate(now, typeof workspace.timezone === 'string' ? workspace.timezone : 'UTC');
@@ -178,6 +181,7 @@ export async function runMonthlyStatements(db: Firestore, now = new Date()): Pro
   const workspaces = await db.collection('workspaces').where('reminderSettings.monthlyStatements', '==', true).get();
   for (const wsDoc of workspaces.docs) {
     const workspace = wsDoc.data();
+    if (booksAtRest(workspace)) continue;
     const today = formatTzDate(now, typeof workspace.timezone === 'string' ? workspace.timezone : 'UTC');
     const month = statementMonthDue(today, typeof workspace.lastStatementsMonth === 'string' ? workspace.lastStatementsMonth : null);
     if (!month) continue;

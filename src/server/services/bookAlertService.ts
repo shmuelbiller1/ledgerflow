@@ -1,3 +1,4 @@
+import { booksAtRest } from '../../lib/scheduledWork';
 import { bookCurrencyFrom } from '../../lib/bookCurrency';
 import { requireLiveDb } from '../db/firestore';
 import type { Firestore, Transaction as FirestoreTransaction } from '../db/firestore';
@@ -137,7 +138,7 @@ export async function checkBookAlerts(db: Firestore, workspaceId: string, now = 
   requireLiveDb(db, 'Book alerts');
   const wsRef = db.collection('workspaces').doc(workspaceId);
   const ws = (await wsRef.get()).data();
-  if (!ws || ws.deletedAt) return 0;
+  if (!ws || booksAtRest(ws)) return 0;
   const today = formatTzDate(now, typeof ws.timezone === 'string' ? ws.timezone : 'UTC');
   const settings = (ws.alerts || {}) as AlertSettings;
   const sent: Sent = { ...((ws.alertsSent || {}) as Sent) };

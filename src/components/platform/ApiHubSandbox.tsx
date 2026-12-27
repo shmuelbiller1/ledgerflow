@@ -9,7 +9,7 @@ import { Labelled } from '../ui/Labelled';
 import type { useApiHubModel } from './useApiHubModel';
 import { copyWithFeedback } from '../../lib/clipboard';
 import { BRAND_NAME } from '../../config/brand';
-import { COMMAND_MANIFEST } from '../../lib/commands.generated';
+import { COMMAND_MANIFEST } from '../../generated/commands';
 import CommandForm from '../common/CommandForm';
 import { apiHubWords } from '../../locales/areas/api-hub';
 import { useArea } from '../../locales/useArea';

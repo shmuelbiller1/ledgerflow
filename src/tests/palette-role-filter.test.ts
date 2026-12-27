@@ -8,7 +8,7 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { COMMAND_MANIFEST } from '../lib/commands.generated';
+import { COMMAND_MANIFEST } from '../generated/commands';
 import { commandsForRole, commandsWithRoles, commandsWithheldFrom, roleMayRun } from '../lib/paletteRoleFilter';
 import { ROLE_HIERARCHY, type WorkspaceRole } from '../hooks/useCurrentRole';
 

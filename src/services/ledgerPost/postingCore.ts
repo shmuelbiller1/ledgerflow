@@ -30,6 +30,8 @@ export interface LedgerPostContext {
   invoices?: Invoice[];
   /** the bill a vendor credit credits: its lines' labels and where its stock came in */
   bills?: Bill[];
+  /** The other credits of the bill a vendor credit is for (SF-11). */
+  otherCreditsOfBill?: string[];
   lockDate?: string | null;
   /** the workspace's partial unlock: a day inside it is open, as in the browser (CodeRabbit on #447) */
   lockException?: { fromDate?: string; toDate?: string } | null;

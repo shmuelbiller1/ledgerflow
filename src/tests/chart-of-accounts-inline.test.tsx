@@ -70,3 +70,11 @@ test('archived accounts are hidden until asked; archive and restore from the row
   render(<ChartOfAccountsView accounts={withOld} searchTerm="" formatCurrency={c => String(c)} onDrillDown={() => {}} onDeleteAccount={() => {}} />);
   assert.equal(screen.queryByRole('button', { name: /Account options/ }), null);
 });
+
+test('an account\'s name opens that account, by its id and not by a name another may share', () => {
+  const opened: string[] = [];
+  const twins = [...accounts, makeChartAccount({ id: 'rent2', code: '6101', name: 'Rent', type: 'expense', category: 'Operating' })];
+  render(<ChartOfAccountsView accounts={twins} searchTerm="" formatCurrency={c => String(c)} onDrillDown={id => opened.push(id)} onDeleteAccount={() => {}} />);
+  screen.getAllByRole('rowheader').filter(cell => cell.textContent?.includes('Rent')).forEach(cell => fireEvent.click(cell));
+  assert.deepEqual(opened.sort((a, b) => a.localeCompare(b)), ['rent', 'rent2']);
+});

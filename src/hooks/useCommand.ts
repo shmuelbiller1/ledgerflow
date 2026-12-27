@@ -1,7 +1,7 @@
 /**
  * Prompt 2, part 3 — **one way to act**: `runCommand` made the request; this is the half a screen uses.
  *
- * A screen names a command from the generated manifest (`src/lib/commands.generated.ts`), says where
+ * A screen names a command from the generated manifest (`src/generated/commands/index.ts`), says where
  * the record lives, and gets back a run function plus what just happened: whether it is still saving,
  * the plain sentence to show if it was refused, and the next step the command itself offers.
  *
@@ -11,7 +11,7 @@
  */
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { uiLanguageNow } from '../lib/i18n/uiLanguageNow';
-import { COMMAND_MANIFEST, type RegisteredCommandName } from '../lib/commands.generated';
+import { COMMAND_MANIFEST, type RegisteredCommandName } from '../generated/commands';
 import { runCommand, commandErrorMessage, ServerCommandError } from '../lib/runCommand';
 import { useAuthStore } from '../stores/useAuthStore';
 import { useCurrentRole } from './useCurrentRole';

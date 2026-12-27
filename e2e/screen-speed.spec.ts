@@ -24,6 +24,9 @@ test.describe('Screen speed (D-60)', () => {
     });
   });
 
+  // the steps below may take 30 + 30 + 5 seconds (two openings and the reading); the usual 30 for a whole test cut them off
+  test.describe.configure({ timeout: 75_000 });
+
   for (const screen of screens) {
     test(`${screen.name}: /#${screen.tab} draws, timed against ${screen.budgetMs} ms`, async ({ page }, testInfo) => {
       const heading = () => screen.heading

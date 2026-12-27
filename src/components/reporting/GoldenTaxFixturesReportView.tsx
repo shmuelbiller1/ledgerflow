@@ -7,7 +7,7 @@ import {
 import { downloadCsv } from '../../lib/csvExport';
 import { taxCapabilityCsvValue } from '../../lib/tax/capability';
 import ReportTableScroll from './ReportTableScroll';
-import { formatCurrency } from '../../lib/utils';
+import { formatCurrency, formatDate } from '../../lib/utils';
 import GoldenYearFixturesSection from './GoldenYearFixturesSection';
 import { RowTable } from '../ui/RowTable';
 import { useReportText, fill } from './useReportText';
@@ -82,7 +82,7 @@ export function GoldenTaxFixturesPanel({ invoices, bills, failures }: {
         bodyClassName=""
         columns={[
           { header: reportText('r.case', 'Case'), className: "text-left font-normal py-1 px-2 font-mono", headClassName: "text-left py-1 px-2", cell: (c) => c.id },
-          { header: reportText('r.date-2', 'Date'), className: "py-1 px-2 tabular-nums", headClassName: "text-left py-1 px-2", cell: (c) => c.date },
+          { header: reportText('r.date-2', 'Date'), className: "py-1 px-2 tabular-nums", headClassName: "text-left py-1 px-2", cell: (c) => formatDate(c.date) },
           { header: reportText('r.place', 'Place'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (c) => (<>{c.country} · {c.place}</>) },
           { header: reportText('r.treatment', 'Treatment'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (c) => c.treatment },
           { header: reportText('r.net', 'Net'), className: "text-end py-1 px-2 tabular-nums", headClassName: "text-end py-1 px-2", cell: (c) => money(c.lines.reduce((s, l) => s + l.netCents, 0), c.currency) },
@@ -107,7 +107,7 @@ export function GoldenTaxFixturesPanel({ invoices, bills, failures }: {
         bodyClassName=""
         columns={[
           { header: reportText('r.case', 'Case'), className: "text-left font-normal py-1 px-2 font-mono", headClassName: "text-left py-1 px-2", cell: (b) => b.id },
-          { header: reportText('r.date-2', 'Date'), className: "py-1 px-2 tabular-nums", headClassName: "text-left py-1 px-2", cell: (b) => b.date },
+          { header: reportText('r.date-2', 'Date'), className: "py-1 px-2 tabular-nums", headClassName: "text-left py-1 px-2", cell: (b) => formatDate(b.date) },
           { header: reportText('r.kind', 'Kind'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (b) => b.country === 'IL' ? `IL withholding · ${b.paymentType} · ${b.residence}` : t('goldenTaxFixturesReportView.usBox', { form: String(b.form), box: String(b.box) }) },
           { header: reportText('r.paid', 'Paid'), className: "text-end py-1 px-2 tabular-nums", headClassName: "text-end py-1 px-2", cell: (b) => money(b.paidCents, b.currency) },
           { header: reportText('r.expected', 'Expected'), className: "py-1 px-2 tabular-nums", headClassName: "text-left py-1 px-2", cell: (b) => b.country === 'IL'

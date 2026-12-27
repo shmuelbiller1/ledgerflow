@@ -39,9 +39,11 @@ export function takenMovementRefusal(owners: MovementOwners, entryId: string, li
   return owner ? `Entry ${entryId} is already matched to bank line ${owner.lineId}; one entry clears one bank line per cash account` : null;
 }
 
-/** AF-001: a line in another currency holds that currency's units; it is not matched as the books' own money. */
-export function currencyRefusal(lineId: string, line: DocumentData, home: string): string | null {
+/** AF-001: a line in another currency holds that currency's units; it is not matched as the books' own money.
+ * An entry kept in that same currency says the line's own amount, so it may clear it (`cashMovementRefusal` compares them). */
+export function currencyRefusal(lineId: string, line: DocumentData, home: string, entry?: DocumentData): string | null {
   const own = String(line.currency || '').toUpperCase();
+  if (own && own === String(entry?.currency || '').toUpperCase()) return null;
   return own && own !== home.toUpperCase() ? `Bank line ${lineId} is in ${own}, not ${home.toUpperCase()}; it can't be matched until it is converted` : null;
 }
 

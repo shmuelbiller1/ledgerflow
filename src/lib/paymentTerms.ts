@@ -27,38 +27,6 @@ export function calculateDueDate(issueDateIso: string, term: PaymentTerm | Fixed
   return addDaysYMD(baseDate, daysToAdd);
 }
 
-/**
- * Calculates late fee for an overdue invoice.
- */
-export function calculateLateFee(
-  outstandingBalanceCents: number,
-  dueDateIso: string,
-  asOfDateIso: string = getLocalDateISO(),
-  annualInterestRatePct = 18.0,
-  flatFeeCents = 2500 // $25.00 default flat fee
-): { isOverdue: boolean; daysOverdue: number; lateFeeCents: number } {
-  const due = new Date(dueDateIso).getTime();
-  const asOf = new Date(asOfDateIso).getTime();
-
-  if (asOf <= due || outstandingBalanceCents <= 0) {
-    return { isOverdue: false, daysOverdue: 0, lateFeeCents: 0 };
-  }
-
-  const diffMs = asOf - due;
-  const daysOverdue = Math.floor(diffMs / (1000 * 60 * 60 * 24));
-
-  // Daily interest = (annualRate / 365) * balance
-  const dailyRate = (annualInterestRatePct / 100) / 365;
-  const interestFeeCents = Math.round(outstandingBalanceCents * dailyRate * daysOverdue);
-  const totalLateFeeCents = flatFeeCents + interestFeeCents;
-
-  return {
-    isOverdue: true,
-    daysOverdue,
-    lateFeeCents: totalLateFeeCents
-  };
-}
-
 /** A term with a fixed number of days ('custom' and unknown values are not). */
 export function isFixedTerm(term: unknown): term is FixedTerm {
   return termDays(term) !== null;

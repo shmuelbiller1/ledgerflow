@@ -17,7 +17,8 @@ const ROOT = process.cwd();
  * never remove one. `TanStackDataGrid` is the only file allowed to draw a `<table>` for a list.
  */
 const ON_THE_SHARED_LIST: Record<string, string> = {
-  'src/components/sales/Sales.tsx': 'the customers list (columnScope sales-customers)',
+  'src/components/sales/Sales.tsx': 'the invoices list',
+  'src/areas/sales/ui/CustomersTab.tsx': 'the customers list (columnScope sales-customers)',
   'src/components/purchases/Purchases.tsx': 'the vendors list',
   'src/components/inventory/Inventory.tsx': 'the items list',
   'src/components/reporting/BankClearanceReportView.tsx': 'the first report: row headers and a totals row',

@@ -29,7 +29,7 @@ test('A-144 screen presents the country table and record due dates without a del
   assert.match(timetable, /7 years/);
   assert.match(timetable, /United Kingdom \(UK\)/);
   assert.doesNotMatch(timetable, /United Kingdom \(GB\)/);
-  assert.match(screen.getByRole('table', { name: /document review status/i }).textContent || '', /2026-01-01/);
+  assert.match(screen.getByRole('table', { name: /document review status/i }).textContent || '', /Jan 01, 2026/);
   assert.ok(screen.getByText(/not legal advice/));
   assert.equal(screen.queryByRole('button', { name: /delete/i }), null);
   fireEvent.change(screen.getByLabelText('Retention review status'), { target: { value: 'due' } });

@@ -1,5 +1,5 @@
 import React, { useMemo, useRef, useState } from 'react';
-import { formatCurrency, getLocalDateISO } from '../../lib/utils';
+import { formatCurrency, getLocalDateISO, formatDate } from '../../lib/utils';
 import { downloadCsv } from '../../lib/csvExport';
 import { PER_DIEM_ROWS } from '../../lib/tax/expenseRateTables';
 import {
@@ -119,7 +119,7 @@ export default function GsaPerDiemReportView() {
           { header: reportText('r.m-ie-per-day', 'M&IE per day'), className: "py-1 px-2 tabular-nums", headClassName: "text-left py-1 px-2", cell: (l) => dollars(l.mieCents) },
           { header: reportText('r.lodging-cap-per-night', 'Lodging cap per night'), className: "py-1 px-2 tabular-nums", headClassName: "text-left py-1 px-2", cell: (l) => [...new Set(l.seasons.map(s => s.lodgingCents).filter((c): c is number => c !== null))].map(c => dollars(c)).join(' / ') || '—' },
           { header: reportText('r.seasons', 'Seasons'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (l) => l.seasons.some(s => s.begin)
-                  ? l.seasons.map(s => t('gsaPerDiemReportView.to', { begin: s.begin || '…', end: s.end || '…' })).join('; ')
+                  ? l.seasons.map(s => t('gsaPerDiemReportView.to', { begin: formatDate(s.begin) || '…', end: formatDate(s.end) || '…' })).join('; ')
                   : t('gsaPerDiemReportView.allFy', { fiscalYear: read.fiscalYear }) },
         ]}
       />

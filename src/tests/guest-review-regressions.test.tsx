@@ -12,7 +12,7 @@ import { saveGuestNumbering, allocateGuestNumber } from '../lib/guestNumbering';
 import { saveWorkspacePriceLists } from '../services/workspacePriceLists';
 import { deleteWithUndo, undoDelete, isDeletePending } from '../lib/undoableDelete';
 import GuestCountrySamplePicker from '../components/support/GuestCountrySamplePicker';
-import InventoryItemDialog from '../components/inventory/InventoryItemDialog';
+import InventoryItemDialog from '../areas/stock/ui/InventoryItemDialog';
 import { useEntityOperations } from '../hooks/useEntityOperations';
 import { RMAS_METADATA_FIELD, WARRANTIES_METADATA_FIELD } from '../lib/warehouseRecords';
 import { setComponentWorkspace } from './helpers/componentFixtures';

@@ -14,6 +14,7 @@
  * command, which is where the rules live. What lives here is only *which command* and *which row*; a helper that
  * invented a field would still be refused by the server.
  */
+import { withExtras } from '../areas/sales/domain/quoteExtras';
 import { runLabelCommand, runNamedCommand } from './commandByName';
 import { FieldValue } from './db/firestore';
 import { localAdd, localCreateOrReplay, localDelete, localGet, localSet, localUpdate, localUpdateMany } from './db/localStore';
@@ -157,10 +158,12 @@ export async function presenceLeave(workspaceId: string, uid: string): Promise<v
 export async function setEstimateStatus(workspaceId: string, id: string, status: string, extra: Record<string, unknown> = {}): Promise<void> {
   if (guestSession()) {
     const now = new Date().toISOString();
+    const { extras, ...rest } = extra;
+    const taken = Array.isArray(extras) && extras.length ? withExtras((await localGet('estimates', id)) ?? {}, extras as string[]) : null;
     await localRow('estimates', id, {
       status,
       updatedAt: now,
-      ...(status === 'accepted' ? { orderedAt: now, ...extra } : {}),
+      ...(status === 'accepted' ? { orderedAt: now, ...rest, ...taken } : {}),
       ...(status === 'converted' ? extra : {}),
     });
     return;

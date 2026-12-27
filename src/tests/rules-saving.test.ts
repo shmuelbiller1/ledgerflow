@@ -6,18 +6,18 @@
  */
 import test, { describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync, statSync } from 'fs';
+import { readFileSync } from 'fs';
 import { join, relative } from 'path';
 import { changedRuleFields } from '../hooks/useAutoRules';
 import { applyRuleAction } from '../lib/rulesEngine';
 import type { AutoRule } from '../types';
 import { makeTransaction } from './fixtures';
+import { allScreenFiles, sourceFilesForLegacyRoots } from '../../scripts/source-sets.mjs';
 
-function files(dir: string): string[] {
-  return readdirSync(dir).flatMap(name => {
-    const path = join(dir, name);
-    return statSync(path).isDirectory() ? files(path) : /\.(ts|tsx)$/.test(name) ? [path] : [];
-  });
+function sourceFiles(folders: string[]): string[] {
+  return sourceFilesForLegacyRoots(process.cwd(), folders, { includeTests: false, includeGenerated: false, includeDeclarations: false })
+    .filter(file => /\.(ts|tsx)$/.test(file))
+    .map(file => join(process.cwd(), file));
 }
 
 describe('Saving automation rules', () => {
@@ -41,7 +41,7 @@ describe('Saving automation rules', () => {
       'src/hooks/useAutoRules.ts', 'src/hooks/useLedgerData.ts', 'src/stores/useLedgerStore.ts',
       'src/hooks/transactionActions/ruleActions.ts',
     ]);
-    const offenders = files('src').filter(f => !f.includes('/tests/'))
+    const offenders = sourceFiles(['src']).filter(f => !f.includes('/tests/'))
       .map(f => relative(process.cwd(), f).replace(/\\/g, '/'))
       .filter(f => !allowed.has(f) && /\bsetAutoRules\(/.test(readFileSync(f, 'utf8')));
     assert.deepEqual(offenders, [], 'screens must not set automation rules directly');
@@ -52,7 +52,9 @@ describe('Saving automation rules', () => {
   });
 
   test('no screen reads the open workspace from the ledger store', () => {
-    const offenders = files('src/components').filter(f => /useLedgerStore\([^)]*currentWorkspaceId/.test(readFileSync(f, 'utf8')));
+    const offenders = allScreenFiles(process.cwd(), { includeTests: false, includeGenerated: false, includeDeclarations: false })
+      .map(file => join(process.cwd(), file))
+      .filter(f => /useLedgerStore\([^)]*currentWorkspaceId/.test(readFileSync(f, 'utf8')));
     assert.deepEqual(offenders, []);
   });
 });

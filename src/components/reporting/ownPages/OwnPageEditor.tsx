@@ -14,7 +14,7 @@ import { LabelFilterRows } from '../../common/LabelFilterRows';
 import { useLabelFilterTexts } from '../../common/useLabelFilterTexts';
 import { useOwnPageWords } from './useOwnPageWords';
 
-const icon = 'inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-[var(--line)] disabled:opacity-40';
+const icon = 'btn-quiet btn-icon';
 
 type Draft = OwnPagePart & { key: number; rows: LabelFilterRow[] };
 const draftOf = (part: OwnPagePart, key: number): Draft => ({ ...part, key, rows: rowsOfFilter(filterOfText(part.labels)) });
@@ -89,12 +89,12 @@ export function OwnPageEditor({ page, error, onSave, onCancel }: { page: OwnPage
           );
         })}
       </ol>
-      {parts.length < MAX_PAGE_PARTS && <button type="button" onClick={add} className="btn-tonal inline-flex min-h-11 items-center gap-1 px-3 text-sm"><Plus aria-hidden="true" size={16} />{t('ownPages.addReport')}</button>}
+      {parts.length < MAX_PAGE_PARTS && <button type="button" onClick={add} className="btn-tonal"><Plus aria-hidden="true" size={16} />{t('ownPages.addReport')}</button>}
       {error && <p role="alert" className="text-sm text-[var(--neg)]">{error}</p>}
       {badDates && <p role="alert" className="text-sm text-[var(--neg)]">{t('ownPages.datesWrong')}</p>}
       <div className="flex gap-2">
-        <button type="submit" disabled={badDates} className="btn-primary min-h-11 px-4 text-sm">{t('ownPages.save')}</button>
-        <button type="button" onClick={onCancel} className="btn-tonal min-h-11 px-4 text-sm">{t('ownPages.cancel')}</button>
+        <button type="submit" disabled={badDates} className="btn-primary">{t('ownPages.save')}</button>
+        <button type="button" onClick={onCancel} className="btn-tonal">{t('ownPages.cancel')}</button>
       </div>
     </form>
   );

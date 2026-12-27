@@ -77,8 +77,8 @@ describe('Serial & lot lookup screen', () => {
     assert.match(lotRow.textContent || '', /L1/);
     assert.match(lotRow.textContent || '', /2/, 'two lines carry the lot');
     assert.match(lotRow.textContent || '', /6/, 'two units sold, four units received');
-    assert.match(lotRow.textContent || '', /2026-10-01/);
-    assert.match(lotRow.textContent || '', /2026-10-02/);
+    assert.match(lotRow.textContent || '', /Oct 01, 2026/);
+    assert.match(lotRow.textContent || '', /Oct 02, 2026/);
     const serialsTable = screen.getByRole('table', { name: 'Serial numbers recorded for this item' });
     assert.equal(within(serialsTable).getAllByRole('row').slice(1).length, 3);
   });

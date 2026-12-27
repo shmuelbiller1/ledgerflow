@@ -154,22 +154,27 @@ export const PARTNER_DEFAULT_FIELDS: readonly PartnerReportField[] = ['totals'];
 
 /** What `books.read` can read (docs/PLAN.md §21). People on the payroll are not here: their records are personal. */
 export const PARTNER_COLLECTIONS = [
-  'bankLines', 'bills', 'budgets', 'chartAccounts', 'creditNotes', 'customers', 'dimensionNodes', 'documents', 'estimates',
+  'autoRules', 'bankLines', 'bills', 'budgets', 'chartAccounts', 'creditNotes', 'customers', 'dimensionNodes', 'documents', 'estimates',
   'fixedAssets', 'inventory', 'invoices', 'journalEntries', 'loans', 'paymentAllocations', 'payments', 'periods', 'projects',
-  'purchaseOrders', 'reconciliations', 'recurring', 'stockMoves', 'taxRates', 'transactions', 'vendorCredits', 'vendors',
+  'purchaseOrders', 'reconciliations', 'recordStages', 'recurring', 'stockMoves', 'taxRates', 'timeEntries', 'transactions', 'vendorCredits', 'vendors',
 ] as const;
 export type PartnerCollection = typeof PARTNER_COLLECTIONS[number];
+/** Short lists the owner keeps with the books' settings; they can be listed and opened, not filtered. */
+export const PARTNER_SAVED_LISTS = ['allocationRules', 'customerGroups', 'paymentTypes', 'priceLists'] as const;
+export type PartnerSavedList = typeof PARTNER_SAVED_LISTS[number];
 /** The registered reports `books.read` can run, with every row. */
 export const PARTNER_BOOK_REPORTS = [
+  'books-overview',
   'profit-and-loss', 'balance-sheet', 'trial-balance', 'cash-flow-statement', 'general-ledger', 'ar-aging-summary', 'ap-aging-summary',
   'sales-by-customer', 'expenses-by-vendor', 'payment-ledger', 'budget-vs-actual', 'inventory-valuation', 'tax-summary', 'month-end-checklist',
+  'profitability', 'depreciation-ledger', 'vendor-1099-readiness', 'vendor-withholding', 'contact-statement',
   'by-label', 'balance-sheet-by-label',
 ] as const;
 /** The two above that split the books by one label; they are reports of their own, not of the registry. */
 export const PARTNER_SIDE_BY_SIDE_REPORTS = ['by-label', 'balance-sheet-by-label'] as const;
 export const isSideBySideReport = (report: unknown): report is typeof PARTNER_SIDE_BY_SIDE_REPORTS[number] => (PARTNER_SIDE_BY_SIDE_REPORTS as readonly unknown[]).includes(report);
 /** Where the server finds a report `books.read` may run. */
-export const partnerBookReportPath = (report: string): string => (isSideBySideReport(report) ? report : `registry/${report}`);
+export const partnerBookReportPath = (report: string): string => (isSideBySideReport(report) ? report : report === 'contact-statement' ? 'statement' : `registry/${report}`);
 export interface PartnerBookReport { name: typeof PARTNER_BOOK_REPORTS[number]; parameters: string[] }
 export const PARTNER_BOOK_READS = ['list', 'get', 'search', 'report'] as const;
 export type PartnerBookRead = typeof PARTNER_BOOK_READS[number];
@@ -365,6 +370,9 @@ export interface PartnerDraftView {
   steps: PartnerDraftStep[];
 }
 
+/** `prepare` with `tryOut`: what each step would be, with nothing kept: no draft, no number, no notice to the person. */
+export interface PartnerTryOutView { triedOut: true; steps: Array<Omit<PartnerDraftStep, 'stepId' | 'status' | 'changedByPerson'>> }
+
 /** `accountId` on a choice or an answer means "put it on this account". */
 export interface PartnerQuestion {
   id: string;
@@ -458,6 +466,10 @@ export interface PartnerBooksShape {
     requiredOnEveryLine?: { onlyIfUsed: boolean; eachValueMustBalance: boolean; refused: boolean };
   }>;
   reportsByLabel: string[]; labelFilter: string; postedEntriesIn: 'transactions';
+  /** how many records there are of each kind, without the empty kinds */
+  recordCounts?: Record<string, number>;
+  /** the accounts in use, when there are few enough to give them all */
+  accounts?: Array<{ id: string; name: string; type: string; code?: string }>;
   /** OR-12: how an app offers the person a page of reports; it is a link, so nothing is kept unless they keep it */
   ownPage: { how: string; link: string; reports: string[]; comparable: string[]; periods: string[] };
 }
@@ -485,12 +497,15 @@ export interface PartnerCapabilities {
     id: string; operations: PartnerOperation[]; work?: PartnerWorkKind[]; fields: PartnerReportField[]; sources: string[];
     purpose: string; budget: PartnerBudget; usage: PartnerGrantPublic['usage']; expiresAt: string;
     plan: string; schedules: PartnerSchedule[]; recording: PartnerRecordingView;
+    /** abilities that exist and the owner has not decided on yet */
+    newOperations?: PartnerOperation[]; newOperationsAre?: string;
   };
   reports: Array<typeof PARTNER_REPORTS[number]>;
   /** with `books.read`: the books' own reports with every row, and what each one takes */
   bookReports?: PartnerBookReport[];
   operations: Array<typeof PARTNER_OPERATIONS[number]>;
-  limits: { pageSizeMax: number; maxRequestBytes: number; rateLimitPerMinute: number };
+  /** `pageSizeMax`: rows of the status list; `recordsPerAnswerMax`: records in one list or search */
+  limits: { pageSizeMax: number; recordsPerAnswerMax?: number; maxRequestBytes: number; rateLimitPerMinute: number };
   mcp: { endpoint: string; transport: 'streamable-http'; supportedProtocolVersions: string[] };
   prohibited: readonly string[];
   /** what this connection may still do today; amounts in minor units */

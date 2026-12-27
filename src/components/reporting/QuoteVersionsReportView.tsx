@@ -11,7 +11,7 @@ import {
   quoteVersionsCsvRows, quoteVersionsFromMetadata, quoteVersionsToMetadata, recordQuoteVersion, snapshotQuote,
   type QuoteChange,
 } from '../../lib/quoteVersions';
-import { formatCurrency } from '../../lib/utils';
+import { formatCurrency, formatDate } from '../../lib/utils';
 import { downloadCsv } from '../../lib/csvExport';
 import ReportTableScroll from './ReportTableScroll';
 import type { Estimate } from '../../types';
@@ -194,7 +194,7 @@ export default function QuoteVersionsReportView() {
               headClassName: 'text-right', className: 'text-right tabular-nums',
               cell: ({ version }) => formatCurrency(version.snapshot.amountCents, (chosen.estimate as Estimate & { currency?: string }).currency || homeCurrency),
             },
-            { header: reportText('r.valid-until', 'Valid until'), headClassName: '', className: 'tabular-nums', cell: ({ version }) => version.snapshot.expiryDate || '—' },
+            { header: reportText('r.valid-until', 'Valid until'), headClassName: '', className: 'tabular-nums', cell: ({ version }) => formatDate(version.snapshot.expiryDate) || '—' },
             {
               header: reportText('r.what-changed', 'What changed'),
               headClassName: '', className: 'text-xs',
@@ -211,7 +211,7 @@ export default function QuoteVersionsReportView() {
                 <option value="">{reportText('r.choose-a-version', 'Choose a version')}</option>
                 {chosen.versions.map(version => {
                   const idx = chosen.versions.indexOf(version);
-                  return <option key={`from-${idx}-${version.at}`} value={String(idx)}>{reportText('r.version', 'Version')} {idx + 1} ({version.at.slice(0, 10)})</option>;
+                  return <option key={`from-${idx}-${version.at}`} value={String(idx)}>{reportText('r.version', 'Version')} {idx + 1} ({formatDate(version.at.slice(0, 10))})</option>;
                 })}
               </select>
             </label>
@@ -220,7 +220,7 @@ export default function QuoteVersionsReportView() {
                 <option value={CURRENT}>{reportText('r.current-content', 'Current content')}</option>
                 {chosen.versions.map(version => {
                   const idx = chosen.versions.indexOf(version);
-                  return <option key={`to-${idx}-${version.at}`} value={String(idx)}>{reportText('r.version', 'Version')} {idx + 1} ({version.at.slice(0, 10)})</option>;
+                  return <option key={`to-${idx}-${version.at}`} value={String(idx)}>{reportText('r.version', 'Version')} {idx + 1} ({formatDate(version.at.slice(0, 10))})</option>;
                 })}
               </select>
             </label>

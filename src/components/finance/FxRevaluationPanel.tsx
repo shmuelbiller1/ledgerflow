@@ -5,7 +5,7 @@ import { toast } from 'sonner';
 import { currentIdentity, useAuthStore } from '../../stores/useAuthStore';
 import { identityScope } from '../../lib/serverAction';
 import { useCurrentRole } from '../../hooks/useCurrentRole';
-import { formatCurrency, getLocalDateISO } from '../../lib/utils';
+import { formatDate, formatCurrency, getLocalDateISO } from '../../lib/utils';
 import { CLOSE_ROLES } from '../../lib/periodLock';
 import { byCodeUnit } from '../../lib/codeUnitOrder';
 import { RowTable } from '../ui/RowTable';
@@ -159,7 +159,7 @@ function ScopedFxRevaluationPanel() {
         setManualRates({});
       }
       if (kind === 'preview' && data.lines.length === 0 && data.unpriced.length === 0) toast.info(data.summary);
-      if (kind === 'run') toast.success(data.posted ? t('fxRevaluationPanel.postedReverses', { reversalDate: data.reversalDate }) : data.summary);
+      if (kind === 'run') toast.success(data.posted ? t('fxRevaluationPanel.postedReverses', { reversalDate: formatDate(data.reversalDate) }) : data.summary);
     } catch (err) {
       if (isCurrent()) {
         const message = err instanceof Error ? err.message : t('fxRevaluationPanel.revaluationCouldNotBeRun');
@@ -198,7 +198,7 @@ function ScopedFxRevaluationPanel() {
       <div>
         <h3 className="text-sm font-semibold text-[var(--text)]">{t('fxRevaluationPanel.revalueOpenForeignInvoicesBills')}</h3>
         <p className="text-xs text-[var(--muted)]">
-          {historical ? t('fxRevaluationPanel.enterDaysRateEachOpen', { valuationDate }) : t('fxRevaluationPanel.whatOpenBalancesLookLike', { base })}
+          {historical ? t('fxRevaluationPanel.enterDaysRateEachOpen', { valuationDate: formatDate(valuationDate) }) : t('fxRevaluationPanel.whatOpenBalancesLookLike', { base })}
         </p>
       </div>
 
@@ -214,12 +214,12 @@ function ScopedFxRevaluationPanel() {
 
       {historical && rateCurrencies.length > 0 && (
         <fieldset disabled={busy || Boolean(plan?.posted)} className="space-y-2 rounded-lg border border-[var(--line)] p-3 disabled:opacity-60">
-          <legend className="px-1 text-xs font-semibold text-[var(--text)]">{t('fxRevaluationPanel.rates', { valuationDate })}</legend>
+          <legend className="px-1 text-xs font-semibold text-[var(--text)]">{t('fxRevaluationPanel.rates', { valuationDate: formatDate(valuationDate) })}</legend>
           <p className="text-xs text-[var(--muted)]">{t('fxRevaluationPanel.enterBaseCurrencyValueOne', { currency: base })}</p>
           <div className="grid gap-2 sm:grid-cols-2">
             {rateCurrencies.map(currency => (
               <div key={currency}>
-                <label htmlFor={`${id}-rate-${currency}`} className="mb-1 block text-xs text-[var(--muted)]">{t('fxRevaluationPanel.1', { currency, base, valuationDate })}</label>
+                <label htmlFor={`${id}-rate-${currency}`} className="mb-1 block text-xs text-[var(--muted)]">{t('fxRevaluationPanel.1', { currency, base, valuationDate: formatDate(valuationDate) })}</label>
                 <input id={`${id}-rate-${currency}`} type="number" min="0.00000001" step="any" inputMode="decimal"
                   value={manualRates[currency] || ''} onChange={event => setRate(currency, event.target.value)}
                   className="input-field w-full rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 py-2 text-xs text-[var(--text)]" />
@@ -251,7 +251,7 @@ function ScopedFxRevaluationPanel() {
                   { header: t('fxRevaluationPanel.document'), className: "py-1 pr-3 text-left font-normal text-[var(--text)]", headClassName: "py-1 pr-3 font-semibold", cell: (d) => (<>{d.number}<span className="block text-[var(--muted)]">{d.partyName}</span></>) },
                   { header: t('fxRevaluationPanel.open'), className: "py-1 pr-3 text-[var(--text)] whitespace-nowrap", headClassName: "py-1 pr-3 font-semibold", align: 'right', cell: (d) => money(d.openCents, d.currency) },
                   { header: t('fxRevaluationPanel.booked'), align: 'right', className: "py-1 pr-3 text-[var(--muted)] tabular-nums", headClassName: "py-1 pr-3 font-semibold", cell: (d) => formatRate(d.bookedRate) },
-                  { header: historical ? t('fxRevaluationPanel.rate', { valuationDate }) : t('fxRevaluationPanel.today'), align: 'right', className: "py-1 pr-3 text-[var(--muted)] tabular-nums", headClassName: "py-1 pr-3 font-semibold", cell: (d) => formatRate(d.todayRate) },
+                  { header: historical ? t('fxRevaluationPanel.rate', { valuationDate: formatDate(valuationDate) }) : t('fxRevaluationPanel.today'), align: 'right', className: "py-1 pr-3 text-[var(--muted)] tabular-nums", headClassName: "py-1 pr-3 font-semibold", cell: (d) => formatRate(d.todayRate) },
                   { header: (<>{t('fxRevaluationPanel.in', { base })}</>), align: 'right', className: "py-1 pr-3 text-[var(--muted)] tabular-nums whitespace-nowrap", headClassName: "py-1 pr-3 font-semibold", cell: (d) => (<>{money(d.bookedBaseCents)} → {money(d.todayBaseCents)}</>) },
                   { header: t('fxRevaluationPanel.moves'), align: 'right', className: "py-1 font-semibold tabular-nums text-[var(--text)]", headClassName: "py-1 font-semibold", cell: (d) => money(d.deltaCents) },
                 ]}
@@ -281,7 +281,7 @@ function ScopedFxRevaluationPanel() {
       <div className="flex flex-wrap items-center gap-2">
         <button type="button" disabled={busy} onClick={() => run('preview')}
           className="rounded-lg border border-[var(--line)] px-3 py-2 text-xs font-bold text-[var(--text)] disabled:opacity-50">
-          {busy ? t('fxRevaluationPanel.working') : plan ? t('fxRevaluationPanel.checkRatesAgain', { valuationDate }) : t('fxRevaluationPanel.showWhatWouldMove')}
+          {busy ? t('fxRevaluationPanel.working') : plan ? t('fxRevaluationPanel.checkRatesAgain', { valuationDate: formatDate(valuationDate) }) : t('fxRevaluationPanel.showWhatWouldMove')}
         </button>
         {plan && !plan.posted && (
           <button type="button" disabled={busy || nothingToPost || !canRun} onClick={() => run('run')}
@@ -292,15 +292,15 @@ function ScopedFxRevaluationPanel() {
         )}
         {plan?.posted && (
           <button type="button" disabled={busy || !canRun || !undoable} onClick={() => run('undo')}
-            title={undoable ? t('fxRevaluationPanel.postsMirrorEntryTodayCancels') : t('fxRevaluationPanel.alreadyReversedItself', { reversalDate: plan.reversalDate })}
+            title={undoable ? t('fxRevaluationPanel.postsMirrorEntryTodayCancels') : t('fxRevaluationPanel.alreadyReversedItself', { reversalDate: formatDate(plan.reversalDate) })}
             className="rounded-lg border border-[var(--line)] px-3 py-2 text-xs font-bold text-[var(--text)] disabled:opacity-50">
             {t('fxRevaluationPanel.undo')}
           </button>
         )}
         {plan?.posted && (
           <div className="text-xs text-[var(--muted)]">
-            <p>{fillNodes(t('fxRevaluationPanel.postedEntryReversing'), { date: plan.date, transactionId: <code className="font-mono">{String(plan.transactionId || '').slice(0, 8)}</code>, reversalDate: plan.reversalDate })}</p>
-            {!undoable && <p>{t('fxRevaluationPanel.alreadyReversedItselfSoThere', { reversalDate: plan.reversalDate })}</p>}
+            <p>{fillNodes(t('fxRevaluationPanel.postedEntryReversing'), { date: formatDate(plan.date), transactionId: <code className="font-mono">{String(plan.transactionId || '').slice(0, 8)}</code>, reversalDate: formatDate(plan.reversalDate) })}</p>
+            {!undoable && <p>{t('fxRevaluationPanel.alreadyReversedItselfSoThere', { reversalDate: formatDate(plan.reversalDate) })}</p>}
           </div>
         )}
         {!canRun && <p className="text-xs text-[var(--muted)]">{t('fxRevaluationPanel.ownerAccountantCanPostYou')}</p>}

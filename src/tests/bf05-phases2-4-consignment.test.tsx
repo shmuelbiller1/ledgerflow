@@ -32,9 +32,9 @@ import { runRegisteredCommand } from '../server/utils/commandExecutor';
 import { resetStockMovesReadyForTests } from '../server/services/stockMoveService';
 import { dimensionNodeCommand } from '../server/commands/dimensions';
 import { billCreateCommand, billUpdateCommand, invoiceCreateCommand, invoiceUpdateCommand } from '../server/commands/documents';
-import { inventoryConsignmentMoveCommand, inventoryTransferCommand } from '../server/commands/inventoryFlow';
+import { inventoryConsignmentMoveCommand, inventoryTransferCommand } from '../areas/stock/commands/inventoryFlow';
 import { inventoryAsOf } from '../lib/inventoryAsOf';
-import { valuationByLocation } from '../lib/stockValuation';
+import { valuationByLocation } from '../areas/stock/domain/stockValuation';
 import { checkStockAgainstBooks } from '../lib/stockInvariants';
 import { itemDetails, type StockMove } from '../lib/stockMoves';
 import { lineAmount, isPostable } from '../lib/txFilters';
@@ -45,8 +45,8 @@ import {
   unsettledConsignmentSales,
   validateConsignmentSettlement,
 } from '../lib/consignmentStock';
-import InventoryItemDialog from '../components/inventory/InventoryItemDialog';
-import ConsignmentStockPanel from '../components/inventory/ConsignmentStockPanel';
+import InventoryItemDialog from '../areas/stock/ui/InventoryItemDialog';
+import ConsignmentStockPanel from '../areas/stock/ui/ConsignmentStockPanel';
 import { setComponentWorkspace } from './helpers/componentFixtures';
 import type { ChartAccount, DimensionNode, InventoryItem, Transaction } from '../types';
 

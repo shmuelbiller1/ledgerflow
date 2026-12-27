@@ -125,7 +125,7 @@ export default function ShippingMethodsView() {
             {reportText('r.shipping-methods-rates', 'Shipping Methods & Rates')}
           </h1>
           <p className="text-sm text-[var(--muted)] mt-1">
-            {reportText('r.each-method-is-saved-as-a-service-item-in-your-c', 'Each method is saved as a service item in your catalogue so it can be added directly as a line on invoices, estimates, and purchase orders with standard tax rules.')}
+            {reportText('r.each-method-is-saved-as-a-service-item-in-your-c', 'Each method is saved as a service in your item list. Pick it as a line on an invoice or an estimate and its price is filled in; it becomes 0 once the other lines reach the amount it is free from.')}
           </p>
         </div>
         <button

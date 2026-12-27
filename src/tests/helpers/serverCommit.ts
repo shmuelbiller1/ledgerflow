@@ -15,6 +15,9 @@ export async function commitAsServer(db: Firestore, uid: string, request: BulkRe
     return { status: 200, body };
   } catch (e) {
     if (e instanceof BulkRefusal) return { status: e.status, body: e.body };
-    return { status: e instanceof LedgerPostingError ? e.status : 400, body: { error: e instanceof Error ? e.message : String(e) } };
+    if (e instanceof LedgerPostingError) return { status: e.status, body: { error: e.message } };
+    // a database error is not a refusal: the test shows it, instead of a bare 400 that hides why
+    if (typeof (e as { code?: unknown })?.code === 'string') throw e;
+    return { status: 400, body: { error: e instanceof Error ? e.message : String(e) } };
   }
 }

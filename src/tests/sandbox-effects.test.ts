@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { readdirSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
+import { allCommandFiles } from '../../scripts/source-sets.mjs';
 import { test } from 'node:test';
 import ts from 'typescript';
 import { Firestore } from '../server/db/firestore';
@@ -106,10 +107,11 @@ test('command definitions have a zero budget for direct provider transports', ()
   assert.equal(countDirectTransports('example.ts', `import { PlaidApi as Client } from 'plaid';
     import type { Stripe } from 'stripe';
     globalThis.fetch('url'); safeFetch('url'); getPlaidClient(); deferEffects(db, [], after, send);`), 4);
-  const dir = 'src/server/commands';
-  const violations = readdirSync(dir).filter(file => file.endsWith('.ts')).flatMap(file => {
-    const count = countDirectTransports(file, readFileSync(`${dir}/${file}`, 'utf8'));
-    return count ? [`${file}: ${count}`] : [];
-  });
+  const violations = allCommandFiles(process.cwd(), { includeTests: true, includeGenerated: true, includeDeclarations: false })
+    .filter(file => file.endsWith('.ts'))
+    .flatMap(file => {
+      const count = countDirectTransports(file, readFileSync(file, 'utf8'));
+      return count ? [`${file}: ${count}`] : [];
+    });
   assert.deepEqual(violations, [], 'route outside effects through reviewed provider boundaries and deferEffects');
 });
