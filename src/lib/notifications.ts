@@ -28,6 +28,7 @@ export const NOTIFICATION_TYPES = {
   'plan.payment_volume': { get label() { return appShared.t('notifications.onlinePaymentsMonthPassedPlans'); }, roles: OWNER, tab: 'settings' },
   'subscription.second_refunded': { get label() { return appShared.t('notifications.secondPlanPaymentWasRefunded', { product: BRAND_NAME }); }, roles: OWNER, tab: 'settings' },
   'email.bounced': { get label() { return appShared.t('notifications.emailCustomerBouncedWasMarked'); }, roles: BOOKS, tab: 'sales' },
+  'email.not_sent': { get label() { return appShared.t('notifications.approvedEmailWasNotSent'); }, roles: BOOKS, tab: 'sales' },
   'bank.disconnected': { get label() { return appShared.t('notifications.bankConnectionNeedsBeReconnected'); }, roles: BOOKS, tab: 'banking' },
   'member.invited': { get label() { return appShared.t('notifications.someoneWasInvitedWorkspace'); }, roles: OWNER, tab: 'settings' },
   'member.joined': { get label() { return appShared.t('notifications.someoneJoinedWorkspace'); }, roles: ADMINS, tab: 'settings' },

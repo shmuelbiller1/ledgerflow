@@ -2,6 +2,7 @@ import { localeOf } from '../../locales/config';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FlaskConical, Check, X, RotateCcw, AlertTriangle, RefreshCw, ArrowUp, ArrowDown, Pencil } from 'lucide-react';
 import { toast } from 'sonner';
+import { numberedLines } from '../../areas/platform/domain/numberedLines';
 import { runCommand, ServerCommandError } from '../../lib/runCommand';
 import { formatCurrency } from '../../lib/moneyFormat';
 import { getLocalDateISO } from '../../lib/calendarDate';
@@ -172,7 +173,7 @@ function DraftReview() {
   const activeSteps = useMemo(() => steps.filter(s => s.state !== 'accepted' && s.state !== 'rejected' && s.state !== 'undone'), [steps]);
   /** Any open step can be selected, to change or remove it; only these of them can be accepted. */
   const acceptIds = useMemo(() => {
-    const open = new Set(plan ? [...plan.categories.ready, ...plan.categories.needsRecheck] : activeSteps.filter(s => s.state === 'pending' || s.state === 'needs-recheck').map(s => s.id));
+    const open = new Set(plan ? [...plan.categories.ready, ...plan.categories.needsRecheck, ...plan.skipped.filter(row => row.reason === 'read-first').map(row => row.stepId)] : activeSteps.filter(s => s.state === 'pending' || s.state === 'needs-recheck').map(s => s.id));
     return [...selected].filter(id => open.has(id));
   }, [plan, activeSteps, selected]);
 
@@ -385,7 +386,7 @@ function DraftReview() {
               {reason && step.state !== 'needs-recheck' && step.state !== 'failed' && <span>{reason}</span>}
             </p>
           )}
-          {step.preview.lines.length > 0 && <ul className="text-sm text-[var(--text)] list-disc ps-5">{step.preview.lines.map(line => <li key={line}>{line}</li>)}</ul>}
+          {step.preview.lines.length > 0 && <ul className="text-sm text-[var(--text)] list-disc ps-5">{numberedLines(step.preview.lines).map(({ key, line }) => <li key={key}>{line}</li>)}</ul>}
           {plan && isActive && <p className="text-xs text-[var(--muted)]">{t('Before: no record in the books')} · {t('After: {title}', { title: step.preview.title })}</p>}
           {step.preview.accounts && step.preview.accounts.length > 0 && (
             <ul className="text-xs text-[var(--muted)] grid sm:grid-cols-2 gap-x-4">
