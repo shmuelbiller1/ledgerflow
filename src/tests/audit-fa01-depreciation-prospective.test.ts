@@ -57,7 +57,7 @@ test('a cost addition is depreciated prospectively over the remaining life, not 
     assert.equal(addRes.status, 200, JSON.stringify(addBody));
 
     // Run February 2026 depreciation: prospective remaining-life only
-    const { runDepreciation } = await import('../server/services/depreciationService');
+    const { runDepreciation } = await import('../areas/assets/server/depreciationService');
     const dep = await runDepreciation(app.db, { workspaceId: app.ws, uid: 'audit-owner', email: 'audit@example.test', month: '2026-02' });
     // $500 (original, 12 months left) + $2,400 / 12 remaining months = $700.00 — no 2025 catch-up
     assert.equal(dep.totalCents, 70_000, 'Feb 2026 posts prospective depreciation only');

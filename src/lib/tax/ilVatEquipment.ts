@@ -12,7 +12,7 @@
  * Pure; nothing is written.
  */
 import type { ChartAccount } from '../../types';
-import { isFixedAssetAccount } from '../assetFromBill';
+import { isFixedAssetAccount } from '../../areas/assets/public';
 
 export type EquipmentKind = 'equipment' | 'other' | 'mixed';
 

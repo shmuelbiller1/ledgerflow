@@ -10268,8 +10268,8 @@
       "reviewedPolicy": "command-person"
     },
     {
-      "id": "command:src/server/commands/assets.ts:asset.costaddition#1",
-      "fingerprint": "abe3e4c8fb98f1e8b5f4569b7db71169c50746b292b6d49a816880fac013d374",
+      "id": "command:src/areas/assets/commands/assets.ts:asset.costaddition#1",
+      "fingerprint": "5acec3cd15bd7975baa483406de36c3f030241453d1d24f3861cff68f666a522",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -10298,8 +10298,8 @@
       "reviewedPolicy": "command-workspace"
     },
     {
-      "id": "command:src/server/commands/assets.ts:asset.dispose#1",
-      "fingerprint": "abe3e4c8fb98f1e8b5f4569b7db71169c50746b292b6d49a816880fac013d374",
+      "id": "command:src/areas/assets/commands/assets.ts:asset.dispose#1",
+      "fingerprint": "5acec3cd15bd7975baa483406de36c3f030241453d1d24f3861cff68f666a522",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -10329,8 +10329,8 @@
       "reviewedPolicy": "command-workspace"
     },
     {
-      "id": "command:src/server/commands/assets.ts:asset.placeservice#1",
-      "fingerprint": "abe3e4c8fb98f1e8b5f4569b7db71169c50746b292b6d49a816880fac013d374",
+      "id": "command:src/areas/assets/commands/assets.ts:asset.placeservice#1",
+      "fingerprint": "5acec3cd15bd7975baa483406de36c3f030241453d1d24f3861cff68f666a522",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -10360,8 +10360,8 @@
       "reviewedPolicy": "command-workspace"
     },
     {
-      "id": "command:src/server/commands/assets.ts:asset.transfer#1",
-      "fingerprint": "abe3e4c8fb98f1e8b5f4569b7db71169c50746b292b6d49a816880fac013d374",
+      "id": "command:src/areas/assets/commands/assets.ts:asset.transfer#1",
+      "fingerprint": "5acec3cd15bd7975baa483406de36c3f030241453d1d24f3861cff68f666a522",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -10391,8 +10391,8 @@
       "reviewedPolicy": "command-workspace"
     },
     {
-      "id": "command:src/server/commands/assets.ts:asset.undispose#1",
-      "fingerprint": "abe3e4c8fb98f1e8b5f4569b7db71169c50746b292b6d49a816880fac013d374",
+      "id": "command:src/areas/assets/commands/assets.ts:asset.undispose#1",
+      "fingerprint": "5acec3cd15bd7975baa483406de36c3f030241453d1d24f3861cff68f666a522",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -10422,8 +10422,8 @@
       "reviewedPolicy": "command-workspace"
     },
     {
-      "id": "command:src/server/commands/assets.ts:asset.undoplaceservice#1",
-      "fingerprint": "abe3e4c8fb98f1e8b5f4569b7db71169c50746b292b6d49a816880fac013d374",
+      "id": "command:src/areas/assets/commands/assets.ts:asset.undoplaceservice#1",
+      "fingerprint": "5acec3cd15bd7975baa483406de36c3f030241453d1d24f3861cff68f666a522",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -10453,8 +10453,8 @@
       "reviewedPolicy": "command-workspace"
     },
     {
-      "id": "command:src/server/commands/assets.ts:asset.undotransfer#1",
-      "fingerprint": "abe3e4c8fb98f1e8b5f4569b7db71169c50746b292b6d49a816880fac013d374",
+      "id": "command:src/areas/assets/commands/assets.ts:asset.undotransfer#1",
+      "fingerprint": "5acec3cd15bd7975baa483406de36c3f030241453d1d24f3861cff68f666a522",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13782,7 +13782,7 @@
     },
     {
       "id": "command:src/server/commands/journalReverse.ts:journal.reverse#1",
-      "fingerprint": "a726844a2d3fc80a48c1a3c69d88fc37071257d07655736a56fda0474c7ec604",
+      "fingerprint": "0f1c4779cd1900c1aef0c1389cfd70ee38cdb30360198ae18d1317aa33204efc",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14358,7 +14358,7 @@
     },
     {
       "id": "command:src/server/commands/periods.ts:period.balancesrebuild#1",
-      "fingerprint": "d9dedf4ceee7ff7f9d29a1e2fcdab415646ff9b5a2d93bbbe6a15a68c705c523",
+      "fingerprint": "a2c931e2f94805a8b8e756992a9c5d935794132061520e4086febd3a36aad456",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14387,7 +14387,7 @@
     },
     {
       "id": "command:src/server/commands/periods.ts:period.close#1",
-      "fingerprint": "d9dedf4ceee7ff7f9d29a1e2fcdab415646ff9b5a2d93bbbe6a15a68c705c523",
+      "fingerprint": "a2c931e2f94805a8b8e756992a9c5d935794132061520e4086febd3a36aad456",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14416,7 +14416,7 @@
     },
     {
       "id": "command:src/server/commands/periods.ts:period.closesteps#1",
-      "fingerprint": "d9dedf4ceee7ff7f9d29a1e2fcdab415646ff9b5a2d93bbbe6a15a68c705c523",
+      "fingerprint": "a2c931e2f94805a8b8e756992a9c5d935794132061520e4086febd3a36aad456",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14446,7 +14446,7 @@
     },
     {
       "id": "command:src/server/commands/periods.ts:period.depreciation#1",
-      "fingerprint": "d9dedf4ceee7ff7f9d29a1e2fcdab415646ff9b5a2d93bbbe6a15a68c705c523",
+      "fingerprint": "a2c931e2f94805a8b8e756992a9c5d935794132061520e4086febd3a36aad456",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14477,7 +14477,7 @@
     },
     {
       "id": "command:src/server/commands/periods.ts:period.fxrevaluation#1",
-      "fingerprint": "d9dedf4ceee7ff7f9d29a1e2fcdab415646ff9b5a2d93bbbe6a15a68c705c523",
+      "fingerprint": "a2c931e2f94805a8b8e756992a9c5d935794132061520e4086febd3a36aad456",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14507,7 +14507,7 @@
     },
     {
       "id": "command:src/server/commands/periods.ts:period.fxrevaluationundo#1",
-      "fingerprint": "d9dedf4ceee7ff7f9d29a1e2fcdab415646ff9b5a2d93bbbe6a15a68c705c523",
+      "fingerprint": "a2c931e2f94805a8b8e756992a9c5d935794132061520e4086febd3a36aad456",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14537,7 +14537,7 @@
     },
     {
       "id": "command:src/server/commands/periods.ts:period.relock#1",
-      "fingerprint": "d9dedf4ceee7ff7f9d29a1e2fcdab415646ff9b5a2d93bbbe6a15a68c705c523",
+      "fingerprint": "a2c931e2f94805a8b8e756992a9c5d935794132061520e4086febd3a36aad456",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14566,7 +14566,7 @@
     },
     {
       "id": "command:src/server/commands/periods.ts:period.reopen#1",
-      "fingerprint": "d9dedf4ceee7ff7f9d29a1e2fcdab415646ff9b5a2d93bbbe6a15a68c705c523",
+      "fingerprint": "a2c931e2f94805a8b8e756992a9c5d935794132061520e4086febd3a36aad456",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14595,7 +14595,7 @@
     },
     {
       "id": "command:src/server/commands/periods.ts:period.signoff#1",
-      "fingerprint": "d9dedf4ceee7ff7f9d29a1e2fcdab415646ff9b5a2d93bbbe6a15a68c705c523",
+      "fingerprint": "a2c931e2f94805a8b8e756992a9c5d935794132061520e4086febd3a36aad456",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14626,7 +14626,7 @@
     },
     {
       "id": "command:src/server/commands/periods.ts:period.unlock#1",
-      "fingerprint": "d9dedf4ceee7ff7f9d29a1e2fcdab415646ff9b5a2d93bbbe6a15a68c705c523",
+      "fingerprint": "a2c931e2f94805a8b8e756992a9c5d935794132061520e4086febd3a36aad456",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14655,7 +14655,7 @@
     },
     {
       "id": "command:src/server/commands/periods.ts:period.yearclose#1",
-      "fingerprint": "d9dedf4ceee7ff7f9d29a1e2fcdab415646ff9b5a2d93bbbe6a15a68c705c523",
+      "fingerprint": "a2c931e2f94805a8b8e756992a9c5d935794132061520e4086febd3a36aad456",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -21324,7 +21324,7 @@
       "reviewedAtRevision": "635ebabc434cd53fb33f1d5f894fa4c70cc39b6f"
     },
     {
-      "id": "express-route:src/server/routes/assetDisposalRoutes.ts:assetDisposalRouter.delete '/'#1",
+      "id": "express-route:src/areas/assets/routes/assetDisposalRoutes.ts:assetDisposalRouter.delete '/'#1",
       "fingerprint": "1d04620d4e7d56ac87eaffc64087ab0ee16e0875f37abe0b0167f02ed1bdc801",
       "policy": "route-unreviewed",
       "details": {
@@ -21344,7 +21344,7 @@
       "reviewedAtRevision": "ec3af83b86b3e195bc02669eb4bdc76b5864700e"
     },
     {
-      "id": "express-route:src/server/routes/assetDisposalRoutes.ts:assetDisposalRouter.post '/'#1",
+      "id": "express-route:src/areas/assets/routes/assetDisposalRoutes.ts:assetDisposalRouter.post '/'#1",
       "fingerprint": "f5910ac96122169e29a087fa8b6fed530d8e8ba617a4c230dd0997b111e76dcf",
       "policy": "route-unreviewed",
       "details": {
@@ -21364,7 +21364,7 @@
       "reviewedAtRevision": "ec3af83b86b3e195bc02669eb4bdc76b5864700e"
     },
     {
-      "id": "express-route:src/server/routes/assetTransferRoutes.ts:assetTransferRouter.delete '/'#1",
+      "id": "express-route:src/areas/assets/routes/assetTransferRoutes.ts:assetTransferRouter.delete '/'#1",
       "fingerprint": "a8675d2c9800bcb30365947a4f115df111912f28cc44be0f233544fb1c9ac1fb",
       "policy": "route-unreviewed",
       "details": {
@@ -21384,7 +21384,7 @@
       "reviewedAtRevision": "ec3af83b86b3e195bc02669eb4bdc76b5864700e"
     },
     {
-      "id": "express-route:src/server/routes/assetTransferRoutes.ts:assetTransferRouter.post '/'#1",
+      "id": "express-route:src/areas/assets/routes/assetTransferRoutes.ts:assetTransferRouter.post '/'#1",
       "fingerprint": "d45ccd53bfebd5976a99c15ab98a1e52889ffa3af3f624ee26c626fe1a109d3e",
       "policy": "route-unreviewed",
       "details": {
@@ -24810,7 +24810,7 @@
       "reviewedPolicy": "route-unreviewed"
     },
     {
-      "id": "express-route:src/server/routes/placeInServiceRoutes.ts:placeInServiceRouter.delete '/'#1",
+      "id": "express-route:src/areas/assets/routes/placeInServiceRoutes.ts:placeInServiceRouter.delete '/'#1",
       "fingerprint": "7e9be2d2918b2bd365558745ab28992b267d53ee2d1d74568bf01ad3c82ca87e",
       "policy": "route-unreviewed",
       "details": {
@@ -24830,7 +24830,7 @@
       "reviewedAtRevision": "ec3af83b86b3e195bc02669eb4bdc76b5864700e"
     },
     {
-      "id": "express-route:src/server/routes/placeInServiceRoutes.ts:placeInServiceRouter.post '/'#1",
+      "id": "express-route:src/areas/assets/routes/placeInServiceRoutes.ts:placeInServiceRouter.post '/'#1",
       "fingerprint": "74da19307bb6a742491194da5dbdadc7cf2c7cf6cf1f6cd477cbd4506e88ca4a",
       "policy": "route-unreviewed",
       "details": {

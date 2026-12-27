@@ -8,7 +8,7 @@ import { runDailyRetention } from '../services/retentionService';
 import { runDailyScheduledReports } from '../services/scheduledReportService';
 import { runDailyLedgerHealth } from '../services/ledgerHealthService';
 import { runDailyBookAlerts } from '../services/bookAlertService';
-import { runDailyAssetReminders } from '../services/assetReminderService';
+import { runDailyAssetReminders } from '../../areas/assets/server';
 import { runDailyWatches } from '../services/watchService';
 import { runDailyNotificationDigest } from '../services/notificationEmailService';
 import { runDailyOutboxSweep } from '../services/outboxSweepService';

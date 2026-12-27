@@ -7,7 +7,7 @@ import EstimatesView from '../components/sales/EstimatesView';
 import PurchaseOrdersView from '../components/purchases/PurchaseOrdersView';
 import PaymentsView from '../components/finance/PaymentsView';
 import CreditNotesView from '../components/finance/CreditNotesView';
-import FixedAssetsView from '../components/assets/FixedAssetsView';
+import FixedAssetsView from '../areas/assets/ui/FixedAssetsView';
 import LoansView from '../components/finance/LoansView';
 import TwoLensesLedger from '../components/ledger/TwoLensesLedger';
 import FiscalPeriodManager from '../components/finance/FiscalPeriodManager';

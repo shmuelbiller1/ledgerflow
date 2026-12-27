@@ -7,7 +7,7 @@ import type { FixedAsset } from '../../../model/operations';
  * - straight-line: the same amount every month;
  * - declining-balance (double declining): 2 / (life in months) of the remaining book value each
  *   month, never below salvage, the rest in the last month.
- * The month-end run (src/server/services/depreciationService.ts) posts, per asset, the
+ * The month-end run (src/areas/assets/server/depreciationService.ts) posts, per asset, the
  * difference between depreciationThrough(asset, month) and what was posted before, so running a
  * month twice posts nothing and a missed month is caught up.
  *

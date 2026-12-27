@@ -20,7 +20,7 @@ import { TransactionTemplates } from '../../kernel/templates/TransactionTemplate
 import type { Transaction } from '../../types';
 import { linesWithOwnLabels } from '../../lib/dimensionUtils';
 import { getAbsoluteTotal, isPostable } from '../../lib/txFilters';
-import { depreciationToUndo } from '../services/depreciationUndo';
+import { depreciationToUndo } from '../../areas/assets/server';
 import { LedgerPostingError, prepareStockMoves } from '../services/cogsStockService';
 import { lockMessage, postingLock, worldValuesOfEntry } from '../../lib/periodLock';
 import { HttpError } from '../auth/requestUser';

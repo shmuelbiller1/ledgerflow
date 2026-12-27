@@ -196,7 +196,7 @@ describe('useDialog', () => {
       'src/components/ledger/JournalEntryModal.tsx', 'src/components/purchases/PurchaseOrdersView.tsx', 'src/components/finance/CreditNotesView.tsx',
       'src/areas/stock/ui/InventoryItemDialog.tsx', 'src/areas/stock/ui/StockAdjustDialog.tsx', 'src/areas/stock/ui/StockCountDialog.tsx',
       'src/areas/stock/ui/CogsDialog.tsx', 'src/components/sales/WriteOffModal.tsx', 'src/components/common/MergePartyDialog.tsx',
-      'src/components/ledger/MergeAccountDialog.tsx', 'src/components/assets/DisposeAssetDialog.tsx',
+      'src/components/ledger/MergeAccountDialog.tsx', 'src/areas/assets/ui/DisposeAssetDialog.tsx',
     ];
     for (const f of files) assert.match(fs.readFileSync(f, 'utf8'), /useDialog\(/, f);
   });
