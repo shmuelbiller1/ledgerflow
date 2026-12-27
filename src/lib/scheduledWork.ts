@@ -23,6 +23,14 @@ export function automationStopped(workspace: { scheduledWorkflows?: unknown } | 
   return (workspace?.scheduledWorkflows as ScheduledWorkflows | null | undefined)?.[ALL_STOPPED]?.enabled === true;
 }
 
+/**
+ * Books that wait to be deleted, or that moved to another home currency and live on in new books. A person can still read
+ * them, but nothing works by itself in them: no repeating invoice, no reminder to a customer who is dealt with elsewhere.
+ */
+export function booksAtRest(workspace: { deletedAt?: unknown; status?: unknown; movedTo?: unknown } | null | undefined): boolean {
+  return Boolean(workspace && (workspace.deletedAt || workspace.status === 'pending_deletion' || workspace.movedTo));
+}
+
 /** Anything but a stored `true` is off. */
 export function scheduledWorkOn(workspace: { scheduledWorkflows?: unknown } | null | undefined, work: SwitchedWork): boolean {
   const stored = workspace?.scheduledWorkflows as ScheduledWorkflows | null | undefined;

@@ -42,6 +42,8 @@
   "documentLanguage.item": "Artículo",
   "documentLanguage.client": "Cliente",
   "documentLanguage.scanToPay": "Escanea para ver y pagar",
+  "documentLanguage.howToPay": "Cómo pagar",
+  "documentLanguage.howToPayNamed": "Cómo pagar (referencia: {number})",
   "documentLanguage.termsHeading": "Condiciones",
   "documentLanguage.page": "Página {n} de {of}",
   "documentLanguage.watermark.DRAFT": "BORRADOR",

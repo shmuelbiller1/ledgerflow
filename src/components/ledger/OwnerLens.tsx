@@ -9,6 +9,7 @@ import { LoadedEntriesOnlyNote } from '../common/LoadedEntriesOnlyNote';
 import type { ChartAccount, Transaction } from '../../types';
 import { statementsWords } from '../../locales/areas/statements';
 import { useArea } from '../../locales/useArea';
+import { useEntryWho } from '../../areas/reports/ui/useEntryParties';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 /**
@@ -52,8 +53,9 @@ export default function OwnerLens() {
     return { moneyIn: income, moneyOut: cogs + expense, left: netIncome };
   }, [transactions, opening, accounts, bookCurrency]);
 
+  const whoOf = useEntryWho(transactions);
   const monthStr = getLocalDateISO().slice(0, 7);
-  const explainer = useMemo(() => explainNetProfit(transactions, monthStr, accounts, bookCurrency), [transactions, monthStr, accounts, bookCurrency]);
+  const explainer = useMemo(() => explainNetProfit(transactions, monthStr, accounts, bookCurrency, whoOf), [transactions, monthStr, accounts, bookCurrency, whoOf]);
 
 
   return (
@@ -150,7 +152,7 @@ export default function OwnerLens() {
                       <look.icon className="w-5 h-5" />
                     </div>
                     <div>
-                      <p className="font-bold text-[var(--text)] text-sm">{t.payee || t.description}</p>
+                      <p className="font-bold text-[var(--text)] text-sm">{whoOf(t) || t.description}</p>
                       <p className="text-xs font-mono text-[var(--muted)]">{formatDate(t.date)}</p>
                     </div>
                   </div>

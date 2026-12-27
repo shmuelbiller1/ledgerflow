@@ -4,12 +4,14 @@ import { LedgerEngine } from '../kernel/ledger/LedgerEngine';
 import { isPostable, calculateFilteredTotals, runningBalances, baseAbsoluteTotal } from '../lib/txFilters';
 import { useScenarioStore } from '../lib/scenarioStore';
 import { useAuthStore } from '../stores/useAuthStore';
-import { useLedgerStore } from '../stores/useLedgerStore';
 import { useSavedViewsStore } from '../stores/useSavedViewsStore';
 import { addDays, addWeeks, addMonths, addYears, format } from 'date-fns';
-import { parseLocalDate } from '../lib/utils';
+import { parseLocalDate, resolveAccountName } from '../lib/utils';
 import { TransactionQueryEngine } from '../lib/TransactionQueryEngine';
 import { useLedgerCollections } from './useLedgerCollections';
+import { entryLabel } from '../areas/reports/domain/entryLabels';
+import { useValuesWithProjects } from '../areas/reports/ui/useLabelValues';
+import { useEntryParties } from '../areas/reports/ui/useEntryParties';
 import { resolveAccountRole } from '../lib/accountUtils';
 import { lineLabelText } from '../lib/dimensionUtils';
 
@@ -24,7 +26,7 @@ export function useLedgerComputation(
   const workspace = useAuthStore(s => s.getCurrentWorkspace());
   const bookCurrency = workspace?.currency;
   const workspaceDimensions = workspace?.dimensions;
-  const dimensionNodes = useLedgerStore(s => s.dimensionNodes);
+  const dimensionNodes = useValuesWithProjects(true);
   
   const scenarios = useScenarioStore(state => state.scenarios);
   const activeScenarioId = useScenarioStore(state => state.activeScenarioId);
@@ -100,6 +102,12 @@ export function useLedgerComputation(
   // O(1) Lookup Maps for financial entities
   const accountMap = useMemo(() => new Set(accounts.map(a => a.id)), [accounts]);
   
+  const sortsByProject = sortConfig?.key === 'project';
+  const projectNames = useMemo(() => {
+    const project = entryLabel('project', dimensionNodes);
+    return new Map(sortsByProject ? expandedTransactions.map(tx => [tx, project.text(tx).toLowerCase()]) : []);
+  }, [sortsByProject, expandedTransactions, dimensionNodes]);
+
   // Pre-sort expanded transactions. Done once per filter change.
   const sortedExpandedTransactions = useMemo(() => {
     // High-Stability sorting with tie-breakers for consistent rendering
@@ -126,12 +134,12 @@ export function useLedgerComputation(
             valB = (b.description || '').toLowerCase();
             break;
           case 'category':
-            valA = (a.lines?.[0]?.accountName || '').toLowerCase();
-            valB = (b.lines?.[0]?.accountName || '').toLowerCase();
+            valA = resolveAccountName(accounts, a.lines?.[0]?.accountId, a.lines?.[0]?.accountName).toLowerCase();
+            valB = resolveAccountName(accounts, b.lines?.[0]?.accountId, b.lines?.[0]?.accountName).toLowerCase();
             break;
           case 'project':
-            valA = (a.project || '').toLowerCase();
-            valB = (b.project || '').toLowerCase();
+            valA = projectNames.get(a) || '';
+            valB = projectNames.get(b) || '';
             break;
           case 'class':
             // ARCH-2: by the name people read (a node id shown as its name)
@@ -165,7 +173,7 @@ export function useLedgerComputation(
       if (aTime < bTime) return 1;
       return 0;
     });
-  }, [expandedTransactions, sortConfig, bookCurrency, dimensionNodes]);
+  }, [expandedTransactions, sortConfig, bookCurrency, dimensionNodes, accounts, projectNames]);
 
   // Pre-normalize for speed
   const normalized = useMemo(() => LedgerEngine.normalize(sortedExpandedTransactions), [sortedExpandedTransactions]);
@@ -188,6 +196,8 @@ export function useLedgerComputation(
     };
   }, [normalized]);
 
+  // an invoice, a payment or a reversal names its customer by id only: a search has to follow it
+  const parties = useEntryParties(transactions, Boolean(searchTerm.trim() || filterCriteria?.searchTerm?.trim() || activeView?.filter?.searchTerm));
   const smartFilteredTransactions = useMemo(() => {
     return TransactionQueryEngine.query({
       normalized,
@@ -199,9 +209,10 @@ export function useLedgerComputation(
       dimensions: workspaceDimensions,
       thresholds,
       userUid: user?.uid,
-      currency: bookCurrency
+      currency: bookCurrency,
+      parties
     });
-  }, [normalized, filterCriteria, searchTerm, accounts, activeView, dimensionNodes, workspaceDimensions, thresholds, user?.uid, bookCurrency]);
+  }, [normalized, filterCriteria, searchTerm, accounts, activeView, dimensionNodes, workspaceDimensions, thresholds, user?.uid, bookCurrency, parties]);
 
   const chronologicalRunningBalances = useMemo(() => {
     // Chronologically compute historical running balance for every transaction to ensure mathematical stability.

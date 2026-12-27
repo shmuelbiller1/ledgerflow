@@ -1,5 +1,5 @@
 import { TanStackDataGrid } from '../../ui/TanStackDataGrid';
-import { formatCurrency } from '../../../lib/utils';
+import { formatDate, formatCurrency } from '../../../lib/utils';
 import { SlidersHorizontal, Plus, Play, Trash2, Copy, CheckCircle2, AlertCircle, Filter, Tag, RotateCw, Search, Eye, Check, X, Sparkles } from 'lucide-react';
 import InlineEdit from '../../ui/InlineEdit';
 import { Labelled } from '../../ui/Labelled';
@@ -384,7 +384,7 @@ columns={[
                     <div key={JSON.stringify([match.transactionId, match.matchedRule.id])} className="p-3 bg-[var(--panel)] text-xs hover:bg-[var(--surface)] flex items-start justify-between gap-4">
                       <div>
                         <div className="font-semibold text-[var(--text)]">
-                          {match.txOriginal.date} — {match.txOriginal.description} ({formatCurrency(baseAbsoluteTotal(match.txOriginal, bookCurrency), bookCurrency)})
+                          {formatDate(match.txOriginal.date)} — {match.txOriginal.description} ({formatCurrency(baseAbsoluteTotal(match.txOriginal, bookCurrency), bookCurrency)})
                         </div>
                         <div className="text-xs text-[var(--muted)] mt-0.5">
                           {fillNodes(t('rulesSettingsView.matchedRule'), { part: <span className="font-medium text-[var(--text)]">"{match.matchedRule.name || match.matchedRule.id}"</span> })}
@@ -660,7 +660,7 @@ columns={[
                         <div className="max-h-32 overflow-y-auto space-y-1 bg-[var(--panel)] p-2 rounded-sm border border-[var(--line)]">
                           {singleRuleTestResult.slice(0, 5).map(tx => (
                             <div key={tx.id} className="text-xs text-[var(--muted)] truncate">
-                              {tx.date} — {tx.description} ({formatCurrency(baseAbsoluteTotal(tx, bookCurrency), bookCurrency)})
+                              {formatDate(tx.date)} — {tx.description} ({formatCurrency(baseAbsoluteTotal(tx, bookCurrency), bookCurrency)})
                             </div>
                           ))}
                           {singleRuleTestResult.length > 5 && (

@@ -185,7 +185,7 @@ test('W8 browser: the US quarter journey shows the state return, due date, use t
   ]) await expect(journey.getByRole('heading', { name: title, exact: true })).toBeVisible();
 
   await expect(journey.getByText(/TX 3200/).first()).toBeVisible();
-  await expect(journey.getByText(/2026-10-20/).first()).toBeVisible();
+  await expect(journey.getByText(/Oct 20, 2026/).first()).toBeVisible();
   await expect(journey.getByText(/Texas state sales tax \$62\.50/)).toBeVisible();
   await expect(journey.getByText(/nothing files, posts, pays or closes anything/)).toBeVisible();
 

@@ -5,7 +5,7 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { budgetedResult, budgetLabel, monthsCovered } from '../lib/budgetByLabel';
+import { budgetedResult, budgetLabel } from '../lib/budgetByLabel';
 import type { Budget, ChartAccount } from '../types';
 
 const accounts = [
@@ -17,9 +17,20 @@ const b = (id: string, targetId: string, amountCents: number, period: string, va
 const budgets = [b('1', 'rent', 100000, 'monthly', 'maui'), b('2', 'clean', 30000, 'monthly', 'maui'), b('3', 'ins', 120000, 'yearly', 'maui'), b('4', 'rent', 999999, 'monthly'), b('5', 'bank', 5000, 'monthly', 'maui')];
 
 test('EU-E5: months covered', () => {
-  assert.equal(monthsCovered('2026-01-01', '2026-03-31'), 3);
-  assert.equal(monthsCovered('2025-11-15', '2026-02-01'), 4);
-  assert.equal(monthsCovered('2026-05-10', '2026-05-12'), 1);
+  const old = { ...b('m', 'rent', 100, 'monthly', 'maui'), startDate: '2025-01-01' } as Budget & { metadata?: unknown };
+  const over = (start: string, end: string) => budgetedResult({ budgets: [old], accounts, dimensionId: 'property', value: 'maui', start, end });
+  assert.equal(over('2026-01-01', '2026-03-31'), 300);
+  assert.equal(over('2025-11-15', '2026-02-01'), 400);
+  assert.equal(over('2026-05-10', '2026-05-12'), 100);
+});
+
+test('the months of a year add up to the year, and a budget dated to one year or quarter is not counted whole every month', () => {
+  const total = (budget: Budget & { metadata?: unknown }) => Array.from({ length: 12 }, (_, i) => `2026-${String(i + 1).padStart(2, '0')}`)
+    .reduce((sum, m) => sum + (budgetedResult({ budgets: [budget], accounts, dimensionId: 'property', value: 'maui', start: `${m}-01`, end: `${m}-28` }) ?? 0), 0);
+  // 100.03 a year is 8.33 a month and 8.40 in the last one
+  assert.equal(total(b('y', 'rent', 10003, 'yearly', 'maui')), 10003);
+  assert.equal(total(b('d', 'rent', 10003, '2026', 'maui')), 10003);
+  assert.equal(total(b('q', 'rent', 1000, '2026-Q2', 'maui')), 1000);
 });
 
 test('EU-E5: Maui house Jan–Mar budgeted result 1,800.00; Aspen 0; an unbudgeted label null', () => {

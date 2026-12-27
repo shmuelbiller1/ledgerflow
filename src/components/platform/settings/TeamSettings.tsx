@@ -1,3 +1,4 @@
+import { formatDate } from '../../../lib/utils';
 import { planSourceText } from '../../../lib/planSourceText';
 import { useDialog, useUnsavedChangesGuard } from '../../../hooks/useDialog';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
@@ -246,7 +247,7 @@ function ScopedTeamSettings() {
           </div>
           {effectivePolicy && <div className="space-y-1 border-t border-[var(--line)] pt-2 text-xs text-[var(--muted)]">
             <p>
-              {effectivePolicy.grantExpiresAt ? t('teamSettings.effectiveAccessThrough', { name: planFor(effectivePolicy.plan || currentWorkspace?.plan).name, value: effectivePolicy.planSource ? ` · ${planSourceText(effectivePolicy.planSource)}${effectivePolicy.tester ? ` ${t('billingSettings.testerAccess')}` : ''}` : '', grantExpiresAt: effectivePolicy.grantExpiresAt.slice(0, 10) }) : t('teamSettings.effectiveAccess', { name: planFor(effectivePolicy.plan || currentWorkspace?.plan).name, value: effectivePolicy.planSource ? ` · ${planSourceText(effectivePolicy.planSource)}${effectivePolicy.tester ? ` ${t('billingSettings.testerAccess')}` : ''}` : '' })}
+              {effectivePolicy.grantExpiresAt ? t('teamSettings.effectiveAccessThrough', { name: planFor(effectivePolicy.plan || currentWorkspace?.plan).name, value: effectivePolicy.planSource ? ` · ${planSourceText(effectivePolicy.planSource)}${effectivePolicy.tester ? ` ${t('billingSettings.testerAccess')}` : ''}` : '', grantExpiresAt: formatDate(effectivePolicy.grantExpiresAt.slice(0, 10)) }) : t('teamSettings.effectiveAccess', { name: planFor(effectivePolicy.plan || currentWorkspace?.plan).name, value: effectivePolicy.planSource ? ` · ${planSourceText(effectivePolicy.planSource)}${effectivePolicy.tester ? ` ${t('billingSettings.testerAccess')}` : ''}` : '' })}
             </p>
             <p role="note">
               {effectivePolicy.hasSubscription ? t('teamSettings.stripeSubscriptionRecordedAccessGrants') : t('teamSettings.noStripeSubscriptionRecordedWorkspace')}
@@ -373,7 +374,7 @@ function ScopedTeamSettings() {
           </div>
           <button
             onClick={fetchTeamData}
-            className="text-xs font-bold text-[var(--muted)] hover:text-[var(--faint)] flex items-center gap-1"
+            className="shrink-0 text-xs font-bold text-[var(--muted)] hover:text-[var(--faint)] flex items-center gap-1"
           >
             <RefreshCw aria-hidden="true" size={12} className={loading ? 'animate-spin' : ''} /> {t('accessReviewPanel.refresh')}
           </button>

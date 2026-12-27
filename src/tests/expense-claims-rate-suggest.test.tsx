@@ -64,7 +64,7 @@ describe('The claim form suggests the dated rate', () => {
     fireEvent.change(screen.getByLabelText('Country, line 1'), { target: { value: 'US' } });
     fireEvent.change(daily, { target: { value: '' } });
     fireEvent.change(screen.getByLabelText('Paid on'), { target: { value: '2024-01-01' } });
-    assert.match(screen.getByRole('note').textContent || '', /No table row for United States on 2024-01-01/);
+    assert.match(screen.getByRole('note').textContent || '', /No table row for United States on Jan 01, 2024/);
   });
 
   test('A-107: an imported GSA locality file suggests the picked locality rate over the standard one', async () => {

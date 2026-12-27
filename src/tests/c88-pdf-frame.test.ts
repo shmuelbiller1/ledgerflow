@@ -74,7 +74,7 @@ const serverFiles = () => allServerFiles(process.cwd(), { includeTests: true, in
 describe('C-88: one header and footer on every server PDF', () => {
   test('source: every server file that creates a PDF draws the shared header and footer, or is exempt with a reason', () => {
     const creators = serverFiles().filter(f => /new PDFDocument\(/.test(fs.readFileSync(f, 'utf8'))).map(f => path.relative(process.cwd(), f).split(path.sep).join('/'));
-    assert.deepEqual([...creators].sort((a, b) => a.localeCompare(b)), ['src/server/services/chequePdf.ts', 'src/server/services/deliveryNotePdf.ts', 'src/areas/payroll/server/payslipPdf.ts', 'src/server/services/pdfService.ts'],
+    assert.deepEqual([...creators].sort((a, b) => a.localeCompare(b)), ['src/areas/payroll/server/payslipPdf.ts', 'src/server/services/chequePdf.ts', 'src/server/services/deliveryNotePdf.ts', 'src/server/services/pdfService.ts'],
       'a new server PDF must join the frame (pdfFrame.ts) or be added to UNFRAMED with its reason');
     for (const file of creators) {
       const source = fs.readFileSync(path.join(process.cwd(), file), 'utf8');

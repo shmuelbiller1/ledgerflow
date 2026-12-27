@@ -1,7 +1,8 @@
 import { minorToMajor } from '../currencyMinorUnits';
 import { AlgorithmDefinition, AlgoResult } from './types';
 import { formatCurrency } from '../../lib/moneyFormat';
-import { isPostable, lineAmount } from '../txFilters';
+import { reversalPairIds } from '../../areas/reports/domain/reversalPairs';
+import { baseAbsoluteTotal, isPostable, lineAmount } from '../txFilters';
 import { calendarDateISO, parseLocalDate } from '../utils';
 import { byCodeUnit } from '../codeUnitOrder';
 import { insightWords } from '../../locales/areas/insight-words';
@@ -40,8 +41,10 @@ export const EXPENSE_VELOCITY_ALGO: AlgorithmDefinition = {
     const dailyTxIds: Record<string, string[]> = {};
     const sourceTransactionIds = new Set<string>();
 
+    // an entry taken back was never spending: neither it nor what takes it back is a day's cost
+    const takenBack = reversalPairIds(transactions);
     transactions.forEach(tx => {
-      if (!isPostable(tx)) return;
+      if (!isPostable(tx) || takenBack.has(tx.id)) return;
       if (!tx.date) return;
       
       const dateKey = tx.date.substring(0, 10);
@@ -52,18 +55,18 @@ export const EXPENSE_VELOCITY_ALGO: AlgorithmDefinition = {
           const acc = accountMap.get(l.accountId);
           const isExp = acc ? (accounting.isExpense(acc.id) || accounting.isCOGS(acc.id)) : false;
           if (isExp) {
-            const amt = lineAmount(l, tx, ctx.reportingCurrency);
-            if (amt > 0) txExpenseCents += amt; // Debits to expense accounts are positive
+            // signed: what a supplier gives back takes away from the day's spending
+            txExpenseCents += lineAmount(l, tx, ctx.reportingCurrency);
           }
         });
       }
 
-      // If no dedicated expense accounts identified, fallback to explicit expense transaction types
-      if (txExpenseCents === 0 && (tx.type === 'expense' || (tx.type as string) === 'cost_of_goods')) {
-        txExpenseCents = Math.abs(tx.totalAmountCents || 0);
+      // an entry none of whose accounts is known says by its type alone that it is spending
+      if (!tx.lines?.some(l => accountMap.has(l.accountId)) && (tx.type === 'expense' || (tx.type as string) === 'cost_of_goods')) {
+        txExpenseCents = baseAbsoluteTotal(tx, ctx.reportingCurrency);
       }
 
-      if (txExpenseCents > 0) {
+      if (txExpenseCents !== 0) {
         if (!dailyExpenses[dateKey]) {
           dailyExpenses[dateKey] = 0;
           dailyTxIds[dateKey] = [];

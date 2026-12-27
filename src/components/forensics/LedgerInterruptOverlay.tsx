@@ -93,7 +93,7 @@ export default function LedgerInterruptOverlay() {
             {/* Core Issue Information */}
             <div className="flex-1 space-y-6">
               <div className="space-y-2">
-                <span className="inline-flex px-3 py-1 bg-[var(--neg)]/20 text-[var(--neg)] border border-[var(--neg)]/30/30 text-xs font-medium uppercase tracking-wider rounded-lg">
+                <span className="inline-flex px-3 py-1 bg-[var(--neg)]/20 text-[var(--contrast-fg)] border border-[var(--neg)]/30/30 text-xs font-medium uppercase tracking-wider rounded-lg">
                   {t('ledgerInterruptOverlay.tripleEntrySecurityProtocolBreached')}
                 </span>
                 <h2 id={overlayTitleId} className="text-2xl md:text-4xl font-extrabold text-[var(--contrast-fg)] tracking-tight leading-none">
@@ -141,20 +141,20 @@ export default function LedgerInterruptOverlay() {
                   <div className="max-h-40 overflow-y-auto space-y-2 pr-2 custom-scrollbar">
                     {result?.imbalances?.map((imb) => (
                       <div key={JSON.stringify(['imbalance', imb.type, imb.id])} className="flex items-center justify-between text-xs p-3.5 bg-[var(--neg)]/20 border border-[var(--neg)]/30/10 rounded-xl">
-                        <span className="font-mono text-[var(--faint)]">{t('ledgerInterruptOverlay.uuid', { id: imb.id.substring(0, 8), type: imb.type })}</span>
-                        <span className="text-[var(--neg)] font-bold font-mono tabular-nums">{t('ledgerInterruptOverlay.imbalance', { amount: formatCurrency(imb.diff, bookCurrency) })}</span>
+                        <span className="font-mono text-[var(--contrast-fg)]">{t('ledgerInterruptOverlay.uuid', { id: imb.id.substring(0, 8), type: imb.type })}</span>
+                        <span className="text-[var(--contrast-fg)] font-bold font-mono tabular-nums">{t('ledgerInterruptOverlay.imbalance', { amount: formatCurrency(imb.diff, bookCurrency) })}</span>
                       </div>
                     ))}
                     {!result?.hashChainValid && (
                       <div className="flex items-center justify-between text-xs p-3.5 bg-[var(--warn)]/20 border border-[var(--warn-line)]/10 rounded-xl">
-                        <span className="font-mono text-[var(--faint)]">{t('ledgerInterruptOverlay.cryptographicVersionBrokenChain')}</span>
+                        <span className="font-mono text-[var(--contrast-fg)]">{t('ledgerInterruptOverlay.cryptographicVersionBrokenChain')}</span>
                         <span className="text-[var(--warn)] font-semibold font-mono">{t('ledgerInterruptOverlay.chainIndexBroken', { brokenChainIndex: result?.brokenChainIndex ?? '' })}</span>
                       </div>
                     )}
                     {result?.orphans?.map((orph) => (
                       <div key={JSON.stringify(['orphan', orph.type, orph.id])} className="flex items-center justify-between text-xs p-3.5 bg-[var(--surface)]/40 border border-white/5 rounded-xl">
-                        <span className="font-mono text-[var(--faint)]">{t('ledgerInterruptOverlay.uuid', { id: orph.id.substring(0, 8), type: orph.type })}</span>
-                        <span className="text-[var(--faint)] font-semibold">{orph.message}</span>
+                        <span className="font-mono text-[var(--contrast-fg)]">{t('ledgerInterruptOverlay.uuid', { id: orph.id.substring(0, 8), type: orph.type })}</span>
+                        <span className="text-[var(--contrast-fg)] font-semibold">{orph.message}</span>
                       </div>
                     ))}
                   </div>

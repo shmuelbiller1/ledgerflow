@@ -62,10 +62,12 @@ interface BillModalProps {
   saveFailure?: SaveFailure | null;
   onRetrySave?: () => void | Promise<unknown>;
   onDismissSaveFailure?: () => void;
+  /** EASE P-8: a list to type many bills in, instead of this one; offered while nothing is typed here. */
+  onSeveral?: () => void;
 }
 
 /** Modal form for creating or editing a vendor bill and its line-level accounts, stock items, and dimension labels. */
-export default function BillModal({ isOpen, onClose, onSave, vendors = [], accounts = [], initialBill, saveFailure, onRetrySave, onDismissSaveFailure }: BillModalProps) {
+export default function BillModal({ isOpen, onClose, onSave, vendors = [], accounts = [], initialBill, saveFailure, onRetrySave, onDismissSaveFailure, onSeveral }: BillModalProps) {
   const t = useArea(purchases);
   const isGuest = useAuthStore(s => s.isGuest && !s.user);
   // Payables parity with invoices (BE-04/A8-034): only an owner or an accountant signs a bill off, plus
@@ -400,7 +402,10 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
             return next;
           });
         }} className="flex-1 min-h-0 overflow-y-auto p-4 md:p-8 space-y-8 custom-scrollbar">
-          {!bill.id && <div className="flex items-center justify-end"><ReceiptEmailInboxLauncher /></div>}
+          {!bill.id && <div className="flex flex-wrap items-center justify-end gap-2">
+            {onSeveral && !dirty && !initialBill && <button type="button" onClick={onSeveral} className="btn-quiet">{t('manyBills.title')}</button>}
+            <ReceiptEmailInboxLauncher />
+          </div>}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-2">
               <div className="flex items-center justify-between">

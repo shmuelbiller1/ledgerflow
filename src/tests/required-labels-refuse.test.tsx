@@ -182,7 +182,7 @@ describe('Settings → Dimensions → Required labels', () => {
     useLedgerStore.setState({ accounts: [utilities] });
     stubFetchWithBodies(200, null);
     render(<RequiredLabelRules dimensions={refusing} onSaved={() => {}} />);
-    assert.match(document.body.textContent || '', /from 2026-10-01; entries without it are not saved/);
+    assert.match(document.body.textContent || '', /from Oct 01, 2026; entries without it are not saved/);
     assert.equal(screen.queryByRole('checkbox'), null);
   });
 });

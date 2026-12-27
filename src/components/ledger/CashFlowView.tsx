@@ -3,7 +3,7 @@ import { usePageSyncedState } from '../../hooks/usePageSyncedState';
 import React, { useId, useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { getComparePeriod } from '../../lib/fiscalCalendar';
-import { cn, getLocalDateISO, monthBoundsISO } from '../../lib/utils';
+import { cn, getLocalDateISO, monthBoundsISO, formatDate } from '../../lib/utils';
 import { useReportMoney } from '../../hooks/useReportMoney';
 import { currentReportExportContext, exportToExcel } from '../../lib/excelExport';
 import { computeCashFlow, scopeCashFlowToLabels } from '../../server/reports/computeReports';
@@ -46,8 +46,7 @@ export default function CashFlowView({ startDate, endDate, compareStartDate, com
   // out of this browser it is off, so the screen never shows a scoped figure from a partial ledger
   // with no control left to clear it (Codex P2 on #1160).
   const capped = useLedgerStore(s => Boolean(s.truncatedCollections?.transactions));
-  const nodes = useLedgerStore(s => s.dimensionNodes);
-  const { filter: labelFilter, control: labelControl, dimensions: labelDimensions } = useReportLabelFilter({ several: true });
+  const { filter: labelFilter, control: labelControl, dimensions: labelDimensions, nodes } = useReportLabelFilter({ several: true });
   const effectiveFilter = capped ? null : labelFilter;
   const accounts = useMemo(() => {
     return computedAccounts && computedAccounts.length > 0 ? computedAccounts : rawAccounts;
@@ -92,7 +91,7 @@ export default function CashFlowView({ startDate, endDate, compareStartDate, com
     const prev = isComparative ? getPrevPeriod(dateRange.start, dateRange.end) : null;
     const shown = transactions.filter(t => isTransactionInDateRange(t, dateRange.start, dateRange.end) || (prev !== null && isTransactionInDateRange(t, prev.start, prev.end)));
     try {
-      const resolved = resolveLabelExpression(expr, { dimensions: labelDimensions, nodes: nodes || [], homeCurrency: booksCurrency });
+      const resolved = resolveLabelExpression(expr, { dimensions: labelDimensions, nodes, homeCurrency: booksCurrency });
       return { transactions: scopeCashFlowToLabels(accounts, shown, resolved, booksCurrency), description: resolved.description };
     } catch (err) {
       if (err instanceof LabelExpressionError) return { transactions: [], refusal: err.message };
@@ -383,7 +382,7 @@ export default function CashFlowView({ startDate, endDate, compareStartDate, com
            <div className="border-b border-[var(--line)] pb-4 flex items-end justify-between">
               <div>
                 <h2 className="text-xl font-bold text-[var(--text)] tracking-tight uppercase italic">{labels.title}</h2>
-                <p className="text-xs font-bold text-[var(--muted)] uppercase tracking-widest">{reportText('r.for-period-ending', 'For period ending ')}{dateRange.end}</p>
+                <p className="text-xs font-bold text-[var(--muted)] uppercase tracking-widest">{reportText('r.for-period-ending', 'For period ending ')}{formatDate(dateRange.end)}</p>
               </div>
               <Waves aria-hidden="true" size={24} className="text-[var(--faint)]" />
            </div>

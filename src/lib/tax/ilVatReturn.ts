@@ -12,7 +12,7 @@
  */
 import { buildTaxReturn, type TaxableDocument } from '../taxReturnDocs';
 import { COUNTED_PURCHASES, type TaxReturnBox } from '../taxCodes';
-import { documentEntityLabels, registrationKey, registrationsOn, resolveSellerProfile, type TaxProfiles } from './profile';
+import { documentEntityLabels, registrationKey, withSellersOfCredits, registrationsOn, resolveSellerProfile, type TaxProfiles } from './profile';
 
 export { documentEntityLabels } from './profile';
 
@@ -85,7 +85,8 @@ export function israelVatReturn(input: {
  * server for this registration's return (buildTaxReturn over its documents), so a filed copy can be
  * compared box by box. The journey uses both; the return alone keeps its long-standing shape.
  */
-export function israelVatReturnWithBoxes(input: Parameters<typeof israelVatReturn>[0]): { return: IlVatReturn; boxes: TaxReturnBox[] } {
+export function israelVatReturnWithBoxes(given: Parameters<typeof israelVatReturn>[0]): { return: IlVatReturn; boxes: TaxReturnBox[] } {
+  const input = withSellersOfCredits(given);
   const mine = (docs: IlVatDocument[] | undefined) => (docs || []).filter(d => belongsTo(d, input.profiles, input.order, input.registration));
   const period = { startDate: input.startDate, endDate: input.endDate };
   const baseCurrency = input.baseCurrency;

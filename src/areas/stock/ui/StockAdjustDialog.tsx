@@ -174,7 +174,7 @@ export default function StockAdjustDialog({ item, workspaceId, accounts, currenc
           {problem && (quantity !== '' || !inventoryAccountId) && <p role="alert" className="text-xs text-[var(--neg)]">{problem}</p>}
           <div className="flex justify-end gap-3">
             <button type="button" onClick={guardedClose} className="px-4 py-2 text-sm rounded-lg text-[var(--text)] hover:bg-[var(--ink)]">{t('stockAdjustDialog.cancel')}</button>
-            <button type="submit" disabled={saving || !!problem} className="px-4 py-2 text-sm font-semibold rounded-lg bg-[var(--pos)] text-[var(--on-pos)] disabled:opacity-50">
+            <button type="submit" disabled={saving || !!problem} className="px-4 py-2 text-sm font-semibold rounded-lg bg-[var(--pos)] text-[var(--on-pos)] disabled:opacity-100 disabled:cursor-not-allowed disabled:bg-[var(--surface)] disabled:text-[var(--muted)]">
               {saving ? t('itemImagePanel.saving') : t('stockAdjustDialog.saveAdjustment')}
             </button>
           </div>

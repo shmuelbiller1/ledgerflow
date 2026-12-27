@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useDataNeedsStore } from '../../stores/useDataNeedsStore';
 import { assertProjectRenameSafe } from '../../lib/projectRenameGuard';
+import { jobNameOnScreen } from '../../areas/work/ui/jobNameOnScreen';
 import InlineEdit, { type InlineEditProps } from './InlineEdit';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
@@ -25,16 +26,20 @@ function ScopedRecordInlineField({ collection, record, documentId, field, label,
   const [saving, setSaving] = useState(false);
   const [mountedScope] = useState(() => adapter.session());
   const before = inlineFieldValue(record as Record<string, unknown>, field);
-  const save = async (value: string | number) => {
+  const save = async (typed: string | number) => {
     const session = adapter.session(), key = `${session?.uid}:${session?.workspaceId}:${collection}:${documentId || record.id}:${field}`;
     if (pending.has(key)) throw new Error(t('recordInlineField.fieldAlreadySaving'));
     pending.add(key); setSaving(true);
+    // a project's new name takes its older entries along on the server; a sample kept in this browser cannot do that
+    const job = collection === 'projects' && field === 'name' ? jobNameOnScreen(String(typed), record.id) : null;
+    const value = job ? job.name : typed;
     try {
-    if (collection === 'projects' && field === 'name') {
+    if (job && session?.sampleSession) {
       const state = useLedgerStore.getState();
       assertProjectRenameSafe(String(before ?? ''), state.transactions, !!state.truncatedCollections.transactions || !useDataNeedsStore.getState().loaded.transactions || !!useDataNeedsStore.getState().failed.transactions);
     }
-      const changes = await saveInlineRecordField(adapter, { collection, id: documentId || record.id }, field, before, value);
+      const sent = await saveInlineRecordField(adapter, { collection, id: documentId || record.id }, field, before, value);
+      const changes = job ? { ...sent, name: await job.saved(() => adapter.read({ collection, id: documentId || record.id })) } : sent;
       const current = adapter.session();
       if (!current || current.uid !== session?.uid || current.workspaceId !== session?.workspaceId || current.sampleSession !== session?.sampleSession) throw new Error(t('recordInlineField.workspaceChangedReopenSavedRecord'));
       // Patch only the changed cache field; never replace a newer record with the rendered snapshot.

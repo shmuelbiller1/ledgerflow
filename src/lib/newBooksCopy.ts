@@ -72,7 +72,7 @@ export function copyForNewBooks(rows: readonly BookRow[], workspace: Record<stri
     if (value === undefined || value === null) continue;
     settings[name] = name === 'defaultAccountMappings' && isRecord(value)
       ? Object.fromEntries(Object.entries(value).map(([role, account]) => [role, ids.get(String(account)) ?? account]))
-      : carry(value, name, name === 'invoiceApproval');
+      : carry(value, name, name === 'invoiceApproval' || name === 'taxProfiles');
   }
   return { rows: copies, settings, ids };
 }

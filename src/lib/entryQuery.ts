@@ -1,4 +1,4 @@
-import type { Transaction } from '../types';
+import type { ChartAccount, Transaction } from '../types';
 import { getAbsoluteTotal, isPostable, isTransactionInDateRange } from './txFilters';
 import { normalizeSearchText } from './textNormalization';
 import type { LabelCatalog } from './labelExpression';
@@ -17,19 +17,26 @@ export interface EntryQuery {
   accountIds?: string[];
 }
 
+/** What an entry's accounts and parties are called today: an entry keeps the names of the day it was written. */
+export interface NamesNow { accounts?: readonly ChartAccount[]; customer?: (tx: Transaction) => string; vendor?: (tx: Transaction) => string }
+
 /**
  * Whether a posted entry matches the query (date range, any of the accounts, total between the bounds, text). The text
- * finds an entry by its label too, and takes `property:house-1`, when the workspace's labels are given (labelSearch.ts).
+ * finds an entry by its label too, and takes `property:house-1`, when the workspace's labels are given (labelSearch.ts),
+ * and by its accounts' names and codes and its customer's or supplier's name of today, when `now` is given.
  */
-export function entryMatcher(q: EntryQuery, homeCurrency: string | undefined, labels?: LabelCatalog): (tx: Transaction) => boolean {
+export function entryMatcher(q: EntryQuery, homeCurrency: string | undefined, labels?: LabelCatalog, now?: NamesNow): (tx: Transaction) => boolean {
   const read = q.searchTerm && labels ? readLabelAsks(q.searchTerm, labels.dimensions) : { asks: [], rest: q.searchTerm || '' };
   const search = labels && q.searchTerm ? createLabelSearch(labels.nodes) : null;
-  return tx => matches(tx, q, homeCurrency, read, search);
+  const term = normalizeSearchText(read.rest).trim();
+  const named = new Set(term && now?.accounts ? now.accounts.filter(a => [a.name, a.code].some(text => normalizeSearchText(text || '').includes(term))).map(a => a.id) : []);
+  const isNamed = (tx: Transaction) => (tx.lines || []).some(l => named.has(l.accountId)) || [now?.customer, now?.vendor].some(nameOf => normalizeSearchText(nameOf?.(tx)).includes(term));
+  return tx => matches(tx, q, homeCurrency, read, search, isNamed);
 }
 
 export const entryMatches = (tx: Transaction, q: EntryQuery, homeCurrency: string | undefined, labels?: LabelCatalog): boolean => entryMatcher(q, homeCurrency, labels)(tx);
 
-function matches(tx: Transaction, q: EntryQuery, homeCurrency: string | undefined, { asks, rest }: { asks: LabelAsk[]; rest: string }, search: LabelSearch | null): boolean {
+function matches(tx: Transaction, q: EntryQuery, homeCurrency: string | undefined, { asks, rest }: { asks: LabelAsk[]; rest: string }, search: LabelSearch | null, isNamed: (tx: Transaction) => boolean): boolean {
   if (!isPostable(tx)) return false;
   if ((q.startDate || q.endDate) && !isTransactionInDateRange(tx, q.startDate, q.endDate)) return false;
   if (q.accountIds && q.accountIds.length > 0) {
@@ -42,9 +49,9 @@ function matches(tx: Transaction, q: EntryQuery, homeCurrency: string | undefine
   if (asks.length && !search?.meets(tx, asks)) return false;
   if (rest) {
     // Hebrew marks and direction controls aside, as everywhere else text is searched (CodeRabbit on #516)
-    const term = normalizeSearchText(rest);
+    const term = normalizeSearchText(rest).trim();
     const has = (text: string | undefined) => normalizeSearchText(text).includes(term);
-    const hit = has(tx.description) || has(tx.payee) || has(ownFieldText(tx)) || (tx.lines || []).some(l => has(l.accountName) || has(l.description)) || Boolean(search?.finds(tx, rest));
+    const hit = has(tx.description) || has(tx.payee) || has(ownFieldText(tx)) || (tx.lines || []).some(l => has(l.accountName) || has(l.description)) || Boolean(search?.finds(tx, rest)) || isNamed(tx);
     if (!hit) return false;
   }
   return true;

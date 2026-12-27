@@ -55,6 +55,12 @@ function ScopedViews({ state, onUse, storageKey, user, workspace }: Props & {
     (useAuthStore.getState().user?.uid || 'guest') === user &&
     (useAuthStore.getState().currentWorkspaceId || 'none') === workspace;
 
+  // read again for every change: the profile's views may have arrived after this opened (layoutSync.ts)
+  const [onlyHere, setOnlyHere] = useState(false);
+  const latest = (): SavedReportView[] => {
+    try { return onlyHere ? views : parseReportViews(localStorage.getItem(storageKey)); } catch { return views; }
+  };
+
   /** Returns whether the choice is durable; a refused write keeps the caller's draft intact. */
   function persist(next: SavedReportView[]): boolean {
     if (!stillCurrent()) return false;
@@ -62,8 +68,10 @@ function ScopedViews({ state, onUse, storageKey, user, workspace }: Props & {
     setError('');
     try {
       localStorage.setItem(storageKey, JSON.stringify({ version: 1, views: next }));
+      setOnlyHere(false);
       return true;
     } catch {
+      setOnlyHere(true);
       setError(t('reportViewsControls.browserStorageUnavailableNewViews'));
       return false;
     }
@@ -73,9 +81,10 @@ function ScopedViews({ state, onUse, storageKey, user, workspace }: Props & {
     if (!stillCurrent()) return;
     const label = name.trim();
     if (!label || label.length > 80) { setError(t('reportViewsControls.enterViewName180')); return; }
-    if (views.some(view => view.name === label)) { setError(t('reportViewsControls.nameAlreadyExistsRemoveOld')); return; }
-    if (views.length >= MAX_REPORT_VIEWS) { setError(t('reportViewsControls.upReportViewsRemoveOne', { maxReportViews: MAX_REPORT_VIEWS })); return; }
-    if (!persist([...views, { name: label, params: reportViewParams(state), createdAt: new Date().toISOString() }])) return;
+    const kept = latest();
+    if (kept.some(view => view.name === label)) { setError(t('reportViewsControls.nameAlreadyExistsRemoveOld')); return; }
+    if (kept.length >= MAX_REPORT_VIEWS) { setError(t('reportViewsControls.upReportViewsRemoveOne', { maxReportViews: MAX_REPORT_VIEWS })); return; }
+    if (!persist([...kept, { name: label, params: reportViewParams(state), createdAt: new Date().toISOString() }])) return;
     setNotice(t('reportViewsControls.saved', { label }));
     setName('');
   }
@@ -116,7 +125,7 @@ function ScopedViews({ state, onUse, storageKey, user, workspace }: Props & {
             <bdi dir="auto" className="break-words">{view.name}</bdi>
             <button type="button" onClick={() => applyView(view)} aria-label={fill(reportText('r.use-report-view-0', 'Use report view {0}'), { 0: view.name })}
               className="btn-tonal">{reportText('r.use', 'Use')}</button>
-            <button type="button" onClick={() => persist(views.filter(item => item.name !== view.name))}
+            <button type="button" onClick={() => persist(latest().filter(item => item.name !== view.name))}
               aria-label={fill(reportText('r.remove-report-view-0', 'Remove report view {0}'), { 0: view.name })} className="btn-quiet text-[var(--neg)] hover:text-[var(--neg)]">{reportText('r.remove', 'Remove')}</button>
           </li>
         ))}

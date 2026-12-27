@@ -5,7 +5,7 @@ import { X } from 'lucide-react';
 import { toast } from 'sonner';
 import { useDialog, useGuardedClose } from '../../hooks/useDialog';
 import type { ChartAccount, DimensionDefinition } from '../../types';
-import { formatCurrency } from '../../lib/utils';
+import { formatCurrency, formatDate } from '../../lib/utils';
 import { isCashAccount } from '../../lib/txFilters';
 import { commandErrorMessage, runCommand, ServerCommandError } from '../../lib/runCommand';
 import {
@@ -164,11 +164,11 @@ export default function PayrollImportDialog({ workspaceId, accounts, dimensions,
           {!problems.length && preview.payDates.map(p => (
             <div key={p.payDate} className="border border-[var(--line)] rounded-lg" data-testid="payroll-import-preview">
               <div className="px-3 py-2 bg-[var(--panel)] text-sm font-semibold text-[var(--text)] flex justify-between">
-                <span>{p.totals.people === 1 ? t('payrollImportDialog.payDate1Person', { payDate: p.payDate }) : t('payrollImportDialog.payDatePeople', { payDate: p.payDate, people: p.totals.people })}</span>
+                <span>{p.totals.people === 1 ? t('payrollImportDialog.payDate1Person', { payDate: formatDate(p.payDate) }) : t('payrollImportDialog.payDatePeople', { payDate: formatDate(p.payDate), people: p.totals.people })}</span>
                 <span className="tabular-nums">{t('payrollImportDialog.cost', { amount: formatCurrency(p.totals.costCents, currency) })}</span>
               </div>
               <ReportSchedule
-                caption={<>{t('payrollImportDialog.entryPayDate', { payDate: p.payDate })}</>}
+                caption={<>{t('payrollImportDialog.entryPayDate', { payDate: formatDate(p.payDate) })}</>}
                 captionClassName="sr-only"
                 tableClassName="w-full text-xs"
                 headRowClassName="text-[var(--muted)]"

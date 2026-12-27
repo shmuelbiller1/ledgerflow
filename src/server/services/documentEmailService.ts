@@ -24,7 +24,7 @@ import {
 } from '../../lib/dunningLetters';
 import { isMailConfigured, sendMail } from './mailer';
 import { notify } from './notificationService';
-import { contactAddress, generateDocumentPdf, labelBranding } from './pdfService';
+import { contactAddress, documentCompany, generateDocumentPdf, labelBranding } from './pdfService';
 import { contactTerms, documentLanguage } from '../../lib/documentLanguage';
 import { loadStatement, StatementEntityError, StatementScopeError } from './statementService';
 import { isArchivedParty } from '../../lib/contacts';
@@ -205,7 +205,7 @@ export async function emailInvoice(db: Firestore, input: EmailInvoiceInput) {
     const letter = dunningLetter({
       invoiceNumber: String(invoice.number || input.invoiceId),
       customerName: String(invoice.customerName || customer?.name || ''),
-      companyName: String(workspace.name || ''),
+      companyName: documentCompany(invoice, workspace),
       dueDate: due,
       outstandingCents,
       currency,
@@ -220,7 +220,7 @@ export async function emailInvoice(db: Firestore, input: EmailInvoiceInput) {
     );
   } else {
     const values: TemplateValues = {
-      company: String(workspace.name || ''),
+      company: documentCompany(invoice, workspace),
       customer: String(invoice.customerName || customer?.name || ''),
       number: String(invoice.number || input.invoiceId),
       amount: formatCurrency(Number(invoice.amountCents) || 0, currency),
@@ -438,7 +438,7 @@ async function sendReceipt(
   }
   const currency = emailCurrency(invoice.currency, workspace);
   const values: TemplateValues = {
-    company: String(workspace.name || ''),
+    company: documentCompany(invoice, workspace),
     customer: String(invoice.customerName || customer?.name || ''),
     number: String(invoice.number || invoiceId),
     amount: formatCurrency(amountCents, currency),
@@ -606,7 +606,7 @@ export async function emailStatements(db: Firestore, input: { workspaceId: strin
     const balance = formatCurrency(statement.endingBalanceCents, currency);
     const statementLanguage = documentLanguage(labelBranding(statement.pdf, workspace), statement.contact);
     const template = resolveTemplate('statement', workspace.emailTemplates as EmailTemplates | undefined, statementLanguage);
-    const message = renderEmail(template, { company: String(workspace.name || ''), customer: name, amount: balance, amount_due: balance, number: statement.pdf.number }, { language: statementLanguage });
+    const message = renderEmail(template, { company: documentCompany(statement.pdf, workspace), customer: name, amount: balance, amount_due: balance, number: statement.pdf.number }, { language: statementLanguage });
     const paper = againstPreference(statement.contact);
     const logBase = { workspaceId: input.workspaceId, documentType: 'statement', documentId: id, customerId: id, template: 'statement', subject: message.subject, recipient: to, sentBy: input.system ? 'schedule' : input.uid, ...(paper ? { againstPreference: paper } : {}),
       // #1293 audit S2: which statement was sent, so an entity statement and a whole-account one can be told apart
@@ -660,7 +660,7 @@ export async function emailRemittance(db: Firestore, payment: DocumentData): Pro
   }
   const currency = emailCurrency(payment.currency, workspace);
   const values: TemplateValues = {
-    company: String(workspace.name || ''),
+    company: documentCompany(undefined, workspace),
     vendor: String(vendor.name || payment.contactName || ''),
     customer: String(vendor.name || payment.contactName || ''),
     amount: formatCurrency(Number(payment.amountCents) || 0, currency),

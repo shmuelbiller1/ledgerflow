@@ -20,6 +20,7 @@ import {
 import ReportTableScroll from './ReportTableScroll';
 import { RowTable } from '../ui/RowTable';
 import { fill, useReportText } from './useReportText';
+import { formatDate } from '../../lib/utils';
 
 interface DocLike {
   id: string;
@@ -155,7 +156,7 @@ export default function SerialLotLookupReportView({ purchaseOrders: purchaseOrde
               { header: reportText('r.item', 'Item'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => <bdi>{itemName(row.itemId)}</bdi> },
               { header: reportText('r.document', 'Document'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => row.documentId },
               { header: reportText('r.type', 'Type'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => row.documentType },
-              { header: reportText('r.date-2', 'Date'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => row.date || '—' },
+              { header: reportText('r.date-2', 'Date'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => formatDate(row.date) || '—' },
               { header: reportText('r.line', 'Line'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => row.line },
               { header: reportText('r.description', 'Description'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => <bdi>{row.description || '—'}</bdi> },
               { header: reportText('r.lot', 'Lot'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => row.lotNumber || '—' },
@@ -203,8 +204,8 @@ export default function SerialLotLookupReportView({ purchaseOrders: purchaseOrde
                 { header: reportText('r.lot', 'Lot'), className: "text-left font-normal py-1 px-2", headClassName: "text-left py-1 px-2", cell: (lot) => <bdi>{lot.lotNumber}</bdi> },
                 { header: reportText('r.lines', 'Lines'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (lot) => lot.lines },
                 { header: reportText('r.units', 'Units'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (lot) => lot.quantity },
-                { header: reportText('r.first-seen', 'First seen'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (lot) => lot.firstDate || '—' },
-                { header: reportText('r.last-seen', 'Last seen'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (lot) => lot.lastDate || '—' },
+                { header: reportText('r.first-seen', 'First seen'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (lot) => formatDate(lot.firstDate) || '—' },
+                { header: reportText('r.last-seen', 'Last seen'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (lot) => formatDate(lot.lastDate) || '—' },
               ]}
             />
             {lots.length === 0 && <p className="text-sm text-[var(--muted)]">{reportText('r.no-lot-is-recorded-for-this-item', 'No lot is recorded for this item.')}</p>}
@@ -225,7 +226,7 @@ export default function SerialLotLookupReportView({ purchaseOrders: purchaseOrde
                 { header: reportText('r.serial', 'Serial'), className: "text-left font-normal py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => <bdi>{row.serial}</bdi> },
                 { header: reportText('r.document', 'Document'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => row.documentId },
                 { header: reportText('r.type', 'Type'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => row.documentType },
-                { header: reportText('r.date-2', 'Date'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => row.date || '—' },
+                { header: reportText('r.date-2', 'Date'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => formatDate(row.date) || '—' },
                 { header: reportText('r.line', 'Line'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => row.line },
                 { header: reportText('r.lot', 'Lot'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => row.lotNumber || '—' },
               ]}

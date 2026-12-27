@@ -18,7 +18,7 @@ import { recentWorkspaceIds, rememberWorkspace, switcherRows } from '../../lib/w
 import { parseNaturalLanguageEntry, ParsedCommandIntent } from '../../lib/algorithms/nl-parser';
 import { useShallow } from 'zustand/react/shallow';
 import type { DimensionNode, Transaction } from '../../types';
-import { getLocalDateISO, resolveAccountName, formatCurrency } from '../../lib/utils';
+import { formatDate, getLocalDateISO, resolveAccountName, formatCurrency } from '../../lib/utils';
 import { useTransactionActions } from '../../hooks/useTransactionActions';
 import { useEntityOperations } from '../../hooks/useEntityOperations';
 import { isPostable, lineAmount, baseAbsoluteTotal } from '../../lib/txFilters';
@@ -38,6 +38,7 @@ import { inBackground } from '../../lib/inBackground';
 import { isCollectionCapped } from '../../lib/ledgerCollections';
 import { typedAmountText } from '../../lib/currencySign';
 import { fitsTypedEntry, planTypedEntry } from '../../lib/typedEntryPlan';
+import { useEntryWho } from '../../areas/reports/ui/useEntryParties';
 import { useBankRules } from '../../hooks/useBankRules';
 import { layoutWords } from '../../locales/areas/layout';
 import { createLabelSearch, readLabelAsks } from '../../lib/labelSearch';
@@ -73,6 +74,7 @@ export default function CommandPalette({ isOpen, onClose, onAction }: CommandPal
   useLedgerCollections('bills', 'customers', 'invoices', 'vendors', 'recurring', 'inventory', 'bankLines');
   const numbered = useNumberedRecords();
   const labelCatalog = useLabelCatalog();
+  const whoOf = useEntryWho(ledger.transactions, isOpen && query.length >= 2);
   const exactMatches = useMemo(() => exactDocumentMatches(numbered, query), [numbered, query]);
   const recentRecords = useRecentRecordsStore(state => state.records);
   const { handleQuickAdd } = useTransactionActions();
@@ -241,13 +243,13 @@ export default function CommandPalette({ isOpen, onClose, onAction }: CommandPal
     ledger.transactions.filter(isPostable).forEach(t => {
       if (asks.length && !labelSearch.meets(t, asks)) return;
       
-      if (match(t.description) || matchArray(t.tags) || match(t.payee) || match(t.id)) {
+      if (match(t.description) || matchArray(t.tags) || match(whoOf(t)) || match(t.payee) || match(t.id)) {
         const absAmount = baseAbsoluteTotal(t, booksCurrency);
         results.push({
           id: `tx-${t.id}`,
           type: 'data',
           label: `${t.description || words('commandPalette.kind.transaction')} - ${formatCurrency(absAmount, booksCurrency)}`,
-          category: `${words('commandPalette.kind.transaction')} • ${t.date} ${t.tags ? '• ' + t.tags.join(', ') : ''}`,
+          category: `${words('commandPalette.kind.transaction')} • ${formatDate(t.date)} ${t.tags ? '• ' + t.tags.join(', ') : ''}`,
           actionId: 'switch-tab',
           record: { type: 'transaction', id: t.id },
               payload: { tab: 'transactions', id: t.id },
@@ -354,14 +356,17 @@ export default function CommandPalette({ isOpen, onClose, onAction }: CommandPal
       }
     });
 
-    // 6. Invoices
+    // 6. Invoices: found by the name written on them and by the customer's name today, which is the one shown
+    const named = (people: ReadonlyArray<{ id: string; name?: string }> | undefined) => new Map((people ?? []).map(p => [p.id, p.name]));
+    const customerNames = named(ledger.customers), vendorNames = named(ledger.vendors);
     ledger.invoices?.forEach(i => {
-      if (match(i.number) || match(i.customerName) || match(i.status)) {
+      const customerName = customerNames.get(i.customerId ?? '') || i.customerName || '';
+      if (match(i.number) || match(customerName) || match(i.customerName) || match(i.status)) {
         results.push({
           id: `inv-${i.id}`,
           type: 'data',
           label: words('commandPalette.invoice', { number: i.number || words('commandPalette.draft'), amount: formatCurrency(i.amountCents, i.currency) }),
-          category: words('commandPalette.invoice2', { customerName: String(i.customerName), number: String(i.number) }),
+          category: words('commandPalette.invoice2', { customerName, number: String(i.number) }),
           actionId: 'switch-tab',
           record: { type: 'invoice', id: i.id },
           payload: { tab: 'sales', id: i.id },
@@ -372,12 +377,13 @@ export default function CommandPalette({ isOpen, onClose, onAction }: CommandPal
 
     // 7. Bills
     ledger.bills?.forEach(b => {
-      if (match(b.number) || match(b.vendorName) || match(b.status)) {
+      const vendorName = vendorNames.get(b.vendorId ?? '') || b.vendorName || '';
+      if (match(b.number) || match(vendorName) || match(b.vendorName) || match(b.status)) {
         results.push({
           id: `bill-${b.id}`,
           type: 'data',
           label: words('commandPalette.bill', { number: b.number || words('commandPalette.draft'), amount: formatCurrency(b.amountCents, b.currency) }),
-          category: words('commandPalette.bill2', { vendorName: String(b.vendorName), number: String(b.number) }),
+          category: words('commandPalette.bill2', { vendorName, number: String(b.number) }),
           actionId: 'switch-tab',
           record: { type: 'bill', id: b.id },
           payload: { tab: 'purchases', id: b.id },
@@ -403,7 +409,7 @@ export default function CommandPalette({ isOpen, onClose, onAction }: CommandPal
     });
 
     return results.slice(0, 50); // Limit to top 50 results
-  }, [query, labelCatalog, ledger.transactions, ledger.projects, ledger.customers, ledger.vendors, ledger.accounts, ledger.invoices, ledger.bills, ledger.inventory, booksCurrency, words]);
+  }, [query, whoOf, labelCatalog, ledger.transactions, ledger.projects, ledger.customers, ledger.vendors, ledger.accounts, ledger.invoices, ledger.bills, ledger.inventory, booksCurrency, words]);
 
   useEffect(() => {
     const down = (e: KeyboardEvent) => {

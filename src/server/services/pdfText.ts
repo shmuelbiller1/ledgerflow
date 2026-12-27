@@ -36,8 +36,8 @@ export function wrapText(doc: Doc, text: string, width: number): string[] {
     let line = '';
     for (const word of paragraph.split(/\s+/).filter(Boolean)) {
       const next = line ? `${line} ${word}` : word;
-      if (!line || doc.widthOfString(next) <= width) { line = next; continue; }
-      out.push(line);
+      if (doc.widthOfString(next) <= width) { line = next; continue; }
+      if (line) out.push(line);
       line = word;
       // a single word longer than the column: cut it
       while (doc.widthOfString(line) > width && line.length > 1) {

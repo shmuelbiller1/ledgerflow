@@ -35,7 +35,7 @@ export function CustomersTab({ list, loading, detailOpenerId, onOpenCustomer, on
         <div className="space-y-2">
           <TagFilter tags={customerTags} value={customerTag} onChange={setCustomerTag} label={t('sales.showCustomersTag')} />
           <div className="flex flex-wrap items-center gap-2">
-            <EmailStatementsButton className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-[var(--line)] text-xs font-semibold text-[var(--muted)] hover:text-[var(--text)] disabled:opacity-50" />
+            <EmailStatementsButton className="btn-tonal" />
             <ShowArchivedToggle count={archivedCustomers} on={showArchivedCustomers} onChange={setShowArchivedCustomers} noun="customer" />
           </div>
         </div>
@@ -92,7 +92,7 @@ export function CustomersTab({ list, loading, detailOpenerId, onOpenCustomer, on
                   <button
                     type="button"
                     onClick={() => onEnterInvoice(cust)}
-                    className="inline-flex items-center justify-center min-h-11 min-w-11 p-2 text-[var(--pos)] hover:bg-[var(--pos)]/10 rounded"
+                    className="btn-quiet btn-icon text-[var(--pos)]"
                     title={t('sales.enterInvoice')}
                     aria-label={t('sales.enterInvoice2', { name: cust.name })}
                   >

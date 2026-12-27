@@ -25,7 +25,7 @@ import type { AddressInfo } from 'node:net';
 import type { Server } from 'node:http';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { resolveStatementScope } from '../lib/statementScope';
-import { formatTzDate } from '../lib/utils';
+import { formatTzDate, formatDate } from '../lib/utils';
 import StatementView from '../components/reporting/StatementView';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import { useAuthStore } from '../stores/useAuthStore';
@@ -87,7 +87,7 @@ test('the screen: opening 250.00, each row\'s running balance, closing 400.00; a
   assert.match(screen.getByText('Ending Outstanding Balance').parentElement!.textContent || '', /\$400\.00/);
   const rows = within(screen.getByText('Opening Balance Brought Forward').closest('table')!).getAllByRole('row').slice(2);
   assert.deepEqual(rows.map(r => [...r.querySelectorAll('td')].map(td => td.textContent)).map(c => [c[0], c[1], c[2], c[5]]),
-    ROWS.map(([date, type, ref, running]) => [date, type, `#${ref}`, `$${(running / 100).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',')}`]));
+    ROWS.map(([date, type, ref, running]) => [formatDate(date), type, `#${ref}`, `$${(running / 100).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',')}`]));
   cleanup();
   render(<StatementView startDate="2026-07-01" endDate="2026-06-30" />);
   assert.ok(screen.getByText('The statement period starts after it ends.'));
@@ -100,7 +100,7 @@ test('the screen with no dates: this year to today, closing 1,390.00', () => {
   render(<StatementView />);
   fireEvent.change(screen.getByLabelText(/Select Customer/), { target: { value: ACME } });
   const today = formatTzDate(new Date(), 'UTC');
-  assert.ok(screen.getByText(`Period: ${today.slice(0, 4)}-01-01 to ${today}`));
+  assert.ok(screen.getByText(`Period: ${formatDate(`${today.slice(0, 4)}-01-01`)} to ${formatDate(today)}`));
   assert.match(screen.getByText('Ending Outstanding Balance').parentElement!.textContent || '', /\$1,390\.00/);
 });
 

@@ -37,6 +37,11 @@ describe('the last day of a schedule', () => {
     assert.equal(estimateDraftsDue([plan], '2026-12-25').length, 4);
   });
 
+  test('a schedule without any day is never due and does not stop the others', () => {
+    const dayless = { ...plan, id: 'r2', nextOccurrence: undefined, createdAt: undefined } as unknown as RecurringTransaction;
+    assert.deepEqual(findDueRecurring([dayless, plan], '2026-12-25').generatedTransactions.map(g => g.templateId), ['r1', 'r1', 'r1', 'r1']);
+  });
+
   test('the cash forecast stops with it', () => {
     const forecast = (endDate?: string) => cashForecast13Week({ asOf: '2026-01-01', homeCurrency: 'USD', openingCashCents: 0, invoices: [], bills: [],
       recurring: [{ id: 'r1', label: 'Van loan', amountCents: 1_000, frequency: 'weekly', nextOccurrence: '2026-01-05', endDate, isActive: true, status: 'active', direction: 'outflow' }] });
@@ -82,7 +87,7 @@ describe('the screens', () => {
     let ok = false;
     render(<JournalView journalEntries={[entry, { ...entry, id: 'e2', description: 'Undone', reversedBy: 'x' }]} formatCurrency={String} canEdit onRepeat={async (e, repeat) => { asked.push([e.id, repeat]); return ok; }} />);
     assert.equal(screen.queryByRole('button', { name: /Repeat Undone/ }), null);
-    fireEvent.click(screen.getByRole('button', { name: 'Repeat Van loan (2026-01-05)' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Repeat Van loan (Jan 05, 2026)' }));
     const save = () => screen.getByRole<HTMLButtonElement>('button', { name: 'Schedule it' });
     assert.ok(save().disabled, 'no day yet');
     const first = addDaysYMD(getLocalDateISO(), 10);

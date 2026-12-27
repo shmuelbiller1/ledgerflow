@@ -31,7 +31,11 @@ describe('Since your last visit', () => {
     (globalThis as unknown as { localStorage: Pick<Storage, 'getItem' | 'setItem'> }).localStorage = {
       getItem: k => store.get(k) ?? null, setItem: (k, v) => { store.set(k, v); },
     };
-    assert.equal(takeLastVisit('k', '2026-10-01T09:00:00.000Z'), null);
-    assert.equal(takeLastVisit('k', '2026-10-02T09:00:00.000Z'), '2026-10-01T09:00:00.000Z');
+    const first = new Map<string, string | null>(), second = new Map<string, string | null>();
+    assert.equal(takeLastVisit('k', '2026-10-01T09:00:00.000Z', first), null);
+    assert.equal(takeLastVisit('k', '2026-10-01T09:05:00.000Z', first), null, 'back on the page: still the first visit');
+    assert.equal(takeLastVisit('k', '2026-10-02T09:00:00.000Z', second), '2026-10-01T09:00:00.000Z');
+    assert.equal(takeLastVisit('k', '2026-10-02T09:30:00.000Z', second), '2026-10-01T09:00:00.000Z', 'the news stays until the next visit');
+    assert.equal(takeLastVisit('other', '2026-10-02T09:30:00.000Z', second), null);
   });
 });

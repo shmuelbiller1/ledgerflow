@@ -1,6 +1,6 @@
 import { runCommand } from '../../lib/runCommand';
 import React, { useEffect, useState } from 'react';
-import { formatCurrency } from '../../lib/utils';
+import { formatCurrency, formatDate } from '../../lib/utils';
 import type { StockCheckReport } from '../../areas/stock/server/stockClosingService';
 import { RowTable } from '../ui/RowTable';
 import { useReportText } from './useReportText';
@@ -42,13 +42,13 @@ export const StockClosingPanel: React.FC<{ workspaceId: string | null | undefine
         <>
           {closing ? (
             <div>
-              <p>{reportText('r.closing-of', 'Closing of')} {closing.asOf}{reportText('r.stock-2', ': stock')} {money(closing.stockValueCents)}{reportText('r.inventory-account', ', Inventory account')} {money(closing.inventoryBalanceCents)}{reportText('r.difference', ', difference')} {money(closing.differenceCents)} ({closing.moveCount} {reportText('r.stock-moves-2', 'stock moves).')}</p>
+              <p>{reportText('r.closing-of', 'Closing of')} {formatDate(closing.asOf)}{reportText('r.stock-2', ': stock')} {money(closing.stockValueCents)}{reportText('r.inventory-account', ', Inventory account')} {money(closing.inventoryBalanceCents)}{reportText('r.difference', ', difference')} {money(closing.differenceCents)} ({closing.moveCount} {reportText('r.stock-moves-2', 'stock moves).')}</p>
               {closing.complete === false && (
                 <p>{reportText('r.incomplete-the-stock-value-leaves-out', 'Incomplete: the stock value leaves out')} {(closing.incompleteItems || []).map(i => `${i.itemName} (${i.reason || t('stockClosingPanel.historyStartsUnitsHasNo', { quantity: i.quantity })})`).join('; ')}.</p>
               )}
               <RowTable
                 rowHeaderColumn={false}
-                caption={(<>{reportText('r.stock-at-the-closing-of', 'Stock at the closing of')} {closing.asOf}{reportText('r.by-item-and-location', ', by item and location')}</>)}
+                caption={(<>{reportText('r.stock-at-the-closing-of', 'Stock at the closing of')} {formatDate(closing.asOf)}{reportText('r.by-item-and-location', ', by item and location')}</>)}
                 rows={closing.rows}
                 rowKey={r => `${r.itemId}|${r.locationId}`}
                 tableClassName="mt-1 w-full"

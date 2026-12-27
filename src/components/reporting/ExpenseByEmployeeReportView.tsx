@@ -5,7 +5,7 @@ import { useAuthStore } from '../../stores/useAuthStore';
 import { useDataNeedsStore } from '../../stores/useDataNeedsStore';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { loadAttachmentLinkIndex, type AttachmentLinkIndexRow } from '../../services/attachmentActions';
-import { formatCurrency } from '../../lib/utils';
+import { formatCurrency, formatDate } from '../../lib/utils';
 import { downloadCsv } from '../../lib/csvExport';
 import {
   expenseByEmployee, expenseByEmployeeCsvRows, EXPENSE_BY_EMPLOYEE_CSV_HEADERS,
@@ -88,7 +88,7 @@ export default function ExpenseByEmployeeReportView({ startDate = '', endDate = 
           <>
             {reportText('r.expense-claims-by-employee', 'Expense claims by employee')}
             {startDate || endDate
-              ? fill(reportText('r.0-to-1', ', {0} to {1}'), { 0: startDate || words('expenseByEmployeeReportView.anyDate'), 1: endDate || words('expenseByEmployeeReportView.anyDate') })
+              ? fill(reportText('r.0-to-1', ', {0} to {1}'), { 0: formatDate(startDate) || words('expenseByEmployeeReportView.anyDate'), 1: formatDate(endDate) || words('expenseByEmployeeReportView.anyDate') })
               : ` ${reportText('r.in-the-loaded-history', 'in the loaded history')}`}
           </>
         }
@@ -187,7 +187,7 @@ export default function ExpenseByEmployeeReportView({ startDate = '', endDate = 
               header: reportText('r.date-2', 'Date'),
               headClassName: 'text-left py-1 px-2',
               className: 'py-1 px-2',
-              cell: (row) => row.date || '—',
+              cell: (row) => formatDate(row.date) || '—',
             },
             {
               header: reportText('r.claim', 'Claim'),

@@ -5,9 +5,10 @@ import { getDb, FieldValue } from "../db/firestore";
 import { checkoutSessionClaimId, getStripe, stripeId, type Stripe } from "../services/stripeService";
 import { recordStripeInvoicePayment } from "../services/onlinePaymentService";
 import { recordInvoicePaymentFailed, recordSubscriptionPaymentFailed } from "../services/paymentFailureService";
-import { planCredits, recordSubscriptionRenewed, recordSubscriptionUpdated } from "../services/subscriptionLifecycleService";
+import { NO_EARLIER_SUBSCRIPTION, planCredits, recordSubscriptionRenewed, recordSubscriptionUpdated } from "../services/subscriptionLifecycleService";
 import { refundSecondSubscription, reportFailedRefund, stillCharging } from "../services/secondSubscription";
 import { logger } from "../utils/logger";
+import { billingCycleOf } from "../../lib/plans";
 
 /** Routes moved out of server.ts (F-01). Registered before the JSON body parser: Stripe signs the raw body. */
 export function registerStripeWebhookRoutes(app: express.Express, _ctx: ServerContext): void {
@@ -92,12 +93,13 @@ export function registerStripeWebhookRoutes(app: express.Express, _ctx: ServerCo
                 // writer stores both, so a checkout-initialized workspace can tell an active
                 // subscription from a stored override.
                 subscriptionPlan: plan,
-                billingCycle: "monthly",
+                billingCycle: billingCycleOf(session.metadata?.period),
                 computeLimit: creditsToGrant,
                 stripeCustomerId: stripeId(session.customer),
                 stripeSubscriptionId: incomingSubId,
                 subscriptionStatus: 'active',
                 planEndsAt: null,
+                ...(isNewSubscription ? NO_EARLIER_SUBSCRIPTION : {}),
                 lastUpgradedAt: new Date().toISOString()
               };
 
@@ -173,6 +175,7 @@ export function registerStripeWebhookRoutes(app: express.Express, _ctx: ServerCo
               // plan as a current entitlement.
               subscriptionPlan: null,
               planEndsAt: null,
+              ...NO_EARLIER_SUBSCRIPTION,
               // The grant baseline captured the entitlement this cancellation just removed (review
               // P1): leaving planBeforeGrant at 'pro' would restore Pro allowances once the grant
               // ends, though Stripe no longer bills for it. Downgrade it to the plan they now have,

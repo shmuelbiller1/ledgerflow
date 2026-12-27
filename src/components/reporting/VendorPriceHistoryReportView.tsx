@@ -6,7 +6,7 @@ import { useDataNeedsStore } from '../../stores/useDataNeedsStore';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { priceTrend, vendorPriceHistory, vendorPriceHistoryCsvRows, VENDOR_PRICE_HISTORY_CSV_HEADERS, type VendorPriceRow } from '../../lib/vendorPriceHistory';
 import { validCustomReportPeriod } from '../../lib/reportCustomPeriod';
-import { formatCurrency } from '../../lib/utils';
+import { formatCurrency, formatDate } from '../../lib/utils';
 import { downloadCsv } from '../../lib/csvExport';
 import ReportTableScroll from './ReportTableScroll';
 import { RowTable } from '../ui/RowTable';
@@ -99,7 +99,7 @@ export function VendorPriceHistoryPanel({ from = '', to = '' }: { from?: string;
     <ReportTableScroll>
       <RowTable
         rowClassName="border-b border-[var(--line)]/50"
-        caption={(<>{reportText('r.recorded-purchase-prices', 'Recorded purchase prices')} {windowValid ? `${from} – ${to}` : reportText('r.all-recorded-bills', '(all recorded bills)')}</>)}
+        caption={(<>{reportText('r.recorded-purchase-prices', 'Recorded purchase prices')} {windowValid ? `${formatDate(from)} – ${formatDate(to)}` : reportText('r.all-recorded-bills', '(all recorded bills)')}</>)}
         rows={rows}
         rowKey={row => keyOf(row)}
         captionClassName=""
@@ -151,10 +151,10 @@ function PriceChart({ row, rows, currency, onChoose, keyOf }: { row: VendorPrice
       <line x1={padding} y1={height - padding} x2={width - padding} y2={height - padding} stroke="currentColor" strokeOpacity="0.3" />
       <line x1={padding} y1={padding} x2={padding} y2={height - padding} stroke="currentColor" strokeOpacity="0.3" />
       <text x={padding} y={padding - 8} fontSize="11" fill="currentColor">{formatCurrency(high, row.currency)}</text>
-      <text x={padding} y={height - padding + 16} fontSize="11" fill="currentColor">{formatCurrency(low, row.currency)} · {row.points[0].date}</text>
-      <text x={width - padding} y={height - padding + 16} fontSize="11" fill="currentColor" textAnchor="end">{row.points[row.points.length - 1].date}</text>
+      <text x={padding} y={height - padding + 16} fontSize="11" fill="currentColor">{formatCurrency(low, row.currency)} · {formatDate(row.points[0].date)}</text>
+      <text x={width - padding} y={height - padding + 16} fontSize="11" fill="currentColor" textAnchor="end">{formatDate(row.points[row.points.length - 1].date)}</text>
       <path d={path} fill="none" stroke="currentColor" strokeWidth="2" />
-      {row.points.map((point, index) => <circle key={`${point.documentId}:${point.date}:${point.quantity}:${point.unitCents}`} cx={x(index)} cy={y(point.unitCents)} r="3" fill="currentColor"><title>{fill(reportText('r.0-1-2-units', '{0}: {1} ({2} units)'), { 0: point.date, 1: formatCurrency(point.unitCents, row.currency), 2: point.quantity })}</title></circle>)}
+      {row.points.map((point, index) => <circle key={`${point.documentId}:${point.date}:${point.quantity}:${point.unitCents}`} cx={x(index)} cy={y(point.unitCents)} r="3" fill="currentColor"><title>{fill(reportText('r.0-1-2-units', '{0}: {1} ({2} units)'), { 0: formatDate(point.date), 1: formatCurrency(point.unitCents, row.currency), 2: point.quantity })}</title></circle>)}
     </svg>
     <p className="text-xs text-[var(--muted)]">{reportText('r.unit-cost-in', 'Unit cost in')} {row.currency === currency ? reportText('r.the-workspace-currency', 'the workspace currency') : row.currency}; {span === 1 ? reportText('r.the-cost-has-not-moved', 'the cost has not moved') : reportText('r.the-vertical-axis-spans-the-lowest-and-highest-r', 'the vertical axis spans the lowest and highest recorded cost')}.</p>
   </div>;
