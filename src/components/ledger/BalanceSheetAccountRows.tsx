@@ -1,7 +1,7 @@
 import { ExternalLink } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import type { ChartAccount, Transaction } from '../../types';
-import { isPostable, isTransactionInDateRange } from '../../lib/txFilters';
+import { entriesForAccounts } from '../../lib/statementDrill';
 import type { AccountGroupLayoutRow } from '../../lib/accountGroups';
 import { AccountGroupRow, AccountGroupSubtotal } from './AccountGroupControls';
 import type { ExplainRequest } from '../layout/DrillDownModal';
@@ -68,7 +68,7 @@ export function BalanceSheetAccountRows({
             onToggle={() => onToggleGroup(acc.id)}>
             <button
               type="button" onClick={() => {
-                const matchedTxs = transactions.filter(t => isPostable(t) && isTransactionInDateRange(t, undefined, asOfDate) && t.lines?.some(l => l.accountId === acc.id || l.accountName === acc.name));
+                const matchedTxs = entriesForAccounts(transactions, [acc.id], undefined, asOfDate);
                 onDrillDown({ accountName: acc.name, transactions: matchedTxs, explain: { accountIds: [acc.id], endDate: asOfDate || undefined, expectedCents: curVal, sign: greenWhen === 'up' ? 1 : -1 } });
               }}
               title={words('balanceSheetAccountRows.clickDrillDownInto', { name: acc.name })}

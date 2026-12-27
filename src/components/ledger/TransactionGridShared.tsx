@@ -17,6 +17,7 @@ import TransactionRow from '../transactions/TransactionRow';
 
 import { useLedgerStore } from '../../stores/useLedgerStore';
 
+import type { EntryLabel } from '../../areas/reports/domain/entryLabels';
 import { useLedgerComputation } from '../../hooks/useLedgerComputation';
 
 import { useTimeout } from '../../hooks/useTimeout';
@@ -120,7 +121,8 @@ export interface VirtualRowProps extends ListChildComponentProps {
     onVoid: (id: string) => void;
     onUpdate?: (id: string, updates: Partial<Transaction>) => void;
     onCreateRule: (tx: Transaction) => void;
-    onProjectClick: (projectName: string) => void;
+    onProjectClick: (project: string) => void;
+    projectLabel?: EntryLabel;
     setSplittingTxId: (id: string | null) => void;
     setFocusedCell: (v: VirtualRowProps['data']['focusedCell']) => void;
     setEditingCell: (v: VirtualRowProps['data']['editingCell']) => void;
@@ -174,6 +176,7 @@ export const VirtualRow = React.memo(({ index, style, data }: VirtualRowProps) =
         onUpdate={data.onUpdate}
         onCreateRule={data.onCreateRule}
         onProjectClick={data.onProjectClick}
+        projectLabel={data.projectLabel}
         onSplit={(id) => data.setSplittingTxId(id)}
         onToggleFlag={data.onToggleFlag}
         onDuplicate={data.onDuplicate}
@@ -251,9 +254,11 @@ export const VirtualRow = React.memo(({ index, style, data }: VirtualRowProps) =
             <div data-editor-column="project" style={editorStyle('project')} className="relative z-[70] pointer-events-auto">
               <GridEditor
                 label={t('transactionGridShared.transactionProject')}
-                value={tx.project || ''}
+                value={data.projectLabel?.text(tx) ?? (tx.project || '')}
                 onSave={(v) => {
                   const next = String(v ?? '').trim();
+                  // left as it was: an entry of two projects stays with both
+                  if (next === (data.projectLabel?.text(tx) ?? (tx.project || ''))) { data.setEditingCell(null); return; }
                   data.onUpdate?.(tx.id, {
                     project: next,
                     lines: (tx.lines || []).map(l => {

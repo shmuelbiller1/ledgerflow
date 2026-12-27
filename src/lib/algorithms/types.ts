@@ -65,6 +65,8 @@ export interface AlgorithmContext {
     customers?: AlgorithmCustomer[];
     projects?: Pick<Project, 'id' | 'name'>[];
     dimensionNodes?: DimensionNode[];
+    /** the accounts chosen for the books' own postings */
+    accountMappings?: Record<string, string>;
   };
   readonly accounting: {
     isCash: (accountId: string) => boolean;

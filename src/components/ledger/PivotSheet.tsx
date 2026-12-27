@@ -82,7 +82,7 @@ function usePivotSheetModel({ transactions, isEmbedded = false, homeCurrency }: 
     setPeriod(layout.period as PeriodFilter);
   };
   const removeLayout = (name: string) => { if (!layoutWorkspace) return; const next = deleteLayout(layoutWorkspace, name); if (next) setLayouts(next); };
-  const [drillDownTarget, setDrillDownTarget] = useState<{ title: string; transactions: Transaction[] } | null>(null);
+  const [drillDownTarget, setDrillDownTarget] = useState<PivotDrill | null>(null);
 
   const toggleGroup = (groupId: string) => {
     const newExpanded = new Set(expandedGroups);
@@ -185,9 +185,8 @@ function usePivotSheetModel({ transactions, isEmbedded = false, homeCurrency }: 
 
   // 1. FLAT MODE COMPILATION (Line-accurate Aggregation)
   const groupedData = useMemo(() => {
-    const groups: Record<string, { total: number, items: Transaction[], lineCount: number, own: { total: number, lineCount: number } }> = table();
-    const seenTxInGroup: Record<string, Set<string>> = table();
-    
+    const groups: Record<string, { total: number, items: Transaction[], amounts: Shares, lineCount: number, own: { total: number, lineCount: number } }> = table();
+
     scopedTransactions.forEach(t => {
       const linesToProcess = (t.lines && t.lines.length > 0) 
         ? t.lines 
@@ -208,17 +207,12 @@ function usePivotSheetModel({ transactions, isEmbedded = false, homeCurrency }: 
 
         for (const group of new Set([key, ...valuesAbove(groupBy, key)])) {
           if (!groups[group]) {
-            groups[group] = { total: 0, items: [], lineCount: 0, own: { total: 0, lineCount: 0 } };
-            seenTxInGroup[group] = new Set();
+            groups[group] = { total: 0, items: [], amounts: new Map(), lineCount: 0, own: { total: 0, lineCount: 0 } };
           }
           groups[group].total += convertedCents;
           groups[group].lineCount += 1;
           if (group === key) { groups[group].own.total += convertedCents; groups[group].own.lineCount += 1; }
-
-          if (!seenTxInGroup[group].has(t.id)) {
-            seenTxInGroup[group].add(t.id);
-            groups[group].items.push(t);
-          }
+          addShare(groups[group].items, groups[group].amounts, t, convertedCents);
         }
       });
     });
@@ -229,20 +223,20 @@ function usePivotSheetModel({ transactions, isEmbedded = false, homeCurrency }: 
   // 2. CROSS-TAB MATRIX MODE COMPILATION
   const matrixData = useMemo(() => {
     if (pivotMode !== 'matrix') {
-      return { rows: [], cols: [], cells: {}, cellItems: {}, rowTotals: {}, rowItems: {}, colTotals: {}, colItems: {}, allItems: [], grandTotal: 0 };
+      return { rows: [], cols: [], cells: {}, cellItems: {}, cellAmounts: {}, rowTotals: {}, rowItems: {}, rowAmounts: {}, colTotals: {}, colItems: {}, colAmounts: {}, allItems: [], allAmounts: new Map() as Shares, grandTotal: 0 };
     }
 
     const cells: Record<string, Record<string, number>> = table();
     const cellItems: Record<string, Record<string, Transaction[]>> = table();
-    const seenCellTxs: Record<string, Record<string, Set<string>>> = table();
+    const cellAmounts: Record<string, Record<string, Shares>> = table();
     const rowTotals: Record<string, number> = table();
     const rowItems: Record<string, Transaction[]> = table();
-    const seenRowTxs: Record<string, Set<string>> = table();
+    const rowAmounts: Record<string, Shares> = table();
     const colTotals: Record<string, number> = table();
     const colItems: Record<string, Transaction[]> = table();
-    const seenColTxs: Record<string, Set<string>> = table();
+    const colAmounts: Record<string, Shares> = table();
     const allItems: Transaction[] = [];
-    const seenAllTxs = new Set<string>();
+    const allAmounts: Shares = new Map();
     let grandTotal = 0;
 
     const rowKeys = new Set<string>();
@@ -274,34 +268,22 @@ function usePivotSheetModel({ transactions, isEmbedded = false, homeCurrency }: 
             colKeys.add(c);
             if (!cells[r]) cells[r] = table();
             cells[r][c] = (cells[r][c] || 0) + convertedCents;
-            if (!cellItems[r]) { cellItems[r] = table(); seenCellTxs[r] = table(); }
-            if (!cellItems[r][c]) { cellItems[r][c] = []; seenCellTxs[r][c] = new Set(); }
-            if (!seenCellTxs[r][c].has(t.id)) {
-              seenCellTxs[r][c].add(t.id);
-              cellItems[r][c].push(t);
-            }
+            if (!cellItems[r]) { cellItems[r] = table(); cellAmounts[r] = table(); }
+            if (!cellItems[r][c]) { cellItems[r][c] = []; cellAmounts[r][c] = new Map(); }
+            addShare(cellItems[r][c], cellAmounts[r][c], t, convertedCents);
           }
           // a line is in a row (or column) once, however many levels it has across
           rowTotals[r] = (rowTotals[r] || 0) + convertedCents;
-          if (!rowItems[r]) { rowItems[r] = []; seenRowTxs[r] = new Set(); }
-          if (!seenRowTxs[r].has(t.id)) {
-            seenRowTxs[r].add(t.id);
-            rowItems[r].push(t);
-          }
+          if (!rowItems[r]) { rowItems[r] = []; rowAmounts[r] = new Map(); }
+          addShare(rowItems[r], rowAmounts[r], t, convertedCents);
         }
         for (const c of colsOfLine) {
           colTotals[c] = (colTotals[c] || 0) + convertedCents;
-          if (!colItems[c]) { colItems[c] = []; seenColTxs[c] = new Set(); }
-          if (!seenColTxs[c].has(t.id)) {
-            seenColTxs[c].add(t.id);
-            colItems[c].push(t);
-          }
+          if (!colItems[c]) { colItems[c] = []; colAmounts[c] = new Map(); }
+          addShare(colItems[c], colAmounts[c], t, convertedCents);
         }
 
-        if (!seenAllTxs.has(t.id)) {
-          seenAllTxs.add(t.id);
-          allItems.push(t);
-        }
+        addShare(allItems, allAmounts, t, convertedCents);
         grandTotal += convertedCents;
       });
     });
@@ -316,18 +298,28 @@ function usePivotSheetModel({ transactions, isEmbedded = false, homeCurrency }: 
       rows: sortedRows,
       cols: sortedCols,
       cells,
-      cellItems,
+      cellItems, cellAmounts,
       rowTotals,
-      rowItems,
+      rowItems, rowAmounts,
       colTotals,
-      colItems,
-      allItems,
+      colItems, colAmounts,
+      allItems, allAmounts,
       grandTotal
     };
 
   }, [scopedTransactions, pivotMode, rowDim, colDim, searchTerm, getLineDimensionValue, formatDimensionDisplay, valuesAbove, homeCurrency, payeeOf]);
 
   return { homeCurrency, layouts, saveCurrentLayout, applyLayout, removeLayout, transactions, isEmbedded, accounts, activeDimensions, pivotMode, setPivotMode, rowDim, setRowDim, colDim, setColDim, groupBy, setGroupBy, searchTerm, setSearchTerm, hasLevels, withLevels, setWithLevels, period, setPeriod, customStartDate, setCustomStartDate, customEndDate, setCustomEndDate, expandedGroups, drillDownTarget, setDrillDownTarget, toggleGroup, scopedTransactions, formatDimensionDisplay, groupedData, matrixData };
+}
+
+/** The entries behind one figure, and what each of them put into it: an entry can be spread over several figures. */
+export interface PivotDrill { title: string; transactions: Transaction[]; amounts: Shares }
+type Shares = Map<string, number>;
+
+/** Counts one line of an entry into a figure's list; the entry is listed once. */
+function addShare(items: Transaction[], shares: Shares, entry: Transaction, cents: number) {
+  if (!shares.has(entry.id)) items.push(entry);
+  shares.set(entry.id, (shares.get(entry.id) ?? 0) + cents);
 }
 
 export type PivotSheetModel = NonNullable<ReturnType<typeof usePivotSheetModel>>;

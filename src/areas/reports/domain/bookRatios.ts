@@ -28,6 +28,8 @@ export interface ForeignBooks {
   entries: readonly Transaction[];
   invoices?: readonly OpenDocument[];
   bills?: readonly OpenDocument[];
+  /** the accounts chosen for the books' own postings (`defaultAccountMappings`) */
+  mappings?: Record<string, string>;
 }
 
 /**
@@ -51,7 +53,7 @@ export function foreignPositions(books: ForeignBooks, home: string, asOfDate: st
     add(currency, account.type === 'asset' ? account.balanceCents || 0 : -(account.balanceCents || 0));
   }
   // the part of an invoice held back until the work is accepted stands in an account of its own
-  const heldBack = findRetainageReceivable([...books.accounts])?.id;
+  const heldBack = findRetainageReceivable([...books.accounts], books.mappings)?.id;
   const inKeptAccount = new Set<string>(), heldInKeptAccount = new Set<string>();
   // where a document stands now: an entry that was taken back holds nothing any more
   const takenBack = takenBackEntries(books.entries);

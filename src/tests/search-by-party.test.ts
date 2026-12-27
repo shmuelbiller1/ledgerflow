@@ -46,3 +46,17 @@ test('account: and code: look at every line of an entry, not only its first', ()
   assert.deepEqual(find('code:1010'), ['other', 'paid', 'typed']);
   assert.deepEqual(find('account:rent payee:dune'), ['other']);
 });
+
+test('an account clicked in the chart shows the entries on it: not its namesake\'s, and under its name of today', () => {
+  const chart = [...accounts, { id: 'rent2', name: 'Rent', code: '6001', type: 'expense' }] as ChartAccount[];
+  const second = { ...entry('second', 'Garage', ['rent', 'bank']), lines: [{ accountId: 'rent2', accountName: 'Garage rent', amountCents: 10_000 }, { accountId: 'bank', accountName: 'Checking', amountCents: -10_000 }] };
+  const on = (account: string, endDate?: string) => TransactionQueryEngine.query({
+    normalized: [...books, second] as typeof books, filterCriteria: { account, endDate }, searchTerm: '', accounts: chart, activeView: null, dimensionNodes: [], currency: 'USD',
+    thresholds: { avg: 0, totalVolume: 0, percentiles: { top10: 0, top25: 0, bottom10: 0 } },
+  }).map(t => t.id).sort((a, b) => a.localeCompare(b));
+  assert.deepEqual(on('rent'), ['billed', 'other']);
+  assert.deepEqual(on('rent2'), ['second']);
+  assert.deepEqual(on('bank'), ['other', 'paid', 'second', 'typed'], 'any line, not only the first');
+  assert.deepEqual(on('Rent'), ['billed', 'other', 'second'], 'a name still works, for all who carry it');
+  assert.deepEqual(on('bank', '2026-03-31'), [], 'up to the day of the figure');
+});

@@ -7,11 +7,13 @@ import { Project, Transaction } from '../../types';
 
 import { safeConfirm } from '../../lib/utils';
 import { useProjectResults } from '../../hooks/useProjectResults';
-import { isPostable } from '../../lib/txFilters';
+import { projectSuppliers } from '../../areas/reports/domain/projectSuppliers';
+import { useBookCurrency } from '../../hooks/useBookCurrency';
 import { toast } from 'sonner';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { isProjectEntry } from '../../lib/projectLines';
+import { inlineRecordAdapter } from '../../lib/inlineRecordAdapter';
 import { jobNameOnScreen } from '../../areas/work/ui/jobNameOnScreen';
 import { jobReader } from '../../areas/work/domain/jobNames';
 import { useCommandDispatcher } from '../../hooks/useSystemContext';
@@ -53,10 +55,14 @@ function useProjectsModel() {
   const bills = useLedgerStore(s => s.bills);
   useLedgerStore(s => s.budgets);
   const vendors = useLedgerStore(s => s.vendors);
+  const payments = useLedgerStore(s => s.payments);
+  const vendorCredits = useLedgerStore(s => s.vendorCredits);
+  const accounts = useLedgerStore(s => s.accounts);
+  const homeCurrency = useBookCurrency();
   const dimensionNodes = useLedgerStore(s => s.dimensionNodes);
   const jobs = useMemo(() => jobReader(projects, dimensionNodes || []), [projects, dimensionNodes]);
   const isProjectTx = useCallback((t: Transaction, p: Project) => isProjectEntry(t, p, dimensionNodes || [], jobs), [dimensionNodes, jobs]);
-  const { loading } = useLedgerCollections('bills', 'budgets', 'vendors');
+  const { loading } = useLedgerCollections('bills', 'budgets', 'payments', 'vendorCredits', 'vendors');
   useCommandDispatcher();
   const { addEntity, updateEntity } = useEntityOperations();
   const onAdd = (data: Partial<Project>) => addEntity('projects', { ...data, ...(data.name ? { name: jobNameOnScreen(data.name).name } : {}) });
@@ -64,7 +70,7 @@ function useProjectsModel() {
     const job = data.name ? jobNameOnScreen(data.name, id) : null;
     const sent = job ? { ...data, name: job.name } : data;
     const answer = await updateEntity('projects', id, openedAs ? { ...sent, openedAs } : sent);
-    if (answer) job?.saved();
+    if (answer) await job?.saved(() => inlineRecordAdapter.read({ collection: 'projects', id }));
     return answer;
   };
   const onDelete = async (id: string) => {
@@ -239,30 +245,10 @@ function useProjectsModel() {
     const selectedP = projects.find(p => p.id === selectedProjectId);
     if (!selectedP) return [];
 
-    const vendorIds = new Set<string>();
+    return projectSuppliers(selectedProjectId, vendors, { bills, payments, vendorCredits }, { transactions, accounts, nodes: dimensionNodes || [], projects, homeCurrency });
+  }, [selectedProjectId, projects, transactions, accounts, bills, payments, vendorCredits, vendors, dimensionNodes, homeCurrency]);
 
-    transactions.forEach(t => {
-      if (isPostable(t) && isProjectTx(t, selectedP)) {
-        if (t.metadata?.vendorId) {
-          vendorIds.add(t.metadata.vendorId);
-        }
-        if (t.payee) {
-          const matched = vendors.find(v => v.name.toLowerCase() === t.payee?.toLowerCase());
-          if (matched) vendorIds.add(matched.id);
-        }
-      }
-    });
-
-    (bills || []).forEach(b => {
-      if (b.projectId === selectedProjectId || b.metadata?.projectId === selectedProjectId) {
-        if (b.vendorId) vendorIds.add(b.vendorId);
-      }
-    });
-
-    return vendors.filter(v => vendorIds.has(v.id));
-  }, [selectedProjectId, projects, transactions, bills, vendors, isProjectTx]);
-
-  return { canWrite, withOccurrenceKeys, isProjectTx, formId, projects, transactions, loading, onUpdate, searchTerm, setSearchTerm, activeSubTab, setActiveSubTab, isNewProjectModalOpen, setIsNewProjectModalOpen, closeNewProjectModal, overlay1DialogProps, overlay1TitleId, editingProject, setEditingProject, closeEditProjectModal, overlay2DialogProps, overlay2TitleId, selectedProjectId, setSelectedProjectId, newProject, setNewProject, selectedTemplateId, projectTemplates, handleApplyTemplate, handleToggleProjectTask, handleSaveProjectTemplate, handleAddProject, handleUpdateProject, handleDeleteProject, filteredProjects, projectStats, resultsState, retryResults, selectedProject, projectVendors };
+  return { canWrite, withOccurrenceKeys, formId, projects, transactions, loading, onUpdate, searchTerm, setSearchTerm, activeSubTab, setActiveSubTab, isNewProjectModalOpen, setIsNewProjectModalOpen, closeNewProjectModal, overlay1DialogProps, overlay1TitleId, editingProject, setEditingProject, closeEditProjectModal, overlay2DialogProps, overlay2TitleId, selectedProjectId, setSelectedProjectId, newProject, setNewProject, selectedTemplateId, projectTemplates, handleApplyTemplate, handleToggleProjectTask, handleSaveProjectTemplate, handleAddProject, handleUpdateProject, handleDeleteProject, filteredProjects, projectStats, resultsState, retryResults, selectedProject, projectVendors };
 }
 
 export type ProjectsModel = NonNullable<ReturnType<typeof useProjectsModel>>;

@@ -12,6 +12,7 @@ import {
   AlertCircle
 } from 'lucide-react';
 import { motion } from 'motion/react';
+import { projectNames } from '../../areas/reports/domain/entryLabels';
 import { aiService } from '../../services/aiService';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
@@ -51,18 +52,13 @@ export default function AICommandCenter({ isOpen, onClose, onFilter, businessCon
     setIsProcessing(true);
     setQuery(queryText);
     try {
-      const { accounts, transactions } = useLedgerStore.getState();
-      const uniqueProjects = Array.from(new Set(
-        transactions
-          .map((t) => t.projectId || t.project)
-          .filter(Boolean)
-      )) as string[];
+      const { accounts, projects, dimensionNodes } = useLedgerStore.getState();
 
       const resolved = await aiService.parseQuery(
         queryText, 
         businessContext, 
         accounts.map(a => a.name), 
-        uniqueProjects,
+        projectNames(projects, dimensionNodes),
         useAuthStore.getState().getCurrentWorkspace()?.currency
       );
       const criteria = resolved || {};

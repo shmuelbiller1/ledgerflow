@@ -5,6 +5,8 @@ import React, { useState } from 'react';
 import { cleanup, fireEvent, render } from '@testing-library/react';
 import { ActiveFilterChips } from '../components/ledger/ActiveFilterChips';
 import type { FilterCriteria } from '../types';
+import { useLedgerStore } from '../stores/useLedgerStore';
+import { makeChartAccount } from './fixtures';
 
 function Harness() {
   const [filters, setFilters] = useState<FilterCriteria>({ selectedProjects: ['פרויקט א', 'Project B'], selectedClasses: [], minAmount: 0, startDate: '2024-02-01' });
@@ -29,4 +31,11 @@ test('Clear All removes both local search and all applied filters without empty 
   const view = render(<Harness />);
   try { fireEvent.click(view.getByRole('button', { name: 'Clear All' })); assert.equal(view.queryByRole('region', { name: 'Active filters' }), null); assert.deepEqual(JSON.parse(view.getByRole('status').textContent || '{}'), { filters: {}, search: '' }); }
   finally { cleanup(); }
+});
+test('an account chosen by its id is said by its name', () => {
+  const before = useLedgerStore.getState().accounts;
+  useLedgerStore.setState({ accounts: [makeChartAccount({ id: 'rent', name: 'Rent' })] });
+  const view = render(<ActiveFilterChips filters={{ account: 'rent' }} search="" onFilters={() => {}} onSearch={() => {}} />);
+  try { assert.ok(view.getByRole('button', { name: 'Remove Account: Rent filter' })); }
+  finally { cleanup(); useLedgerStore.setState({ accounts: before }); }
 });

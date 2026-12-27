@@ -39,6 +39,25 @@ describe('Account Register', () => {
   });
   afterEach(() => cleanup());
 
+  test('a search finds an entry by the customer it is with today, though the entry keeps an older name', () => {
+    useLedgerStore.setState({
+      customers: [{ id: 'c1', name: 'Orchard Café' }] as never,
+      transactions: [
+        makeTransaction({ id: 't1', date: '2026-05-01', description: 'Sale', payee: 'Old Orchard', metadata: { customerId: 'c1' }, lines: [line('bank', 50000), line('sales', -50000)] }),
+        makeTransaction({ id: 't2', date: '2026-05-02', description: 'Another sale', payee: 'Someone', lines: [line('bank', 100), line('sales', -100)] }),
+      ],
+    });
+    render(<AccountRegisterView />);
+    const search = (typed: string) => { fireEvent.change(screen.getByRole('textbox'), { target: { value: typed } }); return rows(); };
+    assert.equal(rows().length, 2);
+    for (const typed of ['orchard café ', 'old orchard']) {
+      const found = search(typed);
+      assert.equal(found.length, 1, typed);
+      assert.match(found[0], /Orchard Café/);
+    }
+    assert.equal(search('someone').length, 1);
+  });
+
   test('bank: newest first, running balance from the opening balance, drafts left out', () => {
     render(<AccountRegisterView />);
     assert.match(balanceCard('Current Register Balance'), new RegExp(moneyPattern(130000)));
