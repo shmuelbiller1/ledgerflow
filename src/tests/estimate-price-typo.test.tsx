@@ -29,4 +29,27 @@ test('a mistyped price is kept as typed, adds nothing to the total and blocks sa
   fireEvent.change(price(), { target: { value: '12.50' } });
   assert.deepEqual([lines[0].rateCents, lines[0].amountCents], [1250, 2500]);
   assert.doesNotMatch(String(estimateLinesProblem(lines as never)), /Enter the price/);
+  assert.equal(price().getAttribute('aria-invalid'), null);
+  assert.equal(screen.queryByRole('alert'), null);
+});
+
+test('letters or a negative price show a plain message beside the price and keep the line unsaveable', () => {
+  let lines: Array<Record<string, unknown>> = [{ id: 'e1', description: 'Setup', quantity: 2, quantityText: '2', rateCents: 0, amountCents: 0, accountId: '', priceText: '' }];
+  function Harness() {
+    const [state, setState] = React.useState(lines);
+    return <EstimateLinesEditor lines={state as never} onChange={next => { lines = next as never; setState(lines); }} currency="USD" />;
+  }
+  render(<Harness />);
+  const price = () => screen.getByLabelText(/^Price, line 1/) as HTMLInputElement;
+  for (const value of ['-5', '12abc']) {
+    fireEvent.change(price(), { target: { value } });
+    assert.equal(price().getAttribute('aria-invalid'), 'true', value);
+    assert.match(screen.getByRole('alert').textContent || '', /Enter the price/, value);
+    assert.ok(Number(lines[0].rateCents) < 0, value);
+    assert.equal(lines[0].amountCents, 0, value);
+    assert.match(String(estimateLinesProblem(lines as never)), /Enter the price/, value);
+  }
+  fireEvent.change(price(), { target: { value: '20' } });
+  assert.equal(screen.queryByRole('alert'), null);
+  assert.deepEqual([lines[0].rateCents, lines[0].amountCents], [2000, 4000]);
 });

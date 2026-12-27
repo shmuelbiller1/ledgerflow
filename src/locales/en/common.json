@@ -53,6 +53,7 @@
   "documentLineEditor.actions": "Actions",
   "documentLineEditor.addItem": "Add Item",
   "documentLineEditor.addLine": "Add Line",
+  "documentLineEditor.enterValidAmount": "Enter a valid amount",
   "documentLineEditor.addSplit": "Add Split",
   "documentLineEditor.addSplitExpense": "Add Split Expense",
   "documentLineEditor.amount": "Amount ({currency})",

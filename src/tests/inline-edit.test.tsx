@@ -43,6 +43,31 @@ describe('Edit in place: on screen', () => {
   afterEach(() => cleanup());
   const edit = (label: string) => fireEvent.click(screen.getByRole('button', { name: inlineEditName(`Edit ${label}`) }));
 
+  test('Enter save returns focus to the edit button', async () => {
+    render(<InlineEdit value="Acme" label="Customer name" onSave={() => {}} />);
+    edit('Customer name');
+    const box = screen.getByLabelText('Customer name');
+    fireEvent.change(box, { target: { value: 'Acme 2' } });
+    await act(async () => { fireEvent.keyDown(box, { key: 'Enter' }); });
+    assert.equal(document.activeElement, screen.getByRole('button', { name: inlineEditName('Edit Customer name') }));
+  });
+
+  test('a refused Enter does not pull focus back to the edit button on a later leave', async () => {
+    render(<InlineEdit value={5} kind="number" label="Quantity" onSave={() => {}} />);
+    edit('Quantity');
+    const box = screen.getByLabelText('Quantity');
+    fireEvent.change(box, { target: { value: 'abc' } });
+    await act(async () => { fireEvent.keyDown(box, { key: 'Enter' }); });
+    assert.match(screen.getByRole('alert').textContent || '', /Enter a number/);
+    fireEvent.change(box, { target: { value: '5' } });
+    const other = document.createElement('button');
+    document.body.appendChild(other);
+    other.focus();
+    await act(async () => { fireEvent.blur(box); });
+    assert.equal(document.activeElement, other, 'focus stays where the person tabbed, not back on edit');
+    other.remove();
+  });
+
   test('Enter saves the typed value; nothing is saved when unchanged; Esc cancels', async () => {
     const saved: unknown[] = [];
     render(<InlineEdit value="1 Main St" label="Address of Acme" onSave={v => { saved.push(v); }} />);

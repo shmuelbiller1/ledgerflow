@@ -183,6 +183,8 @@
   "inventoryColumns.standardCost": "עלות התקן של {name}",
   "inventoryColumns.standardCostLockedWhileStandard": "עלות התקן נעולה כל עוד יש מלאי שנרשם לפיה; שערכו, או הביאו את המלאי לאפס במכירה או בספירה קודם.",
   "inventoryColumns.standardCostZeroMore": "עלות תקן היא אפס או יותר",
+  "inventoryColumns.costZeroMore": "עלות ליחידה היא אפס או יותר",
+  "inventoryColumns.priceZeroMore": "מחיר הוא אפס או יותר",
   "inventoryColumns.stockCannotBeBelowZero": "המלאי לא יכול להיות מתחת לאפס",
   "inventoryColumns.stockHistory": "היסטוריית המלאי",
   "inventoryColumns.strategicValue": "חשיבות",
