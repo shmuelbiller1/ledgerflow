@@ -150,13 +150,13 @@ export default function StockAdjustDialog({ item, workspaceId, accounts, currenc
             )}
             <div>
               <label htmlFor="stock-adjust-qty" className={stockLabelClass}>{t('consignmentStockPanel.quantity')}</label>
-              {item.measurementUnit && <span className="ms-1 text-[11px] text-[var(--muted)]">({item.measurementUnit})</span>}
+              {item.measurementUnit && <span className="ms-1 text-xs text-[var(--muted)]">({item.measurementUnit})</span>}
               <input id="stock-adjust-qty" type="number" min="0" step="any" required value={quantity} onChange={e => setQuantity(e.target.value)} className={['input-field', stockFieldClass].filter(Boolean).join(' ')} />
             </div>
             {kind === 'purchase' && (
               <div>
                 <label htmlFor="stock-adjust-cost" className={stockLabelClass}>{t('stockAdjustDialog.costPerUnit')}</label>
-                <span className="ms-1 text-[11px] text-[var(--muted)]">({currency || openBooksCurrency()})</span>
+                <span className="ms-1 text-xs text-[var(--muted)]">({currency || openBooksCurrency()})</span>
                 <input id="stock-adjust-cost" type="number" min="0" step={amountStep(currency || openBooksCurrency())} required value={unitCost} onChange={e => setUnitCost(e.target.value)} className={['input-field', stockFieldClass].filter(Boolean).join(' ')} />
               </div>
             )}

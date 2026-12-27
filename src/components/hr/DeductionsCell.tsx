@@ -169,7 +169,7 @@ export function DeductionsCell({ employee, canWrite }: { employee: Employee; can
                     <label className="block">{how === 'amount' ? t('deductionsCell.amount') : t('deductionsCell.percent')}
                       <input type="number" min="0" step={how === 'amount' ? amountStep(currency) : '0.5'} value={value} onChange={e => setValue(e.target.value)} className="input-field mt-1 w-full rounded-lg border border-[var(--line)] p-2" />
                     </label>
-                    {how === 'amount' && <span className="block text-[11px] text-[var(--muted)]">{currency}</span>}
+                    {how === 'amount' && <span className="block text-xs text-[var(--muted)]">{currency}</span>}
                   </div>
                   {kind === 'garnishment' && (
                     <label className="block col-span-2">{t('deductionsCell.mostOrderAllowsDisposableEarnings')}

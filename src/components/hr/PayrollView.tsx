@@ -58,7 +58,8 @@ const PayrollViewContent: React.FC = () => {
   const setPayRuns = useLedgerStore(s => s.setPayRuns);
   const accounts = useLedgerStore(s => s.accounts) as ChartAccount[];
   const baseCurrency = useLedgerStore(s => s.baseCurrency) || openBooksCurrency();
-  const { loading: payrollLoading } = useLedgerCollections('employees', 'payRuns');
+  const { loading: payrollLoadingRaw } = useLedgerCollections('employees', 'payRuns');
+  const payrollLoading = payrollLoadingRaw && employees.length === 0 && payRuns.length === 0;
   const failedNeeds = useDataNeedsStore(s => s.failed);
   const retryNeed = useDataNeedsStore(s => s.retry);
   const payrollLoadError = failedNeeds.employees || failedNeeds.payRuns || '';
@@ -219,9 +220,9 @@ const PayrollViewContent: React.FC = () => {
     (async () => {
       const answer = await runCommand<{ entries?: PayableTime[] }>({ path: `/api/v1/workspaces/${encodeURIComponent(currentWorkspace.id)}/time` });
       return answer.entries || [];
-    })().then(list => { if (live) { setPayableTime(list); setPayableTimeError(''); } }).catch(() => { if (live) setPayableTimeError(t('payrollView.couldNotLoadApprovedTime')); });
+    })().then(list => { if (live) { setPayableTime(list); setPayableTimeError(''); } }).catch(() => { if (live) setPayableTimeError(hrWords.t('payrollView.couldNotLoadApprovedTime')); });
     return () => { live = false; };
-  }, [anyHourly, currentWorkspace?.id, canRunPayroll, payableTimeRetry, t]);
+  }, [anyHourly, currentWorkspace?.id, canRunPayroll, payableTimeRetry]);
 
   // Auto-calculated pay run preview
   const calculatedPayRun = useMemo(() => {

@@ -193,7 +193,7 @@ test('Amounts and quantities keep currency, minor units and item units', () => {
   assert.match(read('src/areas/stock/ui/InventoryItemDialog.tsx'), /editingItem\.quantityAtHand\}\{editingItem\.measurementUnit/);
   assert.match(read('src/components/reporting/PickPackShipPanel.tsx'), /displayRowQty\(row\)/);
   assert.match(read('src/lib/warehouseWorkflows.ts'), /measurementUnit: item\?\.measurementUnit/);
-  assert.match(read('src/components/hr/DeductionsCell.tsx'), /how === 'amount' && <span className="block text-\[11px\] text-\[var\(--muted\)\]">\{currency\}<\/span>/);
+  assert.match(read('src/components/hr/DeductionsCell.tsx'), /how === 'amount' && <span className="block text-xs text-\[var\(--muted\)\]">\{currency\}<\/span>/);
   assert.match(read('src/components/hr/HourlyPayCell.tsx'), /\{t\('hourlyPayCell\.hourlyRate'\)\} \(\{currency\}\)/);
   assert.match(read('src/areas/stock/ui/StockAdjustDialog.tsx'), /\(\{currency \|\| openBooksCurrency\(\)\}\)<\/span>/);
   assert.match(read('src/components/hr/IsraelForm102Review.tsx'), /placeholder=\{formatDecimal\(0, 'ILS'\)\}/);

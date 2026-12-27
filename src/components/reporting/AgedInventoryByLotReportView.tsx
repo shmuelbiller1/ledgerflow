@@ -117,7 +117,7 @@ export default function AgedInventoryByLotReportView({
           <Download className="w-4 h-4" aria-hidden="true" /> {reportText('r.export-csv', 'Export CSV')}
         </button>
       </div>
-      {ordersError && <p role="alert" className="text-sm text-[var(--neg)]">{reportText('r.failed-orders', 'Purchase orders could not be loaded, so lot purchase details are incomplete.')}</p>}
+      {ordersError && <p role="alert" className="text-sm text-[var(--neg)]">{reportText('r.could-not-read-purchase-orders', 'Could not read purchase orders.')}</p>}
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-[var(--panel)] border border-[var(--line)] rounded-xl p-4">
         <div>
