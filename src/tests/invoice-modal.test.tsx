@@ -150,6 +150,23 @@ describe('Invoice dialog', () => {
     assert.equal(saved[0].amountCents, 5000);
   });
 
+  test('a saved invoice without stored terms keeps its due date when the invoice date changes', () => {
+    setup({
+      id: 'inv-terms', number: 'INV-8', customerId: 'c1', customerName: 'Acme Ltd', status: 'sent', date: '2026-09-01', dueDate: '2026-09-30',
+      items: [{ id: 'l1', description: 'Work', quantity: 1, rateCents: 5000, amountCents: 5000, accountId: 'rev' }],
+      metadata: { terms: 'Net 30' },
+    });
+    type(input('Invoice Date'), '2026-09-10');
+    assert.equal(input('Due Date').value, '2026-09-30', 'a saved due date is not reset to the invoice date');
+  });
+
+  test('a new invoice keeps a due date typed before the invoice date changes', () => {
+    setup();
+    type(input('Due Date'), '2026-10-15');
+    type(input('Invoice Date'), '2026-09-10');
+    assert.equal(input('Due Date').value, '2026-10-15', 'a typed due date stays when the invoice date changes');
+  });
+
   test('editing a legacy invoice without a due date uses its invoice date', async () => {
     const saved = setup({
       id: 'legacy', number: 'INV-6', customerId: 'c1', customerName: 'Acme Ltd', status: 'sent', date: '2026-05-01',
