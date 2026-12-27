@@ -1,0 +1,40 @@
+{
+  "asked": [
+    "ביטול תשלום ללקוח",
+    "בטל תשלום מלקוח",
+    "בטל תשלום לספק",
+    "בטל קבלה",
+    "תבטל קבלת תשלום",
+    "בטל תשלום הלוואה",
+    "בטל חשבון ספק",
+    "בטל חשבונית ספק",
+    "מחק חשבונית",
+    "מחק תשלום של לקוח",
+    "למחוק תשלום לספק",
+    "למחוק לקוח",
+    "מחק פקודת יומן",
+    "תמחק הוצאה",
+    "שיק חוזר",
+    "בטל את התאמת הבנק",
+    "anular pago de cliente",
+    "anular un pago a un proveedor",
+    "anular factura de proveedor",
+    "cancelar factura",
+    "borrar cliente",
+    "eliminar asiento",
+    "borrar gasto",
+    "void חשבונית",
+    "delete חשבונית"
+  ],
+  "mixed": {
+    "undo payment for לקוח": "payment.void",
+    "void payment from סניף חיפה": "payment.void",
+    "delete invoice for חברה": "invoice.delete",
+    "void bill from Nueva Era": "bill.delete",
+    "undo payment from Nueva Era": "payment.void",
+    "refund customer Paga": "payment.creditrefund",
+    "create invoice for Cliente SA": "invoice.create",
+    "divide a bank transaction": "reconciliations.banklinesplit",
+    "pay supplier חשבונית": "payment.receive"
+  }
+}

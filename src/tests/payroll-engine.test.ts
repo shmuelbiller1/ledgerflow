@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test, describe } from 'node:test';
-import { computePeriodPayroll, PAYROLL_DISCLAIMER } from '../lib/payroll-engine.js';
+import { computePeriodPayroll, PAYROLL_DISCLAIMER } from '../areas/payroll/domain/payroll-engine.js';
 import { Employee } from '../types.js';
 
 describe('Payroll Engine Mathematical Tie-Out & Cap Verification', () => {

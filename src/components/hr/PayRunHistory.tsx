@@ -16,7 +16,7 @@ import { useLedgerStore } from '../../stores/useLedgerStore';
 import { formatCurrency, formatDate } from '../../lib/utils';
 import type { PayRun } from '../../types';
 import { DirectDepositDialog } from './DirectDepositDialog';
-import { LocalTaxNotCalculatedNote } from './LocalTaxNotCalculatedNote';
+import { LocalTaxNotCalculatedNote } from '../../areas/payroll/ui/LocalTaxNotCalculatedNote';
 import { hrWords } from '../../locales/areas/hr';
 import { useArea } from '../../locales/useArea';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
@@ -78,7 +78,7 @@ export function PayRunHistory({ payRuns, canRunPayroll, onDone, onError }: {
   };
 
   return (
-    <div className="bg-[var(--surface)] border border-[var(--line)] rounded-lg overflow-hidden shadow-xs">
+    <div className="bg-[var(--surface)] border border-[var(--line)] rounded-lg relative overflow-hidden shadow-xs">
       <TanStackDataGrid
         data={payRuns}
         getRowId={(run) => run.id}
@@ -122,7 +122,7 @@ export function PayRunHistory({ payRuns, canRunPayroll, onDone, onError }: {
             id: 'employees', header: listText('list.employees'), accessorFn: (run) => run.employeeCount,
             cell: ({ row: { original: run } }) => (
               <div className="text-center text-[var(--muted)]">
-                <>{t('payRunHistory.teamMembers', { employeeCount: run.employeeCount })}</>
+                <>{t(run.employeeCount === 1 ? 'payRunHistory.teamMember' : 'payRunHistory.teamMembers', { employeeCount: run.employeeCount })}</>
               </div>
             ),
           },

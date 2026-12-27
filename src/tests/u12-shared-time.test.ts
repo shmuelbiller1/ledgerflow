@@ -15,8 +15,8 @@ import crypto from 'crypto';
 import type { AddressInfo } from 'node:net';
 import type { Server } from 'node:http';
 import type { Firestore } from '../server/db/pgFirestore';
-import { hourlyGrossCents, hoursToPay, sharedTime, sharedTimeMessage, type PayableTime } from '../lib/hourlyPay';
-import { payRunTotals } from '../lib/payRunPosting';
+import { hourlyGrossCents, hoursToPay, sharedTime, sharedTimeMessage, type PayableTime } from '../areas/payroll/domain/hourlyPay';
+import { payRunTotals } from '../areas/payroll/domain/payRunPosting';
 import type { Employee } from '../types';
 
 const hourly = (extra: Partial<Employee> = {}): Employee => ({

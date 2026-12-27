@@ -257,3 +257,12 @@ bookkeepers, posting nothing. No other tool changed. The test files the entries 
 - 26 Dec, company name on documents (SF-34): a new branding field, saved by the same two commands and roles (owner, accountant). Flo's branding tools refuse it, and a save that does not name it keeps the stored one (`company-name-on-documents.test.tsx`, `how-to-pay-postgres.test.ts`). The public invoice, estimate and customer pages show this name where they showed the name of the books; nothing else is added to them. The test files the entries name were run and pass.
 
 - 26 Dec, plans paid by the year (#1423 CR9): the checkout takes `period` (`month` or `year`, anything else is refused) and the price still comes only from `src/lib/plans.ts`. The payment period is kept from the checkout session Stripe returns or signs, not from the browser. Who may open, check or manage a payment did not change. The test files the entries name were run and pass, with `yearly-plans.test.ts`.
+
+## 27 Dec: an email about an invoice, approved by a person
+
+`invoice.email` is new: Flo and connected apps may write an email to a customer about an invoice (owner, 27 Dec: "apps can prepare
+emails that go out after I approve"). Drafting sends nothing. It goes out after a signed-in owner, accountant or bookkeeper accepts
+the draft that shows the address, the subject and the whole text; an API key cannot run it. The address is always the one kept on
+the customer; the input takes none. It is on no list of what may be recorded alone or through an app (`recordingRules.ts`), the
+rule for invoices over the approval limit holds, and a changed address or amount is read again first. Proven on the real database in
+`invoice-email-draft-postgres.test.ts`.

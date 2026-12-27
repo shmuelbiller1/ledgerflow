@@ -163,7 +163,7 @@
   "inboxView.ask": "Preguntar",
   "inboxView.autoPostCalibrated99": "Registrar {count} coincidencias claras (99 % o más)",
   "inboxView.checkTheseGuesses": "Revisar estas sugerencias ({count})",
-  "inboxView.decideOnceApplyManyMerchant": "Decide una vez y aplícalo a muchos ({count} grupos de comercios)",
+  "inboxView.decideOnceApplyManyMerchant": "Decide una vez y aplícalo a muchos (grupos: {count})",
   "inboxView.eachLineSaysWhyAccept": "Cada línea dice por qué. Acéptalas de una vez o abre una para cambiarla.",
   "inboxView.entriesWaitingYouEachOne": "Asientos que esperan por ti. Cada uno dice por qué sugiere una cuenta: una regla, el mismo beneficiario antes o una suposición.",
   "inboxView.entryWasAcceptedButRule": "El asiento se aceptó, pero la regla no se guardó",

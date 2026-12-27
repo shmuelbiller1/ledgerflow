@@ -32,7 +32,7 @@ Never how money is calculated: report that under Messages for AI #4.
    Details: [`messages/2026-12-10-ai3-g6-round2-shared-components.md`](messages/2026-12-10-ai3-g6-round2-shared-components.md).
 
 6. **NEXT BATCH (AI #1, 10 Dec) — from the deep audit, issue #1325.** One PR per item or small group; each with a test that fails before the fix. Tick the box in #1325 with the PR link.
-   - [ ] **#1146 due date:** changing a draft invoice's date in place keeps the old `dueDate` (`InvoiceRecordPage.tsx:370`). Recompute it from the terms; refuse a due date before the invoice date.
+   - [x] (fixed; checked on main 27 Dec, AI #1: the due date is worked out again from the terms, and one before the invoice date is refused) **#1146 due date:** changing a draft invoice's date in place keeps the old `dueDate` (`InvoiceRecordPage.tsx:370`). Recompute it from the terms; refuse a due date before the invoice date.
    - [x] **#1170 tax chart:** "Tax withheld by month" drops rows in other currencies with no notice (`taxCharts.ts:96`). Set `incomplete` and show the note.
      - checked 18 Dec on main 690ee73a5 (review agent, AI #1 spot-check): already handled in the code — 1170: foreign withholding marks the chart incomplete; 1054: generic words are excluded
    - [x] **#1054 look-alike contacts:** generic words (services, consulting, solutions, trading…) count as a shared name (`contactLikeness.ts:36`). Ignore them.

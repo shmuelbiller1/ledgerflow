@@ -18,6 +18,8 @@
  * transaction-count nexus test. Read-only; money is whole cents in the workspace currency.
  */
 import { formatCurrency, formatDecimal } from './moneyFormat';
+import { monthTitle } from './monthTitle';
+import { formatDate } from './utils';
 import { COUNTED_SALES, type TaxReturnBox } from './taxCodes';
 import { exemptionOn } from './taxExemption';
 import {
@@ -398,8 +400,8 @@ export function usQuarterJourney(input: UsQuarterInput): UsQuarter {
       screenLabel: taxWords.t('israelMonthJourney.settingsTaxProfiles'),
       status: permits.length ? 'done' : 'attention',
       detail: permits.length
-        ? taxWords.t('usQuarterJourney.usSalesTaxPermitS', { count: permits.length, endDate, permits: permits.map(p => `${p.state} ${p.permitNumber}`).join(', ') })
-        : taxWords.t('usQuarterJourney.noUsSalesTaxPermit', { endDate }),
+        ? taxWords.t('usQuarterJourney.usSalesTaxPermitS', { count: permits.length, endDate: formatDate(endDate), permits: permits.map(p => `${p.state} ${p.permitNumber}`).join(', ') })
+        : taxWords.t('usQuarterJourney.noUsSalesTaxPermit', { endDate: formatDate(endDate) }),
       figures: [{ label: taxWords.t('usQuarterJourney.permitsForce'), count: permits.length }],
       returns: [],
     },
@@ -413,7 +415,7 @@ export function usQuarterJourney(input: UsQuarterInput): UsQuarter {
       status: !permits.length ? 'not-applicable' : returns.every(r => r.filed) ? 'done' : 'attention',
       detail: !permits.length
         ? taxWords.t('usQuarterJourney.noPermitRecordedSoThere')
-        : returns.map(r => r.filed ? taxWords.t('usQuarterJourney.grossTaxableTaxRecordedAs', { state: r.state, permitNumber: r.permitNumber, amount: money(r.grossSalesCents, currency), amount2: money(r.taxableSalesCents, currency), amount3: money(r.taxCollectedCents, currency) }) : r.dueDate ? r.dueDate < input.today ? taxWords.t('usQuarterJourney.grossTaxableTaxPlanningDue', { state: r.state, permitNumber: r.permitNumber, amount: money(r.grossSalesCents, currency), amount2: money(r.taxableSalesCents, currency), amount3: money(r.taxCollectedCents, currency), dueDate: r.dueDate }) : taxWords.t('usQuarterJourney.grossTaxableTaxPlanningDue2', { state: r.state, permitNumber: r.permitNumber, amount: money(r.grossSalesCents, currency), amount2: money(r.taxableSalesCents, currency), amount3: money(r.taxCollectedCents, currency), dueDate: r.dueDate }) : taxWords.t('usQuarterJourney.grossTaxableTaxPlanningCalendar', { state: r.state, permitNumber: r.permitNumber, amount: money(r.grossSalesCents, currency), amount2: money(r.taxableSalesCents, currency), amount3: money(r.taxCollectedCents, currency) })).join(' '),
+        : returns.map(r => r.filed ? taxWords.t('usQuarterJourney.grossTaxableTaxRecordedAs', { state: r.state, permitNumber: r.permitNumber, amount: money(r.grossSalesCents, currency), amount2: money(r.taxableSalesCents, currency), amount3: money(r.taxCollectedCents, currency) }) : r.dueDate ? r.dueDate < input.today ? taxWords.t('usQuarterJourney.grossTaxableTaxPlanningDue', { state: r.state, permitNumber: r.permitNumber, amount: money(r.grossSalesCents, currency), amount2: money(r.taxableSalesCents, currency), amount3: money(r.taxCollectedCents, currency), dueDate: formatDate(r.dueDate) }) : taxWords.t('usQuarterJourney.grossTaxableTaxPlanningDue2', { state: r.state, permitNumber: r.permitNumber, amount: money(r.grossSalesCents, currency), amount2: money(r.taxableSalesCents, currency), amount3: money(r.taxCollectedCents, currency), dueDate: formatDate(r.dueDate) }) : taxWords.t('usQuarterJourney.grossTaxableTaxPlanningCalendar', { state: r.state, permitNumber: r.permitNumber, amount: money(r.grossSalesCents, currency), amount2: money(r.taxableSalesCents, currency), amount3: money(r.taxCollectedCents, currency) })).join(' '),
       figures: returns.flatMap(r => [
         { label: taxWords.t('usQuarterJourney.grossSales', { state: r.state }), cents: r.grossSalesCents, note: taxWords.t('israelMonthJourney.documentSCounted', { documentCount: r.documentCount }) },
         { label: taxWords.t('usQuarterJourney.exemptSales', { state: r.state }), cents: r.exemptSalesCents },
@@ -505,7 +507,7 @@ export function usQuarterJourney(input: UsQuarterInput): UsQuarter {
       detail: !months.length
         ? taxWords.t('usQuarterJourney.quarterNotReadableSoIts')
         : [
-          openMonths.length ? taxWords.t('usQuarterJourney.stillOpen', { months: openMonths.join(', ') }) : taxWords.t('usQuarterJourney.allClosed', { months: months.join(', ') }),
+          openMonths.length ? taxWords.t('usQuarterJourney.stillOpen', { months: openMonths.map(m => monthTitle(m)).join(', ') }) : taxWords.t('usQuarterJourney.allClosed', { months: months.map(m => monthTitle(m)).join(', ') }),
           unfiled.length
             ? taxWords.t('usQuarterJourney.waitingBeRecordedAsFiled', { returns: unfiled.map(r => `${r.state} ${r.permitNumber}`).join(', ') })
             : taxWords.t('usQuarterJourney.noStateReturnQuarterWaiting'),
