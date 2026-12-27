@@ -101,7 +101,7 @@ export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPrevi
             ><X aria-hidden="true" size={18} /></button>
           </div>
 
-          {refreshError && <div role="status" className="px-6 py-3">{t('transactionEditModalView.couldNotRefreshEntryYour')} <button type="button" aria-label={t('transactionEditModalView.retryEntryRefresh')} onClick={onRetryRefresh}>{t('transactionEditModalView.tryAgain')}</button></div>}
+          {refreshError && <div role="status" className="px-6 py-3">{t('transactionEditModalView.couldNotRefreshEntryYour')} <button type="button" aria-label={t('transactionEditModalView.tryAgainEntryRefresh')} onClick={onRetryRefresh}>{t('transactionEditModalView.tryAgain')}</button></div>}
 
           {/* Form Content body */}
           <div className="flex-1 overflow-y-auto p-4 md:p-6 lg:p-8 space-y-8">
@@ -751,7 +751,7 @@ export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPrevi
               disabled={isLocked}
               loadingText={isReverseMode ? t('transactionEditModalView.postingReversalCorrection') : t('transactionEditModalView.recording')}
               className={cn(
-                "px-5 py-2 rounded-xl text-xs font-bold transition-all shadow-md disabled:opacity-100 disabled:cursor-not-allowed disabled:text-[var(--muted)] disabled:shadow-none",
+                "px-5 py-2 rounded-xl text-xs font-bold transition-all shadow-md disabled:opacity-100 disabled:cursor-not-allowed disabled:bg-[var(--surface)] disabled:text-[var(--muted)] disabled:shadow-none",
                 isReverseMode 
                   ? "bg-[var(--brass)] text-[var(--on-brass)] hover:bg-[var(--brass-hover)] shadow-indigo-600/20" 
                   : "bg-[var(--surface)] text-[var(--text)] hover:bg-[var(--surface)] shadow-zinc-800/15"

@@ -597,9 +597,16 @@ export async function reviewSandbox(req: Request, scope: Scope, intent: SandboxR
       // one overlay transaction for the whole batch: a step that cannot draft refuses the call and leaves
       // nothing behind, exactly like a single add
       await batch.draft(id, async phase => {
+        // Positions stay contiguous even when an entry is skipped as a duplicate: the old
+        // `base + index + 1` counted skipped entries, leaving gaps in the review order.
+        let nextPosition = all.at(-1)?.position ?? 0;
+        const seenIds = new Set(all.map(existing => existing.id));
         for (const [index, entry] of intent.steps.entries()) {
-          if (entry.stepId && all.some(existing => existing.id === entry.stepId)) continue;
-          const step = { id: entry.stepId ?? randomUUID(), position: (all.at(-1)?.position ?? 0) + index + 1, command: entry.command, input: entry.input, attemptId: execution?.attemptId ?? null };
+          if (entry.stepId && seenIds.has(entry.stepId)) continue;
+          const assignedId = entry.stepId ?? randomUUID();
+          seenIds.add(assignedId);
+          nextPosition += 1;
+          const step = { id: assignedId, position: nextPosition, command: entry.command, input: entry.input, attemptId: execution?.attemptId ?? null };
           // each entry allocates its own new record ids: the slot map is per step, so two entries of the
           // same command never propose the same new document id
           try {

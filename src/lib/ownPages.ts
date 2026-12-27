@@ -24,6 +24,8 @@ export const OWN_PAGE_REPORTS: Readonly<Record<string, OwnPageReport>> = {
   'expenses-by-vendor': { dates: 'period', labels: true, compare: true },
   'ar-aging-summary': { dates: 'as-of', labels: true, compare: false, tab: 'ar-aging' },
   'ap-aging-summary': { dates: 'as-of', labels: true, compare: false, tab: 'ap-aging' },
+  'open-invoices': { dates: 'as-of', labels: true, compare: false, tab: 'ar-aging' },
+  'open-bills': { dates: 'as-of', labels: true, compare: false, tab: 'ap-aging' },
   'budget-vs-actual': { dates: 'period', labels: false, compare: false, tab: 'budget-actual' },
   'tax-summary': { dates: 'period', labels: true, compare: true, tab: 'tax-liability' },
   'inventory-valuation': { dates: 'as-of', labels: false, compare: false, tab: 'inventory-valuation' },

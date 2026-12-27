@@ -5,7 +5,7 @@ import { uiLanguageNow } from '../../../lib/i18n/uiLanguageNow';
 import type { MovingPeriod } from '../../../lib/ownPages';
 
 /** Reports whose name is kept with these pages. */
-const NAMED_HERE = {
+export const NAMED_HERE = {
   'month-end-checklist': 'ownPages.monthEndChecklist', profitability: 'ownPages.profitability',
   'depreciation-ledger': 'ownPages.depreciationLedger', 'vendor-1099-readiness': 'ownPages.vendor1099', 'vendor-withholding': 'ownPages.vendorWithholding',
 } as const;

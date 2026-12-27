@@ -4,6 +4,7 @@ import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { useCurrentRole } from '../../hooks/useCurrentRole';
 import { DEFAULT_WORKSPACE_DIMENSIONS, displayDimensionName } from '../../lib/dimensionUtils';
+import { billAccounts } from '../../areas/purchases/domain/billAccounts';
 import type { DocumentDefaults } from '../../lib/documentDefaults';
 import { commonWords } from '../../locales/areas/common';
 import { useArea } from '../../locales/useArea';
@@ -20,7 +21,8 @@ export default function DocumentDefaultsEditor({ side, value, onChange, showTax 
   const nodes = useLedgerStore(s => s.dimensionNodes);
   const axes = useAuthStore(s => s.getCurrentWorkspace()?.dimensions) || DEFAULT_WORKSPACE_DIMENSIONS;
   const viewer = useCurrentRole() === 'viewer';
-  const choices = accounts.filter(a => !a.isArchived && (side === 'customer' ? ['income', 'revenue'].includes(a.type) : side === 'vendor' ? ['expense', 'cost_of_goods', 'asset'].includes(a.type) : ['income', 'revenue', 'expense', 'cost_of_goods', 'asset'].includes(a.type)));
+  const bought = new Set(side === 'customer' ? [] : billAccounts(accounts));
+  const choices = accounts.filter(a => bought.has(a) || (side !== 'vendor' && !a.isArchived && ['income', 'revenue'].includes(a.type)));
   const codes = taxRates.filter(t => t.type === 'Sales' && (side === 'customer' ? t.appliesTo !== 'purchases' : side === 'vendor' ? t.appliesTo !== 'sales' : true));
   const field = 'min-h-11 w-full min-w-0 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--text)]';
   return <fieldset disabled={viewer} className="min-w-0 space-y-3 rounded-xl border border-[var(--line)] p-3">

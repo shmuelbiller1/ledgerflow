@@ -1,6 +1,6 @@
 import type { AlgoResult, AlgorithmDefinition } from './types';
 import { detectRecurrences } from './recurrence';
-import { projectResults } from './project-results';
+import { projectResults } from '../../areas/work/domain/project-results';
 import { addMonthsYMD } from '../calendarDate';
 import { formatCurrency } from '../../lib/moneyFormat';
 import { currencyDigits } from '../../lib/currencyMinorUnits';

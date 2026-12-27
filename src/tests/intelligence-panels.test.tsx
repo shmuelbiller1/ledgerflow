@@ -3,7 +3,7 @@ import test, { afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
 import { cleanup, render } from '@testing-library/react';
-import { ProjectProfitMatrix } from '../components/intelligence/ProjectProfitMatrix';
+import { ProjectProfitMatrix } from '../areas/work/ui/ProjectProfitMatrix';
 import { D3LedgerVisualizer } from '../components/intelligence/D3LedgerVisualizer';
 
 globalThis.ResizeObserver = window.ResizeObserver;

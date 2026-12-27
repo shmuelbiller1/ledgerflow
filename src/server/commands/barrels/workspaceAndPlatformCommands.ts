@@ -67,7 +67,7 @@ import { entityProfilesSaveCommand } from '../entityProfiles';
 import { stageDefineCommand, stageMoveCommand } from '../stages';
 import { supportMessageCommand, supportStatusCommand, supportTicketCommand } from '../support';
 import { supportPlatformStatusCommand, supportThreadReplyCommand, supportTicketTagsCommand } from '../supportThreads';
-import { taskCreateCommand, taskRemoveCommand, taskStatusCommand } from '../tasks';
+import { taskCreateCommand, taskRemoveCommand, taskStatusCommand } from '../../../areas/work/commands/tasks';
 import {
   timeInvoiceCommand,
   timeLogCommand,
@@ -75,7 +75,7 @@ import {
   timeRatesCommand,
   timeRemoveCommand,
   timeUpdateCommand,
-} from '../time';
+} from '../../../areas/work/commands/time';
 import { userPreferencesCommand } from '../userPreferences';
 import { watchCreateCommand, watchRemoveCommand } from '../watches';
 import { webhookCommands } from '../webhooks';

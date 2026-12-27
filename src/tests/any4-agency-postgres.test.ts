@@ -22,8 +22,8 @@
  */
 import assert from 'node:assert/strict';
 import { after, before, describe, test } from 'node:test';
-import { timeByPersonProject } from '../lib/timeByPersonProject';
-import { invoiceLinesFromTime, projectLabelOf, type TimeEntry, type TimeRates } from '../lib/timeEntries';
+import { timeByPersonProject } from '../areas/work/domain/timeByPersonProject';
+import { invoiceLinesFromTime, projectLabelOf, type TimeEntry, type TimeRates } from '../areas/work/domain/timeEntries';
 import { startCompanies, type Companies, type Company, type Row } from './helpers/companyJourney';
 
 const PROJECTS = ['Website', 'Booking app', 'Brand refresh'];

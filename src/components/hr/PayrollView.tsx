@@ -408,16 +408,20 @@ const PayrollViewContent: React.FC = () => {
       {/* Tab Switcher */}
       <div className="flex border-b border-[var(--line)] bg-[var(--elevated)]/60 p-1 rounded-lg w-fit">
         <button
+          type="button"
+          aria-pressed={activeTab === 'runs'}
           onClick={() => setActiveTab('runs')}
-          className={`px-4 py-1.5 text-xs font-semibold rounded-md transition-colors cursor-pointer ${
+          className={`option-state px-4 py-1.5 text-xs font-semibold rounded-md transition-colors cursor-pointer ${
             activeTab === 'runs' ? 'bg-[var(--surface)] text-[var(--text)] shadow-xs' : 'text-[var(--muted)] hover:text-[var(--text)]'
           }`}
         >
           {t('payrollView.payRunsHistory', { count: payRuns.length })}
         </button>
         <button
+          type="button"
+          aria-pressed={activeTab === 'employees'}
           onClick={() => setActiveTab('employees')}
-          className={`px-4 py-1.5 text-xs font-semibold rounded-md transition-colors cursor-pointer ${
+          className={`option-state px-4 py-1.5 text-xs font-semibold rounded-md transition-colors cursor-pointer ${
             activeTab === 'employees' ? 'bg-[var(--surface)] text-[var(--text)] shadow-xs' : 'text-[var(--muted)] hover:text-[var(--text)]'
           }`}
         >
@@ -513,7 +517,7 @@ const PayrollViewContent: React.FC = () => {
                     <div className="text-right font-mono font-medium text-[var(--text)]">
                       <>
                         {isHourly(emp) ? '' : formatCurrency(emp.salaryCents || 0, bookCurrency)}
-                        <div>
+                        <div className="flex flex-col items-end gap-1">
                           <HourlyPayCell employee={emp} canWrite={canWrite} />
                           <EmployeeLabelsCell employee={emp} canWrite={canWrite} />
                         </div>

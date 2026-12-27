@@ -23,5 +23,7 @@
   "registeredReportView.cashBasis": "בסיס מזומן",
   "registeredReportView.accrualBasis": "בסיס מצטבר",
   "registeredReportView.refresh": "רענן",
-  "registeredReportExplorer.books-overview.title": "מצב הספרים"
+  "registeredReportExplorer.books-overview.title": "מצב הספרים",
+  "registeredReportExplorer.open-invoices.title": "חשבוניות שלא שולמו, אחת אחת",
+  "registeredReportExplorer.open-bills.title": "חשבונות ספקים שלא שולמו, אחד אחד"
 }

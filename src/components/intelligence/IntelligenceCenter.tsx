@@ -2,7 +2,7 @@ import { minorToMajor } from '../../lib/currencyMinorUnits';
 import { projectResults } from '../../lib/projectResults';
 import { CHANNELS } from './intelligenceChannels';
 import IntelligenceChannelGroup from './IntelligenceChannelGroup';
-import { ProjectProfitMatrix } from './ProjectProfitMatrix';
+import { ProjectProfitMatrix } from '../../areas/work/ui/ProjectProfitMatrix';
 
 import React, { useState, useMemo } from 'react';
 import { motion, AnimatePresence } from 'motion/react';

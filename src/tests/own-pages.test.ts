@@ -7,6 +7,8 @@ import {
 import { listRegisteredReportsMetadata } from '../server/services/registeredReportsService';
 import type { ReportOutput } from '../server/reports/registry';
 import { isSyncedKey, isLayoutKey, belongsTo } from '../lib/layoutPreferences';
+import { NAMED_HERE } from '../components/reporting/ownPages/useOwnPageWords';
+import { registeredReportScreensRows } from '../locales/both/registered-report-screens';
 import { ownPagesKey } from '../lib/ownPages';
 
 const part = (over: Partial<OwnPagePart> = {}): OwnPagePart => ({ report: 'profit-and-loss', period: 'this-month', compare: 'none', labels: '', ...over });
@@ -15,6 +17,14 @@ test('the table of reports says what the server says: every report, its dates an
   const server = Object.fromEntries(listRegisteredReportsMetadata().map(r => [r.id, { dates: r.contract.dates, labels: Boolean(r.contract.labels) }]));
   const here = Object.fromEntries(Object.entries(OWN_PAGE_REPORTS).map(([id, r]) => [id, { dates: r.dates, labels: r.labels }]));
   assert.deepEqual(here, server);
+});
+
+test('every report a page can hold has a name in each language', () => {
+  const rows = registeredReportScreensRows as Record<string, { en: string; he: string; es: string } | undefined>;
+  for (const id of Object.keys(OWN_PAGE_REPORTS)) {
+    const row = rows[`registeredReportExplorer.${id}.title`];
+    assert.ok(Object.hasOwn(NAMED_HERE, id) || (row?.en && row.he && row.es), id);
+  }
 });
 
 test('moving periods follow the day and the fiscal year of the books', () => {
