@@ -103,7 +103,7 @@ export default function CustomerPortalLink({ customer }: { customer: Customer })
     }
   };
 
-  if (!canShare) return null;
+  if (!canShare) return <p className="text-xs text-[var(--muted)]">{t('customerPortalLink.onlyOwnersAccountantsBookkeepersShare')}</p>;
   return (
     <section aria-labelledby={`portal-${customer.id}`} className="p-4 rounded-xl border border-[var(--line)] bg-[var(--surface)] space-y-2 text-sm">
       <h3 id={`portal-${customer.id}`} className="font-semibold text-[var(--text)] flex items-center gap-2"><Link2 className="w-4 h-4" aria-hidden="true" /> {t('customerPortalLink.customerPortal')}</h3>

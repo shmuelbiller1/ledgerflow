@@ -88,6 +88,8 @@
   "aISettings.on": "פועל",
   "aISettings.onlyAnswersCalculatedFromYour": "{off}: רק תשובות שמחושבות מהספרים שלכם. לא נעשה שימוש ב־AI ולא מנוצלות נקודות AI.",
   "aISettings.openAiAssistant": "פתיחת עוזר ה־AI",
+  "aISettings.ownersAccountantsBookkeepersClearPatterns": "רק בעלים, רואי חשבון ומנהלי חשבונות יכולים למחוק תבניות שנלמדו.",
+  "aISettings.ownersAccountantsChangeAiSettings": "רק בעלים ורואי חשבון יכולים לשנות את הגדרות ה־AI.",
   "aISettings.questionsYourBooksCannotAnswer": "{on}: שאלות שהספרים שלכם אינם יכולים לענות עליהן ישירות נענות על ידי AI ומשתמשות בנקודות AI.",
   "aISettings.saveAssistantBoundary": "שמירת גבול העוזר",
   "aISettings.saveMatchingThreshold": "שמירת סף ההתאמה",
