@@ -110,6 +110,8 @@ const PINNED_INDIRECT_HELPER_CALLER_TESTS = [
   'src/tests/d1-admin-grant-api-matrix.test.ts',
   // #1470 E18: owner control of Flo’s recording switch boots liveApiServer/signTestJwt
   'src/tests/flo-recording-setting-postgres.test.ts',
+  // #1470 H02: restore and isolation story boots the live harness and mints person JWTs
+  'src/tests/h02-restore-isolation-postgres.test.ts',
   // #1470 H06: the shared stop-story helper mints the person JWTs for both stop suites
   'src/tests/helpers/automationStopStory.ts',
   'src/tests/helpers/sec13RouteMatrix.ts',
