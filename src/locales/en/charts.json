@@ -20,6 +20,7 @@
   "algorithmChart.operationalTopologyProjection": "How the figures relate",
   "chartDragBrush.dragBrush": "{title} drag brush",
   "chartDragBrush.dragSelectReportMonthsFrom": "Drag to select report months. The From/To sliders below provide keyboard access.",
+  "chartDragBrush.keyboardHelp": "Use the left and right arrow keys to choose a month, Enter to apply it, and Escape to clear the choice.",
   "chartDragBrush.selected": "Selected: {label} to {label2}",
   "chartExploration.daysPay": "Days to pay",
   "chartExploration.expenseCategorySunburstExactValues": "Expense category sunburst; exact values in Table",

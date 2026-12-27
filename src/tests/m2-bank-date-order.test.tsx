@@ -100,3 +100,15 @@ test('rows the server could not read are not mistaken for a date-order question:
   assert.equal(screen.queryByText('Coffee'), null);
   assert.deepEqual(sent, ['auto']);
 });
+
+test('clicking the date-order select does not open the file chooser', async () => {
+  stageFile();
+  const picker = await screen.findByLabelText('Dates in the file');
+  const input = screen.getByLabelText('Upload bank statement') as HTMLInputElement;
+  let chooserOpened = 0;
+  const countOpen = (event: Event) => { if (event.target === input) chooserOpened += 1; };
+  input.addEventListener('click', countOpen);
+  fireEvent.click(picker);
+  input.removeEventListener('click', countOpen);
+  assert.equal(chooserOpened, 0, 'the date-order select stays out of the dropzone file picker');
+});

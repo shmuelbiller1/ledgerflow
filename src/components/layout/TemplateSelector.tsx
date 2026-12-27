@@ -59,7 +59,7 @@ export default function TemplateSelector({ isOpen, onClose, onSelect, onOpenAI, 
   const chosen = [...saved, ...readyMade].find(choice => choice.id === chosenId) ?? readyMade[0];
   const use = async () => { await onSelect(chosen.id); };
   const useButton = (
-    <AsyncButton variant="primary" onClick={use} className="w-full">
+    <AsyncButton variant="primary" role="button" onClick={use} className="btn-primary w-full">
       {t('templateSelector.useNamed', { name: chosen.name })}
     </AsyncButton>
   );
@@ -68,7 +68,7 @@ export default function TemplateSelector({ isOpen, onClose, onSelect, onOpenAI, 
     return (
       <li key={choice.id} className="space-y-3">
         <button type="button" aria-pressed={isChosen} onClick={() => setChosenId(choice.id)}
-          className="option-state flex min-h-11 w-full items-start lg:h-full gap-3 rounded-xl border border-[var(--line)] bg-[var(--surface)] p-4 text-start hover:border-[var(--brass-line)]">
+          className="option-state btn-tonal flex min-h-11 w-full items-start lg:h-full gap-3 rounded-xl border border-[var(--line)] bg-[var(--surface)] p-4 text-start hover:border-[var(--brass-line)]">
           <Icon aria-hidden="true" size={20} className="mt-0.5 shrink-0 text-[var(--brass-text)]" />
           <span className="min-w-0 flex-1 space-y-1">
             <span className="block text-sm font-semibold text-[var(--text)]" dir="auto">{choice.name}</span>
@@ -93,13 +93,13 @@ export default function TemplateSelector({ isOpen, onClose, onSelect, onOpenAI, 
             <h2 id={titleId} className="text-xl font-bold text-[var(--text)]">{t('templateSelector.chooseChartAccounts')}</h2>
             <p className="max-w-2xl text-sm text-[var(--muted)]">{t('templateSelector.whatHappens')}</p>
           </div>
-          <button type="button" onClick={onClose} aria-label={t('templateSelector.closeModal')} className="btn-icon shrink-0"><X aria-hidden="true" size={18} /></button>
+          <button type="button" onClick={onClose} aria-label={t('templateSelector.closeModal')} className="btn-quiet btn-icon shrink-0"><X aria-hidden="true" size={18} /></button>
         </header>
 
         <div className="flex min-h-0 flex-1">
           <div className="min-w-0 flex-1 space-y-8 overflow-y-auto p-4 sm:p-6">
             <button type="button" onClick={onOpenAI}
-              className="flex min-h-11 w-full items-center gap-4 rounded-xl border border-[var(--brass-line)] bg-[var(--brass-soft)] p-4 text-start hover:border-[var(--brass)]">
+              className="btn-tonal flex min-h-11 w-full items-center gap-4 rounded-xl border border-[var(--brass-line)] bg-[var(--brass-soft)] p-4 text-start hover:border-[var(--brass)]">
               <Sparkles aria-hidden="true" size={22} className="shrink-0 text-[var(--brass-text)]" />
               <span className="min-w-0 flex-1 space-y-1">
                 <span className="block text-sm font-semibold text-[var(--text)]">{t('templateSelector.aiBuiltChartAccounts')}</span>
@@ -118,7 +118,7 @@ export default function TemplateSelector({ isOpen, onClose, onSelect, onOpenAI, 
                       <span className="block">{t('templateSelector.saveCurrentAs')}</span>
                       <input id="template-name" type="text" maxLength={120} value={name} onChange={event => setName(event.target.value)} className="input-field min-h-11 w-full" />
                     </label>
-                    <AsyncButton variant="secondary" disabled={!name.trim()} onClick={async () => { if (await onSaveCurrent(name.trim())) setName(''); }}>
+                    <AsyncButton variant="secondary" role="button" className="btn-tonal" disabled={!name.trim()} onClick={async () => { if (await onSaveCurrent(name.trim())) setName(''); }}>
                       {t('templateSelector.saveAsTemplate')}
                     </AsyncButton>
                   </div>

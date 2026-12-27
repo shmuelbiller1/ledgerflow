@@ -10,6 +10,7 @@ import { EC_SALES_LIST_CSV_HEADERS, ecSalesListCsvRows, type EcSalesListResult }
 import { downloadCsv } from '../../lib/csvExport';
 import { formatCurrency, getLocalDateISO } from '../../lib/utils';
 import ReportTableScroll from './ReportTableScroll';
+import { LoadingState } from '../ui/LoadingState';
 import { RowTable } from '../ui/RowTable';
 import { useReportText, fill } from './useReportText';
 
@@ -51,7 +52,7 @@ export default function EcSalesListReportView() {
     </label>
     {!valid && <p role="alert" className="text-sm text-[var(--warn)]">{reportText('r.esl-period-help', 'Write a quarter like 2026-Q3 or a month like 2026-07.')}</p>}
     {!workspaceId && <p className="text-sm text-[var(--muted)]">{reportText('r.eu-needs-workspace', 'This report is made on the server from a signed-in workspace’s saved records.')}</p>}
-    {workspaceId && valid && !current && <p className="text-sm text-[var(--muted)]">{reportText('r.loading', 'Loading…')}</p>}
+    {workspaceId && valid && !current && <LoadingState label={reportText('r.loading', 'Loading…')} rows={3} />}
     {current?.error && <p role="alert" className="text-sm text-[var(--warn)]">{current.error}</p>}
     {report?.status === 'refused' && <p role="alert" className="text-sm text-[var(--warn)]">{report.problem === 'no-books-country'
       ? reportText('r.eu-books-no-country', 'Set the books’ country in Settings → Taxes first: the list is only for books in an EU country.')
