@@ -47,14 +47,16 @@ test('pendingVendorUploads keeps pending rows with an id and vendor, oldest firs
   assert.deepEqual(rows.map(row => row.id), ['a', 'b']);
 });
 
-test('shows a waiting line while the list is read', async () => {
+test('shows nothing while the list is read, then the files when they arrive', async () => {
   let release!: (response: Response) => void;
   const waiting = new Promise<Response>(resolve => { release = resolve; });
   globalThis.fetch = (async () => waiting) as typeof fetch;
-  render(<VendorUploadsInbox workspaceId="component-workspace" vendors={[]} purchasesText={text} onOpenBill={() => {}} />);
-  assert.match(screen.getByRole('status').textContent || '', /Checking for files sent by vendors/);
-  release(json([]));
-  await waitFor(() => assert.equal(screen.queryByRole('status'), null));
+  const { container } = render(<VendorUploadsInbox workspaceId="component-workspace" vendors={[{ id: 'v1', name: 'Acme' }]} purchasesText={text} onOpenBill={() => {}} />);
+  assert.equal(container.textContent, '');
+  assert.equal(screen.queryByRole('status'), null);
+  release(json([upload('u1')]));
+  await screen.findByTestId('vendor-uploads-inbox');
+  assert.ok(screen.getByText('u1.pdf'));
 });
 
 test('pending files are listed with the vendor name and what the vendor typed, as text', async () => {

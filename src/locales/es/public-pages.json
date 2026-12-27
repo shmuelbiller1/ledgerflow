@@ -15,6 +15,7 @@
   "customerPortalPage.noInvoicesMatchFilter": "Ninguna factura coincide con este filtro.",
   "customerPortalPage.nothingPayMomentThankYou": "No hay nada que pagar en este momento. Gracias.",
   "customerPortalPage.open": "Abrir",
+  "customerPortalPage.otherCurrenciesNotIncluded": "Estos totales incluyen solo facturas en {currency}. Otras facturas de esta lista usan {currencies}.",
   "customerPortalPage.paidInvoicesFromLast12": "Se muestran las facturas pagadas de los últimos 12 meses. ¿Tienes preguntas sobre una factura? Responde al correo con el que te la enviamos.",
   "customerPortalPage.paidLast12Months": "Pagadas (últimos 12 meses)",
   "customerPortalPage.quote": "Presupuesto",

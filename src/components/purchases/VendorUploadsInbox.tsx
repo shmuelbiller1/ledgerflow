@@ -60,9 +60,7 @@ export function VendorUploadsInbox({ workspaceId, vendors, purchasesText, onOpen
   const rows = current === 'failed' ? null : current;
 
   const heading = purchasesText('vendorUploads.heading', 'Files sent by vendors');
-  if (current === null) {
-    return <p role="status" className="text-xs text-[var(--muted)]">{t('vendorUploads.loading')}</p>;
-  }
+  if (current === null) return null;
   if (failed) {
     return <p role="alert" className="text-xs text-[var(--neg)] dark:text-[var(--neg)]">{purchasesText('vendorUploads.loadFailed', 'The files vendors sent could not be loaded. Reload the page to try again.')}</p>;
   }

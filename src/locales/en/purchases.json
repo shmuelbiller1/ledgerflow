@@ -533,7 +533,6 @@
   "manyBills.problem.date": "Give the bill a day and a day it is due.",
   "manyBills.problem.account": "Choose an account.",
   "manyBills.problem.amount": "Type an amount above zero.",
-  "vendorUploads.loading": "Checking for files sent by vendors…",
   "vendorUploads.accepting": "Accepting…",
   "vendorUploads.rejecting": "Rejecting…"
 }

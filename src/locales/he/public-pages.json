@@ -15,6 +15,7 @@
   "customerPortalPage.noInvoicesMatchFilter": "אין חשבוניות שמתאימות לסינון הזה.",
   "customerPortalPage.nothingPayMomentThankYou": "אין כרגע מה לשלם. תודה.",
   "customerPortalPage.open": "פתוחה",
+  "customerPortalPage.otherCurrenciesNotIncluded": "הסכומים האלה כוללים רק חשבוניות ב־{currency}. חשבוניות אחרות ברשימה הזאת משתמשות ב־{currencies}.",
   "customerPortalPage.paidInvoicesFromLast12": "מוצגות חשבוניות ששולמו ב־12 החודשים האחרונים. יש שאלות על חשבונית? השיבו למייל שבו היא הגיעה.",
   "customerPortalPage.paidLast12Months": "שולם (12 החודשים האחרונים)",
   "customerPortalPage.quote": "הצעת מחיר",

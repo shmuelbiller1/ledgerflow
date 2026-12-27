@@ -533,7 +533,6 @@
   "manyBills.problem.date": "יש להזין את תאריך החשבון ואת מועד התשלום.",
   "manyBills.problem.account": "יש לבחור חשבון בספרים.",
   "manyBills.problem.amount": "יש להקליד סכום גדול מאפס.",
-  "vendorUploads.loading": "בודק קבצים שספקים שלחו…",
   "vendorUploads.accepting": "מאשר…",
   "vendorUploads.rejecting": "דוחה…"
 }

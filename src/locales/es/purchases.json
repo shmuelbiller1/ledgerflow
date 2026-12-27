@@ -533,7 +533,6 @@
   "manyBills.problem.date": "Indique la fecha de la factura y su vencimiento.",
   "manyBills.problem.account": "Elija una cuenta.",
   "manyBills.problem.amount": "Escriba un importe mayor que cero.",
-  "vendorUploads.loading": "Buscando archivos enviados por proveedores…",
   "vendorUploads.accepting": "Aceptando…",
   "vendorUploads.rejecting": "Rechazando…"
 }

@@ -56,6 +56,21 @@ describe('Customer portal', () => {
     assert.match(screen.getByText('Paid (last 12 months)').parentElement?.textContent || '', /\$170\.00/);
   });
 
+  test('the summary boxes name the currency they count and list other currencies in the invoices', async () => {
+    window.history.pushState({}, '', '/c/cp_other_cur');
+    answer(200, { business: 'Portal Co', customer: 'Acme', currency: 'USD', owedCents: 40000, invoices: [
+      { number: 'INV-1', date: '2026-09-01', dueDate: '2026-09-30', totalCents: 50000, dueCents: 40000, currency: 'USD', status: 'overdue', payPath: '/i/pay_1' },
+      { number: 'INV-EUR', date: '2026-08-01', dueDate: '2026-08-31', totalCents: 900000, dueCents: 900000, currency: 'EUR', status: 'overdue', payPath: '/i/pay_3' },
+    ] });
+    render(<CustomerPortalPage />);
+    assert.ok(await screen.findByRole('heading', { level: 1, name: 'Invoices for Acme' }));
+    assert.match(screen.getByText('Total billed').parentElement?.textContent || '', /\$500\.00/);
+    assert.equal(
+      screen.getByText('These totals include only USD invoices. Other invoices in this list use EUR.').textContent,
+      'These totals include only USD invoices. Other invoices in this list use EUR.',
+    );
+  });
+
   test('a link that no longer works says so', async () => {
     window.history.pushState({}, '', '/c/cp_old');
     answer(404, { message: 'This link is not valid any more. Ask for a new one.' });
