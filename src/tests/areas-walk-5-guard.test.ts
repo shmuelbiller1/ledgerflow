@@ -45,17 +45,10 @@ const areaFiles = [...new Set([
 ])].filter(file => fs.existsSync(path.join(root, file)));
 
 /** Waiting controls in Payments/Payouts/Flo that still lack aria-busy. Only shrinks. */
-const WAITING_LEFTOVERS: Record<string, number> = {
-  // Owned by the open #1989 changes; remove these when that work lands.
-  'src/areas/sales/ui/ReturnedPaymentDialog.tsx': 1,
-};
+const WAITING_LEFTOVERS: Record<string, number> = {};
 
 /** Scrollable lists without keyboard reach. Only shrinks. */
-const SCROLL_LEFTOVERS: Record<string, number> = {
-  // Owned by the open #1989 changes; remove these when that work lands.
-  'src/areas/sales/ui/ReturnedPaymentDialog.tsx': 1,
-  'src/components/banking/MakeDepositDialog.tsx': 1,
-};
+const SCROLL_LEFTOVERS: Record<string, number> = {};
 
 test('Payments/Payouts/Flo waiting controls: exact leftovers that can only shrink', () => {
   const leftovers: Record<string, number> = {};

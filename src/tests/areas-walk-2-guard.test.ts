@@ -33,18 +33,12 @@ const areaFiles = [
 /** Waiting controls in Sales/Purchases that still lack aria-busy. Only shrinks. */
 const WAITING_LEFTOVERS: Record<string, number> = {
   'src/components/sales/CreditLimitRefusalPanel.tsx': 1,
-  'src/components/sales/EmailStatementsButton.tsx': 1,
-  'src/components/sales/EstimateSignLink.tsx': 1,
-  'src/components/sales/EstimatesView.tsx': 1,
-  'src/components/sales/InvoiceEmailDialog.tsx': 1,
   'src/components/sales/OrderDeliveryDialog.tsx': 3,
   'src/components/sales/OrderInvoiceDialog.tsx': 1,
   'src/components/sales/PublicEstimatePage.tsx': 1,
   'src/components/sales/WriteOffModal.tsx': 1,
   'src/components/purchases/ExpenseClaims.tsx': 1,
   'src/components/purchases/PurchaseOrdersView.tsx': 3,
-  'src/components/purchases/ReceiptEmailInboxModal.tsx': 2,
-  'src/areas/sales/ui/ReturnedPaymentDialog.tsx': 1,
 };
 
 function leftoverCounts(perFile: (source: string) => number): Record<string, number> {
@@ -80,7 +74,6 @@ test('Sales/Purchases dialogs use the shared focus owner: exact leftovers that c
 test('Sales/Purchases hard-coded 0.00 money placeholders: exact leftovers that can only shrink', () => {
   const leftovers = areaFiles.filter(file => /placeholder="0\.00"/.test(read(file))).map(rel);
   assert.deepEqual(leftovers, [
-    'src/components/sales/EstimatesView.tsx',
     'src/components/purchases/ExpenseClaims.tsx',
   ]);
 });

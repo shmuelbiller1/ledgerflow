@@ -1,4 +1,5 @@
 {
+  "loading": "Comprobando coincidencias…",
   "title": "Movimientos bancarios que pagan una factura o factura de proveedor abierta",
   "ready.one": "1 está listo para registrar.",
   "ready.many": "{count} están listos para registrar.",

@@ -52,6 +52,21 @@ describe('R-4: the note on the report', () => {
     await waitFor(() => assert.match(screen.getByTestId('report-note').textContent || '', /Note: Rent was paid late/));
   });
 
+  test('while a note is saving, the button says Saving and marks busy', async () => {
+    withNotes('owner');
+    let release!: (response: Response) => void;
+    globalThis.fetch = (() => new Promise<Response>(resolve => { release = resolve; })) as typeof fetch;
+    render(<ReportNote report="pnl" startDate="2026-03-01" endDate="2026-03-31" />);
+    fireEvent.click(screen.getByRole('button', { name: 'Add a note for this period' }));
+    fireEvent.change(screen.getByLabelText('Note for this report and period'), { target: { value: 'Rent was paid late' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save note' }));
+    const saving = await screen.findByRole('button', { name: 'Saving…' });
+    assert.equal(saving.getAttribute('aria-busy'), 'true');
+    assert.equal((saving as HTMLButtonElement).disabled, true);
+    await act(async () => { release(new Response('null', { status: 200, headers: { 'Content-Type': 'application/json' } })); });
+    await waitFor(() => assert.match(screen.getByTestId('report-note').textContent || '', /Note: Rent was paid late/));
+  });
+
   test('a bookkeeper reads the note but cannot write one (workspace settings are for owners and accountants)', () => {
     withNotes('bookkeeper', { [key]: 'Rent was paid late' });
     render(<ReportNote report="pnl" startDate="2026-03-01" endDate="2026-03-31" />);

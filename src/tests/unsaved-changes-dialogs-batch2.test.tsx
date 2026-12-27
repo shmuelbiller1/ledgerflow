@@ -180,7 +180,7 @@ describe('F-9 batch 2: unsaved-changes guards on remaining write dialogs', () =>
     useAuthStore.setState({
       user: { uid: 'u1' } as never,
       currentWorkspaceId: 'w1',
-      workspaces: [{ id: 'w1', name: 'Books', currency: EUR } as Workspace],
+      workspaces: [{ id: 'w1', uid: 'u1', name: 'Books', currency: EUR } as Workspace],
     });
     useLedgerStore.setState({
       accounts,

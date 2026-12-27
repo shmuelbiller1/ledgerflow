@@ -24,6 +24,8 @@ import { resolveAccountRole } from '../../lib/accountUtils';
 import { reconcileWords } from '../../locales/areas/reconcile';
 import { useArea } from '../../locales/useArea';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
+import { useUIStore } from '../../stores/useUIStore';
+import { translateScreenString } from '../../lib/i18n/screenTranslations';
 
 interface BankFeedRow {
   id: string; date: string; description: string; amountCents: number; category?: string; accountId?: string; confidence?: number; matchSource?: string; dimensions?: Record<string, string>;
@@ -50,6 +52,8 @@ const BankFeedImport: React.FC<BankFeedImportProps> = ({
   onClose
 }) => {
   const words = useArea(reconcileWords);
+  const language = useUIStore(state => state.language);
+  const screenText = (key: string, fallback: string) => translateScreenString('banking', key, language, fallback);
   const bookCurrency = useBookCurrency();
   const { dialogProps: overlayDialogProps, titleId: overlayTitleId } = useDialog(onClose, true);
   const [file, setFile] = useState<File | null>(null);
@@ -368,7 +372,7 @@ const BankFeedImport: React.FC<BankFeedImportProps> = ({
           </button>
         </div>
 
-        <div className="flex-1 overflow-auto p-4 md:p-8 bg-[var(--ink)]">
+        <div role="region" aria-label={words('bankFeedImport.importBankFeed')} tabIndex={0} className="flex-1 overflow-auto p-4 md:p-8 bg-[var(--ink)]">{/* NOSONAR: S6845 — focusable scrollable dialog body */}
           <p role="note" className="mb-4 text-sm text-[var(--text)]">
             {words('bankFeedImport.fileAnyRowWhoseDate')}
           </p>
@@ -417,10 +421,11 @@ const BankFeedImport: React.FC<BankFeedImportProps> = ({
                     type="button"
                     onClick={(e) => { e.stopPropagation(); void handleUpload(); }}
                     disabled={isUploading}
+                    aria-busy={isUploading}
                     className="btn-primary mt-10 px-10 py-3 font-black uppercase tracking-[0.2em] text-xs shadow-xl shadow-ledger-accent/20"
                   >
                     {isUploading ? <Loader2 aria-hidden="true" className="animate-spin" size={18} /> : <ArrowRight aria-hidden="true" size={18} />}
-                    {words('bankFeedImport.uploadFile')}
+                    {isUploading ? screenText('deposit.saving', 'Saving…') : words('bankFeedImport.uploadFile')}
                   </button>
                 </div>
               ) : (
@@ -434,10 +439,11 @@ const BankFeedImport: React.FC<BankFeedImportProps> = ({
                       type="button"
                       onClick={(e) => { e.stopPropagation(); void fetchFromPlaid(); }}
                       disabled={isUploading}
+                      aria-busy={isUploading}
                       className="btn-tonal h-12 px-6 font-black text-xs uppercase tracking-widest shadow-sm"
                     >
                       {isUploading ? <Loader2 aria-hidden="true" size={14} className="animate-spin" /> : <ArrowRight aria-hidden="true" size={14} />}
-                      {words('bankFeedImport.syncFromPlaid')}
+                      {isUploading ? screenText('status.syncing', 'Syncing...') : words('bankFeedImport.syncFromPlaid')}
                     </button>
                   </div>
                 </div>
