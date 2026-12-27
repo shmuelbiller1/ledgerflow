@@ -147,4 +147,18 @@ describe('opening balances and names in a random order', { skip: !process.env.LF
     assert.deepEqual(byId(owed), byId([...people].filter(([, p]) => p.owes).map(([id, p]) => [id, p.name, p.owes])), `each customer once, under the name it has now\n${story()}`);
     if (process.env.LF_PLAY_STORY) console.log(story());
   });
+
+  test('an entry made by hand and called an opening one does not move the day the books opened', async () => {
+    const c = await app.company({ name: 'Juniper & Slate by hand', kinds: ['multi_brand_ecommerce'], currency: 'EUR', timezone: 'UTC', labels: { location: { values: ['Lane'] } } });
+    if (!(await c.rows('chartAccounts')).some(a => /opening balance/i.test(String(a.name)))) await c.addAccount('3950', 'Opening Balance Equity', 'equity', 'Equity');
+    const chart = await c.rows('chartAccounts'), bank = c.account('1010'), equity = chart.find(a => /opening balance/i.test(String(a.name)))!.id as string;
+    const opened = async () => (await getDb().collection('workspaces').doc(c.id).get()).data()?.openingBalanceDate;
+    const entry = (date: string) => ({ workspaceId: c.id, date, description: 'By hand', currency: 'EUR', status: 'completed', type: 'actual', metadata: { type: OPENING_BALANCE_TYPE },
+      lines: [{ accountId: bank, amountCents: 500 }, { accountId: equity, amountCents: -500 }] });
+    assert.ok((await c.refused('workspace.openingbalances', { date: '2026-01-01', balances: [{ accountId: bank, amountCents: 9_000 }] })).status < 300);
+    assert.ok((await c.refused('journal.create', { transaction: entry('2026-03-03') })).status < 300);
+    const [mine] = (await c.rows('transactions')).filter(t => t.description === 'By hand');
+    assert.ok((await c.refused('journal.reverse', { id: mine.id, reversalDate: '2026-03-03', reason: 'not needed' })).status < 300);
+    assert.equal(await opened(), '2026-01-01');
+  });
 });
