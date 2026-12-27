@@ -165,6 +165,7 @@ describe('SEC-0(d): the field-encryption keyring splits SYSTEM_SALT from field k
     callSiteFiles.delete('src/server/services/fieldReencryption.ts'); // the re-encryption engine
 
     const coveredFiles = new Set([
+      'src/areas/platform/server/quickBooksConnect.ts', // integrationConnections.credentialsEncrypted (one-time OAuth state consume)
       'src/server/commands/apiKeys.ts',            // users.geminiApiKeyEncrypted
       'src/server/commands/webhooks.ts',           // webhookSubscriptions.signingSecretEncrypted
       'src/server/events/webhookDeliveryService.ts',

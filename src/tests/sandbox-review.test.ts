@@ -44,7 +44,8 @@ describe('SBX-1 durable review and atomic acceptance (PostgreSQL)', { skip: !url
     await live.doc(`workspaces/${workspaceId}`).create({ uid: owner.uid, name: 'Sandbox test', members: [owner.uid, editor.uid, viewer.uid],
       roles: { [editor.uid]: 'bookkeeper', [viewer.uid]: 'viewer' }, currency: 'USD', timezone: 'UTC', reminderSettings: { thankYou: true },
       defaultAccountMappings: { ap: id('ap'), expense: id('exp') } });
-    if (otherWorkspace) await live.doc(`workspaces/${other}`).create({ uid: editor.uid, currency: 'USD' }); await live.doc(`users/${editor.uid}`).create({ uid: editor.uid, email: 'teammate@example.test', notificationEmail: 'immediate' });
+    if (otherWorkspace) await live.doc(`workspaces/${other}`).create({ uid: editor.uid, currency: 'USD' });
+    await live.doc(`users/${editor.uid}`).create({ uid: editor.uid, email: 'teammate@example.test', notificationEmail: 'immediate' });
     for (const [key, name, type, category] of [
       ['bank', 'Bank', 'asset', 'Cash'], ['ar', 'Receivables', 'asset', 'Receivables'], ['sales', 'Sales', 'revenue', 'Revenue'],
       ['inventory', 'Inventory', 'asset', 'Inventory'], ['cogs', 'Cost of Goods Sold', 'expense', 'COGS'],

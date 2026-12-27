@@ -6,7 +6,7 @@ import { act, cleanup, render } from '@testing-library/react';
 import Dashboard from '../components/Dashboard';
 import Sales from '../components/sales/Sales';
 import Purchases from '../components/purchases/Purchases';
-import FixedAssetsView from '../components/assets/FixedAssetsView';
+import FixedAssetsView from '../areas/assets/ui/FixedAssetsView';
 import CreditNotesView from '../components/finance/CreditNotesView';
 import PaymentsView from '../components/finance/PaymentsView';
 import { useAuthStore } from '../stores/useAuthStore';

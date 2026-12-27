@@ -27,7 +27,7 @@ export async function startScheduledBillPreparation(db: Firestore, now = new Dat
   for (const { id: workspaceId, data } of found) {
     result.workspaces++;
     const { byUid, at } = (data.scheduledWorkflows as { prepareBills: ScheduledWorkSwitch }).prepareBills;
-    if (booksAtRest(data) || data.deletedAt || automationStopped(data) || !byUid || !at || !WRITERS.includes(String(workspaceRole(data as never, byUid)))) { result.skipped++; continue; }
+    if (booksAtRest(data) || automationStopped(data) || !byUid || !at || !WRITERS.includes(String(workspaceRole(data as never, byUid)))) { result.skipped++; continue; }
     try {
       const files = await db.readRows<{ id: string }>(
         `select d.id from ${db.tableSource('documents')} d

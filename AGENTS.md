@@ -163,6 +163,10 @@ shares, and they conflict with each other.
 2. **One pull request is one whole area or one whole task,** for example every button in Payroll: not one button, one screen or
    one test. The next item of the same area is a commit in the same pull request. Do not mix areas that have nothing in common.
 3. **At the limit? Finish first.** Fix what was sent back, or add to the pull request that is open. Do not open a third.
+   **Before you start the next task, read the reviews and comments on every pull request you have open** (owner, 27 Dec):
+   `pulls/N/reviews` and `issues/N/comments`, not only the checks. A point that was sent back is your next task. Green is not
+   finished: a draft runs only the short set, and no check knows a review point. AI #1 reads a new push as soon as it can, so
+   that you still have it in your head; answer it the same way.
 4. **One agent in an area at a time.** Say on the board (#1697) which area you take before you start; if somebody has it, take another.
 5. **Joining pull requests you have open:** bring the branches together in one, copy over what is still open in their review
    threads, test it once, and close the old ones with a link to the new one. Nothing is dropped without saying so. One that is

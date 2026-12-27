@@ -24,7 +24,7 @@ import PurchaseOrdersView from '../components/purchases/PurchaseOrdersView';
 import RecurringTransactionsView from '../components/ledger/RecurringTransactionsView';
 import AuditTrail from '../components/forensics/AuditTrail';
 import BudgetManager from '../components/planning/BudgetManager';
-import { FixedAssetsView } from '../components/assets/FixedAssetsView';
+import { FixedAssetsView } from '../areas/assets/ui/FixedAssetsView';
 import LoansView from '../components/finance/LoansView';
 import TimeView from '../components/collaboration/TimeView';
 import { useDataNeedsStore } from '../stores/useDataNeedsStore';

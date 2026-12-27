@@ -5,25 +5,23 @@
 import test, { after, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'crypto';
-import { SignJWT } from 'jose';
+import { strangerKey, TestSignIn } from './helpers/testSignIn';
 import type { JWTPayload } from 'jose';
-import { AuthError, authAdmin, legacySignInCount, verifyIdToken } from '../server/auth/supabaseAuth';
+import { AuthError, authAdmin, verifyIdToken } from '../server/auth/supabaseAuth';
 import { getDb } from '../server/db/firestore';
 
 const dbUrl = process.env.LF_TEST_DATABASE_URL;
 if (dbUrl) process.env.DATABASE_URL = dbUrl;
 process.env.SUPABASE_URL = 'https://example-project.supabase.co';
-process.env.SUPABASE_JWT_SECRET = 'test-jwt-secret-with-at-least-32-characters-long';
 const ISSUER = 'https://example-project.supabase.co/auth/v1';
 
-async function token(claims: JWTPayload, options: { secret?: string; issuer?: string; audience?: string; expiresIn?: string } = {}) {
-  return new SignJWT(claims)
-    .setProtectedHeader({ alg: 'HS256', typ: 'JWT' })
+async function token(claims: JWTPayload, options: { forged?: boolean; issuer?: string; audience?: string; expiresIn?: string } = {}) {
+  return new TestSignIn(claims)
     .setIssuer(options.issuer ?? ISSUER)
     .setAudience(options.audience ?? 'authenticated')
     .setIssuedAt()
     .setExpirationTime(options.expiresIn ?? '1h')
-    .sign(new TextEncoder().encode(options.secret ?? process.env.SUPABASE_JWT_SECRET));
+    .sign(options.forged ? strangerKey() : undefined);
 }
 
 const uid = () => crypto.randomUUID();
@@ -35,10 +33,8 @@ function authCode(err: unknown): string | undefined {
 describe('verifyIdToken', () => {
   test('accepts a signed-in user token and maps it to the shape routes use', async () => {
     const id = uid();
-    const legacyBefore = legacySignInCount();
     const decoded = await verifyIdToken(await token({ sub: id, role: 'authenticated', is_anonymous: true, app_metadata: {} }));
     assert.equal(decoded.uid, id);
-    assert.equal(legacySignInCount(), legacyBefore + 1, 'PQ-3: a shared-secret (HS256) sign-in is counted and logged');
     assert.equal(decoded.email_verified, false);
     assert.equal(decoded.firebase.sign_in_provider, 'anonymous');
     assert.equal(decoded.admin, undefined);
@@ -64,7 +60,7 @@ describe('verifyIdToken', () => {
   test('refuses tokens that are not signed-in user tokens from this project', async () => {
     const sub = uid();
     const bad = [
-      await token({ sub, role: 'authenticated' }, { secret: 'another-secret-that-is-at-least-32-characters' }),
+      await token({ sub, role: 'authenticated' }, { forged: true }),
       await token({ sub, role: 'authenticated' }, { issuer: 'https://other.supabase.co/auth/v1' }),
       await token({ sub, role: 'authenticated' }, { audience: 'anon' }),
       await token({ sub, role: 'authenticated' }, { expiresIn: '-1m' }),

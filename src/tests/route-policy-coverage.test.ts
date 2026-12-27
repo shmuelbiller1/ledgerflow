@@ -130,6 +130,7 @@ describe('Route Policy Coverage Suite (D-30 / F-02: Per-Registration & Tenant Wa
       'POST "/api/v1/telemetry/errors"',
       "POST '/api/v1/agent/v1/oauth/token'", // #1470 E03: cookie-less grant code/refresh token endpoint; validates PKCE or refresh secret
       'POST CSP_REPORT_PATH',
+      'GET "/api/v1/integrations/quickbooks/callback"', // OPEN-1209 public Intuit OAuth redirect; the one-time hashed state is the authority
     ]);
 
     const filesToCheck = [

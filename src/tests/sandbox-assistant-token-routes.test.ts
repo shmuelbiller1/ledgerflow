@@ -74,9 +74,8 @@ describe('an assistant token is refused by every write route except sandbox draf
   }
 
   before(async () => {
-    for (const key of ['DATABASE_URL', 'SUPABASE_JWT_SECRET', 'SUPABASE_URL', 'SESSION_SECRET', 'SYSTEM_SALT', 'INVITE_SECRET', 'RATE_LIMIT_HIGH', 'CRON_SECRET']) prevEnv[key] = process.env[key];
+    for (const key of ['DATABASE_URL', 'SUPABASE_URL', 'SESSION_SECRET', 'SYSTEM_SALT', 'INVITE_SECRET', 'RATE_LIMIT_HIGH', 'CRON_SECRET']) prevEnv[key] = process.env[key];
     process.env.DATABASE_URL = process.env.LF_TEST_DATABASE_URL;
-    process.env.SUPABASE_JWT_SECRET ||= 'test-assistant-jwt-secret-at-least-32-chars-long!!';
     process.env.SUPABASE_URL ||= 'https://assistant-routes.supabase.test';
     process.env.SESSION_SECRET ||= 'test-assistant-session-secret-000000000000001';
     process.env.SYSTEM_SALT ||= 'test-assistant-system-salt-0000000000000001';

@@ -52,6 +52,7 @@ export class AgentGrantRefused extends Error {
     this.retryAfter = options.retryAfter;
   }
 }
+
 export interface AgentClientRecord {
   id: string;
   workspaceId: string;
@@ -73,6 +74,7 @@ export interface AgentPreparedDraft {
   /** E16: the exact effect the app showed the person; a change in between refuses the record and shows it again */
   effectHash?: string;
 }
+
 export interface AgentGrantRecord extends PartnerAbilityChoices {
   id: string;
   workspaceId: string;
@@ -337,7 +339,7 @@ export async function consentAgentGrant(
   input: AgentConsentInput,
   now = Date.now(),
 ): Promise<{ grant: PartnerGrantPublic; authorizationCode: string; codeExpiresAt: string; codeChallengeRequired: boolean; tokenEndpoint: string; mcpEndpoint: string }> {
-  refusePartnerWhenOff(await requireWorkspaceOwner(db, workspaceId, actor.uid));
+  refuseWhileStopped(await requireWorkspaceOwner(db, workspaceId, actor.uid));
   const at = new Date(now).toISOString();
   const candidateGrantId = `grant_${randomToken(16)}`;
   let grantId = candidateGrantId;
@@ -666,7 +668,7 @@ export function agentRequestUser(context: AgentGrantContext): RequestUser {
   };
 }
 
-export function refusePartnerWhenOff(workspace: Record<string, unknown>): void {
+export function refuseWhileStopped(workspace: Record<string, unknown>): void {
   if (automationStopped(workspace)) throw new AgentGrantRefused('The owner stopped all assistants and automatic work in these books', 403, 'AUTOMATION_STOPPED');
 }
 
@@ -685,7 +687,7 @@ export function requireAgentOperation(context: AgentGrantContext, operation: Par
     if (!LEDGER_WRITER_ROLES.includes(context.role)) {
       throw new AgentGrantRefused('This person’s current role cannot perform this operation for the grant', 403, 'ROLE_REQUIRED', { required: operation });
     }
-    refusePartnerWhenOff(context.workspace);
+    refuseWhileStopped(context.workspace);
     if (!grantMeetsTwoStep(context)) {
       throw new AgentGrantRefused('This workspace requires two-step sign-in. Ask an owner to sign in with two steps and connect this app again', 403, 'TWO_STEP_REQUIRED');
     }

@@ -7,11 +7,11 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import { code128Geometry, code128Problem, code128Symbols } from '../lib/code128';
 import { isMaintenanceDay, MAX_MAINTENANCE, maintenanceProblem, withEntry } from '../areas/assets/domain/assetMaintenance';
 import { assetTagProblem } from '../areas/assets/domain/assetTags';
-import { createAssetTagAdapter } from '../lib/assetTagAdapter';
+import { createAssetTagAdapter } from '../areas/assets/ui/assetTagAdapter';
 import { saveInlineRecordField, type InlineRecordAdapter } from '../lib/inlineRecordFields';
-import { MaintenanceLog } from '../components/assets/MaintenanceLog';
-import { AssetInlineDetails } from '../components/assets/AssetInlineDetails';
-import AssetLabels from '../components/assets/AssetLabels';
+import { MaintenanceLog } from '../areas/assets/ui/MaintenanceLog';
+import { AssetInlineDetails } from '../areas/assets/ui/AssetInlineDetails';
+import AssetLabels from '../areas/assets/ui/AssetLabels';
 import { setComponentWorkspace, markComponentCollectionsLoaded } from './helpers/componentFixtures';
 import { useAuthStore } from '../stores/useAuthStore';
 import { useLedgerStore } from '../stores/useLedgerStore';
