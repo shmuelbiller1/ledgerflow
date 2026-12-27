@@ -71,7 +71,7 @@ test('the database gives a view-only member the last four characters, and writer
   }
 });
 
-test('the dashboard refresh answers any member without bank details', { skip: !process.env.LF_TEST_DATABASE_URL && 'needs LF_TEST_DATABASE_URL' }, async () => {
+test('the dashboard refresh answers any member without bank details or tax numbers, whatever the field is called', { skip: !process.env.LF_TEST_DATABASE_URL && 'needs LF_TEST_DATABASE_URL' }, async () => {
   const db = new Firestore({ connectionString: process.env.LF_TEST_DATABASE_URL });
   const tag = `vsnap_${randomBytes(5).toString('hex')}`;
   const app = express();
@@ -80,7 +80,8 @@ test('the dashboard refresh answers any member without bank details', { skip: !p
   const server = app.listen(0);
   try {
     await db.collection('workspaces').doc(tag).set({ uid: `${tag}_o`, name: 'Print shop', currency: 'USD', roles: { [`${tag}_v`]: 'viewer' } });
-    await db.collection('vendors').doc(`${tag}_1`).set({ workspaceId: tag, name: 'Paper Co', balanceCents: 500, taxId: '12-3456789', taxNumber: '1', bankDetails: { accountNumber: NUMBER }, metadata: { iban: NUMBER } });
+    await db.collection('vendors').doc(`${tag}_1`).set({ workspaceId: tag, name: 'Paper Co', balanceCents: 500, taxId: '12-3456789', taxNumber: '1', ein: '98-7654321', ssn: '987-65-4320',
+      vatNumber: 'GB987654322', gstin: '98ABCDE7654F1Z5', companyNumber: '98765433', somethingNew: '98765434', bankDetails: { accountNumber: NUMBER }, metadata: { iban: NUMBER } });
     for (const uid of [`${tag}_v`, `${tag}_o`]) {
       const answer = await fetch(`http://127.0.0.1:${(server.address() as AddressInfo).port}/balances/dashboard-snapshot?workspaceId=${tag}`, { headers: { 'x-test-uid': uid } });
       const text = await answer.text();
