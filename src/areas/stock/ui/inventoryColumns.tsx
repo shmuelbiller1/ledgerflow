@@ -353,10 +353,9 @@ export function buildInventoryColumns(deps: InventoryColumnDeps): ColumnDef<Inve
                 aria-label={inventoryWords.t('inventory.delete', { name: item.name })}
                 onConfirm={async () => onDeleteItem(item.id)}
                 confirmMessage={inventoryWords.t('inventory.youSureYouWantDelete')}
-                variant="danger" size="icon" className="btn-danger btn-icon min-h-11 min-w-11 rounded-xl p-2"
-              >
-                <Trash2 aria-hidden="true" size={14} />
-              </ConfirmButton>
+                variant="danger" size="icon" icon={<Trash2 aria-hidden="true" size={14} />}
+                className="btn-danger btn-icon min-h-11 min-w-11 rounded-xl p-2"
+              />
             )}
           </div>
         );
