@@ -10,12 +10,14 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { journalList, linesToCopy } from '../areas/accounting/domain/journalList';
 import { explainNetProfit, NUMBER_EXPLAINER_ALGO } from '../lib/algorithms/number-explainer';
 import { buildAlgorithmContext } from '../lib/algorithms/types';
+import { loadAreaText } from '../locales/load';
 import { forgetKeptLists } from '../lib/keptLists';
 import { workspaceYearMonth } from '../lib/utils';
 import JournalEntryModal from '../components/ledger/JournalEntryModal';
 import JournalView from '../components/ledger/JournalView';
 import { useAuthStore } from '../stores/useAuthStore';
 import { useLedgerStore } from '../stores/useLedgerStore';
+import { setChosenLanguage } from '../locales/table';
 import type { DimensionNode, Project, Transaction } from '../types';
 import { makeChartAccount, makeTransaction } from './fixtures';
 import { setComponentWorkspace } from './helpers/componentFixtures';
@@ -68,6 +70,9 @@ test('a copy of an entry starts with the labels of its lines, and shows them', (
   const twins = [...nodes, { id: 'L2', dimensionId: 'location', description: 'Haifa' }] as DimensionNode[];
   assert.equal(linesToCopy([{ ...two.lines[1], dimensions: { location: 'L2' } }], twins, [])[0].dimensions?.location, 'L2');
   assert.equal(linesToCopy([{ ...two.lines[1], dimensions: { project: 'p1' } }], [], [{ id: 'p1', name: 'Kitchen' }] as Project[])[0].dimensions?.project, 'Kitchen');
+  // two projects of one name, their values listed the other way round: the name would save the other one
+  const kitchens = ['p2', 'p1'].map(id => ({ id, dimensionId: 'project', description: 'Kitchen' })) as DimensionNode[];
+  assert.equal(linesToCopy([{ ...two.lines[1], dimensions: { project: 'p1' } }], kitchens, ['p1', 'p2'].map(id => ({ id, name: 'Kitchen' })) as Project[])[0].dimensions?.project, 'p1');
 });
 
 test('the explainer names one supplier once, by the name it has today', () => {
@@ -76,4 +81,15 @@ test('the explainer names one supplier once, by the name it has today', () => {
   const ctx = buildAlgorithmContext([...bills, other], accounts, day, { start: day, end: day }, 'USD', { vendors: [{ id: 'v1', name: 'Orchard Lettings' }] } as never);
   assert.match(String(NUMBER_EXPLAINER_ALGO.compute(ctx, { targetMonth: month + 1 }).insights[0]), /Orchard Lettings, \$600\.00/);
   assert.equal(explainNetProfit(bills, day.slice(0, 7), accounts, 'USD').expenses, 60_000);
+});
+
+test('the explainer says its month and its largest expense in the words of the screen', async () => {
+  await loadAreaText('he', 'insight-words');
+  setChosenLanguage('he');
+  try {
+    const { sentence } = explainNetProfit([entry('b', 'rent', 30_000, { date: '2026-03-01', payee: 'Dune' })], '2026-03', accounts, 'USD');
+    assert.match(sentence, /מרץ 2026/);
+    assert.match(sentence, /הגדולה ביותר: Dune/);
+    assert.doesNotMatch(sentence, /March|largest/);
+  } finally { setChosenLanguage('en'); }
 });
