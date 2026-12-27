@@ -101,10 +101,11 @@ test('Document and period write controls stay behind writer role gates', () => {
   assert.match(credits, /\{canEdit && usable\(cn\) && \(/);
   assert.match(credits, /\{canEdit && usable\(vc\) && \(<>/);
   const periods = read('src/components/finance/FiscalPeriodManager.tsx');
-  assert.match(periods, /const canWrite = hasRoleAtLeast\(useCurrentRole\(\), 'bookkeeper'\)/);
-  assert.match(periods, /\{lockDate && canWrite && \(/);
-  assert.match(periods, /!p\.isLocked && canWrite && \(/);
-  assert.match(periods, /\{canWrite && <div className="space-y-3">/);
+  assert.match(periods, /const canClose = CLOSE_ROLES\.includes\(useCurrentRole\(\)\)/);
+  assert.match(periods, /\{lockDate && canClose && \(/);
+  assert.match(periods, /!p\.isLocked && canClose && \(/);
+  assert.match(periods, /\{canClose && <div className="space-y-3">/);
+  assert.doesNotMatch(periods, /canWrite/);
   const statements = read('src/components/sales/EmailStatementsButton.tsx');
   assert.match(statements, /if \(!workspaceId \|\| role === 'viewer'\) return null;/);
   const dunning = read('src/components/reporting/DunningLettersReportView.tsx');

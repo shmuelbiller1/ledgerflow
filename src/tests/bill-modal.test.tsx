@@ -325,6 +325,24 @@ describe('Bill dialog — labels above fields and errors under the field (D-87)'
     assert.equal(saved.length, 1, 'the second click did not save again');
     await act(async () => { finish?.(); });
   });
+
+  test('Cancel keeps its name while a save runs, and the form does not say it is saving after a cancel', async () => {
+    let finish: (() => void) | undefined;
+    let closed = 0;
+    render(<BillModal isOpen onClose={() => { closed += 1; }} onSave={() => new Promise<void>(resolve => { finish = resolve; })} vendors={vendors} accounts={accounts} />);
+    fireEvent.change(screen.getByLabelText('Vendor'), { target: { value: 'v1' } });
+    type(screen.getByLabelText(/^Amount \(/), '100');
+    await act(async () => { fireEvent.click(screen.getByText('Save & Close')); });
+    const cancel = screen.getByText('Cancel').closest('button') as HTMLButtonElement;
+    assert.equal(cancel.disabled, true, 'Cancel waits while the save runs');
+    assert.equal(cancel.getAttribute('aria-busy'), 'false', 'Cancel is not the saving control');
+    assert.ok(screen.getAllByText('Saving...').length > 0, 'only the save controls say they are saving');
+    await act(async () => { finish?.(); });
+    await waitFor(() => assert.equal(screen.queryByText('Saving...'), null));
+    await act(async () => { fireEvent.click(cancel); });
+    assert.equal(closed, 1, 'Cancel closes the form');
+    assert.equal(screen.queryByText('Saving...'), null, 'the form does not claim to be saving after a cancel');
+  });
 });
 
 function fillTwoLinesWithoutVendor() {

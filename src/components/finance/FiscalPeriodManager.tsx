@@ -19,7 +19,7 @@ import { toast } from 'sonner';
 import { format, startOfMonth, endOfMonth, subMonths } from 'date-fns';
 import { cn, formatCurrency, formatDate } from '../../lib/utils';
 import { useUIStore } from '../../stores/useUIStore';
-import { monthCloseState } from '../../lib/periodLock';
+import { CLOSE_ROLES, monthCloseState } from '../../lib/periodLock';
 import { isPostable, calculateTransactionImpact, lineAmount, isRevenueAccount, isExpenseAccount } from '../../lib/txFilters';
 import { useServerActivity } from '../../hooks/useServerActivity';
 import { countActivity, sumActivity } from '../../lib/periodActivity';
@@ -27,7 +27,7 @@ import { financeWords } from '../../locales/areas/finance';
 import { useArea } from '../../locales/useArea';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
 import { monthTitle } from '../../lib/monthTitle';
-import { hasRoleAtLeast, useCurrentRole } from '../../hooks/useCurrentRole';
+import { useCurrentRole } from '../../hooks/useCurrentRole';
 
 function FiscalPeriodManager() {
   const words = useArea(financeWords);
@@ -37,7 +37,7 @@ function FiscalPeriodManager() {
   const setWorkspaces = useAuthStore(s => s.setWorkspaces);
   const setActiveTab = useUIStore(s => s.setActiveTab);
   const workspace = workspaces.find(w => w.id === currentWorkspaceId);
-  const canWrite = hasRoleAtLeast(useCurrentRole(), 'bookkeeper');
+  const canClose = CLOSE_ROLES.includes(useCurrentRole());
   const homeCurrency = workspace?.currency;
   
   const transactions = useLedgerStore(s => s.transactions);
@@ -156,7 +156,7 @@ function FiscalPeriodManager() {
             <span className="text-xs font-bold text-[var(--muted)] uppercase tracking-tight">{words('fiscalPeriodManager.activeLockDate')}</span>
             <span className="text-xs font-mono font-bold text-[var(--text)]">{formatDate(lockDate) || words('fiscalPeriodManager.none')}</span>
           </div>
-          {lockDate && canWrite && (
+          {lockDate && canClose && (
             <button 
               onClick={() => setActiveTab('month-end-close')}
               disabled={isProcessing}
@@ -179,7 +179,7 @@ function FiscalPeriodManager() {
             {periods.map(p => (
               <div 
                 key={p.id}
-                role="presentation" onClick={() => { if (canWrite) setSelectedPeriod(p.id); }}
+                role="presentation" onClick={() => { if (canClose) setSelectedPeriod(p.id); }}
                 className={cn(
                   "p-4 rounded-2xl border transition-all cursor-pointer group relative overflow-hidden",
                   p.isLocked 
@@ -217,7 +217,7 @@ function FiscalPeriodManager() {
                     {p.isLocked ? words('fiscalPeriodManager.closed2') : words('fiscalPeriodManager.openCycle')}
                   </span>
                   
-                  {!p.isLocked && canWrite && (
+                  {!p.isLocked && canClose && (
                     <button type="button" onClick={() => setSelectedPeriod(p.id)} className="min-h-11 text-xs font-bold text-[var(--brass-text)] dark:text-[var(--brass-text)] flex items-center gap-1">
                       {words('fiscalPeriodManager.reviewPeriod')} <ArrowRight className="w-3 h-3" />
                     </button>
@@ -272,7 +272,7 @@ function FiscalPeriodManager() {
                   </div>
                 </div>
 
-                {canWrite && <div className="space-y-3">
+                {canClose && <div className="space-y-3">
                   <button 
                     disabled={isProcessing || periods.find(p => p.id === selectedPeriod)?.isLocked}
                     aria-busy={isProcessing}
